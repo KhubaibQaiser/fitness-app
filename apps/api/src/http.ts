@@ -11,6 +11,8 @@ export const json = <S extends z.ZodType>(schema: S) => ({
   content: { 'application/json': { schema } },
 });
 
+export const jsonBody = <S extends z.ZodType>(schema: S) => ({ ...json(schema), required: true });
+
 /** Spec-side documentation for error statuses (bodies are problem+json). */
 export const problemDocs = (...statuses: number[]) =>
   Object.fromEntries(

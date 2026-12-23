@@ -265,6 +265,11 @@ export const recordVitalsBody = z.object({
   notes: z.string().max(2000).optional(),
 });
 
+export const newVitalsBody = recordVitalsBody.refine(
+  ({ recordedAt: _, ...readings }) => Object.values(readings).some((value) => value !== undefined),
+  'Enter at least one reading or a note',
+);
+
 export const previewDietaryBody = z.object({
   restrictions: z.array(restrictionSchema).max(50),
 });
@@ -440,9 +445,7 @@ export const loginBody = z.object({
   email: z.email().max(320),
   password: z.string().min(8).max(200),
 });
-export const refreshBody = z.object({
-  refreshToken: z.string().min(16).max(500).optional(),
-});
+export const refreshBody = z.object({ refreshToken: z.string().optional() }).nullable();
 
 export const signupCoachStartBody = z.object({
   name: z.string().trim().min(1).max(120),

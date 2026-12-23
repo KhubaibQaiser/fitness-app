@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { sql } from 'drizzle-orm';
+import { HTTPException } from 'hono/http-exception';
 import { type AiConfig } from '@gymos/ai';
 import { schema as s } from '@gymos/db';
 import { createEmailSender, resolvePrincipal, type Principal } from '@gymos/modules/identity';
@@ -12,6 +13,7 @@ import { createAuthMiddleware } from './auth/middleware';
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
 import { type AppContext, type GymosVars } from './http';
+import { refuseNullCharacters } from './null-characters';
 import { ProblemError, problemResponse, validationProblem } from './problems';
 import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
 import { asCoach, authorize, authorizeClient, requireCoachId } from './rbac-http';
@@ -121,9 +123,17 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
         error.errors,
       );
     }
+    if (error instanceof HTTPException && error.status === 400) {
+      return problemResponse(c, 400, 'MALFORMED_BODY', 'The request body could not be read');
+    }
+    if (error instanceof HTTPException && error.status === 415) {
+      return problemResponse(c, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Send the request body as JSON');
+    }
     console.error(`[${c.get('requestId')}]`, error);
     return problemResponse(c, 500, 'INTERNAL', 'Something went wrong on our side');
   });
+
+  app.notFound((c) => problemResponse(c, 404, 'NOT_FOUND', 'Not found'));
 
   app.get('/health/live', (c) => c.json({ status: 'live' }));
 
@@ -197,6 +207,8 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     signupDeps,
     resetDeps,
   };
+
+  app.use('/v1/*', refuseNullCharacters);
 
   registerConfigRoutes(app, bind);
   registerAuthRoutes(app, bind);
