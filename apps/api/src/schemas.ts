@@ -130,7 +130,7 @@ export const onboardClientBody = z.object({
   dietary: z.array(restrictionSchema).max(50).optional(),
   draftId: z.uuid().optional().openapi({
     description:
-      "The intake draft this finishes. It is deleted with the create when it is the signed-in coach's; any other id deletes nothing and the create still succeeds.",
+      "The intake draft this finishes. It is deleted with the create and the client takes its id, so one draft makes one client. Any id that is not a live draft of the signed-in coach's answers 409 `DRAFT_GONE` and creates nothing.",
   }),
 });
 

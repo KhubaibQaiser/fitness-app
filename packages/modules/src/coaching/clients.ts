@@ -162,7 +162,7 @@ export type OnboardClientInput = {
   vitals: OnboardVitalsInput;
   goal: CreateGoalInput;
   dietary?: RestrictionInput[];
-  /** The intake draft this onboarding finishes; deleted with the create when it is the coach's. */
+  /** The coach's live intake draft this finishes: deleted with the create, and its id becomes the client's. */
   draftId?: string;
 };
 
@@ -172,7 +172,7 @@ export type OnboardClientResult = {
   goal: typeof s.clientGoals.$inferSelect;
 };
 
-export type OnboardError = GoalError;
+export type OnboardError = GoalError | { code: 'DRAFT_GONE' };
 
 /** The intake as onboarding stores it; collecting a signature later stores the same. */
 const storedIntake = (signed: SignedClientIntake): ClientIntake => ({
@@ -199,11 +199,19 @@ export const onboardClient = async (
 ): Promise<Result<OnboardClientResult, OnboardError>> => {
   try {
     return await db.transaction(async (tx) => {
+      if (
+        input.draftId !== undefined &&
+        !(await discardIntakeDraft(tx, principal.coachId, input.draftId))
+      ) {
+        throw new OnboardAbortError(err({ code: 'DRAFT_GONE' }));
+      }
+
       const intake = storedIntake(input.client.intake);
 
       const [client] = await tx
         .insert(s.clients)
         .values({
+          ...(input.draftId !== undefined ? { id: input.draftId } : {}),
           outletId: principal.outletId,
           name: input.client.name,
           sex: input.client.sex,
@@ -263,11 +271,6 @@ export const onboardClient = async (
       }
 
       await writeDietaryProfileTx(tx, principal, client.id, input.dietary ?? []);
-
-      if (input.draftId !== undefined) {
-        // Another coach's, an expired or a missing draft deletes nothing and doesn't stop the create.
-        await discardIntakeDraft(tx, principal.coachId, input.draftId);
-      }
 
       return ok({ client, vitals, goal: goalResult.value });
     });
