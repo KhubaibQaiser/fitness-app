@@ -156,9 +156,12 @@ describe('an amount step (5.8, 7.4)', () => {
     expect(hook().saveOf(rice)?.error).toBeNull();
     expect(sent(1).ops).toEqual([{ op: 'set-portion', itemId: 'i1', portionGrams: 90 }]);
   });
-  it('a plan that is no longer a draft is loaded again, with nothing left unsaved on screen', async () => {
+  it.each([
+    ['is no longer a draft', 'PLAN_NOT_EDITABLE'],
+    ['was edited at the same moment', 'PLAN_CHANGED'],
+  ])('a plan that %s is loaded again, with nothing left unsaved on screen', async (_, code) => {
     hook().step(rice, 1);
-    sent(0).fail(refusal('PLAN_NOT_EDITABLE'));
+    sent(0).fail(refusal(code));
     await settled();
     expect(reload).toHaveBeenCalledOnce();
     expect(hook().amountOf(rice)).toBe(100);
