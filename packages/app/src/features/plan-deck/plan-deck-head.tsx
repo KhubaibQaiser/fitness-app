@@ -14,10 +14,18 @@ const CHIP_CLASS = { live: 'chip', flag: 'chip flg', draft: 'chip off' } as cons
  * name), the day's energy, the macro bar and its key, and the draft or review line. No dates (they are in Versions)
  * and no PDF (it is in More). Every figure is the API's.
  */
-export const PlanDeckHead = ({ v }: { v: PlanDeckView }) => (
+export const PlanDeckHead = ({
+  v,
+  review = null,
+}: {
+  v: PlanDeckView;
+  review?: { label: string; onPress: () => void } | null;
+}) => (
   <>
     <View className="pl-h">
-      <Text render="h1">{v.heading}</Text>
+      <Text render="h1" tabIndex={-1}>
+        {v.heading}
+      </Text>
       <i className={CHIP_CLASS[v.chip.tone]}>
         <i />
         {v.chip.label}
@@ -52,6 +60,14 @@ export const PlanDeckHead = ({ v }: { v: PlanDeckView }) => (
       </View>
     ) : (
       <p className="pl-w">{v.line.text}</p>
+    )}
+    {review === null ? null : (
+      <View className="pl-a">
+        <button type="button" className="act a-go" aria-haspopup="dialog" onClick={review.onPress}>
+          {review.label}
+          <GdIcon name="rightArrow" use="default" color="currentColor" />
+        </button>
+      </View>
     )}
   </>
 );

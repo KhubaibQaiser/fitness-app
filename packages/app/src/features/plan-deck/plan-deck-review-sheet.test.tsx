@@ -1,0 +1,68 @@
+import type { ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
+import type { PlanReview } from './plan-deck-review';
+import type { PlanDeckPublishModel } from './use-plan-deck-publish';
+
+type Box = { className?: string; children?: ReactNode };
+vi.mock('tamagui', () => ({
+  View: ({ className, children }: Box) => <section className={className}>{children}</section>,
+}));
+vi.mock('@gymos/ui', () => ({ GdIcon: () => null }));
+vi.mock('../../glass-deck/gd-sheet', () => ({
+  GdSheet: ({ children }: Box) => <main>{children}</main>,
+}));
+
+const { PlanDeckReviewSheet } = await import('./plan-deck-review-sheet');
+
+const html = (review: Partial<PlanReview>, over: Partial<PlanDeckPublishModel> = {}) =>
+  renderToStaticMarkup(
+    <PlanDeckReviewSheet
+      say={{ text: '', n: 0 }}
+      p={{
+        review: {
+          label: 'Review and publish',
+          hint: '',
+          blocked: null,
+          rows: [{ label: 'Options in range', value: '7 of 8' }],
+          outside: 'Publish with 1 option outside the range',
+          publish: 'Publish version 2',
+          published: '',
+          ...review,
+        },
+        open: true,
+        error: '',
+        unsaved: 0,
+        ticks: { of: null, outside: false, reviewed: false },
+        ready: false,
+        waiting: false,
+        busy: false,
+        show: () => undefined,
+        close: () => undefined,
+        tickOutside: () => undefined,
+        tickReviewed: () => undefined,
+        act: () => undefined,
+        ...over,
+      }}
+    />,
+  );
+
+describe('the review sheet (5.9)', () => {
+  it('two required boxes, and a publish button that waits for them', () => {
+    const out = html({});
+    expect(out.match(/type="checkbox" aria-required="true"/g)).toHaveLength(2);
+    expect(out).toContain('aria-disabled="true">Publish version 2');
+    expect(html({}, { ready: true })).not.toContain('aria-disabled="true">Publish version 2');
+  });
+  it('with an allergen there are no boxes and no publish button', () => {
+    const out = html({ blocked: '1 option contains peanut.' });
+    expect(out).toContain('1 option contains peanut.');
+    expect(out).not.toContain('checkbox');
+    expect(out).not.toContain('Publish version 2');
+  });
+  it('says what failed and which edits are not saved', () => {
+    const out = html({}, { unsaved: 1, error: 'The connection dropped. Try again.' });
+    expect(out).toContain('role="alert">The connection dropped. Try again.');
+    expect(out).toContain('1 change isn&#x27;t saved, so it won&#x27;t be published.');
+  });
+});

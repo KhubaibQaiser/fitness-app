@@ -24,7 +24,7 @@ const MINUS = '−';
 export const signedPct = (n: number): string =>
   `${n > 0 ? '+' : n < 0 ? MINUS : ''}${Math.abs(Math.round(n))}%`;
 
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+export const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const andList = (words: readonly string[]) =>
   words.length <= 1
     ? (words[0] ?? '')

@@ -254,6 +254,7 @@ export const usePlanDeckEdit = ({
     bump,
     refocus,
     reshaping: reshapingNow,
+    unsaved: Object.entries(saves).flatMap(([id, s]) => (s.error === null ? [] : [id])),
     adding:
       adding !== null &&
       adding.optionKey === optionKey &&

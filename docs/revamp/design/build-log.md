@@ -1228,6 +1228,18 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 6. **A sheet with a dialog over it.** `useGdSheetFocus` read Escape and Tab for both, so Escape closed the two at once. A sheet that another one has made inert now leaves the keys alone. A sheet on its way out is `aria-hidden`, so the page behind it counts as open again and can take focus.
 7. **Shared kit, additive.** `GdSegmented` items take `mark` and `waits`; `GdSheet` takes `titleMark` (web), a chip beside the title.
 
+### 2026-12-23, Plan (S06) part 7: review and publish (web)
+
+1. **The stamp plays on the server's success** (open point 14, as proposed). Until then the button reads "Publishing…". The page stays under the stamp for 1,100 ms, and longer if the live plan has not been read yet, so the draft never shows again.
+2. **The sheet and the stamp overlap**, as in the file's script. Section 7.7 says "Then"; the file wins.
+3. **A tick covers the plan it was given for.** If the plan changes while the sheet is open, the boxes clear.
+4. **Publish waits for the last save** and its range check. The button reads "Checking…".
+5. **A failed publish** (open point 11, not drawn) keeps the sheet open with a line. New words: "Not published: the plan or its checks have changed. Look at it again.", "1 change isn't saved, so it won't be published."
+6. **Several options with an allergen** (open point 6): "2 options contain peanut and milk. Replace them first; a plan with an allergen cannot be published."
+7. **A plan with no range to check against** says "Not checked" and "Publish with {n} options not checked against a range".
+8. **Focus** goes to the plan's heading once the page is live, since the button that opened the sheet is gone.
+9. **Shared kit, additive.** Two icon uses: `checkRow` (14, stroke 3) and `publishStamp` (34, stroke 2.4). The check row (9.53) lives in the Plan feature until a second screen needs it.
+
 ### 2026-12-12, instant tab switches, part 3: prefetch of the dock routes
 
 1. **What.** The coach shell (`useDockPrefetch`, `apps/web/app/(coach)/`) calls `router.prefetch` for the five dock routes and again on every route change, and again when Next says a prefetch went stale (`onInvalidate`). The dock sends a tap through `router.push`, not a link, so nothing prefetched before.

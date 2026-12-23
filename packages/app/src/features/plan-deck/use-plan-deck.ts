@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, uuid } from '@gymos/contracts';
+import { ApiError, uuid, type ClientDetail } from '@gymos/contracts';
 import { downloadBlob } from '@gymos/platform';
 import { useReducedMotion } from '@gymos/ui';
 import {
@@ -18,6 +18,7 @@ import { useRoutePrefetch } from '../shell/use-route-prefetch';
 import { planMenuRows, type PlanMenuRow } from './plan-deck-draft';
 import type { PlanMenuPlace } from './plan-deck-menu';
 import { holdPlan } from './plan-deck-options';
+import { planReview } from './plan-deck-review';
 import {
   escapeGoesBack,
   generateHolds,
@@ -32,6 +33,8 @@ import {
 import { usePlanDeckDraft } from './use-plan-deck-draft';
 import { usePlanDeckEdit } from './use-plan-deck-edit';
 import { usePlanDeckOptions } from './use-plan-deck-options';
+import { usePlanDeckPublish } from './use-plan-deck-publish';
+import { usePlanDeckStamp } from './use-plan-deck-stamp';
 
 /** The strip takes the stuck look past this scroll (4: 56 rests, 57 pins). */
 const PIN_AT = 56;
@@ -109,15 +112,26 @@ export const usePlanDeck = (clientId: string) => {
     generateError: generate.error,
   });
   const [held, setHeld] = useState<Extract<typeof next, { kind: 'plan' }> | null>(null);
-  const state = holdPlan(held, next, { planId, checking: drift.isFetching || diff.isFetching });
+  const stamp = usePlanDeckStamp<{ state: NonNullable<typeof held>; detail: ClientDetail }>({
+    refetching: detail.isFetching || plan.isFetching || drift.isFetching,
+    placed: () => {
+      const at = document.activeElement;
+      if (at !== document.body && at?.closest('.pl-a') == null) return;
+      scroller.current?.querySelector('h1')?.focus({ preventScroll: true });
+    },
+  });
+  const state =
+    stamp.page?.state ??
+    holdPlan(held, next, { planId, checking: drift.isFetching || diff.isFetching });
+  const client = stamp.page?.detail ?? detail.data;
   const shownNow = state.kind === 'plan' ? state : null;
   useEffect(() => {
     if (shownNow !== null) setHeld(shownNow);
   }, [shownNow?.plan, shownNow?.drift, shownNow?.diff]);
   const view =
-    state.kind === 'plan' && detail.data !== undefined
+    state.kind === 'plan' && client !== undefined
       ? planDeckView({
-          detail: detail.data,
+          detail: client,
           plan: state.plan,
           drift: state.drift,
           diff: state.diff,
@@ -308,6 +322,30 @@ export const usePlanDeck = (clientId: string) => {
     },
     leave: () => setSheetOpen(false),
   });
+  const rowIds = new Set(
+    view?.meals.flatMap((m) => m.options.flatMap((o) => o.sheet.rows.map((r) => r.id))) ?? [],
+  );
+  const publish = usePlanDeckPublish({
+    clientId,
+    planId,
+    plan: state.kind === 'plan' ? state.plan : null,
+    review:
+      state.kind === 'plan' && client !== undefined
+        ? planReview({
+            detail: client,
+            plan: state.plan,
+            drift: state.drift,
+            diff: state.diff,
+          })
+        : null,
+    checking: drift.isFetching || diff.isFetching,
+    unsaved: edit.unsaved.filter((id) => rowIds.has(id)).length,
+    say: setSay,
+    reload: retry,
+    landed: () => {
+      if (state.kind === 'plan' && client !== undefined) stamp.hold({ state, detail: client });
+    },
+  });
 
   return {
     state,
@@ -364,6 +402,8 @@ export const usePlanDeck = (clientId: string) => {
     },
     edit,
     adding,
+    publish,
+    stamped: stamp.page !== null,
     onSay: setSay,
     more: {
       open: moreOpen,

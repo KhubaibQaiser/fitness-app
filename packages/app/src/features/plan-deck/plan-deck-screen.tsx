@@ -11,6 +11,8 @@ import { PlanDeckMenu } from './plan-deck-menu';
 import { PlanDeckOptionSheet } from './plan-deck-option-sheet';
 import { PlanDeckPage } from './plan-deck-page';
 import { PlanDeckRenameSheet } from './plan-deck-rename-sheet';
+import { PlanDeckReviewSheet } from './plan-deck-review-sheet';
+import { PlanDeckStamp } from './plan-deck-stamp';
 import { PlanDeckStrip } from './plan-deck-strip';
 import { usePlanDeck } from './use-plan-deck';
 
@@ -38,7 +40,7 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
   const light = m.state.kind === 'plan' ? (m.view?.light ?? 'clear') : LIGHT[m.state.kind];
   return (
     <PlanDeckGround reduced={m.reduced} light={light}>
-      <GlassDeckSurface depth="mid" radius={28} className="pane">
+      <GlassDeckSurface depth="mid" radius={28} className={m.stamped ? 'pane done' : 'pane'}>
         <View
           ref={m.refs.scroller as never}
           className={m.stuck ? 'c-in stuck' : 'c-in'}
@@ -67,6 +69,7 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
             <PlanDeckPage m={m} />
           </View>
         </View>
+        <PlanDeckStamp />
       </GlassDeckSurface>
       <PlanDeckMenu
         open={m.more.open}
@@ -112,6 +115,7 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
         onKeep={m.adding.remove.keep}
         onAct={() => void m.adding.remove.act()}
       />
+      <PlanDeckReviewSheet p={m.publish} say={m.say} />
       <PlanDeckLive say={m.say} />
     </PlanDeckGround>
   );

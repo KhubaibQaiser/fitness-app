@@ -32,6 +32,8 @@ vi.mock('./plan-deck-stage-line', () => ({}));
 vi.mock('./plan-deck-menu', () => ({ PlanDeckMenu: () => null }));
 vi.mock('./plan-deck-rename-sheet', () => ({ PlanDeckRenameSheet: () => null }));
 vi.mock('./plan-deck-add-sheet', () => ({ PlanDeckAddSheet: () => null }));
+vi.mock('./plan-deck-review-sheet', () => ({ PlanDeckReviewSheet: () => null }));
+vi.mock('./plan-deck-stamp', () => ({ PlanDeckStamp: () => null }));
 vi.mock('./plan-deck-confirm', () => ({ PlanDeckConfirm: () => null }));
 vi.mock('./plan-deck-option-sheet', () => ({ PlanDeckOptionSheet: () => null }));
 

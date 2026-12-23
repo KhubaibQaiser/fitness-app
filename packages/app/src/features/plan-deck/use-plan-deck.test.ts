@@ -80,6 +80,8 @@ vi.mock('../../api', async () => ({
   useGeneratePlan: () => m.generate,
   useDownloadDietPlanPdf: () => m.pdf,
   usePatchPlan: () => m.patch,
+  usePublishPlan: () => ({ isPending: false, mutate: vi.fn() }),
+  usePlanSaving: () => false,
   useRegenerateMeal: () => ({ mutateAsync: vi.fn() }),
   useDiscardPlan: () => m.discard,
 }));

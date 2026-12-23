@@ -3,6 +3,7 @@ import {
   keepPreviousData,
   queryOptions,
   useInfiniteQuery,
+  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,
@@ -444,9 +445,14 @@ export const patchPlanOptions = (queryClient: QueryClient, planId: string, clien
 export const usePatchPlan = (planId: string, clientId: string) =>
   useMutation(patchPlanOptions(useQueryClient(), planId, clientId));
 
+export const usePlanSaving = (planId: string) =>
+  useIsMutating({ predicate: (m) => m.options.scope?.id === `plan:${planId}` }) > 0;
+
 export const usePublishPlan = (planId: string, clientId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
+    networkMode: 'always',
+    scope: { id: `plan:${planId}` },
     mutationFn: (body: { reviewed: true; acknowledgeDrift?: boolean }) =>
       api.plans.publish(planId, body),
     onSuccess: () => {

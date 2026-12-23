@@ -111,7 +111,14 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
       return (
         <>
           <View className="hd in" style={n(0)}>
-            <PlanDeckHead v={v} />
+            <PlanDeckHead
+              v={v}
+              review={
+                m.publish.review === null
+                  ? null
+                  : { label: m.publish.review.label, onPress: m.publish.show }
+              }
+            />
           </View>
           <View className="r-main" style={n(1)}>
             <View className="meals">
