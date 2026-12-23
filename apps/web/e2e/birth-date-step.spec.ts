@@ -66,7 +66,7 @@ const ANSWERS: Record<string, unknown> = {
   [`/v1/clients/${ID}/vitals`]: { items: [] },
 };
 
-test('Enter on the client page opens the calendar and leaves the date to the coach (O503)', async ({
+test('Enter on the client page opens the calendar and saves only after the coach confirms (O503, O519)', async ({
   page,
   baseURL,
 }) => {
@@ -93,6 +93,10 @@ test('Enter on the client page opens the calendar and leaves the date to the coa
   const calendar = page.getByRole('dialog', { name: 'Choose date of birth' });
   await expect(calendar).toBeVisible();
   await calendar.locator('.days button:not([aria-disabled])').first().click();
+  const question = page.getByRole('alertdialog');
+  await expect(question).toContainText(/Born .+, age \d+/);
+  expect(writes).toHaveLength(0);
+  await question.getByRole('button', { name: 'Save' }).click();
   await expect.poll(() => writes.length).toBeGreaterThan(0);
   expect(writes).toHaveLength(1);
 });
