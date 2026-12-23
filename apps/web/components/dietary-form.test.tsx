@@ -71,7 +71,12 @@ const { ApiError } = await import('@gymos/contracts');
 const PEANUT: Restriction = { type: 'ALLERGY_SEVERE', code: 'allergen:peanut' };
 const MILK: Restriction = { type: 'ALLERGY_SEVERE', code: 'allergen:milk' };
 const OKRA: Restriction = { type: 'DISLIKE', code: 'food:okra' };
-const CLEAR = { planFlagged: false, plan: { id: 'p', version: 3 }, conflicts: [] };
+const CLEAR = {
+  planFlagged: false,
+  plan: { id: 'p', version: 3 },
+  conflicts: [],
+  ruleConflicts: [],
+};
 const FLAGGED = {
   planFlagged: true,
   plan: { id: 'p', version: 3 },
@@ -85,6 +90,7 @@ const FLAGGED = {
       allergen: 'allergen:milk',
     },
   ],
+  ruleConflicts: [],
 };
 
 let root: Root;
@@ -197,6 +203,34 @@ describe('the dietary form (S09)', () => {
     await press('Save and hold');
     expect(api.save).toHaveBeenCalledExactlyOnceWith([PEANUT, OKRA, MILK]);
     await pass(1000);
+    expect(toasts.success.mock.calls[0]?.[0]).toBe(
+      'Dietary profile saved. Plan v3 now needs review.',
+    );
+  });
+
+  it('asks before it holds the plan for a food rule, and names the food (O518)', async () => {
+    const [lassi] = FLAGGED.conflicts;
+    const ruled = {
+      ...FLAGGED,
+      conflicts: [],
+      ruleConflicts: [
+        { ...lassi, foodId: 'c', foodName: 'Chicken breast', allergen: undefined, rule: 'vegan' },
+      ],
+    };
+    api.drift = ruled;
+    api.preview.mockResolvedValue(ruled);
+    await draw();
+    await press('Vegan');
+    await pass(300);
+    expect(document.querySelector('.bn')?.textContent).toContain("Chicken breast isn't vegan.");
+    await press('Save profile');
+    expect(question()).toContain(
+      "Chicken breast isn't vegan. Saving moves the plan to Needs review until it changes.",
+    );
+    expect(api.save).not.toHaveBeenCalled();
+    await press('Save and hold');
+    await pass(1000);
+    expect(api.save).toHaveBeenCalledOnce();
     expect(toasts.success.mock.calls[0]?.[0]).toBe(
       'Dietary profile saved. Plan v3 now needs review.',
     );
@@ -344,7 +378,12 @@ describe('the dietary form (S09)', () => {
     api.save.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     await press('Save and hold');
     api.filed.mockResolvedValue([PEANUT, OKRA, MILK]);
-    api.preview.mockResolvedValue({ planFlagged: false, plan: null, conflicts: [] });
+    api.preview.mockResolvedValue({
+      planFlagged: false,
+      plan: null,
+      conflicts: [],
+      ruleConflicts: [],
+    });
     await press('Try again');
     await pass(1000);
     expect(api.save).toHaveBeenCalledOnce();

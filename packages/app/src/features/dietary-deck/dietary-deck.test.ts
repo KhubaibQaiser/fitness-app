@@ -40,10 +40,23 @@ const conflict = (foodId: string, foodName: string, allergen: string, day = 1) =
   mealIndex: 1,
   allergen,
 });
-const preview = (conflicts: DietaryPreview['conflicts']): DietaryPreview => ({
-  planFlagged: conflicts.length > 0,
+const preview = (
+  conflicts: DietaryPreview['conflicts'],
+  ruleConflicts: DietaryPreview['ruleConflicts'] = [],
+): DietaryPreview => ({
+  planFlagged: conflicts.length + ruleConflicts.length > 0,
   plan: { id: 'p', version: 3 },
   conflicts,
+  ruleConflicts,
+});
+type Broken = DietaryPreview['ruleConflicts'][number];
+const broken = (foodId: string, foodName: string, rule: Broken['rule'], day = 1): Broken => ({
+  itemId: `${foodId}${day}`,
+  foodId,
+  foodName,
+  day,
+  mealIndex: 1,
+  rule,
 });
 
 describe('the impact on the published plan', () => {
@@ -66,6 +79,27 @@ describe('the impact on the published plan', () => {
   it('speaks of one food in the singular', () => {
     expect(dietaryHoldWords(preview([conflict('b', 'Lassi', 'allergen:milk')])).line).toBe(
       '1 food in the published plan has milk. Saving moves the plan to Needs review until it changes.',
+    );
+  });
+  it('names the foods that break a food rule once each, up to three (O518)', () => {
+    const vegan = (...names: string[]) => names.map((n) => broken(n, n, 'vegan'));
+    const said = (rules: Broken[]) => dietaryImpactBanner(preview([], rules))[0]?.sentence;
+    expect(
+      said([broken('c', 'Chicken breast', 'vegan'), broken('c', 'Chicken breast', 'vegan', 2)]),
+    ).toBe("Chicken breast isn't vegan.");
+    expect(said([...vegan('Egg', 'Milk'), broken('b', 'Beef mince', 'no_beef')])).toBe(
+      "Egg and Milk aren't vegan. Beef mince has beef.",
+    );
+    expect(said(vegan('A', 'B', 'C', 'D'))).toBe("A, B, C, and D aren't vegan.");
+    expect(said(vegan('A', 'B', 'C', 'D', 'E'))).toBe("A, B, C, and 2 more aren't vegan.");
+  });
+  it('asks about an allergen and a food rule in one question', () => {
+    const both = preview(
+      [conflict('l', 'Lassi', 'allergen:milk')],
+      [broken('l', 'Lassi', 'vegan'), broken('c', 'Chicken breast', 'vegan')],
+    );
+    expect(dietaryHoldWords(both).line).toBe(
+      "1 food in the published plan has milk. Lassi and Chicken breast aren't vegan. Saving moves the plan to Needs review until they change.",
     );
   });
   it('says nothing without a conflict', () => {
