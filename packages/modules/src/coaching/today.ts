@@ -3,7 +3,7 @@ import { DateTime } from 'luxon';
 import { type ReligiousCode } from '@gymos/core/nutrition';
 import { type Action } from '@gymos/core/rbac';
 import { dbTimestampToMillis, iso, isoDate, schema as s, toStrictIso, type Db } from '@gymos/db';
-import { getPlanWithItems, planFoodRuleConflicts, planRestrictionCheck } from '../nutrition/plans';
+import { getPlanWithItems, planRestrictionCheck } from '../nutrition/plans';
 import { attentionStatus } from './attention';
 import { type ClientScope } from './client-scope';
 import { listIntakeDrafts, type IntakeDraftSummary } from './intake-drafts';
@@ -348,10 +348,8 @@ const livePlans = async (db: Db, clientIds: string[]) =>
 const planConflicts = async (db: Db, planId: string) => {
   const found = await getPlanWithItems(db, planId);
   if (found === null) throw new Error(`Today: blocked plan ${planId} vanished mid-read`);
-  const [{ conflicts }, ruleConflicts] = await Promise.all([
-    planRestrictionCheck(db, found.plan, found.items),
-    planFoodRuleConflicts(db, found.plan.clientId, found.items),
-  ]);
+  const { conflicts, ruleConflicts } = await planRestrictionCheck(db, found.plan, found.items);
+  const allergenFoods = new Set(conflicts.map((c) => c.foodId));
   // One entry per food and allergen, however many meals repeat it.
   const unique = new Map(
     conflicts.map((c) => [
@@ -360,7 +358,9 @@ const planConflicts = async (db: Db, planId: string) => {
     ]),
   );
   const rules = new Map(
-    ruleConflicts.map((c) => [`${c.foodId}:${c.rule}`, { foodName: c.foodName, rule: c.rule }]),
+    ruleConflicts
+      .filter((c) => !allergenFoods.has(c.foodId))
+      .map((c) => [c.foodId, { foodName: c.foodName, rule: c.rule }]),
   );
   return { conflicts: [...unique.values()], ruleConflicts: [...rules.values()] };
 };
