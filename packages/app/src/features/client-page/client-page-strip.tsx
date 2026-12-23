@@ -1,7 +1,7 @@
 'use client';
 
 import type { RefObject } from 'react';
-import { View } from 'tamagui';
+import { Text, View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
 import type { PageState } from './client-page-view';
 
@@ -43,14 +43,14 @@ export const ClientPageStrip = ({
     {state === null || name === null ? null : (
       <>
         <View className="sl">
-          <span className="kind" data-c={state.color}>
+          <Text className="kind" data-c={state.color}>
             <GdIcon name={state.icon} use="kind" color="currentColor" />
             <span>{state.label}</span>
-          </span>
-          <span className="peek" aria-hidden>
+          </Text>
+          <Text className="peek" aria-hidden>
             <b>{name}</b>
             <span>{state.short}</span>
-          </span>
+          </Text>
         </View>
         <button
           ref={moreRef as never}

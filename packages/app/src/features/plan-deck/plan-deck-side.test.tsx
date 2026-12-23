@@ -4,6 +4,15 @@ import { describe, expect, it, vi } from 'vitest';
 import type { PlanDeckVersionRow } from './plan-deck-view';
 
 vi.mock('tamagui', () => ({
+  Text: ({
+    render: Tag = 'span',
+    className,
+    children,
+  }: {
+    render?: 'span' | 'p' | 'dt' | 'dd' | 'h1';
+    className?: string;
+    children?: ReactNode;
+  }) => <Tag className={className}>{children}</Tag>,
   View: ({ className, children }: { className?: string; children?: ReactNode }) => (
     <section className={className}>{children}</section>
   ),
