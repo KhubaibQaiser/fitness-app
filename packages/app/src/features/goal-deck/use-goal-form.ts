@@ -117,6 +117,7 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
     clientId,
     direct,
     dirty: changed && phase !== 'success',
+    saving: phase === 'waiting',
   });
   const held = useSaveActiveGoalHeld(clientId);
   const save = useTaskFormSave({
