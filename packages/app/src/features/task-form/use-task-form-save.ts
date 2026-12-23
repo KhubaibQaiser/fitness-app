@@ -178,7 +178,7 @@ export const useTaskFormSave = <Body extends object, Answer>({
       await request(body);
     } catch (error) {
       console.error(`[${operation}] failed`, { operation, clientId, error });
-      if (!wasOnline || !isUnanswered(error)) {
+      if (!isUnanswered(error, wasOnline)) {
         if (sent.check !== null) mark(null);
         return failed(error);
       }

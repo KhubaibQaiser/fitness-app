@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { and, eq, sql } from 'drizzle-orm';
 import { assertNoRestrictedFoods, portionMacros, type ReligiousCode } from '@gymos/core/nutrition';
 import { schema as s, type Db, type DbOrTx } from '@gymos/db';
@@ -64,6 +65,53 @@ export class PatchAllergenConflict extends Error {
   }
 }
 
+export class PlanChanged extends Error {
+  constructor(planId: string) {
+    super(`the meals of plan ${planId} changed`);
+  }
+}
+
+export class PatchPlanNotEditable extends Error {
+  constructor(readonly status: string) {
+    super(`a ${status} plan can't be edited`);
+  }
+}
+
+export const isPlanEditable = (status: string): boolean =>
+  status === 'DRAFT' || status === 'NEEDS_REVIEW';
+
+export const lockClient = async (tx: DbOrTx, clientId: string) => {
+  await tx
+    .select({ id: s.clients.id })
+    .from(s.clients)
+    .where(eq(s.clients.id, clientId))
+    .for('no key update');
+};
+
+export const lockPlan = async (tx: DbOrTx, planId: string) => {
+  const [owner] = await tx
+    .select({ clientId: s.mealPlans.clientId })
+    .from(s.mealPlans)
+    .where(eq(s.mealPlans.id, planId));
+  if (!owner) return null;
+  // Locks the client's row, as putProfile does: publishes, edits and dietary profile writes for one
+  // client run one after the other, so the checks and the writes that follow see one profile and
+  // one set of versions. NO KEY UPDATE, because two of these exclude each other while a foreign-key
+  // insert pointing at the client (a new plan version) doesn't wait on it.
+  await lockClient(tx, owner.clientId);
+  const [plan] = await tx
+    .select({
+      clientId: s.mealPlans.clientId,
+      generationId: s.mealPlans.generationId,
+      status: s.mealPlans.status,
+      version: s.mealPlans.version,
+    })
+    .from(s.mealPlans)
+    .where(eq(s.mealPlans.id, planId))
+    .for('update');
+  return plan ?? null;
+};
+
 export class PatchFoodRuleConflict extends Error {
   constructor(
     readonly foodId: string,
@@ -115,6 +163,7 @@ type ApplyCtx = {
   readonly tx: DbOrTx;
   readonly planId: string;
   readonly coachId: string;
+  readonly generationId: string | null;
   readonly working: { items: PlanItemRow[] };
   readonly restrictions: DietaryProfile['restrictions'];
 };
@@ -181,6 +230,7 @@ const applySwap = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'swap' }>): Pr
   await ctx.tx.insert(s.aiFeedbackEvents).values({
     planId: ctx.planId,
     coachId: ctx.coachId,
+    generationId: ctx.generationId,
     kind: 'SWAP',
     payload: { from: item.foodId, to: op.foodId, slot: item.mealSlot },
   });
@@ -204,6 +254,7 @@ const applyOverrideMacros = async (
   await ctx.tx.insert(s.aiFeedbackEvents).values({
     planId: ctx.planId,
     coachId: ctx.coachId,
+    generationId: ctx.generationId,
     kind: 'EDIT',
     payload: {
       op: 'override-macros',
@@ -324,28 +375,97 @@ export const applyPlanOp = async (ctx: ApplyCtx, op: PlanOp): Promise<void> => {
   }
 };
 
+type ItemContent = Pick<
+  PlanItemRow,
+  'id' | 'day' | 'mealIndex' | 'foodId' | 'portionGrams' | 'macros'
+>;
+
+const sameItems = (before: readonly ItemContent[], now: readonly ItemContent[]): boolean =>
+  before.length === now.length &&
+  before.every((item) => {
+    const other = now.find((i) => i.id === item.id);
+    return (
+      other?.foodId === item.foodId &&
+      other.portionGrams === item.portionGrams &&
+      isDeepStrictEqual(other.macros, item.macros)
+    );
+  });
+
+const sameOptionNumbers = (
+  before: readonly ItemContent[],
+  now: readonly ItemContent[],
+  mealIndex: number,
+): boolean => {
+  const numbers = (items: readonly ItemContent[]) =>
+    new Set(items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day));
+  return isDeepStrictEqual(numbers(before), numbers(now));
+};
+
+export const sameOption = (
+  before: readonly ItemContent[],
+  now: readonly ItemContent[],
+  mealIndex: number,
+  option: number,
+): boolean => {
+  const held = (i: ItemContent) => i.mealIndex === mealIndex && i.day === option;
+  return (
+    sameOptionNumbers(before, now, mealIndex) && sameItems(before.filter(held), now.filter(held))
+  );
+};
+
+const samePart = (
+  op: PlanOp,
+  before: readonly ItemContent[],
+  now: readonly ItemContent[],
+): boolean => {
+  switch (op.op) {
+    case 'set-portion':
+    case 'swap':
+    case 'remove':
+    case 'override-macros': {
+      const named = (i: ItemContent) => i.id === op.itemId;
+      return sameItems(before.filter(named), now.filter(named));
+    }
+    case 'apply-day-to-week': {
+      const copied = (i: ItemContent) => i.day === op.day;
+      return sameItems(before.filter(copied), now.filter(copied));
+    }
+    case 'add':
+      return sameOptionNumbers(before, now, op.mealIndex);
+    case 'remove-option':
+      return sameOption(before, now, op.mealIndex, op.option);
+    case 'set-title':
+    case 'add-option':
+      return true;
+    default: {
+      const _exhaustive: never = op;
+      throw new Error('unreachable plan op');
+    }
+  }
+};
+
 /** Run a batch of coach edits in one transaction + audit EDIT event. */
 export const applyPlanOps = async (
   db: Db,
   principal: { userId: string; coachId: string },
   planId: string,
-  existingItems: readonly PlanItemRow[],
+  existing: { plan: { generationId: string | null }; items: readonly PlanItemRow[] },
   ops: PlanOp[],
 ): Promise<void> => {
-  const working = { items: [...existingItems] };
   await db.transaction(async (tx) => {
-    const [plan] = await tx
-      .select({ clientId: s.mealPlans.clientId })
-      .from(s.mealPlans)
-      .where(eq(s.mealPlans.id, planId))
-      .limit(1);
+    const plan = await lockPlan(tx, planId);
     if (!plan) throw new Error(`applyPlanOps: plan ${planId} not found`);
+    if (!isPlanEditable(plan.status)) throw new PatchPlanNotEditable(plan.status);
+    if (plan.generationId !== existing.plan.generationId) throw new PlanChanged(planId);
+    const items = await tx.select().from(s.mealPlanItems).where(eq(s.mealPlanItems.planId, planId));
+    if (!ops.every((op) => samePart(op, existing.items, items))) throw new PlanChanged(planId);
     const profile = await getActiveProfile(tx, plan.clientId);
     const ctx: ApplyCtx = {
       tx,
       planId,
       coachId: principal.coachId,
-      working,
+      generationId: plan.generationId,
+      working: { items },
       restrictions: profile?.restrictions ?? [],
     };
     for (const op of ops) {
@@ -354,6 +474,7 @@ export const applyPlanOps = async (
     await tx.insert(s.aiFeedbackEvents).values({
       planId,
       coachId: principal.coachId,
+      generationId: plan.generationId,
       kind: 'EDIT',
       payload: { ops: ops.map((o) => o.op) },
     });

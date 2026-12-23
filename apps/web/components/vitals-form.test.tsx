@@ -182,6 +182,14 @@ describe('the weigh-in and vitals form (S09)', () => {
     expect(document.activeElement?.tagName).not.toBe('INPUT');
   });
 
+  it('goes from the title down to the wells on the phone with no level left out', async () => {
+    width.now = 390;
+    await draw();
+    const levels = [...document.querySelectorAll('h1,h2,h3')].map((h) => h.tagName);
+    expect(levels).toEqual(['H1', 'H2', 'H3', 'H3']);
+    expect(document.querySelector('h2')?.textContent).toBe('Demo Client');
+  });
+
   it('has no body fat field, only the estimate', async () => {
     await draw();
     expect([...document.querySelectorAll('input')].map((i) => i.id)).not.toContain(
@@ -290,6 +298,27 @@ describe('a save with no clear answer', () => {
     expect(toasts.success).toHaveBeenCalledOnce();
     expect(nav.back).toHaveBeenCalledOnce();
   });
+
+  it.each([true, false])(
+    'is not known after the time limit, and Cancel works again (online: %s)',
+    async (online) => {
+      onlineManager.setOnline(online);
+      let over = (_error: unknown): void => undefined;
+      api.record.mockImplementation(() => new Promise((_answer, reject) => (over = reject)));
+      await draw();
+      type('weight', '77.4');
+      await press('Save vitals');
+      await pass(100);
+      expect(named('Cancel')?.getAttribute('aria-disabled')).toBe('true');
+      over(new DOMException('The operation timed out.', 'TimeoutError'));
+      await pass(100);
+      expect(alertWords()).toContain('The vitals may not be saved.');
+      expect(named('Cancel')?.getAttribute('aria-disabled')).not.toBe('true');
+      await press('Cancel');
+      await pass(300);
+      expect(question()?.textContent).toContain('may still be saved');
+    },
+  );
 
   it('says it is not known, and looks again before it sends a second time', async () => {
     await lose();
