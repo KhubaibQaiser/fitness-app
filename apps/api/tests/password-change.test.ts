@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { inspect } from 'node:util';
 import { PGlite } from '@electric-sql/pglite';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
@@ -10,6 +11,7 @@ import { SESSION_HINT_COOKIE, TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } fro
 import { schema as s, type Db } from '@gymos/db';
 import {
   changePassword,
+  createMemoryEmailSender,
   createSession,
   hashPassword,
   revokeAllSessionsForUser,
@@ -40,7 +42,9 @@ let app: App;
 let coach: Coach;
 let other: Coach;
 let currentHash = '';
+const mail = createMemoryEmailSender();
 const info = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+const errorLog = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
 const post = async (
   route: string,
@@ -114,6 +118,7 @@ beforeAll(async () => {
   app = buildApp({
     db,
     manifest,
+    mail,
     env: { JWT_ACCESS_SECRET: 'a-test-jwt-access-secret-that-is-long-enough', AI_MODE: 'fallback' },
   });
   await db.execute(sql`
@@ -128,10 +133,12 @@ beforeEach(async () => {
   await db.delete(s.idempotencyKeys);
   await db.update(s.users).set({ passwordHash: currentHash });
   info.mockClear();
+  errorLog.mockClear();
 });
 
 afterEach(async () => {
   await db.execute(sql`drop trigger if exists refuse on sessions`);
+  await db.execute(sql`drop trigger if exists refuse on users`);
 });
 
 describe('POST /v1/auth/password/change', () => {
@@ -271,14 +278,39 @@ describe('POST /v1/auth/password/change', () => {
     expect((await problem(res)).code).toBe('CROSS_SITE_BLOCKED');
   });
 
+  it.each([
+    ['change', '/v1/auth/password/change'],
+    ['reset', '/v1/auth/password/reset'],
+  ])('logs a %s that cannot be saved by error name and code only', async (label, route) => {
+    const mine = await signedIn(coach);
+    let body: Record<string, string> = { currentPassword: CURRENT, newPassword: NEXT };
+    if (label === 'reset') {
+      await post('/v1/auth/password/forgot', { email: coach.email });
+      body = { email: coach.email, code: mail.sent.at(-1)?.code ?? '', newPassword: NEXT };
+    }
+    await db.execute(
+      sql`create trigger refuse before update on users for each row execute function refuse_write()`,
+    );
+    const res = await post(route, body, bearer(mine));
+    expect(res.status).toBe(500);
+    const { requestId } = (await res.json()) as { requestId: string };
+    expect(errorLog.mock.calls).toEqual([
+      [
+        `[${requestId}]`,
+        { errors: [{ name: 'DrizzleQueryError' }, { name: 'error', code: 'P0001' }] },
+      ],
+    ]);
+    expect(inspect(errorLog.mock.calls, { depth: Infinity, showHidden: true })).not.toContain(
+      'scrypt$',
+    );
+  });
+
   it('answers 500 and changes nothing when a step cannot be saved', async () => {
     const mine = await signedIn(coach);
     await db.execute(
       sql`create trigger refuse before insert on sessions for each row execute function refuse_write()`,
     );
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const res = await change(mine);
-    error.mockRestore();
     await db.execute(sql`drop trigger refuse on sessions`);
     expect(res.status).toBe(500);
     expect((await problem(res)).code).toBe('INTERNAL');

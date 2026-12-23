@@ -11,6 +11,7 @@ import { issueAccessToken } from './auth/jwt';
 import { createAuthMiddleware } from './auth/middleware';
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
+import { errorForLog } from './error-log';
 import { type AppContext, type GymosVars } from './http';
 import { ProblemError, problemResponse, validationProblem } from './problems';
 import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
@@ -122,7 +123,7 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
         error.errors,
       );
     }
-    console.error(`[${c.get('requestId')}]`, error);
+    console.error(`[${c.get('requestId')}]`, errorForLog(error));
     return problemResponse(c, 500, 'INTERNAL', 'Something went wrong on our side');
   });
 
