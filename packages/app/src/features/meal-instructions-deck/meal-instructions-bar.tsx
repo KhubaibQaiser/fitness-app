@@ -15,6 +15,7 @@ export const MealInstructionsBar = ({ m }: { m: MealInstructionsModel }) => {
             kind="cancel"
             todayRow
             label="Cancel"
+            disabled={m.saving}
             box={{ height, radius: 18, padX: m.desktop ? 28 : 20, type: { size: 15, line: 24 } }}
             onPress={m.leave.leave}
           />

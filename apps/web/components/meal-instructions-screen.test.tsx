@@ -368,6 +368,76 @@ describe('the meal naming instructions', () => {
     expect(away).toHaveBeenCalledOnce();
   });
 
+  const saveSlowly = async () => {
+    const answer: Record<'ok' | 'fail', () => void> = { ok: vi.fn(), fail: vi.fn() };
+    server.put.mockReturnValue(
+      new Promise((done, fail) => {
+        answer.ok = () => done(saved(4, '<p>Mine.</p>'));
+        answer.fail = () => fail(new TypeError('Failed to fetch'));
+      }),
+    );
+    await open();
+    await type('<p>Mine.</p>');
+    await press('Save');
+    return answer;
+  };
+  const settleWith = async (answer: () => void) => {
+    act(answer);
+    await settle();
+  };
+
+  it('turns Cancel off while a save runs and on again after the answer', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const answer = await saveSlowly();
+    expect(button('Cancel')?.getAttribute('aria-disabled')).toBe('true');
+    await press('Cancel');
+    expect(document.querySelector('[role=alertdialog]')).toBeNull();
+    expect(nav.replace).not.toHaveBeenCalled();
+    await settleWith(answer.fail);
+    expect(nav.replace).not.toHaveBeenCalled();
+    expect(button('Cancel')?.getAttribute('aria-disabled')).not.toBe('true');
+    await press('Cancel');
+    expect(document.querySelector('[role=alertdialog]')).not.toBeNull();
+  });
+
+  it('holds a dock press until the save is done, then goes there', async () => {
+    const answer = await saveSlowly();
+    const away = vi.fn();
+    act(() => {
+      expect(hold.gdDockHeld(away)).toBe(true);
+    });
+    await settle();
+    expect(document.querySelector('[role=alertdialog]')).toBeNull();
+    expect(away).not.toHaveBeenCalled();
+    await settleWith(answer.ok);
+    expect(away).toHaveBeenCalledOnce();
+    expect(hold.gdDockHeld(vi.fn())).toBe(false);
+  });
+
+  it('stays with the text when the save that a dock press waits for fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const answer = await saveSlowly();
+    const away = vi.fn();
+    act(() => {
+      expect(hold.gdDockHeld(away)).toBe(true);
+    });
+    await settleWith(answer.fail);
+    expect(page()).toContain('Not saved');
+    server.put.mockResolvedValue(saved(4, '<p>Mine.</p>'));
+    await press('Try again');
+    expect(page()).toContain('Version 4');
+    expect(away).not.toHaveBeenCalled();
+  });
+
+  it('holds the way back to Account until the save is done', async () => {
+    const answer = await saveSlowly();
+    await press('Back to Account');
+    expect(document.querySelector('[role=alertdialog]')).toBeNull();
+    expect(nav.replace).not.toHaveBeenCalled();
+    await settleWith(answer.ok);
+    expect(nav.replace).toHaveBeenCalledWith('/settings', expect.anything());
+  });
+
   it('leaves at once when nothing is unsaved', async () => {
     await open();
     await press('Cancel');

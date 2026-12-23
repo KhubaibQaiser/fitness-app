@@ -76,15 +76,20 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
     bad: (words) => limitWords(wordCount(words)) !== '',
     onEdit: () => setOutcome(NONE),
   });
-  const leave = useMealInstructionsLeave(field.dirty, () => {
-    latest.current = null;
+  const saving = outcome.kind === 'saving';
+  const leave = useMealInstructionsLeave({
+    dirty: field.dirty,
+    saving,
+    failed: outcome.kind === 'failed',
+    onDiscard: () => {
+      latest.current = null;
+    },
   });
   const { html, base, dirty } = field;
   useEffect(() => {
     if (base === null || shown === null) return;
     latest.current = dirty ? { version: shown.version, saved: base, html } : null;
   }, [html, base, dirty, shown, latest]);
-  const saving = outcome.kind === 'saving';
   const newer = shown !== null && currentVersion !== shown.version && !saving;
   const theirs = newer && dirty && current?.richText !== html;
 
