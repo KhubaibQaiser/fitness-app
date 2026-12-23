@@ -18,6 +18,7 @@ export const CalendarDialog = ({
   up,
   reduced,
   value,
+  opensOn,
   today,
   min,
   max,
@@ -35,6 +36,7 @@ export const CalendarDialog = ({
   up: boolean;
   reduced: boolean;
   value: string;
+  opensOn: Iso;
   today: Iso;
   min: Iso;
   max: Iso;
@@ -80,6 +82,7 @@ export const CalendarDialog = ({
     ) : null}
     <CalendarDeck
       value={value}
+      opensOn={opensOn}
       today={today}
       min={min}
       max={max}
