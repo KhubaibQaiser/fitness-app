@@ -357,6 +357,14 @@ export const discardIntakeDraftOptions = (queryClient: QueryClient) => ({
   },
 });
 
+export const forgetIntakeDraft = (queryClient: QueryClient, draftId: string) => {
+  queryClient.removeQueries({ queryKey: qk.intakeDraft(draftId) });
+  queryClient.setQueryData(intakeDraftsQueryOptions().queryKey, (list) =>
+    list === undefined ? undefined : { items: list.items.filter((d) => d.id !== draftId) },
+  );
+  invalidateDraftViews(queryClient);
+};
+
 export const useDiscardIntakeDraft = () => useMutation(discardIntakeDraftOptions(useQueryClient()));
 
 export const useDownloadCredentialsPdf = (clientId: string) =>

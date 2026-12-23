@@ -4,6 +4,8 @@ import { Text, View, type ViewStyle } from 'react-native';
 import { View as Box } from 'tamagui';
 import { GD_MS } from '@gymos/ui';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
+import { IntakeDraftsSheet } from '../intake-deck/intake-drafts/intake-drafts-sheet';
+import { useIntakeDraftsSheet } from '../intake-deck/intake-drafts/use-intake-drafts-sheet';
 import { ClientsColumn } from './clients-column';
 import { CLIENTS_NOTE, CLIENTS_PICK } from './clients-copy';
 import { CLIENTS_RING_CLASS } from './clients-web-css';
@@ -20,7 +22,8 @@ const web = (css: Record<string, string | number>): ViewStyle => css;
 
 /** The screen's content once the browser is known: the hook reads the address, the day and the storage as its first state. The sky is `ClientsScreen`'s. */
 export const ClientsScreenBrowser = ({ openId }: { openId: string | null }) => {
-  const m = useClientsScreen(openId);
+  const drafts = useIntakeDraftsSheet();
+  const m = { ...useClientsScreen(openId), onNew: drafts.onNew };
   const note = m.roster.failed ? CLIENTS_NOTE.error : m.firstRun ? CLIENTS_NOTE.first : null;
   return (
     <>
@@ -67,6 +70,7 @@ export const ClientsScreenBrowser = ({ openId }: { openId: string | null }) => {
           />
         </Box>
       )}
+      <IntakeDraftsSheet m={drafts} />
       <View aria-live="polite" style={HIDDEN}>
         <Text>{m.say}</Text>
       </View>

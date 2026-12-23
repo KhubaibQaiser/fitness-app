@@ -9,6 +9,7 @@ const SHAPES = {
   ),
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   x: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
+  next: <path d="M9.5 6l6 6-6 6" />,
   down: <path d="M6 9.5l6 6 6-6" />,
   warn: <path d="M12 4.5l8.5 15h-17zM12 10v4.5M12 17v.2" />,
   alert: (

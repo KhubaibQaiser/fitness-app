@@ -106,3 +106,7 @@ const NAMES: Record<IntakeStep, string> = {
 export const intakeStepName = (step: IntakeStep): string => NAMES[step];
 
 export const intakeCalled = (name: string): string => name.trim() || 'This intake';
+
+export const INTAKE_DRAFT_GONE =
+  'This draft is no longer here. It was discarded, or it is more than 30 days old.';
+export const INTAKE_WARNING_MS = 8_000;

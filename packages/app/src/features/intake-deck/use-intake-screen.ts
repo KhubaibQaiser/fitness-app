@@ -17,6 +17,8 @@ import { isDraftGone } from './intake-save-options';
 import { validateIntakeStep, type IntakeErrors, type IntakeFieldId } from './intake-validate';
 import {
   blankIntake,
+  INTAKE_DRAFT_GONE,
+  INTAKE_WARNING_MS,
   intakeCalled,
   intakeStepName,
   intakeStepOf,
@@ -36,11 +38,8 @@ const FOCUS_MS = 200;
 const STEP_AFTER: Record<IntakeStep, IntakeStep> = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 5 };
 const STEP_BEFORE: Record<IntakeStep, IntakeStep> = { 1: 1, 2: 1, 3: 2, 4: 3, 5: 4 };
 
-const DRAFT_GONE =
-  'This draft is no longer here. It was discarded, or it is more than 30 days old.';
 const mayBeAdded = (name: string) =>
   `${intakeCalled(name)} may already be added. Check Clients before you start again.`;
-const WARNING_MS = 8_000;
 
 /** What the screen focuses to show a failing field: an input, a choice's button or a wrapper holding one. */
 type Focusable = { focus: (options?: FocusOptions) => void };
@@ -101,7 +100,11 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const calc = today === null ? null : buildIntakeCalc(values, prefs, config.data, today);
   const bodyOf = (v: IntakeValues, at: IntakeStep) => ({ step: at, data: intakeToDraft(v, prefs) });
   const leaveGoneDraft = (onScreen: boolean, isMaybeAdded = false) => {
-    toast.warning(isMaybeAdded ? mayBeAdded(values.name) : DRAFT_GONE, undefined, WARNING_MS);
+    toast.warning(
+      isMaybeAdded ? mayBeAdded(values.name) : INTAKE_DRAFT_GONE,
+      undefined,
+      INTAKE_WARNING_MS,
+    );
     if (onScreen) router.replace('/clients');
   };
   const saving = useIntakeSave(
@@ -123,7 +126,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   useEffect(() => {
     if (!visit.isRefused) return;
     const said = `${intakeCalled(values.name)} is not saved yet. Press Retry, then open the other draft.`;
-    toast.warning(said, undefined, WARNING_MS);
+    toast.warning(said, undefined, INTAKE_WARNING_MS);
   }, [visit.isRefused]);
   const toldGone = useRef(false);
   useEffect(() => {
