@@ -18,7 +18,7 @@ const failureWords = (error: unknown): string =>
 
 const textOf = (input: IntakeDraftInput | null) => (input === null ? null : JSON.stringify(input));
 
-type DiscardDone = (isDiscarded: boolean, onScreen: boolean) => void;
+type DiscardDone = (error: Error | null, onScreen: boolean) => void;
 
 type Live = {
   hold: IntakeHold;
@@ -94,12 +94,12 @@ export const useIntakeSave = (
   const discarding = useMutation({
     ...intakeDiscardOptions(queryClient, draft, scope, isSameCoach),
     onSuccess: (_: unknown, done: DiscardDone) => {
-      if (isSameCoach()) done(true, !away.current);
+      if (isSameCoach()) done(null, !away.current);
     },
-    onError: (_: Error, done: DiscardDone) => {
+    onError: (error: Error, done: DiscardDone) => {
       draft.discarded = false;
       closing.current = false;
-      if (isSameCoach()) done(false, !away.current);
+      if (isSameCoach()) done(error, !away.current);
     },
   });
 

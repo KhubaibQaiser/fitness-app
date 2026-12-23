@@ -134,6 +134,7 @@ type RequestOptions = {
   skipAuth?: boolean;
   _retried?: boolean;
   headers?: Record<string, string>;
+  signal?: AbortSignal | undefined;
 };
 
 const parseProblem = async (response: Response): Promise<T.Problem | null> =>
@@ -386,6 +387,7 @@ const send = async (
     credentials: fetchCredentials(),
     headers,
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    ...(options.signal !== undefined ? { signal: options.signal } : {}),
   });
   scheduleProactiveRefresh();
 
@@ -728,19 +730,18 @@ export const api = {
   /** The signed-in coach's unfinished intakes (F7.9). */
   intakeDrafts: {
     list: () => request<{ items: T.IntakeDraftSummary[] }>('GET', '/v1/intake-drafts'),
-    get: (draftId: string) => request<T.IntakeDraft>('GET', `/v1/intake-drafts/${draftId}`),
-    create: (input: T.IntakeDraftInput, idempotencyKey?: string) =>
-      request<T.IntakeDraft>(
-        'POST',
-        '/v1/intake-drafts',
-        input,
-        idempotencyKey === undefined ? {} : { headers: { 'idempotency-key': idempotencyKey } },
-      ),
-    update: (draftId: string, input: T.IntakeDraftInput) =>
-      request<T.IntakeDraft>('PUT', `/v1/intake-drafts/${draftId}`, input),
+    get: (draftId: string, signal?: AbortSignal) =>
+      request<T.IntakeDraft>('GET', `/v1/intake-drafts/${draftId}`, undefined, { signal }),
+    create: (input: T.IntakeDraftInput, idempotencyKey?: string, signal?: AbortSignal) =>
+      request<T.IntakeDraft>('POST', '/v1/intake-drafts', input, {
+        ...(idempotencyKey === undefined ? {} : { headers: { 'idempotency-key': idempotencyKey } }),
+        signal,
+      }),
+    update: (draftId: string, input: T.IntakeDraftInput, signal?: AbortSignal) =>
+      request<T.IntakeDraft>('PUT', `/v1/intake-drafts/${draftId}`, input, { signal }),
     /** Answers 204 with no body. */
-    discard: async (draftId: string): Promise<void> => {
-      const response = await send('DELETE', `/v1/intake-drafts/${draftId}`);
+    discard: async (draftId: string, signal?: AbortSignal): Promise<void> => {
+      const response = await send('DELETE', `/v1/intake-drafts/${draftId}`, undefined, { signal });
       if (!response.ok) await throwApiError(response);
     },
   },

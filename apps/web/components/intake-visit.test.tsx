@@ -51,6 +51,7 @@ const { useIntakeVisit } =
 
 const { setSessionPresence } =
   await import('../../../packages/app/src/features/shell/session-presence');
+const { shouldRetryQuery } = await import('../../../packages/app/src/provider/retry-query');
 const { deviceSignOutDeps } = await import('../../../packages/app/src/features/auth/sign-out-deps');
 const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
 
@@ -93,9 +94,14 @@ const problem = (status: number) =>
     status,
   });
 
+const abortOf = (signal: AbortSignal | undefined) =>
+  new Promise<never>((_resolve, reject) => {
+    signal?.addEventListener('abort', () => reject(signal.reason as Error));
+  });
+
 const fakeFetch = async (
   url: string,
-  init: { method?: string; body?: string; headers?: object },
+  init: { method?: string; body?: string; headers?: object; signal?: AbortSignal },
 ) => {
   const path = url.replace(/^https?:\/\/[^/]+/, '');
   const method = init.method ?? 'GET';
@@ -103,7 +109,7 @@ const fakeFetch = async (
   const key = new Headers(Object.entries(init.headers ?? {})).get('idempotency-key');
   const request = { method, path, name: input?.data.client?.name, key };
   if (path.startsWith('/v1/intake-drafts') && method !== 'GET') server.sent.push(request);
-  const answer = await server.answer(request);
+  const answer = await Promise.race([server.answer(request), abortOf(init.signal)]);
   if (answer === 'other 404') return new Response('Not found', { status: 404 });
   if (answer === 'drop') throw new TypeError('Failed to fetch');
   if (typeof answer === 'number' && answer >= 400) return problem(answer);
@@ -1151,5 +1157,121 @@ describe("the close question on the browser's Back (O448)", () => {
     await type('Sara');
     await visit('/clients');
     expect(await traverse('traverse', true)).toBe(false);
+  });
+});
+
+describe('a draft request that gets no answer (O477)', () => {
+  const hang = () => new Promise<number>(() => undefined);
+  const stall = (method: string) => {
+    server.answer = (r) => (r.method === method ? hang() : 200);
+  };
+  const wait = async (ms: number) => {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+    await settle();
+  };
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException('timed out', 'TimeoutError')), ms);
+      return controller.signal;
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('shows Not saved after 30 seconds, keeps the typing, and Retry saves it', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    stall('PUT');
+    await type('Sara Ahmed');
+    await leaveField();
+    await wait(29_000);
+    expect(shown.saveState).toBe('saving');
+    await wait(1_000);
+    expect(shown.saveState).toBe('failed');
+    expect(shown.values.name).toBe('Sara Ahmed');
+    server.answer = () => 200;
+    await press(() => shown.retrySave());
+    expect(shown.saveState).toBe('saved');
+    expect(server.drafts.get('d1')?.data.client?.name).toBe('Sara Ahmed');
+  });
+
+  it('retries a first save that got no answer with the same key', async () => {
+    await open('/clients/new');
+    stall('POST');
+    await type('Sara');
+    await leaveField();
+    await wait(30_000);
+    expect(shown.saveState).toBe('failed');
+    server.answer = () => 200;
+    await press(() => shown.retrySave());
+    expect(shown.saveState).toBe('saved');
+    const keys = server.sent.filter((r) => r.method === 'POST').map((r) => r.key);
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).toBe(keys[0]);
+    expect(server.drafts.size).toBe(1);
+  });
+
+  it('gives up on a Discard, says it may not have happened, and lets the coach leave', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    stall('DELETE');
+    await askToLeave();
+    await discard();
+    await wait(30_000);
+    expect(refused.mock.calls).toEqual([
+      [
+        'The server did not answer, so the draft may not be discarded. Check your connection, then try again.',
+      ],
+    ]);
+    expect(shown.leaving.isAsking).toBe(false);
+    expect(methods()).toEqual(['DELETE']);
+    server.answer = () => 200;
+    await askToLeave();
+    expect(shown.leaving.busy).toBe(null);
+    await keep();
+    expect(address()).toBe('/clients');
+  });
+
+  it('does not bring back a draft whose Discard reached the server but got no answer', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    stall('DELETE');
+    await askToLeave();
+    await discard();
+    server.drafts.clear();
+    await wait(30_000);
+    server.answer = () => 200;
+    await type('Sara Ahmed');
+    await leaveField();
+    expect(server.drafts.size).toBe(0);
+    expect(methods()).toEqual(['DELETE', 'PUT']);
+    expect(address()).toBe('/clients');
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops loading a draft after 30 seconds, once, and can try again', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    queryClient = new QueryClient({
+      defaultOptions: { queries: { staleTime: 15_000, retry: shouldRetryQuery } },
+    });
+    let loads = 0;
+    server.answer = (r) => {
+      if (r.path !== '/v1/intake-drafts/d1') return 200;
+      loads += 1;
+      return hang();
+    };
+    await open('/clients/new?draft=d1');
+    await wait(30_000);
+    expect(shown.failed).toBe(true);
+    expect(loads).toBe(1);
+    server.answer = () => 200;
+    await press(() => shown.retry());
+    expect(shown.values.name).toBe('Sara');
   });
 });

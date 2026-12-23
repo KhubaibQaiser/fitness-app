@@ -6,6 +6,8 @@ import { setGdDockHold } from '../../glass-deck/gd-dock-hold';
 import type { useIntakeSave } from './use-intake-save';
 
 const NOT_DISCARDED = 'The draft was not discarded. Check your connection, then try again.';
+const NOT_ANSWERED =
+  'The server did not answer, so the draft may not be discarded. Check your connection, then try again.';
 const OWN_BACK = 'intake-leave';
 
 type Traverser = EventTarget & {
@@ -102,10 +104,10 @@ export const useIntakeLeave = ({
     discard: () => {
       if (busy !== null) return;
       setBusy('discard');
-      saving.discard((isDiscarded, onScreen) => {
+      saving.discard((error, onScreen) => {
         if (onScreen) close();
-        if (!isDiscarded) {
-          toast.error(NOT_DISCARDED);
+        if (error !== null) {
+          toast.error(error.name === 'TimeoutError' ? NOT_ANSWERED : NOT_DISCARDED);
           return;
         }
         toast.success('Draft discarded');

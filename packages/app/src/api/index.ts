@@ -298,8 +298,14 @@ export const intakeDraftsQueryOptions = () =>
 
 export const useIntakeDrafts = () => useQuery(intakeDraftsQueryOptions());
 
+const INTAKE_DRAFT_TIMEOUT_MS = 30_000;
+const intakeDraftTimeout = () => AbortSignal.timeout(INTAKE_DRAFT_TIMEOUT_MS);
+
 export const intakeDraftQueryOptions = (draftId: string) =>
-  queryOptions({ queryKey: qk.intakeDraft(draftId), queryFn: () => api.intakeDrafts.get(draftId) });
+  queryOptions({
+    queryKey: qk.intakeDraft(draftId),
+    queryFn: () => api.intakeDrafts.get(draftId, intakeDraftTimeout()),
+  });
 
 /** One draft with its fields, to resume it; idle while `draftId` is null. */
 export const useIntakeDraft = (draftId: string | null) =>
@@ -318,8 +324,8 @@ export type SaveIntakeDraftVars = IntakeDraftInput & { draftId?: string; idempot
 export const saveIntakeDraftOptions = (queryClient: QueryClient) => ({
   mutationFn: ({ draftId, idempotencyKey, ...input }: SaveIntakeDraftVars) =>
     draftId === undefined
-      ? api.intakeDrafts.create(input, idempotencyKey)
-      : api.intakeDrafts.update(draftId, input),
+      ? api.intakeDrafts.create(input, idempotencyKey, intakeDraftTimeout())
+      : api.intakeDrafts.update(draftId, input, intakeDraftTimeout()),
   onSuccess: (draft: IntakeDraft) => {
     queryClient.setQueryData(qk.intakeDraft(draft.id), draft);
     invalidateDraftViews(queryClient);
@@ -329,7 +335,7 @@ export const saveIntakeDraftOptions = (queryClient: QueryClient) => ({
 export const useSaveIntakeDraft = () => useMutation(saveIntakeDraftOptions(useQueryClient()));
 
 export const discardIntakeDraftOptions = (queryClient: QueryClient) => ({
-  mutationFn: (draftId: string) => api.intakeDrafts.discard(draftId),
+  mutationFn: (draftId: string) => api.intakeDrafts.discard(draftId, intakeDraftTimeout()),
   onSuccess: (_: unknown, draftId: string) => {
     queryClient.removeQueries({ queryKey: qk.intakeDraft(draftId) });
     invalidateDraftViews(queryClient);

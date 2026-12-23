@@ -147,6 +147,7 @@ Where a draft's save stands, in the head. `role="status"`.
 - **Not saved:** the text in `flag`: the 16 px `warn`, "Not saved", then a "Retry" button (650, underlined 1 px with 4 px offset, 44 tall, padding `0 4px`). The alert region says "The draft was not saved. Everything you entered is still here."
 - **Before the first save:** empty; it takes no room.
 - When it saves (O437): on every step change, and when a field is left (`change`); a choice, a switch, a chip or an activity stop saves when pressed. Typing alone does not save.
+- **No answer (O477).** A draft create, update, discard and load each give up after 30 seconds. A save then shows "Not saved" with the typing kept, and Retry sends a first save again with its idempotency key. A load shows "Could not load this draft" with "Try again", without trying again by itself. A discard says "The server did not answer, so the draft may not be discarded. Check your connection, then try again." and stays on the form; if the server did delete the draft, the next save finds it gone (5.19) and no new draft is made.
 
 ### 5.3 The step control (new) and the line under the title
 
