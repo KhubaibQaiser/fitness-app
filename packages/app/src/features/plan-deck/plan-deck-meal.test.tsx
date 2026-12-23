@@ -195,6 +195,7 @@ describe('adding an option to a draft (17.7)', () => {
     const h = html(meal(2), '0.2', null, { undo });
     expect(h).toContain('Option B added by the planner.');
     expect(h).toContain('>Undo<');
+    expect(h).not.toContain('<p class="undo5"');
   });
   it('no clear answer: "Check again" in place of "Try again", and no Undo that could take the next option', () => {
     const failed = { planId: 'p1', mealKey: '0', letter: 'B', line: 'Why.', lost: true };
