@@ -26,13 +26,14 @@ const checkIn = (
   weightKg: number | null,
   adherenceRating: number | null = 4,
   status: ProgressCheckIn['status'] = 'COMPLETED',
+  completedAt: string | null = null,
 ): ProgressCheckIn => ({
   kind: 'CHECK_IN',
   id: `check-in-${date}`,
   goalId: 'goal',
   date,
   status,
-  completedAt: null,
+  completedAt,
   weightKg,
   changeKg: null,
   adherenceRating,
@@ -73,7 +74,7 @@ const resultsOf = (
     ['plan-1', LOSE],
     ['plan-2', GAIN],
   ],
-) => planResults({ today, events }, new Map(goals));
+) => planResults({ today, events }, 'Asia/Karachi', new Map(goals));
 
 describe('planResults', () => {
   it("gives each version its own dates, weight change, check-ins and the goal it was made from, whatever today's goal is", () => {
@@ -112,22 +113,19 @@ describe('planResults', () => {
     expect(live?.weeklyChangeKg).toBeGreaterThan(0);
   });
 
-  it('smooths the weights and takes their slope as a check-in does', () => {
+  it('takes the line through the weigh-ins as a check-in does', () => {
+    const weights = [80, 80, 76, 80];
     const events = [
       published(1, '2026-07-01'),
-      weighIn('2026-07-01', 80),
-      weighIn('2026-07-08', 80),
-      weighIn('2026-07-15', 76),
-      weighIn('2026-07-22', 80),
+      ...weights.map((kg, week) => weighIn(day('2026-07-01', week * 7), kg)),
     ];
-    // Smoothed at 0.25: 80, 80, 79, 79.25; least squares over 0, 7, 14 and 21 days.
-    expect(resultsOf(events, '2026-07-22')[0]?.weeklyChangeKg).toBe(-0.33);
+    expect(resultsOf(events, '2026-07-22')[0]?.weeklyChangeKg).toBe(-0.4);
   });
 
   it.each([
     ['three weigh-ins over 21 days', [0, 10, 21], null],
-    ['four weigh-ins over 9 days', [0, 3, 6, 9], null],
-    ['four weigh-ins over 10 days', [0, 3, 6, 10], 0],
+    ['four weigh-ins over 19 days', [0, 6, 12, 19], null],
+    ['four weigh-ins over 20 days', [0, 6, 12, 20], 0],
   ])('%s', (_name, days, expected) => {
     const events = [
       published(1, '2026-07-01'),
@@ -159,6 +157,30 @@ describe('planResults', () => {
     const [second, first] = resultsOf(events, '2026-07-16');
     expect(first).toMatchObject({ checkIns: { done: 1, expected: 1 }, adherence: 2 });
     expect(second).toMatchObject({ checkIns: { done: 1, expected: 1 }, adherence: 5 });
+  });
+
+  it('gives a check-in done before its day to the version it was done under', () => {
+    const events = [
+      published(1, '2026-07-01'),
+      ...[80, 79.5, 79].map((kg, week) => weighIn(day('2026-07-01', week * 7), kg)),
+      published(2, '2026-07-21'),
+      checkIn('2026-07-23', 78.5, 2, 'COMPLETED', '2026-07-20T20:00:00.000Z'),
+    ];
+    const [second, first] = resultsOf(events, '2026-07-24');
+    expect(first).toMatchObject({ checkIns: { done: 1, expected: 2 }, adherence: 2 });
+    expect(first?.weeklyChangeKg).not.toBeNull();
+    expect(second).toMatchObject({ checkIns: { done: 0, expected: 0 }, adherence: null });
+  });
+
+  it('keeps a check-in done late on its own day', () => {
+    const events = [
+      published(1, '2026-07-01'),
+      checkIn('2026-07-08', 80, 2, 'COMPLETED', '2026-07-12T09:00:00.000Z'),
+      published(2, '2026-07-10'),
+    ];
+    const [second, first] = resultsOf(events, '2026-07-16');
+    expect(first).toMatchObject({ checkIns: { done: 1 }, adherence: 2 });
+    expect(second).toMatchObject({ checkIns: { done: 0 }, adherence: null });
   });
 
   it('expects one check-in a week and counts only the completed ones', () => {

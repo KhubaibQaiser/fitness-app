@@ -6,15 +6,14 @@ import {
   GOAL_PRESETS,
   GOAL_RATES,
   goalDeltaFraction,
-  trendWeights,
   weeklyDeltaKgFromKcal,
   weeklySlope,
   type WeighIn,
 } from '@gymos/core/nutrition';
 import { schema as s, type Db } from '@gymos/db';
 import { weeklyDeltaKgFromManifest, type TenantManifest } from '../tenancy';
-import { daysBetween } from './outlet-day';
-import { getProgressSeries, type ProgressSeries } from './progress';
+import { daysBetween, outletDayOf } from './outlet-day';
+import { getProgressSeries, type ProgressCheckIn, type ProgressSeries } from './progress';
 
 const generationGoal = z.object({
   preset: z.enum(GOAL_PRESETS),
@@ -71,23 +70,34 @@ const weeklyChangeOf = (weights: readonly { date: string; weightKg: number }[]):
     t: DateTime.fromISO(date, { zone: 'utc' }).toMillis(),
     weightKg,
   }));
-  return Number(weeklySlope(trendWeights(weighIns, ADAPTIVE.emaAlpha)).toFixed(2));
+  return Number(weeklySlope(weighIns).toFixed(2));
+};
+
+const checkInDay = ({ date, completedAt }: ProgressCheckIn, zone: string): string => {
+  if (completedAt === null) return date;
+  const doneOn = outletDayOf(completedAt, zone);
+  return doneOn < date ? doneOn : date;
 };
 
 export const planResults = (
   { today, events }: Pick<ProgressSeries, 'today' | 'events'>,
+  zone: string,
   goals: ReadonlyMap<string, PlanGoal>,
 ): PlanResult[] => {
   const publishes = events
     .flatMap((e) => (e.kind === 'PLAN_PUBLISHED' ? [e] : []))
     .sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
-  const weights = events.flatMap((e) =>
-    e.kind === 'PLAN_PUBLISHED' || e.weightKg === null
-      ? []
-      : [{ date: e.date, weightKg: e.weightKg }],
-  );
+  const weights = events
+    .flatMap((e) =>
+      e.kind === 'PLAN_PUBLISHED' || e.weightKg === null
+        ? []
+        : [{ date: e.kind === 'CHECK_IN' ? checkInDay(e, zone) : e.date, weightKg: e.weightKg }],
+    )
+    .sort((a, b) => a.date.localeCompare(b.date));
   const completed = events.flatMap((e) =>
-    e.kind === 'CHECK_IN' && e.status === 'COMPLETED' ? [e] : [],
+    e.kind === 'CHECK_IN' && e.status === 'COMPLETED'
+      ? [{ date: checkInDay(e, zone), adherenceRating: e.adherenceRating }]
+      : [],
   );
 
   return publishes
@@ -123,20 +133,26 @@ export const listPlanResults = async (
   clientId: string,
   manifest: TenantManifest,
 ): Promise<PlanResult[] | null> => {
-  const [series, generations] = await Promise.all([
+  const [series, [outlet], generations] = await Promise.all([
     getProgressSeries(db, clientId),
+    db
+      .select({ timezone: s.outlets.timezone })
+      .from(s.clients)
+      .innerJoin(s.outlets, eq(s.outlets.id, s.clients.outletId))
+      .where(eq(s.clients.id, clientId))
+      .limit(1),
     db
       .select({ planId: s.mealPlans.id, inputs: s.planGenerations.inputs })
       .from(s.mealPlans)
       .innerJoin(s.planGenerations, eq(s.planGenerations.id, s.mealPlans.generationId))
       .where(and(eq(s.mealPlans.clientId, clientId), isNotNull(s.mealPlans.publishedAt))),
   ]);
-  if (series === null) return null;
+  if (series === null || outlet === undefined) return null;
   const goals = new Map(
     generations.flatMap(({ planId, inputs }) => {
       const goal = planGoalOf(inputs, manifest);
       return goal === null ? [] : [[planId, goal] as const];
     }),
   );
-  return planResults(series, goals);
+  return planResults(series, outlet.timezone, goals);
 };

@@ -6,7 +6,7 @@
  */
 
 import { type ClientIntake, type SignedClientIntake } from '@gymos/core';
-import { type VerdictReason } from '@gymos/core/nutrition';
+import { type ReligiousCode, type VerdictReason } from '@gymos/core/nutrition';
 
 export type { ClientIntake, SignedClientIntake, VerdictReason };
 
@@ -736,6 +736,7 @@ export type Food = {
   allergenTags: string[];
   servingUnits: { name: string; grams: number }[];
   unit: PortionUnit;
+  brokenRule?: ReligiousCode | null;
 };
 
 export const NOTIFICATION_TYPES = [
@@ -783,8 +784,11 @@ export type PlanDiffEntry = {
   foodId: string;
   foodName: string;
   kind: 'portion' | 'added' | 'removed';
+  unit?: PortionUnit;
   fromGrams?: number;
+  fromAmount?: number;
   toGrams?: number;
+  toAmount?: number;
   kcalDelta: number;
 };
 

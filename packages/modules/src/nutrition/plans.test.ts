@@ -328,6 +328,7 @@ describe('pdfMeals', () => {
 });
 
 describe('diffPlanItems', () => {
+  const CUP = { name: 'cup', grams: 50, step: 0.25, max: null, maxGrams: null };
   const row = (day: number, mealIndex: number, foodId: string, grams: number) =>
     ({
       day,
@@ -336,6 +337,8 @@ describe('diffPlanItems', () => {
       foodId,
       portionGrams: grams,
       macros: { kcal: grams, proteinG: 0, fatG: 0, carbsG: 0 },
+      unit: { ...CUP, name: `cup of ${foodId}` },
+      amount: grams / CUP.grams,
     }) as unknown as Parameters<typeof diffPlanItems>[0][number];
 
   it('speaks options: the same food in another option is an add and a remove', () => {
@@ -351,6 +354,19 @@ describe('diffPlanItems', () => {
       [1, 1, 'A', 'portion'],
       [1, 1, 'B', 'removed'],
       [1, 2, 'B', 'added'],
+    ]);
+  });
+
+  it("gives the food's unit, and the amount on each side the change has", () => {
+    const entries = diffPlanItems(
+      [row(1, 1, 'a', 100), row(1, 1, 'b', 25)],
+      [row(1, 1, 'a', 150), row(1, 1, 'c', 200)],
+      new Map(),
+    );
+    expect(entries.map((e) => [e.kind, e.unit.name, e.fromAmount, e.toAmount])).toEqual([
+      ['portion', 'cup of a', 2, 3],
+      ['removed', 'cup of b', 0.5, undefined],
+      ['added', 'cup of c', undefined, 4],
     ]);
   });
 });

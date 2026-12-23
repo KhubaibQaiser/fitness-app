@@ -1,4 +1,5 @@
 import { z } from '@hono/zod-openapi';
+import { RELIGIOUS_CODES } from '@gymos/core/nutrition';
 import {
   PROGRESS_LIMIT,
   ROSTER_PAGE_SIZE,
@@ -888,6 +889,12 @@ export const verdictReasonSchema = z
       minSpanDays: z.number(),
     }),
     z.object({
+      code: z.literal('TOO_EARLY_TO_TELL'),
+      lowKgPerWeek: z.number(),
+      highKgPerWeek: z.number(),
+      expectedKgPerWeek: z.number(),
+    }),
+    z.object({
       code: z.literal('RED_FLAG'),
       flag: z.enum(['BP_CRISIS', 'BP_ELEVATED_WITH_MEDICAL', 'RHR_SPIKE', 'RAPID_LOSS']),
     }),
@@ -1033,6 +1040,10 @@ export const foodList = z
         allergenTags: z.array(z.string()),
         servingUnits: z.array(z.object({ name: z.string(), grams: z.number() })),
         unit: portionUnit,
+        brokenRule: z.enum(RELIGIOUS_CODES).nullable().optional().openapi({
+          description:
+            "The client's dietary rule this food breaks, so swap, add and publish refuse it; null when it breaks none. Only with clientId. A food not recorded as halal, vegetarian or vegan breaks that rule.",
+        }),
       }),
     ),
   })
@@ -1091,7 +1102,7 @@ export const planResult = z
       .openapi({ description: 'Whole weeks from `from` to `to`, or to today.' }),
     weeklyChangeKg: z.number().nullable().openapi({
       description:
-        'Weight change a week in those dates, from the smoothed trend. Null with under 4 weigh-ins or under 10 days between the first and the last.',
+        'Weight change a week in those dates, from the straight line through the weigh-ins. Null with under 4 weigh-ins or under 20 days between the first and the last.',
     }),
     goal: z
       .object({
@@ -1258,8 +1269,11 @@ export const planDiffResponse = z
           foodId: z.uuid(),
           foodName: z.string(),
           kind: z.enum(['portion', 'added', 'removed']),
+          unit: portionUnit,
           fromGrams: z.number().optional(),
+          fromAmount: z.number().optional(),
           toGrams: z.number().optional(),
+          toAmount: z.number().optional(),
           kcalDelta: z.number(),
         }),
       )
