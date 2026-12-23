@@ -149,18 +149,25 @@ const POP_WIDTH = 340;
 
 /**
  * The popover's place in the viewport (9.58): 8 under the field with its start edge on the field's; 8 above when it
- * does not fit below with 16 to spare. `x` is the panel's left edge (a DOMRect's `x`), whatever the direction.
+ * does not fit below with 16 to spare, and always 16 inside the window's sides. `x` is the panel's left edge (a DOMRect's `x`), whatever the direction.
  */
 export const calendarDeckPlace = (
   field: { top: number; bottom: number; x: number; width: number },
   panelHeight: number,
   viewportHeight: number,
   rtl: boolean,
+  viewportWidth: number,
 ): { top: number; x: number; above: boolean } => {
   const above = field.bottom + GAP + panelHeight > viewportHeight - SPARE;
   return {
     top: above ? Math.max(SPARE, field.top - GAP - panelHeight) : field.bottom + GAP,
-    x: rtl ? field.x + field.width - POP_WIDTH : field.x,
+    x: Math.max(
+      SPARE,
+      Math.min(
+        rtl ? field.x + field.width - POP_WIDTH : field.x,
+        viewportWidth - SPARE - POP_WIDTH,
+      ),
+    ),
     above,
   };
 };

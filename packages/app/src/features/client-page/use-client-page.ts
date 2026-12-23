@@ -395,7 +395,9 @@ export const useClientPage = (
       else if (byArrow !== undefined) choose(byArrow);
       else if (e.key === 'Enter') {
         const t = e.target as HTMLElement | null;
-        if (t?.closest('[role=button],[role=link],a,button') == null) runStep();
+        if (t?.closest('[role=button],[role=link],a,button') != null) return;
+        e.preventDefault();
+        runStep();
       }
     };
     document.addEventListener('keydown', onKey);

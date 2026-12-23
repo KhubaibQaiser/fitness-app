@@ -111,6 +111,7 @@ export const useDeckDateField = ({
       dialog.offsetHeight,
       window.innerHeight,
       getComputedStyle(field).direction === 'rtl',
+      window.innerWidth,
     );
     dialog.style.top = `${String(spot.top)}px`;
     dialog.style.left = `${String(spot.x)}px`;
