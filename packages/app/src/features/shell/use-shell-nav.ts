@@ -23,12 +23,13 @@ export const useShellNav = (fixed?: GdDockHref) => {
   return {
     active,
     go: (href: GdDockHref) => {
-      const leave = () =>
+      const leave = (how?: 'replace') =>
         startTransition(() => {
           setActive(href);
-          router.push(href);
+          if (how === 'replace') router.replace(href);
+          else router.push(href);
         });
-      // A screen with unsaved input asks first (check-in 5.22); it calls `leave` if the coach discards.
+      // A screen with unsaved input asks first (check-in 5.22); it calls `leave` once the coach has answered.
       if (!gdDockHeld(leave)) leave();
     },
   };

@@ -17,6 +17,7 @@ import { isDraftGone } from './intake-save-options';
 import { validateIntakeStep, type IntakeErrors, type IntakeFieldId } from './intake-validate';
 import {
   blankIntake,
+  intakeCalled,
   intakeStepName,
   intakeStepOf,
   isIntakeEntered,
@@ -36,7 +37,7 @@ const STEP_BEFORE: Record<IntakeStep, IntakeStep> = { 1: 1, 2: 1, 3: 2, 4: 3, 5:
 
 const DRAFT_GONE =
   'This draft is no longer here. It was discarded, or it is more than 30 days old.';
-const DRAFT_GONE_MS = 8_000;
+const WARNING_MS = 8_000;
 
 /** What the screen focuses to show a failing field: an input, a choice's button or a wrapper holding one. */
 type Focusable = { focus: (options?: FocusOptions) => void };
@@ -95,7 +96,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const calc = today === null ? null : buildIntakeCalc(values, prefs, config.data, today);
   const bodyOf = (v: IntakeValues, at: IntakeStep) => ({ step: at, data: intakeToDraft(v, prefs) });
   const leaveGoneDraft = (onScreen: boolean) => {
-    toast.warning(DRAFT_GONE, undefined, DRAFT_GONE_MS);
+    toast.warning(DRAFT_GONE, undefined, WARNING_MS);
     if (onScreen) router.replace('/clients');
   };
   const saving = useIntakeSave(
@@ -114,6 +115,11 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     setReached(at);
     saving.resumed(bodyOf(restored, at));
   }
+  useEffect(() => {
+    if (!visit.isRefused) return;
+    const said = `${intakeCalled(values.name)} is not saved yet. Press Retry, then open the other draft.`;
+    toast.warning(said, undefined, WARNING_MS);
+  }, [visit.isRefused]);
   const toldGone = useRef(false);
   useEffect(() => {
     if (!gone || toldGone.current) return;
@@ -142,7 +148,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     saving,
     isEntered: draft !== null && !isHidden && isIntakeEntered(draft),
     onAsk: () => setFoodSheet(false),
-    leave: () => router.push('/clients'),
+    leave: () => router.replace('/clients'),
   });
   useEffect(
     () => () => {

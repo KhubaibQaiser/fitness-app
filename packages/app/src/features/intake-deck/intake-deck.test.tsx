@@ -55,6 +55,7 @@ describe('the food search sheet (design 5.22)', () => {
           coachId: null,
           resumeId: null,
           isWaiting: false,
+          isRefused: false,
           onSaved: () => undefined,
           onHold: () => undefined,
           onEnding: () => undefined,

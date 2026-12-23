@@ -6,6 +6,16 @@ import { setGdDockHold } from '../../glass-deck/gd-dock-hold';
 import type { useIntakeSave } from './use-intake-save';
 
 const NOT_DISCARDED = 'The draft was not discarded. Check your connection, then try again.';
+const OWN_BACK = 'intake-leave';
+
+type Traverser = EventTarget & {
+  traverseTo: (key: unknown, options: { info: string }) => unknown;
+};
+
+const canTraverse = (target: unknown): target is Traverser =>
+  target instanceof EventTarget &&
+  'traverseTo' in target &&
+  typeof target.traverseTo === 'function';
 
 export const useIntakeLeave = ({
   saving,
@@ -21,8 +31,10 @@ export const useIntakeLeave = ({
   const [isAsking, setIsAsking] = useState(false);
   const [busy, setBusy] = useState<'keep' | 'discard' | null>(null);
   const keepRef = useRef<HTMLButtonElement | null>(null);
+  const goRef = useRef(leave);
 
-  const ask = () => {
+  const ask = (go: () => void) => {
+    goRef.current = go;
     onAsk();
     setIsAsking(true);
   };
@@ -32,8 +44,8 @@ export const useIntakeLeave = ({
   };
 
   useEffect(() => {
-    const askFirst = () => {
-      ask();
+    const askFirst = (go: (how?: 'replace') => void) => {
+      ask(() => go('replace'));
       return true;
     };
     setGdDockHold({ away: true, guard: isEntered ? askFirst : null });
@@ -44,11 +56,14 @@ export const useIntakeLeave = ({
   useEffect(() => {
     if (!isEntered || !('navigation' in window)) return undefined;
     const { navigation } = window;
-    if (!(navigation instanceof EventTarget)) return undefined;
+    if (!canTraverse(navigation)) return undefined;
     const askBeforeBack = (e: Event) => {
       if (!e.cancelable || !('navigationType' in e) || e.navigationType !== 'traverse') return;
+      if ('info' in e && e.info === OWN_BACK) return;
+      const to = 'destination' in e ? e.destination : null;
+      if (typeof to !== 'object' || to === null || !('key' in to)) return;
       e.preventDefault();
-      ask();
+      ask(() => navigation.traverseTo(to.key, { info: OWN_BACK }));
     };
     navigation.addEventListener('navigate', askBeforeBack);
     return () => navigation.removeEventListener('navigate', askBeforeBack);
@@ -60,14 +75,19 @@ export const useIntakeLeave = ({
     keepRef,
     close: () => {
       if (isEntered) {
-        ask();
+        ask(leave);
         return;
       }
       saving.closing();
       leave();
     },
     stay: () => {
-      if (busy === null) close();
+      if (busy === 'keep') {
+        saving.stayed();
+        setBusy(null);
+      }
+      goRef.current = leave;
+      setIsAsking(false);
     },
     keep: () => {
       if (busy !== null) return;
@@ -76,7 +96,7 @@ export const useIntakeLeave = ({
         close();
         if (!isKept) return;
         toast.success('Draft kept');
-        leave();
+        goRef.current();
       });
     },
     discard: () => {
@@ -89,7 +109,7 @@ export const useIntakeLeave = ({
           return;
         }
         toast.success('Draft discarded');
-        if (onScreen) leave();
+        if (onScreen) goRef.current();
       });
     },
   };

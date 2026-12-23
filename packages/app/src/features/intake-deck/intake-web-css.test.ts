@@ -20,3 +20,11 @@ describe('the empty safety banner region (design 5.10, WCAG 4.1.3, ARIA22)', () 
     expect(rules).toEqual(['position:absolute;']);
   });
 });
+
+describe('the close question while it fades out (design 5.18, shared 9.54)', () => {
+  it('takes no press unless it is on', () => {
+    const css = intakeWebCss();
+    expect(/\.ask\{[^}]*pointer-events:none;/.test(css)).toBe(true);
+    expect(/\.ask\.on\{[^}]*pointer-events:auto;/.test(css)).toBe(true);
+  });
+});

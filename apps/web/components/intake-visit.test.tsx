@@ -10,21 +10,18 @@ import {
   type Me,
 } from '@gymos/contracts';
 
-const { warn, moved, done, refused, session } = vi.hoisted(() => ({
+const { warn, moved, done, refused } = vi.hoisted(() => ({
   warn: vi.fn(),
   done: vi.fn(),
   refused: vi.fn(),
-  session: { isOn: true },
   moved: new Set<() => void>(),
 }));
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('@gymos/ui', () => ({
   useReducedMotion: () => true,
+  glassWebCss: () => '',
   toast: { warning: warn, success: done, error: refused },
-}));
-vi.mock('../../../packages/app/src/features/shell/session-presence', () => ({
-  getSessionPresence: () => session.isOn,
 }));
 vi.mock('solito/navigation', async () => {
   const react = await import('react');
@@ -52,6 +49,9 @@ const { useIntakeScreen } =
 const { useIntakeVisit } =
   await import('../../../packages/app/src/features/intake-deck/use-intake-visit');
 
+const { setSessionPresence } =
+  await import('../../../packages/app/src/features/shell/session-presence');
+const { deviceSignOutDeps } = await import('../../../packages/app/src/features/auth/sign-out-deps');
 const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
 
 type Visit = Parameters<typeof useIntakeScreen>[0];
@@ -217,7 +217,8 @@ beforeEach(() => {
   warn.mockClear();
   done.mockClear();
   refused.mockClear();
-  session.isOn = true;
+  document.cookie = 'gymos_hint=9999999999.9999999999';
+  setSessionPresence(true);
   queryClient = new QueryClient({
     defaultOptions: { queries: { staleTime: 15_000, retry: false } },
   });
@@ -544,9 +545,9 @@ describe('one visit of the intake', () => {
     expect(isStopped()).toBe(false);
     await type('Sara');
     expect(isStopped()).toBe(true);
-    session.isOn = false;
+    setSessionPresence(false);
     expect(isStopped()).toBe(false);
-    session.isOn = true;
+    setSessionPresence(true);
     await leaveField();
     expect(shown.saveState).toBe('saved');
     expect(isStopped()).toBe(false);
@@ -777,6 +778,135 @@ describe('the close question (design 5.18)', () => {
     expect(shown.values.name).toBe('Sara');
   });
 
+  it('goes back to the form while Keep waits, and the save landing moves nothing', async () => {
+    await open('/clients/new');
+    const release = holdOnly('POST');
+    await type('Sara');
+    await askToLeave();
+    await keep();
+    await press(() => shown.leaving.stay());
+    expect(shown.leaving.isAsking).toBe(false);
+    await release(200);
+    expect(address()).toBe('/clients/new?draft=d1');
+    expect(shown.values.name).toBe('Sara');
+    expect(shown.saveState).toBe('saved');
+    expect(done).not.toHaveBeenCalled();
+    await askToLeave();
+    expect(shown.leaving.busy).toBe(null);
+    await keep();
+    expect(address()).toBe('/clients');
+  });
+
+  it('goes back to the form while Discard waits, sends no save, and leaves once it is gone', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    const release = holdOnly('DELETE');
+    await askToLeave();
+    await discard();
+    await press(() => shown.leaving.stay());
+    expect(shown.leaving.isAsking).toBe(false);
+    await type('Sara Ahmed');
+    await leaveField();
+    await askToLeave();
+    expect(shown.leaving.busy).toBe('discard');
+    await discard();
+    await press(() => shown.leaving.stay());
+    await release(200);
+    expect(methods()).toEqual(['DELETE']);
+    expect(server.drafts.size).toBe(0);
+    expect(done.mock.calls).toEqual([['Draft discarded']]);
+    expect(address()).toBe('/clients');
+  });
+
+  it('saves again when a Discard the coach went back from fails', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    const release = holdOnly('DELETE');
+    await askToLeave();
+    await discard();
+    await press(() => shown.leaving.stay());
+    await release(500);
+    expect(refused).toHaveBeenCalledTimes(1);
+    server.answer = () => 200;
+    await type('Sara Ahmed');
+    await leaveField();
+    expect(server.drafts.get('d1')?.data.client?.name).toBe('Sara Ahmed');
+    expect(shown.saveState).toBe('saved');
+  });
+
+  it.each([
+    ['keep', keep],
+    ['discard', discard],
+  ])('leaves in place of the intake in history after %s', async (_how, answer) => {
+    await open('/clients/new');
+    await type('Sara');
+    await askToLeave();
+    const entries = window.history.length;
+    await answer();
+    expect(address()).toBe('/clients');
+    expect(window.history.length).toBe(entries);
+  });
+
+  it.each([
+    ['keep', keep],
+    ['discard', discard],
+  ])('goes on to the pressed screen after %s, not to Clients (O475)', async (_how, answer) => {
+    await open('/clients/new');
+    await type('Sara');
+    const go = vi.fn();
+    await press(() => {
+      gdDockHeld(go);
+    });
+    await answer();
+    expect(go.mock.calls).toEqual([['replace']]);
+    expect(address()).not.toBe('/clients');
+  });
+
+  it('does not discard once the signed-in coach has changed', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    const release = holdOnly('PUT');
+    await type('Sara Ahmed');
+    await leaveField();
+    await askToLeave();
+    await discard();
+    act(() => {
+      queryClient.setQueryData(['me'], { ...COACH, userId: 'coach-2' });
+    });
+    await release(200);
+    expect(methods()).toEqual(['PUT']);
+    expect(server.drafts.size).toBe(1);
+  });
+
+  it.each([
+    ['Sara Ahmed', 'Sara Ahmed'],
+    ['', 'This intake'],
+  ])('says why another draft did not open over unsaved work (%j)', async (name, called) => {
+    server.drafts.set('d9', draftOf('d9', 'Omar'));
+    await open('/clients/new');
+    server.answer = offline;
+    await type('x');
+    await type(name);
+    if (name === '') act(() => shown.edit({ sex: 'F' }));
+    await visit('/clients');
+    expect(warn).not.toHaveBeenCalled();
+    await visit('/clients/new?draft=d9');
+    const said = `${called} is not saved yet. Press Retry, then open the other draft.`;
+    expect(warn.mock.calls).toEqual([[said, undefined, 8_000]]);
+    expect(address()).toBe('/clients/new');
+  });
+
+  it('does not stop the page load of a sign-out while something is not saved', async () => {
+    const isStopped = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    await open('/clients/new');
+    server.answer = offline;
+    await type('Sara');
+    await leaveField();
+    expect(isStopped()).toBe(true);
+    act(() => deviceSignOutDeps(COACH.userId, () => undefined).clearLocal());
+    expect(isStopped()).toBe(false);
+  });
+
   it('asks before a dock or sidebar press', async () => {
     await open('/clients/new');
     await type('Sara');
@@ -787,8 +917,7 @@ describe('the close question (design 5.18)', () => {
     expect(isHeld).toBe(true);
     expect(shown.leaving.isAsking).toBe(true);
     await keep();
-    expect(address()).toBe('/clients');
-    expect(gdDockHeld(() => undefined)).toBe(false);
+    expect(done.mock.calls).toEqual([['Draft kept']]);
   });
 
   it.each([false, true])(
@@ -799,7 +928,6 @@ describe('the close question (design 5.18)', () => {
       await type('Sara');
       await askToLeave();
       await keep();
-      await press(() => shown.leaving.stay());
       expect(shown.leaving.isAsking).toBe(true);
       expect(address()).toBe('/clients/new');
       expect(done).not.toHaveBeenCalled();
@@ -956,15 +1084,20 @@ describe('the close question (design 5.18)', () => {
 
 describe("the close question on the browser's Back (O448)", () => {
   const traverse = async (navigationType: string, cancelable: boolean) => {
-    const event = Object.assign(new Event('navigate', { cancelable }), { navigationType });
+    const event = Object.assign(new Event('navigate', { cancelable }), {
+      navigationType,
+      destination: { key: 'entry-1' },
+    });
     await press(() => {
       navigation.dispatchEvent(event);
     });
     return event.defaultPrevented;
   };
   let navigation: EventTarget;
+  let traverseTo: ReturnType<typeof vi.fn>;
   beforeEach(() => {
-    navigation = new EventTarget();
+    traverseTo = vi.fn();
+    navigation = Object.assign(new EventTarget(), { traverseTo });
     vi.stubGlobal('navigation', navigation);
   });
 
@@ -977,6 +1110,27 @@ describe("the close question on the browser's Back (O448)", () => {
     expect(shown.leaving.isAsking).toBe(false);
     expect(await traverse('traverse', true)).toBe(true);
     expect(shown.leaving.isAsking).toBe(true);
+  });
+
+  it.each([
+    ['keep', keep],
+    ['discard', discard],
+  ])('goes back after %s, and does not ask again for that move (O475)', async (_how, answer) => {
+    await open('/clients/new');
+    await type('Sara');
+    await traverse('traverse', true);
+    await answer();
+    expect(traverseTo.mock.calls).toEqual([['entry-1', { info: 'intake-leave' }]]);
+    expect(address()).toBe('/clients/new');
+    const own = Object.assign(new Event('navigate', { cancelable: true }), {
+      navigationType: 'traverse',
+      destination: { key: 'entry-1' },
+      info: 'intake-leave',
+    });
+    act(() => {
+      navigation.dispatchEvent(own);
+    });
+    expect(own.defaultPrevented).toBe(false);
   });
 
   it('asks again for an unsaved intake the coach comes back to', async () => {

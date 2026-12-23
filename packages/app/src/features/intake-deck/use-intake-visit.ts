@@ -11,6 +11,8 @@ export type IntakeVisit = {
   coachId: string | null;
   resumeId: string | null;
   isWaiting: boolean;
+  /** Another draft was asked for while this one is not saved: the address goes back to this one (O476). */
+  isRefused: boolean;
   /** The draft of this visit has an id now: the address carries it (O449), so a reload resumes it. */
   onSaved: (draftId: string, onScreen: boolean) => void;
   onHold: (hold: IntakeHold) => void;
@@ -76,6 +78,7 @@ export const useIntakeVisit = (): IntakeVisit & { key: number } => {
     coachId: visit.coachId,
     resumeId: visit.resumeId,
     isWaiting: visit.isEnding && (asked === null || isAnotherDraft),
+    isRefused,
     onSaved: (id, onScreen) => {
       change((v) => (v.own.includes(id) ? v : { ...v, own: [...v.own, id] }));
       if (onScreen) showInAddress(id);

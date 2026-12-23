@@ -8,7 +8,9 @@ import { useSyncExternalStore } from 'react';
  * screen: it returns true when it took the press over (to ask first about unsaved input, 5.22) and calls `go`
  * to leave after all. One screen holds it at a time; it lets go when it unmounts.
  */
-export type GdDockHold = { away: boolean; guard: ((go: () => void) => boolean) | null };
+type GdDockGo = (how?: 'replace') => void;
+
+export type GdDockHold = { away: boolean; guard: ((go: GdDockGo) => boolean) | null };
 
 const FREE: GdDockHold = { away: false, guard: null };
 let hold = FREE;
@@ -37,4 +39,4 @@ export const useGdDockAway = (): boolean =>
   );
 
 /** True when the screen in front took the press over; the caller then does not navigate. */
-export const gdDockHeld = (go: () => void): boolean => hold.guard?.(go) ?? false;
+export const gdDockHeld = (go: GdDockGo): boolean => hold.guard?.(go) ?? false;

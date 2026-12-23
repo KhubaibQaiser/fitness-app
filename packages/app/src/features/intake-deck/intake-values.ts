@@ -104,3 +104,5 @@ const NAMES: Record<IntakeStep, string> = {
 };
 
 export const intakeStepName = (step: IntakeStep): string => NAMES[step];
+
+export const intakeCalled = (name: string): string => name.trim() || 'This intake';

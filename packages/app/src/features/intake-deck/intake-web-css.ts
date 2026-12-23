@@ -266,8 +266,8 @@ export const intakeWebCss = (): string => {
     `@media (max-width:1023px) and (prefers-reduced-motion:reduce){[data-gd-nav],[data-gd-nav][data-gd-away=on]{transform:none;transition:opacity 120ms,visibility 0s 120ms;}}` +
     `${T}${T} .ask-s{position:fixed;inset:0;z-index:60;background:var(--gd-scrim);opacity:0;pointer-events:none;transition:opacity var(--t-move);}` +
     `${T}${T} .ask-s.on{opacity:1;pointer-events:auto;}` +
-    `${T}${T} .ask{position:fixed;inset:0;z-index:61;margin:auto;width:min(360px,calc(100% - 32px));height:fit-content;opacity:0;transform:translateY(4%) scale(.96);transition:opacity ${ASK_OUT_MS}ms,transform ${ASK_OUT_MS}ms ${IN};}` +
-    `${T}${T} .ask.on{opacity:1;transform:none;transition:opacity var(--t-move),transform ${GD_MS.card}ms ${cssBezier(GD_BEZIER.card)};}` +
+    `${T}${T} .ask{position:fixed;inset:0;z-index:61;margin:auto;width:min(360px,calc(100% - 32px));height:fit-content;opacity:0;pointer-events:none;transform:translateY(4%) scale(.96);transition:opacity ${ASK_OUT_MS}ms,transform ${ASK_OUT_MS}ms ${IN};}` +
+    `${T}${T} .ask.on{opacity:1;pointer-events:auto;transform:none;transition:opacity var(--t-move),transform ${GD_MS.card}ms ${cssBezier(GD_BEZIER.card)};}` +
     `${T}${T}.rm .ask{transform:none;}` +
     `${T} .ask-in{position:relative;padding:24px;outline:0;}` +
     `${T} .ask-t{margin:0;font:650 22px/28px var(--f-display);letter-spacing:-.02em;text-wrap:balance;}` +

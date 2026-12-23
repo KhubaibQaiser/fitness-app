@@ -3,7 +3,7 @@
 import { View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { gdWebStyle } from '../../glass-deck/gd-web-style';
-import type { IntakeStep } from './intake-values';
+import { intakeCalled, type IntakeStep } from './intake-values';
 import { useIntakeCloseDialog } from './use-intake-close-dialog';
 import type { IntakeLeave } from './use-intake-leave';
 
@@ -35,7 +35,7 @@ export const IntakeCloseDialog = ({
             Keep this draft?
           </h2>
           <p id={d.lineId} className="ask-p">
-            {`${name.trim() || 'This intake'} is at step ${step} of 5. A draft waits under New client for 30 days.`}
+            {`${intakeCalled(name)} is at step ${step} of 5. A draft waits under New client for 30 days.`}
           </p>
           <span className="ask-b">
             <button

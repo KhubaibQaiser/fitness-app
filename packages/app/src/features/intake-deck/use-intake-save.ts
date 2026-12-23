@@ -215,6 +215,11 @@ export const useIntakeSave = (
       setKeeping({ done });
       if (hold === 'unsaved' && current !== null) send(current);
     },
+    /** The coach went back to the form while Keep waited: the save goes on, the wish to leave does not. */
+    stayed: () => {
+      closing.current = false;
+      setKeeping(null);
+    },
     discard: (done: DiscardDone) => {
       closing.current = true;
       draft.discarded = true;
