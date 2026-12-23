@@ -331,13 +331,18 @@ describe('adding a date of birth from the goal form (O503)', () => {
     expect(link()).not.toBeNull();
   });
 
-  it('says so when another tab already added one, and uses that one', async () => {
+  it('says so when another tab already added one, and keeps that one on Cancel', async () => {
     api.saveBirthDate.mockResolvedValue({ dob: '1990-01-02', isPicked: false });
     await draw();
     await choose('10');
     await press('Save');
     await pass(500);
-    expect(toasts.success).toHaveBeenCalledWith('Date of birth already on file: 2 Jan 1990');
+    expect(toasts.success).not.toHaveBeenCalled();
+    expect(question()?.textContent).toContain(
+      'Your date was not saved. Another one was saved first: 2 January 1990, age 36.',
+    );
+    act(() => question()?.querySelector<HTMLButtonElement>('.keep')?.click());
+    await pass(500);
     expect(document.body.textContent).toContain('kcal a day');
   });
 
@@ -415,6 +420,47 @@ describe('a goal that is not the one the form opened on', () => {
     expect(api.save).toHaveBeenCalledTimes(2);
     expect(api.save.mock.calls[1]?.[0]).toMatchObject({ rate: 'STANDARD' });
     expect(toasts.success).toHaveBeenCalledOnce();
+  });
+
+  it.each(['67.25', '67.0', '067'])(
+    'knows its own lost save again when the target was typed as %s',
+    async (typed) => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      api.save.mockRejectedValueOnce(new ApiError(502, 'BAD_GATEWAY', 'No'));
+      await draw();
+      type('target', typed);
+      await press('Save goal');
+      await pass(400);
+      api.goal = { ...GOAL, targetWeightKg: Number(typed) };
+      await press('Try again');
+      await pass(900);
+      expect(api.save).toHaveBeenCalledTimes(2);
+      expect(toasts.success).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('knows the first of two lost saves again', async () => {
+    await lose();
+    api.save.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await press('Gentle');
+    await press('Save goal');
+    await pass(400);
+    api.goal = { ...GOAL, rate: 'AGGRESSIVE' };
+    await press('Try again');
+    await pass(900);
+    expect(api.save).toHaveBeenCalledTimes(3);
+    expect(toasts.success).toHaveBeenCalledOnce();
+  });
+
+  it('shows a target from another tab that differs by less than the field can show', async () => {
+    api.goal = { ...GOAL, targetWeightKg: 67.25 };
+    await draw();
+    await press('Aggressive');
+    api.goal = { ...GOAL, targetWeightKg: 67.3 };
+    await press('Save goal');
+    await pass(400);
+    expect(api.save).not.toHaveBeenCalled();
+    expect(alertWords()).toContain('The details changed since you opened this form.');
   });
 
   it('still asks before leaving when the old values are back after a lost answer', async () => {

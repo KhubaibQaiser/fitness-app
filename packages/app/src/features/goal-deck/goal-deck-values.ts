@@ -18,6 +18,8 @@ import {
 
 const WEIGHT: VitalSpec = { min: 20, max: 400, kind: 'weight', unit: 'kg', whole: false };
 
+const SAME_KG_WITHIN = 0.0075;
+
 type FiledWeight = { text: string; kg: number } | null;
 
 export type GoalValues = {
@@ -73,13 +75,30 @@ export const goalStart = (
 export const goalWeightKg = (text: string, filed: FiledWeight, units: VitalUnits): number | null =>
   text === filed?.text ? filed.kg : readingInRange(text, WEIGHT, units);
 
+export type GoalTry = { values: GoalValues; startKg: number | null; targetKg: number | null };
+
+const isSameChoice = (a: GoalValues, b: GoalValues): boolean =>
+  a.activity === b.activity &&
+  a.preset === b.preset &&
+  a.rate === b.rate &&
+  a.targetKcal === b.targetKcal;
+
+const isSameKg = (a: number | null, b: number | null): boolean =>
+  a === null || b === null ? a === b : Math.abs(a - b) < SAME_KG_WITHIN;
+
+export const goalAsTry = ({ values, filed }: GoalStart): GoalTry => ({
+  values,
+  startKg: filed.start?.kg ?? null,
+  targetKg: filed.target?.kg ?? null,
+});
+
+export const isSameGoal = (a: GoalTry, b: GoalTry): boolean =>
+  isSameChoice(a.values, b.values) &&
+  isSameKg(a.startKg, b.startKg) &&
+  isSameKg(a.targetKg, b.targetKg);
+
 export const goalChanged = (now: GoalValues, then: GoalValues): boolean =>
-  now.activity !== then.activity ||
-  now.preset !== then.preset ||
-  now.rate !== then.rate ||
-  now.targetKcal !== then.targetKcal ||
-  now.target !== then.target ||
-  now.start !== then.start;
+  !isSameChoice(now, then) || now.target !== then.target || now.start !== then.start;
 
 export const goalProblems = (
   v: GoalValues,
