@@ -151,7 +151,11 @@ export const useTaskFormSave = <Body extends object, Answer>({
     return null;
   };
 
-  const send = async (body: Body, said = words.saved) => {
+  const send = async (
+    body: Body,
+    said = words.saved,
+    again?: (error: unknown) => Promise<boolean> | null,
+  ): Promise<boolean> => {
     setFailure(null);
     setPhase('waiting');
     const open = unsure.current;
@@ -178,6 +182,8 @@ export const useTaskFormSave = <Body extends object, Answer>({
       await request(body);
     } catch (error) {
       console.error(`[${operation}] failed`, { operation, clientId, error });
+      const retried = again?.(error) ?? null;
+      if (retried !== null) return retried;
       if (!wasOnline || !isUnanswered(error)) {
         if (sent.check !== null) mark(null);
         return failed(error);

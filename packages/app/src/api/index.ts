@@ -377,11 +377,13 @@ export const usePutDietary = (clientId: string) => {
 export const usePutDietaryHeld = (clientId: string) => {
   const queryClient = useQueryClient();
   const { mutateAsync } = useMutation({
-    mutationFn: (restrictions: Restriction[]) => api.dietary.put(clientId, restrictions),
+    mutationFn: ({ restrictions, version }: { restrictions: Restriction[]; version: number }) =>
+      api.dietary.put(clientId, restrictions, version),
     networkMode: 'always',
   });
   return {
-    filed: async () => (await api.dietary.get(clientId)).profile?.restrictions ?? [],
+    filed: async () =>
+      (await api.dietary.get(clientId)).profile ?? { version: 0, restrictions: [] },
     preview: (restrictions: Restriction[]) => api.dietary.preview(clientId, restrictions),
     save: mutateAsync,
     refresh: () => invalidateClient(queryClient, clientId),

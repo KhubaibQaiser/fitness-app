@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
   preview: vi.fn(),
   save: vi.fn(),
   refresh: vi.fn(),
+  version: 2,
   profile: null as object | null,
   drift: undefined as object | undefined,
 }));
@@ -55,9 +56,10 @@ vi.mock('../../../packages/app/src/api', () => ({
     refetch: vi.fn(),
   }),
   usePutDietaryHeld: () => ({
-    filed: api.filed,
+    filed: async () => ({ version: api.version, restrictions: (await api.filed()) as unknown }),
     preview: api.preview,
-    save: api.save,
+    save: (sent: { restrictions: Restriction[]; version: number }) =>
+      api.save(sent.restrictions, sent.version) as unknown,
     refresh: api.refresh,
   }),
 }));
@@ -132,10 +134,12 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   api.profile = { version: 2, restrictions: [PEANUT, OKRA] };
+  api.version = 2;
   api.drift = CLEAR;
   api.filed.mockResolvedValue([PEANUT, OKRA]);
   api.preview.mockResolvedValue(CLEAR);
   api.save.mockResolvedValue({});
+  Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -177,7 +181,7 @@ describe('the dietary form (S09)', () => {
     await draw();
     await press('Milk');
     await press('Save profile');
-    expect(api.save).toHaveBeenCalledExactlyOnceWith([PEANUT, OKRA, egg, MILK]);
+    expect(api.save).toHaveBeenCalledExactlyOnceWith([PEANUT, OKRA, egg, MILK], 2);
     await pass(1000);
     expect(toasts.success.mock.calls[0]?.[0]).toBe('Dietary profile saved');
     expect(nav.back).toHaveBeenCalledOnce();
@@ -201,7 +205,7 @@ describe('the dietary form (S09)', () => {
     expect(api.save).not.toHaveBeenCalled();
     await press('Save profile');
     await press('Save and hold');
-    expect(api.save).toHaveBeenCalledExactlyOnceWith([PEANUT, OKRA, MILK]);
+    expect(api.save).toHaveBeenCalledExactlyOnceWith([PEANUT, OKRA, MILK], 2);
     await pass(1000);
     expect(toasts.success.mock.calls[0]?.[0]).toBe(
       'Dietary profile saved. Plan v3 now needs review.',
@@ -261,6 +265,7 @@ describe('the dietary form (S09)', () => {
     await press('Milk');
     await press('Save profile');
     expect(alertWords()).toContain('The dietary profile may not be saved.');
+    api.version = 3;
     api.filed.mockResolvedValue([PEANUT, OKRA, MILK]);
     await press('Try again');
     await pass(1000);
@@ -353,6 +358,74 @@ describe('the dietary form (S09)', () => {
     ]);
   });
 
+  const CHANGED = () => new ApiError(409, 'DIETARY_PROFILE_CHANGED', 'Changed');
+
+  it('sends the version of the list it read (O523)', async () => {
+    await draw();
+    await press('Milk');
+    await press('Save profile');
+    expect(api.save.mock.calls[0]?.[1]).toBe(2);
+  });
+
+  it('reads again and saves both when another tab saved first (O523)', async () => {
+    const egg: Restriction = { type: 'ALLERGY_SEVERE', code: 'allergen:egg' };
+    await draw();
+    await press('Milk');
+    api.save.mockImplementationOnce(() => {
+      api.version = 3;
+      api.filed.mockResolvedValue([PEANUT, OKRA, egg]);
+      return Promise.reject(CHANGED());
+    });
+    await press('Save profile');
+    await pass(1000);
+    expect(api.save).toHaveBeenCalledTimes(2);
+    expect(codes(1)).toEqual(['allergen:egg', 'allergen:milk', 'allergen:peanut', 'food:okra']);
+    expect(api.save.mock.calls[1]?.[1]).toBe(3);
+    expect(toasts.success).toHaveBeenCalledOnce();
+  });
+
+  it('asks before the hold when the plan answer changed with the other save (O523)', async () => {
+    await draw();
+    await press('Milk');
+    api.save.mockImplementationOnce(() => {
+      api.version = 3;
+      api.preview.mockResolvedValue(FLAGGED);
+      return Promise.reject(CHANGED());
+    });
+    await press('Save profile');
+    await pass(300);
+    expect(api.save).toHaveBeenCalledOnce();
+    expect(question()).toContain('Hold plan v3 for review?');
+    expect(document.activeElement?.textContent).toBe('Keep editing');
+    await press('Save and hold');
+    expect(api.save).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops after a second change in a row, and says so (O523)', async () => {
+    await draw();
+    await press('Milk');
+    api.save.mockImplementation(() => Promise.reject(CHANGED()));
+    await press('Save profile');
+    await pass(400);
+    expect(api.save).toHaveBeenCalledTimes(2);
+    expect(alertWords()).toBe(
+      "The dietary profile wasn't saved.Someone else is changing it too. Everything you entered is still here.",
+    );
+    expect(button('Try again')).toBeDefined();
+  });
+
+  it('sends the same list again after a lost save, so a late one is refused (O523)', async () => {
+    await draw();
+    await press('Peanut');
+    await lose();
+    await press('Peanut');
+    await press('Save profile');
+    await pass(1000);
+    expect(api.save).toHaveBeenCalledTimes(2);
+    expect(codes(1)).toEqual(['allergen:peanut', 'food:okra']);
+    expect(toasts.success).toHaveBeenCalledOnce();
+  });
+
   it('asks again when the plan check has another answer at "Save and hold"', async () => {
     api.preview.mockResolvedValue(FLAGGED);
     await draw();
@@ -377,6 +450,7 @@ describe('the dietary form (S09)', () => {
     await press('Save profile');
     api.save.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     await press('Save and hold');
+    api.version = 3;
     api.filed.mockResolvedValue([PEANUT, OKRA, MILK]);
     api.preview.mockResolvedValue({
       planFlagged: false,

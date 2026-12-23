@@ -43,7 +43,11 @@ it.each([
     spy: () => vi.spyOn(api.dietary, 'put'),
     useSend: () => {
       const { save } = usePutDietaryHeld('c1');
-      return () => save([{ type: 'RELIGIOUS', code: 'religious:halal' }]);
+      return () =>
+        save({
+          restrictions: [{ type: 'RELIGIOUS', code: 'religious:halal' }],
+          version: 0,
+        });
     },
   },
 ])('$save saved with no connection fails at once instead of waiting', async ({ spy, useSend }) => {
