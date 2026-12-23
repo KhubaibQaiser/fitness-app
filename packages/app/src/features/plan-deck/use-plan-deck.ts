@@ -70,7 +70,10 @@ export const usePlanDeck = (clientId: string) => {
   const router = useAppRouter();
   const reduced = useReducedMotion();
   const detail = useClientDetail(clientId);
-  const planId = pickPreferredPlanId(detail.data?.plans ?? []);
+  const [sent, setSent] = useState<string | null>(null);
+  const plans = detail.data?.plans ?? [];
+  const planId =
+    plans.find((p) => p.id === sent && p.status === 'PUBLISHED')?.id ?? pickPreferredPlanId(plans);
   const plan = usePlan(planId);
   const drift = usePlanDrift(planId);
   // A draft's changes from the live version, marked in its rows (5.5; direction A, O401).
@@ -363,6 +366,7 @@ export const usePlanDeck = (clientId: string) => {
     say: setSay,
     notify: edit.notify,
     reload: retry,
+    sending: setSent,
     landed: () => {
       edit.clear();
       if (state.kind === 'plan' && client !== undefined) stamp.hold({ state, detail: client });

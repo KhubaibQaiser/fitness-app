@@ -34,7 +34,7 @@ const reviewOf = (over: Partial<PlanReview> = {}): PlanReview => ({
 });
 const planOf = (status = 'DRAFT') =>
   ({ plan: { id: 'p2', status }, items: [] }) as unknown as PlanWithItems;
-const spies = { notify: vi.fn(), say: vi.fn(), reload: vi.fn(), landed: vi.fn() };
+const spies = { sending: vi.fn(), notify: vi.fn(), say: vi.fn(), reload: vi.fn(), landed: vi.fn() };
 let review: PlanReview | null = reviewOf();
 let plan = planOf();
 let planId = 'p2';
