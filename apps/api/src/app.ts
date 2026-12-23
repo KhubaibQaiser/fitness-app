@@ -26,6 +26,7 @@ import { registerCronRoutes } from './routes/cron';
 import { registerIntakeDraftRoutes } from './routes/intake-drafts';
 import { meResponse, registerMeRoutes } from './routes/me';
 import { registerNotificationRoutes } from './routes/notifications';
+import { registerPasswordRoutes } from './routes/password';
 import { registerPlanRoutes } from './routes/plans';
 import { registerProgressRoutes } from './routes/progress';
 import { registerTodayRoutes } from './routes/today';
@@ -202,6 +203,8 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
   registerAuthRoutes(app, bind);
 
   app.use('/v1/*', createAuthMiddleware(db, env));
+
+  registerPasswordRoutes(app, bind);
 
   app.use('/v1/*', async (c: AppContext, next) => {
     if (c.req.method !== 'POST' && c.req.method !== 'PUT') return next();
