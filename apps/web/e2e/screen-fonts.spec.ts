@@ -106,7 +106,7 @@ for (const [label, viewport] of [
       await expectBrandFonts(page);
     });
 
-    test('a draft: its menu, option sheet and food search, and an option that failed', async ({
+    test('a draft: its menu, option sheet, food search, a failed option and the review', async ({
       page,
     }) => {
       await open(page, '/plan', 'Kept out of this plan', true);
@@ -125,6 +125,9 @@ for (const [label, viewport] of [
       await page.getByRole('button', { name: 'Add option C' }).first().click();
       await page.locator('.pick5 button').first().click();
       await expect(page.getByText("Couldn't build option C")).toBeVisible();
+      await expectBrandFonts(page);
+      await page.getByRole('button', { name: 'Review and publish' }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
       await expectBrandFonts(page);
     });
   });
