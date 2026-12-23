@@ -14,7 +14,6 @@ import {
   type FoodGroup,
   type MealSlot,
   type RefitError,
-  type RefitGap,
 } from './solver';
 import { type MacroTargets } from './types';
 
@@ -135,12 +134,14 @@ const errorOf = (result: ReturnType<typeof refitMeal>): RefitError => {
   return result.error;
 };
 
-const gapsOf = (error: RefitError): readonly RefitGap[] => {
-  if (error.code !== 'TARGET_OUT_OF_REACH' && error.code !== 'NO_AMOUNTS_IN_RANGE') {
-    throw new Error(`expected gaps, got ${error.code}`);
-  }
-  return error.gaps;
-};
+const caloriesOnly = (target: MacroTargets) => ({ ...target, proteinG: 0, fatG: 0, carbsG: 0 });
+
+const macroMiss = (macros: Macros, target: MacroTargets): number =>
+  (['proteinG', 'fatG', 'carbsG'] as const).reduce(
+    (miss, macro) =>
+      miss + (target[macro] > 0 ? Math.abs(macros[macro] - target[macro]) / target[macro] : 0),
+    0,
+  );
 
 describe('refitMeal', () => {
   it('fits a hand-built lunch to its share and keeps its foods in order', () => {
@@ -153,7 +154,7 @@ describe('refitMeal', () => {
     expect(withinBand(sum(result.value.items.map((i) => i.macros)), LUNCH, TOLERANCES)).toBe(true);
   });
 
-  it('fits lunch with oil, misses fat without it, and names what banana and almonds miss', () => {
+  it('fits lunch with oil in every range, by calories alone without it, and not at all without rice', () => {
     const lunch = {
       kcal: 784.35,
       proteinG: 69.8360568181818,
@@ -161,61 +162,64 @@ describe('refitMeal', () => {
       carbsG: 65.89501704545454,
       fiberG: 10.85,
     };
-    const fitted = refitMeal('lunch', seeded(CHICKEN, RICE, SALAD, OIL), lunch, TOLERANCES);
-    if (!fitted.ok) throw new Error(`expected a fit, got ${fitted.error.code}`);
-    expect(fitted.value.items.map((i) => [i.portionLabel, i.portionGrams])).toEqual([
+    const full = refitMeal('lunch', seeded(CHICKEN, RICE, SALAD, OIL), lunch, TOLERANCES);
+    if (!full.ok) throw new Error(`expected a fit, got ${full.error.code}`);
+    expect(full.value.macrosInRange).toBe(true);
+    expect(full.value.items.map((i) => [i.portionLabel, i.portionGrams])).toEqual([
       ['1.5 piece', 180],
       ['1.5 cup', 240],
       ['0.5 bowl', 60],
       ['1.5 tbsp', 20.3],
     ]);
-    expect(fitted.value.totals).toEqual({ kcal: 803, proteinG: 63, fatG: 28, carbsG: 70 });
+    expect(full.value.totals).toEqual({ kcal: 803, proteinG: 63, fatG: 28, carbsG: 70 });
 
-    expect(errorOf(refitMeal('lunch', seeded(CHICKEN, RICE, SALAD), lunch, TOLERANCES))).toEqual({
+    const noOil = refitMeal('lunch', seeded(CHICKEN, RICE, SALAD), lunch, TOLERANCES);
+    if (!noOil.ok) throw new Error(`expected a fit, got ${noOil.error.code}`);
+    expect(noOil.value.macrosInRange).toBe(false);
+    expect(noOil.value.items.map((i) => i.portionLabel)).toEqual([
+      '2 piece',
+      '1.5 cup',
+      '1.5 bowl',
+    ]);
+    expect(noOil.value.totals).toEqual({ kcal: 753, proteinG: 83, fatG: 10, carbsG: 76 });
+
+    expect(errorOf(refitMeal('lunch', seeded(CHICKEN, SALAD), lunch, TOLERANCES))).toEqual({
       code: 'TARGET_OUT_OF_REACH',
-      gaps: [{ total: 'fatG', reached: 14.9, target: lunch.fatG }],
-    });
-
-    const snack = { kcal: 268.92, proteinG: 9.4122, fatG: 8.6652, carbsG: 38.3211, fiberG: 3.72 };
-    expect(errorOf(refitMeal('snack', seeded('Banana', 'Almonds'), snack, TOLERANCES))).toEqual({
-      code: 'NO_AMOUNTS_IN_RANGE',
-      gaps: [
-        { total: 'proteinG', reached: 7.2, target: snack.proteinG },
-        { total: 'fatG', reached: 14.4, target: snack.fatG },
-        { total: 'carbsG', reached: 33.3, target: snack.carbsG },
-      ],
+      reachedKcal: 654,
+      targetKcal: lunch.kcal,
     });
   });
 
-  it('says which total the foods cannot reach at the most for one meal', () => {
-    const error = errorOf(refitMeal('lunch', seeded(CHICKEN, SALAD), LUNCH, TOLERANCES));
-    expect(error.code).toBe('TARGET_OUT_OF_REACH');
-    expect(gapsOf(error).map((g) => g.total)).toContain('carbsG');
-    for (const gap of gapsOf(error)) expect(gap.reached).toBeLessThan(gap.target);
+  it('does not chase a macro the foods lack at the cost of the others', () => {
+    const target = { kcal: 600, proteinG: 45, fatG: 20, carbsG: 60, fiberG: 0 };
+    const result = refitMeal('lunch', seeded(CHICKEN, RICE), target, TOLERANCES);
+    if (!result.ok) throw new Error(`expected a fit, got ${result.error.code}`);
+    expect(result.value.macrosInRange).toBe(false);
+    expect(result.value.items.map((i) => i.portionLabel)).toEqual(['1.5 piece', '1.5 cup']);
   });
 
-  it('says which total is already over at the smallest amounts', () => {
+  it('says how far the calories get when every food is at its most', () => {
+    const target = { ...LUNCH, kcal: 784 };
+    expect(errorOf(refitMeal('lunch', seeded(SALAD), target, TOLERANCES))).toEqual({
+      code: 'TARGET_OUT_OF_REACH',
+      reachedKcal: 60,
+      targetKcal: 784,
+    });
+  });
+
+  it('says the calories are already over at the smallest amounts', () => {
     const small = { kcal: 100, proteinG: 0, fatG: 0, carbsG: 0, fiberG: 0 };
     expect(
       errorOf(refitMeal('snack', seeded('Banana', 'Milk (full fat)'), small, TOLERANCES)),
-    ).toEqual({
-      code: 'TARGET_OUT_OF_REACH',
-      gaps: [{ total: 'kcal', reached: 129, target: 100 }],
-    });
+    ).toEqual({ code: 'TARGET_OUT_OF_REACH', reachedKcal: 129, targetKcal: 100 });
   });
 
-  it('names the macro left out of range when each total is reachable only on its own', () => {
-    const target = { kcal: 640, proteinG: 90, fatG: 0, carbsG: 120, fiberG: 0 };
-    const error = errorOf(refitMeal('lunch', seeded(CHICKEN, RICE), target, TOLERANCES));
-    expect(error.code).toBe('NO_AMOUNTS_IN_RANGE');
-    expect(gapsOf(error).length).toBeGreaterThan(0);
-  });
-
-  it('names calories when the steps jump over the range', () => {
-    const target = { kcal: 79, proteinG: 0, fatG: 0, carbsG: 0, fiberG: 0 };
+  it('names the closest calories when the steps jump over the range', () => {
+    const target = { kcal: 79, proteinG: 1, fatG: 1, carbsG: 16, fiberG: 0 };
     expect(errorOf(refitMeal('snack', seeded('Banana'), target, TOLERANCES))).toEqual({
       code: 'NO_AMOUNTS_IN_RANGE',
-      gaps: [{ total: 'kcal', reached: 53, target: 79 }],
+      reachedKcal: 53,
+      targetKcal: 79,
     });
   });
 
@@ -303,48 +307,58 @@ describe('refitMeal over the seeded foods', () => {
             expect(allowedGrams(food)).toContain(item.portionGrams);
             expect(item.macros).toEqual(portionMacros(food.per100g, item.portionGrams));
           }
-          expect(withinBand(sum(items.map((i) => i.macros)), target, band)).toBe(true);
+          const fitted = sum(items.map((i) => i.macros));
+          expect(withinBand(fitted, caloriesOnly(target), band)).toBe(true);
+          expect(result.value.macrosInRange).toBe(withinBand(fitted, target, band));
         },
       ),
       PROPERTY_RUNS,
     );
   });
 
-  it('always finds amounts when amounts that hit the target exist', () => {
+  it('puts everything in range when amounts that hit the target exist', () => {
     fc.assert(
       fc.property(
         plateOf(6).filter(({ target }) => target.kcal > 0),
         ({ foods, target }) => {
-          expect(refitMeal('lunch', foods, target, TOLERANCES).ok).toBe(true);
+          expect(refitMeal('lunch', foods, target, TOLERANCES)).toMatchObject({
+            ok: true,
+            value: { macrosInRange: true },
+          });
         },
       ),
       PROPERTY_RUNS,
     );
   });
 
-  it('agrees with trying every amount: the closest in range, or a true refusal', () => {
+  it('agrees with trying every allowed amount', () => {
     fc.assert(
       fc.property(foodsOf(3), anyTarget, tolerances, (foods, target, band) => {
         const plates = everyPlate(foods);
-        const closest = Math.min(...plates.map((plate) => bandDeviation(plate, target, band)));
+        const inCalories = plates.filter((p) => withinBand(p, caloriesOnly(target), band));
+        const inRange = plates.filter((p) => withinBand(p, target, band));
         const result = refitMeal('lunch', foods, target, band);
+        expect(result.ok).toBe(inCalories.length > 0);
         if (result.ok) {
           const fitted = sum(result.value.items.map((i) => i.macros));
-          expect(bandDeviation(fitted, target, band)).toBeCloseTo(closest, 9);
+          expect(result.value.macrosInRange).toBe(inRange.length > 0);
+          const missOf = (plate: Macros) =>
+            inRange.length > 0 ? bandDeviation(plate, target, band) : macroMiss(plate, target);
+          const candidates = inRange.length > 0 ? inRange : inCalories;
+          expect(missOf(fitted)).toBeCloseTo(Math.min(...candidates.map(missOf)), 9);
           return;
         }
-        expect(plates.some((plate) => withinBand(plate, target, band))).toBe(false);
-        const { code } = result.error;
-        expect(['TARGET_OUT_OF_REACH', 'NO_AMOUNTS_IN_RANGE']).toContain(code);
-        expect(gapsOf(result.error).length).toBeGreaterThan(0);
-        if (code !== 'TARGET_OUT_OF_REACH') return;
-        for (const { total, reached, target: goal } of gapsOf(result.error)) {
-          const extreme =
-            reached < goal
-              ? Math.max(...plates.map((plate) => plate[total]))
-              : Math.min(...plates.map((plate) => plate[total]));
-          expect(reached).toBeCloseTo(extreme, 6);
-        }
+        const calories = plates.map((p) => p.kcal);
+        const most = Math.max(...calories);
+        const least = Math.min(...calories);
+        const outOfReach = most < target.kcal || least > target.kcal;
+        const off = Math.min(...calories.map((kcal) => Math.abs(kcal - target.kcal)));
+        expect(result.error).toMatchObject({
+          code: outOfReach ? 'TARGET_OUT_OF_REACH' : 'NO_AMOUNTS_IN_RANGE',
+          targetKcal: target.kcal,
+        });
+        if (!('reachedKcal' in result.error)) throw new Error('expected calories');
+        expect(Math.abs(result.error.reachedKcal - target.kcal)).toBeCloseTo(off, 9);
       }),
       PROPERTY_RUNS,
     );
@@ -408,7 +422,7 @@ const everyOption = (parts: readonly (readonly string[])[]): CandidateFood[][] =
     .map((names) => seeded(...names));
 
 const measure = (slots: readonly MealSlot[], parts: readonly (readonly string[])[]) => {
-  const counts = { options: 0, fits: 0, caloriesAloneFit: 0 };
+  const counts = { options: 0, inRange: 0, macrosOff: 0 };
   const options = everyOption(parts);
   for (const day of CLIENT_DAYS) {
     for (const mealCount of [3, 4, 5] as const) {
@@ -416,13 +430,11 @@ const measure = (slots: readonly MealSlot[], parts: readonly (readonly string[])
       for (const [i, target] of mealTargets(template, day).entries()) {
         const slot = template[i]?.slot;
         if (slot === undefined || !slots.includes(slot)) continue;
-        const caloriesAlone = { ...target, proteinG: 0, fatG: 0, carbsG: 0 };
         for (const foods of options) {
+          const fitted = refitMeal(slot, foods, target, TOLERANCES);
           counts.options += 1;
-          if (refitMeal(slot, foods, target, TOLERANCES).ok) counts.fits += 1;
-          else if (refitMeal(slot, foods, caloriesAlone, TOLERANCES).ok) {
-            counts.caloriesAloneFit += 1;
-          }
+          if (fitted.ok && fitted.value.macrosInRange) counts.inRange += 1;
+          if (fitted.ok && !fitted.value.macrosInRange) counts.macrosOff += 1;
         }
       }
     }
@@ -460,8 +472,8 @@ describe('how often hand-built options of seeded foods can fit', () => {
     ['fruit or dates, fat', ['snack'], [SWEET, SNACK_FATS], [81, 0, 64]],
     ['fruit or dates, dairy', ['snack'], [SWEET, SNACK_DAIRY], [81, 6, 41]],
     ['fruit or dates, dairy, fat', ['snack'], [SWEET, SNACK_DAIRY, SNACK_FATS], [243, 2, 140]],
-  ] as const)('%s', (_, slots, parts, [options, fits, caloriesAloneFit]) => {
-    expect(measure(slots, parts)).toEqual({ options, fits, caloriesAloneFit });
+  ] as const)('%s', (_, slots, parts, [options, inRange, macrosOff]) => {
+    expect(measure(slots, parts)).toEqual({ options, inRange, macrosOff });
   });
 
   it('returns the planner its own amounts for every meal it generates', () => {
@@ -476,7 +488,7 @@ describe('how often hand-built options of seeded foods can fit', () => {
           if (goal === undefined) throw new Error('fixture error: no goal');
           const foods = seeded(...items.map((i) => i.foodId));
           const again = refitMeal(slot, foods, goal, TOLERANCES);
-          expect(again).toMatchObject({ ok: true, value: { items } });
+          expect(again).toMatchObject({ ok: true, value: { items, macrosInRange: true } });
         }
       }
     }
