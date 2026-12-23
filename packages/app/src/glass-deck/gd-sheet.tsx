@@ -97,10 +97,17 @@ export const GdSheet = ({
             padding: phoneLayout ? phone.padding : desktop.padding,
           })}
         >
-          {closeName === undefined ? (
+          {titleMark !== undefined ? (
+            <RnView
+              nativeID={s.titleId}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+            >
+              <Text style={[s.text.title, { color: s.c.ink, flexShrink: 1 }]}>{title}</Text>
+              {titleMark}
+            </RnView>
+          ) : closeName === undefined ? (
             <Text nativeID={s.titleId} style={[s.text.title, { color: s.c.ink }]}>
               {title}
-              {titleMark === undefined ? null : <> {titleMark}</>}
             </Text>
           ) : (
             // The title and its close button (Tools 5.11, `sh-h`): the button sits 8 into the padding.

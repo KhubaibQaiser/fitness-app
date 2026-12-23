@@ -61,13 +61,15 @@ const spies = {
   leave: vi.fn(),
 };
 let meal = lunch(2);
+const segment = { focus: vi.fn() };
+const page = { querySelector: vi.fn(() => segment) };
 const hook = () => {
   const model = render(() =>
     usePlanDeckOptions({
       clientId: 'c1',
       planId: 'p1',
       meals: [meal],
-      page: { current: null },
+      page: { current: page as unknown as HTMLElement },
       covered: () => false,
       ...spies,
     }),
@@ -91,6 +93,7 @@ beforeEach(() => {
   resetRuntime();
   m.sent.length = 0;
   meal = lunch(2);
+  segment.focus.mockClear();
   for (const spy of Object.values(spies)) spy.mockClear();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
@@ -115,6 +118,10 @@ describe('the planner adds an option (17.7 A)', () => {
     hook();
     expect(spies.choose).toHaveBeenCalledWith('1', '1.3');
     expect(spies.bump).toHaveBeenCalledWith('1.3');
+    expect(segment.focus).not.toHaveBeenCalled();
+    hook();
+    expect(page.querySelector).toHaveBeenLastCalledWith('[data-meal="1"] [aria-pressed="true"]');
+    expect(segment.focus).toHaveBeenCalledOnce();
     expect(spies.say).toHaveBeenLastCalledWith(
       'Option C added to Lunch, 882 kilocalories, in range.',
     );
@@ -179,6 +186,11 @@ describe('removing an option (17.8)', () => {
     await settled();
     expect(spies.choose).toHaveBeenCalledWith('1', '1.2');
     expect(spies.leave).toHaveBeenCalledOnce();
+    hook();
+    expect(page.querySelector).toHaveBeenLastCalledWith(
+      '[data-meal="1"] :is([aria-pressed="true"],.op)',
+    );
+    expect(segment.focus).toHaveBeenCalledOnce();
     expect(hook().remove.open).toBe(false);
   });
   it('the last one removed chooses the one before it', async () => {

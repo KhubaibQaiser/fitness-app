@@ -1217,6 +1217,16 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 4. **Failed saves.** The food's row stays with "Not saved: the connection dropped." and "Try again" (17.7 B's line). A sheet closed before the failure opens again.
 5. **`GdSheet` has a new optional `pinnedFoot` (web).** The foods scroll and the buttons stay at the foot, as the file draws. Other sheets are unchanged; the native sheet ignores it.
 
+### 2026-12-23, Plan (S06) part 6: adding and removing options (web)
+
+1. **While the planner builds.** The meal's other segments and every other meal's "Add option" are disabled: the server adds one option at a time and the letters depend on it. The file says nothing about either.
+2. **The new option appears once its range check has answered.** Until then the building row stays, so the page never shows an option without its energy or range, and never flashes the loading blocks.
+3. **A lost connection.** The line is 17.7's "Couldn't reach the server. Nothing was added." The plan is also read again, because the answer can be lost after the server did add it; then the option shows and the line goes.
+4. **"New meal for this option"** (5.8) builds in the sheet with the foods locked. New words: "Building a new meal…", "Nothing was changed."
+5. **"Fit the amounts" is not drawn.** It needs an API that does not exist yet.
+6. **A sheet with a dialog over it.** `useGdSheetFocus` read Escape and Tab for both, so Escape closed the two at once. A sheet that another one has made inert now leaves the keys alone.
+7. **Shared kit, additive.** `GdSegmented` items take `mark` and `waits`; `GdSheet` takes `titleMark` (web), a chip beside the title.
+
 ### 2026-12-12, instant tab switches, part 3: prefetch of the dock routes
 
 1. **What.** The coach shell (`useDockPrefetch`, `apps/web/app/(coach)/`) calls `router.prefetch` for the five dock routes and again on every route change, and again when Next says a prefetch went stale (`onInvalidate`). The dock sends a tap through `router.push`, not a link, so nothing prefetched before.

@@ -62,8 +62,8 @@ export const planDeckEditCss = (): string => {
     `${T} .dot5{width:6px;height:6px;border-radius:50%;background:currentColor;animation:gdpl-breathe 600ms ease-in-out infinite alternate;}` +
     `${T} .bz5{padding:6px 0 14px;}${T} .bz5 .stage-l{margin-top:0;font-size:14px;line-height:20px;}${T} .bz5 .skel{margin-inline-start:16px;}` +
     `${T} .fail5{display:flex;flex-direction:row;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid var(--gd-rule);font:400 14px/20px ${ui};color:var(--gd-ink);}` +
-    `${T} .fail5>:first-child{flex:none;margin-top:2px;color:var(--gd-flag);}${T} .fail5 b{font-weight:650;}` +
-    `${T} .fail5 p{margin-top:2px;color:var(--gd-ink2);text-wrap:pretty;}` +
+    `${T} .fail5>:first-child{flex:none;margin-top:2px;color:var(--gd-flag);}${T} .fail5>:last-child{flex:1;min-width:0;line-height:20px;}${T} .fail5 b{font-weight:650;}` +
+    `${T} .fail5 p{font:inherit;margin-top:2px;color:var(--gd-ink2);text-wrap:pretty;}` +
     `${T} .fail5 .acts{display:flex;flex-direction:row;flex-wrap:wrap;gap:0 20px;margin-top:4px;}${T} .fail5 .lnk,${T} .undo5 .lnk{min-height:44px;}` +
     `${T} .undo5{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 8px;padding-top:4px;font:400 13px/20px ${ui};color:var(--gd-ink2);}` +
     `${T} .pick5{display:flex;flex-direction:column;gap:8px;}` +

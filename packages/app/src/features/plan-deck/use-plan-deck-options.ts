@@ -70,6 +70,15 @@ export const usePlanDeckOptions = ({
   const choiceMeal = mealOf(choice.mealKey);
 
   useEffect(() => {
+    const at = focusAt.current;
+    if (at === null || page.current === null) return;
+    const target = page.current.querySelector<HTMLElement>(at);
+    if (target === null) return;
+    focusAt.current = null;
+    if (!covered()) target.focus({ preventScroll: true });
+  });
+
+  useEffect(() => {
     if (!building?.key) return;
     const { mealKey, key, letter } = building;
     const meal = mealOf(mealKey);
@@ -92,15 +101,6 @@ export const usePlanDeckOptions = ({
       `Option ${letter} added to ${meal.name}, ${option.kcal} kilocalories, ${option.rangeWords}.`,
     );
   }, [building, meals]);
-
-  useEffect(() => {
-    const at = focusAt.current;
-    if (at === null || page.current === null) return;
-    const target = page.current.querySelector<HTMLElement>(at);
-    if (target === null) return;
-    focusAt.current = null;
-    if (!covered()) target.focus({ preventScroll: true });
-  });
 
   const refused = (operation: string, cause: unknown): string | null => {
     console.error(`[plan.${operation}] failed`, { clientId, planId, cause });
@@ -226,6 +226,7 @@ export const usePlanDeckOptions = ({
           const next = meal.options[Math.min(at, meal.options.length - 2)];
           if (next !== undefined) choose(meal.key, next.key);
           setUndo(null);
+          focusAt.current = `[data-meal="${meal.key}"] :is([aria-pressed="true"],.op)`;
           setAsk((a) => ({ ...a, open: false, busy: false }));
           leave();
           say(ask.removed);
