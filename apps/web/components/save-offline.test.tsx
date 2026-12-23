@@ -4,7 +4,11 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
 import { api } from '@gymos/contracts';
-import { useRecordVitalsHeld, useSaveActiveGoalHeld } from '../../../packages/app/src/api';
+import {
+  usePutDietaryHeld,
+  useRecordVitalsHeld,
+  useSaveActiveGoalHeld,
+} from '../../../packages/app/src/api';
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 afterEach(() => onlineManager.setOnline(true));
@@ -32,6 +36,14 @@ it.each([
     useSend: () => {
       const { save } = useSaveActiveGoalHeld('c1');
       return () => save(GOAL);
+    },
+  },
+  {
+    save: 'a dietary profile',
+    spy: () => vi.spyOn(api.dietary, 'put'),
+    useSend: () => {
+      const { save } = usePutDietaryHeld('c1');
+      return () => save([{ type: 'RELIGIOUS', code: 'religious:halal' }]);
     },
   },
 ])('$save saved with no connection fails at once instead of waiting', async ({ spy, useSend }) => {

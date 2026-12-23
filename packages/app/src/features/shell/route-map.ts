@@ -92,7 +92,13 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
     task: true,
     fullViewport: true,
   },
-  { pattern: '/clients/[clientId]/dietary', label: 'Dietary profile', tab: '/clients', task: true },
+  {
+    pattern: '/clients/[clientId]/dietary',
+    label: 'Dietary profile',
+    tab: '/clients',
+    task: true,
+    fullViewport: true,
+  },
   // Glass Deck Plan (S06). Web only for now: native keeps the old editor, and as a task its tab bar stays hidden.
   {
     pattern: '/clients/[clientId]/plan',

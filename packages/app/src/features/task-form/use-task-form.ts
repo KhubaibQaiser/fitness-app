@@ -90,6 +90,7 @@ export const useTaskForm = ({
     },
     requestLeave,
     leave,
+    leaving: () => timer.current !== null,
   };
 };
 

@@ -8,6 +8,7 @@ export type TaskFormProps = {
   form: TaskForm;
   title: string;
   name: string;
+  note?: string | undefined;
   state: TaskFormState;
   failed: { title: string; onRetry: () => void };
   submit: {

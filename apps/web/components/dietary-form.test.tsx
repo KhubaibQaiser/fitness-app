@@ -1,0 +1,266 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Restriction } from '@gymos/contracts';
+
+const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
+const api = vi.hoisted(() => ({
+  filed: vi.fn(),
+  preview: vi.fn(),
+  save: vi.fn(),
+  refresh: vi.fn(),
+  profile: null as object | null,
+  drift: undefined as object | undefined,
+}));
+const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+
+vi.hoisted(() => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+});
+vi.mock('react-native', async () => ({
+  ...(await vi.importActual<object>('react-native-web')),
+  useWindowDimensions: () => ({ width: 1440, height: 900, scale: 1, fontScale: 1 }),
+}));
+vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
+vi.mock('solito/navigation', () => ({ useRouter: () => nav, usePathname: () => '/' }));
+vi.mock('../../../packages/ui/src/components/toast-host', async (original) => ({
+  ...(await original<object>()),
+  toast: toasts,
+}));
+vi.mock('../../../packages/app/src/api', () => ({
+  useClientDetail: () => ({
+    data: {
+      client: { name: 'Demo Client' },
+      dietaryProfile: api.profile,
+      plans: [{ id: 'p', version: 3, status: 'PUBLISHED' }],
+    },
+    isError: false,
+    refetch: vi.fn(),
+  }),
+  useDietaryPreview: (_id: string, list: object | null) => ({
+    data: list === null ? undefined : api.drift,
+  }),
+  useFoods: () => ({
+    data: { items: [{ id: 'f1', name: 'Daal' }] },
+    isError: false,
+    isPending: false,
+    isFetching: false,
+    refetch: vi.fn(),
+  }),
+  usePutDietaryHeld: () => ({
+    filed: api.filed,
+    preview: api.preview,
+    save: api.save,
+    refresh: api.refresh,
+  }),
+}));
+
+const { TamaguiProvider } = await import('tamagui');
+const { config } = await import('@gymos/ui/tamagui-config');
+const { DietaryForm } =
+  await import('../../../packages/app/src/features/dietary-deck/dietary-form');
+const { ApiError } = await import('@gymos/contracts');
+
+const PEANUT: Restriction = { type: 'ALLERGY_SEVERE', code: 'allergen:peanut' };
+const MILK: Restriction = { type: 'ALLERGY_SEVERE', code: 'allergen:milk' };
+const OKRA: Restriction = { type: 'DISLIKE', code: 'food:okra' };
+const CLEAR = { planFlagged: false, plan: { id: 'p', version: 3 }, conflicts: [] };
+const FLAGGED = {
+  planFlagged: true,
+  plan: { id: 'p', version: 3 },
+  conflicts: [
+    {
+      itemId: 'i',
+      foodId: 'l',
+      foodName: 'Lassi',
+      day: 1,
+      mealIndex: 1,
+      allergen: 'allergen:milk',
+    },
+  ],
+};
+
+let root: Root;
+let host: HTMLElement;
+
+const pass = (ms: number) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+const draw = async () => {
+  act(() =>
+    root.render(
+      <TamaguiProvider config={config} defaultTheme="light">
+        <button type="button">behind</button>
+        <DietaryForm clientId="c1" direct={false} />
+      </TamaguiProvider>,
+    ),
+  );
+  await pass(500);
+};
+const button = (name: string) =>
+  [...document.querySelectorAll<HTMLElement>('button,[role=button]')].find(
+    (b) => (b.getAttribute('aria-label') ?? b.textContent) === name,
+  );
+const press = async (name: string) => {
+  act(() => {
+    const el = button(name);
+    if (el === undefined) throw new Error(`no button "${name}"`);
+    el.click();
+  });
+  await pass(10);
+};
+const alertWords = () => document.querySelector('.alert')?.textContent;
+const question = () => document.querySelector('[role=alertdialog]')?.textContent;
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.useFakeTimers({ now: new Date(2026, 11, 23, 9) });
+  vi.clearAllMocks();
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  api.profile = { version: 2, restrictions: [PEANUT, OKRA] };
+  api.drift = CLEAR;
+  api.filed.mockResolvedValue([PEANUT, OKRA]);
+  api.preview.mockResolvedValue(CLEAR);
+  api.save.mockResolvedValue({});
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe = () => undefined;
+      unobserve = () => undefined;
+      disconnect = () => undefined;
+    },
+  );
+  Object.defineProperty(Element.prototype, 'animate', {
+    configurable: true,
+    value: () => ({ finished: Promise.resolve(), cancel: () => undefined }),
+  });
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.useRealTimers();
+});
+
+describe('the dietary form (S09)', () => {
+  it('shows what is on file, and leaves with no request when nothing changed', async () => {
+    await draw();
+    expect(button('Peanut')?.getAttribute('aria-pressed')).toBe('true');
+    expect(button('Milk')?.getAttribute('aria-pressed')).toBe('false');
+    expect(document.body.textContent).toContain('1 severe allergy · kept out of every plan');
+    await press('Save profile');
+    await pass(300);
+    expect(nav.back).toHaveBeenCalledOnce();
+    expect(api.preview).not.toHaveBeenCalled();
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it('adds an allergy to the newest list, and keeps every other restriction', async () => {
+    const egg: Restriction = { type: 'ALLERGY_SEVERE', code: 'allergen:egg' };
+    api.filed.mockResolvedValue([PEANUT, OKRA, egg]);
+    await draw();
+    await press('Milk');
+    await press('Save profile');
+    expect(api.save).toHaveBeenCalledExactlyOnceWith([PEANUT, OKRA, egg, MILK]);
+    await pass(1000);
+    expect(toasts.success.mock.calls[0]?.[0]).toBe('Dietary profile saved');
+    expect(nav.back).toHaveBeenCalledOnce();
+  });
+
+  it('asks before it holds a published plan, and saves only on "Save and hold"', async () => {
+    api.drift = FLAGGED;
+    api.preview.mockResolvedValue(FLAGGED);
+    await draw();
+    await press('Milk');
+    await pass(300);
+    expect(document.querySelector('.bn')?.textContent).toContain(
+      'Saving puts plan v3 into Needs reviewLassi has milk.',
+    );
+    await press('Save profile');
+    expect(question()).toContain('Hold plan v3 for review?');
+    expect(api.save).not.toHaveBeenCalled();
+    await press('Keep editing');
+    await pass(300);
+    expect(button('Milk')?.getAttribute('aria-pressed')).toBe('true');
+    expect(api.save).not.toHaveBeenCalled();
+    await press('Save profile');
+    await press('Save and hold');
+    expect(api.save).toHaveBeenCalledExactlyOnceWith([PEANUT, OKRA, MILK]);
+    await pass(1000);
+    expect(toasts.success.mock.calls[0]?.[0]).toBe(
+      'Dietary profile saved. Plan v3 now needs review.',
+    );
+  });
+
+  it('saves nothing when the check on the plan fails', async () => {
+    api.preview.mockRejectedValue(new TypeError('Failed to fetch'));
+    await draw();
+    await press('Milk');
+    await press('Save profile');
+    expect(alertWords()).toContain("The dietary profile wasn't saved.");
+    expect(api.save).not.toHaveBeenCalled();
+    expect(button('Milk')?.getAttribute('aria-pressed')).toBe('true');
+    expect(button('Try again')).toBeDefined();
+  });
+
+  it('says a refused save was not saved', async () => {
+    api.save.mockRejectedValue(new ApiError(403, 'FORBIDDEN', 'No'));
+    await draw();
+    await press('Milk');
+    await press('Save profile');
+    expect(alertWords()).toContain("The dietary profile wasn't saved.The server didn't save it.");
+  });
+
+  it('does not send a second save when the lost one had worked', async () => {
+    api.save.mockRejectedValue(new TypeError('Failed to fetch'));
+    await draw();
+    await press('Milk');
+    await press('Save profile');
+    expect(alertWords()).toContain('The dietary profile may not be saved.');
+    api.filed.mockResolvedValue([PEANUT, OKRA, MILK]);
+    await press('Try again');
+    await pass(1000);
+    expect(api.save).toHaveBeenCalledOnce();
+    expect(toasts.success.mock.calls[0]?.[0]).toBe('Dietary profile saved');
+  });
+
+  it('sends nothing when the coach asks to leave while the plan is being checked', async () => {
+    let answer: (preview: object) => void = () => undefined;
+    api.preview.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await draw();
+    await press('Milk');
+    await press('Save profile');
+    await press('Cancel');
+    expect(question()).toContain('Discard changes?');
+    await act(async () => {
+      answer(CLEAR);
+      await Promise.resolve();
+    });
+    await press('Discard');
+    await pass(1000);
+    expect(api.save).not.toHaveBeenCalled();
+    expect(nav.back).toHaveBeenCalledOnce();
+  });
+
+  it('adds a preferred food as a chip that a press removes', async () => {
+    await draw();
+    await press('Add a food');
+    await pass(500);
+    await press('DaalAdd');
+    await press('Done');
+    await pass(500);
+    expect(button('Daal')?.getAttribute('aria-pressed')).toBe('true');
+    await press('Daal');
+    expect(button('Daal')).toBeUndefined();
+  });
+});

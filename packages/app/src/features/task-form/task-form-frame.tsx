@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { View } from 'tamagui';
 import { GD_GLASS_STYLE_HREF, glassDeckWebCss } from '@gymos/ui';
 import { GdConfirmDialog } from '../../glass-deck/gd-confirm-dialog/gd-confirm-dialog';
@@ -14,8 +15,14 @@ export const TaskFormFrame = ({
   leaving,
   say,
   alert,
+  over,
   ...props
-}: TaskFormProps & { leaving: TaskFormLeaving; say: string; alert: string }) => {
+}: TaskFormProps & {
+  leaving: TaskFormLeaving;
+  say: string;
+  alert: string;
+  over?: ReactNode;
+}) => {
   const { form } = props;
   if (!form.drawn) return null;
   return (
@@ -41,6 +48,7 @@ export const TaskFormFrame = ({
           <TaskFormPage {...props} />
         </View>
       )}
+      {over}
       <GdConfirmDialog
         open={form.asking}
         title={leaving.title}

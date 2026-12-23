@@ -155,5 +155,18 @@ export const useTaskFormSave = <Body extends object, Answer>({
     return succeed();
   };
 
-  return { failure, setFailure, send, unsure: unsure !== null };
+  const stop = (error: unknown) => {
+    console.error(`[${operation}] stopped`, { operation, clientId, error });
+    fail(unsure === null ? refusedWords(error) : unsureWords(null), unsure);
+  };
+
+  return {
+    failure,
+    setFailure,
+    send,
+    stop,
+    succeed,
+    isHere: () => here.current,
+    unsure: unsure !== null,
+  };
 };

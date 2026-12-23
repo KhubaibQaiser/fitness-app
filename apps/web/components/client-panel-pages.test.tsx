@@ -39,12 +39,10 @@ vi.mock('@gymos/app/features/shell/panel-frame', () => ({
 
 // The screens have their own tests; here only what the page draws around them counts.
 const screen = () => <p>PAGE</p>;
-vi.mock('@gymos/app/features/dietary', () => ({ DietaryScreen: screen }));
 vi.mock('@gymos/app/features/plan', () => ({ PlanScreen: screen }));
 
 type ClientPage = ComponentType<{ params: Promise<{ clientId: string }> }>;
 const PAGES: Record<string, () => Promise<{ default: ClientPage }>> = {
-  dietary: () => import('../app/(coach)/(panel)/clients/[clientId]/dietary/page'),
   'plan/classic': () => import('../app/(coach)/(panel)/clients/[clientId]/plan/classic/page'),
 };
 const ROUTES = Object.keys(PAGES);

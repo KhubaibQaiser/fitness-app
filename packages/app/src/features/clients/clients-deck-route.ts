@@ -1,11 +1,12 @@
 import { clientPageAddress, type ClientPageSection } from '../client-page/client-page-section';
 import { matchRoute } from '../shell/route-map';
 
-export type ClientForm = 'vitals' | 'goal';
+export type ClientForm = 'vitals' | 'goal' | 'dietary';
 
 const FORM_ROUTES: Readonly<Partial<Record<string, ClientForm>>> = {
   '/clients/[clientId]/vitals/new': 'vitals',
   '/clients/[clientId]/goal/new': 'goal',
+  '/clients/[clientId]/dietary': 'dietary',
 };
 
 /**

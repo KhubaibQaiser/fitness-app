@@ -28,8 +28,12 @@ describe('the roster beside an open client page (client page design.md 3.2)', ()
         form: null,
       });
   });
-  it.each(['vitals', 'goal'])('keeps the client page under the %s form (S09)', (form) => {
-    expect(clientsDeckRoute(`/clients/c1/${form}/new`)).toEqual({
+  it.each([
+    ['vitals', 'vitals/new'],
+    ['goal', 'goal/new'],
+    ['dietary', 'dietary'],
+  ])('keeps the client page under the %s form (S09)', (form, path) => {
+    expect(clientsDeckRoute(`/clients/c1/${path}`)).toEqual({
       deck: true,
       openId: 'c1',
       section: 'overview',
@@ -40,7 +44,6 @@ describe('the roster beside an open client page (client page design.md 3.2)', ()
     for (const path of [
       '/clients/new',
       '/clients/c1/check-in',
-      '/clients/c1/dietary',
       '/clients/c1/plan',
       '/clients/c1/plan/classic',
       '/clients/c1/check-ins/k1',

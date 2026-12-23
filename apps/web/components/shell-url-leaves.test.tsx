@@ -109,7 +109,7 @@ describe('the frame never reads the URL while drawing', () => {
   });
 
   it('the panel frame: the top bar and its search field draw, with no title, Close or crumbs', () => {
-    urlUnknownUntil('/clients/c1/dietary');
+    urlUnknownUntil('/clients/c1/plan/classic');
     const html = serve(
       <panel.PanelFrame>
         <p>Screen</p>
@@ -121,7 +121,7 @@ describe('the frame never reads the URL while drawing', () => {
     expect(html).not.toContain('aria-label="Close"');
     // The crumbs' landmark draws empty: no tab root, no client, no task.
     expect(html).not.toContain('Clients');
-    expect(html).not.toContain('Dietary profile');
+    expect(html).not.toContain('Classic plan editor');
   });
 });
 
@@ -172,7 +172,7 @@ describe('the dock and the real useInBrowser', () => {
 
 describe("the panel's RouteBar leaf (O363)", () => {
   it('draws the bar without the title until the URL is known, then the title, Close and crumbs', async () => {
-    const known = urlUnknownUntil('/clients/c1/dietary');
+    const known = urlUnknownUntil('/clients/c1/plan/classic');
     const host = await hydrate(
       <panel.PanelFrame>
         <p>Screen</p>
@@ -186,7 +186,7 @@ describe("the panel's RouteBar leaf (O363)", () => {
     const banner = () => host.querySelector('[role="banner"]');
     expect(banner()).not.toBeNull();
     expect(banner()?.querySelector('[aria-label^="Search clients"]')).not.toBeNull();
-    expect(banner()?.textContent).not.toContain('Dietary profile');
+    expect(banner()?.textContent).not.toContain('Classic plan editor');
     expect(banner()?.querySelector('[aria-label="Close"]')).toBeNull();
     expect(banner()?.querySelector('[aria-label="Breadcrumbs"]')?.textContent).toBe('');
 
@@ -195,7 +195,7 @@ describe("the panel's RouteBar leaf (O363)", () => {
       await Promise.resolve();
     });
     expect(banner()?.querySelector('.gymos-below-tablet')?.textContent).toContain(
-      'Dietary profile',
+      'Classic plan editor',
     );
     expect(banner()?.querySelector('[aria-label="Close"]')).not.toBeNull();
     expect(banner()?.querySelector('[aria-label="Breadcrumbs"]')?.textContent).toContain('Clients');

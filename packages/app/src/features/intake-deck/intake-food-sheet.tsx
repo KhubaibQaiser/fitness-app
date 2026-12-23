@@ -1,8 +1,10 @@
 'use client';
 
+import { useRef } from 'react';
 import type { Food } from '@gymos/contracts';
 import { GdButton } from '../../glass-deck/gd-button';
 import { GdField } from '../../glass-deck/gd-field';
+import type { GdInputInstance } from '../../glass-deck/gd-field-types';
 import { GdSheet } from '../../glass-deck/gd-sheet';
 import { IntakeIcon } from './intake-icon';
 import { useIntakeFoodSheet } from './use-intake-food-sheet';
@@ -16,22 +18,35 @@ export const IntakeFoodSheet = ({
   chosen,
   onToggle,
   onClose,
+  wide = false,
+  searchFirst = false,
 }: {
   open: boolean;
   chosen: ReadonlySet<string>;
   onToggle: (food: Food) => void;
   onClose: () => void;
+  wide?: boolean;
+  searchFirst?: boolean;
 }) => {
   const s = useIntakeFoodSheet();
+  const search = useRef<GdInputInstance>(null);
   return (
     <GdSheet
       open={open}
       onClose={onClose}
+      wide={wide}
+      {...(searchFirst ? { initialFocus: search } : {})}
       title="Add a preferred food"
       hint="The planner picks these more often."
     >
-      <span className="gd-isheet">
-        <GdField id="intake-food-q" label="Search foods" value={s.q} onChangeText={s.setQ} />
+      <span className={wide ? 'gd-isheet foot' : 'gd-isheet'}>
+        <GdField
+          id="intake-food-q"
+          label="Search foods"
+          value={s.q}
+          onChangeText={s.setQ}
+          inputRef={search}
+        />
         <span className="fres" role="group" aria-label="Foods" aria-busy={s.fetching}>
           {s.failed ? (
             <span className="jnote" role="alert">
@@ -64,7 +79,13 @@ export const IntakeFoodSheet = ({
             })
           )}
         </span>
-        <GdButton kind="primary" label="Done" box={{ height: 52, radius: 16 }} onPress={onClose} />
+        <GdButton
+          kind="primary"
+          label="Done"
+          bare={wide}
+          box={{ height: 52, radius: 16 }}
+          onPress={onClose}
+        />
       </span>
     </GdSheet>
   );

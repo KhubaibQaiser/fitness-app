@@ -21,7 +21,7 @@ export const taskFormWebCss = (): string => {
     `${T} .hb{flex:none;color:var(--gd-ink);}${T} .hb .gd-glass{box-shadow:none;}` +
     `${T} .tt{flex:1;min-width:0;margin:0;font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--gd-ink);}` +
     `${T} .head .tt{color:var(--gd-ink-sky);}` +
-    `${T} .who{display:block;min-height:24px;margin:0 0 12px;font:650 14px/20px var(--f-ui);color:var(--gd-ink-sky);overflow-wrap:anywhere;}` +
+    `${T} .who{display:block;min-height:24px;margin:0 0 12px;font:650 14px/24px var(--f-ui);color:var(--gd-ink-sky);overflow-wrap:anywhere;}${T} .who .nt{margin-inline-start:4px;font-weight:400;}` +
     `${T} .deck{display:flex;flex-direction:column;gap:12px;}` +
     `${T} .bar{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:7;border-radius:26px;}` +
     `${T} .bar-in{display:flex;flex-direction:row;gap:8px;padding:8px;border-radius:26px;}` +
@@ -50,6 +50,7 @@ export const taskFormWebCss = (): string => {
     `${T} .pad{padding:2px 0 14px;}` +
     `${T} .sub{display:block;margin:14px 0 6px;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
     `${T} .hlp{display:block;margin:8px 0 0;padding:0 16px;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);text-wrap:pretty;}` +
+    `${T} .hlp.c4{margin-top:4px;}${T} .hlp.sev{display:flex;min-height:22px;flex-direction:row;align-items:flex-start;gap:6px;font:650 14px/20px var(--f-ui);color:var(--gd-flag);}${T} .hlp.sev .i{flex:none;margin-top:2px;}` +
     `${T} .hlp b{font-weight:650;color:var(--gd-ink);}` +
     `${T} .hlp.c{display:flex;margin-top:4px;flex-direction:row;gap:6px;font:500 14px/20px var(--f-ui);color:var(--gd-over);}${T} .hlp.c b{color:inherit;}` +
     `${T} .ic{display:flex;flex:none;margin-top:2px;}` +
@@ -68,6 +69,10 @@ export const taskFormWebCss = (): string => {
     `${T} .setr .end{display:flex;flex:none;flex-direction:row;align-items:center;gap:4px;}` +
     `${T} .tb{min-height:44px;min-width:44px;padding:0 8px;border:0;border-radius:12px;background:none;font:650 14px/20px var(--f-ui);color:var(--gd-ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;cursor:pointer;}` +
     `${T} .chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:22px;font:500 14px/20px var(--f-ui);color:var(--gd-ink2);background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);cursor:pointer;}` +
+    `${T} .chips{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;padding:2px 0 4px;}` +
+    `${T} .chips .chip{transition:background-color ${GD_MS.move}ms,color ${GD_MS.move}ms;}${T} .chips .chip .i{width:0;height:16px;opacity:0;transition:width 160ms ${FALLBACK},opacity ${GD_MS.move}ms linear;}` +
+    `${T} .chip[aria-pressed=true]{background:var(--gd-lens);color:var(--gd-on-lens);font-weight:650;box-shadow:none;}` +
+    `${T} .chips .chip[aria-pressed=true] .i,${T} .chips .chip.add .i{width:16px;opacity:1;}${T} .chip.add{color:var(--gd-ink);font-weight:650;}` +
     `${T} .chip.use{margin-top:8px;color:var(--gd-ink);font-weight:650;}` +
     `${T} .tb:focus-visible,${T} .chip:focus-visible,${T} .lnk:focus-visible{outline:2px solid var(--gd-focus);outline-offset:2px;}` +
     `${T} .note .ic{color:var(--gd-ink2);}` +
@@ -76,9 +81,9 @@ export const taskFormWebCss = (): string => {
     `@keyframes gd-task-drop{from{opacity:0;transform:translateY(-4px)}}` +
     `${T} .msg-in{animation:gd-task-drop ${GD_MS.move}ms ${cssBezier(GD_BEZIER.out)};}` +
     `@keyframes gd-task-breathe{to{opacity:.35}}` +
-    `${T} .loading :is(.f,.dfld,.bf-est,.ah,.wh,.vl,.ends,.gd-stops,.gd-sl,.ch,.chw,.setr){color:transparent!important;border-color:transparent;border-radius:16px;background:var(--gd-field)!important;box-shadow:none!important;animation:gd-task-breathe 1.3s ease-in-out infinite alternate;}` +
+    `${T} .loading :is(.f,.dfld,.bf-est,.ah,.wh,.vl,.ends,.gd-stops,.gd-sl,.ch,.chw,.setr,.chip){color:transparent!important;border-color:transparent;border-radius:16px;background:var(--gd-field)!important;box-shadow:none!important;animation:gd-task-breathe 1.3s ease-in-out infinite alternate;}` +
     `${T} .loading .wh{width:96px;border-radius:8px;}${T} .loading .ah{border-radius:12px;}` +
-    `${T} .loading :is(.f,.dfld,.bf-est,.ah,.wh,.vl,.ends,.gd-stops,.gd-sl,.ch,.chw,.setr)>*,${T} .loading .gd-date .hlp,${T} .loading .gd-well>.hlp{visibility:hidden;}` +
+    `${T} .loading :is(.f,.dfld,.bf-est,.ah,.wh,.vl,.ends,.gd-stops,.gd-sl,.ch,.chw,.setr,.chip)>*,${T} .loading .gd-date .hlp,${T} .loading .gd-well>.hlp{visibility:hidden;}` +
     `@media (prefers-reduced-motion:reduce){${T} *{animation:none!important;}${T} .slot{transition:none;}` +
     `${T} .panel,${T} .panel.on{transform:none;transition:opacity ${GD_MS.reduced}ms;}${T} .scrim,${T} .scrim.on{transition-duration:${GD_MS.reduced}ms;}}` +
     gdDockAwayCss()

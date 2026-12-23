@@ -227,6 +227,7 @@ export const intakeWebCss = (): string => {
     `@media (max-width:1023px) and (prefers-reduced-motion:reduce){[data-gd-nav],[data-gd-nav][data-gd-away=on]{transform:none;transition:opacity 120ms,visibility 0s 120ms;}}` +
     // The food search sheet (5.22), inside the shared sheet.
     `.gd-isheet{display:grid;gap:8px;margin-top:16px;}` +
+    `.gd-isheet.foot{flex:1;grid-template-rows:auto 1fr auto;}.gd-isheet.foot>:last-child{margin-top:16px;}` +
     `.gd-isheet .fres{display:block;max-height:312px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--gd-rule) transparent;}` +
     `.gd-isheet .mi{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 12px;border:0;border-radius:16px;background:none;color:var(--gd-ink);cursor:pointer;text-align:left;font:500 16px/20px ${gdFontFace('ui', 500).fontFamily};}` +
     `.gd-isheet .mi .fn{flex:1;min-width:0;}` +

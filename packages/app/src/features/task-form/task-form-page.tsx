@@ -11,7 +11,7 @@ import { TaskFormContent } from './task-form-content';
 import type { TaskFormProps } from './task-form-types';
 
 export const TaskFormPage = (props: TaskFormProps) => {
-  const { form, title, name, state } = props;
+  const { form, title, name, note, state } = props;
   const rise = state === 'loading' ? '' : ' rise';
   return (
     <>
@@ -33,7 +33,10 @@ export const TaskFormPage = (props: TaskFormProps) => {
                 {title}
               </h1>
             </View>
-            <p className="who">{name}</p>
+            <p className="who">
+              {name}
+              {note === undefined ? null : <span className="nt">{` · ${note}`}</span>}
+            </p>
             <View className="deck" aria-busy={state === 'loading'}>
               <View className={rise}>
                 <GdFormPanel

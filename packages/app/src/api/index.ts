@@ -374,6 +374,20 @@ export const usePutDietary = (clientId: string) => {
   });
 };
 
+export const usePutDietaryHeld = (clientId: string) => {
+  const queryClient = useQueryClient();
+  const { mutateAsync } = useMutation({
+    mutationFn: (restrictions: Restriction[]) => api.dietary.put(clientId, restrictions),
+    networkMode: 'always',
+  });
+  return {
+    filed: async () => (await api.dietary.get(clientId)).profile?.restrictions ?? [],
+    preview: (restrictions: Restriction[]) => api.dietary.preview(clientId, restrictions),
+    save: mutateAsync,
+    refresh: () => invalidateClient(queryClient, clientId),
+  };
+};
+
 export const useSaveActiveGoal = (clientId: string) => {
   const queryClient = useQueryClient();
   return useMutation({

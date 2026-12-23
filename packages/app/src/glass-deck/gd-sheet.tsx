@@ -25,6 +25,7 @@ export const GdSheet = ({
   onClose,
   title,
   hint,
+  wide = false,
   closeName,
   initialFocus,
   returnFocus,
@@ -40,6 +41,7 @@ export const GdSheet = ({
   });
   if (!s.mounted) return null;
   const phoneLayout = s.layout === 'phone';
+  const size = wide ? desktop.wide : desktop;
   const { transformMs, opacityMs, bezier, moves } = s.motion;
   // Web-only keys (`position: fixed`, `transition`, calc and env lengths) that React Native's style type does not list.
   const glass = {
@@ -61,7 +63,7 @@ export const GdSheet = ({
           top: desktop.edge,
           end: desktop.edge,
           bottom: desktop.edge,
-          width: s.layout === 'compact' ? desktop.widthCompact : desktop.width,
+          width: s.layout === 'compact' ? size.widthCompact : size.width,
         }),
   } as unknown as ViewStyle;
   return (
@@ -74,7 +76,7 @@ export const GdSheet = ({
           inset: 0,
           zIndex: GD_SHEET.scrim.zIndex,
           backgroundColor: s.c.scrim,
-          opacity: s.shown ? 1 : 0,
+          opacity: s.shown && (phoneLayout || !wide) ? 1 : 0,
           transition: `opacity ${s.reduced ? opacityMs : GD_SHEET.scrim.ms}ms ease`,
         })}
       />

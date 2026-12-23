@@ -9,7 +9,7 @@ import { TaskFormContent } from './task-form-content';
 import type { TaskFormProps } from './task-form-types';
 
 export const TaskFormPanel = (props: TaskFormProps) => {
-  const { form, title, name, state } = props;
+  const { form, title, name, note, state } = props;
   const on = form.shown ? ' on' : '';
   const rise = state === 'loading' ? '' : ' rise';
   return (
@@ -40,7 +40,7 @@ export const TaskFormPanel = (props: TaskFormProps) => {
               <GdIcon name="x" color="currentColor" />
             </GdPressable>
           </View>
-          <p className="hint">{name}</p>
+          <p className="hint">{note === undefined ? name : `${name} · ${note}`}</p>
           <View className={`body${rise}`}>
             <TaskFormContent {...props} />
           </View>
