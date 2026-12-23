@@ -66,6 +66,7 @@ const { TamaguiProvider } = await import('tamagui');
 const { config } = await import('@gymos/ui/tamagui-config');
 const { DietaryForm } =
   await import('../../../packages/app/src/features/dietary-deck/dietary-form');
+const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
 const { ApiError } = await import('@gymos/contracts');
 
 const PEANUT: Restriction = { type: 'ALLERGY_SEVERE', code: 'allergen:peanut' };
@@ -136,6 +137,7 @@ beforeEach(() => {
   api.filed.mockResolvedValue([PEANUT, OKRA]);
   api.preview.mockResolvedValue(CLEAR);
   api.save.mockResolvedValue({});
+  Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal(
     'ResizeObserver',
     class {
@@ -418,13 +420,48 @@ describe('the dietary form (S09)', () => {
     );
   });
 
-  it('sends nothing when the coach asks to leave while the plan is being checked', async () => {
+  it('locks every way out while it checks the plan and saves (O532)', async () => {
+    let refuse: (error: Error) => void = () => undefined;
+    let answer: (preview: object) => void = () => undefined;
+    api.preview.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    api.save.mockReturnValue(new Promise((_, reject) => (refuse = reject)));
+    await draw();
+    await press('Milk');
+    await press('Save profile');
+    const tryAll = async () => {
+      for (const name of ['Cancel', 'Close']) {
+        expect(button(name)?.getAttribute('aria-disabled')).toBe('true');
+        await press(name);
+      }
+      act(() => {
+        document.body.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        );
+        document.querySelector<HTMLElement>('.scrim')?.click();
+      });
+      await pass(300);
+      expect(question()).toBeUndefined();
+      expect(nav.back).not.toHaveBeenCalled();
+    };
+    await tryAll();
+    answer(CLEAR);
+    await pass(10);
+    expect(api.save).toHaveBeenCalledOnce();
+    await tryAll();
+    refuse(new ApiError(500, 'INTERNAL', 'No'));
+    await pass(300);
+    expect(button('Cancel')?.getAttribute('aria-disabled')).toBeNull();
+    await press('Cancel');
+    expect(question()).toContain('Discard changes?');
+  });
+
+  it('sends nothing when a dock press asks to leave while the plan is being checked', async () => {
     let answer: (preview: object) => void = () => undefined;
     api.preview.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     await draw();
     await press('Milk');
     await press('Save profile');
-    await press('Cancel');
+    act(() => void gdDockHeld(nav.back));
     expect(question()).toContain('Discard changes?');
     await act(async () => {
       answer(CLEAR);

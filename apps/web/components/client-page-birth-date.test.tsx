@@ -220,7 +220,7 @@ describe('correcting a date of birth from the Age row (O519)', () => {
     expect(api.save).toHaveBeenCalledExactlyOnceWith({ picked: '1990-12-20', from: '1971-01-02' });
   });
 
-  it('stays open on Cancel while it saves, and "Try again" sends the date again', async () => {
+  it('locks Cancel, Escape and a press outside while it saves (O532), and "Try again" sends the date again', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     let refuse: (error: Error) => void = () => undefined;
     api.save.mockImplementationOnce(
@@ -232,8 +232,10 @@ describe('correcting a date of birth from the Age row (O519)', () => {
     draw('1990-12-24');
     await choose(AGE, '20');
     await pressIn('Save');
+    expect(question()?.querySelector('.keep')?.getAttribute('aria-disabled')).toBe('true');
     await pressIn('Cancel');
     act(() => {
+      host.querySelector<HTMLElement>('.gd-ask-s')?.click();
       document.activeElement?.dispatchEvent(
         new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
       );
@@ -242,6 +244,7 @@ describe('correcting a date of birth from the Age row (O519)', () => {
     expect(question()?.textContent).toContain('Saving…');
     refuse(new ApiError(403, 'FORBIDDEN', 'No'));
     await pass(500);
+    expect(question()?.querySelector('.keep')?.getAttribute('aria-disabled')).toBeNull();
     api.save.mockClear();
     await pressIn('Try again');
     expect(api.save).toHaveBeenCalledExactlyOnceWith({ picked: '1990-12-20', from: '1990-12-24' });

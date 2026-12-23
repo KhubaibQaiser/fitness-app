@@ -60,6 +60,7 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
     clientId,
     direct,
     dirty: changed && phase !== 'success',
+    saving: phase === 'waiting',
   });
   const request = usePutDietaryHeld(clientId);
   const save = useTaskFormSave({

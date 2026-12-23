@@ -63,6 +63,7 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
     clientId,
     direct,
     dirty: changed && phase !== 'success',
+    saving: phase === 'waiting',
   });
   const { record, onFile, refresh } = useRecordVitalsHeld(clientId);
   const save = useTaskFormSave({
