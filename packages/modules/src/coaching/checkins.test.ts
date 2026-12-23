@@ -326,6 +326,63 @@ describe('adaptive engine data sufficiency', () => {
     });
   });
 
+  it('gives the engine every adherence rating so far with its week, also when a check-in is edited', async () => {
+    const client = await createClient(db, principal(), {
+      name: 'Adherence weeks',
+      sex: 'M',
+      dob: '1994-05-01',
+      heightCm: 178,
+      activityLevel: 1.55,
+    });
+    const goal = await createGoal(db, principal(), client.id, {
+      preset: 'LOSE',
+      rate: 'CONSERVATIVE',
+      startWeightKg: 90,
+      targetWeightKg: 82,
+    });
+    expect(goal.ok).toBe(true);
+    await db
+      .update(s.checkIns)
+      .set({ scheduledFor: '2026-03-02' })
+      .where(and(eq(s.checkIns.clientId, client.id), eq(s.checkIns.status, 'DUE')));
+    const given = () =>
+      engineInputs
+        .at(-1)
+        ?.adherenceRatings.map(({ t, rating }) => [new Date(t).toISOString().slice(0, 10), rating])
+        .sort();
+
+    const checkInIds: string[] = [];
+    for (const adherenceRating of [1, 2, 3, 4, 5] as const) {
+      const result = await completeCheckIn(db, principal(), client.id, {
+        vitals: { weightKg: 90 },
+        adherenceRating,
+      });
+      if (!result.ok) throw new Error(result.error.code);
+      checkInIds.push(result.value.checkInId);
+    }
+    expect(given()).toEqual([
+      ['2026-03-02', 1],
+      ['2026-03-09', 2],
+      ['2026-03-16', 3],
+      ['2026-03-23', 4],
+      ['2026-03-30', 5],
+    ]);
+
+    const fourth = checkInIds[3];
+    if (fourth === undefined) throw new Error('no fourth check-in');
+    const edited = await updateAndRerunCheckIn(db, principal(), fourth, {
+      vitals: { weightKg: 90 },
+      adherenceRating: 2,
+    });
+    expect(edited.ok).toBe(true);
+    expect(given()).toEqual([
+      ['2026-03-02', 1],
+      ['2026-03-09', 2],
+      ['2026-03-16', 3],
+      ['2026-03-23', 2],
+    ]);
+  });
+
   it('dates catch-up check-ins by scheduled week so later weeks are not INSUFFICIENT_DATA', async () => {
     const client = await createClient(db, principal(), {
       name: 'Catch-up Client',
