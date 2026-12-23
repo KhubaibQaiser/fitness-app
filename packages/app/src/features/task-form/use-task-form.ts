@@ -14,7 +14,7 @@ import { TASK_FORM_OUT_MS } from './task-form-web-css';
 export const useTaskForm = ({
   clientId,
   direct,
-  dirty,
+  dirty: edited,
 }: {
   clientId: string;
   direct: boolean;
@@ -24,6 +24,8 @@ export const useTaskForm = ({
   const reduced = useReducedMotion();
   const desktop = useWindowDimensions().width >= GD_COMPACT_MIN_PX;
   const [open, setOpen] = useState(true);
+  const [unsure, setUnsure] = useState(false);
+  const dirty = edited || unsure;
   const [asking, setAsking] = useState<{ go: () => void } | null>(null);
   const outMs = reduced ? GD_MS.reduced : TASK_FORM_OUT_MS;
   const presence = useGdSheetPresence(open, outMs);
@@ -90,6 +92,8 @@ export const useTaskForm = ({
     },
     requestLeave,
     leave,
+    unsure,
+    setUnsure,
   };
 };
 
