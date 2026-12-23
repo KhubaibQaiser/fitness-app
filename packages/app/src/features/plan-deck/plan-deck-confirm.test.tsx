@@ -29,7 +29,7 @@ vi.mock('./use-plan-deck-confirm', () => ({
 
 const { PlanDeckConfirm } = await import('./plan-deck-confirm');
 
-const dialog = (over: { busy?: boolean; error?: string; open?: boolean } = {}) =>
+const dialog = (over: { busy?: boolean; error?: string; open?: boolean; moved?: boolean } = {}) =>
   renderToStaticMarkup(
     <PlanDeckConfirm
       open={over.open ?? true}
@@ -37,6 +37,7 @@ const dialog = (over: { busy?: boolean; error?: string; open?: boolean } = {}) =
       line="Version 1 stays live. The draft's changes are lost."
       error={over.error ?? ''}
       busy={over.busy ?? false}
+      moved={over.moved ?? false}
       keepLabel="Keep draft"
       actLabel="Discard draft"
       busyLabel="Discarding…"
@@ -63,6 +64,12 @@ describe('the confirm dialog (shared 9.54)', () => {
     expect(dialog({ error: 'The connection dropped. Try again.' })).toContain(
       'role="alert">The connection dropped. Try again.</p>',
     );
+  });
+  it('a plan changed somewhere else leaves one button, Close', () => {
+    const h = dialog({ moved: true, error: 'Changed somewhere else.' });
+    expect(h.match(/<button/g)).toHaveLength(1);
+    expect(h).toContain('>Close</button>');
+    expect(h).toContain('role="alert">Changed somewhere else.</p>');
   });
   it('draws nothing while closed', () => {
     expect(dialog({ open: false })).toBe('');

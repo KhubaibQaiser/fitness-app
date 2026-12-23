@@ -34,7 +34,7 @@ export const PlanDeckRenameSheet = ({ r }: { r: PlanDeckDraftModel['rename'] }) 
             maxLength={50}
             placeholder={`Version ${r.version}`}
             autoComplete="off"
-            readOnly={r.saving}
+            readOnly={r.saving || r.moved}
             aria-describedby={`${id}-h ${id}-e`}
             value={r.value}
             onChange={(e) => r.set(e.target.value)}
@@ -47,16 +47,18 @@ export const PlanDeckRenameSheet = ({ r }: { r: PlanDeckDraftModel['rename'] }) 
           </p>
         </View>
         <View className="row2">
-          <button
-            type="button"
-            className="act quiet"
-            aria-disabled={r.saving || undefined}
-            onClick={r.close}
-          >
-            Cancel
-          </button>
-          <button type="submit" className="act a-go" aria-busy={r.saving}>
-            {r.saving ? 'Saving…' : 'Save name'}
+          {r.moved ? null : (
+            <button
+              type="button"
+              className="act quiet"
+              aria-disabled={r.saving || undefined}
+              onClick={r.close}
+            >
+              Cancel
+            </button>
+          )}
+          <button type="submit" className={r.moved ? 'act quiet' : 'act a-go'} aria-busy={r.saving}>
+            {r.moved ? 'Close' : r.saving ? 'Saving…' : 'Save name'}
           </button>
         </View>
       </form>

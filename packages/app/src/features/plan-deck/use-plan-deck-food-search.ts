@@ -50,7 +50,7 @@ export const usePlanDeckFoodSearch = (
     status:
       query === '' || hits.length > 0
         ? null
-        : foods.isError
+        : foods.isError || foods.isPaused
           ? ('failed' as const)
           : foods.isFetching
             ? ('searching' as const)

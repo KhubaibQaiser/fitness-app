@@ -14,7 +14,7 @@ const CHIP_CLASS = { live: 'chip', flag: 'chip flg', draft: 'chip off' } as cons
  * name), the day's energy, the macro bar and its key, and the draft or review line. No dates (they are in Versions)
  * and no PDF (it is in More). Every figure is the API's.
  */
-export const PlanDeckHead = ({ v }: { v: PlanDeckView }) => (
+export const PlanDeckHead = ({ v, notice = null }: { v: PlanDeckView; notice?: string | null }) => (
   <>
     <View className="pl-h">
       <Text render="h1">{v.heading}</Text>
@@ -52,6 +52,12 @@ export const PlanDeckHead = ({ v }: { v: PlanDeckView }) => (
       </View>
     ) : (
       <p className="pl-w">{v.line.text}</p>
+    )}
+    {notice === null ? null : (
+      <View className="pl-w al" role="alert">
+        <GdIcon name="alert" use="kind" color="currentColor" />
+        <span>{notice}</span>
+      </View>
     )}
   </>
 );

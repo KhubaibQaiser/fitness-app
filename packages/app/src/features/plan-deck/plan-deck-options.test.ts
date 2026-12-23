@@ -61,17 +61,21 @@ describe('removeWords (17.8)', () => {
 
 describe('buildFailure (17.7 A)', () => {
   const lunch = { name: 'Lunch', aimKcal: '890' };
+  const words = { no: 'Nothing was added.', unsure: 'it may be there.' };
   it('tells an impossible target from a lost connection and from a plan changed elsewhere', () => {
-    expect(
-      buildFailure(new ApiError(422, 'SOLVER_FAILED', 'x'), lunch, 'Nothing was added.'),
-    ).toMatchObject({
+    expect(buildFailure(new ApiError(422, 'SOLVER_FAILED', 'x'), lunch, words)).toMatchObject({
       line: "The allowed foods can't reach about 890 kcal for lunch inside the portion limits. Nothing was added.",
       lost: false,
     });
-    expect(
-      buildFailure(new TypeError('Failed to fetch'), lunch, 'Nothing was added.'),
-    ).toMatchObject({ line: "Couldn't reach the server. Nothing was added.", lost: true });
-    expect(buildFailure(new ApiError(422, 'OPTION_LIMIT', 'x'), lunch, '')).toEqual({
+    expect(buildFailure(new TypeError('Failed to fetch'), lunch, words)).toMatchObject({
+      line: 'The connection dropped, so it may be there.',
+      lost: true,
+    });
+    expect(buildFailure(new ApiError(429, 'RATE_LIMITED', 'x'), lunch, words)).toMatchObject({
+      line: 'Something went wrong. Nothing was added.',
+      lost: false,
+    });
+    expect(buildFailure(new ApiError(422, 'OPTION_LIMIT', 'x'), lunch, words)).toEqual({
       kind: 'moved',
     });
   });

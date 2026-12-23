@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, type Food, type PlanOp } from '@gymos/contracts';
 import { commit, render, resetRuntime } from '../../glass-deck/fake-react-test-runtime';
-import type { PlanDeckSheet } from './plan-deck-view';
+import type { PlanDeckMeal, PlanDeckSheet } from './plan-deck-view';
 
-type Sent = { ops: PlanOp[]; ok: () => void; fail: (cause: unknown) => void };
+type Sent = { planId: string; ops: PlanOp[]; ok: () => void; fail: (cause: unknown) => void };
 type Renewed = { at: unknown; ok: () => void; fail: (cause: unknown) => void };
 const m = vi.hoisted(() => ({ sent: [] as Sent[], renewed: [] as Renewed[] }));
 
@@ -13,9 +13,11 @@ vi.mock('../../api', () => ({
     mutateAsync: (at: unknown) =>
       new Promise<void>((resolve, reject) => m.renewed.push({ at, ok: resolve, fail: reject })),
   }),
-  usePatchPlan: () => ({
-    mutateAsync: (ops: PlanOp[]) =>
-      new Promise<void>((resolve, reject) => m.sent.push({ ops, ok: resolve, fail: reject })),
+  useEditPlan: () => ({
+    mutateAsync: ({ planId, ops }: { planId: string; ops: PlanOp[] }) =>
+      new Promise<void>((resolve, reject) =>
+        m.sent.push({ planId, ops, ok: resolve, fail: reject }),
+      ),
   }),
 }));
 
@@ -39,24 +41,28 @@ const chicken = {
 const say = vi.fn();
 const reload = vi.fn();
 const reopen = vi.fn();
-const edited = vi.fn();
-const added = vi.fn();
 let sheet = sheetOf();
 let checking = false;
+let stale = false;
+const edited = vi.fn();
+const added = vi.fn();
+let optionKey = '1.2';
+let planId = 'p1';
 const hook = () => {
   const model = render(() =>
     usePlanDeckEdit({
       clientId: 'c1',
-      planId: 'p1',
-      optionKey: '1.2',
+      planId,
+      optionKey,
       sheet,
-      meal: { name: 'Lunch', aimKcal: '890' },
       checking,
+      stale,
+      meal: { name: 'Lunch', aimKcal: '890' },
+      edited,
+      added,
       say,
       reload,
       reopen,
-      edited,
-      added,
     }),
   );
   commit();
@@ -68,14 +74,18 @@ const sent = (at: number): Sent => {
   if (call === undefined) throw new Error(`no save ${at}`);
   return call;
 };
+const lost = new TypeError('Failed to fetch');
 const refusal = (code: string) => new ApiError(409, code, 'x');
 
 beforeEach(() => {
   resetRuntime();
   m.sent.length = 0;
-  m.renewed.length = 0;
   sheet = sheetOf();
   checking = false;
+  stale = false;
+  m.renewed.length = 0;
+  optionKey = '1.2';
+  planId = 'p1';
   for (const spy of [say, reload, reopen, edited, added]) spy.mockClear();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
@@ -131,6 +141,38 @@ describe('an amount step (5.8, 7.4)', () => {
     expect(reload).toHaveBeenCalledOnce();
     expect(hook().amountOf(rice)).toBe(100);
     expect(hook().saveOf(rice)).toBeNull();
+    expect(hook().notice).toBe('This plan was changed somewhere else, so it was loaded again.');
+    hook().closed();
+    expect(hook().notice).toBe('');
+  });
+  it('a food removed while its amount is still being saved: the later amount is never sent', async () => {
+    hook().step(rice, 1);
+    hook().step(rice, 1);
+    hook().remove(rice);
+    expect(m.sent.map((s) => s.ops[0]?.op)).toEqual(['set-portion', 'remove']);
+    sent(0).ok();
+    await settled();
+    sent(1).ok();
+    await settled();
+    expect(m.sent).toHaveLength(2);
+    expect(hook().notice).toBe('');
+  });
+  it('a save that fails after the coach moved on is named on its meal', async () => {
+    hook().step(rice, 1);
+    optionKey = '2.1';
+    sheet = sheetOf([dal]);
+    sent(0).fail(lost);
+    await settled();
+    const option = (letter: string, rows: (typeof rice)[]) => ({
+      key: `1.${letter}`,
+      letter,
+      sheet: sheetOf(rows),
+    });
+    const meal = (options: object[]) => ({ options, add: null }) as unknown as PlanDeckMeal;
+    expect(hook().failedIn(meal([option('A', [dal]), option('B', [rice])]))).toBe(
+      'Option B. Not saved: the connection dropped.',
+    );
+    expect(hook().failedIn(meal([option('A', [dal])]))).toBeNull();
   });
 });
 
@@ -175,7 +217,7 @@ describe('swap, remove and add', () => {
     hook().remove(rice);
     expect(m.sent).toHaveLength(1);
   });
-  it('adds a food to this option at its first serving, and keeps its row when the save fails', async () => {
+  it('adds a food to this option at its first serving', async () => {
     hook().startAdd();
     hook().choose(chicken);
     expect(sent(0).ops).toEqual([
@@ -188,18 +230,71 @@ describe('swap, remove and add', () => {
         portionGrams: 120,
       },
     ]);
-    sent(0).fail(new TypeError('Failed to fetch'));
+    sent(0).ok();
+    await settled();
+    expect(hook().adding).toBeNull();
+    expect(say).toHaveBeenCalledWith('Chicken breast, 120 g, added to option B. Saved.');
+  });
+  it('an add the server refused outright can be sent again', async () => {
+    hook().startAdd();
+    hook().choose(chicken);
+    sent(0).fail(refusal('RATE_LIMITED'));
     await settled();
     expect(hook().adding).toMatchObject({
       name: 'Chicken breast',
       grams: 120,
-      error: 'Not saved: the connection dropped.',
+      error: 'Not saved: something went wrong.',
     });
     hook().adding?.retry?.();
     sent(1).ok();
     await settled();
     expect(hook().adding).toBeNull();
-    expect(say).toHaveBeenCalledWith('Chicken breast, 120 g, added to option B. Saved.');
+  });
+  it.each([lost, new ApiError(500, 'INTERNAL', 'x')])(
+    'an add with no clear answer (%s) is never sent again: the plan is read, and the row goes once the food is there',
+    async (cause) => {
+      hook().startAdd();
+      hook().choose(chicken);
+      sent(0).fail(cause);
+      await settled();
+      expect(hook().adding?.retry).toBeNull();
+      expect(hook().adding?.error).toContain('so this may not be saved. Check the option');
+      expect(reload).toHaveBeenCalledOnce();
+      sheet = sheetOf([rice, dal, { ...rice, id: 'i3', name: 'Chicken breast' }]);
+      expect(hook().adding).toBeNull();
+    },
+  );
+  it('the same food that was there before the add does not count as the added one', async () => {
+    sheet = sheetOf([{ ...rice, name: 'Chicken breast' }, dal]);
+    hook().startAdd();
+    hook().choose(chicken);
+    sent(0).fail(lost);
+    await settled();
+    expect(hook().adding).not.toBeNull();
+  });
+  it('a food goes to the option and plan its search was opened for', () => {
+    hook().startAdd();
+    optionKey = '0.1';
+    sheet = {
+      ...sheetOf(),
+      edit: {
+        mealIndex: 0,
+        mealSlot: 'breakfast',
+        option: 1,
+        letter: 'A',
+        only: false,
+        blocked: {},
+      },
+    };
+    hook().choose(chicken);
+    expect(sent(0)).toMatchObject({ planId: 'p1', ops: [{ op: 'add', mealIndex: 1, day: 2 }] });
+  });
+  it('a search left open while another draft took over the page sends nothing and says so', () => {
+    hook().startAdd();
+    planId = 'p9';
+    hook().choose(chicken);
+    expect(m.sent).toHaveLength(0);
+    expect(hook().notice).toContain('changed somewhere else');
   });
 });
 
@@ -219,6 +314,13 @@ describe('a new option built by hand (17.7 B)', () => {
     hook();
     expect(hook().adding).toBeNull();
   });
+  it('sends nothing once another draft took over the page', () => {
+    sheet = sheetOf([]);
+    stale = true;
+    hook().choose(chicken);
+    expect(m.sent).toHaveLength(0);
+    expect(hook().notice).toContain('changed somewhere else');
+  });
 });
 
 describe('a new meal for the option (5.8)', () => {
@@ -229,7 +331,7 @@ describe('a new meal for the option (5.8)', () => {
   };
   it('locks the foods while it builds, then bumps the option', async () => {
     hook().newMeal();
-    expect(renewed().at).toEqual({ day: 2, mealIndex: 1 });
+    expect(renewed().at).toEqual({ planId: 'p1', day: 2, mealIndex: 1 });
     expect(hook().reshaping).toBe(true);
     hook().remove(dal);
     expect(m.sent).toHaveLength(0);
@@ -245,5 +347,16 @@ describe('a new meal for the option (5.8)', () => {
     expect(hook().renew?.error).toBe(
       "The allowed foods can't reach about 890 kcal for lunch inside the portion limits. Nothing was changed.",
     );
+    hook().closed();
+    expect(hook().renew).toBeNull();
+  });
+  it('with no clear answer it never says nothing changed, and reads the plan again', async () => {
+    hook().newMeal();
+    renewed().fail(lost);
+    await settled();
+    expect(hook().renew?.error).toBe(
+      'The connection dropped, so the meal may have changed. Check it before you try again.',
+    );
+    expect(reload).toHaveBeenCalledOnce();
   });
 });

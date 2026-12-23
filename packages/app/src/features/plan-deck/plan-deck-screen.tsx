@@ -83,6 +83,7 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
         line={m.draft.discard.line}
         error={m.draft.discard.error}
         busy={m.draft.discard.busy}
+        moved={m.draft.discard.moved}
         keepLabel="Keep draft"
         actLabel="Discard draft"
         busyLabel="Discarding…"
@@ -106,6 +107,7 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
         line={m.adding.remove.line}
         error={m.adding.remove.error}
         busy={m.adding.remove.busy}
+        moved={m.adding.remove.moved}
         keepLabel="Keep option"
         actLabel="Remove option"
         busyLabel="Removing…"

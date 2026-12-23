@@ -87,6 +87,11 @@ export const PlanDeckOptionSheet = ({
             {s.edit === null ? null : <PlanDeckOptionLinks edit={edit} />}
           </View>
         )}
+        {edit.notice === '' ? null : (
+          <p className="fe" role="alert">
+            {edit.notice}
+          </p>
+        )}
         <View className="row2">
           {picking !== null ? (
             <button type="button" className="act quiet" onClick={edit.leavePick}>

@@ -1,5 +1,5 @@
 import { ApiError, type PlanWithItems } from '@gymos/contracts';
-import { draftSaveFailure } from './plan-deck-draft';
+import { draftSaveFailure, unanswered } from './plan-deck-draft';
 import { isNetworkError, type PlanDeckMeal, type PlanDeckState } from './plan-deck-view';
 
 type Shown = Extract<PlanDeckState, { kind: 'plan' }>;
@@ -47,16 +47,16 @@ export type BuildFailure = { kind: 'moved' } | { kind: 'failed'; line: string; l
 export const buildFailure = (
   error: unknown,
   meal: Pick<PlanDeckMeal, 'name' | 'aimKcal'>,
-  outcome: string,
+  { no, unsure }: { no: string; unsure: string },
 ): BuildFailure => {
   if (draftSaveFailure(error).kind === 'moved') return { kind: 'moved' };
   if (error instanceof ApiError && error.code === 'SOLVER_FAILED')
     return {
       kind: 'failed',
-      line: `The allowed foods can't reach ${meal.aimKcal === null ? 'the target' : `about ${meal.aimKcal} kcal`} for ${meal.name.toLowerCase()} inside the portion limits. ${outcome}`,
+      line: `The allowed foods can't reach ${meal.aimKcal === null ? 'the target' : `about ${meal.aimKcal} kcal`} for ${meal.name.toLowerCase()} inside the portion limits. ${no}`,
       lost: false,
     };
-  return isNetworkError(error)
-    ? { kind: 'failed', line: `Couldn't reach the server. ${outcome}`, lost: true }
-    : { kind: 'failed', line: `Something went wrong. ${outcome}`, lost: true };
+  const lost = unanswered(error);
+  const why = isNetworkError(error) ? 'The connection dropped' : 'Something went wrong';
+  return { kind: 'failed', line: lost ? `${why}, so ${unsure}` : `${why}. ${no}`, lost };
 };

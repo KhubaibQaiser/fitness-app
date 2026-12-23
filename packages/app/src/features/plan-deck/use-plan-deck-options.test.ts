@@ -3,14 +3,19 @@ import { ApiError, type PlanOp } from '@gymos/contracts';
 import { commit, render, resetRuntime } from '../../glass-deck/fake-react-test-runtime';
 import type { PlanDeckMeal } from './plan-deck-view';
 
-type Sent = { ops: PlanOp[]; ok: (made?: unknown) => void; fail: (cause: unknown) => void };
+type Sent = {
+  planId: string;
+  ops: PlanOp[];
+  ok: (made?: unknown) => void;
+  fail: (cause: unknown) => void;
+};
 const m = vi.hoisted(() => ({ sent: [] as Sent[] }));
 
 vi.mock('react', async () => (await import('../../glass-deck/fake-react-test-runtime')).fakeReact);
 vi.mock('../../api', () => ({
-  usePatchPlan: () => ({
-    mutateAsync: (ops: PlanOp[]) =>
-      new Promise((resolve, reject) => m.sent.push({ ops, ok: resolve, fail: reject })),
+  useEditPlan: () => ({
+    mutateAsync: ({ planId, ops }: { planId: string; ops: PlanOp[] }) =>
+      new Promise((resolve, reject) => m.sent.push({ planId, ops, ok: resolve, fail: reject })),
   }),
 }));
 
@@ -34,7 +39,7 @@ const lunch = (count: number): PlanDeckMeal => {
       letter: 'ABC'.charAt(i),
       kcal: '882',
       rangeWords: 'in range',
-      sheet: { edit: edit(i + 1) },
+      sheet: { edit: edit(i + 1), rows: [{ id: `${count}-${i}` }] },
     })),
     add:
       count > 2
@@ -53,7 +58,7 @@ const made = (count: number) => ({
 
 const spies = {
   say: vi.fn(),
-  moved: vi.fn(),
+  notify: vi.fn(),
   refetch: vi.fn(),
   choose: vi.fn(),
   bump: vi.fn(),
@@ -61,13 +66,14 @@ const spies = {
   leave: vi.fn(),
 };
 let meal = lunch(2);
+let planId = 'p1';
 const segment = { focus: vi.fn() };
 const page = { querySelector: vi.fn(() => segment) };
 const hook = () => {
   const model = render(() =>
     usePlanDeckOptions({
       clientId: 'c1',
-      planId: 'p1',
+      planId,
       meals: [meal],
       page: { current: page as unknown as HTMLElement },
       covered: () => false,
@@ -93,6 +99,7 @@ beforeEach(() => {
   resetRuntime();
   m.sent.length = 0;
   meal = lunch(2);
+  planId = 'p1';
   segment.focus.mockClear();
   for (const spy of Object.values(spies)) spy.mockClear();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -136,9 +143,9 @@ describe('the planner adds an option (17.7 A)', () => {
     hook();
     void hook().undo();
     expect(last().ops).toEqual([{ op: 'remove-option', mealIndex: 1, option: 3 }]);
-    last().fail(new TypeError('Failed to fetch'));
+    last().fail(new ApiError(429, 'RATE_LIMITED', 'x'));
     await settled();
-    expect(work().undo?.error).toBe('The connection dropped. Try again.');
+    expect(work().undo?.error).toBe('Something went wrong. Try again.');
     void hook().undo();
     last().ok();
     await settled();
@@ -153,17 +160,52 @@ describe('the planner adds an option (17.7 A)', () => {
     expect(work()).toMatchObject({
       add: null,
       building: null,
-      failed: { line: "Couldn't reach the server. Nothing was added." },
+      failed: {
+        lost: true,
+        line: 'The connection dropped, so option C may still appear. Check again before you add it.',
+      },
     });
     expect(spies.refetch).toHaveBeenCalledOnce();
     meal = lunch(3);
     expect(work().failed).toBeNull();
   });
+  it('"Check again" after a lost answer reads the plan and never asks for a second option', async () => {
+    planner();
+    last().fail(new ApiError(503, 'INTERNAL', 'x'));
+    await settled();
+    hook().again('1');
+    expect(m.sent).toHaveLength(1);
+    expect(spies.refetch).toHaveBeenCalledTimes(2);
+    expect(work()).toMatchObject({ failed: null, add: 'C' });
+  });
+  it('an Undo with no clear answer is never sent again: the next option would go', async () => {
+    planner();
+    last().ok(made(3));
+    await settled();
+    hook();
+    meal = lunch(3);
+    hook();
+    void hook().undo();
+    last().fail(new TypeError('Failed to fetch'));
+    await settled();
+    expect(work().undo).toMatchObject({ lost: true, busy: false });
+    void hook().undo();
+    expect(m.sent).toHaveLength(2);
+  });
+  it('a build is let go when another draft takes over the page', () => {
+    planner();
+    planId = 'p2';
+    hook();
+    expect(work()).toMatchObject({ building: null, held: false });
+  });
   it('a plan published elsewhere is loaded again with no failure left behind', async () => {
     planner();
     last().fail(new ApiError(422, 'PLAN_NOT_EDITABLE', 'x'));
     await settled();
-    expect(spies.moved).toHaveBeenCalledOnce();
+    expect(spies.refetch).toHaveBeenCalledOnce();
+    expect(spies.notify).toHaveBeenLastCalledWith(
+      'This plan was changed somewhere else, so it was loaded again.',
+    );
     expect(work()).toMatchObject({ failed: null, building: null, add: 'C' });
   });
   it('building it yourself opens the empty option and saves nothing', () => {
@@ -207,12 +249,40 @@ describe('removing an option (17.8)', () => {
     meal = lunch(2);
     hook().remove.show('1.1');
     void hook().remove.act();
-    last().fail(new TypeError('Failed to fetch'));
+    last().fail(new ApiError(429, 'RATE_LIMITED', 'x'));
     await settled();
     expect(hook().remove).toMatchObject({
       open: true,
       busy: false,
-      error: 'The connection dropped. Try again.',
+      moved: false,
+      error: 'Something went wrong. Try again.',
+    });
+  });
+  it('with no clear answer the question only closes: a repeat would remove the next option', async () => {
+    meal = lunch(3);
+    hook().remove.show('1.2');
+    void hook().remove.act();
+    last().fail(new TypeError('Failed to fetch'));
+    await settled();
+    expect(hook().remove).toMatchObject({ open: true, moved: true });
+    expect(hook().remove.error).toContain('so this may not be removed');
+    expect(spies.refetch).toHaveBeenCalledOnce();
+    void hook().remove.act();
+    expect(m.sent).toHaveLength(1);
+    expect(hook().remove.open).toBe(false);
+  });
+  it.each([
+    ['another draft took over the page', () => (planId = 'p2')],
+    ['the options moved behind it', () => (meal = lunch(3))],
+  ])('sends nothing when %s, and says so', (_, change) => {
+    hook().remove.show('1.2');
+    change();
+    void hook().remove.act();
+    expect(m.sent).toHaveLength(0);
+    expect(hook().remove).toMatchObject({
+      open: true,
+      moved: true,
+      error: 'This plan was changed somewhere else, so it was loaded again.',
     });
   });
 });
