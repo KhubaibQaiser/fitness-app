@@ -49,7 +49,8 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const reduced = useReducedMotion();
   const mounted = useInBrowser();
   const { width } = useWindowDimensions();
-  const desktop = width >= 1024;
+  // The server has no window width: the first paint is the phone's words, then the real width's (React, hydrateRoot).
+  const desktop = mounted && width >= 1024;
   const prefs = unitPrefsFrom(me.data, config.data);
   const defaultCountry = defaultCountryFrom(me.data, config.data);
   const settled = !me.isPending && !config.isPending;
@@ -130,6 +131,8 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   );
 
   const edit = (patch: Partial<IntakeValues>, cleared: readonly IntakeFieldId[] = []) => {
+    // Nothing is pressable while a draft is on its way, by keyboard either (section 6).
+    if (loading) return;
     setDraft((was) => ({ ...(was ?? blankIntake(prefs.height)), ...patch }));
     if (cleared.some((id) => errors[id] !== undefined)) {
       setErrors((was) => {
@@ -156,7 +159,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   };
 
   const goTo = (next: IntakeStep, opts: { force?: boolean; keepBack?: boolean } = {}) => {
-    if (next > reached && opts.force !== true) return;
+    if (loading || (next > reached && opts.force !== true)) return;
     saving.save(bodyOf(values, next));
     setDirection(next >= step ? 1 : -1);
     setStep(next);
@@ -177,6 +180,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   };
 
   const next = () => {
+    if (loading) return;
     const found = validateIntakeStep(step, values, prefs, defaultCountry);
     const ids = Object.keys(found).filter((k): k is IntakeFieldId => k in found);
     if (ids.length > 0) {

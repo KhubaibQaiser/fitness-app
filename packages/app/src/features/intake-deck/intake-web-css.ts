@@ -56,7 +56,7 @@ export const intakeWebCss = (): string => {
     // The line under the title (5.3).
     `${T} .who{display:flex;align-items:center;min-height:24px;margin:0 0 12px;font:400 14px/20px var(--f-ui);color:var(--gd-ink-sky);}` +
     // The resumed note (5.15), the offline pill's look and opening (shared 9.29).
-    `${T} .rsm{display:grid;grid-template-rows:0fr;}` +
+    `${T} .rsm{display:grid;grid-template-rows:0fr;font:400 16px/24px var(--f-ui);}` +
     `${T} .rsm.on{grid-template-rows:1fr;animation:gd-intake-open var(--t-lay) var(--sp-lay),gd-intake-in var(--t-move);}` +
     `${T} .rsm>span{display:block;min-height:0;overflow:hidden;}` +
     `${T} .rsmp{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;padding:2px 12px 2px 8px;border-radius:10px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-edge);font:400 13px/20px var(--f-ui);color:var(--gd-ink2);}` +
