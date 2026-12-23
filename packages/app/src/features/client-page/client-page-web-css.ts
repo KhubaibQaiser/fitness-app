@@ -62,15 +62,15 @@ export const clientPageWebCss = (): string => {
     `${T} .back{margin-left:-8px;margin-right:4px;}${T} .more{margin-right:-8px;}` +
     `${T} .sl{position:relative;flex:1;min-width:0;height:100%;}` +
     `${T} .kind,${T} .peek{position:absolute;inset:0;display:flex;flex-direction:row;align-items:center;gap:8px;white-space:nowrap;transition:opacity var(--t-move);}` +
-    `${T} .kind{font-weight:650;}${T} [data-c=flag]{color:var(--gd-flag);}${T} [data-c=over]{color:var(--gd-over);}${T} [data-c=draft]{color:var(--gd-draft);}${T} [data-c=ink2]{color:var(--gd-ink2);}` +
+    `${T} .kind{font:650 14px/20px var(--f-ui);}${T} [data-c=flag]{color:var(--gd-flag);}${T} [data-c=over]{color:var(--gd-over);}${T} [data-c=draft]{color:var(--gd-draft);}${T} [data-c=ink2]{color:var(--gd-ink2);}` +
     `${T} .peek{opacity:0;}` +
     `${T} .peek b{font:650 16px/20px var(--f-display);letter-spacing:-.01em;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--gd-ink);}` +
-    `${T} .peek span{flex:none;color:var(--gd-ink2);}` +
+    `${T} .peek span{flex:none;font:400 14px/20px var(--f-ui);color:var(--gd-ink2);}` +
     `${T} .stuck .kind{opacity:0;}${T} .stuck .peek{opacity:1;}` +
     // The name and the safety line (5.2).
     `${T} .nm{font:650 32px/39px var(--f-display);letter-spacing:-.025em;margin-top:4px;color:var(--gd-ink);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;}` +
-    `${T} .care{display:flex;flex-direction:row;align-items:flex-start;gap:6px;margin-top:8px;font-size:14px;line-height:20px;font-weight:500;color:var(--gd-flag);}` +
-    `${T} .care>div{margin-top:2px;flex:none;}` +
+    `${T} .care{display:flex;flex-direction:row;align-items:flex-start;gap:6px;margin-top:8px;font:500 14px/20px var(--f-ui);color:var(--gd-flag);}` +
+    `${T} .care>div{margin-top:2px;flex:none;}${T} :is(.care,.tg,.pl-w.al)>span{color:inherit;}` +
     // The sections row (5.3, shared 9.22, 9.23) and the pinned bar.
     `${T} .secw{position:sticky;top:44px;z-index:5;margin:8px -12px 0;padding:4px 12px 8px;border-radius:0 0 20px 20px;transition:background-color var(--t-move),box-shadow var(--t-move);}` +
     `${T} .stuck .strip,${T} .stuck .secw{background:var(--gd-bar);-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);}` +
@@ -90,7 +90,7 @@ export const clientPageWebCss = (): string => {
     `${T} .step[data-d="1"]{opacity:.8;}${T} .step[data-d="2"]{opacity:.55;}${T} .step.deep{opacity:0;pointer-events:none;}` +
     `${T} .step:not(.front) .s-in{opacity:0;}` +
     `${T} .s-in{display:flex;flex-direction:column;flex:1;}` +
-    `${T} .s-t{text-wrap:pretty;max-width:44ch;color:var(--gd-ink);}${T} .s-t b{font-weight:650;}` +
+    `${T} .s-t{display:block;font:400 16px/24px var(--f-ui);text-wrap:pretty;max-width:44ch;color:var(--gd-ink);}${T} .s-t b{font-weight:650;}` +
     `${T} .s-row{display:flex;flex-direction:row;gap:8px;margin-top:auto;padding-top:12px;}${T} .s-row>*{flex:1;}` +
     `${T} .s-row,${T} .pl-b.go{transition:opacity var(--t-move),visibility 0s;}` +
     `@keyframes gdcp-deal{from{transform:translateY(46%) scale(.94);opacity:0;}}` +
@@ -98,18 +98,18 @@ export const clientPageWebCss = (): string => {
     `${T} .calm{display:flex;flex-direction:row;align-items:center;gap:12px;padding:4px var(--in) 12px;}` +
     `${T} .calm .e-ic{display:grid;place-items:center;width:40px;height:40px;flex:none;}` +
     `${T} .calm .e-ic .gd-glass{box-shadow:inset 0 0 0 1px var(--gd-edge);}` +
-    `${T} .calm b{display:block;font-weight:500;line-height:20px;}` +
-    `${T} .calm span{display:block;font-size:14px;line-height:20px;color:var(--gd-ink2);}` +
+    `${T} .calm b{display:block;color:var(--gd-ink);font:500 16px/20px var(--f-ui);}` +
+    `${T} .calm span{display:block;font:400 14px/20px var(--f-ui);color:var(--gd-ink2);}` +
     // The figure (5.5).
     `${T} .metric{display:flex;flex-direction:row;align-items:baseline;flex-wrap:wrap;column-gap:8px;}` +
     `${T} .num{font:650 48px/48px var(--f-display);letter-spacing:-.03em;}` +
     `${T} .unit{font:650 20px/24px var(--f-display);}` +
-    `${T} .cap{color:var(--gd-ink2);font-size:14px;line-height:20px;}` +
+    `${T} .cap{color:var(--gd-ink2);font:400 14px/20px var(--f-ui);}` +
     `${T} .plotwrap{margin-top:16px;}` +
-    `${T} .pace{margin-top:12px;text-wrap:pretty;}${T} .pace b{font-weight:650;}` +
+    `${T} .pace{display:block;margin-top:12px;color:var(--gd-ink);font:400 16px/24px var(--f-ui);text-wrap:pretty;}${T} .pace b{font-weight:650;}` +
     // The page's chart additions (shared 9.18): the 13/20 caption that rolls (10.4), the range control in its line,
     // Progress's legend 10 under the axis, and "Log weigh-in" 12 under the no-data plot.
-    `${T} .plotcap{display:block;min-height:20px;margin-inline-end:12px;font-size:13px;line-height:20px;font-weight:400;color:var(--gd-ink2);}` +
+    `${T} .plotcap{display:block;min-height:20px;margin-inline-end:12px;font:400 13px/20px var(--f-ui);color:var(--gd-ink2);}` +
     // The plot's height moves on the layout spring (shared 9.18): the shared chart's plot box is its second child.
     `${T} .r-fig .plotwrap>div>div:nth-child(2){transition:flex-basis var(--t-lay) var(--sp-lay);}${T}.rm .r-fig .plotwrap>div>div:nth-child(2){transition:none;}` +
     `${T} .roll{display:inline-block;position:relative;overflow:hidden;vertical-align:bottom;}` +
@@ -123,7 +123,7 @@ export const clientPageWebCss = (): string => {
     `${T} .lg i{width:18px;height:0;border-top:1.5px solid var(--gd-ink);}` +
     `${T} .lg .l2{border-top-style:dashed;}${T} .lg .l3{border-top:1px dotted var(--gd-ink2);}` +
     `${T} .few-go{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;width:fit-content;height:46px;margin-top:12px;padding:0 20px;border-radius:14px;` +
-    `font-size:15px;font-weight:500;color:var(--gd-ink);background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
+    `font:500 15px/24px var(--f-ui);color:var(--gd-ink);background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
     `${T} .few-go:focus-visible{outline-offset:-4px;}` +
     // The notes' dated rail (5.10, shared 9.27).
     `${T} .tl{list-style:none;margin:0;padding:4px 0 0;position:relative;display:grid;gap:10px;}` +
@@ -133,7 +133,7 @@ export const clientPageWebCss = (): string => {
     `${T} .tl li.fu::before{background:var(--gd-base);box-shadow:inset 0 0 0 1.5px var(--gd-ink2);}` +
     `${T} .tl li.now::before{left:-2px;top:3px;width:11px;height:11px;background:var(--gd-lens);box-shadow:0 0 0 3px color-mix(in srgb,var(--gd-lens) 18%,transparent);}` +
     `${T} .tl time{display:block;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
-    `${T} .tl p{font-size:14px;line-height:20px;margin-top:2px;}${T} .tl p b{font-weight:650;}${T} .tl p .q{color:var(--gd-ink2);}` +
+    `${T} .tl p{font:400 14px/20px var(--f-ui);margin-top:2px;}${T} .tl p b{font-weight:650;}${T} .tl p .q{color:var(--gd-ink2);}` +
     // Plan (5.9): the head, the kcal, the macro bar and its key, the line, the action; the side wells.
     `${T} .pl-h{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:24px;}` +
     `${T} .pl-h b{font:650 20px/24px var(--f-display);letter-spacing:-.015em;}` +
@@ -142,10 +142,10 @@ export const clientPageWebCss = (): string => {
     `${T} .mbar{display:flex;flex-direction:row;gap:2px;height:8px;margin-top:16px;border-radius:4px;overflow:hidden;}` +
     `${T} .mbar i,${T} .mac i{display:block;background:color-mix(in srgb,var(--gd-ink) var(--a),transparent);}` +
     `${T} .mbar i{flex-basis:0;}` +
-    `${T} .mac{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:14px;line-height:20px;color:var(--gd-ink2);}` +
+    `${T} .mac{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font:400 14px/20px var(--f-ui);white-space:normal;color:var(--gd-ink2);}` +
     `${T} .mac span{display:flex;flex-direction:row;align-items:center;gap:6px;}` +
     `${T} .mac i{width:8px;height:8px;border-radius:2px;}${T} .mac b{color:var(--gd-ink);font-weight:500;}` +
-    `${T} .pl-w{margin-top:16px;color:var(--gd-ink2);max-width:44ch;text-wrap:pretty;}` +
+    `${T} .pl-w{display:block;margin-top:16px;font:400 16px/24px var(--f-ui);color:var(--gd-ink2);max-width:44ch;text-wrap:pretty;}` +
     `${T} .pl-w.al{display:flex;flex-direction:row;gap:8px;color:var(--gd-over);font-weight:500;}` +
     `${T} .pl-w.al>svg,${T} .pl-w.al>div{flex:none;margin-top:4px;}` +
     `${T} .pl-a{display:flex;flex-direction:row;margin-top:16px;}${T} .pl-b{flex:1;display:flex;flex-direction:row;}${T} .pl-b>*{flex:1 1 auto;}` +
@@ -156,14 +156,14 @@ export const clientPageWebCss = (): string => {
     `${T} .chip.pl{padding:0 10px;}` +
     `${T} .tg{display:flex;flex-direction:row;align-items:center;gap:6px;padding-top:6px;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
     `${T} .tg.sev{color:var(--gd-flag);}` +
-    `${T} .none{font-size:14px;line-height:20px;color:var(--gd-ink2);padding:6px 0;}` +
+    `${T} .none{display:block;font:400 14px/20px var(--f-ui);color:var(--gd-ink2);padding:6px 0;}` +
     // Wells (shared 4, 9.27) and the details well (5.6).
     `${T} .well{flex:none;border-radius:16px;padding:12px 16px;background:var(--gd-well);box-shadow:var(--wellbox);}` +
     `${T} .well.flat{padding:4px 16px;}` +
-    `${T} .kv>div{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:16px;min-height:36px;font-size:14px;line-height:20px;border-top:1px solid var(--gd-rule);}` +
+    `${T} .kv>div{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:16px;min-height:36px;font:400 14px/20px var(--f-ui);border-top:1px solid var(--gd-rule);}` +
     `${T} .kv{margin:0;}${T} .kv>div:first-child{border-top:0;}` +
     `${T} .kv dt{color:var(--gd-ink2);font-weight:400;flex:none;}` +
-    `${T} .kv dd{margin:0;font-weight:500;min-width:0;display:flex;flex-direction:row;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}` +
+    `${T} .kv dd{margin:0;color:var(--gd-ink);font-weight:500;min-width:0;display:flex;flex-direction:row;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}` +
     `${T} .kv dd.ed{overflow:visible;}` +
     `${T} .kv em{font-style:normal;font-weight:400;color:var(--gd-ink2);margin-inline-start:6px;}` +
     // Owner, 2026-12-11: more runs in the same well, one rule between them; the measurements run has a label. Layout v3
@@ -177,7 +177,7 @@ export const clientPageWebCss = (): string => {
     `${T} .chip i{width:6px;height:6px;border-radius:50%;background:currentColor;}` +
     `${T} .chip.off i{background:none;box-shadow:inset 0 0 0 1.5px currentColor;}` +
     // Notes (5.7, shared 9.26): the note body, the rail's items, "Add note".
-    `${T} .nb{font-size:14px;line-height:20px;margin-top:2px;overflow-wrap:anywhere;}${T} .nb.n0{margin-top:0;}` +
+    `${T} .nb{font:400 14px/20px var(--f-ui);margin-top:2px;overflow-wrap:anywhere;}${T} .nb.n0{margin-top:0;}` +
     `${T} .nb p,${T} .nb ul,${T} .nb ol{margin:0;}${T} .nb b{font-weight:650;}` +
     `${T} .nb a{color:var(--gd-ink);text-decoration:underline;text-underline-offset:2px;cursor:pointer;}` +
     `${T} .nb a:focus-visible{outline:2px solid var(--gd-focus);outline-offset:2px;border-radius:2px;}` +
@@ -189,7 +189,7 @@ export const clientPageWebCss = (): string => {
     `${T} .tl .nb li{position:static;padding-left:0;}${T} .tl .nb li::before{content:none;}` +
     `${T} .nsk i{height:16px;margin:4px 0 6px;}${T} .nsk i+i{width:60%;}` +
     `${T} .addn{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;width:100%;height:44px;margin:8px 0 4px;border-radius:14px;` +
-    `font-size:15px;font-weight:500;color:var(--gd-ink);background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
+    `font:500 15px/24px var(--f-ui);color:var(--gd-ink);background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
     `${T} .addn:focus-visible{outline-offset:-4px;}` +
     // The Add note sheet (5.12) and its rich text field (shared 9.26). The page takes no pointer on desktop; the sheet does.
     `${T} .nsh{display:contents;pointer-events:auto;}` +
@@ -233,7 +233,7 @@ export const clientPageWebCss = (): string => {
     `opacity:0;visibility:hidden;transform:translateY(56px);transition:transform 180ms cubic-bezier(.5,0,.9,.4),opacity 180ms,visibility 0s 180ms;}` +
     `${T} .menu-g{padding:8px;overflow:auto;max-height:calc(100vh - env(safe-area-inset-top,0px) - 32px);}` +
     `${T} .menu.on{opacity:1;visibility:visible;transform:none;transition:transform 400ms var(--out),opacity 240ms;}` +
-    `${T} .mi{display:flex;flex-direction:row;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 16px;border-radius:24px;text-align:left;font-weight:500;line-height:20px;color:var(--gd-ink);text-decoration:none;}` +
+    `${T} .mi{display:flex;flex-direction:row;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 16px;border-radius:24px;text-align:left;font:500 16px/20px var(--f-ui);color:var(--gd-ink);text-decoration:none;}` +
     `${T} .mi:focus-visible{outline-offset:-2px;}` +
     `${T} .mi small{display:block;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
     `${T} .mi[aria-disabled=true]{color:var(--gd-ink2);cursor:default;}` +
