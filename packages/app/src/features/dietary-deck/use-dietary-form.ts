@@ -10,7 +10,6 @@ import { useTaskForm } from '../task-form/use-task-form';
 import { useTaskFormSave } from '../task-form/use-task-form-save';
 import {
   dietaryApplied,
-  dietaryAsShown,
   dietaryChanged,
   dietaryToggled,
   NO_EDITS,
@@ -41,7 +40,6 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
   const [say, setSay] = useState('');
   const primary = useRef<HTMLElement>(null);
   const addFood = useRef<HTMLButtonElement>(null);
-  const tried = useRef<string[]>([]);
   const held = useRef<DietaryPreview['plan']>(null);
 
   const ready = detail.data !== undefined;
@@ -93,14 +91,11 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
 
   const lookAtNewest = async () => {
     const newest = await request.filed();
-    const wanted = form.unsure ? dietaryAsShown(list, edits, tried.current) : edits;
-    const isNew = dietaryChanged(newest, wanted);
-    const next = dietaryApplied(newest, wanted);
-    const added = next.filter((r) => !newest.some((n) => n.code === r.code)).map((r) => r.code);
+    const isNew = dietaryChanged(newest, edits);
+    const next = dietaryApplied(newest, edits);
     return {
       next,
       isNew,
-      added,
       impact: isNew || form.unsure ? await request.preview(next) : null,
     };
   };
@@ -118,7 +113,7 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
       if (!form.isLeaving() && !form.isAskingToLeave()) focusSave();
       return;
     }
-    const { next, isNew, added, impact } = found;
+    const { next, isNew, impact } = found;
     const flags = impact?.planFlagged === true;
     if (!isNew && !flags) {
       save.succeed(savedAndHeld(impact?.plan === null ? held.current : null));
@@ -136,11 +131,7 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
       setHold(impact);
       return;
     }
-    if (!form.unsure) {
-      tried.current = [];
-      held.current = null;
-    }
-    tried.current.push(...added);
+    if (!form.unsure) held.current = null;
     if (impact !== null && flags) held.current = impact.plan;
     const saved = await save.send(next, savedAndHeld(flags ? held.current : null));
     setSay(saved ? 'Saved' : '');
@@ -149,7 +140,7 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
 
   const toggle = (item: Restriction) => {
     if (phase !== 'idle') return;
-    setEdits((now) => dietaryToggled(filed, now, item));
+    setEdits((now) => dietaryToggled(filed, now, item, form.unsure));
     save.setFailure(null);
   };
   const preferred = list.filter((r) => r.type === 'PREFERRED');

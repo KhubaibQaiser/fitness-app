@@ -12,6 +12,7 @@ import { isUnanswered } from '../task-form/task-form-unanswered';
 import {
   birthDateCheck,
   birthDateSavedFirst,
+  GOAL_ON_NO_DATE,
   GOAL_ON_OLD_AGE,
   savedFirstWords,
   type BirthDateQuestion,
@@ -96,7 +97,7 @@ export const useBirthDate = ({
     }
     const goalAge = from === null ? AGE_WITH_NO_DATE : ageOn(from, today);
     if (here.current && goalHref !== null && goalAge !== ageOn(saved.dob, today)) {
-      setQuestion(GOAL_ON_OLD_AGE);
+      setQuestion(from === null ? GOAL_ON_NO_DATE : GOAL_ON_OLD_AGE);
       setPicked('');
       setAsking(true);
       return;
@@ -125,7 +126,7 @@ export const useBirthDate = ({
       finish(await request(change));
     } catch (error) {
       console.error('[client.birthDate] failed', { clientId, error });
-      if (!wasOnline || !isUnanswered(error)) {
+      if (!isUnanswered(error, wasOnline)) {
         fail(`${NOT_SAVED} ${refusalWords(error)}`);
         return;
       }
