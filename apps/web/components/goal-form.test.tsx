@@ -121,11 +121,13 @@ const type = (id: string, text: string) =>
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, text);
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
+const named = (name: string) =>
+  [...document.querySelectorAll<HTMLElement>('button,[role=button]')].find(
+    (b) => (b.getAttribute('aria-label') ?? b.textContent) === name,
+  );
 const press = (name: string) =>
   act(async () => {
-    const el = [...document.querySelectorAll<HTMLElement>('button,[role=button]')].find(
-      (b) => (b.getAttribute('aria-label') ?? b.textContent) === name,
-    );
+    const el = named(name);
     if (el === undefined) throw new Error(`no button "${name}"`);
     el.click();
     await Promise.resolve();
@@ -544,17 +546,26 @@ describe('leaving the goal form', () => {
     expect(question()?.textContent).toContain("The changes to Demo's goal will not be saved.");
   });
 
-  it('does not promise the changes are dropped while a save is out, or got no clear answer', async () => {
+  it('locks every way out while it saves, and promises nothing after no clear answer (O532)', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     let answer: (error: Error) => void = () => undefined;
     api.save.mockReturnValue(new Promise((_, reject) => (answer = reject)));
     await draw();
     type('target', '66');
     await press('Save goal');
-    await press('Cancel');
+    for (const name of ['Cancel', 'Close']) {
+      expect(named(name)?.getAttribute('aria-disabled')).toBe('true');
+      await press(name);
+    }
+    act(() => {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+      document.querySelector<HTMLElement>('.scrim')?.click();
+    });
     await pass(300);
-    expect(question()?.textContent).toContain("The changes to Demo's goal may still be saved.");
-    await press('Stay here');
+    expect(question()).toBeNull();
+    expect(nav.back).not.toHaveBeenCalled();
     await act(async () => {
       answer(new TypeError('Failed to fetch'));
       await Promise.resolve();
