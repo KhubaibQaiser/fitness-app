@@ -576,9 +576,10 @@ export const api = {
         physicianClearanceRequired?: boolean;
       };
     }) => request<T.Client>('POST', '/v1/clients', input, { idempotent: true }),
-    onboard: (input: T.OnboardClientInput, idempotencyKey: string = uuid()) =>
+    onboard: (input: T.OnboardClientInput, idempotencyKey: string = uuid(), signal?: AbortSignal) =>
       request<T.OnboardClientResult>('POST', '/v1/clients/onboard', input, {
         headers: { 'idempotency-key': idempotencyKey },
+        signal,
       }),
     detail: (clientId: string, signal?: AbortSignal) =>
       request<T.ClientDetail>('GET', `/v1/clients/${clientId}`, undefined, { signal }),
@@ -689,8 +690,13 @@ export const api = {
   },
 
   foods: {
-    list: (q?: string) =>
-      request<{ items: T.Food[] }>('GET', `/v1/foods${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+    list: (q?: string, clientId?: string) => {
+      const query = new URLSearchParams({
+        ...(q ? { q } : {}),
+        ...(clientId === undefined ? {} : { clientId }),
+      }).toString();
+      return request<{ items: T.Food[] }>('GET', `/v1/foods${query ? `?${query}` : ''}`);
+    },
   },
 
   plans: {

@@ -219,7 +219,11 @@ export const intakeCreateOptions = (
     if (draft.attempt === null) throw new Error('Intake create: no attempt to send');
     const { input, idempotencyKey } = draft.attempt;
     try {
-      const made = await onboard.mutationFn({ ...input, idempotencyKey });
+      const made = await onboard.mutationFn({
+        ...input,
+        idempotencyKey,
+        signal: intakeDraftTimeout(),
+      });
       draft.created = true;
       draft.attempt = null;
       if (isSameCoach()) onboard.onSuccess(made, input);

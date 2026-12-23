@@ -263,7 +263,10 @@ export const useCreateClient = () => {
   });
 };
 
-export type OnboardClientVars = OnboardClientInput & { idempotencyKey?: string };
+export type OnboardClientVars = OnboardClientInput & {
+  idempotencyKey?: string;
+  signal?: AbortSignal;
+};
 
 export const refreshOnboarded = (queryClient: QueryClient, clientId: string, draftId?: string) => {
   invalidateClient(queryClient, clientId);
@@ -273,8 +276,8 @@ export const refreshOnboarded = (queryClient: QueryClient, clientId: string, dra
 
 /** Onboarding's mutation; apart from the hook so tests can run it without React. */
 export const onboardClientOptions = (queryClient: QueryClient) => ({
-  mutationFn: ({ idempotencyKey, ...input }: OnboardClientVars) =>
-    api.clients.onboard(input, idempotencyKey),
+  mutationFn: ({ idempotencyKey, signal, ...input }: OnboardClientVars) =>
+    api.clients.onboard(input, idempotencyKey, signal),
   onSuccess: (data: OnboardClientResult, input: OnboardClientInput) =>
     refreshOnboarded(queryClient, data.client.id, input.draftId),
 });
