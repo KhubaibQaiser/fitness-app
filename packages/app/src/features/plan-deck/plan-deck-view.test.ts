@@ -781,6 +781,21 @@ describe('planDeckState (6)', () => {
 });
 
 describe('generateOutcome (6, O346 item 10)', () => {
+  it('says when the food rules changed while the plan was being made, and offers to try again (O530)', () => {
+    expect(
+      generateOutcome(
+        new ApiError(
+          409,
+          'FOOD_RULES_CHANGED',
+          "The client's food rules changed while the plan was being made. Try again",
+        ),
+      ),
+    ).toEqual({
+      kind: 'refused',
+      line: "The client's food rules changed while the plan was being made. Try again.",
+      retry: true,
+    });
+  });
   it('maps each refusal to its state', () => {
     expect(generateOutcome(new ApiError(422, 'SOLVER_FAILED', 'Plan generation failed'))).toEqual({
       kind: 'failed',
