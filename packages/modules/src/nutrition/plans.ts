@@ -8,6 +8,7 @@ import {
   gte,
   inArray,
   isNull,
+  lt,
   ne,
   or,
   sql,
@@ -43,7 +44,7 @@ import { writeAudit } from '../shared/audit';
 import { weeklyDeltaKgFromManifest, type TenantManifest } from '../tenancy';
 import { getActiveInstructions } from './coach-instructions';
 import {
-  brokenFoodRule,
+  foodRuleConflicts,
   getActiveProfile,
   restrictedAllergenCodes,
   restrictionConflicts,
@@ -55,6 +56,7 @@ import { candidatesForRestrictions, foodsById, unitsForFoods } from './foods';
 import {
   applyPlanOps,
   isPlanEditable,
+  lockClient,
   lockPlan,
   MAX_OPTIONS,
   normalizePlanTitle,
@@ -82,7 +84,8 @@ export type GenerateError =
   | { code: 'NUTRITION_REFUSAL'; refusal: NutritionRefusal }
   | { code: 'SOLVER_FAILED'; error: SolverError }
   | { code: 'ALLERGEN_POSTCHECK_FAILED'; foodId: string; allergen: string }
-  | { code: 'QUOTA_EXCEEDED'; limit: number; used: number };
+  | { code: 'QUOTA_EXCEEDED'; limit: number; used: number }
+  | { code: 'FOOD_RULES_CHANGED' };
 
 export type GeneratedPlan = NonNullable<Awaited<ReturnType<typeof getPlanWithItems>>> & {
   generationId: string;
@@ -512,6 +515,8 @@ export const generatePlan = async (
 
   // 6. Persist plan + items + audit trail atomically.
   const planId = await db.transaction(async (tx) => {
+    await lockClient(tx, clientId);
+    if ((await getActiveProfile(tx, clientId))?.id !== profile?.id) return null;
     // Locked, so two generates can't both fill the same empty draft.
     const [latest] = await tx
       .select()
@@ -585,6 +590,13 @@ export const generatePlan = async (
 
     return plan.id;
   });
+
+  if (planId === null) {
+    return failGeneration(db, generation.id, {
+      status: 'FAILED',
+      error: { code: 'FOOD_RULES_CHANGED' },
+    });
+  }
 
   const withItems = await getPlanWithItems(db, planId);
   if (!withItems) throw new Error(`generatePlan: plan ${planId} missing after commit`);
@@ -781,6 +793,7 @@ export type PatchError =
   | { code: 'OPTION_GAP'; mealIndex: number; option: number }
   | { code: 'ADD_OPTION_NOT_ALONE' }
   | { code: 'PLAN_CHANGED' }
+  | { code: 'FOOD_RULES_CHANGED' }
   | { code: 'MEAL_NOT_FOUND'; day: number; mealIndex: number }
   | { code: 'SOLVER_FAILED'; error: SolverError }
   | { code: 'ALLERGEN_POSTCHECK_FAILED'; foodId: string; allergen: string };
@@ -887,6 +900,7 @@ export const discardPlan = async (
 export type RegenerateMealError =
   | { code: 'PLAN_NOT_FOUND' }
   | { code: 'PLAN_CHANGED' }
+  | { code: 'FOOD_RULES_CHANGED' }
   | { code: 'PLAN_NOT_EDITABLE'; status: string }
   | { code: 'MEAL_NOT_FOUND'; day: number; mealIndex: number }
   | { code: 'OPTION_GAP'; mealIndex: number; option: number }
@@ -1020,14 +1034,12 @@ export const regenerateMeal = async (
     const plan = await lockPlan(tx, planId);
     if (!plan) return { code: 'PLAN_NOT_FOUND' };
     if (!isPlanEditable(plan.status)) return { code: 'PLAN_NOT_EDITABLE', status: plan.status };
-    if (
-      plan.generationId !== existing.plan.generationId ||
-      (await getActiveProfile(tx, plan.clientId))?.id !== profile?.id
-    ) {
-      return { code: 'PLAN_CHANGED' };
-    }
+    if (plan.generationId !== existing.plan.generationId) return { code: 'PLAN_CHANGED' };
     const items = await tx.select().from(s.mealPlanItems).where(eq(s.mealPlanItems.planId, planId));
     if (!sameOption(existing.items, items, mealIndex, day)) return { code: 'PLAN_CHANGED' };
+    if ((await getActiveProfile(tx, plan.clientId))?.id !== profile?.id) {
+      return { code: 'FOOD_RULES_CHANGED' };
+    }
     await tx
       .delete(s.mealPlanItems)
       .where(
@@ -1220,10 +1232,12 @@ export const replaceMeals = async (
       }
       if (
         now.plan.generationId !== expectedGenerationId ||
-        !isDeepStrictEqual(now.items, existing.items) ||
-        (await getActiveProfile(tx, plan.clientId))?.id !== profile?.id
+        !isDeepStrictEqual(now.items, existing.items)
       ) {
         return err({ code: 'PLAN_CHANGED' });
+      }
+      if ((await getActiveProfile(tx, plan.clientId))?.id !== profile?.id) {
+        return err({ code: 'FOOD_RULES_CHANGED' });
       }
 
       await tx.delete(s.mealPlanItems).where(eq(s.mealPlanItems.planId, planId));
@@ -1271,7 +1285,7 @@ export type PublishOptions = {
 };
 
 /**
- * The plan's items checked against the client's current dietary profile (`restrictionConflicts`).
+ * The plan's items checked against the client's current dietary profile: allergens and food rules.
  * `solvedWith` is the restriction codes the generation filtered the catalog on before solving.
  */
 export const planRestrictionCheck = async (
@@ -1296,7 +1310,8 @@ export const planRestrictionCheck = async (
           .where(eq(s.planGenerations.id, plan.generationId))
           .then(([row]) => row),
   ]);
-  const checkedAgainst = restrictedAllergenCodes(profile?.restrictions ?? []);
+  const restrictions = profile?.restrictions ?? [];
+  const checkedAgainst = restrictedAllergenCodes(restrictions);
   const conflicts = restrictionConflicts(items, foods, checkedAgainst);
   const codes = generation?.inputs.restrictionCodes;
   return {
@@ -1305,22 +1320,8 @@ export const planRestrictionCheck = async (
       : null,
     checkedAgainst,
     conflicts,
+    ruleConflicts: foodRuleConflicts(items, foods, restrictions),
   };
-};
-
-const planFoodRuleConflicts = async (
-  db: DbOrTx,
-  clientId: string,
-  items: Parameters<typeof planRestrictionCheck>[2],
-): Promise<FoodRuleConflict[]> => {
-  const profile = await getActiveProfile(db, clientId);
-  const foods = await foodsById(db, [...new Set(items.map((i) => i.foodId))]);
-  return items.flatMap(({ id: itemId, foodId, foodName, day, mealIndex }) => {
-    const food = foods.get(foodId);
-    if (food === undefined) throw new Error(`plan item ${itemId}: food ${foodId} not found`);
-    const rule = brokenFoodRule(food, profile?.restrictions ?? []);
-    return rule === null ? [] : [{ itemId, foodId, foodName, day, mealIndex, rule }];
-  });
 };
 
 export type PublishError =
@@ -1493,9 +1494,8 @@ export const publishPlan = async (
 
       // Publish checks the plan against the client's current dietary profile; no acknowledgement
       // overrides it.
-      const { conflicts } = await planRestrictionCheck(tx, plan, items);
+      const { conflicts, ruleConflicts } = await planRestrictionCheck(tx, plan, items);
       if (conflicts.length > 0) return err({ code: 'ALLERGEN_CONFLICT', conflicts });
-      const ruleConflicts = await planFoodRuleConflicts(tx, plan.clientId, items);
       if (ruleConflicts.length > 0) {
         return err({ code: 'FOOD_RULE_CONFLICT', conflicts: ruleConflicts });
       }
@@ -1524,6 +1524,17 @@ export const publishPlan = async (
             ne(s.mealPlans.id, planId),
           ),
         );
+      const closedDrafts = await tx
+        .update(s.mealPlans)
+        .set({ status: 'ARCHIVED' })
+        .where(
+          and(
+            eq(s.mealPlans.clientId, plan.clientId),
+            eq(s.mealPlans.status, 'DRAFT'),
+            lt(s.mealPlans.version, plan.version),
+          ),
+        )
+        .returning({ id: s.mealPlans.id, version: s.mealPlans.version });
       const [row] = await tx
         .update(s.mealPlans)
         .set({ status: 'PUBLISHED', publishedAt: nowIso() })
@@ -1573,6 +1584,7 @@ export const publishPlan = async (
           acknowledgeDrift: options.acknowledgeDrift === true,
           driftedOptions: drift,
           publishSignal: editEvent ? 'EDITED' : 'PUBLISH_UNCHANGED',
+          closedDrafts,
         },
       });
       return ok(row);
