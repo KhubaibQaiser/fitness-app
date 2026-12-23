@@ -5,10 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
 const api = vi.hoisted(() => ({
+  filed: vi.fn(),
   save: vi.fn(),
   refresh: vi.fn(),
   client: {},
   goal: null as object | null,
+  detail: {},
 }));
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 const width = vi.hoisted(() => ({ now: 1440 }));
@@ -38,6 +40,19 @@ const VITALS = {
     { recordedOn: '2026-10-31', recordedAt: '2026-10-31T09:00:00Z', weightKg: 80, waistCm: 86 },
   ],
 };
+const onFile = () => ({
+  client: {
+    name: 'Demo Client',
+    sex: 'F',
+    dob: '1994-03-12',
+    heightCm: 165,
+    activityLevel: 1.375,
+    medicalFlags: null,
+    ...api.client,
+  },
+  goal: api.goal,
+  latestWeightKg: 78,
+});
 vi.mock('../../../packages/app/src/api', () => {
   const loaded = (data: object) => ({
     data,
@@ -49,22 +64,9 @@ vi.mock('../../../packages/app/src/api', () => {
   return {
     useMe: () => loaded({ unitPrefs: { weight: 'kg', length: 'cm', height: 'cm' } }),
     usePublicConfig: () => loaded({}),
-    useClientDetail: () =>
-      loaded({
-        client: {
-          name: 'Demo Client',
-          sex: 'F',
-          dob: '1994-03-12',
-          heightCm: 165,
-          activityLevel: 1.375,
-          medicalFlags: null,
-          ...api.client,
-        },
-        goal: api.goal,
-        latestWeightKg: 78,
-      }),
+    useClientDetail: () => ({ ...loaded(onFile()), ...api.detail }),
     useVitals: () => loaded(VITALS),
-    useSaveActiveGoalHeld: () => ({ save: api.save, refresh: api.refresh }),
+    useSaveActiveGoalHeld: () => ({ filed: api.filed, save: api.save, refresh: api.refresh }),
   };
 });
 
@@ -124,6 +126,8 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2026, 11, 23, 9) });
   vi.clearAllMocks();
   api.save.mockResolvedValue({});
+  api.filed.mockImplementation(() => Promise.resolve(onFile()));
+  api.detail = {};
   api.client = {};
   api.goal = GOAL;
   width.now = 1440;
@@ -257,6 +261,101 @@ describe('the safety rules', () => {
     );
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Save goal');
     expect(nav.back).not.toHaveBeenCalled();
+  });
+});
+
+describe('a goal that is not the one the form opened on', () => {
+  const lose = async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    api.save.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await draw();
+    await press('Aggressive');
+    await press('Save goal');
+    await pass(400);
+    expect(alertWords()).toContain('The goal may not be saved.');
+    expect(api.refresh).toHaveBeenCalledOnce();
+  };
+
+  it('sends the old values again when the coach puts them back after a lost answer', async () => {
+    await lose();
+    api.goal = { ...GOAL, rate: 'AGGRESSIVE' };
+    await press('Standard');
+    await press('Save goal');
+    await pass(900);
+    expect(api.save).toHaveBeenCalledTimes(2);
+    expect(api.save.mock.calls[1]?.[0]).toMatchObject({ rate: 'STANDARD' });
+    expect(toasts.success).toHaveBeenCalledOnce();
+  });
+
+  it('still asks before leaving when the old values are back after a lost answer', async () => {
+    await lose();
+    await press('Standard');
+    await press('Cancel');
+    await pass(300);
+    expect(question()?.textContent).toContain("The changes to Demo's goal may still be saved.");
+  });
+
+  it('keeps the lost try in mind when the second one is refused', async () => {
+    await lose();
+    api.save.mockRejectedValueOnce(new ApiError(403, 'FORBIDDEN', 'No'));
+    await press('Try again');
+    await pass(400);
+    expect(alertWords()).toContain("The server didn't save it.");
+    await press('Standard');
+    await press('Save goal');
+    await pass(900);
+    expect(api.save).toHaveBeenCalledTimes(3);
+  });
+
+  it('shows a goal saved in another tab before it saves over it', async () => {
+    await draw();
+    type('target', '66');
+    api.goal = { ...GOAL, preset: 'GAIN', targetWeightKg: 84 };
+    api.client = { activityLevel: 1.725 };
+    await press('Save goal');
+    await pass(400);
+    expect(api.save).not.toHaveBeenCalled();
+    expect(alertWords()).toBe(
+      'The details changed since you opened this form.The form shows the newest ones, with your changes on top. Check them, then save again.',
+    );
+    expect(input('target').value).toBe('66');
+    await press('Save goal');
+    expect(api.save.mock.calls[0]?.[0]).toMatchObject({
+      preset: 'GAIN',
+      activityLevel: 1.725,
+      targetWeightKg: 66,
+    });
+  });
+
+  it('sends nothing when the newest goal cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    api.filed.mockRejectedValue(new TypeError('Failed to fetch'));
+    await draw();
+    type('target', '66');
+    await press('Save goal');
+    await pass(400);
+    expect(alertWords()).toContain("The goal wasn't saved.The connection dropped.");
+    expect(api.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('when the client did not load at first', () => {
+  it('keeps the focus in the page after "Try again"', async () => {
+    width.now = 390;
+    api.detail = { data: undefined, isSuccess: false, isError: true };
+    await draw();
+    act(() =>
+      [...document.querySelectorAll<HTMLElement>('[role=button]')]
+        .find((b) => b.textContent === 'Try again')
+        ?.focus(),
+    );
+    expect(document.activeElement?.textContent).toBe('Try again');
+    await press('Try again');
+    api.detail = { data: undefined, isSuccess: false, isPending: true };
+    await draw();
+    api.detail = {};
+    await draw();
+    expect(document.activeElement?.getAttribute('role')).toBe('region');
   });
 });
 

@@ -389,7 +389,15 @@ export const useSaveActiveGoalHeld = (clientId: string) => {
       api.goals.saveActive(clientId, input),
     networkMode: 'always',
   });
-  return { save: mutateAsync, refresh: () => invalidateClient(queryClient, clientId) };
+  return {
+    filed: async () => {
+      const detail = await api.clients.detail(clientId);
+      queryClient.setQueryData(qk.clientDetail(clientId), detail);
+      return detail;
+    },
+    save: mutateAsync,
+    refresh: () => invalidateClient(queryClient, clientId),
+  };
 };
 
 export const useCompleteCheckIn = (clientId: string) => {

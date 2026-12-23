@@ -162,4 +162,4 @@ export const vitalsLeaveLine = (v: VitalsValues, firstName: string): string =>
   `${typedWords(v)} for ${firstName} will not be saved.`;
 
 export const vitalsSentLine = (v: VitalsValues, firstName: string): string =>
-  `${typedWords(v)} for ${firstName} may still be saved.`;
+  `${typedCount(v) === 0 ? 'The measurements' : typedWords(v)} for ${firstName} may still be saved.`;
