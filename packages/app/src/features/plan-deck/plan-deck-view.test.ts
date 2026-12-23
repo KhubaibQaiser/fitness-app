@@ -46,6 +46,8 @@ const item = (
   foodName,
   foodId: `f-${foodName}`,
   portionGrams: grams,
+  unit: { name: 'g', grams: 1, step: 10, max: null, maxGrams: null },
+  amount: grams,
   macros: { kcal, proteinG: 1, fatG: 1, carbsG: 1 },
   macrosSource: 'food_db',
   prepNotes: null,
