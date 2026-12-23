@@ -24,8 +24,6 @@ const heading = (words: string): GuideBlock => ({ kind: 'heading', text: words }
 const formula = (...lines: string[]): GuideBlock => ({ kind: 'formula', lines });
 const rows = (...list: GuideRow[]): GuideBlock => ({ kind: 'rows', rows: list });
 
-const HELD = 'Named paces stop here; your own calories warn past the goal’s Aggressive pace';
-
 export const targetsGuideSections = (
   example: ReturnType<typeof targetsExampleLines>,
   paces: ReactNode,
@@ -34,7 +32,7 @@ export const targetsGuideSections = (
     vitals: [text('Sex, age, height, weight and activity.')],
     bmr: [
       text('Calories the body uses at rest.'),
-      heading('Default formula: Mifflin–St Jeor'),
+      heading('Formula: Mifflin–St Jeor'),
       quiet(
         'From weight, height, age and sex. Body fat % is recorded, but doesn’t change the target.',
       ),
@@ -77,12 +75,12 @@ export const targetsGuideSections = (
         {
           label: 'Fat (minimum)',
           value: '0.8 g/kg',
-          small: 'If calories are too low for the default. Named paces only',
+          small: 'If calories are too low for the default',
         },
         {
           label: 'Protein floor',
           value: '1.6 g/kg',
-          small: 'Last resort before the split is refused. Named paces only',
+          small: 'Last resort. Very low own calories can go below both',
         },
         {
           label: 'Carbs',
@@ -122,8 +120,8 @@ export const targetsGuideSections = (
         rows(
           { label: 'Women, floor', value: '1,200 kcal a day', small: 'A warning below it' },
           { label: 'Men, floor', value: '1,500 kcal a day', small: 'A warning below it' },
-          { label: 'Largest deficit', value: '25% of TDEE', small: HELD },
-          { label: 'Largest surplus', value: '15% of TDEE', small: HELD },
+          { label: 'Largest deficit', value: '25% of TDEE', small: 'Named paces stop here' },
+          { label: 'Largest surplus', value: '15% of TDEE', small: 'Named paces stop here' },
           {
             label: 'Weekly change',
             value: '1% of body weight',
@@ -137,14 +135,14 @@ export const targetsGuideSections = (
         ),
         heading('If a target is unsafe'),
         quiet(
-          'The named paces (Gentle, Standard, Aggressive) are held inside the limits above. Only a macro split that cannot fit is refused. Dragging Pace past the named paces warns instead, and create and save stay available. Your own calories can be from 800 to 8,000 kcal. Weekly check-in suggestions are still held inside the limits. A goal’s calories stay the target until you change them.',
+          'The named paces (Gentle, Standard, Aggressive) are held inside the limits above. A named pace is refused only when protein and fat can’t fit its calories. Dragging Pace past the named paces warns instead, and create and save stay available. Weekly check-in suggestions are still held inside the limits. A goal’s calories stay the target until you change them.',
         ),
         heading('Expected weekly weight change'),
         quiet('From the gap between target calories and TDEE, at about 7,700 kcal per kg.'),
         formula('kg a week = (target − TDEE) × 7 ÷ 7,700', 'A minus is a loss, a plus a gain'),
         heading('After the first target'),
         quiet(
-          'Weekly check-ins compare the smoothed weight trend with the expected rate. If a change is needed, protein stays fixed. Carbs move first, then fat towards its floor.',
+          'Weekly check-ins draw a straight line through the last 3 weeks of weigh-ins and compare it with the expected rate. If a change is needed, protein stays fixed. Carbs move first, then fat towards its floor.',
         ),
         small(
           'GymOS provides general fitness nutrition guidance, not medical advice. Use clinical judgment for clients with medical conditions.',

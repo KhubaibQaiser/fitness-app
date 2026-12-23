@@ -127,11 +127,11 @@ describe('How targets work', () => {
     ]);
   });
 
-  it('says the example uses the app’s standard paces, not the workspace’s', () => {
+  it('says the example uses the app’s standard pace, not the workspace’s', () => {
     api.config = loaded({ weeklyDeltaKg: { LOSE: { STANDARD: -0.5 } } });
     mount();
     expect(document.querySelector('.ex')?.textContent).toBe(
-      'Light activity, standard pace. The figures are the app’s own, at the app’s standard paces.',
+      'Light activity, at the app’s standard pace.',
     );
   });
 

@@ -62,10 +62,7 @@ export const TargetsGuideScreen = () => {
               }}
             />
           </View>
-          <p className="ex">
-            Light activity, standard pace. The figures are the app’s own, at the app’s standard
-            paces.
-          </p>
+          <p className="ex">Light activity, at the app’s standard pace.</p>
         </>
       }
     />
