@@ -130,6 +130,8 @@ const item = (day: number, mealIndex: number, mealSlot: PlanItem['mealSlot']): P
   foodName: 'Food',
   foodId: 'food-1',
   portionGrams: 100,
+  unit: { name: 'g', grams: 1, step: 10, max: null, maxGrams: null },
+  amount: 100,
   macros: { kcal: 500, proteinG: 35, fatG: 15, carbsG: 50 },
   macrosSource: 'food_db',
   prepNotes: null,
