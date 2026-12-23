@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { onlineManager } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -166,6 +167,14 @@ describe('the goal form (S09)', () => {
     expect(document.body.textContent).toContain('Suggested for this goal.');
   });
 
+  it('leaves no heading level out on the phone', async () => {
+    width.now = 390;
+    await draw();
+    const levels = [...document.querySelectorAll('h1,h2,h3,h4')].map((h) => Number(h.tagName[1]));
+    expect(levels.slice(0, 3)).toEqual([1, 2, 3]);
+    expect(levels.every((level, i) => i === 0 || level <= (levels[i - 1] ?? 0) + 1)).toBe(true);
+  });
+
   it('chooses nothing for a new goal and asks for what is missing', async () => {
     api.goal = null;
     await draw();
@@ -277,6 +286,46 @@ describe('a goal that is not the one the form opened on', () => {
     expect(alertWords()).toContain('The goal may not be saved.');
     expect(api.refresh).toHaveBeenCalledOnce();
   };
+
+  const timedOut = () => new DOMException('The operation timed out.', 'TimeoutError');
+  const cancelIsOff = () =>
+    [...document.querySelectorAll('[role=button]')]
+      .find((b) => b.textContent === 'Cancel')
+      ?.getAttribute('aria-disabled') === 'true';
+
+  it.each([true, false])(
+    'is not known after the time limit of a save, and Cancel works again (online: %s)',
+    async (online) => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      onlineManager.setOnline(online);
+      let over = (_error: unknown): void => undefined;
+      api.save.mockImplementationOnce(() => new Promise((_answer, reject) => (over = reject)));
+      await draw();
+      await press('Aggressive');
+      await press('Save goal');
+      await pass(400);
+      expect(cancelIsOff()).toBe(true);
+      over(timedOut());
+      await pass(400);
+      onlineManager.setOnline(true);
+      expect(alertWords()).toContain('The goal may not be saved.');
+      expect(cancelIsOff()).toBe(false);
+    },
+  );
+
+  it('unlocks Cancel after the time limit of a read, and still knows an earlier lost save', async () => {
+    await lose();
+    let over = (_error: unknown): void => undefined;
+    api.filed.mockImplementationOnce(() => new Promise((_answer, reject) => (over = reject)));
+    await press('Try again');
+    await pass(400);
+    expect(cancelIsOff()).toBe(true);
+    over(timedOut());
+    await pass(400);
+    expect(alertWords()).toContain('The goal may not be saved.');
+    expect(cancelIsOff()).toBe(false);
+    expect(api.save).toHaveBeenCalledOnce();
+  });
 
   it('sends the old values again when the coach puts them back after a lost answer', async () => {
     await lose();
