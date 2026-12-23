@@ -45,11 +45,6 @@ const LOADINGS: [string, Loading, string][] = [
     () => import('../app/(coach)/(panel)/clients/[clientId]/goal/new/loading'),
     'Set goal',
   ],
-  [
-    'vitals/new',
-    () => import('../app/(coach)/(panel)/clients/[clientId]/vitals/new/loading'),
-    'Loading vitals',
-  ],
   ['plan', () => import('../app/(coach)/(viewport)/clients/[clientId]/plan/loading'), 'gd-pl'],
   [
     'check-in',

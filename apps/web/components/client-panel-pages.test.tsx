@@ -42,14 +42,12 @@ const screen = () => <p>PAGE</p>;
 vi.mock('@gymos/app/features/dietary', () => ({ DietaryScreen: screen }));
 vi.mock('@gymos/app/features/plan', () => ({ PlanScreen: screen }));
 vi.mock('@gymos/app/features/goal-form', () => ({ GoalFormScreen: screen }));
-vi.mock('@gymos/app/features/vitals-entry', () => ({ VitalsEntryScreen: screen }));
 
 type ClientPage = ComponentType<{ params: Promise<{ clientId: string }> }>;
 const PAGES: Record<string, () => Promise<{ default: ClientPage }>> = {
   dietary: () => import('../app/(coach)/(panel)/clients/[clientId]/dietary/page'),
   'plan/classic': () => import('../app/(coach)/(panel)/clients/[clientId]/plan/classic/page'),
   'goal/new': () => import('../app/(coach)/(panel)/clients/[clientId]/goal/new/page'),
-  'vitals/new': () => import('../app/(coach)/(panel)/clients/[clientId]/vitals/new/page'),
 };
 const ROUTES = Object.keys(PAGES);
 

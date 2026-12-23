@@ -352,6 +352,14 @@ export const useRecordVitals = (clientId: string) => {
   });
 };
 
+export const useRecordVitalsHeld = (clientId: string) => {
+  const queryClient = useQueryClient();
+  const { mutateAsync } = useMutation({
+    mutationFn: (input: Record<string, number | string>) => api.vitals.record(clientId, input),
+  });
+  return { record: mutateAsync, refresh: () => invalidateClient(queryClient, clientId) };
+};
+
 export const usePutDietary = (clientId: string) => {
   const queryClient = useQueryClient();
   return useMutation({

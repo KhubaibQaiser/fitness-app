@@ -1,6 +1,8 @@
 'use client';
 
+import { ClientOnly } from '../../components/client-only';
 import { ClientPageScreen } from '../client-page/client-page-screen';
+import { VitalsForm } from '../vitals-form/vitals-form';
 import { ClientsScreen } from './clients-screen';
 import { useClientsDeck } from './use-clients-deck';
 
@@ -12,7 +14,7 @@ import { useClientsDeck } from './use-clients-deck';
  * layout's pages, not around them (ADR-0028 O364), and draws nothing off the deck's addresses.
  */
 export const ClientsDeck = ({ pathname }: { pathname: string }) => {
-  const { deck, openId, shown, onGone } = useClientsDeck(pathname);
+  const { deck, openId, form, direct, shown, onGone } = useClientsDeck(pathname);
   if (!deck) return null;
   return (
     <>
@@ -24,8 +26,14 @@ export const ClientsDeck = ({ pathname }: { pathname: string }) => {
           section={shown.section}
           gone={openId === null}
           onGone={onGone}
+          covered={form !== null}
         />
       )}
+      {form === 'vitals' && openId !== null ? (
+        <ClientOnly key={`vitals-${openId}`} fallback={null}>
+          <VitalsForm clientId={openId} direct={direct} />
+        </ClientOnly>
+      ) : null}
     </>
   );
 };

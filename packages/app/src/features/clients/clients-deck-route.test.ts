@@ -3,13 +3,19 @@ import { clientsDeckHold, clientsDeckRoute } from './clients-deck-route';
 
 describe('the roster beside an open client page (client page design.md 3.2)', () => {
   it('is the roster on /clients, with no client open', () => {
-    expect(clientsDeckRoute('/clients')).toEqual({ deck: true, openId: null, section: 'overview' });
+    expect(clientsDeckRoute('/clients')).toEqual({
+      deck: true,
+      openId: null,
+      section: 'overview',
+      form: null,
+    });
   });
   it('holds the open client on its page and its sections', () => {
     expect(clientsDeckRoute('/clients/c1')).toEqual({
       deck: true,
       openId: 'c1',
       section: 'overview',
+      form: null,
     });
     for (const [segment, section] of [
       ['progress', 'progress'],
@@ -19,13 +25,21 @@ describe('the roster beside an open client page (client page design.md 3.2)', ()
         deck: true,
         openId: 'c1',
         section,
+        form: null,
       });
+  });
+  it('keeps the client page under the vitals form, which it draws itself (S09)', () => {
+    expect(clientsDeckRoute('/clients/c1/vitals/new')).toEqual({
+      deck: true,
+      openId: 'c1',
+      section: 'overview',
+      form: 'vitals',
+    });
   });
   it('leaves the intake and the editors their whole viewport', () => {
     for (const path of [
       '/clients/new',
       '/clients/c1/goal/new',
-      '/clients/c1/vitals/new',
       '/clients/c1/check-in',
       '/clients/c1/dietary',
       '/clients/c1/plan',
@@ -35,7 +49,12 @@ describe('the roster beside an open client page (client page design.md 3.2)', ()
       '/clients/c1/journey',
       '/clients/c1/history',
     ])
-      expect(clientsDeckRoute(path)).toEqual({ deck: false, openId: null, section: 'overview' });
+      expect(clientsDeckRoute(path)).toEqual({
+        deck: false,
+        openId: null,
+        section: 'overview',
+        form: null,
+      });
   });
 });
 

@@ -35,14 +35,16 @@ export const ClientPageScreen = ({
   section,
   gone,
   onGone,
+  covered = false,
 }: {
   clientId: string;
   section: ClientPageSection;
   /** The address left this page; the deck holds it for its move back to the row (phone). */
   gone: boolean;
   onGone: () => void;
+  covered?: boolean;
 }) => {
-  const m = useClientPage(clientId, section, gone, onGone);
+  const m = useClientPage(clientId, section, gone, onGone, covered);
   const v = m.view;
   const d = m.data;
   const overview = m.shown === 'overview';

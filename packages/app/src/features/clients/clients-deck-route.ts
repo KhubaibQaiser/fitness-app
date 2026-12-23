@@ -1,4 +1,9 @@
 import { clientPageAddress, type ClientPageSection } from '../client-page/client-page-section';
+import { matchRoute } from '../shell/route-map';
+
+export type ClientForm = 'vitals';
+
+const VITALS_ROUTE = '/clients/[clientId]/vitals/new';
 
 /**
  * The open client of a client page address and its section, or null; and whether the address is the roster's
@@ -6,12 +11,25 @@ import { clientPageAddress, type ClientPageSection } from '../client-page/client
  */
 export const clientsDeckRoute = (
   pathname: string,
-): { deck: boolean; openId: string | null; section: ClientPageSection } => {
+): {
+  deck: boolean;
+  openId: string | null;
+  section: ClientPageSection;
+  form: ClientForm | null;
+} => {
+  if (matchRoute(pathname)?.pattern === VITALS_ROUTE)
+    return {
+      deck: true,
+      openId: pathname.split('/')[2] ?? null,
+      section: 'overview',
+      form: 'vitals',
+    };
   const page = clientPageAddress(pathname);
   return {
     deck: pathname === '/clients' || page !== null,
     openId: page?.id ?? null,
     section: page?.section ?? 'overview',
+    form: null,
   };
 };
 

@@ -1,0 +1,60 @@
+'use client';
+
+import { View } from 'tamagui';
+import { GlassDeckSurface } from '@gymos/platform';
+import { GdIcon, GlassDeckSky } from '@gymos/ui';
+import { GdFormPanel } from '../../glass-deck/gd-form-panel';
+import { GdIconButton } from '../../glass-deck/gd-icon-button';
+import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
+import { TaskFormButtons } from './task-form-buttons';
+import { TaskFormContent } from './task-form-content';
+import type { TaskFormProps } from './task-form-types';
+
+export const TaskFormPage = (props: TaskFormProps) => {
+  const { form, title, name, state } = props;
+  const rise = state === 'loading' ? '' : ' rise';
+  return (
+    <>
+      <GlassDeckSky veil />
+      <View className="app">
+        <View className="col">
+          <GdScreenScroll wide foot="bar">
+            <View className="head">
+              <View className="hb">
+                <GdIconButton
+                  name={name === '' ? 'Back' : `Back to ${name}`}
+                  seat={44}
+                  onPress={form.requestLeave}
+                >
+                  <GdIcon name="leftArrow" color="currentColor" />
+                </GdIconButton>
+              </View>
+              <h1 id={form.titleId} className="tt">
+                {title}
+              </h1>
+            </View>
+            <p className="who">{name}</p>
+            <View className="deck" aria-busy={state === 'loading'}>
+              <View className={rise}>
+                <GdFormPanel
+                  contentKey={state === 'failed' ? 'failed' : 'form'}
+                  labelledBy={form.titleId}
+                  ready={state !== 'loading'}
+                >
+                  <TaskFormContent {...props} />
+                </GdFormPanel>
+              </View>
+              {state === 'failed' ? null : (
+                <View className={`bar${rise} two`}>
+                  <GlassDeckSurface depth="mid" tint="g1" radius={26} className="bar-in">
+                    <TaskFormButtons {...props} />
+                  </GlassDeckSurface>
+                </View>
+              )}
+            </View>
+          </GdScreenScroll>
+        </View>
+      </View>
+    </>
+  );
+};

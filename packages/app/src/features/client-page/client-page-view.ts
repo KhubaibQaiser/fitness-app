@@ -391,7 +391,7 @@ export const clientPageMenu = (
   const signed = isSigned(d.client.intake);
   const items: MenuItem[] = [
     { id: 'checkin', label: 'Log check-in', icon: 'check', href: `${base}/check-in` },
-    { id: 'vitals', label: 'Log weigh-in and vitals', icon: 'scale', href: `${base}/vitals/new` },
+    { id: 'vitals', label: 'Weigh-in and vitals', icon: 'scale', href: `${base}/vitals/new` },
     {
       id: 'goal',
       label: d.goal === null ? 'Set goal' : 'Edit goal',
