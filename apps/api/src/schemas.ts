@@ -259,8 +259,15 @@ export const recordVitalsBody = z.object({
   notes: z.string().max(2000).optional(),
 });
 
-export const putDietaryBody = z.object({
+export const previewDietaryBody = z.object({
   restrictions: z.array(restrictionSchema).max(50),
+});
+
+export const putDietaryBody = previewDietaryBody.extend({
+  version: z.number().int().min(0).optional().openapi({
+    description:
+      "The profile version these restrictions were made from, 0 for none. When it is not the client's current one, nothing is saved: 409 DIETARY_PROFILE_CHANGED. Without it the save replaces the current profile.",
+  }),
 });
 
 export const createGoalBody = z.object({
