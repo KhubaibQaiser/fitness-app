@@ -116,6 +116,18 @@ export const brokenFoodRule = (
 
 export type FoodRuleConflict = Omit<RestrictionConflict, 'allergen'> & { rule: ReligiousCode };
 
+export const foodRuleConflicts = (
+  items: Parameters<typeof restrictionConflicts>[0],
+  foods: ReadonlyMap<string, { dietaryFlags: Partial<s.DietaryFlags> }>,
+  restrictions: readonly { code: string }[],
+): FoodRuleConflict[] =>
+  items.flatMap(({ id: itemId, foodId, foodName, day, mealIndex }) => {
+    const food = foods.get(foodId);
+    if (food === undefined) throw new Error(`plan item ${itemId}: food ${foodId} not found`);
+    const rule = brokenFoodRule(food, restrictions);
+    return rule === null ? [] : [{ itemId, foodId, foodName, day, mealIndex, rule }];
+  });
+
 export type PutProfileResult = {
   profile: DietaryProfile;
   planFlagged: boolean;
@@ -126,8 +138,10 @@ export type DietaryPreview = {
   planFlagged: boolean;
   /** The client's PUBLISHED plan, the only one a save re-checks; null without one. */
   plan: { id: string; version: number } | null;
-  /** The live plan's items that conflict with the restrictions; empty when nothing is flagged. */
+  /** The live plan's items whose food carries an allergen of the restrictions. */
   conflicts: RestrictionConflict[];
+  /** The live plan's items whose food breaks a food rule, each with the first rule it breaks. */
+  ruleConflicts: FoodRuleConflict[];
 };
 
 /**
@@ -146,7 +160,7 @@ export const previewProfile = async (
     .from(s.mealPlans)
     .where(and(eq(s.mealPlans.clientId, clientId), eq(s.mealPlans.status, 'PUBLISHED')))
     .limit(1);
-  if (!plan) return { planFlagged: false, plan: null, conflicts: [] };
+  if (!plan) return { planFlagged: false, plan: null, conflicts: [], ruleConflicts: [] };
   // Inner join: meal_plan_items.food_id is NOT NULL with a foreign key, so no item lacks its food.
   const items = await db
     .select({
@@ -154,6 +168,7 @@ export const previewProfile = async (
       foodId: s.mealPlanItems.foodId,
       foodName: s.foods.name,
       allergenTags: s.foods.allergenTags,
+      dietaryFlags: s.foods.dietaryFlags,
       day: s.mealPlanItems.day,
       mealIndex: s.mealPlanItems.mealIndex,
     })
@@ -165,12 +180,17 @@ export const previewProfile = async (
       asc(s.mealPlanItems.mealIndex),
       asc(s.mealPlanItems.position),
     );
-  const conflicts = restrictionConflicts(
-    items,
-    new Map(items.map((i) => [i.foodId, { allergenTags: i.allergenTags }])),
-    restrictedAllergenCodes(restrictions),
+  const foods = new Map(
+    items.map(({ foodId, allergenTags, dietaryFlags }) => [foodId, { allergenTags, dietaryFlags }]),
   );
-  return { planFlagged: conflicts.length > 0, plan, conflicts };
+  const conflicts = restrictionConflicts(items, foods, restrictedAllergenCodes(restrictions));
+  const ruleConflicts = foodRuleConflicts(items, foods, restrictions);
+  return {
+    planFlagged: conflicts.length > 0 || ruleConflicts.length > 0,
+    plan,
+    conflicts,
+    ruleConflicts,
+  };
 };
 
 /**
@@ -275,20 +295,27 @@ export const putProfile = async (
   });
 
   // Immediate re-validation of the published plan against the NEW restrictions.
-  const { plan, conflicts } = await previewProfile(db, clientId, restrictions);
-  const [first] = conflicts;
+  const { plan, conflicts, ruleConflicts } = await previewProfile(db, clientId, restrictions);
+  const [allergen] = conflicts;
+  const [rule] = ruleConflicts;
+  const violation =
+    allergen !== undefined
+      ? {
+          code: 'RESTRICTED_FOOD_PRESENT',
+          foodId: allergen.foodId,
+          allergen: allergen.allergen,
+        }
+      : rule !== undefined
+        ? { code: 'FOOD_RULE_BROKEN', foodId: rule.foodId, rule: rule.rule }
+        : null;
   const planFlagged =
     plan !== null &&
-    first !== undefined &&
+    violation !== null &&
     (await flagPlanForReview(db, {
       planId: plan.id,
       clientId,
       recipientUserId: principal.userId,
-      violation: {
-        code: 'RESTRICTED_FOOD_PRESENT',
-        foodId: first.foodId,
-        allergen: first.allergen,
-      },
+      violation,
     }));
 
   return {
