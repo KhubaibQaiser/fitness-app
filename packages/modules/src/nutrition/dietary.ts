@@ -1,4 +1,5 @@
 import { and, asc, eq } from 'drizzle-orm';
+import { err, ok, type Result } from '@gymos/core';
 import {
   assertNoRestrictedFoods,
   type ReligiousCode,
@@ -133,6 +134,8 @@ export type PutProfileResult = {
   planFlagged: boolean;
 };
 
+export type PutProfileError = { code: 'DIETARY_PROFILE_CHANGED' };
+
 export type DietaryPreview = {
   /** Whether saving these restrictions moves `plan` to NEEDS_REVIEW (the save's `planFlagged`). */
   planFlagged: boolean;
@@ -252,7 +255,7 @@ export const writeDietaryProfileTx = async (
  * Returns whether it changed; a plan a newer publish has superseded since keeps its status.
  */
 export const flagPlanForReview = async (
-  db: Db,
+  db: DbOrTx,
   input: { planId: string; clientId: string; recipientUserId: string; violation: unknown },
 ): Promise<boolean> => {
   const changed = await db
@@ -274,15 +277,17 @@ export const flagPlanForReview = async (
 /**
  * Safety-critical write path (spec FR-M4, coach-authored in the pilot):
  * new version → immediate re-validation of the PUBLISHED plan → violation
- * blocks the plan (NEEDS_REVIEW) and raises a HIGH-priority notification.
+ * blocks the plan (NEEDS_REVIEW) and raises a HIGH-priority notification,
+ * all in one transaction.
  */
 export const putProfile = async (
   db: Db,
   principal: { userId: string; outletId: string },
   clientId: string,
   restrictions: RestrictionInput[],
-): Promise<PutProfileResult> => {
-  const profile = await db.transaction(async (tx) => {
+  madeFromVersion?: number,
+): Promise<Result<PutProfileResult, PutProfileError>> =>
+  db.transaction(async (tx) => {
     // Locks the client's row, as publishPlan does: a profile write and a publish for one client
     // run one after the other. NO KEY UPDATE, because two of these exclude each other while a
     // foreign-key insert pointing at the client doesn't wait on it.
@@ -291,35 +296,40 @@ export const putProfile = async (
       .from(s.clients)
       .where(eq(s.clients.id, clientId))
       .for('no key update');
-    return writeDietaryProfileTx(tx, principal, clientId, restrictions);
+    if (
+      madeFromVersion !== undefined &&
+      ((await getActiveProfile(tx, clientId))?.version ?? 0) !== madeFromVersion
+    ) {
+      return err({ code: 'DIETARY_PROFILE_CHANGED' });
+    }
+    const profile = await writeDietaryProfileTx(tx, principal, clientId, restrictions);
+
+    // Re-validates the published plan against the NEW restrictions.
+    const { plan, conflicts, ruleConflicts } = await previewProfile(tx, clientId, restrictions);
+    const [allergen] = conflicts;
+    const [rule] = ruleConflicts;
+    const violation =
+      allergen !== undefined
+        ? {
+            code: 'RESTRICTED_FOOD_PRESENT',
+            foodId: allergen.foodId,
+            allergen: allergen.allergen,
+          }
+        : rule !== undefined
+          ? { code: 'FOOD_RULE_BROKEN', foodId: rule.foodId, rule: rule.rule }
+          : null;
+    const planFlagged =
+      plan !== null &&
+      violation !== null &&
+      (await flagPlanForReview(tx, {
+        planId: plan.id,
+        clientId,
+        recipientUserId: principal.userId,
+        violation,
+      }));
+
+    return ok({
+      profile,
+      planFlagged,
+    });
   });
-
-  // Immediate re-validation of the published plan against the NEW restrictions.
-  const { plan, conflicts, ruleConflicts } = await previewProfile(db, clientId, restrictions);
-  const [allergen] = conflicts;
-  const [rule] = ruleConflicts;
-  const violation =
-    allergen !== undefined
-      ? {
-          code: 'RESTRICTED_FOOD_PRESENT',
-          foodId: allergen.foodId,
-          allergen: allergen.allergen,
-        }
-      : rule !== undefined
-        ? { code: 'FOOD_RULE_BROKEN', foodId: rule.foodId, rule: rule.rule }
-        : null;
-  const planFlagged =
-    plan !== null &&
-    violation !== null &&
-    (await flagPlanForReview(db, {
-      planId: plan.id,
-      clientId,
-      recipientUserId: principal.userId,
-      violation,
-    }));
-
-  return {
-    profile,
-    planFlagged,
-  };
-};
