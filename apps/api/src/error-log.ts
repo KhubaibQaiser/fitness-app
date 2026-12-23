@@ -20,11 +20,26 @@ export const errorChain = (error: unknown): unknown[] => {
   return chain;
 };
 
-const mayHoldQueryValues = (error: unknown): boolean =>
+const SCHEMA_FIELDS = ['table_name', 'constraint_name', 'routine'] as const;
+
+const withSchemaNames = (error: unknown) => ({
+  ...nameAndCode(error),
+  ...(error instanceof Error
+    ? Object.fromEntries(
+        Object.entries(error).filter(
+          ([key, value]) =>
+            SCHEMA_FIELDS.some((field) => field === key) && typeof value === 'string',
+        ),
+      )
+    : {}),
+});
+
+const mayHoldValues = (error: unknown): boolean =>
   error instanceof DrizzleQueryError ||
-  (error instanceof Error && ('severity' in error || 'query' in error));
+  (error instanceof Error &&
+    ('severity' in error || 'query' in error || nameAndCode(error).code === 'ERR_INVALID_URL'));
 
 export const errorForLog = (error: unknown): unknown => {
   const chain = errorChain(error);
-  return chain.some(mayHoldQueryValues) ? { errors: chain.map(nameAndCode) } : error;
+  return chain.some(mayHoldValues) ? { errors: chain.map(withSchemaNames) } : error;
 };

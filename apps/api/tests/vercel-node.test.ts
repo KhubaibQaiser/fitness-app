@@ -37,6 +37,13 @@ it('logs a failed start with a database error by name and code', async () => {
   });
 });
 
+it('logs a failed start with a connection error by name and code', async () => {
+  const error = Object.assign(new TypeError('Invalid URL'), { code: 'ERR_INVALID_URL' });
+  expect((await answerTo(error)).logged).toEqual({
+    errors: [{ name: 'TypeError', code: 'ERR_INVALID_URL' }],
+  });
+});
+
 it('logs any other failed start as it is', async () => {
   const error = new Error('TENANT_MANIFEST_PATH is not set');
   expect((await answerTo(error)).logged).toBe(error);
