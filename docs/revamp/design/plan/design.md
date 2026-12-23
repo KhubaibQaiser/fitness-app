@@ -489,7 +489,7 @@ Ink and secondary ink on the pane and sheets: shared 12, at the shipping glass v
 From the requirements (designer's notes; requirements P1.x), none needing a migration and none depending on ADR-0024:
 
 1. **Options per meal** (P1.4): option n of a meal is stored in the item's `day` (the workaround the PDF already reads); drift, publish, diff and the regenerate route stop assuming seven days; the drift answers per option against its meal's share, so each row's total, "in range" and percentage come from the API. New ops: add an option (solver fills it) and remove an option.
-2. **Household units** (P1.3): the API returns each food's serving units (`food_serving_units`, the first is its own) and the amount in that unit; `set-portion` accepts it or the app converts with the unit's grams. The step per unit is not stored (open point 21).
+2. **Household units** (P1.3): the API returns each food's serving units (`food_serving_units`, the first is its own) and the amount in that unit; `set-portion` accepts it or the app converts with the unit's grams. The step per unit is a rule in the API, not stored (O490): `unit` on each food and plan item carries the name, its grams, the step and the most for one meal, and a plan item's `amount` is its portion in that unit. `set-portion` stays in grams: the amount times the unit's grams, to one decimal place. A whole or half amount reads back as itself, although its stored grams are rounded (half a 7.1 g date is stored as 3.5 g and reads 0.5). A portion typed in grams reads to two places, so the app sends an amount only when the coach changes it.
 3. **Same meals, resized** (P1.6, P1.7, P1.14): one route that makes a new draft from a version's items refitted to today's targets and re-checked against today's dietary profile, swapping a food only when resizing cannot reach the target. It serves "Start a new draft", "Use this plan again" and the draft from a check-in. Engine work in `packages/core` (a CODEOWNERS path: the owner reviews). The draft's source version ("from version {n}") can ride in `plan_generations.inputs` (JSON, no migration).
 4. **Snacks** (P1.12, P1.15): a draft starts at four meals (the generate body's `mealCount` fixed at 4); ops to add or remove a snack that change the draft's template and refit the other meals (engine work).
 5. **Plan name before generation** (P1.11): `title` in the generate body (or `set-title` right after).
@@ -582,7 +582,7 @@ The pane and its sticky strip: shared 9.22's (`ScrollView` with a sticky header,
 18. Which version is open and whether a sheet is in the page address.
 19. Contrast of sheet text over the page's dark buttons at the shipping glass values (designer's v1 finding).
 20. Right to left and system text size.
-21. The step of each household unit (the file: pieces 1, cups .25 or .5, spoons .5, grams 10): not stored; a rule in the API or data.
+21. Closed (O490): one step per household unit, a rule in the API. Cup 0.25; tbsp, tsp, slice, bowl and glass 0.5; every other unit 1; grams 10.
 22. Which goal a past version's results use (only the active goal is returned).
 23. "New meals for the whole draft": in place on the open draft, or a new version (today's generate).
 24. The safety gate's "a physician note is added to the plan": drop the clause or add the note.
