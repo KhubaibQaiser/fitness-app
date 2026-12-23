@@ -6,7 +6,6 @@ import type { Food } from '@gymos/contracts';
 import { toast, useReducedMotion } from '@gymos/ui';
 import { useIntakeDraft, useMe, usePublicConfig } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
-import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
 import { formatRelativeTime } from '../../lib/format/dates';
 import { defaultCountryFrom, unitPrefsFrom } from '../../lib/unit-prefs';
 import { useAppRouter } from '../shell/use-app-router';
@@ -19,10 +18,12 @@ import {
   blankIntake,
   intakeStepName,
   intakeStepOf,
+  isIntakeEntered,
   type IntakeStep,
   type IntakeValues,
 } from './intake-values';
 import { buildWorking } from './intake-working';
+import { useIntakeLeave } from './use-intake-leave';
 import { useIntakeSave } from './use-intake-save';
 import type { IntakeVisit } from './use-intake-visit';
 
@@ -43,8 +44,8 @@ type Focusable = { focus: (options?: FocusOptions) => void };
  * The intake's model (docs/revamp/design/intake/design.md): the coach's answers, the step on screen and the
  * furthest reached, each step's problems, the working from the shipped preview, and every action: Continue,
  * Back, a step chosen in the control or the working, Edit from the review and back to it, and the words the
- * live and alert regions say. The draft of the visit is resumed here and saved by `useIntakeSave`. The close
- * question, the signature and create arrive in later pull requests.
+ * live and alert regions say. The draft of the visit is resumed here and saved by `useIntakeSave`. The
+ * signature and create arrive in later pull requests.
  */
 export const useIntakeScreen = (visit: IntakeVisit) => {
   const router = useAppRouter();
@@ -112,6 +113,12 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     setReached(at);
     saving.resumed(bodyOf(restored, at));
   }
+  const leaving = useIntakeLeave({
+    saving,
+    isEntered: draft !== null && !isHidden && isIntakeEntered(draft),
+    onAsk: () => setFoodSheet(false),
+    leave: () => router.push('/clients'),
+  });
   const toldGone = useRef(false);
   useEffect(() => {
     if (!gone || toldGone.current) return;
@@ -131,11 +138,6 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     return () => node.removeEventListener('scroll', onScroll);
   }, [mounted, loading]);
 
-  // The phone dock steps away while the intake is open; the action bar takes its place (shared 9.44, O295).
-  useEffect(() => {
-    setGdDockHold({ away: true, guard: null });
-    return releaseGdDockHold;
-  }, []);
   useEffect(
     () => () => {
       if (focusTimer.current !== null) clearTimeout(focusTimer.current);
@@ -228,7 +230,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     /** When the resumed draft was last saved, in words; null for a new intake (5.15). */
     resumedAt: resumed === null || today === null ? null : formatRelativeTime(resumed, today),
     saveState: saving.state,
-    saveAlert: saving.alert,
+    saveAlert: leaving.isAsking ? '' : saving.alert,
     retrySave: saving.retry,
     leaveField: () => saving.save(bodyOf(values, step)),
     retry: () => {
@@ -279,10 +281,8 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
       goTo(n, { keepBack: true });
       setBack(true);
     },
-    close: () => {
-      saving.closing();
-      router.push('/clients');
-    },
+    close: leaving.close,
+    leaving,
   };
 };
 

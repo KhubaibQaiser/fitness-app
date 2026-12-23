@@ -72,6 +72,9 @@ export const blankIntake = (heightUnit: HeightUnit): IntakeValues => ({
   dietary: [],
 });
 
+export const isIntakeEntered = (values: IntakeValues): boolean =>
+  JSON.stringify(values) !== JSON.stringify(blankIntake(values.heightUnit));
+
 /** The five steps (rule 1): their full names, and the step control's short words (5.3). */
 export const INTAKE_STEPS = [
   { name: 'Client', short: 'Client' },

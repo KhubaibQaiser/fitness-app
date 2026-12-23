@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ApiError, type IntakeDraft, type IntakeDraftInput } from '@gymos/contracts';
 import { meQueryOptions, qk } from '../../api';
-import { intakeSavedDraft, intakeSaveOptions } from './intake-save-options';
+import { intakeDiscardOptions, intakeSavedDraft, intakeSaveOptions } from './intake-save-options';
 import type { IntakeHold, IntakeVisit } from './use-intake-visit';
 
 export type IntakeSaveState = 'none' | 'saving' | 'saved' | 'failed';
@@ -16,6 +16,8 @@ const failureWords = (error: unknown): string =>
     : 'The draft was not saved. Everything you entered is still here.';
 
 const textOf = (input: IntakeDraftInput | null) => (input === null ? null : JSON.stringify(input));
+
+type DiscardDone = (isDiscarded: boolean, onScreen: boolean) => void;
 
 type Live = {
   hold: IntakeHold;
@@ -49,6 +51,7 @@ export const useIntakeSave = (
   const closing = useRef(false);
   const endsWhenSaved = useRef(false);
   const live = useRef<Live | null>(null);
+  const [keeping, setKeeping] = useState<{ done: (isKept: boolean) => void } | null>(null);
 
   const isSameCoach = () => queryClient.getQueryData(meQueryOptions().queryKey)?.userId === coachId;
   const options = intakeSaveOptions(queryClient, draft, scope, isSameCoach);
@@ -71,6 +74,7 @@ export const useIntakeSave = (
     },
     onError: (error: Error) => {
       if (!draft.gone || !(error instanceof ApiError)) return;
+      if (draft.discarded) return;
       setIsGone(true);
       queryClient.removeQueries({ queryKey: qk.intakeDraft(draft.id ?? '') });
       onGone(!away.current);
@@ -81,6 +85,18 @@ export const useIntakeSave = (
       if (!endsWhenSaved.current || savesInQueue() > 1) return;
       setEnding(false);
       if (error === null && isSameCoach() && !isBackOnDraft()) onLeft();
+    },
+  });
+
+  const discarding = useMutation({
+    ...intakeDiscardOptions(queryClient, draft, scope, isSameCoach),
+    onSuccess: (_: unknown, done: DiscardDone) => {
+      if (isSameCoach()) done(true, !away.current);
+    },
+    onError: (_: Error, done: DiscardDone) => {
+      draft.discarded = false;
+      closing.current = false;
+      if (isSameCoach()) done(false, !away.current);
     },
   });
 
@@ -121,6 +137,15 @@ export const useIntakeSave = (
     };
   });
 
+  const isKeepOver = hold === 'nothing' || (mutation.isError && sending === null);
+  useEffect(() => {
+    if (keeping === null || !isKeepOver) return;
+    const isKept = hold === 'nothing' && !isGone;
+    if (!isKept) closing.current = false;
+    setKeeping(null);
+    keeping.done(isKept);
+  }, [keeping, isKeepOver, hold, isGone]);
+
   const isKnown = current !== null;
   useEffect(() => {
     if (isKnown) onHold(hold);
@@ -140,11 +165,12 @@ export const useIntakeSave = (
     if (live.current?.isPending === true && savesInQueue() === 0) live.current.forgetLostSave();
     return () => {
       away.current = true;
+      setKeeping(null);
       // After this commit: Strict Mode runs the effect again at once, which is not a leave.
       queueMicrotask(() => {
         const last = live.current;
         if (!away.current || last === null) return;
-        if (draft.gone || last.hold === 'nothing' || last.input === null) {
+        if (draft.gone || draft.discarded || last.hold === 'nothing' || last.input === null) {
           last.end();
           return;
         }
@@ -154,15 +180,16 @@ export const useIntakeSave = (
     };
   }, []);
 
-  const state: IntakeSaveState = isGone
-    ? 'none'
-    : mutation.isPending
-      ? 'saving'
-      : mutation.isError
-        ? 'failed'
-        : saved === null
-          ? 'none'
-          : 'saved';
+  const state: IntakeSaveState =
+    isGone || discarding.isPending || discarding.isSuccess
+      ? 'none'
+      : mutation.isPending
+        ? 'saving'
+        : mutation.isError
+          ? 'failed'
+          : saved === null
+            ? 'none'
+            : 'saved';
   return {
     state,
     alert: state === 'failed' ? failureWords(mutation.error) : '',
@@ -173,6 +200,16 @@ export const useIntakeSave = (
     /** The coach pressed Close: a first save that lands now leaves the address to that navigation. */
     closing: () => {
       closing.current = true;
+    },
+    keep: (done: (isKept: boolean) => void) => {
+      closing.current = true;
+      setKeeping({ done });
+      if (hold === 'unsaved' && current !== null) send(current);
+    },
+    discard: (done: DiscardDone) => {
+      closing.current = true;
+      draft.discarded = true;
+      discarding.mutate(done);
     },
     /** A resumed draft is on screen: this is what is saved already. */
     resumed: (input: IntakeDraftInput) => setSaved(textOf(input)),

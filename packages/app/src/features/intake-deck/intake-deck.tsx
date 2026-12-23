@@ -7,6 +7,7 @@ import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { GdFormPanel } from '../../glass-deck/gd-form-panel';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { IntakeBar } from './intake-bar';
+import { IntakeCloseDialog } from './intake-close-dialog';
 import { IntakeFoodSheet } from './intake-food-sheet';
 import { IntakeHead } from './intake-head';
 import { IntakeResumedNote } from './intake-resumed-note';
@@ -111,6 +112,7 @@ export const IntakeDeck = ({ visit }: { visit: IntakeVisit }) => {
           onClose={m.closeFoodSheet}
         />
       ) : null}
+      <IntakeCloseDialog leaving={m.leaving} name={m.values.name} step={m.step} />
       <View aria-live="polite" style={HIDDEN}>
         <Text>{m.say}</Text>
       </View>
