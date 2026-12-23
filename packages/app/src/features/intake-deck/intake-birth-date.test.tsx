@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 import { IntakeStepClient } from './intake-step-client';
 import { useIntakeScreen } from './use-intake-screen';
+import { useIntakeVisit } from './use-intake-visit';
 
 vi.mock('@gymos/ui', () => ({
   DateField: ({ opensOn }: { opensOn?: string }) => <time>{opensOn ?? 'today'}</time>,
@@ -27,8 +28,9 @@ vi.mock('./use-intake-screen', () => ({
     values: { dob: '' },
   }),
 }));
+vi.mock('./use-intake-visit', () => ({ useIntakeVisit: () => null }));
 
-const Step = () => <IntakeStepClient m={useIntakeScreen()} />;
+const Step = () => <IntakeStepClient m={useIntakeScreen(useIntakeVisit())} />;
 
 it('opens the empty date of birth 30 years back (O531)', () => {
   expect(renderToStaticMarkup(<Step />)).toContain('<time>30 years ago</time>');
