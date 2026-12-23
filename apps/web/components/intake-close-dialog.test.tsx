@@ -97,6 +97,15 @@ describe('the close question dialog (design 5.18, shared 9.54)', () => {
     await draw(true);
     expect(button('Discard draft')).toBeUndefined();
     expect(button('Discarding…')?.getAttribute('aria-busy')).toBe('true');
-    expect(button('Keep draft')).toBeDefined();
+    expect(button('Keep draft')?.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('shows Discard as not pressable while the draft is being kept', async () => {
+    await draw(true);
+    expect(document.querySelectorAll('[aria-disabled="true"]')).toHaveLength(0);
+    leaving = { ...leaving, busy: 'keep' };
+    await draw(true);
+    expect(button('Discard draft')?.getAttribute('aria-disabled')).toBe('true');
+    expect(button('Keep draft')?.getAttribute('aria-disabled')).toBe('false');
   });
 });

@@ -44,6 +44,7 @@ export const IntakeCloseDialog = ({
               className="keep"
               data-press=""
               aria-busy={leaving.busy === 'keep'}
+              aria-disabled={leaving.busy === 'discard'}
               onClick={leaving.keep}
             >
               Keep draft
@@ -53,6 +54,7 @@ export const IntakeCloseDialog = ({
               className="drop"
               data-press=""
               aria-busy={leaving.busy === 'discard'}
+              aria-disabled={leaving.busy === 'keep'}
               onClick={leaving.discard}
             >
               {leaving.busy === 'discard' ? 'Discarding…' : 'Discard draft'}

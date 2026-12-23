@@ -53,6 +53,7 @@ export const useIntakeSave = (
   const [saved, setSaved] = useState<string | null>(null);
   const [sending, setSending] = useState<string | null>(null);
   const [isGone, setIsGone] = useState(false);
+  const [isInDoubt, setIsInDoubt] = useState(false);
   const away = useRef(false);
   const closing = useRef(false);
   const endsWhenSaved = useRef(false);
@@ -77,6 +78,7 @@ export const useIntakeSave = (
       if (!isSameCoach()) return;
       options.onSuccess(made);
       setSaved(textOf(input));
+      setIsInDoubt(false);
       const isStaying = !away.current && !closing.current && !endsWhenSaved.current;
       onSaved(made.id, isStaying);
     },
@@ -103,7 +105,7 @@ export const useIntakeSave = (
       if (isSameCoach()) done(null, !away.current);
     },
     onError: (error: Error, { done }: DiscardVars) => {
-      setSaved(null);
+      setIsInDoubt(true);
       draft.discarded = false;
       closing.current = false;
       if (isSameCoach()) done(error, !away.current);
@@ -115,7 +117,7 @@ export const useIntakeSave = (
   const isUnsaved =
     !isGone &&
     text !== null &&
-    (text !== (saved ?? textOf(blank)) || mutation.isPending || mutation.isError);
+    (text !== (saved ?? textOf(blank)) || mutation.isPending || mutation.isError || isInDoubt);
   const hold: IntakeHold = !isUnsaved ? 'nothing' : text === sending ? 'saving' : 'unsaved';
 
   const send = (input: IntakeDraftInput) => {
@@ -127,7 +129,8 @@ export const useIntakeSave = (
   };
   const save = (input: IntakeDraftInput) => {
     if (current === null || isGone) return;
-    if (textOf(input) !== known || mutation.isError) send(input);
+    const isResend = mutation.isError || (isInDoubt && sending === null);
+    if (textOf(input) !== known || isResend) send(input);
   };
 
   useEffect(() => {
@@ -201,14 +204,14 @@ export const useIntakeSave = (
       ? 'none'
       : mutation.isPending
         ? 'saving'
-        : mutation.isError
+        : mutation.isError || isInDoubt
           ? 'failed'
           : saved === null
             ? 'none'
             : 'saved';
   return {
     state,
-    alert: state === 'failed' ? failureWords(mutation.error) : '',
+    alert: state === 'failed' && mutation.isError ? failureWords(mutation.error) : '',
     save,
     retry: () => {
       if (current !== null && !isGone) send(current);

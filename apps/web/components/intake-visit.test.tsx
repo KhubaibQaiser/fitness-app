@@ -1059,6 +1059,41 @@ describe('the close question (design 5.18)', () => {
     expect(server.drafts.get('d1')?.data.client?.name).toBe('Sara Ahmed');
   });
 
+  it('saves a cleared form after a Discard that failed', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    server.answer = (r) => (r.method === 'DELETE' ? 500 : 200);
+    await askToLeave();
+    await discard();
+    await type('');
+    await leaveField();
+    expect(server.drafts.get('d1')?.data.client?.name ?? '').toBe('');
+    expect(shown.saveState).toBe('saved');
+  });
+
+  it('shows Not saved with a Retry that works after a Discard that failed', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    server.drafts.set('d2', draftOf('d2', 'Omar'));
+    await open('/clients/new?draft=d1');
+    server.answer = (r) => (r.method === 'DELETE' || r.method === 'PUT' ? 500 : 200);
+    await askToLeave();
+    await discard();
+    expect(shown.saveState).toBe('failed');
+    expect(shown.saveAlert).toBe('');
+    await visit('/clients');
+    await visit('/clients/new?draft=d2');
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(shown.values.name).toBe('Sara');
+    expect(shown.saveState).toBe('failed');
+    server.answer = () => 200;
+    act(() => shown.retrySave());
+    await settle();
+    expect(shown.saveState).toBe('saved');
+    await visit('/clients');
+    await visit('/clients/new?draft=d2');
+    expect(shown.values.name).toBe('Omar');
+  });
+
   it('counts a draft that is already gone as discarded', async () => {
     server.drafts.set('d1', draftOf('d1', 'Sara'));
     await open('/clients/new?draft=d1');

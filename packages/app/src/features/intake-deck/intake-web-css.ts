@@ -277,6 +277,7 @@ export const intakeWebCss = (): string => {
     `${T} .ask-b .keep{padding:0 16px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
     `${T} .ask-b .drop{background:var(--gd-flag);color:var(--gd-base);font-weight:650;}` +
     `${T} .ask-b button[aria-busy=true]{opacity:.8;}` +
+    `${T} .ask-b button[aria-disabled=true]{opacity:.45;cursor:default;transform:none;}` +
     // The food search sheet (5.22), inside the shared sheet.
     `.gd-isheet{display:grid;gap:8px;margin-top:16px;}` +
     `.gd-isheet .fres{display:block;max-height:312px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--gd-rule) transparent;}` +
