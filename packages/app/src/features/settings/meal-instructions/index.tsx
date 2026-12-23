@@ -5,8 +5,8 @@ import { Suspense } from 'react';
 import { AppErrorBoundary, ErrorState } from '@gymos/ui';
 import { ClientOnly } from '../../../components/client-only';
 import { AppScreen } from '../../shell/app-screen';
-import { MealInstructionsEditor } from './meal-instructions-editor';
-import { MealInstructionsSkeleton } from './meal-instructions-skeleton';
+import { MealInstructionsEditor } from './components/meal-instructions-editor/meal-instructions-editor';
+import { MealInstructionsSkeleton } from './components/meal-instructions-skeleton';
 
 /**
  * Coach-scoped Layer-3 narration override editor (ADR-0015 D2). Shows only this coach's own text, never the

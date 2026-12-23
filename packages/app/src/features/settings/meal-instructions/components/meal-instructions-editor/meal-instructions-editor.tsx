@@ -14,8 +14,8 @@ import {
   StickyFormFooter,
   XStack,
 } from '@gymos/ui';
-import { useBackOr } from '../../../lib/use-back-navigation';
-import { AppScreen } from '../../shell/app-screen';
+import { useBackOr } from '../../../../../lib/use-back-navigation';
+import { AppScreen } from '../../../../shell/app-screen';
 import {
   FIELD_LABEL,
   INSTRUCTIONS_NOTE,
@@ -23,8 +23,8 @@ import {
   PAGE_SUBTITLE,
   PAGE_TITLE,
   TOOLBAR,
-} from './copy';
-import { MarkdownSubsetPreview } from './markdown-preview';
+} from '../../copy';
+import { MarkdownSubsetPreview } from '../markdown-preview/markdown-preview';
 import { useMealInstructionsEditor } from './use-meal-instructions-editor';
 
 /** The loaded screen. */

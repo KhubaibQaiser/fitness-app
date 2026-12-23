@@ -3,8 +3,8 @@
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
-import { mealInstructionsQueryOptions, useSaveMealInstructions } from '../../../api';
-import { NEWER_VERSION_NOTICE } from './copy';
+import { mealInstructionsQueryOptions, useSaveMealInstructions } from '../../../../../api';
+import { NEWER_VERSION_NOTICE } from '../../copy';
 
 /**
  * The field shows the coach's draft, or the saved text while they have typed nothing. A newer saved

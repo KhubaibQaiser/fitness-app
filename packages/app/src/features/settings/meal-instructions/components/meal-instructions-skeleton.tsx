@@ -15,9 +15,9 @@ import {
   XStack,
   YStack,
 } from '@gymos/ui';
-import { useBackOr } from '../../../lib/use-back-navigation';
-import { AppScreen } from '../../shell/app-screen';
-import { FIELD_LABEL, INSTRUCTIONS_NOTE, PAGE_SUBTITLE, PAGE_TITLE, TOOLBAR } from './copy';
+import { useBackOr } from '../../../../lib/use-back-navigation';
+import { AppScreen } from '../../../shell/app-screen';
+import { FIELD_LABEL, INSTRUCTIONS_NOTE, PAGE_SUBTITLE, PAGE_TITLE, TOOLBAR } from '../copy';
 
 /**
  * Twin of MealInstructionsEditor: the heading as it is, then the cards with the toolbar and the field as their
