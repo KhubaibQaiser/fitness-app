@@ -848,7 +848,8 @@ export const solveMeal = (
 
 export type RefitConfig = Tolerances & Pick<SolverConfig, 'searchNodeBudget'>;
 
-export const MAX_REFIT_FOODS = 12;
+export const MAX_REFIT_FOODS = 8;
+export const REFIT_NODE_BUDGET = 200_000;
 
 export type RefitError =
   | { readonly code: 'NO_FOODS' }
@@ -916,7 +917,7 @@ export const refitMeal = (
     score,
     new Set(),
     () => 0,
-    budgetFor(config),
+    { left: config.searchNodeBudget ?? REFIT_NODE_BUDGET },
   );
   if (closest === undefined) return err({ code: 'SEARCH_LIMIT' });
   const { picks, totals } = closest.plate;

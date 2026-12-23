@@ -7,6 +7,7 @@ import {
   MEAL_TEMPLATES,
   mealTargets,
   portionMacros,
+  REFIT_NODE_BUDGET,
   refitMeal,
   solveDay,
   withinBand,
@@ -266,13 +267,44 @@ describe('refitMeal', () => {
     }
   });
 
-  it('takes twelve foods and refuses a thirteenth', () => {
+  it('takes eight foods and refuses a ninth', () => {
     const target = { ...LUNCH, kcal: 1500 };
-    const twelve = refitMeal('lunch', SEEDED.slice(0, 12), target, TOLERANCES);
-    expect(twelve).not.toMatchObject({ error: { code: 'TOO_MANY_FOODS' } });
-    expect(errorOf(refitMeal('lunch', SEEDED.slice(0, 13), target, TOLERANCES))).toEqual({
+    const eight = refitMeal('lunch', SEEDED.slice(0, 8), target, TOLERANCES);
+    expect(eight).not.toMatchObject({ error: { code: 'TOO_MANY_FOODS' } });
+    expect(errorOf(refitMeal('lunch', SEEDED.slice(0, 9), target, TOLERANCES))).toEqual({
       code: 'TOO_MANY_FOODS',
-      maxFoods: 12,
+      maxFoods: 8,
+    });
+  });
+
+  it('stops a long search early and still fits the calories within every most', () => {
+    const foods = seeded(
+      RICE,
+      'Peanut butter',
+      'Chicken karahi',
+      'Bran bread',
+      'Dates (khajoor)',
+      'Chai with stevia',
+      'Roti (whole wheat)',
+      'Egg scrambled',
+    );
+    const target = { kcal: 2000, proteinG: 61.6, fatG: 25.2, carbsG: 74.2, fiberG: 11 };
+    const stopped = refitMeal('lunch', foods, target, TOLERANCES);
+    const unhurried = refitMeal('lunch', foods, target, {
+      ...TOLERANCES,
+      searchNodeBudget: 3_000_000,
+    });
+    expect(stopped).not.toEqual(unhurried);
+    expect(stopped).toEqual(
+      refitMeal('lunch', foods, target, { ...TOLERANCES, searchNodeBudget: REFIT_NODE_BUDGET }),
+    );
+    if (!stopped.ok) throw new Error(stopped.error.code);
+    expect(withinBand(stopped.value.totals, caloriesOnly(target), TOLERANCES)).toBe(true);
+    expect(stopped.value.macrosInRange).toBe(false);
+    stopped.value.items.forEach((item, i) => {
+      const food = foods[i];
+      if (food === undefined) throw new Error('an extra item');
+      expect(allowedGrams(food)).toContain(item.portionGrams);
     });
   });
 });
