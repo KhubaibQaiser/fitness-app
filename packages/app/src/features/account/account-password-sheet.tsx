@@ -1,0 +1,86 @@
+'use client';
+
+import { useRef, type ComponentRef } from 'react';
+import { View as RnView } from 'react-native';
+import { Text, View, type TamaguiElement } from 'tamagui';
+import { GD_BUTTON } from '@gymos/ui';
+import { GdButton } from '../../glass-deck/gd-button';
+import { GdSheet } from '../../glass-deck/gd-sheet';
+import { AuthNotice } from '../auth/auth-notice';
+import { useAuthFormElement } from '../auth/use-auth-form-element';
+import { PASSWORD_COPY } from './account-password';
+import { AccountPasswordField } from './account-password-field';
+import { useAccountOpen } from './use-account-open';
+import type { AccountPasswordModel } from './use-account-password';
+
+const BOX = { height: GD_BUTTON.actHeight, radius: GD_BUTTON.actRadius };
+
+export const AccountPasswordSheet = ({ pw }: { pw: AccountPasswordModel }) => {
+  const { state } = pw;
+  const form = useRef<ComponentRef<typeof RnView>>(null);
+  const notice = useAccountOpen<TamaguiElement>(state.notice !== null, state.answers);
+  useAuthFormElement(form, state.phase === 'success');
+  return (
+    <GdSheet
+      open={pw.open}
+      onClose={pw.close}
+      title={PASSWORD_COPY.title}
+      hint={PASSWORD_COPY.hint}
+      initialFocus={pw.inputs.currentPassword}
+    >
+      <RnView
+        ref={form}
+        role="form"
+        aria-label={PASSWORD_COPY.title}
+        style={{ flexGrow: 1, paddingTop: 16, gap: 16 }}
+      >
+        <View role="alert" className={state.notice === null ? 'pwn' : 'pwn on'}>
+          {state.notice === null ? null : (
+            <View ref={notice} className="pwn-in">
+              <AuthNotice notice={state.notice} rise={false} />
+            </View>
+          )}
+        </View>
+        <AccountPasswordField
+          id="account-password-current"
+          label="Current password"
+          value={state.values.currentPassword}
+          onChangeText={pw.edit('currentPassword')}
+          error={state.errors.currentPassword}
+          answers={state.answers}
+          shakeTrigger={state.shakes}
+          inputRef={pw.inputs.currentPassword}
+          autoComplete="current-password"
+          onKeyPress={pw.keyPress}
+        />
+        <AccountPasswordField
+          id="account-password-new"
+          label="New password"
+          value={state.values.newPassword}
+          onChangeText={pw.edit('newPassword')}
+          error={state.errors.newPassword}
+          helper={PASSWORD_COPY.helper}
+          answers={state.answers}
+          inputRef={pw.inputs.newPassword}
+          autoComplete="new-password"
+          onKeyPress={pw.keyPress}
+        />
+        <View className="pwb">
+          <GdButton kind="cancel" label="Cancel" onPress={pw.close} />
+          <View className="gd-auth-go">
+            <GdButton
+              kind="primary"
+              label={state.retry ? PASSWORD_COPY.retry : PASSWORD_COPY.submit}
+              onPress={pw.submit}
+              form={{ phase: state.phase, waitingLabel: PASSWORD_COPY.waiting }}
+              box={BOX}
+            />
+          </View>
+        </View>
+      </RnView>
+      <View aria-live="polite" className="pws">
+        <Text key={state.answers}>{state.say}</Text>
+      </View>
+    </GdSheet>
+  );
+};

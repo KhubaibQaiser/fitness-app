@@ -1,0 +1,185 @@
+// @vitest-environment jsdom
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('react-native', () => vi.importActual('react-native-web'));
+vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
+
+const { TamaguiProvider } = await import('tamagui');
+const { config } = await import('@gymos/ui/tamagui-config');
+const { api, ApiError } = await import('@gymos/contracts');
+const { AccountPasswordSheet } =
+  await import('../../../packages/app/src/features/account/account-password-sheet');
+const { useAccountPassword } =
+  await import('../../../packages/app/src/features/account/use-account-password');
+const { gdWellWebCss } = await import('../../../packages/app/src/glass-deck/gd-well-web-css');
+
+const Screen = () => {
+  const pw = useAccountPassword();
+  return (
+    <>
+      <button type="button" data-testid="open" onClick={pw.show}>
+        {pw.changed ? 'changed' : 'idle'}
+      </button>
+      <AccountPasswordSheet pw={pw} />
+    </>
+  );
+};
+
+let root: Root;
+const change = vi.spyOn(api, 'changePassword');
+const text = () => document.body.textContent;
+const input = (id: string) => {
+  const el = document.getElementById(`account-password-${id}`);
+  if (!(el instanceof HTMLInputElement)) throw new Error(`no ${id} field`);
+  return el;
+};
+const type = (id: string, value: string) =>
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
+      input(id),
+      value,
+    );
+    input(id).dispatchEvent(new Event('input', { bubbles: true }));
+  });
+const enter = (id: string, init: KeyboardEventInit = {}) =>
+  act(async () => {
+    input(id).focus();
+    input(id).dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init }),
+    );
+    await vi.advanceTimersByTimeAsync(20);
+  });
+const fill = () => {
+  type('current', 'current-password');
+  type('new', 'another-password');
+};
+
+beforeAll(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  Element.prototype.animate = vi.fn<Element['animate']>(
+    () =>
+      Object.assign(new EventTarget(), {
+        finished: Promise.resolve(),
+        cancel: () => undefined,
+      }) as unknown as Animation,
+  );
+  window.matchMedia = (query: string) =>
+    Object.assign(new EventTarget(), {
+      matches: query.includes('reduce'),
+      media: query,
+      onchange: null,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+    });
+});
+
+beforeEach(async () => {
+  vi.useFakeTimers();
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  change.mockReset();
+  const host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => {
+    root.render(
+      <QueryClientProvider client={new QueryClient()}>
+        <TamaguiProvider config={config} defaultTheme="light">
+          <Screen />
+        </TamaguiProvider>
+      </QueryClientProvider>,
+    );
+    await vi.advanceTimersByTimeAsync(20);
+  });
+  await act(async () => {
+    document.querySelector<HTMLElement>('[data-testid=open]')?.click();
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+});
+
+afterEach(() => {
+  act(() => {
+    onlineManager.setOnline(true);
+    root.unmount();
+  });
+  document.body.innerHTML = '';
+  vi.useRealTimers();
+});
+
+describe('the change-password sheet', () => {
+  it('Enter on an empty form keeps focus on the first field with a problem and sends nothing', async () => {
+    await enter('current');
+    expect(text()).toContain('Enter your current password.');
+    expect(document.activeElement).toBe(input('current'));
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  it('Enter that ends a composition does not send', async () => {
+    fill();
+    await enter('new', { isComposing: true });
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  it('sends once while waiting, and stays open', async () => {
+    change.mockReturnValue(new Promise(() => undefined));
+    fill();
+    await enter('new');
+    await enter('new');
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(change).toHaveBeenCalledTimes(1);
+    expect(change).toHaveBeenCalledWith({
+      currentPassword: 'current-password',
+      newPassword: 'another-password',
+    });
+    expect(input('current').value).toBe('current-password');
+  });
+
+  it('a wrong current password selects it, ready to type over', async () => {
+    change.mockRejectedValue(new ApiError(422, 'WRONG_CURRENT_PASSWORD', 'x'));
+    fill();
+    await enter('new');
+    expect(text()).toContain("That isn't your current password.");
+    expect(document.activeElement).toBe(input('current'));
+    expect(input('current').selectionEnd).toBe('current-password'.length);
+  });
+
+  it('without a connection it sends nothing and offers "Try again"', async () => {
+    onlineManager.setOnline(false);
+    fill();
+    await enter('new');
+    expect(text()).toContain("Can't reach GymOS. Check your connection.");
+    expect(text()).toContain('Try again');
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  it('a change closes the sheet, forgets what was typed and marks the row', async () => {
+    change.mockResolvedValue({ me: {} } as Awaited<ReturnType<typeof api.changePassword>>);
+    fill();
+    await enter('new');
+    expect(text()).toContain('Password changed. Other devices were signed out.');
+    await act(() => vi.advanceTimersByTimeAsync(1500));
+    expect(document.querySelector('[data-testid=open]')?.textContent).toBe('changed');
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(document.getElementById('account-password-current')).toBeNull();
+  });
+
+  it('a lost answer never says that nothing changed', async () => {
+    change.mockRejectedValue(new TypeError('Failed to fetch'));
+    fill();
+    await enter('new');
+    expect(text()).toContain("If you're signed out, use your new password.");
+  });
+});
+
+describe('the well section stylesheet', () => {
+  it('styles sections only, so a notice drawn with the well recipe keeps its row', () => {
+    const wells = gdWellWebCss().match(/[^{},\s]*\.gd-well/g) ?? [];
+    expect(wells.length).toBeGreaterThan(0);
+    expect(wells.filter((well) => !well.endsWith(':where(section).gd-well'))).toEqual([]);
+  });
+});
