@@ -1,7 +1,12 @@
 import { and, eq, sql } from 'drizzle-orm';
-import { assertNoRestrictedFoods, portionMacros } from '@gymos/core/nutrition';
+import { assertNoRestrictedFoods, portionMacros, type ReligiousCode } from '@gymos/core/nutrition';
 import { schema as s, type Db, type DbOrTx } from '@gymos/db';
-import { getActiveProfile, restrictedAllergenCodes } from './dietary';
+import {
+  brokenFoodRule,
+  getActiveProfile,
+  restrictedAllergenCodes,
+  type DietaryProfile,
+} from './dietary';
 import { foodsById } from './foods';
 
 /** A meal holds one to three options; option n is stored in the item's `day` (ADR-0018, Plan 5.4). */
@@ -59,6 +64,15 @@ export class PatchAllergenConflict extends Error {
   }
 }
 
+export class PatchFoodRuleConflict extends Error {
+  constructor(
+    readonly foodId: string,
+    readonly rule: ReligiousCode,
+  ) {
+    super(`food ${foodId} breaks the client's ${rule} rule`);
+  }
+}
+
 /** Pure: scale food macros to a portion, rounded as the engine rounds them (core `portionMacros`). */
 export const gramsMacros = (per100g: s.Per100g, grams: number) => portionMacros(per100g, grams);
 
@@ -102,18 +116,23 @@ type ApplyCtx = {
   readonly planId: string;
   readonly coachId: string;
   readonly working: { items: PlanItemRow[] };
-  /** The client's allergen codes, by the same rule as the solver's Layer-2 filter. */
-  readonly restrictedAllergens: readonly string[];
+  readonly restrictions: DietaryProfile['restrictions'];
 };
 
-/** A coach can't put into a plan by hand what generation would exclude (ADR-0001, ruling O16). */
-const assertNoAllergen = (
+/** A coach can't put into a plan by hand what generation would exclude (ADR-0001, rulings O16, O501). */
+const assertFoodsAllowed = (
   ctx: ApplyCtx,
   items: readonly { foodId: string }[],
   foods: Awaited<ReturnType<typeof foodsById>>,
 ): void => {
-  const check = assertNoRestrictedFoods(items, foods, ctx.restrictedAllergens);
+  const check = assertNoRestrictedFoods(items, foods, restrictedAllergenCodes(ctx.restrictions));
   if (!check.ok) throw new PatchAllergenConflict(check.error.foodId, check.error.allergen);
+  for (const { foodId } of items) {
+    const food = foods.get(foodId);
+    if (food === undefined) throw new PatchFoodMissing(foodId);
+    const rule = brokenFoodRule(food, ctx.restrictions);
+    if (rule !== null) throw new PatchFoodRuleConflict(foodId, rule);
+  }
 };
 
 const requireItem = (ctx: ApplyCtx, itemId: string): PlanItemRow | null =>
@@ -153,7 +172,7 @@ const applySwap = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'swap' }>): Pr
   const food = await foodsById(ctx.tx, [op.foodId]);
   const per100g = food.get(op.foodId)?.per100g;
   if (!per100g) throw new PatchFoodMissing(op.foodId);
-  assertNoAllergen(ctx, [{ foodId: op.foodId }], food);
+  assertFoodsAllowed(ctx, [{ foodId: op.foodId }], food);
   const macros = gramsMacros(per100g, item.portionGrams);
   await ctx.tx
     .update(s.mealPlanItems)
@@ -200,8 +219,12 @@ const applyDayToWeek = async (
   op: Extract<PlanOp, { op: 'apply-day-to-week' }>,
 ): Promise<void> => {
   const source = ctx.working.items.filter((i) => i.day === op.day);
-  // Fail closed on an allergen item already in the plan (from before this check), not copy it.
-  assertNoAllergen(ctx, source, await foodsById(ctx.tx, [...new Set(source.map((i) => i.foodId))]));
+  // Fail closed on a forbidden item already in the plan (from before this check), not copy it.
+  assertFoodsAllowed(
+    ctx,
+    source,
+    await foodsById(ctx.tx, [...new Set(source.map((i) => i.foodId))]),
+  );
   await ctx.tx
     .delete(s.mealPlanItems)
     .where(and(eq(s.mealPlanItems.planId, ctx.planId), sql`${s.mealPlanItems.day} <> ${op.day}`));
@@ -257,7 +280,7 @@ const applyAdd = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'add' }>): Prom
   const food = await foodsById(ctx.tx, [op.foodId]);
   const per100g = food.get(op.foodId)?.per100g;
   if (!per100g) throw new PatchFoodMissing(op.foodId);
-  assertNoAllergen(ctx, [{ foodId: op.foodId }], food);
+  assertFoodsAllowed(ctx, [{ foodId: op.foodId }], food);
   await ctx.tx.insert(s.mealPlanItems).values({
     planId: ctx.planId,
     day: op.day,
@@ -323,7 +346,7 @@ export const applyPlanOps = async (
       planId,
       coachId: principal.coachId,
       working,
-      restrictedAllergens: restrictedAllergenCodes(profile?.restrictions ?? []),
+      restrictions: profile?.restrictions ?? [],
     };
     for (const op of ops) {
       await applyPlanOp(ctx, op);
