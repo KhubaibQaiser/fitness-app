@@ -7,6 +7,7 @@ import {
   ROSTER_SORTS,
   ROSTER_STATUS_FILTERS,
 } from '@gymos/modules/coaching';
+import { MAX_PORTION_GRAMS } from '@gymos/modules/nutrition';
 import { CURRENCY_CODES, LOCALE_CODES } from '@gymos/modules/tenancy';
 
 /** Request/response DTOs — the OpenAPI contract source. */
@@ -264,8 +265,15 @@ export const recordVitalsBody = z.object({
   notes: z.string().max(2000).optional(),
 });
 
-export const putDietaryBody = z.object({
+export const previewDietaryBody = z.object({
   restrictions: z.array(restrictionSchema).max(50),
+});
+
+export const putDietaryBody = previewDietaryBody.extend({
+  version: z.number().int().min(0).optional().openapi({
+    description:
+      "The profile version these restrictions were made from, 0 for none. When it is not the client's current one, nothing is saved: 409 DIETARY_PROFILE_CHANGED. Without it the save replaces the current profile.",
+  }),
 });
 
 export const createGoalBody = z.object({
@@ -349,9 +357,12 @@ export const planOpSchema = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('set-portion'),
     itemId: z.uuid(),
-    portionGrams: z.number().min(1).max(3000),
+    portionGrams: z.number().min(1).max(MAX_PORTION_GRAMS),
   }),
-  z.object({ op: z.literal('swap'), itemId: z.uuid(), foodId: z.uuid() }),
+  z.object({ op: z.literal('swap'), itemId: z.uuid(), foodId: z.uuid() }).openapi({
+    description:
+      "The new food starts at the whole number of steps of its unit with the calories closest to the old item's, at least one step and never over the unit's max.",
+  }),
   z.object({ op: z.literal('remove'), itemId: z.uuid() }),
   z.object({
     op: z.literal('add'),
@@ -359,7 +370,7 @@ export const planOpSchema = z.discriminatedUnion('op', [
     mealIndex: z.number().int().min(0).max(6),
     mealSlot: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
     foodId: z.uuid(),
-    portionGrams: z.number().min(1).max(3000),
+    portionGrams: z.number().min(1).max(MAX_PORTION_GRAMS),
   }),
   z.object({
     op: z.literal('override-macros'),

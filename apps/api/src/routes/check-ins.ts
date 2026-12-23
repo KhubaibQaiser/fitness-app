@@ -16,7 +16,7 @@ import {
   listPlans,
 } from '@gymos/modules/nutrition';
 import { json, problemDocs, type GymosApp } from '../http';
-import { ProblemError, validationProblem } from '../problems';
+import { foodRulesChanged, ProblemError, validationProblem } from '../problems';
 import { notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
@@ -187,7 +187,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       request: { params: dto.idParam },
       responses: {
         200: { description: 'New draft plan + diff vs published', ...json(dto.anyObject) },
-        ...problemDocs(404, 422),
+        ...problemDocs(404, 409, 422),
       },
     }),
     async (c) => {
@@ -222,6 +222,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
         },
       );
       if (!generated.ok) {
+        if (generated.error.code === 'FOOD_RULES_CHANGED') throw foodRulesChanged();
         if (generated.error.code === 'QUOTA_EXCEEDED') {
           throw new ProblemError(
             429,
