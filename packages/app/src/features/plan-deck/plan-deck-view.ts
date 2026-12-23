@@ -505,7 +505,7 @@ export const planDeckView = ({
 
 /** What a generate request answered, as the state it puts the page in (6; O346 item 10). */
 export type GenerateOutcome =
-  | { kind: 'gate' }
+  | { kind: 'gate'; line: string }
   | { kind: 'failed' }
   | { kind: 'nogoal' }
   | { kind: 'refused'; line: string; retry: boolean };
@@ -526,6 +526,19 @@ const missingOf = (detail: string | undefined): string[] => {
   }
 };
 
+const GATE_REASONS = [
+  ['UNDER_16', 'under 16'],
+  ['MEDICAL_RESTRICTION', 'with a medical restriction'],
+  ['PREGNANCY', 'who is pregnant'],
+] as const;
+
+const gateLine = (detail = ''): string => {
+  const codes = detail.split(', ');
+  const why = GATE_REASONS.filter(([code]) => codes.includes(code)).map(([, words]) => words);
+  const who = why.length === 0 ? 'this client' : `a client ${why.join(' ')}`;
+  return `A plan is not built by itself for ${who}. Your reason is kept in the audit log.`;
+};
+
 /** A request the browser could not send or finish (fetch rejects with a TypeError). */
 export const isNetworkError = (error: unknown): boolean => error instanceof TypeError;
 
@@ -542,7 +555,7 @@ export const generateOutcome = (error: unknown): GenerateOutcome => {
     };
   switch (error.code) {
     case 'BLOCKED_REQUIRES_OVERRIDE':
-      return { kind: 'gate' };
+      return { kind: 'gate', line: gateLine(error.detail) };
     case 'SOLVER_FAILED':
       return { kind: 'failed' };
     case 'NO_ACTIVE_GOAL':
