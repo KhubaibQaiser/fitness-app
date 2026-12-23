@@ -30,6 +30,7 @@ import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold'
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { parseStoredVerdict } from '../check-in/stored-verdict';
 import { useCheckInDone } from '../check-in/use-check-in-done';
+import { hasSignedOutHere } from '../shell/session-presence';
 import { useAppRouter } from '../shell/use-app-router';
 import { checkInAround, publishedPlan } from './check-in-context';
 import {
@@ -203,7 +204,9 @@ export const useCheckInScreen = ({
 
   useEffect(() => {
     if (!dirty) return undefined;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    const warn = (e: BeforeUnloadEvent) => {
+      if (!hasSignedOutHere()) e.preventDefault();
+    };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
