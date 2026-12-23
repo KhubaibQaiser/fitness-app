@@ -254,7 +254,7 @@ Banner: the recessed well fill with a 1 px inner line of its colour at 62%, radi
 | The preview says beyond the recommended pace     | `over`, `alert` | "Beyond the recommended Aggressive pace"         | "This may not be healthy for every client. Review at check-in." |
 | The server limited the pace                      | `over`, `alert` | "Pace limited by the calorie floor"              | "The minimum for this client is {n} kcal/day ({−0.4 kg/wk})."   |
 
-They sit inside the Goal well, 8 under the helper and 8 apart. Each shows on its own condition, so at 1,000 kcal the first two show together. Above the Activity well, on `over`: medical flags, the `heart` icon, "Physician clearance required" and intake's sentence; no date of birth, the `alert` icon, "No date of birth on file", "A calorie target needs {first name}'s age." and the link "Add a date of birth" (O498), which opens the calendar of 9.58 there (O503).
+They sit inside the Goal well, 8 under the helper and 8 apart. Each shows on its own condition, so at 1,000 kcal the first two show together. Above the Activity well, on `over`: medical flags, the `heart` icon, "Physician clearance required" and intake's sentence; no date of birth, the `alert` icon, "No date of birth on file", "A calorie target needs {first name}'s age." and the link "Add a date of birth" (O498), which opens the calendar of 9.58 there (O503); a chosen day is asked about first (5.17).
 
 A save with no date of birth answers with the alert well "A goal needs a date of birth", "Add {first name}'s date of birth, then set the goal." A save the server refuses (`NUTRITION_REFUSAL`): "Calories cannot support the minimum macros", "The safe calorie target cannot fit minimum protein and fat. Choose a gentler pace.", and the button keeps "Save goal".
 
@@ -274,9 +274,9 @@ The shared sheet over the panel, at the panel's own width (480, or 372), or the 
 
 ### 5.13 The impact on a published plan
 
-After the wells, only when saving would move the published plan to Needs review (the preview route's answer): a banner on `flag` with `warn`, "Saving puts plan v{n} into Needs review", then one sentence for each food, "{food} has {allergen}." (The file says "Day {d}, meal {m}: …", but a plan's `day` is now its option number, so the build leaves it out.) With no published plan there is no banner and no question.
+After the wells, only when saving would move the published plan to Needs review (the preview route's answer): a banner on `flag` with `warn`, "Saving puts plan v{n} into Needs review", then one sentence for each food, "{food} has {allergen}." (The file says "Day {d}, meal {m}: …", but a plan's `day` is now its option number, so the build leaves it out.) A food that breaks a food rule adds a sentence for its rule (O518): "Chicken breast isn't vegan.", "Egg and Milk aren't vegan.", "Beef mince has beef."; over four foods of one rule, three names and "{2} more". With no published plan there is no banner and no question.
 
-**Saving with an impact asks first** (9.54; O499): "Hold plan v{n} for review?", "{n} foods in the published plan have {allergen}. Saving moves the plan to Needs review until they change." (one food: "1 food … has … until it changes."), "Keep editing" and "Save and hold". Measured 360 × 216 at 540, 392.
+**Saving with an impact asks first** (9.54; O499): "Hold plan v{n} for review?", "{n} foods in the published plan have {allergen}. Saving moves the plan to Needs review until they change." (one food: "1 food … has … until it changes."), "Keep editing" and "Save and hold". For a food rule, the banner's sentences stand in the place of the allergen count, or after it. "Save and hold" reads the newest list and checks the plan again; a different answer asks again. Measured 360 × 216 at 540, 392.
 
 ### 5.14 Leaving with changes
 
@@ -289,6 +289,16 @@ The alert well (9.50) is the last thing in the form, 8 above: radius 16, padding
 ### 5.16 The check-in's own Body measurements
 
 The check-in loses its "Body fat" field and gains the estimate row (O481). The section reads "Body measurements", small line "Muscle mass, waist, hip, chest", fields Muscle mass, Waist, Hip, Chest, then 5.6's row. Check-in 5.9 and 5.19 carry the change.
+
+### 5.17 The date of birth: confirm, and correct
+
+O519. The file does not draw it; it is built from the calendar (9.58) and the confirm dialog (9.54), with the main button in `lens` instead of `flag`.
+
+- **A chosen day saves nothing.** The calendar closes and the dialog asks: "Born 12 March 1990, age 36", "Age sets the calorie target.", "Cancel" and "Save". With a date on file the line starts "On file now: 12 March 1992, age 34."
+- **Correcting**: the Age row on the client page ends with "Edit" (named "Edit date of birth"), which opens the same calendar.
+- **The calendar opens** on the date on file. With none, it opens 30 years back, because targets assume age 30 until a date is added.
+- **After a correction that changes the age, with a goal on file**: "Date of birth saved", "The goal's calories were worked out with the old age. Open the goal and save it to update them.", "Not now" and "Open goal".
+- **A failed save** stays in the dialog, with "Try again" for "Save". With no clear answer it reads the client again; if the date is there it is saved, else "The date of birth may not be saved. The save wasn't confirmed."
 
 ## 6. States
 
@@ -348,7 +358,7 @@ Curves are shared 10: **control** is the spring 380/32 (390 ms), **layout** the 
 | Element        | Role and name                                    | State and notes                                                    |
 | -------------- | ------------------------------------------------ | ------------------------------------------------------------------ |
 | Panel          | `dialog`, modal, named by its title              | `aria-busy` while loading                                          |
-| Phone page     | `main`, named by its title                       |                                                                    |
+| Phone page     | `region`, named by its title                     | the frame around it is already the page's `main`                   |
 | Back           | button, "Back to {name}"                         |                                                                    |
 | Close          | button, "Close"                                  |                                                                    |
 | Date field     | button, "Measured on, {5 Dec 2026}"              | `aria-haspopup="dialog"`, `aria-expanded`, described by its helper |
@@ -406,6 +416,8 @@ Live region: "Saving", "Saved", the problems of a failed submit, the calendar's 
 | O503   | "Yes, calendar there (Recommended)"                                                                                |
 | O505   | "Fade the button (Recommended)"                                                                                    |
 | O510   | "Accept the loss"                                                                                                  |
+| O518   | "Hold, like an allergy (Recommended)"                                                                              |
+| O519   | "Confirm and correct (Recommended)"                                                                                |
 
 ## 13. Acceptance
 
@@ -459,7 +471,7 @@ All settled on 2026-12-23. The numbers are the ones the rest of this doc uses.
 Still open:
 
 16. **Not measured**: contrast, 200% text, right-to-left, Safari, Firefox, a real phone, a screen reader.
-17. **A save with no clear answer**: the build says "The vitals may not be saved." ("The goal …", "The dietary profile …"), because the first try may have worked, and the leaving dialog then says "Leave before it's confirmed?", "Stay here" and "Leave". These words are the builder's and wait for the owner. An offline or refused save keeps section 6's words.
+17. **A save with no clear answer**: the build says "The vitals may not be saved." ("The goal …", "The dietary profile …"), because the first try may have worked, and the leaving dialog then says "Leave before it's confirmed?", "Stay here" and "Leave". A client changed in another tab while a goal form was open: "The details changed since you opened this form. The form shows the newest ones, with your changes on top. Check them, then save again." An unconfirmed vitals save with empty fields: "The measurements for {first name} may still be saved." These words, 5.17's and the food rule sentences of 5.13 are the builder's and wait for the owner. An offline or refused save keeps section 6's words.
 
 Settled since: the client page's primary no longer shows through the panel's glass; it fades while a form covers the page (O505).
 
