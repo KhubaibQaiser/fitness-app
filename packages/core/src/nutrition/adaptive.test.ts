@@ -114,6 +114,8 @@ describe('weeklyPace', () => {
     ['3 weekly', weekly(80, -0.5, 3), 80, 0.46],
     ['4 weekly', weekly(80, -0.5, 4), 80, 0.29],
     ['5 weekly', weekly(80, -0.5, 5), 80, 0.21],
+    ['6 weekly', weekly(80, -0.5, 6), 80, 0.16],
+    ['7 weekly', weekly(80, -0.5, 7), 80, 0.12],
     ['daily for 22 days', daily(80, -0.5 / 7, 22), 80, 0.22],
     ['4 weekly at 160 kg', weekly(160, -0.5, 4), 160, 0.59],
   ])('gives a range that follows the data: %s', (_, weighIns, weightKg, margin) => {
@@ -162,6 +164,19 @@ describe('retargetMacros', () => {
 });
 
 describe('evaluateProgress — data sufficiency', () => {
+  it.each([
+    [0, false],
+    [0.9, false],
+    [1, true],
+  ])('shows a change over %s days: %s', (days, shown) => {
+    const weighIns = [
+      { t: NOW - days * DAY, weightKg: 80 },
+      { t: NOW, weightKg: 80.6 },
+    ];
+    const { change } = evaluateProgress(baseInput({ weighIns })).progress;
+    expect(change).toEqual(shown ? { changeKg: 0.6, days, weighIns: 2 } : null);
+  });
+
   it('needs enough weigh-ins', () => {
     const verdict = evaluateProgress(baseInput({ weighIns: daily(80, -0.1, 3) }));
     expect(verdict.type).toBe('INSUFFICIENT_DATA');
@@ -249,7 +264,7 @@ describe('evaluateProgress — verdicts', () => {
     }
   });
 
-  it.each([-0.25, -0.5, -0.75])(
+  it.each([-0.35, -0.5, -0.75])(
     'reads four weekly weigh-ins at %s kg a week as that pace',
     (kgPerWeek) => {
       const verdict = evaluateProgress(baseInput({ weighIns: weekly(80, kgPerWeek, 4) }));
@@ -259,9 +274,9 @@ describe('evaluateProgress — verdicts', () => {
   );
 
   it('holds within a band that narrows as weigh-ins add up', () => {
-    const slow = -0.27;
-    expect(evaluateProgress(baseInput({ weighIns: weekly(80, slow, 4) })).type).toBe('HOLD');
-    expect(evaluateProgress(baseInput({ weighIns: daily(80, slow / 7, 23) })).type).toBe(
+    const fast = -0.75;
+    expect(evaluateProgress(baseInput({ weighIns: weekly(80, fast, 4) })).type).toBe('HOLD');
+    expect(evaluateProgress(baseInput({ weighIns: daily(80, fast / 7, 23) })).type).toBe(
       'ADJUST_TARGETS',
     );
   });
@@ -367,6 +382,57 @@ describe('evaluateProgress — verdicts', () => {
   });
 });
 
+describe('evaluateProgress — too early to tell', () => {
+  const goal = (preset: 'LOSE' | 'GAIN' | 'MAINTAIN', expectedWeeklyDeltaKg: number) => ({
+    preset,
+    rate: 'CONSERVATIVE' as const,
+    expectedWeeklyDeltaKg,
+  });
+
+  it.each([
+    ['a slow loss goal and no change', goal('LOSE', -0.25), 0],
+    ['a slow loss goal and that loss', goal('LOSE', -0.25), -0.25],
+    ['a slow gain goal and a small loss', goal('GAIN', 0.25), -0.03],
+    ['a slow gain goal and no change', goal('GAIN', 0.12), 0],
+  ])('gives no advice from four weekly weigh-ins with %s', (_, plan, kgPerWeek) => {
+    const verdict = evaluateProgress(
+      baseInput({ goal: plan, weighIns: weekly(80, kgPerWeek, 4), adherenceRatings: [5, 5, 5] }),
+    );
+    expect(verdict.type).toBe('INSUFFICIENT_DATA');
+    expect(verdict.reasonData).toEqual([
+      {
+        code: 'TOO_EARLY_TO_TELL',
+        lowKgPerWeek: verdict.progress.pace?.lowKgPerWeek,
+        highKgPerWeek: verdict.progress.pace?.highKgPerWeek,
+        expectedKgPerWeek: plan.expectedWeeklyDeltaKg,
+      },
+    ]);
+  });
+
+  it.each([
+    ['on track when the range leaves out no change', goal('LOSE', -0.25), -0.3, 'HOLD'],
+    ['on track on a goal of no change', goal('MAINTAIN', 0), 0, 'HOLD'],
+    ['a plateau when the range leaves out the goal', goal('LOSE', -0.5), 0, 'PLATEAU_PROTOCOL'],
+    ['new targets when the range leaves out the goal', goal('GAIN', 0.5), 0, 'ADJUST_TARGETS'],
+  ])('still says %s', (_, plan, kgPerWeek, type) => {
+    const verdict = evaluateProgress(
+      baseInput({ goal: plan, weighIns: weekly(80, kgPerWeek, 4), adherenceRatings: [5, 5, 5] }),
+    );
+    expect(verdict.type).toBe(type);
+  });
+
+  it('puts a red flag first', () => {
+    const verdict = evaluateProgress(
+      baseInput({
+        goal: goal('LOSE', -0.25),
+        weighIns: weekly(80, 0, 4),
+        vitals: { bpSystolic: 185, bpDiastolic: 95 },
+      }),
+    );
+    expect(verdict.type).toBe('REFER_REVIEW');
+  });
+});
+
 describe('evaluateProgress — red flags', () => {
   it('refers on hypertensive-crisis blood pressure (systolic or diastolic)', () => {
     const systolic = evaluateProgress(baseInput({ vitals: { bpSystolic: 185, bpDiastolic: 95 } }));
@@ -438,10 +504,22 @@ describe('evaluateProgress — red flags', () => {
   it.each([
     ['blood pressure', { bpSystolic: 185, bpDiastolic: 95 }, 'BP_CRISIS'],
     ['resting heart rate', { restingHr: 75, baselineRestingHr: 58 }, 'RHR_SPIKE'],
-  ])('refers on %s from 4 weigh-ins over 10 days', (_, vitals, flag) => {
-    const verdict = evaluateProgress(baseInput({ vitals, weighIns: daily(80, -0.5 / 7, 11) }));
-    expect(verdict.type).toBe('REFER_REVIEW');
-    if (verdict.type === 'REFER_REVIEW') expect(verdict.flags).toEqual([flag]);
+  ])('refers on %s however few the weigh-ins', (_, vitals, flag) => {
+    for (const days of [0, 1, 2, 11]) {
+      const verdict = evaluateProgress(baseInput({ vitals, weighIns: daily(80, -0.5 / 7, days) }));
+      expect(verdict.type).toBe('REFER_REVIEW');
+      if (verdict.type === 'REFER_REVIEW') expect(verdict.flags).toEqual([flag]);
+      expect(verdict).not.toHaveProperty('actualWeeklyDeltaKg');
+      expect(verdict.progress.pace).toBeNull();
+    }
+  });
+
+  it('refers on elevated blood pressure at a first weigh-in only with a medical flag', () => {
+    const first = { vitals: { bpSystolic: 145, bpDiastolic: 85 }, weighIns: daily(80, 0, 1) };
+    expect(evaluateProgress(baseInput({ ...first, hasMedicalFlags: true })).type).toBe(
+      'REFER_REVIEW',
+    );
+    expect(evaluateProgress(baseInput(first)).type).toBe('INSUFFICIENT_DATA');
   });
 
   it('does not flag rapid loss on short spans', () => {

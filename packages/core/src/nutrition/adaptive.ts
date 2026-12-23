@@ -20,8 +20,7 @@ export const ADAPTIVE = {
   minSpanDays: 20,
   paceMinWeighIns: 3,
   paceMinSpanDays: 13,
-  vitalsFlagMinWeighIns: 4,
-  vitalsFlagMinSpanDays: 10,
+  changeMinSpanDays: 1,
   dailySwingFractionOfBw: 0.005,
   nextDaySwingCorrelation: 0.4,
   rangeZ: 1.64,
@@ -107,6 +106,13 @@ export type VerdictReason =
       readonly minSpanDays: number;
     }
   | {
+      /** INSUFFICIENT_DATA: the range holds both the planned pace and no change. */
+      readonly code: 'TOO_EARLY_TO_TELL';
+      readonly lowKgPerWeek: number;
+      readonly highKgPerWeek: number;
+      readonly expectedKgPerWeek: number;
+    }
+  | {
       /** REFER_REVIEW: one per red flag. */
       readonly code: 'RED_FLAG';
       readonly flag: RedFlag;
@@ -140,10 +146,13 @@ export type VerdictReason =
       readonly clampedBySafety: boolean;
     };
 
-type VerdictBase = {
+type WeeklyRates = {
   readonly actualWeeklyDeltaKg: number;
   readonly expectedWeeklyDeltaKg: number;
   readonly observedTdeeEstimate: number;
+};
+
+type VerdictBase = {
   readonly confidence: number;
   readonly reasons: readonly string[];
   readonly reasonData: readonly VerdictReason[];
@@ -151,23 +160,20 @@ type VerdictBase = {
 };
 
 export type AdjustmentRecommendation =
-  | {
-      readonly type: 'INSUFFICIENT_DATA';
-      readonly reasons: readonly string[];
-      readonly reasonData: readonly VerdictReason[];
-      readonly confidence: number;
-      readonly progress: WeightProgress;
-    }
-  | ({ readonly type: 'REFER_REVIEW'; readonly flags: readonly RedFlag[] } & VerdictBase)
-  | ({ readonly type: 'HOLD' } & VerdictBase)
-  | ({ readonly type: 'ADHERENCE_FOCUS'; readonly meanAdherence: number } & VerdictBase)
-  | ({ readonly type: 'PLATEAU_PROTOCOL' } & VerdictBase)
+  | ({ readonly type: 'INSUFFICIENT_DATA' } & VerdictBase)
+  | ({ readonly type: 'REFER_REVIEW'; readonly flags: readonly RedFlag[] } & VerdictBase &
+      Partial<WeeklyRates>)
+  | ({ readonly type: 'HOLD' } & VerdictBase & WeeklyRates)
+  | ({ readonly type: 'ADHERENCE_FOCUS'; readonly meanAdherence: number } & VerdictBase &
+      WeeklyRates)
+  | ({ readonly type: 'PLATEAU_PROTOCOL' } & VerdictBase & WeeklyRates)
   | ({
       readonly type: 'ADJUST_TARGETS';
       readonly deltaKcalPerDay: number;
       readonly newTargets: MacroTargets;
       readonly clampedBySafety: boolean;
-    } & VerdictBase);
+    } & VerdictBase &
+      WeeklyRates);
 
 const MS_PER_DAY = 86_400_000;
 
@@ -317,7 +323,7 @@ const confidenceScore = (
 
 /**
  * The weekly verdict. Deterministic; every branch is covered by tests.
- * Order matters: red flags → data sufficiency → hold → plateau →
+ * Order matters: red flags → data sufficiency → too early to tell → hold → plateau →
  * adherence gate → damped target adjustment (clamped into the safe band).
  */
 export const evaluateProgress = (input: AdaptiveInput): AdjustmentRecommendation => {
@@ -330,7 +336,7 @@ export const evaluateProgress = (input: AdaptiveInput): AdjustmentRecommendation
   const pace = weeklyPace(sorted, input.weightKg);
   const progress: WeightProgress = {
     change:
-      first !== undefined && last !== undefined && sorted.length > 1
+      first !== undefined && last !== undefined && spanDays >= ADAPTIVE.changeMinSpanDays
         ? {
             changeKg: round2(last.weightKg - first.weightKg),
             days: round2(spanDays),
@@ -348,23 +354,21 @@ export const evaluateProgress = (input: AdaptiveInput): AdjustmentRecommendation
   // What the body's actual expenditure looks like given intake ≈ current target.
   const observedTdee = Math.round(input.currentTargets.kcal - (actual * KCAL_PER_KG) / 7);
 
-  const base = {
+  const rates: WeeklyRates = {
     actualWeeklyDeltaKg: actual,
     expectedWeeklyDeltaKg: expected,
     observedTdeeEstimate: observedTdee,
-    confidence,
-    progress,
   };
+  const base = { ...rates, confidence, progress };
 
-  const flagsDue =
-    pace !== null ||
-    (sorted.length >= ADAPTIVE.vitalsFlagMinWeighIns && spanDays >= ADAPTIVE.vitalsFlagMinSpanDays);
-  const flags = flagsDue ? detectRedFlags(input, pace) : [];
+  const flags = detectRedFlags(input, pace);
   if (flags.length > 0) {
     return {
       type: 'REFER_REVIEW',
       flags,
-      ...base,
+      ...(pace === null ? {} : rates),
+      confidence,
+      progress,
       reasons: flags.map((f) => `red flag: ${f}`),
       reasonData: flags.map((flag) => ({ code: 'RED_FLAG', flag })),
     };
@@ -386,6 +390,25 @@ export const evaluateProgress = (input: AdaptiveInput): AdjustmentRecommendation
           spanDays: round2(spanDays),
           minWeighIns: ADAPTIVE.minWeighIns,
           minSpanDays: ADAPTIVE.minSpanDays,
+        },
+      ],
+    };
+  }
+
+  const inRange = (kgPerWeek: number): boolean =>
+    pace.lowKgPerWeek <= kgPerWeek && kgPerWeek <= pace.highKgPerWeek;
+  if (expected !== 0 && inRange(expected) && inRange(0)) {
+    return {
+      type: 'INSUFFICIENT_DATA',
+      confidence,
+      progress,
+      reasons: ['Too early to tell. The weight may be steady, or changing at the planned pace.'],
+      reasonData: [
+        {
+          code: 'TOO_EARLY_TO_TELL',
+          lowKgPerWeek: pace.lowKgPerWeek,
+          highKgPerWeek: pace.highKgPerWeek,
+          expectedKgPerWeek: expected,
         },
       ],
     };

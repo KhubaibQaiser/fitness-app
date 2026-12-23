@@ -171,6 +171,43 @@ describe('adaptive engine data sufficiency', () => {
     outletId: seeded.outletId,
   });
 
+  it('refers on blood pressure at the first check-in and on heart rate at the second', async () => {
+    const client = await createClient(db, principal(), {
+      name: 'First check-in',
+      sex: 'F',
+      dob: '1990-01-01',
+      heightCm: 165,
+      activityLevel: 1.55,
+    });
+    const goal = await createGoal(db, principal(), client.id, {
+      preset: 'LOSE',
+      rate: 'STANDARD',
+      startWeightKg: 80,
+      targetWeightKg: 70,
+    });
+    expect(goal.ok).toBe(true);
+    const checkIn = async (vitals: CompleteCheckInInput['vitals']) => {
+      const result = await completeCheckIn(db, principal(), client.id, {
+        vitals,
+        adherenceRating: 4,
+      });
+      if (!result.ok) throw new Error(result.error.code);
+      return result.value.verdict;
+    };
+
+    const first = await checkIn({ weightKg: 80, bpSystolic: 185, bpDiastolic: 95, restingHr: 60 });
+    expect(first).toMatchObject({ type: 'REFER_REVIEW', flags: ['BP_CRISIS'] });
+    expect(first).not.toHaveProperty('actualWeeklyDeltaKg');
+    const [attention] = await db
+      .select({ score: s.clientAttention.score })
+      .from(s.clientAttention)
+      .where(eq(s.clientAttention.clientId, client.id));
+    expect(attention?.score).toBe(100);
+
+    const second = await checkIn({ weightKg: 79.5, restingHr: 80 });
+    expect(second).toMatchObject({ type: 'REFER_REVIEW', flags: ['RHR_SPIKE'] });
+  });
+
   it('dates catch-up check-ins by scheduled week so later weeks are not INSUFFICIENT_DATA', async () => {
     const client = await createClient(db, principal(), {
       name: 'Catch-up Client',
@@ -207,14 +244,14 @@ describe('adaptive engine data sufficiency', () => {
     }
   });
 
-  it('re-running every seeded completed check-in keeps later weeks off INSUFFICIENT_DATA', async () => {
+  it('re-running every seeded completed check-in keeps every weigh-in of the later weeks', async () => {
     const completed = await db
       .select()
       .from(s.checkIns)
       .where(and(eq(s.checkIns.clientId, seeded.demoClientId), eq(s.checkIns.status, 'COMPLETED')))
       .orderBy(s.checkIns.scheduledFor);
 
-    const verdicts: { scheduledFor: string; type: string; reasons: readonly string[] }[] = [];
+    const verdicts: { scheduledFor: string; codes: string[] }[] = [];
     for (const row of completed) {
       const result = await updateAndRerunCheckIn(db, principal(), row.id, {
         vitals: { weightKg: 85 },
@@ -224,15 +261,14 @@ describe('adaptive engine data sufficiency', () => {
       if (!result.ok) continue;
       verdicts.push({
         scheduledFor: row.scheduledFor,
-        type: result.value.verdict.type,
-        reasons: result.value.verdict.reasons,
+        codes: result.value.verdict.reasonData.map((reason) => reason.code),
       });
     }
 
     const later = verdicts.slice(2);
     expect(later.length).toBeGreaterThan(0);
     for (const row of later) {
-      expect(row.type, JSON.stringify(row)).not.toBe('INSUFFICIENT_DATA');
+      expect(row.codes, row.scheduledFor).not.toContain('NOT_ENOUGH_WEIGH_INS');
     }
   });
 
