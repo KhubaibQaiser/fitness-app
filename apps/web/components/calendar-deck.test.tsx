@@ -156,3 +156,47 @@ describe('the calendar panel (9.58)', () => {
     expect(errors).toEqual([]);
   });
 });
+
+describe('the disc behind the chosen day (9.58)', () => {
+  const CELL = 44;
+  const isShown = (el: Element) => el.closest('dialog')?.open === true;
+  const cellOf = (el: Element) =>
+    Array.from(el.parentElement?.querySelectorAll('.d') ?? []).indexOf(el);
+  const layout = (of: (el: Element) => number) =>
+    function (this: HTMLElement) {
+      return isShown(this) ? of(this) : 0;
+    };
+
+  it('sits on the chosen day when the calendar opens on it', () => {
+    Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: noop,
+      removeEventListener: noop,
+    }));
+    const box = HTMLElement.prototype;
+    vi.spyOn(box, 'offsetWidth', 'get').mockImplementation(layout(() => CELL));
+    vi.spyOn(box, 'offsetHeight', 'get').mockImplementation(layout(() => CELL));
+    vi.spyOn(box, 'offsetLeft', 'get').mockImplementation(layout((el) => (cellOf(el) % 7) * CELL));
+    vi.spyOn(box, 'offsetTop', 'get').mockImplementation(
+      layout((el) => Math.floor(cellOf(el) / 7) * CELL),
+    );
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    act(() => root.render(<DateField label="Date of birth" value="1994-03-12" onChange={noop} />));
+    act(() => host.querySelector<HTMLButtonElement>('.dfld')?.click());
+    const disc = document.querySelector<HTMLElement>('.disc');
+    const day = document.querySelector<HTMLElement>('.d.sel');
+    expect(day?.textContent).toBe('12');
+    expect(disc?.style.opacity).toBe('1');
+    expect(disc?.style.transform).toBe(
+      `translate(${String((day?.offsetLeft ?? 0) + 2)}px,${String((day?.offsetTop ?? 0) + 2)}px)`,
+    );
+    act(() => root.unmount());
+    host.remove();
+  });
+});
