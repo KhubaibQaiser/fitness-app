@@ -10,7 +10,7 @@ const MIN_SPAN = 2;
 export type IntakeChartView = {
   model: GdChartModel;
   kind: GdWeighInChartProps['kind'];
-  start: string;
+  start: readonly string[];
   end: string | null;
   note: string | null;
 };
@@ -60,7 +60,7 @@ export const buildIntakeChart = (
         name: `${startText} today. No goal date yet`,
       },
       kind: 'ink',
-      start: `${startText} today`,
+      start: [`${startText} today`],
       end: null,
       note: noteFor(preset, calc),
     };
@@ -100,8 +100,11 @@ export const buildIntakeChart = (
       name: `The path ahead: ${startText} today to ${by}`,
     },
     kind: isHot ? 'flag' : 'ink',
-    start: aggressiveDate === null ? `${startText} today` : by,
-    end: aggressiveDate === null ? by : `Aggressive pace: ${formatDateWithYear(aggressiveDate)}`,
+    start:
+      aggressiveDate === null
+        ? [`${startText} today`]
+        : [by, `Aggressive pace: ${formatDateWithYear(aggressiveDate)}`],
+    end: aggressiveDate === null ? by : null,
     note: null,
   };
 };

@@ -55,7 +55,7 @@ describe('the path chart (design 5.13)', () => {
       ],
     });
     expect(plain(view.model.goalLabel)).toBe('Goal 68 kg');
-    expect([view.start, view.end].map(plain)).toEqual(['78 kg today', '68 kg by 28 Jun 2027']);
+    expect([...view.start, view.end].map(plain)).toEqual(['78 kg today', '68 kg by 28 Jun 2027']);
     expect(view).toMatchObject({ kind: 'ink', note: null });
   });
 
@@ -80,8 +80,8 @@ describe('the path chart (design 5.13)', () => {
       [100, 92],
     ]);
     expect(view.model.dates.map((d) => d.align)).toEqual(['start', undefined, 'end']);
-    expect(plain(view.start)).toMatch(/^68 kg by \d+ \w+ 2027$/);
-    expect(view.end).toMatch(/^Aggressive pace: \d+ \w+ 2027$/);
+    expect(plain(view.start[0])).toMatch(/^68 kg by \d+ \w+ 2027$/);
+    expect(view.start[1]).toMatch(/^Aggressive pace: \d+ \w+ 2027$/);
   });
 
   it('under the floor is flagged too', () => {
@@ -99,7 +99,7 @@ describe('the path chart (design 5.13)', () => {
         dot: [0, 50],
         dates: [{ x: 0, text: 'Today' }],
       });
-      expect(plain(view.start)).toBe('78 kg today');
+      expect(view.start.map(plain)).toEqual(['78 kg today']);
       expect(view.end).toBeNull();
       expect(plain(view.model.name)).toBe('78 kg today. No goal date yet');
       return view.note;
@@ -133,7 +133,7 @@ describe('the path chart (design 5.13)', () => {
   it("speaks and draws in the coach's unit", () => {
     const { view } = chart({ weight: '172', targetWeight: '150' }, IMPERIAL);
     expect(plain(view.model.name)).toMatch(/^The path ahead: 172 lb today to 150 lb by /);
-    expect(plain(view.start)).toBe('172 lb today');
+    expect(view.start.map(plain)).toEqual(['172 lb today']);
     expect(view.model.scale.lo).toBeCloseTo(150);
     expect(view.model.scale.high).toBeCloseTo(172);
   });

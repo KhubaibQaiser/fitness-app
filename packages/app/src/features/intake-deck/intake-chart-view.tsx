@@ -24,7 +24,13 @@ export const IntakeChart = ({ m }: { m: IntakeModel }) => {
         kind={kind}
         plotHeight={PLOT_HEIGHT}
         drawn
-        caption={<span className="jcap">{start}</span>}
+        caption={
+          <span className="jcap">
+            {start.map((words) => (
+              <span key={words}>{words}</span>
+            ))}
+          </span>
+        }
         captionEnd={end === null ? null : <span className="jcap">{end}</span>}
       />
       {note === null ? null : <p className="jnote">{note}</p>}
