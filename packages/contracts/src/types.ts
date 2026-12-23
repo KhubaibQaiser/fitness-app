@@ -767,8 +767,11 @@ export type PlanDiffEntry = {
   foodId: string;
   foodName: string;
   kind: 'portion' | 'added' | 'removed';
+  unit?: PortionUnit;
   fromGrams?: number;
+  fromAmount?: number;
   toGrams?: number;
+  toAmount?: number;
   kcalDelta: number;
 };
 

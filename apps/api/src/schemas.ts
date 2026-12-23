@@ -1214,8 +1214,11 @@ export const planDiffResponse = z
           foodId: z.uuid(),
           foodName: z.string(),
           kind: z.enum(['portion', 'added', 'removed']),
+          unit: portionUnit,
           fromGrams: z.number().optional(),
+          fromAmount: z.number().optional(),
           toGrams: z.number().optional(),
+          toAmount: z.number().optional(),
           kcalDelta: z.number(),
         }),
       )
