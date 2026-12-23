@@ -8,6 +8,7 @@ import {
   gte,
   inArray,
   isNull,
+  lt,
   ne,
   or,
   sql,
@@ -1509,6 +1510,17 @@ export const publishPlan = async (
             ne(s.mealPlans.id, planId),
           ),
         );
+      const closedDrafts = await tx
+        .update(s.mealPlans)
+        .set({ status: 'ARCHIVED' })
+        .where(
+          and(
+            eq(s.mealPlans.clientId, plan.clientId),
+            eq(s.mealPlans.status, 'DRAFT'),
+            lt(s.mealPlans.version, plan.version),
+          ),
+        )
+        .returning({ id: s.mealPlans.id, version: s.mealPlans.version });
       const [row] = await tx
         .update(s.mealPlans)
         .set({ status: 'PUBLISHED', publishedAt: nowIso() })
@@ -1558,6 +1570,7 @@ export const publishPlan = async (
           acknowledgeDrift: options.acknowledgeDrift === true,
           driftedOptions: drift,
           publishSignal: editEvent ? 'EDITED' : 'PUBLISH_UNCHANGED',
+          closedDrafts,
         },
       });
       return ok(row);

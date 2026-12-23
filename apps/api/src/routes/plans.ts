@@ -415,7 +415,10 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       operationId: 'publishPlan',
       request: { params: dto.idParam, body: json(dto.publishBody) },
       responses: {
-        200: { description: 'Published plan', ...json(dto.anyObject) },
+        200: {
+          description: "Published plan. The client's drafts with a lower version are closed.",
+          ...json(dto.anyObject),
+        },
         ...problemDocs(404),
         422: {
           description:
