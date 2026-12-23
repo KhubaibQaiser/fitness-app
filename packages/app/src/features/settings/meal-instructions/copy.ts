@@ -5,6 +5,7 @@ export const PAGE_SUBTITLE =
 export const INSTRUCTIONS_NOTE =
   'Applies to your generated plans only, taking precedence over any workspace defaults. Never affects calories, macros, or which foods are picked — only how meals are named and described.';
 export const FIELD_LABEL = 'Your instructions';
+export const NEWER_VERSION_NOTICE = 'A newer saved version exists. Saving will replace it.';
 
 /** Insert-shortcut toolbar: appends a markdown-subset template a coach can then edit in place. */
 export const TOOLBAR: { label: string; snippet: (draft: string) => string }[] = [

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { AccessibilityInfo } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { qk } from '@gymos/app/api';
 import { ScreenPath } from '@gymos/app/features/shell/screen-path';
@@ -76,6 +77,10 @@ describe('meal instructions with suspense (native route)', () => {
     await open();
 
     expect(loading()).toBeTruthy();
+    // The heading is read; the pulsing placeholders under the loading label are not.
+    expect(screen.getByText('Meal AI Planner')).toBeTruthy();
+    expect(screen.queryByLabelText('Your instructions')).toBeNull();
+    expect(screen.queryByText('Bold')).toBeNull();
     expect(saveButton()).toBeDisabled();
     await fireEvent.press(saveButton());
     expect(put).not.toHaveBeenCalled();
@@ -222,5 +227,76 @@ describe('meal instructions with suspense (native route)', () => {
     await settle();
 
     expect(field().props.value).toBe('First and more');
+  });
+
+  const NOTICE = 'A newer saved version exists. Saving will replace it.';
+  // React Native's Jest preset already mocks this and keeps earlier tests' calls.
+  const announce = () => {
+    const spy = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    spy.mockClear();
+    return spy;
+  };
+  const refetchNewer = async (client: QueryClient) => {
+    await act(() => client.refetchQueries({ queryKey: qk.mealInstructions }));
+    await settle();
+  };
+
+  it('a newer saved version under typed text is said once, and the notice goes after a save', async () => {
+    const said = announce();
+    get.mockReset();
+    get.mockResolvedValue({ instructions: saved(2, 'Edited elsewhere') });
+    put.mockResolvedValue({ instructions: { ...savedAnswer('Mine').instructions, version: 3 } });
+    const client = await openCached();
+
+    await fireEvent.changeText(field(), 'Mine');
+    expect(screen.queryByText(NOTICE)).toBeNull();
+    await refetchNewer(client);
+
+    expect(screen.getByText(NOTICE)).toBeTruthy();
+    expect(field().props.value).toBe('Mine');
+    await fireEvent.changeText(field(), 'Mine, longer');
+    expect(said.mock.calls.filter(([text]) => text === NOTICE)).toHaveLength(1);
+
+    await fireEvent.press(saveButton());
+    await screen.findByText('Saved');
+    await settle();
+    expect(screen.queryByText(NOTICE)).toBeNull();
+    said.mockRestore();
+  });
+
+  it('a newer version with nothing typed is just shown, with no notice', async () => {
+    get.mockReset();
+    get.mockResolvedValue({ instructions: saved(2, 'Edited elsewhere') });
+    const client = await openCached();
+
+    await refetchNewer(client);
+
+    expect(field().props.value).toBe('Edited elsewhere');
+    expect(screen.queryByText(NOTICE)).toBeNull();
+  });
+
+  it('this screen’s own save raises no notice, even with text typed while it was in flight', async () => {
+    const said = announce();
+    get.mockReset();
+    get.mockReturnValue(new Promise(() => undefined));
+    let answer: (value: ReturnType<typeof savedAnswer>) => void = () => undefined;
+    put.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    put.mockRejectedValueOnce(new Error('offline'));
+    await openCached();
+
+    await fireEvent.changeText(field(), 'First');
+    await fireEvent.press(saveButton());
+    await fireEvent.changeText(field(), 'First and more');
+    await act(() => answer(savedAnswer('First')));
+    await screen.findByText('Saved');
+    await settle();
+    expect(screen.queryByText(NOTICE)).toBeNull();
+
+    // A later save that fails must not turn the earlier one into "somebody else's version".
+    await fireEvent.press(saveButton());
+    await screen.findByText('offline');
+    expect(screen.queryByText(NOTICE)).toBeNull();
+    expect(said.mock.calls.filter(([text]) => text === NOTICE)).toHaveLength(0);
+    said.mockRestore();
   });
 });

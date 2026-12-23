@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  AlertBanner,
   Body,
   Card,
   FormField,
@@ -15,14 +16,21 @@ import {
 } from '@gymos/ui';
 import { useBackOr } from '../../../lib/use-back-navigation';
 import { AppScreen } from '../../shell/app-screen';
-import { FIELD_LABEL, INSTRUCTIONS_NOTE, PAGE_SUBTITLE, PAGE_TITLE, TOOLBAR } from './copy';
+import {
+  FIELD_LABEL,
+  INSTRUCTIONS_NOTE,
+  NEWER_VERSION_NOTICE,
+  PAGE_SUBTITLE,
+  PAGE_TITLE,
+  TOOLBAR,
+} from './copy';
 import { MarkdownSubsetPreview } from './markdown-preview';
 import { useMealInstructionsEditor } from './use-meal-instructions-editor';
 
 /** The loaded screen. */
 export const MealInstructionsEditor = () => {
   const goBack = useBackOr('/settings');
-  const { text, setDraft, save, submit } = useMealInstructionsEditor();
+  const { text, setDraft, save, submit, newerSaved } = useMealInstructionsEditor();
 
   const savedResult = save.data?.instructions;
 
@@ -51,6 +59,11 @@ export const MealInstructionsEditor = () => {
             </GhostButton>
           ))}
         </XStack>
+        {newerSaved ? (
+          <AlertBanner tone="warning" announce>
+            {NEWER_VERSION_NOTICE}
+          </AlertBanner>
+        ) : null}
         <FormField
           label={FIELD_LABEL}
           value={text}
