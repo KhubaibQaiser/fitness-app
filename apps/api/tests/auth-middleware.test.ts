@@ -581,3 +581,110 @@ describe('session caps (ADR-0029 Z4)', () => {
     await expectProblem(probe, 401, 'AUTH_REQUIRED', 'Session expired. Please sign in again');
   });
 });
+
+describe('an account that lost its last membership, or was deleted', () => {
+  const now = () => new Date().toISOString();
+  const revokeMembership = (id: string) =>
+    db
+      .update(schema.memberships)
+      .set({ revokedAt: now() })
+      .where(eq(schema.memberships.userId, id));
+  const deleteUser = (id: string) =>
+    db.update(schema.users).set({ deletedAt: now() }).where(eq(schema.users.id, id));
+  const endings = [
+    ['its membership is revoked', revokeMembership],
+    ['the user is deleted', deleteUser],
+  ] as const;
+
+  const addCoach = async (): Promise<{ id: string; email: string }> => {
+    const email = `${randomUUID()}@demo-z6.local`;
+    const [outlet] = await db.select().from(schema.outlets).limit(1);
+    if (!outlet) throw new Error('outlet missing');
+    const [user] = await db
+      .insert(schema.users)
+      .values({ email, name: 'Removed coach', passwordHash: await hashPassword(PASSWORD) })
+      .returning();
+    if (!user) throw new Error('user insert failed');
+    await db
+      .insert(schema.memberships)
+      .values({ userId: user.id, role: 'COACH', orgId: outlet.orgId, outletId: outlet.id });
+    await db.insert(schema.coaches).values({ userId: user.id });
+    return { id: user.id, email };
+  };
+
+  const signIn = (email: string) =>
+    app.request('/v1/auth/login', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY,
+      },
+      body: JSON.stringify({ email, password: PASSWORD }),
+    });
+
+  const sessionsOf = (id: string) =>
+    db.select().from(schema.sessions).where(eq(schema.sessions.userId, id));
+
+  const expectSignedOut = async (res: Response, id: string) => {
+    const cookies = res.headers.getSetCookie();
+    for (const name of ['gymos_access', 'gymos_refresh', SESSION_HINT_COOKIE]) {
+      expect(cookies.find((line) => line.startsWith(`${name}=`))).toMatch(/Max-Age=0/i);
+    }
+    await expectProblem(res, 401, 'AUTH_REQUIRED', 'Session expired. Please sign in again');
+    const sessions = await sessionsOf(id);
+    expect(sessions.length).toBeGreaterThan(0);
+    expect(sessions.filter((row) => row.revokedAt === null)).toEqual([]);
+  };
+
+  it.each(endings)('is signed out by its next request when %s', async (_, end) => {
+    const coach = await addCoach();
+    const { accessToken } = (await (await signIn(coach.email)).json()) as Tokens;
+    await signIn(coach.email);
+    await end(coach.id);
+    await expectSignedOut(
+      await app.request('/v1/me', { headers: { authorization: `Bearer ${accessToken}` } }),
+      coach.id,
+    );
+  });
+
+  it.each(endings)('is signed out by a refresh when %s', async (_, end) => {
+    const coach = await addCoach();
+    const { refreshToken } = (await (await signIn(coach.email)).json()) as Tokens;
+    await end(coach.id);
+    await expectSignedOut(
+      await app.request('/v1/auth/refresh', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ refreshToken }),
+      }),
+      coach.id,
+    );
+  });
+
+  it.each(endings)('cannot sign in, and gets no session, when %s', async (_, end) => {
+    const coach = await addCoach();
+    await end(coach.id);
+    await expectProblem(
+      await signIn(coach.email),
+      401,
+      'INVALID_CREDENTIALS',
+      'Email or password is incorrect',
+    );
+    expect(await sessionsOf(coach.id)).toEqual([]);
+  });
+
+  it('leaves a coach with another live membership signed in', async () => {
+    const coach = await addCoach();
+    const { accessToken } = (await (await signIn(coach.email)).json()) as Tokens;
+    await revokeMembership(coach.id);
+    const [outlet] = await db.select().from(schema.outlets).limit(1);
+    if (!outlet) throw new Error('outlet missing');
+    await db
+      .insert(schema.memberships)
+      .values({ userId: coach.id, role: 'COACH', orgId: outlet.orgId, outletId: outlet.id });
+    const res = await app.request('/v1/me', {
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
+    expect(res.status).toBe(200);
+  });
+});
