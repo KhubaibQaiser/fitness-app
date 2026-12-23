@@ -73,7 +73,7 @@ const W={
  change:x=>{const d=+(x.w[x.n-1]-x.w[0]).toFixed(1);return d==0?`No change in ${x.days} days`:`${f1(d)} kg ${dir(d)} in ${x.days} days`},
  pace:x=>{const p=x.pace[0];return Math.abs(p)<.05?'Holding steady':`${dir(p,'Losing','Gaining')} about <b>${f1(p)} kg a week</b>`},
  paceText:x=>W.pace(x).replace(/<\/?b>/g,''),
- range:x=>{const [,lo,hi]=x.pace;if(lo<0&&hi>0)return `between ${f1(lo)} kg down and ${f1(hi)} kg up`;const a=Math.min(Math.abs(lo),Math.abs(hi)),b=Math.max(Math.abs(lo),Math.abs(hi));return `between ${a.toFixed(1)} and ${b.toFixed(1)}`},
+ range:x=>{const [,lo,hi]=x.pace;if(lo<0&&hi>0)return `between ${f1(lo)} kg down and ${f1(hi)} kg up`;const a=Math.min(Math.abs(lo),Math.abs(hi)),b=Math.max(Math.abs(lo),Math.abs(hi));if(a<.05)return `between no change and ${b.toFixed(1)} kg ${Math.abs(lo)>Math.abs(hi)?'down':'up'}`;return `between ${a.toFixed(1)} and ${b.toFixed(1)}`},
  planned:x=>x.planned==0?'Planned: hold weight':`Planned: ${f2(x.planned)} kg a week ${dir(x.planned)}`,
  have:x=>`${x.n} over ${x.days} days`,
  unknown:x=>x.pace&&x.planned!=0&&x.pace[1]<0&&x.pace[2]>0};
@@ -106,14 +106,14 @@ const offs=x=>x.same?[0,0]:x.gap?[0,x.days]:x.w.map((_,i)=>i*7);
 const NED=[5,'clear','clock','Not enough data yet'];
 const KIND={same:NED,gap:NED,few:[5,'clear','clock','Not enough data yet'],change:[5,'clear','clock',EARLY_STRIP],early:[5,'clear','clock',EARLY_STRIP],warn:[4,'flag','flag','Red flag'],track:[0,'clear','check','On track'],wide:[5,'clear','clock',WIDE_STRIP],adjust:[1,'overdue','target','Adjust targets']};
 function plateWords(x){const k=x.key,paceP=x.pace?`<p class="vr sk">${W.pace(x)}, ${W.range(x)}.${early(x)}</p>`:'',sub=t=>`<p class="vr sk" style="font-size:14px;line-height:20px;color:var(--ink-2)">${t}</p>`;
-  if(k=='few')return ['One weigh-in so far.',`<p class="vr sk">The change shows from the second weigh-in.</p>`];
-  if(k=='same')return ['Weigh-ins on one day only.',`<p class="vr sk">The change shows from a weigh-in on another day.</p>`];
+  if(k=='few')return ['One recent weigh-in.',`<p class="vr sk">The change shows after one more.</p>`];
+  if(k=='same')return ['Weigh-ins less than a day apart.',`<p class="vr sk">The change shows once they are a day apart.</p>`];
   if(k=='gap')return ['No recent weigh-ins to compare.',`<p class="vr sk">The weigh-in before this one was <b>${x.days} days ago</b>. The change shows from the next weigh-in.</p>`];
   if(k=='change')return [W.change(x)+'.',`<p class="vr sk">The weekly pace shows from ${RULE.pace[0]} weigh-ins over ${RULE.pace[1]} days. There are <b>${W.have(x)}</b>.</p>`];
   if(k=='early')return [W.change(x)+'.',paceP+sub(`${W.planned(x)}. Advice on calories comes from ${RULE.advice[0]} weigh-ins over ${RULE.advice[1]} days. There are ${W.have(x)}.`)];
   if(k=='warn')return ['Review before continuing.',`<ul class="flags"><li class="sk"><svg class="i" aria-hidden="true"><use href="#i-flag"/></svg>Rapid weight loss</li></ul>`+paceP+sub(`${W.change(x)}. ${W.planned(x)}.`)+`<p class="vr sk">Automatic adjustments are paused. Review the client before changing anything. This is not medical advice.</p>`];
   if(k=='track')return ['Keep the current plan.',paceP+sub(`${W.planned(x)}. ${W.change(x)}.`)];
-  if(k=='wide')return [W.change(x)+'.',paceP+sub(`${W.planned(x)}. That can’t be told from no change yet, so there is no advice on calories. With weekly weigh-ins it usually takes ${WIDE_NEEDS} of them. There are ${x.n}.`)];
+  if(k=='wide')return [W.change(x)+'.',paceP+sub(`${W.planned(x)}. That can’t be told from no change yet, so there is no advice on calories. Weighing in more often makes it clear sooner.`)];
   return [`${x.delta<0?'Lower':'Raise'} calories by ${Math.abs(x.delta)} kcal a day.`,paceP+sub(`${W.planned(x)}. ${W.change(x)}.`)+`<div class="pace2 sk" role="img" aria-label="Planned ${f2(x.planned)} kg a week, estimate about ${f1(x.pace[0])} kg a week"><span>Planned</span><i class="pl" style="--w:1"></i><b class="num">${MIN}${f2(x.planned)} kg a week</b><span>Estimate</span><i style="--w:${Math.min(1,Math.abs(x.pace[0]/x.planned)).toFixed(3)}"></i><b class="num">about ${MIN}${f1(x.pace[0])} kg a week</b></div>`]}
 function patchTrend(){const d=F.ci.d,sv=d&&d.querySelector('svg.trend');if(!sv||!S.axes)return;const x=cur(),o=offs(x),last=o[o.length-1];sv.outerHTML=chart({w:x.w,offs:o,m:11,d:7-last,planned:x.planned,H:112,W:sv.parentElement.clientWidth||300})}
 function patchCI(){patchTrend();const d=F.ci.d;if(!d)return;const vd=d.querySelector('.vd'),x=cur(),key=S.goal+x.key;if(!vd||vd.dataset.ep==key||!d.querySelector('#vK'))return;vd.dataset.ep=key;
