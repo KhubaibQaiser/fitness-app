@@ -10,6 +10,7 @@ import { useCalendarDeck } from './use-calendar-deck';
  */
 export const CalendarDeck = ({
   value,
+  opensOn,
   today,
   min,
   max,
@@ -19,13 +20,14 @@ export const CalendarDeck = ({
 }: {
   label: string;
   value: string;
+  opensOn: Iso;
   today: Iso;
   min: Iso;
   max: Iso;
   reduced: boolean;
   onPick: (iso: Iso) => void;
 }) => {
-  const cal = useCalendarDeck({ label, value, today, min, max, reduced, onPick });
+  const cal = useCalendarDeck({ label, value, opensOn, min, max, reduced, onPick });
   const now = parseIso(today);
   const { shown } = cal;
   return (
