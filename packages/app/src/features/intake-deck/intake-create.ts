@@ -131,7 +131,6 @@ export const summarise = (errors: IntakeErrors): IntakeSummary | null => {
   };
 };
 
-/** One line under a row of narrow wells, naming the bad ones (shared 9.37). */
 export const rowLine = (
   errors: IntakeErrors,
   fields: readonly (readonly [IntakeFieldId, string])[],

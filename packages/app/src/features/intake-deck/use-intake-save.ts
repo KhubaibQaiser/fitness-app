@@ -29,6 +29,7 @@ const textOf = (input: IntakeDraftInput | null) => (input === null ? null : JSON
 type DiscardDone = (error: Error | null, onScreen: boolean) => void;
 export type IntakeGone =
   | { is: 'gone' }
+  | { is: 'found'; clientId: string; name: string }
   | { is: 'unknown'; name: string }
   | { is: 'client'; clientId: string; name: string; isChanged: boolean };
 
@@ -149,6 +150,7 @@ export const useIntakeSave = (
     draft,
     scope,
     isSameCoach,
+    () => away.current,
     (made, answers) => {
       options.onSuccess(made);
       mutation.reset();
@@ -166,7 +168,8 @@ export const useIntakeSave = (
       endGone();
       return;
     }
-    request.done(result, !away.current);
+    if (draft.isUnanswered && draft.id !== null) refreshOnboarded(queryClient, draft.id);
+    request.done(result, !away.current, draft.isUnanswered);
     if (draft.created && away.current) onLeft();
   };
   const creating = useMutation({ ...createOptions, onSuccess: endCreate, onError: endCreate });
@@ -261,7 +264,6 @@ export const useIntakeSave = (
           return;
         }
         const hasSettled = last.hold === 'saving' && unsettled.current.size === 0;
-        // A create with no answer may have worked: one more save asks the server before the visit ends.
         const isAllSaved =
           draft.attempt === null &&
           (last.hold === 'nothing' || (hasSettled && didLastSave.current));

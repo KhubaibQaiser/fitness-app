@@ -8,7 +8,7 @@ import {
 } from '@gymos/contracts';
 import {
   discardIntakeDraftOptions,
-  findClient,
+  findDraftClient,
   intakeDraftTimeout,
   onboardClientOptions,
   saveIntakeDraftOptions,
@@ -16,14 +16,13 @@ import {
 
 export type IntakeCreated = { clientId: string };
 
-/** The client this draft became; `isOwn` when an earlier try from this visit may have made it. */
 export type IntakeFound = { clientId: string; name: string; isOwn: boolean };
 
 export type IntakeCreateRequest = {
   answers: IntakeDraftInput;
   signal: AbortSignal;
   inputFor: (draftId: string, signedAt: string) => OnboardClientInput;
-  done: (result: IntakeCreated | Error, isOnScreen: boolean) => void;
+  done: (result: IntakeCreated | Error, isOnScreen: boolean, isUnanswered: boolean) => void;
 };
 
 export type IntakeSaveVars = { input: IntakeDraftInput; signal: AbortSignal };
@@ -34,6 +33,7 @@ export type IntakeSavedDraft = {
   discarded: boolean;
   unanswered: { input: IntakeDraftInput; idempotencyKey: string } | null;
   creating: IntakeCreateRequest | null;
+  isUnanswered: boolean;
   created: boolean;
   attempt: {
     input: OnboardClientInput;
@@ -49,6 +49,7 @@ export const intakeSavedDraft = (id: string | null): IntakeSavedDraft => ({
   discarded: false,
   unanswered: null,
   creating: null,
+  isUnanswered: false,
   created: false,
   attempt: null,
   found: null,
@@ -61,10 +62,13 @@ const isDraftMissing = (error: unknown): boolean =>
 export const isDraftGone = (error: unknown): boolean =>
   isDraftMissing(error) || (error instanceof ApiError && error.code === 'VALIDATION_FAILED');
 
-const endDraft = async (draft: IntakeSavedDraft, isOwn: boolean, signal: AbortSignal) => {
+const endDraft = async (draft: IntakeSavedDraft, signal: AbortSignal) => {
   if (draft.id === null) throw new Error('Intake draft: a draft with no id cannot be gone');
-  const client = await findClient(draft.id, signal);
-  if (client !== null) draft.found = { clientId: client.id, name: client.name, isOwn };
+  const client = await findDraftClient(draft.id, signal);
+  if (client !== null) {
+    const isOwn = client.signedAt === draft.attempt?.input.client.intake.signedAt;
+    draft.found = { clientId: client.id, name: client.name, isOwn };
+  }
   draft.gone = true;
 };
 
@@ -111,10 +115,7 @@ export const intakeSaveOptions = (
     try {
       return await shared.mutationFn({ ...input, draftId, signal });
     } catch (error) {
-      if (!isDraftMissing(error)) throw error;
-      const isOwn = draft.attempt !== null;
-      if (isOwn || draft.creating !== null) await endDraft(draft, isOwn, signal);
-      else draft.gone = true;
+      if (isDraftMissing(error)) await endDraft(draft, signal);
       throw error;
     }
   };
@@ -169,10 +170,8 @@ export const intakeDiscardOptions = (
         await discard.mutationFn({ draftId: id, signal });
       } catch (error) {
         if (!isDraftMissing(error)) throw error;
-        if (draft.attempt !== null) {
-          await endDraft(draft, true, signal);
-          throw error;
-        }
+        await endDraft(draft, signal);
+        if (draft.found !== null || draft.attempt !== null) throw error;
       }
       discard.onSuccess(undefined, { draftId: id });
     },
@@ -191,6 +190,7 @@ export const intakeCreateOptions = (
   draft: IntakeSavedDraft,
   scope: string,
   isSameCoach: () => boolean,
+  isAway: () => boolean,
   onDraftSaved: (made: IntakeDraft, answers: IntakeDraftInput) => void,
 ) => {
   const save = intakeSaveOptions(queryClient, draft, scope, isSameCoach);
@@ -204,6 +204,40 @@ export const intakeCreateOptions = (
     return JSON.stringify(inputFor(input.draftId ?? '', signedAt)) === JSON.stringify(input);
   };
 
+  const saveDraft = async (answers: IntakeDraftInput, signal: AbortSignal) => {
+    const saved = await save.mutationFn({ input: answers, signal });
+    onDraftSaved(saved, answers);
+    return saved.id;
+  };
+
+  const send = async (request: IntakeCreateRequest): Promise<IntakeCreated> => {
+    if (!isAskedAgain(request)) {
+      const draftId = await saveDraft(request.answers, request.signal);
+      const input = request.inputFor(draftId, new Date().toISOString());
+      draft.attempt = { input, idempotencyKey: uuid(), answers: request.answers };
+    }
+    if (draft.attempt === null) throw new Error('Intake create: no attempt to send');
+    const { input, idempotencyKey } = draft.attempt;
+    try {
+      const made = await onboard.mutationFn({ ...input, idempotencyKey });
+      draft.created = true;
+      draft.attempt = null;
+      if (isSameCoach()) onboard.onSuccess(made, input);
+      return { clientId: made.client.id };
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'DRAFT_GONE')
+        await endDraft(draft, intakeDraftTimeout());
+      else if (wasRefused(error)) draft.attempt = null;
+      throw error;
+    }
+  };
+
+  const isStillUnanswered = (answers: IntakeDraftInput) =>
+    saveDraft(answers, intakeDraftTimeout()).then(
+      () => false,
+      () => !draft.gone,
+    );
+
   return {
     mutationKey: ['intake-create', scope],
     scope: { id: scope },
@@ -213,28 +247,12 @@ export const intakeCreateOptions = (
       const request = draft.creating;
       if (request === null) throw new Error('Intake create: nothing to create');
       if (!isSameCoach()) throw new Error('Intake create: the signed-in coach changed');
-      const isAgain = isAskedAgain(request);
-      if (!isAgain) {
-        const saved = await save.mutationFn({
-          input: request.answers,
-          signal: request.signal,
-        });
-        onDraftSaved(saved, request.answers);
-        const input = request.inputFor(saved.id, new Date().toISOString());
-        draft.attempt = { input, idempotencyKey: uuid(), answers: request.answers };
-      }
-      if (draft.attempt === null) throw new Error('Intake create: no attempt to send');
-      const { input, idempotencyKey } = draft.attempt;
+      draft.isUnanswered = false;
       try {
-        const made = await onboard.mutationFn({ ...input, idempotencyKey });
-        draft.created = true;
-        draft.attempt = null;
-        if (isSameCoach()) onboard.onSuccess(made, input);
-        return { clientId: made.client.id };
+        return await send(request);
       } catch (error) {
-        if (error instanceof ApiError && error.code === 'DRAFT_GONE')
-          await endDraft(draft, isAgain, intakeDraftTimeout());
-        else if (wasRefused(error)) draft.attempt = null;
+        if (draft.attempt !== null && !draft.gone && isAway())
+          draft.isUnanswered = await isStillUnanswered(request.answers);
         throw error;
       }
     },

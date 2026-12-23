@@ -267,7 +267,6 @@ export type OnboardClientVars = OnboardClientInput & { idempotencyKey?: string }
 
 export const refreshOnboarded = (queryClient: QueryClient, clientId: string, draftId?: string) => {
   invalidateClient(queryClient, clientId);
-  // The server deleted the draft with the client; Today and the pulse are refreshed above.
   if (draftId !== undefined) queryClient.removeQueries({ queryKey: qk.intakeDraft(draftId) });
   void queryClient.invalidateQueries({ queryKey: qk.intakeDrafts });
 };
@@ -280,16 +279,19 @@ export const onboardClientOptions = (queryClient: QueryClient) => ({
     refreshOnboarded(queryClient, data.client.id, input.draftId),
 });
 
-export const findClient = async (
-  clientId: string,
+export type DraftClient = { id: string; name: string; signedAt: string | null };
+
+const NO_SUCH_CLIENT = ['NOT_FOUND', 'VALIDATION_FAILED'];
+
+export const findDraftClient = async (
+  draftId: string,
   signal: AbortSignal,
-): Promise<{ id: string; name: string } | null> => {
+): Promise<DraftClient | null> => {
   try {
-    const { client } = await api.clients.detail(clientId, signal);
-    return { id: client.id, name: client.name };
+    const { client } = await api.clients.detail(draftId, signal);
+    return { id: client.id, name: client.name, signedAt: client.intake?.signedAt ?? null };
   } catch (error) {
-    if (error instanceof ApiError && error.status === 404 && error.code === 'NOT_FOUND')
-      return null;
+    if (error instanceof ApiError && NO_SUCH_CLIENT.includes(error.code)) return null;
     throw error;
   }
 };
@@ -328,6 +330,17 @@ export const intakeDraftQueryOptions = (draftId: string) =>
 /** One draft with its fields, to resume it; idle while `draftId` is null. */
 export const useIntakeDraft = (draftId: string | null) =>
   useQuery({ ...intakeDraftQueryOptions(draftId ?? 'none'), enabled: draftId !== null });
+
+export const draftClientQueryOptions = (draftId: string) =>
+  queryOptions({
+    queryKey: qk.draftClient(draftId),
+    queryFn: () => findDraftClient(draftId, intakeDraftTimeout()),
+    networkMode: 'always',
+    staleTime: 0,
+  });
+
+export const useDraftClient = (draftId: string | null) =>
+  useQuery({ ...draftClientQueryOptions(draftId ?? 'none'), enabled: draftId !== null });
 
 /** Drafts show in their list, on Today and in the pulse counts. */
 const invalidateDraftViews = (queryClient: QueryClient) => {
