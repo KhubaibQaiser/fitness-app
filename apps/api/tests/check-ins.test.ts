@@ -176,17 +176,33 @@ describe('other routes keep their validation problem body', () => {
   });
 });
 
-/** The reason code each verdict type carries (bug 8). */
-const REASON_CODE: Record<string, string> = {
-  INSUFFICIENT_DATA: 'NOT_ENOUGH_WEIGH_INS',
-  REFER_REVIEW: 'RED_FLAG',
-  HOLD: 'ON_TRACK',
-  PLATEAU_PROTOCOL: 'PLATEAU',
-  ADHERENCE_FOCUS: 'LOW_ADHERENCE',
-  ADJUST_TARGETS: 'OFF_TARGET',
+/** The verdict type each reason code belongs to (bug 8). */
+const VERDICT_OF_REASON: Record<string, string> = {
+  NOT_ENOUGH_WEIGH_INS: 'INSUFFICIENT_DATA',
+  TOO_EARLY_TO_TELL: 'INSUFFICIENT_DATA',
+  RED_FLAG: 'REFER_REVIEW',
+  ON_TRACK: 'HOLD',
+  PLATEAU: 'PLATEAU_PROTOCOL',
+  LOW_ADHERENCE: 'ADHERENCE_FOCUS',
+  OFF_TARGET: 'ADJUST_TARGETS',
 };
 
-type StoredVerdict = { type: string; reasons: string[]; reasonData?: unknown[] };
+const weightProgress = z.strictObject({
+  change: z.strictObject({ changeKg: z.number(), days: z.number(), weighIns: z.number().int() }),
+  pace: z.strictObject({
+    kgPerWeek: z.number(),
+    lowKgPerWeek: z.number(),
+    highKgPerWeek: z.number(),
+    marginKgPerWeek: z.number(),
+  }),
+});
+
+type StoredVerdict = {
+  type: string;
+  reasons: string[];
+  reasonData?: unknown[];
+  progress?: unknown;
+};
 
 /** The reasons arrive as data the schema documents, coded for the verdict, beside the strings. */
 const expectReasonData = (verdict: StoredVerdict | null | undefined, where: string) => {
@@ -194,7 +210,7 @@ const expectReasonData = (verdict: StoredVerdict | null | undefined, where: stri
   if (!verdict) return;
   expect(verdict.reasons.length, where).toBeGreaterThan(0);
   const data = z.array(verdictReasonSchema).min(1).parse(verdict.reasonData);
-  for (const reason of data) expect(reason.code, where).toBe(REASON_CODE[verdict.type]);
+  for (const reason of data) expect(VERDICT_OF_REASON[reason.code], where).toBe(verdict.type);
 };
 
 const get = (url: string) => app.request(url, { headers: { authorization: `Bearer ${token}` } });
@@ -211,20 +227,25 @@ describe('verdict reasons as data on every response (F7.8, bug 8)', () => {
       verdict: StoredVerdict;
     };
     expectReasonData(verdict, 'POST');
+    const progress = weightProgress.parse(verdict.progress);
 
     const updated = await send('PATCH', `/v1/check-ins/${checkInId}`, {
       vitals: { weightKg: 83.8 },
       adherenceRating: 3,
     });
     expect(updated.status).toBe(200);
-    expectReasonData(((await updated.json()) as { verdict: StoredVerdict }).verdict, 'PATCH');
+    const rerun = ((await updated.json()) as { verdict: StoredVerdict }).verdict;
+    expectReasonData(rerun, 'PATCH');
+    expect(weightProgress.parse(rerun.progress).change.changeKg).toBeCloseTo(
+      progress.change.changeKg - 0.2,
+      6,
+    );
 
     const detail = await get(`/v1/check-ins/${checkInId}`);
     expect(detail.status).toBe(200);
-    expectReasonData(
-      ((await detail.json()) as { engineOutput: StoredVerdict | null }).engineOutput,
-      'GET detail',
-    );
+    const stored = ((await detail.json()) as { engineOutput: StoredVerdict | null }).engineOutput;
+    expectReasonData(stored, 'GET detail');
+    expect(stored?.progress).toEqual(rerun.progress);
 
     const history = await get(`/v1/clients/${seeded.demoClientId}/check-ins`);
     expect(history.status).toBe(200);
@@ -245,7 +266,7 @@ describe('verdict reasons as data on every response (F7.8, bug 8)', () => {
     }
     expect(event.verdictReasons?.length, 'GET progress').toBeGreaterThan(0);
     for (const reason of event.verdictReasons ?? []) {
-      expect(reason.code, 'GET progress').toBe(REASON_CODE[event.verdict]);
+      expect(VERDICT_OF_REASON[reason.code], 'GET progress').toBe(event.verdict);
     }
   });
 

@@ -3,7 +3,7 @@
 import { useId, useRef, useState, type RefObject } from 'react';
 import type { Food } from '@gymos/contracts';
 import { useFoods } from '../../api';
-import { ruleInSearch } from './plan-deck-rules';
+import { foodRuleInSearch } from '../../lib/food-rule-words';
 import { capital, thousands } from './plan-deck-view';
 
 const SHOWN = 6;
@@ -19,11 +19,12 @@ export const foodHits = (
     .slice(0, SHOWN)
     .map((food) => {
       const code = food.allergenTags.find((t) => blocked[t] !== undefined);
+      const rule = food.brokenRule ? foodRuleInSearch(food.brokenRule) : null;
       return {
         food,
         name: capital(food.name),
         energy: `${thousands.format(food.per100g.kcal)} kcal per 100 g`,
-        blocked: code === undefined ? ruleInSearch(food.brokenRule) : `Contains ${blocked[code]}`,
+        blocked: code === undefined ? rule : `Contains ${blocked[code]}`,
       };
     });
 };
