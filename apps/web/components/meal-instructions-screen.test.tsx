@@ -180,6 +180,10 @@ describe('the meal naming instructions', () => {
     await open();
     expect(page()).toContain('Could not load your instructions');
     expect(button('Save')).toBeUndefined();
+    const note = document.querySelector('.gd-meal [role=alert]');
+    expect(note?.textContent).toContain('Try again');
+    expect(note?.closest('.col')).toBeNull();
+    expect(document.querySelector('.pane')).toBeNull();
     await press('Try again');
     await settle();
     expect(page()).toContain('Version 3');

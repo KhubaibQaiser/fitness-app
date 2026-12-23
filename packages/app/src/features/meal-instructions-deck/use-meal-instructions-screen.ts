@@ -4,8 +4,11 @@ import { onlineManager } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useWindowDimensions } from 'react-native';
 import type { TamaguiElement } from 'tamagui';
+import { useSafeAreaInsets } from '@gymos/platform';
 import { toast, useReducedMotion, type GdGoPhase } from '@gymos/ui';
 import { useMealInstructions, useSaveMealInstructions } from '../../api';
+import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
+import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import {
   counterWords,
   INSTRUCTIONS_MAX,
@@ -43,6 +46,8 @@ export type MealVisit = { draft: MealDraft | null; latest: RefObject<MealDraft |
 
 export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const start = useGdContentStart();
   const reduced = useReducedMotion();
   const query = useMealInstructions();
   const save = useSaveMealInstructions();
@@ -189,6 +194,7 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
     leave,
     reduced,
     desktop,
+    noteBox: gdPageNoteBox(desktop ? start : null, insets.bottom),
     who: mode === 'ok' && shown !== null ? versionWords(shown.version) : '',
     chip,
     newer: theirs,
