@@ -7,6 +7,7 @@ import type {
   PlanItem,
   PlanOptionDrift,
   PlanWithItems,
+  PortionUnit,
   Restriction,
 } from '@gymos/contracts';
 import {
@@ -299,10 +300,32 @@ describe('change marks in the rows (5.5, shared 9.55; direction A, O401)', () =>
     ...over,
   });
   const changes = diffOf([
-    entry({ kind: 'portion', foodId: 'f-eggs', fromGrams: 120, toGrams: 100 }),
+    entry({
+      kind: 'portion',
+      foodId: 'f-eggs',
+      fromGrams: 120,
+      fromAmount: 120,
+      unit: G,
+      toGrams: 100,
+    }),
     entry({ kind: 'added', foodId: 'f-paratha', foodName: 'paratha', toGrams: 80 }),
-    entry({ kind: 'removed', foodId: 'f-toast', foodName: 'toast', fromGrams: 40 }),
-    entry({ kind: 'removed', mealIndex: 1, foodId: 'f-rice', foodName: 'rice', fromGrams: 150 }),
+    entry({
+      kind: 'removed',
+      foodId: 'f-toast',
+      foodName: 'toast',
+      fromGrams: 40,
+      fromAmount: 40,
+      unit: G,
+    }),
+    entry({
+      kind: 'removed',
+      mealIndex: 1,
+      foodId: 'f-rice',
+      foodName: 'rice',
+      fromGrams: 150,
+      fromAmount: 150,
+      unit: G,
+    }),
   ]);
   it('a draft marks each changed food in place: "was", "new", and the removed food struck', () => {
     const v = view(plan('DRAFT', { publishedAt: null }), drift(), [], changes);
@@ -320,6 +343,17 @@ describe('change marks in the rows (5.5, shared 9.55; direction A, O401)', () =>
       { key: 'f-rice', amount: '150 g', name: 'Rice' },
     ]);
   });
+  it('the amount before a change, and a removed food, read in the unit too (O490)', () => {
+    const unit: PortionUnit = { name: 'slice', grams: 40, step: 0.5, max: null, maxGrams: null };
+    const inSlices = diffOf([
+      entry({ kind: 'portion', fromGrams: 60, toGrams: 100, unit, fromAmount: 1.5, toAmount: 2.5 }),
+      entry({ kind: 'removed', foodId: 'f-toast', foodName: 'bread', unit, fromAmount: 2 }),
+    ]);
+    const a = view(plan('DRAFT', { publishedAt: null }), drift(), [], inSlices).meals[0]
+      ?.options[0];
+    expect(a?.foods[0]?.change).toEqual({ kind: 'was', was: '1½ slices' });
+    expect(a?.removed).toEqual([{ key: 'f-toast', amount: '2 slices', name: 'Bread' }]);
+  });
   it('a live plan, and a draft with no live version, show no marks', () => {
     expect(view(plan('PUBLISHED'), drift(), [], changes).meals[0]?.options[0]?.removed).toEqual([]);
     const first = view(plan('DRAFT', { publishedAt: null }), drift(), [], diffOf([], null));
@@ -336,6 +370,8 @@ describe('change marks match on the slot and the food (server key mealIndex:slot
     foodName: 'eggs',
     kind: 'portion',
     fromGrams: 120,
+    fromAmount: 120,
+    unit: G,
     toGrams: 100,
     kcalDelta: 0,
     ...over,
@@ -424,6 +460,8 @@ describe('the changes read aloud (design 9.1)', () => {
           foodName: 'eggs',
           kind: 'portion',
           fromGrams: 120,
+          fromAmount: 120,
+          unit: G,
           toGrams: 100,
           kcalDelta: 0,
         },
@@ -445,6 +483,8 @@ describe('the changes read aloud (design 9.1)', () => {
           foodName: 'toast',
           kind: 'removed',
           fromGrams: 40,
+          fromAmount: 40,
+          unit: G,
           kcalDelta: 0,
         },
       ],
