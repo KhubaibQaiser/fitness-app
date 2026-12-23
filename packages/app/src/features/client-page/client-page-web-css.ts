@@ -164,6 +164,7 @@ export const clientPageWebCss = (): string => {
     `${T} .kv{margin:0;}${T} .kv>div:first-child{border-top:0;}` +
     `${T} .kv dt{color:var(--gd-ink2);font-weight:400;flex:none;}` +
     `${T} .kv dd{margin:0;font-weight:500;min-width:0;display:flex;flex-direction:row;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}` +
+    `${T} .kv dd.ed{overflow:visible;}` +
     `${T} .kv em{font-style:normal;font-weight:400;color:var(--gd-ink2);margin-inline-start:6px;}` +
     // Owner, 2026-12-11: more runs in the same well, one rule between them; the measurements run has a label. Layout v3
     // (5.6): each run keeps its rule 1 px up and the wrapper clips the one at the top of a column, so none starts with a line.

@@ -29,3 +29,12 @@ export const dietaryToggled = (
 
 export const dietaryChanged = (filed: readonly Restriction[], edits: DietaryEdits): boolean =>
   edits.add.some((r) => !has(filed, r.code)) || edits.drop.some((code) => has(filed, code));
+
+export const dietaryAsShown = (
+  list: readonly Restriction[],
+  edits: DietaryEdits,
+  tried: readonly string[],
+): DietaryEdits => ({
+  add: list,
+  drop: [...edits.drop, ...tried.filter((code) => !has(list, code))],
+});

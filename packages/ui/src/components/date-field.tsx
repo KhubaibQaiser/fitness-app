@@ -34,6 +34,7 @@ type DateFieldProps = {
   maxDate?: string;
   /** Earliest allowed day; also where the year list starts (about 120 years back by default). */
   minDate?: string;
+  opensOn?: string;
   trigger?: (field: DateFieldTrigger) => ReactNode;
 };
 
@@ -53,6 +54,7 @@ export const DateField = ({
   required = false,
   maxDate,
   minDate,
+  opensOn,
   trigger,
 }: DateFieldProps) => {
   const id = useId();
@@ -82,6 +84,7 @@ export const DateField = ({
         up={f.up}
         reduced={f.reduced}
         value={value}
+        opensOn={opensOn ?? f.panel.today}
         today={f.panel.today}
         min={f.panel.min}
         max={f.panel.max}

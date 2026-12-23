@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { ApiError } from '@gymos/contracts';
+import type { ApiError, SaveActiveGoalInput } from '@gymos/contracts';
 import { todayCalendarDate, type GdGoPhase } from '@gymos/ui';
 import {
   useClientDetail,
@@ -46,6 +46,13 @@ const BLANK: GoalStart = {
   },
 };
 
+const CHANGED_ELSEWHERE: TaskFormAlertWords = {
+  title: 'The details changed since you opened this form.',
+  sentence:
+    'The form shows the newest ones, with your changes on top. Check them, then save again.',
+  retry: false,
+};
+
 type Target = {
   focus: (options?: FocusOptions) => void;
   scrollIntoView?: (options: ScrollIntoViewOptions) => void;
@@ -84,6 +91,7 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
   const [alert, setAlert] = useState('');
   const [phase, setPhase] = useState<GdGoPhase>('idle');
   const primary = useRef<HTMLElement>(null);
+  const sentValues = useRef<GoalValues | null>(null);
   const targets = useRef<Partial<Record<GoalFieldId, Target>>>({});
 
   const failed = me.isError || config.isError || detail.isError || vitals.isError;
@@ -121,8 +129,7 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
       saved: `Goal saved for ${first}`,
     },
     refusal: refusalWords,
-    reduced: form.reduced,
-    leave: form.leave,
+    form,
     setPhase,
   });
 
@@ -135,7 +142,10 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
 
   const birthDate = useBirthDate({
     clientId,
-    onShown: () => {
+    onFile: client?.dob ?? null,
+    goalHref: null,
+    onGo: () => undefined,
+    onAdded: () => {
       save.setFailure(null);
       goTo('activity');
     },
@@ -155,6 +165,22 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
     if (id !== undefined)
       setErrors((now) => Object.fromEntries(Object.entries(now).filter(([key]) => key !== id)));
     save.setFailure(null);
+  };
+
+  const sendOver = async (body: SaveActiveGoalInput) => {
+    const filed = await save.read(held.filed);
+    if (filed === null) return false;
+    const newest = goalStart(filed, config.data, units);
+    const lost = form.unsure ? sentValues.current : null;
+    const isOwn = lost !== null && !goalChanged(newest.values, lost);
+    if (goalChanged(newest.values, start.values) && !isOwn) {
+      setOpened(newest);
+      setPhase('idle');
+      save.setFailure(CHANGED_ELSEWHERE);
+      return false;
+    }
+    sentValues.current = values;
+    return save.send(body);
   };
 
   const submit = async () => {
@@ -177,16 +203,20 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
       setAlert(`${words.title}. ${words.sentence}`);
       return;
     }
-    if (!changed) {
+    const outdated =
+      goal?.targetKcal != null &&
+      figures.preview !== null &&
+      figures.preview.targetKcal !== goal.targetKcal;
+    if (!changed && !form.unsure && !outdated) {
       form.leave(() => undefined);
       return;
     }
     const body = goalPayload(values, start, units);
     if (body === null) throw new Error('goal form: a checked goal has no payload');
     setSay('Saving');
-    const saved = await save.send(body);
+    const saved = await sendOver(body);
     setSay(saved ? 'Saved' : '');
-    if (!saved)
+    if (!saved && !form.isLeaving() && !form.isAskingToLeave())
       setTimeout(() => primary.current?.querySelector<HTMLElement>('[role=button]')?.focus(), 0);
   };
 
@@ -212,13 +242,11 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
     },
     submit: () => void submit(),
     leaving:
-      phase === 'waiting' || save.unsure
+      (phase === 'waiting' && !save.checking) || form.unsure
         ? leaveSent(`The changes to ${first}'s goal may still be saved.`)
         : leaveUnsent(`The changes to ${first}'s goal will not be saved.`),
     birthDate,
-    fileBanners: ready
-      ? goalFileBanners(client?.medicalFlags ?? null, noAge, first, birthDate.failure)
-      : [],
+    fileBanners: ready ? goalFileBanners(client?.medicalFlags ?? null, noAge, first) : [],
     paceBanners: goalPaceBanners(figures.preview, figures.pace?.sexFloorKcal),
     startField: startOpen || (ready && start.filed.start === null),
     startSource: startWeightSource(

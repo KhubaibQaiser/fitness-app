@@ -95,8 +95,10 @@ export const DietaryForm = ({ clientId, direct }: { clientId: string; direct: bo
         icon="heart"
         title="Preferred foods"
         items={m.foods.items}
+        onToggle={m.foods.remove}
         extra={
           <button
+            ref={m.foods.addRef}
             type="button"
             className="chip add"
             data-press=""

@@ -234,6 +234,125 @@ describe('the dietary form (S09)', () => {
     expect(toasts.success.mock.calls[0]?.[0]).toBe('Dietary profile saved');
   });
 
+  const lose = async () => {
+    api.save.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await press('Save profile');
+    expect(alertWords()).toContain('The dietary profile may not be saved.');
+    expect(api.refresh).toHaveBeenCalledOnce();
+  };
+  const codes = (call: number) =>
+    (api.save.mock.calls[call]?.[0] as Restriction[]).map((r) => r.code).sort();
+
+  it('puts an allergy back on the server when the lost save had removed it', async () => {
+    await draw();
+    await press('Peanut');
+    await lose();
+    api.filed.mockResolvedValue([OKRA]);
+    await press('Peanut');
+    await press('Save profile');
+    await pass(1000);
+    expect(codes(1)).toEqual(['allergen:peanut', 'food:okra']);
+    expect(toasts.success).toHaveBeenCalledOnce();
+  });
+
+  it('saves the whole list on the screen after a lost save, with a new allergy too', async () => {
+    await draw();
+    await press('Peanut');
+    await press('Milk');
+    await lose();
+    api.filed.mockResolvedValue([OKRA, MILK]);
+    await press('Peanut');
+    await press('Save profile');
+    await pass(1000);
+    expect(codes(1)).toEqual(['allergen:milk', 'allergen:peanut', 'food:okra']);
+  });
+
+  it('takes off what only the lost save had added, and keeps what another tab added', async () => {
+    const egg: Restriction = { type: 'ALLERGY_SEVERE', code: 'allergen:egg' };
+    await draw();
+    await press('Milk');
+    await lose();
+    api.filed.mockResolvedValue([PEANUT, OKRA, MILK, egg]);
+    await press('Milk');
+    await press('Save profile');
+    await pass(1000);
+    expect(codes(1)).toEqual(['allergen:egg', 'allergen:peanut', 'food:okra']);
+  });
+
+  it('keeps the lost save in mind when the next one is refused', async () => {
+    await draw();
+    await press('Peanut');
+    await lose();
+    api.save.mockRejectedValueOnce(new ApiError(403, 'FORBIDDEN', 'No'));
+    await press('Try again');
+    expect(alertWords()).toContain("The server didn't save it.");
+    api.filed.mockResolvedValue([OKRA]);
+    await press('Peanut');
+    await press('Save profile');
+    await pass(1000);
+    expect(codes(2)).toEqual(['allergen:peanut', 'food:okra']);
+  });
+
+  it('asks before leaving after a lost save, also with the old list back on screen', async () => {
+    await draw();
+    await press('Peanut');
+    await lose();
+    await press('Peanut');
+    await press('Cancel');
+    await pass(300);
+    expect(question()).toContain('may still be saved.');
+  });
+
+  it('keeps an allergy that another tab saved while "Hold plan" was open', async () => {
+    const shellfish: Restriction = { type: 'ALLERGY_SEVERE', code: 'allergen:shellfish' };
+    api.preview.mockResolvedValue(FLAGGED);
+    await draw();
+    await press('Milk');
+    await press('Save profile');
+    api.filed.mockResolvedValue([PEANUT, OKRA, shellfish]);
+    await press('Save and hold');
+    expect(codes(0)).toEqual([
+      'allergen:milk',
+      'allergen:peanut',
+      'allergen:shellfish',
+      'food:okra',
+    ]);
+  });
+
+  it('asks again when the plan check has another answer at "Save and hold"', async () => {
+    api.preview.mockResolvedValue(FLAGGED);
+    await draw();
+    await press('Milk');
+    await press('Save profile');
+    const [lassi] = FLAGGED.conflicts;
+    api.preview.mockResolvedValue({
+      ...FLAGGED,
+      conflicts: [lassi, { ...lassi, itemId: 'j', foodId: 'q', foodName: 'Prawns' }],
+    });
+    await press('Save and hold');
+    expect(api.save).not.toHaveBeenCalled();
+    expect(question()).toContain('2 foods in the published plan');
+    await press('Save and hold');
+    expect(api.save).toHaveBeenCalledOnce();
+  });
+
+  it('says the plan needs review when the lost "Save and hold" had worked', async () => {
+    api.preview.mockResolvedValue(FLAGGED);
+    await draw();
+    await press('Milk');
+    await press('Save profile');
+    api.save.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await press('Save and hold');
+    api.filed.mockResolvedValue([PEANUT, OKRA, MILK]);
+    api.preview.mockResolvedValue({ planFlagged: false, plan: null, conflicts: [] });
+    await press('Try again');
+    await pass(1000);
+    expect(api.save).toHaveBeenCalledOnce();
+    expect(toasts.success.mock.calls[0]?.[0]).toBe(
+      'Dietary profile saved. Plan v3 now needs review.',
+    );
+  });
+
   it('sends nothing when the coach asks to leave while the plan is being checked', async () => {
     let answer: (preview: object) => void = () => undefined;
     api.preview.mockReturnValue(new Promise((resolve) => (answer = resolve)));
@@ -260,7 +379,9 @@ describe('the dietary form (S09)', () => {
     await press('Done');
     await pass(500);
     expect(button('Daal')?.getAttribute('aria-pressed')).toBe('true');
+    act(() => button('Daal')?.focus());
     await press('Daal');
     expect(button('Daal')).toBeUndefined();
+    expect(document.activeElement?.textContent).toBe('Add a food');
   });
 });

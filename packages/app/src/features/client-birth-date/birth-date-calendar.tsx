@@ -13,7 +13,7 @@ export const BirthDateCalendar = ({
 }) => (
   <DateField
     label="Date of birth"
-    value={m.picked}
+    value={m.value}
     onChange={m.pick}
     trigger={children}
     {...m.bounds}

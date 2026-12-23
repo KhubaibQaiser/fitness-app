@@ -200,6 +200,14 @@ const page = (shown: 'overview' | 'progress' | 'plan', covered = false) => {
     progress: { data: s, isError: false, isFetching: false, refetch: vi.fn() },
     clientId: 'c1',
     units: KG,
+    birthDate: {
+      value: '',
+      saving: false,
+      asking: false,
+      question: null,
+      failure: null,
+      bounds: {},
+    },
     facts: [
       { rows: [{ label: 'Goal', value: 'Lose weight' }] },
       { label: 'Measurements', rows: [{ label: 'Waist', value: '92 cm' }] },

@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '@gymos/contracts';
 import { toast, type GdGoPhase } from '@gymos/ui';
 import type { TaskFormAlertWords } from './task-form-alert';
+import { isUnanswered } from './task-form-unanswered';
+import type { TaskForm } from './use-task-form';
 
 const HOLD_MS = 700;
 const HOLD_REDUCED_MS = 200;
@@ -14,8 +16,6 @@ const KEPT = 'Everything you entered is still here.';
 type Check = () => Promise<boolean>;
 type Sent<Body> = { body: Body; check: Check | null };
 type Found = 'saved' | 'absent' | 'unknown';
-
-const isUnanswered = (error: unknown) => !(error instanceof ApiError) || error.status >= 500;
 
 const isSame = (a: object, b: object) => {
   const [x, y] = [new Map(Object.entries(a)), new Map(Object.entries(b))];
@@ -30,8 +30,7 @@ export const useTaskFormSave = <Body extends object, Answer>({
   refresh,
   words,
   refusal,
-  reduced,
-  leave,
+  form,
   setPhase,
 }: {
   operation: string;
@@ -41,12 +40,16 @@ export const useTaskFormSave = <Body extends object, Answer>({
   refresh: () => void;
   words: { notSaved: string; maybeSaved: string; serverRefused: string; saved: string };
   refusal?: (error: ApiError) => TaskFormAlertWords | null;
-  reduced: boolean;
-  leave: (then: () => void) => void;
+  form: TaskForm;
   setPhase: (phase: GdGoPhase) => void;
 }) => {
   const [failure, setFailure] = useState<TaskFormAlertWords | null>(null);
-  const [unsure, setUnsure] = useState<Sent<Body> | null>(null);
+  const [checking, setChecking] = useState(false);
+  const unsure = useRef<Sent<Body> | null>(null);
+  const mark = (open: Sent<Body> | null) => {
+    unsure.current = open;
+    form.setUnsure(open !== null);
+  };
   const here = useRef(true);
   const settle = useRef<(() => void) | null>(null);
   const runSettle = () => {
@@ -58,6 +61,7 @@ export const useTaskFormSave = <Body extends object, Answer>({
     here.current = true;
     return () => {
       here.current = false;
+      if (unsure.current !== null) refresh();
       runSettle();
     };
   }, []);
@@ -92,43 +96,70 @@ export const useTaskFormSave = <Body extends object, Answer>({
     }
   };
   const fail = (shown: TaskFormAlertWords, open: Sent<Body> | null) => {
+    if (open !== null) refresh();
     if (!here.current) {
       toast.error(open === null ? words.notSaved : words.maybeSaved);
       return false;
     }
-    setUnsure(open);
+    mark(open);
     setPhase('idle');
     setFailure(shown);
     return false;
   };
-  const succeed = () => {
+  const succeed = (said = words.saved) => {
     settle.current = () => {
       refresh();
-      toast.success(words.saved, undefined, TOAST_MS);
+      toast.success(said, undefined, TOAST_MS);
     };
     if (!here.current) {
       runSettle();
       return true;
     }
-    setUnsure(null);
+    mark(null);
     setPhase('success');
     setTimeout(
       () => {
-        if (here.current) leave(runSettle);
+        if (here.current) form.leave(runSettle);
       },
-      reduced ? HOLD_REDUCED_MS : HOLD_MS,
+      form.reduced ? HOLD_REDUCED_MS : HOLD_MS,
     );
     return true;
   };
 
-  const send = async (body: Body) => {
+  const failed = (error: unknown) => {
+    const open = unsure.current;
+    return fail(
+      open !== null && isUnanswered(error) ? unsureWords(null) : refusedWords(error),
+      open,
+    );
+  };
+
+  const read = async <T extends object>(ask: () => Promise<T>): Promise<T | null> => {
     setFailure(null);
     setPhase('waiting');
-    if (unsure !== null && unsure.check !== null) {
-      const found = await lookUp(unsure.check);
-      if (found === 'unknown') return fail(unsureWords(found), unsure);
+    setChecking(true);
+    try {
+      const answer = await ask();
+      if (!form.isAskingToLeave() && !form.isLeaving()) return answer;
+      setPhase('idle');
+    } catch (error) {
+      console.error(`[${operation}] stopped`, { operation, clientId, error });
+      if (!form.isLeaving()) failed(error);
+    } finally {
+      setChecking(false);
+    }
+    return null;
+  };
+
+  const send = async (body: Body, said = words.saved) => {
+    setFailure(null);
+    setPhase('waiting');
+    const open = unsure.current;
+    if (open !== null && open.check !== null) {
+      const found = await lookUp(open.check);
+      if (found === 'unknown') return fail(unsureWords(found), open);
       if (found === 'saved') {
-        if (isSame(unsure.body, body)) return succeed();
+        if (isSame(open.body, body)) return succeed(said);
         refresh();
         return fail(
           {
@@ -147,26 +178,25 @@ export const useTaskFormSave = <Body extends object, Answer>({
       await request(body);
     } catch (error) {
       console.error(`[${operation}] failed`, { operation, clientId, error });
-      if (!wasOnline || !isUnanswered(error)) return fail(refusedWords(error), null);
+      if (!wasOnline || !isUnanswered(error)) {
+        if (sent.check !== null) mark(null);
+        return failed(error);
+      }
       if (sent.check === null) return fail(unsureWords(null), sent);
       const found = await lookUp(sent.check);
-      return found === 'saved' ? succeed() : fail(unsureWords(found), sent);
+      return found === 'saved' ? succeed(said) : fail(unsureWords(found), sent);
     }
-    return succeed();
-  };
-
-  const stop = (error: unknown) => {
-    console.error(`[${operation}] stopped`, { operation, clientId, error });
-    fail(unsure === null ? refusedWords(error) : unsureWords(null), unsure);
+    return succeed(said);
   };
 
   return {
     failure,
     setFailure,
+    checking,
+    read,
     send,
-    stop,
     succeed,
+    stop: failed,
     isHere: () => here.current,
-    unsure: unsure !== null,
   };
 };

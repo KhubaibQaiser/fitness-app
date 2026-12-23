@@ -13,6 +13,7 @@ export const DietaryChipsWell = ({
   icon,
   title,
   items,
+  onToggle = m.toggle,
   extra,
   foot,
 }: {
@@ -20,6 +21,7 @@ export const DietaryChipsWell = ({
   icon: 'alert' | 'food' | 'heart';
   title: string;
   items: readonly Restriction[];
+  onToggle?: (item: Restriction) => void;
   extra?: ReactNode;
   foot?: ReactNode;
 }) => {
@@ -36,7 +38,7 @@ export const DietaryChipsWell = ({
             key={r.code}
             label={r.note ?? formatRestrictionLabel(r.code)}
             on={m.has(r.code)}
-            onToggle={() => m.toggle(r)}
+            onToggle={() => onToggle(r)}
           />
         ))}
         {extra}

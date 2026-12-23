@@ -10,6 +10,7 @@ import { TaskFormPage } from './task-form-page';
 import { TaskFormPanel } from './task-form-panel';
 import type { TaskFormProps } from './task-form-types';
 import { TASK_FORM_STYLE_HREF, taskFormWebCss } from './task-form-web-css';
+import { useTaskFormRetryFocus } from './use-task-form-retry-focus';
 
 export const TaskFormFrame = ({
   leaving,
@@ -24,6 +25,7 @@ export const TaskFormFrame = ({
   over?: ReactNode;
 }) => {
   const { form } = props;
+  useTaskFormRetryFocus(props.state, form.ref);
   if (!form.drawn) return null;
   return (
     <View ref={form.hostRef} style={gdWebStyle({ display: 'contents' })}>

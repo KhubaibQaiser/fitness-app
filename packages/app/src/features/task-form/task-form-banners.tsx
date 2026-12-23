@@ -42,7 +42,8 @@ export const TaskFormBanners = ({
           </span>
           <span>
             <b>{b.title}</b>
-            {b.sentence} {actions[b.key]}
+            {b.sentence}{' '}
+            {actions[b.key] === undefined ? null : <span aria-live="off">{actions[b.key]}</span>}
           </span>
         </View>
       ))}

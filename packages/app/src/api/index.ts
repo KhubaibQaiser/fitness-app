@@ -404,15 +404,25 @@ export const useSaveActiveGoalHeld = (clientId: string) => {
       api.goals.saveActive(clientId, input),
     networkMode: 'always',
   });
-  return { save: mutateAsync, refresh: () => invalidateClient(queryClient, clientId) };
+  return {
+    filed: async () => {
+      const detail = await api.clients.detail(clientId);
+      queryClient.setQueryData(qk.clientDetail(clientId), detail);
+      return detail;
+    },
+    save: mutateAsync,
+    refresh: () => invalidateClient(queryClient, clientId),
+  };
 };
 
-export const addBirthDate = async (clientId: string, picked: string) => {
+export type BirthDateChange = { picked: string; from: string | null };
+
+export const saveBirthDate = async (clientId: string, { picked, from }: BirthDateChange) => {
   const { client } = await api.clients.detail(clientId);
-  if (client.dob !== null && ageYearsFromDob(client.dob) !== null)
-    return { dob: client.dob, added: client.dob === picked };
+  const now = ageYearsFromDob(client.dob) === null ? null : client.dob;
+  if (now !== null && now !== from) return { dob: now, isPicked: now === picked };
   await api.clients.update(clientId, { dob: picked });
-  return { dob: picked, added: true };
+  return { dob: picked, isPicked: true };
 };
 
 export const showBirthDate = (queryClient: QueryClient, clientId: string, dob: string) => {
@@ -422,15 +432,27 @@ export const showBirthDate = (queryClient: QueryClient, clientId: string, dob: s
   invalidateClient(queryClient, clientId);
 };
 
-export const useAddBirthDateHeld = (clientId: string) => {
+export const useSaveBirthDateHeld = (clientId: string) => {
   const queryClient = useQueryClient();
   const { mutateAsync } = useMutation({
-    mutationFn: (picked: string) => addBirthDate(clientId, picked),
+    mutationFn: (change: BirthDateChange) => saveBirthDate(clientId, change),
     networkMode: 'always',
   });
+  const refresh = () => invalidateClient(queryClient, clientId);
   return {
-    add: mutateAsync,
+    save: mutateAsync,
     show: (dob: string) => showBirthDate(queryClient, clientId, dob),
+    refresh,
+    reread: async () => {
+      try {
+        return (await api.clients.detail(clientId)).client.dob;
+      } catch (error) {
+        console.error('[client.birthDate] check failed', { clientId, error });
+        return null;
+      } finally {
+        refresh();
+      }
+    },
   };
 };
 

@@ -80,8 +80,7 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
       serverRefused: "The server didn't save them.",
       saved: `Vitals saved for ${first}`,
     },
-    reduced: form.reduced,
-    leave: form.leave,
+    form,
     setPhase,
   });
 
@@ -130,7 +129,7 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
     },
     submit: () => void submit(),
     leaving:
-      phase === 'waiting' || save.unsure
+      phase === 'waiting' || form.unsure
         ? leaveSent(vitalsSentLine(fields.values, first))
         : leaveUnsent(vitalsLeaveLine(fields.values, first)),
     date: {

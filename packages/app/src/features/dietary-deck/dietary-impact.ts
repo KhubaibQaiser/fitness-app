@@ -35,3 +35,12 @@ export const dietaryHoldWords = (preview: DietaryPreview) => {
         : `${count} foods in the published plan have ${names}. Saving moves the plan to Needs review until they change.`,
   };
 };
+
+export const isSameImpact = (a: DietaryPreview, b: DietaryPreview): boolean => {
+  const keys = (preview: DietaryPreview) =>
+    conflictsOf(preview)
+      .map((c) => `${c.foodId} ${c.allergen}`)
+      .sort()
+      .join();
+  return a.plan?.id === b.plan?.id && a.planFlagged === b.planFlagged && keys(a) === keys(b);
+};

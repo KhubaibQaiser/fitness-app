@@ -75,12 +75,10 @@ export const ClientPageSteps = ({
           }
         >
           <View className="s-in">
-            <p className="s-t" role={s.id === 'dob' ? 'status' : undefined}>
-              {s.id === 'dob' && birthDate.failure !== null
-                ? birthDate.failure
-                : s.sentence.map((p, i) =>
-                    p.bold === true ? <b key={i}>{p.text}</b> : <span key={i}>{p.text}</span>,
-                  )}
+            <p className="s-t">
+              {s.sentence.map((p, i) =>
+                p.bold === true ? <b key={i}>{p.text}</b> : <span key={i}>{p.text}</span>,
+              )}
             </p>
             <View className="s-row">
               {s.id === 'dob' ? (

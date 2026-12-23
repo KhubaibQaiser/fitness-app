@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { configureApiClient, type ClientDetail } from '@gymos/contracts';
-import { addBirthDate, qk, showBirthDate } from './index';
+import { qk, saveBirthDate, showBirthDate } from './index';
 
 const stubFetch = (dob: string | null) => {
   const calls: string[] = [];
@@ -18,30 +18,45 @@ const stubFetch = (dob: string | null) => {
   return calls;
 };
 
-describe('adding a date of birth (O503)', () => {
+describe('saving a date of birth (O503, O519)', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('sends the date when the client has none', async () => {
     const calls = stubFetch(null);
-    await expect(addBirthDate('c1', '1994-03-12')).resolves.toEqual({
+    await expect(saveBirthDate('c1', { picked: '1994-03-12', from: null })).resolves.toEqual({
       dob: '1994-03-12',
-      added: true,
+      isPicked: true,
     });
     expect(calls[1]).toBe('PATCH /v1/clients/c1 {"dob":"1994-03-12"}');
   });
 
   it('never replaces one that another tab added', async () => {
     const calls = stubFetch('1990-01-02');
-    await expect(addBirthDate('c1', '1994-03-12')).resolves.toEqual({
+    await expect(saveBirthDate('c1', { picked: '1994-03-12', from: null })).resolves.toEqual({
       dob: '1990-01-02',
-      added: false,
+      isPicked: false,
     });
     expect(calls).toHaveLength(1);
   });
 
+  it('replaces the date the coach saw, and no other', async () => {
+    const calls = stubFetch('1990-01-02');
+    await expect(
+      saveBirthDate('c1', { picked: '1994-03-12', from: '1990-01-02' }),
+    ).resolves.toEqual({ dob: '1994-03-12', isPicked: true });
+    expect(calls).toHaveLength(2);
+    const later = stubFetch('1991-05-06');
+    await expect(
+      saveBirthDate('c1', { picked: '1994-03-12', from: '1990-01-02' }),
+    ).resolves.toEqual({ dob: '1991-05-06', isPicked: false });
+    expect(later).toHaveLength(1);
+  });
+
   it('counts a repeat after a lost answer as saved', async () => {
     stubFetch('1994-03-12');
-    await expect(addBirthDate('c1', '1994-03-12')).resolves.toMatchObject({ added: true });
+    await expect(saveBirthDate('c1', { picked: '1994-03-12', from: null })).resolves.toMatchObject({
+      isPicked: true,
+    });
   });
 
   it('shows the date at once and refreshes the client', () => {
