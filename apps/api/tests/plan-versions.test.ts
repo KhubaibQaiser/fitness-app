@@ -432,7 +432,15 @@ describe('household units (O490)', () => {
     const banana = await foodNamed('Banana');
     const swapped = await patch({ op: 'swap', itemId: first.id, foodId: banana.id });
     expect(swapped.unit).toEqual(banana.unit);
-    expect(swapped.amount).toBe(Number((swapped.portionGrams / 118).toFixed(2)));
+    expect(swapped).toMatchObject({ amount: 2, portionGrams: 236, macros: { kcal: 210 } });
+
+    await patch({
+      op: 'override-macros',
+      itemId: first.id,
+      macros: { kcal: 400, proteinG: 1, fatG: 1, carbsG: 1 },
+    });
+    const riceAgain = await patch({ op: 'swap', itemId: first.id, foodId: rice.id });
+    expect(riceAgain).toMatchObject({ amount: 2, macrosSource: 'food_db', macros: { kcal: 416 } });
   });
 
   it('counts a food with no serving unit in grams', async () => {

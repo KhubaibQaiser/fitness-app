@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FOOD_SEED } from '@gymos/db';
-import { amountIn, portionUnitOf } from './portion-units';
+import { amountIn, MAX_PORTION_GRAMS, portionForKcal, portionUnitOf } from './portion-units';
 
 describe('portionUnitOf', () => {
   it.each([
@@ -43,6 +43,45 @@ describe('portionUnitOf', () => {
       maxGrams: null,
     });
     expect(portionUnitOf(undefined, 2.5)).toMatchObject({ max: 250, maxGrams: 250 });
+  });
+});
+
+describe('portionForKcal', () => {
+  const foodNamed = (name: string) => {
+    const food = FOOD_SEED.find((f) => f.name === name);
+    if (food === undefined) throw new Error(`no food ${name}`);
+    return {
+      kcal: food.per100g.kcal,
+      unit: portionUnitOf(food.servingUnits[0], food.maxUnits ?? null),
+    };
+  };
+  const kcalOf = (name: string, grams: number) => (foodNamed(name).kcal * grams) / 100;
+
+  it.each([
+    ['Chicken breast (skinless, cooked)', 120, 'Olive oil', 1.5],
+    ['Milk (full fat)', 120, 'Desi ghee', 2],
+    ['Chicken breast (skinless, cooked)', 120, 'Egg (whole, boiled)', 3],
+    ['White rice (cooked)', 200, 'Roti (whole wheat)', 2],
+    ['Olive oil', 27, 'White rice (cooked)', 1.25],
+    ['Almonds', 56, 'Egg (whole, boiled)', 3],
+    ['Desi ghee', 2.1, 'Chicken breast (skinless, cooked)', 1],
+    ['Chicken breast (skinless, cooked)', 120, 'Black coffee', 0.25],
+    ['Black coffee', 240, 'Banana', 1],
+  ])('turns %s, %s g, into %s: %s', (from, grams, to, amount) => {
+    const { kcal, unit } = foodNamed(to);
+    const portion = portionForKcal(unit, kcal, kcalOf(from, grams));
+    expect(amountIn(unit, portion)).toBe(amount);
+  });
+
+  it('counts a food without a serving unit in tens of grams', () => {
+    expect(portionForKcal(portionUnitOf(undefined, null), 20, 198)).toBe(990);
+    expect(portionForKcal(portionUnitOf(undefined, null), 150, 198)).toBe(130);
+    expect(portionForKcal(portionUnitOf(undefined, 1), 150, 198)).toBe(100);
+  });
+
+  it('stays on whole steps within the largest portion a plan takes', () => {
+    expect(portionForKcal(portionUnitOf(undefined, null), 15, 900)).toBe(MAX_PORTION_GRAMS);
+    expect(portionForKcal(portionUnitOf({ name: 'cup', grams: 235 }, null), 15, 900)).toBe(2996.3);
   });
 });
 
