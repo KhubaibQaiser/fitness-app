@@ -1,5 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { computeTargets } from './layer1';
 import {
   bandDeviation,
   DEFAULT_SOLVER_CONFIG,
@@ -7,9 +8,11 @@ import {
   mealTargets,
   portionMacros,
   refitMeal,
+  solveDay,
   withinBand,
   type CandidateFood,
   type FoodGroup,
+  type MealSlot,
   type RefitError,
   type RefitGap,
 } from './solver';
@@ -345,5 +348,137 @@ describe('refitMeal over the seeded foods', () => {
       }),
       PROPERTY_RUNS,
     );
+  });
+});
+
+const MAIN_PROTEINS = [
+  CHICKEN,
+  'Beef qeema (lean, cooked)',
+  'Daal masoor (cooked)',
+  'Daal chana (cooked)',
+  'Chapli kebab',
+  'Tilapia fillet (cooked)',
+  'Chicken karahi',
+];
+const MAIN_STAPLES = ['Roti (whole wheat)', RICE, 'Brown rice (cooked)'];
+const VEGETABLES = ['Aloo sabzi', 'Bhindi masala', 'Palak (cooked spinach)', SALAD];
+const MAIN_FATS = ['Almonds', OIL, 'Desi ghee'];
+const EGGS_AND_YOGURT = [
+  'Egg (whole, boiled)',
+  'Egg scrambled',
+  'Omelette',
+  'Greek yogurt (plain)',
+  'Granola yogurt bowl',
+];
+const BREAKFAST_STAPLES = ['Bran bread', 'Oats (dry)'];
+const DRINKS = ['Black coffee', 'Green tea', 'Chai with stevia'];
+const SWEET = ['Banana', 'Apple', 'Dates (khajoor)'];
+const SNACK_FATS = ['Almonds', 'Peanut butter', OIL];
+const SNACK_DAIRY = ['Greek yogurt (plain)', 'Granola yogurt bowl', 'Milk (full fat)'];
+
+const slotsOf = (name: string): MealSlot[] => [
+  ...([...EGGS_AND_YOGURT, ...BREAKFAST_STAPLES, ...DRINKS].includes(name)
+    ? (['breakfast'] as const)
+    : []),
+  ...([...MAIN_PROTEINS, ...MAIN_STAPLES, ...VEGETABLES, ...MAIN_FATS].includes(name)
+    ? (['lunch'] as const)
+    : []),
+  ...([...MAIN_PROTEINS, ...VEGETABLES].includes(name) ? (['dinner'] as const) : []),
+  ...([...SWEET, ...SNACK_FATS, 'Milk (full fat)'].includes(name) ? (['snack'] as const) : []),
+];
+
+const CLIENT_DAYS: readonly MacroTargets[] = (
+  [
+    ['LOSE', { sex: 'M', ageYears: 30, heightCm: 178, weightKg: 84, activity: 1.55 }],
+    ['MAINTAIN', { sex: 'F', ageYears: 34, heightCm: 163, weightKg: 62, activity: 1.375 }],
+    ['GAIN', { sex: 'M', ageYears: 24, heightCm: 175, weightKg: 66, activity: 1.725 }],
+  ] as const
+).map(([preset, body]) => {
+  const computed = computeTargets(body, preset, 'STANDARD');
+  if (!computed.ok) throw new Error(`fixture error: ${computed.error.code}`);
+  return computed.value.targets;
+});
+
+const everyOption = (parts: readonly (readonly string[])[]): CandidateFood[][] =>
+  parts
+    .reduce<string[][]>(
+      (options, part) => options.flatMap((option) => part.map((name) => [...option, name])),
+      [[]],
+    )
+    .map((names) => seeded(...names));
+
+const measure = (slots: readonly MealSlot[], parts: readonly (readonly string[])[]) => {
+  const counts = { options: 0, fits: 0, caloriesAloneFit: 0 };
+  const options = everyOption(parts);
+  for (const day of CLIENT_DAYS) {
+    for (const mealCount of [3, 4, 5] as const) {
+      const template = MEAL_TEMPLATES[mealCount];
+      for (const [i, target] of mealTargets(template, day).entries()) {
+        const slot = template[i]?.slot;
+        if (slot === undefined || !slots.includes(slot)) continue;
+        const caloriesAlone = { ...target, proteinG: 0, fatG: 0, carbsG: 0 };
+        for (const foods of options) {
+          counts.options += 1;
+          if (refitMeal(slot, foods, target, TOLERANCES).ok) counts.fits += 1;
+          else if (refitMeal(slot, foods, caloriesAlone, TOLERANCES).ok) {
+            counts.caloriesAloneFit += 1;
+          }
+        }
+      }
+    }
+  }
+  return counts;
+};
+
+describe('how often hand-built options of seeded foods can fit', () => {
+  it.each([
+    ['protein, staple', ['lunch', 'dinner'], [MAIN_PROTEINS, MAIN_STAPLES], [378, 10, 276]],
+    [
+      'protein, staple, vegetable',
+      ['lunch', 'dinner'],
+      [MAIN_PROTEINS, MAIN_STAPLES, VEGETABLES],
+      [1512, 95, 1279],
+    ],
+    [
+      'protein, staple, vegetable, fat',
+      ['lunch', 'dinner'],
+      [MAIN_PROTEINS, MAIN_STAPLES, VEGETABLES, MAIN_FATS],
+      [4536, 512, 3870],
+    ],
+    [
+      'egg or yogurt, staple, drink',
+      ['breakfast'],
+      [EGGS_AND_YOGURT, BREAKFAST_STAPLES, DRINKS],
+      [270, 16, 225],
+    ],
+    [
+      'egg or yogurt, staple, fruit or dates, fat, drink',
+      ['breakfast'],
+      [EGGS_AND_YOGURT, BREAKFAST_STAPLES, SWEET, SNACK_FATS, DRINKS],
+      [2430, 129, 2293],
+    ],
+    ['fruit or dates, fat', ['snack'], [SWEET, SNACK_FATS], [81, 0, 64]],
+    ['fruit or dates, dairy', ['snack'], [SWEET, SNACK_DAIRY], [81, 6, 41]],
+    ['fruit or dates, dairy, fat', ['snack'], [SWEET, SNACK_DAIRY, SNACK_FATS], [243, 2, 140]],
+  ] as const)('%s', (_, slots, parts, [options, fits, caloriesAloneFit]) => {
+    expect(measure(slots, parts)).toEqual({ options, fits, caloriesAloneFit });
+  });
+
+  it('returns the planner its own amounts for every meal it generates', () => {
+    const planner = SEEDED.map((food) => ({ ...food, allowedSlots: slotsOf(food.name) }));
+    for (const day of CLIENT_DAYS) {
+      for (const mealCount of [3, 4, 5] as const) {
+        const goals = mealTargets(MEAL_TEMPLATES[mealCount], day);
+        const solved = solveDay(1, day, planner, { ...TOLERANCES, mealCount, seed: 'refit' });
+        if (!solved.ok) throw new Error(`fixture error: ${solved.error.code}`);
+        for (const { slot, mealIndex, items } of solved.value.meals) {
+          const goal = goals[mealIndex];
+          if (goal === undefined) throw new Error('fixture error: no goal');
+          const foods = seeded(...items.map((i) => i.foodId));
+          const again = refitMeal(slot, foods, goal, TOLERANCES);
+          expect(again).toMatchObject({ ok: true, value: { items } });
+        }
+      }
+    }
   });
 });
