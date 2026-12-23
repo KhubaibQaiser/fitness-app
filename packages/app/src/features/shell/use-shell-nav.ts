@@ -29,7 +29,7 @@ export const useShellNav = (fixed?: GdDockHref) => {
           if (how === 'replace') router.replace(href);
           else router.push(href);
         });
-      // A screen with unsaved input asks first (check-in 5.22); it calls `leave` once the coach has answered.
+      // A screen with unsaved input asks first (check-in 5.22); it calls `leave` if the coach discards.
       if (!gdDockHeld(leave)) leave();
     },
   };

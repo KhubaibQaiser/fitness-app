@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ApiError, type IntakeDraft, type IntakeDraftInput } from '@gymos/contracts';
-import { meQueryOptions, qk } from '../../api';
+import { intakeDraftTimeout, meQueryOptions, qk } from '../../api';
 import { getSessionPresence } from '../shell/session-presence';
 import {
   intakeCreateOptions,
@@ -12,6 +12,7 @@ import {
   intakeSaveOptions,
   type IntakeCreated,
   type IntakeCreateRequest,
+  type IntakeSaveVars,
 } from './intake-save-options';
 import type { IntakeHold, IntakeVisit } from './use-intake-visit';
 
@@ -26,6 +27,7 @@ const failureWords = (error: unknown): string =>
 const textOf = (input: IntakeDraftInput | null) => (input === null ? null : JSON.stringify(input));
 
 type DiscardDone = (error: Error | null, onScreen: boolean) => void;
+type DiscardVars = { done: DiscardDone; signal: AbortSignal };
 
 type Live = {
   hold: IntakeHold;
@@ -90,7 +92,7 @@ export const useIntakeSave = (
 
   const mutation = useMutation({
     ...options,
-    onSuccess: (made: IntakeDraft, input: IntakeDraftInput) => {
+    onSuccess: (made: IntakeDraft, { input }: IntakeSaveVars) => {
       if (!isSameCoach()) return;
       options.onSuccess(made);
       setSaved(textOf(input));
@@ -102,7 +104,7 @@ export const useIntakeSave = (
       if (draft.discarded) return;
       endGone();
     },
-    onSettled: (_made: IntakeDraft | undefined, error: Error | null, input: IntakeDraftInput) => {
+    onSettled: (_made: IntakeDraft | undefined, error: Error | null, { input }: IntakeSaveVars) => {
       if (unsettled.current.delete(input)) didLastSave.current = error === null;
       setSending((text) => (text === textOf(input) ? null : text));
       if (!endsWhenSaved.current || draft.creating !== null || savesInQueue() > 1) return;
@@ -113,10 +115,11 @@ export const useIntakeSave = (
 
   const discarding = useMutation({
     ...intakeDiscardOptions(queryClient, draft, scope, isSameCoach),
-    onSuccess: (_: unknown, done: DiscardDone) => {
+    onSuccess: (_: unknown, { done }: DiscardVars) => {
       if (isSameCoach()) done(null, !away.current);
     },
-    onError: (error: Error, done: DiscardDone) => {
+    onError: (error: Error, { done }: DiscardVars) => {
+      setSaved(null);
       draft.discarded = false;
       if (draft.gone && isSameCoach()) {
         endGone();
@@ -171,7 +174,7 @@ export const useIntakeSave = (
     setSending(textOf(input));
     unsettled.current.add(input);
     if (live.current !== null) live.current.hold = 'saving';
-    mutation.mutate(input);
+    mutation.mutate({ input, signal: intakeDraftTimeout() });
   };
   const save = (input: IntakeDraftInput) => {
     if (current === null || isGone || isCreateOn()) return;
@@ -280,7 +283,6 @@ export const useIntakeSave = (
       const isInDoubt = draft.attempt !== null && hold === 'nothing';
       if ((hold === 'unsaved' || isInDoubt) && current !== null) send(current);
     },
-    /** The coach went back to the form while Keep waited: the save goes on, the wish to leave does not. */
     stayed: () => {
       closing.current = false;
       setKeeping(null);
@@ -288,11 +290,11 @@ export const useIntakeSave = (
     discard: (done: DiscardDone) => {
       closing.current = true;
       draft.discarded = true;
-      discarding.mutate(done);
+      discarding.mutate({ done, signal: intakeDraftTimeout() });
     },
-    create: (request: IntakeCreateRequest): boolean => {
+    create: (request: Omit<IntakeCreateRequest, 'signal'>): boolean => {
       if (current === null || isGone || isCreateOn()) return false;
-      draft.creating = request;
+      draft.creating = { ...request, signal: intakeDraftTimeout() };
       creating.mutate();
       return true;
     },

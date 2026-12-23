@@ -1,8 +1,7 @@
 /**
  * Whether a failed query read is tried again. Never for gate/authz failures (redirect handles those) nor for a
  * request the API rejected as invalid (422, e.g. a malformed id): the same request gets the same answer (ADR-0028
- * O365), nor after a time limit the request set itself (O477). Anything else, a network error or a 5xx, is tried
- * twice more.
+ * O365). Anything else, a network error or a 5xx, is tried twice more.
  */
 export const shouldRetryQuery = (failureCount: number, error: unknown): boolean => {
   if (

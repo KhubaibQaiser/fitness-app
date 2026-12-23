@@ -1268,6 +1268,53 @@ describe('a draft request that gets no answer (O477)', () => {
     expect(shown.leaving.busy).toBe(null);
     await keep();
     expect(address()).toBe('/clients');
+    expect(methods()).toEqual(['DELETE', 'PUT']);
+    expect(done.mock.calls).toEqual([['Draft kept']]);
+  });
+
+  it('never says Draft kept about a draft whose Discard reached the server unanswered', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    stall('DELETE');
+    await askToLeave();
+    await discard();
+    server.drafts.clear();
+    await wait(30_000);
+    server.answer = () => 200;
+    await askToLeave();
+    await keep();
+    expect(methods()).toEqual(['DELETE', 'PUT']);
+    expect(done).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(address()).toBe('/clients');
+  });
+
+  it('counts the 30 seconds from when each save was asked for, not from its turn', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    stall('PUT');
+    for (const name of ['Sara A', 'Sara Ah', 'Sara Ahmed']) {
+      await type(name);
+      await leaveField();
+    }
+    await askToLeave();
+    act(() => shown.leaving.keep());
+    await wait(30_000);
+    expect(shown.saveState).toBe('failed');
+    expect(shown.leaving.isAsking).toBe(false);
+    expect(shown.values.name).toBe('Sara Ahmed');
+  });
+
+  it('gives a Discard behind a stalled first save the same 30 seconds', async () => {
+    await open('/clients/new');
+    stall('POST');
+    await type('Sara');
+    await leaveField();
+    await askToLeave();
+    await discard();
+    await wait(30_000);
+    expect(refused).toHaveBeenCalledTimes(1);
+    expect(shown.leaving.isAsking).toBe(false);
   });
 
   it('does not bring back a draft whose Discard reached the server but got no answer', async () => {
@@ -1665,6 +1712,23 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     await press(() => shown.next());
     expect(shown.errors.signature).toBe("The client's signature is needed");
     expect(server.clients).toHaveLength(0);
+  });
+
+  it('gives its draft save 30 seconds and the create itself no limit', async () => {
+    await filled();
+    const limits = vi.spyOn(AbortSignal, 'timeout');
+    const answer = holdCreate();
+    await press(() => shown.next());
+    const signals = vi
+      .mocked(fetch)
+      .mock.calls.slice(-2)
+      .map(([, init]) => [init?.method, init?.signal === undefined]);
+    expect(limits.mock.calls).toEqual([[30_000]]);
+    expect(signals).toEqual([
+      ['PUT', false],
+      ['POST', true],
+    ]);
+    await answer(200);
   });
 
   it('warns before a reload while it waits', async () => {

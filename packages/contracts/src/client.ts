@@ -358,6 +358,16 @@ const accessExpired = (): boolean => {
   );
 };
 
+const waitWhile = <T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> => {
+  if (signal === undefined) return work;
+  const over = new Promise<never>((_resolve, reject) => {
+    const stop = () => reject(signal.reason as Error);
+    if (signal.aborted) stop();
+    else signal.addEventListener('abort', stop, { once: true });
+  });
+  return Promise.race([work, over]);
+};
+
 /** One authenticated call, refreshing at most once. The caller reads the status. */
 const send = async (
   method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
@@ -368,7 +378,7 @@ const send = async (
   const authed = options.skipAuth !== true;
   // A refresh before the call counts as its one refresh.
   const refreshedFirst = authed && options._retried !== true && accessExpired();
-  if (refreshedFirst) await ensureFreshSession();
+  if (refreshedFirst) await waitWhile(ensureFreshSession(), options.signal);
 
   const headers: Record<string, string> = {
     ...options.headers,
@@ -392,7 +402,7 @@ const send = async (
   scheduleProactiveRefresh();
 
   if (response.status === 401 && authed && options._retried !== true && !refreshedFirst) {
-    const refreshed = await ensureFreshSession();
+    const refreshed = await waitWhile(ensureFreshSession(), options.signal);
     if (refreshed) return send(method, path, body, { ...options, _retried: true });
   }
   return response;

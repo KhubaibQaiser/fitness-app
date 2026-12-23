@@ -302,7 +302,7 @@ export const intakeDraftsQueryOptions = () =>
 export const useIntakeDrafts = () => useQuery(intakeDraftsQueryOptions());
 
 const INTAKE_DRAFT_TIMEOUT_MS = 30_000;
-const intakeDraftTimeout = () => AbortSignal.timeout(INTAKE_DRAFT_TIMEOUT_MS);
+export const intakeDraftTimeout = () => AbortSignal.timeout(INTAKE_DRAFT_TIMEOUT_MS);
 
 export const intakeDraftQueryOptions = (draftId: string) =>
   queryOptions({
@@ -322,13 +322,22 @@ const invalidateDraftViews = (queryClient: QueryClient) => {
 };
 
 /** Without `draftId` it creates the draft; with one it autosaves it (last write wins). */
-export type SaveIntakeDraftVars = IntakeDraftInput & { draftId?: string; idempotencyKey?: string };
+export type SaveIntakeDraftVars = IntakeDraftInput & {
+  draftId?: string;
+  idempotencyKey?: string;
+  signal?: AbortSignal;
+};
 
 export const saveIntakeDraftOptions = (queryClient: QueryClient) => ({
-  mutationFn: ({ draftId, idempotencyKey, ...input }: SaveIntakeDraftVars) =>
+  mutationFn: ({
+    draftId,
+    idempotencyKey,
+    signal = intakeDraftTimeout(),
+    ...input
+  }: SaveIntakeDraftVars) =>
     draftId === undefined
-      ? api.intakeDrafts.create(input, idempotencyKey, intakeDraftTimeout())
-      : api.intakeDrafts.update(draftId, input, intakeDraftTimeout()),
+      ? api.intakeDrafts.create(input, idempotencyKey, signal)
+      : api.intakeDrafts.update(draftId, input, signal),
   onSuccess: (draft: IntakeDraft) => {
     queryClient.setQueryData(qk.intakeDraft(draft.id), draft);
     invalidateDraftViews(queryClient);
@@ -337,9 +346,12 @@ export const saveIntakeDraftOptions = (queryClient: QueryClient) => ({
 
 export const useSaveIntakeDraft = () => useMutation(saveIntakeDraftOptions(useQueryClient()));
 
+export type DiscardIntakeDraftVars = { draftId: string; signal?: AbortSignal };
+
 export const discardIntakeDraftOptions = (queryClient: QueryClient) => ({
-  mutationFn: (draftId: string) => api.intakeDrafts.discard(draftId, intakeDraftTimeout()),
-  onSuccess: (_: unknown, draftId: string) => {
+  mutationFn: ({ draftId, signal = intakeDraftTimeout() }: DiscardIntakeDraftVars) =>
+    api.intakeDrafts.discard(draftId, signal),
+  onSuccess: (_: unknown, { draftId }: DiscardIntakeDraftVars) => {
     queryClient.removeQueries({ queryKey: qk.intakeDraft(draftId) });
     invalidateDraftViews(queryClient);
   },
