@@ -29,6 +29,13 @@ CODEOWNERS paths (packages/core/, packages/ai/, infra/) get the owner's own read
 - Link: `docs/specs/…` or `docs/adr/…`
 - Invariant touched (one line):
 
+## Tracker
+
+<!-- One line, the Linear ticket URL without the title slug at the end (this repo is public):
+"Fixes <LINEAR_ISSUE_URL>" when this PR finishes the ticket: the merge closes it.
+"Part of <LINEAR_ISSUE_URL>" when more PRs will follow: links only.
+"None" when there is no ticket. Never write security details here. -->
+
 ## Problem
 
 <!-- What was wrong or missing? -->
