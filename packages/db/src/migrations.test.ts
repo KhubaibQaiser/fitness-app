@@ -81,3 +81,81 @@ describe('migration 0020 (vitals.replaces_id)', () => {
     expect(rows).toEqual([{ column_name: 'replaces_id', is_nullable: 'YES' }]);
   });
 });
+
+describe('migration 0021 (idempotency_keys claims)', () => {
+  const OTHER_ORG = '00000000-0000-7000-8000-000000000009';
+  const OTHER_USER = '00000000-0000-7000-8000-00000000000a';
+
+  const migrated = async () => {
+    const client = new PGlite();
+    const pglite = drizzle(client);
+    const upTo20 = migrationsUpTo(20);
+    await migrate(pglite, { migrationsFolder: upTo20 });
+    rmSync(upTo20, { recursive: true });
+    await client.exec(`
+      insert into idempotency_keys (key, request_hash, response_status, response_body, expires_at)
+      values ('stored', 'hash', 201, '{"id":1}', '2026-12-24T00:00:00Z');
+    `);
+    await migrate(pglite, { migrationsFolder });
+    return client;
+  };
+  const claim = (client: PGlite, org: string, user: string, key: string) =>
+    client.query(
+      `insert into idempotency_keys
+         (org_id, user_id, key, request_hash, claim_id, claimed_until, expires_at)
+       values ($1, $2, $3, 'hash', gen_random_uuid(), now() + interval '60 seconds',
+               now() + interval '24 hours')`,
+      [org, user, key],
+    );
+
+  it('keeps the stored answers as they were', async () => {
+    const client = await migrated();
+    const { rows } = await client.query(
+      `select key, request_hash, response_status, response_body,
+              org_id, user_id, claim_id, claimed_until, saved_at
+       from idempotency_keys`,
+    );
+    expect(rows).toEqual([
+      {
+        key: 'stored',
+        request_hash: 'hash',
+        response_status: 201,
+        response_body: { id: 1 },
+        org_id: null,
+        user_id: null,
+        claim_id: null,
+        claimed_until: null,
+        saved_at: null,
+      },
+    ]);
+  });
+
+  it('takes a claim before there is an answer, once per organization, user and key', async () => {
+    const client = await migrated();
+    await claim(client, ORG, USER, 'k');
+    await expect(claim(client, ORG, USER, 'k')).rejects.toMatchObject({ code: '23505' });
+    await claim(client, ORG, OTHER_USER, 'k');
+    await claim(client, OTHER_ORG, USER, 'k');
+    const { rows } = await client.query(
+      `select count(*)::int as claims from idempotency_keys
+       where key = 'k' and response_status is null and saved_at is null`,
+    );
+    expect(rows).toEqual([{ claims: 3 }]);
+  });
+
+  it('still takes a row the way the running API stores one, and requires a key', async () => {
+    const client = await migrated();
+    const store = (key: string | null) =>
+      client.query(
+        `insert into idempotency_keys (key, request_hash, response_status, response_body, expires_at)
+         values ($1, 'hash', 200, '{}', now() + interval '24 hours') on conflict do nothing`,
+        [key],
+      );
+    await store('from the running API');
+    const { rows } = await client.query(
+      `select response_status from idempotency_keys where key = 'from the running API'`,
+    );
+    expect(rows).toEqual([{ response_status: 200 }]);
+    await expect(store(null)).rejects.toMatchObject({ code: '23502' });
+  });
+});
