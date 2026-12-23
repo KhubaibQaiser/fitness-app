@@ -109,6 +109,7 @@ export const usePlanDeckPublish = ({
     close: () => {
       if (!publish.isPending) setOpen(false);
     },
+    hide: () => setOpen(false),
     tickOutside: tick('outside'),
     tickReviewed: tick('reviewed'),
     act: () => {
