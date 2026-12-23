@@ -8,10 +8,11 @@ import {
   intakeProblems,
   intakeToCreate,
   refusedFields,
+  rowLine,
   summarise,
 } from './intake-create';
 import { intakeFromDraft, intakeToDraft } from './intake-draft-data';
-import { blankIntake, type IntakeValues } from './intake-values';
+import { blankIntake, INTAKE_MEASURES, type IntakeValues } from './intake-values';
 
 const METRIC: UnitPrefs = { weight: 'kg', height: 'cm', length: 'cm' };
 const IMPERIAL: UnitPrefs = { weight: 'lb', height: 'ft_in', length: 'in' };
@@ -200,9 +201,27 @@ describe('a client that was not created (design section 6)', () => {
   });
 
   it('claims no field when it does not know one, or when the server failed', () => {
-    expect(refusedFields(refusal('#/client/name', '#/other'), null)).toBeNull();
+    expect(refusedFields(refusal('#/other'), null)).toBeNull();
     expect(refusedFields(new ApiError(500, 'INTERNAL', 'x'), null)).toBeNull();
     expect(refusedFields(new TypeError('Failed to fetch'), null)).toBeNull();
+  });
+
+  it('keeps the fields it knows beside one it does not, and opens Goal and Diet for theirs', () => {
+    const refused = refusedFields(refusal('#/other', '#/dietary/3', '#/client/medicalFlags'), null);
+    expect(Object.keys(refused ?? {}).sort()).toEqual(['conditions', 'dietary']);
+    expect(summarise(refused ?? {})?.step).toBe(3);
+    expect(summarise(refusedFields(refusal('#/dietary'), null) ?? {})?.step).toBe(4);
+  });
+
+  it('gives a row of narrow wells one line that names the bad ones (shared 9.37)', () => {
+    const refused = refusedFields(refusal('#/vitals/waistCm', '#/vitals/armLeftCm'), null) ?? {};
+    expect(rowLine(refused, INTAKE_MEASURES)).toBe(
+      'Waist and left arm: this number was not accepted. Check it and try again.',
+    );
+    expect(rowLine({ ...refused, chestCm: 'Enter a valid number' }, INTAKE_MEASURES)).toBe(
+      'Waist and left arm: this number was not accepted. Check it and try again. Chest: enter a valid number.',
+    );
+    expect(rowLine({ weight: 'x' }, INTAKE_MEASURES)).toBeUndefined();
   });
 
   it('says the connection dropped only when it did', () => {

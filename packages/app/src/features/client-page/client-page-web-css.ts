@@ -68,7 +68,7 @@ export const clientPageWebCss = (): string => {
     `${T} .peek span{flex:none;color:var(--gd-ink2);}` +
     `${T} .stuck .kind{opacity:0;}${T} .stuck .peek{opacity:1;}` +
     // The name and the safety line (5.2).
-    `${T} .nm{font:650 32px/36px var(--f-display);letter-spacing:-.025em;margin-top:4px;color:var(--gd-ink);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;}` +
+    `${T} .nm{font:650 32px/39px var(--f-display);letter-spacing:-.025em;margin-top:4px;color:var(--gd-ink);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;}` +
     `${T} .care{display:flex;flex-direction:row;align-items:flex-start;gap:6px;margin-top:8px;font-size:14px;line-height:20px;font-weight:500;color:var(--gd-flag);}` +
     `${T} .care>div{margin-top:2px;flex:none;}` +
     // The sections row (5.3, shared 9.22, 9.23) and the pinned bar.
@@ -268,7 +268,7 @@ export const clientPageWebCss = (): string => {
     `@media (min-width:1024px) and (max-width:1279px){${T} .card2{right:max(${d.compactEnd}px,calc(100% - ${d.compactStart + d.maxWidth}px));}}` +
     `@media (min-width:1280px){` +
     `${T} .card2{left:${d.start}px;right:max(${d.end}px,calc(100% - ${d.start + d.maxWidth + d.end}px));}` +
-    `${T} .nm{font-size:40px;line-height:44px;}${T} .num{font-size:56px;line-height:56px;}` +
+    `${T} .nm{font-size:40px;line-height:48px;}${T} .num{font-size:56px;line-height:56px;}` +
     `}` +
     clientPageProgressCss(T) +
     clientPageSkeletonCss(T)

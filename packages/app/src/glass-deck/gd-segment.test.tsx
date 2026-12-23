@@ -10,6 +10,7 @@ vi.mock('react-native', () => ({
 }));
 vi.mock('@gymos/ui', () => ({
   GD_MS: { fade: 140 },
+  gdClippedLine: (size: number) => size + 3,
   GdIcon: ({ name, color }: { name: string; color: string }) => (
     <i data-icon={name} data-color={color} />
   ),

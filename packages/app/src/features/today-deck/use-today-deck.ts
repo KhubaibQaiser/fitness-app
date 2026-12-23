@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from '@gymos/platform';
 import { useReducedMotion } from '@gymos/ui';
+import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { useHandoffDataHold } from '../handoff/use-handoff-data-hold';
 import { isNetworkFailure } from '../home/today-queue';
@@ -26,7 +27,8 @@ export const useTodayDeck = () => {
   const router = useAppRouter();
   const today = useTodaySource();
   const { width, height } = useWindowDimensions();
-  const layout = deckLayout(width, height, useSafeAreaInsets().bottom, useGdContentStart());
+  const safeBottom = useSafeAreaInsets().bottom;
+  const layout = deckLayout(width, height, safeBottom, useGdContentStart());
   const reduced = useReducedMotion();
   const [attempt, setAttempt] = useState(0);
 
@@ -70,6 +72,7 @@ export const useTodayDeck = () => {
 
   return {
     layout,
+    noteBox: gdPageNoteBox(layout.phone ? null : layout.pad.start, safeBottom),
     reduced,
     failed,
     // A server fault reads differently from a lost connection (4.7).

@@ -59,6 +59,8 @@ const FIELDS: readonly (readonly [IntakeFieldId, FieldInfo])[] = [
     'targetWeight',
     { step: 3, label: 'Target weight', pointer: '/goal/targetWeightKg', isNumber: true },
   ],
+  ['conditions', { step: 3, label: 'Medical conditions', pointer: '/client/medicalFlags' }],
+  ['dietary', { step: 4, label: 'Diet', pointer: '/dietary' }],
   ['signature', { step: 5, label: 'Signature', pointer: '/client/intake' }],
 ];
 
@@ -84,6 +86,8 @@ export const intakeProblems = (
   ...validateIntakeStep(3, v, prefs, defaultCountry),
 });
 
+export const NUMBER_REFUSED = 'This number was not accepted. Check it and try again.';
+
 export const refusedFields = (error: unknown, refusal: string | null): IntakeErrors | null => {
   if (!(error instanceof ApiError) || error.status !== 422) return null;
   if (error.code === 'NUTRITION_REFUSAL')
@@ -92,12 +96,13 @@ export const refusedFields = (error: unknown, refusal: string | null): IntakeErr
   const refused: IntakeErrors = {};
   for (const { pointer } of error.errors) {
     const id = fieldAt(pointer);
-    if (id === undefined) return null;
+    if (id === undefined) continue;
     const isNumber = FIELDS.some(([f, info]) => f === id && info.isNumber === true);
-    refused[id] =
-      `This ${isNumber ? 'number' : 'answer'} was not accepted. Check it and try again.`;
+    refused[id] = isNumber
+      ? NUMBER_REFUSED
+      : 'This answer was not accepted. Check it and try again.';
   }
-  return refused;
+  return Object.keys(refused).length === 0 ? null : refused;
 };
 
 export type IntakeSummary = {
@@ -124,6 +129,26 @@ export const summarise = (errors: IntakeErrors): IntakeSummary | null => {
     title: `The client wasn't created: ${count}${isAllHere ? ' here' : ''}`,
     lines: failing.map((f) => `${f.label}: ${lowerFirst(f.said).replace(/\.$/, '')}.`),
   };
+};
+
+/** One line under a row of narrow wells, naming the bad ones (shared 9.37). */
+export const rowLine = (
+  errors: IntakeErrors,
+  fields: readonly (readonly [IntakeFieldId, string])[],
+): string | undefined => {
+  const named = new Map<string, string[]>();
+  for (const [id, label] of fields) {
+    const said = errors[id];
+    if (said !== undefined) named.set(said, [...(named.get(said) ?? []), label]);
+  }
+  if (named.size === 0) return undefined;
+  const lines = [...named].map(([said, [first = '', ...rest]]) => {
+    const last = rest.pop();
+    const labels = [first, ...rest.map(lowerFirst)].join(', ');
+    const all = last === undefined ? labels : `${labels} and ${lowerFirst(last)}`;
+    return `${all}: ${lowerFirst(said).replace(/\.$/, '')}.`;
+  });
+  return lines.join(' ');
 };
 
 export type IntakeCreateFailure = { title: string; line: string };

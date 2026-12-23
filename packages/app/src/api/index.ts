@@ -12,6 +12,7 @@ import {
 } from '@tanstack/react-query';
 import {
   api,
+  ApiError,
   type ClientScope,
   type IntakeDraft,
   type IntakeDraftInput,
@@ -264,20 +265,34 @@ export const useCreateClient = () => {
 
 export type OnboardClientVars = OnboardClientInput & { idempotencyKey?: string };
 
+export const refreshOnboarded = (queryClient: QueryClient, clientId: string, draftId?: string) => {
+  invalidateClient(queryClient, clientId);
+  // The server deleted the draft with the client; Today and the pulse are refreshed above.
+  if (draftId !== undefined) queryClient.removeQueries({ queryKey: qk.intakeDraft(draftId) });
+  void queryClient.invalidateQueries({ queryKey: qk.intakeDrafts });
+};
+
 /** Onboarding's mutation; apart from the hook so tests can run it without React. */
 export const onboardClientOptions = (queryClient: QueryClient) => ({
   mutationFn: ({ idempotencyKey, ...input }: OnboardClientVars) =>
     api.clients.onboard(input, idempotencyKey),
-  onSuccess: (data: OnboardClientResult, input: OnboardClientInput) => {
-    void queryClient.invalidateQueries({ queryKey: qk.clients() });
-    invalidateClient(queryClient, data.client.id);
-    // The server deleted the draft with the client; Today and the pulse are refreshed above.
-    if (input.draftId !== undefined) {
-      queryClient.removeQueries({ queryKey: qk.intakeDraft(input.draftId) });
-    }
-    void queryClient.invalidateQueries({ queryKey: qk.intakeDrafts });
-  },
+  onSuccess: (data: OnboardClientResult, input: OnboardClientInput) =>
+    refreshOnboarded(queryClient, data.client.id, input.draftId),
 });
+
+export const findClient = async (
+  clientId: string,
+  signal: AbortSignal,
+): Promise<{ id: string; name: string } | null> => {
+  try {
+    const { client } = await api.clients.detail(clientId, signal);
+    return { id: client.id, name: client.name };
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404 && error.code === 'NOT_FOUND')
+      return null;
+    throw error;
+  }
+};
 
 export const useOnboardClient = () => useMutation(onboardClientOptions(useQueryClient()));
 

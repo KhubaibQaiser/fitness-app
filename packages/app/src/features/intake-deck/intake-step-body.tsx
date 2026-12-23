@@ -5,6 +5,7 @@ import { GdAccordion } from '../../glass-deck/gd-accordion/gd-accordion';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { IntakeActivity } from './intake-activity';
+import { NUMBER_REFUSED, rowLine } from './intake-create';
 import { IntakeField } from './intake-field';
 import { IntakeFieldError } from './intake-field-error';
 import { switchHeightUnit } from './intake-height-unit';
@@ -17,6 +18,11 @@ const UNITS = [
   { id: 'ft_in', label: 'ft, in' },
 ] as const;
 
+const SIZES = [
+  ['height', 'Height'],
+  ['weight', 'Weight'],
+] as const;
+
 /**
  * Step 2, Body and activity (design 4): the height in the client's own unit (switch in the heading row), the
  * weight in the coach's unit, the measurements in an accordion, then Activity.
@@ -24,6 +30,17 @@ const UNITS = [
 export const IntakeStepBody = ({ m }: { m: IntakeModel }) => {
   const v = m.values;
   const heightLine = useId();
+  const sizeLine = useId();
+  const measureLine = useId();
+  const isRefused = (id: 'height' | 'weight') => m.errors[id] === NUMBER_REFUSED;
+  const refusedSize = rowLine(
+    m.errors,
+    SIZES.filter(([id]) => isRefused(id)),
+  );
+  const heightGroup = {
+    invalid: m.errors.height !== undefined,
+    lineId: isRefused('height') ? sizeLine : heightLine,
+  };
   const measured = INTAKE_MEASURES.some(([k]) => v[k] !== '' || m.errors[k] !== undefined);
   const [open, setOpen] = useState<string | null>(measured ? 'meas' : null);
   const length = m.prefs.length;
@@ -60,6 +77,7 @@ export const IntakeStepBody = ({ m }: { m: IntakeModel }) => {
               required
               unit="cm"
               value={v.heightCm}
+              {...(isRefused('height') ? { group: heightGroup } : {})}
               onChange={(heightCm) => m.edit({ heightCm }, ['height'])}
               input={{ inputMode: 'decimal', returnKeyType: 'next' }}
             />
@@ -75,7 +93,7 @@ export const IntakeStepBody = ({ m }: { m: IntakeModel }) => {
                   unit="ft"
                   value={v.heightFt}
                   onChange={(heightFt) => m.edit({ heightFt }, ['height'])}
-                  group={{ invalid: m.errors.height !== undefined, lineId: heightLine }}
+                  group={heightGroup}
                   input={{ inputMode: 'decimal', returnKeyType: 'next' }}
                 />
                 <IntakeField
@@ -86,11 +104,14 @@ export const IntakeStepBody = ({ m }: { m: IntakeModel }) => {
                   unit="in"
                   value={v.heightIn}
                   onChange={(heightIn) => m.edit({ heightIn }, ['height'])}
-                  group={{ invalid: m.errors.height !== undefined, lineId: heightLine }}
+                  group={heightGroup}
                   input={{ inputMode: 'decimal', returnKeyType: 'next' }}
                 />
               </span>
-              <IntakeFieldError id={heightLine} error={m.errors.height} />
+              <IntakeFieldError
+                id={heightLine}
+                error={isRefused('height') ? undefined : m.errors.height}
+              />
             </span>
           )}
           <IntakeField
@@ -101,10 +122,12 @@ export const IntakeStepBody = ({ m }: { m: IntakeModel }) => {
             required
             unit={m.prefs.weight}
             value={v.weight}
+            {...(isRefused('weight') ? { group: { invalid: true, lineId: sizeLine } } : {})}
             onChange={(weight) => m.edit({ weight }, ['weight'])}
             input={{ inputMode: 'decimal', returnKeyType: 'next' }}
           />
         </span>
+        <IntakeFieldError id={sizeLine} error={refusedSize} />
         <span className="acc">
           <GdAccordion
             open={open}
@@ -126,11 +149,13 @@ export const IntakeStepBody = ({ m }: { m: IntakeModel }) => {
                           label={label}
                           unit={length}
                           value={v[key]}
+                          group={{ invalid: m.errors[key] !== undefined, lineId: measureLine }}
                           onChange={(text) => m.edit({ [key]: text }, [key])}
                           input={{ inputMode: 'decimal' }}
                         />
                       ))}
                     </span>
+                    <IntakeFieldError id={measureLine} error={rowLine(m.errors, INTAKE_MEASURES)} />
                   </span>
                 ),
               },

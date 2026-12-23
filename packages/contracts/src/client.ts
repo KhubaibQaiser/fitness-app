@@ -580,7 +580,8 @@ export const api = {
       request<T.OnboardClientResult>('POST', '/v1/clients/onboard', input, {
         headers: { 'idempotency-key': idempotencyKey },
       }),
-    detail: (clientId: string) => request<T.ClientDetail>('GET', `/v1/clients/${clientId}`),
+    detail: (clientId: string, signal?: AbortSignal) =>
+      request<T.ClientDetail>('GET', `/v1/clients/${clientId}`, undefined, { signal }),
     /** Check-ins, vitals and plan publishes on one time axis, with the goal (F7.4). */
     progress: (clientId: string) =>
       request<T.ProgressSeries>('GET', `/v1/clients/${clientId}/progress`),

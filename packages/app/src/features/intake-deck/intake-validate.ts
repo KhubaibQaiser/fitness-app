@@ -21,6 +21,8 @@ export type IntakeFieldId =
   | 'activity'
   | 'goal'
   | 'targetWeight'
+  | 'conditions'
+  | 'dietary'
   | 'signature'
   | (typeof INTAKE_MEASURES)[number][0];
 

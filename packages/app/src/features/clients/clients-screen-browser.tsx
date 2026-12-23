@@ -53,10 +53,13 @@ export const ClientsScreenBrowser = ({ openId }: { openId: string | null }) => {
         </View>
       )}
       {note === null ? null : (
-        // Lifted off the bottom at every width, as the prototype's `#note` (measured title at 361 and 439).
+        // Centred in the content area, as every page's full-page note.
         <Box
           className={CLIENTS_RING_CLASS}
-          style={{ position: 'absolute', inset: 0, zIndex: 3, paddingBottom: m.noteBottom }}
+          style={{
+            ...m.noteBox,
+            zIndex: 3,
+          }}
           pointerEvents="box-none"
         >
           <GdEmptyNote

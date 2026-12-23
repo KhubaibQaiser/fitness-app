@@ -39,11 +39,11 @@ describe('weights', () => {
 });
 
 describe('text styles', () => {
-  it('phone card name is 32/36 at -.025em, desktop 40/44', () => {
+  it('phone card name is 32/39 at -.025em, desktop 40/48', () => {
     const phone = gdTextStyle('cardName', 'phone');
-    expect(phone).toMatchObject({ fontSize: 32, lineHeight: 36, fontWeight: '650' });
+    expect(phone).toMatchObject({ fontSize: 32, lineHeight: 39, fontWeight: '650' });
     expect(phone.letterSpacing).toBeCloseTo(-0.8);
-    expect(gdTextStyle('cardName', 'desktop')).toMatchObject({ fontSize: 40, lineHeight: 44 });
+    expect(gdTextStyle('cardName', 'desktop')).toMatchObject({ fontSize: 40, lineHeight: 48 });
   });
   it('takes the alt weight where the doc names one, and refuses it elsewhere', () => {
     expect(gdTextStyle('segmentedLabel', 'phone').fontWeight).toBe('500');
@@ -67,7 +67,15 @@ describe('text styles', () => {
     expect(gdTextStyle('buttonTodayRow', 'phone').lineHeight).toBe(24);
   });
   it('line height 1 means the font size', () => {
-    expect(gdTextStyle('dockLabel', 'desktop').lineHeight).toBe(12);
+    expect(gdTextStyle('tokenMore', 'desktop').lineHeight).toBe(13);
+  });
+  it('a label that truncates has room for descenders', () => {
+    for (const role of ['segmentedLabel', 'dockLabel', 'chipLabel', 'cardName'] as const) {
+      for (const bp of ['phone', 'compact', 'desktop'] as const) {
+        const { fontSize, lineHeight } = gdTextStyle(role, bp);
+        expect(lineHeight).toBeGreaterThanOrEqual(1.2 * fontSize);
+      }
+    }
   });
   it('covers every role named for Today', () => {
     expect(Object.keys(GD_TYPE_ROLES)).toEqual(

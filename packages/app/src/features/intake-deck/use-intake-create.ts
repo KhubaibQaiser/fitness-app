@@ -45,6 +45,7 @@ export const useIntakeCreate = ({
   openClient: (clientId: string) => void;
 }) => {
   const arrival = useRef<((isStill: boolean) => void) | null>(null);
+  const missed = useRef<IntakeErrors | null>(null);
   const strokes = useRef<SignatureStroke[]>([]);
   const [signature, setSignature] = useState<string | null>(null);
   const [phase, setPhase] = useState<GdGoPhase>('idle');
@@ -59,10 +60,14 @@ export const useIntakeCreate = ({
     return true;
   };
 
-  const land = (result: IntakeCreated | Error, isOnScreen: boolean) => {
+  const land = (
+    result: IntakeCreated | Error,
+    isOnScreen: boolean,
+    pressed: { name: string; refusal: string | null },
+  ) => {
     if (!(result instanceof Error)) {
       setPhase('success');
-      const said = `${intakeCalled(values.name)} added`;
+      const said = `${intakeCalled(pressed.name)} added`;
       if (!isOnScreen) {
         toast.success(said);
         return;
@@ -77,8 +82,13 @@ export const useIntakeCreate = ({
       return;
     }
     setPhase('idle');
-    const refused = refusedFields(result, refusal);
-    if (isOnScreen && refused !== null && showProblems(refused)) return;
+    const refused = refusedFields(result, pressed.refusal);
+    if (refused !== null && !isOnScreen) {
+      missed.current = refused;
+      toast.error(NOT_CREATED_AWAY);
+      return;
+    }
+    if (refused !== null && showProblems(refused)) return;
     const failed = createFailure(result);
     setFailure(failed);
     if (isOnScreen) onFailed(failed);
@@ -89,7 +99,12 @@ export const useIntakeCreate = ({
   useEffect(() => {
     latest.current = land;
   });
-  useEffect(() => () => arrival.current?.(false), []);
+  useEffect(() => {
+    const refused = missed.current;
+    missed.current = null;
+    if (refused !== null) showProblems(refused);
+    return () => arrival.current?.(false);
+  }, []);
 
   return {
     strokes,
@@ -110,9 +125,9 @@ export const useIntakeCreate = ({
         onUnsigned("The client's signature is needed");
         return;
       }
+      const pressed = { name: values.name, refusal };
       const isStarted = saving.create({
         answers: { step: 5, data: intakeToDraft(values, prefs) },
-        isSaved: false,
         inputFor: (draftId, signedAt) =>
           intakeToCreate(
             values,
@@ -121,7 +136,7 @@ export const useIntakeCreate = ({
             { signaturePngBase64: signature, signedAt },
             draftId,
           ),
-        done: (result, isOnScreen) => latest.current(result, isOnScreen),
+        done: (result, isOnScreen) => latest.current(result, isOnScreen, pressed),
       });
       if (!isStarted) return;
       setPhase('waiting');
