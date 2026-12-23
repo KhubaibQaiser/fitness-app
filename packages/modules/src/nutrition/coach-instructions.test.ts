@@ -95,6 +95,35 @@ describe('readInstructions', () => {
     expect(readInstructions(richText)).toEqual({ ok: true, value: { richText, plainText } });
   });
 
+  it.each([
+    ['a script inside a list', '<ul><li>a<script>steal()</script></li></ul><p>b</p>'],
+    ['a script that is never closed', '<p>a b</p><script>steal()'],
+    ['a tag that is never closed', '<p>a b</p><img src="x" onerror="steal()"'],
+    ['a quote that is never closed', '<p>a b</p><p title="steal()>c</p>'],
+    ['attributes on kept tags', '<p onclick="steal()"><b style="steal()">a</b> b</p>'],
+    ['an attribute that holds a tag', '<p title="<script>steal()</script>">a b</p>'],
+    ['a slash for a space', '<p/onclick=steal()>a b</p>'],
+    ['mixed case and line breaks', '<P>a<ScRiPt\n>steal()</sCrIpT\n> b</P>'],
+    ['a comment', '<p>a<!-- <script>steal()</script> --> b</p>'],
+    ['a drawing', '<p>a<svg onload="steal()"><path d="steal()"/></svg> b</p>'],
+    ['tags closed in the wrong order', '<p><b>a<i onclick="steal()"> b</b></i></p>'],
+  ])('lets no tag or attribute through from %s', (_, input) => {
+    const read = readInstructions(input);
+    if (!read.ok) throw new Error(read.error.code);
+    const { richText, plainText } = read.value;
+    expect(richText.replace(/<\/?(?:p|br|b|i|ul|li)>/g, '')).not.toMatch(/[<>]/);
+    expect(plainText).toMatch(/a[^]*b/);
+    expect(plainText).not.toMatch(/[<>]/);
+    expect(richText + plainText).not.toMatch(/steal|onclick|onerror|onload|style|title/i);
+  });
+
+  it('leaves only words of a tag split around another tag', () => {
+    expect(readInstructions('<p>a<scr<script>x()</script>ipt>b</p>')).toEqual({
+      ok: true,
+      value: { richText: '<p>ax()ipt&gt;b</p>', plainText: 'ax()ipt b' },
+    });
+  });
+
   it('keeps the text on the page when only signs were typed', () => {
     const richText = '<p>&lt;&gt;</p>';
     expect(readInstructions(richText)).toEqual({ ok: true, value: { richText, plainText: '' } });
