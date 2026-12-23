@@ -1,5 +1,6 @@
 'use client';
 
+import { View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
 
 export const PlanDeckAdded = ({
@@ -15,7 +16,7 @@ export const PlanDeckAdded = ({
   unsure: boolean;
   onUndo: () => void;
 }) => (
-  <p className="undo5">
+  <View className="undo5">
     <GdIcon name="check" use="wellHeading" color="currentColor" />
     <span>{`Option ${letter} added by the planner.`}</span>
     {unsure ? null : (
@@ -28,5 +29,5 @@ export const PlanDeckAdded = ({
         {error}
       </span>
     )}
-  </p>
+  </View>
 );

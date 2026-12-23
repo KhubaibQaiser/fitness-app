@@ -9,7 +9,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { type Action } from '@gymos/core/rbac';
 import { schema as s, seed, type Db, type SeedResult } from '@gymos/db';
 import { resolvePrincipal } from '../identity';
-import { writeDietaryProfileTx } from '../nutrition/dietary';
+import { putProfile, writeDietaryProfileTx } from '../nutrition/dietary';
 import { resolveClientScope, type ClientScopeChoice } from './client-scope';
 import { getProgressSeries } from './progress';
 import { getTodayQueue, orderTodayGroups, type TodayItem, type TodayQueue } from './today';
@@ -570,8 +570,91 @@ describe('F7.10: the coach, the reason detail, the week and recent activity', ()
     expect(detailOf(blockedId)).toEqual({
       kind: 'PLAN_NEEDS_REVIEW',
       conflicts: [{ foodName: food.name, allergen: food.allergen }],
+      ruleConflicts: [],
     });
-    expect(detailOf(ids.Bilal ?? '')).toEqual({ kind: 'PLAN_NEEDS_REVIEW', conflicts: [] });
+    expect(detailOf(ids.Bilal ?? '')).toEqual({
+      kind: 'PLAN_NEEDS_REVIEW',
+      conflicts: [],
+      ruleConflicts: [],
+    });
+  });
+
+  it('names the foods of a plan held for a food rule once each', async () => {
+    const [meat] = (
+      await db
+        .select({ id: s.foods.id, name: s.foods.name, flags: s.foods.dietaryFlags })
+        .from(s.foods)
+        .orderBy(s.foods.name)
+    ).filter((f) => f.flags.vegan !== true);
+    if (!meat) throw new Error('no seeded food that is not vegan');
+    const clientId = await addClient({
+      name: 'Demo client 3',
+      plans: [{ version: 1, status: 'PUBLISHED' }],
+    });
+    const [plan] = await db.select().from(s.mealPlans).where(eq(s.mealPlans.clientId, clientId));
+    if (!plan) throw new Error('plan missing');
+    const item = {
+      planId: plan.id,
+      mealIndex: 1,
+      mealSlot: 'lunch' as const,
+      mealName: 'Lunch',
+      foodId: meat.id,
+      portionGrams: 100,
+      macros: { kcal: 300, proteinG: 20, fatG: 10, carbsG: 30 },
+    };
+    await db.insert(s.mealPlanItems).values([
+      { ...item, day: 1 },
+      { ...item, day: 2 },
+    ]);
+    const saved = await putProfile(
+      db,
+      { userId: seeded.coachUserId, outletId: seeded.outletId },
+      clientId,
+      [{ type: 'RELIGIOUS', code: 'religious:vegan' }],
+    );
+    expect(saved.planFlagged).toBe(true);
+
+    const { groups } = await queueFor(seeded.coachUserId);
+    expect(groups.plansBlocked.find((i) => i.clientId === clientId)?.detail).toEqual({
+      kind: 'PLAN_NEEDS_REVIEW',
+      conflicts: [],
+      ruleConflicts: [{ foodName: meat.name, rule: 'vegan' }],
+    });
+  });
+
+  it('names a food that clashes with an allergy and a food rule once', async () => {
+    const [egg] = await db
+      .select({ id: s.foods.id, name: s.foods.name })
+      .from(s.foods)
+      .where(eq(s.foods.name, 'Egg (whole, boiled)'));
+    if (!egg) throw new Error('no seeded egg');
+    const clientId = await addClient({
+      name: 'Demo client 4',
+      plans: [{ version: 1, status: 'NEEDS_REVIEW' }],
+    });
+    const [plan] = await db.select().from(s.mealPlans).where(eq(s.mealPlans.clientId, clientId));
+    if (!plan) throw new Error('plan missing');
+    await db.insert(s.mealPlanItems).values({
+      planId: plan.id,
+      day: 1,
+      mealIndex: 0,
+      mealSlot: 'breakfast',
+      mealName: 'Breakfast',
+      foodId: egg.id,
+      portionGrams: 100,
+      macros: { kcal: 155, proteinG: 13, fatG: 11, carbsG: 1 },
+    });
+    await putProfile(db, { userId: seeded.coachUserId, outletId: seeded.outletId }, clientId, [
+      { type: 'ALLERGY_SEVERE', code: 'allergen:egg' },
+      { type: 'RELIGIOUS', code: 'religious:vegan' },
+    ]);
+
+    const { groups } = await queueFor(seeded.coachUserId);
+    expect(groups.plansBlocked.find((i) => i.clientId === clientId)?.detail).toEqual({
+      kind: 'PLAN_NEEDS_REVIEW',
+      conflicts: [{ foodName: egg.name, allergen: 'egg' }],
+      ruleConflicts: [],
+    });
   });
 
   it('keeps the blocked plan but no detail without dietary.read', async () => {
