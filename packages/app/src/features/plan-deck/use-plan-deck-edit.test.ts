@@ -244,7 +244,7 @@ describe('swap, remove and add', () => {
     sent(1).ok();
     await settled();
     expect(m.sent).toHaveLength(2);
-    expect(hook().amountOf({ ...rice, grams: 45 })).toBe(45);
+    expect(hook().amountOf({ ...rice, amount: 45 })).toBe(45);
   });
   it('an amount save that ends during a swap leaves the swap busy', async () => {
     hook().step(rice, 1);
