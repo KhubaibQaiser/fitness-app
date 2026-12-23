@@ -313,6 +313,23 @@ describe('Glass Deck Today', () => {
     expect(host.textContent).toContain("Can't load today");
   });
 
+  it('a cleared day drops the filters and the queue, on the phone and on desktop', () => {
+    vi.useFakeTimers();
+    for (const width of [390, 1440]) {
+      dims.width = width;
+      try {
+        api.today = query(today([], { done: 8, total: 8, endsOn: '2026-12-13' }));
+        const host = mount();
+        tick(1000);
+        expect(host.textContent).toContain('Today is clear.');
+        expect(host.textContent).not.toContain('Overdue');
+        expect(host.querySelector('[aria-label="Today\'s clients, in order"]')).toBeNull();
+      } finally {
+        dims.width = 390;
+      }
+    }
+  });
+
   it('a cleared day shows the hero: the line, the next check-in and Open Clients', () => {
     vi.useFakeTimers();
     api.today = query(today([], { done: 8, total: 8, endsOn: '2026-12-13' }));
@@ -555,7 +572,7 @@ describe('Glass Deck Today', () => {
     // The done moment (700 ms), the wait before the ring flies (460 ms), the flight and the landing.
     for (let i = 0; i < 6; i++) tick(500);
     for (const n of [1, 2, 3])
-      expect(host.querySelector(`[aria-label="Demo client ${n}. Done"]`)).not.toBeNull();
+      expect(host.querySelector(`[aria-label="Demo client ${n}. Done"]`)).toBeNull();
     expect(host.textContent).toContain('Today is clear.');
     expect(host.textContent).toContain('of 8 this week');
   });

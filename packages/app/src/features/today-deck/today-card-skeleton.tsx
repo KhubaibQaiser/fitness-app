@@ -2,12 +2,15 @@
 
 import { View } from 'react-native';
 import { GlassDeckSurface } from '@gymos/platform';
+import type { GdBreakpoint } from '@gymos/ui';
 import { GdSkeletonBlock } from '../../glass-deck/gd-skeleton-block';
+import { gdText } from '../../glass-deck/gd-text';
 import { tr } from './today-motion-style';
 import { TodaySkeletonBack } from './today-skeleton-back';
 
 /** `backs`: draw the two cards behind the front (phone layout only, O235); the desktop keeps one card. */
 export type TodayCardSkeletonProps = {
+  bp: GdBreakpoint;
   pad: number;
   fading: boolean;
   reduced: boolean;
@@ -21,7 +24,7 @@ const FILL = { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 } as co
  * two cards behind it placed as the loaded deck's, their strips showing (O235). Shown after 150 ms, with
  * no minimum time, faded out over 240 ms as the deck deals.
  */
-export const TodayCardSkeleton = ({ pad, fading, reduced, backs }: TodayCardSkeletonProps) => (
+export const TodayCardSkeleton = ({ bp, pad, fading, reduced, backs }: TodayCardSkeletonProps) => (
   <View aria-hidden style={[{ ...FILL, opacity: fading ? 0 : 1 }, tr('fade', reduced)]}>
     {backs ? <TodaySkeletonBack depth={2} pad={pad} /> : null}
     {backs ? <TodaySkeletonBack depth={1} pad={pad} /> : null}
@@ -32,9 +35,16 @@ export const TodayCardSkeleton = ({ pad, fading, reduced, backs }: TodayCardSkel
         style={{ flex: 1, padding: pad, paddingTop: 10, flexDirection: 'column' }}
       >
         <GdSkeletonBlock width="30%" height={16} />
-        <View style={{ height: 20 }} />
-        <GdSkeletonBlock width="64%" height={32} />
-        <View style={{ height: 14 }} />
+        <View
+          style={{
+            height: gdText('cardName', bp).lineHeight,
+            marginTop: 18,
+            marginBottom: 12,
+            justifyContent: 'center',
+          }}
+        >
+          <GdSkeletonBlock width="64%" height={32} />
+        </View>
         <GdSkeletonBlock width="92%" height={16} />
         <View style={{ height: 8 }} />
         <GdSkeletonBlock width="60%" height={16} />

@@ -12,7 +12,6 @@ export type TodayRailRowProps = {
   count: number;
   isDone: boolean;
   current: boolean;
-  quiet: boolean;
   look: GlassLook;
   register: (id: string) => (node: unknown) => void;
   onJump: (id: string) => void;
@@ -32,7 +31,6 @@ export const TodayRailRow = memo(
     count,
     isDone,
     current,
-    quiet,
     look,
     register,
     onJump,
@@ -60,7 +58,6 @@ export const TodayRailRow = memo(
         selected={current}
         onLens={current}
         done={isDone}
-        quiet={quiet}
         look={look}
         accessibilityLabel={tokenName(c, isDone)}
         onPress={() => onJump(c.id)}
