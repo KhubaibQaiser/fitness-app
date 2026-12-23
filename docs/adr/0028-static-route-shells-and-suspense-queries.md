@@ -35,7 +35,7 @@ QueryErrorResetBoundary
 
 **Limits of the evidence.** One screen, one query, no route id and no filters. Not checked: Android, a release build, a real device, light theme on native. In a development build React Native shows its error overlay over the error state. The skeleton-to-screen 1 px check (`route-skeletons.spec.ts`) has no case for this route yet.
 
-**Open before a roll-out.** A screen that waits on an id or changes filters needs the `enabled` and key-change rules above, and no screen has proven those under this structure yet. A draft that survives a background refetch means a save can overwrite a newer saved version without notice: the owner should confirm that behaviour or ask for a warning.
+**Open before a roll-out.** A screen that waits on an id or changes filters needs the `enabled` and key-change rules above, and no screen has proven those under this structure yet. A draft survives a background refetch; the owner ruled on 2026-12-22 that the draft is kept and a notice says a newer saved version exists, and the spike screen does that.
 
 ## Revision 2026-12-14
 

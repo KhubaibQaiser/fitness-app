@@ -33,8 +33,9 @@ export { pickPreferredPlanId } from './preferred-plan';
 export { pulseQueryOptions, usePulse } from './use-pulse';
 
 /*
- * Every read hook is `useQuery(xQueryOptions(...))`. Web screens read the same options with
- * `useSuspenseQuery`, native keeps `useQuery`, and both share one key and one function. The
+ * Every read hook is `useQuery(xQueryOptions(...))`. A screen converted to suspense reads the same
+ * options with `useSuspenseQuery` on web and native (meal instructions is the first; ADR-0028's proposed
+ * revision); other native screens keep `useQuery`. Both share one key and one function. The
  * options carry no `enabled` (useSuspenseQuery rejects it): hooks that wait add it themselves.
  */
 
