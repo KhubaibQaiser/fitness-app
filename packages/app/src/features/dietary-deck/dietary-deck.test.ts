@@ -69,7 +69,7 @@ describe('the impact on the published plan', () => {
     ]);
     expect(dietaryImpactBanner(two)[0]).toMatchObject({
       title: 'Saving puts plan v3 into Needs review',
-      sentence: 'Cheese omelette has milk. Lassi has milk. Cheese omelette has egg.',
+      sentence: 'Cheese omelette and Lassi have milk. Cheese omelette has egg.',
     });
     expect(dietaryHoldWords(two)).toEqual({
       title: 'Hold plan v3 for review?',
@@ -92,6 +92,26 @@ describe('the impact on the published plan', () => {
     );
     expect(said(vegan('A', 'B', 'C', 'D'))).toBe("A, B, C, and D aren't vegan.");
     expect(said(vegan('A', 'B', 'C', 'D', 'E'))).toBe("A, B, C, and 2 more aren't vegan.");
+  });
+  it('names three foods at most for an allergen, and foods with one name once', () => {
+    const egg = (...ids: string[]) => ids.map((id) => conflict(id, `Egg ${id}`, 'allergen:egg'));
+    expect(dietaryImpactBanner(preview(egg('a', 'b', 'c', 'd', 'e')))[0]?.sentence).toBe(
+      'Egg a, Egg b, Egg c, and 2 more have egg.',
+    );
+    const twins = preview([
+      conflict('a', 'Egg scrambled', 'allergen:egg'),
+      conflict('b', 'Egg scrambled', 'allergen:egg'),
+    ]);
+    expect(dietaryImpactBanner(twins)[0]?.sentence).toBe('Egg scrambled has egg.');
+  });
+  it('leaves a food out of the rule sentence when its allergen is already named', () => {
+    const both = preview(
+      [conflict('l', 'Lassi', 'allergen:milk')],
+      [broken('l', 'Lassi', 'vegan'), broken('c', 'Chicken breast', 'vegan')],
+    );
+    expect(dietaryImpactBanner(both)[0]?.sentence).toBe(
+      "Lassi has milk. Chicken breast isn't vegan.",
+    );
   });
   it('asks about an allergen and a food rule in one question', () => {
     const both = preview(

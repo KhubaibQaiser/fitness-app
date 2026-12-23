@@ -19,16 +19,39 @@ const conflictsOf = (preview: DietaryPreview) => [
   ...new Map(preview.conflicts.map((c) => [`${c.foodId} ${c.allergen}`, c])).values(),
 ];
 
-const ruleSentences = (preview: DietaryPreview): string[] => {
-  const foods = new Map<ReligiousCode, Map<string, string>>();
-  for (const c of preview.ruleConflicts)
-    foods.set(c.rule, (foods.get(c.rule) ?? new Map<string, string>()).set(c.foodId, c.foodName));
-  return [...foods].map(([rule, byId]) => {
-    const names = [...byId.values()];
+type Named = { key: string; foodName: string; one: string; many: string };
+
+const sentences = (found: readonly Named[]): string[] => {
+  const groups = new Map<string, { one: string; many: string; names: Set<string> }>();
+  for (const { key, foodName, one, many } of found) {
+    const group = groups.get(key) ?? { one, many, names: new Set<string>() };
+    group.names.add(foodName);
+    groups.set(key, group);
+  }
+  return [...groups.values()].map(({ one, many, names: all }) => {
+    const names = [...all];
     const more = names.length - NAMED;
     const shown = more > 1 ? [...names.slice(0, NAMED), `${more} more`] : names;
-    return `${andList.format(shown)} ${RULE_WORDS[rule][names.length === 1 ? 'one' : 'many']}.`;
+    return `${andList.format(shown)} ${names.length === 1 ? one : many}.`;
   });
+};
+
+const allergenSentences = (preview: DietaryPreview): string[] =>
+  sentences(
+    preview.conflicts.map(({ allergen, foodName }) => ({
+      key: allergen,
+      foodName,
+      one: `has ${allergenWord(allergen)}`,
+      many: `have ${allergenWord(allergen)}`,
+    })),
+  );
+
+const ruleSentences = (found: DietaryPreview['ruleConflicts']): string[] =>
+  sentences(found.map(({ rule, foodName }) => ({ key: rule, foodName, ...RULE_WORDS[rule] })));
+
+const withNoAllergen = ({ conflicts, ruleConflicts }: DietaryPreview) => {
+  const named = new Set(conflicts.map((c) => c.foodName));
+  return ruleConflicts.filter((c) => !named.has(c.foodName));
 };
 
 export const dietaryImpactBanner = (preview: DietaryPreview | null) =>
@@ -40,10 +63,9 @@ export const dietaryImpactBanner = (preview: DietaryPreview | null) =>
           tone: 'flag' as const,
           icon: 'warn' as const,
           title: `Saving puts plan v${preview.plan.version} into Needs review`,
-          sentence: [
-            ...conflictsOf(preview).map((c) => `${c.foodName} has ${allergenWord(c.allergen)}.`),
-            ...ruleSentences(preview),
-          ].join(' '),
+          sentence: [...allergenSentences(preview), ...ruleSentences(withNoAllergen(preview))].join(
+            ' ',
+          ),
         },
       ];
 
@@ -62,7 +84,7 @@ export const dietaryHoldWords = (preview: DietaryPreview) => {
               ? `1 food in the published plan has ${names}.`
               : `${allergic} foods in the published plan have ${names}.`,
           ]),
-      ...ruleSentences(preview),
+      ...ruleSentences(preview.ruleConflicts),
       `Saving moves the plan to Needs review until ${count === 1 ? 'it changes' : 'they change'}.`,
     ].join(' '),
   };

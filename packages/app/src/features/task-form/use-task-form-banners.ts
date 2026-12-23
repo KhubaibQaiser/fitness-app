@@ -16,7 +16,7 @@ export const useTaskFormBanners = (key: string, reduced: boolean) => {
     const before = was.current;
     was.current = now;
     if (before === null || before === now) return;
-    if (before === 0)
+    if (now > before)
       el.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
     if (reduced) return;
     el.animate([{ height: `${before}px` }, { height: `${now}px` }], {

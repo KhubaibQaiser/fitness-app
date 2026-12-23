@@ -43,7 +43,7 @@ export const taskFormWebCss = (): string => {
     `${T} .rise{animation:gd-task-rise 492ms var(--sp-lay) backwards;}${T} .rise.two{animation-delay:40ms;}` +
     `${T}.pg .main:not(:has(.alert)){padding-bottom:8px;}` +
     `${T} .x{display:grid;gap:8px;}${T} .x>*{min-width:0;}` +
-    `${T} .main input,${T} .main .ah,${T} .main .alert,${T} .main .pad{scroll-margin:24px 0 100px;}` +
+    `${T} .main input,${T} .main .ah,${T} .main .ban,${T} .main .alert,${T} .main .pad{scroll-margin:24px 0 100px;}` +
     `${T} .fg{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;}${T} .fg>*{flex:1 1 128px;min-width:0;}` +
     `@media (min-width:1024px){${T} .fg.six>*{flex-basis:30%;}${T} .fg.six>:nth-child(n+4){flex-basis:40%;}}` +
     `${T} .day,${T} .gap,${T} .pad{display:block;}${T} .day{padding-bottom:8px;}${T} .gap{margin-top:8px;}${T} .slot .note{margin-top:8px;}` +
