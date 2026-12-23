@@ -854,6 +854,19 @@
                 },
                 "unit": {
                   "$ref": "#/components/schemas/PortionUnit"
+                },
+                "brokenRule": {
+                  "type": ["string", "null"],
+                  "enum": [
+                    "halal",
+                    "vegetarian",
+                    "vegan",
+                    "no_beef",
+                    "no_pork",
+                    "no_alcohol",
+                    null
+                  ],
+                  "description": "The client's dietary rule this food breaks, so swap, add and publish refuse it; null when it breaks none. Only with clientId. A food not recorded as halal, vegetarian or vegan breaks that rule."
                 }
               },
               "required": [
@@ -5007,6 +5020,17 @@
             "required": false,
             "name": "group",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Adds brokenRule to every food, from this client's dietary profile."
+            },
+            "required": false,
+            "description": "Adds brokenRule to every food, from this client's dietary profile.",
+            "name": "clientId",
+            "in": "query"
           }
         ],
         "responses": {
@@ -5016,6 +5040,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FoodList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -5359,7 +5393,7 @@
             }
           },
           "422": {
-            "description": "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE or SOLVER_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
+            "description": "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); FOOD_RULE_CONFLICT when it breaks one of the client's dietary rules, such as halal (the batch is rolled back too; detail names the rule and the food); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE or SOLVER_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5772,7 +5806,7 @@
             }
           },
           "422": {
-            "description": "Problem details. ALLERGEN_CONFLICT when an item's food carries an allergen of the client's current dietary profile (detail names each item; acknowledgeDrift doesn't override it); DRIFT_ACK_REQUIRED when an option is out of range or a meal has none; PLAN_EMPTY, REVIEW_REQUIRED or PLAN_NOT_PUBLISHABLE for other refusals; or an invalid body.",
+            "description": "Problem details. ALLERGEN_CONFLICT when an item's food carries an allergen of the client's current dietary profile (detail names each item; acknowledgeDrift doesn't override it); FOOD_RULE_CONFLICT, in the same form, when a food breaks one of the client's dietary rules; DRIFT_ACK_REQUIRED when an option is out of range or a meal has none; PLAN_EMPTY, REVIEW_REQUIRED or PLAN_NOT_PUBLISHABLE for other refusals; or an invalid body.",
             "content": {
               "application/json": {
                 "schema": {
