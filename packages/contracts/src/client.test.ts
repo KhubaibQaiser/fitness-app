@@ -935,6 +935,13 @@ describe('contracts client — the signal of a request', () => {
 
 describe('contracts client — the same save again (O544)', () => {
   const HOUR = 3_600_000;
+  const GOAL = {
+    preset: 'LOSE',
+    rate: 'STANDARD',
+    startWeightKg: 87,
+    targetWeightKg: 80,
+    activityLevel: 1.55,
+  } as const;
   type Answer = () => Promise<Response>;
   let keys: (string | undefined)[];
   let answers: Answer[];
@@ -1084,12 +1091,64 @@ describe('contracts client — the same save again (O544)', () => {
     expect(keys[2]).not.toBe(keys[0]);
   });
 
-  it('remembers twenty saves and drops the oldest', async () => {
-    answers = Array.from({ length: 22 }, () => lost);
-    for (let n = 0; n < 21; n += 1) await weigh(60 + n);
+  it.each([
+    ['answered', status(200)],
+    ['lost too', lost],
+  ])('takes a new key for 87.1, 87.5, 87.1 when the middle one is %s', async (_name, middle) => {
+    answers = [lost, middle, status(200)];
+    await weigh(87.1);
+    await weigh(87.5);
+    await weigh(87.1);
+    expect(new Set(keys).size).toBe(3);
+  });
+
+  it.each([
+    ['an edit of the client', () => api.clients.update('c1', { name: 'New' })],
+    ['a goal', () => api.goals.saveActive('c1', GOAL)],
+    ['a note', () => api.notes.create('c1', 'Slept badly')],
+    ['the end of a goal', () => api.goals.setStatus('g1', 'ACHIEVED')],
+    ['a deleted draft', () => api.plans.discard('p1')],
+    ['a weigh-in of another client', () => api.vitals.record('c2', { weightKg: 60 })],
+  ])('takes a new key after %s in between', async (_name, other) => {
+    answers = [lost];
+    await weigh();
+    await other();
+    await weigh();
+    expect(keys.at(-1)).toBeTruthy();
+    expect(keys.at(-1)).not.toBe(keys[0]);
+  });
+
+  it('takes a new key when another save was sent while the first was under way', async () => {
+    let drop: (error: Error) => void = () => undefined;
+    answers = [
+      () =>
+        new Promise((_resolve, reject) => {
+          drop = reject;
+        }),
+    ];
+    const first = weigh(80);
+    await vi.waitFor(() => expect(keys).toHaveLength(1));
+    await weigh(81);
+    drop(new TypeError('Failed to fetch'));
+    expect(await first).toBe('failed');
     await weigh(80);
-    await weigh(60);
-    expect(keys[21]).toBe(keys[20]);
-    expect(keys[22]).not.toBe(keys[0]);
+    expect(new Set(keys).size).toBe(3);
+  });
+
+  it('keeps the key when only reads came in between', async () => {
+    answers = [lost];
+    await weigh();
+    await api.notes.list('c1');
+    await api.vitals.list('c1');
+    await weigh();
+    expect(keys.at(-1)).toBe(keys[0]);
+  });
+
+  it('sends no key with a goal, which replaces the one goal the client has', async () => {
+    answers = [lost];
+    await api.goals.saveActive('c1', GOAL).catch(() => undefined);
+    await api.goals.saveActive('c1', { ...GOAL, targetWeightKg: 75 });
+    await api.goals.saveActive('c1', GOAL);
+    expect(keys).toEqual([undefined, undefined, undefined]);
   });
 });
