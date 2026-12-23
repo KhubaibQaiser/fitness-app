@@ -1131,6 +1131,10 @@ const restrictionConflict = z.object({
   allergen: z.string(),
 });
 
+const foodRuleConflict = restrictionConflict
+  .omit({ allergen: true })
+  .extend({ rule: z.enum(RELIGIOUS_CODES) });
+
 export const planDriftResponse = z
   .object({
     planId: z.uuid(),
@@ -1176,6 +1180,10 @@ export const planDriftResponse = z
       .openapi('PlanAllergenCheck', {
         description: 'Publish answers 422 ALLERGEN_CONFLICT while conflicts is not empty.',
       }),
+    ruleConflicts: z.array(foodRuleConflict).openapi({
+      description:
+        "The items whose food breaks a food rule of the client's current dietary profile, each with the first rule it breaks. Publish answers 422 FOOD_RULE_CONFLICT while it is not empty. An item can be in allergens.conflicts too.",
+    }),
   })
   .openapi('PlanDrift', {
     description:
@@ -1195,7 +1203,11 @@ export const dietaryPreviewResponse = z
     }),
     conflicts: z.array(restrictionConflict).openapi({
       description:
-        "The live version's items whose food carries an allergen of the new restrictions; empty when nothing is flagged.",
+        "The live version's items whose food carries an allergen of the new restrictions.",
+    }),
+    ruleConflicts: z.array(foodRuleConflict).openapi({
+      description:
+        "The live version's items whose food breaks a food rule of the new restrictions, each with the first rule it breaks. An item can be in conflicts too.",
     }),
   })
   .openapi('DietaryPreview', {
