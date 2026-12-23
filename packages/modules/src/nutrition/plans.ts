@@ -64,6 +64,7 @@ import {
   PatchOptionRefused,
   PatchPlanNotEditable,
   PlanChanged,
+  sameOption,
   type PlanOp,
 } from './plan-ops';
 import { amountIn, portionUnitOf } from './portion-units';
@@ -1024,6 +1025,8 @@ export const regenerateMeal = async (
     ) {
       return { code: 'PLAN_CHANGED' };
     }
+    const items = await tx.select().from(s.mealPlanItems).where(eq(s.mealPlanItems.planId, planId));
+    if (!sameOption(existing.items, items, mealIndex, day)) return { code: 'PLAN_CHANGED' };
     await tx
       .delete(s.mealPlanItems)
       .where(
