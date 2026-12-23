@@ -110,6 +110,23 @@ describe('readInstructions', () => {
     });
   });
 
+  it.each([
+    ['a phone number', '<p>Call <b>0300</b> 1234567</p>'],
+    ['an email address', '<p>Mail ali&#64;example.com</p>'],
+    ['a link', 'See www.example.com'],
+  ])('refuses %s', (_, input) => {
+    expect(readInstructions(input)).toEqual({
+      ok: false,
+      error: { code: 'INSTRUCTIONS_CONTACT_DETAILS' },
+    });
+  });
+
+  it('keeps gram amounts, dates and calorie ranges', () => {
+    const html =
+      '<p>Rice 100-150-200 g, 1200 - 1500 kcal</p><p>Ramadan 2026-02-18 to 2026-03-19</p>';
+    expect(readInstructions(html)).toMatchObject({ ok: true, value: { richText: html } });
+  });
+
   it('stores plain text as one paragraph a line', () => {
     expect(readInstructions('**Warm** tone\n\n- salt & pepper')).toEqual({
       ok: true,

@@ -5,6 +5,7 @@ import {
   recordCircuitFailure,
   recordCircuitSuccess,
 } from './circuit';
+import { hasContactDetails } from './contact-details';
 import { assertDeidentified } from './deidentify';
 import { fallbackNarrative } from './fallback';
 import { runGuardrails, type GuardrailReason } from './guardrails';
@@ -81,6 +82,10 @@ export const narrate = async (
 
   if (config.mode === 'fallback') {
     return finishFallback({ fellBack: false, ...baseMeta });
+  }
+
+  if (config.coachAddendum !== undefined && hasContactDetails(config.coachAddendum)) {
+    return finishFallback({ fellBack: true });
   }
 
   const inputHash = hashNarrativeInput({
