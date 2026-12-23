@@ -117,6 +117,7 @@ describe('an amount step (5.8, 7.4)', () => {
     expect(hook().saveOf(rice)?.error).toBe('Not saved: the connection dropped.');
     expect(reopen).toHaveBeenCalledWith('1.2');
     hook().saveOf(rice)?.retry?.();
+    expect(hook().refocus.current).toBe('swap-i1');
     expect(hook().saveOf(rice)?.error).toBeNull();
     expect(sent(1).ops).toEqual([{ op: 'set-portion', itemId: 'i1', portionGrams: 90 }]);
   });
@@ -232,6 +233,7 @@ describe('swap, remove and add', () => {
       error: 'Not saved: something went wrong.',
     });
     hook().adding?.retry?.();
+    expect(hook().refocus.current).toBe('done');
     sent(1).ok();
     await settled();
     expect(hook().adding).toBeNull();
