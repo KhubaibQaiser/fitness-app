@@ -34,6 +34,7 @@ export const useMealInstructionsEditor = ({
   const [html, setHtml] = useState(draft?.html ?? '');
   const [words, setWords] = useState('');
   const [base, setBase] = useState(draft?.saved ?? null);
+  const [drawn, setDrawn] = useState(false);
   const [pressed, setPressed] = useState(NONE);
   const invalid = bad(words);
 
@@ -62,7 +63,7 @@ export const useMealInstructionsEditor = ({
     words,
     pressed,
     invalid,
-    ready: base !== null,
+    ready: drawn && base !== null,
     dirty: base !== null && html !== base,
     focus: () => editor.current?.focus(),
     focusQuietly: () => editable()?.focus({ preventScroll: true }),
@@ -78,6 +79,7 @@ export const useMealInstructionsEditor = ({
     onChangeHtml: (e: { nativeEvent: { value: string } }) => {
       const next = editorHtml(e.nativeEvent.value);
       setHtml(next);
+      setDrawn(true);
       if (base === null) {
         if (saved !== null && hasWords(next) === hasWords(saved)) setBase(next);
       } else if (!filling.current) onEdit();

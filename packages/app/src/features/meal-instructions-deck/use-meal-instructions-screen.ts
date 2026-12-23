@@ -102,8 +102,8 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
   const desktop = width >= 1024;
   const { ready, focusQuietly } = field;
   useEffect(() => {
-    if (ready && mode === 'ok' && desktop) focusQuietly();
-  }, [ready, mode]);
+    if (ready && desktop) focusQuietly();
+  }, [ready]);
 
   useEffect(() => {
     if (!check) return undefined;
