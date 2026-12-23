@@ -15,7 +15,7 @@ const view = (
   v: Verdict,
   p: typeof plan | null = plan,
   o: Partial<Parameters<typeof checkInVerdictView>[2]> = {},
-) => checkInVerdictView(v, p, { unit: 'kg', goalWeeklyKg: null, weighedBefore: false, ...o });
+) => checkInVerdictView(v, p, { unit: 'kg', goalWeeklyKg: null, ...o });
 
 describe('the six verdicts in words (design 5.14)', () => {
   it('HOLD: the state, the instruction and the server rates', () => {
@@ -215,27 +215,22 @@ describe('weight progress in three steps (design 5.14.3)', () => {
     v.small,
   ];
 
-  it('one weigh-in', () => {
+  it('one recent weigh-in', () => {
     const v = view({ ...need(1, 0), progress: none });
     expect(said(v)).toEqual([
       'Not enough data yet',
-      'One weigh-in so far.',
-      'The change shows from the second weigh-in.',
+      'One recent weigh-in.',
+      'The change shows after one more.',
       null,
     ]);
     expect(v.action).toBe('vitals');
   });
 
-  it('never says "so far" of a client weighed before the days the engine looked at', () => {
-    const v = view({ ...need(1, 0), progress: none }, plan, { weighedBefore: true });
-    expect(text(v.title)).toBe('Need 4 weigh-ins over 20 days.');
-  });
-
-  it('weigh-ins on one day', () => {
-    expect(said(view({ ...need(2, 0.2), progress: none }))).toEqual([
+  it('weigh-ins less than a day apart', () => {
+    expect(said(view({ ...need(2, 0.8), progress: none }))).toEqual([
       'Not enough data yet',
-      'Weigh-ins on one day only.',
-      'The change shows from a weigh-in on another day.',
+      'Weigh-ins less than a day apart.',
+      'The change shows once they are a day apart.',
       null,
     ]);
   });
@@ -245,7 +240,7 @@ describe('weight progress in three steps (design 5.14.3)', () => {
     expect(v.state).toEqual({ label: 'Early progress', icon: 'clock', tone: 'ink2' });
     expect(said(v)).toEqual([
       'Early progress',
-      '0.8 kg down in 7 days.',
+      '0.8 kg down in 8 days.',
       'The weekly pace shows from 3 weigh-ins over 13 days. There are 2 over 7 days.',
       null,
     ]);
@@ -257,6 +252,9 @@ describe('weight progress in three steps (design 5.14.3)', () => {
     [0.4, 7, '0.4 kg up in 7 days.'],
     [-0.04, 7, 'No change in 7 days.'],
     [0.3, 1.2, '0.3 kg up in 1 day.'],
+    [-0.8, 6.95, '0.8 kg down in 7 days.'],
+    [0.05, 7, '0.1 kg up in 7 days.'],
+    [-0.05, 7, '0.1 kg down in 7 days.'],
   ])('a change of %s over %s days', (kg, days, words) => {
     const v = view({ ...need(2, days), progress: { change: change(kg, days, 2), pace: null } });
     expect(text(v.title)).toBe(words);
@@ -290,7 +288,12 @@ describe('weight progress in three steps (design 5.14.3)', () => {
   it.each([
     [pace(0.3, -0.2, 0.8), 'Gaining about 0.3 kg a week, between 0.2 kg down and 0.8 kg up.'],
     [pace(-0.02, -0.5, 0.4), 'Holding steady, between 0.5 kg down and 0.4 kg up.'],
-    [pace(-0.4, -0.8, 0.04), 'Losing about 0.4 kg a week, between 0.0 and 0.8.'],
+    [pace(-0.4, -0.8, 0.04), 'Losing about 0.4 kg a week, between no change and 0.8 kg down.'],
+    [pace(-0.4, -0.8, -0.04), 'Losing about 0.4 kg a week, between no change and 0.8 kg down.'],
+    [pace(0.3, -0.04, 0.6), 'Gaining about 0.3 kg a week, between no change and 0.6 kg up.'],
+    [pace(-0.05, -0.2, 0.1), 'Losing about 0.1 kg a week, between 0.2 kg down and 0.1 kg up.'],
+    [pace(0.05, -0.1, 0.2), 'Gaining about 0.1 kg a week, between 0.1 kg down and 0.2 kg up.'],
+    [pace(0.01, -0.03, 0.04), 'Holding steady.'],
     [pace(0.6, 0.2, 1), 'Gaining about 0.6 kg a week, between 0.2 and 1.0.'],
   ])('the pace %o', (p, words) => {
     const v = view({ ...need(3, 14), progress: { change: change(0.1, 14, 3), pace: p } });
@@ -378,7 +381,7 @@ describe('weight progress in three steps (design 5.14.3)', () => {
       'Too early to tell',
       '0.6 kg down in 21 days.',
       'Losing about 0.2 kg a week, between 0.5 kg down and 0.1 kg up.',
-      "Planned: 0.25 kg a week down. That can't be told from no change yet, so there is no advice on calories. With weekly weigh-ins it usually takes 5 or 6 of them. There are 4.",
+      "Planned: 0.25 kg a week down. That can't be told from no change yet, so there is no advice on calories. Weighing in more often makes it clear sooner.",
     ]);
     expect(v.action).toBe('vitals');
   });
@@ -403,6 +406,32 @@ describe('weight progress in three steps (design 5.14.3)', () => {
       actualName: 'Estimate',
       ratio: 0.42,
     });
+  });
+
+  it.each([
+    [-0.05, 'Losing about 0.1 kg a week', 'about −0.1 kg a week'],
+    [0.05, 'Gaining about 0.1 kg a week', 'about 0.1 kg a week'],
+    [-0.04, 'Holding steady', 'about 0.0 kg a week'],
+  ])('the sentence and the bar round %s the same way', (kg, sentence, bar) => {
+    const v = view({
+      ...base,
+      type: 'ADJUST_TARGETS',
+      actualWeeklyDeltaKg: kg,
+      expectedWeeklyDeltaKg: -0.5,
+      deltaKcalPerDay: -148,
+      progress: { change: change(-0.2, 21, 4), pace: pace(kg, -0.2, 0.2) },
+    });
+    expect(text(v.body[0] ?? [])).toBe(`${sentence}, between 0.2 kg down and 0.2 kg up.`);
+    expect(v.pace?.actual).toBe(bar);
+  });
+
+  it('keeps the counts beside a limit rounded down', () => {
+    const v = view({
+      ...need(4, 19.9),
+      progress: { change: change(-1.1, 19.9, 4), pace: pace(-0.5, -0.9, -0.1) },
+    });
+    expect(text(v.title)).toBe('1.1 kg down in 20 days.');
+    expect(v.small).toContain('There are 4 over 19 days.');
   });
 
   it("speaks the coach's unit", () => {

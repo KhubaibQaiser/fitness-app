@@ -32,7 +32,7 @@ import { parseStoredVerdict } from '../check-in/stored-verdict';
 import { useCheckInDone } from '../check-in/use-check-in-done';
 import { hasSignedOutHere } from '../shell/session-presence';
 import { useAppRouter } from '../shell/use-app-router';
-import { checkInAround, publishedPlan } from './check-in-context';
+import { checkInAround, goalPaceFor, publishedPlan } from './check-in-context';
 import {
   checkInEditPayload,
   checkInEditValues,
@@ -172,14 +172,7 @@ export const useCheckInScreen = ({
   const name = detail.data?.client.name ?? '';
   const first = name.split(' ')[0] ?? name;
   const verdict: Verdict | null = stored?.ok === true ? stored.verdict : null;
-  const verdictContext = {
-    unit: units.weight,
-    goalWeeklyKg:
-      goal !== null && (row === undefined || row.goalId === goal.id)
-        ? goal.expectedWeeklyDeltaKg
-        : null,
-    weighedBefore: around.weighIns.some((p) => !p.isNew),
-  };
+  const verdictContext = { unit: units.weight, goalWeeklyKg: goalPaceFor(goal, row) };
   const view = verdict === null ? null : checkInVerdictView(verdict, plan, verdictContext);
   const fromToday = params?.getAll('from').length === 1 && params.get('from') === 'today';
 

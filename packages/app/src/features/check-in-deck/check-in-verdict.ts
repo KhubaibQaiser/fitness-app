@@ -1,14 +1,14 @@
 import type { MacroTargets, Verdict, VerdictReason, WeightUnit } from '@gymos/contracts';
 import { ADAPTIVE } from '@gymos/core/nutrition';
-import { formatWeight } from '@gymos/core/units';
 import type { GdIconName } from '@gymos/ui';
+import { weightText } from '../../lib/format/units';
 import { FLAG_WORDS } from '../home/today-queue';
 import {
   changeWords,
+  estimateWords,
   paceWords,
   plannedWords,
   weighedOver,
-  weightWords,
   type CheckInWords,
 } from './weight-progress-words';
 
@@ -105,18 +105,10 @@ const sentences = (...parts: (string | null)[]): string | null =>
 export const checkInVerdictView = (
   v: Verdict,
   plan: { version: number; targets: MacroTargets } | null,
-  {
-    unit,
-    goalWeeklyKg,
-    weighedBefore,
-  }: { unit: WeightUnit; goalWeeklyKg: number | null; weighedBefore: boolean },
+  { unit, goalWeeklyKg }: { unit: WeightUnit; goalWeeklyKg: number | null },
 ): CheckInVerdictView => {
-  const rate = (kg: number) => `${weightWords(Math.abs(kg), unit, 2)} a week`;
+  const rate = (kg: number) => `${weightText(Math.abs(kg), { weight: unit }, 2)} a week`;
   const signedRate = (kg: number) => `${kg < 0 ? MINUS : ''}${rate(kg)}`;
-  const signedEstimate = (kg: number) => {
-    const words = `${weightWords(Math.abs(kg), unit, 1)} a week`;
-    return formatWeight(kg, unit, 1).value < 0 ? `${MINUS}${words}` : words;
-  };
   const view: CheckInVerdictView = {
     state: STATES[v.type],
     title: [],
@@ -183,7 +175,7 @@ export const checkInVerdictView = (
                 planned: signedRate(expected),
                 ...(pace === null
                   ? { actual: signedRate(actual), actualName: 'Actual' }
-                  : { actual: `about ${signedEstimate(actual)}`, actualName: 'Estimate' }),
+                  : { actual: estimateWords(actual, unit), actualName: 'Estimate' }),
                 ratio: Math.min(1, Math.abs(actual / expected)),
               }
             : null,
@@ -222,7 +214,7 @@ export const checkInVerdictView = (
               [
                 { t: 'The trend moved ' },
                 {
-                  t: `${weightWords(r.trendChangeKg, unit, 1)} in ${Math.floor(r.spanDays)} days`,
+                  t: `${weightText(r.trendChangeKg, { weight: unit }, 1)} in ${Math.floor(r.spanDays)} days`,
                   b: true,
                 },
                 { t: ' with adherence at ' },
@@ -262,7 +254,7 @@ export const checkInVerdictView = (
           ...told,
           title: [{ t: `${changeWords(change, unit)}.` }],
           body: [paceWords(pace, unit, false)],
-          small: `${plannedWords(tooEarly.expectedKgPerWeek, unit)}. That can't be told from no change yet, so there is no advice on calories. With weekly weigh-ins it usually takes 5 or 6 of them. There are ${change.weighIns}.`,
+          small: `${plannedWords(tooEarly.expectedKgPerWeek, unit)}. That can't be told from no change yet, so there is no advice on calories. Weighing in more often makes it clear sooner.`,
         };
       }
       if (r && change !== null) {
@@ -294,14 +286,14 @@ export const checkInVerdictView = (
       if (r && v.progress !== undefined && r.weighIns > 1)
         return {
           ...waiting,
-          title: [{ t: 'Weigh-ins on one day only.' }],
-          body: [[{ t: 'The change shows from a weigh-in on another day.' }]],
+          title: [{ t: 'Weigh-ins less than a day apart.' }],
+          body: [[{ t: 'The change shows once they are a day apart.' }]],
         };
-      if (r && v.progress !== undefined && r.weighIns === 1 && !weighedBefore)
+      if (r && v.progress !== undefined && r.weighIns === 1)
         return {
           ...waiting,
-          title: [{ t: 'One weigh-in so far.' }],
-          body: [[{ t: 'The change shows from the second weigh-in.' }]],
+          title: [{ t: 'One recent weigh-in.' }],
+          body: [[{ t: 'The change shows after one more.' }]],
         };
       return {
         ...view,

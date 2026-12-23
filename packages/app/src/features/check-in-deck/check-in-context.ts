@@ -1,8 +1,7 @@
 import type { CheckIn, ClientDetail, MacroTargets, WeightUnit } from '@gymos/contracts';
 import { formatAdherence, isAdherenceRating } from '../../lib/format/adherence';
 import { daysAgo, formatWeekdayDate } from '../../lib/format/dates';
-import { formatBodyWeight } from '../../lib/format/units';
-import { weightWords } from './weight-progress-words';
+import { formatBodyWeight, weightText } from '../../lib/format/units';
 
 /**
  * What the check-in shows around the form and the verdict (design.md 5.2 to 5.4, 5.18): the due check-in, the
@@ -93,6 +92,14 @@ export const publishedPlan = (detail: ClientDetail | undefined): CheckInPlan | n
   };
 };
 
+export const goalPaceFor = (
+  goal: { id: string; expectedWeeklyDeltaKg: number } | null,
+  row: { goalId: string } | undefined,
+): number | null =>
+  goal !== null && (row === undefined || row.goalId === goal.id)
+    ? goal.expectedWeeklyDeltaKg
+    : null;
+
 const whole = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
 
 /** "2,106 kcal", "165 g": the plan's figures as sent. */
@@ -105,4 +112,4 @@ export const targetRows = (t: MacroTargets) => [
 
 /** "−0.50 kg a week", two decimals, as the goal stores it. */
 export const plannedPace = (kgPerWeek: number, unit: WeightUnit): string =>
-  `${kgPerWeek < 0 ? '−' : kgPerWeek > 0 ? '+' : ''}${weightWords(Math.abs(kgPerWeek), unit, 2)} a week`;
+  `${kgPerWeek < 0 ? '−' : kgPerWeek > 0 ? '+' : ''}${weightText(Math.abs(kgPerWeek), { weight: unit }, 2)} a week`;
