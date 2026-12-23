@@ -1206,6 +1206,7 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 
 1. The plan name and the safety reason were built in part 2 and match v5. Once a draft is made, both fields are emptied: a coach who discards that draft and generates again is asked for the reason again, and the audit log never gets a reason given for another plan.
 2. **A field's placeholder is `placeholder`** (O256), not `ink-2`: the plan name, the safety reason and the food search.
+3. **The override screen names the cause** the server returns (O509): a client under 16, a client who is pregnant, or a client with a medical restriction. Several are joined in the order age, medical restriction, pregnancy.
 
 ### 2026-12-23, Plan (S06) part 4: household amounts (web)
 
