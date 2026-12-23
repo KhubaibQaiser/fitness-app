@@ -4,7 +4,10 @@ import { ClientName } from '@gymos/app/features/shell/client-name';
 import { parentHref, routePath, routeTitle } from '@gymos/app/features/shell/route-map';
 import { TaskCloseButton } from '@gymos/app/features/shell/task-close-button';
 import { ClearStackTheme } from '../../../src/coach-shell/clear-stack-theme';
-import { PanelScreenLayout } from '../../../src/coach-shell/panel-screen-layout';
+import {
+  CLIENTS_ROSTER_ROUTE,
+  ClientsScreenLayout,
+} from '../../../src/coach-shell/clients-screen-layout';
 import { TabSky } from '../../../src/coach-shell/tab-sky';
 
 // The roster sits under a deep-linked hub, so Back returns to it (section 7).
@@ -54,18 +57,19 @@ const hubOptions = ({ route }: { route: Route }) => {
 /** Clients' stack: the roster, intake as a full-screen modal, the hub and its tasks; the plan editor pushes. */
 export default function ClientsStack() {
   return (
-    // Not rebuilt yet: on the canvas panel above the dock (9.33 "On native", O409), on the tab's own sky (O421).
+    // The roster draws its own header; the rest stand on the canvas panel above the dock (9.33 "On native",
+    // O409). All on the tab's own sky (O421).
     <TabSky>
       <ClearStackTheme>
         <Stack
-          screenLayout={PanelScreenLayout}
+          screenLayout={ClientsScreenLayout}
           // iOS: the collapsed bar draws the system material, so content never shows through it (F3).
           screenOptions={({ route }) => ({
             title: routeTitle(route.name),
             headerBlurEffect: 'systemChromeMaterial',
           })}
         >
-          <Stack.Screen name="clients/index" options={{ headerLargeTitleEnabled: true }} />
+          <Stack.Screen name={CLIENTS_ROSTER_ROUTE} options={{ headerShown: false }} />
           <Stack.Screen name="clients/new" options={{ presentation: 'fullScreenModal' }} />
           <Stack.Screen name="clients/[clientId]/index" options={hubOptions} />
           {TASK_ROUTES.map((name) => (

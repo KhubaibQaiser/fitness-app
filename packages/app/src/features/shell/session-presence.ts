@@ -21,6 +21,8 @@ export const getSessionPresence = (): boolean =>
     ? !signedOutHere && isSessionHintLive(currentSessionHint(), Date.now())
     : storage.getItem(AUTH_HINT_KEY) === '1';
 
+export const hasSignedOutHere = (): boolean => signedOutHere;
+
 export const getServerSessionPresenceSnapshot = (): boolean => false;
 
 export const setSessionPresence = (present: boolean): void => {
