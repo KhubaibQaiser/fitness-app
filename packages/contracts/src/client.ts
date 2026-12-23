@@ -285,6 +285,11 @@ const refreshAcrossTabs = async (): Promise<boolean> => {
   });
 };
 
+let sessionChange: Promise<boolean> | null = null;
+
+const refreshAfterSessionChange = async (): Promise<boolean> =>
+  (await sessionChange) === true ? true : refreshAcrossTabs();
+
 /**
  * The one refresh path (ADR-0029 Decision 1): every caller in the tab awaits the same refresh,
  * tabs take turns under a lock, and after a failed refresh nothing refreshes again until a new
@@ -292,7 +297,7 @@ const refreshAcrossTabs = async (): Promise<boolean> => {
  */
 export const ensureFreshSession = (): Promise<boolean> => {
   if (isSignedOut() || currentSessionHint()?.kind === 'signed-out') return Promise.resolve(false);
-  inFlightRefresh ??= refreshAcrossTabs().finally(() => {
+  inFlightRefresh ??= refreshAfterSessionChange().finally(() => {
     inFlightRefresh = null;
   });
   return inFlightRefresh;
@@ -463,6 +468,41 @@ const signedIn = async (data: T.AuthTokens): Promise<T.AuthTokens> => {
   return data;
 };
 
+const requestPasswordChange = async (input: T.ChangePasswordInput): Promise<T.AuthTokens> => {
+  const change = async (): Promise<T.AuthTokens> =>
+    signedIn(
+      await request<T.AuthTokens>('POST', '/v1/auth/password/change', input, { _retried: true }),
+    );
+  while (inFlightRefresh !== null || sessionChange !== null) {
+    await (inFlightRefresh ?? sessionChange);
+  }
+  const running =
+    isNative() || typeof navigator === 'undefined' || !('locks' in navigator)
+      ? change()
+      : navigator.locks.request(REFRESH_LOCK, change);
+  sessionChange = running.then(
+    () => true,
+    () => false,
+  );
+  try {
+    return await running;
+  } finally {
+    sessionChange = null;
+  }
+};
+
+const changePassword = async (input: T.ChangePasswordInput): Promise<T.AuthTokens> => {
+  const refreshedFirst = accessExpired();
+  if (refreshedFirst) await ensureFreshSession();
+  try {
+    return await requestPasswordChange(input);
+  } catch (error) {
+    if (refreshedFirst || !(error instanceof ApiError) || error.status !== 401) throw error;
+    if (!(await ensureFreshSession())) throw error;
+    return requestPasswordChange(input);
+  }
+};
+
 export const api = {
   login: async (email: string, password: string): Promise<T.AuthTokens> => {
     await pendingSignOut;
@@ -497,6 +537,7 @@ export const api = {
       { email, code, newPassword },
       { skipAuth: true },
     ),
+  changePassword,
   logout: async (): Promise<void> => {
     const body: { refreshToken?: string } = {};
     if (isNative()) {
