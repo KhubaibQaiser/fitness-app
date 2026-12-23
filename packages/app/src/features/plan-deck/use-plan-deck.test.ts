@@ -31,6 +31,13 @@ type Mocks = {
     reset: ReturnType<typeof vi.fn>;
   };
   pdf: { isPending: boolean; mutate: ReturnType<typeof vi.fn> };
+  patch: { isPending: boolean; mutate: ReturnType<typeof vi.fn> };
+  discard: {
+    isPending: boolean;
+    isSuccess: boolean;
+    mutate: ReturnType<typeof vi.fn>;
+    reset: ReturnType<typeof vi.fn>;
+  };
   listen: ReturnType<typeof vi.fn>;
   push: ReturnType<typeof vi.fn>;
   diffFor: Mock<(id: string | null) => void>;
@@ -42,6 +49,8 @@ const m = vi.hoisted((): Mocks => ({
   drift: undefined,
   generate: { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() },
   pdf: { isPending: false, mutate: vi.fn() },
+  patch: { isPending: false, mutate: vi.fn() },
+  discard: { isPending: false, isSuccess: false, mutate: vi.fn(), reset: vi.fn() },
   listen: vi.fn(),
   push: vi.fn(),
   diffFor: vi.fn(),
@@ -70,6 +79,8 @@ vi.mock('../../api', async () => ({
   },
   useGeneratePlan: () => m.generate,
   useDownloadDietPlanPdf: () => m.pdf,
+  usePatchPlan: () => m.patch,
+  useDiscardPlan: () => m.discard,
 }));
 vi.stubGlobal('document', { addEventListener: m.listen, removeEventListener: vi.fn() });
 
@@ -150,8 +161,11 @@ beforeEach(() => {
   m.drift = q(staleDrift);
   m.generate = { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() };
   m.pdf = { isPending: false, mutate: vi.fn() };
+  m.patch = { isPending: false, mutate: vi.fn() };
+  m.discard = { isPending: false, isSuccess: false, mutate: vi.fn(), reset: vi.fn() };
 });
 
+const AT = { top: 70, end: 32 };
 const hook = () => render(() => usePlanDeck('c1'));
 
 describe('usePlanDeck: a generate on an empty draft (O17)', () => {
@@ -261,7 +275,7 @@ describe('usePlanDeck: a failed PDF download is shown and logged', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     m.plan = q(filled);
     m.drift = q(freshDrift);
-    hook().onPdf();
+    hook().more.onRow('pdf');
     const cause = new Error('boom');
     const opts = m.pdf.mutate.mock.calls[0]?.[1] as { onError: (e: unknown) => void };
     opts.onError(cause);
@@ -379,18 +393,18 @@ describe('usePlanDeck: navigation goes through the app router, so it carries its
     h.go(h.hrefs.diet);
     expect(m.push).toHaveBeenLastCalledWith('/clients/c1/dietary');
   });
-  it('More opens its sheet; "Edit in the classic editor" closes it and opens the old editor on its own route (O404)', () => {
-    hook().more.show();
+  it('More opens its menu; "Edit in the classic editor" closes it and opens the old editor on its own route (O404)', () => {
+    hook().more.show(AT);
     expect(hook().more.open).toBe(true);
-    hook().more.onClassic();
+    hook().more.onRow('classic');
     expect(m.push).toHaveBeenLastCalledWith('/clients/c1/plan/classic');
     expect(hook().more.open).toBe(false);
   });
-  it('prefetches the classic editor when the More sheet draws, and nothing before', () => {
+  it('prefetches the classic editor when the More menu draws, and nothing before', () => {
     m.prefetch.mockClear();
     hook();
     expect(m.prefetch).toHaveBeenLastCalledWith(null);
-    hook().more.show();
+    hook().more.show(AT);
     hook();
     expect(m.prefetch).toHaveBeenLastCalledWith('/clients/c1/plan/classic');
   });
@@ -405,5 +419,124 @@ describe('usePlanDeck: the changes from the live version (direction A, O401)', (
     m.plan = q({ ...filled, plan: { ...filled.plan, status: 'PUBLISHED' } });
     hook();
     expect(m.diffFor).toHaveBeenLastCalledWith(null);
+  });
+});
+
+type Callbacks = { onSuccess: () => void; onError: (cause: unknown) => void };
+const callbacks = (mutate: ReturnType<typeof vi.fn>, call = 0) =>
+  mutate.mock.calls[call]?.[1] as Callbacks;
+const lost = new TypeError('Failed to fetch');
+
+describe('usePlanDeck: renaming a draft (5.10)', () => {
+  beforeEach(() => {
+    m.plan = q(filled);
+    m.drift = q(freshDrift);
+    hook().more.show(AT);
+    hook().more.onRow('rename');
+  });
+  it('the menu closes and the sheet opens on the current name, with the version as its placeholder', () => {
+    const h = hook();
+    expect(h.more.open).toBe(false);
+    expect(h.draft.rename).toMatchObject({ open: true, value: '', version: 1 });
+  });
+  it('saves the trimmed name, closes and says it', () => {
+    hook().draft.rename.set('  Ramadan plan ');
+    hook().draft.rename.save();
+    expect(m.patch.mutate.mock.calls[0]?.[0]).toEqual([{ op: 'set-title', title: 'Ramadan plan' }]);
+    callbacks(m.patch.mutate).onSuccess();
+    expect(hook().draft.rename.open).toBe(false);
+    expect(hook().say.text).toBe('Plan named Ramadan plan.');
+  });
+  it('the same name again closes without a request', () => {
+    hook().draft.rename.save();
+    expect(m.patch.mutate).not.toHaveBeenCalled();
+    expect(hook().draft.rename.open).toBe(false);
+  });
+  it('while a save is out, a second save, Escape and Cancel do nothing', () => {
+    hook().draft.rename.set('Cut');
+    m.patch.isPending = true;
+    hook().draft.rename.save();
+    hook().draft.rename.close();
+    expect(m.patch.mutate).not.toHaveBeenCalled();
+    expect(hook().draft.rename).toMatchObject({ open: true, saving: true });
+  });
+  it('a dropped connection keeps the sheet and the typed name, says so and logs it', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    hook().draft.rename.set('Cut');
+    hook().draft.rename.save();
+    callbacks(m.patch.mutate).onError(lost);
+    expect(hook().draft.rename).toMatchObject({
+      open: true,
+      value: 'Cut',
+      error: 'The connection dropped. Try again.',
+    });
+    expect(log).toHaveBeenCalledWith('[plan.rename] failed', {
+      clientId: 'c1',
+      planId: 'p1',
+      cause: lost,
+    });
+    log.mockRestore();
+  });
+  it('a plan published somewhere else is read again and the sheet closes (17.7)', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    hook().draft.rename.set('Cut');
+    hook().draft.rename.save();
+    callbacks(m.patch.mutate).onError(new ApiError(422, 'PLAN_NOT_EDITABLE', 'x'));
+    expect(hook().draft.rename.open).toBe(false);
+    expect((m.plan as Q<PlanWithItems>).refetch).toHaveBeenCalled();
+    expect((m.detail as Q<ClientDetail>).refetch).toHaveBeenCalled();
+    expect(hook().say.text).toBe('This plan was changed somewhere else, so it was loaded again.');
+    log.mockRestore();
+  });
+});
+
+describe('usePlanDeck: discarding a draft (5.12)', () => {
+  beforeEach(() => {
+    m.plan = q(filled);
+    m.drift = q(freshDrift);
+    hook().more.show(AT);
+    hook().more.onRow('discard');
+  });
+  it('asks first: nothing is sent until the act, and keeping sends nothing', () => {
+    expect(hook().draft.discard).toMatchObject({
+      open: true,
+      title: 'Discard draft version 1?',
+      line: 'The client has no plan until you generate a new draft.',
+    });
+    hook().draft.discard.keep();
+    expect(hook().draft.discard.open).toBe(false);
+    expect(m.discard.mutate).not.toHaveBeenCalled();
+  });
+  it('stays busy until the client has been read again, then closes and says it once', () => {
+    hook().draft.discard.act();
+    m.discard.isSuccess = true;
+    m.detail = q(detail, { isFetching: true });
+    expect(hook().draft.discard).toMatchObject({ open: true, busy: true });
+    hook().draft.discard.keep();
+    hook().draft.discard.act();
+    expect(hook().draft.discard.open).toBe(true);
+    expect(m.discard.mutate).toHaveBeenCalledTimes(1);
+    commit();
+    m.detail = q({ ...detail, plans: [] });
+    hook();
+    commit();
+    expect(m.discard.reset).toHaveBeenCalledTimes(1);
+    m.discard.isSuccess = false;
+    expect(hook().draft.discard.open).toBe(false);
+    expect(hook().say.text).toBe('Draft discarded.');
+  });
+  it('a failure keeps the dialog open with its line, and the act tries again', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    hook().draft.discard.act();
+    callbacks(m.discard.mutate).onError(lost);
+    expect(hook().draft.discard).toMatchObject({
+      open: true,
+      busy: false,
+      error: 'The connection dropped. Try again.',
+    });
+    hook().draft.discard.act();
+    expect(m.discard.mutate).toHaveBeenCalledTimes(2);
+    expect(hook().draft.discard.error).toBe('');
+    log.mockRestore();
   });
 });

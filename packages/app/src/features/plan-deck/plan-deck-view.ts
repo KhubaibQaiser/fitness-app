@@ -364,7 +364,6 @@ export const planDeckView = ({
     fibreG: t.fiberG,
     barName: `Share of the day's energy: protein ${e.protein.pct} percent, carbohydrate ${e.carbs.pct} percent, fat ${e.fat.pct} percent`,
     line,
-    pdf: live,
     light:
       p.plan.status === 'NEEDS_REVIEW'
         ? ('flag' as const)

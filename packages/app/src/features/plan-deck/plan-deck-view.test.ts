@@ -137,7 +137,6 @@ describe('planDeckView head (5.3, v5 17.3)', () => {
     expect(v.version).toBeNull();
     expect(v).not.toHaveProperty('caption');
     expect(v.line).toBeNull();
-    expect(v.pdf).toBe(true);
     expect(v.light).toBe('clear');
     expect(v.kcal).toBe('1,890');
   });
@@ -155,7 +154,6 @@ describe('planDeckView head (5.3, v5 17.3)', () => {
       text: 'The client cannot see this version until you publish.',
       warn: false,
     });
-    expect(v.pdf).toBe(false);
     expect(v.light).toBe('draft');
   });
   it('a draft started from the live version names it (17.3); a draft with no live version does not', () => {
