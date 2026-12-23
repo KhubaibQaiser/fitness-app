@@ -6,12 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
 const api = vi.hoisted(() => ({
+  filed: vi.fn(),
   save: vi.fn(),
   refresh: vi.fn(),
-  addBirthDate: vi.fn(),
+  saveBirthDate: vi.fn(),
+  rereadBirthDate: vi.fn(),
   redraw: vi.fn(),
   client: {},
   goal: null as object | null,
+  detail: {},
 }));
 const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 const width = vi.hoisted(() => ({ now: 1440 }));
@@ -41,6 +44,19 @@ const VITALS = {
     { recordedOn: '2026-10-31', recordedAt: '2026-10-31T09:00:00Z', weightKg: 80, waistCm: 86 },
   ],
 };
+const onFile = () => ({
+  client: {
+    name: 'Demo Client',
+    sex: 'F',
+    dob: '1994-03-12',
+    heightCm: 165,
+    activityLevel: 1.375,
+    medicalFlags: null,
+    ...api.client,
+  },
+  goal: api.goal,
+  latestWeightKg: 78,
+});
 vi.mock('../../../packages/app/src/api', () => {
   const loaded = (data: object) => ({
     data,
@@ -52,24 +68,13 @@ vi.mock('../../../packages/app/src/api', () => {
   return {
     useMe: () => loaded({ unitPrefs: { weight: 'kg', length: 'cm', height: 'cm' } }),
     usePublicConfig: () => loaded({}),
-    useClientDetail: () =>
-      loaded({
-        client: {
-          name: 'Demo Client',
-          sex: 'F',
-          dob: '1994-03-12',
-          heightCm: 165,
-          activityLevel: 1.375,
-          medicalFlags: null,
-          ...api.client,
-        },
-        goal: api.goal,
-        latestWeightKg: 78,
-      }),
+    useClientDetail: () => ({ ...loaded(onFile()), ...api.detail }),
     useVitals: () => loaded(VITALS),
-    useSaveActiveGoalHeld: () => ({ save: api.save, refresh: api.refresh }),
-    useAddBirthDateHeld: () => ({
-      add: api.addBirthDate,
+    useSaveActiveGoalHeld: () => ({ filed: api.filed, save: api.save, refresh: api.refresh }),
+    useSaveBirthDateHeld: () => ({
+      save: api.saveBirthDate,
+      reread: api.rereadBirthDate,
+      refresh: api.refresh,
       show: (dob: string) => {
         api.client = { ...api.client, dob };
         api.redraw();
@@ -133,6 +138,8 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2026, 11, 23, 9) });
   vi.clearAllMocks();
   api.save.mockResolvedValue({});
+  api.filed.mockImplementation(() => Promise.resolve(onFile()));
+  api.detail = {};
   api.client = {};
   api.goal = GOAL;
   width.now = 1440;
@@ -292,14 +299,20 @@ describe('adding a date of birth from the goal form (O503)', () => {
     api.redraw.mockImplementation(() => root.render(tree()));
   });
 
-  it('keeps everything typed, shows the figures and then saves the goal', async () => {
-    api.addBirthDate.mockImplementation((dob: string) => Promise.resolve({ dob, added: true }));
+  it('asks with the age before it saves, keeps everything typed, then shows the figures', async () => {
+    api.saveBirthDate.mockImplementation(({ picked }: { picked: string }) =>
+      Promise.resolve({ dob: picked, isPicked: true }),
+    );
     await draw();
     type('target', '66');
     await press('Save goal');
     await choose('10');
-    expect(api.addBirthDate).toHaveBeenCalledOnce();
-    expect(api.addBirthDate.mock.calls[0]?.[0]).toMatch(/^\d{4}-\d\d-10$/);
+    expect(question()?.textContent).toContain('Born 10 December 1996, age 30');
+    expect(api.saveBirthDate).not.toHaveBeenCalled();
+    await press('Save');
+    await pass(500);
+    expect(api.saveBirthDate).toHaveBeenCalledExactlyOnceWith({ picked: '1996-12-10', from: null });
+    expect(question()).toBeNull();
     expect(link()).toBeNull();
     expect(alertWords()).toBeUndefined();
     expect(input('target').value).toBe('66');
@@ -309,47 +322,170 @@ describe('adding a date of birth from the goal form (O503)', () => {
     expect(api.save.mock.calls[0]?.[0]).toMatchObject({ targetWeightKg: 66 });
   });
 
-  it('says so when another tab already added one, and uses that one', async () => {
-    api.addBirthDate.mockResolvedValue({ dob: '1990-01-02', added: false });
+  it('saves nothing on Cancel', async () => {
     await draw();
     await choose('10');
+    act(() => question()?.querySelector<HTMLButtonElement>('.keep')?.click());
+    await pass(500);
+    expect(api.saveBirthDate).not.toHaveBeenCalled();
+    expect(link()).not.toBeNull();
+  });
+
+  it('says so when another tab already added one, and uses that one', async () => {
+    api.saveBirthDate.mockResolvedValue({ dob: '1990-01-02', isPicked: false });
+    await draw();
+    await choose('10');
+    await press('Save');
+    await pass(500);
     expect(toasts.success).toHaveBeenCalledWith('Date of birth already on file: 2 Jan 1990');
     expect(document.body.textContent).toContain('kcal a day');
   });
 
+  const LOST = "The date of birth may not be saved. The save wasn't confirmed.";
   it.each([
     [
       'offline',
       new TypeError('Failed to fetch'),
-      "The date of birth wasn't saved. The connection dropped. Choose it again.",
+      "The date of birth wasn't saved. The connection dropped.",
     ],
-    [
-      'an answer that got lost',
-      new TypeError('Failed to fetch'),
-      'The date of birth may not be saved. The connection dropped. Choose it again.',
-    ],
-    [
-      'a server error',
-      new ApiError(500, 'INTERNAL', 'No'),
-      "The date of birth wasn't saved. The server didn't save it. Choose it again.",
-    ],
+    ['an answer that got lost', new TypeError('Failed to fetch'), LOST],
+    ['a server error', new ApiError(504, 'TIMEOUT', 'No'), LOST],
     [
       'a role that may not',
       new ApiError(403, 'FORBIDDEN', 'No'),
       "The date of birth wasn't saved. Your role can't change this client's details.",
     ],
-  ])('keeps the link and says why: %s', async (why, error, words) => {
+  ])('keeps the date and says why: %s', async (why, error, words) => {
     onlineManager.setOnline(why !== 'offline');
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    api.addBirthDate.mockRejectedValue(error);
+    api.saveBirthDate.mockRejectedValue(error);
+    api.rereadBirthDate.mockResolvedValue(null);
     await draw();
     type('target', '66');
     await choose('10');
-    expect(document.querySelector('.gd-task .bn')?.textContent).toBe(
-      `No date of birth on file${words} Add a date of birth`,
-    );
+    await press('Save');
+    await pass(100);
+    expect(question()?.textContent).toBe(`Born 10 December 1996, age 30${words}CancelTry again`);
+    expect(api.rereadBirthDate).toHaveBeenCalledTimes(words === LOST ? 1 : 0);
     expect(input('target').value).toBe('66');
     expect(toasts.success).not.toHaveBeenCalled();
+  });
+
+  it('counts the date as saved when the client has it after a lost answer', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    api.saveBirthDate.mockRejectedValue(new ApiError(502, 'BAD_GATEWAY', 'No'));
+    api.rereadBirthDate.mockResolvedValue('1996-12-10');
+    await draw();
+    await choose('10');
+    await press('Save');
+    await pass(500);
+    expect(toasts.success).toHaveBeenCalledWith('Date of birth saved: 10 Dec 1996');
+    expect(question()).toBeNull();
+  });
+});
+
+describe('a goal worked out with another age', () => {
+  it('is saved again with no other change, so the figure on screen is the one on file', async () => {
+    api.goal = { ...GOAL, preset: 'MAINTAIN', targetKcal: 1950, tdeeEstimate: 1950 };
+    await draw();
+    await press('Save goal');
+    await pass(900);
+    expect(api.save).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a goal that is not the one the form opened on', () => {
+  const lose = async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    api.save.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await draw();
+    await press('Aggressive');
+    await press('Save goal');
+    await pass(400);
+    expect(alertWords()).toContain('The goal may not be saved.');
+    expect(api.refresh).toHaveBeenCalledOnce();
+  };
+
+  it('sends the old values again when the coach puts them back after a lost answer', async () => {
+    await lose();
+    api.goal = { ...GOAL, rate: 'AGGRESSIVE' };
+    await press('Standard');
+    await press('Save goal');
+    await pass(900);
+    expect(api.save).toHaveBeenCalledTimes(2);
+    expect(api.save.mock.calls[1]?.[0]).toMatchObject({ rate: 'STANDARD' });
+    expect(toasts.success).toHaveBeenCalledOnce();
+  });
+
+  it('still asks before leaving when the old values are back after a lost answer', async () => {
+    await lose();
+    await press('Standard');
+    await press('Cancel');
+    await pass(300);
+    expect(question()?.textContent).toContain("The changes to Demo's goal may still be saved.");
+  });
+
+  it('keeps the lost try in mind when the second one is refused', async () => {
+    await lose();
+    api.save.mockRejectedValueOnce(new ApiError(403, 'FORBIDDEN', 'No'));
+    await press('Try again');
+    await pass(400);
+    expect(alertWords()).toContain("The server didn't save it.");
+    await press('Standard');
+    await press('Save goal');
+    await pass(900);
+    expect(api.save).toHaveBeenCalledTimes(3);
+  });
+
+  it('shows a goal saved in another tab before it saves over it', async () => {
+    await draw();
+    type('target', '66');
+    api.goal = { ...GOAL, preset: 'GAIN', targetWeightKg: 84 };
+    api.client = { activityLevel: 1.725 };
+    await press('Save goal');
+    await pass(400);
+    expect(api.save).not.toHaveBeenCalled();
+    expect(alertWords()).toBe(
+      'The details changed since you opened this form.The form shows the newest ones, with your changes on top. Check them, then save again.',
+    );
+    expect(input('target').value).toBe('66');
+    await press('Save goal');
+    expect(api.save.mock.calls[0]?.[0]).toMatchObject({
+      preset: 'GAIN',
+      activityLevel: 1.725,
+      targetWeightKg: 66,
+    });
+  });
+
+  it('sends nothing when the newest goal cannot be read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    api.filed.mockRejectedValue(new TypeError('Failed to fetch'));
+    await draw();
+    type('target', '66');
+    await press('Save goal');
+    await pass(400);
+    expect(alertWords()).toContain("The goal wasn't saved.The connection dropped.");
+    expect(api.save).not.toHaveBeenCalled();
+  });
+});
+
+describe('when the client did not load at first', () => {
+  it('keeps the focus in the page after "Try again"', async () => {
+    width.now = 390;
+    api.detail = { data: undefined, isSuccess: false, isError: true };
+    await draw();
+    act(() =>
+      [...document.querySelectorAll<HTMLElement>('[role=button]')]
+        .find((b) => b.textContent === 'Try again')
+        ?.focus(),
+    );
+    expect(document.activeElement?.textContent).toBe('Try again');
+    await press('Try again');
+    api.detail = { data: undefined, isSuccess: false, isPending: true };
+    await draw();
+    api.detail = {};
+    await draw();
+    expect(document.activeElement?.getAttribute('role')).toBe('region');
   });
 });
 

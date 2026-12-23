@@ -338,7 +338,10 @@ export const useClientPage = (
     root.current?.querySelector<HTMLElement>('.step.front [role=button]') ?? null;
   const birthDate = useBirthDate({
     clientId,
-    onShown: () => {
+    onFile: detail.data?.client.dob ?? null,
+    goalHref: detail.data?.goal == null ? null : `/clients/${clientId}/goal/new`,
+    onGo: (href) => router.push(href),
+    onAdded: () => {
       setTimeout(() => (frontButton() ?? more.current)?.focus({ preventScroll: true }), 0);
     },
   });
@@ -361,7 +364,8 @@ export const useClientPage = (
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Focus in the roster beside the page (desktop): the list's keys win, the page's are ignored (8.2).
-      if (e.defaultPrevented || gone || covered || clientsInColumn(e.target)) return;
+      if (e.defaultPrevented || gone || covered || birthDate.asking || clientsInColumn(e.target))
+        return;
       if (e.target instanceof Element && e.target.closest('dialog') !== null) return;
       if (e.key === 'Escape') {
         if (menu !== null) {

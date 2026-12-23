@@ -319,6 +319,21 @@ describe('a save with no clear answer', () => {
     expect(toasts.success).toHaveBeenCalledOnce();
   });
 
+  it('reads the client again, and still asks before leaving with the field cleared', async () => {
+    await lose();
+    expect(api.refresh).toHaveBeenCalledOnce();
+    type('weight', '');
+    await press('Cancel');
+    await pass(300);
+    expect(question()?.textContent).toContain('The measurements for Demo may still be saved.');
+    expect(nav.back).not.toHaveBeenCalled();
+    await press('Leave');
+    await pass(300);
+    act(() => root.render(null));
+    expect(nav.back).toHaveBeenCalledOnce();
+    expect(api.refresh).toHaveBeenCalledTimes(2);
+  });
+
   it('says the first try was saved when the values changed since', async () => {
     await lose();
     type('weight', '77.9');

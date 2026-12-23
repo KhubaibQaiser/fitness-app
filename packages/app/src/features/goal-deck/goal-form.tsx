@@ -1,6 +1,7 @@
 'use client';
 
 import { GdGoal } from '../../glass-deck/gd-goal/gd-goal';
+import { BirthDateConfirm } from '../client-birth-date/birth-date-confirm';
 import { TaskFormAlert } from '../task-form/task-form-alert';
 import { TaskFormBanners } from '../task-form/task-form-banners';
 import { TaskFormFrame } from '../task-form/task-form-frame';
@@ -33,6 +34,7 @@ export const GoalForm = ({ clientId, direct }: { clientId: string; direct: boole
       leaving={m.leaving}
       say={m.say}
       alert={m.alert}
+      over={<BirthDateConfirm m={m.birthDate} />}
     >
       <TaskFormBanners
         items={m.fileBanners}

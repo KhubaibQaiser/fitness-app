@@ -3,69 +3,146 @@
 import { onlineManager } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '@gymos/contracts';
-import { calendarDateYearsAgo, toast } from '@gymos/ui';
-import { useAddBirthDateHeld } from '../../api';
+import { calendarDateYearsAgo, toast, todayCalendarDate } from '@gymos/ui';
+import { useSaveBirthDateHeld } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
+import { ageOn } from '../../lib/age-on';
 import { formatDateWithYear } from '../../lib/format/dates';
+import { isUnanswered } from '../task-form/task-form-unanswered';
+import { birthDateCheck, GOAL_ON_OLD_AGE, type BirthDateQuestion } from './birth-date-words';
 
 const CALENDAR_CLOSED_MS = 480;
+const USUAL_AGE = 30;
 
 const NOT_SAVED = "The date of birth wasn't saved.";
 const MAYBE_SAVED = 'The date of birth may not be saved.';
 
 const refusalWords = (error: unknown): string => {
-  if (!(error instanceof ApiError)) return 'The connection dropped. Choose it again.';
+  if (!(error instanceof ApiError)) return 'The connection dropped.';
   if (error.status === 403) return "Your role can't change this client's details.";
-  return "The server didn't save it. Choose it again.";
+  return "The server didn't save it.";
 };
 
-export const useBirthDate = ({ clientId, onShown }: { clientId: string; onShown: () => void }) => {
+export const useBirthDate = ({
+  clientId,
+  onFile,
+  goalHref,
+  onAdded,
+  onGo,
+}: {
+  clientId: string;
+  onFile: string | null;
+  goalHref: string | null;
+  onAdded: () => void;
+  onGo: (href: string) => void;
+}) => {
   const inBrowser = useInBrowser();
-  const { add, show } = useAddBirthDateHeld(clientId);
+  const { save: request, show, refresh, reread } = useSaveBirthDateHeld(clientId);
+  const filed = onFile !== null && ageOn(onFile, todayCalendarDate()) !== null ? onFile : null;
   const [picked, setPicked] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [from, setFrom] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [question, setQuestion] = useState<BirthDateQuestion | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const here = useRef(true);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     here.current = true;
     return () => {
       here.current = false;
+      if (timer.current !== null) clearTimeout(timer.current);
     };
   }, []);
 
-  const pick = async (dob: string) => {
-    if (saving) return;
+  const pick = (dob: string) => {
+    if (saving || dob === filed) return;
     setPicked(dob);
+    setFrom(filed);
+    setFailure(null);
+    setQuestion(birthDateCheck(dob, filed, todayCalendarDate()));
+    timer.current = setTimeout(() => setAsking(true), CALENDAR_CLOSED_MS);
+  };
+  const close = () => {
+    if (failure !== null) refresh();
+    setAsking(false);
+    setPicked('');
+  };
+  const finish = (saved: { dob: string; isPicked: boolean }) => {
+    show(saved.dob);
+    const today = todayCalendarDate();
+    if (
+      here.current &&
+      saved.isPicked &&
+      goalHref !== null &&
+      from !== null &&
+      ageOn(from, today) !== ageOn(saved.dob, today)
+    ) {
+      setQuestion(GOAL_ON_OLD_AGE);
+      setPicked('');
+      setAsking(true);
+      return;
+    }
+    toast.success(
+      `${saved.isPicked ? 'Date of birth saved' : 'Date of birth already on file'}: ${formatDateWithYear(saved.dob)}`,
+    );
+    if (!here.current) return;
+    close();
+    if (from === null) onAdded();
+  };
+  const fail = (words: string) => {
+    if (!here.current) {
+      toast.error(words);
+      return;
+    }
+    setFailure(words);
+    setAsking(true);
+  };
+
+  const save = async () => {
+    if (saving) return;
     setSaving(true);
     setFailure(null);
+    const change = { picked, from };
     const wasOnline = onlineManager.isOnline();
-    const calendarClosed = new Promise((done) => setTimeout(done, CALENDAR_CLOSED_MS));
     try {
-      const saved = await add(dob);
-      await calendarClosed;
-      show(saved.dob);
-      toast.success(
-        `${saved.added ? 'Date of birth saved' : 'Date of birth already on file'}: ${formatDateWithYear(saved.dob)}`,
-      );
-      if (here.current) onShown();
+      finish(await request(change));
     } catch (error) {
       console.error('[client.birthDate] failed', { clientId, error });
-      const title = wasOnline && !(error instanceof ApiError) ? MAYBE_SAVED : NOT_SAVED;
-      if (here.current) setFailure(`${title} ${refusalWords(error)}`);
-      else toast.error(title);
+      if (!wasOnline || !isUnanswered(error)) {
+        fail(`${NOT_SAVED} ${refusalWords(error)}`);
+        return;
+      }
+      if ((await reread()) === picked) finish({ dob: picked, isPicked: true });
+      else fail(`${MAYBE_SAVED} The save wasn't confirmed.`);
     } finally {
       setSaving(false);
     }
   };
 
   return {
-    picked,
+    value: picked === '' ? (filed ?? '') : picked,
     saving,
-    failure,
-    pick: (dob: string) => void pick(dob),
+    pick,
     bounds: inBrowser
-      ? { minDate: calendarDateYearsAgo(120), maxDate: calendarDateYearsAgo(1) }
+      ? {
+          minDate: calendarDateYearsAgo(120),
+          maxDate: calendarDateYearsAgo(1),
+          opensOn: calendarDateYearsAgo(USUAL_AGE),
+        }
       : {},
+    asking,
+    question,
+    failure,
+    close,
+    go: () => {
+      if (question?.asks !== 'goal' || goalHref === null) {
+        void save();
+        return;
+      }
+      close();
+      onGo(goalHref);
+    },
   };
 };
 

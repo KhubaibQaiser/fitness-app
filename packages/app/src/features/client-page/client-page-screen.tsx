@@ -5,6 +5,7 @@ import { GlassDeckSurface } from '@gymos/platform';
 import { GD_GLASS_STYLE_HREF, GdIcon, GlassDeckSky, glassDeckWebCss } from '@gymos/ui';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
+import { BirthDateConfirm } from '../client-birth-date/birth-date-confirm';
 import { ClientPageDetails } from './client-page-details';
 import { ClientPageFigure } from './client-page-figure';
 import { ClientPageMenu } from './client-page-menu';
@@ -146,6 +147,7 @@ export const ClientPageScreen = ({
                     <View className="r-main">
                       <ClientPageDetails
                         groups={m.facts}
+                        birthDate={m.birthDate}
                         delay={m.entrance ? WELL_RISE_MS : null}
                       />
                       <ClientPageNotes notes={m.notes} today={s.series.today} onAdd={m.note.show} />
@@ -208,6 +210,7 @@ export const ClientPageScreen = ({
           <ClientPageNoteSheet s={m.note} name={d.client.name} />
         </View>
       )}
+      <BirthDateConfirm m={m.birthDate} />
       <Text aria-live="polite" className="sr">
         {m.say}
       </Text>

@@ -101,6 +101,7 @@ describe('the calendar panel (9.58)', () => {
       <CalendarDeck
         label="Date of birth"
         value={value}
+        opensOn="2026-12-20"
         today="2026-12-20"
         min="1906-12-20"
         max="2026-12-20"
