@@ -1,7 +1,7 @@
 import { currentSessionHint, isSessionHintLive, markSignedOut } from '@gymos/contracts';
 import { toast } from '@gymos/ui';
 import type { LoginNotice } from '../shell/login-notice';
-import { setSessionPresence } from '../shell/session-presence';
+import { hasSignedOutHere, setSessionPresence } from '../shell/session-presence';
 import { AUTH_SESSION_ENDED } from './auth-copy';
 import { broadcastSessionEnded } from './sign-out-channel';
 
@@ -49,6 +49,7 @@ export const registerSessionEndedReplace = (replace: LeaveForLogin): void => {
 
 /** Web `onAuthFailure`. Reads the hint and the path when the refresh fails. */
 export const onWebAuthFailure = (): void => {
+  if (hasSignedOutHere()) return;
   sessionEnded({
     hintLive: isSessionHintLive(currentSessionHint(), Date.now()),
     markSignedOut,

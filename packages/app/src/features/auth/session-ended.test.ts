@@ -208,6 +208,21 @@ describe('a failed refresh', () => {
     expect(toast.error).toHaveBeenCalledExactlyOnceWith(AUTH_SESSION_ENDED, undefined, 8_000);
   });
 
+  it('a refresh that fails after a deliberate sign-out says nothing and leaves the page to it', async () => {
+    const { tabA, replaceA, replaceB } = await wire();
+    tabA.presence.setSessionPresence(false);
+    doc.cookie = '';
+    globalThis.fetch = vi.fn(() =>
+      Promise.resolve(json({ code: 'AUTH_REQUIRED', title: 'Sign in' }, 401)),
+    );
+
+    await expect(tabA.contracts.api.me.get()).rejects.toMatchObject({ status: 401 });
+
+    expect(replaceA).not.toHaveBeenCalled();
+    expect(replaceB).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
   it('a double REFRESH_RACE stays signed in', async () => {
     const { hint, tabA, replaceA } = await wire();
     globalThis.fetch = vi.fn((url: string | URL) =>
