@@ -50,7 +50,7 @@ const ROWS: Record<GdTypeRole, Check> = {
   segmentedLabel: { row: 'Segmented control label' },
   filterTabLabel: {
     row: 'Segmented control label',
-    says: { phone: (m) => new RegExp(`\\(${m.size} on phone filter tabs\\)`) },
+    says: { phone: (m) => new RegExp(`\\(${m.size}/${m.line} on phone filter tabs\\)`) },
   },
   dockLabel: { row: 'Dock label' },
   ringFigure: { row: 'Ring figure' },
