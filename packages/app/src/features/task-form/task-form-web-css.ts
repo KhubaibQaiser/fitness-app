@@ -1,4 +1,4 @@
-import { cssBezier, GD_BEZIER, GD_MS, gdFontFace, gdSpringCurve } from '@gymos/ui';
+import { cssBezier, GD_BEZIER, GD_BUTTON, GD_MS, gdFontFace, gdSpringCurve } from '@gymos/ui';
 import { gdDockAwayCss } from '../../glass-deck/gd-dock-away-css';
 
 export const TASK_FORM_STYLE_HREF = 'gd-task-form';
@@ -18,7 +18,7 @@ export const taskFormWebCss = (): string => {
     `${T} .app{position:relative;z-index:1;width:100%;height:100%;max-width:520px;margin:0 auto;}` +
     `${T} .col{position:absolute;inset:calc(env(safe-area-inset-top,0px) + 12px) 16px 0;}` +
     `${T} .head{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:52px;}` +
-    `${T} .hb{flex:none;color:var(--gd-ink);}${T} .hb .gd-glass{box-shadow:none;}` +
+    `${T} .hb{flex:none;color:var(--gd-ink);}${T} .hb .gd-glass{box-shadow:none;}${T} .hb.off{opacity:${GD_BUTTON.disabledOpacity};}` +
     `${T} .tt{flex:1;min-width:0;margin:0;font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--gd-ink);}` +
     `${T} .head .tt{color:var(--gd-ink-sky);}` +
     `${T} .who{display:block;min-height:24px;margin:0 0 12px;font:650 14px/20px var(--f-ui);color:var(--gd-ink-sky);overflow-wrap:anywhere;}` +

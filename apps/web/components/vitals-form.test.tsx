@@ -112,11 +112,13 @@ const type = (id: string, text: string) =>
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, text);
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
+const named = (name: string) =>
+  [...document.querySelectorAll<HTMLElement>('button,[role=button]')].find(
+    (b) => (b.getAttribute('aria-label') ?? b.textContent) === name,
+  );
 const press = (name: string) =>
   act(async () => {
-    const el = [...document.querySelectorAll<HTMLElement>('button,[role=button]')].find(
-      (b) => (b.getAttribute('aria-label') ?? b.textContent) === name,
-    );
+    const el = named(name);
     if (el === undefined) throw new Error(`no button "${name}"`);
     el.click();
     await Promise.resolve();
@@ -346,19 +348,30 @@ describe('a save with no clear answer', () => {
 });
 
 describe('leaving the form', () => {
-  it('asks while a save is on its way, without promising it is dropped', async () => {
-    api.record.mockReturnValue(new Promise(() => undefined));
+  it.each([1440, 390])('locks every way out while it saves, at %i px (O532)', async (px) => {
+    width.now = px;
+    let refuse: (error: Error) => void = () => undefined;
+    api.record.mockReturnValue(new Promise((_, reject) => (refuse = reject)));
     await draw();
     type('weight', '77.4');
     await press('Save vitals');
+    const back = px === 390 ? 'Back to Demo Client' : 'Close';
+    for (const name of ['Cancel', back]) {
+      expect(named(name)?.getAttribute('aria-disabled')).toBe('true');
+      await press(name);
+    }
+    escape();
+    act(() => document.querySelector<HTMLElement>('.scrim')?.click());
+    await pass(300);
+    expect(question()).toBeNull();
+    expect(nav.back).not.toHaveBeenCalled();
+    refuse(new Error('refused'));
+    await pass(300);
+    for (const name of ['Cancel', back])
+      expect(named(name)?.getAttribute('aria-disabled')).toBeNull();
     await press('Cancel');
     await pass(300);
-    expect(question()?.textContent).toContain('1 measurement for Demo may still be saved.');
-    expect(question()?.textContent).not.toContain('will not');
-    expect(nav.back).not.toHaveBeenCalled();
-    await press('Leave');
-    await pass(300);
-    expect(nav.back).toHaveBeenCalledOnce();
+    expect(question()?.textContent).toContain('1 measurement for Demo');
   });
 
   it('goes at once when nothing was typed', async () => {
