@@ -8,7 +8,10 @@ vi.mock('../src/vercel', () => ({ GET }));
 
 const { default: listener } = await import('../src/vercel-node');
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
 const answerTo = async (error: Error) => {
   GET.mockRejectedValue(error);
@@ -18,8 +21,8 @@ const answerTo = async (error: Error) => {
   try {
     const { port } = server.address() as AddressInfo;
     const res = await fetch(`http://127.0.0.1:${port}/health/live`);
-    const logged: unknown = log.mock.calls[0]?.[2];
-    return { status: res.status, body: await res.text(), logged };
+    const line: unknown[] = log.mock.calls[0] ?? [];
+    return { status: res.status, body: await res.text(), address: line[1], logged: line[2] };
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
@@ -47,4 +50,13 @@ it('logs a failed start with a connection error by name and code', async () => {
 it('logs any other failed start as it is', async () => {
   const error = new Error('TENANT_MANIFEST_PATH is not set');
   expect((await answerTo(error)).logged).toBe(error);
+});
+
+it.each([
+  ['postgres://user:pass@db.example.com/app', 'DATABASE_URL is a valid URL'],
+  ['not an address', 'DATABASE_URL is not a valid URL'],
+  ['', 'DATABASE_URL is not set'],
+])('says only whether the address can be read', async (value, expected) => {
+  vi.stubEnv('DATABASE_URL', value);
+  expect((await answerTo(new Error('start'))).address).toBe(expected);
 });

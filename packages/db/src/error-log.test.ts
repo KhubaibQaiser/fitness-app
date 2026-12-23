@@ -1,6 +1,6 @@
 import { DrizzleQueryError } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { errorForLog } from '../src/error-log';
+import { errorForLog } from './error-log';
 
 const driverError = () =>
   Object.assign(new Error('duplicate key: (email)=(someone@example.com)'), {
@@ -36,6 +36,14 @@ describe('errorForLog', () => {
     });
   });
 
+  it('keeps names and codes only for a host lookup error', () => {
+    const error = Object.assign(new Error('getaddrinfo ENOTFOUND db.example.com'), {
+      code: 'ENOTFOUND',
+      hostname: 'db.example.com',
+    });
+    expect(errorForLog(error)).toEqual({ errors: [{ name: 'Error', code: 'ENOTFOUND' }] });
+  });
+
   it('names the table, rule and routine of a database error, and never its values', () => {
     const cause = Object.assign(driverError(), {
       table_name: 'users',
@@ -54,6 +62,19 @@ describe('errorForLog', () => {
           routine: '_bt_check_unique',
         },
       ],
+    });
+  });
+
+  it('names every error inside a group of errors', () => {
+    const group = new AggregateError([invalidAddress(), new Error('b', { cause: driverError() })]);
+    const inside = [
+      { name: 'TypeError', code: 'ERR_INVALID_URL' },
+      { name: 'Error' },
+      { name: 'Error', code: '23505' },
+    ];
+    expect(errorForLog(group)).toEqual({ errors: [{ name: 'AggregateError' }, ...inside] });
+    expect(errorForLog(new Error('start', { cause: group }))).toEqual({
+      errors: [{ name: 'Error' }, { name: 'AggregateError' }, ...inside],
     });
   });
 

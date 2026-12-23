@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { errorChain, errorForLog, nameAndCode } from '@gymos/db';
 import { runNightly } from '@gymos/modules/maintenance';
-import { errorChain, errorForLog, nameAndCode } from '../error-log';
 import { type GymosApp } from '../http';
 import { problemResponse } from '../problems';
 import { type RouteBind } from '../route-bind';

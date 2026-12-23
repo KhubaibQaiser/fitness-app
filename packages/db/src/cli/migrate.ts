@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { createMigrationDb } from '../client';
+import { errorForLog } from '../error-log';
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -15,10 +16,17 @@ const migrationsFolder = path.resolve(
   '../../migrations',
 );
 
-const { sql, close } = createMigrationDb(url);
-try {
-  await migrate(drizzle(sql), { migrationsFolder });
-  console.log('migrations applied');
-} finally {
-  await close();
-}
+const start = async (): Promise<void> => {
+  const { sql, close } = createMigrationDb(url);
+  try {
+    await migrate(drizzle(sql), { migrationsFolder });
+    console.log('migrations applied');
+  } finally {
+    await close();
+  }
+};
+
+await start().catch((error: unknown) => {
+  console.error('Migrations failed', errorForLog(error));
+  process.exit(1);
+});

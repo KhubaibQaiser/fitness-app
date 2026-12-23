@@ -10,14 +10,20 @@ export const nameAndCode = (error: unknown): ErrorNameAndCode =>
       }
     : { name: typeof error };
 
+const insideOf = (error: unknown): unknown[] => {
+  if (!(error instanceof Error)) return [];
+  const group: unknown[] = 'errors' in error && Array.isArray(error.errors) ? error.errors : [];
+  return [error.cause, ...group];
+};
+
 export const errorChain = (error: unknown): unknown[] => {
-  const chain: unknown[] = [];
-  let current: unknown = error;
-  while (current !== undefined && current !== null && !chain.includes(current)) {
-    chain.push(current);
-    current = current instanceof Error ? current.cause : undefined;
+  const chain = new Set([error]);
+  for (const current of chain) {
+    for (const inner of insideOf(current)) {
+      if (inner !== undefined && inner !== null) chain.add(inner);
+    }
   }
-  return chain;
+  return [...chain];
 };
 
 const SCHEMA_FIELDS = ['table_name', 'constraint_name', 'routine'] as const;
@@ -37,7 +43,10 @@ const withSchemaNames = (error: unknown) => ({
 const mayHoldValues = (error: unknown): boolean =>
   error instanceof DrizzleQueryError ||
   (error instanceof Error &&
-    ('severity' in error || 'query' in error || nameAndCode(error).code === 'ERR_INVALID_URL'));
+    ('severity' in error ||
+      'query' in error ||
+      'hostname' in error ||
+      nameAndCode(error).code === 'ERR_INVALID_URL'));
 
 export const errorForLog = (error: unknown): unknown => {
   const chain = errorChain(error);
