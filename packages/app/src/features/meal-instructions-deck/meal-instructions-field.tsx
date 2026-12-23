@@ -1,15 +1,10 @@
 'use client';
 
-import { lazy, Suspense } from 'react';
-import type { TextShortcut } from 'react-native-enriched-html';
+import { EnrichedTextInput, type TextShortcut } from 'react-native-enriched-html';
 import { View } from 'tamagui';
 import { HELPER, isOtherFormatKey, PLACEHOLDER } from './meal-instructions-copy';
 import { MealInstructionsTools } from './meal-instructions-tools';
 import type { MealInstructionsModel } from './use-meal-instructions-screen';
-
-const EnrichedTextInput = lazy(() =>
-  import('react-native-enriched-html').then((m) => ({ default: m.EnrichedTextInput })),
-);
 
 const NO_AUTOLINK = null;
 const SHORTCUTS: TextShortcut[] = [{ trigger: '- ', style: 'unordered_list' }];
@@ -35,20 +30,18 @@ export const MealInstructionsField = ({ m }: { m: MealInstructionsModel }) => {
             e.stopPropagation();
           }}
         >
-          <Suspense fallback={null}>
-            <EnrichedTextInput
-              ref={field.editor}
-              defaultValue={m.shown?.html ?? ''}
-              placeholder={PLACEHOLDER}
-              placeholderTextColor={PLACEHOLDER_COLOR}
-              scrollEnabled={false}
-              linkRegex={NO_AUTOLINK}
-              textShortcuts={SHORTCUTS}
-              onChangeHtml={field.onChangeHtml}
-              onChangeText={field.onChangeText}
-              onChangeState={field.onChangeState}
-            />
-          </Suspense>
+          <EnrichedTextInput
+            ref={field.editor}
+            defaultValue={m.first}
+            placeholder={PLACEHOLDER}
+            placeholderTextColor={PLACEHOLDER_COLOR}
+            scrollEnabled={false}
+            linkRegex={NO_AUTOLINK}
+            textShortcuts={SHORTCUTS}
+            onChangeHtml={field.onChangeHtml}
+            onChangeText={field.onChangeText}
+            onChangeState={field.onChangeState}
+          />
         </View>
       </View>
       <p id={`${id}-e`} className="fe" role="alert">

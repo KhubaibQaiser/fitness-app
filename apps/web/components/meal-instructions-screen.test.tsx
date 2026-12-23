@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, useEffect, useImperativeHandle, type ReactNode, type Ref } from 'react';
+import { act, Activity, useEffect, useImperativeHandle, type ReactNode, type Ref } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@gymos/contracts';
 import type * as UiKit from '@gymos/ui';
 import type * as ApiHooks from '../../../packages/app/src/api';
 import type * as Screen from '../../../packages/app/src/features/meal-instructions-deck/meal-instructions-screen';
+import type * as Presence from '../../../packages/app/src/features/shell/session-presence';
 import type * as Hold from '../../../packages/app/src/glass-deck/gd-dock-hold';
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
@@ -60,6 +61,7 @@ vi.mock('react-native-enriched-html', () => ({
 let ui: typeof UiKit;
 let screen: typeof Screen;
 let hold: typeof Hold;
+let presence: typeof Presence;
 let api: typeof ApiHooks;
 let root: Root;
 let host: HTMLElement;
@@ -93,6 +95,7 @@ beforeAll(async () => {
   Element.prototype.scrollIntoView = vi.fn();
   ui = await import('@gymos/ui');
   hold = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
+  presence = await import('../../../packages/app/src/features/shell/session-presence');
   api = await import('../../../packages/app/src/api');
   screen =
     await import('../../../packages/app/src/features/meal-instructions-deck/meal-instructions-screen');
@@ -107,11 +110,13 @@ const Frame = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   </ui.TamaguiProvider>
 );
-const open = async () => {
+const show = async (mode: 'visible' | 'hidden') => {
   await act(async () => {
     root.render(
       <Frame>
-        <screen.MealInstructionsScreen />
+        <Activity mode={mode}>
+          <screen.MealInstructionsScreen />
+        </Activity>
       </Frame>,
     );
     await Promise.resolve();
@@ -119,6 +124,7 @@ const open = async () => {
   await settle();
   await settle();
 };
+const open = () => show('visible');
 const button = (name: string) =>
   [...document.querySelectorAll<HTMLElement>('[role=button],button')].find(
     (b) => (b.getAttribute('aria-label') ?? b.textContent) === name,
@@ -291,6 +297,39 @@ describe('the meal naming instructions', () => {
     await press('Cancel');
     expect(nav.replace).toHaveBeenCalledWith('/settings', expect.anything());
     expect(hold.gdDockHeld(vi.fn())).toBe(false);
+  });
+
+  it('draws a new field on a return visit, with the unsaved text kept', async () => {
+    await open();
+    await type('<p>Mine.</p>');
+    const first = document.querySelector('[contenteditable]');
+    await show('hidden');
+    await show('visible');
+    expect(document.querySelector('[contenteditable]')).not.toBe(first);
+    expect(page()).toContain('Unsaved changes');
+    server.put.mockResolvedValue(saved(4, '<p>Mine.</p>'));
+    await press('Save');
+    expect(server.put).toHaveBeenCalledWith('<p>Mine.</p>');
+  });
+
+  it('forgets text the coach discarded', async () => {
+    await open();
+    await type('<p>Mine.</p>');
+    await press('Cancel');
+    await press('Discard');
+    await show('hidden');
+    await show('visible');
+    expect(page()).not.toContain('Unsaved changes');
+  });
+
+  it('forgets unsaved text after a sign-out', async () => {
+    await open();
+    await type('<p>Mine.</p>');
+    act(() => presence.setSessionPresence(false));
+    await show('hidden');
+    act(() => presence.setSessionPresence(true));
+    await show('visible');
+    expect(page()).not.toContain('Unsaved changes');
   });
 
   it('moves between the tools with the arrow keys, one tab stop', async () => {

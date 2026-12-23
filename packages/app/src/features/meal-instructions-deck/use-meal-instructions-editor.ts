@@ -17,10 +17,12 @@ const NONE: Record<ToolId, boolean> = { bold: false, italic: false, heading: fal
 
 export const useMealInstructionsEditor = ({
   saved,
+  draftOver,
   bad,
   onEdit,
 }: {
   saved: string | null;
+  draftOver: string | null;
   bad: (words: string) => boolean;
   onEdit: () => void;
 }) => {
@@ -30,7 +32,7 @@ export const useMealInstructionsEditor = ({
   const id = useId();
   const [html, setHtml] = useState('');
   const [words, setWords] = useState('');
-  const [base, setBase] = useState<string | null>(null);
+  const [base, setBase] = useState(draftOver);
   const [pressed, setPressed] = useState(NONE);
   const invalid = bad(words);
 
@@ -55,6 +57,7 @@ export const useMealInstructionsEditor = ({
     editor,
     area,
     html,
+    base,
     words,
     pressed,
     invalid,

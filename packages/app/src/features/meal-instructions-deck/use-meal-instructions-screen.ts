@@ -1,12 +1,11 @@
 'use client';
 
 import { onlineManager } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useWindowDimensions } from 'react-native';
 import type { TamaguiElement } from 'tamagui';
 import { toast, useReducedMotion, type GdGoPhase } from '@gymos/ui';
 import { useMealInstructions, useSaveMealInstructions } from '../../api';
-import { useInBrowser } from '../../components/use-in-browser';
 import {
   counterWords,
   INSTRUCTIONS_MAX,
@@ -20,11 +19,13 @@ import {
 } from './meal-instructions-copy';
 import { useMealInstructionsEditor } from './use-meal-instructions-editor';
 import { useMealInstructionsLeave } from './use-meal-instructions-leave';
+import type { MealDraft } from './use-meal-instructions-visit';
 
 const CHECK_MS = 1100;
 const CHECK_REDUCED_MS = 200;
 
 export type MealChip = 'saving' | 'failed' | 'dirty' | 'saved' | null;
+type Shown = { version: number; html: string };
 type Saved = { changed: boolean; numbers: boolean };
 type Outcome =
   | { kind: 'none' }
@@ -38,7 +39,9 @@ const MODE_WORDS = {
   error: 'Could not load your instructions.',
 } as const;
 
-export const useMealInstructionsScreen = () => {
+export type MealVisit = { draft: MealDraft | null; latest: RefObject<MealDraft | null> };
+
+export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
   const { width } = useWindowDimensions();
   const reduced = useReducedMotion();
   const query = useMealInstructions();
@@ -47,25 +50,38 @@ export const useMealInstructionsScreen = () => {
   const [check, setCheck] = useState(false);
   const [said, setSaid] = useState('Meal naming instructions.');
   const primary = useRef<TamaguiElement>(null);
-  const mounted = useInBrowser();
+
+  const [shown, setShown] = useState<Shown | null>(null);
+  const [first, setFirst] = useState('');
 
   const current = query.data?.instructions ?? null;
   const currentVersion = current?.version ?? 0;
   const loaded = query.data !== undefined;
   const stopped =
     query.fetchStatus !== 'fetching' && (query.isError || query.fetchStatus === 'paused');
-  const mode = loaded ? 'ok' : stopped ? 'error' : 'loading';
+  const mode = shown !== null ? 'ok' : stopped ? 'error' : 'loading';
 
-  const [shown, setShown] = useState<{ version: number; html: string } | null>(null);
-  if (shown === null && loaded)
-    setShown({ version: currentVersion, html: current?.richText ?? '' });
+  useLayoutEffect(() => {
+    if (!loaded || shown !== null) return;
+    const html = current?.richText ?? '';
+    setFirst(draft?.html ?? html);
+    setShown(draft === null ? { version: currentVersion, html } : { ...draft, html: draft.saved });
+  }, [loaded, shown, current, currentVersion, draft]);
 
   const field = useMealInstructionsEditor({
     saved: shown?.html ?? null,
+    draftOver: draft?.saved ?? null,
     bad: (words) => limitWords(wordCount(words)) !== '',
     onEdit: () => setOutcome(NONE),
   });
-  const leave = useMealInstructionsLeave(field.dirty);
+  const leave = useMealInstructionsLeave(field.dirty, () => {
+    latest.current = null;
+  });
+  const { html, base, dirty } = field;
+  useEffect(() => {
+    if (base === null || shown === null) return;
+    latest.current = dirty ? { version: shown.version, saved: base, html } : null;
+  }, [html, base, dirty, shown, latest]);
   const saving = outcome.kind === 'saving';
   const newer = shown !== null && currentVersion !== shown.version && !saving;
 
@@ -145,9 +161,8 @@ export const useMealInstructionsScreen = () => {
   const chip: MealChip = saving ? 'saving' : failure !== null ? 'failed' : settled;
   const phase: GdGoPhase = saving ? 'waiting' : check ? 'success' : 'idle';
   return {
-    mounted,
     mode,
-    shown,
+    first,
     field,
     leave,
     reduced,

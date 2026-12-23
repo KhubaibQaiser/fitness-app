@@ -33,7 +33,7 @@ export const mealInstructionsWebCss = (): string => {
     `${T} .bkn{font:500 15px/20px var(--f-ui);color:var(--gd-ink);}` +
     `${T} .whor{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;min-height:24px;margin-bottom:12px;}` +
     `${T} .who{min-height:24px;display:flex;align-items:center;font:400 14px/20px var(--f-ui);color:var(--gd-ink-sky);}` +
-    `${T} .savec{flex:none;display:flex;align-items:center;gap:6px;min-height:20px;font:500 13px/20px var(--f-ui);color:var(--gd-ink-sky);white-space:nowrap;}` +
+    `${T} .savec{flex:none;display:flex;flex-direction:row;align-items:center;gap:6px;min-height:20px;font:500 13px/20px var(--f-ui);color:var(--gd-ink-sky);white-space:nowrap;}` +
     `${T} .savec.bad{color:var(--gd-flag);}` +
     `${T} .dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:gd-meal-breathe .6s ease-in-out infinite alternate;}` +
     `@keyframes gd-meal-breathe{to{opacity:.35}}` +
@@ -41,7 +41,7 @@ export const mealInstructionsWebCss = (): string => {
     `${T} .pane-in{display:grid;gap:8px;padding:12px;border-radius:28px;}${T} .pane-in>*{min-width:0;}` +
     `@keyframes gd-meal-rise{from{opacity:0;transform:translateY(12px)}}` +
     `${T} .rise .pane,${T} .rise .bar{animation:gd-meal-rise var(--t-lay) var(--sp-lay) backwards;}${T} .rise .bar{animation-delay:40ms;}` +
-    `${T} .lbl,${T} .ta{display:block;}${T} .lbl span{color:var(--gd-ink);}` +
+    `${T} .lbl,${T} .ta{display:block;}${T} .lbl{font:400 16px/24px var(--f-ui);}${T} .lbl span{color:var(--gd-ink);}` +
     `${T} .rt{border-radius:16px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);overflow:hidden;}` +
     `${T} .rt:focus-within{box-shadow:inset 0 0 0 2px var(--gd-focus);}${T} .rt.bad{box-shadow:inset 0 0 0 1.5px var(--gd-flag);}` +
     `${T} .rtb{display:flex;flex-direction:row;gap:4px;padding:4px;box-shadow:inset 0 -1px 0 var(--gd-rule);}` +
@@ -52,7 +52,7 @@ export const mealInstructionsWebCss = (): string => {
     `${T} .ta{min-height:200px;max-height:360px;overflow:auto;}` +
     `${T} .ta .tiptap{min-height:200px;padding:12px 16px;font:400 16px/24px var(--f-ui);color:var(--gd-ink);overflow-wrap:anywhere;outline:0;}` +
     `${T} .ta b{font-weight:650;}` +
-    `${LIST} h3{margin:4px 0;font:650 18px/24px var(--f-display);letter-spacing:-.01em;}` +
+    `${LIST} h3{margin:4px 0;font:650 18px/24px var(--f-display);letter-spacing:-.01em;color:var(--gd-ink2);}` +
     `${LIST} ul{margin:0;padding-left:24px;list-style:disc;}${LIST} ul>li{display:list-item;}${LIST} ul>li::before{content:none;}` +
     `${T} .fe{min-height:16px;margin-top:6px;font:500 13px/16px var(--f-ui);color:var(--gd-flag);}` +
     `${T} .cnt{padding:4px 16px 0;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);}${T} .cnt:empty{display:none;}` +
@@ -78,7 +78,7 @@ export const mealInstructionsWebCss = (): string => {
     `${T} .col{inset:24px 16px 0 ${GD_SIDE_START};}${gdSideMoveCss(`${T} .col`)}` +
     `${T} .head{gap:12px;}${T} h1{flex:none;font-size:48px;line-height:52px;letter-spacing:-.03em;}` +
     `${T} .bk1{display:none;}${T} .bk2{display:block;}` +
-    `${T} .whor{max-width:664px;margin:0;}${T} .who{font-size:16px;line-height:24px;}${T} .savec{font-size:14px;}` +
+    `${T} .whor{max-width:664px;margin:0;}${T} .who{font-size:16px;line-height:24px;}` +
     `${T} .deck{margin-top:16px;max-width:664px;}` +
     `${T} .after{scroll-margin-bottom:100px;}` +
     `${T} .bar{bottom:24px;}${T} .bar-in{justify-content:space-between;}${T} .a-go{flex:0 1 300px;}` +

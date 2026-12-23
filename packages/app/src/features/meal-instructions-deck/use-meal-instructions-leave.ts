@@ -6,7 +6,7 @@ import { markMealRowReturn } from '../account/meal-row-return';
 import { hasSignedOutHere } from '../shell/session-presence';
 import { useAppRouter } from '../shell/use-app-router';
 
-export const useMealInstructionsLeave = (dirty: boolean) => {
+export const useMealInstructionsLeave = (dirty: boolean, onDiscard: () => void) => {
   const router = useAppRouter();
   const [asking, setAsking] = useState<{ go: () => void } | null>(null);
 
@@ -33,6 +33,7 @@ export const useMealInstructionsLeave = (dirty: boolean) => {
     leave: () => (dirty ? setAsking({ go }) : go()),
     keep: () => setAsking(null),
     discard: () => {
+      onDiscard();
       setAsking(null);
       asking?.go();
     },
