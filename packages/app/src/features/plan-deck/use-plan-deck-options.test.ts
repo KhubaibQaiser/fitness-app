@@ -153,6 +153,23 @@ describe('the planner adds an option (17.7 A)', () => {
     expect(spies.say).toHaveBeenLastCalledWith('Option C removed. Lunch has 2 options.');
     expect(work().undo).toBeNull();
   });
+  it('leaving the page ends the offer to undo and an old failure', async () => {
+    planner();
+    last().ok(made(3));
+    await settled();
+    hook();
+    meal = lunch(3);
+    hook();
+    expect(work().undo).not.toBeNull();
+    hook().hide();
+    expect(work().undo).toBeNull();
+    meal = lunch(2);
+    planner();
+    last().fail(new ApiError(422, 'SOLVER_FAILED', 'x'));
+    await settled();
+    hook().hide();
+    expect(work().failed).toBeNull();
+  });
   it('a lost answer is said and the plan is read again, so an option that did land shows', async () => {
     planner();
     last().fail(new TypeError('Failed to fetch'));
@@ -168,6 +185,14 @@ describe('the planner adds an option (17.7 A)', () => {
     expect(spies.refetch).toHaveBeenCalledOnce();
     meal = lunch(3);
     expect(work().failed).toBeNull();
+  });
+  it('a failed option takes the focus to its card, as the add sheet has closed', async () => {
+    planner();
+    last().fail(new ApiError(422, 'SOLVER_FAILED', 'x'));
+    await settled();
+    hook();
+    expect(page.querySelector).toHaveBeenLastCalledWith('[data-meal="1"] .fail5 button');
+    expect(segment.focus).toHaveBeenCalledOnce();
   });
   it('"Check again" after a lost answer reads the plan and never asks for a second option', async () => {
     planner();

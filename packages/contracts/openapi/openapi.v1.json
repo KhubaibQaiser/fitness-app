@@ -4183,6 +4183,11 @@
                       "required": ["type", "code"]
                     },
                     "maxItems": 50
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "The profile version these restrictions were made from, 0 for none. When it is not the client's current one, nothing is saved: 409 DIETARY_PROFILE_CHANGED. Without it the save replaces the current profile."
                   }
                 },
                 "required": ["restrictions"]
@@ -4198,6 +4203,16 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": {}
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -5108,6 +5123,16 @@
               }
             }
           },
+          "409": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Problem details",
             "content": {
@@ -5755,6 +5780,16 @@
               }
             }
           },
+          "409": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Problem details",
             "content": {
@@ -5964,7 +5999,7 @@
             }
           },
           "409": {
-            "description": "Problem details. PLAN_CHANGED: the meals were edited or replaced, or the client food rules were saved, since they were read. Nothing is replaced.",
+            "description": "Problem details. PLAN_CHANGED: the meals were edited or replaced since they were read. FOOD_RULES_CHANGED: the client food rules were saved while the new meals were being made. Nothing is replaced.",
             "content": {
               "application/json": {
                 "schema": {

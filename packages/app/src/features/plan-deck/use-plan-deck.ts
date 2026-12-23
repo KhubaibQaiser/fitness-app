@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ApiError,
   uuid,
@@ -377,6 +377,24 @@ export const usePlanDeck = (clientId: string) => {
   useEffect(() => {
     if (notice !== null) scroller.current?.scrollTo({ top: 0 });
   }, [notice]);
+
+  const leave = () => {
+    setSent(null);
+    setChosen({});
+    setSheetOpen(false);
+    setMoreOpen(false);
+    setPdfFailed(false);
+    stamp.drop();
+    edit.closed();
+    adding.hide();
+    publish.hide();
+    draft.discard.keep();
+  };
+  const leaveRef = useRef(leave);
+  useEffect(() => {
+    leaveRef.current = leave;
+  });
+  useLayoutEffect(() => () => leaveRef.current(), []);
 
   const wasStale = useRef(false);
   useEffect(() => {

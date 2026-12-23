@@ -612,7 +612,7 @@ describe('F7.10: the coach, the reason detail, the week and recent activity', ()
       clientId,
       [{ type: 'RELIGIOUS', code: 'religious:vegan' }],
     );
-    expect(saved.planFlagged).toBe(true);
+    expect(saved).toMatchObject({ ok: true, value: { planFlagged: true } });
 
     const { groups } = await queueFor(seeded.coachUserId);
     expect(groups.plansBlocked.find((i) => i.clientId === clientId)?.detail).toEqual({
