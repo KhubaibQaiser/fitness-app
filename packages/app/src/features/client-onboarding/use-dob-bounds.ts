@@ -10,5 +10,11 @@ import { useInBrowser } from '../../components/use-in-browser';
  */
 export const useDobBounds = () => {
   const inBrowser = useInBrowser();
-  return inBrowser ? { max: todayCalendarDate(), min: calendarDateYearsAgo(120) } : null;
+  return inBrowser
+    ? {
+        max: todayCalendarDate(),
+        min: calendarDateYearsAgo(120),
+        opensOn: calendarDateYearsAgo(30),
+      }
+    : null;
 };
