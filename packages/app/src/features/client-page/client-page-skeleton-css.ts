@@ -35,8 +35,8 @@ export const clientPageSkeletonCss = (T: string): string =>
   `${T} .sk .pl-b>i{height:56px;border-radius:16px;}` +
   `${T} .sk .sks{width:266px;height:48px!important;margin:16px 0 12px!important;}` +
   `}` +
-  // From 1280 the name is 40/44 and the number 56 (5.2, 5.8), and so are their blocks.
+  // From 1280 the name is 40/48 and the number 56 (5.2, 5.8), and so are their blocks.
   `@media (min-width:1280px){` +
-  `${T} .sk.pg>.in>i:first-child{height:44px!important;}` +
+  `${T} .sk.pg>.in>i:first-child{height:48px!important;}` +
   `${T} .sk .skn{width:113px;height:56px;}` +
   `}`;

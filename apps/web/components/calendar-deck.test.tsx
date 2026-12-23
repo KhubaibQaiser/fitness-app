@@ -67,6 +67,23 @@ describe('the date field (9.58)', () => {
     expect(line).toBe('12 March 1994 · 32 years old');
   });
 
+  it('shows the caller’s own helper line in place of the age, and an error in place of it', () => {
+    const field = (error: string | null) =>
+      html(
+        <DateField
+          label="Measured on"
+          value="2026-12-20"
+          onChange={noop}
+          helper="Sunday 20 December 2026"
+          error={error}
+        />,
+      );
+    expect(field(null)).toMatch(
+      /aria-describedby="([^"]+)"[\s\S]*<p class="hlp" id="\1">Sunday 20/,
+    );
+    expect(field('Enter a date')).not.toContain('Sunday 20');
+  });
+
   it('puts the error in the helper line’s place, with the error edge', () => {
     const out = html(
       <DateField label="Date of birth" value="" onChange={noop} error="Enter a date of birth" />,
