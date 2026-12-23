@@ -259,4 +259,26 @@ describe('publishing (5.9, 7.7)', () => {
     expect(m.sent).toHaveLength(1);
     expect(hook().open).toBe(true);
   });
+  it('a food rule that takes Publish away is said, and "Keep editing" has the focus (685-1)', () => {
+    const focus = vi.fn();
+    const seen = () => {
+      const model = hook();
+      Object.assign(model.keep, { current: { focus } });
+      return model;
+    };
+    seen().show();
+    seen();
+    review = reviewOf({ blocked: '1 option breaks a food rule.' });
+    seen();
+    seen();
+    expect(spies.say).toHaveBeenCalledExactlyOnceWith('1 option breaks a food rule.');
+    expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+  });
+  it('a sheet that opens on a blocked plan keeps its own first focus and says nothing twice', () => {
+    review = reviewOf({ blocked: '1 option contains peanut.' });
+    hook().show();
+    hook();
+    hook();
+    expect(spies.say).not.toHaveBeenCalled();
+  });
 });

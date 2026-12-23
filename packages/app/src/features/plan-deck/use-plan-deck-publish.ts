@@ -53,6 +53,8 @@ export const usePlanDeckPublish = ({
   const [given, setGiven] = useState(NO_TICKS);
   const sending = useRef(false);
   const lost = useRef<{ id: string; words: string } | null>(null);
+  const keep = useRef<HTMLButtonElement | null>(null);
+  const offered = useRef(false);
   const ticks = given.of === plan ? given : NO_TICKS;
   const tick = (box: 'outside' | 'reviewed') => (on: boolean) => {
     if (!publish.isPending) setGiven({ ...ticks, of: plan, [box]: on });
@@ -86,7 +88,18 @@ export const usePlanDeckPublish = ({
     if (plan !== null) notify(PLAN_MOVED);
   }, [open, publish.isPending, liveId, reading, review, plan, planId]);
 
+  const blocked = review === null ? undefined : review.blocked;
+  useEffect(() => {
+    if (open && blocked === undefined) return;
+    const taken = open && offered.current && typeof blocked === 'string';
+    offered.current = open && blocked === null;
+    if (!taken) return;
+    say(blocked);
+    keep.current?.focus({ preventScroll: true });
+  }, [open, blocked]);
+
   return {
+    keep,
     review,
     open: open && review !== null,
     error,
