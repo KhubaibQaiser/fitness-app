@@ -402,7 +402,7 @@ describe('household units (O490)', () => {
       max: 2,
       maxGrams: 8.4,
     });
-    expect((await foodNamed('Banana')).unit).toMatchObject({ name: 'piece', step: 1, max: null });
+    expect((await foodNamed('Banana')).unit).toMatchObject({ name: 'piece', step: 1, max: 2 });
     expect((await app.request('/v1/foods')).status).toBe(401);
   });
 
