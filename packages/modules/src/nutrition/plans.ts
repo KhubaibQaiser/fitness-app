@@ -8,6 +8,7 @@ import {
   gte,
   inArray,
   isNull,
+  lt,
   ne,
   or,
   sql,
@@ -43,7 +44,7 @@ import { writeAudit } from '../shared/audit';
 import { weeklyDeltaKgFromManifest, type TenantManifest } from '../tenancy';
 import { getActiveInstructions } from './coach-instructions';
 import {
-  brokenFoodRule,
+  foodRuleConflicts,
   getActiveProfile,
   restrictedAllergenCodes,
   restrictionConflicts,
@@ -1314,12 +1315,7 @@ const planFoodRuleConflicts = async (
 ): Promise<FoodRuleConflict[]> => {
   const profile = await getActiveProfile(db, clientId);
   const foods = await foodsById(db, [...new Set(items.map((i) => i.foodId))]);
-  return items.flatMap(({ id: itemId, foodId, foodName, day, mealIndex }) => {
-    const food = foods.get(foodId);
-    if (food === undefined) throw new Error(`plan item ${itemId}: food ${foodId} not found`);
-    const rule = brokenFoodRule(food, profile?.restrictions ?? []);
-    return rule === null ? [] : [{ itemId, foodId, foodName, day, mealIndex, rule }];
-  });
+  return foodRuleConflicts(items, foods, profile?.restrictions ?? []);
 };
 
 export type PublishError =
@@ -1523,6 +1519,17 @@ export const publishPlan = async (
             ne(s.mealPlans.id, planId),
           ),
         );
+      const closedDrafts = await tx
+        .update(s.mealPlans)
+        .set({ status: 'ARCHIVED' })
+        .where(
+          and(
+            eq(s.mealPlans.clientId, plan.clientId),
+            eq(s.mealPlans.status, 'DRAFT'),
+            lt(s.mealPlans.version, plan.version),
+          ),
+        )
+        .returning({ id: s.mealPlans.id, version: s.mealPlans.version });
       const [row] = await tx
         .update(s.mealPlans)
         .set({ status: 'PUBLISHED', publishedAt: nowIso() })
@@ -1572,6 +1579,7 @@ export const publishPlan = async (
           acknowledgeDrift: options.acknowledgeDrift === true,
           driftedOptions: drift,
           publishSignal: editEvent ? 'EDITED' : 'PUBLISH_UNCHANGED',
+          closedDrafts,
         },
       });
       return ok(row);
