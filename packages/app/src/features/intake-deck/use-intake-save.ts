@@ -3,8 +3,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ApiError, type IntakeDraft, type IntakeDraftInput } from '@gymos/contracts';
-import { intakeSaveOptions } from './intake-save-options';
-import type { IntakeVisit } from './use-intake-visit';
+import { meQueryOptions, qk } from '../../api';
+import { intakeSavedDraft, intakeSaveOptions } from './intake-save-options';
+import type { IntakeHold, IntakeVisit } from './use-intake-visit';
 
 export type IntakeSaveState = 'none' | 'saving' | 'saved' | 'failed';
 
@@ -14,6 +15,17 @@ const failureWords = (error: unknown): string =>
     ? error.title
     : 'The draft was not saved. Everything you entered is still here.';
 
+const textOf = (input: IntakeDraftInput | null) => (input === null ? null : JSON.stringify(input));
+
+type Live = {
+  hold: IntakeHold;
+  input: IntakeDraftInput | null;
+  isPending: boolean;
+  sendOnLeaving: (input: IntakeDraftInput) => void;
+  forgetLostSave: () => void;
+  end: () => void;
+};
+
 /**
  * The draft's autosave (design 5.2, O437). `current` is the intake as it stands and `blank` an untouched one, or
  * null until the coach's settings (and a resumed draft) are here. The screen calls `save` when a step changes, a
@@ -21,90 +33,143 @@ const failureWords = (error: unknown): string =>
  * left, and ends the visit once it is all saved; a failed save keeps the intake as it was, with its Retry.
  */
 export const useIntakeSave = (
-  { resumeId, onSaved, onLeft }: IntakeVisit,
+  { coachId, resumeId, onSaved, onHold, onLeft }: IntakeVisit,
   current: IntakeDraftInput | null,
   blank: IntakeDraftInput | null,
+  onGone: (onScreen: boolean) => void,
 ) => {
   const queryClient = useQueryClient();
   const scope = useId();
-  const draftId = useRef(resumeId);
-  // What the last save sent, or what a resumed draft held.
-  const [sent, setSent] = useState<string | null>(null);
-  const waiting = useRef(0);
+  const [draft] = useState(() => intakeSavedDraft(resumeId));
+  const [saved, setSaved] = useState<string | null>(null);
+  const [sending, setSending] = useState<string | null>(null);
+  const [isGone, setIsGone] = useState(false);
   const away = useRef(false);
   const closing = useRef(false);
-  const options = intakeSaveOptions(queryClient, draftId, scope);
+  const endsWhenSaved = useRef(false);
+  const live = useRef<Live | null>(null);
+
+  const options = intakeSaveOptions(
+    queryClient,
+    draft,
+    scope,
+    () => queryClient.getQueryData(meQueryOptions().queryKey)?.userId === coachId,
+  );
+  const savesInQueue = () => queryClient.isMutating({ mutationKey: options.mutationKey });
+
   const mutation = useMutation({
     ...options,
-    onSettled: (_draft: IntakeDraft | undefined, error: Error | null) => {
-      waiting.current -= 1;
-      if (away.current && waiting.current === 0 && error === null) onLeft();
+    onSuccess: (made: IntakeDraft, input: IntakeDraftInput) => {
+      options.onSuccess(made);
+      setSaved(textOf(input));
+      const isStaying = !away.current && !closing.current && !endsWhenSaved.current;
+      onSaved(made.id, isStaying);
+    },
+    onError: (error: Error) => {
+      if (!draft.gone || !(error instanceof ApiError)) return;
+      setIsGone(true);
+      queryClient.removeQueries({ queryKey: qk.intakeDraft(draft.id ?? '') });
+      onGone(!away.current);
+      if (away.current) onLeft();
+    },
+    onSettled: (_made: IntakeDraft | undefined, error: Error | null, input: IntakeDraftInput) => {
+      setSending((text) => (text === textOf(input) ? null : text));
+      if (!endsWhenSaved.current || savesInQueue() > 1) return;
+      endsWhenSaved.current = false;
+      if (error === null && textOf(live.current?.input ?? null) === textOf(input)) onLeft();
     },
   });
 
+  const text = textOf(current);
+  const known = sending ?? saved ?? textOf(blank);
+  const isUnsaved =
+    !isGone &&
+    text !== null &&
+    (text !== (saved ?? textOf(blank)) || mutation.isPending || mutation.isError);
+  const hold: IntakeHold = !isUnsaved ? 'nothing' : text === sending ? 'saving' : 'unsaved';
+
   const send = (input: IntakeDraftInput) => {
-    setSent(JSON.stringify(input));
-    waiting.current += 1;
-    mutation.mutate(input, {
-      onSuccess: (draft) => {
-        if (!closing.current) onSaved(draft.id);
-      },
-    });
+    endsWhenSaved.current = away.current;
+    setSending(textOf(input));
+    mutation.mutate(input);
   };
-  const known = sent ?? JSON.stringify(blank);
   const save = (input: IntakeDraftInput) => {
-    if (current === null) return;
-    if (JSON.stringify(input) !== known || mutation.isError) send(input);
+    if (current === null || isGone) return;
+    if (textOf(input) !== known || mutation.isError) send(input);
   };
-  const changed = current !== null && JSON.stringify(current) !== known;
-  const unsaved = changed || mutation.isPending || mutation.isError;
+
+  useEffect(() => {
+    live.current = {
+      hold: current === null ? (live.current?.hold ?? 'nothing') : hold,
+      input: current ?? live.current?.input ?? null,
+      isPending: mutation.isPending,
+      sendOnLeaving: (input) => {
+        send(input);
+        onHold('saving');
+      },
+      forgetLostSave: () => {
+        endsWhenSaved.current = false;
+        mutation.reset();
+        setSending(null);
+      },
+      end: onLeft,
+    };
+  });
+
+  const isKnown = current !== null;
+  useEffect(() => {
+    if (isKnown) onHold(hold);
+  }, [isKnown, hold]);
 
   // A reload or a closed tab warns while something is not saved (design 8).
   useEffect(() => {
-    if (!unsaved) return undefined;
+    if (!isUnsaved) return undefined;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [unsaved]);
+  }, [isUnsaved]);
 
-  const leave = useRef<(() => void) | null>(null);
-  useEffect(() => {
-    leave.current = () => {
-      if (changed) save(current);
-      else if (sent !== null && !unsaved) onLeft();
-    };
-  });
   useLayoutEffect(() => {
     away.current = false;
     closing.current = false;
+    if (live.current?.isPending === true && savesInQueue() === 0) live.current.forgetLostSave();
     return () => {
       away.current = true;
       // After this commit: Strict Mode runs the effect again at once, which is not a leave.
       queueMicrotask(() => {
-        if (away.current) leave.current?.();
+        const last = live.current;
+        if (!away.current || last === null) return;
+        if (draft.gone || last.hold === 'nothing' || last.input === null) {
+          last.end();
+          return;
+        }
+        if (last.hold === 'unsaved') last.sendOnLeaving(last.input);
+        else endsWhenSaved.current = true;
       });
     };
   }, []);
 
-  const state: IntakeSaveState = mutation.isPending
-    ? 'saving'
-    : mutation.isError
-      ? 'failed'
-      : sent === null
-        ? 'none'
-        : 'saved';
+  const state: IntakeSaveState = isGone
+    ? 'none'
+    : mutation.isPending
+      ? 'saving'
+      : mutation.isError
+        ? 'failed'
+        : saved === null
+          ? 'none'
+          : 'saved';
   return {
     state,
-    alert: mutation.isError ? failureWords(mutation.error) : '',
+    alert: state === 'failed' ? failureWords(mutation.error) : '',
     save,
     retry: () => {
-      if (current !== null) send(current);
+      if (current !== null && !isGone) send(current);
     },
     /** The coach pressed Close: a first save that lands now leaves the address to that navigation. */
     closing: () => {
       closing.current = true;
     },
     /** A resumed draft is on screen: this is what is saved already. */
-    resumed: (input: IntakeDraftInput) => setSent(JSON.stringify(input)),
+    resumed: (input: IntakeDraftInput) => setSaved(textOf(input)),
   };
 };

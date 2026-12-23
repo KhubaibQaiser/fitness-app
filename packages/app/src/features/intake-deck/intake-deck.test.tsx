@@ -49,7 +49,15 @@ describe('the food search sheet (design 5.22)', () => {
   // The panel's `backdrop-filter` makes it the containing block of `position: fixed`, which boxes and clips a sheet.
   it('renders at the screen root, outside the glass form panel', () => {
     const h = renderToStaticMarkup(
-      <IntakeDeck visit={{ resumeId: null, onSaved: () => undefined, onLeft: () => undefined }} />,
+      <IntakeDeck
+        visit={{
+          coachId: null,
+          resumeId: null,
+          onSaved: () => undefined,
+          onHold: () => undefined,
+          onLeft: () => undefined,
+        }}
+      />,
     );
     const [panel] = /<article data-panel="">.*<\/article>/.exec(h) ?? [''];
     expect(panel).toContain('Add a food');

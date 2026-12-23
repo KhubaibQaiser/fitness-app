@@ -7,8 +7,10 @@ import type { IntakeVisit } from './use-intake-visit';
 
 /** Drawn into the static page only, still waiting: nothing here is ever pressed or saved. */
 const WAITING: IntakeVisit = {
+  coachId: null,
   resumeId: null,
   onSaved: () => undefined,
+  onHold: () => undefined,
   onLeft: () => undefined,
 };
 

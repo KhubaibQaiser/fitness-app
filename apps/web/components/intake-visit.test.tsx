@@ -1,0 +1,517 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, Activity, StrictMode, useSyncExternalStore } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  configureApiClient,
+  type IntakeDraft,
+  type IntakeDraftInput,
+  type Me,
+} from '@gymos/contracts';
+
+const { warn, moved } = vi.hoisted(() => ({ warn: vi.fn(), moved: new Set<() => void>() }));
+
+vi.mock('react-native', () => vi.importActual('react-native-web'));
+vi.mock('@gymos/ui', () => ({ useReducedMotion: () => true, toast: { warning: warn } }));
+vi.mock('solito/navigation', async () => {
+  const react = await import('react');
+  const go = (how: 'pushState' | 'replaceState') => (href: string) => {
+    window.history[how](null, '', href);
+  };
+  const router = { push: go('pushState'), replace: go('replaceState'), back: () => undefined };
+  return {
+    useRouter: () => router,
+    useSearchParams: () => {
+      const search = react.useSyncExternalStore(
+        (listener) => {
+          moved.add(listener);
+          return () => moved.delete(listener);
+        },
+        () => window.location.search,
+      );
+      return new URLSearchParams(search);
+    },
+  };
+});
+
+const { useIntakeScreen } =
+  await import('../../../packages/app/src/features/intake-deck/use-intake-screen');
+const { useIntakeVisit } =
+  await import('../../../packages/app/src/features/intake-deck/use-intake-visit');
+
+type Visit = Parameters<typeof useIntakeScreen>[0];
+type Model = ReturnType<typeof useIntakeScreen>;
+type Sent = { method: string; path: string; name: string | undefined; key: string | null };
+
+const COACH: Me = {
+  userId: 'coach-1',
+  name: 'Coach',
+  email: null,
+  orgName: 'Gym',
+  locale: 'en',
+  unitPref: 'metric',
+  unitPrefs: { weight: 'kg', height: 'cm', length: 'cm' },
+  defaultCountry: 'PK',
+  currencyPref: 'PKR',
+  roles: [],
+};
+
+const draftOf = (id: string, name: string): IntakeDraft => ({
+  id,
+  clientName: name,
+  step: 1,
+  updatedAt: '2026-12-20T09:00:00.000Z',
+  expiresAt: '2027-01-19T09:00:00.000Z',
+  data: { client: { name, intake: { heightDisplayUnit: 'cm' } } },
+});
+
+const server = {
+  coach: COACH,
+  drafts: new Map<string, IntakeDraft>(),
+  sent: [] as Sent[],
+  answer: (_request: Sent): number | 'drop' | 'lose reply' | Promise<number> => 200,
+  replies: new Map<string, IntakeDraft>(),
+};
+
+const problem = (status: number) =>
+  new Response(JSON.stringify({ status, code: status === 404 ? 'NOT_FOUND' : 'X', title: 'x' }), {
+    status,
+  });
+
+const fakeFetch = async (
+  url: string,
+  init: { method?: string; body?: string; headers?: object },
+) => {
+  const path = url.replace(/^https?:\/\/[^/]+/, '');
+  const method = init.method ?? 'GET';
+  const input = init.body === undefined ? null : (JSON.parse(init.body) as IntakeDraftInput);
+  const key = new Headers(Object.entries(init.headers ?? {})).get('idempotency-key');
+  const request = { method, path, name: input?.data.client?.name, key };
+  if (path.startsWith('/v1/intake-drafts') && method !== 'GET') server.sent.push(request);
+  const answer = await server.answer(request);
+  if (answer === 'drop') throw new TypeError('Failed to fetch');
+  if (typeof answer === 'number' && answer >= 400) return problem(answer);
+  if (path === '/v1/me') return Response.json(server.coach);
+  if (path === '/v1/config/public') return Response.json({ defaultCountry: 'PK' });
+  if (path === '/v1/intake-drafts' && input !== null) {
+    const replay = key === null ? undefined : server.replies.get(key);
+    const made = replay ?? {
+      ...draftOf(`d${server.drafts.size + 1}`, input.data.client?.name ?? ''),
+      ...input,
+    };
+    server.drafts.set(made.id, made);
+    if (key !== null) server.replies.set(key, made);
+    if (answer === 'lose reply') throw new TypeError('Failed to fetch');
+    return Response.json(made, { status: 201 });
+  }
+  const id = path.split('/').at(-1) ?? '';
+  const found = server.drafts.get(id);
+  if (found === undefined) return problem(404);
+  if (input !== null) server.drafts.set(id, { ...found, ...input });
+  return Response.json(server.drafts.get(id));
+};
+
+let shown: Model;
+let queryClient: QueryClient;
+let root: Root | undefined;
+
+const Form = ({ visit }: { visit: Visit }) => {
+  const model = useIntakeScreen(visit);
+  shown = model;
+  return <output>{model.values.name}</output>;
+};
+const Page = () => {
+  const { key, ...visit } = useIntakeVisit();
+  return <Form key={key} visit={visit} />;
+};
+const App = () => {
+  const path = useSyncExternalStore(
+    (listener) => {
+      moved.add(listener);
+      return () => moved.delete(listener);
+    },
+    () => window.location.pathname,
+  );
+  return (
+    <QueryClientProvider client={queryClient}>
+      <Activity mode={path === '/clients/new' ? 'visible' : 'hidden'}>
+        <Page />
+      </Activity>
+    </QueryClientProvider>
+  );
+};
+
+const settle = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
+const visit = async (href: string) => {
+  await act(async () => {
+    window.history.pushState(null, '', href);
+    await Promise.resolve();
+  });
+  await settle();
+};
+const type = async (name: string) => {
+  await act(async () => {
+    shown.edit({ name });
+    await Promise.resolve();
+  });
+};
+const leaveField = async () => {
+  await act(async () => {
+    shown.leaveField();
+    await Promise.resolve();
+  });
+  await settle();
+};
+const open = async (href: string, strict = false) => {
+  window.history.replaceState(null, '', href);
+  const host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => {
+    root?.render(
+      strict ? (
+        <StrictMode>
+          <App />
+        </StrictMode>
+      ) : (
+        <App />
+      ),
+    );
+    await Promise.resolve();
+  });
+  await settle();
+};
+const address = () => window.location.pathname + window.location.search;
+const drawn = () => document.querySelector('output')?.textContent;
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  Object.assign(server, { coach: COACH, sent: [], answer: () => 200 });
+  server.drafts.clear();
+  server.replies.clear();
+  warn.mockClear();
+  queryClient = new QueryClient({
+    defaultOptions: { queries: { staleTime: 15_000, retry: false } },
+  });
+  vi.stubGlobal('fetch', vi.fn(fakeFetch));
+  configureApiClient({ baseUrl: '', getAccessToken: () => null });
+  for (const how of ['pushState', 'replaceState'] as const) {
+    const real = window.history[how].bind(window.history);
+    vi.spyOn(window.history, how).mockImplementation((...args) => {
+      real(...args);
+      for (const listener of moved) listener();
+    });
+  }
+});
+
+afterEach(() => {
+  act(() => root?.unmount());
+  root = undefined;
+  document.body.innerHTML = '';
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const offline = (request: Sent) => (request.method === 'GET' ? 200 : 'drop');
+
+describe('one visit of the intake', () => {
+  it.each([false, true])(
+    'saves, and the next New client starts empty (strict: %s)',
+    async (strict) => {
+      await open('/clients/new', strict);
+      await type('Sara');
+      await leaveField();
+      expect(address()).toBe('/clients/new?draft=d1');
+      expect(shown.saveState).toBe('saved');
+      await visit('/clients');
+      await visit('/clients/new');
+      expect(shown.values.name).toBe('');
+      expect(server.sent).toHaveLength(1);
+    },
+  );
+
+  it('starts a fresh visit when the signed-in coach changes', async () => {
+    server.answer = offline;
+    await open('/clients/new');
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    act(() => queryClient.clear());
+    server.coach = { ...COACH, userId: 'coach-2' };
+    let release: (status: number) => void = () => undefined;
+    server.answer = (r) =>
+      r.path === '/v1/me'
+        ? new Promise((resolve) => {
+            release = resolve;
+          })
+        : 200;
+    server.sent = [];
+    await visit('/clients/new');
+    expect(drawn()).toBe('');
+    await act(async () => {
+      release(200);
+      await Promise.resolve();
+    });
+    await settle();
+    expect(shown.values.name).toBe('');
+    expect(shown.saveState).toBe('none');
+    expect(server.sent).toEqual([]);
+  });
+
+  it('starts a fresh visit when the settings refresh with a different coach', async () => {
+    server.answer = offline;
+    await open('/clients/new');
+    await type('Sara');
+    await leaveField();
+    server.answer = () => 200;
+    server.sent = [];
+    await act(async () => {
+      queryClient.setQueryData(['me'], { ...COACH, userId: 'coach-2' });
+      await Promise.resolve();
+    });
+    await settle();
+    expect(shown.values.name).toBe('');
+    expect(server.sent).toEqual([]);
+  });
+
+  it('keeps an unsaved intake for the same coach signing back in', async () => {
+    server.answer = offline;
+    await open('/clients/new');
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    act(() => queryClient.clear());
+    server.answer = () => 200;
+    await visit('/clients/new');
+    expect(shown.values.name).toBe('Sara');
+    expect(shown.saveState).toBe('failed');
+    act(() => shown.retrySave());
+    await settle();
+    expect(shown.saveState).toBe('saved');
+  });
+
+  it('New client is empty after a draft that is gone', async () => {
+    await open('/clients/new?draft=gone');
+    expect(address()).toBe('/clients');
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toBe(
+      'This draft is no longer here. It was discarded, or it is more than 30 days old.',
+    );
+    await visit('/clients/new');
+    expect(address()).toBe('/clients/new');
+    expect(shown.loading).toBe(false);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('New client is empty after a draft that did not load', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    server.answer = (r) => (r.path.endsWith('/d1') ? 500 : 200);
+    await open('/clients/new?draft=d1');
+    expect(shown.failed).toBe(true);
+    await visit('/clients');
+    await visit('/clients/new');
+    expect(shown.failed).toBe(false);
+    expect(shown.values.name).toBe('');
+  });
+
+  it('New client is empty after a draft left while it was loading', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    let release: (status: number) => void = () => undefined;
+    server.answer = (r) =>
+      r.path.endsWith('/d1')
+        ? new Promise((resolve) => {
+            release = resolve;
+          })
+        : 200;
+    await open('/clients/new?draft=d1');
+    expect(shown.loading).toBe(true);
+    await visit('/clients');
+    await act(async () => {
+      release(200);
+      await Promise.resolve();
+    });
+    await visit('/clients/new');
+    expect(shown.values.name).toBe('');
+    expect(shown.loading).toBe(false);
+  });
+
+  it('tries a failed save again on leaving, then opens the other draft', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    server.drafts.set('d2', draftOf('d2', 'Omar'));
+    await open('/clients/new?draft=d1');
+    server.answer = offline;
+    await type('Sara A');
+    await leaveField();
+    expect(shown.saveState).toBe('failed');
+    server.answer = () => 200;
+    await visit('/clients');
+    expect(server.drafts.get('d1')?.data.client?.name).toBe('Sara A');
+    await visit('/clients/new?draft=d2');
+    expect(shown.values.name).toBe('Omar');
+  });
+
+  it('keeps an intake that still cannot be saved when another draft is opened', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    server.drafts.set('d2', draftOf('d2', 'Omar'));
+    await open('/clients/new?draft=d1');
+    server.answer = offline;
+    await type('Sara A');
+    await leaveField();
+    await visit('/clients');
+    await visit('/clients/new?draft=d2');
+    expect(shown.values.name).toBe('Sara A');
+    expect(shown.saveState).toBe('failed');
+    expect(address()).toBe('/clients/new?draft=d1');
+    server.answer = () => 200;
+    act(() => shown.retrySave());
+    await settle();
+    expect(shown.values.name).toBe('Sara A');
+    await visit('/clients');
+    await visit('/clients/new?draft=d2');
+    expect(shown.values.name).toBe('Omar');
+  });
+
+  it('waits for a slow save made on leaving, then opens the other draft', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    server.drafts.set('d2', draftOf('d2', 'Omar'));
+    await open('/clients/new?draft=d1');
+    let release: (status: number) => void = () => undefined;
+    server.answer = (r) =>
+      r.method === 'PUT'
+        ? new Promise((resolve) => {
+            release = resolve;
+          })
+        : 200;
+    await type('Sara A');
+    await visit('/clients');
+    await visit('/clients/new?draft=d2');
+    await act(async () => {
+      release(200);
+      await Promise.resolve();
+    });
+    await settle();
+    expect(server.drafts.get('d1')?.data.client?.name).toBe('Sara A');
+    expect(shown.values.name).toBe('Omar');
+    expect(address()).toBe('/clients/new?draft=d2');
+  });
+
+  it('goes to Clients with a message when the open draft is gone, and never saves it again', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    server.drafts.clear();
+    await type('Sara A');
+    act(() => shown.leaveField());
+    await type('Sara B');
+    await leaveField();
+    expect(address()).toBe('/clients');
+    expect(warn).toHaveBeenCalledTimes(1);
+    await visit('/clients/new');
+    expect(shown.values.name).toBe('');
+    expect(server.sent.map((r) => r.method)).toEqual(['PUT']);
+    expect(server.drafts.size).toBe(0);
+  });
+
+  it('stays on screen when the coach comes back and goes on while a save is on its way', async () => {
+    await open('/clients/new');
+    let release: (status: number) => void = () => undefined;
+    server.answer = (r) =>
+      r.method === 'POST'
+        ? new Promise((resolve) => {
+            release = resolve;
+          })
+        : 200;
+    await type('Sara');
+    await visit('/clients');
+    await visit('/clients/new');
+    await type('Sara Ahmed');
+    act(() => shown.leaveField());
+    await act(async () => {
+      release(200);
+      await Promise.resolve();
+    });
+    await settle();
+    expect(shown.values.name).toBe('Sara Ahmed');
+    expect(shown.saveState).toBe('saved');
+    expect(server.drafts.get('d1')?.data.client?.name).toBe('Sara Ahmed');
+  });
+
+  it('can save again after a sign-out dropped the saves in the queue', async () => {
+    await open('/clients/new');
+    server.answer = (r) => (r.method === 'POST' ? new Promise(() => undefined) : 200);
+    await type('Sara');
+    act(() => shown.leaveField());
+    await visit('/clients');
+    act(() => queryClient.clear());
+    server.answer = () => 200;
+    await visit('/clients/new');
+    expect(shown.values.name).toBe('Sara');
+    expect(shown.saveState).toBe('none');
+    await leaveField();
+    expect(shown.saveState).toBe('saved');
+  });
+
+  it('says so when the save made on leaving finds the draft gone', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    server.drafts.clear();
+    await type('Sara A');
+    await visit('/tools');
+    expect(address()).toBe('/tools');
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(server.drafts.size).toBe(0);
+  });
+
+  it('keeps the form when the settings fail to refresh behind it', async () => {
+    await open('/clients/new');
+    await type('Sara');
+    server.answer = (r) => (r.path === '/v1/me' ? 500 : 200);
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ['me'] });
+    });
+    expect(shown.failed).toBe(false);
+    expect(shown.values.name).toBe('Sara');
+  });
+
+  it('a create whose reply was lost makes one draft, then updates it', async () => {
+    server.answer = (r) => (r.method === 'POST' ? 'lose reply' : 200);
+    await open('/clients/new');
+    await type('Sara');
+    await leaveField();
+    expect(shown.saveState).toBe('failed');
+    server.answer = () => 200;
+    await type('Sara Ahmed');
+    await leaveField();
+    expect(server.drafts.size).toBe(1);
+    expect(server.drafts.get('d1')?.data.client?.name).toBe('Sara Ahmed');
+    expect(server.sent.map((r) => r.method)).toEqual(['POST', 'POST', 'PUT']);
+    expect(address()).toBe('/clients/new?draft=d1');
+  });
+
+  it('puts the draft in the address even when a later save fails', async () => {
+    let release: (status: number) => void = () => undefined;
+    server.answer = (r) =>
+      r.method === 'POST'
+        ? new Promise((resolve) => {
+            release = resolve;
+          })
+        : r.method === 'PUT'
+          ? 'drop'
+          : 200;
+    await open('/clients/new');
+    await type('Sara');
+    await leaveField();
+    await type('Sara A');
+    await leaveField();
+    await act(async () => {
+      release(200);
+      await Promise.resolve();
+    });
+    await settle();
+    expect(shown.saveState).toBe('failed');
+    expect(address()).toBe('/clients/new?draft=d1');
+  });
+});

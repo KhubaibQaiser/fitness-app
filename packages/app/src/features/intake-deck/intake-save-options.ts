@@ -1,10 +1,24 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { ApiError, type IntakeDraftInput } from '@gymos/contracts';
+import { ApiError, uuid, type IntakeDraftInput } from '@gymos/contracts';
 import { saveIntakeDraftOptions } from '../../api';
+
+export type IntakeSavedDraft = {
+  id: string | null;
+  gone: boolean;
+  unanswered: { input: IntakeDraftInput; idempotencyKey: string } | null;
+};
+
+export const intakeSavedDraft = (id: string | null): IntakeSavedDraft => ({
+  id,
+  gone: false,
+  unanswered: null,
+});
 
 /** The draft is not there: discarded, past its 30 days, another coach's, or an address that names none. */
 export const isDraftGone = (error: unknown): boolean =>
   error instanceof ApiError && (error.status === 404 || error.code === 'VALIDATION_FAILED');
+
+const wasAnswered = (error: unknown): boolean => error instanceof ApiError && error.status < 500;
 
 /**
  * The intake's autosave over the shared draft mutation. One `scope` puts the saves in a queue, so they never
@@ -14,25 +28,46 @@ export const isDraftGone = (error: unknown): boolean =>
  */
 export const intakeSaveOptions = (
   queryClient: QueryClient,
-  draftId: { current: string | null },
+  draft: IntakeSavedDraft,
   scope: string,
+  isSameCoach: () => boolean,
 ) => {
   const shared = saveIntakeDraftOptions(queryClient);
+
+  const create = async (latest: IntakeDraftInput) => {
+    draft.unanswered ??= { input: latest, idempotencyKey: uuid() };
+    const { input, idempotencyKey } = draft.unanswered;
+    try {
+      const made = await shared.mutationFn({ ...input, idempotencyKey });
+      draft.id = made.id;
+      draft.unanswered = null;
+      return { made, isLatest: JSON.stringify(input) === JSON.stringify(latest) };
+    } catch (error) {
+      if (wasAnswered(error)) draft.unanswered = null;
+      throw error;
+    }
+  };
+
+  const update = async (draftId: string, input: IntakeDraftInput) => {
+    try {
+      return await shared.mutationFn({ ...input, draftId });
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) draft.gone = true;
+      throw error;
+    }
+  };
+
   return {
     ...shared,
+    mutationKey: ['intake-draft-save', scope],
     scope: { id: scope },
     networkMode: 'always' as const,
     mutationFn: async (input: IntakeDraftInput) => {
-      const id = draftId.current;
-      try {
-        const draft = await shared.mutationFn(id === null ? input : { ...input, draftId: id });
-        draftId.current = draft.id;
-        return draft;
-      } catch (error) {
-        // Gone while on screen: what was typed is still here, so the next save makes a new draft of it.
-        if (error instanceof ApiError && error.status === 404) draftId.current = null;
-        throw error;
-      }
+      if (!isSameCoach()) throw new Error('Intake draft not sent: the signed-in coach changed');
+      if (draft.gone) throw new Error('Intake draft not sent: the draft is gone');
+      if (draft.id !== null) return update(draft.id, input);
+      const { made, isLatest } = await create(input);
+      return isLatest ? made : update(made.id, input);
     },
   };
 };

@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { configureApiClient, type IntakeDraftInput } from '@gymos/contracts';
-import { intakeSaveOptions } from './intake-save-options';
+import { intakeSavedDraft, intakeSaveOptions } from './intake-save-options';
 
 /** Holds each request until the test answers it, and records what was sent, in order. */
 const heldFetch = () => {
@@ -28,12 +28,13 @@ const heldFetch = () => {
 };
 
 const saver = (id: string | null) => {
+  const coach = { isSame: true };
   const queryClient = new QueryClient();
-  const draftId = { current: id };
-  const options = intakeSaveOptions(queryClient, draftId, 'intake-1');
+  const draft = intakeSavedDraft(id);
+  const options = intakeSaveOptions(queryClient, draft, 'intake-1', () => coach.isSame);
   const save = (step: number) =>
     queryClient.getMutationCache().build(queryClient, options).execute({ step, data: {} });
-  return { draftId, save };
+  return { draft, save, coach };
 };
 
 describe('saving the intake draft', () => {
@@ -72,20 +73,60 @@ describe('saving the intake draft', () => {
     expect(sent).toHaveLength(2);
   });
 
-  it('a draft gone while it is on screen fails that save, and the next one makes a new draft', async () => {
+  it('a draft that is gone gets no more saves, and no new draft is made of it', async () => {
     const { sent, answer } = heldFetch();
-    const { save, draftId } = saver('gone');
+    const { save, draft } = saver('d1');
     const failed = expect(save(2)).rejects.toMatchObject({ status: 404 });
+    const queued = expect(save(3)).rejects.toThrow('the draft is gone');
     await answer(0, 404);
     await failed;
+    await queued;
+    expect(draft.gone).toBe(true);
+    expect(sent).toEqual(['PUT /v1/intake-drafts/d1 step 2']);
+  });
+
+  it('sends nothing when the signed-in coach is not the one who began the visit', async () => {
+    const { sent } = heldFetch();
+    const { save, coach } = saver('d1');
+    coach.isSame = false;
+    await expect(save(2)).rejects.toThrow('Intake draft not sent');
+    expect(sent).toEqual([]);
+  });
+
+  it('a create the server refused is not repeated under its key', async () => {
+    const { answer } = heldFetch();
+    const { save, draft } = saver(null);
+    const refused = expect(save(1)).rejects.toMatchObject({ status: 422 });
+    await answer(0, 422);
+    await refused;
+    expect(draft.unanswered).toBeNull();
+  });
+
+  it('a create with no answer keeps its key and first body for the next try', async () => {
+    const { sent, answer } = heldFetch();
+    const { save, draft } = saver(null);
+    const lost = expect(save(1)).rejects.toMatchObject({ status: 502 });
+    await answer(0, 502);
+    await lost;
+    const first = draft.unanswered;
+    expect(first?.input.step).toBe(1);
     const again = save(2);
-    await answer(1, 201, 'd2');
+    await answer(1, 201);
+    await answer(2, 200);
     await again;
-    expect(sent).toEqual(['PUT /v1/intake-drafts/gone step 2', 'POST /v1/intake-drafts step 2']);
-    expect(draftId.current).toBe('d2');
+    expect(sent).toEqual([
+      'POST /v1/intake-drafts step 1',
+      'POST /v1/intake-drafts step 1',
+      'PUT /v1/intake-drafts/d1 step 2',
+    ]);
+    const keys = vi
+      .mocked(fetch)
+      .mock.calls.map(([, init]) => new Headers(init?.headers).get('idempotency-key'));
+    expect(keys).toEqual([first?.idempotencyKey, first?.idempotencyKey, null]);
   });
 
   it('tries at once when offline, so the coach sees "Not saved" and not an endless "Saving"', () => {
-    expect(intakeSaveOptions(new QueryClient(), { current: null }, 's').networkMode).toBe('always');
+    const options = intakeSaveOptions(new QueryClient(), intakeSavedDraft(null), 's', () => true);
+    expect(options.networkMode).toBe('always');
   });
 });

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { useWindowDimensions, type ScrollView, type View } from 'react-native';
 import type { Food } from '@gymos/contracts';
-import { useReducedMotion } from '@gymos/ui';
+import { toast, useReducedMotion } from '@gymos/ui';
 import { useIntakeDraft, useMe, usePublicConfig } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
 import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
@@ -32,6 +32,10 @@ const FOCUS_MS = 200;
 const STEP_AFTER: Record<IntakeStep, IntakeStep> = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 5 };
 const STEP_BEFORE: Record<IntakeStep, IntakeStep> = { 1: 1, 2: 1, 3: 2, 4: 3, 5: 4 };
 
+const DRAFT_GONE =
+  'This draft is no longer here. It was discarded, or it is more than 30 days old.';
+const DRAFT_GONE_MS = 8_000;
+
 /** What the screen focuses to show a failing field: an input, a choice's button or a wrapper holding one. */
 type Focusable = { focus: (options?: FocusOptions) => void };
 
@@ -53,11 +57,12 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const desktop = mounted && width >= 1024;
   const prefs = unitPrefsFrom(me.data, config.data);
   const defaultCountry = defaultCountryFrom(me.data, config.data);
-  const settled = !me.isPending && !config.isPending;
-  const noSettings = settled && (me.isError || config.isError);
+  const isReady = me.data !== undefined && config.data !== undefined;
+  const noSettings =
+    (me.data === undefined && me.isError) || (config.data === undefined && config.isError);
 
   const [draft, setDraft] = useState<IntakeValues | null>(null);
-  const values = draft ?? blankIntake(prefs.height);
+  const values = me.data === undefined || draft === null ? blankIntake(prefs.height) : draft;
   const [step, setStep] = useState<IntakeStep>(1);
   const [reached, setReached] = useState<IntakeStep>(1);
   const [back, setBack] = useState(false);
@@ -72,7 +77,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const gone = resuming && isDraftGone(stored.error);
   const noDraft = resuming && stored.isError && !gone;
   const failed = noSettings || noDraft;
-  const loading = !failed && (!settled || resuming);
+  const loading = !failed && (!isReady || resuming);
   const [alert, setAlert] = useState('');
   const [foodSheet, setFoodSheet] = useState(false);
 
@@ -86,13 +91,18 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const today = useMemo(() => (mounted ? new Date() : null), [mounted]);
   const calc = today === null ? null : buildIntakeCalc(values, prefs, config.data, today);
   const bodyOf = (v: IntakeValues, at: IntakeStep) => ({ step: at, data: intakeToDraft(v, prefs) });
+  const leaveGoneDraft = (onScreen: boolean) => {
+    toast.warning(DRAFT_GONE, undefined, DRAFT_GONE_MS);
+    if (onScreen) router.replace('/clients');
+  };
   const saving = useIntakeSave(
     visit,
     loading || failed ? null : bodyOf(values, step),
     loading || failed ? null : bodyOf(blankIntake(prefs.height), 1),
+    leaveGoneDraft,
   );
   // The draft has arrived: its step and every field, unsigned (O438).
-  if (resuming && settled && !failed && stored.data !== undefined && !stored.isFetching) {
+  if (resuming && isReady && !failed && stored.data !== undefined && !stored.isFetching) {
     const at = intakeStepOf(stored.data.step);
     const restored = intakeFromDraft(stored.data.data, prefs);
     setResumed(stored.data.updatedAt);
@@ -101,10 +111,12 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     setReached(at);
     saving.resumed(bodyOf(restored, at));
   }
-  // A draft that is gone goes back to Clients (O446); the toast there arrives with the Continue sheet.
+  const toldGone = useRef(false);
   useEffect(() => {
-    if (gone) router.replace('/clients');
-  }, [gone, router]);
+    if (!gone || toldGone.current) return;
+    toldGone.current = true;
+    leaveGoneDraft(true);
+  }, [gone]);
   const working = buildWorking(values, calc, prefs);
   const safety = today === null ? [] : buildSafety(values, calc, today);
 
