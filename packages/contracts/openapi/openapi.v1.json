@@ -2998,7 +2998,7 @@
                   "draftId": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "The intake draft this finishes. It is deleted with the create when it is the signed-in coach's; any other id deletes nothing and the create still succeeds."
+                    "description": "The intake draft this finishes. It is deleted with the create and the client takes its id, so one draft makes one client. Any id that is not a live draft of the signed-in coach's answers 409 `DRAFT_GONE` and creates nothing."
                   }
                 },
                 "required": ["client", "vitals", "goal"]
@@ -3014,6 +3014,16 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": {}
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
