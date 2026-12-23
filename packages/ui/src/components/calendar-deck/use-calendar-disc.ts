@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 
 const DISC = 40;
 
@@ -11,7 +11,7 @@ export const useCalendarDisc = (selected: string, monthKey: string) => {
   const discRef = useRef<HTMLElement | null>(null);
   const lastMonth = useRef('');
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const disc = discRef.current;
     const grid = gridRef.current;
     if (disc === null || grid === null) return;

@@ -1,5 +1,5 @@
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
-import { and, desc, eq, gt, isNull } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, lt, sql } from 'drizzle-orm';
 import { DateTime } from 'luxon';
 import { dbTimestampToMillis, nowIso, schema as s, type Db } from '@gymos/db';
 
@@ -92,6 +92,14 @@ export const createChallenge = async (
   return { challengeId: row.id, code, expiresAt };
 };
 
+const closedReason = async (db: Db, id: string): Promise<VerifyFailure> => {
+  const [row] = await db
+    .select({ consumedAt: s.otpChallenges.consumedAt })
+    .from(s.otpChallenges)
+    .where(eq(s.otpChallenges.id, id));
+  return { reason: row?.consumedAt === null ? 'OTP_LOCKED' : 'OTP_NOT_FOUND' };
+};
+
 /**
  * Verify a code and consume the challenge on success.
  * Wrong codes increment attempts; after maxAttempts the challenge is locked.
@@ -124,24 +132,31 @@ export const verifyAndConsume = async (
     return { ok: false, error: { reason: 'OTP_EXPIRED' } };
   }
 
-  const expected = row.codeHash;
-  const actual = hashOtp(input.code.trim(), deps.pepper);
-  if (!codesEqual(expected, actual)) {
-    await db
+  const open = and(
+    eq(s.otpChallenges.id, row.id),
+    isNull(s.otpChallenges.consumedAt),
+    lt(s.otpChallenges.attempts, s.otpChallenges.maxAttempts),
+  );
+
+  if (!codesEqual(row.codeHash, hashOtp(input.code.trim(), deps.pepper))) {
+    const [counted] = await db
       .update(s.otpChallenges)
-      .set({ attempts: row.attempts + 1 })
-      .where(eq(s.otpChallenges.id, row.id));
-    const nextAttempts = row.attempts + 1;
-    if (nextAttempts >= row.maxAttempts) {
-      return { ok: false, error: { reason: 'OTP_LOCKED' } };
-    }
-    return { ok: false, error: { reason: 'OTP_INVALID' } };
+      .set({ attempts: sql`${s.otpChallenges.attempts} + 1` })
+      .where(open)
+      .returning({ attempts: s.otpChallenges.attempts });
+    if (!counted) return { ok: false, error: await closedReason(db, row.id) };
+    return {
+      ok: false,
+      error: { reason: counted.attempts >= row.maxAttempts ? 'OTP_LOCKED' : 'OTP_INVALID' },
+    };
   }
 
-  await db
+  const [consumed] = await db
     .update(s.otpChallenges)
     .set({ consumedAt: nowIso() })
-    .where(and(eq(s.otpChallenges.id, row.id), isNull(s.otpChallenges.consumedAt)));
+    .where(open)
+    .returning({ id: s.otpChallenges.id });
+  if (!consumed) return { ok: false, error: await closedReason(db, row.id) };
 
   return {
     ok: true,
