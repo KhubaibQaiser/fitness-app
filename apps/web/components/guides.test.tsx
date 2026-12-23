@@ -219,7 +219,7 @@ describe('How meals are planned', () => {
     press('5 meals');
     expect(day()).toBe('Breakfast 24%Snack 8%Lunch 32%Snack 8%Dinner 28%');
     expect(section('snacks')).toContain('5 meals, two snacks');
-    expect(section('snacks')).toContain('Morning snack');
+    expect(section('snacks')).toContain('Two snacks, each built the same way.');
   });
 
   it('keeps the chooser in sight with the contents folded (phone)', () => {

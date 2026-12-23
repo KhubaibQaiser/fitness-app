@@ -15,8 +15,8 @@ export const MEALS_GUIDE: GuideInfo = {
 
 const SNACKS: Record<MealCount, string> = {
   3: 'With 3 meals there is no snack.',
-  4: 'One snack: fruit and fat.',
-  5: 'Morning snack: fruit. Afternoon snack: fat.',
+  4: 'One snack: fruit or a snack food, sometimes with yogurt, an egg or nuts.',
+  5: 'Two snacks, each built the same way.',
 };
 
 const text = (words: string): GuideBlock => ({ kind: 'text', text: words });
@@ -45,10 +45,12 @@ export const mealsGuideSections = (count: MealCount): GuideSection[] => [
     title: 'Breakfast',
     blocks: [
       text(
-        'Breakfast uses only the foods below. Chicken, beef and other lunch proteins never appear here.',
+        'Breakfast starts from the foods below. It can borrow a protein or a staple from lunch and dinner.',
       ),
       PATTERN,
-      quiet('Protein, staple and a drink. The drink is always 1 cup.'),
+      quiet(
+        'Protein, staple and a drink, sometimes with fruit, yogurt or a fat. The drink is always 1 cup.',
+      ),
       { kind: 'heading', text: 'Breakfast foods' },
       { kind: 'tags', tags: BREAKFAST_FOOD_NAMES },
     ],
@@ -57,9 +59,7 @@ export const mealsGuideSections = (count: MealCount): GuideSection[] => [
     id: 'lunch',
     title: 'Lunch',
     blocks: [
-      text(
-        'Carries most of the day’s carbs and fat, because dinner has no staple and no added fat.',
-      ),
+      text('The biggest meal of the day.'),
       PATTERN,
       quiet('Protein, staple, vegetable and fat. The fat is olive oil when it is available.'),
     ],
@@ -68,11 +68,9 @@ export const mealsGuideSections = (count: MealCount): GuideSection[] => [
     id: 'dinner',
     title: 'Dinner',
     blocks: [
-      text('Protein with a salad or vegetable. No staple carbs and no added fat.'),
+      text('Built like lunch, with foods that suit dinner.'),
       PATTERN,
-      quiet(
-        'Protein and vegetable. For example chicken with kachumber, fish with palak, paneer with salad.',
-      ),
+      quiet('Protein, staple and a vegetable or fruit, sometimes with a fat.'),
     ],
   },
   {
@@ -94,7 +92,7 @@ export const mealsGuideSections = (count: MealCount): GuideSection[] => [
       text(PREP_PREFERENCES.summary),
       {
         kind: 'text',
-        text: 'Shown on every meal plan screen, and given to the AI as a hint for prep notes.',
+        text: 'Given to the AI as a hint for prep notes.',
         tone: 'small',
       },
     ],
