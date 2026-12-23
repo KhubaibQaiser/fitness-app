@@ -364,6 +364,10 @@ export type DietaryPreview = {
   plan: { id: string; version: number } | null;
   /** The live version's items whose food carries an allergen of the new restrictions. */
   conflicts: PlanDrift['allergens']['conflicts'];
+  /** The live version's items whose food breaks a food rule, each with the first rule it breaks. */
+  ruleConflicts: (Omit<PlanDrift['allergens']['conflicts'][number], 'allergen'> & {
+    rule: ReligiousCode;
+  })[];
 };
 
 export type PlanSummary = {
