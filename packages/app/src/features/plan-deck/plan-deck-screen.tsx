@@ -55,7 +55,7 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
               <View>
                 <GdIcon name="alert" use="kind" color="currentColor" />
               </View>
-              <span>{m.safety}</span>
+              <Text>{m.safety}</Text>
             </View>
           )}
           <View

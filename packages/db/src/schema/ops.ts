@@ -7,6 +7,7 @@ import {
   pgTable,
   smallint,
   text,
+  unique,
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
@@ -62,14 +63,26 @@ export const auditLog = pgTable(
 );
 
 /** Idempotency-Key replay store (24h TTL enforced by the maintenance job). */
-export const idempotencyKeys = pgTable('idempotency_keys', {
-  key: text('key').primaryKey(),
-  requestHash: text('request_hash').notNull(),
-  responseStatus: smallint('response_status').notNull(),
-  responseBody: jsonb('response_body').$type<unknown>(),
-  createdAt: createdAt(),
-  expiresAt: tstz('expires_at').notNull(),
-});
+export const idempotencyKeys = pgTable(
+  'idempotency_keys',
+  {
+    orgId: uuid('org_id'),
+    userId: uuid('user_id'),
+    key: text('key').notNull(),
+    requestHash: text('request_hash').notNull(),
+    claimId: uuid('claim_id'),
+    claimedUntil: tstz('claimed_until'),
+    savedAt: tstz('saved_at'),
+    responseStatus: smallint('response_status'),
+    responseBody: jsonb('response_body').$type<unknown>(),
+    createdAt: createdAt(),
+    expiresAt: tstz('expires_at').notNull(),
+  },
+  (t) => [
+    unique('idempotency_keys_caller_key').on(t.orgId, t.userId, t.key).nullsNotDistinct(),
+    index('idempotency_keys_key_idx').on(t.key),
+  ],
+);
 
 /** Shared-store fixed-window rate limiter (multi-instance safe). */
 export const rateLimits = pgTable('rate_limits', {

@@ -1,6 +1,6 @@
 'use client';
 
-import { View } from 'tamagui';
+import { Text, View } from 'tamagui';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import type { PlanDeckVersionRow } from './plan-deck-view';
 
@@ -39,8 +39,8 @@ export const PlanDeckSide = ({
       <dl className="kv">
         {rows.map((r) => (
           <View key={r.label}>
-            <dt>{r.label}</dt>
-            <dd>{r.value}</dd>
+            <Text render="dt">{r.label}</Text>
+            <Text render="dd">{r.value}</Text>
           </View>
         ))}
       </dl>
