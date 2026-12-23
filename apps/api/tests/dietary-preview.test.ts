@@ -475,3 +475,139 @@ describe('POST /v1/clients/{clientId}/dietary-profile/preview', () => {
     expect(await problemOf(res)).toEqual(await problemOf(saved));
   });
 });
+
+describe('PUT /v1/clients/{clientId}/dietary-profile with the version it was made from', () => {
+  const saveFrom = (clientId: string, version: number, restrictions: unknown[]) =>
+    send(tokenCoach, 'PUT', `/v1/clients/${clientId}/dietary-profile`, { restrictions, version });
+  const versionIn = async (res: Response) =>
+    ((await okJson(res)) as { profile: { version: number } }).profile.version;
+
+  it('saves from the current version, and refuses an older one without writing anything', async () => {
+    const live = await addLiveClient('Version client');
+    expect(await versionIn(await saveFrom(live.clientId, 0, PEANUT))).toBe(1);
+    expect(await versionIn(await saveFrom(live.clientId, 1, []))).toBe(2);
+    const before = await snapshot(live.clientId);
+    for (const version of [0, 1, 3]) {
+      const res = await saveFrom(live.clientId, version, EGG);
+      expect(res.status).toBe(409);
+      expect(await res.json()).toMatchObject({ code: 'DIETARY_PROFILE_CHANGED' });
+    }
+    expect(await snapshot(live.clientId)).toBe(before);
+    expect(await statusOf(live.planId)).toBe('PUBLISHED');
+  });
+
+  it.each([
+    ['the first profile', 0],
+    ['a later profile', 1],
+  ])('saves one of two made from the same version: %s', async (name, version) => {
+    const clientId = await addClient(`Two saves, ${name}`, seeded.outletId, seeded.coachId);
+    if (version > 0) await okJson(await save(clientId, []));
+    const both = await Promise.all([
+      saveFrom(clientId, version, EGG),
+      saveFrom(clientId, version, PEANUT),
+    ]);
+    expect(both.map((res) => res.status).sort()).toEqual([200, 409]);
+    const profiles = await db
+      .select({ version: s.clientDietaryProfiles.version })
+      .from(s.clientDietaryProfiles)
+      .where(eq(s.clientDietaryProfiles.clientId, clientId));
+    expect(profiles).toHaveLength(version + 1);
+  });
+
+  it('refuses a save that waited while another one was stored', async () => {
+    const clientId = await addClient('Late save client', seeded.outletId, seeded.coachId);
+    await okJson(await save(clientId, []));
+    const original = db.transaction.bind(db);
+    const spy = vi.spyOn(db, 'transaction').mockImplementationOnce(async (run, config) => {
+      await okJson(await saveFrom(clientId, 1, PEANUT));
+      return original(run, config);
+    });
+    const late = await saveFrom(clientId, 1, EGG);
+    spy.mockRestore();
+    expect(late.status).toBe(409);
+    expect(
+      await okJson(await send(tokenCoach, 'GET', `/v1/clients/${clientId}/dietary-profile`)),
+    ).toMatchObject({ profile: { version: 2, restrictions: PEANUT } });
+  });
+
+  it('stores nothing when the live plan could not be held, and holds it on the next try', async () => {
+    const live = await addLiveClient('Failed hold client');
+    const before = await snapshot(live.clientId);
+    await db.execute(sql`
+      create function refuse_notice() returns trigger language plpgsql
+      as $$ begin raise exception 'no notice'; end $$
+    `);
+    await db.execute(sql`
+      create trigger refuse_notice before insert on notifications
+      for each row execute function refuse_notice()
+    `);
+    try {
+      expect((await saveFrom(live.clientId, 0, VEGAN)).status).toBe(500);
+    } finally {
+      await db.execute(sql`drop trigger refuse_notice on notifications`);
+      await db.execute(sql`drop function refuse_notice()`);
+    }
+    expect(await snapshot(live.clientId)).toBe(before);
+    expect(await statusOf(live.planId)).toBe('PUBLISHED');
+
+    const retry = await okJson(await saveFrom(live.clientId, 0, VEGAN));
+    expect(retry).toMatchObject({ planFlagged: true, profile: { version: 1 } });
+    expect(await statusOf(live.planId)).toBe('NEEDS_REVIEW');
+  });
+
+  it('saves without a version, as before', async () => {
+    const clientId = await addClient('No version client', seeded.outletId, seeded.coachId);
+    expect(await versionIn(await save(clientId, EGG))).toBe(1);
+    expect(await versionIn(await save(clientId, PEANUT))).toBe(2);
+  });
+});
+
+describe('GET /v1/meal-plans/{id}/drift with food rules', () => {
+  it('names each item of a draft that breaks a food rule, apart from the allergens, as publish does', async () => {
+    const clientId = await addClient('Drift rules client', seeded.outletId, seeded.coachId);
+    const draft = await addPlan(clientId, seeded.coachId, 1, 'DRAFT');
+    const driftOf = async () => {
+      const body = await okJson(
+        await send(tokenCoach, 'GET', `/v1/meal-plans/${draft.planId}/drift`),
+      );
+      expect(planDriftResponse.parse(body)).toEqual(body);
+      return body;
+    };
+    const eggItem = {
+      itemId: draft.eggItemId,
+      foodId: egg.id,
+      foodName: egg.name,
+      day: 2,
+      mealIndex: 1,
+    };
+    expect(await driftOf()).toMatchObject({ ruleConflicts: [], allergens: { conflicts: [] } });
+
+    await okJson(await save(clientId, VEGAN));
+    expect(await driftOf()).toMatchObject({
+      ruleConflicts: [{ ...eggItem, rule: 'vegan' }],
+      allergens: { conflicts: [] },
+    });
+    const refused = await send(tokenCoach, 'POST', `/v1/meal-plans/${draft.planId}/publish`, {
+      reviewed: true,
+      acknowledgeDrift: true,
+    });
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({ code: 'FOOD_RULE_CONFLICT' });
+
+    await okJson(await save(clientId, EGG));
+    expect(await driftOf()).toMatchObject({
+      ruleConflicts: [],
+      allergens: { conflicts: [{ ...eggItem, allergen: 'egg' }] },
+    });
+  });
+
+  it('names the food of a live plan that a food rule put on hold', async () => {
+    const live = await addLiveClient('Held rules client');
+    const saved = await okJson(await save(live.clientId, VEGAN));
+    expect(saved).toMatchObject({ planFlagged: true });
+    const drift = planDriftResponse.parse(
+      await okJson(await send(tokenCoach, 'GET', `/v1/meal-plans/${live.planId}/drift`)),
+    );
+    expect(drift.ruleConflicts).toMatchObject([{ foodName: egg.name, rule: 'vegan' }]);
+  });
+});
