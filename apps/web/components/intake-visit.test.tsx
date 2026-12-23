@@ -625,4 +625,92 @@ describe('one visit of the intake', () => {
     expect(shown.saveState).toBe('failed');
     expect(address()).toBe('/clients/new?draft=d1');
   });
+
+  it.each([false, true])(
+    'warns before a reload while New client waits for the last save (sent before: %s)',
+    async (hasFailedBefore) => {
+      const isStopped = () =>
+        !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+      await open('/clients/new');
+      await type('Sara');
+      if (hasFailedBefore) {
+        server.answer = offline;
+        await leaveField();
+      }
+      const release = holdSaves();
+      await visit('/clients');
+      await visit('/clients/new');
+      expect(shown.loading).toBe(true);
+      expect(isStopped()).toBe(true);
+      await release(200);
+      expect(shown.loading).toBe(false);
+      expect(isStopped()).toBe(false);
+    },
+  );
+
+  it('shows Not saved with Retry when the save fails after the coach left', async () => {
+    await open('/clients/new');
+    const release = holdSaves();
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    await release(500);
+    await visit('/clients/new');
+    expect(shown.values.name).toBe('Sara');
+    expect(shown.saveState).toBe('failed');
+    expect(shown.saveAlert).toBe('The draft was not saved. Everything you entered is still here.');
+    server.answer = () => 200;
+    act(() => shown.retrySave());
+    await settle();
+    expect(shown.saveState).toBe('saved');
+  });
+
+  it('sends the last save once, however often the coach goes in and out while it waits', async () => {
+    await open('/clients/new');
+    const release = holdSaves();
+    await type('Sara');
+    for (let round = 0; round < 3; round += 1) {
+      await visit('/clients');
+      await visit('/clients/new');
+    }
+    await release(200);
+    expect(server.sent.map((r) => r.method)).toEqual(['POST']);
+    expect(shown.values.name).toBe('');
+    expect(shown.loading).toBe(false);
+  });
+
+  it.each([200, 500])(
+    'ends the visit right when the save is answered with %s in the same instant as the leave',
+    async (status) => {
+      server.drafts.set('d1', draftOf('d1', 'Sara'));
+      await open('/clients/new?draft=d1');
+      let answer: (status: number) => void = () => undefined;
+      server.answer = (r) =>
+        r.method === 'PUT' && server.sent.length === 1
+          ? new Promise((resolve) => {
+              answer = resolve;
+            })
+          : 200;
+      await type('Sara Ahmed');
+      await leaveField();
+      const landed = new Promise<void>((resolve) => {
+        const stop = queryClient.getMutationCache().subscribe((event) => {
+          if (event.type !== 'updated' || event.mutation.state.status === 'pending') return;
+          stop();
+          window.history.pushState(null, '', '/clients');
+          resolve();
+        });
+      });
+      await act(async () => {
+        answer(status);
+        await landed;
+      });
+      await settle();
+      await visit('/clients/new');
+      expect(shown.loading).toBe(false);
+      expect(shown.values.name).toBe('');
+      expect(address()).toBe('/clients/new');
+      expect(server.drafts.get('d1')?.data.client?.name).toBe('Sara Ahmed');
+    },
+  );
 });

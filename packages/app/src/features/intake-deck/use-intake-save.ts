@@ -20,7 +20,6 @@ const textOf = (input: IntakeDraftInput | null) => (input === null ? null : JSON
 type Live = {
   hold: IntakeHold;
   input: IntakeDraftInput | null;
-  isPending: boolean;
   sendOnLeaving: (input: IntakeDraftInput) => void;
   ending: () => void;
   forgetLostSave: () => void;
@@ -34,7 +33,7 @@ type Live = {
  * left, and ends the visit once it is all saved; a failed save keeps the intake as it was, with its Retry.
  */
 export const useIntakeSave = (
-  { coachId, resumeId, onSaved, onHold, onEnding, onLeft }: IntakeVisit,
+  { coachId, resumeId, isWaiting, onSaved, onHold, onEnding, onLeft }: IntakeVisit,
   current: IntakeDraftInput | null,
   blank: IntakeDraftInput | null,
   onGone: (onScreen: boolean) => void,
@@ -48,6 +47,8 @@ export const useIntakeSave = (
   const away = useRef(false);
   const closing = useRef(false);
   const endsWhenSaved = useRef(false);
+  const unsettled = useRef(new Set<IntakeDraftInput>());
+  const didLastSave = useRef(false);
   const live = useRef<Live | null>(null);
 
   const isSameCoach = () => queryClient.getQueryData(meQueryOptions().queryKey)?.userId === coachId;
@@ -77,6 +78,7 @@ export const useIntakeSave = (
       if (away.current) onLeft();
     },
     onSettled: (_made: IntakeDraft | undefined, error: Error | null, input: IntakeDraftInput) => {
+      if (unsettled.current.delete(input)) didLastSave.current = error === null;
       setSending((text) => (text === textOf(input) ? null : text));
       if (!endsWhenSaved.current || savesInQueue() > 1) return;
       setEnding(false);
@@ -95,6 +97,8 @@ export const useIntakeSave = (
   const send = (input: IntakeDraftInput) => {
     setEnding(away.current);
     setSending(textOf(input));
+    unsettled.current.add(input);
+    if (live.current !== null) live.current.hold = 'saving';
     mutation.mutate(input);
   };
   const save = (input: IntakeDraftInput) => {
@@ -106,13 +110,13 @@ export const useIntakeSave = (
     live.current = {
       hold: current === null ? (live.current?.hold ?? 'nothing') : hold,
       input: current ?? live.current?.input ?? null,
-      isPending: mutation.isPending,
       sendOnLeaving: (input) => {
         send(input);
         onHold('saving');
       },
       ending: () => setEnding(true),
       forgetLostSave: () => {
+        unsettled.current.clear();
         setEnding(false);
         mutation.reset();
         setSending(null);
@@ -128,27 +132,29 @@ export const useIntakeSave = (
 
   // A reload or a closed tab warns while something is not saved (design 8).
   useEffect(() => {
-    if (!isUnsaved) return undefined;
+    if (!isUnsaved && !isWaiting) return undefined;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [isUnsaved]);
+  }, [isUnsaved, isWaiting]);
 
   useLayoutEffect(() => {
     away.current = false;
     closing.current = false;
-    if (live.current?.isPending === true && savesInQueue() === 0) live.current.forgetLostSave();
+    if (unsettled.current.size > 0 && savesInQueue() === 0) live.current?.forgetLostSave();
     return () => {
       away.current = true;
       // After this commit: Strict Mode runs the effect again at once, which is not a leave.
       queueMicrotask(() => {
         const last = live.current;
         if (!away.current || last === null) return;
-        if (draft.gone || last.hold === 'nothing' || last.input === null) {
+        const hasSettled = last.hold === 'saving' && unsettled.current.size === 0;
+        const isAllSaved = last.hold === 'nothing' || (hasSettled && didLastSave.current);
+        if (draft.gone || isAllSaved || last.input === null) {
           last.end();
           return;
         }
-        if (last.hold === 'unsaved') last.sendOnLeaving(last.input);
+        if (last.hold === 'unsaved' || hasSettled) last.sendOnLeaving(last.input);
         else last.ending();
       });
     };
