@@ -1,5 +1,18 @@
 import { isDeepStrictEqual } from 'node:util';
-import { and, asc, count, desc, eq, gte, inArray, ne, sql, type SQL } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  ne,
+  or,
+  sql,
+  type SQL,
+} from 'drizzle-orm';
 import { DateTime } from 'luxon';
 import {
   narrate,
@@ -38,12 +51,14 @@ import {
 import { candidatesForRestrictions, foodsById } from './foods';
 import {
   applyPlanOps,
+  isPlanEditable,
   lockPlan,
   MAX_OPTIONS,
   normalizePlanTitle,
   PatchAllergenConflict,
   PatchFoodMissing,
   PatchOptionRefused,
+  PatchPlanNotEditable,
   PlanChanged,
   type PlanOp,
 } from './plan-ops';
@@ -776,7 +791,7 @@ export const patchPlan = async (
 ): Promise<Result<PlanWithItems, PatchError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
-  if (existing.plan.status !== 'DRAFT' && existing.plan.status !== 'NEEDS_REVIEW') {
+  if (!isPlanEditable(existing.plan.status)) {
     return err({ code: 'PLAN_NOT_EDITABLE', status: existing.plan.status });
   }
 
@@ -817,6 +832,9 @@ export const patchPlan = async (
       return err({ code: error.code, mealIndex: error.mealIndex, option: error.option });
     }
     if (error instanceof PlanChanged) return err({ code: 'PLAN_CHANGED' });
+    if (error instanceof PatchPlanNotEditable) {
+      return err({ code: 'PLAN_NOT_EDITABLE', status: error.status });
+    }
     throw error;
   }
 
@@ -835,11 +853,7 @@ export const discardPlan = async (
   planId: string,
 ): Promise<Result<{ id: string; version: number }, DiscardError>> =>
   db.transaction(async (tx) => {
-    const [plan] = await tx
-      .select({ status: s.mealPlans.status, version: s.mealPlans.version })
-      .from(s.mealPlans)
-      .where(eq(s.mealPlans.id, planId))
-      .for('update');
+    const plan = await lockPlan(tx, planId);
     if (!plan) return err({ code: 'PLAN_NOT_FOUND' });
     if (plan.status !== 'DRAFT') return err({ code: 'PLAN_NOT_DISCARDABLE', status: plan.status });
     await tx.update(s.mealPlans).set({ status: 'ARCHIVED' }).where(eq(s.mealPlans.id, planId));
@@ -882,7 +896,7 @@ export const regenerateMeal = async (
 ): Promise<Result<PlanWithItems, RegenerateMealError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
-  if (existing.plan.status !== 'DRAFT' && existing.plan.status !== 'NEEDS_REVIEW') {
+  if (!isPlanEditable(existing.plan.status)) {
     return err({ code: 'PLAN_NOT_EDITABLE', status: existing.plan.status });
   }
 
@@ -987,9 +1001,16 @@ export const regenerateMeal = async (
   );
   const mealName = narrative.output.days[0]?.meals[0]?.name ?? `${solved.value.slot}, day ${day}`;
 
-  const replaced = await db.transaction(async (tx) => {
+  const refusal = await db.transaction(async (tx): Promise<RegenerateMealError | null> => {
     const plan = await lockPlan(tx, planId);
-    if (plan.generationId !== existing.plan.generationId) return true;
+    if (!plan) return { code: 'PLAN_NOT_FOUND' };
+    if (!isPlanEditable(plan.status)) return { code: 'PLAN_NOT_EDITABLE', status: plan.status };
+    if (
+      plan.generationId !== existing.plan.generationId ||
+      (await getActiveProfile(tx, plan.clientId))?.id !== profile?.id
+    ) {
+      return { code: 'PLAN_CHANGED' };
+    }
     await tx
       .delete(s.mealPlanItems)
       .where(
@@ -1028,9 +1049,9 @@ export const regenerateMeal = async (
       resourceId: planId,
       after: { day, mealIndex, mealSlot: solved.value.slot },
     });
-    return false;
+    return null;
   });
-  if (replaced) return err({ code: 'PLAN_CHANGED' });
+  if (refusal) return err(refusal);
 
   const updated = await getPlanWithItems(db, planId);
   if (!updated) return err({ code: 'PLAN_NOT_FOUND' });
@@ -1053,7 +1074,7 @@ export const addOption = async (
 ): Promise<Result<PlanWithItems, AddOptionError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
-  if (existing.plan.status !== 'DRAFT' && existing.plan.status !== 'NEEDS_REVIEW') {
+  if (!isPlanEditable(existing.plan.status)) {
     return err({ code: 'PLAN_NOT_EDITABLE', status: existing.plan.status });
   }
   const next =
@@ -1173,16 +1194,7 @@ export const replaceMeals = async (
 
   const written = await db.transaction(
     async (tx): Promise<Result<PlanWithItems, ReplaceMealsError>> => {
-      await tx
-        .select({ id: s.clients.id })
-        .from(s.clients)
-        .where(eq(s.clients.id, plan.clientId))
-        .for('no key update');
-      await tx
-        .select({ id: s.mealPlans.id })
-        .from(s.mealPlans)
-        .where(eq(s.mealPlans.id, planId))
-        .for('update');
+      await lockPlan(tx, planId);
       const now = await getPlanWithItems(tx, planId);
       if (!now) return err({ code: 'PLAN_NOT_FOUND' });
       if (await alreadyReplaced(tx, now.plan.generationId, expectedGenerationId)) return ok(now);
@@ -1191,7 +1203,8 @@ export const replaceMeals = async (
       }
       if (
         now.plan.generationId !== expectedGenerationId ||
-        !isDeepStrictEqual(now.items, existing.items)
+        !isDeepStrictEqual(now.items, existing.items) ||
+        (await getActiveProfile(tx, plan.clientId))?.id !== profile?.id
       ) {
         return err({ code: 'PLAN_CHANGED' });
       }
@@ -1435,21 +1448,7 @@ export const publishPlan = async (
 
   const published = await db.transaction(
     async (tx): Promise<Result<typeof s.mealPlans.$inferSelect, PublishError>> => {
-      const [owner] = await tx
-        .select({ clientId: s.mealPlans.clientId })
-        .from(s.mealPlans)
-        .where(eq(s.mealPlans.id, planId));
-      if (!owner) return err({ code: 'PLAN_NOT_FOUND' });
-      // Locks the client's row, as putProfile does: publishes and dietary profile writes for one
-      // client run one after the other, so the checks and the status change below see one profile
-      // and one set of versions. NO KEY UPDATE, because two of these exclude each other while a
-      // foreign-key insert pointing at the client (a new plan version) doesn't wait on it.
-      await tx
-        .select({ id: s.clients.id })
-        .from(s.clients)
-        .where(eq(s.clients.id, owner.clientId))
-        .for('no key update');
-
+      await lockPlan(tx, planId);
       const withItems = await getPlanWithItems(tx, planId);
       if (!withItems) return err({ code: 'PLAN_NOT_FOUND' });
       const { plan, items } = withItems;
@@ -1502,6 +1501,12 @@ export const publishPlan = async (
           and(
             eq(s.aiFeedbackEvents.planId, planId),
             inArray(s.aiFeedbackEvents.kind, ['EDIT', 'SWAP']),
+            plan.generationId === null
+              ? undefined
+              : or(
+                  isNull(s.aiFeedbackEvents.generationId),
+                  eq(s.aiFeedbackEvents.generationId, plan.generationId),
+                ),
           ),
         )
         .limit(1);

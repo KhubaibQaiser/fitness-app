@@ -25,7 +25,11 @@ import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
 
 const planChanged = () =>
-  new ProblemError(409, 'PLAN_CHANGED', 'The meals changed while this was open');
+  new ProblemError(
+    409,
+    'PLAN_CHANGED',
+    "The meals or the client's food rules changed while this was open",
+  );
 
 const generateProblem = (error: GenerateError | ReplaceMealsError): ProblemError => {
   if (error.code === 'BLOCKED_REQUIRES_OVERRIDE') {
@@ -334,7 +338,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         ...problemDocs(403, 404, 429),
         409: {
           description:
-            'Problem details. PLAN_CHANGED: the meals were edited or replaced since they were read. Nothing is replaced.',
+            'Problem details. PLAN_CHANGED: the meals were edited or replaced, or the client food rules were saved, since they were read. Nothing is replaced.',
           ...json(dto.problem),
         },
         422: {

@@ -65,14 +65,41 @@ export class PlanChanged extends Error {
   }
 }
 
+export class PatchPlanNotEditable extends Error {
+  constructor(readonly status: string) {
+    super(`a ${status} plan can't be edited`);
+  }
+}
+
+export const isPlanEditable = (status: string): boolean =>
+  status === 'DRAFT' || status === 'NEEDS_REVIEW';
+
 export const lockPlan = async (tx: DbOrTx, planId: string) => {
+  const [owner] = await tx
+    .select({ clientId: s.mealPlans.clientId })
+    .from(s.mealPlans)
+    .where(eq(s.mealPlans.id, planId));
+  if (!owner) return null;
+  // Locks the client's row, as putProfile does: publishes, edits and dietary profile writes for one
+  // client run one after the other, so the checks and the writes that follow see one profile and
+  // one set of versions. NO KEY UPDATE, because two of these exclude each other while a foreign-key
+  // insert pointing at the client (a new plan version) doesn't wait on it.
+  await tx
+    .select({ id: s.clients.id })
+    .from(s.clients)
+    .where(eq(s.clients.id, owner.clientId))
+    .for('no key update');
   const [plan] = await tx
-    .select({ clientId: s.mealPlans.clientId, generationId: s.mealPlans.generationId })
+    .select({
+      clientId: s.mealPlans.clientId,
+      generationId: s.mealPlans.generationId,
+      status: s.mealPlans.status,
+      version: s.mealPlans.version,
+    })
     .from(s.mealPlans)
     .where(eq(s.mealPlans.id, planId))
     .for('update');
-  if (!plan) throw new Error(`lockPlan: plan ${planId} not found`);
-  return plan;
+  return plan ?? null;
 };
 
 /** Pure: scale food macros to a portion, rounded as the engine rounds them (core `portionMacros`). */
@@ -117,6 +144,7 @@ type ApplyCtx = {
   readonly tx: DbOrTx;
   readonly planId: string;
   readonly coachId: string;
+  readonly generationId: string | null;
   readonly working: { items: PlanItemRow[] };
   /** The client's allergen codes, by the same rule as the solver's Layer-2 filter. */
   readonly restrictedAllergens: readonly string[];
@@ -178,6 +206,7 @@ const applySwap = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'swap' }>): Pr
   await ctx.tx.insert(s.aiFeedbackEvents).values({
     planId: ctx.planId,
     coachId: ctx.coachId,
+    generationId: ctx.generationId,
     kind: 'SWAP',
     payload: { from: item.foodId, to: op.foodId, slot: item.mealSlot },
   });
@@ -201,6 +230,7 @@ const applyOverrideMacros = async (
   await ctx.tx.insert(s.aiFeedbackEvents).values({
     planId: ctx.planId,
     coachId: ctx.coachId,
+    generationId: ctx.generationId,
     kind: 'EDIT',
     payload: {
       op: 'override-macros',
@@ -328,12 +358,15 @@ export const applyPlanOps = async (
   const working = { items: [...existing.items] };
   await db.transaction(async (tx) => {
     const plan = await lockPlan(tx, planId);
+    if (!plan) throw new Error(`applyPlanOps: plan ${planId} not found`);
+    if (!isPlanEditable(plan.status)) throw new PatchPlanNotEditable(plan.status);
     if (plan.generationId !== existing.plan.generationId) throw new PlanChanged(planId);
     const profile = await getActiveProfile(tx, plan.clientId);
     const ctx: ApplyCtx = {
       tx,
       planId,
       coachId: principal.coachId,
+      generationId: plan.generationId,
       working,
       restrictedAllergens: restrictedAllergenCodes(profile?.restrictions ?? []),
     };
@@ -343,6 +376,7 @@ export const applyPlanOps = async (
     await tx.insert(s.aiFeedbackEvents).values({
       planId,
       coachId: principal.coachId,
+      generationId: plan.generationId,
       kind: 'EDIT',
       payload: { ops: ops.map((o) => o.op) },
     });

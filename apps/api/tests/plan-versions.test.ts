@@ -1408,7 +1408,7 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
     expect(await succeeded(draft)).toBe(1);
   });
 
-  it.each([
+  const changes: [string, (plan: Plan) => Response | Promise<Response>][] = [
     [
       'an added food',
       (plan: Plan) =>
@@ -1427,7 +1427,9 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
       (plan: Plan) =>
         call(tokenCoach, `/v1/meal-plans/${plan.plan.id}/days/1/meals/0/regenerate`, {}),
     ],
-  ])('refuses %s that was started on the old meals', async (_name, change) => {
+  ];
+
+  it.each(changes)('refuses %s that was started on the old meals', async (_name, change) => {
     const draft = await newDraft();
     const hold = holdNextTransaction();
     const held = change(draft);
@@ -1436,6 +1438,99 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
     hold.release();
     await expectRefused(await held, 409, 'PLAN_CHANGED');
     expect(await read(draft.plan.id)).toEqual(replaced);
+  });
+
+  const publish = (plan: Plan) =>
+    call(tokenCoach, `/v1/meal-plans/${plan.plan.id}/publish`, {
+      reviewed: true,
+      acknowledgeDrift: true,
+    });
+  const discard = (plan: Plan) => send('DELETE', `/v1/meal-plans/${plan.plan.id}`, undefined);
+  const saveRules = (plan: Plan, code: string) =>
+    send('PUT', `/v1/clients/${plan.plan.clientId}/dietary-profile`, {
+      restrictions: [{ type: code.startsWith('allergen:') ? 'ALLERGY_SEVERE' : 'RELIGIOUS', code }],
+    });
+
+  describe.each([
+    ['published', publish, 'PUBLISHED'],
+    ['discarded', discard, 'ARCHIVED'],
+  ] as const)('on a plan %s meanwhile', (_end, finish, status) => {
+    it.each([
+      ...changes,
+      ['a new name', (plan: Plan) => edit(plan, [{ op: 'set-title', title: 'Late' }])] as const,
+      ['new meals', (plan: Plan) => replace(plan)] as const,
+    ])('refuses %s', async (_name, change) => {
+      const draft = await newDraft();
+      const hold = holdNextTransaction();
+      const held = change(draft);
+      await hold.started;
+      expect((await finish(draft)).ok).toBe(true);
+      hold.release();
+      await expectRefused(await held, 422, 'PLAN_NOT_EDITABLE');
+      const after = await read(draft.plan.id);
+      expect(after.plan).toMatchObject({ status, title: draft.plan.title });
+      expect(after.items).toEqual(draft.items);
+    });
+  });
+
+  it.each(
+    (['allergen:egg', 'religious:vegetarian'] as const).flatMap((code) =>
+      (
+        [
+          ['new meals', (plan: Plan) => replace(plan)],
+          [
+            'one new meal',
+            (plan: Plan) =>
+              call(tokenCoach, `/v1/meal-plans/${plan.plan.id}/days/1/meals/0/regenerate`, {}),
+          ],
+          ['an added option', (plan: Plan) => edit(plan, [{ op: 'add-option', mealIndex: 0 }])],
+        ] as const
+      ).map(([name, change]) => [name, code, change] as const),
+    ),
+  )('refuses %s made before %s was saved', async (_name, code, change) => {
+    const draft = await newDraft();
+    const hold = holdNextTransaction();
+    const held = change(draft);
+    await hold.started;
+    await okJson(await saveRules(draft, code));
+    hold.release();
+    await expectRefused(await held, 409, 'PLAN_CHANGED');
+    expect((await read(draft.plan.id)).items).toEqual(draft.items);
+  });
+
+  it('counts only the edits made to the meals that are published', async () => {
+    const signalOf = async (plan: Plan) => {
+      await okJson(await publish(plan));
+      const [row] = await db
+        .select({ after: s.auditLog.after })
+        .from(s.auditLog)
+        .where(and(eq(s.auditLog.resourceId, plan.plan.id), eq(s.auditLog.action, 'plan.publish')));
+      return row?.after?.publishSignal;
+    };
+    const editFirst = async (plan: Plan) =>
+      okJson(
+        await edit(plan, [{ op: 'set-portion', itemId: plan.items[0]?.id, portionGrams: 123 }]),
+      );
+
+    const untouched = await newDraft();
+    await editFirst(untouched);
+    await okJson(await replace(untouched));
+    expect(await signalOf(untouched)).toBe('PUBLISH_UNCHANGED');
+
+    const edited = await newDraft();
+    await editFirst(planWithItems.parse(await okJson(await replace(edited))));
+    expect(await signalOf(edited)).toBe('EDITED');
+  });
+
+  it.each(['plan.generate', 'plan.edit'])('answers 404 without %s', async (action) => {
+    const draft = await newDraft();
+    denied.add(action);
+    try {
+      await expectRefused(await replace(draft), 404, 'NOT_FOUND');
+    } finally {
+      denied.delete(action);
+    }
+    expect((await read(draft.plan.id)).items).toEqual(draft.items);
   });
 
   it('keeps the old meals when new ones cannot be made', async () => {
@@ -1463,7 +1558,17 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
     const draft = await newDraft({ pregnant: true });
     await expectRefused(await replace(draft), 403, 'BLOCKED_REQUIRES_OVERRIDE');
     expect((await read(draft.plan.id)).items).toEqual(draft.items);
-    await okJson(await replace(draft, { override: { reason: 'Cleared by a doctor' } }));
+    const replaced = planWithItems.parse(
+      await okJson(await replace(draft, { override: { reason: 'Seen again this week' } })),
+    );
+    const [generation] = await db
+      .select({ override: s.planGenerations.override })
+      .from(s.planGenerations)
+      .where(eq(s.planGenerations.id, replaced.plan.generationId ?? ''));
+    expect(generation?.override).toMatchObject({
+      reason: 'Seen again this week',
+      byUserId: seeded.coachUserId,
+    });
   });
 
   it("answers another coach's and another organization's plan 404, as a missing one", async () => {

@@ -5703,7 +5703,7 @@
             }
           },
           "409": {
-            "description": "Problem details. PLAN_CHANGED: the meals were edited or replaced since they were read. Nothing is replaced.",
+            "description": "Problem details. PLAN_CHANGED: the meals were edited or replaced, or the client food rules were saved, since they were read. Nothing is replaced.",
             "content": {
               "application/json": {
                 "schema": {
