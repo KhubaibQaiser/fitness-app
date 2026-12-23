@@ -32,7 +32,7 @@ import {
   restrictionConflicts,
   type RestrictionConflict,
 } from './dietary';
-import { candidatesForRestrictions, foodsById } from './foods';
+import { candidatesForRestrictions, foodsById, unitsForFoods } from './foods';
 import {
   applyPlanOps,
   MAX_OPTIONS,
@@ -42,6 +42,7 @@ import {
   PatchOptionRefused,
   type PlanOp,
 } from './plan-ops';
+import { amountIn, portionUnitOf } from './portion-units';
 
 export type { PlanOp } from './plan-ops';
 
@@ -554,7 +555,7 @@ export const getPlanWithItems = async (db: DbOrTx, planId: string) => {
   const [plan] = await selectPlans(db, eq(s.mealPlans.id, planId));
   if (!plan) return null;
   const rows = await db
-    .select({ item: s.mealPlanItems, foodName: s.foods.name })
+    .select({ item: s.mealPlanItems, foodName: s.foods.name, maxUnits: s.foods.maxUnits })
     .from(s.mealPlanItems)
     .innerJoin(s.foods, eq(s.foods.id, s.mealPlanItems.foodId))
     .where(eq(s.mealPlanItems.planId, planId))
@@ -563,9 +564,13 @@ export const getPlanWithItems = async (db: DbOrTx, planId: string) => {
       asc(s.mealPlanItems.mealIndex),
       asc(s.mealPlanItems.position),
     );
+  const units = await unitsForFoods(db, [...new Set(rows.map(({ item }) => item.foodId))]);
   return {
     plan,
-    items: rows.map(({ item, foodName }) => ({ ...item, foodName })),
+    items: rows.map(({ item, foodName, maxUnits }) => {
+      const unit = portionUnitOf(units.get(item.foodId)?.[0], maxUnits);
+      return { ...item, foodName, unit, amount: amountIn(unit, item.portionGrams) };
+    }),
     meals: planMeals(plan),
   };
 };
