@@ -12,6 +12,7 @@ import {
 import { useWindowDimensions, type ScrollView } from 'react-native';
 import { useSearchParams } from 'solito/navigation';
 import { api, ApiError, type ApplyResult, type CheckIn, type Verdict } from '@gymos/contracts';
+import { useSafeAreaInsets } from '@gymos/platform';
 import { useReducedMotion } from '@gymos/ui';
 import {
   qk,
@@ -27,6 +28,8 @@ import {
 } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
 import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
+import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
+import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { parseStoredVerdict } from '../check-in/stored-verdict';
 import { useCheckInDone } from '../check-in/use-check-in-done';
@@ -79,6 +82,8 @@ export const useCheckInScreen = ({
   const params = useSearchParams<{ from: string; next: string }>();
   const { width } = useWindowDimensions();
   const desktop = width >= 1024;
+  const insets = useSafeAreaInsets();
+  const contentStart = useGdContentStart();
   const reduced = useReducedMotion();
   const offline = !useSyncExternalStore(subscribeOnline, isOnline, onServer);
   const mounted = useInBrowser();
@@ -427,6 +432,7 @@ export const useCheckInScreen = ({
     open,
     toggleOpen: () => setOpen((o) => !o),
     formOpen,
+    noteBox: gdPageNoteBox(desktop ? contentStart : null, insets.bottom),
     dirty,
     ask,
     say,

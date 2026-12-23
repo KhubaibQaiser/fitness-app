@@ -45,13 +45,7 @@ export const CheckInScreen = ({
   const loading = m.mode === 'loading';
   const failed = m.mode === 'failed';
   const finished = m.mode === 'done';
-  const key = failed
-    ? 'failed'
-    : finished
-      ? `done-${m.row?.id ?? ''}`
-      : m.mode === 'edit'
-        ? 'edit'
-        : 'form';
+  const key = finished ? `done-${m.row?.id ?? ''}` : m.mode === 'edit' ? 'edit' : 'form';
   return (
     <CheckInSky reduced={m.reduced}>
       {m.mounted ? (
@@ -73,40 +67,42 @@ export const CheckInScreen = ({
                   </View>
                 </View>
               </View>
-              <View className={loading ? 'deck loading' : 'deck rise'} aria-busy={loading}>
-                {failed ? null : <CheckInSummary m={m} />}
-                <View className="lc">
-                  <View className="main">
-                    <GdFormPanel
-                      contentKey={key}
-                      direction={m.direction}
-                      labelledBy={titleId}
-                      ready={!loading}
-                    >
-                      {failed ? (
-                        <View role="alert" className="enote">
-                          <GdEmptyNote
-                            icon="alert"
-                            title="Could not load this check-in"
-                            line="Check your connection, then try again."
-                            action={{ label: 'Try again', onPress: m.retry }}
-                          />
-                        </View>
-                      ) : null}
-                      {loading && checkInId !== null ? <CheckInFinishedSkeleton /> : null}
-                      {(loading && checkInId === null) || m.mode === 'form' || m.mode === 'edit' ? (
-                        <CheckInFormBody m={m} />
-                      ) : null}
-                      {finished ? <CheckInFinished m={m} /> : null}
-                    </GdFormPanel>
+              {failed ? null : (
+                <View className={loading ? 'deck loading' : 'deck rise'} aria-busy={loading}>
+                  <CheckInSummary m={m} />
+                  <View className="lc">
+                    <View className="main">
+                      <GdFormPanel
+                        contentKey={key}
+                        direction={m.direction}
+                        labelledBy={titleId}
+                        ready={!loading}
+                      >
+                        {loading && checkInId !== null ? <CheckInFinishedSkeleton /> : null}
+                        {(loading && checkInId === null) ||
+                        m.mode === 'form' ||
+                        m.mode === 'edit' ? (
+                          <CheckInFormBody m={m} />
+                        ) : null}
+                        {finished ? <CheckInFinished m={m} /> : null}
+                      </GdFormPanel>
+                    </View>
+                    {m.formOpen || leavingBar ? <CheckInBar m={m} leaving={!m.formOpen} /> : null}
                   </View>
-                  {(m.formOpen && !failed) || leavingBar ? (
-                    <CheckInBar m={m} leaving={!m.formOpen} />
-                  ) : null}
                 </View>
-              </View>
+              )}
             </GdScreenScroll>
           </View>
+        </View>
+      ) : null}
+      {m.mounted && failed ? (
+        <View role="alert" className="page-note" style={m.noteBox}>
+          <GdEmptyNote
+            icon="alert"
+            title="Could not load this check-in"
+            line="Check your connection, then try again."
+            action={{ label: 'Try again', onPress: m.retry }}
+          />
         </View>
       ) : null}
       <CheckInLeaveSheet m={m} />

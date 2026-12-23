@@ -157,7 +157,7 @@ export const checkInWebCss = (): string => {
     `${T} .alert .ic,${T} .note .ic{display:flex;margin-top:2px;flex:none;}` +
     `${T} .alert .t{display:block;font-weight:500;color:var(--gd-flag);}` +
     `${T} .alert .s{display:block;font-weight:400;color:var(--gd-ink);}` +
-    `${T} .enote{padding-top:8px;}${T} .enote [role=status]{padding-left:16px!important;padding-right:16px!important;}` +
+    `${T} .page-note{z-index:2;pointer-events:none;}${T} .page-note [role=button]{pointer-events:auto;}` +
     `${T} .x{display:grid;gap:8px;}${T} .x>*{min-width:0;}` +
     `${T} .note .ic{color:var(--gd-over);}` +
     `${T} .note{display:flex;flex-direction:row;gap:10px;border-radius:16px;padding:12px 16px;background:var(--gd-well);box-shadow:var(--wellbox);font:400 14px/20px var(--f-ui);text-wrap:pretty;}` +
