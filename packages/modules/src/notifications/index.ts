@@ -1,6 +1,6 @@
 import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { DateTime } from 'luxon';
-import { schema as s, type Db } from '@gymos/db';
+import { schema as s, type Db, type DbOrTx } from '@gymos/db';
 
 export type NotificationType =
   | 'CHECKIN_DUE'
@@ -28,7 +28,7 @@ export const INBOX_NOTIFICATION_TYPES = [
 const inInbox = inArray(s.notifications.type, [...INBOX_NOTIFICATION_TYPES]);
 
 export const notify = async (
-  db: Db,
+  db: DbOrTx,
   input: {
     recipientUserId: string;
     type: NotificationType;
