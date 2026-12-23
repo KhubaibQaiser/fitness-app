@@ -61,6 +61,29 @@ pnpm db:migrate && pnpm db:seed
 | API env, region               | `vercel.tf` / `variables.tf` → `tofu apply`                     |
 | Re-enable worker later        | abandon this path; use `infra/vm/` + set `PILOT_DEPLOY_ENABLED` |
 
+## Database time limits
+
+Migration `0023_time_limits` sets three limits on the role that runs it: 5 seconds waiting for a
+lock, 20 seconds for a statement, 15 seconds for an idle transaction. A role setting is how
+[Neon's pooler](https://neon.com/docs/connect/connection-pooling) takes them, and it reaches a
+pooled connection when that connection is next opened. `pnpm db:migrate` switches the three off on
+its own connection, so it needs the direct URL (a host without `-pooler`).
+
+The API must sign in as the role that migrates, or the limits don't reach it. To check, run this in
+the Neon SQL editor while the app is open; no secret is shown:
+
+```sql
+-- the role that migrates owns the tables
+SELECT DISTINCT tableowner FROM pg_tables WHERE schemaname = 'public';
+-- the role the API uses is connected now
+SELECT usename, count(*) FROM pg_stat_activity WHERE datname = 'gymos' GROUP BY 1;
+-- after the migration: the role that has the limits
+SELECT rolname, rolconfig FROM pg_roles WHERE rolconfig IS NOT NULL;
+```
+
+To take a limit away, signed in as that role: `ALTER ROLE CURRENT_USER RESET statement_timeout;`
+(or `lock_timeout`, or `idle_in_transaction_session_timeout`).
+
 ## GitHub Actions
 
 Workflow `.github/workflows/deploy-paas.yml` runs migrations when
