@@ -340,7 +340,7 @@ describe('remembered names and the coach instructions', () => {
         ),
       );
     });
-    const name = async (coachAddendum?: string) => {
+    const name = async (coachAddendum?: string, promptPackId?: string) => {
       const result = await narrate(
         input,
         {
@@ -349,6 +349,7 @@ describe('remembered names and the coach instructions', () => {
           model: 'test-model',
           verbosity: 'standard',
           ...(coachAddendum === undefined ? {} : { coachAddendum }),
+          ...(promptPackId === undefined ? {} : { promptPackId }),
         },
         {
           expectedMealCount: 2,
@@ -389,5 +390,13 @@ describe('remembered names and the coach instructions', () => {
       name: 'Chicken breast and Roti, style B',
       cacheHit: true,
     });
+  });
+
+  it('names the meals again under another prompt pack', async () => {
+    const { name, store } = rememberingRun();
+    await name('Style A', 'pakistani');
+    expect((await name('Style A', 'mediterranean')).cacheHit).toBe(false);
+    expect(store.size).toBe(2);
+    expect((await name('Style A', 'pakistani')).cacheHit).toBe(true);
   });
 });
