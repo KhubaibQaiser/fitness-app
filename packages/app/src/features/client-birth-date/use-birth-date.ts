@@ -19,6 +19,7 @@ import {
 
 const CALENDAR_CLOSED_MS = 480;
 const USUAL_AGE = 30;
+const AGE_WITH_NO_DATE = 30;
 
 const NOT_SAVED = "The date of birth wasn't saved.";
 const MAYBE_SAVED = 'The date of birth may not be saved.';
@@ -93,12 +94,8 @@ export const useBirthDate = ({
       setQuestion(birthDateSavedFirst(picked, saved.dob, today));
       return;
     }
-    if (
-      here.current &&
-      goalHref !== null &&
-      from !== null &&
-      ageOn(from, today) !== ageOn(saved.dob, today)
-    ) {
+    const goalAge = from === null ? AGE_WITH_NO_DATE : ageOn(from, today);
+    if (here.current && goalHref !== null && goalAge !== ageOn(saved.dob, today)) {
       setQuestion(GOAL_ON_OLD_AGE);
       setPicked('');
       setAsking(true);

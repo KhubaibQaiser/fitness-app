@@ -148,6 +148,24 @@ describe('adding a date of birth on the client page (O503, O519)', () => {
     expect(onAdded).toHaveBeenCalledOnce();
     expect(question()).toBeNull();
   });
+
+  it('offers the goal after a first date when the goal was made for age 30 and the client is not 30 (O531)', async () => {
+    draw(null);
+    await choose(ADD, '24');
+    expect(question()?.textContent).toContain('Born 24 December 1996, age 29');
+    await pressIn('Save');
+    expect(question()?.textContent).toContain('Date of birth saved');
+    await pressIn('Open goal');
+    expect(onGo).toHaveBeenCalledWith('/clients/c1/goal/new');
+  });
+
+  it('says nothing about a goal after a first date when there is none', async () => {
+    draw(null, null);
+    await choose(ADD, '24');
+    await pressIn('Save');
+    expect(question()).toBeNull();
+    expect(toasts.success).toHaveBeenCalledOnce();
+  });
 });
 
 describe('correcting a date of birth from the Age row (O519)', () => {
