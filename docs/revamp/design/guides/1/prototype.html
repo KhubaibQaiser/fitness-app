@@ -848,6 +848,10 @@ h3+.pr{border-top:0}
 .whor .savec{min-height:20px;flex:none;margin:0}
 .k-meal .fld.ta textarea{-webkit-mask-image:linear-gradient(transparent 22px,#000 30px);mask-image:linear-gradient(transparent 22px,#000 30px)}
 @media (min-width:1024px){.whor{max-width:1040px;margin:0}.d-2.k-meal .whor{max-width:664px}}
+.k-meal .fld.ta textarea{field-sizing:fixed;overflow:auto}
+.ins{gap:6px}
+.ins .qb{padding:0 10px}
+.fld.ta{min-height:0;max-height:none;overflow:visible;padding:0;font:inherit}
 
 </style>
 </head>
@@ -1073,7 +1077,8 @@ const fieldHTML=()=>two?`<div class="ins" role="group" aria-label="Insert format
   :`<span class="fl" id="rtl">Your instructions</span><div class="rt" id="f-mi"><div class="rtb" role="toolbar" aria-label="Formatting" aria-controls="mi"><button type="button" class="rtt" data-cmd="bold" aria-label="Bold" aria-pressed="false"><b>B</b></button><button type="button" class="rtt" data-cmd="italic" aria-label="Italic" aria-pressed="false"><em>I</em></button><button type="button" class="rtt hx" data-cmd="h" aria-label="Heading" aria-pressed="false">H</button><button type="button" class="rtt" data-cmd="insertUnorderedList" aria-label="Bulleted list" aria-pressed="false">${ic('ul')}</button></div><div class="ta" id="mi" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="rtl" aria-describedby="miH miC miE" data-ph="${PH}"></div></div>`;
 function mealHTML(){const ld=S.mode=='loading';return `<div class="deck mi${two?' two':''} t-${M().tab}" id="deck"><div class="lc"><div class="pane glass g2" id="main" tabindex="-1" aria-labelledby="ttl"${ld?' aria-busy="true"':''}>${two?`<div class="seg wp glass g1" role="group" aria-label="Write or preview" id="wp"><span class="thumb"></span><button type="button" data-press="in" data-tab="write" aria-pressed="${M().tab=='write'}">Write</button><button type="button" data-press="in" data-tab="preview" aria-pressed="${M().tab=='preview'}">Preview</button></div>`:''}<div id="nw" class="ban"></div><div class="x"><section class="well" id="edw">${ld?`<div class="sk2" style="height:${two?44:20}px;width:${two?260:120}px;margin-bottom:8px"></div><div class="sk2" style="height:228px;border-radius:16px"></div>`:fieldHTML()}<p class="fe" id="miE" role="alert"></p><p class="cnt" id="miC"></p><p class="hlp" id="miH">How meals are named and described in your plans. It never changes calories, macros or which foods are picked.</p></section>${two?`<section class="well" id="pvw" aria-labelledby="pvh"><h3 id="pvh">${ic('doc')}Preview</h3>${ld?'<div class="sk2" style="height:132px;border-radius:12px"></div>':'<div class="pv" id="pv"></div>'}</section>`:''}</div><div id="sErr" class="ban" aria-live="polite"></div></div>${ld?'':`<div class="bar glass g2" id="bar"><button type="button" class="qb" data-press="in" data-e="back">Cancel</button><button type="button" class="act a-go go" data-press="in" id="bGo" data-e="save"><span class="sw"></span><span class="gl"><span class="roll" id="goL"></span></span><svg class="i ck" aria-hidden="true"><use href="#i-check"/></svg></button></div>`}</div></div>`}
 function fill(){const m=M(),f=$('#mi');if(!f)return;if(two)f.value=m.text;else f.innerHTML=mdHTML(m.text,true)}
-function mSync(){const m=M();if(S.mode!='ok')return;setChip();const pv=$('#pv');if(pv){const h=m.text.trim()?mdHTML(m.text):'<p class="jnote">Nothing to preview yet.</p>';if(pv.dataset.k!==h){pv.dataset.k=h;pv.innerHTML=h}}
+function grow(){const f=$('#mi');if(!two||!f||!f.getClientRects().length)return;f.style.height='auto';f.style.height=Math.min(360,Math.max(200,f.scrollHeight))+'px'}
+function mSync(){const m=M();if(S.mode!='ok')return;setChip();grow();const pv=$('#pv');if(pv){const h=m.text.trim()?mdHTML(m.text):'<p class="jnote">Nothing to preview yet.</p>';if(pv.dataset.k!==h){pv.dataset.k=h;pv.innerHTML=h}}
   const n=m.text.length,c=$('#miC');c.textContent=n>=LIMIT-200?`${NUM.format(n)} of ${NUM.format(LIMIT)} characters`:'';c.classList.toggle('over',n>=LIMIT);
   const e=$('#miE'),bad=over();$('#f-mi').classList.toggle('bad',bad);e.textContent=bad?`${NUM.format(LIMIT)} characters at most. Remove ${NUM.format(n-LIMIT)}.`:'';
   banPut($('#nw'),S.newer&&dirty()?`<div class="bn" style="--c:var(--flag)" role="status">${ic('warn')}<span><b>A newer saved version exists</b>Saving will replace it.</span></div>`:'');
@@ -1133,7 +1138,7 @@ document.addEventListener('click',e=>{const t=e.target;let b;
   if(b=t.closest('[data-guide]')){S.guide=b.dataset.guide;history.replaceState(null,'',location.pathname+location.search);return openPage(S.guide)}
   if(b=t.closest('[data-goal]')){S.goal=b.dataset.goal;$$('#exG button').forEach(x=>x.setAttribute('aria-pressed',x==b));thumb($('#exG'));return exSync()}
   if(b=t.closest('[data-meals]')){S.meals=+b.dataset.meals;$$('#exM button').forEach(x=>x.setAttribute('aria-pressed',x==b));thumb($('#exM'));return exSync()}
-  if(b=t.closest('[data-tab]')){M().tab=b.dataset.tab;$$('#wp button').forEach(x=>x.setAttribute('aria-pressed',x==b));thumb($('#wp'));$('#deck').className=`deck mi two t-${M().tab}`;return}
+  if(b=t.closest('[data-tab]')){M().tab=b.dataset.tab;$$('#wp button').forEach(x=>x.setAttribute('aria-pressed',x==b));thumb($('#wp'));$('#deck').className=`deck mi two t-${M().tab}`;grow();return}
   if(b=t.closest('[data-ins]'))return ins(b.dataset.ins);
   if(b=t.closest('.rtt'))return cmd(b.dataset.cmd)});
 document.addEventListener('mousedown',e=>{if(e.target.closest&&e.target.closest('.rtt'))e.preventDefault()});
@@ -1193,7 +1198,7 @@ $('#pp').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)
 const freshM=()=>({saved:'',ver:0,text:'',st:'',tab:'write'});
 const fresh=()=>({kind:KIND,view:'page',mode:'loading',guide:Q.get('g')=='meals'?'meals':'targets',cur:'',goal:'LOSE',meals:3,cfg:'ok',tenant:false,m:freshM(),fail:false,empty:false,savefail:false,slowsave:false,numbers:false,newer:false,pref:Q.get('theme')=='dark'?'dark':'light',slow:false,rm:Q.has('rm')||matchMedia('(prefers-reduced-motion: reduce)').matches});
 function start(){if(Q.get('at')=='entry'){show('entry');if(FW)entry()}else openPage(S.guide)}
-const relayout=()=>{thumbs();sky();spy()};
+const relayout=()=>{thumbs();sky();spy();grow()};
 S=fresh();themeSync();syncProto();sky();initFrame();start();
 addEventListener('resize',relayout);(document.fonts&&document.fonts.ready||Promise.resolve()).then(relayout);
 requestAnimationFrame(()=>$$('.no-t').forEach(s=>s.classList.remove('no-t')));
