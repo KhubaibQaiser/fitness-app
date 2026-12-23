@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, lt, lte } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, lt, sql } from 'drizzle-orm';
 import { DateTime } from 'luxon';
 import { narrateAdjustment } from '@gymos/ai';
 import { err, ok, type Result } from '@gymos/core';
@@ -21,6 +21,7 @@ import {
 import { hasMedicalFlags } from '@gymos/db/schema';
 import { notify } from '../notifications';
 import { writeAudit } from '../shared/audit';
+import { outletDayOf } from './outlet-day';
 import { recordVitals, type RecordVitalsInput } from './vitals';
 
 /** Rulings O9: today's weight and the week's adherence are always required. */
@@ -142,24 +143,42 @@ const loadVitalSamples = (db: DbOrTx, clientId: string) =>
 const loadKcalUnchangedSince = async (
   db: DbOrTx,
   clientId: string,
-  asOf: DateTime,
+  scheduledFor: string,
 ): Promise<number | undefined> => {
-  const plans = await db
-    .select({ targets: s.mealPlans.targets, publishedAt: s.mealPlans.publishedAt })
+  const [outlet] = await db
+    .select({ timezone: s.outlets.timezone })
+    .from(s.clients)
+    .innerJoin(s.outlets, eq(s.outlets.id, s.clients.outletId))
+    .where(eq(s.clients.id, clientId));
+  if (!outlet) throw new Error(`client ${clientId} has no outlet`);
+  const stamped = await db
+    .select({ targets: s.mealPlans.targets, at: sql<string>`${s.mealPlans.publishedAt}` })
     .from(s.mealPlans)
+    .where(and(eq(s.mealPlans.clientId, clientId), isNotNull(s.mealPlans.publishedAt)));
+  const logged = await db
+    .select({ targets: s.mealPlans.targets, at: s.auditLog.createdAt })
+    .from(s.auditLog)
+    .innerJoin(s.mealPlans, eq(s.mealPlans.id, s.auditLog.resourceId))
     .where(
       and(
         eq(s.mealPlans.clientId, clientId),
-        isNotNull(s.mealPlans.publishedAt),
-        lte(s.mealPlans.publishedAt, iso(asOf.endOf('day'))),
+        eq(s.auditLog.resourceType, 'meal_plan'),
+        eq(s.auditLog.action, 'plan.publish'),
       ),
-    )
-    .orderBy(desc(s.mealPlans.publishedAt));
-  const changed = plans.findIndex((p) => p.targets.kcal !== plans[0]?.targets.kcal);
-  const since = plans.at(changed === -1 ? -1 : changed - 1)?.publishedAt;
-  return since == null
+    );
+  const publishes = [...stamped, ...logged]
+    .map(({ targets, at }) => ({
+      kcal: targets.kcal,
+      at: dbTimestampToMillis(at),
+      day: outletDayOf(at, outlet.timezone),
+    }))
+    .filter((p) => p.day <= scheduledFor)
+    .sort((a, b) => b.at - a.at);
+  const changed = publishes.findIndex((p) => p.kcal !== publishes[0]?.kcal);
+  const since = publishes.at(changed === -1 ? -1 : changed - 1);
+  return since === undefined
     ? undefined
-    : DateTime.fromMillis(dbTimestampToMillis(since), { zone: 'utc' }).startOf('day').toMillis();
+    : DateTime.fromISO(since.day, { zone: outlet.timezone }).toMillis();
 };
 
 const loadCompletedCheckInWeights = (db: DbOrTx, clientId: string) =>
@@ -262,7 +281,7 @@ export const completeCheckIn = async (
 
   const latestWeight = [...weighIns].sort((a, b) => b.t - a.t)[0]?.weightKg ?? goal.startWeightKg;
 
-  const kcalUnchangedSince = await loadKcalUnchangedSince(db, clientId, asOf);
+  const kcalUnchangedSince = await loadKcalUnchangedSince(db, clientId, due.scheduledFor);
   const verdict = evaluateProgress({
     sex: client.sex,
     weightKg: latestWeight,
@@ -450,7 +469,7 @@ export const updateAndRerunCheckIn = async (
 
     const latestWeight = [...weighIns].sort((a, b) => b.t - a.t)[0]?.weightKg ?? goal.startWeightKg;
 
-    const kcalUnchangedSince = await loadKcalUnchangedSince(tx, clientId, asOf);
+    const kcalUnchangedSince = await loadKcalUnchangedSince(tx, clientId, checkIn.scheduledFor);
     const verdict = evaluateProgress({
       sex: client.sex,
       weightKg: latestWeight,

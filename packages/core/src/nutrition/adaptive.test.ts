@@ -456,6 +456,32 @@ describe('evaluateProgress — too early to tell', () => {
       }
     });
 
+    it.each([
+      ['a steady weight', goal('GAIN', 0.1), 0],
+      ['a small change the other way', goal('GAIN', 0.1), -0.03],
+      ['a steady weight on a loss goal', goal('LOSE', -0.11), 0],
+      ['a goal at the edge of the band', goal('GAIN', 0.15), 0],
+    ])('says it is too early for a light client with a tiny goal and %s', (_, plan, kgPerWeek) => {
+      const light = (weighIns: WeighIn[]) =>
+        evaluateProgress(
+          baseInput({
+            weightKg: 60,
+            goal: plan,
+            weighIns,
+            adherenceRatings: [5, 5, 5],
+            kcalUnchangedSince: since(60),
+          }),
+        );
+      const verdict = light(weekly(60, kgPerWeek, 7));
+      expect(verdict.progress.change?.weighIns).toBe(7);
+      expect(verdict.reasonData).toMatchObject([{ code: 'TOO_EARLY_TO_TELL' }]);
+      expect(light(weekly(60, plan.expectedWeeklyDeltaKg, 7)).type).toBe('HOLD');
+    });
+
+    it('still advises a client with a goal outside the band whose weight is steady', () => {
+      expect(evaluate(weekly(80, 0, 7), since(60), goal('GAIN', 0.16)).type).toBe('ADJUST_TARGETS');
+    });
+
     it('looks back 6 weeks at the most', () => {
       const verdict = evaluate(weekly(80, 0, 12), since(200));
       expect(verdict.progress.change).toMatchObject({ days: 42, weighIns: 7 });

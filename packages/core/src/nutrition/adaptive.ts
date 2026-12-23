@@ -329,7 +329,11 @@ const hasEnoughData = (weighIns: readonly WeighIn[]): boolean =>
 const isTooEarlyToTell = (pace: WeeklyPace, expected: number): boolean => {
   const inRange = (kgPerWeek: number): boolean =>
     pace.lowKgPerWeek <= kgPerWeek && kgPerWeek <= pace.highKgPerWeek;
-  return expected !== 0 && inRange(expected) && inRange(0);
+  return (
+    expected !== 0 &&
+    inRange(0) &&
+    (inRange(expected) || Math.abs(expected) <= ADAPTIVE.holdBandKgPerWeek)
+  );
 };
 
 const weighInsToJudge = (input: AdaptiveInput): WeighIn[] => {
