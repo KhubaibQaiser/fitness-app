@@ -128,7 +128,9 @@ beforeEach(async () => {
   vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
     Promise.resolve().then(() => server(url, init)),
   );
-  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 15_000 } },
+  });
   root = createRoot(document.createElement('div'));
   page('visible');
   await until(() => expect(screen.mode).toBe('form'));
@@ -248,5 +250,59 @@ describe('the check-in a draft belongs to (O543)', () => {
     expect(screen.around.due?.id).toBe('week-1');
     act(() => screen.form.edit('weight', ''));
     expect(screen.around.due?.id).toBe('week-2');
+  });
+});
+
+describe('"Discard check-in"', () => {
+  const discardAndComeBack = () => {
+    act(() => {
+      screen.leaveDone();
+    });
+    expect(screen.sheet).not.toBeNull();
+    act(() => screen.discard());
+    page('hidden');
+    page('visible');
+  };
+
+  it('empties the form, which is then for the check-in now due', async () => {
+    fillIn();
+    act(() => screen.form.edit('notes', 'Slept badly'));
+    someoneElseCompletes();
+    await readAgain();
+    expect(screen.around.due?.id).toBe('week-1');
+    discardAndComeBack();
+    expect(screen.form.values).toMatchObject({ weight: '', adherence: null, notes: '' });
+    expect(screen.dirty).toBe(false);
+    expect(screen.around.due?.id).toBe('week-2');
+  });
+
+  it('after a lost answer, lets a new weight go to the check-in now due', async () => {
+    fillIn();
+    answers = [lost, completed];
+    rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
+    save();
+    await failed();
+    expect(screen.around.due?.id).toBe('week-1');
+    discardAndComeBack();
+    expect(screen.form.failure).toBeNull();
+    expect(screen.alert).toBe('');
+    await until(() => expect(screen.around.due?.id).toBe('week-2'));
+    act(() => screen.form.edit('weight', '83.9'));
+    act(() => screen.form.edit('adherence', 3));
+    save();
+    await until(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toMatchObject({ checkInId: 'week-2', vitals: { weightKg: 83.9 } });
+  });
+
+  it('puts the saved answers back in Edit inputs', async () => {
+    rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
+    act(() => screen.openSaved('week-1'));
+    await until(() => expect(screen.mode).toBe('done'));
+    act(() => screen.startEdit());
+    expect(screen.form.values.weight).toBe('84.2');
+    act(() => screen.form.edit('weight', '90'));
+    discardAndComeBack();
+    expect(screen.form.values.weight).toBe('84.2');
+    expect(screen.dirty).toBe(false);
   });
 });

@@ -454,6 +454,9 @@ export const useCheckInScreen = ({
     discard: () => {
       const go = sheet?.go;
       setSheet(null);
+      setAlert('');
+      form.reset(form.initial);
+      void list.refetch();
       go?.();
     },
     titleRef,
