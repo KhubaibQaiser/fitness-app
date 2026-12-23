@@ -737,7 +737,7 @@ export const todayReasonDetailSchema = z
   ])
   .openapi('TodayReasonDetail', {
     description:
-      "RED_FLAG: the flags of the latest check-in whose verdict raised the flag. PLAN_NEEDS_REVIEW: each food on the plan that clashes with the client's restrictions now, once per allergen in conflicts and once with the first food rule it breaks in ruleConflicts.",
+      "RED_FLAG: the flags of the latest check-in whose verdict raised the flag. PLAN_NEEDS_REVIEW: each food on the plan that clashes with the client's restrictions now, once per allergen in conflicts or, without an allergen, once with the first food rule it breaks in ruleConflicts.",
   });
 
 export const todayItemSchema = z

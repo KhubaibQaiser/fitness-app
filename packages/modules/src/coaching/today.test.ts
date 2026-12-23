@@ -622,6 +622,41 @@ describe('F7.10: the coach, the reason detail, the week and recent activity', ()
     });
   });
 
+  it('names a food that clashes with an allergy and a food rule once', async () => {
+    const [egg] = await db
+      .select({ id: s.foods.id, name: s.foods.name })
+      .from(s.foods)
+      .where(eq(s.foods.name, 'Egg (whole, boiled)'));
+    if (!egg) throw new Error('no seeded egg');
+    const clientId = await addClient({
+      name: 'Demo client 4',
+      plans: [{ version: 1, status: 'NEEDS_REVIEW' }],
+    });
+    const [plan] = await db.select().from(s.mealPlans).where(eq(s.mealPlans.clientId, clientId));
+    if (!plan) throw new Error('plan missing');
+    await db.insert(s.mealPlanItems).values({
+      planId: plan.id,
+      day: 1,
+      mealIndex: 0,
+      mealSlot: 'breakfast',
+      mealName: 'Breakfast',
+      foodId: egg.id,
+      portionGrams: 100,
+      macros: { kcal: 155, proteinG: 13, fatG: 11, carbsG: 1 },
+    });
+    await putProfile(db, { userId: seeded.coachUserId, outletId: seeded.outletId }, clientId, [
+      { type: 'ALLERGY_SEVERE', code: 'allergen:egg' },
+      { type: 'RELIGIOUS', code: 'religious:vegan' },
+    ]);
+
+    const { groups } = await queueFor(seeded.coachUserId);
+    expect(groups.plansBlocked.find((i) => i.clientId === clientId)?.detail).toEqual({
+      kind: 'PLAN_NEEDS_REVIEW',
+      conflicts: [{ foodName: egg.name, allergen: 'egg' }],
+      ruleConflicts: [],
+    });
+  });
+
   it('keeps the blocked plan but no detail without dietary.read', async () => {
     const { groups } = await queueWithout(seeded.coachUserId, 'dietary.read');
     const item = groups.plansBlocked.find((i) => i.clientId === blockedId);
