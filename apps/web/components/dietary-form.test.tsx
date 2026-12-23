@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
   filed: vi.fn(),
   preview: vi.fn(),
   save: vi.fn(),
+  heldPlan: vi.fn(),
   refresh: vi.fn(),
   version: 2,
   profile: null as object | null,
@@ -60,6 +61,7 @@ vi.mock('../../../packages/app/src/api', () => ({
     preview: api.preview,
     save: (sent: { restrictions: Restriction[]; version: number }) =>
       api.save(sent.restrictions, sent.version) as unknown,
+    heldPlan: api.heldPlan,
     refresh: api.refresh,
   }),
 }));
@@ -139,7 +141,8 @@ beforeEach(() => {
   api.drift = CLEAR;
   api.filed.mockResolvedValue([PEANUT, OKRA]);
   api.preview.mockResolvedValue(CLEAR);
-  api.save.mockResolvedValue({});
+  api.save.mockResolvedValue({ planFlagged: false });
+  api.heldPlan.mockResolvedValue({ id: 'p', version: 3 });
   Element.prototype.scrollIntoView = vi.fn();
   vi.stubGlobal(
     'ResizeObserver',
@@ -215,6 +218,7 @@ describe('the dietary form (S09)', () => {
   it('asks before it holds a published plan, and saves only on "Save and hold"', async () => {
     api.drift = FLAGGED;
     api.preview.mockResolvedValue(FLAGGED);
+    api.save.mockResolvedValue({ planFlagged: true });
     await draw();
     await press('Milk');
     await pass(300);
@@ -248,6 +252,7 @@ describe('the dietary form (S09)', () => {
     };
     api.drift = ruled;
     api.preview.mockResolvedValue(ruled);
+    api.save.mockResolvedValue({ planFlagged: true });
     await draw();
     await press('Vegan');
     await pass(300);
@@ -265,6 +270,38 @@ describe('the dietary form (S09)', () => {
     expect(toasts.success.mock.calls[0]?.[0]).toBe(
       'Dietary profile saved. Plan v3 now needs review.',
     );
+  });
+
+  it('says which plan is held when it was published between the check and the save', async () => {
+    api.save.mockResolvedValue({ planFlagged: true });
+    api.heldPlan.mockResolvedValue({ id: 'q', version: 4 });
+    await draw();
+    await press('Milk');
+    await press('Save profile');
+    await pass(1000);
+    expect(toasts.success.mock.calls[0]?.[0]).toBe(
+      'Dietary profile saved. Plan v4 now needs review.',
+    );
+  });
+
+  it.each([
+    ['names the plan that is held, not the one the coach agreed to', 4, true, ' Plan v4'],
+    ['names the agreed plan when the held one cannot be read', null, true, ' Plan v3'],
+    ['names no plan when the save held none after all', 3, false, ''],
+  ])('%s', async (_name, version, planFlagged, named) => {
+    api.preview.mockResolvedValue(FLAGGED);
+    api.save.mockResolvedValue({ planFlagged });
+    if (version === null) api.heldPlan.mockRejectedValue(new TypeError('Failed to fetch'));
+    else api.heldPlan.mockResolvedValue({ id: 'q', version });
+    await draw();
+    await press('Milk');
+    await press('Save profile');
+    await press('Save and hold');
+    await pass(1000);
+    expect(toasts.success.mock.calls[0]?.[0]).toBe(
+      `Dietary profile saved${named === '' ? '' : `.${named} now needs review.`}`,
+    );
+    expect(nav.back).toHaveBeenCalledOnce();
   });
 
   it('saves nothing when the check on the plan fails', async () => {
@@ -308,6 +345,64 @@ describe('the dietary form (S09)', () => {
   };
   const codes = (call: number) =>
     (api.save.mock.calls[call]?.[0] as Restriction[]).map((r) => r.code).sort();
+
+  describe.each<[string, Restriction]>([
+    ['severe allergy', { type: 'ALLERGY_SEVERE', code: 'allergen:fish' }],
+    ['mild allergy', { type: 'ALLERGY_MILD', code: 'allergen:fish', note: 'raw only' }],
+    ['food rule', { type: 'RELIGIOUS', code: 'diet:halal' }],
+    ['disliked food', { type: 'DISLIKE', code: 'food:karela' }],
+    ['preferred food', { type: 'PREFERRED', code: 'preferred:f1', note: 'Daal' }],
+  ])('another coach and a %s, around a lost save', (_kind, entry) => {
+    it.each([true, false])(
+      'leaves it off when they removed it (first try stored: %s)',
+      async (isStored) => {
+        api.profile = { version: 2, restrictions: [PEANUT, OKRA, entry] };
+        await draw();
+        await press('Milk');
+        await lose();
+        api.version = 3;
+        api.filed.mockResolvedValue(isStored ? [PEANUT, OKRA, MILK] : [PEANUT, OKRA]);
+        await press('Try again');
+        await pass(1000);
+        if (isStored) expect(api.save).toHaveBeenCalledOnce();
+        else expect(codes(1)).toEqual(['allergen:milk', 'allergen:peanut', 'food:okra']);
+        expect(toasts.success).toHaveBeenCalledOnce();
+      },
+    );
+
+    it.each([true, false])(
+      'leaves it off when this coach then changes something else (first try stored: %s)',
+      async (isStored) => {
+        api.profile = { version: 2, restrictions: [PEANUT, OKRA, entry] };
+        await draw();
+        await press('Milk');
+        await lose();
+        api.version = 3;
+        api.filed.mockResolvedValue(isStored ? [PEANUT, OKRA, MILK] : [PEANUT, OKRA]);
+        await press('Egg');
+        await press('Save profile');
+        await pass(1000);
+        expect(codes(1)).toEqual(['allergen:egg', 'allergen:milk', 'allergen:peanut', 'food:okra']);
+      },
+    );
+
+    it.each([true, false])(
+      'keeps it when they added it (first try stored: %s)',
+      async (isStored) => {
+        await draw();
+        await press('Milk');
+        await lose();
+        api.version = 3;
+        api.filed.mockResolvedValue(isStored ? [PEANUT, OKRA, MILK, entry] : [PEANUT, OKRA, entry]);
+        await press('Egg');
+        await press('Save profile');
+        await pass(1000);
+        expect(codes(1)).toEqual(
+          ['allergen:egg', 'allergen:milk', 'allergen:peanut', 'food:okra', entry.code].sort(),
+        );
+      },
+    );
+  });
 
   it('puts an allergy back on the server when the lost save had removed it', async () => {
     await draw();
@@ -409,6 +504,54 @@ describe('the dietary form (S09)', () => {
     expect(codes(1)).toEqual(['allergen:egg', 'allergen:milk', 'allergen:peanut', 'food:okra']);
     expect(api.save.mock.calls[1]?.[1]).toBe(3);
     expect(toasts.success).toHaveBeenCalledOnce();
+  });
+
+  it.each<[string, Restriction]>([
+    ['severe allergy', { type: 'ALLERGY_SEVERE', code: 'allergen:fish' }],
+    ['mild allergy', { type: 'ALLERGY_MILD', code: 'allergen:fish', note: 'raw only' }],
+    ['food rule', { type: 'RELIGIOUS', code: 'diet:halal' }],
+    ['disliked food', { type: 'DISLIKE', code: 'food:karela' }],
+    ['preferred food', { type: 'PREFERRED', code: 'preferred:f1', note: 'Daal' }],
+  ])(
+    'leaves a %s off that another coach removed between the check of a retry and its save',
+    async (_kind, entry) => {
+      api.profile = { version: 2, restrictions: [PEANUT, OKRA, entry] };
+      api.filed.mockResolvedValue([PEANUT, OKRA, entry]);
+      await draw();
+      await press('Milk');
+      await lose();
+      api.save.mockImplementationOnce(() => {
+        api.version = 3;
+        api.filed.mockResolvedValue([PEANUT, OKRA]);
+        return Promise.reject(CHANGED());
+      });
+      await press('Try again');
+      await pass(1000);
+      expect(api.save).toHaveBeenCalledTimes(3);
+      expect(codes(2)).toEqual(['allergen:milk', 'allergen:peanut', 'food:okra']);
+      expect(api.save.mock.calls[2]?.[1]).toBe(3);
+      expect(toasts.success).toHaveBeenCalledOnce();
+    },
+  );
+
+  it('shows what another coach added once the save was refused twice', async () => {
+    await draw();
+    await press('Milk');
+    api.save.mockImplementation(() => Promise.reject(CHANGED()));
+    api.refresh.mockImplementation(() => {
+      const egg: Restriction = { type: 'ALLERGY_SEVERE', code: 'allergen:egg' };
+      api.profile = { version: 4, restrictions: [PEANUT, OKRA, egg] };
+    });
+    await press('Save profile');
+    await pass(400);
+    expect(alertWords()).toContain('Someone else is changing it too.');
+    expect(['Egg', 'Milk', 'Peanut'].map((n) => button(n)?.getAttribute('aria-pressed'))).toEqual([
+      'true',
+      'true',
+      'true',
+    ]);
+    expect(api.refresh).toHaveBeenCalledOnce();
+    api.refresh.mockReset();
   });
 
   it('asks before the hold when the plan answer changed with the other save (O523)', async () => {

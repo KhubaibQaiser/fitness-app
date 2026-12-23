@@ -386,6 +386,8 @@ export const usePutDietaryHeld = (clientId: string) => {
       (await api.dietary.get(clientId)).profile ?? { version: 0, restrictions: [] },
     preview: (restrictions: Restriction[]) => api.dietary.preview(clientId, restrictions),
     save: mutateAsync,
+    heldPlan: async () =>
+      (await api.clients.detail(clientId)).plans.find((p) => p.status === 'NEEDS_REVIEW') ?? null,
     refresh: () => invalidateClient(queryClient, clientId),
   };
 };

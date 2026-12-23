@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { onlineManager } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -154,7 +155,9 @@ describe('adding a date of birth on the client page (O503, O519)', () => {
     await choose(ADD, '24');
     expect(question()?.textContent).toContain('Born 24 December 1996, age 29');
     await pressIn('Save');
-    expect(question()?.textContent).toContain('Date of birth saved');
+    expect(question()?.textContent).toBe(
+      "Date of birth savedThe goal's calories were worked out for age 30. Open the goal and save it to update them.Not nowOpen goal",
+    );
     await pressIn('Open goal');
     expect(onGo).toHaveBeenCalledWith('/clients/c1/goal/new');
   });
@@ -249,6 +252,27 @@ describe('correcting a date of birth from the Age row (O519)', () => {
     await pressIn('Try again');
     expect(api.save).toHaveBeenCalledExactlyOnceWith({ picked: '1990-12-20', from: '1990-12-24' });
   });
+
+  it.each([true, false])(
+    'is not known after the time limit, and Cancel works again (online: %s)',
+    async (online) => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      onlineManager.setOnline(online);
+      let over = (_error: unknown): void => undefined;
+      api.save.mockImplementationOnce(() => new Promise((_answer, reject) => (over = reject)));
+      draw('1990-12-24');
+      await choose(AGE, '20');
+      await pressIn('Save');
+      expect(question()?.querySelector('.keep')?.getAttribute('aria-disabled')).toBe('true');
+      over(new DOMException('The operation timed out.', 'TimeoutError'));
+      await pass(500);
+      onlineManager.setOnline(true);
+      expect(question()?.textContent).toContain('The date of birth may not be saved.');
+      expect(question()?.textContent).not.toContain("wasn't saved");
+      await pressIn('Cancel');
+      expect(question()).toBeNull();
+    },
+  );
 
   it('asks nothing when the day on file is chosen again', async () => {
     draw('1990-03-12');

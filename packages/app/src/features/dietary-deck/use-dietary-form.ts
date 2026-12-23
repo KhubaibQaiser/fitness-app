@@ -11,7 +11,6 @@ import { useTaskForm } from '../task-form/use-task-form';
 import { useTaskFormSave } from '../task-form/use-task-form-save';
 import {
   dietaryApplied,
-  dietaryAsShown,
   dietaryChanged,
   dietaryToggled,
   NO_EDITS,
@@ -49,7 +48,6 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
   const [say, setSay] = useState('');
   const primary = useRef<HTMLElement>(null);
   const addFood = useRef<HTMLButtonElement>(null);
-  const tried = useRef<string[]>([]);
   const held = useRef<DietaryPreview['plan']>(null);
   const sentVersion = useRef<number | null>(null);
 
@@ -72,6 +70,15 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
     saving: phase === 'waiting',
   });
   const request = usePutDietaryHeld(clientId);
+  const saidOf = async ({ planFlagged }: { planFlagged: boolean }, said: string) => {
+    if (!planFlagged) return SAVED;
+    try {
+      return savedAndHeld(await request.heldPlan());
+    } catch (error) {
+      console.error('[dietary.put] held plan not read', { clientId, error });
+      return said;
+    }
+  };
   const save = useTaskFormSave({
     operation: 'dietary.put',
     clientId,
@@ -84,6 +91,7 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
       saved: SAVED,
     },
     refusal: (error) => (isChangedElsewhere(error) ? CHANGED_ELSEWHERE : null),
+    saidOf,
     form,
     setPhase,
   });
@@ -103,16 +111,13 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
 
   const lookAtNewest = async () => {
     const { version, restrictions: newest } = await request.filed();
-    const wanted = form.unsure ? dietaryAsShown(list, edits, tried.current) : edits;
     const isStillOut = form.unsure && version === sentVersion.current;
-    const isNew = isStillOut || dietaryChanged(newest, wanted);
-    const next = dietaryApplied(newest, wanted);
-    const added = next.filter((r) => !newest.some((n) => n.code === r.code)).map((r) => r.code);
+    const isNew = isStillOut || dietaryChanged(newest, edits);
+    const next = dietaryApplied(newest, edits);
     return {
       next,
       version,
       isNew,
-      added,
       impact: isNew || form.unsure ? await request.preview(next) : null,
     };
   };
@@ -126,7 +131,7 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
       if (isOpen()) focusSave();
       return false;
     }
-    const { next, version, isNew, added, impact } = found;
+    const { next, version, isNew, impact } = found;
     const flags = impact?.planFlagged === true;
     if (!isNew && !flags) {
       setSay('Saved');
@@ -140,11 +145,7 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
       setHold(impact);
       return false;
     }
-    if (!form.unsure) {
-      tried.current = [];
-      held.current = null;
-    }
-    tried.current.push(...added);
+    if (!form.unsure) held.current = null;
     if (impact !== null && flags) held.current = impact.plan;
     sentVersion.current = version;
     const turn = { isRepeated: false };
@@ -152,7 +153,11 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
       { restrictions: next, version },
       savedAndHeld(flags ? held.current : null),
       (error) => {
-        if (!isFirst || !isOpen() || !isChangedElsewhere(error)) return null;
+        if (!isChangedElsewhere(error)) return null;
+        if (!isFirst || !isOpen()) {
+          request.refresh();
+          return null;
+        }
         turn.isRepeated = true;
         return attempt(agreed, false);
       },
@@ -175,7 +180,7 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
 
   const toggle = (item: Restriction) => {
     if (phase !== 'idle') return;
-    setEdits((now) => dietaryToggled(filed, now, item));
+    setEdits((now) => dietaryToggled(filed, now, item, form.unsure));
     save.setFailure(null);
   };
   const preferred = list.filter((r) => r.type === 'PREFERRED');
