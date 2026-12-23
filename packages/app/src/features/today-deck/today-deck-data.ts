@@ -95,7 +95,7 @@ const item = z.object({
       z.object({
         kind: z.literal('PLAN_NEEDS_REVIEW'),
         conflicts: z.array(z.object({ foodName: z.string(), allergen: z.string() })),
-        ruleConflicts: z.array(z.object({ foodName: z.string(), rule: z.string() })),
+        ruleConflicts: z.array(z.object({ foodName: z.string(), rule: z.string() })).default([]),
       }),
     ])
     .nullish(),
