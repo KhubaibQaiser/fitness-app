@@ -46,12 +46,12 @@ import {
 } from './auth-route';
 import { AUTH, authTop } from './auth-spec';
 import { createAuthStore, initialAuthState } from './auth-state';
-import { clearUnconfirmedSignOut, isSignOutUnconfirmed } from './sign-out-notice';
 import { useAuthFit } from './use-auth-fit';
 import { useAuthFormElement } from './use-auth-form-element';
 import { useAuthHandoff } from './use-auth-handoff';
 import { useAuthLoad } from './use-auth-load';
 import { useAuthLook } from './use-auth-look';
+import { useLoginNotice } from './use-login-notice';
 
 const ALL_FIELDS: readonly AuthField[] = ['name', 'email', 'phone', 'password', 'joinCode', 'code'];
 const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
@@ -62,12 +62,15 @@ const wait = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
  * focus and the two spoken regions, the entrance and the phone fit.
  */
 export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void) => {
-  const [store] = useState(() => createAuthStore(initialAuthState(route, isSignOutUnconfirmed())));
-  const state = useSyncExternalStore(store.subscribe, store.get, store.get);
-  const { dispatch } = store;
   const look = useAuthLook();
-  const insets = useSafeAreaInsets();
   const load = useAuthLoad(look.reduced);
+  const mounted = load.phase !== null;
+  const { isUnconfirmed } = useLoginNotice(mounted);
+  const [store] = useState(() => createAuthStore(initialAuthState(route, isUnconfirmed)));
+  const [prerendered] = useState(() => initialAuthState(route));
+  const state = useSyncExternalStore(store.subscribe, store.get, () => prerendered);
+  const { dispatch } = store;
+  const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const afterSessionChange = useAfterSessionChange();
   const [, startTransition] = useTransition();
@@ -108,11 +111,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
   const busy = useRef(false);
   const { reduced } = look;
 
-  // The sign-out notice is shown once: the state above took it, so a remount does not show it again.
-  useEffect(() => clearUnconfirmedSignOut(), []);
-
   // The entrance (7.1): once, on the first client render that draws the screen.
-  const mounted = load.phase !== null;
   useEffect(() => {
     if (!mounted) return;
     const timer = setTimeout(() => setDealtIn(true), reduced ? 0 : GD_MS.card);
