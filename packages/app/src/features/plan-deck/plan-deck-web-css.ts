@@ -162,9 +162,9 @@ export const planDeckWebCss = (): string => {
     `@keyframes gdpl-rise{from{opacity:0;transform:translateY(14px);}}` +
     `${T} .rise>*{animation:gdpl-rise ${GD_MS.card}ms var(--out) both;animation-delay:calc(var(--n,0)*45ms);}` +
     // The option sheet (5.8), inside the shared sheet.
-    `.gd-pls{display:flex;flex-direction:column;flex:1 1 auto;}` +
+    `.gd-pls{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;}` +
     `.gd-pls *{box-sizing:border-box;}.gd-pls ul{margin:0;padding:0;list-style:none;}.gd-pls p{margin:0;}` +
-    `.gd-pls .sh-b{margin-top:16px;}` +
+    `.gd-pls .sh-b{margin-top:16px;margin-inline:-4px;padding-inline:4px;flex:1 1 auto;min-height:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;}.gd-pls .row2{flex:none;}` +
     `.gd-pls .it li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--gd-rule);}` +
     `.gd-pls .it li:first-child{border-top:0;}` +
     `.gd-pls .it b{font-weight:500;font-size:15px;line-height:20px;min-width:0;text-wrap:pretty;}` +

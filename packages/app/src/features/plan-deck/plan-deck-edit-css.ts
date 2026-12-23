@@ -34,7 +34,7 @@ export const planDeckEditCss = (): string => {
     `${T} .a-go{background:var(--gd-lens);color:var(--gd-on-lens);font-weight:650;box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 8px 20px -8px rgba(0,0,0,.45);}` +
     `${T} .act[aria-busy=true],${T} .act[aria-disabled=true]{opacity:.45;cursor:default;}` +
     `${T} :where(.stp button,.res5 button){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
-    `${T} .it .ctl{grid-column:1/-1;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;}` +
+    `${T} .it .ctl{display:contents;}` +
     `${T} .it li[aria-busy=true] .tools{opacity:.45;}` +
     `${T} .tools{display:flex;flex-direction:row;gap:16px;}` +
     `${T} .lnk[aria-disabled=true]{cursor:default;}` +

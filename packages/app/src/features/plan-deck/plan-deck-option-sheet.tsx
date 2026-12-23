@@ -34,6 +34,7 @@ export const PlanDeckOptionSheet = ({
       title={s.title}
       hint={s.hint ?? undefined}
       initialFocus={done}
+      pinnedFoot
     >
       <View ref={body} className="gd-pls">
         {picking !== null && s.edit !== null ? (
