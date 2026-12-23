@@ -789,6 +789,114 @@
         "required": ["planFlagged", "plan", "conflicts"],
         "description": "A dry run of PUT /v1/clients/{clientId}/dietary-profile. Writes nothing."
       },
+      "FoodList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "nameUr": {
+                  "type": ["string", "null"]
+                },
+                "foodGroup": {
+                  "type": "string"
+                },
+                "per100g": {
+                  "type": "object",
+                  "properties": {
+                    "kcal": {
+                      "type": "number"
+                    },
+                    "proteinG": {
+                      "type": "number"
+                    },
+                    "fatG": {
+                      "type": "number"
+                    },
+                    "carbsG": {
+                      "type": "number"
+                    },
+                    "fiberG": {
+                      "type": "number"
+                    }
+                  },
+                  "required": ["kcal", "proteinG", "fatG", "carbsG", "fiberG"]
+                },
+                "allergenTags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "servingUnits": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "grams": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["name", "grams"]
+                  }
+                },
+                "unit": {
+                  "$ref": "#/components/schemas/PortionUnit"
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "nameUr",
+                "foodGroup",
+                "per100g",
+                "allergenTags",
+                "servingUnits",
+                "unit"
+              ]
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "PortionUnit": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The food's own serving unit; `g` for a food without one."
+          },
+          "grams": {
+            "type": "number",
+            "description": "Grams in one unit."
+          },
+          "step": {
+            "type": "number",
+            "description": "What one press of + or - moves the amount by."
+          },
+          "max": {
+            "type": ["number", "null"],
+            "description": "The most for one meal, in this unit; null when the catalog holds none."
+          },
+          "maxGrams": {
+            "type": ["number", "null"],
+            "description": "`max` in grams."
+          }
+        },
+        "required": ["name", "grams", "step", "max", "maxGrams"]
+      },
       "PlanVersionList": {
         "type": "object",
         "properties": {
@@ -973,6 +1081,13 @@
                 "portionGrams": {
                   "type": "number"
                 },
+                "unit": {
+                  "$ref": "#/components/schemas/PortionUnit"
+                },
+                "amount": {
+                  "type": "number",
+                  "description": "`portionGrams` in `unit`, to two decimal places."
+                },
                 "macros": {
                   "type": "object",
                   "properties": {
@@ -1012,6 +1127,8 @@
                 "foodId",
                 "foodName",
                 "portionGrams",
+                "unit",
+                "amount",
                 "macros",
                 "macrosSource",
                 "prepNotes",
@@ -2998,7 +3115,7 @@
                   "draftId": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "The intake draft this finishes. It is deleted with the create when it is the signed-in coach's; any other id deletes nothing and the create still succeeds."
+                    "description": "The intake draft this finishes. It is deleted with the create and the client takes its id, so one draft makes one client. Any id that is not a live draft of the signed-in coach's answers 409 `DRAFT_GONE` and creates nothing."
                   }
                 },
                 "required": ["client", "vitals", "goal"]
@@ -3014,6 +3131,16 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": {}
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -4888,17 +5015,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "items": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "additionalProperties": {}
-                      }
-                    }
-                  },
-                  "required": ["items"]
+                  "$ref": "#/components/schemas/FoodList"
                 }
               }
             }
