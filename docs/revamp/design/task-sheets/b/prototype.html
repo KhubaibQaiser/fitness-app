@@ -842,7 +842,7 @@ h3+.vrow,.pad>.vrow:first-child{border-top:0}
 .dir-b .ab .sub:first-child{margin-top:2px}
 .dir-b .ab .f+.sub{margin-top:14px}
 @media (min-width:1024px){
-  .dir-b .sheet.form{width:var(--pw,480px);padding:32px}
+  .dir-b .sheet.form{width:480px;padding:32px}
   .dir-b .shb{margin:0 -32px;padding:0 32px 8px}
   .dir-b .sheet.form .shead{margin:0 -10px 0 0}
   .dir-b .sheet.form .hint{margin:4px 0 16px}
@@ -857,10 +857,12 @@ h3+.vrow,.pad>.vrow:first-child{border-top:0}
 @media (min-width:1024px){
   .dir-b .shb{padding-bottom:28px}
   .dir-b .sheet.form .row2{padding-top:8px}
-  .dir-b .sheet.form.left{left:248px;right:auto;width:var(--lw,372px);transform:translateX(-40px)}
-  .dir-b .sheet.form.left.on{transform:none}
-  .dir-b .sheet.form.left{padding:24px}
-  .dir-b .sheet.form.left .shb{margin:0 -24px;padding:0 24px 28px}
+}
+}
+.dir-b .fld input,.dir-b .vl,.dir-b .num,.dir-b .kv b,.dir-b .hn,.dir-b .dfld .val{font-variant-numeric:normal}
+@media (min-width:1024px) and (max-width:1279px){
+  .dir-b .sheet.form{width:372px;padding:24px}
+  .dir-b .shb{margin:0 -24px;padding:0 24px 28px}
 }
 
 </style>
@@ -970,9 +972,7 @@ h3+.vrow,.pad>.vrow:first-child{border-top:0}
     <button data-p="noest" aria-pressed="false">No estimate (under 20, pregnant, no height or sex)</button>
     <button data-p="ci">Check-in: Body measurements (extra panel)</button>
     <hr>
-    <b>the panel and the phone</b>
-    <button data-p="pw">Panel width: 480</button>
-    <button data-p="side">Panel side: over the list</button>
+    <b>the phone</b>
     <button data-p="kb" aria-pressed="false">Phone: a 291 px keyboard is up</button>
     <hr>
     <b>goal</b>
@@ -1077,7 +1077,7 @@ const file00=()=>({weights:[[20261018,81.2],[20261101,80.1],[20261115,79.3],[202
   last:{weight:[78,20261213],fat:[31,20261213],waist:[86,20261115],chest:[B?107.2:96,20261115],hip:[B?104.4:104,20261115],armL:[30,20261115],armR:[30.5,20261115],thighL:[58,20261115],thighR:[58.5,20261115],hr:[72,20261115],sys:[118,20261115],dia:[76,20261115]},
   act:'1.375',goal:{goal:'LOSE',rate:'STANDARD',kcal:null,tw:68},diet:['religious:halal','allergen:peanut'],pref:['Daal masoor'],ver:2,plan:3,review:false});
 const cw=()=>S.F.last.weight?S.F.last.weight[0]:78;
-const TITLE=()=>S.form=='ci'?'Check-in':S.form=='vitals'?'Record vitals':S.form=='goal'?(S.F.goal?'Edit goal':'Set goal'):'Dietary profile';
+const TITLE=()=>S.form=='ci'?'Check-in':S.form=='vitals'?(B?'Weigh-in and vitals':'Record vitals'):S.form=='goal'?(S.F.goal?'Edit goal':'Set goal'):'Dietary profile';
 const THING=()=>S.form=='vitals'?`${FIRST}'s vitals`:S.form=='goal'?`${FIRST}'s goal`:`${FIRST}'s dietary profile`;
 const B=DIR=='b',SH=()=>B&&mqDesk.matches&&S.form!='ci';
 const host=()=>SH()?sh:stage;
@@ -1253,12 +1253,14 @@ function pageSync(){const F=S.F,lw=F.last.weight,g=F.goal;if(!$('#pg'))return;
 
 const CP={w:null,d:null,card:null,opener:null,P:()=>CP.w&&CP.w.__pg,
   seed(){const P=CP.P();if(!P)return;const F=S.F,S0=P.S();S0.cid=8;const c=P.cur(),g=F.goal,e=g&&FX[`F|${F.act}|${g.goal}`],r=e&&(g.kcal!=null&&e[8].find(x=>x[0]==g.kcal)||e[7][RATES.indexOf(g.rate)]),lab=c=>rl(c).replace('Peanut','Peanuts');
-    c.name=NAME;c.vit=F.weights.map(([k,kg])=>({d:-daysAgo(k),w:+kg.toFixed(1)}));c.ci=c.vit.slice(1).map(q=>({d:q.d,status:'COMPLETED',w:q.w,adh:4,verdict:'HOLD'})).reverse();
+    c.name=NAME;c.vit=F.weights.map(([k,kg])=>({d:-daysAgo(k),w:+kg.toFixed(1)}));c.ci=c.vit.slice(1).filter(q=>q.d!=-21).map(q=>({d:q.d,status:'COMPLETED',w:q.w,adh:4,verdict:'HOLD'})).reverse();
     c.goal=g?{preset:g.goal,rate:g.rate,d0:c.vit[0]?c.vit[0].d:0,startW:c.vit[0]?c.vit[0].w:78,target:+(+g.tw).toFixed(1),weekly:parseFloat(r[1].replace(MINUS,'-')),act:ACT.find(x=>x[0]==F.act)[1]}:null;
     c.diet={sev:F.diet.filter(x=>x.startsWith('allergen')).map(lab),oth:F.diet.filter(x=>x.startsWith('religious')).map(rl),pref:[...F.pref]};
     c.plan=F.plan?{status:F.review?'NEEDS_REVIEW':'PUBLISHED',version:F.plan,pub:-30,t:(c.plan||c._t||{t:{kcal:2100,p:150,c:210,f:70,fi:30}}).t}:(c._t=c._t||c.plan,null);c.live=null;c.done=new Set;return c},
   refresh(){const P=CP.P(),c=CP.seed();if(c&&P.S().open)P.refresh(c);CP.rows()},
-  rows(){const d=CP.d;if(!d)return;const w=S.F.last.waist;[...d.querySelectorAll('.kv li')].forEach(li=>{const n=li.firstElementChild;if(!n)return;const t=n.textContent;
+  rows(){const d=CP.d;if(!d)return;const w=S.F.last.waist,fm=S.F.last.fat;
+    const mi=d.querySelector('.mi[data-flow="Weigh-in and vitals form"]');if(mi&&mi.lastChild.nodeType==3&&mi.lastChild.textContent!='Weigh-in and vitals')mi.lastChild.textContent='Weigh-in and vitals';
+    if(fm)[...d.querySelectorAll('.qrw')].forEach(r=>{const a=r.querySelector('.rd'),b=r.querySelector('.rv span');if(a&&b&&/14 Nov/.test(a.textContent)&&b.textContent=='Weigh-in logged')b.textContent=`Weigh-in logged, body fat ${N1.format(fm[0])}%, measured`});[...d.querySelectorAll('.kv li')].forEach(li=>{const n=li.firstElementChild;if(!n)return;const t=n.textContent;
       if(t=='Waist'&&w){const a=88,b=w[0],h=`<span>Waist</span><b>${a.toFixed(1)} → ${b.toFixed(1)} cm<small>${(b<a?MINUS:'+')+Math.abs(b-a).toFixed(1)}</small></b>`;if(li.dataset.b!=h){li.innerHTML=h;li.dataset.b=h}}
       const pf={Age:'32 yr',Height:'165 cm',Sex:'Female'}[t];if(pf&&li.lastElementChild.textContent!=pf)li.lastElementChild.textContent=pf;
       if(t=='Body fat'||t=='Body fat, estimated'){if(S.noest||!w){li.hidden=true;return}li.hidden=false;const h=`<span>Body fat, estimated</span><b>about ${Math.round(64-20*HT/w[0]+12)}%</b>`;if(li.dataset.b!=h){li.innerHTML=h;li.dataset.b=h}}})},
@@ -1280,7 +1282,7 @@ function build(){head();const f=S.view=='form';
   if(!B&&(SH()||!f)){if(!$('#pg'))stage.innerHTML=pageHTML();pageSync()}
   if(B){const cover=!(f&&!SH());app.hidden=cover;$('.sky').hidden=cover;$('#cp').inert=f}
   if(!f){main=bar=null;return}
-  if(SH()){sh.className='sheet glass g3 form'+(S.side=='left'?' left':'')+(sh.classList.contains('on')?' on':'');if(B&&CP.card){const l=CP.card.getBoundingClientRect().left;root.style.setProperty('--lw',Math.max(300,Math.round(l-16-248))+'px')}sh.innerHTML=`<div class="shead"><h2 id="shT">${TITLE()}</h2><button type="button" class="xb" data-press="in" data-e="back" aria-label="Close">${ic('x')}</button></div><p class="hint">${NAME}${S.form=='diet'&&S.F.ver?` · Version ${S.F.ver}`:''}</p><div class="shb" id="main" tabindex="-1"></div><div class="row2" id="bar"></div>`}
+  if(SH()){sh.className='sheet glass g3 form'+(sh.classList.contains('on')?' on':'');sh.innerHTML=`<div class="shead"><h2 id="shT">${TITLE()}</h2><button type="button" class="xb" data-press="in" data-e="back" aria-label="Close">${ic('x')}</button></div><p class="hint">${NAME}${S.form=='diet'&&S.F.ver?` · Version ${S.F.ver}`:''}</p><div class="shb" id="main" tabindex="-1"></div><div class="row2" id="bar"></div>`}
   else stage.innerHTML=`<div class="deck${DIR=='a'?'':' solo'}" id="deck">${DIR=='a'?paneHTML():''}<div class="lc"><div class="pane glass g2" id="main" tabindex="-1" aria-labelledby="ttl"></div><div class="bar glass g2" id="bar"></div></div></div>`;
   main=$('#main');bar=$('#bar');main.innerHTML=B?`<div class="x">${formHTML()}<div id="sErr"></div></div>`:`<div class="x"><div id="sErr"></div>${formHTML()}</div>`;bar.innerHTML=barHTML();bar.hidden=S.form=='ci';thumbs();markV();sync()}
 function sync(o={}){if(S.view!='form'||!main)return;num($('#goL'),goWord(),!ready);
@@ -1466,7 +1468,7 @@ $('#proto>button').onclick=e=>{const p=$('#pp');p.hidden=!p.hidden;e.currentTarg
 function syncProto(){root.classList.toggle('rm',S.rm);root.style.setProperty('--k',K());
   const on={noest:S.noest,kb:S.kb,loading:S.mode=='loading',error:S.mode=='error',savefail:S.savefail,slowsave:S.slowsave,lb:S.lb,first:!S.F.last.weight,nogoal:!S.F.goal,floor:S.form=='goal'&&S.d&&S.d.kcal==1000,beyond:S.form=='goal'&&S.d&&S.d.kcal==1300,refuse:S.refuse,nodob:S.nodob,med:S.med,nodiet:!S.F.ver,noplan:!S.F.plan,slow:S.slow,rm:S.rm};
   for(const k in on)$(`[data-p=${k}]`).setAttribute('aria-pressed',!!on[k]);
-  $('[data-p=theme]').textContent='Theme: '+S.pref;$('[data-p=pw]').textContent='Panel width: '+S.pw;$('[data-p=side]').textContent='Panel side: '+(S.side=='left'?'over the list':'right');$('[data-p=goal]').textContent='Goal: '+((GOALS.find(x=>S.form=='goal'&&S.d&&x[0]==S.d.goal)||[0,'next'])[1])}
+  $('[data-p=theme]').textContent='Theme: '+S.pref;$('[data-p=goal]').textContent='Goal: '+((GOALS.find(x=>S.form=='goal'&&S.d&&x[0]==S.d.goal)||[0,'next'])[1])}
 const FILL={vitals:d=>{const f=(k,m)=>d[k]=String(r1(m*fac(vf(k)[2])));f('weight',77.4);if(!B)f('fat',30.2);f('waist',84.5);f('hr',68);if(B)S.sec='heart'},
   goal:d=>{if(!d.goal){d.goal='LOSE';d.tw=String(r1(68*fac('w')))}else{d.act='1.55';d.rate='CONSERVATIVE';d.kcal=null}},
   diet:d=>{d.diet.includes('religious:no_beef')||d.diet.push('religious:no_beef');d.pref.includes('Oats')||d.pref.push('Oats')}};
@@ -1496,11 +1498,9 @@ $('#pp').addEventListener('click',e=>{const p=(e.target.closest('button')||{data
   if(p=='milk')mutate('diet',d=>{d.diet.includes('allergen:milk')||d.diet.push('allergen:milk')});
   if(p=='noplan'){F.plan=F.plan?null:3;S.view=='form'&&S.form=='diet'?mutate('diet',()=>{}):openForm('diet',()=>{})}
   if(p=='food'){if(S.view!='form'||S.form!='diet')openForm('diet',()=>{});foodSheet()}
-  if(p=='pw'){S.pw=S.pw==480?440:480;root.style.setProperty('--pw',S.pw+'px')}
   if(p=='noest'){S.noest=!S.noest;S.view=='form'?mutate(S.form,()=>{}):(stage.innerHTML='',build())}
   if(p=='ci')openForm('ci',()=>{});
   if(p=='kb'){S.kb=!S.kb;root.style.setProperty('--kb',S.kb?'291px':'0px')}
-  if(p=='side'){S.side=S.side=='left'?'right':'left';if(S.view=='form'&&SH())mutate(S.form,()=>{})}
   if(B&&['first','nogoal','nodiet','noplan','noest','reset'].includes(p))setTimeout(()=>CP.refresh(),0);
   if(B&&p=='theme'&&CP.d)CP.d.querySelector('[data-p=theme]').click();
   if(p=='slow')S.slow=!S.slow;if(p=='rm')S.rm=!S.rm;
@@ -1508,7 +1508,7 @@ $('#pp').addEventListener('click',e=>{const p=(e.target.closest('button')||{data
   syncProto()});
 
 const Q=new URLSearchParams(location.search);
-const fresh=()=>({form:['vitals','goal','diet'].includes(Q.get('form'))?Q.get('form'):'vitals',mode:'loading',view:'form',d:null,base:'',err:{},bad:{},F:file0(),lb:false,nodob:false,med:false,noest:false,kb:false,pw:480,side:'left',sec:null,retry:false,refuse:false,savefail:false,slowsave:false,chgw:false,meas:false,open:false,just:0,pref:Q.get('theme')=='dark'?'dark':'light',slow:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches});
+const fresh=()=>({form:['vitals','goal','diet'].includes(Q.get('form'))?Q.get('form'):'vitals',mode:'loading',view:'form',d:null,base:'',err:{},bad:{},F:file0(),lb:false,nodob:false,med:false,noest:false,kb:false,sec:null,retry:false,refuse:false,savefail:false,slowsave:false,chgw:false,meas:false,open:false,just:0,pref:Q.get('theme')=='dark'?'dark':'light',slow:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches});
 function seatDock(){if(mqDesk.matches)$('.brand').after(dock);else app.append(dock);thumb(dock)}
 mqDesk.addEventListener('change',()=>{seatDock();if(B&&!SH()){closeSh();sh.innerHTML=''}if(B)stage.innerHTML='';if(S.mode=='ok'){const v=S.view;if(v=='form'){const d=S.d,b=S.base;reform();S.d=d;S.base=b;reform()}else{stage.innerHTML='';build()}}});
 S=fresh();theme();seatDock();sky();
