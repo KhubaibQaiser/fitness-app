@@ -36,7 +36,7 @@ const at = (iso: Iso) => {
  */
 export const useCalendarDeck = ({
   value,
-  today,
+  opensOn,
   min,
   max,
   reduced,
@@ -45,14 +45,14 @@ export const useCalendarDeck = ({
 }: {
   label: string;
   value: string;
-  today: Iso;
+  opensOn: Iso;
   min: Iso;
   max: Iso;
   reduced: boolean;
   onPick: (iso: Iso) => void;
 }) => {
   const [view, setView] = useState<DeckView>('days');
-  const [focus, setFocus] = useState(() => calendarDeckTarget(value, today, min, max));
+  const [focus, setFocus] = useState(() => calendarDeckTarget(value, opensOn, min, max));
   const [cell, setCell] = useState<number | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const wantsFocus = useRef(true);
