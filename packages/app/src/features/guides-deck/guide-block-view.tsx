@@ -2,6 +2,7 @@ import { Text } from 'tamagui';
 import { GuideExample } from './guide-example';
 import { GuideFormula } from './guide-formula';
 import { GuideRows } from './guide-rows';
+import { GuideTags } from './guide-tags';
 import type { GuideBlock } from './guide-types';
 
 const TONE = { quiet: 'p q', small: 'p s' } as const;
@@ -21,7 +22,9 @@ export const GuideBlockView = ({ block }: { block: GuideBlock }) => {
     case 'rows':
       return <GuideRows rows={block.rows} />;
     case 'example':
-      return <GuideExample line={block.line} />;
+      return <GuideExample title={block.title} line={block.line} />;
+    case 'tags':
+      return <GuideTags tags={block.tags} />;
     case 'slot':
       return block.node;
   }

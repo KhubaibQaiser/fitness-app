@@ -8,7 +8,7 @@ export const GuideExample = ({
   title = 'For the example',
   line,
 }: {
-  title?: string;
+  title?: string | undefined;
   line: GuideExampleLine;
 }) => {
   const rise = useRiseOnChange(line.before + line.result + line.after);

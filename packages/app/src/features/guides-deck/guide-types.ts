@@ -9,7 +9,8 @@ export type GuideBlock =
   | { kind: 'heading'; text: string }
   | { kind: 'formula'; lines: readonly string[] }
   | { kind: 'rows'; rows: readonly GuideRow[] }
-  | { kind: 'example'; line: GuideExampleLine }
+  | { kind: 'example'; line: GuideExampleLine; title?: string }
+  | { kind: 'tags'; tags: readonly string[] }
   | { kind: 'slot'; node: ReactNode };
 
 export type GuideSection = {
