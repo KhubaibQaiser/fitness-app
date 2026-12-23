@@ -93,4 +93,12 @@ describe('the close question dialog (design 5.18, shared 9.54)', () => {
     act(() => button('Discard draft')?.click());
     expect(leaving.discard).toHaveBeenCalledOnce();
   });
+
+  it('says so while the draft is being discarded (O478)', async () => {
+    leaving = { ...leaving, busy: 'discard' };
+    await draw(true);
+    expect(button('Discard draft')).toBeUndefined();
+    expect(button('Discarding…')?.getAttribute('aria-busy')).toBe('true');
+    expect(button('Keep draft')).toBeDefined();
+  });
 });

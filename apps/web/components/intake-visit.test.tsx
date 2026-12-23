@@ -835,20 +835,16 @@ describe('the close question (design 5.18)', () => {
     expect(address()).toBe('/clients');
   });
 
-  it('goes back to the form while Discard waits, sends no save, and leaves once it is gone', async () => {
+  it('keeps the question open while Discard waits, and leaves once it is gone (O478)', async () => {
     server.drafts.set('d1', draftOf('d1', 'Sara'));
     await open('/clients/new?draft=d1');
     const release = holdOnly('DELETE');
     await askToLeave();
     await discard();
     await press(() => shown.leaving.stay());
-    expect(shown.leaving.isAsking).toBe(false);
-    await type('Sara Ahmed');
-    await leaveField();
-    await askToLeave();
+    expect(shown.leaving.isAsking).toBe(true);
     expect(shown.leaving.busy).toBe('discard');
-    await discard();
-    await press(() => shown.leaving.stay());
+    await keep();
     await release(200);
     expect(methods()).toEqual(['DELETE']);
     expect(server.drafts.size).toBe(0);
@@ -856,7 +852,7 @@ describe('the close question (design 5.18)', () => {
     expect(address()).toBe('/clients');
   });
 
-  it('saves again when a Discard the coach went back from fails', async () => {
+  it('gives the form back when a Discard fails, and saves again (O478)', async () => {
     server.drafts.set('d1', draftOf('d1', 'Sara'));
     await open('/clients/new?draft=d1');
     const release = holdOnly('DELETE');
@@ -865,6 +861,7 @@ describe('the close question (design 5.18)', () => {
     await press(() => shown.leaving.stay());
     await release(500);
     expect(refused).toHaveBeenCalledTimes(1);
+    expect(shown.leaving.isAsking).toBe(false);
     server.answer = () => 200;
     await type('Sara Ahmed');
     await leaveField();
