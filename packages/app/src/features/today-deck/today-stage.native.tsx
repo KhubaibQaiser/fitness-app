@@ -74,6 +74,7 @@ export const TodayStage = ({ m }: { m: TodayNativeModel }) => {
         <View style={deckBox}>
           {m.skeleton ? (
             <TodayCardSkeleton
+              bp={layout.bp}
               pad={layout.cardPad}
               fading={m.skeletonFading}
               reduced={reduced}

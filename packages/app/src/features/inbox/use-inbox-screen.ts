@@ -22,6 +22,7 @@ import {
 } from '@gymos/ui';
 import { useMarkNotices, useNotifications, usePulse } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
+import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { AlertTimeError } from '../notifications/alert-time';
 import { useAppRouter } from '../shell/use-app-router';
@@ -301,6 +302,7 @@ export const useInboxScreen = () => {
   return {
     mounted,
     layout,
+    noteBox: gdPageNoteBox(layout.bp === 'phone' ? null : layout.start, insets.bottom),
     desktop,
     reduced,
     look,

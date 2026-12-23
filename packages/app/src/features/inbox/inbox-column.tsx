@@ -51,7 +51,7 @@ export const InboxColumn = ({ m }: { m: InboxScreenModel }) => {
         <View>
           <InboxTray m={m} />
           {m.end ? <InboxEnd c={m.c} /> : null}
-          {m.note === null ? null : <InboxNote m={m} note={m.note} />}
+          {m.note === 'nothing' ? <InboxNote m={m} note={m.note} /> : null}
         </View>
       </GdScreenScroll>
     </Box>
