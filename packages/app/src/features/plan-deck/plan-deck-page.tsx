@@ -111,7 +111,7 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
       return (
         <>
           <View className="hd in" style={n(0)}>
-            <PlanDeckHead v={v} />
+            <PlanDeckHead v={v} notice={m.notice} />
           </View>
           <View className="r-main" style={n(1)}>
             <View className="meals">
@@ -123,6 +123,7 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
                   slide={m.options.slide(meal.key)}
                   onChoose={(key) => m.options.choose(meal, key)}
                   bump={m.edit.bump}
+                  failed={m.edit.failedIn(meal)}
                   onOpen={m.sheet.show}
                 />
               ))}

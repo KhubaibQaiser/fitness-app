@@ -84,6 +84,12 @@ export const draftSaveFailure = (error: unknown): DraftSaveFailure =>
           : 'Something went wrong. Try again.',
       };
 
+export const unanswered = (error: unknown): boolean =>
+  !(error instanceof ApiError) || error.status >= 500;
+
+export const unsureAdd = (error: unknown): string =>
+  `${isNetworkError(error) ? 'The connection dropped' : 'Something went wrong'}, so this may not be saved. Check the option before you add it again.`;
+
 export type ItemSaveFailure = { kind: 'moved' } | { kind: 'failed'; line: string; retry: boolean };
 
 export const itemSaveFailure = (error: unknown): ItemSaveFailure => {

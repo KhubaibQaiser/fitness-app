@@ -470,9 +470,10 @@ export const useRegenerateMeal = (planId: string, clientId: string) => {
     mutationFn: ({ day, mealIndex }: { day: number; mealIndex: number }) =>
       api.plans.regenerateMeal(planId, day, mealIndex),
     onSuccess: (data) => {
-      queryClient.setQueryData(qk.plan(planId), data);
-      void queryClient.invalidateQueries({ queryKey: qk.planDrift(planId) });
-      void queryClient.invalidateQueries({ queryKey: qk.planDiff(planId) });
+      const at = data.plan.id;
+      queryClient.setQueryData(qk.plan(at), data);
+      void queryClient.invalidateQueries({ queryKey: qk.planDrift(at) });
+      void queryClient.invalidateQueries({ queryKey: qk.planDiff(at) });
       invalidateClient(queryClient, clientId);
     },
   });

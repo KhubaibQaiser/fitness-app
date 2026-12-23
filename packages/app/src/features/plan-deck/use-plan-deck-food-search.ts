@@ -40,7 +40,7 @@ export const usePlanDeckFoodSearch = (blocked: Readonly<Record<string, string>>)
     status:
       query === '' || hits.length > 0
         ? null
-        : foods.isError
+        : foods.isError || foods.isPaused
           ? ('failed' as const)
           : foods.isFetching
             ? ('searching' as const)

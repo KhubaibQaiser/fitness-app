@@ -61,7 +61,7 @@ export const PlanDeckOptionSheet = ({
               ))}
               {edit.adding === null ? null : <PlanDeckAddingRow a={edit.adding} />}
             </ul>
-            <View className="tot">
+            <View className="tot" aria-busy={edit.checking || undefined}>
               <span className={s.total.tone === 'off' ? 'ov' : undefined}>
                 {s.total.tone === 'none' ? null : (
                   <GdIcon
@@ -91,6 +91,11 @@ export const PlanDeckOptionSheet = ({
               </View>
             )}
           </View>
+        )}
+        {edit.notice === '' ? null : (
+          <p className="fe" role="alert">
+            {edit.notice}
+          </p>
         )}
         <View className="row2">
           {picking === null ? (

@@ -264,8 +264,15 @@ export const usePlanDeck = (clientId: string) => {
     checking: drift.isFetching,
     say: setSay,
     reload: retry,
-    reopen: showSheet,
+    reopen: (key) => {
+      if (!overlayOpen()) showSheet(key);
+    },
   });
+  const sheetShown = sheetOpen && shown !== null;
+  const notice = edit.notice === '' || sheetShown ? null : edit.notice;
+  useEffect(() => {
+    if (notice !== null) scroller.current?.scrollTo({ top: 0 });
+  }, [notice]);
 
   return {
     state,
@@ -306,7 +313,7 @@ export const usePlanDeck = (clientId: string) => {
     },
     sheet: {
       shown: shown?.sheet ?? null,
-      open: sheetOpen && shown !== null,
+      open: sheetShown,
       show: showSheet,
       close: () => {
         setSheetOpen(false);
@@ -314,6 +321,7 @@ export const usePlanDeck = (clientId: string) => {
       },
     },
     edit,
+    notice,
     onSay: setSay,
     more: {
       open: moreOpen,
