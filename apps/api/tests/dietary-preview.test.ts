@@ -530,6 +530,31 @@ describe('PUT /v1/clients/{clientId}/dietary-profile with the version it was mad
     ).toMatchObject({ profile: { version: 2, restrictions: PEANUT } });
   });
 
+  it('stores nothing when the live plan could not be held, and holds it on the next try', async () => {
+    const live = await addLiveClient('Failed hold client');
+    const before = await snapshot(live.clientId);
+    await db.execute(sql`
+      create function refuse_notice() returns trigger language plpgsql
+      as $$ begin raise exception 'no notice'; end $$
+    `);
+    await db.execute(sql`
+      create trigger refuse_notice before insert on notifications
+      for each row execute function refuse_notice()
+    `);
+    try {
+      expect((await saveFrom(live.clientId, 0, VEGAN)).status).toBe(500);
+    } finally {
+      await db.execute(sql`drop trigger refuse_notice on notifications`);
+      await db.execute(sql`drop function refuse_notice()`);
+    }
+    expect(await snapshot(live.clientId)).toBe(before);
+    expect(await statusOf(live.planId)).toBe('PUBLISHED');
+
+    const retry = await okJson(await saveFrom(live.clientId, 0, VEGAN));
+    expect(retry).toMatchObject({ planFlagged: true, profile: { version: 1 } });
+    expect(await statusOf(live.planId)).toBe('NEEDS_REVIEW');
+  });
+
   it('saves without a version, as before', async () => {
     const clientId = await addClient('No version client', seeded.outletId, seeded.coachId);
     expect(await versionIn(await save(clientId, EGG))).toBe(1);

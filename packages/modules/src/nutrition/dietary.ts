@@ -255,7 +255,7 @@ export const writeDietaryProfileTx = async (
  * Returns whether it changed; a plan a newer publish has superseded since keeps its status.
  */
 export const flagPlanForReview = async (
-  db: Db,
+  db: DbOrTx,
   input: { planId: string; clientId: string; recipientUserId: string; violation: unknown },
 ): Promise<boolean> => {
   const changed = await db
@@ -277,7 +277,8 @@ export const flagPlanForReview = async (
 /**
  * Safety-critical write path (spec FR-M4, coach-authored in the pilot):
  * new version → immediate re-validation of the PUBLISHED plan → violation
- * blocks the plan (NEEDS_REVIEW) and raises a HIGH-priority notification.
+ * blocks the plan (NEEDS_REVIEW) and raises a HIGH-priority notification,
+ * all in one transaction.
  */
 export const putProfile = async (
   db: Db,
@@ -285,8 +286,8 @@ export const putProfile = async (
   clientId: string,
   restrictions: RestrictionInput[],
   madeFromVersion?: number,
-): Promise<Result<PutProfileResult, PutProfileError>> => {
-  const profile = await db.transaction(async (tx) => {
+): Promise<Result<PutProfileResult, PutProfileError>> =>
+  db.transaction(async (tx) => {
     // Locks the client's row, as publishPlan does: a profile write and a publish for one client
     // run one after the other. NO KEY UPDATE, because two of these exclude each other while a
     // foreign-key insert pointing at the client doesn't wait on it.
@@ -299,38 +300,36 @@ export const putProfile = async (
       madeFromVersion !== undefined &&
       ((await getActiveProfile(tx, clientId))?.version ?? 0) !== madeFromVersion
     ) {
-      return null;
+      return err({ code: 'DIETARY_PROFILE_CHANGED' });
     }
-    return writeDietaryProfileTx(tx, principal, clientId, restrictions);
-  });
-  if (profile === null) return err({ code: 'DIETARY_PROFILE_CHANGED' });
+    const profile = await writeDietaryProfileTx(tx, principal, clientId, restrictions);
 
-  // Immediate re-validation of the published plan against the NEW restrictions.
-  const { plan, conflicts, ruleConflicts } = await previewProfile(db, clientId, restrictions);
-  const [allergen] = conflicts;
-  const [rule] = ruleConflicts;
-  const violation =
-    allergen !== undefined
-      ? {
-          code: 'RESTRICTED_FOOD_PRESENT',
-          foodId: allergen.foodId,
-          allergen: allergen.allergen,
-        }
-      : rule !== undefined
-        ? { code: 'FOOD_RULE_BROKEN', foodId: rule.foodId, rule: rule.rule }
-        : null;
-  const planFlagged =
-    plan !== null &&
-    violation !== null &&
-    (await flagPlanForReview(db, {
-      planId: plan.id,
-      clientId,
-      recipientUserId: principal.userId,
-      violation,
-    }));
+    // Re-validates the published plan against the NEW restrictions.
+    const { plan, conflicts, ruleConflicts } = await previewProfile(tx, clientId, restrictions);
+    const [allergen] = conflicts;
+    const [rule] = ruleConflicts;
+    const violation =
+      allergen !== undefined
+        ? {
+            code: 'RESTRICTED_FOOD_PRESENT',
+            foodId: allergen.foodId,
+            allergen: allergen.allergen,
+          }
+        : rule !== undefined
+          ? { code: 'FOOD_RULE_BROKEN', foodId: rule.foodId, rule: rule.rule }
+          : null;
+    const planFlagged =
+      plan !== null &&
+      violation !== null &&
+      (await flagPlanForReview(tx, {
+        planId: plan.id,
+        clientId,
+        recipientUserId: principal.userId,
+        violation,
+      }));
 
-  return ok({
-    profile,
-    planFlagged,
+    return ok({
+      profile,
+      planFlagged,
+    });
   });
-};
