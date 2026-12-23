@@ -37,7 +37,15 @@ const saved = (version: number, richText: string): CoachMealInstructions => ({
   richText,
   plainText: richText,
 });
-const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
+// `gcTime: Infinity` starts no garbage-collection timers, which otherwise keep Jest alive for five minutes
+// (https://tanstack.com/query/v5/docs/framework/react/guides/testing).
+const newClient = () =>
+  new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, gcTime: Infinity },
+      mutations: { gcTime: Infinity },
+    },
+  });
 
 const METRICS = {
   frame: { x: 0, y: 0, width: 390, height: 844 },
@@ -59,9 +67,6 @@ const saveButton = () => screen.getByText('Save');
 const loading = () => screen.queryByLabelText('Loading meal instructions');
 const field = () => screen.getByLabelText('Your instructions');
 
-beforeEach(() => {
-  jest.spyOn(console, 'error').mockImplementation(() => undefined);
-});
 afterEach(() => put.mockReset());
 
 describe('meal instructions with suspense (native route)', () => {
@@ -85,6 +90,8 @@ describe('meal instructions with suspense (native route)', () => {
     get.mockReset();
     get.mockRejectedValueOnce(new Error('offline'));
     get.mockResolvedValue({ instructions: saved(1, 'Back online') });
+    // The boundary logs what it caught.
+    const logged = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     await open();
 
     await screen.findByText('Could not load meal instructions.');
@@ -93,6 +100,8 @@ describe('meal instructions with suspense (native route)', () => {
 
     await waitFor(() => expect(field().props.value).toBe('Back online'));
     expect(get).toHaveBeenCalledTimes(2);
+    expect(logged).toHaveBeenCalledWith('AppErrorBoundary', expect.any(Error), expect.any(String));
+    logged.mockRestore();
   });
 
   it('cached data: the form draws at once, with no skeleton', async () => {
