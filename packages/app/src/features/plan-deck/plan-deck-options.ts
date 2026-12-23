@@ -46,12 +46,17 @@ export const removeWords = (meal: PlanDeckMeal, optionKey: string) => {
 
 export type BuildFailure = { kind: 'moved' } | { kind: 'failed'; line: string; lost: boolean };
 
+const FOOD_RULES_CHANGED =
+  "The client's food rules changed while the plan was being made. Try again.";
+
 export const buildFailure = (
   error: unknown,
   meal: Pick<PlanDeckMeal, 'name' | 'aimKcal'>,
   { no, unsure }: { no: string; unsure: string },
 ): BuildFailure => {
   if (draftSaveFailure(error).kind === 'moved') return { kind: 'moved' };
+  if (error instanceof ApiError && error.code === 'FOOD_RULES_CHANGED')
+    return { kind: 'failed', line: FOOD_RULES_CHANGED, lost: false };
   if (error instanceof ApiError && error.code === 'SOLVER_FAILED')
     return {
       kind: 'failed',
