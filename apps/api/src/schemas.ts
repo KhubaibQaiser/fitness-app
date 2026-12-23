@@ -59,9 +59,14 @@ export const createClientBody = z.object({
   intake: clientIntakeSchema.optional(),
 });
 
-export const updateClientBody = createClientBody.partial().extend({
-  status: z.enum(['active', 'archived']).optional(),
-});
+export const updateClientBody = createClientBody
+  .partial()
+  .extend({
+    status: z.enum(['active', 'archived']).optional(),
+  })
+  .refine((body) => Object.values(body).some((value) => value !== undefined), {
+    error: 'Provide at least one field to update',
+  });
 
 export const activityLevelSchema = z.union([
   z.literal(1.2),
