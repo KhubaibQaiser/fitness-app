@@ -3,7 +3,7 @@ import type { UnitPrefs } from '@gymos/core/units';
 import { buildOnboardPayload } from '../client-onboarding/onboarding-payload';
 import { INITIAL_DRAFT } from '../client-onboarding/onboarding-types';
 import { validateIntakeStep, type IntakeErrors, type IntakeFieldId } from './intake-validate';
-import { INTAKE_MEASURES, type IntakeStep, type IntakeValues } from './intake-values';
+import { INTAKE_MEASURES, intakeCalled, type IntakeStep, type IntakeValues } from './intake-values';
 
 export type IntakeSigned = { signaturePngBase64: string; signedAt: string };
 
@@ -158,12 +158,13 @@ const STILL_HERE = 'Everything you entered is still here.';
 
 const isGatewayError = (error: ApiError) => error.code === 'UNKNOWN' && error.status > 500;
 
-export const createFailure = (error: unknown, name: string): IntakeCreateFailure => {
-  if (!(error instanceof ApiError) || isGatewayError(error))
+export const createFailure = (error: unknown, sentName: string | null): IntakeCreateFailure => {
+  if (sentName !== null && (!(error instanceof ApiError) || isGatewayError(error)))
     return {
       title: NO_ANSWER,
-      line: `${name} may already be added. Press Try again to check. ${STILL_HERE}`,
+      line: `${intakeCalled(sentName)} may already be added. Press Try again to check. ${STILL_HERE}`,
     };
-  if (error.code === 'DRAFT_TOO_LARGE') return { title: NOT_CREATED, line: error.title };
+  if (error instanceof ApiError && error.code === 'DRAFT_TOO_LARGE')
+    return { title: NOT_CREATED, line: error.title };
   return { title: NOT_CREATED, line: `Something went wrong. ${STILL_HERE}` };
 };

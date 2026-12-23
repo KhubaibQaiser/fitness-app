@@ -228,10 +228,14 @@ describe('a client that was not created (design section 6)', () => {
     ['a dropped connection', new TypeError('Failed to fetch')],
     ['no answer in time', new DOMException('timed out', 'TimeoutError')],
     ['a gateway with no answer', new ApiError(504, 'UNKNOWN', 'Gateway Timeout')],
-  ])('says the client may be added after %s (O522)', (_, error) => {
+  ])('says the client may be added after %s, only once a create was sent (O522)', (_, error) => {
     expect(createFailure(error, 'Sara Ahmed')).toEqual({
       title: "The server didn't answer.",
       line: 'Sara Ahmed may already be added. Press Try again to check. Everything you entered is still here.',
+    });
+    expect(createFailure(error, null)).toEqual({
+      title: "The client wasn't created.",
+      line: 'Something went wrong. Everything you entered is still here.',
     });
   });
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, Activity, StrictMode, useSyncExternalStore } from 'react';
+import { act, Activity, StrictMode, useSyncExternalStore, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -23,6 +23,17 @@ vi.mock('@gymos/ui', () => ({
   useReducedMotion: () => true,
   glassWebCss: () => '',
   toast: { warning: warn, success: done, error: refused },
+}));
+vi.mock('@gymos/platform', async (original) => ({
+  ...(await original<object>()),
+  GlassDeckSurface: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+}));
+vi.mock('../../../packages/app/src/glass-deck/gd-button', () => ({
+  GdButton: ({ label, disabled }: { label: string; disabled?: boolean }) => (
+    <button type="button" disabled={disabled}>
+      {label}
+    </button>
+  ),
 }));
 vi.mock('solito/navigation', async () => {
   const react = await import('react');
@@ -47,6 +58,7 @@ vi.mock('solito/navigation', async () => {
 
 const { useIntakeScreen } =
   await import('../../../packages/app/src/features/intake-deck/use-intake-screen');
+const { IntakeBar } = await import('../../../packages/app/src/features/intake-deck/intake-bar');
 const { useIntakeVisit } =
   await import('../../../packages/app/src/features/intake-deck/use-intake-visit');
 
@@ -195,7 +207,12 @@ const Form = ({ visit }: { visit: Visit }) => {
   const model = useIntakeScreen(visit);
   shown = model;
   draws += 1;
-  return <output>{model.values.name}</output>;
+  return (
+    <>
+      <output>{model.values.name}</output>
+      <IntakeBar m={model} />
+    </>
+  );
 };
 const Page = () => {
   const { key, ...visit } = useIntakeVisit();
@@ -262,6 +279,7 @@ const open = async (href: string, strict = false) => {
   await settle();
 };
 const address = () => window.location.pathname + window.location.search;
+const bar = () => [...document.querySelectorAll('button')].map((b) => [b.textContent, b.disabled]);
 const drawn = () => document.querySelector('output')?.textContent;
 
 beforeEach(() => {
@@ -1449,6 +1467,10 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     return (status: number) => press(() => answer(status));
   };
   const paths = () => server.sent.map((r) => `${r.method} ${r.path}`);
+  const NOT_CREATED = {
+    title: "The client wasn't created.",
+    line: 'Something went wrong. Everything you entered is still here.',
+  };
   const SAVE_AND_CREATE = ['PUT /v1/intake-drafts/d1', 'POST /v1/clients/onboard'];
 
   it('makes the client, finishes the draft, then shows the client page and starts afresh', async () => {
@@ -1469,6 +1491,25 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     expect(shown.creation.isSigned).toBe(false);
     expect(warn).not.toHaveBeenCalled();
     expect(server.sent).toHaveLength(2);
+  });
+
+  it('turns Back off while it waits, and on again after a failure (O537)', async () => {
+    await filled();
+    const answer = holdCreate();
+    expect(bar()).toEqual([
+      ['Back', false],
+      ['Create client', false],
+    ]);
+    await press(() => shown.next());
+    expect(bar()).toEqual([
+      ['Back', true],
+      ['Create client', false],
+    ]);
+    await answer(500);
+    expect(bar()).toEqual([
+      ['Back', false],
+      ['Try again', false],
+    ]);
   });
 
   it('needs the signature, on the pad, and sends nothing without it', async () => {
@@ -2055,13 +2096,25 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     for (let step = 1; step < 5; step += 1) await press(() => shown.next());
     await press(() => shown.signPad(PNG));
     await press(() => shown.next());
-    expect(shown.creation.failure?.title).toBe("The server didn't answer.");
+    expect(shown.creation.failure).toEqual(NOT_CREATED);
+    expect(paths()).not.toContain('POST /v1/clients/onboard');
     expect(server.clients).toHaveLength(0);
     server.answer = () => 200;
     await press(() => shown.next());
     await arrive();
     expect(server.clients).toHaveLength(1);
     expect(server.drafts.size).toBe(0);
+  });
+
+  it('says the client may be added when only the save before a second try gets no answer', async () => {
+    await filled();
+    server.answer = onlyCreate('drop');
+    await press(() => shown.next());
+    await press(() => shown.choose({ name: 'Sara Khan' }));
+    server.answer = offline;
+    await press(() => shown.next());
+    expect(shown.creation.failure?.title).toBe("The server didn't answer.");
+    expect(shown.creation.failure?.line).toContain('Sara Ahmed may already be added.');
   });
 
   it('does not bring the draft back when the coach leaves while it waits', async () => {

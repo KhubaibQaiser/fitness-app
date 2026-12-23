@@ -210,20 +210,9 @@ export const intakeWebCss = (): string => {
     `${T} .sig .who-signs{position:absolute;left:24px;right:24px;bottom:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);pointer-events:none;}` +
     `${T} .sig.bad{box-shadow:${EDGE};}` +
     `${T} .sig:focus-visible{outline-offset:2px;}` +
-    // The path chart (5.13): drawn by a wipe from the left (7.15).
+    // The path chart (5.13).
     `${T} .jcw{margin-top:8px;}` +
-    `${T} .jc{display:block;width:100%;height:96px;overflow:visible;}` +
-    `${T} .jc .wipe{animation:gd-intake-wipe 700ms var(--out);}` +
-    `@keyframes gd-intake-wipe{from{width:0}}` +
-    `${T} .jc .ax{stroke:var(--gd-rule);stroke-width:1;}` +
-    `${T} .jc .pa{fill:none;stroke:var(--gd-lens);stroke-width:2;stroke-linecap:round;stroke-dasharray:.012 .028;}` +
-    `${T} .jc .rec{fill:none;stroke:var(--gd-ink2);stroke-width:1.5;stroke-linecap:round;stroke-dasharray:2 5;opacity:.7;}` +
-    `${T} .jc circle.rec{fill:var(--gd-ink2);stroke:none;}` +
-    `${T} .jc .dt{fill:var(--gd-lens);}` +
-    `${T} .jc .gl{fill:var(--gd-g2f);stroke:var(--gd-lens);stroke-width:2;}` +
-    `${T} .jc .hot{stroke:var(--gd-flag);}` +
-    `${T} .jc text{font:500 12px/16px var(--f-ui);fill:var(--gd-ink2);font-variant-numeric:tabular-nums;}` +
-    `${T} .jc text.b{fill:var(--gd-ink);font-weight:650;}` +
+    `${T} .jcap{font:500 12px/16px var(--f-ui);color:var(--gd-ink2);font-variant-numeric:tabular-nums;}` +
     `${T} .jnote{margin:0;font:400 14px/20px var(--f-ui);color:var(--gd-ink2);text-wrap:pretty;}` +
     // The in-flow note when the coach's settings did not load.
     `${T} .enote{padding-top:8px;}` +

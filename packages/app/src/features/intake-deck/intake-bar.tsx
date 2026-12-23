@@ -24,6 +24,7 @@ export const IntakeBar = ({ m }: { m: IntakeModel }) => {
               kind="cancel"
               todayRow
               label="Back"
+              disabled={m.isCreating}
               box={{ height, radius: 18, padX: m.desktop ? 28 : 20, type: { size: 15, line: 24 } }}
               onPress={m.goBack}
             />

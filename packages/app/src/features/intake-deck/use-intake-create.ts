@@ -13,7 +13,7 @@ import {
   type IntakeSummary,
 } from './intake-create';
 import { intakeToDraft } from './intake-draft-data';
-import type { IntakeCreated } from './intake-save-options';
+import type { IntakeCreated, IntakeCreateOutcome } from './intake-save-options';
 import type { IntakeErrors } from './intake-validate';
 import {
   INTAKE_WARNING_MS,
@@ -67,8 +67,7 @@ export const useIntakeCreate = ({
 
   const land = (
     result: IntakeCreated | Error,
-    isOnScreen: boolean,
-    isUnanswered: boolean,
+    { isOnScreen, sentName, isUnanswered }: IntakeCreateOutcome,
     pressed: { name: string; refusal: string | null },
   ) => {
     if (!(result instanceof Error)) {
@@ -95,11 +94,11 @@ export const useIntakeCreate = ({
       return;
     }
     if (refused !== null && showProblems(refused)) return;
-    const failed = createFailure(result, intakeCalled(pressed.name));
+    const failed = createFailure(result, sentName);
     setFailure(failed);
     if (isOnScreen) onFailed(failed);
-    else if (isUnanswered)
-      toast.warning(intakeMayBeAdded(pressed.name), undefined, INTAKE_WARNING_MS);
+    else if (isUnanswered && sentName !== null)
+      toast.warning(intakeMayBeAdded(sentName), undefined, INTAKE_WARNING_MS);
     else toast.error(NOT_CREATED_AWAY);
   };
 
@@ -144,8 +143,7 @@ export const useIntakeCreate = ({
             { signaturePngBase64: signature, signedAt },
             draftId,
           ),
-        done: (result, isOnScreen, isUnanswered) =>
-          latest.current(result, isOnScreen, isUnanswered, pressed),
+        done: (result, outcome) => latest.current(result, outcome, pressed),
       });
       if (!isStarted) return;
       setPhase('waiting');
