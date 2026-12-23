@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { onlineManager } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
 const api = vi.hoisted(() => ({
   record: vi.fn(),
+  onFile: vi.fn(),
   refresh: vi.fn(),
   detail: {},
 }));
@@ -33,8 +35,20 @@ vi.mock('../../../packages/ui/src/components/toast-host', async (original) => ({
 }));
 const VITALS = {
   items: [
-    { recordedOn: '2026-12-13', recordedAt: '2026-12-13T09:00:00Z', weightKg: 78, waistCm: null },
-    { recordedOn: '2026-10-31', recordedAt: '2026-10-31T09:00:00Z', weightKg: 80, waistCm: 86 },
+    {
+      id: 'v2',
+      recordedOn: '2026-12-13',
+      recordedAt: '2026-12-13T09:00:00Z',
+      weightKg: 78,
+      waistCm: null,
+    },
+    {
+      id: 'v1',
+      recordedOn: '2026-10-31',
+      recordedAt: '2026-10-31T09:00:00Z',
+      weightKg: 80,
+      waistCm: 86,
+    },
   ],
 };
 vi.mock('../../../packages/app/src/api', () => {
@@ -61,7 +75,11 @@ vi.mock('../../../packages/app/src/api', () => {
       ...api.detail,
     }),
     useVitals: () => loaded(VITALS),
-    useRecordVitalsHeld: () => ({ record: api.record, refresh: api.refresh }),
+    useRecordVitalsHeld: () => ({
+      record: api.record,
+      onFile: api.onFile,
+      refresh: api.refresh,
+    }),
   };
 });
 
@@ -116,6 +134,8 @@ beforeEach(() => {
   vi.useFakeTimers({ now: new Date(2026, 11, 23, 9) });
   vi.clearAllMocks();
   api.record.mockResolvedValue({});
+  api.onFile.mockResolvedValue([]);
+  onlineManager.setOnline(true);
   api.detail = {};
   width.now = 1440;
   Element.prototype.scrollIntoView = vi.fn();
@@ -212,8 +232,9 @@ describe('the weigh-in and vitals form (S09)', () => {
     expect(toasts.success).toHaveBeenCalledWith('Vitals saved for Demo', undefined, 4000);
   });
 
-  it('keeps everything after a failed save, and editing takes the words back', async () => {
+  it('keeps everything after a save that never went out, and editing takes the words back', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    onlineManager.setOnline(false);
     api.record.mockRejectedValue(new TypeError('Failed to fetch'));
     await draw();
     type('weight', '77.4');
@@ -247,7 +268,84 @@ describe('the weigh-in and vitals form (S09)', () => {
   });
 });
 
+describe('a save with no clear answer', () => {
+  const stored = (id: string, weightKg: number) => ({ id, weightKg });
+  const lose = async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    api.record.mockRejectedValue(new TypeError('Failed to fetch'));
+    await draw();
+    type('weight', '77.4');
+    await press('Save vitals');
+    await pass(100);
+  };
+  const alertWords = () => document.querySelector('.alert')?.textContent;
+
+  it('is a save when the reading is in the history', async () => {
+    api.onFile.mockResolvedValue([stored('new', 77.4)]);
+    await lose();
+    await pass(1000);
+    expect(alertWords()).toBeUndefined();
+    expect(toasts.success).toHaveBeenCalledOnce();
+    expect(nav.back).toHaveBeenCalledOnce();
+  });
+
+  it('says it is not known, and looks again before it sends a second time', async () => {
+    await lose();
+    expect(alertWords()).toBe(
+      "The vitals may not be saved.The save wasn't confirmed, and they aren't in the history yet. Everything you entered is still here.",
+    );
+    api.onFile.mockResolvedValue([stored('new', 77.4)]);
+    await press('Try again');
+    await pass(1000);
+    expect(api.record).toHaveBeenCalledOnce();
+    expect(toasts.success).toHaveBeenCalledOnce();
+  });
+
+  it('never sends again while the history cannot be read', async () => {
+    api.onFile.mockRejectedValue(new TypeError('Failed to fetch'));
+    await lose();
+    expect(alertWords()).toContain("the history couldn't be checked");
+    await press('Try again');
+    await pass(100);
+    expect(api.record).toHaveBeenCalledOnce();
+  });
+
+  it('sends again once the history shows the first try did not arrive', async () => {
+    await lose();
+    api.record.mockResolvedValue({});
+    await press('Try again');
+    await pass(1000);
+    expect(api.record).toHaveBeenCalledTimes(2);
+    expect(toasts.success).toHaveBeenCalledOnce();
+  });
+
+  it('says the first try was saved when the values changed since', async () => {
+    await lose();
+    type('weight', '77.9');
+    api.onFile.mockResolvedValue([stored('new', 77.4)]);
+    await press('Save vitals');
+    await pass(100);
+    expect(api.record).toHaveBeenCalledOnce();
+    expect(alertWords()).toContain('Your first try was saved.');
+  });
+});
+
 describe('leaving the form', () => {
+  it('asks while a save is on its way, without promising it is dropped', async () => {
+    api.record.mockReturnValue(new Promise(() => undefined));
+    await draw();
+    type('weight', '77.4');
+    await press('Save vitals');
+    await press('Cancel');
+    await pass(300);
+    expect(question()?.textContent).toContain('1 measurement for Demo may still be saved.');
+    expect(question()?.textContent).not.toContain('will not');
+    expect(nav.back).not.toHaveBeenCalled();
+    await press('Leave');
+    await pass(300);
+    expect(nav.back).toHaveBeenCalledOnce();
+  });
+
   it('goes at once when nothing was typed', async () => {
     await draw();
     await press('Cancel');

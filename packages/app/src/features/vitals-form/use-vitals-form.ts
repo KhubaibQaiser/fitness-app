@@ -9,6 +9,7 @@ import {
 } from '../../components/body-fat-estimate/body-fat-estimate';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import type { TaskFormAlertWords } from '../task-form/task-form-alert';
+import { leaveSent, leaveUnsent } from '../task-form/task-form-leaving';
 import { useTaskForm } from '../task-form/use-task-form';
 import { useVitalsSave } from './use-vitals-save';
 import { useVitalsValues } from './use-vitals-values';
@@ -19,6 +20,7 @@ import {
   typedWaistCm,
   vitalsLeaveLine,
   vitalsPayload,
+  vitalsSentLine,
   vitalsWeightLine,
   type VitalsFieldId,
 } from './vitals-form-fields';
@@ -59,12 +61,12 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
   const form = useTaskForm({
     clientId,
     direct,
-    dirty: changed && phase === 'idle',
-    unsaved: changed && phase !== 'success',
+    dirty: changed && phase !== 'success',
   });
   const save = useVitalsSave({
     clientId,
     firstName: first,
+    items,
     reduced: form.reduced,
     leave: form.leave,
     setPhase,
@@ -114,7 +116,10 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
       for (const query of [me, config, detail, vitals]) if (query.isError) void query.refetch();
     },
     submit: () => void submit(),
-    leaveLine: vitalsLeaveLine(fields.values, first),
+    leaving:
+      phase === 'waiting' || save.unsure
+        ? leaveSent(vitalsSentLine(fields.values, first))
+        : leaveUnsent(vitalsLeaveLine(fields.values, first)),
     date: {
       value: day,
       min: calendarDateYearsAgo(YEARS_BACK),
