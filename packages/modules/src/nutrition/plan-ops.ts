@@ -8,7 +8,8 @@ import {
   restrictedAllergenCodes,
   type DietaryProfile,
 } from './dietary';
-import { foodsById } from './foods';
+import { foodsById, unitsForFoods } from './foods';
+import { portionForKcal, portionUnitOf } from './portion-units';
 
 /** A meal holds one to three options; option n is stored in the item's `day` (ADR-0018, Plan 5.4). */
 export const MAX_OPTIONS = 3;
@@ -218,14 +219,17 @@ const applySetPortion = async (
 const applySwap = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'swap' }>): Promise<void> => {
   const item = requireItem(ctx, op.itemId);
   if (!item) return;
-  const food = await foodsById(ctx.tx, [op.foodId]);
-  const per100g = food.get(op.foodId)?.per100g;
-  if (!per100g) throw new PatchFoodMissing(op.foodId);
-  assertFoodsAllowed(ctx, [{ foodId: op.foodId }], food);
-  const macros = gramsMacros(per100g, item.portionGrams);
+  const foods = await foodsById(ctx.tx, [op.foodId]);
+  const food = foods.get(op.foodId);
+  if (!food) throw new PatchFoodMissing(op.foodId);
+  assertFoodsAllowed(ctx, [{ foodId: op.foodId }], foods);
+  const units = await unitsForFoods(ctx.tx, [op.foodId]);
+  const unit = portionUnitOf(units.get(op.foodId)?.[0], food.maxUnits);
+  const portionGrams = portionForKcal(unit, food.per100g.kcal, item.macros.kcal);
+  const macros = gramsMacros(food.per100g, portionGrams);
   await ctx.tx
     .update(s.mealPlanItems)
-    .set({ foodId: op.foodId, macros, macrosSource: 'food_db' })
+    .set({ foodId: op.foodId, portionGrams, macros, macrosSource: 'food_db' })
     .where(eq(s.mealPlanItems.id, op.itemId));
   await ctx.tx.insert(s.aiFeedbackEvents).values({
     planId: ctx.planId,
@@ -235,6 +239,7 @@ const applySwap = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'swap' }>): Pr
     payload: { from: item.foodId, to: op.foodId, slot: item.mealSlot },
   });
   item.foodId = op.foodId;
+  item.portionGrams = portionGrams;
   item.macros = macros;
   item.macrosSource = 'food_db';
 };
