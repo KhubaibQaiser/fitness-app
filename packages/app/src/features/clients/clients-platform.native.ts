@@ -1,3 +1,4 @@
+import type { GdBreakpoint } from '@gymos/ui';
 import { clientsAddressRead, type ClientsAddress } from './clients-address';
 
 /**
@@ -25,3 +26,6 @@ export const clientsRowBox = (
   _index: number,
   _rowHeight: number,
 ): { x: number; y: number; width: number; height: number } | null => null;
+
+/** The phone layout at every native width, an iPad's included (O409 Q2), as native Today's `bp="phone"`. */
+export const clientsBreakpoint = (_width: number): GdBreakpoint => 'phone';
