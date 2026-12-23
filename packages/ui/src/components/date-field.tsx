@@ -22,6 +22,7 @@ type DateFieldProps = {
   error?: string | null;
   /** Native only: the web field's line is the date in words and the age (9.58, O453). */
   hint?: string | null;
+  helper?: string | undefined;
   required?: boolean;
   /** Latest allowed day; later days are dimmed and cannot be picked. */
   maxDate?: string;
@@ -41,6 +42,7 @@ export const DateField = ({
   onChange,
   error = null,
   hint: _nativeOnly,
+  helper: ownHelper,
   required = false,
   maxDate,
   minDate,
@@ -49,7 +51,8 @@ export const DateField = ({
   const f = useDeckDateField({ value, onChange, minDate, maxDate });
   const labelId = `${id}-label`;
   const lineId = `${id}-line`;
-  const line = error ?? f.helper;
+  const helper = ownHelper ?? f.helper;
+  const line = error ?? helper;
   return (
     <div
       className={['gd-date', error ? 'bad' : '', f.reduced ? 'rm' : ''].filter(Boolean).join(' ')}
@@ -91,9 +94,9 @@ export const DateField = ({
           <CalendarDeckIcon name="warn" />
           <span>{error}</span>
         </p>
-      ) : f.helper === null ? null : (
+      ) : helper === null ? null : (
         <p className="hlp" id={lineId}>
-          {f.helper}
+          {helper}
         </p>
       )}
       {f.panel === null ? null : (
