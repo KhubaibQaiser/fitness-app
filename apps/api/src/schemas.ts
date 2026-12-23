@@ -1,4 +1,5 @@
 import { z } from '@hono/zod-openapi';
+import { RELIGIOUS_CODES } from '@gymos/core/nutrition';
 import {
   PROGRESS_LIMIT,
   ROSTER_PAGE_SIZE,
@@ -1033,6 +1034,10 @@ export const foodList = z
         allergenTags: z.array(z.string()),
         servingUnits: z.array(z.object({ name: z.string(), grams: z.number() })),
         unit: portionUnit,
+        brokenRule: z.enum(RELIGIOUS_CODES).nullable().optional().openapi({
+          description:
+            "The client's dietary rule this food breaks, so swap, add and publish refuse it; null when it breaks none. Only with clientId. A food not recorded as halal, vegetarian or vegan breaks that rule.",
+        }),
       }),
     ),
   })
