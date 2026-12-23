@@ -66,6 +66,7 @@ export const renameWords = (title: string) =>
 const MOVED = new Set([
   'PLAN_NOT_EDITABLE',
   'PLAN_NOT_DISCARDABLE',
+  'PLAN_CHANGED',
   'NOT_FOUND',
   'ITEM_NOT_FOUND',
   'OPTION_GAP',
