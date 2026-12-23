@@ -1261,6 +1261,15 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 6. **A sheet with a dialog over it.** `useGdSheetFocus` read Escape and Tab for both, so Escape closed the two at once. A sheet that another one has made inert now leaves the keys alone. A sheet on its way out is `aria-hidden`, so the page behind it counts as open again and can take focus.
 7. **Shared kit, additive.** `GdSegmented` items take `mark` and `waits`; `GdSheet` takes `titleMark` (web), a chip beside the title.
 
+### 2026-12-23, Plan (S06) review and publish: fixes from the stack review on PR 646 (web)
+
+1. **An edit with no clear answer is never called unsaved.** The plan is read again. If it holds the change, the failure clears. Until the read is back, Publish waits.
+2. **New words:** "1 change may not be saved. Check it before you publish." in the review sheet, and "The connection dropped, so this may not be saved." on the food's row. "1 change isn't saved, so it won't be published." stays for a clear refusal only.
+3. **A lost answer to Publish:** when the plan turns out to be live, the sheet closes, the version is announced and the stamp plays.
+4. **Two quick presses** send one publish request.
+5. **The two buttons** of the sheet are the same width, as in the file.
+6. **From PR 638:** after a lost "Remove option", focus goes to the meal's chosen option. The building line is a status (17.7).
+
 ### 2026-12-23, Plan (S06) part 7: review and publish (web)
 
 1. **The stamp plays on the server's success** (open point 14, as proposed). Until then the button reads "Publishing…". The page stays under the stamp for 1,100 ms, and longer if the live plan has not been read yet, so the draft never shows again.
