@@ -17,12 +17,12 @@ export const intakeDraftsCss = (): string => {
     `@media (hover:hover){${T} .dr:hover{background:var(--gd-hover);}}` +
     `${T} .dn{flex:1;min-width:0;}` +
     `${T} .dn b{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}` +
-    `${T} .dn small{display:block;font:400 12px/16px ${font(400)};color:var(--gd-ink2);}` +
+    `${T} .dn small{display:block;font-size:12px;line-height:16px;color:var(--gd-ink2);}` +
     `${T} .dc{flex:none;font:650 14px/20px ${font(650)};}` +
     `${T} .i{display:block;flex:none;}` +
     `${T} .note{margin:0;padding:12px;font:400 14px/20px ${font(400)};color:var(--gd-ink2);}` +
     `${T} .again{padding:0;border:0;background:none;color:var(--gd-ink);cursor:pointer;font:650 14px/20px ${font(650)};text-decoration:underline;text-underline-offset:4px;}` +
-    `${T} .go{margin-top:auto;padding-top:24px;}` +
+    `${T} .go{display:flex;margin-top:auto;padding-top:24px;}` +
     `${T}.rm .dr{transition:none;}${T}.rm .dr:active{transform:none;opacity:.8;}`
   );
 };
