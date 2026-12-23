@@ -34,10 +34,10 @@ export const TaskFormBanners = ({
           style={gdWebStyle({ ['--c' as string]: `var(--gd-${b.tone})` })}
         >
           <span className="ic">
-            {b.icon === 'heart' ? (
-              <IntakeIcon name="heart" size={16} stroke={2.2} />
+            {b.icon === 'alert' ? (
+              <GdIcon name="alert" use="kind" color="currentColor" />
             ) : (
-              <GdIcon name={b.icon} use="kind" color="currentColor" />
+              <IntakeIcon name={b.icon} size={16} stroke={2.2} />
             )}
           </span>
           <span>

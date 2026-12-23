@@ -65,7 +65,7 @@ export const taskFormWebCss = (): string => {
     `${T} .gd-well>.hlp{padding:0;}${T} .gd-well>.err{padding-inline:0;}${T} .gd-well .vl.q{font-weight:400;color:var(--gd-ink2);}${T} .gd-well .vl.pv{margin-top:10px;font-size:14px;}` +
     `${T} .setr{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;min-height:60px;margin-top:8px;padding:8px 0;}` +
     `${T} .setr b{display:block;font:500 16px/20px var(--f-ui);}${T} .setr small{display:block;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
-    `${T} .setr .end{display:flex;flex:none;flex-direction:row;align-items:center;gap:4px;}${T} .setr .end b{font-weight:650;}` +
+    `${T} .setr .end{display:flex;flex:none;flex-direction:row;align-items:center;gap:4px;}` +
     `${T} .tb{min-height:44px;min-width:44px;padding:0 8px;border:0;border-radius:12px;background:none;font:650 14px/20px var(--f-ui);color:var(--gd-ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;cursor:pointer;}` +
     `${T} .chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:22px;font:500 14px/20px var(--f-ui);color:var(--gd-ink2);background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);cursor:pointer;}` +
     `${T} .chip.use{margin-top:8px;color:var(--gd-ink);font-weight:650;}` +
