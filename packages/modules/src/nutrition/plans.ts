@@ -46,7 +46,7 @@ import {
   PatchOptionRefused,
   type PlanOp,
 } from './plan-ops';
-import { amountIn, portionUnitOf } from './portion-units';
+import { amountIn, portionUnitOf, type PortionUnit } from './portion-units';
 
 export type { PlanOp } from './plan-ops';
 
@@ -1323,6 +1323,8 @@ export const publishPlan = async (
   return published;
 };
 
+type MeasuredItem = typeof s.mealPlanItems.$inferSelect & { unit: PortionUnit; amount: number };
+
 export type PlanDiffEntry = {
   mealIndex: number;
   /** The option's number, 1 to 3. */
@@ -1331,15 +1333,18 @@ export type PlanDiffEntry = {
   foodId: string;
   foodName: string;
   kind: 'portion' | 'added' | 'removed';
+  unit: PortionUnit;
   fromGrams?: number;
+  fromAmount?: number;
   toGrams?: number;
+  toAmount?: number;
   kcalDelta: number;
 };
 
 /** Structured diff between two plans' items — the adjustment-review payload. */
 export const diffPlanItems = (
-  before: readonly (typeof s.mealPlanItems.$inferSelect)[],
-  after: readonly (typeof s.mealPlanItems.$inferSelect)[],
+  before: readonly MeasuredItem[],
+  after: readonly MeasuredItem[],
   foodNames: ReadonlyMap<string, string>,
 ): PlanDiffEntry[] => {
   const key = (i: typeof s.mealPlanItems.$inferSelect) =>
@@ -1347,10 +1352,11 @@ export const diffPlanItems = (
   const beforeMap = new Map(before.map((i) => [key(i), i]));
   const afterMap = new Map(after.map((i) => [key(i), i]));
   const entries: PlanDiffEntry[] = [];
-  const at = (i: typeof s.mealPlanItems.$inferSelect) => ({
+  const at = (i: MeasuredItem) => ({
     mealIndex: i.mealIndex,
     option: i.day,
     slot: i.mealSlot,
+    unit: i.unit,
   });
 
   for (const [k, b] of beforeMap) {
@@ -1362,6 +1368,7 @@ export const diffPlanItems = (
         foodName: foodNames.get(b.foodId) ?? 'unknown',
         kind: 'removed',
         fromGrams: b.portionGrams,
+        fromAmount: b.amount,
         kcalDelta: -b.macros.kcal,
       });
     } else if (Math.abs(a.portionGrams - b.portionGrams) > 0.01) {
@@ -1371,7 +1378,9 @@ export const diffPlanItems = (
         foodName: foodNames.get(b.foodId) ?? 'unknown',
         kind: 'portion',
         fromGrams: b.portionGrams,
+        fromAmount: b.amount,
         toGrams: a.portionGrams,
+        toAmount: a.amount,
         kcalDelta: a.macros.kcal - b.macros.kcal,
       });
     }
@@ -1384,6 +1393,7 @@ export const diffPlanItems = (
         foodName: foodNames.get(a.foodId) ?? 'unknown',
         kind: 'added',
         toGrams: a.portionGrams,
+        toAmount: a.amount,
         kcalDelta: a.macros.kcal,
       });
     }
@@ -1395,7 +1405,7 @@ export const diffPlanItems = (
 export const diffAgainstLive = async (
   db: Db,
   plan: { id: string; clientId: string },
-  items: readonly (typeof s.mealPlanItems.$inferSelect & { foodName: string })[],
+  items: readonly (MeasuredItem & { foodName: string })[],
 ) => {
   const [live] = await db
     .select({ id: s.mealPlans.id, version: s.mealPlans.version })
