@@ -1438,12 +1438,12 @@ describe("a food that breaks one of the client's dietary rules, O501", () => {
     expect((await publish(planId)).status).toBe(200);
   });
 
-  it('leaves a published plan as it is when a rule is added', async () => {
+  it('holds a published plan that breaks an added rule', async () => {
     const { clientId, planId } = await draftFor('live plan', []);
     await putInPlan(planId, foods.haram);
     expect((await publish(planId)).status).toBe(200);
-    expect((await setRules(clientId, ['religious:halal'])).planFlagged).toBe(false);
-    expect(await statusOf(planId)).toBe('PUBLISHED');
+    expect((await setRules(clientId, ['religious:halal'])).planFlagged).toBe(true);
+    expect(await statusOf(planId)).toBe('NEEDS_REVIEW');
   });
 
   it("says in the food list which rule of the client's a food breaks", async () => {
