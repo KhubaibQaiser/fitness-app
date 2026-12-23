@@ -18,11 +18,17 @@ export type IntakeCreated = { clientId: string };
 
 export type IntakeFound = { clientId: string; name: string; isOwn: boolean };
 
+export type IntakeCreateOutcome = {
+  isOnScreen: boolean;
+  sentName: string | null;
+  isUnanswered: boolean;
+};
+
 export type IntakeCreateRequest = {
   answers: IntakeDraftInput;
   signal: AbortSignal;
   inputFor: (draftId: string, signedAt: string) => OnboardClientInput;
-  done: (result: IntakeCreated | Error, isOnScreen: boolean, isUnanswered: boolean) => void;
+  done: (result: IntakeCreated | Error, outcome: IntakeCreateOutcome) => void;
 };
 
 export type IntakeSaveVars = { input: IntakeDraftInput; signal: AbortSignal };

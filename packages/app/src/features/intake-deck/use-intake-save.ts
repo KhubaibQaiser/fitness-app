@@ -169,7 +169,11 @@ export const useIntakeSave = (
       return;
     }
     if (draft.isUnanswered && draft.id !== null) refreshOnboarded(queryClient, draft.id, draft.id);
-    request.done(result, !away.current, draft.isUnanswered);
+    request.done(result, {
+      isOnScreen: !away.current,
+      sentName: draft.attempt?.input.client.name ?? null,
+      isUnanswered: draft.isUnanswered,
+    });
     if (draft.created && away.current) onLeft();
   };
   const creating = useMutation({ ...createOptions, onSuccess: endCreate, onError: endCreate });
