@@ -118,6 +118,7 @@ const drift = (conflicts: PlanDrift['allergens']['conflicts'] = []): PlanDrift =
   ],
   optionsInRange: 2,
   allergens: { solvedWith: [], checkedAgainst: [], conflicts },
+  ruleConflicts: [],
 });
 
 const view = (p: PlanWithItems, d = drift(), r: Restriction[] = [], diff: PlanDiff | null = null) =>
