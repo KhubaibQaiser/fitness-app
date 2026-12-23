@@ -1271,7 +1271,7 @@ export type PublishOptions = {
 };
 
 /**
- * The plan's items checked against the client's current dietary profile (`restrictionConflicts`).
+ * The plan's items checked against the client's current dietary profile: allergens and food rules.
  * `solvedWith` is the restriction codes the generation filtered the catalog on before solving.
  */
 export const planRestrictionCheck = async (
@@ -1296,7 +1296,8 @@ export const planRestrictionCheck = async (
           .where(eq(s.planGenerations.id, plan.generationId))
           .then(([row]) => row),
   ]);
-  const checkedAgainst = restrictedAllergenCodes(profile?.restrictions ?? []);
+  const restrictions = profile?.restrictions ?? [];
+  const checkedAgainst = restrictedAllergenCodes(restrictions);
   const conflicts = restrictionConflicts(items, foods, checkedAgainst);
   const codes = generation?.inputs.restrictionCodes;
   return {
@@ -1305,17 +1306,8 @@ export const planRestrictionCheck = async (
       : null,
     checkedAgainst,
     conflicts,
+    ruleConflicts: foodRuleConflicts(items, foods, restrictions),
   };
-};
-
-const planFoodRuleConflicts = async (
-  db: DbOrTx,
-  clientId: string,
-  items: Parameters<typeof planRestrictionCheck>[2],
-): Promise<FoodRuleConflict[]> => {
-  const profile = await getActiveProfile(db, clientId);
-  const foods = await foodsById(db, [...new Set(items.map((i) => i.foodId))]);
-  return foodRuleConflicts(items, foods, profile?.restrictions ?? []);
 };
 
 export type PublishError =
@@ -1488,9 +1480,8 @@ export const publishPlan = async (
 
       // Publish checks the plan against the client's current dietary profile; no acknowledgement
       // overrides it.
-      const { conflicts } = await planRestrictionCheck(tx, plan, items);
+      const { conflicts, ruleConflicts } = await planRestrictionCheck(tx, plan, items);
       if (conflicts.length > 0) return err({ code: 'ALLERGEN_CONFLICT', conflicts });
-      const ruleConflicts = await planFoodRuleConflicts(tx, plan.clientId, items);
       if (ruleConflicts.length > 0) {
         return err({ code: 'FOOD_RULE_CONFLICT', conflicts: ruleConflicts });
       }
