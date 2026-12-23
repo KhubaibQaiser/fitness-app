@@ -1,6 +1,6 @@
 'use client';
 
-import { View } from 'tamagui';
+import { Text, View } from 'tamagui';
 import type { ProgressSeries } from '@gymos/contracts';
 import { GdIcon, GdWeighInChart } from '@gymos/ui';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
@@ -50,7 +50,7 @@ export const ClientPageFigure = ({
         <View className="metric">
           <span className="num">{v.metric.num}</span>
           <span className="unit">kg</span>
-          <span className="cap">{v.metric.caption}</span>
+          <Text className="cap">{v.metric.caption}</Text>
         </View>
       )}
       <View className="plotwrap">
@@ -83,11 +83,11 @@ export const ClientPageFigure = ({
         />
       </View>
       {v.pace === null ? null : (
-        <p className="pace">
+        <Text render="p" className="pace">
           {v.pace.map((p, i) =>
             p.bold === true ? <b key={i}>{p.text}</b> : <span key={i}>{p.text}</span>,
           )}
-        </p>
+        </Text>
       )}
       {v.weighIns.length > 0 ? null : (
         <AppLink href={logWeighInHref} className="few-go">
