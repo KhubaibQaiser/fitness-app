@@ -90,7 +90,7 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
     if (base === null || shown === null) return;
     latest.current = dirty ? { version: shown.version, saved: base, html } : null;
   }, [html, base, dirty, shown, latest]);
-  const newer = shown !== null && currentVersion !== shown.version && !saving;
+  const newer = shown !== null && currentVersion > shown.version && !saving;
   const stored = current?.richText ?? '';
   const theirs = newer && dirty && stored !== html && !unanswered.includes(stored);
 

@@ -383,6 +383,82 @@ describe('the meal naming instructions', () => {
     expect(page()).not.toContain('A newer saved version exists');
   });
 
+  const holdRead = () => {
+    const held = { arrive: (_: object) => undefined as unknown };
+    server.get.mockReturnValueOnce(new Promise((done) => (held.arrive = done)));
+    act(() => void client.refetchQueries({ queryKey: api.qk.mealInstructions }));
+    return held;
+  };
+  const arrive = async (held: { arrive: (value: object) => unknown }, value: object) => {
+    await act(async () => {
+      held.arrive(value);
+      await Promise.resolve();
+    });
+    await settle();
+  };
+  const cached = () =>
+    client.getQueryData<ReturnType<typeof saved>>(api.qk.mealInstructions)?.instructions.version;
+
+  it('keeps the saved text when a read from before the save arrives after it', async () => {
+    await open();
+    const held = holdRead();
+    await type('<p>Mine.</p>');
+    server.put.mockResolvedValue(saved(4, '<p>Mine.</p>'));
+    await press('Save');
+    await arrive(held, saved(3, '<p>Warm tone.</p>'));
+    expect(page()).toContain('Version 4');
+    expect(cached()).toBe(4);
+  });
+
+  it('keeps the saved text when a read from during the save arrives after it', async () => {
+    let answer: (value: object) => void = () => undefined;
+    server.put.mockReturnValue(new Promise((done) => (answer = done)));
+    await open();
+    await type('<p>Mine.</p>');
+    await press('Save');
+    const held = holdRead();
+    act(() => answer(saved(4, '<p>Mine.</p>')));
+    await settle();
+    await arrive(held, saved(3, '<p>Warm tone.</p>'));
+    expect(page()).toContain('Version 4');
+    expect(cached()).toBe(4);
+  });
+
+  it('keeps a later version that was read while the save had no answer yet', async () => {
+    let answer: (value: object) => void = () => undefined;
+    server.put.mockReturnValue(new Promise((done) => (answer = done)));
+    await open();
+    await type('<p>Mine.</p>');
+    await press('Save');
+    await arrive(holdRead(), saved(5, '<p>Theirs.</p>'));
+    act(() => answer(saved(4, '<p>Mine.</p>')));
+    await settle();
+    expect(cached()).toBe(5);
+    expect(page()).toContain('Version 5');
+  });
+
+  it('never says an old text is saved when its read arrives late', async () => {
+    await open();
+    const held = holdRead();
+    await type('<p>Mine.</p>');
+    server.put.mockResolvedValue(saved(4, '<p>Mine.</p>'));
+    await press('Save');
+    await type('<p>Warm tone.</p>');
+    await arrive(held, saved(3, '<p>Warm tone.</p>'));
+    expect(page()).toContain('Unsaved changes');
+    expect(page()).not.toContain('next generated plan');
+  });
+
+  it('takes no version older than the one on the page', async () => {
+    await open();
+    await act(async () => {
+      client.setQueryData(api.qk.mealInstructions, saved(2, '<p>Older.</p>'));
+      await Promise.resolve();
+    });
+    await settle();
+    expect(page()).toContain('Version 3');
+  });
+
   it('shows a newer saved version when nothing is unsaved', async () => {
     await open();
     await act(async () => {
