@@ -28,6 +28,7 @@ import {
   INTAKE_DRAFT_GONE,
   INTAKE_WARNING_MS,
   intakeCalled,
+  intakeMayBeAdded,
   intakeStepName,
   intakeStepOf,
   isIntakeEntered,
@@ -50,7 +51,7 @@ const goneWords = (gone: Exclude<IntakeGone, { is: 'found' }>) => {
   if (gone.is === 'gone') return INTAKE_DRAFT_GONE;
   return gone.is === 'client'
     ? `${gone.name} was already added. Your last changes were not saved.`
-    : `${gone.name} may already be added. Check Clients before you start again.`;
+    : intakeMayBeAdded(gone.name);
 };
 
 /** What the screen focuses to show a failing field: an input, a choice's button or a wrapper holding one. */
