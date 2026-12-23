@@ -34,7 +34,7 @@ The weekly action. One clear capture of the week, a verdict in plain words, the 
    | ADJUST_TARGETS                    | "Adjustment recommended: −150 kcal/day."                                | **Apply and draft plan v3**     | The reason as a sentence; actual against expected kg/week as a small visual; Keep current plan       |
    | ADHERENCE_FOCUS, PLATEAU_PROTOCOL | A plain recommendation                                                  |                                 | A suggested WhatsApp message, prefilled; **Copy message** and **Open WhatsApp** (the coach sends it) |
    | REFER_REVIEW                      | Danger tone                                                             | none: apply is not offered      | Physician guidance; logged                                                                           |
-   | INSUFFICIENT_DATA                 | "Not enough weigh-ins yet: need 4 over 10 days, you have 3 over 1 day." | **Log vitals**                  |                                                                                                      |
+   | INSUFFICIENT_DATA                 | "Not enough weigh-ins yet: need 4 over 20 days, you have 3 over 1 day." | **Log vitals**                  |                                                                                                      |
 
    Reasons come from F7.8's structured fields (bug 8). No raw type badge, and no confidence percentage.
 
