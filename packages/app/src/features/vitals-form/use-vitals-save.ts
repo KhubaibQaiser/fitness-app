@@ -20,7 +20,8 @@ type Body = Record<string, number | string>;
 type Sent = { body: Body; known: ReadonlySet<string> };
 type Answer = 'saved' | 'absent' | 'unknown';
 
-const isUnanswered = (error: unknown) => !(error instanceof ApiError) || error.status >= 500;
+const isUnanswered = (error: unknown, wasOnline: boolean) =>
+  error instanceof ApiError ? error.status >= 500 : wasOnline || !(error instanceof TypeError);
 
 const refusedWords = (error: unknown): TaskFormAlertWords => ({
   title: NOT_SAVED,
@@ -136,7 +137,7 @@ export const useVitalsSave = ({
       await record(body);
     } catch (error) {
       console.error('[vitals.save] failed', { operation: 'vitals.record', clientId, error });
-      if (!wasOnline || !isUnanswered(error)) return fail(refusedWords(error), null);
+      if (!isUnanswered(error, wasOnline)) return fail(refusedWords(error), null);
       const answer = await lookUp(sent);
       return answer === 'saved' ? succeed() : fail(unsureWords(answer), sent);
     }
