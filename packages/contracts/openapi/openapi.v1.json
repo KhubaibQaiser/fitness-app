@@ -1756,6 +1756,25 @@
             "properties": {
               "code": {
                 "type": "string",
+                "enum": ["TOO_EARLY_TO_TELL"]
+              },
+              "lowKgPerWeek": {
+                "type": "number"
+              },
+              "highKgPerWeek": {
+                "type": "number"
+              },
+              "expectedKgPerWeek": {
+                "type": "number"
+              }
+            },
+            "required": ["code", "lowKgPerWeek", "highKgPerWeek", "expectedKgPerWeek"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
                 "enum": ["RED_FLAG"]
               },
               "flag": {
