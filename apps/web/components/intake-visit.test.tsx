@@ -88,7 +88,13 @@ const server = {
   sent: [] as Sent[],
   answer: (
     _request: Sent,
-  ): number | 'drop' | 'lose reply' | 'other 404' | 'refuse phone' | Promise<number> => 200,
+  ):
+    | number
+    | 'drop'
+    | 'lose reply'
+    | 'other 404'
+    | 'refuse phone'
+    | Promise<number | 'refuse phone'> => 200,
   replies: new Map<string, IntakeDraft>(),
   clients: [] as { id: string; key: string | null; body: OnboardClientInput }[],
 };
@@ -1732,7 +1738,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     server.answer = (r) =>
       r.path === '/v1/clients/onboard'
         ? new Promise((resolve) => {
-            reply = resolve as never;
+            reply = resolve;
           })
         : 200;
     await press(() => shown.next());
