@@ -33,7 +33,7 @@ export const taskFormWebCss = (): string => {
     `${T} .panel.on{opacity:1;pointer-events:auto;transform:none;transition:transform 400ms cubic-bezier(.16,1,.3,1),opacity 400ms cubic-bezier(.16,1,.3,1);}` +
     `${T} .pin{--p:32px;display:flex;flex-direction:column;flex:1;min-height:0;padding:var(--p);outline:0;}` +
     `${T} .shead{display:flex;flex-direction:row;align-items:center;gap:12px;margin-inline-end:-10px;}` +
-    `${T} .hint{display:block;margin:4px 0 16px;font:400 14px/20px var(--f-ui);color:var(--gd-ink2);overflow-wrap:anywhere;}` +
+    `${T} .hint{display:block;min-height:20px;margin:4px 0 16px;font:400 14px/20px var(--f-ui);color:var(--gd-ink2);overflow-wrap:anywhere;}` +
     `${T} .body{flex:1;min-height:0;margin:0 calc(var(--p)*-1);padding:0 var(--p) 28px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;mask-image:linear-gradient(#000 calc(100% - 28px),transparent);}` +
     `${T} .body::-webkit-scrollbar{display:none;}` +
     `${T} .btns{display:flex;flex-direction:row;gap:8px;padding-top:8px;}` +
@@ -82,7 +82,7 @@ export const taskFormWebCss = (): string => {
     `${T} .msg-in{animation:gd-task-drop ${GD_MS.move}ms ${cssBezier(GD_BEZIER.out)};}` +
     `@keyframes gd-task-breathe{to{opacity:.35}}` +
     `${T} .loading :is(.f,.dfld,.bf-est,.ah,.wh,.vl,.ends,.gd-stops,.gd-sl,.ch,.chw,.setr,.chip){color:transparent!important;border-color:transparent;border-radius:16px;background:var(--gd-field)!important;box-shadow:none!important;animation:gd-task-breathe 1.3s ease-in-out infinite alternate;}` +
-    `${T} .loading .wh{width:96px;border-radius:8px;}${T} .loading .ah{border-radius:12px;}` +
+    `${T} .loading .wh{width:96px;white-space:nowrap;overflow:hidden;border-radius:8px;}${T} .loading .ah{border-radius:12px;}` +
     `${T} .loading :is(.f,.dfld,.bf-est,.ah,.wh,.vl,.ends,.gd-stops,.gd-sl,.ch,.chw,.setr,.chip)>*,${T} .loading .gd-date .hlp,${T} .loading .gd-well>.hlp{visibility:hidden;}` +
     `@media (prefers-reduced-motion:reduce){${T} *{animation:none!important;}${T} .slot{transition:none;}` +
     `${T} .panel,${T} .panel.on{transform:none;transition:opacity ${GD_MS.reduced}ms;}${T} .scrim,${T} .scrim.on{transition-duration:${GD_MS.reduced}ms;}}` +
