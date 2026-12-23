@@ -4,7 +4,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { count, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } from '@gymos/core';
 import { newId, schema as s, seed, type Db } from '@gymos/db';
 import { hashPassword, resetPrincipalCache } from '@gymos/modules/identity';
@@ -201,6 +201,51 @@ describe('a null character', () => {
       422,
       'VALIDATION_FAILED',
     );
+  });
+
+  it.each([
+    ['a route that needs sign-in', '/v1/clients'],
+    ['a public route', '/v1/auth/login'],
+  ])('is found deep in a body, and the problem names a short path: %s', async (_label, url) => {
+    const depth = 400_000;
+    const body = `{"extra":${'['.repeat(depth)}"\\u0000"${']'.repeat(depth)}}`;
+    const startedAt = performance.now();
+    const problem = await expectProblem(
+      await send('POST', url, { headers: JSON_TYPE, body }),
+      422,
+      'VALIDATION_FAILED',
+    );
+    expect(performance.now() - startedAt).toBeLessThan(2000);
+    expect(JSON.stringify(problem).length).toBeLessThan(2000);
+    expect(problem.errors).toEqual([
+      expect.objectContaining({ pointer: expect.stringMatching(/^#\/extra(\/0)+$/) as string }),
+    ]);
+  });
+
+  it('is named by the field above it when its own name is very long', async () => {
+    const body = JSON.stringify({ extra: { ['a'.repeat(100_000)]: '\u0000' } });
+    const problem = await expectProblem(
+      await send('POST', '/v1/clients', { headers: JSON_TYPE, body }),
+      422,
+      'VALIDATION_FAILED',
+    );
+    expect(problem.errors).toEqual([expect.objectContaining({ pointer: '#/extra' })]);
+  });
+
+  it('is not looked for before sign-in on a route that needs it', async () => {
+    const pull = vi.fn((controller: ReadableStreamDefaultController<Uint8Array>) => {
+      controller.enqueue(new TextEncoder().encode('{"name":"\\u0000"}'));
+      controller.close();
+    });
+    const init = {
+      method: 'POST',
+      headers: JSON_TYPE,
+      body: new ReadableStream({ pull }, { highWaterMark: 0 }),
+      duplex: 'half',
+    };
+    const res = await app.request('/v1/clients', init);
+    await expectProblem(res, 401, 'AUTH_REQUIRED');
+    expect(pull).not.toHaveBeenCalled();
   });
 
   it('leaves the written-out escape alone', async () => {

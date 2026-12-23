@@ -9,7 +9,7 @@ import { getManifestForOrg } from '@gymos/modules/tenancy';
 import { type AppDeps } from './app-deps';
 import { setAccessCookie, setHintCookie, setRefreshCookie, wantsBodyTokens } from './auth-cookies';
 import { issueAccessToken } from './auth/jwt';
-import { createAuthMiddleware } from './auth/middleware';
+import { createAuthMiddleware, PUBLIC_PATHS } from './auth/middleware';
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
 import { type AppContext, type GymosVars } from './http';
@@ -208,12 +208,14 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     resetDeps,
   };
 
-  app.use('/v1/*', refuseNullCharacters);
+  for (const publicPath of PUBLIC_PATHS) app.use(publicPath, refuseNullCharacters);
 
   registerConfigRoutes(app, bind);
   registerAuthRoutes(app, bind);
 
   app.use('/v1/*', createAuthMiddleware(db, env));
+
+  app.use('/v1/*', refuseNullCharacters);
 
   app.use('/v1/*', async (c: AppContext, next) => {
     if (c.req.method !== 'POST' && c.req.method !== 'PUT') return next();

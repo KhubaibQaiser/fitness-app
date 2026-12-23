@@ -4,10 +4,15 @@ import { validationProblem } from './problems';
 
 type Visit = { parent: Visit | null; key: string; value: unknown };
 
+const MAX_PATH_LENGTH = 200;
+
 const pathOf = (visit: Visit): string[] => {
   const path: string[] = [];
-  for (let at = visit; at.parent !== null; at = at.parent) path.unshift(at.key);
-  return path;
+  for (let at = visit; at.parent !== null; at = at.parent) path.push(at.key);
+  path.reverse();
+  let length = 0;
+  const end = path.findIndex((key) => (length += key.length + 1) > MAX_PATH_LENGTH);
+  return end === -1 ? path : path.slice(0, end);
 };
 
 const pathToNullCharacter = (root: unknown): string[] | null => {
