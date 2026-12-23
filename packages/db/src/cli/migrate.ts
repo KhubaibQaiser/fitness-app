@@ -4,6 +4,7 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { createMigrationDb } from '../client';
 import { errorForLog } from '../error-log';
+import { failedStatement } from './failed-statement';
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -27,6 +28,10 @@ const start = async (): Promise<void> => {
 };
 
 await start().catch((error: unknown) => {
-  console.error('Migrations failed', errorForLog(error));
+  console.error(
+    'Migrations failed',
+    failedStatement(error, migrationsFolder) ?? 'outside a migration file',
+    errorForLog(error),
+  );
   process.exit(1);
 });

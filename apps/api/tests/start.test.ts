@@ -2,10 +2,13 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { expect, it } from 'vitest';
 
-it('logs a connection error at the start by name and code', () => {
+it.each([
+  ['index', 'API failed to start'],
+  ['cli/export-gold-narratives', 'Export failed'],
+])('%s logs a connection error by name and code', (name, title) => {
   const { status, stdout, stderr } = spawnSync(
     process.execPath,
-    ['--import', 'tsx', 'src/index.ts'],
+    ['--import', 'tsx', `src/${name}.ts`],
     {
       cwd: path.resolve(import.meta.dirname, '..'),
       env: {
@@ -19,7 +22,7 @@ it('logs a connection error at the start by name and code', () => {
     },
   );
   expect(status).toBe(1);
-  expect(stderr).toContain('API failed to start');
+  expect(stderr).toContain(title);
   expect(stderr).toContain("{ name: 'TypeError', code: 'ERR_INVALID_URL' }");
   expect(stdout + stderr).not.toContain('not an address');
 });

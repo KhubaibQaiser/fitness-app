@@ -46,6 +46,7 @@ const mayHoldValues = (error: unknown): boolean =>
     ('severity' in error ||
       'query' in error ||
       'hostname' in error ||
+      'address' in error ||
       nameAndCode(error).code === 'ERR_INVALID_URL'));
 
 export const errorForLog = (error: unknown): unknown => {

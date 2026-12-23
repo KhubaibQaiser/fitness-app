@@ -44,6 +44,15 @@ describe('errorForLog', () => {
     expect(errorForLog(error)).toEqual({ errors: [{ name: 'Error', code: 'ENOTFOUND' }] });
   });
 
+  it('keeps names and codes only for a socket connection error', () => {
+    const address = '/example/.s.PGSQL.5432';
+    const error = Object.assign(new Error(`connect ENOENT ${address}`), {
+      code: 'ENOENT',
+      address,
+    });
+    expect(errorForLog(error)).toEqual({ errors: [{ name: 'Error', code: 'ENOENT' }] });
+  });
+
   it('names the table, rule and routine of a database error, and never its values', () => {
     const cause = Object.assign(driverError(), {
       table_name: 'users',
