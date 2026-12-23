@@ -2,10 +2,11 @@
 
 import { View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
+import { amountText, stepped } from './plan-deck-amount';
 import { PlanDeckCount } from './plan-deck-count';
 import { PlanDeckNotSaved } from './plan-deck-not-saved';
 import { PlanDeckStepper } from './plan-deck-stepper';
-import { grams, type PlanDeckSheetRow } from './plan-deck-view';
+import type { PlanDeckSheetRow } from './plan-deck-view';
 import type { PlanDeckEditModel } from './use-plan-deck-edit';
 
 export const PlanDeckFoodRow = ({
@@ -26,12 +27,13 @@ export const PlanDeckFoodRow = ({
         <PlanDeckCount value={r.kcal} />
       </em>
       {edit === null ? (
-        <span className="am">{grams(r.grams)}</span>
+        <span className="am">{amountText(r.name, r.amount, r.unit)}</span>
       ) : (
         <View className="ctl">
           <PlanDeckStepper
             food={r.name}
             amount={edit.amountOf(r)}
+            unit={r.unit}
             locked={locked}
             onStep={(direction) => edit.step(r, direction)}
           />
@@ -60,6 +62,12 @@ export const PlanDeckFoodRow = ({
             )}
           </span>
         </View>
+      )}
+      {edit === null ||
+      r.allergen !== null ||
+      r.unit.max === null ||
+      stepped(edit.amountOf(r), r.unit, 1) !== null ? null : (
+        <span className="cap">{`Most for one meal: ${amountText(r.name, r.unit.max, r.unit)}.`}</span>
       )}
       {r.allergen === null ? null : <span className="al">{r.allergen}</span>}
       {typeof save?.error !== 'string' ? null : (

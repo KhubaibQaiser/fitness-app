@@ -9,6 +9,7 @@ import type {
 } from '@gymos/contracts';
 import { formatRestrictionLabel, macroEnergyShares } from '@gymos/core/nutrition';
 import { daysAgo, formatDate } from '../../lib/format/dates';
+import { amountText } from './plan-deck-amount';
 
 export const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const LETTERS = ['A', 'B', 'C'] as const;
@@ -37,7 +38,8 @@ export type PlanDeckSheetRow = {
   id: string;
   name: string;
   kcal: number;
-  grams: number;
+  amount: number;
+  unit: PlanItem['unit'];
   allergen: string | null;
 };
 
@@ -181,7 +183,7 @@ const versionRows = (
 };
 
 export const grams = (g: number) => `${g} g`;
-const foodText = (i: PlanItem) => `${grams(i.portionGrams)} ${i.foodName}`;
+const foodText = (i: PlanItem) => `${amountText(i.foodName, i.amount, i.unit)} ${i.foodName}`;
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The meals in order: the plan's pattern from the API, else the meals its items hold. */
@@ -313,7 +315,7 @@ export const planDeckView = ({
       };
       const foods = items.map((i) => ({
         key: i.id,
-        amount: grams(i.portionGrams),
+        amount: amountText(i.foodName, i.amount, i.unit),
         name: capital(i.foodName),
         change: changeOf(i),
       }));
@@ -361,7 +363,8 @@ export const planDeckView = ({
               id: i.id,
               name: capital(i.foodName),
               kcal: i.macros.kcal,
-              grams: i.portionGrams,
+              amount: i.amount,
+              unit: i.unit,
               allergen:
                 hit === undefined
                   ? null

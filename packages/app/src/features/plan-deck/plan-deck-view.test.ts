@@ -30,6 +30,7 @@ const detail = (over: Partial<ClientDetail> = {}, restrictions: Restriction[] = 
     ...over,
   }) as unknown as ClientDetail;
 
+const G = { name: 'g', grams: 1, step: 10, max: null, maxGrams: null };
 const item = (
   id: string,
   mealIndex: number,
@@ -47,7 +48,7 @@ const item = (
   foodName,
   foodId: `f-${foodName}`,
   portionGrams: grams,
-  unit: { name: 'g', grams: 1, step: 10, max: null, maxGrams: null },
+  unit: G,
   amount: grams,
   macros: { kcal, proteinG: 1, fatG: 1, carbsG: 1 },
   macrosSource: 'food_db',
@@ -461,9 +462,20 @@ describe('the option sheet (5.8)', () => {
     expect(s?.hint).toBe(
       'This meal should come to about 473 kcal, give or take 5%. A live plan cannot be edited. To change it, use Edit in the classic editor in the More menu.',
     );
-    expect(s?.rows).toEqual([{ id: 'i3', name: 'Oats', kcal: 190, grams: 50, allergen: null }]);
+    expect(s?.rows).toEqual([
+      { id: 'i3', name: 'Oats', kcal: 190, amount: 50, unit: G, allergen: null },
+    ]);
     expect(s?.total).toEqual({ tone: 'off', text: 'Over by 7%', kcal: 1190 });
     expect(s?.edit).toBeNull();
+  });
+  it('a food with a household unit reads in it, on the card, in its label and in the sheet', () => {
+    const p = plan('DRAFT');
+    const cup = { name: 'cup', grams: 80, step: 0.25, max: 2, maxGrams: 160 };
+    const items = p.items.map((i) => (i.id === 'i3' ? { ...i, unit: cup, amount: 1.5 } : i));
+    const o = view({ ...p, items }).meals[0]?.options[1];
+    expect(o?.foods[0]).toMatchObject({ amount: '1½ cups', name: 'Oats' });
+    expect(o?.label).toContain('1½ cups oats');
+    expect(o?.sheet.rows[0]).toMatchObject({ amount: 1.5, unit: cup });
   });
   it('a draft keeps only the target sentence; under is "Under by"', () => {
     const s = view(plan('DRAFT')).meals[1]?.options[0]?.sheet;

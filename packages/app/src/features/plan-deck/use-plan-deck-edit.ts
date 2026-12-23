@@ -3,12 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Food, PlanOp } from '@gymos/contracts';
 import { useEditPlan, useRegenerateMeal } from '../../api';
-import { startGrams, stepped } from './plan-deck-amount';
+import { amountText, portionGrams, startAmount, stepped } from './plan-deck-amount';
 import { itemSaveFailure, PLAN_MOVED, unanswered, unsureAdd } from './plan-deck-draft';
 import { buildFailure } from './plan-deck-options';
 import {
   capital,
-  grams,
   thousands,
   type PlanDeckMeal,
   type PlanDeckSheet,
@@ -26,7 +25,7 @@ type Renew = { optionKey: string; error: string | null };
 type Adding = {
   known: ReadonlySet<string> | null;
   name: string;
-  grams: number;
+  amount: string;
   saved: boolean;
   error: string | null;
   retry: (() => void) | null;
@@ -147,14 +146,14 @@ export const usePlanDeckEdit = ({
       while (next !== undefined && next !== saved) {
         await patch.mutateAsync({
           planId: to.planId,
-          ops: [{ op: 'set-portion', itemId: row.id, portionGrams: next }],
+          ops: [{ op: 'set-portion', itemId: row.id, portionGrams: portionGrams(next, row.unit) }],
         });
         saved = next;
         next = wanted.current.get(row.id);
       }
       if (next === undefined) return;
       settle(row.id, 'amount');
-      setTold({ optionKey: to.key, text: `${row.name} ${grams(next)}.` });
+      setTold({ optionKey: to.key, text: `${row.name} ${amountText(row.name, next, row.unit)}.` });
     } catch (cause) {
       const dropped = !wanted.current.has(row.id);
       const failure = refused('amount', cause, to);
@@ -208,9 +207,10 @@ export const usePlanDeckEdit = ({
     if (reshaping.current) return;
     reshaping.current = true;
     const name = capital(food.name);
-    const amount = startGrams(food);
+    const start = startAmount(food.unit);
+    const amount = amountText(name, start, food.unit);
     edited();
-    const row = { known: null, saved: false, name, grams: amount, error: null, retry: null };
+    const row = { known: null, saved: false, name, amount, error: null, retry: null };
     const show = (next: Adding) => setAdds((a) => ({ ...a, [to.key]: next }));
     setNotice('');
     show(row);
@@ -224,13 +224,13 @@ export const usePlanDeckEdit = ({
             mealIndex: to.edit.mealIndex,
             mealSlot: to.edit.mealSlot,
             foodId: food.id,
-            portionGrams: amount,
+            portionGrams: portionGrams(start, food.unit),
           },
         ],
       });
       show({ ...row, saved: true });
       added(to.key);
-      say(`${name}, ${grams(amount)}, added to option ${to.edit.letter}. Saved.`);
+      say(`${name}, ${amount}, added to option ${to.edit.letter}. Saved.`);
     } catch (cause) {
       const failure = refused('add', cause, to);
       if (failure === null) return;
@@ -311,10 +311,10 @@ export const usePlanDeckEdit = ({
       }
       return null;
     },
-    amountOf: (row: PlanDeckSheetRow) => amounts[row.id] ?? row.grams,
+    amountOf: (row: PlanDeckSheetRow) => amounts[row.id] ?? row.amount,
     saveOf: (row: PlanDeckSheetRow) => saves[row.id] ?? null,
     step: (row: PlanDeckSheetRow, direction: 1 | -1) => {
-      const next = stepped(wanted.current.get(row.id) ?? row.grams, direction);
+      const next = stepped(wanted.current.get(row.id) ?? row.amount, row.unit, direction);
       const save = saves[row.id];
       if (next === null || target === null) return;
       if (save !== undefined && save.kind !== 'amount' && save.error === null) return;
