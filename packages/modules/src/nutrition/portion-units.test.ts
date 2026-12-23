@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FOOD_SEED } from '@gymos/db';
 import { amountIn, portionUnitOf } from './portion-units';
 
 describe('portionUnitOf', () => {
@@ -67,4 +68,33 @@ describe('amountIn', () => {
       }
     }
   });
+
+  it.each([
+    [3.5, 0.5],
+    [10.6, 1.5],
+    [17.8, 2.5],
+    [24.8, 3.5],
+  ])('shows %s g of a 7.1 g piece as %s', (grams, amount) => {
+    expect(amountIn(portionUnitOf({ name: 'piece', grams: 7.1 }, null), grams)).toBe(amount);
+  });
+
+  it('leaves a portion typed in grams as it is', () => {
+    expect(amountIn(portionUnitOf(undefined, null), 85.3)).toBe(85.3);
+    expect(amountIn(portionUnitOf({ name: 'piece', grams: 7.1 }, null), 3.6)).toBe(0.51);
+  });
+
+  it.each(FOOD_SEED.flatMap((f) => f.servingUnits.map((unit) => [f.name, unit] as const)))(
+    'reads every half and every step of %s back, and returns to the same grams',
+    (_name, serving) => {
+      const unit = portionUnitOf(serving, null);
+      const inGrams = (amount: number) => Number((amount * unit.grams).toFixed(1));
+      for (const step of [0.5, unit.step]) {
+        for (let amount = step; amount <= 20; amount += step) {
+          const shown = amountIn(unit, inGrams(amount));
+          expect(shown).toBe(amount);
+          expect(inGrams(shown)).toBe(inGrams(amount));
+        }
+      }
+    },
+  );
 });

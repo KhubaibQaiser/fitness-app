@@ -41,5 +41,8 @@ export const portionUnitOf = (
       };
 };
 
-export const amountIn = (unit: PortionUnit, portionGrams: number): number =>
-  round(portionGrams / unit.grams, 2);
+export const amountIn = (unit: PortionUnit, portionGrams: number): number => {
+  const amount = portionGrams / unit.grams;
+  const nearestHalf = Math.round(amount * 2) / 2;
+  return round(nearestHalf * unit.grams, 1) === portionGrams ? nearestHalf : round(amount, 2);
+};
