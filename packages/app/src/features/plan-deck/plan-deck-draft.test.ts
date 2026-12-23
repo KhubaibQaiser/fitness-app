@@ -94,7 +94,7 @@ describe('a food that breaks a dietary rule, refused by the server (O501)', () =
   it('says why and offers no retry', () => {
     expect(itemSaveFailure(new ApiError(422, 'FOOD_RULE_CONFLICT', 'x'))).toEqual({
       kind: 'failed',
-      line: "Not saved: this food breaks one of the client's dietary rules.",
+      line: "Not saved: this food breaks one of the client's food rules.",
       retry: false,
     });
   });

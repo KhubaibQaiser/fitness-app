@@ -20,16 +20,16 @@ describe('the food results (17.7)', () => {
     });
   });
   it.each([
-    ['halal', 'Not halal'],
-    ['vegetarian', 'Not vegetarian'],
-    ['vegan', 'Not vegan'],
-    ['no_beef', 'Contains beef'],
-    ['no_pork', 'Contains pork'],
-    ['no_alcohol', 'Contains alcohol'],
+    ['halal', 'Not marked halal'],
+    ['vegetarian', 'Not marked vegetarian'],
+    ['vegan', 'Not marked vegan'],
+    ['no_beef', 'Has beef'],
+    ['no_pork', 'Has pork'],
+    ['no_alcohol', 'Has alcohol'],
     [null, null],
     [undefined, null],
   ] as const)(
-    'a food that breaks the rule %s stays in the list and says "%s" (O501)',
+    'a food that breaks the rule %s stays in the list and says "%s" (O501, O529)',
     (rule, why) => {
       const hits = foodHits(
         [{ ...food('bar'), ...(rule !== undefined && { brokenRule: rule }) }],

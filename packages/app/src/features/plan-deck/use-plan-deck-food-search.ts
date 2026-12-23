@@ -3,18 +3,10 @@
 import { useId, useRef, useState, type RefObject } from 'react';
 import type { Food } from '@gymos/contracts';
 import { useFoods } from '../../api';
+import { foodRuleInSearch } from '../../lib/food-rule-words';
 import { capital, thousands } from './plan-deck-view';
 
 const SHOWN = 6;
-
-const BROKEN_RULE: Readonly<Record<NonNullable<Food['brokenRule']>, string>> = {
-  halal: 'Not halal',
-  vegetarian: 'Not vegetarian',
-  vegan: 'Not vegan',
-  no_beef: 'Contains beef',
-  no_pork: 'Contains pork',
-  no_alcohol: 'Contains alcohol',
-};
 
 export const foodHits = (
   foods: readonly Food[],
@@ -27,7 +19,7 @@ export const foodHits = (
     .slice(0, SHOWN)
     .map((food) => {
       const code = food.allergenTags.find((t) => blocked[t] !== undefined);
-      const rule = food.brokenRule ? BROKEN_RULE[food.brokenRule] : null;
+      const rule = food.brokenRule ? foodRuleInSearch(food.brokenRule) : null;
       return {
         food,
         name: capital(food.name),
