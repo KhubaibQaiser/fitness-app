@@ -15,12 +15,23 @@ packages:
 # Navigation and Expo Router) does `require('decode-uri-component')` and calls
 # the export as a function; Node's require(esm) returns `{ default }`, so the
 # call throws. Remove when a CJS build ships or those parents leave query-string 7.
+# plist GHSA-rwwr-mcmf-whxp / CVE-2026-124078 — the flaw is in parseBinary, added in
+# plist 5.0.0; ours is 3.1.1 (Expo config-plugins → xcode → simple-plist), which has no
+# binary parser. The range correction is pending: github/advisory-database#13036.
+# Remove when it merges (#617).
+# domutils GHSA-42h4-gpjh-8xhf / CVE-2026-145165 and GHSA-67qx-9g9r-35qr /
+# CVE-2026-145164 — slow parsing of untrusted HTML, XML or RSS. Patched only in 4.1.0+;
+# css-select (react-native-svg) and renderkid (@tamagui/next-plugin) ask for 2.x and 3.x.
+# No app loads it. Remove when those parents move to 4.1.0+ (#617).
 auditConfig:
   ignoreCves:
     - CVE-2025-71330
     - CVE-2025-71329
     - CVE-2023-54404
     - CVE-2026-118664
+    - CVE-2026-124078
+    - CVE-2026-145165
+    - CVE-2026-145164
 
 # pnpm 10 blocks postinstall scripts by default; allow only what we vetted.
 onlyBuiltDependencies:
