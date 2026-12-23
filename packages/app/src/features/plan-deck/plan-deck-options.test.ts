@@ -79,6 +79,13 @@ describe('buildFailure (17.7 A)', () => {
       kind: 'moved',
     });
   });
+  it("the client's food rules changed meanwhile: says so, and nothing was lost (O530)", () => {
+    expect(buildFailure(new ApiError(409, 'FOOD_RULES_CHANGED', 'x'), lunch, words)).toEqual({
+      kind: 'failed',
+      line: "The client's food rules changed while the plan was being made. Try again.",
+      lost: false,
+    });
+  });
 });
 
 it('newestOption reads the option the server made', () => {
