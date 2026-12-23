@@ -231,6 +231,7 @@ export const generatePlan = async (
         sex: client.sex,
         preset: goal.preset,
         rate: goal.rate,
+        expectedWeeklyDeltaKg: goal.expectedWeeklyDeltaKg,
         targets,
         restrictionCodes: restrictions.map((r) => r.code),
         ...(options.checkInId !== undefined ? { checkInId: options.checkInId } : {}),

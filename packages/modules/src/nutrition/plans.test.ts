@@ -134,6 +134,24 @@ describe('generatePlan weight', () => {
     await weigh(replaced, 79, '2026-11-01T12:00:00Z', latest);
     expect(await targetsOf(replaced)).toEqual(await targetsOf(plain));
   });
+
+  it("stores the goal's weekly change with the plan, so a later goal edit does not change it", async () => {
+    const clientId = await newClient('Plan Goal Snapshot');
+    await targetsOf(clientId);
+    await db
+      .update(s.clientGoals)
+      .set({ preset: 'GAIN', expectedWeeklyDeltaKg: 0.25 })
+      .where(eq(s.clientGoals.clientId, clientId));
+    const [generation] = await db
+      .select({ inputs: s.planGenerations.inputs })
+      .from(s.planGenerations)
+      .where(eq(s.planGenerations.clientId, clientId));
+    expect(generation?.inputs).toMatchObject({
+      preset: 'LOSE',
+      rate: 'STANDARD',
+      expectedWeeklyDeltaKg: -0.5,
+    });
+  });
 });
 
 describe('planMeals', () => {

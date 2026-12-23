@@ -493,7 +493,7 @@ From the requirements (designer's notes; requirements P1.x), none needing a migr
 3. **Same meals, resized** (P1.6, P1.7, P1.14): one route that makes a new draft from a version's items refitted to today's targets and re-checked against today's dietary profile, swapping a food only when resizing cannot reach the target. It serves "Start a new draft", "Use this plan again" and the draft from a check-in. Engine work in `packages/core` (a CODEOWNERS path: the owner reviews). The draft's source version ("from version {n}") can ride in `plan_generations.inputs` (JSON, no migration).
 4. **Snacks** (P1.12, P1.15): a draft starts at four meals (the generate body's `mealCount` fixed at 4); ops to add or remove a snack that change the draft's template and refit the other meals (engine work).
 5. **Plan name before generation** (P1.11): `title` in the generate body (or `set-title` right after).
-6. **Version results** (P1.8, P1.13, P1.16): per version, weeks live (`publishedAt` to the next version's), the weekly change of weight in that window, check-ins done and their adherence, worked out in the engine or the API, not on the device (the Tools ruling's rule, O318); a small addition to `listPlans` or a new read route. What "on pace" means for maintenance and recomposition, and which goal a past version is measured against (only the active goal is returned), are open points 4 and 22.
+6. **Version results** (P1.8, P1.13, P1.16): per version, weeks live (`publishedAt` to the next version's), the weekly change of weight in that window, check-ins done and their adherence, worked out in the engine or the API, not on the device (the Tools ruling's rule, O318); `GET /v1/clients/{clientId}/meal-plans/results`, one row per published version, newest first (O496). `goal` is the goal the version was made from, with its weekly change; `weeklyChangeKg` is null with under 4 weigh-ins or under 10 days between the first and the last, and the screen then says "Not enough weigh-ins yet". No verdict: the two figures stand side by side. A weigh-in on the day of a change counts for both versions; a check-in on that day belongs to the version it reports on. Check-ins are counted against one a week.
 7. **New meals for the whole draft** in place on the open draft, not as a new version (today generate makes a new version when one exists) (open point 23).
 
 ### 10.3 Where the file and the code disagree
@@ -565,7 +565,7 @@ The pane and its sticky strip: shared 9.22's (`ScrollView` with a sticky header,
 1. A shell page header above the pane on desktop (3.2): the file draws none.
 2. The pane's largest width under the wide-window rule (O283; shared open point 47).
 3. The draft-from-a-check-in sentence when the new targets are higher ("{N} kcal a day more than version {n−1}" is a proposed default).
-4. What "on pace" means for maintenance and recomposition, and the goal figure for recomposition (the file shows 0.0; weight alone says little about a recomposition, designer's v3 note).
+4. Closed (O496): no "on pace" label for any goal; the version shows its weekly change beside the goal's own figure.
 5. The swap list and "Add a food": their own design (the file opens stand-ins).
 6. The review sheet's allergen line for more than one option (plural not drawn).
 7. The rename field and the plan name field: the file's bordered field, or the field well of shared 9.11 (O200).
@@ -583,7 +583,7 @@ The pane and its sticky strip: shared 9.22's (`ScrollView` with a sticky header,
 19. Contrast of sheet text over the page's dark buttons at the shipping glass values (designer's v1 finding).
 20. Right to left and system text size.
 21. The step of each household unit (the file: pieces 1, cups .25 or .5, spoons .5, grams 10): not stored; a rule in the API or data.
-22. Which goal a past version's results use (only the active goal is returned).
+22. Closed (O496): a past version's results use the goal it was made from.
 23. "New meals for the whole draft": in place on the open draft, or a new version (today's generate).
 24. The safety gate's "a physician note is added to the plan": drop the clause or add the note.
 25. The client page's Plan section still says "A 7-day draft"; align it with this screen.
