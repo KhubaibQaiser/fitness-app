@@ -47,6 +47,7 @@ import {
 } from './client-page-view';
 import { useClientPageNoteSheet } from './use-client-page-note-sheet';
 import { useClientPageSectionMotion } from './use-client-page-section-motion';
+import { useClientPageUncovered } from './use-client-page-uncovered';
 
 const ORDER = CLIENT_PAGE_SECTIONS.map((s) => s.id);
 
@@ -211,6 +212,7 @@ export const useClientPage = (
       });
     wasCovered.current = covered;
   }, [covered]);
+  useClientPageUncovered(covered, back);
   // Leaving for another client: the content fades and the glass starts its dip (7.4).
   useEffect(() => {
     if (leaving && !reduced) dip(root.current?.querySelector('.card2'), 0);

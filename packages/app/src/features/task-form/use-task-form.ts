@@ -15,12 +15,10 @@ export const useTaskForm = ({
   clientId,
   direct,
   dirty,
-  unsaved,
 }: {
   clientId: string;
   direct: boolean;
   dirty: boolean;
-  unsaved: boolean;
 }) => {
   const router = useAppRouter();
   const reduced = useReducedMotion();
@@ -69,13 +67,13 @@ export const useTaskForm = ({
     [],
   );
   useEffect(() => {
-    if (!unsaved) return undefined;
+    if (!dirty) return undefined;
     const warn = (e: BeforeUnloadEvent) => {
       if (!hasSignedOutHere()) e.preventDefault();
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [unsaved]);
+  }, [dirty]);
 
   return {
     reduced,

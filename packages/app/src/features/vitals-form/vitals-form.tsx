@@ -27,7 +27,7 @@ export const VitalsForm = ({ clientId, direct }: { clientId: string; direct: boo
         onPress: m.submit,
         boxRef: m.primary,
       }}
-      leaveLine={m.leaveLine}
+      leaving={m.leaving}
       say={m.say}
       alert={m.alert}
     >

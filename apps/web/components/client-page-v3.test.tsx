@@ -7,6 +7,7 @@ import type * as UiKit from '@gymos/ui';
 import type * as ProgressRoot from '../../../packages/app/src/features/client-page/client-page-progress-root';
 import type * as Screen from '../../../packages/app/src/features/client-page/client-page-screen';
 import type * as Skeleton from '../../../packages/app/src/features/client-page/client-page-skeleton';
+import type * as PageCss from '../../../packages/app/src/features/client-page/client-page-web-css';
 import type { ProgressQuery } from '../../../packages/app/src/features/client-page/use-client-page-progress';
 
 /**
@@ -103,6 +104,7 @@ const series = (): ProgressSeries => ({
 let ui: typeof UiKit;
 let screen: typeof Screen;
 let skeleton: typeof Skeleton;
+let sheet: typeof PageCss;
 let progress: typeof ProgressRoot;
 const animate = vi.fn();
 beforeAll(async () => {
@@ -132,6 +134,7 @@ beforeAll(async () => {
   Element.prototype.scrollTo = () => undefined;
   ui = await import('@gymos/ui');
   screen = await import('../../../packages/app/src/features/client-page/client-page-screen');
+  sheet = await import('../../../packages/app/src/features/client-page/client-page-web-css');
   skeleton = await import('../../../packages/app/src/features/client-page/client-page-skeleton');
   progress =
     await import('../../../packages/app/src/features/client-page/client-page-progress-root');
@@ -163,7 +166,7 @@ const $$ = (sel: string) => Array.from(document.querySelectorAll<HTMLElement>(se
 const headings = (el: Element | null) =>
   Array.from(el?.querySelectorAll('h3') ?? []).map((h) => h.textContent);
 
-const page = (shown: 'overview' | 'progress' | 'plan') => {
+const page = (shown: 'overview' | 'progress' | 'plan', covered = false) => {
   const s = series();
   const plan = {
     kind: 'plan',
@@ -231,8 +234,29 @@ const page = (shown: 'overview' | 'progress' | 'plan') => {
     onCloseMenu: vi.fn(),
     retry: vi.fn(),
   };
-  render(<screen.ClientPageScreen clientId="c1" section={shown} gone={false} onGone={vi.fn()} />);
+  render(
+    <screen.ClientPageScreen
+      clientId="c1"
+      section={shown}
+      gone={false}
+      onGone={vi.fn()}
+      covered={covered}
+    />,
+  );
 };
+
+describe('a form over the page (O505)', () => {
+  it('marks the page as covered, and hides its main button from the desktop width up', () => {
+    page('overview', true);
+    expect($('.gd-cp')?.classList.contains('cov')).toBe(true);
+    const css = sheet.clientPageWebCss();
+    const rule = css.indexOf('.cov .s-row');
+    expect(css.slice(css.lastIndexOf('@media', rule), rule)).toContain('(min-width:1024px)');
+    expect(css.slice(rule, css.indexOf('}', rule))).toContain('visibility:hidden');
+    page('overview');
+    expect($('.gd-cp')?.classList.contains('cov')).toBe(false);
+  });
+});
 
 describe('layout v3: one column in every section (O411, O414)', () => {
   it('has no side column in any section', () => {
