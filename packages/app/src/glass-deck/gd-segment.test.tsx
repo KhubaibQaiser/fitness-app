@@ -79,3 +79,10 @@ describe('GdSegment minWidth', () => {
     expect(html()).not.toContain('minWidth');
   });
 });
+
+describe('GdSegment minHeight', () => {
+  it('replaces the variant’s button height when the screen gives one', () => {
+    expect(html({ minHeight: 36 })).toContain('&quot;minHeight&quot;:36');
+    expect(html()).toContain('&quot;minHeight&quot;:24');
+  });
+});
