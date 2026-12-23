@@ -6,7 +6,7 @@
  */
 
 import { type ClientIntake, type SignedClientIntake } from '@gymos/core';
-import { type VerdictReason } from '@gymos/core/nutrition';
+import { type ReligiousCode, type VerdictReason } from '@gymos/core/nutrition';
 
 export type { ClientIntake, SignedClientIntake, VerdictReason };
 
@@ -364,6 +364,10 @@ export type DietaryPreview = {
   plan: { id: string; version: number } | null;
   /** The live version's items whose food carries an allergen of the new restrictions. */
   conflicts: PlanDrift['allergens']['conflicts'];
+  /** The live version's items whose food breaks a food rule, each with the first rule it breaks. */
+  ruleConflicts: (Omit<PlanDrift['allergens']['conflicts'][number], 'allergen'> & {
+    rule: ReligiousCode;
+  })[];
 };
 
 export type PlanSummary = {
@@ -720,6 +724,7 @@ export type Food = {
   allergenTags: string[];
   servingUnits: { name: string; grams: number }[];
   unit: PortionUnit;
+  brokenRule?: ReligiousCode | null;
 };
 
 export const NOTIFICATION_TYPES = [
@@ -767,8 +772,11 @@ export type PlanDiffEntry = {
   foodId: string;
   foodName: string;
   kind: 'portion' | 'added' | 'removed';
+  unit?: PortionUnit;
   fromGrams?: number;
+  fromAmount?: number;
   toGrams?: number;
+  toAmount?: number;
   kcalDelta: number;
 };
 

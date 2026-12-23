@@ -783,10 +783,43 @@
               },
               "required": ["itemId", "foodId", "foodName", "day", "mealIndex", "allergen"]
             },
-            "description": "The live version's items whose food carries an allergen of the new restrictions; empty when nothing is flagged."
+            "description": "The live version's items whose food carries an allergen of the new restrictions."
+          },
+          "ruleConflicts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodName": {
+                  "type": "string"
+                },
+                "day": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "mealIndex": {
+                  "type": "integer"
+                },
+                "rule": {
+                  "type": "string",
+                  "enum": ["halal", "vegetarian", "vegan", "no_beef", "no_pork", "no_alcohol"]
+                }
+              },
+              "required": ["itemId", "foodId", "foodName", "day", "mealIndex", "rule"]
+            },
+            "description": "The live version's items whose food breaks a food rule of the new restrictions, each with the first rule it breaks. An item can be in conflicts too."
           }
         },
-        "required": ["planFlagged", "plan", "conflicts"],
+        "required": ["planFlagged", "plan", "conflicts", "ruleConflicts"],
         "description": "A dry run of PUT /v1/clients/{clientId}/dietary-profile. Writes nothing."
       },
       "FoodList": {
@@ -854,6 +887,19 @@
                 },
                 "unit": {
                   "$ref": "#/components/schemas/PortionUnit"
+                },
+                "brokenRule": {
+                  "type": ["string", "null"],
+                  "enum": [
+                    "halal",
+                    "vegetarian",
+                    "vegan",
+                    "no_beef",
+                    "no_pork",
+                    "no_alcohol",
+                    null
+                  ],
+                  "description": "The client's dietary rule this food breaks, so swap, add and publish refuse it; null when it breaks none. Only with clientId. A food not recorded as halal, vegetarian or vegan breaks that rule."
                 }
               },
               "required": [
@@ -1362,17 +1408,35 @@
                   "type": "string",
                   "enum": ["portion", "added", "removed"]
                 },
+                "unit": {
+                  "$ref": "#/components/schemas/PortionUnit"
+                },
                 "fromGrams": {
                   "type": "number"
                 },
+                "fromAmount": {
+                  "type": "number"
+                },
                 "toGrams": {
+                  "type": "number"
+                },
+                "toAmount": {
                   "type": "number"
                 },
                 "kcalDelta": {
                   "type": "number"
                 }
               },
-              "required": ["mealIndex", "option", "slot", "foodId", "foodName", "kind", "kcalDelta"]
+              "required": [
+                "mealIndex",
+                "option",
+                "slot",
+                "foodId",
+                "foodName",
+                "kind",
+                "unit",
+                "kcalDelta"
+              ]
             },
             "description": "Changes from the live version to this one, by meal and option. Empty when live is null, and for the live version itself."
           }
@@ -5007,6 +5071,17 @@
             "required": false,
             "name": "group",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Adds brokenRule to every food, from this client's dietary profile."
+            },
+            "required": false,
+            "description": "Adds brokenRule to every food, from this client's dietary profile.",
+            "name": "clientId",
+            "in": "query"
           }
         ],
         "responses": {
@@ -5016,6 +5091,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FoodList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -5359,7 +5444,7 @@
             }
           },
           "422": {
-            "description": "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE or SOLVER_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
+            "description": "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); FOOD_RULE_CONFLICT when it breaks one of the client's dietary rules, such as halal (the batch is rolled back too; detail names the rule and the food); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE or SOLVER_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5772,7 +5857,7 @@
             }
           },
           "422": {
-            "description": "Problem details. ALLERGEN_CONFLICT when an item's food carries an allergen of the client's current dietary profile (detail names each item; acknowledgeDrift doesn't override it); DRIFT_ACK_REQUIRED when an option is out of range or a meal has none; PLAN_EMPTY, REVIEW_REQUIRED or PLAN_NOT_PUBLISHABLE for other refusals; or an invalid body.",
+            "description": "Problem details. ALLERGEN_CONFLICT when an item's food carries an allergen of the client's current dietary profile (detail names each item; acknowledgeDrift doesn't override it); FOOD_RULE_CONFLICT, in the same form, when a food breaks one of the client's dietary rules; DRIFT_ACK_REQUIRED when an option is out of range or a meal has none; PLAN_EMPTY, REVIEW_REQUIRED or PLAN_NOT_PUBLISHABLE for other refusals; or an invalid body.",
             "content": {
               "application/json": {
                 "schema": {
