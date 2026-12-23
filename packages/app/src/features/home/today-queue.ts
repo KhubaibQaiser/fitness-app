@@ -1,4 +1,5 @@
 import type { IntakeDraftSummary, Today, TodayCoach, TodayItem } from '@gymos/contracts';
+import { formatRestrictionLabel } from '@gymos/core/nutrition';
 import type { WeightUnit } from '@gymos/core/units';
 import type { StatusChipTone } from '@gymos/ui';
 import {
@@ -110,10 +111,16 @@ const detailWords = (item: TodayItem): string | null => {
     const first = detail.flags.map((f) => FLAG_WORDS[f]).find((w) => w !== undefined);
     return `${first ?? 'Flagged'} at the ${formatDate(detail.scheduledFor)} ${CHECK_IN}`;
   }
-  const [first, ...rest] = detail.conflicts;
+  const [first, ...rest] = [
+    ...detail.conflicts.map((c) => ({ foodName: c.foodName, with: c.allergen })),
+    ...detail.ruleConflicts.map((c) => ({
+      foodName: c.foodName,
+      with: formatRestrictionLabel(c.rule),
+    })),
+  ];
   if (first === undefined) return null;
   const more = rest.length === 0 ? '' : ` and ${rest.length} more`;
-  return `${first.foodName}${more} · ${first.allergen}`;
+  return `${first.foodName}${more} · ${first.with}`;
 };
 
 const weighed = (item: TodayItem, unit: WeightUnit, lead: string): string | null =>
