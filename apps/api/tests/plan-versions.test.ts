@@ -1594,6 +1594,63 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
     expect((await read(draft.plan.id)).items).toEqual(draft.items);
   });
 
+  describe.each([
+    [
+      'a new plan',
+      (plan: Plan) =>
+        call(tokenCoach, `${versionsUrl(plan.plan.clientId)}/generate`, {
+          idempotencyKey: `rules-${plan.plan.id}`,
+        }),
+    ],
+    [
+      "a check-in's adjustment",
+      async (plan: Plan) => {
+        const [goal] = await db
+          .select({ id: s.clientGoals.id })
+          .from(s.clientGoals)
+          .where(eq(s.clientGoals.clientId, plan.plan.clientId));
+        if (!goal) throw new Error('no goal');
+        const [checkIn] = await db
+          .insert(s.checkIns)
+          .values({
+            goalId: goal.id,
+            clientId: plan.plan.clientId,
+            outletId: seeded.outletId,
+            scheduledFor: '2026-10-15',
+            status: 'COMPLETED',
+            engineOutput: { type: 'ADJUST_TARGETS', newTargets: plan.plan.targets },
+          })
+          .returning({ id: s.checkIns.id });
+        if (!checkIn) throw new Error('check-in insert failed');
+        return call(tokenCoach, `/v1/check-ins/${checkIn.id}/apply`, {});
+      },
+    ],
+  ] as const)('%s', (_name, make) => {
+    it.each(['allergen:egg', 'religious:vegetarian'])(
+      'is refused when %s was saved while it was made, and is made on the next try',
+      async (code) => {
+        const draft = await newDraft();
+        const versions = await versionsOf(draft.plan.clientId);
+        const hold = holdNextTransaction();
+        const held = make(draft);
+        await hold.started;
+        await okJson(await saveRules(draft, code));
+        hold.release();
+        await expectRefused(await held, 409, 'PLAN_CHANGED');
+        expect(await versionsOf(draft.plan.clientId)).toEqual(versions);
+        expect(await succeeded(draft)).toBe(1);
+        const generations = await db
+          .select({ status: s.planGenerations.status })
+          .from(s.planGenerations)
+          .where(eq(s.planGenerations.clientId, draft.plan.clientId));
+        expect(generations.map((row) => row.status).sort()).toEqual(['FAILED', 'SUCCEEDED']);
+
+        await okJson(await make(draft));
+        expect(await versionsOf(draft.plan.clientId)).toHaveLength(versions.length + 1);
+      },
+    );
+  });
+
   it('counts only the edits made to the meals that are published', async () => {
     const signalOf = async (plan: Plan) => {
       await okJson(await publish(plan));

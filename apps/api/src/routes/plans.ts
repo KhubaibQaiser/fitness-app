@@ -21,17 +21,10 @@ import {
 } from '@gymos/modules/nutrition';
 import { dietPlanFilename, renderDietPlanPdf } from '../diet-plan-pdf';
 import { json, problemDocs, type GymosApp } from '../http';
-import { ProblemError } from '../problems';
+import { planChanged, ProblemError } from '../problems';
 import { notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
-
-const planChanged = () =>
-  new ProblemError(
-    409,
-    'PLAN_CHANGED',
-    "The meals or the client's food rules changed while this was open",
-  );
 
 const generateProblem = (error: GenerateError | ReplaceMealsError): ProblemError => {
   if (error.code === 'BLOCKED_REQUIRES_OVERRIDE') {
@@ -197,7 +190,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       request: { params: dto.clientIdParam, body: json(dto.generateBody) },
       responses: {
         200: { description: 'Draft plan with items', ...json(dto.anyObject) },
-        ...problemDocs(403, 404, 422, 429),
+        ...problemDocs(403, 404, 409, 422, 429),
       },
     }),
     async (c) => {
@@ -218,6 +211,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         if (result.error.code === 'CLIENT_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
         }
+        if (result.error.code === 'PLAN_CHANGED') throw planChanged();
         throw generateProblem(result.error);
       }
       return c.json(result.value);

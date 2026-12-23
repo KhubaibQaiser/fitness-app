@@ -55,6 +55,7 @@ import { candidatesForRestrictions, foodsById, unitsForFoods } from './foods';
 import {
   applyPlanOps,
   isPlanEditable,
+  lockClient,
   lockPlan,
   MAX_OPTIONS,
   normalizePlanTitle,
@@ -81,7 +82,8 @@ export type GenerateError =
   | { code: 'NUTRITION_REFUSAL'; refusal: NutritionRefusal }
   | { code: 'SOLVER_FAILED'; error: SolverError }
   | { code: 'ALLERGEN_POSTCHECK_FAILED'; foodId: string; allergen: string }
-  | { code: 'QUOTA_EXCEEDED'; limit: number; used: number };
+  | { code: 'QUOTA_EXCEEDED'; limit: number; used: number }
+  | { code: 'PLAN_CHANGED' };
 
 export type GeneratedPlan = NonNullable<Awaited<ReturnType<typeof getPlanWithItems>>> & {
   generationId: string;
@@ -510,6 +512,8 @@ export const generatePlan = async (
 
   // 6. Persist plan + items + audit trail atomically.
   const planId = await db.transaction(async (tx) => {
+    await lockClient(tx, clientId);
+    if ((await getActiveProfile(tx, clientId))?.id !== profile?.id) return null;
     // Locked, so two generates can't both fill the same empty draft.
     const [latest] = await tx
       .select()
@@ -583,6 +587,13 @@ export const generatePlan = async (
 
     return plan.id;
   });
+
+  if (planId === null) {
+    return failGeneration(db, generation.id, {
+      status: 'FAILED',
+      error: { code: 'PLAN_CHANGED' },
+    });
+  }
 
   const withItems = await getPlanWithItems(db, planId);
   if (!withItems) throw new Error(`generatePlan: plan ${planId} missing after commit`);
@@ -1103,10 +1114,7 @@ export type ReplaceMealsInput = {
 };
 
 export type ReplaceMealsError =
-  | GenerateError
-  | { code: 'PLAN_NOT_FOUND' }
-  | { code: 'PLAN_NOT_EDITABLE'; status: string }
-  | { code: 'PLAN_CHANGED' };
+  GenerateError | { code: 'PLAN_NOT_FOUND' } | { code: 'PLAN_NOT_EDITABLE'; status: string };
 
 const alreadyReplaced = async (
   db: DbOrTx,
