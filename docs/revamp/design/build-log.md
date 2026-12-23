@@ -1208,6 +1208,10 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 2. **Discard names what stays.** "Version {n} stays live." only when a version is live; else "The client has no plan until you generate a new draft."
 3. **Failed saves (open point 11).** The sheet or dialog stays open with what was typed and one line: "The connection dropped. Try again." or "Something went wrong. Try again." A plan changed elsewhere is loaded again, with "This plan was changed somewhere else, so it was loaded again." These words are the build's.
 4. **No connection.** The rename and discard requests run with React Query's `networkMode: 'always'`. The default pauses a mutation while the browser is offline, so the screen would stay busy with no message.
+5. **The open sheet or dialog keeps its plan (review of PR 629).** A newer draft can take over the page while "Discard draft version 3?" is open. The request goes to the draft the dialog names.
+6. **A plan changed elsewhere is said on screen.** The sheet or dialog stays open with the line and one "Close" button.
+7. **Discard with no live version and an older draft:** "Draft version {n} stays. This draft's changes are lost."
+8. **A read that fails when the plan was already shown** no longer says "Nothing was changed.", because a save may have gone through: "The plan and its checks couldn't be read again. Saved changes are kept. Try again."
 
 ### 2026-12-12, instant tab switches, part 3: prefetch of the dock routes
 

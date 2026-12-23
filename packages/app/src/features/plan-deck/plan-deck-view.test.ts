@@ -15,6 +15,7 @@ import {
   pdfName,
   planDeckState,
   planDeckView,
+  READ_FAILURE_LINE,
   signedPct,
 } from './plan-deck-view';
 
@@ -779,6 +780,17 @@ describe('fix round 2: failures read by their cause (owner error rule)', () => {
     expect(failure(new ApiError(500, 'INTERNAL', 'Oops'))).toMatchObject({ failure: 'server' });
     expect(failure(new TypeError('Failed to fetch'))).toMatchObject({ failure: 'offline' });
     expect(failure(new Error('undefined is not a function'))).toMatchObject({ failure: 'bug' });
+  });
+  it('a read that fails after a save never says nothing was changed', () => {
+    const shown = { data: { plan: { id: 'p1' }, items: [] }, isError: false };
+    const state = planDeckState({
+      ...base,
+      planId: 'p1',
+      plan: shown as unknown as Parameters<typeof planDeckState>[0]['plan'],
+      detail: { data: undefined, isError: true, error: new ApiError(500, 'INTERNAL', 'Oops') },
+    });
+    expect(state).toMatchObject({ kind: 'error', failure: 'again' });
+    expect(READ_FAILURE_LINE.again).not.toContain('Nothing was changed');
   });
   it('a generate that fails in our code does not claim the connection dropped', () => {
     expect(generateOutcome(new Error('boom'))).toEqual({

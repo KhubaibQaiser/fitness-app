@@ -234,7 +234,6 @@ export const usePlanDeck = (clientId: string) => {
   const shownPlan = state.kind === 'plan' ? state.plan.plan : null;
   const draft = usePlanDeckDraft({
     clientId,
-    planId,
     plan: shownPlan,
     plans: detail.data?.plans ?? [],
     refetching: detail.isFetching,
