@@ -22,19 +22,19 @@ export const PlanDeckHead = ({ v }: { v: PlanDeckView }) => (
         <i />
         {v.chip.label}
       </i>
-      {v.version === null ? null : <span className="cap">{v.version}</span>}
+      {v.version === null ? null : <Text className="cap">{v.version}</Text>}
     </View>
     <View className="metric">
       <span className="num">{v.kcal}</span>
       <span className="unit">kcal</span>
-      <span className="cap">a day</span>
+      <Text className="cap">a day</Text>
     </View>
     <View className="mbar" role="img" aria-label={v.barName}>
       {v.macros.map((m) => (
         <i key={m.id} style={{ flexGrow: m.kcal, '--a': SHADE[m.id] } as never} />
       ))}
     </View>
-    <p className="mac">
+    <Text render="p" className="mac">
       {v.macros.map((m) => (
         <span key={m.id}>
           <i style={{ '--a': SHADE[m.id] } as never} />
@@ -44,14 +44,16 @@ export const PlanDeckHead = ({ v }: { v: PlanDeckView }) => (
       <span>
         <b>{v.fibreG} g</b> fibre
       </span>
-    </p>
+    </Text>
     {v.line === null ? null : v.line.warn ? (
       <View className="pl-w al">
         <GdIcon name="alert" use="kind" color="currentColor" />
-        <span>{v.line.text}</span>
+        <Text>{v.line.text}</Text>
       </View>
     ) : (
-      <p className="pl-w">{v.line.text}</p>
+      <Text render="p" className="pl-w">
+        {v.line.text}
+      </Text>
     )}
   </>
 );
