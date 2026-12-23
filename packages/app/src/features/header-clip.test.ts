@@ -27,7 +27,7 @@ const OWN_SCROLLERS: Record<string, number> = {
   'plan-deck/plan-deck-edit-css.ts': 1,
   // The Plan screen's content scrolls inside its full-size glass pane, like the client page (ruling O347, a named
   // ADR-0025 exception); the strip inside it is square and sticky (plan design.md 3.1, 4).
-  'plan-deck/plan-deck-web-css.ts': 1,
+  'plan-deck/plan-deck-web-css.ts': 2,
   // Not Glass Deck screen columns: the signed-out sign-in stage and the old screens' shell (native first).
   'auth/auth-stage.tsx': 1,
   'shell/app-screen-body.tsx': 1,
