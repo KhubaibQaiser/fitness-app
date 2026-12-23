@@ -377,6 +377,7 @@ export const usePlanDeckEdit = ({
     unsaved: failures.filter((f) => !f.unsure).length,
     unsure: failures.filter((f) => f.unsure).length,
     unknown: failures.some((f) => f.waiting),
+    clientId,
     clear,
     checking,
     notice,

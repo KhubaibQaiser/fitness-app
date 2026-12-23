@@ -107,6 +107,12 @@ export const itemSaveFailure = (error: unknown): ItemSaveFailure => {
       line: 'Not saved: this food holds an allergen the client must avoid.',
       retry: false,
     };
+  if (error instanceof ApiError && error.code === 'FOOD_RULE_CONFLICT')
+    return {
+      kind: 'failed',
+      line: "Not saved: this food breaks one of the client's dietary rules.",
+      retry: false,
+    };
   return {
     kind: 'failed',
     line: unanswered(error) ? unsureSave(error) : 'Not saved: something went wrong.',

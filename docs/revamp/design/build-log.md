@@ -1202,6 +1202,12 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 5. **Brought up to main on 2026-12-18.** The page moved from `(coach)/(panel)` to `(coach)/(viewport)` (shell v2, O362), with the client gate in the page as the check-in has it (O365); the screen no longer reads the theme mode (ADR-0028 Decision 5.3: dark comes from `html.t_dark`); navigation goes through `useAppRouter`, so it carries its transition type (PR 508).
 6. **Rows to direction A (O401, 2026-12-18).** Each option is a card with one food per line and the amount in its own column; from 1024 the meals stack in one column and a meal's options sit side by side; the option sheet's food names wrap. A draft with a live version marks its changes on the food from `GET /v1/meal-plans/{id}/diff` and is not shown until that read answers. `rows-v1/` is in the PR; `design.md` 3.2, 5.4, 5.5 and 5.8 follow it.
 
+### 2026-12-23, Plan (S06): foods that break a dietary rule (web)
+
+1. **A food that breaks one of the client's rules** (O501) stays in the food search, dimmed, and can't be picked, like an allergen. It says "Not halal", "Not vegetarian", "Not vegan", "Contains beef", "Contains pork" or "Contains alcohol". When a food also holds an allergen, the allergen is named.
+2. **If the server still refuses one**, the row says "Not saved: this food breaks one of the client's dietary rules." with no "Try again".
+3. **Not built, because nothing is drawn:** a draft that already holds such a food. The server refuses to publish it, and the plan's checks don't say which food it is.
+
 ### 2026-12-23, Plan (S06): older drafts close on publish (web)
 
 1. The review sheet's first line ends with "Draft version 29 will be closed." (O508). It names only drafts with a lower version than the one being published, from the plan list the page already has. It goes live after the server closes them.
