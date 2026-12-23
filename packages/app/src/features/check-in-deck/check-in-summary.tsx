@@ -9,6 +9,7 @@ import { checkInChart } from './check-in-chart';
 import {
   adherenceWord,
   checkInDate,
+  goalPaceFor,
   plannedPace,
   targetRows,
   weightParts,
@@ -38,7 +39,7 @@ export const CheckInSummary = ({ m }: { m: CheckInModel }) => {
   const line =
     before === null ? 'Starting weight. No check-in yet.' : word === null ? '' : `${word} on plan`;
   const points = finished ? m.around.weighIns : m.around.weighIns.filter((p) => !p.isNew);
-  const weeklyKg = goal?.expectedWeeklyDeltaKg ?? null;
+  const weeklyKg = goalPaceFor(goal, m.row);
   const chart = checkInChart(points, weeklyKg, m.units.weight);
   return (
     <View

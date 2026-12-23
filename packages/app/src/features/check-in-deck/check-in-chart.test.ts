@@ -17,16 +17,20 @@ describe("the check-in's weight graph (design 5.4, ruled O521)", () => {
     expect(m?.dates.map((d) => d.text)).toEqual(['16 Nov', '23 Nov', '7 Dec']);
     expect(m?.pace).toBeDefined();
     expect(m?.name).toBe(
-      'Weight at the last 3 check-ins, from Mon 16 Nov to Mon 7 Dec, against the planned path',
+      'Weight at the last 3 check-ins, from Mon 16 Nov to Mon 7 Dec, from 84.9 to 83.3 kilograms, against the planned path',
     );
   });
   it('prints the axis in pounds for a coach who uses them', () => {
-    expect(checkInChart(points, null, 'lb', NOW)?.scale.low).toBeCloseTo(183.6, 1);
+    const m = checkInChart(points, null, 'lb', NOW);
+    expect(m?.scale.low).toBeCloseTo(183.6, 1);
+    expect(m?.name).toContain('from 187.2 to 183.6 pounds');
   });
   it('without a planned pace neither draws nor names one', () => {
     const m = checkInChart(points, null, 'kg', NOW);
     expect(m?.pace).toBeUndefined();
-    expect(m?.name).toBe('Weight at the last 3 check-ins, from Mon 16 Nov to Mon 7 Dec');
+    expect(m?.name).toBe(
+      'Weight at the last 3 check-ins, from Mon 16 Nov to Mon 7 Dec, from 84.9 to 83.3 kilograms',
+    );
   });
   it('is not drawn under two weigh-ins', () => {
     expect(checkInChart(points.slice(0, 1), -0.5, 'kg', NOW)).toBeNull();

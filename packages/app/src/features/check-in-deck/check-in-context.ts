@@ -92,6 +92,14 @@ export const publishedPlan = (detail: ClientDetail | undefined): CheckInPlan | n
   };
 };
 
+export const goalPaceFor = (
+  goal: { id: string; expectedWeeklyDeltaKg: number } | null,
+  row: { goalId: string } | undefined,
+): number | null =>
+  goal !== null && (row === undefined || row.goalId === goal.id)
+    ? goal.expectedWeeklyDeltaKg
+    : null;
+
 const whole = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
 
 /** "2,106 kcal", "165 g": the plan's figures as sent. */
