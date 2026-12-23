@@ -566,8 +566,10 @@ export const api = {
         physicianClearanceRequired?: boolean;
       };
     }) => request<T.Client>('POST', '/v1/clients', input, { idempotent: true }),
-    onboard: (input: T.OnboardClientInput) =>
-      request<T.OnboardClientResult>('POST', '/v1/clients/onboard', input, { idempotent: true }),
+    onboard: (input: T.OnboardClientInput, idempotencyKey: string = uuid()) =>
+      request<T.OnboardClientResult>('POST', '/v1/clients/onboard', input, {
+        headers: { 'idempotency-key': idempotencyKey },
+      }),
     detail: (clientId: string) => request<T.ClientDetail>('GET', `/v1/clients/${clientId}`),
     /** Check-ins, vitals and plan publishes on one time axis, with the goal (F7.4). */
     progress: (clientId: string) =>
