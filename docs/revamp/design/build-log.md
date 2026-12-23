@@ -1204,8 +1204,8 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 
 ### 2026-12-23, Plan (S06): foods that break a dietary rule (web)
 
-1. **A food that breaks one of the client's rules** (O501) stays in the food search, dimmed, and can't be picked, like an allergen. It says "Not halal", "Not vegetarian", "Not vegan", "Contains beef", "Contains pork" or "Contains alcohol". When a food also holds an allergen, the allergen is named.
-2. **If the server still refuses one**, the row says "Not saved: this food breaks one of the client's dietary rules." with no "Try again".
+1. **A food that breaks one of the client's rules** (O501) stays in the food search, dimmed, and can't be picked, like an allergen. It says "Not marked halal", "Not marked vegetarian", "Not marked vegan", "Has beef", "Has pork" or "Has alcohol" (O529). When a food also holds an allergen, the allergen is named.
+2. **If the server still refuses one**, the row says "Not saved: this food breaks one of the client's food rules." with no "Try again".
 3. **Not built, because nothing is drawn:** a draft that already holds such a food. The server refuses to publish it, and the plan's checks don't say which food it is.
 
 ### 2026-12-23, Plan (S06): older drafts close on publish (web)
