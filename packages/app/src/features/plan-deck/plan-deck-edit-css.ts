@@ -27,6 +27,7 @@ export const planDeckEditCss = (): string => {
     `${T} .dl-in{padding:24px;outline:0;}` +
     `${T} .dl-in h2{margin:0;font:650 22px/28px ${gdFontFace('display', 650).fontFamily};letter-spacing:-.02em;text-wrap:balance;color:var(--gd-ink);}` +
     `${T} .dl-in p{margin-top:6px;font:400 15px/22px ${ui};color:var(--gd-ink2);text-wrap:pretty;}` +
+    `.gd-pl .gd-pls .fe:empty{min-height:0;margin-top:0;}` +
     `${T} .dl-in p.fe{font:500 13px/16px ${ui};color:var(--gd-flag);}` +
     `${T} .dl-b{display:flex;flex-direction:row;gap:8px;margin-top:20px;}` +
     `${T} .dl-b .act{flex:1;min-width:0;height:48px;border-radius:14px;font-size:15px;}` +
