@@ -365,9 +365,7 @@ export type DietaryPreview = {
   /** The live version's items whose food carries an allergen of the new restrictions. */
   conflicts: PlanDrift['allergens']['conflicts'];
   /** The live version's items whose food breaks a food rule, each with the first rule it breaks. */
-  ruleConflicts: (Omit<PlanDrift['allergens']['conflicts'][number], 'allergen'> & {
-    rule: ReligiousCode;
-  })[];
+  ruleConflicts: PlanDrift['ruleConflicts'];
 };
 
 export type PlanSummary = {
@@ -474,6 +472,14 @@ export type PlanDrift = {
       allergen: string;
     }[];
   };
+  ruleConflicts: {
+    itemId: string;
+    foodId: string;
+    foodName: string;
+    day: number;
+    mealIndex: number;
+    rule: ReligiousCode;
+  }[];
 };
 
 /** A coach's note on a client (`GET`/`POST /v1/clients/{clientId}/notes`); `body` is HTML cleaned by the API to p, br, b, strong, i, em, ul, ol, li and a href (http, https, mailto), at most 4000 characters; an older note may be plain text. */

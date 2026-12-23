@@ -1033,7 +1033,7 @@ export const planRestrictionCheck = async (
   };
 };
 
-const planFoodRuleConflicts = async (
+export const planFoodRuleConflicts = async (
   db: DbOrTx,
   clientId: string,
   items: Parameters<typeof planRestrictionCheck>[2],

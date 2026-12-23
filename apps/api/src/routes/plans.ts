@@ -12,6 +12,7 @@ import {
   patchPlan,
   planDrift,
   planFiberByOption,
+  planFoodRuleConflicts,
   planRestrictionCheck,
   publishPlan,
   regenerateMeal,
@@ -127,13 +128,14 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       const result = await getPlanWithItems(db, id);
       if (!result) throw notFound();
       await authorizeClient(c, 'plan.read', result.plan.clientId);
-      const [{ aiConfig }, fiberByOption, allergens] = await Promise.all([
+      const [{ aiConfig }, fiberByOption, allergens, ruleConflicts] = await Promise.all([
         resolveTenantManifest(c.get('principal')),
         planFiberByOption(db, id),
         planRestrictionCheck(db, result.plan, result.items),
+        planFoodRuleConflicts(db, result.plan.clientId, result.items),
       ]);
       const drift = planDrift(result.plan, result.items, aiConfig, fiberByOption);
-      return c.json({ planId: id, ...drift, allergens }, 200);
+      return c.json({ planId: id, ...drift, allergens, ruleConflicts }, 200);
     },
   );
 
