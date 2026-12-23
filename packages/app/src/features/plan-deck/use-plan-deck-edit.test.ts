@@ -159,6 +159,7 @@ describe('an amount step (5.8, 7.4)', () => {
     expect(hook().saveOf(rice)?.error).toBe('The connection dropped, so this may not be saved.');
     expect(reopen).toHaveBeenCalledWith('1.2');
     hook().saveOf(rice)?.retry?.();
+    expect(hook().refocus.current).toBe('swap-i1');
     expect(hook().saveOf(rice)?.error).toBeNull();
     expect(sent(1).ops).toEqual([{ op: 'set-portion', itemId: 'i1', portionGrams: 90 }]);
   });
@@ -259,7 +260,7 @@ describe('swap, remove and add', () => {
     hook().choose(chicken);
     sent(0).fail(refusal('ALLERGEN_CONFLICT'));
     await settled();
-    expect(hook()).toMatchObject({ unsaved: 1, unsure: 0, unknown: false });
+    expect(hook()).toMatchObject({ unsaved: 1, unsure: 0 });
     expect(hook().saveOf(rice)).toMatchObject({
       kind: 'swap',
       error: 'Not saved: this food holds an allergen the client must avoid.',
@@ -303,6 +304,7 @@ describe('swap, remove and add', () => {
       error: 'Not saved: something went wrong.',
     });
     hook().adding?.retry?.();
+    expect(hook().refocus.current).toBe('done');
     sent(1).ok();
     await settled();
     expect(hook().adding).toBeNull();
@@ -317,10 +319,10 @@ describe('swap, remove and add', () => {
       expect(hook().adding?.retry).toBeNull();
       expect(hook().adding?.error).toContain('so this may not be saved. Check the option');
       expect(reload).toHaveBeenCalledOnce();
-      expect(hook()).toMatchObject({ unsaved: 0, unsure: 1, unknown: true });
+      expect(hook()).toMatchObject({ unsaved: 0, unsure: 1 });
       read([...itemsOf([rice, dal]), ...itemsOf([{ id: 'i3', amount: 120 }], { foodId: 'f9' })]);
       expect(hook().adding).toBeNull();
-      expect(hook()).toMatchObject({ unsure: 0, unknown: false });
+      expect(hook()).toMatchObject({ unsure: 0 });
     },
   );
   it('the same food that was there before the add does not count as the added one', async () => {
@@ -331,7 +333,7 @@ describe('swap, remove and add', () => {
     await settled();
     read(itemsOf([rice, dal], { foodId: 'f9' }));
     expect(hook().adding).not.toBeNull();
-    expect(hook()).toMatchObject({ unsure: 1, unknown: false });
+    expect(hook()).toMatchObject({ unsure: 1 });
   });
   it('a food goes to the option and plan its search was opened for', () => {
     hook().startAdd();
@@ -373,9 +375,9 @@ describe('an edit with no clear answer (review of PR 646)', () => {
     sent(0).fail(lost);
     await settled();
     expect(reload).toHaveBeenCalledOnce();
-    expect(hook()).toMatchObject({ unsaved: 0, unsure: 1, unknown: true });
+    expect(hook()).toMatchObject({ unsaved: 0, unsure: 1 });
     read(after);
-    expect(hook()).toMatchObject({ unsaved: 0, unsure: 0, unknown: false });
+    expect(hook()).toMatchObject({ unsaved: 0, unsure: 0 });
     expect(hook().saveOf(rice)).toBeNull();
     expect(say).toHaveBeenLastCalledWith(expect.stringContaining(words));
   });
@@ -391,11 +393,11 @@ describe('an edit with no clear answer (review of PR 646)', () => {
       await settled();
       hook();
       read(itemsOf([rice, dal]));
-      expect(hook()).toMatchObject({ unsaved: 0, unsure: 1, unknown: false });
+      expect(hook()).toMatchObject({ unsaved: 0, unsure: 1 });
       expect(hook().saveOf(rice)?.error).toBe('The connection dropped, so this may not be saved.');
       hook().saveOf(rice)?.retry?.();
       expect(sent(1).ops).toEqual(sent(0).ops);
-      expect(hook()).toMatchObject({ unsure: 0, unknown: false });
+      expect(hook()).toMatchObject({ unsure: 0 });
     },
   );
   it('another draft holding no such food never counts as a removal that worked', async () => {
@@ -406,7 +408,18 @@ describe('an edit with no clear answer (review of PR 646)', () => {
     planId = 'p9';
     read(itemsOf([{ id: 'i7', amount: 50 }]));
     expect(say).not.toHaveBeenCalled();
-    expect(hook()).toMatchObject({ unsaved: 0, unsure: 0, unknown: false });
+    expect(hook()).toMatchObject({ unsaved: 0, unsure: 0 });
+  });
+  it('a lost add stays counted when its sheet is closed, until the plan is read again (Review K, 646-1)', async () => {
+    hook().startAdd();
+    hook().choose(chicken);
+    sent(0).fail(lost);
+    await settled();
+    hook().closed();
+    expect(hook()).toMatchObject({ unsaved: 0, unsure: 1 });
+    read(itemsOf([rice, dal]));
+    hook().closed();
+    expect(hook()).toMatchObject({ unsaved: 0, unsure: 0 });
   });
   it('a published plan carries no old failure over to its live page', async () => {
     hook().step(rice, 1);

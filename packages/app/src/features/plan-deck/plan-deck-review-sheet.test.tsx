@@ -38,12 +38,14 @@ const html = (review: Partial<PlanReview>, over: Partial<PlanDeckPublishModel> =
         ticks: { of: null, outside: false, reviewed: false },
         ready: false,
         waiting: false,
+        stale: false,
         busy: false,
         show: () => undefined,
         close: () => undefined,
         tickOutside: () => undefined,
         tickReviewed: () => undefined,
         act: () => undefined,
+        reread: () => undefined,
         ...over,
       }}
     />,
@@ -69,6 +71,13 @@ describe('the review sheet (5.9)', () => {
   });
   it('while the plan is being checked, the publish button is marked as off', () => {
     expect(html({}, { ready: true, waiting: true })).toContain('aria-disabled="true">Checking…');
+  });
+  it('when the plan could not be read again: one line with Try again, and publish is off (Review K, 646-2)', () => {
+    const out = html({}, { stale: true, error: 'The connection dropped. Try again.' });
+    expect(out).toContain('read again. Saved changes are kept.');
+    expect(out).toContain('>Try again</button>');
+    expect(out).not.toContain('The connection dropped');
+    expect(out).toContain('aria-disabled="true">Publish version 2');
   });
   it('a change with no clear answer is never said to be left out', () => {
     expect(html({}, { unsaved: 1 })).toContain(
