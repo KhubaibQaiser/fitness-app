@@ -375,7 +375,7 @@ const judge = (
 
   const actual = round2(weeklySlope(sorted));
   const expected = input.goal.expectedWeeklyDeltaKg;
-  const deviation = actual - expected;
+  const deviation = round2(actual - expected);
   // What the body's actual expenditure looks like given intake ≈ current target.
   const observedTdee = Math.round(input.currentTargets.kcal - (actual * KCAL_PER_KG) / 7);
 
@@ -514,13 +514,13 @@ const judge = (
     clampedBySafety,
     ...base,
     reasons: [
-      `deviation ${round2(deviation)} kg/wk ⇒ energy gap ${Math.round(gapKcalPerDay)} kcal/day; ` +
+      `deviation ${deviation} kg/wk ⇒ energy gap ${Math.round(gapKcalPerDay)} kcal/day; ` +
         `damped step ${Math.round(step)} kcal${clampedBySafety ? ' (clamped into the safety band)' : ''}`,
     ],
     reasonData: [
       {
         code: 'OFF_TARGET',
-        deviationKgPerWeek: round2(deviation),
+        deviationKgPerWeek: deviation,
         energyGapKcalPerDay: Math.round(gapKcalPerDay),
         stepKcalPerDay: Math.round(step),
         clampedBySafety,

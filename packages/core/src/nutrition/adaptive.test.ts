@@ -562,6 +562,23 @@ describe('evaluateProgress — too early to tell', () => {
       expect(verdict.type).toBe(type);
     });
 
+    it.each([
+      ['0.15', [59.64, 59.36, 59.64, 59.49, 59.23, 58.85, 59.65], -0.2, -0.05],
+      ['0.15 on the other side', [60, 59.65, 59.3, 58.95, 58.6, 58.25, 57.9], -0.2, -0.35],
+    ])('is on track at exactly %s kg a week from the goal', (_, kg, plan, pace) => {
+      const verdict = evaluateProgress(
+        baseInput({
+          weightKg: 60,
+          goal: goal('LOSE', plan),
+          weighIns: weeklyWeights(...kg),
+          adherenceRatings: rated(5, 5, 5, 5, 5, 5, 5),
+          kcalUnchangedSince: since(60),
+        }),
+      );
+      expect(verdict.progress.pace?.kgPerWeek).toBe(pace);
+      expect(verdict.type).toBe('HOLD');
+    });
+
     it('never hides a red flag from a client who is on pace now', () => {
       const weighIns = weeklyWeights(90, 86, 82, 79, 78.75, 78.5, 78.25);
       expect(evaluate(weighIns.slice(-4)).type).toBe('INSUFFICIENT_DATA');
