@@ -1375,17 +1375,35 @@
                   "type": "string",
                   "enum": ["portion", "added", "removed"]
                 },
+                "unit": {
+                  "$ref": "#/components/schemas/PortionUnit"
+                },
                 "fromGrams": {
                   "type": "number"
                 },
+                "fromAmount": {
+                  "type": "number"
+                },
                 "toGrams": {
+                  "type": "number"
+                },
+                "toAmount": {
                   "type": "number"
                 },
                 "kcalDelta": {
                   "type": "number"
                 }
               },
-              "required": ["mealIndex", "option", "slot", "foodId", "foodName", "kind", "kcalDelta"]
+              "required": [
+                "mealIndex",
+                "option",
+                "slot",
+                "foodId",
+                "foodName",
+                "kind",
+                "unit",
+                "kcalDelta"
+              ]
             },
             "description": "Changes from the live version to this one, by meal and option. Empty when live is null, and for the live version itself."
           }
@@ -1732,6 +1750,25 @@
               }
             },
             "required": ["code", "weighIns", "spanDays", "minWeighIns", "minSpanDays"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": ["TOO_EARLY_TO_TELL"]
+              },
+              "lowKgPerWeek": {
+                "type": "number"
+              },
+              "highKgPerWeek": {
+                "type": "number"
+              },
+              "expectedKgPerWeek": {
+                "type": "number"
+              }
+            },
+            "required": ["code", "lowKgPerWeek", "highKgPerWeek", "expectedKgPerWeek"]
           },
           {
             "type": "object",

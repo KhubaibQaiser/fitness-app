@@ -589,6 +589,27 @@ describe('GET /v1/meal-plans/{id}/diff', () => {
     });
   });
 
+  it("gives each change in the food's unit, as the plans themselves do", async () => {
+    const itemOf = async (planId: string) => {
+      const plan = planWithItems.parse(
+        await okJson(await call(tokenCoach, `/v1/meal-plans/${planId}`)),
+      );
+      const item = plan.items.find((i) => i.day === 1);
+      if (!item) throw new Error('the plan has no option 1');
+      return item;
+    };
+    const [before, after] = [await itemOf(live), await itemOf(draft)];
+    expect(after.amount).not.toBe(before.amount);
+    const [portion, added] = (await diffOf(draft)).entries;
+    expect(portion).toMatchObject({
+      unit: before.unit,
+      fromAmount: before.amount,
+      toAmount: after.amount,
+    });
+    expect(added).toMatchObject({ unit: before.unit, toAmount: before.amount });
+    expect(added).not.toHaveProperty('fromAmount');
+  });
+
   it('answers no live version and no entries for a client without one, whatever others publish', async () => {
     const clientId = await addAssignedClient('No live client', seeded.outletId, seeded.coachId);
     const only = await addPlan({ clientId, version: 1 }, { days: [1] });
