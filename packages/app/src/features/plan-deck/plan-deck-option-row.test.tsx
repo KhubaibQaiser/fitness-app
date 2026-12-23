@@ -23,7 +23,8 @@ const option = (over: Partial<PlanDeckOption> = {}): PlanDeckOption => ({
     title: 'Breakfast, option A',
     hint: null,
     rows: [],
-    total: { tone: 'in', text: 'In range', kcal: '1,404' },
+    total: { tone: 'in', text: 'In range', kcal: 1404 },
+    edit: null,
   },
   ...over,
 });

@@ -1,66 +1,108 @@
 'use client';
 
-import { useRef } from 'react';
 import { View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
 import { GdSheet } from '../../glass-deck/gd-sheet';
+import { PlanDeckAddingRow } from './plan-deck-adding-row';
+import { PlanDeckCount } from './plan-deck-count';
+import { PlanDeckFoodRow } from './plan-deck-food-row';
+import { PlanDeckFoodSearch } from './plan-deck-food-search';
 import type { PlanDeckSheet } from './plan-deck-view';
+import type { PlanDeckEditModel } from './use-plan-deck-edit';
+import { usePlanDeckOptionSheet } from './use-plan-deck-option-sheet';
 
-/**
- * The option sheet (design 5.8), read only in this part: one row per food with its energy and its amount as text,
- * the allergen line, the option's total against its meal's share, and "Done" (focus starts there). The stepper,
- * Swap, Remove and the links come with editing (part 3).
- */
 export const PlanDeckOptionSheet = ({
   sheet: s,
   open,
+  edit,
+  onSay,
   onClose,
 }: {
-  /** The last option opened: it stays while the sheet leaves. */
   sheet: PlanDeckSheet | null;
   open: boolean;
+  edit: PlanDeckEditModel;
+  onSay: (text: string) => void;
   onClose: () => void;
 }) => {
-  const done = useRef<HTMLButtonElement | null>(null);
+  const { body, done } = usePlanDeckOptionSheet(open, edit);
   if (s === null) return null;
+  const picking = s.edit === null ? null : edit.pick;
   return (
     <GdSheet
       open={open}
-      onClose={onClose}
+      onClose={picking === null ? onClose : edit.leavePick}
       title={s.title}
       hint={s.hint ?? undefined}
       initialFocus={done}
     >
-      <View className="gd-pls">
-        <View className="sh-b">
-          <ul className="it">
-            {s.rows.map((r) => (
-              <li key={r.id}>
-                <b>{r.name}</b>
-                <em>{r.kcal}</em>
-                <span className="am">{r.amount}</span>
-                {r.allergen === null ? null : <span className="al">{r.allergen}</span>}
-              </li>
-            ))}
-          </ul>
-          <View className="tot">
-            <span className={s.total.tone === 'off' ? 'ov' : undefined}>
-              {s.total.tone === 'none' ? null : (
-                <GdIcon
-                  name={s.total.tone === 'in' ? 'check' : 'alert'}
-                  use="mark"
-                  color="currentColor"
+      <View ref={body} className="gd-pls">
+        {picking !== null && s.edit !== null ? (
+          <PlanDeckFoodSearch
+            label={picking.kind === 'add' ? 'Add a food' : `Swap ${picking.row.name}`}
+            blocked={s.edit.blocked}
+            onPick={edit.choose}
+            onSay={onSay}
+          />
+        ) : (
+          <View className="sh-b">
+            <ul className="it">
+              {s.rows.map((r) => (
+                <PlanDeckFoodRow
+                  key={r.id}
+                  row={r}
+                  edit={s.edit === null ? null : edit}
+                  only={s.rows.length < 2}
                 />
-              )}
-              {s.total.text}
-            </span>
-            <b>{s.total.kcal} kcal</b>
+              ))}
+              {edit.adding === null ? null : <PlanDeckAddingRow a={edit.adding} />}
+            </ul>
+            <View className="tot">
+              <span className={s.total.tone === 'off' ? 'ov' : undefined}>
+                {s.total.tone === 'none' ? null : (
+                  <GdIcon
+                    name={s.total.tone === 'in' ? 'check' : 'alert'}
+                    use="mark"
+                    color="currentColor"
+                  />
+                )}
+                {s.total.text}
+              </span>
+              <b>
+                <PlanDeckCount value={s.total.kcal} />
+              </b>
+            </View>
+            {s.edit === null ? null : (
+              <View className="sh-links">
+                <button
+                  type="button"
+                  className="lnk"
+                  data-focus="add"
+                  aria-disabled={edit.reshaping || undefined}
+                  onClick={edit.startAdd}
+                >
+                  <GdIcon name="plus" use="wellHeading" color="currentColor" />
+                  Add a food
+                </button>
+              </View>
+            )}
           </View>
-        </View>
+        )}
         <View className="row2">
-          <button ref={done} type="button" className="act quiet" onClick={onClose}>
-            Done
-          </button>
+          {picking === null ? (
+            <button
+              ref={done}
+              type="button"
+              data-focus="done"
+              className={s.edit === null ? 'act quiet' : 'act a-go'}
+              onClick={onClose}
+            >
+              Done
+            </button>
+          ) : (
+            <button type="button" className="act quiet" onClick={edit.leavePick}>
+              Back
+            </button>
+          )}
         </View>
       </View>
     </GdSheet>

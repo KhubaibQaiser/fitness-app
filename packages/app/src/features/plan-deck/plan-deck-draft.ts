@@ -54,7 +54,13 @@ export const discardWords = (version: number, plans: readonly PlanSummary[]) => 
 export const renameWords = (title: string) =>
   title === '' ? 'Plan name cleared.' : `Plan named ${title}.`;
 
-const MOVED = new Set(['PLAN_NOT_EDITABLE', 'PLAN_NOT_DISCARDABLE', 'NOT_FOUND']);
+const MOVED = new Set([
+  'PLAN_NOT_EDITABLE',
+  'PLAN_NOT_DISCARDABLE',
+  'NOT_FOUND',
+  'ITEM_NOT_FOUND',
+  'OPTION_GAP',
+]);
 
 export const PLAN_MOVED = 'This plan was changed somewhere else, so it was loaded again.';
 
@@ -69,3 +75,22 @@ export const draftSaveFailure = (error: unknown): DraftSaveFailure =>
           ? 'The connection dropped. Try again.'
           : 'Something went wrong. Try again.',
       };
+
+export type ItemSaveFailure = { kind: 'moved' } | { kind: 'failed'; line: string; retry: boolean };
+
+export const itemSaveFailure = (error: unknown): ItemSaveFailure => {
+  if (draftSaveFailure(error).kind === 'moved') return { kind: 'moved' };
+  if (error instanceof ApiError && error.code === 'ALLERGEN_CONFLICT')
+    return {
+      kind: 'failed',
+      line: 'Not saved: this food holds an allergen the client must avoid.',
+      retry: false,
+    };
+  return {
+    kind: 'failed',
+    line: isNetworkError(error)
+      ? 'Not saved: the connection dropped.'
+      : 'Not saved: something went wrong.',
+    retry: true,
+  };
+};

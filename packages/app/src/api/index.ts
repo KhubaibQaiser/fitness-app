@@ -431,6 +431,7 @@ export const useGeneratePlan = (clientId: string) => {
 
 export const patchPlanOptions = (queryClient: QueryClient, planId: string, clientId: string) => ({
   networkMode: 'always' as const,
+  scope: { id: `plan:${planId}` },
   mutationFn: (ops: PlanOp[]) => api.plans.patch(planId, ops),
   onSuccess: (data: PlanWithItems) => {
     queryClient.setQueryData(qk.plan(planId), data);

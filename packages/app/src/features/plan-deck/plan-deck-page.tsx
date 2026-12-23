@@ -122,6 +122,7 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
                   chosen={m.options.chosen(meal)}
                   slide={m.options.slide(meal.key)}
                   onChoose={(key) => m.options.choose(meal, key)}
+                  bump={m.edit.bump}
                   onOpen={m.sheet.show}
                 />
               ))}

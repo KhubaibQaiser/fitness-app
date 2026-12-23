@@ -87,7 +87,13 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
         onKeep={m.draft.discard.keep}
         onAct={m.draft.discard.act}
       />
-      <PlanDeckOptionSheet sheet={m.sheet.shown} open={m.sheet.open} onClose={m.sheet.close} />
+      <PlanDeckOptionSheet
+        sheet={m.sheet.shown}
+        open={m.sheet.open}
+        edit={m.edit}
+        onSay={m.onSay}
+        onClose={m.sheet.close}
+      />
       <View aria-live="polite" className="sr">
         <Text key={m.say.n}>{m.say.text}</Text>
       </View>
