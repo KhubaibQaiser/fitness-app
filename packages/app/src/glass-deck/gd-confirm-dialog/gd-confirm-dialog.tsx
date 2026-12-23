@@ -9,6 +9,7 @@ import { useGdConfirmDialog } from './use-gd-confirm-dialog';
 export const GdConfirmDialog = ({
   open,
   calm = false,
+  keepOff = false,
   title,
   line,
   keepLabel,
@@ -18,6 +19,7 @@ export const GdConfirmDialog = ({
 }: {
   open: boolean;
   calm?: boolean;
+  keepOff?: boolean;
   title: string;
   line: string;
   keepLabel: string;
@@ -49,7 +51,13 @@ export const GdConfirmDialog = ({
             {line}
           </p>
           <span className="gd-ask-b">
-            <button ref={d.keepRef} type="button" className="keep" onClick={onKeep}>
+            <button
+              ref={d.keepRef}
+              type="button"
+              className="keep"
+              aria-disabled={keepOff || undefined}
+              onClick={onKeep}
+            >
               {keepLabel}
             </button>
             <button type="button" className={calm ? 'gd-ask-go' : 'drop'} onClick={onDrop}>
