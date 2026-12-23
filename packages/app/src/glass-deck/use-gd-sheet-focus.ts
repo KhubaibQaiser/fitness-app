@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, type RefObject } from 'react';
 import type { TamaguiElement } from 'tamagui';
-import { GD_SHEET } from '@gymos/ui';
-import { trapTab } from '../features/shell/focus-trap';
+import { GD_SHEET, trapTab } from '@gymos/ui';
 
 type Focusable = RefObject<{ focus: (options?: FocusOptions) => void } | null>;
 

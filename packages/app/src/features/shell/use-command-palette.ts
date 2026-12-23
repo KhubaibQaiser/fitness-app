@@ -2,8 +2,8 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { useDebouncedValue } from '@gymos/platform';
+import { trapTab } from '@gymos/ui';
 import { useMe, useRoster } from '../../api';
-import { trapTab } from './focus-trap';
 import { paletteKeyAction } from './palette-key';
 import { paletteOptions, type PaletteOption } from './palette-options';
 import { readRecentClients, rememberClient } from './recent-clients';

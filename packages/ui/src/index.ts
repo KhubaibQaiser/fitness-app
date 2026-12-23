@@ -71,6 +71,7 @@ export {
   todayCalendarDate,
   toCalendarDate,
 } from './components/date-field';
+export { trapTab } from './components/focus-trap';
 export { IosSwitch } from './components/ios-switch';
 export { PageHeader } from './components/page-header';
 export { StickyFormFooter } from './components/sticky-form-footer';
