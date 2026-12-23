@@ -47,7 +47,7 @@ export const planDeckEditCss = (): string => {
     `${T} .nf{grid-column:1/-1;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 8px;font:500 12px/16px ${ui};color:var(--gd-flag);}` +
     `${T} .nf .lnk{min-height:44px;}` +
     `${T} .sh-links{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px 20px;margin-top:12px;}` +
-    `${T} .q5{margin-top:16px;}${T} .res5{margin-bottom:12px;}${T} .res5 li+li{border-top:1px solid var(--gd-rule);}` +
+    `${T} .q5{margin-top:16px;}${T} .q5 .fld::-webkit-search-cancel-button{display:block;}${T} .res5{margin-bottom:12px;}${T} .res5 li+li{border-top:1px solid var(--gd-rule);}` +
     `${T} .res5 button{width:100%;min-height:52px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:8px 4px;border-radius:10px;text-align:start;font:400 14px/20px ${ui};color:var(--gd-ink);}` +
     `${T} .res5 button:focus-visible,${T} .stp button:focus-visible{outline:2px solid var(--gd-focus);outline-offset:-2px;}` +
     `${T} .res5 b{font-weight:500;text-wrap:pretty;}` +
