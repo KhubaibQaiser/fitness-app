@@ -71,8 +71,10 @@ describe('text styles', () => {
   });
   it('a label that truncates has room for descenders', () => {
     for (const role of ['segmentedLabel', 'dockLabel', 'chipLabel', 'cardName'] as const) {
-      const { fontSize, lineHeight } = gdTextStyle(role, 'desktop');
-      expect(lineHeight).toBeGreaterThanOrEqual(1.2 * fontSize);
+      for (const bp of ['phone', 'compact', 'desktop'] as const) {
+        const { fontSize, lineHeight } = gdTextStyle(role, bp);
+        expect(lineHeight).toBeGreaterThanOrEqual(1.2 * fontSize);
+      }
     }
   });
   it('covers every role named for Today', () => {

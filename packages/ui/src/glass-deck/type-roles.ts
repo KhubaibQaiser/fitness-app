@@ -338,7 +338,7 @@ export const GD_TYPE_ROLES = {
     tracking: same(0),
     growth: 'fixed',
   },
-  /** A chip in the search plate, 500 (650 on), 13 on the phone, 14 from 1280, line height 1 (9.17). */
+  /** A chip in the search plate, 500 (650 on), 13 on the phone, 14 from 1280 (9.17). */
   chipLabel: {
     face: 'ui',
     weight: 500,
@@ -347,7 +347,7 @@ export const GD_TYPE_ROLES = {
     tracking: same(0),
     growth: 'control',
   },
-  /** The scrubber's bubble, 650 14/1 (9.19). */
+  /** The scrubber's bubble, 650 14/17 (9.19). */
   scrubberBubble: {
     face: 'ui',
     weight: 650,
