@@ -475,3 +475,64 @@ describe('POST /v1/clients/{clientId}/dietary-profile/preview', () => {
     expect(await problemOf(res)).toEqual(await problemOf(saved));
   });
 });
+
+describe('PUT /v1/clients/{clientId}/dietary-profile with the version it was made from', () => {
+  const saveFrom = (clientId: string, version: number, restrictions: unknown[]) =>
+    send(tokenCoach, 'PUT', `/v1/clients/${clientId}/dietary-profile`, { restrictions, version });
+  const versionIn = async (res: Response) =>
+    ((await okJson(res)) as { profile: { version: number } }).profile.version;
+
+  it('saves from the current version, and refuses an older one without writing anything', async () => {
+    const live = await addLiveClient('Version client');
+    expect(await versionIn(await saveFrom(live.clientId, 0, PEANUT))).toBe(1);
+    expect(await versionIn(await saveFrom(live.clientId, 1, []))).toBe(2);
+    const before = await snapshot(live.clientId);
+    for (const version of [0, 1, 3]) {
+      const res = await saveFrom(live.clientId, version, EGG);
+      expect(res.status).toBe(409);
+      expect(await res.json()).toMatchObject({ code: 'DIETARY_PROFILE_CHANGED' });
+    }
+    expect(await snapshot(live.clientId)).toBe(before);
+    expect(await statusOf(live.planId)).toBe('PUBLISHED');
+  });
+
+  it.each([
+    ['the first profile', 0],
+    ['a later profile', 1],
+  ])('saves one of two made from the same version: %s', async (name, version) => {
+    const clientId = await addClient(`Two saves, ${name}`, seeded.outletId, seeded.coachId);
+    if (version > 0) await okJson(await save(clientId, []));
+    const both = await Promise.all([
+      saveFrom(clientId, version, EGG),
+      saveFrom(clientId, version, PEANUT),
+    ]);
+    expect(both.map((res) => res.status).sort()).toEqual([200, 409]);
+    const profiles = await db
+      .select({ version: s.clientDietaryProfiles.version })
+      .from(s.clientDietaryProfiles)
+      .where(eq(s.clientDietaryProfiles.clientId, clientId));
+    expect(profiles).toHaveLength(version + 1);
+  });
+
+  it('refuses a save that waited while another one was stored', async () => {
+    const clientId = await addClient('Late save client', seeded.outletId, seeded.coachId);
+    await okJson(await save(clientId, []));
+    const original = db.transaction.bind(db);
+    const spy = vi.spyOn(db, 'transaction').mockImplementationOnce(async (run, config) => {
+      await okJson(await saveFrom(clientId, 1, PEANUT));
+      return original(run, config);
+    });
+    const late = await saveFrom(clientId, 1, EGG);
+    spy.mockRestore();
+    expect(late.status).toBe(409);
+    expect(
+      await okJson(await send(tokenCoach, 'GET', `/v1/clients/${clientId}/dietary-profile`)),
+    ).toMatchObject({ profile: { version: 2, restrictions: PEANUT } });
+  });
+
+  it('saves without a version, as before', async () => {
+    const clientId = await addClient('No version client', seeded.outletId, seeded.coachId);
+    expect(await versionIn(await save(clientId, EGG))).toBe(1);
+    expect(await versionIn(await save(clientId, PEANUT))).toBe(2);
+  });
+});

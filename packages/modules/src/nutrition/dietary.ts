@@ -1,4 +1,5 @@
 import { and, asc, eq } from 'drizzle-orm';
+import { err, ok, type Result } from '@gymos/core';
 import {
   assertNoRestrictedFoods,
   type ReligiousCode,
@@ -132,6 +133,8 @@ export type PutProfileResult = {
   profile: DietaryProfile;
   planFlagged: boolean;
 };
+
+export type PutProfileError = { code: 'DIETARY_PROFILE_CHANGED' };
 
 export type DietaryPreview = {
   /** Whether saving these restrictions moves `plan` to NEEDS_REVIEW (the save's `planFlagged`). */
@@ -281,7 +284,8 @@ export const putProfile = async (
   principal: { userId: string; outletId: string },
   clientId: string,
   restrictions: RestrictionInput[],
-): Promise<PutProfileResult> => {
+  madeFromVersion?: number,
+): Promise<Result<PutProfileResult, PutProfileError>> => {
   const profile = await db.transaction(async (tx) => {
     // Locks the client's row, as publishPlan does: a profile write and a publish for one client
     // run one after the other. NO KEY UPDATE, because two of these exclude each other while a
@@ -291,8 +295,15 @@ export const putProfile = async (
       .from(s.clients)
       .where(eq(s.clients.id, clientId))
       .for('no key update');
+    if (
+      madeFromVersion !== undefined &&
+      ((await getActiveProfile(tx, clientId))?.version ?? 0) !== madeFromVersion
+    ) {
+      return null;
+    }
     return writeDietaryProfileTx(tx, principal, clientId, restrictions);
   });
+  if (profile === null) return err({ code: 'DIETARY_PROFILE_CHANGED' });
 
   // Immediate re-validation of the published plan against the NEW restrictions.
   const { plan, conflicts, ruleConflicts } = await previewProfile(db, clientId, restrictions);
@@ -318,8 +329,8 @@ export const putProfile = async (
       violation,
     }));
 
-  return {
+  return ok({
     profile,
     planFlagged,
-  };
+  });
 };
