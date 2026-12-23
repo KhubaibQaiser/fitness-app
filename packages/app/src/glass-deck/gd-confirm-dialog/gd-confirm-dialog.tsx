@@ -52,7 +52,7 @@ export const GdConfirmDialog = ({
             <button ref={d.keepRef} type="button" className="keep" onClick={onKeep}>
               {keepLabel}
             </button>
-            <button type="button" className={calm ? 'drop calm' : 'drop'} onClick={onDrop}>
+            <button type="button" className={calm ? 'gd-ask-go' : 'drop'} onClick={onDrop}>
               {dropLabel}
             </button>
           </span>
