@@ -457,6 +457,8 @@ export const usePlanDeckEdit = ({
       }
       const { row } = pick;
       refocus.current = `swap-${row.id}`;
+      wanted.current.delete(row.id);
+      setAmounts((all) => without(all, row.id));
       void reshape(
         row,
         to,
