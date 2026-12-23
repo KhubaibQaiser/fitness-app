@@ -589,11 +589,11 @@ export const api = {
   dietary: {
     get: (clientId: string) =>
       request<{ profile: T.DietaryProfile }>('GET', `/v1/clients/${clientId}/dietary-profile`),
-    put: (clientId: string, restrictions: T.Restriction[]) =>
+    put: (clientId: string, restrictions: T.Restriction[], version?: number) =>
       request<{ profile: NonNullable<T.DietaryProfile>; planFlagged: boolean }>(
         'PUT',
         `/v1/clients/${clientId}/dietary-profile`,
-        { restrictions },
+        { restrictions, version },
       ),
     /** What `put` with the same restrictions would flag, without writing (F7.6). */
     preview: (clientId: string, restrictions: T.Restriction[]) =>
@@ -721,6 +721,13 @@ export const api = {
         {},
         { idempotent: true },
       ),
+    replaceMeals: (
+      planId: string,
+      body: { generationId: string | null; override?: { reason: string } },
+    ) =>
+      request<T.PlanWithItems>('POST', `/v1/meal-plans/${planId}/regenerate`, body, {
+        idempotent: true,
+      }),
     dietPlanPdf: (planId: string): Promise<Blob> =>
       requestBlob(`/v1/meal-plans/${planId}/diet-plan.pdf`),
     /** Only a draft; answers 204 with no body (F7.5). */

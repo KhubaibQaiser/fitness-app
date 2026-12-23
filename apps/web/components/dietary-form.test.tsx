@@ -305,6 +305,61 @@ describe('the dietary form (S09)', () => {
   const codes = (call: number) =>
     (api.save.mock.calls[call]?.[0] as Restriction[]).map((r) => r.code).sort();
 
+  describe.each<[string, Restriction]>([
+    ['severe allergy', { type: 'ALLERGY_SEVERE', code: 'allergen:fish' }],
+    ['mild allergy', { type: 'ALLERGY_MILD', code: 'allergen:fish', note: 'raw only' }],
+    ['food rule', { type: 'RELIGIOUS', code: 'diet:halal' }],
+    ['disliked food', { type: 'DISLIKE', code: 'food:karela' }],
+    ['preferred food', { type: 'PREFERRED', code: 'preferred:f1', note: 'Daal' }],
+  ])('another coach and a %s, around a lost save', (_kind, entry) => {
+    it.each([true, false])(
+      'leaves it off when they removed it (first try stored: %s)',
+      async (isStored) => {
+        api.profile = { version: 2, restrictions: [PEANUT, OKRA, entry] };
+        await draw();
+        await press('Milk');
+        await lose();
+        api.filed.mockResolvedValue(isStored ? [PEANUT, OKRA, MILK] : [PEANUT, OKRA]);
+        await press('Try again');
+        await pass(1000);
+        if (isStored) expect(api.save).toHaveBeenCalledOnce();
+        else expect(codes(1)).toEqual(['allergen:milk', 'allergen:peanut', 'food:okra']);
+        expect(toasts.success).toHaveBeenCalledOnce();
+      },
+    );
+
+    it.each([true, false])(
+      'leaves it off when this coach then changes something else (first try stored: %s)',
+      async (isStored) => {
+        api.profile = { version: 2, restrictions: [PEANUT, OKRA, entry] };
+        await draw();
+        await press('Milk');
+        await lose();
+        api.filed.mockResolvedValue(isStored ? [PEANUT, OKRA, MILK] : [PEANUT, OKRA]);
+        await press('Egg');
+        await press('Save profile');
+        await pass(1000);
+        expect(codes(1)).toEqual(['allergen:egg', 'allergen:milk', 'allergen:peanut', 'food:okra']);
+      },
+    );
+
+    it.each([true, false])(
+      'keeps it when they added it (first try stored: %s)',
+      async (isStored) => {
+        await draw();
+        await press('Milk');
+        await lose();
+        api.filed.mockResolvedValue(isStored ? [PEANUT, OKRA, MILK, entry] : [PEANUT, OKRA, entry]);
+        await press('Egg');
+        await press('Save profile');
+        await pass(1000);
+        expect(codes(1)).toEqual(
+          ['allergen:egg', 'allergen:milk', 'allergen:peanut', 'food:okra', entry.code].sort(),
+        );
+      },
+    );
+  });
+
   it('puts an allergy back on the server when the lost save had removed it', async () => {
     await draw();
     await press('Peanut');

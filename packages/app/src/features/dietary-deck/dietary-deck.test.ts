@@ -32,6 +32,32 @@ describe('the edits', () => {
   });
 });
 
+describe('the edits after a save with no clear answer', () => {
+  const FISH: Restriction = { type: 'ALLERGY_SEVERE', code: 'allergen:fish' };
+  it('keeps an entry on once this coach put it back, also when the lost save had removed it', () => {
+    const off = dietaryToggled([PEANUT], NO_EDITS, PEANUT);
+    const on = dietaryToggled([PEANUT], off, PEANUT, true);
+    expect(dietaryApplied([PEANUT], on)).toEqual([PEANUT]);
+    expect(dietaryApplied([], on)).toEqual([PEANUT]);
+  });
+  it('keeps an entry off once this coach took it back, also when the lost save had added it', () => {
+    const on = dietaryToggled([PEANUT], NO_EDITS, MILK);
+    const off = dietaryToggled([PEANUT], on, MILK, true);
+    expect(dietaryApplied([PEANUT], off)).toEqual([PEANUT]);
+    expect(dietaryApplied([PEANUT, MILK], off)).toEqual([PEANUT]);
+  });
+  it('puts an entry back as it was filed', () => {
+    const off = dietaryToggled([MILD], NO_EDITS, MILD);
+    const on = dietaryToggled([MILD], off, { type: 'ALLERGY_SEVERE', code: MILD.code }, true);
+    expect(dietaryApplied([], on)).toEqual([MILD]);
+  });
+  it('leaves what this coach never touched as the newest list has it', () => {
+    const edits = dietaryToggled([PEANUT, FISH], NO_EDITS, MILK, true);
+    expect(dietaryApplied([PEANUT], edits)).toEqual([PEANUT, MILK]);
+    expect(dietaryApplied([PEANUT, DISLIKE], edits)).toEqual([PEANUT, DISLIKE, MILK]);
+  });
+});
+
 const conflict = (foodId: string, foodName: string, allergen: string, day = 1) => ({
   itemId: `${foodId}${allergen}${day}`,
   foodId,

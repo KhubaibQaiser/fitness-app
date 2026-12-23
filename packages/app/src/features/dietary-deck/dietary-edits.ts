@@ -18,23 +18,15 @@ export const dietaryToggled = (
   filed: readonly Restriction[],
   edits: DietaryEdits,
   item: Restriction,
+  isKept = false,
 ): DietaryEdits => {
   const add = edits.add.filter((r) => r.code !== item.code);
   const drop = edits.drop.filter((code) => code !== item.code);
-  const onFile = has(filed, item.code);
+  const onFile = filed.find((r) => r.code === item.code);
   if (has(dietaryApplied(filed, edits), item.code))
-    return { add, drop: onFile ? [...drop, item.code] : drop };
-  return { add: onFile ? add : [...add, item], drop };
+    return { add, drop: isKept || onFile !== undefined ? [...drop, item.code] : drop };
+  return { add: isKept || onFile === undefined ? [...add, onFile ?? item] : add, drop };
 };
 
 export const dietaryChanged = (filed: readonly Restriction[], edits: DietaryEdits): boolean =>
   edits.add.some((r) => !has(filed, r.code)) || edits.drop.some((code) => has(filed, code));
-
-export const dietaryAsShown = (
-  list: readonly Restriction[],
-  edits: DietaryEdits,
-  tried: readonly string[],
-): DietaryEdits => ({
-  add: list,
-  drop: [...edits.drop, ...tried.filter((code) => !has(list, code))],
-});
