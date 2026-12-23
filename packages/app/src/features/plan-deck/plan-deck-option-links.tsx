@@ -1,0 +1,39 @@
+'use client';
+
+import { View } from 'tamagui';
+import { GdIcon } from '@gymos/ui';
+import { PlanDeckNotSaved } from './plan-deck-not-saved';
+import type { PlanDeckEditModel } from './use-plan-deck-edit';
+
+export const PlanDeckOptionLinks = ({ edit }: { edit: PlanDeckEditModel }) => {
+  const building = edit.renew !== null && edit.renew.error === null;
+  return (
+    <>
+      <View className="sh-links">
+        <button
+          type="button"
+          className="lnk"
+          data-focus="add"
+          aria-disabled={edit.reshaping || undefined}
+          onClick={edit.startAdd}
+        >
+          <GdIcon name="plus" use="wellHeading" color="currentColor" />
+          Add a food
+        </button>
+        <button
+          type="button"
+          className="lnk"
+          aria-busy={building}
+          aria-disabled={edit.reshaping || undefined}
+          onClick={edit.newMeal}
+        >
+          <GdIcon name="swap" use="wellHeading" color="currentColor" />
+          {building ? 'Building a new meal…' : 'New meal for this option'}
+        </button>
+      </View>
+      {typeof edit.renew?.error !== 'string' ? null : (
+        <PlanDeckNotSaved line={edit.renew.error} onRetry={edit.newMeal} />
+      )}
+    </>
+  );
+};

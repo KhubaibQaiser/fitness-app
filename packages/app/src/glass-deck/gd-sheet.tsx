@@ -24,6 +24,7 @@ export const GdSheet = ({
   open,
   onClose,
   title,
+  titleMark,
   hint,
   closeName,
   initialFocus,
@@ -99,6 +100,7 @@ export const GdSheet = ({
           {closeName === undefined ? (
             <Text nativeID={s.titleId} style={[s.text.title, { color: s.c.ink }]}>
               {title}
+              {titleMark === undefined ? null : <> {titleMark}</>}
             </Text>
           ) : (
             // The title and its close button (Tools 5.11, `sh-h`): the button sits 8 into the padding.

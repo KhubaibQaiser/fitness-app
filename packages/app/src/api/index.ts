@@ -459,6 +459,8 @@ export const usePublishPlan = (planId: string, clientId: string) => {
 export const useRegenerateMeal = (planId: string, clientId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
+    networkMode: 'always',
+    scope: { id: `plan:${planId}` },
     mutationFn: ({ day, mealIndex }: { day: number; mealIndex: number }) =>
       api.plans.regenerateMeal(planId, day, mealIndex),
     onSuccess: (data) => {

@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { Food, PlanOp } from '@gymos/contracts';
-import { usePatchPlan } from '../../api';
+import { usePatchPlan, useRegenerateMeal } from '../../api';
 import { startGrams, stepped } from './plan-deck-amount';
 import { itemSaveFailure, PLAN_MOVED } from './plan-deck-draft';
+import { buildFailure } from './plan-deck-options';
 import {
   capital,
   grams,
   thousands,
+  type PlanDeckMeal,
   type PlanDeckSheet,
   type PlanDeckSheetRow,
 } from './plan-deck-view';
@@ -18,11 +20,13 @@ type Save = {
   error: string | null;
   retry: (() => void) | null;
 };
-type Pick = { kind: 'add' } | { kind: 'swap'; row: PlanDeckSheetRow };
+type Picking = { kind: 'add' } | { kind: 'swap'; row: PlanDeckSheetRow };
+type Renew = { optionKey: string; error: string | null };
 type Adding = {
   optionKey: string;
   name: string;
   grams: number;
+  saved: boolean;
   error: string | null;
   retry: (() => void) | null;
 };
@@ -43,25 +47,33 @@ export const usePlanDeckEdit = ({
   planId,
   optionKey,
   sheet,
+  meal,
   checking,
   say,
   reload,
   reopen,
+  edited,
+  added,
 }: {
   clientId: string;
   planId: string | null;
   optionKey: string | null;
   sheet: PlanDeckSheet | null;
+  meal: Pick<PlanDeckMeal, 'name' | 'aimKcal'> | null;
   checking: boolean;
   say: (text: string) => void;
   reload: () => void;
   reopen: (optionKey: string) => void;
+  edited: () => void;
+  added: (optionKey: string) => void;
 }) => {
   const patch = usePatchPlan(planId ?? '', clientId);
+  const regenerate = useRegenerateMeal(planId ?? '', clientId);
+  const [renew, setRenew] = useState<Renew | null>(null);
   const [amounts, setAmounts] = useState<Readonly<Record<string, number>>>({});
   const [saves, setSaves] = useState<Readonly<Record<string, Save>>>({});
   const [adding, setAdding] = useState<Adding | null>(null);
-  const [pick, setPick] = useState<Pick | null>(null);
+  const [pick, setPick] = useState<Picking | null>(null);
   const [told, setTold] = useState<Told | null>(null);
   const [bump, setBump] = useState<{ optionKey: string; n: number } | null>(null);
   const wanted = useRef(new Map<string, number>());
@@ -78,6 +90,10 @@ export const usePlanDeckEdit = ({
         : `${told.text} Option total ${thousands.format(sheet.total.kcal)} kilocalories, ${RANGE[sheet.total.tone]}.`,
     );
   }, [told, checking, sheet, optionKey]);
+
+  useEffect(() => {
+    if (adding !== null && adding.saved && !checking) setAdding(null);
+  }, [adding, checking]);
 
   const settle = (id: string, kind: Save['kind']) => {
     wanted.current.delete(id);
@@ -96,6 +112,7 @@ export const usePlanDeckEdit = ({
     setAmounts({});
     setSaves({});
     setAdding(null);
+    setRenew(null);
     setPick(null);
     reload();
     say(PLAN_MOVED);
@@ -104,6 +121,7 @@ export const usePlanDeckEdit = ({
 
   const saveAmount = async (row: PlanDeckSheetRow, key: string) => {
     if (stepping.current.has(row.id)) return;
+    edited();
     stepping.current.add(row.id);
     setSaves((s) => ({ ...s, [row.id]: { kind: 'amount', error: null, retry: null } }));
     let saved: number | undefined;
@@ -143,6 +161,7 @@ export const usePlanDeckEdit = ({
   ) => {
     if (reshaping.current) return;
     reshaping.current = true;
+    edited();
     setSaves((s) => ({ ...s, [row.id]: { kind, error: null, retry: null } }));
     try {
       await patch.mutateAsync([op]);
@@ -167,9 +186,10 @@ export const usePlanDeckEdit = ({
   const add = async (food: Food, to: { key: string; edit: NonNullable<PlanDeckSheet['edit']> }) => {
     if (reshaping.current) return;
     reshaping.current = true;
+    edited();
     const name = capital(food.name);
     const amount = startGrams(food);
-    const row = { optionKey: to.key, name, grams: amount };
+    const row = { optionKey: to.key, name, grams: amount, saved: false };
     setAdding({ ...row, error: null, retry: null });
     try {
       await patch.mutateAsync([
@@ -182,7 +202,8 @@ export const usePlanDeckEdit = ({
           portionGrams: amount,
         },
       ]);
-      setAdding(null);
+      setAdding({ ...row, saved: true, error: null, retry: null });
+      added(to.key);
       say(`${name}, ${grams(amount)}, added to option ${to.edit.letter}. Saved.`);
     } catch (cause) {
       const failure = refused('add', cause, to.key);
@@ -197,8 +218,35 @@ export const usePlanDeckEdit = ({
     }
   };
 
+  const newMeal = async (key: string, option: NonNullable<PlanDeckSheet['edit']>) => {
+    if (reshaping.current || meal === null) return;
+    reshaping.current = true;
+    edited();
+    setRenew({ optionKey: key, error: null });
+    try {
+      await regenerate.mutateAsync({ day: option.option, mealIndex: option.mealIndex });
+      setRenew(null);
+      setBump((b) => ({ optionKey: key, n: (b?.n ?? 0) + 1 }));
+      setTold({ optionKey: key, text: `New meal for option ${option.letter}.` });
+    } catch (cause) {
+      console.error('[plan.regenerate-meal] failed', { clientId, planId, cause });
+      const failure = buildFailure(cause, meal, 'Nothing was changed.');
+      if (failure.kind === 'moved') {
+        setRenew(null);
+        reload();
+        say(PLAN_MOVED);
+      } else {
+        setRenew({ optionKey: key, error: failure.line });
+        reopen(key);
+      }
+    } finally {
+      reshaping.current = false;
+    }
+  };
+
   const reshapingNow =
-    (adding !== null && adding.error === null) ||
+    (renew !== null && renew.error === null) ||
+    (adding !== null && !adding.saved && adding.error === null) ||
     Object.values(saves).some((s) => s.kind !== 'amount' && s.error === null);
 
   return {
@@ -206,7 +254,18 @@ export const usePlanDeckEdit = ({
     bump,
     refocus,
     reshaping: reshapingNow,
-    adding: adding !== null && adding.optionKey === optionKey ? adding : null,
+    adding:
+      adding !== null &&
+      adding.optionKey === optionKey &&
+      !(adding.saved && (sheet?.rows.length ?? 0) > 0)
+        ? adding
+        : null,
+    renew: renew !== null && renew.optionKey === optionKey ? renew : null,
+    newMeal: () => {
+      const option = sheet?.edit ?? null;
+      if (optionKey !== null && option !== null && !reshapingNow) void newMeal(optionKey, option);
+    },
+    bumpAt: (key: string) => setBump((b) => ({ optionKey: key, n: (b?.n ?? 0) + 1 })),
     amountOf: (row: PlanDeckSheetRow) => amounts[row.id] ?? row.grams,
     saveOf: (row: PlanDeckSheetRow) => saves[row.id] ?? null,
     step: (row: PlanDeckSheetRow, direction: 1 | -1) => {
@@ -238,7 +297,11 @@ export const usePlanDeckEdit = ({
     },
     choose: (food: Food) => {
       const to = sheet?.edit ?? null;
-      if (pick === null || optionKey === null || to === null) return;
+      if (optionKey === null || to === null) return;
+      if (pick === null) {
+        void add(food, { key: optionKey, edit: to });
+        return;
+      }
       setPick(null);
       if (pick.kind === 'add') {
         refocus.current = 'add';
@@ -255,6 +318,7 @@ export const usePlanDeckEdit = ({
     closed: () => {
       setPick(null);
       setAdding((a) => (a !== null && a.error !== null ? null : a));
+      setRenew((r) => (r !== null && r.error !== null ? null : r));
     },
   };
 };

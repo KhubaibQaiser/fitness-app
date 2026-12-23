@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useId, useRef, useState, type RefObject } from 'react';
 import type { Food } from '@gymos/contracts';
 import { useFoods } from '../../api';
 import { capital, thousands } from './plan-deck-view';
@@ -27,7 +27,12 @@ export const foodHits = (
     });
 };
 
-export const usePlanDeckFoodSearch = (blocked: Readonly<Record<string, string>>) => {
+export const usePlanDeckFoodSearch = (
+  blocked: Readonly<Record<string, string>>,
+  given?: RefObject<HTMLInputElement | null>,
+) => {
+  const own = useRef<HTMLInputElement | null>(null);
+  const field = given ?? own;
   const [value, setValue] = useState('');
   const query = value.trim();
   const foods = useFoods(query === '' ? undefined : query);
@@ -35,7 +40,12 @@ export const usePlanDeckFoodSearch = (blocked: Readonly<Record<string, string>>)
   return {
     id: useId(),
     value,
+    field,
     set: setValue,
+    clear: () => {
+      setValue('');
+      field.current?.focus({ preventScroll: true });
+    },
     hits,
     status:
       query === '' || hits.length > 0

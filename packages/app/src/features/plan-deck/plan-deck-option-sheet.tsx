@@ -1,108 +1,110 @@
 'use client';
 
 import { View } from 'tamagui';
-import { GdIcon } from '@gymos/ui';
 import { GdSheet } from '../../glass-deck/gd-sheet';
-import { PlanDeckAddingRow } from './plan-deck-adding-row';
-import { PlanDeckCount } from './plan-deck-count';
-import { PlanDeckFoodRow } from './plan-deck-food-row';
 import { PlanDeckFoodSearch } from './plan-deck-food-search';
+import { PlanDeckOptionFoods } from './plan-deck-option-foods';
+import { PlanDeckOptionLinks } from './plan-deck-option-links';
 import type { PlanDeckSheet } from './plan-deck-view';
 import type { PlanDeckEditModel } from './use-plan-deck-edit';
 import { usePlanDeckOptionSheet } from './use-plan-deck-option-sheet';
 
 export const PlanDeckOptionSheet = ({
   sheet: s,
+  fresh,
   open,
   edit,
   onSay,
+  onRemove,
   onClose,
 }: {
   sheet: PlanDeckSheet | null;
+  fresh: boolean;
   open: boolean;
   edit: PlanDeckEditModel;
   onSay: (text: string) => void;
+  onRemove: () => void;
   onClose: () => void;
 }) => {
-  const { body, done } = usePlanDeckOptionSheet(open, edit);
+  const { body, done, field } = usePlanDeckOptionSheet(open, edit);
   if (s === null) return null;
   const picking = s.edit === null ? null : edit.pick;
+  const started = s.rows.length > 0 || edit.adding !== null;
   return (
     <GdSheet
       open={open}
       onClose={picking === null ? onClose : edit.leavePick}
       title={s.title}
+      titleMark={
+        fresh ? (
+          <i className="chip off">
+            <i />
+            New
+          </i>
+        ) : undefined
+      }
       hint={s.hint ?? undefined}
-      initialFocus={done}
+      initialFocus={fresh ? field : done}
       pinnedFoot
     >
       <View ref={body} className="gd-pls">
         {picking !== null && s.edit !== null ? (
           <PlanDeckFoodSearch
+            key="pick"
             label={picking.kind === 'add' ? 'Add a food' : `Swap ${picking.row.name}`}
             blocked={s.edit.blocked}
             onPick={edit.choose}
             onSay={onSay}
           />
+        ) : fresh && s.edit !== null ? (
+          <PlanDeckFoodSearch
+            key="build"
+            label="Add a food"
+            blocked={s.edit.blocked}
+            fieldRef={field}
+            busy={edit.reshaping}
+            onPick={edit.choose}
+            onSay={onSay}
+          >
+            {started ? (
+              <>
+                <p className="sh-h">{`In option ${s.edit.letter}`}</p>
+                <PlanDeckOptionFoods sheet={s} edit={edit} />
+              </>
+            ) : (
+              <p className="empty5">
+                {`No foods yet. Option ${s.edit.letter} is saved with the first food you add; the client sees nothing until you publish.`}
+              </p>
+            )}
+          </PlanDeckFoodSearch>
         ) : (
           <View className="sh-b">
-            <ul className="it">
-              {s.rows.map((r) => (
-                <PlanDeckFoodRow
-                  key={r.id}
-                  row={r}
-                  edit={s.edit === null ? null : edit}
-                  only={s.rows.length < 2}
-                />
-              ))}
-              {edit.adding === null ? null : <PlanDeckAddingRow a={edit.adding} />}
-            </ul>
-            <View className="tot">
-              <span className={s.total.tone === 'off' ? 'ov' : undefined}>
-                {s.total.tone === 'none' ? null : (
-                  <GdIcon
-                    name={s.total.tone === 'in' ? 'check' : 'alert'}
-                    use="mark"
-                    color="currentColor"
-                  />
-                )}
-                {s.total.text}
-              </span>
-              <b>
-                <PlanDeckCount value={s.total.kcal} />
-              </b>
-            </View>
-            {s.edit === null ? null : (
-              <View className="sh-links">
-                <button
-                  type="button"
-                  className="lnk"
-                  data-focus="add"
-                  aria-disabled={edit.reshaping || undefined}
-                  onClick={edit.startAdd}
-                >
-                  <GdIcon name="plus" use="wellHeading" color="currentColor" />
-                  Add a food
-                </button>
-              </View>
-            )}
+            <PlanDeckOptionFoods sheet={s} edit={edit} />
+            {s.edit === null ? null : <PlanDeckOptionLinks edit={edit} />}
           </View>
         )}
         <View className="row2">
-          {picking === null ? (
-            <button
-              ref={done}
-              type="button"
-              data-focus="done"
-              className={s.edit === null ? 'act quiet' : 'act a-go'}
-              onClick={onClose}
-            >
-              Done
-            </button>
-          ) : (
+          {picking !== null ? (
             <button type="button" className="act quiet" onClick={edit.leavePick}>
               Back
             </button>
+          ) : (
+            <>
+              {s.edit === null || s.edit.only || s.rows.length === 0 ? null : (
+                <button type="button" className="act danger" onClick={onRemove}>
+                  Remove option
+                </button>
+              )}
+              <button
+                ref={done}
+                type="button"
+                data-focus="done"
+                className={s.edit === null || !started ? 'act quiet' : 'act a-go'}
+                onClick={onClose}
+              >
+                {started ? 'Done' : 'Cancel'}
+              </button>
+            </>
           )}
         </View>
       </View>

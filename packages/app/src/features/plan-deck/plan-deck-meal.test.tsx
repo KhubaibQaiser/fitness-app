@@ -2,11 +2,25 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import type { PlanDeckMeal as Meal, PlanDeckOption } from './plan-deck-view';
+import type { PlanDeckMealWork } from './use-plan-deck-options';
 
 vi.mock('tamagui', () => ({
-  View: ({ className, children }: { className?: string; children?: ReactNode }) => (
-    <section className={className}>{children}</section>
+  View: ({
+    className,
+    role,
+    children,
+  }: {
+    className?: string;
+    role?: string;
+    children?: ReactNode;
+  }) => (
+    <section className={className} role={role}>
+      {children}
+    </section>
   ),
+}));
+vi.mock('@gymos/ui', () => ({
+  GdIcon: ({ name }: { name: string }) => <i data-icon={name} />,
 }));
 vi.mock('../../glass-deck/gd-segmented', () => ({
   GdSegmented: (p: Record<string, unknown>) => (
@@ -40,16 +54,35 @@ const option = (n: number, alert: 'over' | 'flag' | null = null) =>
 const meal = (n: number, alerts: ('over' | 'flag' | null)[] = []): Meal => ({
   key: '0',
   name: 'Breakfast',
+  aimKcal: '640',
+  add: null,
   options: Array.from({ length: n }, (_, i) => option(i + 1, alerts[i] ?? null)),
 });
-const html = (m: Meal, chosen = '0.1', slide: 'r' | 'l' | null = null) =>
+const idle: PlanDeckMealWork = {
+  add: null,
+  held: false,
+  building: null,
+  failed: null,
+  undo: null,
+};
+const html = (
+  m: Meal,
+  chosen = '0.1',
+  slide: 'r' | 'l' | null = null,
+  work: Partial<PlanDeckMealWork> = {},
+) =>
   renderToStaticMarkup(
     <PlanDeckMeal
       m={m}
       chosen={chosen}
       slide={slide}
+      work={{ ...idle, ...work }}
       onChoose={() => undefined}
       onOpen={() => undefined}
+      onAdd={() => undefined}
+      onAgain={() => undefined}
+      onSelf={() => undefined}
+      onUndo={() => undefined}
     />,
   );
 const props = (h: string) => {
@@ -95,5 +128,40 @@ describe('a meal shows one option at a time (v5 17.6, O415 to O417)', () => {
   it("three options: a hidden option's problem shows on its segment", () => {
     const p = props(html(meal(3, [null, 'over', 'flag'])));
     expect(p.items.map((i) => i.alert ?? null)).toEqual([null, 'over', 'flag']);
+  });
+});
+
+describe('adding an option to a draft (17.7)', () => {
+  it('one option: the row holds only the add button, named for the meal', () => {
+    const h = html(meal(1), '0.1', null, { add: 'B' });
+    expect(h).not.toContain('data-props');
+    expect(h).toContain('aria-label="Add option B to Breakfast"');
+  });
+  it('building: the new segment is pressed and waits, and the stage line stands in for the option', () => {
+    const h = html(meal(2), '0.1', null, {
+      held: true,
+      building: { mealKey: '0', letter: 'C', key: null },
+    });
+    const p = props(h);
+    expect(p.value).toBe('building');
+    expect(p.items.at(-1)).toMatchObject({ label: 'C', name: 'Option C, being built' });
+    expect(h).toContain('Building option C: allowed foods, fitted to about 640 kcal');
+    expect(h).not.toContain('data-option');
+  });
+  it('a failed build is an alert with both ways on, over the option that was there', () => {
+    const h = html(meal(1), '0.1', null, {
+      failed: { mealKey: '0', letter: 'B', line: 'Why. Nothing was added.' },
+    });
+    expect(h).toContain('role="alert"');
+    expect(h).toContain('Couldn&#x27;t build option B');
+    expect(h).toContain('Try again');
+    expect(h).toContain('Build it yourself');
+    expect(h).toContain('data-option="0.1"');
+  });
+  it('an added option offers Undo', () => {
+    const undo = { mealKey: '0', key: '0.2', letter: 'B', before: '0.1', busy: false, error: '' };
+    const h = html(meal(2), '0.2', null, { undo });
+    expect(h).toContain('Option B added by the planner.');
+    expect(h).toContain('>Undo<');
   });
 });

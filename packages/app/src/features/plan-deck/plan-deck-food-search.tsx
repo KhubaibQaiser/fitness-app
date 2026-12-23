@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode, RefObject } from 'react';
 import { View } from 'tamagui';
 import type { Food } from '@gymos/contracts';
 import { usePlanDeckFoodSearch } from './use-plan-deck-food-search';
@@ -9,13 +10,19 @@ export const PlanDeckFoodSearch = ({
   blocked,
   onPick,
   onSay,
+  fieldRef,
+  busy = false,
+  children,
 }: {
   label: string;
   blocked: Readonly<Record<string, string>>;
   onPick: (food: Food) => void;
   onSay: (text: string) => void;
+  fieldRef?: RefObject<HTMLInputElement | null>;
+  busy?: boolean;
+  children?: ReactNode;
 }) => {
-  const s = usePlanDeckFoodSearch(blocked);
+  const s = usePlanDeckFoodSearch(blocked, fieldRef);
   return (
     <>
       <View className="q5">
@@ -23,6 +30,7 @@ export const PlanDeckFoodSearch = ({
           {label}
         </label>
         <input
+          ref={s.field}
           id={s.id}
           className="fld"
           type="search"
@@ -40,10 +48,13 @@ export const PlanDeckFoodSearch = ({
               <li key={h.food.id}>
                 <button
                   type="button"
-                  aria-disabled={h.blocked !== null || undefined}
+                  aria-disabled={h.blocked !== null || busy || undefined}
                   onClick={() => {
-                    if (h.blocked === null) onPick(h.food);
-                    else onSay(`${h.name}. ${h.blocked}.`);
+                    if (busy) onSay('Still saving the last food.');
+                    else if (h.blocked === null) {
+                      s.clear();
+                      onPick(h.food);
+                    } else onSay(`${h.name}. ${h.blocked}.`);
                   }}
                 >
                   <b>{h.name}</b>
@@ -68,6 +79,7 @@ export const PlanDeckFoodSearch = ({
             ) : null}
           </p>
         )}
+        {children}
       </View>
     </>
   );

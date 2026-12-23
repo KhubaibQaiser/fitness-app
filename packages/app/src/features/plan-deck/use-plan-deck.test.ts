@@ -80,6 +80,7 @@ vi.mock('../../api', async () => ({
   useGeneratePlan: () => m.generate,
   useDownloadDietPlanPdf: () => m.pdf,
   usePatchPlan: () => m.patch,
+  useRegenerateMeal: () => ({ mutateAsync: vi.fn() }),
   useDiscardPlan: () => m.discard,
 }));
 vi.stubGlobal('document', { addEventListener: m.listen, removeEventListener: vi.fn() });

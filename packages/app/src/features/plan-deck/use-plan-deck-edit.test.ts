@@ -4,10 +4,15 @@ import { commit, render, resetRuntime } from '../../glass-deck/fake-react-test-r
 import type { PlanDeckSheet } from './plan-deck-view';
 
 type Sent = { ops: PlanOp[]; ok: () => void; fail: (cause: unknown) => void };
-const m = vi.hoisted(() => ({ sent: [] as Sent[] }));
+type Renewed = { at: unknown; ok: () => void; fail: (cause: unknown) => void };
+const m = vi.hoisted(() => ({ sent: [] as Sent[], renewed: [] as Renewed[] }));
 
 vi.mock('react', async () => (await import('../../glass-deck/fake-react-test-runtime')).fakeReact);
 vi.mock('../../api', () => ({
+  useRegenerateMeal: () => ({
+    mutateAsync: (at: unknown) =>
+      new Promise<void>((resolve, reject) => m.renewed.push({ at, ok: resolve, fail: reject })),
+  }),
   usePatchPlan: () => ({
     mutateAsync: (ops: PlanOp[]) =>
       new Promise<void>((resolve, reject) => m.sent.push({ ops, ok: resolve, fail: reject })),
@@ -23,7 +28,7 @@ const sheetOf = (rows = [rice, dal]): PlanDeckSheet => ({
   hint: null,
   rows,
   total: { tone: 'in', text: 'In range', kcal: 1220 },
-  edit: { mealIndex: 1, mealSlot: 'lunch', option: 2, letter: 'B', blocked: {} },
+  edit: { mealIndex: 1, mealSlot: 'lunch', option: 2, letter: 'B', only: false, blocked: {} },
 });
 const chicken = {
   id: 'f9',
@@ -34,6 +39,8 @@ const chicken = {
 const say = vi.fn();
 const reload = vi.fn();
 const reopen = vi.fn();
+const edited = vi.fn();
+const added = vi.fn();
 let sheet = sheetOf();
 let checking = false;
 const hook = () => {
@@ -43,10 +50,13 @@ const hook = () => {
       planId: 'p1',
       optionKey: '1.2',
       sheet,
+      meal: { name: 'Lunch', aimKcal: '890' },
       checking,
       say,
       reload,
       reopen,
+      edited,
+      added,
     }),
   );
   commit();
@@ -63,9 +73,10 @@ const refusal = (code: string) => new ApiError(409, code, 'x');
 beforeEach(() => {
   resetRuntime();
   m.sent.length = 0;
+  m.renewed.length = 0;
   sheet = sheetOf();
   checking = false;
-  for (const spy of [say, reload, reopen]) spy.mockClear();
+  for (const spy of [say, reload, reopen, edited, added]) spy.mockClear();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 
@@ -189,5 +200,50 @@ describe('swap, remove and add', () => {
     await settled();
     expect(hook().adding).toBeNull();
     expect(say).toHaveBeenCalledWith('Chicken breast, 120 g, added to option B. Saved.');
+  });
+});
+
+describe('a new option built by hand (17.7 B)', () => {
+  it('a food picked with no pick open is added, and the page is told which option it made', async () => {
+    sheet = sheetOf([]);
+    hook().choose(chicken);
+    expect(sent(0).ops).toMatchObject([{ op: 'add', day: 2, mealIndex: 1 }]);
+    expect(edited).toHaveBeenCalled();
+    checking = true;
+    sent(0).ok();
+    await settled();
+    expect(added).toHaveBeenCalledWith('1.2');
+    expect(hook().adding?.name).toBe('Chicken breast');
+    checking = false;
+    sheet = sheetOf([dal]);
+    hook();
+    expect(hook().adding).toBeNull();
+  });
+});
+
+describe('a new meal for the option (5.8)', () => {
+  const renewed = () => {
+    const call = m.renewed.at(-1);
+    if (call === undefined) throw new Error('no new meal asked for');
+    return call;
+  };
+  it('locks the foods while it builds, then bumps the option', async () => {
+    hook().newMeal();
+    expect(renewed().at).toEqual({ day: 2, mealIndex: 1 });
+    expect(hook().reshaping).toBe(true);
+    hook().remove(dal);
+    expect(m.sent).toHaveLength(0);
+    renewed().ok();
+    await settled();
+    expect(hook().reshaping).toBe(false);
+    expect(hook().bump).toEqual({ optionKey: '1.2', n: 1 });
+  });
+  it('says why it could not, and that nothing changed', async () => {
+    hook().newMeal();
+    renewed().fail(refusal('SOLVER_FAILED'));
+    await settled();
+    expect(hook().renew?.error).toBe(
+      "The allowed foods can't reach about 890 kcal for lunch inside the portion limits. Nothing was changed.",
+    );
   });
 });

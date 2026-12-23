@@ -60,6 +60,10 @@ const MOVED = new Set([
   'NOT_FOUND',
   'ITEM_NOT_FOUND',
   'OPTION_GAP',
+  'OPTION_LIMIT',
+  'OPTION_NOT_FOUND',
+  'LAST_OPTION',
+  'MEAL_NOT_FOUND',
 ]);
 
 export const PLAN_MOVED = 'This plan was changed somewhere else, so it was loaded again.';

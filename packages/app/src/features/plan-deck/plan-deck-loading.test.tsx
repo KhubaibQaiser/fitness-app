@@ -31,6 +31,7 @@ vi.mock('./plan-deck-side', () => ({}));
 vi.mock('./plan-deck-stage-line', () => ({}));
 vi.mock('./plan-deck-menu', () => ({ PlanDeckMenu: () => null }));
 vi.mock('./plan-deck-rename-sheet', () => ({ PlanDeckRenameSheet: () => null }));
+vi.mock('./plan-deck-add-sheet', () => ({ PlanDeckAddSheet: () => null }));
 vi.mock('./plan-deck-confirm', () => ({ PlanDeckConfirm: () => null }));
 vi.mock('./plan-deck-option-sheet', () => ({ PlanDeckOptionSheet: () => null }));
 
@@ -57,6 +58,7 @@ vi.mock('./use-plan-deck', () => ({
     },
     draft: { rename: {}, discard: {} },
     sheet: { shown: null, open: false, close: () => undefined },
+    adding: { choice: {}, remove: {} },
     edit: {},
     onBack: () => undefined,
     stage: 0,
