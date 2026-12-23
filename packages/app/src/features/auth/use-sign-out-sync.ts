@@ -33,7 +33,7 @@ export const useSignOutSync = (): void => {
     () =>
       onSignOutElsewhere(() => {
         setSessionPresence(false);
-        afterSessionChange('/login');
+        if (window.location.pathname !== '/login') afterSessionChange('/login');
       }),
     [afterSessionChange],
   );
@@ -42,4 +42,15 @@ export const useSignOutSync = (): void => {
     () => onSessionEndedElsewhere(() => sessionEndedElsewhere(afterSessionChange)),
     [afterSessionChange],
   );
+
+  useEffect(() => {
+    if (!isWeb) return undefined;
+    const startAfresh = (e: PageTransitionEvent) => {
+      if (!e.persisted || window.location.pathname === '/login') return;
+      setSessionPresence(false);
+      window.location.reload();
+    };
+    window.addEventListener('pageshow', startAfresh);
+    return () => window.removeEventListener('pageshow', startAfresh);
+  }, []);
 };

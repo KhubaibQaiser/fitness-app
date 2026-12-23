@@ -29,10 +29,6 @@ export const showSessionEndedToast = (): void => {
   toast.error(AUTH_SESSION_ENDED, undefined, SESSION_ENDED_TOAST_MS);
 };
 
-/**
- * ADR-0030 Decision 2, in this order. The tab whose refresh failed runs it. A `BroadcastChannel`
- * does not hear its own post, so this tab also toasts and leaves; the other tabs do not run this.
- */
 export const sessionEnded = (deps: SessionEndedDeps): void => {
   if (deps.hintLive) deps.markSignedOut();
   deps.clearPresence();
@@ -63,10 +59,6 @@ export const onWebAuthFailure = (): void => {
   });
 };
 
-/**
- * Another tab heard `session-ended`. It shows the same sentence, clears presence, and leaves.
- * It does not post again, and it does not write the hint: the tab that failed already did.
- */
 export const sessionEndedElsewhere = (replace: LeaveForLogin): void => {
   setSessionPresence(false);
   if (location.pathname === '/login') showSessionEndedToast();

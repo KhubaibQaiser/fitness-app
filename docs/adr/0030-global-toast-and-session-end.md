@@ -92,7 +92,7 @@ Depends on PR 1. Web only, plus deleting `GateGuard` on both shells.
 
 **Status of this note: proposed.** Only the owner accepts it. It follows ruling O473 and changes steps 4 and 5 of Decision 2, on web only.
 
-- **The move.** Leaving for `/login` is `window.location.replace`, not the router's `replace`, for the Sign out button, an ended session, and both of their other-tab twins. Next's guide gives a full page load for logout, because it keeps recent pages mounted under Cache Components ([Preserving UI state, "State and authentication"](https://nextjs.org/docs/app/guides/preserving-ui-state)). The move to `/` after sign-in stays inside the app.
+- **The move.** Leaving for `/login` is `window.location.replace`, not the router's `replace`, for the Sign out button, an ended session, and both of their other-tab twins. Next's guide gives a full page load for logout ([Preserving UI state, "State and authentication"](https://nextjs.org/docs/app/guides/preserving-ui-state)). The move to `/` after sign-in stays inside the app.
 - **The messages.** A page load ends the toast and the memory the two messages lived in. The address carries a fixed word instead, as O162 does with `from=today`: `/login?notice=session-ended` or `/login?notice=sign-out-unconfirmed`. Only those exact words count, and never as text or a destination. The sign-in screen shows the message once and puts the plain address back. Nothing is stored on the device.
 - **Step 4 moves after step 5.** The toast shows on the sign-in page. A tab already on `/login` shows it at once and does not load again. A tab whose own refresh fails on `/signup` or `/forgot-password` stays there, as before.
 - **The cost.** Text that was typed and not saved is lost when a session ends, for the same coach too.
