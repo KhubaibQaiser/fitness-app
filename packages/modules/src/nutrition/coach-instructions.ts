@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm';
-import { NUMERIC_CLAIM_PATTERN } from '@gymos/ai';
+import { hasContactDetails, NUMERIC_CLAIM_PATTERN } from '@gymos/ai';
 import { err, ok, type Result } from '@gymos/core';
 import { schema as s, type Db, type DbOrTx } from '@gymos/db';
 import { writeAudit } from '../shared/audit';
@@ -83,7 +83,9 @@ const paragraphs = (plainText: string): string =>
 export const formattedInstructions = (row: { richText: string; plainText: string }): string =>
   FORMATTED.test(row.richText) ? row.richText : paragraphs(row.plainText);
 
-export type InstructionsError = { code: 'INSTRUCTIONS_REFUSED' | 'INSTRUCTIONS_TOO_LONG' };
+export type InstructionsError = {
+  code: 'INSTRUCTIONS_REFUSED' | 'INSTRUCTIONS_TOO_LONG' | 'INSTRUCTIONS_CONTACT_DETAILS';
+};
 
 export const readInstructions = (
   raw: string,
@@ -96,6 +98,7 @@ export const readInstructions = (
   if (words.replace(HIDDEN, '') !== words) return err({ code: 'INSTRUCTIONS_REFUSED' });
   if (words.trim().length > MAX_INSTRUCTIONS_LENGTH) return err({ code: 'INSTRUCTIONS_TOO_LONG' });
   const plainText = deriveInstructionsPlainText(sanitizeInstructionsText(words));
+  if (hasContactDetails(plainText)) return err({ code: 'INSTRUCTIONS_CONTACT_DETAILS' });
   if (plainText === '') return ok({ richText: '', plainText });
   return ok({ richText: html ?? paragraphs(plainText), plainText });
 };

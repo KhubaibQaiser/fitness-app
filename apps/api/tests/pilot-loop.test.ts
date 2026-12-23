@@ -879,6 +879,7 @@ describe('the pilot core loop', () => {
     for (const [text, code] of [
       [`<p>${'a'.repeat(2001)}</p>`, 'INSTRUCTIONS_TOO_LONG'],
       ['<p>le&#8203;an</p>', 'INSTRUCTIONS_REFUSED'],
+      ['<p>Call 0300 1234567</p>', 'INSTRUCTIONS_CONTACT_DETAILS'],
     ] as const) {
       const refused = await put(text);
       expect(refused.status).toBe(422);

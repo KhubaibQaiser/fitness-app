@@ -12,6 +12,8 @@ import * as dto from '../schemas';
 const REFUSALS: Record<InstructionsError['code'], string> = {
   INSTRUCTIONS_REFUSED: 'The instructions have characters that cannot be saved.',
   INSTRUCTIONS_TOO_LONG: 'The instructions can be 2,000 characters at most.',
+  INSTRUCTIONS_CONTACT_DETAILS:
+    'Take out emails, phone numbers and links. This text is sent to the AI.',
 };
 
 /**
