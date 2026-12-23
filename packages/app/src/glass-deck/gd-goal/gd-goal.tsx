@@ -37,6 +37,7 @@ export type GdGoalProps = {
   choice?: ReactNode;
   /** Drawn between the goal choice and "Pace" (the intake's Target weight, intake 5.8). */
   field?: ReactNode;
+  foot?: ReactNode;
   /** The helper never turns into the warning; the screen says it in a banner (intake 5.8). */
   calm?: boolean;
   /** The heading carries the required mark (intake 4). */
@@ -61,6 +62,7 @@ export const GdGoal = ({
   desktop,
   choice,
   field,
+  foot,
   calm = false,
   required = false,
   hideEmptyValue = false,
@@ -134,6 +136,7 @@ export const GdGoal = ({
         )}
         <span>{g.helper.text}</span>
       </Text>
+      {foot}
     </GdWellSection>
   );
 };

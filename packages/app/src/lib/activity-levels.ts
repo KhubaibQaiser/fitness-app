@@ -12,3 +12,14 @@ export const ACTIVITY_OPTIONS = ACTIVITY_LEVELS.map((row) => ({
   value: Number(row.value) as 1.2 | 1.375 | 1.55 | 1.725 | 1.9,
   label: row.label,
 }));
+
+export const ACTIVITY_DESCRIPTIONS: Record<ActivityLevelValue, string> = {
+  '1.2': 'Desk work and little exercise.',
+  '1.375': 'Light exercise 1 to 3 days a week.',
+  '1.55': 'Exercise 3 to 5 days a week.',
+  '1.725': 'Hard exercise 6 to 7 days a week.',
+  '1.9': 'Training twice a day, or a physical job.',
+};
+
+export const activityNumber = (level: ActivityLevelValue | null) =>
+  ACTIVITY_OPTIONS.find((option) => String(option.value) === level)?.value ?? null;

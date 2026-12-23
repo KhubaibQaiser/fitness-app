@@ -3,35 +3,33 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '@gymos/contracts';
 import { toast, type GdGoPhase } from '@gymos/ui';
-import { useRecordVitalsHeld } from '../../api';
-import type { TaskFormAlertWords } from '../task-form/task-form-alert';
+import type { TaskFormAlertWords } from './task-form-alert';
 
 const HOLD_MS = 700;
 const HOLD_REDUCED_MS = 200;
 const TOAST_MS = 4000;
-const NOT_SAVED = "The vitals weren't saved.";
-const KEPT = 'Everything you entered is still here.';
 
-const failureOf = (error: unknown): TaskFormAlertWords => ({
-  title: NOT_SAVED,
-  sentence: `${error instanceof ApiError ? "The server didn't save them." : 'The connection dropped.'} ${KEPT}`,
-  retry: true,
-});
-
-export const useVitalsSave = ({
+export const useTaskFormSave = <Body, Answer>({
+  operation,
   clientId,
-  firstName,
+  request,
+  refresh,
+  words,
+  refusal,
   reduced,
   leave,
   setPhase,
 }: {
+  operation: string;
   clientId: string;
-  firstName: string;
+  request: (body: Body) => Promise<Answer>;
+  refresh: () => void;
+  words: { notSaved: string; serverRefused: string; saved: (answer: Answer) => string };
+  refusal?: (error: ApiError) => TaskFormAlertWords | null;
   reduced: boolean;
   leave: (then: () => void) => void;
   setPhase: (phase: GdGoPhase) => void;
 }) => {
-  const { record, refresh } = useRecordVitalsHeld(clientId);
   const [failure, setFailure] = useState<TaskFormAlertWords | null>(null);
   const here = useRef(true);
   const settle = useRef<(() => void) | null>(null);
@@ -48,15 +46,27 @@ export const useVitalsSave = ({
     };
   }, []);
 
-  const send = async (body: Record<string, number | string>) => {
+  const failureOf = (error: unknown): TaskFormAlertWords => {
+    const answered = error instanceof ApiError;
+    return (
+      (answered ? refusal?.(error) : null) ?? {
+        title: words.notSaved,
+        sentence: `${answered ? words.serverRefused : 'The connection dropped.'} Everything you entered is still here.`,
+        retry: true,
+      }
+    );
+  };
+
+  const send = async (body: Body) => {
     setFailure(null);
     setPhase('waiting');
+    let answer: Answer;
     try {
-      await record(body);
+      answer = await request(body);
     } catch (error) {
-      console.error('[vitals.save] failed', { operation: 'vitals.record', clientId, error });
+      console.error(`[${operation}] failed`, { operation, clientId, error });
       if (!here.current) {
-        toast.error(NOT_SAVED);
+        toast.error(words.notSaved);
         return false;
       }
       setPhase('idle');
@@ -65,7 +75,7 @@ export const useVitalsSave = ({
     }
     settle.current = () => {
       refresh();
-      toast.success(`Vitals saved for ${firstName}`, undefined, TOAST_MS);
+      toast.success(words.saved(answer), undefined, TOAST_MS);
     };
     if (!here.current) {
       runSettle();

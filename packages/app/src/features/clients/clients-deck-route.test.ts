@@ -28,18 +28,17 @@ describe('the roster beside an open client page (client page design.md 3.2)', ()
         form: null,
       });
   });
-  it('keeps the client page under the vitals form, which it draws itself (S09)', () => {
-    expect(clientsDeckRoute('/clients/c1/vitals/new')).toEqual({
+  it.each(['vitals', 'goal'])('keeps the client page under the %s form (S09)', (form) => {
+    expect(clientsDeckRoute(`/clients/c1/${form}/new`)).toEqual({
       deck: true,
       openId: 'c1',
       section: 'overview',
-      form: 'vitals',
+      form,
     });
   });
   it('leaves the intake and the editors their whole viewport', () => {
     for (const path of [
       '/clients/new',
-      '/clients/c1/goal/new',
       '/clients/c1/check-in',
       '/clients/c1/dietary',
       '/clients/c1/plan',

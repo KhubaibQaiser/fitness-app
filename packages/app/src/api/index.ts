@@ -377,6 +377,15 @@ export const useSaveActiveGoal = (clientId: string) => {
   });
 };
 
+export const useSaveActiveGoalHeld = (clientId: string) => {
+  const queryClient = useQueryClient();
+  const { mutateAsync } = useMutation({
+    mutationFn: (input: Parameters<typeof api.goals.saveActive>[1]) =>
+      api.goals.saveActive(clientId, input),
+  });
+  return { save: mutateAsync, refresh: () => invalidateClient(queryClient, clientId) };
+};
+
 export const useCompleteCheckIn = (clientId: string) => {
   const queryClient = useQueryClient();
   return useMutation({

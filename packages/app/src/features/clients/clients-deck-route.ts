@@ -1,9 +1,12 @@
 import { clientPageAddress, type ClientPageSection } from '../client-page/client-page-section';
 import { matchRoute } from '../shell/route-map';
 
-export type ClientForm = 'vitals';
+export type ClientForm = 'vitals' | 'goal';
 
-const VITALS_ROUTE = '/clients/[clientId]/vitals/new';
+const FORM_ROUTES: Readonly<Partial<Record<string, ClientForm>>> = {
+  '/clients/[clientId]/vitals/new': 'vitals',
+  '/clients/[clientId]/goal/new': 'goal',
+};
 
 /**
  * The open client of a client page address and its section, or null; and whether the address is the roster's
@@ -17,12 +20,13 @@ export const clientsDeckRoute = (
   section: ClientPageSection;
   form: ClientForm | null;
 } => {
-  if (matchRoute(pathname)?.pattern === VITALS_ROUTE)
+  const form = FORM_ROUTES[matchRoute(pathname)?.pattern ?? ''];
+  if (form !== undefined)
     return {
       deck: true,
       openId: pathname.split('/')[2] ?? null,
       section: 'overview',
-      form: 'vitals',
+      form,
     };
   const page = clientPageAddress(pathname);
   return {

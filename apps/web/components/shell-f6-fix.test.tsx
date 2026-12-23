@@ -235,7 +235,6 @@ describe("the phone top bar's title (N3)", () => {
   // in the crumbs from its id. Every route of the `(panel)` group.
   it.each([
     ['/clients/new', 'New client', true],
-    ['/clients/c1/goal/new', 'Goal', true],
     ['/clients/c1/dietary', 'Dietary profile', true],
     ['/clients/c1/plan', 'Plan editor', true],
     ['/tools/meals', 'How meals are planned', false],

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { calendarDateYearsAgo, todayCalendarDate, type GdGoPhase } from '@gymos/ui';
-import { useClientDetail, useMe, usePublicConfig, useVitals } from '../../api';
+import { useClientDetail, useMe, usePublicConfig, useRecordVitalsHeld, useVitals } from '../../api';
 import {
   bodyFatEstimateWords,
   latestWaistOf,
@@ -10,7 +10,7 @@ import {
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import type { TaskFormAlertWords } from '../task-form/task-form-alert';
 import { useTaskForm } from '../task-form/use-task-form';
-import { useVitalsSave } from './use-vitals-save';
+import { useTaskFormSave } from '../task-form/use-task-form-save';
 import { useVitalsValues } from './use-vitals-values';
 import { measuredOnLine, olderNote } from './vitals-form-date';
 import {
@@ -62,9 +62,17 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
     dirty: changed && phase === 'idle',
     unsaved: changed && phase !== 'success',
   });
-  const save = useVitalsSave({
+  const { record, refresh } = useRecordVitalsHeld(clientId);
+  const save = useTaskFormSave({
+    operation: 'vitals.record',
     clientId,
-    firstName: first,
+    request: record,
+    refresh,
+    words: {
+      notSaved: "The vitals weren't saved.",
+      serverRefused: "The server didn't save them.",
+      saved: () => `Vitals saved for ${first}`,
+    },
     reduced: form.reduced,
     leave: form.leave,
     setPhase,

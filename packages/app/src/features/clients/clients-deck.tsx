@@ -2,6 +2,7 @@
 
 import { ClientOnly } from '../../components/client-only';
 import { ClientPageScreen } from '../client-page/client-page-screen';
+import { GoalForm } from '../goal-deck/goal-form';
 import { VitalsForm } from '../vitals-form/vitals-form';
 import { ClientsScreen } from './clients-screen';
 import { useClientsDeck } from './use-clients-deck';
@@ -32,6 +33,11 @@ export const ClientsDeck = ({ pathname }: { pathname: string }) => {
       {form === 'vitals' && openId !== null ? (
         <ClientOnly key={`vitals-${openId}`} fallback={null}>
           <VitalsForm clientId={openId} direct={direct} />
+        </ClientOnly>
+      ) : null}
+      {form === 'goal' && openId !== null ? (
+        <ClientOnly key={`goal-${openId}`} fallback={null}>
+          <GoalForm clientId={openId} direct={direct} />
         </ClientOnly>
       ) : null}
     </>

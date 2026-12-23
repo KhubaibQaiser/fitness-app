@@ -56,15 +56,28 @@ export const taskFormWebCss = (): string => {
     `${T} .alert,${T} .note{display:flex;flex-direction:row;gap:8px;border-radius:16px;padding:12px 16px;background:var(--gd-well);box-shadow:var(--wellbox);font:400 14px/20px var(--f-ui);text-wrap:pretty;}` +
     `${T} .alert{box-shadow:var(--wellbox),inset 0 0 0 1px color-mix(in srgb,var(--gd-flag) 62%,transparent);color:var(--gd-flag);}` +
     `${T} .alert b{display:block;font-weight:500;}${T} .alert span span{color:var(--gd-ink);}` +
+    `${T} .ban{display:grid;gap:8px;}${T} .gd-well>.ban:not(:empty){margin-top:8px;}${T} .x>.ban:empty{display:none;}` +
+    `${T} .bn{display:flex;flex-direction:row;gap:8px;border-radius:16px;padding:12px 16px;background:var(--gd-well);box-shadow:var(--wellbox),inset 0 0 0 1px color-mix(in srgb,var(--c) 62%,transparent);font:400 14px/20px var(--f-ui);color:var(--gd-ink);text-wrap:pretty;}` +
+    `${T} .bn .ic,${T} .bn b{color:var(--c);}${T} .bn b{display:block;font-weight:650;}` +
+    `${T} .chw{display:block;border-radius:17px;transition:box-shadow ${GD_MS.move}ms;}${T} .chw.bad,${T} .gd-well.bad{box-shadow:var(--wellbox),inset 0 0 0 1px color-mix(in srgb,var(--gd-flag) 62%,transparent);}${T} .chw.bad{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gd-flag) 62%,transparent);}` +
+    `${T} .err{display:flex;flex-direction:row;gap:6px;padding:4px 16px 0;font:500 14px/20px var(--f-ui);color:var(--gd-flag);}` +
+    `${T} .gd-well>.hlp{padding:0;}${T} .gd-well>.err{padding-inline:0;}${T} .gd-well .vl.q{font-weight:400;color:var(--gd-ink2);}${T} .gd-well .vl.pv{margin-top:10px;font-size:14px;}` +
+    `${T} .setr{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;min-height:60px;margin-top:8px;padding:8px 0;}` +
+    `${T} .setr b{display:block;font:500 16px/20px var(--f-ui);}${T} .setr small{display:block;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
+    `${T} .setr .end{display:flex;flex:none;flex-direction:row;align-items:center;gap:4px;}${T} .setr .end b{font-weight:650;}` +
+    `${T} .tb{min-height:44px;min-width:44px;padding:0 8px;border:0;border-radius:12px;background:none;font:650 14px/20px var(--f-ui);color:var(--gd-ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;cursor:pointer;}` +
+    `${T} .chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border:0;border-radius:22px;font:500 14px/20px var(--f-ui);color:var(--gd-ink2);background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);cursor:pointer;}` +
+    `${T} .chip.use{margin-top:8px;color:var(--gd-ink);font-weight:650;}` +
+    `${T} .tb:focus-visible,${T} .chip:focus-visible{outline:2px solid var(--gd-focus);outline-offset:2px;}` +
     `${T} .note .ic{color:var(--gd-ink2);}` +
     `${T} .slot{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows 492ms var(--sp-lay),visibility 0s 492ms;}` +
     `${T} .slot>*{min-height:0;overflow:hidden;}${T} .slot.on{grid-template-rows:1fr;visibility:visible;transition-delay:0s;}` +
     `@keyframes gd-task-drop{from{opacity:0;transform:translateY(-4px)}}` +
     `${T} .msg-in{animation:gd-task-drop ${GD_MS.move}ms ${cssBezier(GD_BEZIER.out)};}` +
     `@keyframes gd-task-breathe{to{opacity:.35}}` +
-    `${T} .loading :is(.f,.dfld,.bf-est,.ah,.wh){color:transparent!important;border-color:transparent;border-radius:16px;background:var(--gd-field)!important;box-shadow:none!important;animation:gd-task-breathe 1.3s ease-in-out infinite alternate;}` +
+    `${T} .loading :is(.f,.dfld,.bf-est,.ah,.wh,.vl,.ends,.gd-stops,.gd-sl,.ch,.chw,.setr){color:transparent!important;border-color:transparent;border-radius:16px;background:var(--gd-field)!important;box-shadow:none!important;animation:gd-task-breathe 1.3s ease-in-out infinite alternate;}` +
     `${T} .loading .wh{width:96px;border-radius:8px;}${T} .loading .ah{border-radius:12px;}` +
-    `${T} .loading :is(.f,.dfld,.bf-est,.ah,.wh)>*,${T} .loading .gd-date .hlp{visibility:hidden;}` +
+    `${T} .loading :is(.f,.dfld,.bf-est,.ah,.wh,.vl,.ends,.gd-stops,.gd-sl,.ch,.chw,.setr)>*,${T} .loading .gd-date .hlp,${T} .loading .gd-well>.hlp{visibility:hidden;}` +
     `@media (prefers-reduced-motion:reduce){${T} *{animation:none!important;}${T} .slot{transition:none;}` +
     `${T} .panel,${T} .panel.on{transform:none;transition:opacity ${GD_MS.reduced}ms;}${T} .scrim,${T} .scrim.on{transition-duration:${GD_MS.reduced}ms;}}` +
     gdDockAwayCss()
