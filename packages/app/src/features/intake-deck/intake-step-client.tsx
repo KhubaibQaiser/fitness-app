@@ -76,7 +76,9 @@ export const IntakeStepClient = ({ m }: { m: IntakeModel }) => {
               value={v.dob}
               onChange={(dob) => m.edit({ dob }, ['dob'])}
               error={m.errors.dob ?? null}
-              {...(bounds === null ? {} : { maxDate: bounds.max, minDate: bounds.min })}
+              {...(bounds === null
+                ? {}
+                : { maxDate: bounds.max, minDate: bounds.min, opensOn: bounds.opensOn })}
             />
           </span>
         </span>
