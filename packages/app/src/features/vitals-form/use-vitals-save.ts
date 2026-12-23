@@ -6,6 +6,7 @@ import { ApiError, type Vitals } from '@gymos/contracts';
 import { toast, type GdGoPhase } from '@gymos/ui';
 import { useRecordVitalsHeld } from '../../api';
 import type { TaskFormAlertWords } from '../task-form/task-form-alert';
+import type { TaskForm } from '../task-form/use-task-form';
 import { vitalsOnFile } from './vitals-on-file';
 
 const HOLD_MS = 700;
@@ -45,20 +46,22 @@ export const useVitalsSave = ({
   clientId,
   firstName,
   items,
-  reduced,
-  leave,
+  form,
   setPhase,
 }: {
   clientId: string;
   firstName: string;
   items: readonly Vitals[];
-  reduced: boolean;
-  leave: (then: () => void) => void;
+  form: TaskForm;
   setPhase: (phase: GdGoPhase) => void;
 }) => {
   const { record, onFile, refresh } = useRecordVitalsHeld(clientId);
   const [failure, setFailure] = useState<TaskFormAlertWords | null>(null);
-  const [unsure, setUnsure] = useState<Sent | null>(null);
+  const unsure = useRef<Sent | null>(null);
+  const mark = (open: Sent | null) => {
+    unsure.current = open;
+    form.setUnsure(open !== null);
+  };
   const here = useRef(true);
   const settle = useRef<(() => void) | null>(null);
   const runSettle = () => {
@@ -70,6 +73,7 @@ export const useVitalsSave = ({
     here.current = true;
     return () => {
       here.current = false;
+      if (unsure.current !== null) refresh();
       runSettle();
     };
   }, []);
@@ -83,11 +87,12 @@ export const useVitalsSave = ({
     }
   };
   const fail = (words: TaskFormAlertWords, open: Sent | null) => {
+    if (open !== null) refresh();
     if (!here.current) {
       toast.error(words.title);
       return false;
     }
-    setUnsure(open);
+    mark(open);
     setPhase('idle');
     setFailure(words);
     return false;
@@ -101,13 +106,13 @@ export const useVitalsSave = ({
       runSettle();
       return true;
     }
-    setUnsure(null);
+    mark(null);
     setPhase('success');
     setTimeout(
       () => {
-        if (here.current) leave(runSettle);
+        if (here.current) form.leave(runSettle);
       },
-      reduced ? HOLD_REDUCED_MS : HOLD_MS,
+      form.reduced ? HOLD_REDUCED_MS : HOLD_MS,
     );
     return true;
   };
@@ -115,11 +120,12 @@ export const useVitalsSave = ({
   const send = async (body: Body) => {
     setFailure(null);
     setPhase('waiting');
-    if (unsure !== null) {
-      const answer = await lookUp(unsure);
-      if (answer === 'unknown') return fail(unsureWords(answer), unsure);
+    const open = unsure.current;
+    if (open !== null) {
+      const answer = await lookUp(open);
+      if (answer === 'unknown') return fail(unsureWords(answer), open);
       if (answer === 'saved') {
-        if (isSame(unsure.body, body)) return succeed();
+        if (isSame(open.body, body)) return succeed();
         refresh();
         return fail(FIRST_TRY_SAVED, null);
       }
@@ -137,5 +143,5 @@ export const useVitalsSave = ({
     return succeed();
   };
 
-  return { failure, setFailure, send, unsure: unsure !== null };
+  return { failure, setFailure, send };
 };
