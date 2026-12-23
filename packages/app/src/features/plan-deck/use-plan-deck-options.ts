@@ -269,6 +269,7 @@ export const usePlanDeckOptions = ({
         if (ask.moved) {
           focusAt.current = `[data-meal="${ask.mealKey}"] :is([aria-pressed="true"],.op)`;
           setAsk((a) => ({ ...a, open: false }));
+          leave();
           return;
         }
         const meal = mealOf(ask.mealKey);
