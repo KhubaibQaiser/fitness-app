@@ -146,10 +146,10 @@ describe('one navigation above every coach screen (shared 9.3, 9.33)', () => {
     await draw('/');
     expect(document.querySelector('[role=banner]')).toBeNull();
     expect(navs()[0]).toBe(nav);
-    await draw('/tools/meals');
+    await draw('/clients/new');
     expect(document.querySelector('[role=banner]')).not.toBeNull();
     expect(navs()[0]).toBe(nav);
-    expect(current()).toContain('Tools');
+    expect(current()).toContain('Clients');
   });
 
   it('has the five places in order; Inbox carries the count in its name, opens the Inbox, and no bell is drawn', async () => {
