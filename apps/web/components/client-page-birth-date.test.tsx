@@ -29,6 +29,7 @@ vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 
 const { TamaguiProvider } = await import('tamagui');
 const { config } = await import('@gymos/ui/tamagui-config');
+const { ApiError } = await import('@gymos/contracts');
 const { ClientPageSteps } =
   await import('../../../packages/app/src/features/client-page/client-page-steps');
 const { ClientPageDetails } =
@@ -192,7 +193,40 @@ describe('correcting a date of birth from the Age row (O519)', () => {
     draw('1990-12-24');
     await choose(AGE, '20');
     await pressIn('Save');
-    expect(toasts.success).toHaveBeenCalledWith('Date of birth already on file: 2 Jan 1971');
+    expect(toasts.success).not.toHaveBeenCalled();
+    expect(question()?.textContent).toBe(
+      'Born 20 December 1990, age 36Your date was not saved. Another one was saved first: 2 January 1971, age 55.CancelSave',
+    );
+    api.save.mockClear();
+    await pressIn('Save');
+    expect(api.save).toHaveBeenCalledExactlyOnceWith({ picked: '1990-12-20', from: '1971-01-02' });
+  });
+
+  it('stays open on Cancel while it saves, and "Try again" sends the date again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let refuse: (error: Error) => void = () => undefined;
+    api.save.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          refuse = reject;
+        }),
+    );
+    draw('1990-12-24');
+    await choose(AGE, '20');
+    await pressIn('Save');
+    await pressIn('Cancel');
+    act(() => {
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+    });
+    await pass(500);
+    expect(question()?.textContent).toContain('Saving…');
+    refuse(new ApiError(403, 'FORBIDDEN', 'No'));
+    await pass(500);
+    api.save.mockClear();
+    await pressIn('Try again');
+    expect(api.save).toHaveBeenCalledExactlyOnceWith({ picked: '1990-12-20', from: '1990-12-24' });
   });
 
   it('asks nothing when the day on file is chosen again', async () => {

@@ -331,13 +331,18 @@ describe('adding a date of birth from the goal form (O503)', () => {
     expect(link()).not.toBeNull();
   });
 
-  it('says so when another tab already added one, and uses that one', async () => {
+  it('says so when another tab already added one, and keeps that one on Cancel', async () => {
     api.saveBirthDate.mockResolvedValue({ dob: '1990-01-02', isPicked: false });
     await draw();
     await choose('10');
     await press('Save');
     await pass(500);
-    expect(toasts.success).toHaveBeenCalledWith('Date of birth already on file: 2 Jan 1990');
+    expect(toasts.success).not.toHaveBeenCalled();
+    expect(question()?.textContent).toContain(
+      'Your date was not saved. Another one was saved first: 2 January 1990, age 36.',
+    );
+    act(() => question()?.querySelector<HTMLButtonElement>('.keep')?.click());
+    await pass(500);
     expect(document.body.textContent).toContain('kcal a day');
   });
 
