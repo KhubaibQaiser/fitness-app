@@ -1,6 +1,6 @@
 'use client';
 
-import { View } from 'tamagui';
+import { Text, View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
 import { GdButton } from '../../glass-deck/gd-button';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
@@ -39,19 +39,19 @@ export const ClientPagePlanMain = ({
           <i />
           {b.chip.label}
         </i>
-        {b.since === null ? null : <span className="cap">{b.since}</span>}
+        {b.since === null ? null : <Text className="cap">{b.since}</Text>}
       </View>
       <View className="in metric pl-k">
         <span className="num">{b.kcal}</span>
         <span className="unit">kcal</span>
-        <span className="cap">a day</span>
+        <Text className="cap">a day</Text>
       </View>
       <View className="in mbar" role="img" aria-label={b.barName}>
         {b.macros.map((m) => (
           <i key={m.id} style={{ flexGrow: m.kcal, '--a': SHADE[m.id] } as never} />
         ))}
       </View>
-      <p className="in mac">
+      <Text render="p" className="in mac">
         {b.macros.map((m) => (
           <span key={m.id}>
             <i style={{ '--a': SHADE[m.id] } as never} />
@@ -61,14 +61,16 @@ export const ClientPagePlanMain = ({
         <span>
           <b>{b.fibreG} g</b> fibre
         </span>
-      </p>
+      </Text>
       {b.line === null ? null : b.line.warn ? (
         <View className="in pl-w al">
           <GdIcon name="alert" use="kind" color="currentColor" />
-          <span>{b.line.text}</span>
+          <Text>{b.line.text}</Text>
         </View>
       ) : (
-        <p className="in pl-w">{b.line.text}</p>
+        <Text render="p" className="in pl-w">
+          {b.line.text}
+        </Text>
       )}
       <View className="in pl-a">
         <View className="pl-b">

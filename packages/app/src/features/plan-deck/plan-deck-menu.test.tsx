@@ -5,6 +5,15 @@ import { planMenuRows } from './plan-deck-draft';
 
 type Box = { className?: string; children?: ReactNode; style?: object } & Record<string, unknown>;
 vi.mock('tamagui', () => ({
+  Text: ({
+    render: Tag = 'span',
+    className,
+    children,
+  }: {
+    render?: 'span' | 'p' | 'dt' | 'dd' | 'h1';
+    className?: string;
+    children?: ReactNode;
+  }) => <Tag className={className}>{children}</Tag>,
   View: ({ className, children, style, onPress: _p, ref: _r, ...rest }: Box) => (
     <section className={className} style={style} {...rest}>
       {children}
