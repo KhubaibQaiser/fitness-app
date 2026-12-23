@@ -89,7 +89,7 @@ describe('readInstructions', () => {
   });
 
   it.each([
-    ['<p>Prep &lt; 10 min, protein &gt; carbs</p>', 'Prep under 10 min, protein over carbs'],
+    ['<p>Prep &lt; 10 min, protein &gt; carbs</p>', 'Prep under 10 min, protein carbs'],
     ['<p>Onions = none</p>', 'Onions = none'],
   ])('keeps every word of %s', (richText, plainText) => {
     expect(readInstructions(richText)).toEqual({ ok: true, value: { richText, plainText } });
@@ -139,12 +139,17 @@ describe('readInstructions', () => {
     ['desi names <3', 'desi names under 3'],
     ['<60 g>', 'under 60 g'],
     ['Fat ≤60 g, protein ≥ 150 g', 'Fat ≤60 g, protein ≥ 150 g'],
-    ['protein > carbs, fat < protein', 'protein over carbs, fat under protein'],
-    ['protein >= carbs', 'protein at least carbs'],
-    ['60 < fat < 90', '60 under fat under 90'],
+    ['Swap maida > atta', 'Swap maida atta'],
+    ['protein > carbs, fat < protein', 'protein carbs, fat protein'],
+    ['protein >= carbs', 'protein carbs'],
+    ['60 < fat < 90', '60 fat under 90'],
+    ['90 > fat > 60', '90 fat over 60'],
+    ['60 <= fat <= 90', '60 fat at most 90'],
     ['> 150 g protein', 'over 150 g protein'],
-    ['Budget < Rs 500', 'Budget under Rs 500'],
+    ['Budget < Rs 500', 'Budget Rs 500'],
     ['Fat 60 <', 'Fat 60'],
+    ['Fat 60 <=', 'Fat 60'],
+    ['Swap 2 roti > 1 naan', 'Swap 2 roti over 1 naan'],
     ['protein >carbs, fat< protein, a<b', 'protein carbs, fat protein, a b'],
     ['rice -> roti, naan --> roti, tea => milk', 'rice - roti, naan -- roti, tea = milk'],
     [
@@ -157,6 +162,17 @@ describe('readInstructions', () => {
   ])('gives the model %j as %j', (typed, plainText) => {
     const richText = `<p>${typed.replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</p>`;
     expect(readInstructions(richText)).toEqual({ ok: true, value: { richText, plainText } });
+  });
+
+  it('counts the words the model reads towards the limit', () => {
+    const signs = (n: number) => `<p>${'&lt;1'.repeat(n)}</p>`;
+    expect(readInstructions(signs(1000))).toEqual({
+      ok: false,
+      error: { code: 'INSTRUCTIONS_TOO_LONG' },
+    });
+    const fits = readInstructions(signs(250));
+    expect(fits.ok && fits.value.plainText.length).toBe(1999);
+    expect(readInstructions(signs(251)).ok).toBe(false);
   });
 
   it('reads a sign beside a no-break space and stops at the end of a line', () => {

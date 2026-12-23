@@ -73,8 +73,7 @@ const wordsOf = (html: string): string | null =>
       .replaceAll('&nbsp;', ' '),
   );
 
-const SIGN =
-  /(?:(?<![<>=])<=?|(?<![-<>=])>=?|(?<![<>=])=<)(?=[\t\p{Zs}]*[.,]?\p{N})|(?<=[\t\p{Zs}])[<>]=?(?=[\t\p{Zs}])/gu;
+const SIGN = /(?:(?<![<>=])<=?|(?<![-<>=])>=?|(?<![<>=])=<)(?=[\t\p{Zs}]*[.,]?\p{N})/gu;
 
 const wordOf = (sign: string): string => {
   if (sign.includes('=')) return sign.includes('<') ? 'at most' : 'at least';
@@ -83,7 +82,8 @@ const wordOf = (sign: string): string => {
 
 const signsAsWords = (words: string): string => words.replace(SIGN, (sign) => ` ${wordOf(sign)} `);
 
-const withoutSigns = (words: string): string => words.replace(/[<>]/g, ' ').replace(/[ \t]+/g, ' ');
+const withoutSigns = (words: string): string =>
+  words.replace(/[<>]=?/g, ' ').replace(/[ \t]+/g, ' ');
 
 const paragraphs = (plainText: string): string =>
   plainText
@@ -115,6 +115,7 @@ export const readInstructions = (
   const plainText = deriveInstructionsPlainText(
     html === undefined ? checked : withoutSigns(signsAsWords(words)),
   );
+  if (plainText.length > MAX_INSTRUCTIONS_LENGTH) return err({ code: 'INSTRUCTIONS_TOO_LONG' });
   if (words.trim() === '') return ok({ richText: '', plainText: '' });
   return ok({ richText: html ?? paragraphs(plainText), plainText });
 };
