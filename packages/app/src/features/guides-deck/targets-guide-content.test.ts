@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import openapi from '@gymos/contracts/openapi.json';
 import {
   ACTIVITY_LEVELS,
+  ADAPTIVE,
   bmr,
   CALORIE_FLOOR_KCAL,
   COACH_OVERRIDE_KCAL_MIN,
   computeTargets,
+  evaluateProgress,
   FAT_G_PER_KG_DEFAULT,
   FAT_G_PER_KG_MIN,
   FIBER_G_PER_1000_KCAL,
@@ -67,6 +68,7 @@ describe('How targets work', () => {
 
   it('says body fat is recorded and never picks a formula', () => {
     expect(words('vitals')).toMatch(/^Sex, age, height, weight and activity\.\n/);
+    expect(words('bmr')).toContain('\nFormula: Mifflin–St Jeor\n');
     expect(words('bmr')).toContain(
       'From weight, height, age and sex. Body fat % is recorded, but doesn’t change the target.',
     );
@@ -88,8 +90,8 @@ describe('How targets work', () => {
       `Maintain|${PROTEIN_G_PER_KG.MAINTAIN} g/kg`,
       `Gain|${PROTEIN_G_PER_KG.GAIN} g/kg`,
       `Fat (default)|${FAT_G_PER_KG_DEFAULT} g/kg`,
-      `Fat (minimum)|${FAT_G_PER_KG_MIN} g/kg|If calories are too low for the default. Named paces only`,
-      `Protein floor|${PROTEIN_G_PER_KG_MIN} g/kg|Last resort before the split is refused. Named paces only`,
+      `Fat (minimum)|${FAT_G_PER_KG_MIN} g/kg|If calories are too low for the default`,
+      `Protein floor|${PROTEIN_G_PER_KG_MIN} g/kg|Last resort. Very low own calories can go below both`,
       `Protein|${KCAL_PER_G.protein} kcal/g`,
       `Carbs|${KCAL_PER_G.carbs} kcal/g`,
       `Fat|${KCAL_PER_G.fat} kcal/g`,
@@ -100,7 +102,7 @@ describe('How targets work', () => {
       expect(macros).toContain(line);
   });
 
-  it('keeps the protein and fat minimums for named paces only, as the engine does', () => {
+  it('says very low own calories go below both minimums, and only a named pace is refused', () => {
     const body = { ...BODY, weightKg: 78 };
     const own = computeTargets(body, 'LOSE', 'STANDARD', { targetKcal: COACH_OVERRIDE_KCAL_MIN });
     if (!own.ok) throw new Error(own.error.code);
@@ -112,32 +114,44 @@ describe('How targets work', () => {
       ok: false,
       error: { code: 'MACROS_INFEASIBLE' },
     });
-  });
-
-  it('warns about your own calories from the goal’s Aggressive pace, not from the 25% limit', () => {
-    const at = (pct: number) => {
-      const named = computeTargets(BODY, 'RECOMP', 'AGGRESSIVE');
-      if (!named.ok) throw new Error(named.error.code);
-      const own = computeTargets(BODY, 'RECOMP', 'AGGRESSIVE', {
-        targetKcal: Math.round(named.value.tdee * (1 - pct / 100)),
-      });
-      if (!own.ok) throw new Error(own.error.code);
-      return own.value.overrideWarnings.includes('BEYOND_RECOMMENDED');
-    };
-    expect([at(14), at(17)]).toEqual([false, true]);
-    const held = 'Named paces stop here; your own calories warn past the goal’s Aggressive pace';
-    expect(words('safety').split(held)).toHaveLength(3);
-  });
-
-  it('gives the range the API takes for your own calories', () => {
-    const { minimum, maximum } =
-      openapi.paths['/v1/clients/{clientId}/goals'].post.requestBody.content['application/json']
-        .schema.properties.targetKcal;
-    expect(minimum).toBe(COACH_OVERRIDE_KCAL_MIN);
     expect(words('safety')).toContain(
-      `Your own calories can be from ${minimum} to ${n(maximum)} kcal.`,
+      'A named pace is refused only when protein and fat can’t fit its calories.',
     );
+  });
+
+  it('gives your own calories no upper number, and the two limits one short note', () => {
+    expect(words('safety')).not.toMatch(/8,000/);
+    expect(words('safety').split('Named paces stop here')).toHaveLength(4);
+    expect(words('safety')).not.toContain('Aggressive pace');
     expect(words('safety')).toContain('A goal’s calories stay the target until you change them.');
+  });
+
+  it('says how a check-in reads the weigh-ins, as the engine does', () => {
+    const DAY = 86_400_000;
+    const now = 100 * DAY;
+    const targets = computeTargets(BODY, 'LOSE', 'STANDARD');
+    if (!targets.ok) throw new Error(targets.error.code);
+    const { progress } = evaluateProgress({
+      sex: BODY.sex,
+      weightKg: 77.4,
+      goal: { preset: 'LOSE', rate: 'STANDARD', expectedWeeklyDeltaKg: -0.5 },
+      currentTargets: targets.value.targets,
+      weighIns: [
+        { t: now - 40 * DAY, weightKg: 95 },
+        { t: now - 21 * DAY, weightKg: 80 },
+        { t: now - 14 * DAY, weightKg: 79 },
+        { t: now - 7 * DAY, weightKg: 78.6 },
+        { t: now, weightKg: 77.4 },
+      ],
+      tdeeEstimate: targets.value.tdee,
+      adherenceRatings: [5, 5, 5],
+      hasMedicalFlags: false,
+      now,
+    });
+    expect(progress.pace?.kgPerWeek).toBe(-0.82);
+    expect(words('safety')).toContain(
+      `Weekly check-ins draw a straight line through the last ${ADAPTIVE.windowDays / 7} weeks of weigh-ins and compare it with the expected rate.`,
+    );
   });
 
   it('makes no claim about the fiber in food', () => {
