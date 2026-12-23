@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { and, eq, sql } from 'drizzle-orm';
 import { assertNoRestrictedFoods, portionMacros, type ReligiousCode } from '@gymos/core/nutrition';
 import { schema as s, type Db, type DbOrTx } from '@gymos/db';
@@ -66,7 +67,7 @@ export class PatchAllergenConflict extends Error {
 
 export class PlanChanged extends Error {
   constructor(planId: string) {
-    super(`the meals of plan ${planId} were replaced`);
+    super(`the meals of plan ${planId} changed`);
   }
 }
 
@@ -374,6 +375,75 @@ export const applyPlanOp = async (ctx: ApplyCtx, op: PlanOp): Promise<void> => {
   }
 };
 
+type ItemContent = Pick<
+  PlanItemRow,
+  'id' | 'day' | 'mealIndex' | 'foodId' | 'portionGrams' | 'macros'
+>;
+
+const sameItems = (before: readonly ItemContent[], now: readonly ItemContent[]): boolean =>
+  before.length === now.length &&
+  before.every((item) => {
+    const other = now.find((i) => i.id === item.id);
+    return (
+      other?.foodId === item.foodId &&
+      other.portionGrams === item.portionGrams &&
+      isDeepStrictEqual(other.macros, item.macros)
+    );
+  });
+
+const sameOptionNumbers = (
+  before: readonly ItemContent[],
+  now: readonly ItemContent[],
+  mealIndex: number,
+): boolean => {
+  const numbers = (items: readonly ItemContent[]) =>
+    new Set(items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day));
+  return isDeepStrictEqual(numbers(before), numbers(now));
+};
+
+export const sameOption = (
+  before: readonly ItemContent[],
+  now: readonly ItemContent[],
+  mealIndex: number,
+  option: number,
+): boolean => {
+  const held = (i: ItemContent) => i.mealIndex === mealIndex && i.day === option;
+  return (
+    sameOptionNumbers(before, now, mealIndex) && sameItems(before.filter(held), now.filter(held))
+  );
+};
+
+const samePart = (
+  op: PlanOp,
+  before: readonly ItemContent[],
+  now: readonly ItemContent[],
+): boolean => {
+  switch (op.op) {
+    case 'set-portion':
+    case 'swap':
+    case 'remove':
+    case 'override-macros': {
+      const named = (i: ItemContent) => i.id === op.itemId;
+      return sameItems(before.filter(named), now.filter(named));
+    }
+    case 'apply-day-to-week': {
+      const copied = (i: ItemContent) => i.day === op.day;
+      return sameItems(before.filter(copied), now.filter(copied));
+    }
+    case 'add':
+      return sameOptionNumbers(before, now, op.mealIndex);
+    case 'remove-option':
+      return sameOption(before, now, op.mealIndex, op.option);
+    case 'set-title':
+    case 'add-option':
+      return true;
+    default: {
+      const _exhaustive: never = op;
+      throw new Error('unreachable plan op');
+    }
+  }
+};
+
 /** Run a batch of coach edits in one transaction + audit EDIT event. */
 export const applyPlanOps = async (
   db: Db,
@@ -382,19 +452,20 @@ export const applyPlanOps = async (
   existing: { plan: { generationId: string | null }; items: readonly PlanItemRow[] },
   ops: PlanOp[],
 ): Promise<void> => {
-  const working = { items: [...existing.items] };
   await db.transaction(async (tx) => {
     const plan = await lockPlan(tx, planId);
     if (!plan) throw new Error(`applyPlanOps: plan ${planId} not found`);
     if (!isPlanEditable(plan.status)) throw new PatchPlanNotEditable(plan.status);
     if (plan.generationId !== existing.plan.generationId) throw new PlanChanged(planId);
+    const items = await tx.select().from(s.mealPlanItems).where(eq(s.mealPlanItems.planId, planId));
+    if (!ops.every((op) => samePart(op, existing.items, items))) throw new PlanChanged(planId);
     const profile = await getActiveProfile(tx, plan.clientId);
     const ctx: ApplyCtx = {
       tx,
       planId,
       coachId: principal.coachId,
       generationId: plan.generationId,
-      working,
+      working: { items },
       restrictions: profile?.restrictions ?? [],
     };
     for (const op of ops) {

@@ -589,6 +589,27 @@ describe('GET /v1/meal-plans/{id}/diff', () => {
     });
   });
 
+  it("gives each change in the food's unit, as the plans themselves do", async () => {
+    const itemOf = async (planId: string) => {
+      const plan = planWithItems.parse(
+        await okJson(await call(tokenCoach, `/v1/meal-plans/${planId}`)),
+      );
+      const item = plan.items.find((i) => i.day === 1);
+      if (!item) throw new Error('the plan has no option 1');
+      return item;
+    };
+    const [before, after] = [await itemOf(live), await itemOf(draft)];
+    expect(after.amount).not.toBe(before.amount);
+    const [portion, added] = (await diffOf(draft)).entries;
+    expect(portion).toMatchObject({
+      unit: before.unit,
+      fromAmount: before.amount,
+      toAmount: after.amount,
+    });
+    expect(added).toMatchObject({ unit: before.unit, toAmount: before.amount });
+    expect(added).not.toHaveProperty('fromAmount');
+  });
+
   it('answers no live version and no entries for a client without one, whatever others publish', async () => {
     const clientId = await addAssignedClient('No live client', seeded.outletId, seeded.coachId);
     const only = await addPlan({ clientId, version: 1 }, { days: [1] });
@@ -1534,6 +1555,82 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
     hold.release();
     await expectRefused(await held, 409, 'PLAN_CHANGED');
     expect(await read(draft.plan.id)).toEqual(replaced);
+  });
+
+  const firstItem = (plan: Plan) => {
+    const [item] = plan.items;
+    if (!item) throw new Error('no item');
+    return item;
+  };
+  const removeOption = (option: number) => (plan: Plan) =>
+    edit(plan, [{ op: 'remove-option', mealIndex: 0, option }]);
+  const setAmount = (portionGrams: number) => (plan: Plan) =>
+    edit(plan, [{ op: 'set-portion', itemId: firstItem(plan).id, portionGrams }]);
+  const swap = (plan: Plan) => edit(plan, [{ op: 'swap', itemId: firstItem(plan).id, foodId }]);
+  const removeItem = (plan: Plan) => edit(plan, [{ op: 'remove', itemId: firstItem(plan).id }]);
+  const setMacros = (plan: Plan) =>
+    edit(plan, [{ op: 'override-macros', itemId: firstItem(plan).id, macros: ON_TARGET }]);
+  const copyOption = (plan: Plan) => edit(plan, [{ op: 'apply-day-to-week', day: 1 }]);
+  const addFood = (day: number) => (plan: Plan) =>
+    edit(plan, [{ op: 'add', day, mealIndex: 0, mealSlot: 'breakfast', foodId, portionGrams: 50 }]);
+  const newMeal = (plan: Plan) =>
+    call(tokenCoach, `/v1/meal-plans/${plan.plan.id}/days/1/meals/0/regenerate`, {});
+  const addOption = (plan: Plan) => edit(plan, [{ op: 'add-option', mealIndex: 0 }]);
+
+  it.each([
+    ['an amount', 'a swap of that food', setAmount(100), swap],
+    ['an amount', 'the removal of that food', setAmount(100), removeItem],
+    ['a swap', 'a new amount', swap, setAmount(100)],
+    ['own figures', 'a new amount', setMacros, setAmount(100)],
+    ['a removal', 'a swap of that food', removeItem, swap],
+    ['a copied option', 'a swap in that option', copyOption, swap],
+    ['a removed option', 'the removal of the other option', removeOption(1), removeOption(2)],
+    ['a removed option', 'the same request', removeOption(1), removeOption(1)],
+    ['a removed option', 'a swap in that option', removeOption(1), swap],
+    ['an added food', 'the removal of an option', addFood(2), removeOption(1)],
+    ['an added option', 'the removal of an option', addOption, removeOption(1)],
+    ['one new meal', 'the removal of an option', newMeal, removeOption(2)],
+    ['one new meal', 'a swap in that option', newMeal, swap],
+  ])('refuses %s made before %s', async (_name, _meanwhile, change, landed) => {
+    const draft = await newDraft();
+    const hold = holdNextTransaction();
+    const held = change(draft);
+    await hold.started;
+    await okJson(await landed(draft));
+    const after = await read(draft.plan.id);
+    hold.release();
+    await expectRefused(await held, 409, 'PLAN_CHANGED');
+    expect(await read(draft.plan.id)).toEqual(after);
+  });
+
+  it('removes one option of three when the same request arrives twice at the same time', async () => {
+    const draft = await newDraft();
+    await okJson(await addOption(draft));
+    const hold = holdNextTransaction();
+    const held = removeOption(2)(draft);
+    await hold.started;
+    await okJson(await removeOption(2)(draft));
+    hold.release();
+    await expectRefused(await held, 409, 'PLAN_CHANGED');
+    const options = (await read(draft.plan.id)).items
+      .filter((i) => i.mealIndex === 0)
+      .map((i) => i.day);
+    expect([...new Set(options)]).toEqual([1, 2]);
+  });
+
+  it('keeps two changes to different foods that arrive at the same time', async () => {
+    const draft = await newDraft();
+    const [first, second] = draft.items;
+    if (!first || !second) throw new Error('no items');
+    const hold = holdNextTransaction();
+    const held = setAmount(100)(draft);
+    await hold.started;
+    await okJson(await edit(draft, [{ op: 'set-portion', itemId: second.id, portionGrams: 50 }]));
+    hold.release();
+    await okJson(await held);
+    const { items } = await read(draft.plan.id);
+    expect(items.find((i) => i.id === first.id)?.portionGrams).toBe(100);
+    expect(items.find((i) => i.id === second.id)?.portionGrams).toBe(50);
   });
 
   const publish = (plan: Plan) =>

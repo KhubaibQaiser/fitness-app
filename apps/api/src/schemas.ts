@@ -897,6 +897,12 @@ export const verdictReasonSchema = z
       minSpanDays: z.number(),
     }),
     z.object({
+      code: z.literal('TOO_EARLY_TO_TELL'),
+      lowKgPerWeek: z.number(),
+      highKgPerWeek: z.number(),
+      expectedKgPerWeek: z.number(),
+    }),
+    z.object({
       code: z.literal('RED_FLAG'),
       flag: z.enum(['BP_CRISIS', 'BP_ELEVATED_WITH_MEDICAL', 'RHR_SPIKE', 'RAPID_LOSS']),
     }),
@@ -1227,8 +1233,11 @@ export const planDiffResponse = z
           foodId: z.uuid(),
           foodName: z.string(),
           kind: z.enum(['portion', 'added', 'removed']),
+          unit: portionUnit,
           fromGrams: z.number().optional(),
+          fromAmount: z.number().optional(),
           toGrams: z.number().optional(),
+          toAmount: z.number().optional(),
           kcalDelta: z.number(),
         }),
       )
