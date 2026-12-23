@@ -50,6 +50,7 @@ let app: App;
 let db: Db;
 let seeded: SeedResult;
 let foodId = '';
+let otherFoodId = '';
 /** `foodId`'s catalog fiber per 100 g, so one 100 g item carries exactly this much. */
 let foodFiberG = 0;
 /** The seeded coach: COACH and org-wide ORG_ADMIN, assigned the demo client. */
@@ -235,13 +236,14 @@ beforeAll(async () => {
     tenantManifest: manifest as unknown as Record<string, unknown>,
     tenantSlug: manifest.slug,
   });
-  const [food] = await db
+  const [food, otherFood] = await db
     .select({ id: s.foods.id, per100g: s.foods.per100g })
     .from(s.foods)
     .where(sql`${s.foods.allergenTags} = '{}' and (${s.foods.per100g}->>'fiberG')::float8 > 0`)
-    .limit(1);
-  if (!food) throw new Error('seed has no allergen-free food with fiber');
+    .limit(2);
+  if (!food || !otherFood) throw new Error('seed has too few allergen-free foods with fiber');
   foodId = food.id;
+  otherFoodId = otherFood.id;
   foodFiberG = food.per100g.fiberG;
 
   const { orgId, outletId } = seeded;
@@ -432,7 +434,15 @@ describe('household units (O490)', () => {
     const banana = await foodNamed('Banana');
     const swapped = await patch({ op: 'swap', itemId: first.id, foodId: banana.id });
     expect(swapped.unit).toEqual(banana.unit);
-    expect(swapped.amount).toBe(Number((swapped.portionGrams / 118).toFixed(2)));
+    expect(swapped).toMatchObject({ amount: 2, portionGrams: 236, macros: { kcal: 210 } });
+
+    await patch({
+      op: 'override-macros',
+      itemId: first.id,
+      macros: { kcal: 400, proteinG: 1, fatG: 1, carbsG: 1 },
+    });
+    const riceAgain = await patch({ op: 'swap', itemId: first.id, foodId: rice.id });
+    expect(riceAgain).toMatchObject({ amount: 2, macrosSource: 'food_db', macros: { kcal: 416 } });
   });
 
   it('counts a food with no serving unit in grams', async () => {
@@ -1568,11 +1578,12 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
     const hold = holdNextTransaction();
     const held = replace(draft);
     await hold.started;
-    await okJson(await edit(draft, [{ op: 'set-portion', itemId: item.id, portionGrams: 123 }]));
+    const amount = item.portionGrams + 1;
+    await okJson(await edit(draft, [{ op: 'set-portion', itemId: item.id, portionGrams: amount }]));
     hold.release();
     await expectRefused(await held, 409, 'PLAN_CHANGED');
     const after = await read(draft.plan.id);
-    expect(after.items.find((i) => i.id === item.id)?.portionGrams).toBe(123);
+    expect(after.items.find((i) => i.id === item.id)?.portionGrams).toBe(amount);
     expect(after.items).toHaveLength(draft.items.length);
     expect(await succeeded(draft)).toBe(1);
   });
@@ -1635,9 +1646,15 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
   };
   const removeOption = (option: number) => (plan: Plan) =>
     edit(plan, [{ op: 'remove-option', mealIndex: 0, option }]);
-  const setAmount = (portionGrams: number) => (plan: Plan) =>
-    edit(plan, [{ op: 'set-portion', itemId: firstItem(plan).id, portionGrams }]);
-  const swap = (plan: Plan) => edit(plan, [{ op: 'swap', itemId: firstItem(plan).id, foodId }]);
+  const newAmount = (plan: Plan) => {
+    const { id, portionGrams } = firstItem(plan);
+    return edit(plan, [{ op: 'set-portion', itemId: id, portionGrams: portionGrams + 1 }]);
+  };
+  const swap = (plan: Plan) => {
+    const item = firstItem(plan);
+    const to = item.foodId === foodId ? otherFoodId : foodId;
+    return edit(plan, [{ op: 'swap', itemId: item.id, foodId: to }]);
+  };
   const removeItem = (plan: Plan) => edit(plan, [{ op: 'remove', itemId: firstItem(plan).id }]);
   const setMacros = (plan: Plan) =>
     edit(plan, [{ op: 'override-macros', itemId: firstItem(plan).id, macros: ON_TARGET }]);
@@ -1649,10 +1666,10 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
   const addOption = (plan: Plan) => edit(plan, [{ op: 'add-option', mealIndex: 0 }]);
 
   it.each([
-    ['an amount', 'a swap of that food', setAmount(100), swap],
-    ['an amount', 'the removal of that food', setAmount(100), removeItem],
-    ['a swap', 'a new amount', swap, setAmount(100)],
-    ['own figures', 'a new amount', setMacros, setAmount(100)],
+    ['an amount', 'a swap of that food', newAmount, swap],
+    ['an amount', 'the removal of that food', newAmount, removeItem],
+    ['a swap', 'a new amount', swap, newAmount],
+    ['own figures', 'a new amount', setMacros, newAmount],
     ['a removal', 'a swap of that food', removeItem, swap],
     ['a copied option', 'a swap in that option', copyOption, swap],
     ['a removed option', 'the removal of the other option', removeOption(1), removeOption(2)],
@@ -1694,14 +1711,17 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
     const [first, second] = draft.items;
     if (!first || !second) throw new Error('no items');
     const hold = holdNextTransaction();
-    const held = setAmount(100)(draft);
+    const held = newAmount(draft);
     await hold.started;
-    await okJson(await edit(draft, [{ op: 'set-portion', itemId: second.id, portionGrams: 50 }]));
+    const amount = second.portionGrams + 1;
+    await okJson(
+      await edit(draft, [{ op: 'set-portion', itemId: second.id, portionGrams: amount }]),
+    );
     hold.release();
     await okJson(await held);
     const { items } = await read(draft.plan.id);
-    expect(items.find((i) => i.id === first.id)?.portionGrams).toBe(100);
-    expect(items.find((i) => i.id === second.id)?.portionGrams).toBe(50);
+    expect(items.find((i) => i.id === first.id)?.portionGrams).toBe(first.portionGrams + 1);
+    expect(items.find((i) => i.id === second.id)?.portionGrams).toBe(amount);
   });
 
   const publish = (plan: Plan) =>
@@ -1828,10 +1848,7 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
         .where(and(eq(s.auditLog.resourceId, plan.plan.id), eq(s.auditLog.action, 'plan.publish')));
       return row?.after?.publishSignal;
     };
-    const editFirst = async (plan: Plan) =>
-      okJson(
-        await edit(plan, [{ op: 'set-portion', itemId: plan.items[0]?.id, portionGrams: 123 }]),
-      );
+    const editFirst = async (plan: Plan) => okJson(await newAmount(plan));
 
     const untouched = await newDraft();
     await editFirst(untouched);
