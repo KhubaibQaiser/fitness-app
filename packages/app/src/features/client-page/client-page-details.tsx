@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { View } from 'tamagui';
+import { Text, View } from 'tamagui';
 import type { BirthDate } from '../client-birth-date/use-birth-date';
 import { ClientPageAgeEdit } from './client-page-age-edit';
 import type { DetailGroup } from './client-page-facts';
@@ -39,8 +39,8 @@ export const ClientPageDetails = ({
             <dl className="kv" aria-labelledby={g.label === undefined ? undefined : `${id}-${n}`}>
               {g.rows.map((r) => (
                 <View key={r.label}>
-                  <dt>{r.label}</dt>
-                  <dd className={r.label === 'Age' ? 'ed' : undefined}>
+                  <Text render="dt">{r.label}</Text>
+                  <Text render="dd" className={r.label === 'Age' ? 'ed' : ''}>
                     {r.spoken === undefined ? (
                       r.value
                     ) : (
@@ -59,7 +59,7 @@ export const ClientPageDetails = ({
                         {r.chip.label}
                       </i>
                     )}
-                  </dd>
+                  </Text>
                 </View>
               ))}
             </dl>

@@ -95,7 +95,7 @@ export const ClientPageScreen = ({
                     <View>
                       <GdIcon name="alert" use="kind" color="currentColor" />
                     </View>
-                    <span>{v.safety}</span>
+                    <Text>{v.safety}</Text>
                   </View>
                 )}
                 <View

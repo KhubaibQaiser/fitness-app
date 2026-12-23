@@ -1,7 +1,7 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { View } from 'tamagui';
+import { Text, View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GD_RADIUS_ROUND, GdIcon } from '@gymos/ui';
 import { GdButton } from '../../glass-deck/gd-button';
@@ -49,8 +49,8 @@ export const ClientPageSteps = ({
           </GlassDeckSurface>
         </span>
         <View>
-          <b>Nothing is waiting</b>
-          {calmNext === null ? null : <span>{calmNext}</span>}
+          <Text render="b">Nothing is waiting</Text>
+          {calmNext === null ? null : <Text>{calmNext}</Text>}
         </View>
       </View>
     );
@@ -75,11 +75,11 @@ export const ClientPageSteps = ({
           }
         >
           <View className="s-in">
-            <p className="s-t">
+            <Text render="p" className="s-t">
               {s.sentence.map((p, i) =>
                 p.bold === true ? <b key={i}>{p.text}</b> : <span key={i}>{p.text}</span>,
               )}
-            </p>
+            </Text>
             <View className="s-row">
               {s.id === 'dob' ? (
                 <ClientPageBirthDateStep m={birthDate} label={s.action} todayRow={!desktop} />
