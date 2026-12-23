@@ -186,6 +186,11 @@ export const usePlanDeckEdit = ({
     return { unsure: true, asked: { planId: to.planId, readAt: lastRead.current, met, done } };
   };
 
+  const again = (focus: string, run: () => void) => () => {
+    refocus.current = focus;
+    run();
+  };
+
   const saveAmount = async (row: PlanDeckSheetRow, to: Target) => {
     if (stepping.current.has(row.id)) return;
     edited();
@@ -226,7 +231,7 @@ export const usePlanDeckEdit = ({
         [row.id]: {
           kind: 'amount',
           error: failure.line,
-          retry: failure.retry ? () => void saveAmount(row, to) : null,
+          retry: failure.retry ? again(`swap-${row.id}`, () => void saveAmount(row, to)) : null,
           ...asked,
         },
       }));
@@ -261,7 +266,9 @@ export const usePlanDeckEdit = ({
         [row.id]: {
           kind,
           error: failure.line,
-          retry: failure.retry ? () => void reshape(row, to, kind, op, met, done) : null,
+          retry: failure.retry
+            ? again(`swap-${row.id}`, () => void reshape(row, to, kind, op, met, done))
+            : null,
           ...asked,
         },
       }));
@@ -318,7 +325,7 @@ export const usePlanDeckEdit = ({
       show({
         ...row,
         error: failure.line,
-        retry: failure.retry ? () => void add(food, to, known) : null,
+        retry: failure.retry ? again('done', () => void add(food, to, known)) : null,
       });
     } finally {
       reshaping.current = false;
