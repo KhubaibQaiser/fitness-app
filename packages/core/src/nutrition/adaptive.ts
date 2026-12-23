@@ -345,9 +345,15 @@ type LookBack = {
 
 const lookBackFrom = (input: AdaptiveInput, start: number): LookBack => {
   const inWindow = ({ t }: { readonly t: number }): boolean => t >= start && t <= input.now;
+  const weighIns = input.weighIns.filter(inWindow).sort((x, y) => x.t - y.t);
+  const firstWeighIn = weighIns.at(0);
   return {
-    weighIns: input.weighIns.filter(inWindow).sort((a, b) => a.t - b.t),
-    adherenceRatings: input.adherenceRatings.filter(inWindow).map((r) => r.rating),
+    weighIns,
+    adherenceRatings: input.adherenceRatings
+      .filter(
+        (r) => inWindow(r) && (firstWeighIn === undefined || r.t - firstWeighIn.t >= MS_PER_DAY),
+      )
+      .map((r) => r.rating),
   };
 };
 

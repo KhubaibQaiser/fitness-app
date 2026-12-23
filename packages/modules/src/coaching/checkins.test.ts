@@ -273,7 +273,7 @@ describe('adaptive engine data sufficiency', () => {
         expect(engineInputs.at(-1)?.kcalUnchangedSince).toBe(completed);
         return completed === undefined ? undefined : new Date(completed).toISOString();
       };
-      return { publish, sinceAt };
+      return { clientId: client.id, publish, sinceAt };
     };
 
     it('is the first publish of the latest plans with the same calories', async () => {
@@ -301,6 +301,43 @@ describe('adaptive engine data sufficiency', () => {
       await publish(2, 2000, '2026-03-23T15:00:00Z');
       expect(await sinceAt('2026-04-06')).toBe('2026-03-22T19:00:00.000Z');
       expect(await sinceAt('2026-04-27')).toBe('2026-04-19T19:00:00.000Z');
+    });
+
+    it('leaves out the rating of the day the calories changed, also when a check-in is edited (O565)', async () => {
+      const { clientId, publish } = await historyOf(seeded.outletId);
+      await publish(1, 2000, '2026-03-02T15:00:00Z');
+      await db
+        .update(s.clientGoals)
+        .set({ expectedWeeklyDeltaKg: -0.25 })
+        .where(eq(s.clientGoals.clientId, clientId));
+      await db
+        .update(s.checkIns)
+        .set({ scheduledFor: '2026-03-02' })
+        .where(and(eq(s.checkIns.clientId, clientId), eq(s.checkIns.status, 'DUE')));
+      const plateau = [{ code: 'PLATEAU', meanAdherence: 4 }];
+
+      let last: Awaited<ReturnType<typeof completeCheckIn>> | undefined;
+      for (const [weightKg, adherenceRating] of [
+        [80, 1],
+        [80.2, 4],
+        [80, 4],
+        [80.1, 4],
+        [80.15, 4],
+      ] as const) {
+        last = await completeCheckIn(db, principal(), clientId, {
+          vitals: { weightKg },
+          adherenceRating,
+        });
+      }
+      if (!last?.ok) throw new Error('check-in not completed');
+      expect(last.value.verdict.reasonData).toMatchObject(plateau);
+
+      const edited = await updateAndRerunCheckIn(db, principal(), last.value.checkInId, {
+        vitals: { weightKg: 80.15 },
+        adherenceRating: 4,
+      });
+      if (!edited.ok) throw new Error(edited.error.code);
+      expect(edited.value.verdict.reasonData).toMatchObject(plateau);
     });
 
     it("is a day of the client's gym, not a UTC day", async () => {

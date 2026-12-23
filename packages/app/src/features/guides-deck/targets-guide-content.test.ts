@@ -146,7 +146,7 @@ describe('How targets work', () => {
         { t: now, weightKg: 77.4 },
       ],
       tdeeEstimate: targets.value.tdee,
-      adherenceRatings: [5, 5, 5],
+      adherenceRatings: [0, 7, 14].map((days) => ({ t: now - days * DAY, rating: 5 })),
       hasMedicalFlags: false,
       now,
     });
