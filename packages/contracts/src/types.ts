@@ -297,7 +297,7 @@ export type OnboardClientInput = {
     targetKcal?: number;
   };
   dietary?: Restriction[];
-  /** The intake draft this finishes: deleted with the create when it is the coach's own. */
+  /** The intake draft this finishes: its id becomes the client's; 409 `DRAFT_GONE` when it is not a live draft of the coach's. */
   draftId?: string;
 };
 
@@ -375,6 +375,14 @@ export type PlanSummary = {
   publishedAt: string | null;
 };
 
+export type PortionUnit = {
+  name: string;
+  grams: number;
+  step: number;
+  max: number | null;
+  maxGrams: number | null;
+};
+
 export type PlanItem = {
   id: string;
   /** The item's option within its meal, 1 to 3 (stored in `day`; Plan design 5.4). */
@@ -385,6 +393,8 @@ export type PlanItem = {
   foodName: string;
   foodId: string;
   portionGrams: number;
+  unit: PortionUnit;
+  amount: number;
   macros: { kcal: number; proteinG: number; fatG: number; carbsG: number };
   macrosSource: 'food_db' | 'coach_override';
   prepNotes: string | null;
@@ -709,6 +719,7 @@ export type Food = {
   per100g: { kcal: number; proteinG: number; fatG: number; carbsG: number; fiberG: number };
   allergenTags: string[];
   servingUnits: { name: string; grams: number }[];
+  unit: PortionUnit;
 };
 
 export const NOTIFICATION_TYPES = [

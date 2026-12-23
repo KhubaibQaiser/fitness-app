@@ -128,6 +128,8 @@ const filled = planOf([
     foodName: 'oats',
     foodId: 'f1',
     portionGrams: 50,
+    unit: { name: 'g', grams: 1, step: 10, max: null, maxGrams: null },
+    amount: 50,
     macros: { kcal: 190, proteinG: 1, fatG: 1, carbsG: 1 },
     macrosSource: 'food_db',
     prepNotes: null,

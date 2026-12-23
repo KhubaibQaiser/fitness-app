@@ -29,17 +29,20 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       path: '/v1/foods',
       operationId: 'listFoods',
       request: { query: z.object({ q: z.string().optional(), group: z.string().optional() }) },
-      responses: { 200: { description: 'Food catalog', ...json(dto.objectList) } },
+      responses: { 200: { description: 'Food catalog', ...json(dto.foodList) } },
     }),
     async (c) => {
       authorize(c, 'foods.read', { orgId: c.get('principal').orgId });
       const { q, group } = c.req.valid('query');
-      return c.json({
-        items: await listFoods(db, {
-          ...(q !== undefined ? { q } : {}),
-          ...(group !== undefined ? { group } : {}),
-        }),
-      });
+      return c.json(
+        {
+          items: await listFoods(db, {
+            ...(q !== undefined ? { q } : {}),
+            ...(group !== undefined ? { group } : {}),
+          }),
+        },
+        200,
+      );
     },
   );
 
