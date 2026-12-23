@@ -1,6 +1,6 @@
 'use client';
 
-import { View } from 'tamagui';
+import { Text, View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
 
 export const PlanDeckBuildFailed = ({
@@ -19,8 +19,10 @@ export const PlanDeckBuildFailed = ({
   <View className="fail5" role="alert">
     <GdIcon name="alert" use="kind" color="currentColor" />
     <View>
-      <b>{unsure ? `Option ${letter} may not be added` : `Couldn't build option ${letter}`}</b>
-      <p>{line}</p>
+      <Text render="b">
+        {unsure ? `Option ${letter} may not be added` : `Couldn't build option ${letter}`}
+      </Text>
+      <Text render="p">{line}</Text>
       <View className="acts">
         <button type="button" className="lnk" onClick={onAgain}>
           <GdIcon name="swap" use="wellHeading" color="currentColor" />
