@@ -31,6 +31,32 @@ describe('plan edits with no connection fail at once, so the screen can say so',
   });
 });
 
+describe('a refused food', () => {
+  const after = async (code: string) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ code }, { status: 422 })));
+    configureApiClient({ baseUrl: '', getAccessToken: () => null });
+    const client = new QueryClient();
+    const keys = [qk.foods('egg', 'c1'), qk.planDrift('p1'), qk.clientDetail('c1')];
+    for (const key of keys) client.setQueryData(key, {});
+    await expect(
+      client
+        .getMutationCache()
+        .build(client, editPlanOptions(client, 'c1'))
+        .execute({ planId: 'p1', ops: [{ op: 'remove', itemId: 'i1' }] }),
+    ).rejects.toMatchObject({ code });
+    return keys.map((key) => client.getQueryState(key)?.isInvalidated);
+  };
+  it.each(['FOOD_RULE_CONFLICT', 'ALLERGEN_CONFLICT'])(
+    '%s: the search, the checks and the client are read again, so the food shows its reason',
+    async (code) => {
+      expect(await after(code)).toEqual([true, true, true]);
+    },
+  );
+  it('another refusal reads nothing again', async () => {
+    expect(await after('OPTION_GAP')).toEqual([false, false, false]);
+  });
+});
+
 describe('a saved edit', () => {
   it('is kept under the plan it was sent to, over a read that began before it', async () => {
     const saved = { plan: { id: 'p1', title: 'Cut' }, items: [] };

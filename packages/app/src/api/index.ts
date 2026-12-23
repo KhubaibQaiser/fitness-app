@@ -13,6 +13,7 @@ import {
 } from '@tanstack/react-query';
 import {
   api,
+  ApiError,
   type ClientScope,
   type IntakeDraft,
   type IntakeDraftInput,
@@ -430,6 +431,8 @@ export const useGeneratePlan = (clientId: string) => {
   });
 };
 
+const REFUSED_FOOD = new Set(['ALLERGEN_CONFLICT', 'FOOD_RULE_CONFLICT']);
+
 export const editPlanOptions = (queryClient: QueryClient, clientId: string) => ({
   networkMode: 'always' as const,
   scope: { id: `plan-edits:${clientId}` },
@@ -440,6 +443,11 @@ export const editPlanOptions = (queryClient: QueryClient, clientId: string) => (
     queryClient.setQueryData(qk.plan(planId), data);
     void queryClient.invalidateQueries({ queryKey: qk.planDrift(planId) });
     void queryClient.invalidateQueries({ queryKey: qk.planDiff(planId) });
+    invalidateClient(queryClient, clientId);
+  },
+  onError: (cause: Error) => {
+    if (!(cause instanceof ApiError) || !REFUSED_FOOD.has(cause.code)) return;
+    void queryClient.invalidateQueries({ queryKey: qk.allPlans });
     invalidateClient(queryClient, clientId);
   },
 });
