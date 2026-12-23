@@ -446,7 +446,7 @@ describe('GET /v1/clients/{clientId}/meal-plans/results', () => {
       to: '2026-07-29',
       weeks: 4,
       weeklyChangeKg: -0.5,
-      goal: { preset: 'LOSE', rate: 'STANDARD', expectedWeeklyDeltaKg: -0.5 },
+      goal: { preset: 'LOSE', rate: 'STANDARD', expectedWeeklyDeltaKg: -0.5, estimated: false },
       checkIns: { done: 4, expected: 4 },
       adherence: 4.3,
     });

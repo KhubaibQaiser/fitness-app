@@ -1120,6 +1120,10 @@ export const planResult = z
           description:
             'Stored with the version; worked out from its goal type, speed and calories for one made before it was stored.',
         }),
+        estimated: z.boolean().openapi({
+          description:
+            'True when `expectedWeeklyDeltaKg` was not stored with the version and is worked out; it can then be far from the real goal.',
+        }),
       })
       .nullable()
       .openapi({

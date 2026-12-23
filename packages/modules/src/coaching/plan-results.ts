@@ -24,6 +24,7 @@ const generationGoal = z.object({
 
 export type PlanGoal = Pick<z.infer<typeof generationGoal>, 'preset' | 'rate'> & {
   expectedWeeklyDeltaKg: number;
+  estimated: boolean;
 };
 
 export type PlanResult = {
@@ -52,6 +53,7 @@ export const planGoalOf = (
       expectedWeeklyDeltaKg ??
       weeklyDeltaKgFromManifest(manifest, preset, rate) ??
       weeklyDeltaKgFromKcal(targets.kcal, targets.kcal / (1 + goalDeltaFraction(preset, rate))),
+    estimated: expectedWeeklyDeltaKg === undefined,
   };
 };
 

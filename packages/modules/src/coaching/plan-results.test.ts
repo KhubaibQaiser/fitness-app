@@ -9,8 +9,18 @@ import {
   type ProgressVitals,
 } from './progress';
 
-const LOSE: PlanGoal = { preset: 'LOSE', rate: 'STANDARD', expectedWeeklyDeltaKg: -0.5 };
-const GAIN: PlanGoal = { preset: 'GAIN', rate: 'STANDARD', expectedWeeklyDeltaKg: 0.25 };
+const LOSE: PlanGoal = {
+  preset: 'LOSE',
+  rate: 'STANDARD',
+  expectedWeeklyDeltaKg: -0.5,
+  estimated: false,
+};
+const GAIN: PlanGoal = {
+  preset: 'GAIN',
+  rate: 'STANDARD',
+  expectedWeeklyDeltaKg: 0.25,
+  estimated: true,
+};
 
 const published = (version: number, date: string): ProgressPlanPublished => ({
   kind: 'PLAN_PUBLISHED',
@@ -220,15 +230,20 @@ describe('planGoalOf', () => {
         { preset: 'LOSE', rate: 'STANDARD', targets, expectedWeeklyDeltaKg: -0.42 },
         undefined,
       ),
-    ).toEqual({ preset: 'LOSE', rate: 'STANDARD', expectedWeeklyDeltaKg: -0.42 });
+    ).toEqual({
+      preset: 'LOSE',
+      rate: 'STANDARD',
+      expectedWeeklyDeltaKg: -0.42,
+      estimated: false,
+    });
   });
 
   it("works an older plan's figure out from its goal type, its speed and its calories", () => {
-    // 2000 kcal is 20% under 2500: 500 kcal a day, at 7700 kcal a kg.
     expect(planGoalOf({ preset: 'LOSE', rate: 'STANDARD', targets }, undefined)).toEqual({
       preset: 'LOSE',
       rate: 'STANDARD',
       expectedWeeklyDeltaKg: -0.45,
+      estimated: true,
     });
     expect(
       planGoalOf({ preset: 'MAINTAIN', rate: 'STANDARD', targets }, undefined)
@@ -241,8 +256,8 @@ describe('planGoalOf', () => {
       planGoalOf(
         { preset: 'LOSE', rate: 'STANDARD', targets },
         { nutrition: { weeklyDeltaKg: { LOSE: { STANDARD: -0.7 } } } },
-      )?.expectedWeeklyDeltaKg,
-    ).toBe(-0.7);
+      ),
+    ).toMatchObject({ expectedWeeklyDeltaKg: -0.7, estimated: true });
   });
 
   it('is null when the plan stored no goal', () => {

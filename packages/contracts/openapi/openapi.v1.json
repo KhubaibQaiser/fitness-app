@@ -1926,9 +1926,13 @@
               "expectedWeeklyDeltaKg": {
                 "type": "number",
                 "description": "Stored with the version; worked out from its goal type, speed and calories for one made before it was stored."
+              },
+              "estimated": {
+                "type": "boolean",
+                "description": "True when `expectedWeeklyDeltaKg` was not stored with the version and is worked out; it can then be far from the real goal."
               }
             },
-            "required": ["preset", "rate", "expectedWeeklyDeltaKg"],
+            "required": ["preset", "rate", "expectedWeeklyDeltaKg", "estimated"],
             "description": "The goal the version was made from; null when it was made without one."
           },
           "checkIns": {
