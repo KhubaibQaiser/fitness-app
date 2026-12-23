@@ -1,6 +1,6 @@
 'use client';
 
-import { View } from 'tamagui';
+import { Text, View } from 'tamagui';
 import { PLAN_STAGES } from './use-plan-deck';
 
 /**
@@ -9,7 +9,7 @@ import { PLAN_STAGES } from './use-plan-deck';
  */
 export const PlanDeckStageLine = ({ stage }: { stage: number }) => (
   <View className="hd in" style={{ '--n': 0 } as never}>
-    <p className="stage-l" role="status">
+    <Text render="p" className="stage-l" role="status">
       <i className="dot" />
       <span className="roll">
         {stage === 0 ? null : (
@@ -21,6 +21,6 @@ export const PlanDeckStageLine = ({ stage }: { stage: number }) => (
           {PLAN_STAGES[stage]}
         </span>
       </span>
-    </p>
+    </Text>
   </View>
 );

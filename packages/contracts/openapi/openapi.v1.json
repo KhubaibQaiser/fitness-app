@@ -1296,6 +1296,39 @@
           },
           "allergens": {
             "$ref": "#/components/schemas/PlanAllergenCheck"
+          },
+          "ruleConflicts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodName": {
+                  "type": "string"
+                },
+                "day": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "mealIndex": {
+                  "type": "integer"
+                },
+                "rule": {
+                  "type": "string",
+                  "enum": ["halal", "vegetarian", "vegan", "no_beef", "no_pork", "no_alcohol"]
+                }
+              },
+              "required": ["itemId", "foodId", "foodName", "day", "mealIndex", "rule"]
+            },
+            "description": "The items whose food breaks a food rule of the client's current dietary profile, each with the first rule it breaks. Publish answers 422 FOOD_RULE_CONFLICT while it is not empty. An item can be in allergens.conflicts too."
           }
         },
         "required": [
@@ -1304,7 +1337,8 @@
           "macroTolerancePct",
           "options",
           "optionsInRange",
-          "allergens"
+          "allergens",
+          "ruleConflicts"
         ],
         "description": "Each option of each meal against its meal's share of the plan's energy. Publish needs acknowledgeDrift while any option is out of range."
       },
@@ -2248,9 +2282,25 @@
                   },
                   "required": ["foodName", "allergen"]
                 }
+              },
+              "ruleConflicts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "foodName": {
+                      "type": "string"
+                    },
+                    "rule": {
+                      "type": "string",
+                      "enum": ["halal", "vegetarian", "vegan", "no_beef", "no_pork", "no_alcohol"]
+                    }
+                  },
+                  "required": ["foodName", "rule"]
+                }
               }
             },
-            "required": ["kind", "conflicts"]
+            "required": ["kind", "conflicts", "ruleConflicts"]
           },
           {
             "type": "null"
@@ -4133,6 +4183,11 @@
                       "required": ["type", "code"]
                     },
                     "maxItems": 50
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "The profile version these restrictions were made from, 0 for none. When it is not the client's current one, nothing is saved: 409 DIETARY_PROFILE_CHANGED. Without it the save replaces the current profile."
                   }
                 },
                 "required": ["restrictions"]
@@ -4148,6 +4203,16 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": {}
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -5058,6 +5123,16 @@
               }
             }
           },
+          "409": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Problem details",
             "content": {
@@ -5260,7 +5335,8 @@
                               "format": "uuid"
                             }
                           },
-                          "required": ["op", "itemId", "foodId"]
+                          "required": ["op", "itemId", "foodId"],
+                          "description": "The new food starts at the whole number of steps of its unit with the calories closest to the old item's, at least one step and never over the unit's max."
                         },
                         {
                           "type": "object",
@@ -5705,6 +5781,16 @@
               }
             }
           },
+          "409": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Problem details",
             "content": {
@@ -5914,7 +6000,7 @@
             }
           },
           "409": {
-            "description": "Problem details. PLAN_CHANGED: the meals were edited or replaced, or the client food rules were saved, since they were read. Nothing is replaced.",
+            "description": "Problem details. PLAN_CHANGED: the meals were edited or replaced since they were read. FOOD_RULES_CHANGED: the client food rules were saved while the new meals were being made. Nothing is replaced.",
             "content": {
               "application/json": {
                 "schema": {
