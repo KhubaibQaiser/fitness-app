@@ -6,10 +6,12 @@ import type * as Client from './client';
 let api: typeof Client.api;
 let ApiError: typeof Client.ApiError;
 let configureApiClient: typeof Client.configureApiClient;
+let isTimeout: typeof Client.isTimeout;
+let saveSignal: typeof Client.saveSignal;
 
 beforeEach(async () => {
   vi.resetModules();
-  ({ api, ApiError, configureApiClient } = await import('./client'));
+  ({ api, ApiError, configureApiClient, isTimeout, saveSignal } = await import('./client'));
 });
 
 afterEach(() => {
@@ -688,5 +690,159 @@ describe('contracts client — food search', () => {
     globalThis.fetch = fetchMock;
     await api.foods.list(...args);
     expect(fetchMock).toHaveBeenCalledWith(url, expect.anything());
+  });
+});
+
+describe('contracts client — a server that never answers', () => {
+  const id = 'id-1';
+  let sent: { url: string; method: string; signal: AbortSignal | undefined }[];
+
+  const neverAnswers = (signal: AbortSignal | null | undefined): Promise<Response> =>
+    new Promise((_resolve, reject) => {
+      signal?.addEventListener('abort', () => reject(signal.reason as Error));
+    });
+
+  const serve = (answer: (url: string, signal?: AbortSignal | null) => Promise<Response>) => {
+    globalThis.fetch = vi.fn((url: string, init?: RequestInit) => {
+      sent.push({
+        url,
+        method: init?.method ?? 'GET',
+        signal: init?.signal ?? undefined,
+      });
+      return answer(url, init?.signal);
+    }) as unknown as typeof fetch;
+  };
+
+  const outcomeOf = (work: Promise<unknown>) => {
+    const outcome = { state: 'waiting', error: undefined as unknown };
+    work.then(
+      () => {
+        outcome.state = 'answered';
+      },
+      (error: unknown) => {
+        outcome.state = 'failed';
+        outcome.error = error;
+      },
+    );
+    return outcome;
+  };
+
+  const expectLimit = async (work: Promise<unknown>, ms: number) => {
+    const outcome = outcomeOf(work);
+    await vi.advanceTimersByTimeAsync(ms - 1);
+    expect(outcome.state).toBe('waiting');
+    await vi.advanceTimersByTimeAsync(1);
+    expect(outcome.state).toBe('failed');
+    expect(isTimeout(outcome.error)).toBe(true);
+    expect(outcome.error).not.toBeInstanceOf(ApiError);
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(() => controller.abort(new DOMException('timed out', 'TimeoutError')), ms);
+      return controller.signal;
+    });
+    sent = [];
+    configureApiClient({ baseUrl: '', clientPlatform: 'web' });
+    serve((_url, signal) => neverAnswers(signal));
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    ['POST with a key', () => api.vitals.record(id, { weightKg: 80 })],
+    ['POST without a key', () => api.notes.create(id, '<p>x</p>')],
+    ['POST before sign-in', () => api.login('coach@example.com', 'pw')],
+    ['PUT', () => api.dietary.put(id, [])],
+    ['PATCH', () => api.plans.patch(id, [])],
+    ['DELETE', () => api.plans.discard(id)],
+  ] as const)('ends a save after 30 seconds: %s', async (_name, save) => {
+    await expectLimit(save(), 30_000);
+    expect(sent).toHaveLength(1);
+  });
+
+  it.each([
+    ['a new plan', () => api.plans.generate(id)],
+    ['new meals', () => api.plans.replaceMeals(id, { generationId: null })],
+    ['a new meal', () => api.plans.regenerateMeal(id, 1, 0)],
+    ['another option', () => api.plans.patch(id, [{ op: 'add-option', mealIndex: 0 }])],
+    ['the check-in targets', () => api.checkIns.apply(id)],
+  ] as const)("waits past the server's own 60 seconds for %s", async (_name, save) => {
+    await expectLimit(save(), 65_000);
+  });
+
+  it('puts no limit on a read', async () => {
+    const outcome = outcomeOf(api.notes.list(id));
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(outcome.state).toBe('waiting');
+    expect(sent[0]?.signal).toBeUndefined();
+  });
+
+  it('ends a save whose answer stops halfway', async () => {
+    serve((_url, signal) =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => neverAnswers(signal),
+      } as unknown as Response),
+    );
+    await expectLimit(api.dietary.put(id, []), 30_000);
+  });
+
+  it('counts the refresh and the second try in the same 30 seconds', async () => {
+    let saves = 0;
+    serve(async (url, signal) => {
+      if (url.endsWith('/v1/auth/refresh')) {
+        await new Promise((resolve) => setTimeout(resolve, 10_000));
+        return jsonResponse({}, 200);
+      }
+      saves += 1;
+      return saves === 1
+        ? jsonResponse({ code: 'AUTH_REQUIRED', title: 'Expired' }, 401)
+        : neverAnswers(signal);
+    });
+    await expectLimit(api.dietary.put(id, []), 30_000);
+    expect(saves).toBe(2);
+  });
+
+  it('stops waiting for a refresh without ending the refresh', async () => {
+    serve((url, signal) =>
+      url.endsWith('/v1/auth/refresh')
+        ? neverAnswers(signal)
+        : Promise.resolve(jsonResponse({ code: 'AUTH_REQUIRED', title: 'Expired' }, 401)),
+    );
+    await expectLimit(api.dietary.put(id, []), 30_000);
+    const refresh = sent.find((call) => call.url.endsWith('/v1/auth/refresh'));
+    expect(refresh).toBeDefined();
+    expect(refresh?.signal).toBeUndefined();
+  });
+
+  it('leaves an answered save alone', async () => {
+    serve(() => Promise.resolve(jsonResponse({ id }, 200)));
+    const outcome = outcomeOf(api.dietary.put(id, []));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(outcome.state).toBe('answered');
+  });
+});
+
+describe('contracts client — the signal of a save', () => {
+  it('ends on whichever comes first, the caller or the limit', () => {
+    const caller = new AbortController();
+    const signal = saveSignal({ signal: caller.signal });
+    expect(signal.aborted).toBe(false);
+    const left = new Error('the coach left');
+    caller.abort(left);
+    expect(signal.aborted).toBe(true);
+    expect(signal.reason).toBe(left);
+  });
+
+  it('keeps the limit when the caller passes a signal', async () => {
+    const signal = saveSignal({ signal: new AbortController().signal, limitMs: 5 });
+    await vi.waitFor(() => expect(signal.aborted).toBe(true));
+    expect(isTimeout(signal.reason)).toBe(true);
   });
 });

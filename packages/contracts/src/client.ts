@@ -134,6 +134,29 @@ type RequestOptions = {
   skipAuth?: boolean;
   _retried?: boolean;
   headers?: Record<string, string>;
+  signal?: AbortSignal | undefined;
+  limitMs?: number;
+};
+
+const SAVE_LIMIT_MS = 30_000;
+const PLAN_LIMIT_MS = 65_000;
+
+export const saveSignal = ({ signal, limitMs = SAVE_LIMIT_MS }: RequestOptions): AbortSignal => {
+  const limit = AbortSignal.timeout(limitMs);
+  return signal === undefined ? limit : AbortSignal.any([signal, limit]);
+};
+
+export const isTimeout = (error: unknown): boolean =>
+  error instanceof Error && error.name === 'TimeoutError';
+
+const waitWhile = <T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> => {
+  if (signal === undefined) return work;
+  const over = new Promise<never>((_resolve, reject) => {
+    const stop = () => reject(signal.reason as Error);
+    if (signal.aborted) stop();
+    else signal.addEventListener('abort', stop, { once: true });
+  });
+  return Promise.race([work, over]);
 };
 
 const parseProblem = async (response: Response): Promise<T.Problem | null> =>
@@ -357,17 +380,19 @@ const accessExpired = (): boolean => {
   );
 };
 
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
 /** One authenticated call, refreshing at most once. The caller reads the status. */
-const send = async (
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+const attempt = async (
+  method: Method,
   path: string,
-  body?: unknown,
-  options: RequestOptions = {},
+  body: unknown,
+  options: RequestOptions,
 ): Promise<Response> => {
   const authed = options.skipAuth !== true;
   // A refresh before the call counts as its one refresh.
   const refreshedFirst = authed && options._retried !== true && accessExpired();
-  if (refreshedFirst) await ensureFreshSession();
+  if (refreshedFirst) await waitWhile(ensureFreshSession(), options.signal);
 
   const headers: Record<string, string> = {
     ...options.headers,
@@ -386,15 +411,29 @@ const send = async (
     credentials: fetchCredentials(),
     headers,
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    ...(options.signal !== undefined ? { signal: options.signal } : {}),
   });
   scheduleProactiveRefresh();
 
   if (response.status === 401 && authed && options._retried !== true && !refreshedFirst) {
-    const refreshed = await ensureFreshSession();
-    if (refreshed) return send(method, path, body, { ...options, _retried: true });
+    const refreshed = await waitWhile(ensureFreshSession(), options.signal);
+    if (refreshed) return attempt(method, path, body, { ...options, _retried: true });
   }
   return response;
 };
+
+const send = (
+  method: Method,
+  path: string,
+  body?: unknown,
+  options: RequestOptions = {},
+): Promise<Response> =>
+  attempt(
+    method,
+    path,
+    body,
+    method === 'GET' ? options : { ...options, signal: saveSignal(options) },
+  );
 
 const request = async <TResponse>(
   method: 'GET' | 'POST' | 'PUT' | 'PATCH',
@@ -670,6 +709,7 @@ export const api = {
     apply: (checkInId: string) =>
       request<T.ApplyResult>('POST', `/v1/check-ins/${checkInId}/apply`, undefined, {
         idempotent: true,
+        limitMs: PLAN_LIMIT_MS,
       }),
   },
 
@@ -706,10 +746,15 @@ export const api = {
         'POST',
         `/v1/clients/${clientId}/meal-plans/generate`,
         body ?? {},
-        { idempotent: true },
+        { idempotent: true, limitMs: PLAN_LIMIT_MS },
       ),
     patch: (planId: string, ops: T.PlanOp[]) =>
-      request<T.PlanWithItems>('PATCH', `/v1/meal-plans/${planId}`, { ops }),
+      request<T.PlanWithItems>(
+        'PATCH',
+        `/v1/meal-plans/${planId}`,
+        { ops },
+        ops.some(({ op }) => op === 'add-option') ? { limitMs: PLAN_LIMIT_MS } : {},
+      ),
     publish: (planId: string, body: T.PublishPlanBody) =>
       request<T.PlanSummary>('POST', `/v1/meal-plans/${planId}/publish`, body, {
         idempotent: true,
@@ -719,7 +764,7 @@ export const api = {
         'POST',
         `/v1/meal-plans/${planId}/days/${day}/meals/${mealIndex}/regenerate`,
         {},
-        { idempotent: true },
+        { idempotent: true, limitMs: PLAN_LIMIT_MS },
       ),
     replaceMeals: (
       planId: string,
@@ -727,6 +772,7 @@ export const api = {
     ) =>
       request<T.PlanWithItems>('POST', `/v1/meal-plans/${planId}/regenerate`, body, {
         idempotent: true,
+        limitMs: PLAN_LIMIT_MS,
       }),
     dietPlanPdf: (planId: string): Promise<Blob> =>
       requestBlob(`/v1/meal-plans/${planId}/diet-plan.pdf`),
