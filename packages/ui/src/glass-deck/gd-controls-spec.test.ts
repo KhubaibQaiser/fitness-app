@@ -59,7 +59,7 @@ describe('segmented control against doc 9.1 and 9.3', () => {
     has(
       '`flex: none`, a row, `justify-content: flex-start`, gap 12, `min-height: 48px`, padding `0 14px`, radius 16; measured 192 × 48',
     );
-    has('15 px `f-ui`, line height 1, weight 500 `ink-2`');
+    has('15 px `f-ui`, line height 18, weight 500 `ink-2`');
     has('The last item, pushed to the foot (`margin-top: auto`)');
     const d = GD_SEGMENTED.sidebar;
     expect([d.trackRadius, d.thumbRadius, d.buttonRadius]).toEqual([28, 16, 16]);

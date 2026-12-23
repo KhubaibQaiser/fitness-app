@@ -94,7 +94,7 @@ describe('the client page web CSS', () => {
     expect(desktop).toContain('.gd-cp .sk .skf{height:228px;}');
     expect(desktop).toContain('.gd-cp .sk .pl-b>i{height:56px;');
     expect(css).toContain(
-      '@media (min-width:1280px){.gd-cp .sk.pg>.in>i:first-child{height:44px!important;}.gd-cp .sk .skn{width:113px;height:56px;}}',
+      '@media (min-width:1280px){.gd-cp .sk.pg>.in>i:first-child{height:48px!important;}.gd-cp .sk .skn{width:113px;height:56px;}}',
     );
   });
 });
