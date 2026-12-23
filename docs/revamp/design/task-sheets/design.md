@@ -92,7 +92,7 @@ What the panel covers at 1440: x 936 to 1416, the right 472 px of the client's 7
 
 ### 3.2 Compact desktop, 1024 to 1279 (measured at 1100x760)
 
-The same structure, **width 372, padding 24** (open point 5).
+The same structure, **width 372, padding 24** (point 5).
 
 | Part          | x    | y   | w   | h   |
 | ------------- | ---- | --- | --- | --- |
@@ -163,14 +163,14 @@ Phone insets are the check-in's (check-in 3.1, 4.2). Stacking, low to high: scri
 - **Button row** (desktop): 8 above, gap 8, both 52 tall, radius 16. Cancel is the quiet button (9.27), the primary 9.2's.
 - **Action bar** (phone): shared 9.44, padding 8, radius 26, buttons 48 tall, radius 18; Cancel at its natural width, the primary the rest.
 - **Primary's words**: "Save vitals", "Save goal", "Save profile". While saving "Saving…". After a failed save "Try again". Never disabled.
-- **Scrim** (desktop): shared `scrim` at opacity .45, so the page stays readable (open point 4).
+- **Scrim** (desktop): shared `scrim` at opacity .45, so the page stays readable (point 4).
 - **Body rhythm**: wells and fields are 8 apart. Wells: padding 16 on desktop and `12px 16px` on the phone, the shared recessed well (shared section 4). Headings: 16 px icon and 500 13/20, 4 below.
 
 ### 5.2 Measured on (vitals)
 
 The date field of shared 9.58, first in the form. Label "Measured on", value "5 Dec 2026" (400 16/24), the 20 px calendar icon 16 from the right. Helper 12/16 `ink-2`, padding `4px 16px 0`: "Today"; "Friday, 4 December · yesterday"; "Saturday, 21 November · 14 days ago".
 
-The calendar is 9.58 unchanged, with the title "Measured on", the name "Choose the date measured", latest date today, and earliest five years back (default; open point 8). At 1440 and 1100 it is 340 × 366, 8 under the field; above it when it would come within 16 of the window's foot. On the phone it is the sheet, 374 × 422 at 8, 414.
+The calendar is 9.58 unchanged, with the title "Measured on", the name "Choose the date measured", latest date today, and earliest five years back (O499). At 1440 and 1100 it is 340 × 366, 8 under the field; above it when it would come within 16 of the window's foot. On the phone it is the sheet, 374 × 422 at 8, 414.
 
 ### 5.3 The back-dated note
 
@@ -207,15 +207,15 @@ The warning line is taller (44 with two lines), so the Body well is 284 at 416 w
 
 The last thing in the Body well: a row (the setting row's box), min-height 52, 8 above, a 1 px `rule` line on top, padding `8px 0 0`. It is not a field, takes no focus and is not announced when it changes.
 
-| Case                                            | Left, 500 16/20       | Small line, 12/16 `ink-2`    | Value                                      |
-| ----------------------------------------------- | --------------------- | ---------------------------- | ------------------------------------------ |
-| A valid waist is typed                          | "Body fat, estimated" | "From height and this waist" | "about 38%", 650 16/20                     |
-| None typed, one on file (default, open point 6) | same                  | "From the waist of 31 Oct"   | "about 38%"                                |
-| None typed, none on file                        | same                  | "From height and waist"      | "Add a waist to see it", 400 14/20 `ink-2` |
+| Case                              | Left, 500 16/20       | Small line, 12/16 `ink-2`    | Value                                      |
+| --------------------------------- | --------------------- | ---------------------------- | ------------------------------------------ |
+| A valid waist is typed            | "Body fat, estimated" | "From height and this waist" | "about 38%", 650 16/20                     |
+| None typed, one on file (point 6) | same                  | "From the waist of 31 Oct"   | "about 38%"                                |
+| None typed, none on file          | same                  | "From height and waist"      | "Add a waist to see it", 400 14/20 `ink-2` |
 
 - **The number** is Relative Fat Mass (O481): `64 − 20 × height ÷ waist`, plus 12 for women, height and waist in the same unit, rounded to a whole percent. `packages/core` works it out. The screen only prints it.
 - A typed waist counts only inside 30 to 220 cm; outside, the row falls back to the waist on file.
-- **Hidden, with no row and no note**, when the client is under 20, is pregnant, or has no height or no sex. The Body well is then 200 tall at 1440 (192 on the phone). With no date of birth the age is unknown; the row is hidden (default, open point 13).
+- **Hidden, with no row and no note**, when the client is under 20, is pregnant, or has no height or no sex. The Body well is then 200 tall at 1440 (192 on the phone). With no date of birth the age is unknown; the row is hidden (O499).
 - It is never stored, never sent and never used for calories (O481).
 
 ### 5.7 Vitals: ranges and errors
@@ -254,7 +254,7 @@ Banner: the recessed well fill with a 1 px inner line of its colour at 62%, radi
 | The preview says beyond the recommended pace     | `over`, `alert` | "Beyond the recommended Aggressive pace"         | "This may not be healthy for every client. Review at check-in." |
 | The server limited the pace                      | `over`, `alert` | "Pace limited by the calorie floor"              | "The minimum for this client is {n} kcal/day ({−0.4 kg/wk})."   |
 
-They sit inside the Goal well, 8 under the helper and 8 apart. Each shows on its own condition, so at 1,000 kcal the first two show together. Above the Activity well, on `over`: medical flags, the `heart` icon, "Physician clearance required" and intake's sentence; no date of birth, the `alert` icon, "No date of birth on file", "A calorie target needs {first name}'s age." and the link "Add a date of birth" (open point 1).
+They sit inside the Goal well, 8 under the helper and 8 apart. Each shows on its own condition, so at 1,000 kcal the first two show together. Above the Activity well, on `over`: medical flags, the `heart` icon, "Physician clearance required" and intake's sentence; no date of birth, the `alert` icon, "No date of birth on file", "A calorie target needs {first name}'s age." and the link "Add a date of birth" (O498).
 
 A save with no date of birth answers with the alert well "A goal needs a date of birth", "Add {first name}'s date of birth, then set the goal." A save the server refuses (`NUTRITION_REFUSAL`): "Calories cannot support the minimum macros", "The safe calorie target cannot fit minimum protein and fat. Choose a gentler pace.", and the button keeps "Save goal".
 
@@ -276,11 +276,11 @@ The shared sheet over the panel, at the panel's own width (480, or 372), or the 
 
 After the wells, only when saving would move the published plan to Needs review (the preview route's answer): a banner on `flag` with `warn`, "Saving puts plan v{n} into Needs review", then one sentence for each conflict, "Day {d}, meal {m}: {food} has {allergen}." With no published plan there is no banner and no question.
 
-**Saving with an impact asks first** (9.54; open point 2): "Hold plan v{n} for review?", "{n} foods in the published plan have {allergen}. Saving moves the plan to Needs review until they change." (one food: "1 food … has … until it changes."), "Keep editing" and "Save and hold". Measured 360 × 216 at 540, 392.
+**Saving with an impact asks first** (9.54; O499): "Hold plan v{n} for review?", "{n} foods in the published plan have {allergen}. Saving moves the plan to Needs review until they change." (one food: "1 food … has … until it changes."), "Keep editing" and "Save and hold". Measured 360 × 216 at 540, 392.
 
 ### 5.14 Leaving with changes
 
-Cancel, the close, Back, Escape and a tap on the scrim ask when something changed: the confirm dialog (9.54), "Discard changes?", then "{3 measurements} for {first name} will not be saved." (only the date changed: "The date for …"; goal: "The changes to {first name}'s goal will not be saved."; dietary the same with "dietary profile"), "Keep editing" and "Discard" (open point 3). Width 360, radius 28, padding 24, title 650 22/28, text 15/22, buttons 48 tall, radius 14. Measured 540, 414, 360 × 172 at 1440; 16, 336, 358 × 172 at 390. With nothing changed the form leaves at once. A reload with changes is guarded by the browser's own prompt.
+Cancel, the close, Back, Escape and a tap on the scrim ask when something changed: the confirm dialog (9.54), "Discard changes?", then "{3 measurements} for {first name} will not be saved." (only the date changed: "The date for …"; goal: "The changes to {first name}'s goal will not be saved."; dietary the same with "dietary profile"), "Keep editing" and "Discard" (O499). Width 360, radius 28, padding 24, title 650 22/28, text 15/22, buttons 48 tall, radius 14. Measured 540, 414, 360 × 172 at 1440; 16, 336, 358 × 172 at 390. With nothing changed the form leaves at once. A reload with changes is guarded by the browser's own prompt.
 
 ### 5.15 The alert well and the toast
 
@@ -305,8 +305,8 @@ The check-in loses its "Body fat" field and gains the estimate row (O481). The s
 | Save failed                | The alert well: "The vitals weren't saved." ("The goal wasn't saved.", "The dietary profile wasn't saved.") and "The connection dropped. Everything you entered is still here."; the button rolls to "Try again" and takes focus. Editing any field rolls it back                                               |
 | Saved with nothing changed | Goal and dietary leave quietly, with no request                                                                                                                                                                                                                                                                 |
 | Long text                  | The title and name wrap; a chip never breaks inside a word; the estimate's small line wraps                                                                                                                                                                                                                     |
-| Offline                    | Not specified; default: the save fails as above (open point 11)                                                                                                                                                                                                                                                 |
-| A role that may not edit   | Not specified (open point 14)                                                                                                                                                                                                                                                                                   |
+| Offline                    | The save fails as above (point 11)                                                                                                                                                                                                                                                                              |
+| A role that may not edit   | The server refuses, as shipped (point 14)                                                                                                                                                                                                                                                                       |
 
 ## 7. Motion, moment by moment
 
@@ -332,7 +332,7 @@ Curves are shared 10: **control** is the spring 380/32 (390 ms), **layout** the 
 
 ## 8. Interactions and keys
 
-- **Press**: shared 10.3. No gestures of this screen's own; whether a drag closes the phone sheets is shared 9.6's open point.
+- **Press**: shared 10.3. No gestures of this screen's own; whether a drag closes the phone sheets is shared 9.6's own open point.
 - **Enter** in a field moves to the next visible field; in the last, it saves.
 - **Section headers**: Up, Down, Home and End move between them; Enter and Space open.
 - **Stops and slider**: shared 9.45 and 9.42 (arrows, Home, End).
@@ -341,7 +341,7 @@ Curves are shared 10: **control** is the spring 380/32 (390 ms), **layout** the 
 - **Focus on opening** (desktop): Weight, or the first control of the form, 60 ms after it is ready. On the phone nothing takes focus, so the keyboard stays down.
 - **Focus on leaving**: the control that opened the form, 60 ms later. For a menu row, the More button.
 - **Focus order**: close, date, weight, waist, the section headers and their fields, Cancel, the primary.
-- **The address** is the form's own route, so Back and a shared link work. A direct load opens the client page with the panel over it (default, open point 15).
+- **The address** is the form's own route, so Back and a shared link work. A direct load opens the client page with the panel over it (point 15).
 
 ## 9. Accessibility
 
@@ -364,7 +364,7 @@ Curves are shared 10: **control** is the spring 380/32 (390 ms), **layout** the 
 | Form alert     | `alert`                                          |                                                                    |
 | Dialog         | `alertdialog`, named and described               | focus starts on "Keep editing"                                     |
 
-Live region: "Saving", "Saved", the problems of a failed submit, the calendar's month and pick. Every target is at least 44 px in one axis and 40 in the other (the 40 px choices are shared 9.3's). State is never colour alone: each has an icon and words. **Contrast**: not measured for this screen; the tokens and grounds are those of the check-in (open point 16). **Text size**: at 200% nothing was checked (open point 16). **Right-to-left**: not drawn; the panel moves to the left edge and slides from it, icons and chevrons follow O118's rules (default, open point 16).
+Live region: "Saving", "Saved", the problems of a failed submit, the calendar's month and pick. Every target is at least 44 px in one axis and 40 in the other (the 40 px choices are shared 9.3's). State is never colour alone: each has an icon and words. **Contrast**: not measured for this screen; the tokens and grounds are those of the check-in (point 16). **Text size**: at 200% nothing was checked (point 16). **Right-to-left**: not drawn; the panel moves to the left edge and slides from it, icons and chevrons follow O118's rules (point 16).
 
 ## 10. Data mapping
 
@@ -390,7 +390,7 @@ Live region: "Saving", "Saved", the problems of a failed submit, the calendar's 
 
 - Directions A and C: the owner chose B. The 440 width: he chose 480.
 - A typed body fat field (O481) and muscle mass on this form.
-- A "How it works" guide (open point 9) and carbs and fat in the goal (open point 10).
+- A "How it works" guide (point 9) and carbs and fat in the goal (point 10).
 - A row for a client with no estimate: hidden, so it asks no question the coach cannot act on.
 
 ## 12. The rulings this design records
@@ -431,25 +431,29 @@ The build matches the file at 390x844, 1100x760 and 1440x1000, in light and dark
 
 The phone layout is the native one. The page is a stack screen with the check-in's native frame; fields, date field, accordion, stops, slider, chips, bar, sheet, dialog and toast are the kit's native parts. The estimate row is a `View` row with the kit's roll. Springs are `withSpring` with the same stiffness and damping; the rise is a 12 px translate and a fade. Haptics are shared 10.7's. Native is built after every web screen (the owner's order), so nothing here is checked on a device.
 
-## 16. Open points
+## 16. Points settled, and what is open
 
-Each says what the file does and what the build does until the owner rules. None blocks the vitals form except 8.
+All settled on 2026-12-23. The numbers are the ones the rest of this doc uses.
 
-1. **No date of birth blocks a goal save** and links to adding one. The shipped form assumes 30. Recommended: block it, because an invented age gives an invented target.
-2. **A dietary save that flags the plan asks first**, with a red act. Recommended: keep.
-3. **Leaving uses the dialog with a red "Discard"**; the check-in uses a sheet with quiet buttons (O316). Recommended: the dialog here, since the form is already a panel.
-4. **The scrim at 45%** on desktop. Recommended: keep.
-5. **372 wide from 1024 to 1279**; shared 9.6 says 300. Recommended: 372.
-6. **The estimate from the last waist on file**, dated, when none is typed. Recommended: keep.
-7. **Heart rate and blood pressure folded** behind one tap. Recommended: keep.
-8. **The earliest back-date is five years** in the file; the server sets no limit. Recommended: five years.
-9. **"How it works"** is not drawn. Recommended: leave out.
-10. **Carbs and fat** are not shown in the goal form. Recommended: leave out; the plan shows them.
-11. **Offline** is not drawn. Recommended: the failed save's words.
-12. **The check-in's changed section** is drawn only as an extra panel. Recommended: build it as 5.16.
-13. **No date of birth hides the estimate**, because "under 20" cannot be ruled out. Not in the file. Recommended: hide.
-14. **A role that may not edit** is not drawn. Recommended: the shipped answer (the server refuses).
-15. **A direct load** of a form's address on desktop. Not in the file. Recommended: the client page with the panel open.
+1. **No date of birth blocks a goal save** and links to adding one (O498). The server and the old iPhone form keep today's default age for now.
+2. **A dietary save that flags the plan asks first**, "Hold plan v{n} for review?" (O499).
+3. **Leaving with unsaved changes uses the dialog with a red "Discard"** (O499). The check-in keeps its sheet (O316).
+4. **The scrim is 45%** on desktop (the doc's recommendation).
+5. **372 wide from 1024 to 1279** (the doc's recommendation). Shared 9.6 says 300; these forms do not follow it.
+6. **The estimate uses the last waist on file**, dated, when none is typed (the doc's recommendation).
+7. **Heart rate and blood pressure stay folded** behind one tap (O499).
+8. **"Measured on" goes back five years at most** (O499). The server sets no limit.
+9. **"How it works" is left out** (the doc's recommendation).
+10. **Carbs and fat are left out** of the goal form; the plan shows them (the doc's recommendation).
+11. **Offline uses the failed save's words** (the doc's recommendation).
+12. **The check-in's section** is built as 5.16 (the doc's recommendation).
+13. **No date of birth hides the estimate**, because "under 20" cannot be ruled out (O499).
+14. **A role that may not edit** is refused by the server, as shipped (the doc's recommendation).
+15. **A direct load** of a form's address opens the client page with the panel open (the doc's recommendation).
+
+Still open:
+
 16. **Not measured**: contrast, 200% text, right-to-left, Safari, Firefox, a real phone, a screen reader.
+17. **The client page's primary shows through the panel's glass** at 1440 when a check-in is due. Measured in the build, the Waist placeholder over it is 1.75:1. The approved file's client had no such button, so the file never showed it.
 
 Truth-check, 2026-12-23: boxes measured from the approved file in headless Chromium; values read from its code; words copied from its script; rulings as relayed by the coordinating session.
