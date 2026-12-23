@@ -5,6 +5,7 @@ import {
   checkInEditValues,
   checkInPayload,
   checkInProblems,
+  checkInWaistCm,
   checkInWeightLine,
   EMPTY_CHECK_IN_VALUES,
   UNUSUAL_WEIGHT_SHARE,
@@ -208,6 +209,26 @@ describe('the edit payload sends only what changed (fix round 1)', () => {
   it('sends nothing for a field that was empty and still is', () => {
     expect(checkInEditPayload({ ...initial, hip: '  ' }, KG, initial).vitals).toEqual({
       weightKg: 84,
+    });
+  });
+});
+
+describe('checkInWaistCm, for the body fat estimate', () => {
+  it('reads a waist in the coach unit, only inside the accepted range', () => {
+    expect(checkInWaistCm('86,5', KG)).toBe(86.5);
+    expect(checkInWaistCm('34', LB)).toBeCloseTo(86.36, 2);
+    expect(checkInWaistCm('', KG)).toBeNull();
+    expect(checkInWaistCm('8', KG)).toBeNull();
+    expect(checkInWaistCm('221', KG)).toBeNull();
+    expect(checkInWaistCm('86cm', KG)).toBeNull();
+  });
+});
+
+describe('a body fat typed before the estimate (O481)', () => {
+  it('stays stored when the check-in is edited', () => {
+    const initial = values({ weight: '84', fat: '27.4', adherence: 4 });
+    expect(checkInEditPayload({ ...initial, weight: '83' }, KG, initial).vitals).toEqual({
+      weightKg: 83,
     });
   });
 });

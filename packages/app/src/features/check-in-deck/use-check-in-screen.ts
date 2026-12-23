@@ -12,7 +12,7 @@ import {
 import { useWindowDimensions, type ScrollView } from 'react-native';
 import { useSearchParams } from 'solito/navigation';
 import { api, ApiError, type ApplyResult, type CheckIn, type Verdict } from '@gymos/contracts';
-import { useReducedMotion } from '@gymos/ui';
+import { todayCalendarDate, useReducedMotion } from '@gymos/ui';
 import {
   qk,
   useApplyAdjustment,
@@ -24,7 +24,12 @@ import {
   useMe,
   usePublicConfig,
   useUpdateCheckIn,
+  useVitals,
 } from '../../api';
+import {
+  bodyFatEstimateWords,
+  latestWaistOf,
+} from '../../components/body-fat-estimate/body-fat-estimate';
 import { useInBrowser } from '../../components/use-in-browser';
 import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
@@ -37,6 +42,7 @@ import {
   checkInEditPayload,
   checkInEditValues,
   checkInPayload,
+  checkInWaistCm,
   type CheckInFieldId,
   type CheckInValues,
 } from './check-in-fields';
@@ -87,6 +93,7 @@ export const useCheckInScreen = ({
   const config = usePublicConfig();
   const detail = useClientDetail(clientId);
   const list = useClientCheckIns(clientId);
+  const vitals = useVitals(clientId);
   const due = useDueCheckIns();
   const [savedId, setSavedId] = useState(checkInId);
   // The check-in on screen right now, for answers that arrive after a move (an Apply, item 3).
@@ -169,6 +176,15 @@ export const useCheckInScreen = ({
   const around = checkInAround(items, row ?? null);
   const plan = publishedPlan(detail.data);
   const goal = detail.data?.goal ?? null;
+  const bodyFat =
+    !mounted || detail.data === undefined || vitals.isPending
+      ? null
+      : bodyFatEstimateWords(
+          detail.data.client,
+          checkInWaistCm(form.values.waist, units),
+          latestWaistOf(vitals.data?.items ?? []),
+          todayCalendarDate(),
+        );
   const name = detail.data?.client.name ?? '';
   const first = name.split(' ')[0] ?? name;
   const verdict: Verdict | null = stored?.ok === true ? stored.verdict : null;
@@ -226,7 +242,6 @@ export const useCheckInScreen = ({
       weight: 'adherence',
       rhr: 'sys',
       sys: 'dia',
-      fat: 'muscle',
       muscle: 'waist',
       waist: 'hip',
       hip: 'chest',
@@ -417,6 +432,7 @@ export const useCheckInScreen = ({
     first,
     units,
     goal,
+    bodyFat,
     plan,
     around,
     row,
