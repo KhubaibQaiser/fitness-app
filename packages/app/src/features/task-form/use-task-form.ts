@@ -15,10 +15,12 @@ export const useTaskForm = ({
   clientId,
   direct,
   dirty: edited,
+  saving,
 }: {
   clientId: string;
   direct: boolean;
   dirty: boolean;
+  saving: boolean;
 }) => {
   const router = useAppRouter();
   const reduced = useReducedMotion();
@@ -50,7 +52,10 @@ export const useTaskForm = ({
     else leave(undefined, go);
   };
   const stay = () => setAsking(null);
-  const requestLeave = () => (asking === null ? ask(goBack) : stay());
+  const requestLeave = () => {
+    if (asking !== null) stay();
+    else if (!saving) ask(goBack);
+  };
 
   const hostRef = useGdSheetInert(open);
   const { ref } = useGdSheetFocus({ open, onClose: requestLeave });
@@ -91,6 +96,7 @@ export const useTaskForm = ({
       if (asking !== null) leave(undefined, asking.go);
     },
     requestLeave,
+    saving,
     leave,
     unsure,
     setUnsure,
