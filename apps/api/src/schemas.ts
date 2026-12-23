@@ -724,11 +724,12 @@ export const todayReasonDetailSchema = z
     z.object({
       kind: z.literal('PLAN_NEEDS_REVIEW'),
       conflicts: z.array(z.object({ foodName: z.string(), allergen: z.string() })),
+      ruleConflicts: z.array(z.object({ foodName: z.string(), rule: z.enum(RELIGIOUS_CODES) })),
     }),
   ])
   .openapi('TodayReasonDetail', {
     description:
-      "RED_FLAG: the flags of the latest check-in whose verdict raised the flag. PLAN_NEEDS_REVIEW: each food on the plan that clashes with the client's restrictions now, once.",
+      "RED_FLAG: the flags of the latest check-in whose verdict raised the flag. PLAN_NEEDS_REVIEW: each food on the plan that clashes with the client's restrictions now, once per allergen in conflicts and once with the first food rule it breaks in ruleConflicts.",
   });
 
 export const todayItemSchema = z

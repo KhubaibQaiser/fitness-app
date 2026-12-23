@@ -1,8 +1,9 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, sql } from 'drizzle-orm';
 import { DateTime } from 'luxon';
+import { type ReligiousCode } from '@gymos/core/nutrition';
 import { type Action } from '@gymos/core/rbac';
 import { dbTimestampToMillis, iso, isoDate, schema as s, toStrictIso, type Db } from '@gymos/db';
-import { getPlanWithItems, planRestrictionCheck } from '../nutrition/plans';
+import { getPlanWithItems, planFoodRuleConflicts, planRestrictionCheck } from '../nutrition/plans';
 import { attentionStatus } from './attention';
 import { type ClientScope } from './client-scope';
 import { listIntakeDrafts, type IntakeDraftSummary } from './intake-drafts';
@@ -45,7 +46,11 @@ export type TodayReasonDetail =
       reading: FlaggedReading | null;
       moreFlags: number;
     }
-  | { kind: 'PLAN_NEEDS_REVIEW'; conflicts: { foodName: string; allergen: string }[] };
+  | {
+      kind: 'PLAN_NEEDS_REVIEW';
+      conflicts: { foodName: string; allergen: string }[];
+      ruleConflicts: { foodName: string; rule: ReligiousCode }[];
+    };
 
 /** The newest weigh-ins a card carries, for the chart and the earlier-weigh-ins well. */
 export const TODAY_WEIGHTS_MAX = 8;
@@ -343,7 +348,10 @@ const livePlans = async (db: Db, clientIds: string[]) =>
 const planConflicts = async (db: Db, planId: string) => {
   const found = await getPlanWithItems(db, planId);
   if (found === null) throw new Error(`Today: blocked plan ${planId} vanished mid-read`);
-  const { conflicts } = await planRestrictionCheck(db, found.plan, found.items);
+  const [{ conflicts }, ruleConflicts] = await Promise.all([
+    planRestrictionCheck(db, found.plan, found.items),
+    planFoodRuleConflicts(db, found.plan.clientId, found.items),
+  ]);
   // One entry per food and allergen, however many meals repeat it.
   const unique = new Map(
     conflicts.map((c) => [
@@ -351,7 +359,10 @@ const planConflicts = async (db: Db, planId: string) => {
       { foodName: c.foodName, allergen: c.allergen },
     ]),
   );
-  return [...unique.values()];
+  const rules = new Map(
+    ruleConflicts.map((c) => [`${c.foodId}:${c.rule}`, { foodName: c.foodName, rule: c.rule }]),
+  );
+  return { conflicts: [...unique.values()], ruleConflicts: [...rules.values()] };
 };
 
 /**
@@ -623,7 +634,7 @@ export const getTodayQueue = async (
     return item(
       p.clientId,
       { kind: 'PLAN_NEEDS_REVIEW', planId: p.id, planVersion: p.version },
-      found === undefined ? null : { kind: 'PLAN_NEEDS_REVIEW', conflicts: found },
+      found === undefined ? null : { kind: 'PLAN_NEEDS_REVIEW', ...found },
     );
   });
   const drafts = plans.flatMap((p) =>

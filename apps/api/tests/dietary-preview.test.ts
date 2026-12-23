@@ -514,4 +514,14 @@ describe('GET /v1/meal-plans/{id}/drift with food rules', () => {
       allergens: { conflicts: [{ ...eggItem, allergen: 'egg' }] },
     });
   });
+
+  it('names the food of a live plan that a food rule put on hold', async () => {
+    const live = await addLiveClient('Held rules client');
+    const saved = await okJson(await save(live.clientId, VEGAN));
+    expect(saved).toMatchObject({ planFlagged: true });
+    const drift = planDriftResponse.parse(
+      await okJson(await send(tokenCoach, 'GET', `/v1/meal-plans/${live.planId}/drift`)),
+    );
+    expect(drift.ruleConflicts).toMatchObject([{ foodName: egg.name, rule: 'vegan' }]);
+  });
 });
