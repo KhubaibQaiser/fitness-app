@@ -290,11 +290,11 @@ describe('refitMeal', () => {
     );
     const target = { kcal: 2000, proteinG: 61.6, fatG: 25.2, carbsG: 74.2, fiberG: 11 };
     const stopped = refitMeal('lunch', foods, target, TOLERANCES);
-    const unhurried = refitMeal('lunch', foods, target, {
+    const longer = refitMeal('lunch', foods, target, {
       ...TOLERANCES,
-      searchNodeBudget: 3_000_000,
+      searchNodeBudget: 3 * REFIT_NODE_BUDGET,
     });
-    expect(stopped).not.toEqual(unhurried);
+    expect(stopped).not.toEqual(longer);
     expect(stopped).toEqual(
       refitMeal('lunch', foods, target, { ...TOLERANCES, searchNodeBudget: REFIT_NODE_BUDGET }),
     );
