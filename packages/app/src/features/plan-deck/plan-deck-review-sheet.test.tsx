@@ -67,6 +67,9 @@ describe('the review sheet (5.9)', () => {
     expect(out).toContain('role="alert">The connection dropped. Try again.');
     expect(out).toContain('1 change isn&#x27;t saved, so it won&#x27;t be published.');
   });
+  it('while the plan is being checked, the publish button is marked as off', () => {
+    expect(html({}, { ready: true, waiting: true })).toContain('aria-disabled="true">Checking…');
+  });
   it('a change with no clear answer is never said to be left out', () => {
     expect(html({}, { unsaved: 1 })).toContain(
       "1 change isn't saved, so it won't be published.".replace(/'/g, '&#x27;'),

@@ -96,7 +96,7 @@ export const PlanDeckReviewSheet = ({
               type="button"
               className="act a-go"
               aria-busy={p.busy || p.waiting}
-              aria-disabled={!p.ready || undefined}
+              aria-disabled={!p.ready || p.waiting || undefined}
               onClick={p.act}
             >
               {p.busy ? 'Publishing…' : p.waiting ? 'Checking…' : publish}
