@@ -86,12 +86,14 @@ describe('the impact on the published plan', () => {
     const said = (rules: Broken[]) => dietaryImpactBanner(preview([], rules))[0]?.sentence;
     expect(
       said([broken('c', 'Chicken breast', 'vegan'), broken('c', 'Chicken breast', 'vegan', 2)]),
-    ).toBe("Chicken breast isn't vegan.");
+    ).toBe("Chicken breast isn't marked as vegan.");
     expect(said([...vegan('Egg', 'Milk'), broken('b', 'Beef mince', 'no_beef')])).toBe(
-      "Egg and Milk aren't vegan. Beef mince has beef.",
+      "Egg and Milk aren't marked as vegan. Beef mince has beef.",
     );
-    expect(said(vegan('A', 'B', 'C', 'D'))).toBe("A, B, C, and D aren't vegan.");
-    expect(said(vegan('A', 'B', 'C', 'D', 'E'))).toBe("A, B, C, and 2 more aren't vegan.");
+    expect(said(vegan('A', 'B', 'C', 'D'))).toBe("A, B, C, and D aren't marked as vegan.");
+    expect(said(vegan('A', 'B', 'C', 'D', 'E'))).toBe(
+      "A, B, C, and 2 more aren't marked as vegan.",
+    );
   });
   it('names three foods at most for an allergen, and foods with one name once', () => {
     const egg = (...ids: string[]) => ids.map((id) => conflict(id, `Egg ${id}`, 'allergen:egg'));
@@ -110,7 +112,7 @@ describe('the impact on the published plan', () => {
       [broken('l', 'Lassi', 'vegan'), broken('c', 'Chicken breast', 'vegan')],
     );
     expect(dietaryImpactBanner(both)[0]?.sentence).toBe(
-      "Lassi has milk. Chicken breast isn't vegan.",
+      "Lassi has milk. Chicken breast isn't marked as vegan.",
     );
   });
   it('asks about an allergen and a food rule in one question', () => {
@@ -119,7 +121,7 @@ describe('the impact on the published plan', () => {
       [broken('l', 'Lassi', 'vegan'), broken('c', 'Chicken breast', 'vegan')],
     );
     expect(dietaryHoldWords(both).line).toBe(
-      "1 food in the published plan has milk. Lassi and Chicken breast aren't vegan. Saving moves the plan to Needs review until they change.",
+      "1 food in the published plan has milk. Lassi and Chicken breast aren't marked as vegan. Saving moves the plan to Needs review until they change.",
     );
   });
   it('says nothing without a conflict', () => {

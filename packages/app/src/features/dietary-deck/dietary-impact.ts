@@ -7,9 +7,9 @@ const orList = new Intl.ListFormat('en', { type: 'disjunction' });
 const allergenWord = (code: string) => formatRestrictionLabel(code).toLowerCase();
 
 const RULE_WORDS: Record<ReligiousCode, { one: string; many: string }> = {
-  halal: { one: "isn't halal", many: "aren't halal" },
-  vegetarian: { one: "isn't vegetarian", many: "aren't vegetarian" },
-  vegan: { one: "isn't vegan", many: "aren't vegan" },
+  halal: { one: "isn't marked as halal", many: "aren't marked as halal" },
+  vegetarian: { one: "isn't marked as vegetarian", many: "aren't marked as vegetarian" },
+  vegan: { one: "isn't marked as vegan", many: "aren't marked as vegan" },
   no_beef: { one: 'has beef', many: 'have beef' },
   no_pork: { one: 'has pork', many: 'have pork' },
   no_alcohol: { one: 'has alcohol', many: 'have alcohol' },

@@ -175,6 +175,30 @@ describe('the dietary form (S09)', () => {
     expect(api.save).not.toHaveBeenCalled();
   });
 
+  it('scrolls a grown warning into view only once the panel has grown around it', async () => {
+    const shown = vi.fn();
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: shown,
+    });
+    const size = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        return new DOMRect(0, 0, 300, this.matches('.ban') ? this.childElementCount * 80 : 0);
+      });
+    await draw();
+    api.drift = FLAGGED;
+    await press('Milk');
+    await pass(300);
+    expect(document.querySelector('.ban')?.childElementCount).toBe(1);
+    await pass(900);
+    expect(shown).not.toHaveBeenCalled();
+    await pass(100);
+    expect(shown).toHaveBeenCalledOnce();
+    size.mockRestore();
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  });
+
   it('adds an allergy to the newest list, and keeps every other restriction', async () => {
     const egg: Restriction = { type: 'ALLERGY_SEVERE', code: 'allergen:egg' };
     api.filed.mockResolvedValue([PEANUT, OKRA, egg]);
@@ -226,10 +250,12 @@ describe('the dietary form (S09)', () => {
     await draw();
     await press('Vegan');
     await pass(300);
-    expect(document.querySelector('.bn')?.textContent).toContain("Chicken breast isn't vegan.");
+    expect(document.querySelector('.bn')?.textContent).toContain(
+      "Chicken breast isn't marked as vegan.",
+    );
     await press('Save profile');
     expect(question()).toContain(
-      "Chicken breast isn't vegan. Saving moves the plan to Needs review until it changes.",
+      "Chicken breast isn't marked as vegan. Saving moves the plan to Needs review until it changes.",
     );
     expect(api.save).not.toHaveBeenCalled();
     await press('Save and hold');
