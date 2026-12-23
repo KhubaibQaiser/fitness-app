@@ -65,6 +65,7 @@ export const useTodayHandoff = (now: {
             })
           : state === 'waiting'
             ? createElement(TodayCardSkeleton, {
+                bp: layout.bp,
                 pad: layout.cardPad,
                 fading: false,
                 reduced,

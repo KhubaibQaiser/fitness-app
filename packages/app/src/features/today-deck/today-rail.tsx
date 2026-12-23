@@ -15,8 +15,6 @@ export type TodayRailProps = {
   look: GlassLook;
   /** A row box's ref: the rows rise in and slide on a filter change, as the phone's tokens (5.1). */
   register: (id: string) => (node: unknown) => void;
-  /** The day is cleared: done rows go quiet so the ring is the one loud thing (today.html `.cleared`). */
-  quiet: boolean;
   onJump: (id: string) => void;
 };
 
@@ -33,7 +31,6 @@ export const TodayRail = ({
   viewportHeight,
   look,
   register,
-  quiet,
   onJump,
 }: TodayRailProps) => {
   const count = clients === null ? waiting : clients.length;
@@ -73,7 +70,6 @@ export const TodayRail = ({
                     count={count}
                     isDone={done.has(c.id)}
                     current={c.id === current}
-                    quiet={quiet}
                     look={look}
                     register={register}
                     onJump={rail.jump}
