@@ -1,7 +1,9 @@
 import { and, eq } from 'drizzle-orm';
 import { NUMERIC_CLAIM_PATTERN } from '@gymos/ai';
+import { err, ok, type Result } from '@gymos/core';
 import { schema as s, type Db, type DbOrTx } from '@gymos/db';
 import { writeAudit } from '../shared/audit';
+import { cleanHtml, decodeReferences } from '../shared/clean-html';
 
 const MAX_INSTRUCTIONS_LENGTH = 2000;
 
@@ -56,6 +58,48 @@ export const deriveInstructionsPlainText = (sanitizedRichText: string): string =
     .filter((line) => line.length > 0)
     .join('\n');
 
+const INSTRUCTION_TAGS = new Set('p br b strong i em ul ol li h1 h2 h3 h4 h5 h6'.split(' '));
+const FORMATTED = /<(p|br|h[1-6]|ul|ol)[\s>/]/i;
+const HIDDEN = /[^\P{Cc}\t\n]|\p{Default_Ignorable_Code_Point}/gu;
+
+const BLOCK_AFTER_TEXT = /(?<!^|<br>|<\/?(?:p|ul|ol|li|h[1-6])>)(?=<(?:p|ul|ol|li|h[1-6])>)/g;
+
+const wordsOf = (html: string): string | null =>
+  decodeReferences(
+    html
+      .replace(BLOCK_AFTER_TEXT, '\n')
+      .replace(/<\/(?:p|li|h[1-6])>|<br>/g, '\n')
+      .replace(/<[^>]*>/g, '')
+      .replaceAll('&nbsp;', ' '),
+  );
+
+const paragraphs = (plainText: string): string =>
+  plainText
+    .split('\n')
+    .filter((line) => line !== '')
+    .map((line) => `<p>${line.replaceAll('&', '&amp;')}</p>`)
+    .join('');
+
+export const formattedInstructions = (row: { richText: string; plainText: string }): string =>
+  FORMATTED.test(row.richText) ? row.richText : paragraphs(row.plainText);
+
+export type InstructionsError = { code: 'INSTRUCTIONS_REFUSED' | 'INSTRUCTIONS_TOO_LONG' };
+
+export const readInstructions = (
+  raw: string,
+): Result<{ richText: string; plainText: string }, InstructionsError> => {
+  const input = raw.replace(HIDDEN, '');
+  const html = FORMATTED.test(input) ? cleanHtml(input, INSTRUCTION_TAGS) : undefined;
+  if (html === null) return err({ code: 'INSTRUCTIONS_REFUSED' });
+  const words = html === undefined ? input.replace(/<[^>]*>/g, ' ') : wordsOf(html);
+  if (words === null) return err({ code: 'INSTRUCTIONS_REFUSED' });
+  if (words.replace(HIDDEN, '') !== words) return err({ code: 'INSTRUCTIONS_REFUSED' });
+  if (words.trim().length > MAX_INSTRUCTIONS_LENGTH) return err({ code: 'INSTRUCTIONS_TOO_LONG' });
+  const plainText = deriveInstructionsPlainText(sanitizeInstructionsText(words));
+  if (plainText === '') return ok({ richText: '', plainText });
+  return ok({ richText: html ?? paragraphs(plainText), plainText });
+};
+
 export type CoachInstructions = {
   id: string;
   version: number;
@@ -78,7 +122,7 @@ export const getActiveInstructions = async (
   return {
     id: row.id,
     version: row.version,
-    richText: row.richText,
+    richText: formattedInstructions(row),
     plainText: row.plainText,
   };
 };
@@ -103,10 +147,19 @@ export const saveInstructions = async (
   db: Db,
   principal: { userId: string; coachId: string },
   rawText: string,
-): Promise<SaveInstructionsResult> => {
-  const richText = sanitizeInstructionsText(rawText);
-  const plainText = deriveInstructionsPlainText(richText);
+): Promise<Result<SaveInstructionsResult, InstructionsError>> => {
+  const read = readInstructions(rawText);
+  if (!read.ok) return read;
+  const { richText, plainText } = read.value;
   const previous = await getActiveInstructions(db, principal.coachId);
+  const numericClaimWarning = NUMERIC_CLAIM_PATTERN.test(plainText);
+  if (previous?.richText === richText)
+    return ok({
+      ...previous,
+      previousPlainText: previous.plainText,
+      changed: false,
+      numericClaimWarning,
+    });
 
   const created = await db.transaction(async (tx) => {
     if (previous) {
@@ -139,13 +192,13 @@ export const saveInstructions = async (
     return row;
   });
 
-  return {
+  return ok({
     id: created.id,
     version: created.version,
     richText: created.richText,
     plainText: created.plainText,
     previousPlainText: previous?.plainText ?? null,
     changed: (previous?.plainText ?? '') !== plainText,
-    numericClaimWarning: NUMERIC_CLAIM_PATTERN.test(plainText),
-  };
+    numericClaimWarning,
+  });
 };

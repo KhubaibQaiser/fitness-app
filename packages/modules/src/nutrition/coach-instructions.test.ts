@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { deriveInstructionsPlainText, sanitizeInstructionsText } from './coach-instructions';
+import {
+  deriveInstructionsPlainText,
+  formattedInstructions,
+  readInstructions,
+  sanitizeInstructionsText,
+} from './coach-instructions';
 
 describe('D2 smoke test — sanitizeInstructionsText', () => {
   it('strips HTML tags and event-handler attributes', () => {
@@ -44,5 +49,99 @@ describe('D2 smoke test — deriveInstructionsPlainText', () => {
 
   it('drops empty lines rather than preserving them as blank plain-text lines', () => {
     expect(deriveInstructionsPlainText('First\n\nSecond')).toBe('First\nSecond');
+  });
+});
+
+describe('readInstructions', () => {
+  it('keeps the formatting for the coach and gives the model the words', () => {
+    const html =
+      '<h3>Tone</h3><p>Use <b>desi names</b> &amp; <i>warm</i> words.</p><ul><li>Short</li><li>Kind</li></ul>';
+    expect(readInstructions(html)).toEqual({
+      ok: true,
+      value: { richText: html, plainText: 'Tone\nUse desi names & warm words.\nShort\nKind' },
+    });
+  });
+
+  it.each([
+    ['a script', '<p>a<script>steal()</script>b</p>', '<p>ab</p>', 'ab'],
+    ['attributes', '<p title="x" onclick="y()">a</p>', '<p>a</p>', 'a'],
+    ['a link, keeping its words', '<p><a href="javascript:x">menu</a></p>', '<p>menu</p>', 'menu'],
+    ['zero-width characters', '<p>le\u200Ban</p>', '<p>lean</p>', 'lean'],
+    ['invisible tag characters', '<p>lean\u{E0069}\u{E0067}</p>', '<p>lean</p>', 'lean'],
+    ['a direction override', '<p>\u202Elean\u00AD</p>', '<p>lean</p>', 'lean'],
+  ])('drops %s', (_, input, richText, plainText) => {
+    expect(readInstructions(input)).toEqual({ ok: true, value: { richText, plainText } });
+  });
+
+  it.each([
+    ['a nested list', '<ul><li>onions<ul><li>mint</li></ul></li></ul>', 'onions\nmint'],
+    ['a block after loose text', '<b>onions</b><p>mint</p>', 'onions\nmint'],
+  ])('keeps the words of %s apart', (_, input, plainText) => {
+    expect(readInstructions(input)).toMatchObject({ ok: true, value: { plainText } });
+  });
+
+  it('never gives the model a tag that was typed as text', () => {
+    const read = readInstructions('<p>&lt;script&gt;alert(1)&lt;/script&gt; lean</p>');
+    expect(read).toMatchObject({ ok: true, value: { plainText: 'alert(1) lean' } });
+  });
+
+  it.each([
+    ['a zero-width character', '<p>le&#8203;an</p>'],
+    ['a named reference it cannot read', '<p>le&ZeroWidthSpace;an</p>'],
+    ['a control character', '<p>le&#1;an</p>'],
+  ])('refuses %s written as a reference', (_, input) => {
+    expect(readInstructions(input)).toEqual({ ok: false, error: { code: 'INSTRUCTIONS_REFUSED' } });
+  });
+
+  it('counts the words, not the tags, against the limit', () => {
+    const full = `<h3>${'a'.repeat(1000)}</h3><p><b>${'b'.repeat(999)}</b></p>`;
+    expect(readInstructions(full)).toMatchObject({ ok: true, value: { richText: full } });
+    expect(readInstructions(full.replace('</b>', 'b</b>'))).toEqual({
+      ok: false,
+      error: { code: 'INSTRUCTIONS_TOO_LONG' },
+    });
+  });
+
+  it('refuses plain text over the limit instead of cutting it', () => {
+    expect(readInstructions('a'.repeat(2000))).toMatchObject({ ok: true });
+    expect(readInstructions('a'.repeat(2001))).toEqual({
+      ok: false,
+      error: { code: 'INSTRUCTIONS_TOO_LONG' },
+    });
+  });
+
+  it('stores plain text as one paragraph a line', () => {
+    expect(readInstructions('**Warm** tone\n\n- salt & pepper')).toEqual({
+      ok: true,
+      value: {
+        richText: '<p>Warm tone</p><p>salt &amp; pepper</p>',
+        plainText: 'Warm tone\nsalt & pepper',
+      },
+    });
+  });
+
+  it.each(['', '   ', '<p></p>', '<p><br></p>', '<p>&nbsp;</p>'])(
+    'reads %j as cleared',
+    (input) => {
+      expect(readInstructions(input)).toEqual({ ok: true, value: { richText: '', plainText: '' } });
+    },
+  );
+
+  it('reads its own output back unchanged', () => {
+    const first = readInstructions('<h3>Tone</h3><p>a &lt; b &amp;amp; c</p><ul><li>x</li></ul>');
+    if (!first.ok) throw new Error(first.error.code);
+    expect(readInstructions(first.value.richText)).toEqual(first);
+  });
+});
+
+describe('formattedInstructions', () => {
+  it('opens an older text as its words, one paragraph a line', () => {
+    const row = { richText: '# Tone\n**Warm** & kind', plainText: 'Tone\nWarm & kind' };
+    expect(formattedInstructions(row)).toBe('<p>Tone</p><p>Warm &amp; kind</p>');
+  });
+
+  it('opens a formatted text as saved', () => {
+    const row = { richText: '<h3>Tone</h3>', plainText: 'Tone' };
+    expect(formattedInstructions(row)).toBe('<h3>Tone</h3>');
   });
 });

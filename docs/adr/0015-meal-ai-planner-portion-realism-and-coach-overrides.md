@@ -3,6 +3,7 @@
 - **Status**: Accepted
 - **Date**: 2026-08-23
 - **Amended by**: [ADR-0024](0024-coach-kitchen-and-ai-plan-tuning.md), accepted 2026-12-10
+- **Proposed amendment**: D2, stored form of the coach's instructions, 2026-12-23. Not accepted yet; see "Proposed amendment (2026-12-23)" below
 
 ## Amendment
 
@@ -10,6 +11,16 @@ Amended by ADR-0024 (accepted by the owner 2026-12-10). Two passages marked "Ame
 
 1. **D2, scope of coach authority.** The free-text coach instructions stay narration only, never portions or macros. Separately, under ADR-0024 the model may propose food swaps and portion amounts for a DRAFT or NEEDS_REVIEW plan as cards the coach accepts or rejects; code clamps every amount to the food's maximum portion, computes every energy and macro figure from food data, and checks restrictions before a card shows and again on accept. A model's number is never stored as nutrition on a plan item, and targets and safety floors stay in Layer 1. Structured kitchen and client rules are the "structured, numeric preference" channel this section anticipated.
 2. **Alternatives considered.** Putting a selection decision under Layer 3 is no longer an unconditional violation of ADR-0001: a model may propose foods and amounts within ADR-0024's bounds (coach acceptance, code clamps and recomputation, two restriction checks, plans stay DRAFT until a coach publishes). Layer 3 still never computes or stores a nutrition number on a plan, and D1's option D (the model sizing portions inside the solver) stays rejected.
+
+## Proposed amendment (2026-12-23)
+
+**Status: Proposed.** Only the owner accepts it. Until then D2 below stands as accepted. It follows rulings O494 (one field that shows the formatting itself) and O500 (how that field is saved).
+
+1. **Stored form.** `rich_text` holds cleaned HTML instead of the typed Markdown subset, as client notes do. The chosen editor, [`react-native-enriched-html`](https://docs.swmansion.com/react-native-enriched-html/), reads and writes HTML and runs on web, iOS and Android, which was the reason option A (a DOM editor) was rejected. There is no migration: an older row opens as its plain words, one paragraph a line, without its bold, headings and bullets.
+2. **One cleaner.** Notes and instructions share `packages/modules/src/shared/clean-html.ts`, each with its own list of allowed tags. Instructions keep paragraphs, line breaks, bold, italic, lists and headings. Links lose their address and keep their words.
+3. **What the model reads does not widen.** It still gets `plain_text` only, made from the cleaned HTML and passed through `sanitizeInstructionsText` as the last step. The addendum's place in the prompt, the strict output format and the output checks do not change.
+4. **The limit.** 2,000 characters counts the words, not the tags. A longer text is refused with 422 instead of being cut.
+5. **Versions.** Saving the same formatted text again makes no new version. `changed` still means that the words the model reads changed.
 
 - **Approved**: 2026-08-23 — the recommended options (D1-E, D2-D + rich-text-C, D3-C) are confirmed as written. This revision adds the engineering-principles rationale ("Design principles applied") and concrete smoke-test specifications ("Smoke tests") requested at approval; it does not change which option was chosen in any decision. A follow-on request — showing the per-meal kcal split on the plan screen — is added as **D4**, a small presentational addition with no architecture decision to litigate (see D4 below).
 - **D5/D6 added 2026-08-23, Status for these two: Proposed, not yet Accepted.** These are the direct continuation of the D2 discussion above ("the coach is the final authority… fine-tune AI meal generation"), not a separate initiative. D5 (weekly variety) and D6 (structured positive food preferences) refine Layer 2's _selection_ logic specifically to deliver more "curated"-feeling plans while staying inside the deterministic, LLM-free boundary D2 above already re-confirmed — see their sections below for the full case, comparison matrices, and the one idea (macro-fit-aware scoring) that was evaluated and deliberately deferred rather than built speculatively.
