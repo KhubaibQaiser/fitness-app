@@ -4,7 +4,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { and, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } from '@gymos/core';
 import { MEAL_TEMPLATES } from '@gymos/core/nutrition';
 import type * as Rbac from '@gymos/core/rbac';
@@ -1972,4 +1972,67 @@ describe("a food that breaks one of the client's dietary rules, O501", () => {
       );
     }
   });
+});
+
+describe("applying a check-in's new targets keeps the live plan's meal count (O534)", () => {
+  const setWorkspaceMealCount = async (mealCount: 3 | 4 | 5) => {
+    await db
+      .update(s.tenantConfigs)
+      .set({ manifest: { ...manifest, aiConfig: { ...manifest.aiConfig, mealCount } } })
+      .where(eq(s.tenantConfigs.orgId, seeded.orgId));
+    resetRegistryCache();
+  };
+
+  afterAll(async () => {
+    await setWorkspaceMealCount(manifest.aiConfig.mealCount);
+  });
+
+  it.each([
+    { live: 3, workspace: 4, expected: 3 },
+    { live: 4, workspace: 3, expected: 4 },
+    { live: 5, workspace: 3, expected: 5 },
+    { live: undefined, workspace: 5, expected: 5 },
+  ] as const)(
+    'live plan of $live meals, workspace setting $workspace: $expected meals',
+    async ({ live, workspace, expected }) => {
+      await setWorkspaceMealCount(workspace);
+      const { outletId } = seeded;
+      const clientId = await addAssignedClient('Adjusted client', outletId, seeded.coachId);
+      const [goal] = await db
+        .insert(s.clientGoals)
+        .values({
+          clientId,
+          outletId,
+          preset: 'LOSE',
+          rate: 'STANDARD',
+          startDate: '2026-07-01',
+          startWeightKg: 80,
+          expectedWeeklyDeltaKg: -0.5,
+        })
+        .returning();
+      if (!goal) throw new Error('goal insert failed');
+      const [checkIn] = await db
+        .insert(s.checkIns)
+        .values({
+          clientId,
+          outletId,
+          goalId: goal.id,
+          scheduledFor: '2026-07-30',
+          engineOutput: { type: 'ADJUST_TARGETS', newTargets: TARGETS },
+        })
+        .returning();
+      if (!checkIn) throw new Error('check-in insert failed');
+      await addPlan(
+        { clientId, version: 1, status: 'PUBLISHED', publishedAt: '2026-07-01T09:00:00Z' },
+        { days: [1], ...(live === undefined ? {} : { mealCount: live }) },
+      );
+
+      const applied = planWithItems
+        .pick({ items: true })
+        .parse(await okJson(await call(tokenCoach, `/v1/check-ins/${checkIn.id}/apply`, {})));
+
+      expect((await versionsOf(clientId))[0]).toMatchObject({ version: 2, mealCount: expected });
+      expect(new Set(applied.items.map((item) => item.mealIndex)).size).toBe(expected);
+    },
+  );
 });

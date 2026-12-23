@@ -215,6 +215,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
           targetsOverride: verdict.newTargets as dto.MacroTargets,
           checkInId: checkIn.id,
           ai: resolveAiConfig(tenant),
+          ...(beforePlan?.plan.mealCount ? { mealCount: beforePlan.plan.mealCount } : {}),
         },
       );
       if (!generated.ok) {
