@@ -101,12 +101,12 @@ export const useCheckInScreen = ({
   };
   const saved = useCheckIn(savedId);
   const complete = useCompleteCheckIn(clientId);
-  const target = useCheckInTarget(clientId);
   const update = useUpdateCheckIn(clientId);
   const apply = useApplyAdjustment(clientId);
   const prefs = unitPrefsFrom(me.data, config.data);
   const units = { weight: prefs.weight, length: prefs.length };
   const form = useCheckInForm(units, reduced);
+  const target = useCheckInTarget(clientId, savedId === null && form.dirty);
 
   const [editing, setEditing] = useState(false);
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -170,8 +170,7 @@ export const useCheckInScreen = ({
           ? 'edit'
           : 'done';
 
-  const items = list.data?.items ?? [];
-  const around = checkInAround(items, row ?? null);
+  const around = checkInAround(target.items, row ?? null);
   const plan = publishedPlan(detail.data);
   const goal = detail.data?.goal ?? null;
   const name = detail.data?.client.name ?? '';
@@ -262,7 +261,7 @@ export const useCheckInScreen = ({
     // Edit inputs sends only what changed; the server keeps every reading left out (fix round 1).
     const body = isEdit ? checkInEditPayload(form.values, units, form.initial) : null;
     const newBody = isEdit ? null : checkInPayload(form.values, units);
-    const dueId = isEdit ? undefined : target.take();
+    const dueId = isEdit ? undefined : target.due?.id;
     form.setPhase('waiting');
     setSay(isEdit ? 'Re-running.' : 'Analyzing.');
     const fail = (f: CheckInFailure) => {

@@ -57,11 +57,14 @@ export const CheckInScreen = ({ clientId }: { clientId: string }) => {
   const leave = useCheckInDone(clientId);
   const goBack = leave.cancel;
   const complete = useCompleteCheckIn(clientId);
-  const target = useCheckInTarget(clientId);
   const apply = useApplyAdjustment(clientId);
   const [weight, setWeight] = useState('');
   const [adherencePct, setAdherencePct] = useState('');
   const [notes, setNotes] = useState('');
+  const target = useCheckInTarget(
+    clientId,
+    [weight, adherencePct, notes].some((t) => t !== ''),
+  );
   const [weightError, setWeightError] = useState<string | null>(null);
   const [result, setResult] = useState<{ checkInId: string; verdict: Verdict } | null>(null);
 
@@ -75,7 +78,7 @@ export const CheckInScreen = ({ clientId }: { clientId: string }) => {
     }
     setWeightError(null);
     if (complete.isPending || !target.ready) return;
-    const checkInId = target.take();
+    const checkInId = target.due?.id;
     const hasPct = adherencePct.trim() !== '' && Number.isFinite(Number(adherencePct));
     complete.mutate(
       {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act } from 'react';
+import { act, Activity } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -42,6 +42,7 @@ const doneRow = (id: string, over: Record<string, unknown>): Row => ({
 
 let rows: Row[] = [];
 let sent: Record<string, unknown>[] = [];
+let lists = 0;
 let answers: (() => Response)[] = [];
 let root: Root | undefined;
 let queryClient: QueryClient;
@@ -68,7 +69,10 @@ const server = (url: string, init?: RequestInit) => {
     if (answer === undefined) throw new Error('no answer left');
     return answer();
   }
-  if (url.endsWith('/v1/clients/c1/check-ins')) return json({ items: rows });
+  if (url.endsWith('/v1/clients/c1/check-ins')) {
+    lists += 1;
+    return json({ items: rows });
+  }
   if (url.endsWith('/v1/check-ins/due')) return json({ items: [] });
   const one = rows.find((r) => url.endsWith(`/v1/check-ins/${r.id}`));
   if (one !== undefined) return json(one);
@@ -80,6 +84,29 @@ const server = (url: string, init?: RequestInit) => {
 const CheckIn = () => {
   screen = useCheckInScreen({ clientId: 'c1', checkInId: null });
   return null;
+};
+const page = (mode: 'visible' | 'hidden') => {
+  act(() =>
+    root?.render(
+      <QueryClientProvider client={queryClient}>
+        <Activity mode={mode}>
+          <CheckIn />
+        </Activity>
+      </QueryClientProvider>,
+    ),
+  );
+};
+const fillIn = () => {
+  act(() => screen.form.edit('weight', '84.2'));
+  act(() => screen.form.edit('adherence', 4));
+};
+const readAgain = async () => {
+  const reads = lists;
+  await act(() => queryClient.invalidateQueries());
+  await until(() => expect(lists).toBeGreaterThan(reads));
+};
+const someoneElseCompletes = () => {
+  rows = [doneRow('week-1', { weightKg: 90 }), dueRow('week-2', '2026-12-28')];
 };
 const until = (check: () => void) =>
   vi.waitFor(
@@ -103,16 +130,8 @@ beforeEach(async () => {
   );
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   root = createRoot(document.createElement('div'));
-  act(() =>
-    root?.render(
-      <QueryClientProvider client={queryClient}>
-        <CheckIn />
-      </QueryClientProvider>,
-    ),
-  );
+  page('visible');
   await until(() => expect(screen.mode).toBe('form'));
-  act(() => screen.form.edit('weight', '84.2'));
-  act(() => screen.form.edit('adherence', 4));
 });
 
 afterEach(() => {
@@ -122,6 +141,8 @@ afterEach(() => {
 });
 
 describe('the check-in form and the check-in it completes (O543)', () => {
+  beforeEach(fillIn);
+
   it('names the check-in it shows', async () => {
     answers = [completed];
     save();
@@ -138,8 +159,8 @@ describe('the check-in form and the check-in it completes (O543)', () => {
     save();
     await failed();
     rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
-    await act(() => queryClient.invalidateQueries());
-    await until(() => expect(screen.around.due?.id).toBe('week-2'));
+    await readAgain();
+    expect(screen.around.due?.id).toBe('week-1');
 
     save();
     await until(() => expect(screen.mode).toBe('done'));
@@ -175,5 +196,57 @@ describe('the check-in form and the check-in it completes (O543)', () => {
     save();
     await until(() => expect(sent).toHaveLength(2));
     expect(sent.map((b) => b.checkInId)).toEqual(['week-1', 'week-9']);
+  });
+});
+
+describe('the check-in a draft belongs to (O543)', () => {
+  const saysAlreadyCompleted = async () => {
+    answers = [completed];
+    save();
+    await failed();
+    expect(sent.map((b) => b.checkInId)).toEqual(['week-1']);
+    expect(screen.form.failure?.title).toBe('This check-in was already completed.');
+    expect(screen.mode).toBe('form');
+  };
+
+  it('stays the one shown at the first edit when someone else completes it meanwhile', async () => {
+    act(() => screen.form.edit('weight', '84.2'));
+    someoneElseCompletes();
+    await readAgain();
+    expect(screen.around.due).toMatchObject({ id: 'week-1', scheduledFor: '2026-12-21' });
+    expect(screen.around.weighIns).toEqual([]);
+    act(() => screen.form.edit('adherence', 4));
+    await saysAlreadyCompleted();
+  });
+
+  it('stays the same after leaving the page and coming back', async () => {
+    fillIn();
+    page('hidden');
+    someoneElseCompletes();
+    page('visible');
+    await readAgain();
+    expect(screen.form.values.weight).toBe('84.2');
+    expect(screen.around.due?.id).toBe('week-1');
+    await saysAlreadyCompleted();
+  });
+
+  it('is the newest one while nothing is typed', async () => {
+    someoneElseCompletes();
+    await readAgain();
+    await until(() => expect(screen.around.due?.id).toBe('week-2'));
+    fillIn();
+    answers = [completed];
+    save();
+    await failed();
+    expect(sent[0]?.checkInId).toBe('week-2');
+  });
+
+  it('is the newest one again once the form is emptied', async () => {
+    act(() => screen.form.edit('weight', '84.2'));
+    someoneElseCompletes();
+    await readAgain();
+    expect(screen.around.due?.id).toBe('week-1');
+    act(() => screen.form.edit('weight', ''));
+    expect(screen.around.due?.id).toBe('week-2');
   });
 });

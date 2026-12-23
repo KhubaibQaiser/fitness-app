@@ -52,15 +52,16 @@ beforeEach(() => {
   mockComplete = { isPending: false, isError: false, mutate: mockMutate };
 });
 
-it('names the check-in it first tried, also after the list moved on (O543)', async () => {
+it('names the check-in that was due at the first edit, also after the list moved on (O543)', async () => {
   const view = await render(ui());
-  await fireEvent.press(screen.getByText('Submit'));
+  await fireEvent.changeText(screen.getByPlaceholderText('e.g. 84.2'), '84.2');
   mockList = { isPending: false, data: { items: [due('week-2')] }, refetch: jest.fn() };
   await view.rerender(ui());
   await fireEvent.press(screen.getByText('Submit'));
+  await fireEvent.press(screen.getByText('Submit'));
   expect(mockMutate.mock.calls.map(([body]: [unknown]) => body)).toEqual([
-    { checkInId: 'week-1' },
-    { checkInId: 'week-1' },
+    { checkInId: 'week-1', vitals: { weightKg: 84.2 } },
+    { checkInId: 'week-1', vitals: { weightKg: 84.2 } },
   ]);
 });
 
