@@ -23,6 +23,7 @@ export const PlanDeckOptionLinks = ({ edit }: { edit: PlanDeckEditModel }) => {
         <button
           type="button"
           className="lnk"
+          data-focus="new"
           aria-busy={building}
           aria-disabled={edit.reshaping || undefined}
           onClick={edit.newMeal}
