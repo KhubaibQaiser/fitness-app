@@ -846,3 +846,164 @@ describe('contracts client — the signal of a save', () => {
     expect(isTimeout(signal.reason)).toBe(true);
   });
 });
+
+describe('contracts client — the same save again (O544)', () => {
+  const HOUR = 3_600_000;
+  type Answer = () => Promise<Response>;
+  let keys: (string | undefined)[];
+  let answers: Answer[];
+
+  const lost: Answer = () => Promise.reject(new TypeError('Failed to fetch'));
+  const status =
+    (code: number): Answer =>
+    () =>
+      Promise.resolve(jsonResponse({ code: 'X', title: 'x', id: 'v1' }, code));
+  const cutShort: Answer = () =>
+    Promise.resolve({
+      ok: true,
+      status: 200,
+      json: () => Promise.reject(new DOMException('timed out', 'TimeoutError')),
+    } as unknown as Response);
+  const weigh = (weightKg = 80, clientId = 'c1') =>
+    api.vitals.record(clientId, { weightKg }).then(
+      () => 'answered',
+      () => 'failed',
+    );
+  const hint = (sessionExp: number, accessExp = 4_000_000_000) =>
+    vi.stubGlobal('document', { cookie: `gymos_hint=${accessExp}.${sessionExp}` });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    keys = [];
+    answers = [];
+    configureApiClient({ baseUrl: '', clientPlatform: 'web' });
+    globalThis.fetch = vi.fn((url: string, init?: RequestInit) => {
+      if (url.includes('/v1/auth/')) return status(200)();
+      keys.push((init?.headers as Record<string, string>)['idempotency-key']);
+      return (answers.shift() ?? status(200))();
+    }) as unknown as typeof fetch;
+  });
+
+  it.each([
+    ['the connection dropped', lost],
+    ['the answer stopped halfway', cutShort],
+    ['a gateway answered 502', status(502)],
+    ['a gateway answered 503', status(503)],
+    ['a gateway answered 504', status(504)],
+    ['the function crashed (500)', status(500)],
+  ])('sends the same key again after %s', async (_name, answer) => {
+    answers = [answer, answer];
+    expect(await weigh()).toBe('failed');
+    expect(await weigh()).toBe('failed');
+    expect(await weigh()).toBe('answered');
+    expect(keys[0]).toBeTruthy();
+    expect(new Set(keys).size).toBe(1);
+  });
+
+  it.each([
+    ['it was saved', 200],
+    ['it was refused', 422],
+    ['it was in conflict', 409],
+  ])('takes a new key once %s', async (_name, code) => {
+    answers = [lost, status(code)];
+    await weigh();
+    await weigh();
+    await weigh();
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
+  it('takes a new key for another body or another path', async () => {
+    answers = [lost, lost, lost];
+    await weigh(80);
+    await weigh(81);
+    await weigh(80, 'c2');
+    expect(new Set(keys).size).toBe(3);
+  });
+
+  it('keeps the key when the session is refreshed between the tries', async () => {
+    vi.stubGlobal('navigator', {});
+    answers = [lost, status(401), status(200)];
+    hint(5_000_000_000);
+    await weigh();
+    hint(5_000_000_000, 4_000_000_900);
+    expect(await weigh()).toBe('answered');
+    expect(keys).toHaveLength(3);
+    expect(new Set(keys).size).toBe(1);
+  });
+
+  it.each([
+    ['a sign-out', () => api.logout()],
+    ['a sign-out everywhere', () => api.logoutAll()],
+    ['a sign-in', () => api.login('other@example.com', 'pw')],
+  ])('forgets every key on %s, on web and native', async (_name, change) => {
+    for (const clientPlatform of ['web', 'mobile'] as const) {
+      keys = [];
+      answers = [lost];
+      configureApiClient({ clientPlatform, setAccessToken: () => undefined });
+      globalThis.fetch = vi.fn((url: string, init?: RequestInit) => {
+        if (url.includes('/v1/auth/'))
+          return Promise.resolve(jsonResponse({ accessToken: 't', ok: true }, 200));
+        keys.push((init?.headers as Record<string, string>)['idempotency-key']);
+        return (answers.shift() ?? status(200))();
+      }) as unknown as typeof fetch;
+      await weigh();
+      await change();
+      await weigh();
+      expect(keys[1], clientPlatform).not.toBe(keys[0]);
+    }
+  });
+
+  it('does not use a key again after another tab signed in to another session', async () => {
+    answers = [lost];
+    hint(5_000_000_000);
+    await weigh();
+    hint(5_000_000_777);
+    await weigh();
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
+  it('forgets every key when the session ends for good', async () => {
+    let token: string | null = 'old';
+    configureApiClient({
+      clientPlatform: 'mobile',
+      getAccessToken: () => token,
+      setAccessToken: (next) => {
+        token = next;
+      },
+    });
+    globalThis.fetch = vi.fn((url: string, init?: RequestInit) => {
+      if (url.includes('/v1/auth/'))
+        return Promise.resolve(jsonResponse({ code: 'AUTH_REQUIRED', title: 'Ended' }, 401));
+      const key = (init?.headers as Record<string, string>)['idempotency-key'];
+      if (key === undefined) return status(401)();
+      keys.push(key);
+      return (answers.shift() ?? status(200))();
+    }) as unknown as typeof fetch;
+    answers = [lost];
+    await weigh();
+    await api.notes.list('c1').catch(() => undefined);
+    await weigh();
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
+  it('uses a key for an hour from its first try, no longer', async () => {
+    answers = [lost, lost, lost];
+    await weigh();
+    vi.advanceTimersByTime(HOUR - 1);
+    await weigh();
+    vi.advanceTimersByTime(1);
+    await weigh();
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
+  it('remembers twenty saves and drops the oldest', async () => {
+    answers = Array.from({ length: 22 }, () => lost);
+    for (let n = 0; n < 21; n += 1) await weigh(60 + n);
+    await weigh(80);
+    await weigh(60);
+    expect(keys[21]).toBe(keys[20]);
+    expect(keys[22]).not.toBe(keys[0]);
+  });
+});

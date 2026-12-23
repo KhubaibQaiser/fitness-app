@@ -123,7 +123,31 @@ const storeTokens = async (data: T.AuthTokens): Promise<void> => {
   if (data.refreshToken) await config.setRefreshToken?.(data.refreshToken);
 };
 
+const SAVE_KEY_LIFE_MS = 3_600_000;
+const SAVE_KEYS_MAX = 20;
+const saveKeys = new Map<string, { key: string; since: number }>();
+
+const saveOf = (method: string, path: string, body: unknown): string => {
+  const hint = currentSessionHint();
+  return JSON.stringify([hint?.kind === 'session' ? hint.sessionExp : null, method, path, body]);
+};
+
+const saveKeyFor = (save: string): string => {
+  const now = Date.now();
+  const known = saveKeys.get(save);
+  if (known !== undefined && now - known.since < SAVE_KEY_LIFE_MS) return known.key;
+  const key = uuid();
+  saveKeys.delete(save);
+  saveKeys.set(save, { key, since: now });
+  for (const oldest of saveKeys.keys()) {
+    if (saveKeys.size <= SAVE_KEYS_MAX) break;
+    saveKeys.delete(oldest);
+  }
+  return key;
+};
+
 const clearTokens = async (): Promise<void> => {
+  saveKeys.clear();
   if (!isNative()) return;
   await config.setAccessToken?.(null);
   await config.setRefreshToken?.(null);
@@ -133,6 +157,7 @@ type RequestOptions = {
   idempotent?: boolean;
   skipAuth?: boolean;
   _retried?: boolean;
+  idempotencyKey?: string;
   headers?: Record<string, string>;
   signal?: AbortSignal | undefined;
   limitMs?: number;
@@ -399,7 +424,7 @@ const attempt = async (
     ...platformHeaders(),
   };
   if (body !== undefined) headers['content-type'] = 'application/json';
-  if (options.idempotent === true) headers['idempotency-key'] = uuid();
+  if (options.idempotencyKey !== undefined) headers['idempotency-key'] = options.idempotencyKey;
 
   if (authed) {
     const token = await bearerToken();
@@ -441,9 +466,18 @@ const request = async <TResponse>(
   body?: unknown,
   options: RequestOptions = {},
 ): Promise<TResponse> => {
-  const response = await send(method, path, body, options);
-  if (!response.ok) await throwApiError(response);
-  return (await response.json()) as TResponse;
+  const save = options.idempotent === true ? saveOf(method, path, body) : null;
+  const response = await send(method, path, body, {
+    ...options,
+    ...(save === null ? {} : { idempotencyKey: saveKeyFor(save) }),
+  });
+  if (!response.ok) {
+    if (save !== null && response.status < 500) saveKeys.delete(save);
+    await throwApiError(response);
+  }
+  const answer = (await response.json()) as TResponse;
+  if (save !== null) saveKeys.delete(save);
+  return answer;
 };
 
 const requestBlob = async (path: string): Promise<Blob> => {
@@ -497,6 +531,7 @@ export const retryPendingSignOut = (): Promise<void> => {
 /** A new sign-in on this device: refreshing is allowed again and the session's tokens are kept. */
 const signedIn = async (data: T.AuthTokens): Promise<T.AuthTokens> => {
   signedOutUnder = null;
+  saveKeys.clear();
   await storeTokens(data);
   scheduleProactiveRefresh();
   return data;
