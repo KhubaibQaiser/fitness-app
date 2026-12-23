@@ -32,5 +32,8 @@ describe('meal instructions server render (web)', () => {
     );
     expect(html).toContain('Loading meal instructions');
     expect(get).not.toHaveBeenCalled();
+    // The heading is outside the loading status; everything inside the status is hidden from assistive tech.
+    expect(html.indexOf('Meal AI Planner')).toBeLessThan(html.indexOf('role="status"'));
+    expect(html).toMatch(/role="status"[^>]*><div aria-hidden="true"/);
   });
 });
