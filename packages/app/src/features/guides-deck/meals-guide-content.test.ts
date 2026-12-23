@@ -93,7 +93,7 @@ describe('How meals are planned', () => {
     expect(snacks).toEqual([0, 1, 2]);
     expect(line(3)).toBe('3 meals: With 3 meals there is no snack.');
     expect(line(4)).toBe(
-      '4 meals, one snack: One snack: fruit, bread or a snack food, sometimes with yogurt, an egg or nuts.',
+      '4 meals, one snack: One snack: fruit, sometimes with yogurt, an egg, bread, nuts or a snack food.',
     );
     expect(line(5)).toBe('5 meals, two snacks: Two snacks, each built the same way.');
   });
@@ -119,12 +119,10 @@ describe('How meals are planned', () => {
     expect(MEALS_DAY_NEW_PLAN).toBe(mealCount.default);
     const snacks = mealsDay(MEALS_DAY_NEW_PLAN).filter((m) => m.slot === 'snack').length;
     expect([MEALS_DAY_NEW_PLAN - snacks, snacks]).toEqual([3, 1]);
-    const start =
-      'A new plan starts with three meals and one snack. Add or remove snacks in the draft.';
     expect(MEALS_GUIDE.lead).toBe(
-      `Each day is built from fixed meal templates, not AI guesses. ${start} Each meal draws from foods that suit it.`,
+      'Each day is built from fixed meal templates, not AI guesses. A new plan starts with three meals and one snack.',
     );
-    expect(lines('snacks')).toEqual([start]);
+    expect(lines('snacks')).toEqual(['A new plan has one snack.']);
     expect(lines('overview')).toEqual(['Each meal’s share of the day’s calories.']);
   });
 

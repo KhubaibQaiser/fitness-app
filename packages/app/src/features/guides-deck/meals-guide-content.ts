@@ -6,7 +6,7 @@ export const MEALS_GUIDE: GuideInfo = {
   title: 'How meals are planned',
   pane: 'Meals a day and contents',
   who: 'How a day’s meals are put together.',
-  lead: 'Each day is built from fixed meal templates, not AI guesses. A new plan starts with three meals and one snack. Add or remove snacks in the draft. Each meal draws from foods that suit it.',
+  lead: 'Each day is built from fixed meal templates, not AI guesses. A new plan starts with three meals and one snack.',
   other: {
     href: '/tools/targets',
     title: 'How targets work',
@@ -16,7 +16,7 @@ export const MEALS_GUIDE: GuideInfo = {
 
 const SNACKS: Record<MealCount, string> = {
   3: 'With 3 meals there is no snack.',
-  4: 'One snack: fruit, bread or a snack food, sometimes with yogurt, an egg or nuts.',
+  4: 'One snack: fruit, sometimes with yogurt, an egg, bread, nuts or a snack food.',
   5: 'Two snacks, each built the same way.',
 };
 
@@ -80,7 +80,7 @@ export const mealsGuideSections = (count: MealCount): GuideSection[] => [
     id: 'snacks',
     title: 'Snacks',
     blocks: [
-      text('A new plan starts with three meals and one snack. Add or remove snacks in the draft.'),
+      text('A new plan has one snack.'),
       {
         kind: 'example',
         title: MEALS_DAY_NAME[count],
