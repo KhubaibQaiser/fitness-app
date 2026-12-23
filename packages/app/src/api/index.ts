@@ -19,6 +19,7 @@ import {
   type OnboardClientInput,
   type OnboardClientResult,
   type PlanOp,
+  type PlanWithItems,
   type Restriction,
   type RosterQuery,
   type SignedClientIntake,
@@ -428,18 +429,19 @@ export const useGeneratePlan = (clientId: string) => {
   });
 };
 
-export const usePatchPlan = (planId: string, clientId: string) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (ops: PlanOp[]) => api.plans.patch(planId, ops),
-    onSuccess: (data) => {
-      queryClient.setQueryData(qk.plan(planId), data);
-      void queryClient.invalidateQueries({ queryKey: qk.planDrift(planId) });
-      void queryClient.invalidateQueries({ queryKey: qk.planDiff(planId) });
-      invalidateClient(queryClient, clientId);
-    },
-  });
-};
+export const patchPlanOptions = (queryClient: QueryClient, planId: string, clientId: string) => ({
+  networkMode: 'always' as const,
+  mutationFn: (ops: PlanOp[]) => api.plans.patch(planId, ops),
+  onSuccess: (data: PlanWithItems) => {
+    queryClient.setQueryData(qk.plan(planId), data);
+    void queryClient.invalidateQueries({ queryKey: qk.planDrift(planId) });
+    void queryClient.invalidateQueries({ queryKey: qk.planDiff(planId) });
+    invalidateClient(queryClient, clientId);
+  },
+});
+
+export const usePatchPlan = (planId: string, clientId: string) =>
+  useMutation(patchPlanOptions(useQueryClient(), planId, clientId));
 
 export const usePublishPlan = (planId: string, clientId: string) => {
   const queryClient = useQueryClient();
@@ -468,16 +470,17 @@ export const useRegenerateMeal = (planId: string, clientId: string) => {
 };
 
 /** Discards a draft (F7.5); it leaves the version list, Today and the roster. */
-export const useDiscardPlan = (planId: string, clientId: string) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => api.plans.discard(planId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: qk.plan(planId) });
-      invalidateClient(queryClient, clientId);
-    },
-  });
-};
+export const discardPlanOptions = (queryClient: QueryClient, planId: string, clientId: string) => ({
+  networkMode: 'always' as const,
+  mutationFn: () => api.plans.discard(planId),
+  onSuccess: () => {
+    void queryClient.invalidateQueries({ queryKey: qk.plan(planId) });
+    invalidateClient(queryClient, clientId);
+  },
+});
+
+export const useDiscardPlan = (planId: string, clientId: string) =>
+  useMutation(discardPlanOptions(useQueryClient(), planId, clientId));
 
 export const useDownloadDietPlanPdf = (planId: string) =>
   useMutation({
