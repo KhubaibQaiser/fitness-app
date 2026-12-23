@@ -1,0 +1,172 @@
+'use client';
+
+import { onlineManager } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { useWindowDimensions } from 'react-native';
+import type { TamaguiElement } from 'tamagui';
+import { toast, useReducedMotion, type GdGoPhase } from '@gymos/ui';
+import { useMealInstructions, useSaveMealInstructions } from '../../api';
+import { useInBrowser } from '../../components/use-in-browser';
+import {
+  counterWords,
+  INSTRUCTIONS_MAX,
+  limitWords,
+  NOTHING_TO_SAVE,
+  saveFailure,
+  saveFailureLog,
+  versionWords,
+  wordCount,
+  type SaveFailure,
+} from './meal-instructions-copy';
+import { useMealInstructionsEditor } from './use-meal-instructions-editor';
+import { useMealInstructionsLeave } from './use-meal-instructions-leave';
+
+const CHECK_MS = 1100;
+const CHECK_REDUCED_MS = 200;
+
+export type MealChip = 'saving' | 'failed' | 'dirty' | 'saved' | null;
+type Saved = { changed: boolean; numbers: boolean };
+type Outcome =
+  | { kind: 'none' }
+  | { kind: 'saving' }
+  | { kind: 'saved'; saved: Saved }
+  | { kind: 'failed'; failure: SaveFailure };
+
+const NONE: Outcome = { kind: 'none' };
+const MODE_WORDS = {
+  loading: 'Loading your instructions.',
+  error: 'Could not load your instructions.',
+} as const;
+
+export const useMealInstructionsScreen = () => {
+  const { width } = useWindowDimensions();
+  const reduced = useReducedMotion();
+  const query = useMealInstructions();
+  const save = useSaveMealInstructions();
+  const [outcome, setOutcome] = useState<Outcome>(NONE);
+  const [check, setCheck] = useState(false);
+  const [said, setSaid] = useState('Meal naming instructions.');
+  const primary = useRef<TamaguiElement>(null);
+  const mounted = useInBrowser();
+
+  const current = query.data?.instructions ?? null;
+  const currentVersion = current?.version ?? 0;
+  const loaded = query.data !== undefined;
+  const stopped =
+    query.fetchStatus !== 'fetching' && (query.isError || query.fetchStatus === 'paused');
+  const mode = loaded ? 'ok' : stopped ? 'error' : 'loading';
+
+  const [shown, setShown] = useState<{ version: number; html: string } | null>(null);
+  if (shown === null && loaded)
+    setShown({ version: currentVersion, html: current?.richText ?? '' });
+
+  const field = useMealInstructionsEditor({
+    saved: shown?.html ?? null,
+    bad: (words) => limitWords(wordCount(words)) !== '',
+    onEdit: () => setOutcome(NONE),
+  });
+  const leave = useMealInstructionsLeave(field.dirty);
+  const saving = outcome.kind === 'saving';
+  const newer = shown !== null && currentVersion !== shown.version && !saving;
+
+  useEffect(() => {
+    if (!newer || field.dirty || !field.ready) return;
+    const html = current?.richText ?? '';
+    field.fill(html);
+    setShown({ version: currentVersion, html });
+  });
+
+  const desktop = width >= 1024;
+  const { ready, focusQuietly } = field;
+  useEffect(() => {
+    if (ready && desktop) focusQuietly();
+  }, [ready]);
+
+  useEffect(() => {
+    if (!check) return undefined;
+    const timer = setTimeout(() => setCheck(false), reduced ? CHECK_REDUCED_MS : CHECK_MS);
+    return () => clearTimeout(timer);
+  }, [check, reduced]);
+
+  const failure = outcome.kind === 'failed' ? outcome.failure : null;
+  const { editor } = field;
+  useEffect(() => {
+    if (failure === null) return;
+    if (failure.refused) editor.current?.focus();
+    else if (primary.current instanceof HTMLElement)
+      primary.current.querySelector<HTMLElement>('[role=button]')?.focus();
+  }, [failure, editor]);
+
+  const n = wordCount(field.words);
+  const limit = limitWords(n);
+
+  const failed = (error: unknown) => {
+    console.error('[meal-instructions.save] failed', saveFailureLog(error));
+    setSaid('');
+    setOutcome({ kind: 'failed', failure: saveFailure(error) });
+  };
+
+  const onSave = () => {
+    if (!field.ready || saving) return;
+    if (limit !== '') {
+      field.focus();
+      setSaid(limit);
+      return;
+    }
+    if (!field.dirty && failure === null) {
+      toast(NOTHING_TO_SAVE);
+      return;
+    }
+    if (!onlineManager.isOnline()) {
+      failed(new TypeError('offline'));
+      return;
+    }
+    const sent = field.html;
+    setOutcome({ kind: 'saving' });
+    setSaid('Saving');
+    save.mutate(sent, {
+      onSuccess: ({ instructions }) => {
+        field.accept();
+        setShown({ version: instructions.version, html: instructions.richText });
+        if (instructions.richText !== '' && instructions.richText !== sent)
+          field.fill(instructions.richText);
+        setOutcome({
+          kind: 'saved',
+          saved: { changed: instructions.changed, numbers: instructions.numericClaimWarning },
+        });
+        setCheck(true);
+        setSaid('Saved.');
+      },
+      onError: failed,
+    });
+  };
+
+  const settled = field.dirty ? 'dirty' : outcome.kind === 'saved' ? 'saved' : null;
+  const chip: MealChip = saving ? 'saving' : failure !== null ? 'failed' : settled;
+  const phase: GdGoPhase = saving ? 'waiting' : check ? 'success' : 'idle';
+  return {
+    mounted,
+    mode,
+    shown,
+    field,
+    leave,
+    reduced,
+    desktop,
+    who: mode === 'ok' && shown !== null ? versionWords(shown.version) : '',
+    chip,
+    newer: newer && field.dirty,
+    counter: counterWords(n),
+    full: n >= INSTRUCTIONS_MAX,
+    limit,
+    saving,
+    saved: outcome.kind === 'saved' ? outcome.saved : null,
+    failure,
+    phase,
+    primary,
+    onSave,
+    retry: () => void query.refetch(),
+    say: mode === 'ok' ? said : MODE_WORDS[mode],
+  };
+};
+
+export type MealInstructionsModel = ReturnType<typeof useMealInstructionsScreen>;

@@ -1,0 +1,307 @@
+// @vitest-environment jsdom
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, useEffect, useImperativeHandle, type ReactNode, type Ref } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '@gymos/contracts';
+import type * as UiKit from '@gymos/ui';
+import type * as ApiHooks from '../../../packages/app/src/api';
+import type * as Screen from '../../../packages/app/src/features/meal-instructions-deck/meal-instructions-screen';
+import type * as Hold from '../../../packages/app/src/glass-deck/gd-dock-hold';
+
+vi.mock('react-native', () => vi.importActual('react-native-web'));
+vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
+
+const nav = vi.hoisted(() => ({ replace: vi.fn() }));
+vi.mock('solito/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: nav.replace, back: vi.fn() }),
+  usePathname: () => '/settings/meal-planner',
+}));
+
+const server = vi.hoisted(() => ({ get: vi.fn(), put: vi.fn() }));
+vi.mock('@gymos/contracts', async (actual) => {
+  const real = await actual<{ api: { me: object } }>();
+  return {
+    ...real,
+    api: {
+      ...real.api,
+      me: { ...real.api.me, mealInstructions: { get: server.get, put: server.put } },
+    },
+  };
+});
+
+const typed = vi.hoisted((): { html: (value: string) => void } => ({ html: () => undefined }));
+const words = (html: string) => html.replace(/<[^>]*>/g, '');
+type EditorProps = {
+  ref: Ref<object>;
+  defaultValue: string;
+  onChangeHtml: (e: { nativeEvent: { value: string } }) => void;
+  onChangeText: (e: { nativeEvent: { value: string } }) => void;
+};
+vi.mock('react-native-enriched-html', () => ({
+  EnrichedTextInput: ({ ref, defaultValue, onChangeHtml, onChangeText }: EditorProps) => {
+    const now = { html: defaultValue };
+    const emit = (value: string) => {
+      now.html = value;
+      onChangeHtml({ nativeEvent: { value: `<html>${value}</html>` } });
+      onChangeText({ nativeEvent: { value: words(value) } });
+    };
+    typed.html = emit;
+    useImperativeHandle(ref, () => ({
+      focus: () => document.querySelector<HTMLElement>('[contenteditable]')?.focus(),
+      setValue: emit,
+      getHTML: () => Promise.resolve(now.html),
+    }));
+    useEffect(() => emit(defaultValue), []);
+    return <div contentEditable suppressContentEditableWarning tabIndex={0} />;
+  },
+}));
+
+let ui: typeof UiKit;
+let screen: typeof Screen;
+let hold: typeof Hold;
+let api: typeof ApiHooks;
+let root: Root;
+let host: HTMLElement;
+let client: QueryClient;
+
+const saved = (version: number, richText: string, over: object = {}) => ({
+  instructions: {
+    version,
+    richText,
+    plainText: words(richText),
+    changed: true,
+    numericClaimWarning: false,
+    ...over,
+  },
+});
+
+beforeAll(async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  window.matchMedia = ((query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+  })) as unknown as typeof window.matchMedia;
+  Element.prototype.animate = vi.fn(() => ({
+    finished: Promise.resolve(),
+    cancel: () => undefined,
+  })) as unknown as typeof Element.prototype.animate;
+  Element.prototype.scrollIntoView = vi.fn();
+  ui = await import('@gymos/ui');
+  hold = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
+  api = await import('../../../packages/app/src/api');
+  screen =
+    await import('../../../packages/app/src/features/meal-instructions-deck/meal-instructions-screen');
+}, 60_000);
+
+const settle = () =>
+  act(async () => {
+    await new Promise((done) => setTimeout(done, 20));
+  });
+const Frame = ({ children }: { children: ReactNode }) => (
+  <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  </ui.TamaguiProvider>
+);
+const open = async () => {
+  await act(async () => {
+    root.render(
+      <Frame>
+        <screen.MealInstructionsScreen />
+      </Frame>,
+    );
+    await Promise.resolve();
+  });
+  await settle();
+  await settle();
+};
+const button = (name: string) =>
+  [...document.querySelectorAll<HTMLElement>('[role=button],button')].find(
+    (b) => (b.getAttribute('aria-label') ?? b.textContent) === name,
+  );
+const press = async (name: string) => {
+  const b = button(name);
+  if (b === undefined) throw new Error(`no button ${name}`);
+  await act(async () => {
+    b.click();
+    await Promise.resolve();
+  });
+  await settle();
+};
+const type = async (html: string) => {
+  await act(async () => {
+    typed.html(html);
+    await Promise.resolve();
+  });
+};
+const page = () => document.body.textContent;
+
+beforeEach(() => {
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  server.get.mockReset().mockResolvedValue(saved(3, '<p>Warm tone.</p>'));
+  server.put.mockReset();
+  nav.replace.mockReset();
+});
+afterEach(async () => {
+  await act(async () => {
+    root.unmount();
+    await Promise.resolve();
+  });
+  host.remove();
+  onlineManager.setOnline(true);
+  vi.restoreAllMocks();
+});
+
+describe('the meal naming instructions', () => {
+  it('has no Save before the saved text has loaded', async () => {
+    server.get.mockReturnValue(new Promise(() => undefined));
+    await open();
+    expect(document.querySelector('[aria-busy=true]')).not.toBeNull();
+    expect(button('Save')).toBeUndefined();
+    expect(document.querySelector('[contenteditable]')).toBeNull();
+    expect(server.put).not.toHaveBeenCalled();
+  });
+
+  it('shows no Save when the load failed, and loads on Try again', async () => {
+    server.get.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await open();
+    expect(page()).toContain('Could not load your instructions');
+    expect(button('Save')).toBeUndefined();
+    await press('Try again');
+    await settle();
+    expect(page()).toContain('Version 3');
+    expect(button('Save')).toBeDefined();
+  });
+
+  it('sends nothing when nothing changed', async () => {
+    await open();
+    await press('Save');
+    expect(server.put).not.toHaveBeenCalled();
+  });
+
+  it('saves the formatted text and says when it is used', async () => {
+    server.put.mockResolvedValue(
+      saved(4, '<p><b>Short</b> names.</p>', { numericClaimWarning: true }),
+    );
+    await open();
+    await type('<p><b>Short</b> names.</p>');
+    expect(page()).toContain('Unsaved changes');
+    await press('Save');
+    expect(server.put).toHaveBeenCalledWith('<p><b>Short</b> names.</p>');
+    expect(page()).toContain('Version 4');
+    expect(page()).toContain('Your instructions mention numbers');
+    expect(page()).toContain('next generated plan');
+    await type('<p>Other</p>');
+    expect(page()).not.toContain('next generated plan');
+  });
+
+  it('refuses over 2,000 characters without a request', async () => {
+    await open();
+    await type(`<p>${'a'.repeat(2038)}</p>`);
+    expect(page()).toContain('2,000 characters at most. Remove 38.');
+    await press('Save');
+    expect(server.put).not.toHaveBeenCalled();
+    expect(document.activeElement?.hasAttribute('contenteditable')).toBe(true);
+  });
+
+  it('keeps the text after a dropped connection and focuses Try again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    server.put.mockRejectedValue(new TypeError('Failed to fetch'));
+    await open();
+    await type('<p>Kept.</p>');
+    await press('Save');
+    expect(page()).toContain('Not saved');
+    expect(page()).toContain('The connection dropped. Everything you wrote is still here.');
+    expect(document.activeElement).toBe(button('Try again'));
+    await press('Try again');
+    expect(server.put).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the server’s words for a refused text and goes back to the field', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    server.put.mockRejectedValue(new ApiError(422, 'INSTRUCTIONS_REFUSED', 'Take that out.'));
+    await open();
+    await type('<p>Refused.</p>');
+    await press('Save');
+    expect(page()).toContain('Take that out.');
+    expect(document.activeElement?.hasAttribute('contenteditable')).toBe(true);
+  });
+
+  it('fails at once while offline', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await open();
+    await type('<p>Offline.</p>');
+    onlineManager.setOnline(false);
+    await press('Save');
+    expect(server.put).not.toHaveBeenCalled();
+    expect(page()).toContain('The instructions weren’t saved.');
+  });
+
+  it('never puts a newer saved version over unsaved text', async () => {
+    await open();
+    await type('<p>Mine.</p>');
+    await act(async () => {
+      client.setQueryData(api.qk.mealInstructions, saved(4, '<p>Theirs.</p>'));
+      await Promise.resolve();
+    });
+    await settle();
+    expect(page()).toContain('A newer saved version exists');
+    server.put.mockResolvedValue(saved(5, '<p>Mine.</p>'));
+    await press('Save');
+    expect(server.put).toHaveBeenCalledWith('<p>Mine.</p>');
+    expect(page()).not.toContain('A newer saved version exists');
+  });
+
+  it('shows a newer saved version when nothing is unsaved', async () => {
+    await open();
+    await act(async () => {
+      client.setQueryData(api.qk.mealInstructions, saved(4, '<p>Theirs.</p>'));
+      await Promise.resolve();
+    });
+    await settle();
+    expect(page()).toContain('Version 4');
+    expect(page()).not.toContain('Unsaved changes');
+  });
+
+  it('asks before unsaved text is left, by Cancel and by the dock', async () => {
+    await open();
+    await type('<p>Mine.</p>');
+    await press('Cancel');
+    expect(document.querySelector('[role=alertdialog]')?.textContent).toContain('Discard changes?');
+    expect(nav.replace).not.toHaveBeenCalled();
+    await press('Keep editing');
+    const away = vi.fn();
+    act(() => {
+      expect(hold.gdDockHeld(away)).toBe(true);
+    });
+    await settle();
+    await press('Discard');
+    expect(away).toHaveBeenCalledOnce();
+  });
+
+  it('leaves at once when nothing is unsaved', async () => {
+    await open();
+    await press('Cancel');
+    expect(nav.replace).toHaveBeenCalledWith('/settings', expect.anything());
+    expect(hold.gdDockHeld(vi.fn())).toBe(false);
+  });
+
+  it('moves between the tools with the arrow keys, one tab stop', async () => {
+    await open();
+    const tools = [...document.querySelectorAll<HTMLElement>('[role=toolbar] button')];
+    expect(tools.map((t) => t.tabIndex)).toEqual([0, -1, -1, -1]);
+    act(() => {
+      tools[0]?.focus();
+      tools[0]?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+    });
+    expect(document.activeElement).toBe(tools[3]);
+    expect(tools.map((t) => t.tabIndex)).toEqual([-1, -1, -1, 0]);
+  });
+});
