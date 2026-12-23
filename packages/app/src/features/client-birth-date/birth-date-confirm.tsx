@@ -15,6 +15,7 @@ export const BirthDateConfirm = ({ m }: { m: BirthDate }) => {
       line={m.failure ?? question.line}
       keepLabel={question.keep}
       dropLabel={m.saving ? 'Saving…' : again}
+      keepOff={m.saving}
       onKeep={m.close}
       onDrop={m.go}
     />
