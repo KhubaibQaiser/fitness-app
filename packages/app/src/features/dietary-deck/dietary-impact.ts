@@ -1,53 +1,27 @@
 import type { DietaryPreview } from '@gymos/contracts';
-import { formatRestrictionLabel, type ReligiousCode } from '@gymos/core/nutrition';
+import { formatRestrictionLabel } from '@gymos/core/nutrition';
+import { foodRuleSentences } from '../../lib/food-rule-words';
 
 const NAMED = 3;
-const andList = new Intl.ListFormat('en', { type: 'conjunction' });
-const orList = new Intl.ListFormat('en', { type: 'disjunction' });
+const andList = new Intl.ListFormat('en-GB', { type: 'conjunction' });
+const orList = new Intl.ListFormat('en-GB', { type: 'disjunction' });
 const allergenWord = (code: string) => formatRestrictionLabel(code).toLowerCase();
-
-const RULE_WORDS: Record<ReligiousCode, { one: string; many: string }> = {
-  halal: { one: "isn't marked as halal", many: "aren't marked as halal" },
-  vegetarian: { one: "isn't marked as vegetarian", many: "aren't marked as vegetarian" },
-  vegan: { one: "isn't marked as vegan", many: "aren't marked as vegan" },
-  no_beef: { one: 'has beef', many: 'have beef' },
-  no_pork: { one: 'has pork', many: 'have pork' },
-  no_alcohol: { one: 'has alcohol', many: 'have alcohol' },
-};
 
 const conflictsOf = (preview: DietaryPreview) => [
   ...new Map(preview.conflicts.map((c) => [`${c.foodId} ${c.allergen}`, c])).values(),
 ];
 
-type Named = { key: string; foodName: string; one: string; many: string };
-
-const sentences = (found: readonly Named[]): string[] => {
-  const groups = new Map<string, { one: string; many: string; names: Set<string> }>();
-  for (const { key, foodName, one, many } of found) {
-    const group = groups.get(key) ?? { one, many, names: new Set<string>() };
-    group.names.add(foodName);
-    groups.set(key, group);
-  }
-  return [...groups.values()].map(({ one, many, names: all }) => {
+const allergenSentences = (preview: DietaryPreview): string[] => {
+  const groups = new Map<string, Set<string>>();
+  for (const { allergen, foodName } of preview.conflicts)
+    groups.set(allergen, (groups.get(allergen) ?? new Set<string>()).add(foodName));
+  return [...groups].map(([allergen, all]) => {
     const names = [...all];
     const more = names.length - NAMED;
     const shown = more > 1 ? [...names.slice(0, NAMED), `${more} more`] : names;
-    return `${andList.format(shown)} ${names.length === 1 ? one : many}.`;
+    return `${andList.format(shown)} ${names.length === 1 ? 'has' : 'have'} ${allergenWord(allergen)}.`;
   });
 };
-
-const allergenSentences = (preview: DietaryPreview): string[] =>
-  sentences(
-    preview.conflicts.map(({ allergen, foodName }) => ({
-      key: allergen,
-      foodName,
-      one: `has ${allergenWord(allergen)}`,
-      many: `have ${allergenWord(allergen)}`,
-    })),
-  );
-
-const ruleSentences = (found: DietaryPreview['ruleConflicts']): string[] =>
-  sentences(found.map(({ rule, foodName }) => ({ key: rule, foodName, ...RULE_WORDS[rule] })));
 
 const withNoAllergen = ({ conflicts, ruleConflicts }: DietaryPreview) => {
   const named = new Set(conflicts.map((c) => c.foodName));
@@ -63,9 +37,10 @@ export const dietaryImpactBanner = (preview: DietaryPreview | null) =>
           tone: 'flag' as const,
           icon: 'warn' as const,
           title: `Saving puts plan v${preview.plan.version} into Needs review`,
-          sentence: [...allergenSentences(preview), ...ruleSentences(withNoAllergen(preview))].join(
-            ' ',
-          ),
+          sentence: [
+            ...allergenSentences(preview),
+            ...foodRuleSentences(withNoAllergen(preview)),
+          ].join(' '),
         },
       ];
 
@@ -84,7 +59,7 @@ export const dietaryHoldWords = (preview: DietaryPreview) => {
               ? `1 food in the published plan has ${names}.`
               : `${allergic} foods in the published plan have ${names}.`,
           ]),
-      ...ruleSentences(preview.ruleConflicts),
+      ...foodRuleSentences(preview.ruleConflicts),
       `Saving moves the plan to Needs review until ${count === 1 ? 'it changes' : 'they change'}.`,
     ].join(' '),
   };

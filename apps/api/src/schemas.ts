@@ -896,6 +896,12 @@ export const verdictReasonSchema = z
       minSpanDays: z.number(),
     }),
     z.object({
+      code: z.literal('TOO_EARLY_TO_TELL'),
+      lowKgPerWeek: z.number(),
+      highKgPerWeek: z.number(),
+      expectedKgPerWeek: z.number(),
+    }),
+    z.object({
       code: z.literal('RED_FLAG'),
       flag: z.enum(['BP_CRISIS', 'BP_ELEVATED_WITH_MEDICAL', 'RHR_SPIKE', 'RAPID_LOSS']),
     }),

@@ -90,15 +90,13 @@ describe('the impact on the published plan', () => {
     expect(said([...vegan('Egg', 'Milk'), broken('b', 'Beef mince', 'no_beef')])).toBe(
       "Egg and Milk aren't marked as vegan. Beef mince has beef.",
     );
-    expect(said(vegan('A', 'B', 'C', 'D'))).toBe("A, B, C, and D aren't marked as vegan.");
-    expect(said(vegan('A', 'B', 'C', 'D', 'E'))).toBe(
-      "A, B, C, and 2 more aren't marked as vegan.",
-    );
+    expect(said(vegan('A', 'B', 'C', 'D'))).toBe("A, B, C and D aren't marked as vegan.");
+    expect(said(vegan('A', 'B', 'C', 'D', 'E'))).toBe("A, B, C and 2 more aren't marked as vegan.");
   });
   it('names three foods at most for an allergen, and foods with one name once', () => {
     const egg = (...ids: string[]) => ids.map((id) => conflict(id, `Egg ${id}`, 'allergen:egg'));
     expect(dietaryImpactBanner(preview(egg('a', 'b', 'c', 'd', 'e')))[0]?.sentence).toBe(
-      'Egg a, Egg b, Egg c, and 2 more have egg.',
+      'Egg a, Egg b, Egg c and 2 more have egg.',
     );
     const twins = preview([
       conflict('a', 'Egg scrambled', 'allergen:egg'),
