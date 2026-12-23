@@ -1276,7 +1276,7 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 
 ### 2026-12-23, Plan (S06): a draft with a food that breaks a food rule (web)
 
-1. **It follows the allergen's pattern**: a row mark "food rule", a line under the option, a line under the food in its sheet, "Replace" instead of "Swap", and no Publish in the review sheet. The words are not approved yet; they are all in `plan-deck-rules.ts`.
+1. **It follows the allergen's pattern**: a row mark "food rule", a line under the option, a line under the food in its sheet, "Replace" instead of "Swap", and no Publish in the review sheet. The look and the words are approved (O529). What a food breaks is said by `packages/app/src/lib/food-rule-words.ts`; the lines around it are in `plan-deck-rules.ts`.
 2. **The review sheet names each food**, one sentence for each rule, a food in two options once, and "and 2 more" from five foods, as the dietary form does.
 3. **An option with both** an allergen and a broken rule shows the allergen first. The review sheet says both.
 4. **A refused food is read again**: after a refusal the food search, the checks and the client refresh, so the food then shows why it can't be picked.

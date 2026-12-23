@@ -98,7 +98,7 @@ describe('planReview (5.9)', () => {
   it('a food that breaks a rule blocks it too, after an allergen (O501)', () => {
     const egg = { mealIndex: 0, day: 1, foodId: 'e', foodName: 'egg', rule: 'vegan' as const };
     const line =
-      "1 option breaks a food rule. Egg isn't vegan. Replace it first; a plan that breaks a food rule cannot be published.";
+      "1 option breaks a food rule. Egg isn't marked as vegan. Replace it first; a plan that breaks a food rule can't be published.";
     expect(review({ rules: [egg] })?.blocked).toBe(line);
     expect(
       review({ rules: [egg], conflicts: [{ mealIndex: 1, day: 1, allergen: 'peanut' }] })?.blocked,

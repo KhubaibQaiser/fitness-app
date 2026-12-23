@@ -287,10 +287,10 @@ describe('planDeckView meals and options (5.4, 5.5, v5 17.6)', () => {
     const v = view(plan('DRAFT'), { ...drift(), ruleConflicts });
     const snack = v.meals[2]?.options[0];
     expect(snack?.mark).toEqual({ tone: 'allergy', text: 'food rule' });
-    expect(snack?.sub).toBe("Peanut butter isn't vegan. Replace it before you publish.");
+    expect(snack?.sub).toBe("Peanut butter isn't marked as vegan. Replace it before you publish.");
     expect(snack?.label.endsWith('breaks a food rule')).toBe(true);
     expect(snack?.seg).toEqual({ name: 'Option A, breaks a food rule', alert: 'flag' });
-    expect(snack?.sheet.rows[0]?.allergen).toBe("Peanut butter isn't vegan.");
+    expect(snack?.sheet.rows[0]?.allergen).toBe("Peanut butter isn't marked as vegan.");
     expect(v.meals[0]?.options[0]?.mark?.text).toBe('in range');
     expect(checked(v)).toBe('Failed on 1 option');
     const both = view(plan('DRAFT'), {

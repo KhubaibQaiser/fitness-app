@@ -8,9 +8,10 @@ import type {
   Restriction,
 } from '@gymos/contracts';
 import { formatRestrictionLabel, macroEnergyShares } from '@gymos/core/nutrition';
+import { foodRuleSentences } from '../../lib/food-rule-words';
 import { daysAgo, formatDate } from '../../lib/format/dates';
 import { amountText } from './plan-deck-amount';
-import { RULE_MARK, RULE_STATE, ruleSentences, ruleSub } from './plan-deck-rules';
+import { RULE_MARK, RULE_STATE, ruleSub } from './plan-deck-rules';
 
 export const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const LETTERS = ['A', 'B', 'C'] as const;
@@ -385,7 +386,7 @@ export const planDeckView = ({
               unit: i.unit,
               allergen:
                 hit === undefined
-                  ? (ruleSentences(breaks)[0] ?? null)
+                  ? (foodRuleSentences(breaks)[0] ?? null)
                   : `Contains ${blocked[hit.allergen] ?? allergenWord(hit.allergen)}.`,
             };
           }),
