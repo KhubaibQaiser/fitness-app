@@ -57,3 +57,8 @@ export const GOAL_ON_OLD_AGE: BirthDateQuestion = {
   keep: 'Not now',
   go: 'Open goal',
 };
+
+export const GOAL_ON_NO_DATE: BirthDateQuestion = {
+  ...GOAL_ON_OLD_AGE,
+  line: "The goal's calories were worked out for age 30. Open the goal and save it to update them.",
+};
