@@ -1,8 +1,10 @@
 import { createRoute, z } from '@hono/zod-openapi';
+import { type ReligiousCode } from '@gymos/core/nutrition';
 import {
   diffAgainstLive,
   discardPlan,
   generatePlan,
+  getActiveProfile,
   getDietPlanPdfData,
   getPlanWithItems,
   listFoods,
@@ -13,6 +15,9 @@ import {
   planRestrictionCheck,
   publishPlan,
   regenerateMeal,
+  replaceMeals,
+  type GenerateError,
+  type ReplaceMealsError,
 } from '@gymos/modules/nutrition';
 import { dietPlanFilename, renderDietPlanPdf } from '../diet-plan-pdf';
 import { json, problemDocs, type GymosApp } from '../http';
@@ -21,6 +26,42 @@ import { notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
 
+const planChanged = () =>
+  new ProblemError(
+    409,
+    'PLAN_CHANGED',
+    "The meals or the client's food rules changed while this was open",
+  );
+
+const generateProblem = (error: GenerateError | ReplaceMealsError): ProblemError => {
+  if (error.code === 'BLOCKED_REQUIRES_OVERRIDE') {
+    return new ProblemError(
+      403,
+      'BLOCKED_REQUIRES_OVERRIDE',
+      'Safety gate: coach override with reason required',
+      error.reasons.join(', '),
+    );
+  }
+  if (error.code === 'QUOTA_EXCEEDED') {
+    return new ProblemError(
+      429,
+      'QUOTA_EXCEEDED',
+      'Monthly plan generation quota exceeded',
+      `used ${error.used} of ${error.limit}`,
+    );
+  }
+  return new ProblemError(422, error.code, 'Plan generation failed', JSON.stringify(error));
+};
+
+const FOOD_RULE_TITLES: Record<ReligiousCode, string> = {
+  halal: "This food is not recorded as halal, and the client's rules ask for halal",
+  vegetarian: "This food is not recorded as vegetarian, and the client's rules ask for vegetarian",
+  vegan: "This food is not recorded as vegan, and the client's rules ask for vegan",
+  no_beef: "This food contains beef, which the client's rules leave out",
+  no_pork: "This food contains pork, which the client's rules leave out",
+  no_alcohol: "This food contains alcohol, which the client's rules leave out",
+};
+
 export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
   const { db, authorize, authorizeClient, asCoach, resolveTenantManifest, resolveAiConfig } = bind;
   app.openapi(
@@ -28,18 +69,35 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       method: 'get',
       path: '/v1/foods',
       operationId: 'listFoods',
-      request: { query: z.object({ q: z.string().optional(), group: z.string().optional() }) },
-      responses: { 200: { description: 'Food catalog', ...json(dto.objectList) } },
+      request: {
+        query: z.object({
+          q: z.string().optional(),
+          group: z.string().optional(),
+          clientId: z.uuid().optional().openapi({
+            description: "Adds brokenRule to every food, from this client's dietary profile.",
+          }),
+        }),
+      },
+      responses: {
+        200: { description: 'Food catalog', ...json(dto.foodList) },
+        ...problemDocs(404),
+      },
     }),
     async (c) => {
       authorize(c, 'foods.read', { orgId: c.get('principal').orgId });
-      const { q, group } = c.req.valid('query');
-      return c.json({
-        items: await listFoods(db, {
-          ...(q !== undefined ? { q } : {}),
-          ...(group !== undefined ? { group } : {}),
-        }),
-      });
+      const { q, group, clientId } = c.req.valid('query');
+      if (clientId !== undefined) await authorizeClient(c, 'dietary.read', clientId);
+      const profile = clientId === undefined ? null : await getActiveProfile(db, clientId);
+      return c.json(
+        {
+          items: await listFoods(db, {
+            ...(q !== undefined ? { q } : {}),
+            ...(group !== undefined ? { group } : {}),
+            ...(clientId !== undefined ? { restrictions: profile?.restrictions ?? [] } : {}),
+          }),
+        },
+        200,
+      );
     },
   );
 
@@ -160,28 +218,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         if (result.error.code === 'CLIENT_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
         }
-        if (result.error.code === 'BLOCKED_REQUIRES_OVERRIDE') {
-          throw new ProblemError(
-            403,
-            'BLOCKED_REQUIRES_OVERRIDE',
-            'Safety gate: coach override with reason required',
-            result.error.reasons.join(', '),
-          );
-        }
-        if (result.error.code === 'QUOTA_EXCEEDED') {
-          throw new ProblemError(
-            429,
-            'QUOTA_EXCEEDED',
-            'Monthly plan generation quota exceeded',
-            `used ${result.error.used} of ${result.error.limit}`,
-          );
-        }
-        throw new ProblemError(
-          422,
-          result.error.code,
-          'Plan generation failed',
-          JSON.stringify(result.error),
-        );
+        throw generateProblem(result.error);
       }
       return c.json(result.value);
     },
@@ -228,10 +265,10 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       request: { params: dto.idParam, body: json(dto.patchPlanBody) },
       responses: {
         200: { description: 'Updated plan with items', ...json(dto.anyObject) },
-        ...problemDocs(404),
+        ...problemDocs(404, 409),
         422: {
           description:
-            "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE or SOLVER_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
+            "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); FOOD_RULE_CONFLICT when it breaks one of the client's dietary rules, such as halal (the batch is rolled back too; detail names the rule and the food); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE or SOLVER_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
           ...json(dto.problem),
         },
       },
@@ -252,12 +289,21 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         if (result.error.code === 'PLAN_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
         }
+        if (result.error.code === 'PLAN_CHANGED') throw planChanged();
         if (result.error.code === 'ALLERGEN_CONFLICT') {
           throw new ProblemError(
             422,
             'ALLERGEN_CONFLICT',
             'This food contains an allergen the client must avoid',
             `allergen=${result.error.allergen}`,
+          );
+        }
+        if (result.error.code === 'FOOD_RULE_CONFLICT') {
+          throw new ProblemError(
+            422,
+            'FOOD_RULE_CONFLICT',
+            FOOD_RULE_TITLES[result.error.rule],
+            `rule=${result.error.rule}, foodId=${result.error.foodId}`,
           );
         }
         throw new ProblemError(
@@ -280,7 +326,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       request: { params: dto.regenerateMealParam },
       responses: {
         200: { description: 'Plan with the regenerated meal', ...json(dto.anyObject) },
-        ...problemDocs(404, 422),
+        ...problemDocs(404, 409, 422),
       },
     }),
     async (c) => {
@@ -302,6 +348,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         if (result.error.code === 'PLAN_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
         }
+        if (result.error.code === 'PLAN_CHANGED') throw planChanged();
         if (result.error.code === 'MEAL_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Meal not found on this day');
         }
@@ -319,6 +366,51 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
   app.openapi(
     createRoute({
       method: 'post',
+      path: '/v1/meal-plans/{id}/regenerate',
+      operationId: 'replaceMeals',
+      request: { params: dto.idParam, body: json(dto.replaceMealsBody) },
+      responses: {
+        200: { description: 'The same draft with new meals', ...json(dto.planWithItems) },
+        ...problemDocs(403, 404, 429),
+        409: {
+          description:
+            'Problem details. PLAN_CHANGED: the meals were edited or replaced, or the client food rules were saved, since they were read. Nothing is replaced.',
+          ...json(dto.problem),
+        },
+        422: {
+          description:
+            'Problem details. PLAN_NOT_EDITABLE: only a DRAFT; SOLVER_FAILED or ALLERGEN_POSTCHECK_FAILED: no new meals could be made, and the old ones stay; or an invalid body.',
+          ...json(dto.problem),
+        },
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid('param');
+      const existing = await getPlanWithItems(db, id);
+      if (!existing) throw notFound();
+      await Promise.all([
+        authorizeClient(c, 'plan.generate', existing.plan.clientId),
+        authorizeClient(c, 'plan.edit', existing.plan.clientId),
+      ]);
+      const { generationId, override } = c.req.valid('json');
+      const tenant = await resolveTenantManifest(c.get('principal'));
+      const result = await replaceMeals(db, asCoach(c.get('principal')), tenant, id, {
+        ai: resolveAiConfig(tenant),
+        expectedGenerationId: generationId,
+        ...(override === undefined ? {} : { override }),
+      });
+      if (!result.ok) {
+        if (result.error.code === 'PLAN_NOT_FOUND') throw notFound();
+        if (result.error.code === 'PLAN_CHANGED') throw planChanged();
+        throw generateProblem(result.error);
+      }
+      return c.json(result.value, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'post',
       path: '/v1/meal-plans/{id}/publish',
       operationId: 'publishPlan',
       request: { params: dto.idParam, body: json(dto.publishBody) },
@@ -327,7 +419,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         ...problemDocs(404),
         422: {
           description:
-            "Problem details. ALLERGEN_CONFLICT when an item's food carries an allergen of the client's current dietary profile (detail names each item; acknowledgeDrift doesn't override it); DRIFT_ACK_REQUIRED when an option is out of range or a meal has none; PLAN_EMPTY, REVIEW_REQUIRED or PLAN_NOT_PUBLISHABLE for other refusals; or an invalid body.",
+            "Problem details. ALLERGEN_CONFLICT when an item's food carries an allergen of the client's current dietary profile (detail names each item; acknowledgeDrift doesn't override it); FOOD_RULE_CONFLICT, in the same form, when a food breaks one of the client's dietary rules; DRIFT_ACK_REQUIRED when an option is out of range or a meal has none; PLAN_EMPTY, REVIEW_REQUIRED or PLAN_NOT_PUBLISHABLE for other refusals; or an invalid body.",
           ...json(dto.problem),
         },
       },
@@ -362,6 +454,16 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
             "This plan has a food with an allergen in the client's dietary profile",
             result.error.conflicts
               .map((i) => `${i.foodName} (${i.allergen}, option ${i.day}, item ${i.itemId})`)
+              .join('; '),
+          );
+        }
+        if (result.error.code === 'FOOD_RULE_CONFLICT') {
+          throw new ProblemError(
+            422,
+            'FOOD_RULE_CONFLICT',
+            "This plan has a food that breaks the client's dietary rules",
+            result.error.conflicts
+              .map((i) => `${i.foodName} (${i.rule}, option ${i.day}, item ${i.itemId})`)
               .join('; '),
           );
         }

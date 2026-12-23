@@ -17,6 +17,7 @@ import {
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
 import {
+  foodList,
   planDiffResponse,
   planDriftResponse,
   planVersionList,
@@ -360,6 +361,101 @@ describe('GET /v1/meal-plans/{id}', () => {
     const body = await okJson(await call(tokenOtherCoach, `/v1/meal-plans/${otherCoachPlanId}`));
     expect(planWithItems.parse(body)).toEqual(body);
   });
+
+  it("answers another coach's plan and another organization's 404, as a missing one", async () => {
+    const planUrl = (id: string) => `/v1/meal-plans/${id}`;
+    const missing = planUrl(crypto.randomUUID());
+    await expectHidden(tokenOtherOrg, planUrl(otherOrgPlanId), planUrl(otherCoachPlanId), missing);
+    await expectHidden(
+      tokenOtherCoach,
+      planUrl(otherCoachPlanId),
+      planUrl(otherOrgPlanId),
+      missing,
+    );
+  });
+});
+
+describe('household units (O490)', () => {
+  const foods = async (token = tokenCoach) =>
+    foodList.parse(await okJson(await call(token, '/v1/foods'))).items;
+
+  const foodNamed = async (name: string) => {
+    const food = (await foods()).find((f) => f.name === name);
+    if (food === undefined) throw new Error(`no food ${name}`);
+    return food;
+  };
+
+  it('GET /v1/foods gives the unit, its step and the most for one meal, and needs a sign-in', async () => {
+    const body = await okJson(await call(tokenCoach, '/v1/foods'));
+    expect(foodList.parse(body)).toEqual(body);
+    expect((await foodNamed('White rice (cooked)')).unit).toEqual({
+      name: 'cup',
+      grams: 160,
+      step: 0.25,
+      max: 3,
+      maxGrams: 480,
+    });
+    expect((await foodNamed('Desi ghee')).unit).toEqual({
+      name: 'tsp',
+      grams: 4.2,
+      step: 0.5,
+      max: 2,
+      maxGrams: 8.4,
+    });
+    expect((await foodNamed('Banana')).unit).toMatchObject({ name: 'piece', step: 1, max: null });
+    expect((await app.request('/v1/foods')).status).toBe(401);
+  });
+
+  it('a plan item follows its food through an amount change and a swap', async () => {
+    const clientId = await addAssignedClient('Units client', seeded.outletId, seeded.coachId);
+    const planId = await addPlan({ clientId, version: 1 }, { days: [1] });
+    const patch = async (op: Record<string, unknown>) => {
+      const res = await app.request(`/v1/meal-plans/${planId}`, {
+        method: 'PATCH',
+        headers: { authorization: `Bearer ${tokenCoach}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ ops: [op] }),
+      });
+      const [item] = planWithItems.parse(await okJson(res)).items;
+      if (item === undefined) throw new Error('the plan lost its item');
+      return item;
+    };
+    const [first] = planWithItems.parse(
+      await okJson(await call(tokenCoach, `/v1/meal-plans/${planId}`)),
+    ).items;
+    if (first === undefined) throw new Error('the plan has no item');
+
+    const rice = await foodNamed('White rice (cooked)');
+    await patch({ op: 'swap', itemId: first.id, foodId: rice.id });
+    const more = await patch({ op: 'set-portion', itemId: first.id, portionGrams: 200 });
+    expect(more).toMatchObject({ portionGrams: 200, amount: 1.25, unit: rice.unit });
+
+    const banana = await foodNamed('Banana');
+    const swapped = await patch({ op: 'swap', itemId: first.id, foodId: banana.id });
+    expect(swapped.unit).toEqual(banana.unit);
+    expect(swapped.amount).toBe(Number((swapped.portionGrams / 118).toFixed(2)));
+  });
+
+  it('counts a food with no serving unit in grams', async () => {
+    const [plain] = await db
+      .insert(s.foods)
+      .values({
+        source: 'curated',
+        name: 'Plain test food',
+        foodGroup: 'veg',
+        dietaryFlags: { halalStatus: 'HALAL', vegetarian: true, vegan: true },
+        per100g: { kcal: 20, proteinG: 1, fatG: 0, carbsG: 4, fiberG: 1 },
+      })
+      .returning();
+    if (!plain) throw new Error('food insert failed');
+    expect((await foodNamed('Plain test food')).unit).toEqual({
+      name: 'g',
+      grams: 1,
+      step: 10,
+      max: null,
+      maxGrams: null,
+    });
+    await db.delete(s.foods).where(eq(s.foods.id, plain.id));
+  });
 });
 
 describe('GET /v1/meal-plans/{id}/drift', () => {
@@ -491,6 +587,27 @@ describe('GET /v1/meal-plans/{id}/diff', () => {
       live: { id: live, version: 1 },
       entries: [],
     });
+  });
+
+  it("gives each change in the food's unit, as the plans themselves do", async () => {
+    const itemOf = async (planId: string) => {
+      const plan = planWithItems.parse(
+        await okJson(await call(tokenCoach, `/v1/meal-plans/${planId}`)),
+      );
+      const item = plan.items.find((i) => i.day === 1);
+      if (!item) throw new Error('the plan has no option 1');
+      return item;
+    };
+    const [before, after] = [await itemOf(live), await itemOf(draft)];
+    expect(after.amount).not.toBe(before.amount);
+    const [portion, added] = (await diffOf(draft)).entries;
+    expect(portion).toMatchObject({
+      unit: before.unit,
+      fromAmount: before.amount,
+      toAmount: after.amount,
+    });
+    expect(added).toMatchObject({ unit: before.unit, toAmount: before.amount });
+    expect(added).not.toHaveProperty('fromAmount');
   });
 
   it('answers no live version and no entries for a client without one, whatever others publish', async () => {
@@ -1168,5 +1285,691 @@ describe('plan options through the API', () => {
       }
     }
     expect(optionsOf((await read(planId)).items, 0)).toEqual([1, 2]);
+  });
+});
+
+describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O497)', () => {
+  type Plan = ReturnType<typeof planWithItems.parse>;
+  const send = (method: string, url: string, body: unknown, token = tokenCoach) =>
+    app.request(url, {
+      method,
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  const replace = (plan: Plan, extra: object = {}, token = tokenCoach) =>
+    send(
+      'POST',
+      `/v1/meal-plans/${plan.plan.id}/regenerate`,
+      { generationId: plan.plan.generationId, ...extra },
+      token,
+    );
+  const read = async (id: string) =>
+    planWithItems.parse(await okJson(await call(tokenCoach, `/v1/meal-plans/${id}`)));
+  const edit = (plan: Plan, ops: unknown[]) =>
+    send('PATCH', `/v1/meal-plans/${plan.plan.id}`, { ops });
+  const succeeded = async (plan: Plan) =>
+    (
+      await db
+        .select({ id: s.planGenerations.id })
+        .from(s.planGenerations)
+        .where(
+          and(
+            eq(s.planGenerations.clientId, plan.plan.clientId),
+            eq(s.planGenerations.status, 'SUCCEEDED'),
+          ),
+        )
+    ).length;
+  const expectRefused = async (res: Response, status: number, code: string) => {
+    expect(res.status, await res.clone().text()).toBe(status);
+    expect(await res.json()).toMatchObject({ code });
+  };
+
+  const newDraft = async (medicalFlags?: { pregnant: boolean }): Promise<Plan> => {
+    const clientId = await addAssignedClient('New meals', seeded.outletId, seeded.coachId);
+    await db
+      .update(s.clients)
+      .set({
+        heightCm: 165,
+        activityLevel: 1.55,
+        dob: '1990-01-01',
+        ...(medicalFlags ? { medicalFlags } : {}),
+      })
+      .where(eq(s.clients.id, clientId));
+    await db.insert(s.clientGoals).values({
+      clientId,
+      outletId: seeded.outletId,
+      preset: 'MAINTAIN',
+      rate: 'STANDARD',
+      startDate: '2026-10-01',
+      startWeightKg: 65,
+      expectedWeeklyDeltaKg: 0,
+    });
+    const made = (await okJson(
+      await call(tokenCoach, `${versionsUrl(clientId)}/generate`, {
+        mealCount: 4,
+        title: 'Cut phase',
+        ...(medicalFlags ? { override: { reason: 'Cleared by a doctor' } } : {}),
+      }),
+    )) as { plan: { id: string } };
+    return read(made.plan.id);
+  };
+
+  const signal = () => {
+    let fire: () => void = () => undefined;
+    const fired = new Promise<void>((resolve) => {
+      fire = resolve;
+    });
+    return { fired, fire: () => fire() };
+  };
+  const holdNextTransaction = () => {
+    const started = signal();
+    const gate = signal();
+    const original = db.transaction.bind(db);
+    const spy = vi.spyOn(db, 'transaction').mockImplementationOnce(async (run, config) => {
+      started.fire();
+      await gate.fired;
+      return original(run, config);
+    });
+    return {
+      started: started.fired,
+      release: () => {
+        gate.fire();
+        spy.mockRestore();
+      },
+    };
+  };
+
+  it('Given a draft the coach edited, When its meals are replaced, Then the same draft holds new meals with its targets, name and rules', async () => {
+    const draft = await newDraft();
+    const [item] = draft.items;
+    if (!item) throw new Error('no item');
+    await okJson(await edit(draft, [{ op: 'set-portion', itemId: item.id, portionGrams: 777 }]));
+    await okJson(await edit(draft, [{ op: 'remove-option', mealIndex: 1, option: 2 }]));
+
+    const replaced = planWithItems.parse(await okJson(await replace(draft)));
+
+    expect(replaced.plan).toMatchObject({
+      id: draft.plan.id,
+      version: draft.plan.version,
+      title: 'Cut phase',
+      status: 'DRAFT',
+      targets: draft.plan.targets,
+      mealCount: 4,
+    });
+    expect(replaced.plan.generationId).not.toBe(draft.plan.generationId);
+    expect(replaced.items.some((i) => i.portionGrams === 777)).toBe(false);
+    const oldIds = new Set(draft.items.map((i) => i.id));
+    expect(replaced.items.some((i) => oldIds.has(i.id))).toBe(false);
+    for (const { mealIndex } of replaced.meals) {
+      const options = replaced.items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day);
+      expect([...new Set(options)].sort()).toEqual([1, 2]);
+    }
+    expect(await versionsOf(draft.plan.clientId)).toHaveLength(1);
+    expect(await succeeded(draft)).toBe(2);
+    expect(await read(draft.plan.id)).toEqual(replaced);
+    const audit = await db
+      .select({ before: s.auditLog.before, after: s.auditLog.after })
+      .from(s.auditLog)
+      .where(
+        and(eq(s.auditLog.resourceId, draft.plan.id), eq(s.auditLog.action, 'plan.replace_meals')),
+      );
+    expect(audit).toEqual([
+      {
+        before: { generationId: draft.plan.generationId },
+        after: { generationId: replaced.plan.generationId },
+      },
+    ]);
+  });
+
+  it('keeps what the draft was made from', async () => {
+    const draft = await newDraft();
+    const generationId = draft.plan.generationId ?? '';
+    const [before] = await db
+      .select({ inputs: s.planGenerations.inputs })
+      .from(s.planGenerations)
+      .where(eq(s.planGenerations.id, generationId));
+    await db
+      .update(s.clientGoals)
+      .set({ preset: 'GAIN' })
+      .where(eq(s.clientGoals.clientId, draft.plan.clientId));
+
+    const replaced = planWithItems.parse(await okJson(await replace(draft)));
+
+    const [after] = await db
+      .select({ inputs: s.planGenerations.inputs })
+      .from(s.planGenerations)
+      .where(eq(s.planGenerations.id, replaced.plan.generationId ?? ''));
+    expect(after?.inputs).toEqual(before?.inputs);
+    expect(after?.inputs).toMatchObject({ preset: 'MAINTAIN' });
+  });
+
+  it("uses the client's rules as they are now", async () => {
+    const draft = await newDraft();
+    await okJson(
+      await send('PUT', `/v1/clients/${draft.plan.clientId}/dietary-profile`, {
+        restrictions: [
+          { type: 'ALLERGY_SEVERE', code: 'allergen:egg' },
+          { type: 'ALLERGY_SEVERE', code: 'allergen:milk' },
+        ],
+      }),
+    );
+    const replaced = planWithItems.parse(await okJson(await replace(draft)));
+    const foods = await db.select({ id: s.foods.id, tags: s.foods.allergenTags }).from(s.foods);
+    const tagsOf = new Map(foods.map((f) => [f.id, f.tags]));
+    for (const item of replaced.items) {
+      expect(tagsOf.get(item.foodId)).not.toEqual(expect.arrayContaining(['egg']));
+      expect(tagsOf.get(item.foodId)).not.toEqual(expect.arrayContaining(['milk']));
+    }
+  });
+
+  it('answers a repeat with the meals the first one made, and counts one generation', async () => {
+    const draft = await newDraft();
+    const first = planWithItems.parse(await okJson(await replace(draft)));
+    const repeat = planWithItems.parse(await okJson(await replace(draft)));
+    expect(repeat).toEqual(first);
+    expect(await succeeded(draft)).toBe(2);
+  });
+
+  it('replaces the meals once when the same request arrives twice at the same time', async () => {
+    const draft = await newDraft();
+    const hold = holdNextTransaction();
+    const held = replace(draft);
+    await hold.started;
+    const winner = planWithItems.parse(await okJson(await replace(draft)));
+    hold.release();
+    expect(planWithItems.parse(await okJson(await held))).toEqual(winner);
+    expect(await read(draft.plan.id)).toEqual(winner);
+    expect(await succeeded(draft)).toBe(2);
+  });
+
+  it('refuses a request made from meals that are no longer there', async () => {
+    const draft = await newDraft();
+    const second = planWithItems.parse(await okJson(await replace(draft)));
+    const third = planWithItems.parse(await okJson(await replace(second)));
+    await expectRefused(await replace(draft), 409, 'PLAN_CHANGED');
+    expect(await read(draft.plan.id)).toEqual(third);
+  });
+
+  it('keeps an edit made while the new meals were being made', async () => {
+    const draft = await newDraft();
+    const [item] = draft.items;
+    if (!item) throw new Error('no item');
+    const hold = holdNextTransaction();
+    const held = replace(draft);
+    await hold.started;
+    await okJson(await edit(draft, [{ op: 'set-portion', itemId: item.id, portionGrams: 123 }]));
+    hold.release();
+    await expectRefused(await held, 409, 'PLAN_CHANGED');
+    const after = await read(draft.plan.id);
+    expect(after.items.find((i) => i.id === item.id)?.portionGrams).toBe(123);
+    expect(after.items).toHaveLength(draft.items.length);
+    expect(await succeeded(draft)).toBe(1);
+  });
+
+  it('leaves a plan published meanwhile as it was published', async () => {
+    const draft = await newDraft();
+    const hold = holdNextTransaction();
+    const held = replace(draft);
+    await hold.started;
+    await okJson(
+      await call(tokenCoach, `/v1/meal-plans/${draft.plan.id}/publish`, {
+        reviewed: true,
+        acknowledgeDrift: true,
+      }),
+    );
+    hold.release();
+    await expectRefused(await held, 422, 'PLAN_NOT_EDITABLE');
+    const after = await read(draft.plan.id);
+    expect(after.plan.status).toBe('PUBLISHED');
+    expect(after.items).toEqual(draft.items);
+    expect(await succeeded(draft)).toBe(1);
+  });
+
+  const changes: [string, (plan: Plan) => Response | Promise<Response>][] = [
+    [
+      'an added food',
+      (plan: Plan) =>
+        edit(plan, [
+          { op: 'add', day: 1, mealIndex: 0, mealSlot: 'breakfast', foodId, portionGrams: 50 },
+        ]),
+    ],
+    [
+      'a changed amount',
+      (plan: Plan) =>
+        edit(plan, [{ op: 'set-portion', itemId: plan.items[0]?.id, portionGrams: 50 }]),
+    ],
+    ['an added option', (plan: Plan) => edit(plan, [{ op: 'add-option', mealIndex: 0 }])],
+    [
+      'one new meal',
+      (plan: Plan) =>
+        call(tokenCoach, `/v1/meal-plans/${plan.plan.id}/days/1/meals/0/regenerate`, {}),
+    ],
+  ];
+
+  it.each(changes)('refuses %s that was started on the old meals', async (_name, change) => {
+    const draft = await newDraft();
+    const hold = holdNextTransaction();
+    const held = change(draft);
+    await hold.started;
+    const replaced = planWithItems.parse(await okJson(await replace(draft)));
+    hold.release();
+    await expectRefused(await held, 409, 'PLAN_CHANGED');
+    expect(await read(draft.plan.id)).toEqual(replaced);
+  });
+
+  const firstItem = (plan: Plan) => {
+    const [item] = plan.items;
+    if (!item) throw new Error('no item');
+    return item;
+  };
+  const removeOption = (option: number) => (plan: Plan) =>
+    edit(plan, [{ op: 'remove-option', mealIndex: 0, option }]);
+  const setAmount = (portionGrams: number) => (plan: Plan) =>
+    edit(plan, [{ op: 'set-portion', itemId: firstItem(plan).id, portionGrams }]);
+  const swap = (plan: Plan) => edit(plan, [{ op: 'swap', itemId: firstItem(plan).id, foodId }]);
+  const removeItem = (plan: Plan) => edit(plan, [{ op: 'remove', itemId: firstItem(plan).id }]);
+  const setMacros = (plan: Plan) =>
+    edit(plan, [{ op: 'override-macros', itemId: firstItem(plan).id, macros: ON_TARGET }]);
+  const copyOption = (plan: Plan) => edit(plan, [{ op: 'apply-day-to-week', day: 1 }]);
+  const addFood = (day: number) => (plan: Plan) =>
+    edit(plan, [{ op: 'add', day, mealIndex: 0, mealSlot: 'breakfast', foodId, portionGrams: 50 }]);
+  const newMeal = (plan: Plan) =>
+    call(tokenCoach, `/v1/meal-plans/${plan.plan.id}/days/1/meals/0/regenerate`, {});
+  const addOption = (plan: Plan) => edit(plan, [{ op: 'add-option', mealIndex: 0 }]);
+
+  it.each([
+    ['an amount', 'a swap of that food', setAmount(100), swap],
+    ['an amount', 'the removal of that food', setAmount(100), removeItem],
+    ['a swap', 'a new amount', swap, setAmount(100)],
+    ['own figures', 'a new amount', setMacros, setAmount(100)],
+    ['a removal', 'a swap of that food', removeItem, swap],
+    ['a copied option', 'a swap in that option', copyOption, swap],
+    ['a removed option', 'the removal of the other option', removeOption(1), removeOption(2)],
+    ['a removed option', 'the same request', removeOption(1), removeOption(1)],
+    ['a removed option', 'a swap in that option', removeOption(1), swap],
+    ['an added food', 'the removal of an option', addFood(2), removeOption(1)],
+    ['an added option', 'the removal of an option', addOption, removeOption(1)],
+    ['one new meal', 'the removal of an option', newMeal, removeOption(2)],
+    ['one new meal', 'a swap in that option', newMeal, swap],
+  ])('refuses %s made before %s', async (_name, _meanwhile, change, landed) => {
+    const draft = await newDraft();
+    const hold = holdNextTransaction();
+    const held = change(draft);
+    await hold.started;
+    await okJson(await landed(draft));
+    const after = await read(draft.plan.id);
+    hold.release();
+    await expectRefused(await held, 409, 'PLAN_CHANGED');
+    expect(await read(draft.plan.id)).toEqual(after);
+  });
+
+  it('removes one option of three when the same request arrives twice at the same time', async () => {
+    const draft = await newDraft();
+    await okJson(await addOption(draft));
+    const hold = holdNextTransaction();
+    const held = removeOption(2)(draft);
+    await hold.started;
+    await okJson(await removeOption(2)(draft));
+    hold.release();
+    await expectRefused(await held, 409, 'PLAN_CHANGED');
+    const options = (await read(draft.plan.id)).items
+      .filter((i) => i.mealIndex === 0)
+      .map((i) => i.day);
+    expect([...new Set(options)]).toEqual([1, 2]);
+  });
+
+  it('keeps two changes to different foods that arrive at the same time', async () => {
+    const draft = await newDraft();
+    const [first, second] = draft.items;
+    if (!first || !second) throw new Error('no items');
+    const hold = holdNextTransaction();
+    const held = setAmount(100)(draft);
+    await hold.started;
+    await okJson(await edit(draft, [{ op: 'set-portion', itemId: second.id, portionGrams: 50 }]));
+    hold.release();
+    await okJson(await held);
+    const { items } = await read(draft.plan.id);
+    expect(items.find((i) => i.id === first.id)?.portionGrams).toBe(100);
+    expect(items.find((i) => i.id === second.id)?.portionGrams).toBe(50);
+  });
+
+  const publish = (plan: Plan) =>
+    call(tokenCoach, `/v1/meal-plans/${plan.plan.id}/publish`, {
+      reviewed: true,
+      acknowledgeDrift: true,
+    });
+  const discard = (plan: Plan) => send('DELETE', `/v1/meal-plans/${plan.plan.id}`, undefined);
+  const saveRules = (plan: Plan, code: string) =>
+    send('PUT', `/v1/clients/${plan.plan.clientId}/dietary-profile`, {
+      restrictions: [{ type: code.startsWith('allergen:') ? 'ALLERGY_SEVERE' : 'RELIGIOUS', code }],
+    });
+
+  describe.each([
+    ['published', publish, 'PUBLISHED'],
+    ['discarded', discard, 'ARCHIVED'],
+  ] as const)('on a plan %s meanwhile', (_end, finish, status) => {
+    it.each([
+      ...changes,
+      ['a new name', (plan: Plan) => edit(plan, [{ op: 'set-title', title: 'Late' }])] as const,
+      ['new meals', (plan: Plan) => replace(plan)] as const,
+    ])('refuses %s', async (_name, change) => {
+      const draft = await newDraft();
+      const hold = holdNextTransaction();
+      const held = change(draft);
+      await hold.started;
+      expect((await finish(draft)).ok).toBe(true);
+      hold.release();
+      await expectRefused(await held, 422, 'PLAN_NOT_EDITABLE');
+      const after = await read(draft.plan.id);
+      expect(after.plan).toMatchObject({ status, title: draft.plan.title });
+      expect(after.items).toEqual(draft.items);
+    });
+  });
+
+  it.each(
+    (['allergen:egg', 'religious:vegetarian'] as const).flatMap((code) =>
+      (
+        [
+          ['new meals', (plan: Plan) => replace(plan)],
+          [
+            'one new meal',
+            (plan: Plan) =>
+              call(tokenCoach, `/v1/meal-plans/${plan.plan.id}/days/1/meals/0/regenerate`, {}),
+          ],
+          ['an added option', (plan: Plan) => edit(plan, [{ op: 'add-option', mealIndex: 0 }])],
+        ] as const
+      ).map(([name, change]) => [name, code, change] as const),
+    ),
+  )('refuses %s made before %s was saved', async (_name, code, change) => {
+    const draft = await newDraft();
+    const hold = holdNextTransaction();
+    const held = change(draft);
+    await hold.started;
+    await okJson(await saveRules(draft, code));
+    hold.release();
+    await expectRefused(await held, 409, 'PLAN_CHANGED');
+    expect((await read(draft.plan.id)).items).toEqual(draft.items);
+  });
+
+  it('counts only the edits made to the meals that are published', async () => {
+    const signalOf = async (plan: Plan) => {
+      await okJson(await publish(plan));
+      const [row] = await db
+        .select({ after: s.auditLog.after })
+        .from(s.auditLog)
+        .where(and(eq(s.auditLog.resourceId, plan.plan.id), eq(s.auditLog.action, 'plan.publish')));
+      return row?.after?.publishSignal;
+    };
+    const editFirst = async (plan: Plan) =>
+      okJson(
+        await edit(plan, [{ op: 'set-portion', itemId: plan.items[0]?.id, portionGrams: 123 }]),
+      );
+
+    const untouched = await newDraft();
+    await editFirst(untouched);
+    await okJson(await replace(untouched));
+    expect(await signalOf(untouched)).toBe('PUBLISH_UNCHANGED');
+
+    const edited = await newDraft();
+    await editFirst(planWithItems.parse(await okJson(await replace(edited))));
+    expect(await signalOf(edited)).toBe('EDITED');
+  });
+
+  it.each(['plan.generate', 'plan.edit'])('answers 404 without %s', async (action) => {
+    const draft = await newDraft();
+    denied.add(action);
+    try {
+      await expectRefused(await replace(draft), 404, 'NOT_FOUND');
+    } finally {
+      denied.delete(action);
+    }
+    expect((await read(draft.plan.id)).items).toEqual(draft.items);
+  });
+
+  it('keeps the old meals when new ones cannot be made', async () => {
+    const draft = await newDraft();
+    const targets = { ...draft.plan.targets, kcal: 90, proteinG: 200 };
+    await db.update(s.mealPlans).set({ targets }).where(eq(s.mealPlans.id, draft.plan.id));
+    await expectRefused(await replace(draft), 422, 'SOLVER_FAILED');
+    const after = await read(draft.plan.id);
+    expect(after.items).toEqual(draft.items);
+    expect(after.plan.generationId).toBe(draft.plan.generationId);
+    expect(await succeeded(draft)).toBe(1);
+  });
+
+  it.each(['PUBLISHED', 'NEEDS_REVIEW', 'SUPERSEDED', 'ARCHIVED'] as const)(
+    'refuses a %s plan',
+    async (status) => {
+      const draft = await newDraft();
+      await db.update(s.mealPlans).set({ status }).where(eq(s.mealPlans.id, draft.plan.id));
+      await expectRefused(await replace(draft), 422, 'PLAN_NOT_EDITABLE');
+      expect((await read(draft.plan.id)).items).toEqual(draft.items);
+    },
+  );
+
+  it('asks for a reason behind the same safety gate as a new plan', async () => {
+    const draft = await newDraft({ pregnant: true });
+    await expectRefused(await replace(draft), 403, 'BLOCKED_REQUIRES_OVERRIDE');
+    expect((await read(draft.plan.id)).items).toEqual(draft.items);
+    const replaced = planWithItems.parse(
+      await okJson(await replace(draft, { override: { reason: 'Seen again this week' } })),
+    );
+    const [generation] = await db
+      .select({ override: s.planGenerations.override })
+      .from(s.planGenerations)
+      .where(eq(s.planGenerations.id, replaced.plan.generationId ?? ''));
+    expect(generation?.override).toMatchObject({
+      reason: 'Seen again this week',
+      byUserId: seeded.coachUserId,
+    });
+  });
+
+  it("answers another coach's and another organization's plan 404, as a missing one", async () => {
+    const draft = await newDraft();
+    const missing = { ...draft, plan: { ...draft.plan, id: crypto.randomUUID() } };
+    for (const token of [tokenOtherCoach, tokenOtherOrg]) {
+      const res = await replace(draft, {}, token);
+      expect(res.status).toBe(404);
+      expect(await problemOf(res)).toEqual(await problemOf(await replace(missing, {}, token)));
+    }
+    expect((await read(draft.plan.id)).items).toEqual(draft.items);
+  });
+});
+
+describe("a food that breaks one of the client's dietary rules, O501", () => {
+  let foods: Record<
+    'haram' | 'unrecorded' | 'meat' | 'beef' | 'pork' | 'alcohol' | 'plain',
+    string
+  >;
+
+  beforeAll(async () => {
+    const [template] = await db.select().from(s.foods).limit(1);
+    if (!template) throw new Error('seed has no food');
+    const plain = { halalStatus: 'HALAL', vegetarian: true, vegan: true } as const;
+    const add = async (name: string, dietaryFlags: typeof s.foods.$inferInsert.dietaryFlags) => {
+      const [food] = await db
+        .insert(s.foods)
+        .values({
+          ...template,
+          id: crypto.randomUUID(),
+          name: `O501 ${name}`,
+          allergenTags: [],
+          dietaryFlags,
+        })
+        .returning({ id: s.foods.id });
+      if (!food) throw new Error('food insert failed');
+      return food.id;
+    };
+    foods = {
+      plain: await add('plain', plain),
+      haram: await add('haram', { ...plain, halalStatus: 'HARAM' }),
+      unrecorded: await add('unrecorded', plain),
+      meat: await add('meat', { halalStatus: 'HALAL' }),
+      beef: await add('beef', { ...plain, containsBeef: true }),
+      pork: await add('pork', { ...plain, containsPork: true }),
+      alcohol: await add('alcohol', { ...plain, containsAlcohol: true }),
+    };
+    await db
+      .update(s.foods)
+      .set({ dietaryFlags: sql`${s.foods.dietaryFlags} - 'halalStatus'` })
+      .where(eq(s.foods.id, foods.unrecorded));
+  });
+
+  const setRules = async (clientId: string, codes: string[]) => {
+    const res = await app.request(`/v1/clients/${clientId}/dietary-profile`, {
+      method: 'PUT',
+      headers: { authorization: `Bearer ${tokenCoach}`, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        restrictions: codes.map((code) => ({
+          type: code.startsWith('dislike:') ? 'DISLIKE' : 'RELIGIOUS',
+          code,
+        })),
+      }),
+    });
+    expect(res.status).toBe(200);
+    return (await res.json()) as { planFlagged: boolean };
+  };
+  const patch = (planId: string, ops: object[]) =>
+    app.request(`/v1/meal-plans/${planId}`, {
+      method: 'PATCH',
+      headers: { authorization: `Bearer ${tokenCoach}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ ops }),
+    });
+  const publish = (planId: string) =>
+    call(tokenCoach, `/v1/meal-plans/${planId}/publish`, {
+      reviewed: true,
+      acknowledgeDrift: true,
+    });
+  const itemsOf = (planId: string) =>
+    db
+      .select()
+      .from(s.mealPlanItems)
+      .where(eq(s.mealPlanItems.planId, planId))
+      .orderBy(s.mealPlanItems.id);
+  const statusOf = async (planId: string) =>
+    (
+      await db
+        .select({ status: s.mealPlans.status })
+        .from(s.mealPlans)
+        .where(eq(s.mealPlans.id, planId))
+    )[0]?.status;
+  const draftFor = async (name: string, codes: string[]) => {
+    const clientId = await addAssignedClient(`O501 ${name}`, seeded.outletId, seeded.coachId);
+    if (codes.length > 0) await setRules(clientId, codes);
+    const planId = await addPlan({ clientId, version: 1 }, { days: [1], mealCount: 3 });
+    const items = await itemsOf(planId);
+    const [item] = items;
+    if (!item) throw new Error('the draft has no item');
+    return { clientId, planId, items, item };
+  };
+  const addOp = (foodId: string) => ({
+    op: 'add',
+    day: 1,
+    mealIndex: 0,
+    mealSlot: 'breakfast',
+    foodId,
+    portionGrams: 50,
+  });
+  const putInPlan = (planId: string, foodId: string) =>
+    db
+      .update(s.mealPlanItems)
+      .set({ foodId })
+      .where(and(eq(s.mealPlanItems.planId, planId), eq(s.mealPlanItems.mealIndex, 0)));
+
+  const RULES = [
+    ['halal', 'haram'],
+    ['halal', 'unrecorded'],
+    ['vegetarian', 'meat'],
+    ['vegan', 'meat'],
+    ['no_beef', 'beef'],
+    ['no_pork', 'pork'],
+    ['no_alcohol', 'alcohol'],
+  ] as const;
+
+  it.each(RULES)('%s: refuses the %s food on swap, add, copy and publish', async (rule, kind) => {
+    const { planId, items, item } = await draftFor(`${rule} ${kind}`, [`religious:${rule}`]);
+    const foodId = foods[kind];
+    for (const ops of [
+      [{ op: 'swap', itemId: item.id, foodId }],
+      [{ op: 'set-portion', itemId: item.id, portionGrams: 5 }, addOp(foodId)],
+    ]) {
+      const res = await patch(planId, ops);
+      expect(res.status).toBe(422);
+      expect(await res.json()).toMatchObject({
+        code: 'FOOD_RULE_CONFLICT',
+        detail: `rule=${rule}, foodId=${foodId}`,
+      });
+      expect(await itemsOf(planId)).toEqual(items);
+    }
+
+    await putInPlan(planId, foodId);
+    const copied = await patch(planId, [{ op: 'apply-day-to-week', day: 1 }]);
+    expect(copied.status).toBe(422);
+    expect(await copied.json()).toMatchObject({ code: 'FOOD_RULE_CONFLICT' });
+    const refused = await publish(planId);
+    expect(refused.status).toBe(422);
+    const problem = (await refused.json()) as { code: string; detail: string };
+    expect(problem.code).toBe('FOOD_RULE_CONFLICT');
+    expect(problem.detail).toContain(`O501 ${kind} (${rule}, option 1, item `);
+    expect(await statusOf(planId)).toBe('DRAFT');
+
+    expect(
+      (await patch(planId, [{ op: 'swap', itemId: item.id, foodId: foods.plain }])).status,
+    ).toBe(200);
+    expect((await publish(planId)).status).toBe(200);
+  });
+
+  it('takes the same foods for a client without the rule, and a disliked one', async () => {
+    const { planId } = await draftFor('no rule', [`dislike:${foods.haram}`]);
+    const res = await patch(planId, [addOp(foods.haram), addOp(foods.pork)]);
+    expect(res.status).toBe(200);
+    expect((await publish(planId)).status).toBe(200);
+  });
+
+  it('leaves a published plan as it is when a rule is added', async () => {
+    const { clientId, planId } = await draftFor('live plan', []);
+    await putInPlan(planId, foods.haram);
+    expect((await publish(planId)).status).toBe(200);
+    expect((await setRules(clientId, ['religious:halal'])).planFlagged).toBe(false);
+    expect(await statusOf(planId)).toBe('PUBLISHED');
+  });
+
+  it("says in the food list which rule of the client's a food breaks", async () => {
+    const { clientId } = await draftFor('food list', ['religious:halal', `dislike:${foods.plain}`]);
+    const listed = async (query: string) => {
+      const res = await call(tokenCoach, `/v1/foods?q=O501${query}`);
+      return new Map(foodList.parse(await okJson(res)).items.map((f) => [f.id, f.brokenRule]));
+    };
+    const forClient = await listed(`&clientId=${clientId}`);
+    expect(forClient.get(foods.haram)).toBe('halal');
+    expect(forClient.get(foods.unrecorded)).toBe('halal');
+    expect(forClient.get(foods.plain)).toBeNull();
+    expect((await listed('')).get(foods.haram)).toBeUndefined();
+  });
+
+  it('answers 404 without dietary.read, though the plain list still works', async () => {
+    const { clientId } = await draftFor('food list grant', ['religious:halal']);
+    try {
+      denied.add('dietary.read');
+      expect((await call(tokenCoach, `/v1/foods?clientId=${clientId}`)).status).toBe(404);
+      expect((await call(tokenCoach, '/v1/foods')).status).toBe(200);
+    } finally {
+      denied.clear();
+    }
+  });
+
+  it("answers 404 for a client the coach can't read, as for a missing one", async () => {
+    const { clientId } = await draftFor('food list scope', ['religious:halal']);
+    for (const [token, id] of [
+      [tokenOtherCoach, clientId],
+      [tokenOtherOrg, clientId],
+      [tokenCoach, otherOrgClientId],
+    ] as const) {
+      const res = await call(token, `/v1/foods?clientId=${id}`);
+      expect(res.status).toBe(404);
+      expect(await problemOf(res)).toEqual(
+        await problemOf(await call(token, `/v1/foods?clientId=${crypto.randomUUID()}`)),
+      );
+    }
   });
 });

@@ -674,8 +674,13 @@ export const api = {
   },
 
   foods: {
-    list: (q?: string) =>
-      request<{ items: T.Food[] }>('GET', `/v1/foods${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+    list: (q?: string, clientId?: string) => {
+      const query = new URLSearchParams({
+        ...(q ? { q } : {}),
+        ...(clientId === undefined ? {} : { clientId }),
+      }).toString();
+      return request<{ items: T.Food[] }>('GET', `/v1/foods${query ? `?${query}` : ''}`);
+    },
   },
 
   plans: {
@@ -716,6 +721,13 @@ export const api = {
         {},
         { idempotent: true },
       ),
+    replaceMeals: (
+      planId: string,
+      body: { generationId: string | null; override?: { reason: string } },
+    ) =>
+      request<T.PlanWithItems>('POST', `/v1/meal-plans/${planId}/regenerate`, body, {
+        idempotent: true,
+      }),
     dietPlanPdf: (planId: string): Promise<Blob> =>
       requestBlob(`/v1/meal-plans/${planId}/diet-plan.pdf`),
     /** Only a draft; answers 204 with no body (F7.5). */

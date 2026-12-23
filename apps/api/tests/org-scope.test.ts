@@ -129,6 +129,12 @@ const ENDPOINTS: { method: string; route: string; body?: unknown; ownStatus: num
   },
   {
     method: 'POST',
+    route: '/v1/meal-plans/{planId}/regenerate',
+    body: { generationId: '01a2a32a-ba46-71eb-9a67-1c3daf6ecaca' },
+    ownStatus: [409],
+  },
+  {
+    method: 'POST',
     route: '/v1/meal-plans/{planId}/publish',
     body: { reviewed: true, acknowledgeDrift: true },
     ownStatus: [200],

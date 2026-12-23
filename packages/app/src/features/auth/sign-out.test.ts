@@ -24,7 +24,7 @@ describe('sign out (this device)', () => {
     expect(await signOut(() => Promise.resolve(), false, d)).toBeNull();
     expect(d.clearLocal).toHaveBeenCalledOnce();
     expect(d.broadcast).toHaveBeenCalledOnce();
-    expect(d.navigate).toHaveBeenCalledWith('/login');
+    expect(d.navigate).toHaveBeenCalledWith('/login', undefined);
     expect(d.noteUnconfirmed).not.toHaveBeenCalled();
     // The API cleared the hint with the session cookies.
     expect(d.markSignedOut).not.toHaveBeenCalled();
@@ -39,7 +39,7 @@ describe('sign out (this device)', () => {
       expect(d.markSignedOut).toHaveBeenCalledOnce();
       expect(d.broadcast).toHaveBeenCalledOnce();
       // Not the old GET /signed-out: no route clears cookies any more (ADR-0029 Z5).
-      expect(d.navigate).toHaveBeenCalledWith('/login');
+      expect(d.navigate).toHaveBeenCalledWith('/login', 'sign-out-unconfirmed');
       expect(d.noteUnconfirmed).toHaveBeenCalledOnce();
       expect(console.error).toHaveBeenCalled();
     },
@@ -50,7 +50,7 @@ describe('sign out (this device)', () => {
     expect(await signOut(rejects(failure(401)), false, d)).toBeNull();
     expect(d.clearLocal).toHaveBeenCalledOnce();
     expect(d.markSignedOut).not.toHaveBeenCalled();
-    expect(d.navigate).toHaveBeenCalledWith('/login');
+    expect(d.navigate).toHaveBeenCalledWith('/login', undefined);
     expect(d.noteUnconfirmed).not.toHaveBeenCalled();
   });
 });
@@ -60,7 +60,7 @@ describe('sign out everywhere', () => {
     const d = deps();
     expect(await signOut(() => Promise.resolve(), true, d)).toBeNull();
     expect(d.clearLocal).toHaveBeenCalledOnce();
-    expect(d.navigate).toHaveBeenCalledWith('/login');
+    expect(d.navigate).toHaveBeenCalledWith('/login', undefined);
   });
 
   it.each([failure(500), new TypeError('offline')])(
@@ -84,6 +84,6 @@ describe('sign out everywhere', () => {
     const d = deps();
     expect(await signOut(rejects(failure(401)), true, d)).toBeNull();
     expect(d.clearLocal).toHaveBeenCalledOnce();
-    expect(d.navigate).toHaveBeenCalledWith('/login');
+    expect(d.navigate).toHaveBeenCalledWith('/login', undefined);
   });
 });

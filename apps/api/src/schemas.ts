@@ -1,4 +1,5 @@
 import { z } from '@hono/zod-openapi';
+import { RELIGIOUS_CODES } from '@gymos/core/nutrition';
 import {
   PROGRESS_LIMIT,
   ROSTER_PAGE_SIZE,
@@ -130,7 +131,7 @@ export const onboardClientBody = z.object({
   dietary: z.array(restrictionSchema).max(50).optional(),
   draftId: z.uuid().optional().openapi({
     description:
-      "The intake draft this finishes. It is deleted with the create when it is the signed-in coach's; any other id deletes nothing and the create still succeeds.",
+      "The intake draft this finishes. It is deleted with the create and the client takes its id, so one draft makes one client. Any id that is not a live draft of the signed-in coach's answers 409 `DRAFT_GONE` and creates nothing.",
   }),
 });
 
@@ -326,6 +327,14 @@ export const generateBody = z.object({
     description: "The plan's name, set before the first look; blank is no name.",
   }),
   idempotencyKey: z.string().min(8).max(128).optional(),
+});
+
+export const replaceMealsBody = z.object({
+  generationId: z.uuid().nullable().openapi({
+    description:
+      'The `generationId` of the plan on screen. Once its meals are replaced, a repeat answers with the new ones; any other value answers 409 `PLAN_CHANGED`.',
+  }),
+  override: z.object({ reason: z.string().min(5).max(500) }).optional(),
 });
 
 /** A meal holds one to three options; option n is stored in the item's `day` (Plan design 5.4). */
@@ -888,6 +897,12 @@ export const verdictReasonSchema = z
       minSpanDays: z.number(),
     }),
     z.object({
+      code: z.literal('TOO_EARLY_TO_TELL'),
+      lowKgPerWeek: z.number(),
+      highKgPerWeek: z.number(),
+      expectedKgPerWeek: z.number(),
+    }),
+    z.object({
       code: z.literal('RED_FLAG'),
       flag: z.enum(['BP_CRISIS', 'BP_ELEVATED_WITH_MEDICAL', 'RHR_SPIKE', 'RAPID_LOSS']),
     }),
@@ -1007,6 +1022,41 @@ const itemMacros = z.object({
   carbsG: z.number(),
 });
 
+const portionUnit = z
+  .object({
+    name: z.string().openapi({
+      description: "The food's own serving unit; `g` for a food without one.",
+    }),
+    grams: z.number().openapi({ description: 'Grams in one unit.' }),
+    step: z.number().openapi({ description: 'What one press of + or - moves the amount by.' }),
+    max: z.number().nullable().openapi({
+      description: 'The most for one meal, in this unit; null when the catalog holds none.',
+    }),
+    maxGrams: z.number().nullable().openapi({ description: '`max` in grams.' }),
+  })
+  .openapi('PortionUnit');
+
+export const foodList = z
+  .object({
+    items: z.array(
+      z.object({
+        id: z.uuid(),
+        name: z.string(),
+        nameUr: z.string().nullable(),
+        foodGroup: z.string(),
+        per100g: itemMacros.extend({ fiberG: z.number() }),
+        allergenTags: z.array(z.string()),
+        servingUnits: z.array(z.object({ name: z.string(), grams: z.number() })),
+        unit: portionUnit,
+        brokenRule: z.enum(RELIGIOUS_CODES).nullable().optional().openapi({
+          description:
+            "The client's dietary rule this food breaks, so swap, add and publish refuse it; null when it breaks none. Only with clientId. A food not recorded as halal, vegetarian or vegan breaks that rule.",
+        }),
+      }),
+    ),
+  })
+  .openapi('FoodList');
+
 /** Matches the contracts' `PlanVersion`. */
 export const planVersion = z
   .object({
@@ -1058,6 +1108,10 @@ export const planWithItems = z
         foodId: z.uuid(),
         foodName: z.string(),
         portionGrams: z.number(),
+        unit: portionUnit,
+        amount: z.number().openapi({
+          description: '`portionGrams` in `unit`, to two decimal places.',
+        }),
         macros: itemMacros,
         macrosSource: z.enum(['food_db', 'coach_override']),
         prepNotes: z.string().nullable(),
@@ -1179,8 +1233,11 @@ export const planDiffResponse = z
           foodId: z.uuid(),
           foodName: z.string(),
           kind: z.enum(['portion', 'added', 'removed']),
+          unit: portionUnit,
           fromGrams: z.number().optional(),
+          fromAmount: z.number().optional(),
           toGrams: z.number().optional(),
+          toAmount: z.number().optional(),
           kcalDelta: z.number(),
         }),
       )
