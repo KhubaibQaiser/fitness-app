@@ -71,6 +71,20 @@ describe('D6 smoke test — candidatesForRestrictions positive preferences', () 
     expect(daal?.rankScore ?? 0).toBeGreaterThan(chicken?.rankScore ?? 0);
   });
 
+  it('leaves out a disliked food, and a stored dislike that names no food changes nothing', async () => {
+    const ids = async (...codes: string[]) =>
+      (
+        await candidatesForRestrictions(
+          db,
+          codes.map((code) => ({ type: 'DISLIKE', code })),
+          manifest,
+        )
+      ).map((f) => f.id);
+    const all = await ids();
+    expect(await ids('dislike:okra')).toEqual(all);
+    expect(await ids(`dislike:${eggId.toUpperCase()}`)).toEqual(all.filter((id) => id !== eggId));
+  });
+
   it('never lets a preference override a hard allergen exclusion for the same food', async () => {
     const result = await candidatesForRestrictions(
       db,

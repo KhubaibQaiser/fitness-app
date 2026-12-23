@@ -71,6 +71,8 @@ export const validationProblem = (
     issues.map((i) => ({ pointer: pointerOf(i.path), detail: i.message })),
   );
 
+export const unknownFoodRuleCode = (code: string): string => `Unknown food rule code "${code}"`;
+
 export const foodRulesChanged = (): ProblemError =>
   new ProblemError(
     409,

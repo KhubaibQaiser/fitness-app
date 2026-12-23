@@ -144,7 +144,7 @@ export const candidatesForRestrictions = async (
     if (code.startsWith('dislike:')) {
       const foodId = code.slice('dislike:'.length);
       if (foodId.length > 0) {
-        conditions.push(sql`${s.foods.id} <> ${foodId}::uuid`);
+        conditions.push(sql`${s.foods.id}::text <> ${foodId.toLowerCase()}`);
       }
     }
   }
