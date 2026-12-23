@@ -310,13 +310,13 @@ The multi-line well (shared 9.46): label "Notes for this week" (no asterisk), pl
 
 The accordion (shared 9.40, one open at a time, none open at first) inside the well, two sections. The optional readings go in the check-in because the API takes them already and the engine reads blood pressure and heart rate for its red flags, which the shipped form never sends (designer's v1 choice 5).
 
-| Section                  | Small line                                 | Fields                                                                                                                                                                                                       |
-| ------------------------ | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Heart and blood pressure | "Resting heart rate, blood pressure"       | "Resting heart rate" (bpm); under the label "Blood pressure" (500 12/16 `ink-2`, margin `14px 0 6px`) a group of "Systolic" and "Diastolic" (mmHg); then the helper "The engine checks these for red flags." |
-| Body measurements        | "Body fat, muscle mass, waist, hip, chest" | "Body fat" (%), "Muscle mass" (kg or lb), "Waist", "Hip", "Chest" (cm or in)                                                                                                                                 |
+| Section                  | Small line                           | Fields                                                                                                                                                                                                       |
+| ------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Heart and blood pressure | "Resting heart rate, blood pressure" | "Resting heart rate" (bpm); under the label "Blood pressure" (500 12/16 `ink-2`, margin `14px 0 6px`) a group of "Systolic" and "Diastolic" (mmHg); then the helper "The engine checks these for red flags." |
+| Body measurements        | "Muscle mass, waist, hip, chest"     | "Muscle mass" (kg or lb), "Waist", "Hip", "Chest" (cm or in); then the row "Body fat, estimated" (task-sheets doc 5.6; O481, 2026-12-23, replaces the typed "Body fat" field the prototype draws)            |
 
 - Each field is the field well with the unit in its label row (9.36), its unit spoken in words; the placeholder is the last reading ("Last 62") where one exists (API change only, rule 3; empty until it ships), else empty. The section headers carry no icon. The fields wrap (3.5). The body's padding: `2px 0 14px`.
-- **Ranges** (the API's): resting heart rate 25 to 220 bpm, whole numbers; systolic 60 to 260 and diastolic 30 to 180 mmHg, whole numbers; body fat 2 to 70%; muscle mass 5 to 120 kg; waist, hip and chest 30 to 220 cm. In lb or inches the range is converted and rounded inward.
+- **Ranges** (the API's): resting heart rate 25 to 220 bpm, whole numbers; systolic 60 to 260 and diastolic 30 to 180 mmHg, whole numbers; muscle mass 5 to 120 kg; waist, hip and chest 30 to 220 cm. In lb or inches the range is converted and rounded inward.
 - **Errors** (under each field, 9.11): "Enter a number"; "Enter a whole number"; "Enter {low} to {high} {unit}" ("Enter 25 to 220 bpm"); one blood pressure number without the other: "Enter both blood pressure numbers" on the empty one. Editing either blood pressure field withdraws both errors.
 - A submit with a failing optional field opens that field's section when weight and adherence are both fine, or when no section is open.
 
@@ -399,14 +399,14 @@ A line under the plate (`after`: flex, gap 8, padding `4px 12px`, 14/20 `ink-2`,
 
 A well: a heading row (flex, space between, gap 12, margin `-6px -8px 0 0`, desktop `-8px -8px 0 0`) with `doc` and "What was entered" and a text button "Edit inputs" (`tb`: min-height 44, padding `0 8px`, radius 12, 650 14/20 `ink`, underlined 1 px at offset 4; it differs from 9.27's "Edit", open point 14). Then key-value rows:
 
-| Row                                      | Value                                                                                     |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Weight                                   | "82.5 kg", and under it (12/16 `ink-2`) "−0.6 kg since Mon 30 Nov" or "No change since …" |
-| Adherence                                | the word ("Most days")                                                                    |
-| Resting heart rate                       | "64 bpm" (only when entered)                                                              |
-| Blood pressure                           | "122/80 mmHg" (only when entered)                                                         |
-| Body fat, Muscle mass, Waist, Hip, Chest | "27.4%", "31.2 kg", "91.0 cm" (only when entered; one decimal)                            |
-| Notes                                    | the notes as typed (400, left, line breaks kept, under the name), or "No notes"           |
+| Row                            | Value                                                                                                      |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Weight                         | "82.5 kg", and under it (12/16 `ink-2`) "−0.6 kg since Mon 30 Nov" or "No change since …"                  |
+| Adherence                      | the word ("Most days")                                                                                     |
+| Resting heart rate             | "64 bpm" (only when entered)                                                                               |
+| Blood pressure                 | "122/80 mmHg" (only when entered)                                                                          |
+| Muscle mass, Waist, Hip, Chest | "31.2 kg", "91.0 cm" (only when entered; one decimal). A body fat typed before O481 keeps its row, "27.4%" |
+| Notes                          | the notes as typed (400, left, line breaks kept, under the name), or "No notes"                            |
 
 The optional rows on a later visit need the API change of rule 3 (until then only weight, adherence and notes return). As built (pull request 403): the API returns the readings and the form shows them on Edit inputs; this well still shows the optional rows only right after a save. Measured at 390: the heading row at y 821, "Edit inputs" 265.7, 821, 88.3 × 44 (ADJUST_TARGETS).
 
