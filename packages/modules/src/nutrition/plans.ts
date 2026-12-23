@@ -18,6 +18,7 @@ import {
   withinBand,
   type MacroTargets,
   type NutritionRefusal,
+  type ReligiousCode,
   type SolvedDay,
   type SolverError,
 } from '@gymos/core/nutrition';
@@ -27,21 +28,25 @@ import { writeAudit } from '../shared/audit';
 import { weeklyDeltaKgFromManifest, type TenantManifest } from '../tenancy';
 import { getActiveInstructions } from './coach-instructions';
 import {
+  brokenFoodRule,
   getActiveProfile,
   restrictedAllergenCodes,
   restrictionConflicts,
+  type FoodRuleConflict,
   type RestrictionConflict,
 } from './dietary';
-import { candidatesForRestrictions, foodsById } from './foods';
+import { candidatesForRestrictions, foodsById, unitsForFoods } from './foods';
 import {
   applyPlanOps,
   MAX_OPTIONS,
   normalizePlanTitle,
   PatchAllergenConflict,
   PatchFoodMissing,
+  PatchFoodRuleConflict,
   PatchOptionRefused,
   type PlanOp,
 } from './plan-ops';
+import { amountIn, portionUnitOf } from './portion-units';
 
 export type { PlanOp } from './plan-ops';
 
@@ -554,7 +559,7 @@ export const getPlanWithItems = async (db: DbOrTx, planId: string) => {
   const [plan] = await selectPlans(db, eq(s.mealPlans.id, planId));
   if (!plan) return null;
   const rows = await db
-    .select({ item: s.mealPlanItems, foodName: s.foods.name })
+    .select({ item: s.mealPlanItems, foodName: s.foods.name, maxUnits: s.foods.maxUnits })
     .from(s.mealPlanItems)
     .innerJoin(s.foods, eq(s.foods.id, s.mealPlanItems.foodId))
     .where(eq(s.mealPlanItems.planId, planId))
@@ -563,9 +568,13 @@ export const getPlanWithItems = async (db: DbOrTx, planId: string) => {
       asc(s.mealPlanItems.mealIndex),
       asc(s.mealPlanItems.position),
     );
+  const units = await unitsForFoods(db, [...new Set(rows.map(({ item }) => item.foodId))]);
   return {
     plan,
-    items: rows.map(({ item, foodName }) => ({ ...item, foodName })),
+    items: rows.map(({ item, foodName, maxUnits }) => {
+      const unit = portionUnitOf(units.get(item.foodId)?.[0], maxUnits);
+      return { ...item, foodName, unit, amount: amountIn(unit, item.portionGrams) };
+    }),
     meals: planMeals(plan),
   };
 };
@@ -669,6 +678,7 @@ export type PatchError =
   | { code: 'ITEM_NOT_FOUND'; itemId: string }
   | { code: 'FOOD_NOT_FOUND'; foodId: string }
   | { code: 'ALLERGEN_CONFLICT'; foodId: string; allergen: string }
+  | { code: 'FOOD_RULE_CONFLICT'; foodId: string; rule: ReligiousCode }
   | { code: 'DAY_NOT_FOUND'; day: number }
   | { code: 'OPTION_LIMIT'; mealIndex: number }
   | { code: 'OPTION_NOT_FOUND'; mealIndex: number; option: number }
@@ -733,6 +743,9 @@ export const patchPlan = async (
     }
     if (error instanceof PatchAllergenConflict) {
       return err({ code: 'ALLERGEN_CONFLICT', foodId: error.foodId, allergen: error.allergen });
+    }
+    if (error instanceof PatchFoodRuleConflict) {
+      return err({ code: 'FOOD_RULE_CONFLICT', foodId: error.foodId, rule: error.rule });
     }
     if (error instanceof PatchOptionRefused) {
       return err({ code: error.code, mealIndex: error.mealIndex, option: error.option });
@@ -1020,12 +1033,28 @@ export const planRestrictionCheck = async (
   };
 };
 
+const planFoodRuleConflicts = async (
+  db: DbOrTx,
+  clientId: string,
+  items: Parameters<typeof planRestrictionCheck>[2],
+): Promise<FoodRuleConflict[]> => {
+  const profile = await getActiveProfile(db, clientId);
+  const foods = await foodsById(db, [...new Set(items.map((i) => i.foodId))]);
+  return items.flatMap(({ id: itemId, foodId, foodName, day, mealIndex }) => {
+    const food = foods.get(foodId);
+    if (food === undefined) throw new Error(`plan item ${itemId}: food ${foodId} not found`);
+    const rule = brokenFoodRule(food, profile?.restrictions ?? []);
+    return rule === null ? [] : [{ itemId, foodId, foodName, day, mealIndex, rule }];
+  });
+};
+
 export type PublishError =
   | { code: 'PLAN_NOT_FOUND' }
   | { code: 'PLAN_NOT_PUBLISHABLE'; status: string }
   | { code: 'PLAN_EMPTY' }
   | { code: 'REVIEW_REQUIRED' }
   | { code: 'ALLERGEN_CONFLICT'; conflicts: RestrictionConflict[] }
+  | { code: 'FOOD_RULE_CONFLICT'; conflicts: FoodRuleConflict[] }
   | {
       code: 'DRIFT_ACK_REQUIRED';
       /** The options out of range, and meals with no option at all. */
@@ -1205,6 +1234,10 @@ export const publishPlan = async (
       // overrides it.
       const { conflicts } = await planRestrictionCheck(tx, plan, items);
       if (conflicts.length > 0) return err({ code: 'ALLERGEN_CONFLICT', conflicts });
+      const ruleConflicts = await planFoodRuleConflicts(tx, plan.clientId, items);
+      if (ruleConflicts.length > 0) {
+        return err({ code: 'FOOD_RULE_CONFLICT', conflicts: ruleConflicts });
+      }
 
       // Options out of range, and meals with none (O17).
       const drift = planDrift(plan, items, tolerances)

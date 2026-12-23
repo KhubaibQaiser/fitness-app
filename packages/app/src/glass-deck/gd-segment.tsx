@@ -3,7 +3,14 @@
 import { useState } from 'react';
 import type { LayoutChangeEvent, TextStyle } from 'react-native';
 import { StyleSheet, Text, View } from 'react-native';
-import { GD_MS, GdIcon, GdTooltip, type GdIconName, type GdSegmentedVariant } from '@gymos/ui';
+import {
+  GD_MS,
+  gdClippedLine,
+  GdIcon,
+  GdTooltip,
+  type GdIconName,
+  type GdSegmentedVariant,
+} from '@gymos/ui';
 import { GdDockBadge } from './gd-dock-badge';
 import { GdPressable } from './gd-pressable';
 import { GdSegmentCount } from './gd-segment-count';
@@ -86,7 +93,8 @@ export const GdSegment = ({
   const names = gdSegmentNames(label, name, iconOnly);
   // A chip with nothing in it: its words at half strength; the control, and so its focus ring, stays whole.
   const dimmed = dim ? { opacity: 0.8 } : null;
-  const size = labelSize === undefined ? null : { fontSize: labelSize, lineHeight: labelSize };
+  const size =
+    labelSize === undefined ? null : { fontSize: labelSize, lineHeight: gdClippedLine(labelSize) };
   const button = (
     <GdPressable
       role="button"

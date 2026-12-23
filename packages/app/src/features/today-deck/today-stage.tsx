@@ -89,6 +89,7 @@ export const TodayStage = ({ m }: { m: TodayScreenModel }) => {
         <View ref={handoff.slot} testID="today-block-deck" style={deckBox as never}>
           {m.skeleton && !handoff.hidesSlot ? (
             <TodayCardSkeleton
+              bp={layout.bp}
               pad={layout.cardPad}
               fading={m.skeletonFading}
               reduced={reduced}
