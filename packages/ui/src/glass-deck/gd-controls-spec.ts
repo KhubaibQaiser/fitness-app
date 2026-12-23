@@ -37,7 +37,7 @@ export type GdSegmentedSpec = {
   buttonAlign: 'center' | 'stacked' | 'row';
   /** The last button sits at the container's foot (`margin-top: auto`): the sidebar's Account. */
   lastAtFoot: boolean;
-  /** The variant's own label size, line height 1, where it is not the role's (the sidebar's 15). */
+  /** The variant's own label size, where it is not the role's (the sidebar's 15). */
   labelSize?: number;
   /** The type role of the label (`gdTextStyle`). */
   role: 'segmentedLabel' | 'filterTabLabel' | 'dockLabel' | 'chipLabel';
