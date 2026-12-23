@@ -11,6 +11,7 @@ export const hashNarrativeInput = (args: {
   promptVersion: string;
   modelId: string;
   adapterVersion?: string;
+  promptPackId?: string;
   coachAddendum?: string;
   input: NarrativeInput;
 }): Buffer => {
@@ -18,6 +19,7 @@ export const hashNarrativeInput = (args: {
     promptVersion: args.promptVersion,
     modelId: args.modelId,
     adapterVersion: args.adapterVersion ?? null,
+    promptPackId: args.promptPackId ?? null,
     coachAddendum: args.coachAddendum ?? null,
     input: args.input,
   });
