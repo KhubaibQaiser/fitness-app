@@ -10,9 +10,11 @@ export type IntakeHold = 'nothing' | 'saving' | 'unsaved';
 export type IntakeVisit = {
   coachId: string | null;
   resumeId: string | null;
+  isWaiting: boolean;
   /** The draft of this visit has an id now: the address carries it (O449), so a reload resumes it. */
   onSaved: (draftId: string, onScreen: boolean) => void;
   onHold: (hold: IntakeHold) => void;
+  onEnding: (isEnding: boolean) => void;
   /** The coach left with everything saved: the next visit starts afresh. */
   onLeft: () => void;
 };
@@ -23,6 +25,7 @@ type Visit = {
   resumeId: string | null;
   own: readonly string[];
   hold: IntakeHold;
+  isEnding: boolean;
 };
 
 const begin = (key: number, coachId: string | null, asked: string | null): Visit => ({
@@ -31,11 +34,11 @@ const begin = (key: number, coachId: string | null, asked: string | null): Visit
   resumeId: asked,
   own: asked === null ? [] : [asked],
   hold: 'nothing',
+  isEnding: false,
 });
 
 const showInAddress = (draftId: string | undefined) => {
   const shown = new URLSearchParams(window.location.search).get('draft') ?? undefined;
-  // Only when it changes: a replace would call off a navigation the coach has just started.
   if (shown === draftId) return;
   window.history.replaceState(
     null,
@@ -72,11 +75,13 @@ export const useIntakeVisit = (): IntakeVisit & { key: number } => {
     key: visit.key,
     coachId: visit.coachId,
     resumeId: visit.resumeId,
+    isWaiting: visit.isEnding && (asked === null || isAnotherDraft),
     onSaved: (id, onScreen) => {
       change((v) => (v.own.includes(id) ? v : { ...v, own: [...v.own, id] }));
       if (onScreen) showInAddress(id);
     },
     onHold: (hold) => change((v) => (v.hold === hold ? v : { ...v, hold })),
+    onEnding: (isEnding) => change((v) => (v.isEnding === isEnding ? v : { ...v, isEnding })),
     onLeft: () => change((v) => begin(v.key + 1, v.coachId, null)),
   };
 };

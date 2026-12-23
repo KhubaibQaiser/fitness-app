@@ -22,6 +22,7 @@ type Live = {
   input: IntakeDraftInput | null;
   isPending: boolean;
   sendOnLeaving: (input: IntakeDraftInput) => void;
+  ending: () => void;
   forgetLostSave: () => void;
   end: () => void;
 };
@@ -33,7 +34,7 @@ type Live = {
  * left, and ends the visit once it is all saved; a failed save keeps the intake as it was, with its Retry.
  */
 export const useIntakeSave = (
-  { coachId, resumeId, onSaved, onHold, onLeft }: IntakeVisit,
+  { coachId, resumeId, onSaved, onHold, onEnding, onLeft }: IntakeVisit,
   current: IntakeDraftInput | null,
   blank: IntakeDraftInput | null,
   onGone: (onScreen: boolean) => void,
@@ -49,17 +50,20 @@ export const useIntakeSave = (
   const endsWhenSaved = useRef(false);
   const live = useRef<Live | null>(null);
 
-  const options = intakeSaveOptions(
-    queryClient,
-    draft,
-    scope,
-    () => queryClient.getQueryData(meQueryOptions().queryKey)?.userId === coachId,
-  );
+  const isSameCoach = () => queryClient.getQueryData(meQueryOptions().queryKey)?.userId === coachId;
+  const options = intakeSaveOptions(queryClient, draft, scope, isSameCoach);
+  const setEnding = (isEnding: boolean) => {
+    endsWhenSaved.current = isEnding;
+    onEnding(isEnding);
+  };
+  const isBackOnDraft = () =>
+    !away.current && new URLSearchParams(window.location.search).get('draft') === draft.id;
   const savesInQueue = () => queryClient.isMutating({ mutationKey: options.mutationKey });
 
   const mutation = useMutation({
     ...options,
     onSuccess: (made: IntakeDraft, input: IntakeDraftInput) => {
+      if (!isSameCoach()) return;
       options.onSuccess(made);
       setSaved(textOf(input));
       const isStaying = !away.current && !closing.current && !endsWhenSaved.current;
@@ -75,8 +79,8 @@ export const useIntakeSave = (
     onSettled: (_made: IntakeDraft | undefined, error: Error | null, input: IntakeDraftInput) => {
       setSending((text) => (text === textOf(input) ? null : text));
       if (!endsWhenSaved.current || savesInQueue() > 1) return;
-      endsWhenSaved.current = false;
-      if (error === null && textOf(live.current?.input ?? null) === textOf(input)) onLeft();
+      setEnding(false);
+      if (error === null && isSameCoach() && !isBackOnDraft()) onLeft();
     },
   });
 
@@ -89,7 +93,7 @@ export const useIntakeSave = (
   const hold: IntakeHold = !isUnsaved ? 'nothing' : text === sending ? 'saving' : 'unsaved';
 
   const send = (input: IntakeDraftInput) => {
-    endsWhenSaved.current = away.current;
+    setEnding(away.current);
     setSending(textOf(input));
     mutation.mutate(input);
   };
@@ -107,8 +111,9 @@ export const useIntakeSave = (
         send(input);
         onHold('saving');
       },
+      ending: () => setEnding(true),
       forgetLostSave: () => {
-        endsWhenSaved.current = false;
+        setEnding(false);
         mutation.reset();
         setSending(null);
       },
@@ -144,7 +149,7 @@ export const useIntakeSave = (
           return;
         }
         if (last.hold === 'unsaved') last.sendOnLeaving(last.input);
-        else endsWhenSaved.current = true;
+        else last.ending();
       });
     };
   }, []);

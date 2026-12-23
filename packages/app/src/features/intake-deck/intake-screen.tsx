@@ -9,8 +9,10 @@ import type { IntakeVisit } from './use-intake-visit';
 const WAITING: IntakeVisit = {
   coachId: null,
   resumeId: null,
+  isWaiting: false,
   onSaved: () => undefined,
   onHold: () => undefined,
+  onEnding: () => undefined,
   onLeft: () => undefined,
 };
 

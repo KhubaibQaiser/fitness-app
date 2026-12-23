@@ -62,7 +62,8 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     (me.data === undefined && me.isError) || (config.data === undefined && config.isError);
 
   const [draft, setDraft] = useState<IntakeValues | null>(null);
-  const values = me.data === undefined || draft === null ? blankIntake(prefs.height) : draft;
+  const isHidden = me.data === undefined || visit.isWaiting;
+  const values = isHidden || draft === null ? blankIntake(prefs.height) : draft;
   const [step, setStep] = useState<IntakeStep>(1);
   const [reached, setReached] = useState<IntakeStep>(1);
   const [back, setBack] = useState(false);
@@ -77,7 +78,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const gone = resuming && isDraftGone(stored.error);
   const noDraft = resuming && stored.isError && !gone;
   const failed = noSettings || noDraft;
-  const loading = !failed && (!isReady || resuming);
+  const loading = !failed && (!isReady || resuming || visit.isWaiting);
   const [alert, setAlert] = useState('');
   const [foodSheet, setFoodSheet] = useState(false);
 
@@ -102,7 +103,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     leaveGoneDraft,
   );
   // The draft has arrived: its step and every field, unsigned (O438).
-  if (resuming && isReady && !failed && stored.data !== undefined && !stored.isFetching) {
+  if (resuming && isReady && !failed && !gone && stored.data !== undefined && !stored.isFetching) {
     const at = intakeStepOf(stored.data.step);
     const restored = intakeFromDraft(stored.data.data, prefs);
     setResumed(stored.data.updatedAt);
@@ -216,7 +217,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     reduced,
     desktop,
     loading,
-    resuming,
+    resuming: resuming || visit.isWaiting,
     failed,
     failure: noDraft
       ? {

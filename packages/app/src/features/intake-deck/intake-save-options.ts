@@ -14,9 +14,12 @@ export const intakeSavedDraft = (id: string | null): IntakeSavedDraft => ({
   unanswered: null,
 });
 
+const isDraftMissing = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === 404 && error.code === 'NOT_FOUND';
+
 /** The draft is not there: discarded, past its 30 days, another coach's, or an address that names none. */
 export const isDraftGone = (error: unknown): boolean =>
-  error instanceof ApiError && (error.status === 404 || error.code === 'VALIDATION_FAILED');
+  isDraftMissing(error) || (error instanceof ApiError && error.code === 'VALIDATION_FAILED');
 
 const wasAnswered = (error: unknown): boolean => error instanceof ApiError && error.status < 500;
 
@@ -33,6 +36,10 @@ export const intakeSaveOptions = (
   isSameCoach: () => boolean,
 ) => {
   const shared = saveIntakeDraftOptions(queryClient);
+
+  const requireSameCoach = () => {
+    if (!isSameCoach()) throw new Error('Intake draft not sent: the signed-in coach changed');
+  };
 
   const create = async (latest: IntakeDraftInput) => {
     draft.unanswered ??= { input: latest, idempotencyKey: uuid() };
@@ -52,7 +59,7 @@ export const intakeSaveOptions = (
     try {
       return await shared.mutationFn({ ...input, draftId });
     } catch (error) {
-      if (error instanceof ApiError && error.status === 404) draft.gone = true;
+      if (isDraftMissing(error)) draft.gone = true;
       throw error;
     }
   };
@@ -63,11 +70,13 @@ export const intakeSaveOptions = (
     scope: { id: scope },
     networkMode: 'always' as const,
     mutationFn: async (input: IntakeDraftInput) => {
-      if (!isSameCoach()) throw new Error('Intake draft not sent: the signed-in coach changed');
+      requireSameCoach();
       if (draft.gone) throw new Error('Intake draft not sent: the draft is gone');
       if (draft.id !== null) return update(draft.id, input);
       const { made, isLatest } = await create(input);
-      return isLatest ? made : update(made.id, input);
+      if (isLatest) return made;
+      requireSameCoach();
+      return update(made.id, input);
     },
   };
 };

@@ -53,8 +53,10 @@ describe('the food search sheet (design 5.22)', () => {
         visit={{
           coachId: null,
           resumeId: null,
+          isWaiting: false,
           onSaved: () => undefined,
           onHold: () => undefined,
+          onEnding: () => undefined,
           onLeft: () => undefined,
         }}
       />,

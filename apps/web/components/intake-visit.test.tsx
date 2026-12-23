@@ -70,7 +70,7 @@ const server = {
   coach: COACH,
   drafts: new Map<string, IntakeDraft>(),
   sent: [] as Sent[],
-  answer: (_request: Sent): number | 'drop' | 'lose reply' | Promise<number> => 200,
+  answer: (_request: Sent): number | 'drop' | 'lose reply' | 'other 404' | Promise<number> => 200,
   replies: new Map<string, IntakeDraft>(),
 };
 
@@ -90,6 +90,7 @@ const fakeFetch = async (
   const request = { method, path, name: input?.data.client?.name, key };
   if (path.startsWith('/v1/intake-drafts') && method !== 'GET') server.sent.push(request);
   const answer = await server.answer(request);
+  if (answer === 'other 404') return new Response('Not found', { status: 404 });
   if (answer === 'drop') throw new TypeError('Failed to fetch');
   if (typeof answer === 'number' && answer >= 400) return problem(answer);
   if (path === '/v1/me') return Response.json(server.coach);
@@ -113,12 +114,14 @@ const fakeFetch = async (
 };
 
 let shown: Model;
+let draws = 0;
 let queryClient: QueryClient;
 let root: Root | undefined;
 
 const Form = ({ visit }: { visit: Visit }) => {
   const model = useIntakeScreen(visit);
   shown = model;
+  draws += 1;
   return <output>{model.values.name}</output>;
 };
 const Page = () => {
@@ -216,6 +219,22 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const holdSaves = () => {
+  let answer: (status: number) => void = () => undefined;
+  server.answer = (r) =>
+    r.method === 'GET'
+      ? 200
+      : new Promise((resolve) => {
+          answer = resolve;
+        });
+  return async (status: number) => {
+    await act(async () => {
+      answer(status);
+      await Promise.resolve();
+    });
+    await settle();
+  };
+};
 const offline = (request: Sent) => (request.method === 'GET' ? 200 : 'drop');
 
 describe('one visit of the intake', () => {
@@ -415,28 +434,103 @@ describe('one visit of the intake', () => {
     expect(server.drafts.size).toBe(0);
   });
 
-  it('stays on screen when the coach comes back and goes on while a save is on its way', async () => {
+  it('keeps the form of a coach who comes back to it while its save is on the way', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    act(() => shown.toggleOpen());
+    const release = holdSaves();
+    await type('Sara Ahmed');
+    await visit('/clients');
+    await visit('/clients/new?draft=d1');
+    expect(shown.values.name).toBe('Sara Ahmed');
+    await release(200);
+    expect(shown.values.name).toBe('Sara Ahmed');
+    expect(shown.open).toBe(true);
+    expect(shown.saveState).toBe('saved');
+    expect(address()).toBe('/clients/new?draft=d1');
+  });
+
+  it('New client waits for the last intake to be saved, then opens empty', async () => {
     await open('/clients/new');
-    let release: (status: number) => void = () => undefined;
-    server.answer = (r) =>
-      r.method === 'POST'
-        ? new Promise((resolve) => {
-            release = resolve;
-          })
-        : 200;
+    const release = holdSaves();
     await type('Sara');
     await visit('/clients');
     await visit('/clients/new');
-    await type('Sara Ahmed');
-    act(() => shown.leaveField());
-    await act(async () => {
-      release(200);
-      await Promise.resolve();
+    expect(shown.loading).toBe(true);
+    expect(drawn()).toBe('');
+    await release(200);
+    expect(shown.loading).toBe(false);
+    expect(shown.values.name).toBe('');
+    expect(server.drafts.get('d1')?.data.client?.name).toBe('Sara');
+  });
+
+  it('New client shows the last intake again when its save fails', async () => {
+    await open('/clients/new');
+    const release = holdSaves();
+    await type('Sara');
+    await visit('/clients');
+    await visit('/clients/new');
+    await release(500);
+    expect(shown.loading).toBe(false);
+    expect(shown.values.name).toBe('Sara');
+    expect(shown.saveState).toBe('failed');
+  });
+
+  it('goes to Clients with a message when a draft it still holds a copy of is gone', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    await visit('/clients');
+    server.drafts.clear();
+    await queryClient.invalidateQueries({
+      queryKey: ['intake-drafts', 'one', 'd1'],
+      refetchType: 'none',
     });
-    await settle();
-    expect(shown.values.name).toBe('Sara Ahmed');
+    await visit('/clients/new?draft=d1');
+    expect(address()).toBe('/clients');
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it('a save that lands after the signed-in coach changed does nothing here', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    const release = holdSaves();
+    await type('Sara Ahmed');
+    await visit('/clients');
+    act(() => queryClient.clear());
+    server.coach = { ...COACH, userId: 'coach-2' };
+    await release(200);
+    expect(queryClient.getQueryData(['intake-drafts', 'one', 'd1'])).toBeUndefined();
+    await visit('/clients/new');
+    expect(shown.values.name).toBe('');
+    expect(address()).toBe('/clients/new');
+  });
+
+  it('moves straight from one draft to another, once', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    server.drafts.set('d2', draftOf('d2', 'Omar'));
+    await open('/clients/new?draft=d1');
+    await visit('/clients');
+    await visit('/clients/new?draft=d2');
+    draws = 0;
+    await visit('/clients/new?draft=d1');
+    expect(shown.values.name).toBe('Sara');
+    expect(draws).toBeLessThan(30);
+  });
+
+  it('warns before a reload only while something is not saved', async () => {
+    const isStopped = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    await open('/clients/new');
+    expect(isStopped()).toBe(false);
+    await type('Sara');
+    expect(isStopped()).toBe(true);
+    await leaveField();
     expect(shown.saveState).toBe('saved');
-    expect(server.drafts.get('d1')?.data.client?.name).toBe('Sara Ahmed');
+    expect(isStopped()).toBe(false);
+    server.answer = offline;
+    await type('Sara Ahmed');
+    await leaveField();
+    expect(shown.saveState).toBe('failed');
+    expect(isStopped()).toBe(true);
   });
 
   it('can save again after a sign-out dropped the saves in the queue', async () => {
@@ -465,15 +559,32 @@ describe('one visit of the intake', () => {
     expect(server.drafts.size).toBe(0);
   });
 
-  it('keeps the form when the settings fail to refresh behind it', async () => {
+  it.each([
+    ['the coach', '/v1/me', 'me'],
+    ['the settings', '/v1/config/public', 'config'],
+  ])('keeps the form when %s fail to refresh behind it', async (_what, path, key) => {
     await open('/clients/new');
     await type('Sara');
-    server.answer = (r) => (r.path === '/v1/me' ? 500 : 200);
+    server.answer = (r) => (r.path === path ? 500 : 200);
     await act(async () => {
-      await queryClient.refetchQueries({ queryKey: ['me'] });
+      await queryClient.refetchQueries({ queryKey: [key] });
     });
+    await settle();
+    expect(queryClient.getQueryState([key])?.status).toBe('error');
     expect(shown.failed).toBe(false);
     expect(shown.values.name).toBe('Sara');
+  });
+
+  it('keeps what is on screen when a save meets a 404 that is not the API saying the draft is gone', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    server.answer = (r) => (r.method === 'PUT' ? 'other 404' : 200);
+    await type('Sara Ahmed');
+    await leaveField();
+    expect(address()).toBe('/clients/new?draft=d1');
+    expect(shown.values.name).toBe('Sara Ahmed');
+    expect(shown.saveState).toBe('failed');
+    expect(warn).not.toHaveBeenCalled();
   });
 
   it('a create whose reply was lost makes one draft, then updates it', async () => {

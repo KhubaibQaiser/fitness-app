@@ -14,7 +14,12 @@ const heldFetch = () => {
       sent.push(`${init.method ?? 'GET'} ${url} step ${step}`);
       return new Promise<Response>((resolve) => {
         answers.push((status, id = 'd1') =>
-          resolve(new Response(JSON.stringify({ id, status, code: 'X', title: 'x' }), { status })),
+          resolve(
+            new Response(
+              JSON.stringify({ id, status, code: status === 404 ? 'NOT_FOUND' : 'X', title: 'x' }),
+              { status },
+            ),
+          ),
         );
       });
     }),
@@ -91,6 +96,20 @@ describe('saving the intake draft', () => {
     coach.isSame = false;
     await expect(save(2)).rejects.toThrow('Intake draft not sent');
     expect(sent).toEqual([]);
+  });
+
+  it('sends no follow-up update when the signed-in coach changed during the create', async () => {
+    const { sent, answer } = heldFetch();
+    const { save, coach } = saver(null);
+    const lost = expect(save(1)).rejects.toMatchObject({ status: 502 });
+    await answer(0, 502);
+    await lost;
+    const again = expect(save(2)).rejects.toThrow('Intake draft not sent');
+    await vi.waitFor(() => expect(sent).toHaveLength(2));
+    coach.isSame = false;
+    await answer(1, 201);
+    await again;
+    expect(sent.map((s) => s.split(' ')[0])).toEqual(['POST', 'POST']);
   });
 
   it('a create the server refused is not repeated under its key', async () => {
