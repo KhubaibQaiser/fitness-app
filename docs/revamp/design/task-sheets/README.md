@@ -8,12 +8,14 @@ Moving prototypes for the three client forms (`/clients/[id]/vitals/new`, `goal/
 | B         | [`b/prototype.html`](b/prototype.html) | **On the page.** The form opens in a panel over the client page; the save lands on the page behind it.                           |
 | C         | [`c/prototype.html`](c/prototype.html) | **The record.** One column of what is on file; a changed row shows the new value and what it was; the button counts the changes. |
 
+**Round 2 (2026-12-23): the owner chose B.** `b/prototype.html` is revised: on a phone the form is a full page with the action bar, and the panel is desktop only (480 wide, with a 440 switch to compare); body fat is no longer typed but estimated from height and waist, read-only; the check-in's "Body measurements" section is drawn with the same line as an extra panel. A and C are kept as first drawn, for the record.
+
 ## Viewing
 
 Open a file in a browser. No server and no build. Each file is self-contained; the two fonts load from Google Fonts.
 
 - Sizes to judge at: 390 × 844 and 1440 × 1000. The layout changes at 1024.
-- The `proto` tab on the right edge holds every state: the three forms, fill, save, a failed save, leaving with changes, loading, can't load; for vitals a back-dated reading, pounds and inches, the first ever reading; for the goal each goal, below the floor, beyond the pace, a refused save, no date of birth, medical flags, no goal yet; for dietary nothing on file, a milk allergy that sends the plan to review, no published plan, the food search. Also theme, slow motion and reduced motion.
+- The `proto` tab on the right edge holds every state: the three forms, fill, save, a failed save, leaving with changes, loading, can't load; for vitals a back-dated reading, pounds and inches, the first ever reading, no estimate, the check-in's extra panel, the panel's width and a phone keyboard (B only); for the goal each goal, below the floor, beyond the pace, a refused save, no date of birth, medical flags, no goal yet; for dietary nothing on file, a milk allergy that sends the plan to review, no published plan, the food search. Also theme, slow motion and reduced motion.
 - `?theme=dark` and `?form=goal` (or `diet`) in the address open that theme and form.
 - The `glass` tab is the glass tuner every prototype carries. It is not part of the design.
 
