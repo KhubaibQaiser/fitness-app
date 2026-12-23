@@ -686,8 +686,13 @@ export const api = {
   },
 
   foods: {
-    list: (q?: string) =>
-      request<{ items: T.Food[] }>('GET', `/v1/foods${q ? `?q=${encodeURIComponent(q)}` : ''}`),
+    list: (q?: string, clientId?: string) => {
+      const query = new URLSearchParams({
+        ...(q ? { q } : {}),
+        ...(clientId === undefined ? {} : { clientId }),
+      }).toString();
+      return request<{ items: T.Food[] }>('GET', `/v1/foods${query ? `?${query}` : ''}`);
+    },
   },
 
   plans: {
