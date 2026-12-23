@@ -20,15 +20,18 @@ import { lastReadings } from '../vitals-form/vitals-form-fields';
 import { goalFigures } from './goal-deck-figures';
 import { goalFileBanners, goalPaceBanners } from './goal-deck-safety';
 import {
+  goalAsTry,
   goalChanged,
   goalPayload,
   goalProblems,
   goalStart,
   goalWeightKg,
+  isSameGoal,
   startWeightSource,
   type GoalErrors,
   type GoalFieldId,
   type GoalStart,
+  type GoalTry,
   type GoalValues,
 } from './goal-deck-values';
 
@@ -90,7 +93,7 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
   const [alert, setAlert] = useState('');
   const [phase, setPhase] = useState<GdGoPhase>('idle');
   const primary = useRef<HTMLElement>(null);
-  const sentValues = useRef<GoalValues | null>(null);
+  const tries = useRef<GoalTry[]>([]);
   const targets = useRef<Partial<Record<GoalFieldId, Target>>>({});
 
   const failed = me.isError || config.isError || detail.isError || vitals.isError;
@@ -159,15 +162,15 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
     const filed = await save.read(held.filed);
     if (filed === null) return false;
     const newest = goalStart(filed, config.data, units);
-    const lost = form.unsure ? sentValues.current : null;
-    const isOwn = lost !== null && !goalChanged(newest.values, lost);
-    if (goalChanged(newest.values, start.values) && !isOwn) {
+    if (!form.unsure) tries.current = [];
+    const known = [goalAsTry(start), ...tries.current];
+    if (!known.some((one) => isSameGoal(goalAsTry(newest), one))) {
       setOpened(newest);
       setPhase('idle');
       save.setFailure(CHANGED_ELSEWHERE);
       return false;
     }
-    sentValues.current = values;
+    tries.current.push({ values, startKg, targetKg });
     return save.send(body);
   };
 
