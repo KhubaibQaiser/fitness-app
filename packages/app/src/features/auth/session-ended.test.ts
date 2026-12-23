@@ -106,7 +106,7 @@ afterEach(() => {
 });
 
 describe('sessionEnded', () => {
-  it('runs the five steps, in order, when the hint is live', async () => {
+  it('marks, clears, tells the other tabs and leaves with the message, in order, when the hint is live', async () => {
     const { sessionEnded } = await import('./session-ended');
     const order: string[] = [];
     sessionEnded({
@@ -116,15 +116,9 @@ describe('sessionEnded', () => {
       broadcast: () => order.push('broadcast'),
       toast: (message) => order.push(`toast:${message}`),
       pathname: '/clients',
-      replace: (href) => order.push(`replace:${href}`),
+      replace: (href, notice) => order.push(`replace:${href}:${notice}`),
     });
-    expect(order).toEqual([
-      'mark',
-      'presence',
-      'broadcast',
-      `toast:${AUTH_SESSION_ENDED}`,
-      'replace:/login',
-    ]);
+    expect(order).toEqual(['mark', 'presence', 'broadcast', 'replace:/login:session-ended']);
   });
 
   it('does not write the hint when it is not a live session', async () => {
@@ -133,7 +127,7 @@ describe('sessionEnded', () => {
     sessionEnded(deps);
     expect(deps.markSignedOut).not.toHaveBeenCalled();
     expect(deps.clearPresence).toHaveBeenCalledOnce();
-    expect(deps.replace).toHaveBeenCalledWith('/login');
+    expect(deps.replace).toHaveBeenCalledWith('/login', 'session-ended');
   });
 
   it.each(['/login', '/signup', '/forgot-password'])(
@@ -179,7 +173,7 @@ describe('a failed refresh', () => {
   };
 
   it.each([401, 403] as const)(
-    'a refresh %s writes signed-out, clears the cache, toasts once per tab, and leaves',
+    'a refresh %s writes signed-out, clears the cache, and both tabs leave with the message',
     async (status) => {
       const { tabA, replaceA, replaceHeardByA, replaceB, queries } = await wire();
       globalThis.fetch = vi.fn((url: string | URL) =>
@@ -196,16 +190,38 @@ describe('a failed refresh', () => {
       expect(tabA.presence.getSessionPresence()).toBe(false);
       expect(queries.getQueryData(['me'])).toBeUndefined();
       expect(replaceA).toHaveBeenCalledOnce();
-      expect(replaceA).toHaveBeenCalledWith('/login');
+      expect(replaceA).toHaveBeenCalledWith('/login', 'session-ended');
       // The sender does not hear its own post, and the other tab does not post again.
       expect(replaceHeardByA).not.toHaveBeenCalled();
       expect(replaceB).toHaveBeenCalledOnce();
-      expect(replaceB).toHaveBeenCalledWith('/login');
-      expect(toast.error).toHaveBeenCalledTimes(2);
-      expect(toast.error).toHaveBeenNthCalledWith(1, AUTH_SESSION_ENDED, undefined, 8_000);
-      expect(toast.error).toHaveBeenNthCalledWith(2, AUTH_SESSION_ENDED, undefined, 8_000);
+      expect(replaceB).toHaveBeenCalledWith('/login', 'session-ended');
+      expect(toast.error).not.toHaveBeenCalled();
     },
   );
+
+  it('a tab already on sign in shows the message there and does not load again', async () => {
+    const { session } = await load();
+    here.pathname = '/login';
+    const replace = vi.fn();
+    session.sessionEndedElsewhere(replace);
+    expect(replace).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledExactlyOnceWith(AUTH_SESSION_ENDED, undefined, 8_000);
+  });
+
+  it('a refresh that fails after a deliberate sign-out says nothing and leaves the page to it', async () => {
+    const { tabA, replaceA, replaceB } = await wire();
+    tabA.presence.setSessionPresence(false);
+    doc.cookie = '';
+    globalThis.fetch = vi.fn(() =>
+      Promise.resolve(json({ code: 'AUTH_REQUIRED', title: 'Sign in' }, 401)),
+    );
+
+    await expect(tabA.contracts.api.me.get()).rejects.toMatchObject({ status: 401 });
+
+    expect(replaceA).not.toHaveBeenCalled();
+    expect(replaceB).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
 
   it('a double REFRESH_RACE stays signed in', async () => {
     const { hint, tabA, replaceA } = await wire();
