@@ -58,9 +58,7 @@ describe('the Plan web CSS', () => {
   });
   it('the option sheet lets a food name wrap instead of cutting it (O401)', () => {
     const css = planDeckWebCss();
-    expect(css).toContain(
-      '.gd-pls .it b{font-weight:500;font-size:15px;line-height:20px;min-width:0;text-wrap:pretty;}',
-    );
+    expect(css).toContain('.gd-pls .it b{font:500 15px/20px f;min-width:0;text-wrap:pretty;}');
     expect(css).not.toContain('text-overflow:ellipsis;white-space:nowrap;}');
   });
   it("a changed amount's plate stays one line tall when the food's name wraps to two (seen on PR 440's pictures)", () => {
