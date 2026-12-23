@@ -2,6 +2,8 @@
 
 import { Text, View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
+import { PlanDeckNotSaved } from './plan-deck-not-saved';
+import { READ_FAILURE_LINE } from './plan-deck-view';
 import type { PlanDeckView } from './plan-deck-view';
 
 /** The macro bar's and its key's shades: `ink` at 85, 45 and 20% (shared 9.27). */
@@ -18,10 +20,12 @@ export const PlanDeckHead = ({
   v,
   review = null,
   notice = null,
+  onReread = null,
 }: {
   v: PlanDeckView;
   review?: { label: string; onPress: () => void } | null;
   notice?: string | null;
+  onReread?: (() => void) | null;
 }) => (
   <>
     <View className="pl-h">
@@ -68,6 +72,9 @@ export const PlanDeckHead = ({
         <GdIcon name="alert" use="kind" color="currentColor" />
         <span>{notice}</span>
       </View>
+    )}
+    {onReread === null ? null : (
+      <PlanDeckNotSaved line={READ_FAILURE_LINE.again} onRetry={onReread} />
     )}
     {review === null ? null : (
       <View className="pl-a">
