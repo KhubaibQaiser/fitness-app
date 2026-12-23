@@ -71,12 +71,14 @@ describe('the change-password form after an answer (Account 5.17)', () => {
     ],
     ['a gateway error', new ApiError(504, 'UNKNOWN', 'Gateway timeout'), undefined],
     ['a lost answer', new TypeError('Failed to fetch'), undefined],
+    ['no answer in time', new DOMException('timed out', 'TimeoutError'), undefined],
+    ['an ended session', new ApiError(401, 'AUTH_REQUIRED', 'Sign in'), undefined],
   ])(
     '%s: the change may be saved, so it says to use the new password',
     (_name, error, reference) => {
       const { notice, retry } = failed(error);
       expect(notice?.text).toBe(
-        "We couldn't confirm the change. If you're signed out, use your new password.",
+        "We couldn't confirm the change. It may have been saved, so if you're signed out, try your new password first.",
       );
       expect(notice?.reference).toBe(reference);
       expect(retry).toBe(false);
@@ -86,7 +88,6 @@ describe('the change-password form after an answer (Account 5.17)', () => {
   it.each([
     [409, 'NO_PASSWORD', PASSWORD_COPY.noPassword],
     [403, 'CROSS_SITE_BLOCKED', 'GymOS is having trouble. Try again in a minute.'],
-    [401, 'AUTH_REQUIRED', 'GymOS is having trouble. Try again in a minute.'],
   ])('%i %s shows a notice', (status, code, text) => {
     expect(failed(new ApiError(status, code, 'x')).notice).toMatchObject({ icon: 'warn', text });
   });

@@ -15,7 +15,13 @@ import type { AccountPasswordModel } from './use-account-password';
 
 const BOX = { height: GD_BUTTON.actHeight, radius: GD_BUTTON.actRadius };
 
-export const AccountPasswordSheet = ({ pw }: { pw: AccountPasswordModel }) => {
+export const AccountPasswordSheet = ({
+  pw,
+  email,
+}: {
+  pw: AccountPasswordModel;
+  email: string | undefined;
+}) => {
   const { state } = pw;
   const form = useRef<ComponentRef<typeof RnView>>(null);
   const notice = useAccountOpen<TamaguiElement>(state.notice !== null, state.answers);
@@ -34,6 +40,7 @@ export const AccountPasswordSheet = ({ pw }: { pw: AccountPasswordModel }) => {
         aria-label={PASSWORD_COPY.title}
         style={{ flexGrow: 1, paddingTop: 16, gap: 16 }}
       >
+        <input type="text" autoComplete="username" value={email ?? ''} readOnly hidden />
         <View role="alert" className={state.notice === null ? 'pwn' : 'pwn on'}>
           {state.notice === null ? null : (
             <View ref={notice} className="pwn-in">

@@ -24,7 +24,8 @@ export const PASSWORD_COPY = {
   newSame: 'The new password is the same as the current one. Choose a different one.',
   tooMany: 'Too many attempts. Try again in a few minutes.',
   offline: "Can't reach GymOS. Check your connection.",
-  unconfirmed: "We couldn't confirm the change. If you're signed out, use your new password.",
+  unconfirmed:
+    "We couldn't confirm the change. It may have been saved, so if you're signed out, try your new password first.",
   noPassword: 'This account has no password to change.',
 } as const;
 
@@ -65,7 +66,7 @@ export const PASSWORD_OFFLINE = notice('off', PASSWORD_COPY.offline, { retry: tr
 
 export const passwordFailure = (error: unknown): PasswordOutcome => {
   if (!(error instanceof ApiError)) return notice('off', PASSWORD_COPY.unconfirmed);
-  if (error.status >= 500)
+  if (error.status >= 500 || error.status === 401)
     return notice('warn', PASSWORD_COPY.unconfirmed, { requestId: error.requestId });
   if (error.code === 'WRONG_CURRENT_PASSWORD')
     return {
@@ -102,6 +103,7 @@ export const passwordStart: PasswordState = {
 
 export type PasswordAction =
   | { type: 'reset' }
+  | { type: 'forget' }
   | { type: 'edit'; field: PasswordField; value: string }
   | { type: 'send' }
   | { type: 'changed' }
@@ -116,6 +118,8 @@ export const passwordReducer = (s: PasswordState, action: PasswordAction): Passw
   switch (action.type) {
     case 'reset':
       return passwordStart;
+    case 'forget':
+      return { ...s, values: passwordStart.values };
     case 'edit':
       return {
         ...s,

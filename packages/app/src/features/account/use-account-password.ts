@@ -1,7 +1,7 @@
 'use client';
 
 import { onlineManager, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import type { TextInputKeyPressEvent } from 'react-native';
 import { api } from '@gymos/contracts';
 import { useReducedMotion } from '@gymos/ui';
@@ -34,14 +34,24 @@ export const useAccountPassword = () => {
   const currentPassword = useRef<GdInputInstance>(null);
   const newPassword = useRef<GdInputInstance>(null);
   const inputs = { currentPassword, newPassword };
-  const sending = useRef(false);
+  const sending = useRef<symbol>(undefined);
+
+  useLayoutEffect(
+    () => () => {
+      sending.current = undefined;
+      setOpen(false);
+      setChanged(false);
+      dispatch({ type: 'reset' });
+    },
+    [],
+  );
 
   const succeeded = state.phase === 'success';
   useEffect(() => {
     if (!succeeded) return undefined;
     const timer = setTimeout(
       () => {
-        sending.current = false;
+        sending.current = undefined;
         setOpen(false);
         setChanged(true);
         dispatch({ type: 'reset' });
@@ -52,7 +62,7 @@ export const useAccountPassword = () => {
   }, [succeeded, reduced]);
 
   const fail = (outcome: PasswordOutcome) => {
-    sending.current = false;
+    sending.current = undefined;
     dispatch({ type: 'failed', outcome });
     if (outcome.kind === 'notice') return;
     const first = PASSWORD_FIELDS.find((field) => outcome.errors[field] !== undefined);
@@ -62,7 +72,7 @@ export const useAccountPassword = () => {
   };
 
   const send = async () => {
-    if (sending.current) return;
+    if (sending.current !== undefined) return;
     const { values } = state;
     const errors = passwordProblems(values);
     if (Object.keys(errors).length > 0) {
@@ -73,17 +83,18 @@ export const useAccountPassword = () => {
       fail(PASSWORD_OFFLINE);
       return;
     }
-    sending.current = true;
+    const attempt = Symbol('password change');
+    sending.current = attempt;
     dispatch({ type: 'send' });
     try {
       const { me } = await api.changePassword(values);
       queryClient.setQueryData(qk.me, me);
-      dispatch({ type: 'changed' });
+      if (sending.current === attempt) dispatch({ type: 'changed' });
     } catch (error) {
       const outcome = passwordFailure(error);
       if (outcome.kind === 'notice')
         console.error('Account: password change failed', { cause: error });
-      fail(outcome);
+      if (sending.current === attempt) fail(outcome);
     }
   };
 
@@ -105,7 +116,9 @@ export const useAccountPassword = () => {
       setOpen(true);
     },
     close: () => {
-      if (!sending.current) setOpen(false);
+      if (sending.current !== undefined) return;
+      setOpen(false);
+      dispatch({ type: 'forget' });
     },
     edit: (field: PasswordField) => (value: string) => dispatch({ type: 'edit', field, value }),
     submit: () => void send(),

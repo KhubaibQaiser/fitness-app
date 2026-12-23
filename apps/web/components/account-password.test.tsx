@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act } from 'react';
+import { act, Activity } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -16,6 +16,8 @@ const { useAccountPassword } =
   await import('../../../packages/app/src/features/account/use-account-password');
 const { gdWellWebCss } = await import('../../../packages/app/src/glass-deck/gd-well-web-css');
 
+const EMAIL = 'coach@demo.example';
+
 const Screen = () => {
   const pw = useAccountPassword();
   return (
@@ -23,12 +25,33 @@ const Screen = () => {
       <button type="button" data-testid="open" onClick={pw.show}>
         {pw.changed ? 'changed' : 'idle'}
       </button>
-      <AccountPasswordSheet pw={pw} />
+      <AccountPasswordSheet pw={pw} email={EMAIL} />
     </>
   );
 };
 
 let root: Root;
+const client = new QueryClient();
+const draw = (mode: 'visible' | 'hidden') =>
+  act(async () => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <TamaguiProvider config={config} defaultTheme="light">
+          <Activity mode={mode}>
+            <Screen />
+          </Activity>
+        </TamaguiProvider>
+      </QueryClientProvider>,
+    );
+    await vi.advanceTimersByTimeAsync(20);
+  });
+const row = () => document.querySelector<HTMLElement>('[data-testid=open]');
+const show = () =>
+  act(async () => {
+    row()?.click();
+    await vi.advanceTimersByTimeAsync(1000);
+  });
+const typed = () => [...document.querySelectorAll('input')].map((el) => el.value);
 const change = vi.spyOn(api, 'changePassword');
 const text = () => document.body.textContent;
 const input = (id: string) => {
@@ -83,20 +106,8 @@ beforeEach(async () => {
   const host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
-  await act(async () => {
-    root.render(
-      <QueryClientProvider client={new QueryClient()}>
-        <TamaguiProvider config={config} defaultTheme="light">
-          <Screen />
-        </TamaguiProvider>
-      </QueryClientProvider>,
-    );
-    await vi.advanceTimersByTimeAsync(20);
-  });
-  await act(async () => {
-    document.querySelector<HTMLElement>('[data-testid=open]')?.click();
-    await vi.advanceTimersByTimeAsync(1000);
-  });
+  await draw('visible');
+  await show();
 });
 
 afterEach(() => {
@@ -163,7 +174,7 @@ describe('the change-password sheet', () => {
     await enter('new');
     expect(text()).toContain('Password changed. Other devices were signed out.');
     await act(() => vi.advanceTimersByTimeAsync(1500));
-    expect(document.querySelector('[data-testid=open]')?.textContent).toBe('changed');
+    expect(row()?.textContent).toBe('changed');
     await act(() => vi.advanceTimersByTimeAsync(1000));
     expect(document.getElementById('account-password-current')).toBeNull();
   });
@@ -172,7 +183,67 @@ describe('the change-password sheet', () => {
     change.mockRejectedValue(new TypeError('Failed to fetch'));
     fill();
     await enter('new');
-    expect(text()).toContain("If you're signed out, use your new password.");
+    expect(text()).toContain('It may have been saved');
+  });
+
+  it('Cancel forgets what was typed at once', async () => {
+    fill();
+    const cancel = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Cancel');
+    act(() => cancel?.click());
+    expect(typed()).not.toContain('current-password');
+    expect(typed()).not.toContain('another-password');
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+  });
+
+  it('leaving the screen forgets what was typed and closes the sheet', async () => {
+    fill();
+    await draw('hidden');
+    expect(typed()).not.toContain('current-password');
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    await draw('visible');
+    expect(typed()).not.toContain('current-password');
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(document.getElementById('account-password-current')).toBeNull();
+  });
+
+  it('leaving the screen puts the row back', async () => {
+    change.mockResolvedValue({ me: {} } as Awaited<ReturnType<typeof api.changePassword>>);
+    fill();
+    await enter('new');
+    await act(() => vi.advanceTimersByTimeAsync(1500));
+    expect(row()?.textContent).toBe('changed');
+    await draw('hidden');
+    await draw('visible');
+    expect(row()?.textContent).toBe('idle');
+  });
+
+  it('an answer that arrives after leaving does not reach the next form, which can be sent', async () => {
+    let refuse: (error: Error) => void = () => undefined;
+    change.mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        refuse = reject;
+      }),
+    );
+    fill();
+    await enter('new');
+    await draw('hidden');
+    await draw('visible');
+    await show();
+    await act(async () => {
+      refuse(new ApiError(422, 'WRONG_CURRENT_PASSWORD', 'x'));
+      await vi.advanceTimersByTimeAsync(20);
+    });
+    expect(text()).not.toContain("That isn't your current password.");
+    change.mockReturnValueOnce(new Promise(() => undefined));
+    fill();
+    await enter('new');
+    expect(change).toHaveBeenCalledTimes(2);
+  });
+
+  it('tells password managers which account this is, out of sight and reach', () => {
+    const name = document.querySelector<HTMLInputElement>('form input[autocomplete=username]');
+    expect(name?.value).toBe(EMAIL);
+    expect(name?.hidden).toBe(true);
   });
 });
 

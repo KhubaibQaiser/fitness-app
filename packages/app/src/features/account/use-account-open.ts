@@ -29,6 +29,7 @@ export const useAccountFadeIn = (shown: boolean) => {
   useLayoutEffect(() => {
     if (first.current === shown || ref.current === null) return;
     first.current = shown;
+    if (!shown) return;
     void gdAnimate(ref.current, [{ opacity: 0 }, { opacity: 1 }], { dur: GD_MS.move }, { reduced });
   }, [shown]);
   return ref;

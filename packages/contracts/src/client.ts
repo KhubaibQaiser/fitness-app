@@ -134,6 +134,7 @@ type RequestOptions = {
   skipAuth?: boolean;
   _retried?: boolean;
   headers?: Record<string, string>;
+  signal?: AbortSignal;
 };
 
 const parseProblem = async (response: Response): Promise<T.Problem | null> =>
@@ -391,6 +392,7 @@ const send = async (
     credentials: fetchCredentials(),
     headers,
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    ...(options.signal !== undefined ? { signal: options.signal } : {}),
   });
   scheduleProactiveRefresh();
 
@@ -468,18 +470,24 @@ const signedIn = async (data: T.AuthTokens): Promise<T.AuthTokens> => {
   return data;
 };
 
+const PASSWORD_CHANGE_LIMIT_MS = 20_000;
+
 const requestPasswordChange = async (input: T.ChangePasswordInput): Promise<T.AuthTokens> => {
   const change = async (): Promise<T.AuthTokens> =>
     signedIn(
-      await request<T.AuthTokens>('POST', '/v1/auth/password/change', input, { _retried: true }),
+      await request<T.AuthTokens>('POST', '/v1/auth/password/change', input, {
+        _retried: true,
+        signal,
+      }),
     );
   while (inFlightRefresh !== null || sessionChange !== null) {
     await (inFlightRefresh ?? sessionChange);
   }
+  const signal = AbortSignal.timeout(PASSWORD_CHANGE_LIMIT_MS);
   const running =
     isNative() || typeof navigator === 'undefined' || !('locks' in navigator)
       ? change()
-      : navigator.locks.request(REFRESH_LOCK, change);
+      : navigator.locks.request(REFRESH_LOCK, { signal }, change);
   sessionChange = running.then(
     () => true,
     () => false,

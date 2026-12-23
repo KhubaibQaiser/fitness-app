@@ -92,7 +92,7 @@ export const AccountScreen = () => {
           </View>
         </View>
       ) : null}
-      <AccountPasswordSheet pw={pw} />
+      <AccountPasswordSheet pw={pw} email={m.who?.email} />
       <AccountSignOutSheet m={m} />
       <View aria-live="polite" style={HIDDEN}>
         <Text>{m.say}</Text>

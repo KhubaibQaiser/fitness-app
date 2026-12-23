@@ -18,8 +18,12 @@ const signIn = () => json({ code: 'AUTH_REQUIRED', title: 'Sign in' }, 401);
 const locks = () => {
   let tail: Promise<unknown> = Promise.resolve();
   return {
-    request: (_name: string, callback: () => unknown) => {
-      const run = tail.then(callback);
+    request: (_name: string, ...rest: [() => unknown] | [LockOptions, () => unknown]) => {
+      const [options, callback] = rest.length === 1 ? [{}, rest[0]] : rest;
+      const run = tail.then(() => {
+        options.signal?.throwIfAborted();
+        return callback();
+      });
       tail = run.then(
         () => undefined,
         () => undefined,
@@ -149,6 +153,34 @@ describe.each(['web', 'mobile'] as const)('api.changePassword on %s', (platform)
 });
 
 describe('api.changePassword', () => {
+  it.each(['web', 'mobile'] as const)(
+    'on %s ends after 20 seconds without an answer, and a waiting call goes on',
+    async (platform) => {
+      const limit = new AbortController();
+      const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+      const t = await setup(platform, { change: changed });
+      const answer = fetch;
+      const signals: (AbortSignal | null | undefined)[] = [];
+      vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+        if (url !== CHANGE) return answer(url, init);
+        signals.push(init?.signal);
+        return new Promise((_resolve, reject) => {
+          limit.signal.addEventListener('abort', () => reject(limit.signal.reason as Error));
+        });
+      });
+      const change = t.api.changePassword(input);
+      const refresh = t.ensureFreshSession();
+      await vi.waitFor(() => expect(signals).toEqual([limit.signal]));
+      expect(t.log).toEqual([]);
+      limit.abort(new DOMException('timed out', 'TimeoutError'));
+      await expect(change).rejects.toMatchObject({ name: 'TimeoutError' });
+      await expect(refresh).resolves.toBe(true);
+      expect(t.log).toEqual([REFRESH]);
+      expect(timeout).toHaveBeenCalledWith(20_000);
+      timeout.mockRestore();
+    },
+  );
+
   it('on web refreshes first when the hint says the access token has expired', async () => {
     const t = await setup('web', { change: changed }, hint(nowSec() - 5));
     await t.api.changePassword(input);
