@@ -20,14 +20,16 @@ export const useGdGoal = ({
   preset,
   weightUnit,
   emptyHint,
+  calm,
 }: {
   pace: PaceControlView | null;
-  preset: GoalPreset;
+  preset: GoalPreset | null;
   weightUnit: WeightUnit;
   emptyHint: string;
+  calm: boolean;
 }) => {
   const reduced = useReducedMotion();
-  const helper = gdGoalHelper(pace, preset, emptyHint);
+  const helper = gdGoalHelper(pace, preset ?? 'MAINTAIN', emptyHint, calm);
   const line = useRef<HTMLElement>(null);
   const icon = useRef<HTMLSpanElement>(null);
   const was = useRef(helper.tone);
@@ -65,6 +67,6 @@ export const useGdGoal = ({
     pressed: pace === null || pace.kcalOverridden ? null : pace.nearestRate,
     paceWaits: pace === null || preset === 'MAINTAIN',
     valueLine: pace === null ? null : paceValueText(pace, weightUnit),
-    ends: pace === null ? null : gdGoalEnds(preset, pace.min, pace.max),
+    ends: pace === null || preset === null ? null : gdGoalEnds(preset, pace.min, pace.max),
   };
 };

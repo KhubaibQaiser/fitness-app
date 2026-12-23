@@ -26,7 +26,7 @@ describe('the shell structure of each route pattern', () => {
     ['/', '/', 'deck', true, 'Today', []],
     ['/notifications', '/notifications', 'deck', true, 'Inbox', ['Today', 'Inbox']],
     ['/clients', '/clients', 'deck', true, C, []],
-    ['/clients/new', '/clients', 'old', false, 'New client', [C, 'New client']],
+    ['/clients/new', '/clients', 'deck', false, 'New client', [C, 'New client']],
     ['/clients/[clientId]', '/clients', 'deck', true, null, [C, null]],
     ['/clients/[clientId]/progress', '/clients', 'deck', true, 'Progress', [C, null, 'Progress']],
     [

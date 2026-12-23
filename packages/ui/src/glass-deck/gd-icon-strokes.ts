@@ -22,6 +22,8 @@ export const GD_ICON_USES = {
   kind: { size: 16, stroke: 2.2 },
   /** The client page's `dots` in its round header button: the doc sets stroke 3 on the path (9.27). */
   dots: { size: 16, stroke: 3 },
+  /** A finished step's check in the intake's step control (intake design 5.3). */
+  stepCheck: { size: 14, stroke: 2.6 },
   /** Well headings. */
   wellHeading: { size: 14, stroke: 2.2 },
   /** List row status icons (`flag`, `clock`, `se`), the order button's `sort`. */

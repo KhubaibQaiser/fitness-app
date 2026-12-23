@@ -43,11 +43,13 @@ export const StepGoal = ({
   const weightKg =
     resolveWeightKg(draft.startWeightKg, prefs) ?? resolveWeightKg(draft.weightKg, prefs);
   const activity = Number(draft.activityLevel) as ActivityLevel;
+  // No real age, no pace figures: never an assumed age (#595).
+  const ageYears = ageYearsFromDob(draft.dob);
   const pace =
-    heightCm !== null && weightKg !== null
+    heightCm !== null && weightKg !== null && ageYears !== null
       ? buildPaceControlView({
           sex: draft.sex,
-          ageYears: ageYearsFromDob(draft.dob),
+          ageYears,
           heightCm,
           weightKg,
           activity,

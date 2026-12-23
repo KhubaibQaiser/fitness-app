@@ -32,12 +32,16 @@ export type GdSegmentProps = {
   badge?: string | null;
   /** A 12 px `alert` after the label in that tone (Plan 17.6). */
   alert?: 'over' | 'flag';
+  /** Not reachable yet: dimmed to .45, `aria-disabled`, and a press does nothing. */
+  disabled?: boolean;
+  /** A finished step: the 14 px check before the label. */
+  done?: boolean;
   dim: boolean;
   /** Pushed to the foot of a column (`margin-top: auto`): the sidebar's Account (9.33). */
   foot: boolean;
   active: boolean;
   /** `pressed` for a filter, `current` for the dock's page. */
-  semantics: 'pressed' | 'current';
+  semantics: 'pressed' | 'current' | 'step';
   /** Equal widths (`flex: 1 1 0`): the tabs and the phone dock. */
   equal: boolean;
   /** Side padding and inner gap: the variant's, or the screen's override. */
@@ -63,6 +67,8 @@ export const GdSegment = ({
   name,
   badge,
   alert,
+  disabled = false,
+  done = false,
   dim,
   foot,
   active,
@@ -101,15 +107,19 @@ export const GdSegment = ({
       {...(semantics === 'pressed'
         ? { 'aria-pressed': active }
         : active
-          ? { 'aria-current': 'page' }
+          ? { 'aria-current': semantics === 'step' ? 'step' : 'page' }
           : {})}
+      {...(disabled ? { 'aria-disabled': true } : {})}
       {...(names.ariaLabel === undefined ? {} : { 'aria-label': names.ariaLabel })}
       hitSlopY={spec.hitSlopY}
-      onPress={onPress}
+      onPress={disabled ? () => undefined : onPress}
       onLayout={onLayout}
       // The content fills only a segment its track sizes; a content-sized one keeps its own size (#549).
       fill={equal || grow}
-      style={equal ? { flex: 1 } : grow ? { flexGrow: 1 } : foot ? { marginTop: 'auto' } : {}}
+      style={{
+        ...(equal ? { flex: 1 } : grow ? { flexGrow: 1 } : foot ? { marginTop: 'auto' } : {}),
+        ...(disabled ? { opacity: 0.45 } : {}),
+      }}
       contentStyle={{
         // The phone dock stacks its icon over its label; the sidebar's row runs from its start (9.33); a tab
         // puts its count after its label. The track's own direction does not decide it.
@@ -123,6 +133,7 @@ export const GdSegment = ({
         borderRadius: spec.buttonRadius,
       }}
     >
+      {done ? <GdIcon name="check" use="stepCheck" color={color} /> : null}
       {icon === undefined ? null : (
         <View>
           <GdIcon name={icon} use="dock" color={color} />

@@ -37,6 +37,8 @@ type Props = {
   onClearError: (key: string) => void;
   bind?: (name: 'startWeightKg' | 'targetWeightKg') => FocusChainBind;
   pace?: PaceControlView | null;
+  /** The line in the slider's place while there is no pace (the goal form's missing date of birth, O464). */
+  paceHint?: string | undefined;
 };
 
 export const GoalFields = ({
@@ -49,6 +51,7 @@ export const GoalFields = ({
   onClearError,
   bind,
   pace = null,
+  paceHint,
 }: Props) => (
   <YStack gap="4">
     <YStack gap="2">
@@ -77,6 +80,7 @@ export const GoalFields = ({
 
     <PaceField
       pace={pace}
+      {...(paceHint === undefined ? {} : { emptyHint: paceHint })}
       weightUnit={prefs.weight}
       onChange={({ targetKcal, goalRate }) => onChange({ targetKcal, goalRate })}
     />

@@ -14,6 +14,10 @@ export type GdSegmentedItem = {
   badge?: string | null;
   /** A 12 px `alert` after the label in `over` or `flag`: a problem the item holds while not shown (Plan 17.6). */
   alert?: 'over' | 'flag';
+  /** Not reachable yet: dimmed, `aria-disabled`, a press does nothing (the intake's steps not reached, 5.3). */
+  disabled?: boolean;
+  /** A 14 px check before the label: a finished step (intake 5.3). */
+  done?: boolean;
 };
 
 export type GdSegmentedProps = {
@@ -22,8 +26,11 @@ export type GdSegmentedProps = {
   value: string | null;
   onChange: (id: string) => void;
   variant?: GdSegmentedVariant;
-  /** `pressed` (default) marks the active button `aria-pressed`; `current` marks it `aria-current="page"`. */
-  semantics?: 'pressed' | 'current';
+  /**
+   * `pressed` (default) marks the active button `aria-pressed`; `current` marks it `aria-current="page"`; `step`
+   * marks it `aria-current="step"` (the intake's steps, 14.2 item 11).
+   */
+  semantics?: 'pressed' | 'current' | 'step';
   /** Equal button widths (`flex: 1 1 0`): the tabs and the phone dock. */
   equal?: boolean;
   /** Names the group for assistive technology. */

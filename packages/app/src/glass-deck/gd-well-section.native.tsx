@@ -3,6 +3,9 @@ import { Text, View } from 'react-native';
 import { GdIcon, type GdIconName } from '@gymos/ui';
 import { useGdWellSection } from './use-gd-well-section.native';
 
+/** The heading's 14 px icon: one of the shared set, or a screen's own (`glyph`) for one the set does not have (intake 5.20). */
+type GdWellIcon = { icon: GdIconName; glyph?: undefined } | { icon?: undefined; glyph: ReactNode };
+
 /**
  * Native: a well in a pane (shared 4, 9.27): the well's fill and three shadow layers, 12/16 padding (the phone's,
  * which native keeps at every width, O409), and the heading, the 14 px icon and the 12/16 words in `ink-2`, which
@@ -14,13 +17,13 @@ import { useGdWellSection } from './use-gd-well-section.native';
  */
 export const GdWellSection = ({
   icon,
+  glyph,
   title,
   status,
   required = false,
   action,
   children,
 }: {
-  icon: GdIconName;
   title: string;
   className?: string | undefined;
   /** Words at the heading's right (Account's Units status word, 5.10). */
@@ -30,11 +33,12 @@ export const GdWellSection = ({
   /** A text button at the heading row's end ("Edit inputs", check-in 5.19); the row then spaces the two apart. */
   action?: ReactNode | undefined;
   children: ReactNode;
-}) => {
+} & GdWellIcon) => {
   const s = useGdWellSection(action !== undefined);
   const heading = (
     <View testID="gd-well-heading" style={s.heading}>
-      <GdIcon name={icon} use="wellHeading" color={s.ink2} />
+      {glyph ??
+        (icon === undefined ? null : <GdIcon name={icon} use="wellHeading" color={s.ink2} />)}
       <Text role="heading" style={s.title}>
         {title}
       </Text>
