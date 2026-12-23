@@ -11,12 +11,14 @@ export const hashNarrativeInput = (args: {
   promptVersion: string;
   modelId: string;
   adapterVersion?: string;
+  coachAddendum?: string;
   input: NarrativeInput;
 }): Buffer => {
   const payload = JSON.stringify({
     promptVersion: args.promptVersion,
     modelId: args.modelId,
     adapterVersion: args.adapterVersion ?? null,
+    coachAddendum: args.coachAddendum ?? null,
     input: args.input,
   });
   return createHash('sha256').update(payload).digest();
