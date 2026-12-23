@@ -14,12 +14,18 @@ vi.mock('../../glass-deck/gd-segmented', () => ({ GdSegmented: () => null }));
 vi.mock('../../glass-deck/gd-well-section', () => ({
   GdWellSection: ({ children }: { children: ReactNode }) => <section>{children}</section>,
 }));
+vi.mock('./intake-banners', () => ({ IntakeBanners: () => null }));
 vi.mock('./intake-field', () => ({ IntakeField: () => null }));
 vi.mock('./intake-field-error', () => ({ IntakeFieldError: () => null }));
 vi.mock('./intake-icon', () => ({ IntakeIcon: () => null }));
 vi.mock('./intake-pick', () => ({ choiceTarget: () => null, pickOption: () => undefined }));
 vi.mock('./use-intake-screen', () => ({
-  useIntakeScreen: () => ({ errors: {}, target: () => () => undefined, values: { dob: '' } }),
+  useIntakeScreen: () => ({
+    errors: {},
+    safety: [],
+    target: () => () => undefined,
+    values: { dob: '' },
+  }),
 }));
 
 const Step = () => <IntakeStepClient m={useIntakeScreen()} />;
