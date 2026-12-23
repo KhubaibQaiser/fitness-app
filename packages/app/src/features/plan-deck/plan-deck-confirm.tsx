@@ -11,6 +11,7 @@ export const PlanDeckConfirm = ({
   line,
   error,
   busy,
+  moved,
   keepLabel,
   actLabel,
   busyLabel,
@@ -22,6 +23,7 @@ export const PlanDeckConfirm = ({
   line: string;
   error: string;
   busy: boolean;
+  moved: boolean;
   keepLabel: string;
   actLabel: string;
   busyLabel: string;
@@ -52,17 +54,24 @@ export const PlanDeckConfirm = ({
             </p>
           )}
           <View className="dl-b">
+            {moved ? null : (
+              <button
+                ref={d.keep}
+                type="button"
+                className="act quiet"
+                aria-disabled={busy || undefined}
+                onClick={onKeep}
+              >
+                {keepLabel}
+              </button>
+            )}
             <button
-              ref={d.keep}
               type="button"
-              className="act quiet"
-              aria-disabled={busy || undefined}
-              onClick={onKeep}
+              className={moved ? 'act quiet' : 'act a-no'}
+              aria-busy={busy}
+              onClick={onAct}
             >
-              {keepLabel}
-            </button>
-            <button type="button" className="act a-no" aria-busy={busy} onClick={onAct}>
-              {busy ? busyLabel : actLabel}
+              {moved ? 'Close' : busy ? busyLabel : actLabel}
             </button>
           </View>
         </View>
