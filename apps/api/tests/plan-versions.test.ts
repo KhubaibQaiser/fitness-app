@@ -1987,14 +1987,31 @@ describe("applying a check-in's new targets keeps the live plan's meal count (O5
     await setWorkspaceMealCount(manifest.aiConfig.mealCount);
   });
 
+  type Live = { status: 'PUBLISHED' | 'NEEDS_REVIEW'; mealCount?: 3 | 4 | 5 };
+  const published = (mealCount?: 3 | 4 | 5): Live => ({
+    status: 'PUBLISHED',
+    ...(mealCount === undefined ? {} : { mealCount }),
+  });
+  const held = (mealCount: 3 | 4 | 5): Live => ({ status: 'NEEDS_REVIEW', mealCount });
+
   it.each([
-    { live: 3, workspace: 4, expected: 3 },
-    { live: 4, workspace: 3, expected: 4 },
-    { live: 5, workspace: 3, expected: 5 },
-    { live: undefined, workspace: 5, expected: 5 },
-  ] as const)(
-    'live plan of $live meals, workspace setting $workspace: $expected meals',
-    async ({ live, workspace, expected }) => {
+    { name: 'live plan of 3', versions: [published(3)], workspace: 4, expected: 3 },
+    { name: 'live plan of 4', versions: [published(4)], workspace: 3, expected: 4 },
+    { name: 'live plan of 5', versions: [published(5)], workspace: 3, expected: 5 },
+    { name: 'no stored count', versions: [published()], workspace: 5, expected: 5 },
+    { name: 'held plan of 3', versions: [held(3)], workspace: 4, expected: 3 },
+    { name: 'held plan of 4', versions: [held(4)], workspace: 3, expected: 4 },
+    { name: 'held plan of 5', versions: [held(5)], workspace: 3, expected: 5 },
+    {
+      name: 'published over older held',
+      versions: [held(5), published(4)],
+      workspace: 3,
+      expected: 4,
+    },
+    { name: 'newest of two held', versions: [held(4), held(5)], workspace: 3, expected: 5 },
+  ])(
+    '$name, workspace setting $workspace: $expected meals',
+    async ({ versions, workspace, expected }) => {
       await setWorkspaceMealCount(workspace);
       const { outletId } = seeded;
       const clientId = await addAssignedClient('Adjusted client', outletId, seeded.coachId);
@@ -2022,16 +2039,21 @@ describe("applying a check-in's new targets keeps the live plan's meal count (O5
         })
         .returning();
       if (!checkIn) throw new Error('check-in insert failed');
-      await addPlan(
-        { clientId, version: 1, status: 'PUBLISHED', publishedAt: '2026-07-01T09:00:00Z' },
-        { days: [1], ...(live === undefined ? {} : { mealCount: live }) },
-      );
+      for (const [index, { status, mealCount }] of versions.entries()) {
+        await addPlan(
+          { clientId, version: index + 1, status, publishedAt: '2026-07-01T09:00:00Z' },
+          { days: [1], ...(mealCount === undefined ? {} : { mealCount }) },
+        );
+      }
 
       const applied = planWithItems
         .pick({ items: true })
         .parse(await okJson(await call(tokenCoach, `/v1/check-ins/${checkIn.id}/apply`, {})));
 
-      expect((await versionsOf(clientId))[0]).toMatchObject({ version: 2, mealCount: expected });
+      expect((await versionsOf(clientId))[0]).toMatchObject({
+        version: versions.length + 1,
+        mealCount: expected,
+      });
       expect(new Set(applied.items.map((item) => item.mealIndex)).size).toBe(expected);
     },
   );
