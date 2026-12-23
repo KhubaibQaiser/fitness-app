@@ -270,6 +270,7 @@ describe('removing an option (17.8)', () => {
     void hook().remove.act();
     expect(m.sent).toHaveLength(1);
     expect(hook().remove.open).toBe(false);
+    expect(spies.leave).toHaveBeenCalledOnce();
     expect(segment.focus).toHaveBeenCalled();
     expect(page.querySelector).toHaveBeenLastCalledWith(
       '[data-meal="1"] :is([aria-pressed="true"],.op)',
