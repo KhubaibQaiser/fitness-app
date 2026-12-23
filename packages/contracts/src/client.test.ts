@@ -684,7 +684,7 @@ describe('contracts client — food search', () => {
     [[undefined, 'c1'], '/v1/foods?clientId=c1'],
   ] as const)('sends %j as %s', async (args, url) => {
     configureApiClient({ baseUrl: '', clientPlatform: 'web' });
-    const fetchMock = vi.fn(() => Promise.resolve(jsonResponse({ items: [] })));
+    const fetchMock = vi.fn(() => Promise.resolve(jsonResponse({ items: [] }, 200)));
     globalThis.fetch = fetchMock;
     await api.foods.list(...args);
     expect(fetchMock).toHaveBeenCalledWith(url, expect.anything());
