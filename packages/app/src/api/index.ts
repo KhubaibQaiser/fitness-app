@@ -313,12 +313,12 @@ const invalidateDraftViews = (queryClient: QueryClient) => {
 };
 
 /** Without `draftId` it creates the draft; with one it autosaves it (last write wins). */
-export type SaveIntakeDraftVars = IntakeDraftInput & { draftId?: string };
+export type SaveIntakeDraftVars = IntakeDraftInput & { draftId?: string; idempotencyKey?: string };
 
 export const saveIntakeDraftOptions = (queryClient: QueryClient) => ({
-  mutationFn: ({ draftId, ...input }: SaveIntakeDraftVars) =>
+  mutationFn: ({ draftId, idempotencyKey, ...input }: SaveIntakeDraftVars) =>
     draftId === undefined
-      ? api.intakeDrafts.create(input)
+      ? api.intakeDrafts.create(input, idempotencyKey)
       : api.intakeDrafts.update(draftId, input),
   onSuccess: (draft: IntakeDraft) => {
     queryClient.setQueryData(qk.intakeDraft(draft.id), draft);

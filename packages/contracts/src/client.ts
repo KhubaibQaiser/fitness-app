@@ -729,8 +729,13 @@ export const api = {
   intakeDrafts: {
     list: () => request<{ items: T.IntakeDraftSummary[] }>('GET', '/v1/intake-drafts'),
     get: (draftId: string) => request<T.IntakeDraft>('GET', `/v1/intake-drafts/${draftId}`),
-    create: (input: T.IntakeDraftInput) =>
-      request<T.IntakeDraft>('POST', '/v1/intake-drafts', input),
+    create: (input: T.IntakeDraftInput, idempotencyKey?: string) =>
+      request<T.IntakeDraft>(
+        'POST',
+        '/v1/intake-drafts',
+        input,
+        idempotencyKey === undefined ? {} : { headers: { 'idempotency-key': idempotencyKey } },
+      ),
     update: (draftId: string, input: T.IntakeDraftInput) =>
       request<T.IntakeDraft>('PUT', `/v1/intake-drafts/${draftId}`, input),
     /** Answers 204 with no body. */
