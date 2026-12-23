@@ -1,7 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, uuid, type ClientDetail } from '@gymos/contracts';
+import {
+  ApiError,
+  uuid,
+  type ClientDetail,
+  type PlanItem,
+  type PlanSummary,
+} from '@gymos/contracts';
 import { downloadBlob } from '@gymos/platform';
 import { useReducedMotion } from '@gymos/ui';
 import {
@@ -46,6 +52,8 @@ const REASON_SHORT = 'Give a reason of at least 5 characters, so the audit log i
 const PDF_FAILED = "Couldn't prepare the PDF. Try again.";
 
 const NO_MEALS: readonly PlanDeckMeal[] = [];
+const NO_ITEMS: readonly PlanItem[] = [];
+const NO_PLANS: readonly PlanSummary[] = [];
 
 /** Another overlay (a sheet, the command palette) is open: its own Escape wins. */
 const overlayOpen = (): boolean =>
@@ -293,6 +301,8 @@ export const usePlanDeck = (clientId: string) => {
   const edit = usePlanDeckEdit({
     clientId,
     planId,
+    items: plan.data?.items ?? NO_ITEMS,
+    readAt: plan.dataUpdatedAt,
     optionKey: shown === null ? null : sheet,
     sheet: shown,
     meal: view?.meals.find((m) => m.key === sheet?.split('.')[0]) ?? null,
@@ -323,9 +333,6 @@ export const usePlanDeck = (clientId: string) => {
     },
     leave: () => setSheetOpen(false),
   });
-  const rowIds = new Set(
-    view?.meals.flatMap((m) => m.options.flatMap((o) => o.sheet.rows.map((r) => r.id))) ?? [],
-  );
   const publish = usePlanDeckPublish({
     clientId,
     planId,
@@ -339,12 +346,16 @@ export const usePlanDeck = (clientId: string) => {
             diff: state.diff,
           })
         : null,
-    checking: drift.isFetching || diff.isFetching,
-    unsaved: edit.unsaved.filter((id) => rowIds.has(id)).length + edit.unsavedFoods,
+    plans: detail.data?.plans ?? NO_PLANS,
+    reading: detail.isFetching || plan.isFetching,
+    checking: plan.isFetching || drift.isFetching || diff.isFetching || edit.unknown,
+    unsaved: edit.unsaved,
+    unsure: edit.unsure,
     say: setSay,
     notify: edit.notify,
     reload: retry,
     landed: () => {
+      edit.clear();
       if (state.kind === 'plan' && client !== undefined) stamp.hold({ state, detail: client });
     },
   });

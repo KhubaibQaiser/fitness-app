@@ -1211,8 +1211,8 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 
 1. **Every amount reads in the food's own unit** (O490): "1½ cups", "½ tbsp", "3 servings". Quarters are drawn as ¼, ½ and ¾, as in the file. An amount between quarters, such as one typed in grams, shows its two decimals: "2.53 cups".
 2. **A unit that is the food itself is only a number**, as in the file: "2" roti, "3" eggs. The rule: the unit is `piece`, or the food's name holds the unit's word. The food's name stays as the catalog has it; the file's "Omelettes" needs a plural the catalog doesn't hold.
-3. **One press adds or takes the unit's step**, as in the file, so 2½ pieces with a most of 3 stop at 2½.
-4. **"Most for one meal: {n}."** shows when one more press would pass the most. No line where the catalog holds no most, or where the food holds an allergen.
+3. **One press moves to the next whole step**, not by a step from where the amount stands: 1½ eggs go to 2 or 1. When the next step would pass the food's most, + goes to the most (O506): 2½ with a most of 3 goes to 3. The file stops at 2½.
+4. **"Most for one meal: {n}."** shows once the amount is at the most. No line where the catalog holds no most, or where the food holds an allergen.
 5. **Still in grams:** what a food was in the live version, and foods the draft dropped. The diff route returns only grams.
 
 ### 2026-12-23, Plan (S06) options: the same review fixes on PR 638 (web)
