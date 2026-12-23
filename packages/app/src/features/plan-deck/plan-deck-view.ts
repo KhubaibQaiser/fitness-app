@@ -182,7 +182,10 @@ const versionRows = (
   });
 };
 
-export const grams = (g: number) => `${g} g`;
+const amountBefore = (c: PlanDiff['entries'][number]): string | null =>
+  c.unit === undefined || c.fromAmount === undefined
+    ? null
+    : amountText(c.foodName, c.fromAmount, c.unit);
 const foodText = (i: PlanItem) => `${amountText(i.foodName, i.amount, i.unit)} ${i.foodName}`;
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -311,7 +314,8 @@ export const planDeckView = ({
         const c = optionChanges.find(same);
         if (c === undefined) return null;
         if (c.kind === 'added') return { kind: 'new' };
-        return c.fromGrams === undefined ? null : { kind: 'was', was: grams(c.fromGrams) };
+        const was = amountBefore(c);
+        return was === null ? null : { kind: 'was', was };
       };
       const foods = items.map((i) => ({
         key: i.id,
@@ -323,7 +327,7 @@ export const planDeckView = ({
         .filter((c) => c.kind === 'removed')
         .map((c) => ({
           key: c.foodId,
-          amount: c.fromGrams === undefined ? '' : grams(c.fromGrams),
+          amount: amountBefore(c) ?? '',
           name: capital(c.foodName),
         }));
       const changeWords = [
