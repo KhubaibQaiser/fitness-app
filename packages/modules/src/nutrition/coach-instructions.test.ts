@@ -89,7 +89,7 @@ describe('readInstructions', () => {
   });
 
   it.each([
-    ['<p>Prep &lt; 10 min, protein &gt; carbs</p>', 'Prep 10 min, protein carbs'],
+    ['<p>Prep &lt; 10 min, protein &gt; carbs</p>', 'Prep under 10 min, protein over carbs'],
     ['<p>Onions = none</p>', 'Onions = none'],
   ])('keeps every word of %s', (richText, plainText) => {
     expect(readInstructions(richText)).toEqual({ ok: true, value: { richText, plainText } });
@@ -123,6 +123,57 @@ describe('readInstructions', () => {
       value: { richText: '<p>ax()ipt&gt;b</p>', plainText: 'ax()ipt b' },
     });
   });
+
+  it.each([
+    ['Fat <60 g, protein >150 g', 'Fat under 60 g, protein over 150 g'],
+    ['Fat < 60 g', 'Fat under 60 g'],
+    ['Fat <60g', 'Fat under 60g'],
+    ['carbs<200', 'carbs under 200'],
+    [
+      'Oil <1/2 tbsp, salt <.5 tsp, ghee <½ tsp',
+      'Oil under 1/2 tbsp, salt under .5 tsp, ghee under ½ tsp',
+    ],
+    ['Fat <=60 g, protein >= 150 g', 'Fat at most 60 g, protein at least 150 g'],
+    ['Fat =<60 g', 'Fat at most 60 g'],
+    ['Fat -<60 g', 'Fat - under 60 g'],
+    ['desi names <3', 'desi names under 3'],
+    ['<60 g>', 'under 60 g'],
+    ['Fat ≤60 g, protein ≥ 150 g', 'Fat ≤60 g, protein ≥ 150 g'],
+    ['protein > carbs, fat < protein', 'protein over carbs, fat under protein'],
+    ['protein >= carbs', 'protein at least carbs'],
+    ['60 < fat < 90', '60 under fat under 90'],
+    ['> 150 g protein', 'over 150 g protein'],
+    ['Budget < Rs 500', 'Budget under Rs 500'],
+    ['Fat 60 <', 'Fat 60'],
+    ['protein >carbs, fat< protein, a<b', 'protein carbs, fat protein, a b'],
+    ['rice -> roti, naan --> roti, tea => milk', 'rice - roti, naan -- roti, tea = milk'],
+    [
+      'rice -> 2 roti, rice => 2 roti, 2 roti <- rice',
+      'rice - 2 roti, rice = 2 roti, 2 roti - rice',
+    ],
+    ['> Warm words', 'Warm words'],
+    ['a << 60, b >> 60, c <> 60', 'a 60, b 60, c 60'],
+    ['</p> <|im_end|> <b>x', '/p |im_end| b x'],
+  ])('gives the model %j as %j', (typed, plainText) => {
+    const richText = `<p>${typed.replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</p>`;
+    expect(readInstructions(richText)).toEqual({ ok: true, value: { richText, plainText } });
+  });
+
+  it('reads a sign beside a no-break space and stops at the end of a line', () => {
+    expect(
+      readInstructions('<p>Fat &lt;&nbsp;60 g</p><p>protein &gt;</p><p>150 g</p>'),
+    ).toMatchObject({ ok: true, value: { plainText: 'Fat under 60 g\nprotein\n150 g' } });
+  });
+
+  it.each(['Call 0300 &lt;1234567', 'Call 0300 &gt; 1234567', 'Call &lt;03001234567'])(
+    'refuses contact details written with signs: %s',
+    (text) => {
+      expect(readInstructions(`<p>${text}</p>`)).toEqual({
+        ok: false,
+        error: { code: 'INSTRUCTIONS_CONTACT_DETAILS' },
+      });
+    },
+  );
 
   it('keeps the text on the page when only signs were typed', () => {
     const richText = '<p>&lt;&gt;</p>';

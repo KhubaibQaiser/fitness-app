@@ -8,6 +8,7 @@ import {
   gte,
   inArray,
   isNull,
+  lt,
   ne,
   or,
   sql,
@@ -43,7 +44,7 @@ import { writeAudit } from '../shared/audit';
 import { weeklyDeltaKgFromManifest, type TenantManifest } from '../tenancy';
 import { getActiveInstructions } from './coach-instructions';
 import {
-  brokenFoodRule,
+  foodRuleConflicts,
   getActiveProfile,
   restrictedAllergenCodes,
   restrictionConflicts,
@@ -1270,7 +1271,7 @@ export type PublishOptions = {
 };
 
 /**
- * The plan's items checked against the client's current dietary profile (`restrictionConflicts`).
+ * The plan's items checked against the client's current dietary profile: allergens and food rules.
  * `solvedWith` is the restriction codes the generation filtered the catalog on before solving.
  */
 export const planRestrictionCheck = async (
@@ -1295,7 +1296,8 @@ export const planRestrictionCheck = async (
           .where(eq(s.planGenerations.id, plan.generationId))
           .then(([row]) => row),
   ]);
-  const checkedAgainst = restrictedAllergenCodes(profile?.restrictions ?? []);
+  const restrictions = profile?.restrictions ?? [];
+  const checkedAgainst = restrictedAllergenCodes(restrictions);
   const conflicts = restrictionConflicts(items, foods, checkedAgainst);
   const codes = generation?.inputs.restrictionCodes;
   return {
@@ -1304,22 +1306,8 @@ export const planRestrictionCheck = async (
       : null,
     checkedAgainst,
     conflicts,
+    ruleConflicts: foodRuleConflicts(items, foods, restrictions),
   };
-};
-
-const planFoodRuleConflicts = async (
-  db: DbOrTx,
-  clientId: string,
-  items: Parameters<typeof planRestrictionCheck>[2],
-): Promise<FoodRuleConflict[]> => {
-  const profile = await getActiveProfile(db, clientId);
-  const foods = await foodsById(db, [...new Set(items.map((i) => i.foodId))]);
-  return items.flatMap(({ id: itemId, foodId, foodName, day, mealIndex }) => {
-    const food = foods.get(foodId);
-    if (food === undefined) throw new Error(`plan item ${itemId}: food ${foodId} not found`);
-    const rule = brokenFoodRule(food, profile?.restrictions ?? []);
-    return rule === null ? [] : [{ itemId, foodId, foodName, day, mealIndex, rule }];
-  });
 };
 
 export type PublishError =
@@ -1492,9 +1480,8 @@ export const publishPlan = async (
 
       // Publish checks the plan against the client's current dietary profile; no acknowledgement
       // overrides it.
-      const { conflicts } = await planRestrictionCheck(tx, plan, items);
+      const { conflicts, ruleConflicts } = await planRestrictionCheck(tx, plan, items);
       if (conflicts.length > 0) return err({ code: 'ALLERGEN_CONFLICT', conflicts });
-      const ruleConflicts = await planFoodRuleConflicts(tx, plan.clientId, items);
       if (ruleConflicts.length > 0) {
         return err({ code: 'FOOD_RULE_CONFLICT', conflicts: ruleConflicts });
       }
@@ -1523,6 +1510,17 @@ export const publishPlan = async (
             ne(s.mealPlans.id, planId),
           ),
         );
+      const closedDrafts = await tx
+        .update(s.mealPlans)
+        .set({ status: 'ARCHIVED' })
+        .where(
+          and(
+            eq(s.mealPlans.clientId, plan.clientId),
+            eq(s.mealPlans.status, 'DRAFT'),
+            lt(s.mealPlans.version, plan.version),
+          ),
+        )
+        .returning({ id: s.mealPlans.id, version: s.mealPlans.version });
       const [row] = await tx
         .update(s.mealPlans)
         .set({ status: 'PUBLISHED', publishedAt: nowIso() })
@@ -1572,6 +1570,7 @@ export const publishPlan = async (
           acknowledgeDrift: options.acknowledgeDrift === true,
           driftedOptions: drift,
           publishSignal: editEvent ? 'EDITED' : 'PUBLISH_UNCHANGED',
+          closedDrafts,
         },
       });
       return ok(row);

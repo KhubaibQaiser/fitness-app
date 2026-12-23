@@ -317,6 +317,37 @@ describe('roster & clients', () => {
   });
 });
 
+describe('PATCH bodies that change nothing', () => {
+  const someId = '00000000-0000-4000-8000-000000000000';
+  const routes: [string, () => string][] = [
+    ['/v1/clients/{clientId}', () => `/v1/clients/${demoClientId}`],
+    ['/v1/me', () => '/v1/me'],
+    ['/v1/goals/{id}', () => `/v1/goals/${someId}`],
+    ['/v1/meal-plans/{id}', () => `/v1/meal-plans/${someId}`],
+    ['/v1/check-ins/{id}', () => `/v1/check-ins/${someId}`],
+  ];
+
+  it.each(
+    routes.flatMap(([route, url]) => [
+      [route, 'only a field it does not know', url, { nickname: 'Sam' }] as const,
+      [route, 'no field', url, {}] as const,
+    ]),
+  )('%s refuses %s', async (_route, _name, url, json) => {
+    const res = await req(url(), { method: 'PATCH', json });
+    expect(res.status, await res.clone().text()).toBe(422);
+    expect(await res.json()).toMatchObject({ code: 'VALIDATION_FAILED' });
+  });
+
+  it('still updates a client when a known field comes with one it does not know', async () => {
+    const res = await req(`/v1/clients/${demoClientId}`, {
+      method: 'PATCH',
+      json: { status: 'active', nickname: 'Sam' },
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ id: demoClientId, status: 'active' });
+  });
+});
+
 describe('the pilot core loop', () => {
   it('records vitals', async () => {
     const res = await req(`/v1/clients/${demoClientId}/vitals`, {

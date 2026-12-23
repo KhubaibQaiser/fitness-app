@@ -34,6 +34,7 @@ const TARGETS = { kcal: 2000, proteinG: 150, fatG: 60, carbsG: 200, fiberG: 30 }
 const MACROS = { kcal: 500, proteinG: 30, fatG: 15, carbsG: 50 };
 const EGG = [{ type: 'ALLERGY_SEVERE', code: 'allergen:egg' }];
 const PEANUT = [{ type: 'ALLERGY_SEVERE', code: 'allergen:peanut' }];
+const VEGAN = [{ type: 'RELIGIOUS', code: 'religious:vegan' }];
 
 const manifest = tenantManifestSchema.parse(
   JSON.parse(
@@ -44,7 +45,7 @@ const manifest = tenantManifestSchema.parse(
 let app: App;
 let db: Db;
 let seeded: SeedResult;
-/** An allergen-free food, and one tagged egg but not peanut. */
+/** A vegan food without allergens, and one tagged egg but not peanut, which is not vegan. */
 let plain = { id: '', name: '' };
 let egg = { id: '', name: '' };
 /** The seeded coach: COACH and org-wide ORG_ADMIN, assigned the demo client. */
@@ -220,7 +221,9 @@ beforeAll(async () => {
     if (!row) throw new Error('seed lacks a food the tests need');
     return row;
   };
-  plain = await food(sql`${s.foods.allergenTags} = '{}'`);
+  plain = await food(
+    sql`${s.foods.allergenTags} = '{}' and ${s.foods.dietaryFlags}->>'vegan' = 'true'`,
+  );
   egg = await food(
     sql`'egg' = any(${s.foods.allergenTags}) and not 'peanut' = any(${s.foods.allergenTags})`,
   );
@@ -273,7 +276,61 @@ describe('POST /v1/clients/{clientId}/dietary-profile/preview', () => {
           allergen: 'egg',
         },
       ],
+      ruleConflicts: [],
     });
+  });
+
+  it('names each item that breaks a food rule, apart from the allergens', async () => {
+    const live = await addLiveClient('Vegan client');
+    const eggItem = {
+      itemId: live.eggItemId,
+      foodId: egg.id,
+      foodName: egg.name,
+      day: 2,
+      mealIndex: 1,
+    };
+    const body = await okJson(await preview(tokenCoach, live.clientId, VEGAN));
+    expect(dietaryPreviewResponse.parse(body)).toEqual(body);
+    expect(body).toEqual({
+      planFlagged: true,
+      plan: { id: live.planId, version: 2 },
+      conflicts: [],
+      ruleConflicts: [{ ...eggItem, rule: 'vegan' }],
+    });
+    expect(await okJson(await preview(tokenCoach, live.clientId, [...EGG, ...VEGAN]))).toEqual({
+      planFlagged: true,
+      plan: { id: live.planId, version: 2 },
+      conflicts: [{ ...eggItem, allergen: 'egg' }],
+      ruleConflicts: [{ ...eggItem, rule: 'vegan' }],
+    });
+  });
+
+  it.each([
+    ['a food rule', VEGAN, { code: 'FOOD_RULE_BROKEN', rule: 'vegan' }],
+    [
+      'an allergy and a food rule',
+      [...VEGAN, ...EGG],
+      { code: 'RESTRICTED_FOOD_PRESENT', allergen: 'egg' },
+    ],
+  ])('holds the live plan for %s, and the notice says why', async (name, restrictions, why) => {
+    const live = await addLiveClient(`Held for ${name}`);
+    expect(await okJson(await save(live.clientId, restrictions))).toMatchObject({
+      planFlagged: true,
+    });
+    expect(await statusOf(live.planId)).toBe('NEEDS_REVIEW');
+    const notices = await db
+      .select({ payload: s.notifications.payload })
+      .from(s.notifications)
+      .where(sql`${s.notifications.payload}->>'planId' = ${live.planId}`);
+    expect(notices).toEqual([
+      {
+        payload: {
+          clientId: live.clientId,
+          planId: live.planId,
+          violation: { ...why, foodId: egg.id },
+        },
+      },
+    ]);
   });
 
   it('names the live version and no conflicts for a change that does not flag it', async () => {
@@ -284,6 +341,7 @@ describe('POST /v1/clients/{clientId}/dietary-profile/preview', () => {
       planFlagged: false,
       plan: { id: live.planId, version: 2 },
       conflicts: [],
+      ruleConflicts: [],
     });
   });
 
@@ -292,7 +350,7 @@ describe('POST /v1/clients/{clientId}/dietary-profile/preview', () => {
     await addPlan(clientId, seeded.coachId, 1, 'DRAFT');
     const body = await okJson(await preview(tokenCoach, clientId, EGG));
     expect(dietaryPreviewResponse.parse(body)).toEqual(body);
-    expect(body).toEqual({ planFlagged: false, plan: null, conflicts: [] });
+    expect(body).toEqual({ planFlagged: false, plan: null, conflicts: [], ruleConflicts: [] });
   });
 
   it('writes nothing: the profile, the plan status, notifications and the audit log stay as they were', async () => {
@@ -311,8 +369,9 @@ describe('POST /v1/clients/{clientId}/dietary-profile/preview', () => {
     for (const [restrictions, flagged] of [
       [PEANUT, false],
       [EGG, true],
+      [VEGAN, true],
     ] as const) {
-      const live = await addLiveClient(`Agree client ${String(flagged)}`);
+      const live = await addLiveClient(`Agree client ${restrictions[0]?.code}`);
       const previewed = dietaryPreviewResponse.parse(
         await okJson(await preview(tokenCoach, live.clientId, [...restrictions])),
       );
@@ -349,6 +408,7 @@ describe('POST /v1/clients/{clientId}/dietary-profile/preview', () => {
       planFlagged: false,
       plan: { id: live.planId, version: 2 },
       conflicts: [],
+      ruleConflicts: [],
     });
     expect(await statusOf(live.planId)).toBe('PUBLISHED');
   });
@@ -361,7 +421,7 @@ describe('POST /v1/clients/{clientId}/dietary-profile/preview', () => {
     );
     const saved = (await okJson(await save(clientId, EGG))) as { planFlagged: boolean };
     expect(saved.planFlagged).toBe(previewed.planFlagged);
-    expect(previewed).toEqual({ planFlagged: false, plan: null, conflicts: [] });
+    expect(previewed).toEqual({ planFlagged: false, plan: null, conflicts: [], ruleConflicts: [] });
     expect(await statusOf(draft.planId)).toBe('DRAFT');
   });
 
@@ -413,5 +473,141 @@ describe('POST /v1/clients/{clientId}/dietary-profile/preview', () => {
     const res = await preview(tokenAdmin, live.clientId, EGG);
     expect(res.status).toBe(403);
     expect(await problemOf(res)).toEqual(await problemOf(saved));
+  });
+});
+
+describe('PUT /v1/clients/{clientId}/dietary-profile with the version it was made from', () => {
+  const saveFrom = (clientId: string, version: number, restrictions: unknown[]) =>
+    send(tokenCoach, 'PUT', `/v1/clients/${clientId}/dietary-profile`, { restrictions, version });
+  const versionIn = async (res: Response) =>
+    ((await okJson(res)) as { profile: { version: number } }).profile.version;
+
+  it('saves from the current version, and refuses an older one without writing anything', async () => {
+    const live = await addLiveClient('Version client');
+    expect(await versionIn(await saveFrom(live.clientId, 0, PEANUT))).toBe(1);
+    expect(await versionIn(await saveFrom(live.clientId, 1, []))).toBe(2);
+    const before = await snapshot(live.clientId);
+    for (const version of [0, 1, 3]) {
+      const res = await saveFrom(live.clientId, version, EGG);
+      expect(res.status).toBe(409);
+      expect(await res.json()).toMatchObject({ code: 'DIETARY_PROFILE_CHANGED' });
+    }
+    expect(await snapshot(live.clientId)).toBe(before);
+    expect(await statusOf(live.planId)).toBe('PUBLISHED');
+  });
+
+  it.each([
+    ['the first profile', 0],
+    ['a later profile', 1],
+  ])('saves one of two made from the same version: %s', async (name, version) => {
+    const clientId = await addClient(`Two saves, ${name}`, seeded.outletId, seeded.coachId);
+    if (version > 0) await okJson(await save(clientId, []));
+    const both = await Promise.all([
+      saveFrom(clientId, version, EGG),
+      saveFrom(clientId, version, PEANUT),
+    ]);
+    expect(both.map((res) => res.status).sort()).toEqual([200, 409]);
+    const profiles = await db
+      .select({ version: s.clientDietaryProfiles.version })
+      .from(s.clientDietaryProfiles)
+      .where(eq(s.clientDietaryProfiles.clientId, clientId));
+    expect(profiles).toHaveLength(version + 1);
+  });
+
+  it('refuses a save that waited while another one was stored', async () => {
+    const clientId = await addClient('Late save client', seeded.outletId, seeded.coachId);
+    await okJson(await save(clientId, []));
+    const original = db.transaction.bind(db);
+    const spy = vi.spyOn(db, 'transaction').mockImplementationOnce(async (run, config) => {
+      await okJson(await saveFrom(clientId, 1, PEANUT));
+      return original(run, config);
+    });
+    const late = await saveFrom(clientId, 1, EGG);
+    spy.mockRestore();
+    expect(late.status).toBe(409);
+    expect(
+      await okJson(await send(tokenCoach, 'GET', `/v1/clients/${clientId}/dietary-profile`)),
+    ).toMatchObject({ profile: { version: 2, restrictions: PEANUT } });
+  });
+
+  it('stores nothing when the live plan could not be held, and holds it on the next try', async () => {
+    const live = await addLiveClient('Failed hold client');
+    const before = await snapshot(live.clientId);
+    await db.execute(sql`
+      create function refuse_notice() returns trigger language plpgsql
+      as $$ begin raise exception 'no notice'; end $$
+    `);
+    await db.execute(sql`
+      create trigger refuse_notice before insert on notifications
+      for each row execute function refuse_notice()
+    `);
+    try {
+      expect((await saveFrom(live.clientId, 0, VEGAN)).status).toBe(500);
+    } finally {
+      await db.execute(sql`drop trigger refuse_notice on notifications`);
+      await db.execute(sql`drop function refuse_notice()`);
+    }
+    expect(await snapshot(live.clientId)).toBe(before);
+    expect(await statusOf(live.planId)).toBe('PUBLISHED');
+
+    const retry = await okJson(await saveFrom(live.clientId, 0, VEGAN));
+    expect(retry).toMatchObject({ planFlagged: true, profile: { version: 1 } });
+    expect(await statusOf(live.planId)).toBe('NEEDS_REVIEW');
+  });
+
+  it('saves without a version, as before', async () => {
+    const clientId = await addClient('No version client', seeded.outletId, seeded.coachId);
+    expect(await versionIn(await save(clientId, EGG))).toBe(1);
+    expect(await versionIn(await save(clientId, PEANUT))).toBe(2);
+  });
+});
+
+describe('GET /v1/meal-plans/{id}/drift with food rules', () => {
+  it('names each item of a draft that breaks a food rule, apart from the allergens, as publish does', async () => {
+    const clientId = await addClient('Drift rules client', seeded.outletId, seeded.coachId);
+    const draft = await addPlan(clientId, seeded.coachId, 1, 'DRAFT');
+    const driftOf = async () => {
+      const body = await okJson(
+        await send(tokenCoach, 'GET', `/v1/meal-plans/${draft.planId}/drift`),
+      );
+      expect(planDriftResponse.parse(body)).toEqual(body);
+      return body;
+    };
+    const eggItem = {
+      itemId: draft.eggItemId,
+      foodId: egg.id,
+      foodName: egg.name,
+      day: 2,
+      mealIndex: 1,
+    };
+    expect(await driftOf()).toMatchObject({ ruleConflicts: [], allergens: { conflicts: [] } });
+
+    await okJson(await save(clientId, VEGAN));
+    expect(await driftOf()).toMatchObject({
+      ruleConflicts: [{ ...eggItem, rule: 'vegan' }],
+      allergens: { conflicts: [] },
+    });
+    const refused = await send(tokenCoach, 'POST', `/v1/meal-plans/${draft.planId}/publish`, {
+      reviewed: true,
+      acknowledgeDrift: true,
+    });
+    expect(refused.status).toBe(422);
+    expect(await refused.json()).toMatchObject({ code: 'FOOD_RULE_CONFLICT' });
+
+    await okJson(await save(clientId, EGG));
+    expect(await driftOf()).toMatchObject({
+      ruleConflicts: [],
+      allergens: { conflicts: [{ ...eggItem, allergen: 'egg' }] },
+    });
+  });
+
+  it('names the food of a live plan that a food rule put on hold', async () => {
+    const live = await addLiveClient('Held rules client');
+    const saved = await okJson(await save(live.clientId, VEGAN));
+    expect(saved).toMatchObject({ planFlagged: true });
+    const drift = planDriftResponse.parse(
+      await okJson(await send(tokenCoach, 'GET', `/v1/meal-plans/${live.planId}/drift`)),
+    );
+    expect(drift.ruleConflicts).toMatchObject([{ foodName: egg.name, rule: 'vegan' }]);
   });
 });

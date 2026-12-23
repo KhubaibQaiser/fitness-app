@@ -783,10 +783,43 @@
               },
               "required": ["itemId", "foodId", "foodName", "day", "mealIndex", "allergen"]
             },
-            "description": "The live version's items whose food carries an allergen of the new restrictions; empty when nothing is flagged."
+            "description": "The live version's items whose food carries an allergen of the new restrictions."
+          },
+          "ruleConflicts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodName": {
+                  "type": "string"
+                },
+                "day": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "mealIndex": {
+                  "type": "integer"
+                },
+                "rule": {
+                  "type": "string",
+                  "enum": ["halal", "vegetarian", "vegan", "no_beef", "no_pork", "no_alcohol"]
+                }
+              },
+              "required": ["itemId", "foodId", "foodName", "day", "mealIndex", "rule"]
+            },
+            "description": "The live version's items whose food breaks a food rule of the new restrictions, each with the first rule it breaks. An item can be in conflicts too."
           }
         },
-        "required": ["planFlagged", "plan", "conflicts"],
+        "required": ["planFlagged", "plan", "conflicts", "ruleConflicts"],
         "description": "A dry run of PUT /v1/clients/{clientId}/dietary-profile. Writes nothing."
       },
       "FoodList": {
@@ -1263,6 +1296,39 @@
           },
           "allergens": {
             "$ref": "#/components/schemas/PlanAllergenCheck"
+          },
+          "ruleConflicts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "itemId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodName": {
+                  "type": "string"
+                },
+                "day": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "mealIndex": {
+                  "type": "integer"
+                },
+                "rule": {
+                  "type": "string",
+                  "enum": ["halal", "vegetarian", "vegan", "no_beef", "no_pork", "no_alcohol"]
+                }
+              },
+              "required": ["itemId", "foodId", "foodName", "day", "mealIndex", "rule"]
+            },
+            "description": "The items whose food breaks a food rule of the client's current dietary profile, each with the first rule it breaks. Publish answers 422 FOOD_RULE_CONFLICT while it is not empty. An item can be in allergens.conflicts too."
           }
         },
         "required": [
@@ -1271,7 +1337,8 @@
           "macroTolerancePct",
           "options",
           "optionsInRange",
-          "allergens"
+          "allergens",
+          "ruleConflicts"
         ],
         "description": "Each option of each meal against its meal's share of the plan's energy. Publish needs acknowledgeDrift while any option is out of range."
       },
@@ -2215,9 +2282,25 @@
                   },
                   "required": ["foodName", "allergen"]
                 }
+              },
+              "ruleConflicts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "foodName": {
+                      "type": "string"
+                    },
+                    "rule": {
+                      "type": "string",
+                      "enum": ["halal", "vegetarian", "vegan", "no_beef", "no_pork", "no_alcohol"]
+                    }
+                  },
+                  "required": ["foodName", "rule"]
+                }
               }
             },
-            "required": ["kind", "conflicts"]
+            "required": ["kind", "conflicts", "ruleConflicts"]
           },
           {
             "type": "null"
@@ -4100,6 +4183,11 @@
                       "required": ["type", "code"]
                     },
                     "maxItems": 50
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "The profile version these restrictions were made from, 0 for none. When it is not the client's current one, nothing is saved: 409 DIETARY_PROFILE_CHANGED. Without it the save replaces the current profile."
                   }
                 },
                 "required": ["restrictions"]
@@ -4115,6 +4203,16 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": {}
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -5948,7 +6046,7 @@
         },
         "responses": {
           "200": {
-            "description": "Published plan",
+            "description": "Published plan. The client's drafts with a lower version are closed.",
             "content": {
               "application/json": {
                 "schema": {

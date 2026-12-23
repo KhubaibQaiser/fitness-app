@@ -73,6 +73,18 @@ const wordsOf = (html: string): string | null =>
       .replaceAll('&nbsp;', ' '),
   );
 
+const SIGN =
+  /(?:(?<![<>=])<=?|(?<![-<>=])>=?|(?<![<>=])=<)(?=[\t\p{Zs}]*[.,]?\p{N})|(?<=[\t\p{Zs}])[<>]=?(?=[\t\p{Zs}])/gu;
+
+const wordOf = (sign: string): string => {
+  if (sign.includes('=')) return sign.includes('<') ? 'at most' : 'at least';
+  return sign === '<' ? 'under' : 'over';
+};
+
+const signsAsWords = (words: string): string => words.replace(SIGN, (sign) => ` ${wordOf(sign)} `);
+
+const withoutSigns = (words: string): string => words.replace(/[<>]/g, ' ').replace(/[ \t]+/g, ' ');
+
 const paragraphs = (plainText: string): string =>
   plainText
     .split('\n')
@@ -97,12 +109,12 @@ export const readInstructions = (
   if (words === null) return err({ code: 'INSTRUCTIONS_REFUSED' });
   if (words.replace(HIDDEN, '') !== words) return err({ code: 'INSTRUCTIONS_REFUSED' });
   if (words.trim().length > MAX_INSTRUCTIONS_LENGTH) return err({ code: 'INSTRUCTIONS_TOO_LONG' });
+  const checked = html === undefined ? sanitizeInstructionsText(words) : withoutSigns(words);
+  if (hasContactDetails(deriveInstructionsPlainText(checked)))
+    return err({ code: 'INSTRUCTIONS_CONTACT_DETAILS' });
   const plainText = deriveInstructionsPlainText(
-    html === undefined
-      ? sanitizeInstructionsText(words)
-      : words.replace(/[<>]/g, ' ').replace(/[ \t]+/g, ' '),
+    html === undefined ? checked : withoutSigns(signsAsWords(words)),
   );
-  if (hasContactDetails(plainText)) return err({ code: 'INSTRUCTIONS_CONTACT_DETAILS' });
   if (words.trim() === '') return ok({ richText: '', plainText: '' });
   return ok({ richText: html ?? paragraphs(plainText), plainText });
 };
