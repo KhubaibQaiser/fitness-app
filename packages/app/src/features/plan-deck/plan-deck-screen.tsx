@@ -1,10 +1,11 @@
 'use client';
 
-import { Text, View } from 'tamagui';
+import { View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GdIcon } from '@gymos/ui';
 import { PlanDeckConfirm } from './plan-deck-confirm';
 import { PlanDeckGround } from './plan-deck-ground';
+import { PlanDeckLive } from './plan-deck-live';
 import { PlanDeckMenu } from './plan-deck-menu';
 import { PlanDeckOptionSheet } from './plan-deck-option-sheet';
 import { PlanDeckPage } from './plan-deck-page';
@@ -91,12 +92,11 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
         sheet={m.sheet.shown}
         open={m.sheet.open}
         edit={m.edit}
+        say={m.say}
         onSay={m.onSay}
         onClose={m.sheet.close}
       />
-      <View aria-live="polite" className="sr">
-        <Text key={m.say.n}>{m.say.text}</Text>
-      </View>
+      <PlanDeckLive say={m.say} />
     </PlanDeckGround>
   );
 };

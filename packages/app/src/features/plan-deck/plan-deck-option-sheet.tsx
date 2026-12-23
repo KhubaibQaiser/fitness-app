@@ -7,6 +7,7 @@ import { PlanDeckAddingRow } from './plan-deck-adding-row';
 import { PlanDeckCount } from './plan-deck-count';
 import { PlanDeckFoodRow } from './plan-deck-food-row';
 import { PlanDeckFoodSearch } from './plan-deck-food-search';
+import { PlanDeckLive } from './plan-deck-live';
 import type { PlanDeckSheet } from './plan-deck-view';
 import type { PlanDeckEditModel } from './use-plan-deck-edit';
 import { usePlanDeckOptionSheet } from './use-plan-deck-option-sheet';
@@ -15,12 +16,14 @@ export const PlanDeckOptionSheet = ({
   sheet: s,
   open,
   edit,
+  say,
   onSay,
   onClose,
 }: {
   sheet: PlanDeckSheet | null;
   open: boolean;
   edit: PlanDeckEditModel;
+  say: { text: string; n: number };
   onSay: (text: string) => void;
   onClose: () => void;
 }) => {
@@ -37,6 +40,7 @@ export const PlanDeckOptionSheet = ({
       pinnedFoot
     >
       <View ref={body} className="gd-pls">
+        <PlanDeckLive say={say} />
         {picking !== null && s.edit !== null ? (
           <PlanDeckFoodSearch
             label={picking.kind === 'add' ? 'Add a food' : `Swap ${picking.row.name}`}
