@@ -114,6 +114,7 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
             <PlanDeckHead
               v={v}
               notice={m.notice}
+              onReread={m.stale ? m.retry : null}
               review={
                 m.publish.review === null
                   ? null

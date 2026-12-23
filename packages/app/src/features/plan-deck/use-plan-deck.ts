@@ -131,6 +131,7 @@ export const usePlanDeck = (clientId: string) => {
   const state =
     stamp.page?.state ??
     holdPlan(held, next, { planId, checking: drift.isFetching || diff.isFetching });
+  const stale = stamp.page === null && next.kind === 'error' && state.kind === 'plan';
   const client = stamp.page?.detail ?? detail.data;
   const shownNow = state.kind === 'plan' ? state : null;
   useEffect(() => {
@@ -167,8 +168,9 @@ export const usePlanDeck = (clientId: string) => {
 
   // No failure goes unseen (owner's error rule): a failed read, and a generate failure that is not the server's
   // answer, are logged with what they were for. No names or other personal data.
-  const failed = state.kind === 'error' ? state.failure : null;
-  const failCause = state.kind === 'error' ? state.cause : null;
+  const broken = state.kind === 'error' ? state : stale ? next : null;
+  const failed = broken?.failure ?? null;
+  const failCause = broken?.cause ?? null;
   useEffect(() => {
     if (failed === null) return;
     console.error('[plan.read] failed', { clientId, planId, failure: failed, cause: failCause });
@@ -257,9 +259,14 @@ export const usePlanDeck = (clientId: string) => {
     });
   };
 
+  const readAt = useRef(plan.dataUpdatedAt);
+  readAt.current = plan.dataUpdatedAt;
+  const [asked, setAsked] = useState<number | null>(null);
+  const owed = !stale && asked === plan.dataUpdatedAt;
   const retry = () => {
     void detail.refetch();
     if (planId !== null) {
+      setAsked(readAt.current);
       void plan.refetch();
       void drift.refetch();
       if (plan.data?.plan.status === 'DRAFT') void diff.refetch();
@@ -345,7 +352,8 @@ export const usePlanDeck = (clientId: string) => {
         : null,
     plans: detail.data?.plans ?? NO_PLANS,
     reading: detail.isFetching || plan.isFetching,
-    checking: plan.isFetching || drift.isFetching || diff.isFetching || edit.unknown,
+    checking: plan.isFetching || drift.isFetching || diff.isFetching || owed,
+    stale,
     unsaved: edit.unsaved,
     unsure: edit.unsure,
     say: setSay,
@@ -362,8 +370,27 @@ export const usePlanDeck = (clientId: string) => {
     if (notice !== null) scroller.current?.scrollTo({ top: 0 });
   }, [notice]);
 
+  const wasStale = useRef(false);
+  useEffect(() => {
+    const read = wasStale.current && !stale;
+    wasStale.current = stale;
+    if (!read || document.activeElement !== document.body) return;
+    const to = publish.open
+      ? document.querySelector<HTMLElement>('.gd-pls [data-focus="keep"]')
+      : scroller.current?.querySelector('h1');
+    to?.focus({ preventScroll: true });
+  }, [stale, publish.open]);
+
   return {
     state,
+    stale,
+    covered:
+      sheetShown ||
+      publish.open ||
+      draft.rename.open ||
+      draft.discard.open ||
+      adding.choice.open ||
+      adding.remove.open,
     view,
     name: detail.data?.client.name ?? null,
     // Hidden while loading and on error (5.2).

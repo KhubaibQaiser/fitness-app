@@ -11,6 +11,13 @@ vi.mock('@gymos/ui', () => ({
 const { planDeckWebCss } = await import('./plan-deck-web-css');
 
 describe('the Plan web CSS', () => {
+  it('the main button fades while a sheet covers it, as on the client page (Review K, 631-2)', () => {
+    const css = planDeckWebCss();
+    expect(css).toContain('.gd-pl .pl-a{transition:opacity var(--t-move),visibility 0s;}');
+    expect(css).toContain(
+      '.gd-pl.cov .pl-a{opacity:0;visibility:hidden;transition:opacity var(--t-move),visibility 0s var(--t-move);}',
+    );
+  });
   it('reduced motion hides the outgoing stage word instead of leaving it on top (7.10)', () => {
     expect(planDeckWebCss()).toContain('.gd-pl.rm .roll .r-out{display:none;}');
   });
