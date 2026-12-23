@@ -297,7 +297,7 @@ export type OnboardClientInput = {
     targetKcal?: number;
   };
   dietary?: Restriction[];
-  /** The intake draft this finishes: deleted with the create when it is the coach's own. */
+  /** The intake draft this finishes: its id becomes the client's; 409 `DRAFT_GONE` when it is not a live draft of the coach's. */
   draftId?: string;
 };
 
