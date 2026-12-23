@@ -2050,12 +2050,13 @@ describe("applying a check-in's new targets keeps the live plan's meal count (O5
     await setWorkspaceMealCount(manifest.aiConfig.mealCount);
   });
 
-  type Live = { status: 'PUBLISHED' | 'NEEDS_REVIEW'; mealCount?: 3 | 4 | 5 };
+  type Live = { status: 'PUBLISHED' | 'NEEDS_REVIEW' | 'DRAFT'; mealCount?: 3 | 4 | 5 };
   const published = (mealCount?: 3 | 4 | 5): Live => ({
     status: 'PUBLISHED',
     ...(mealCount === undefined ? {} : { mealCount }),
   });
   const held = (mealCount: 3 | 4 | 5): Live => ({ status: 'NEEDS_REVIEW', mealCount });
+  const draft = (mealCount: 3 | 4 | 5): Live => ({ status: 'DRAFT', mealCount });
 
   it.each([
     { name: 'live plan of 3', versions: [published(3)], workspace: 4, expected: 3 },
@@ -2072,6 +2073,12 @@ describe("applying a check-in's new targets keeps the live plan's meal count (O5
       expected: 4,
     },
     { name: 'newest of two held', versions: [held(4), held(5)], workspace: 3, expected: 5 },
+    {
+      name: 'published under a newer draft',
+      versions: [published(4), draft(5)],
+      workspace: 3,
+      expected: 4,
+    },
   ] as const)(
     '$name, workspace setting $workspace: $expected meals',
     async ({ versions, workspace, expected }) => {
@@ -2104,7 +2111,12 @@ describe("applying a check-in's new targets keeps the live plan's meal count (O5
       if (!checkIn) throw new Error('check-in insert failed');
       for (const [index, { status, mealCount }] of versions.entries()) {
         await addPlan(
-          { clientId, version: index + 1, status, publishedAt: '2026-07-01T09:00:00Z' },
+          {
+            clientId,
+            version: index + 1,
+            status,
+            ...(status === 'DRAFT' ? {} : { publishedAt: '2026-07-01T09:00:00Z' }),
+          },
           { days: [1], ...(mealCount === undefined ? {} : { mealCount }) },
         );
       }
