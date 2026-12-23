@@ -1202,6 +1202,10 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 5. **Brought up to main on 2026-12-18.** The page moved from `(coach)/(panel)` to `(coach)/(viewport)` (shell v2, O362), with the client gate in the page as the check-in has it (O365); the screen no longer reads the theme mode (ADR-0028 Decision 5.3: dark comes from `html.t_dark`); navigation goes through `useAppRouter`, so it carries its transition type (PR 508).
 6. **Rows to direction A (O401, 2026-12-18).** Each option is a card with one food per line and the amount in its own column; from 1024 the meals stack in one column and a meal's options sit side by side; the option sheet's food names wrap. A draft with a live version marks its changes on the food from `GET /v1/meal-plans/{id}/diff` and is not shown until that read answers. `rows-v1/` is in the PR; `design.md` 3.2, 5.4, 5.5 and 5.8 follow it.
 
+### 2026-12-23, Plan (S06): older drafts close on publish (web)
+
+1. The review sheet's first line ends with "Draft version 29 will be closed." (O508). It names only drafts with a lower version than the one being published, from the plan list the page already has. It goes live after the server closes them.
+
 ### 2026-12-23, Plan (S06): a new plan after a discarded draft (web)
 
 1. The plan name and the safety reason were built in part 2 and match v5. Once a draft is made, both fields are emptied: a coach who discards that draft and generates again is asked for the reason again, and the audit log never gets a reason given for another plan.
