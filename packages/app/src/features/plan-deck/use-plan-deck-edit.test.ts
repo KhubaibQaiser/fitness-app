@@ -233,6 +233,19 @@ describe('swap, remove and add', () => {
     expect(say).toHaveBeenCalledWith('Food swapped.');
     expect(hook().bump).toEqual({ optionKey: '1.2', n: 1 });
   });
+  it('after a swap no amount of the old food is sent or shown, only the server’s (O513)', async () => {
+    hook().step(rice, 1);
+    hook().step(rice, 1);
+    hook().startSwap(rice);
+    hook().choose(chicken);
+    expect(m.sent.map((call) => call.ops[0]?.op)).toEqual(['set-portion', 'swap']);
+    sent(0).ok();
+    await settled();
+    sent(1).ok();
+    await settled();
+    expect(m.sent).toHaveLength(2);
+    expect(hook().amountOf({ ...rice, grams: 45 })).toBe(45);
+  });
   it('an amount save that ends during a swap leaves the swap busy', async () => {
     hook().step(rice, 1);
     hook().startSwap(rice);
