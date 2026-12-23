@@ -254,7 +254,7 @@ Banner: the recessed well fill with a 1 px inner line of its colour at 62%, radi
 | The preview says beyond the recommended pace     | `over`, `alert` | "Beyond the recommended Aggressive pace"         | "This may not be healthy for every client. Review at check-in." |
 | The server limited the pace                      | `over`, `alert` | "Pace limited by the calorie floor"              | "The minimum for this client is {n} kcal/day ({−0.4 kg/wk})."   |
 
-They sit inside the Goal well, 8 under the helper and 8 apart. Each shows on its own condition, so at 1,000 kcal the first two show together. Above the Activity well, on `over`: medical flags, the `heart` icon, "Physician clearance required" and intake's sentence; no date of birth, the `alert` icon, "No date of birth on file", "A calorie target needs {first name}'s age." and the link "Add a date of birth" (O498).
+They sit inside the Goal well, 8 under the helper and 8 apart. Each shows on its own condition, so at 1,000 kcal the first two show together. Above the Activity well, on `over`: medical flags, the `heart` icon, "Physician clearance required" and intake's sentence; no date of birth, the `alert` icon, "No date of birth on file", "A calorie target needs {first name}'s age." and the link "Add a date of birth" (O498), which opens the calendar of 9.58 there (O503).
 
 A save with no date of birth answers with the alert well "A goal needs a date of birth", "Add {first name}'s date of birth, then set the goal." A save the server refuses (`NUTRITION_REFUSAL`): "Calories cannot support the minimum macros", "The safe calorie target cannot fit minimum protein and fat. Choose a gentler pace.", and the button keeps "Save goal".
 
@@ -274,7 +274,7 @@ The shared sheet over the panel, at the panel's own width (480, or 372), or the 
 
 ### 5.13 The impact on a published plan
 
-After the wells, only when saving would move the published plan to Needs review (the preview route's answer): a banner on `flag` with `warn`, "Saving puts plan v{n} into Needs review", then one sentence for each conflict, "Day {d}, meal {m}: {food} has {allergen}." With no published plan there is no banner and no question.
+After the wells, only when saving would move the published plan to Needs review (the preview route's answer): a banner on `flag` with `warn`, "Saving puts plan v{n} into Needs review", then one sentence for each food, "{food} has {allergen}." (The file says "Day {d}, meal {m}: …", but a plan's `day` is now its option number, so the build leaves it out.) With no published plan there is no banner and no question.
 
 **Saving with an impact asks first** (9.54; O499): "Hold plan v{n} for review?", "{n} foods in the published plan have {allergen}. Saving moves the plan to Needs review until they change." (one food: "1 food … has … until it changes."), "Keep editing" and "Save and hold". Measured 360 × 216 at 540, 392.
 
@@ -401,6 +401,10 @@ Live region: "Saving", "Saved", the problems of a failed submit, the calendar's 
 | O480   | "Weigh-in and vitals (Recommended)"                                                                                |
 | O481   | "Automatic, read-only (Recommended)"                                                                               |
 | O482   | "Estimate only"                                                                                                    |
+| O498   | "Block until added (Recommended)"                                                                                  |
+| O499   | "Keep all five (Recommended)"                                                                                      |
+| O503   | "Yes, calendar there (Recommended)"                                                                                |
+| O505   | "Fade the button (Recommended)"                                                                                    |
 
 ## 13. Acceptance
 
@@ -454,6 +458,9 @@ All settled on 2026-12-23. The numbers are the ones the rest of this doc uses.
 Still open:
 
 16. **Not measured**: contrast, 200% text, right-to-left, Safari, Firefox, a real phone, a screen reader.
-17. **The client page's primary shows through the panel's glass** at 1440 when a check-in is due. Measured in the build, the Waist placeholder over it is 1.75:1. The approved file's client had no such button, so the file never showed it.
+17. **A save with no clear answer**: the build says "The vitals may not be saved." ("The goal …", "The dietary profile …"), because the first try may have worked, and the leaving dialog then says "Leave before it's confirmed?", "Stay here" and "Leave". These words are the builder's and wait for the owner. An offline or refused save keeps section 6's words.
+18. **The browser's own Back** leaves without asking. No documented way to ask was found; the owner has the question.
+
+Settled since: the client page's primary no longer shows through the panel's glass; it fades while a form covers the page (O505).
 
 Truth-check, 2026-12-23: boxes measured from the approved file in headless Chromium; values read from its code; words copied from its script; rulings as relayed by the coordinating session.
