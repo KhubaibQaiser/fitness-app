@@ -7,11 +7,13 @@ let api: typeof Client.api;
 let ApiError: typeof Client.ApiError;
 let configureApiClient: typeof Client.configureApiClient;
 let isTimeout: typeof Client.isTimeout;
-let saveSignal: typeof Client.saveSignal;
+let ensureFreshSession: typeof Client.ensureFreshSession;
+let requestSignal: typeof Client.requestSignal;
 
 beforeEach(async () => {
   vi.resetModules();
-  ({ api, ApiError, configureApiClient, isTimeout, saveSignal } = await import('./client'));
+  ({ api, ApiError, configureApiClient, ensureFreshSession, isTimeout, requestSignal } =
+    await import('./client'));
 });
 
 afterEach(() => {
@@ -775,11 +777,86 @@ describe('contracts client — a server that never answers', () => {
     await expectLimit(save(), 65_000);
   });
 
-  it('puts no limit on a read', async () => {
+  it.each([
+    ['a list', () => api.notes.list(id)],
+    ['the pulse', () => api.pulse()],
+    ['a PDF', () => api.plans.dietPlanPdf(id)],
+    ['the public settings', () => api.publicConfig()],
+  ] as const)('ends a read after 30 seconds: %s', async (_name, read) => {
+    await expectLimit(read(), 30_000);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('keeps a read that takes 25 seconds', async () => {
+    serve(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 25_000));
+      return jsonResponse({ items: [] }, 200);
+    });
     const outcome = outcomeOf(api.notes.list(id));
-    await vi.advanceTimersByTimeAsync(600_000);
+    await vi.advanceTimersByTimeAsync(24_999);
     expect(outcome.state).toBe('waiting');
-    expect(sent[0]?.signal).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(outcome.state).toBe('answered');
+  });
+
+  it('ends a read whose answer stops halfway', async () => {
+    serve((_url, signal) =>
+      Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => neverAnswers(signal),
+      } as unknown as Response),
+    );
+    await expectLimit(api.notes.list(id), 30_000);
+  });
+
+  it('a renewal without an answer ends every waiting call, signs nobody out, and still counts when it lands late', async () => {
+    let token = 'old';
+    let land: (response: Response) => void = () => undefined;
+    let renewals = 0;
+    const onAuthFailure = vi.fn();
+    configureApiClient({
+      clientPlatform: 'mobile',
+      getAccessToken: () => token,
+      setAccessToken: (next) => {
+        token = next ?? 'cleared';
+      },
+      onAuthFailure,
+    });
+    globalThis.fetch = vi.fn((url: string, init?: RequestInit) => {
+      if (url.endsWith('/v1/auth/refresh')) {
+        renewals += 1;
+        return new Promise<Response>((resolve) => {
+          land = resolve;
+        });
+      }
+      const headers = init?.headers as Record<string, string>;
+      return Promise.resolve(
+        headers.authorization === 'Bearer new'
+          ? jsonResponse({ items: [] }, 200)
+          : jsonResponse({ code: 'AUTH_REQUIRED', title: 'Expired' }, 401),
+      );
+    }) as unknown as typeof fetch;
+
+    const waiting = [
+      api.notes.list('a'),
+      api.notes.list('b'),
+      api.dietary.put(id, []),
+      ensureFreshSession(),
+    ].map(outcomeOf);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(waiting.map((o) => [o.state, isTimeout(o.error)])).toEqual(
+      waiting.map(() => ['failed', true]),
+    );
+    expect(renewals).toBe(1);
+    expect(onAuthFailure).not.toHaveBeenCalled();
+    expect(token).toBe('old');
+
+    land(jsonResponse({ accessToken: 'new' }, 200));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(token).toBe('new');
+    await expect(api.notes.list('a')).resolves.toEqual({ items: [] });
+    expect(renewals).toBe(1);
   });
 
   it('ends a save whose answer stops halfway', async () => {
@@ -829,19 +906,28 @@ describe('contracts client — a server that never answers', () => {
   });
 });
 
-describe('contracts client — the signal of a save', () => {
+describe('contracts client — the signal of a request', () => {
   it('ends on whichever comes first, the caller or the limit', () => {
     const caller = new AbortController();
-    const signal = saveSignal({ signal: caller.signal });
+    const signal = requestSignal({ signal: caller.signal });
     expect(signal.aborted).toBe(false);
     const left = new Error('the coach left');
     caller.abort(left);
     expect(signal.aborted).toBe(true);
     expect(signal.reason).toBe(left);
+    expect(isTimeout(signal.reason)).toBe(false);
+  });
+
+  it('does not take a call that was cancelled on purpose for one that ran out of time', () => {
+    const caller = new AbortController();
+    const signal = requestSignal({ signal: caller.signal });
+    caller.abort();
+    expect((signal.reason as Error).name).toBe('AbortError');
+    expect(isTimeout(signal.reason)).toBe(false);
   });
 
   it('keeps the limit when the caller passes a signal', async () => {
-    const signal = saveSignal({ signal: new AbortController().signal, limitMs: 5 });
+    const signal = requestSignal({ signal: new AbortController().signal, limitMs: 5 });
     await vi.waitFor(() => expect(signal.aborted).toBe(true));
     expect(isTimeout(signal.reason)).toBe(true);
   });

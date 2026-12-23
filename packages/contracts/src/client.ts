@@ -163,10 +163,13 @@ type RequestOptions = {
   limitMs?: number;
 };
 
-const SAVE_LIMIT_MS = 30_000;
+const REQUEST_LIMIT_MS = 30_000;
 const PLAN_LIMIT_MS = 65_000;
 
-export const saveSignal = ({ signal, limitMs = SAVE_LIMIT_MS }: RequestOptions): AbortSignal => {
+export const requestSignal = ({
+  signal,
+  limitMs = REQUEST_LIMIT_MS,
+}: RequestOptions): AbortSignal => {
   const limit = AbortSignal.timeout(limitMs);
   return signal === undefined ? limit : AbortSignal.any([signal, limit]);
 };
@@ -343,7 +346,7 @@ export const ensureFreshSession = (): Promise<boolean> => {
   inFlightRefresh ??= refreshAcrossTabs().finally(() => {
     inFlightRefresh = null;
   });
-  return inFlightRefresh;
+  return waitWhile(inFlightRefresh, requestSignal({}));
 };
 
 /** The `accessExp` the proactive timer was last set for; a new one starts a new timer. */
@@ -452,13 +455,7 @@ const send = (
   path: string,
   body?: unknown,
   options: RequestOptions = {},
-): Promise<Response> =>
-  attempt(
-    method,
-    path,
-    body,
-    method === 'GET' ? options : { ...options, signal: saveSignal(options) },
-  );
+): Promise<Response> => attempt(method, path, body, { ...options, signal: requestSignal(options) });
 
 const request = async <TResponse>(
   method: 'GET' | 'POST' | 'PUT' | 'PATCH',
