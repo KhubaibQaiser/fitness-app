@@ -7,8 +7,9 @@ import {
   ROSTER_SORTS,
   ROSTER_STATUS_FILTERS,
 } from '@gymos/modules/coaching';
-import { MAX_PORTION_GRAMS } from '@gymos/modules/nutrition';
+import { isKnownRestriction, MAX_PORTION_GRAMS } from '@gymos/modules/nutrition';
 import { CURRENCY_CODES, LOCALE_CODES } from '@gymos/modules/tenancy';
+import { unknownFoodRuleCode } from './problems';
 
 /** Request/response DTOs — the OpenAPI contract source. */
 
@@ -141,7 +142,19 @@ export const onboardClientBody = z.object({
     bodyFatPct: z.number().min(2).max(70).optional(),
     targetKcal: z.number().int().min(800).max(8000).optional(),
   }),
-  dietary: z.array(restrictionSchema).max(50).optional(),
+  dietary: z
+    .array(
+      restrictionSchema.superRefine((restriction, ctx) => {
+        if (isKnownRestriction(restriction)) return;
+        ctx.addIssue({
+          code: 'custom',
+          path: ['code'],
+          message: unknownFoodRuleCode(restriction.code),
+        });
+      }),
+    )
+    .max(50)
+    .optional(),
   draftId: z.uuid().optional().openapi({
     description:
       "The intake draft this finishes. It is deleted with the create and the client takes its id, so one draft makes one client. Any id that is not a live draft of the signed-in coach's answers 409 `DRAFT_GONE` and creates nothing.",

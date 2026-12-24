@@ -8,12 +8,25 @@ import {
   saveActiveGoal,
   setGoalStatus,
 } from '@gymos/modules/coaching';
-import { getActiveProfile, previewProfile, putProfile } from '@gymos/modules/nutrition';
+import {
+  getActiveProfile,
+  newUnknownRestrictions,
+  previewProfile,
+  putProfile,
+} from '@gymos/modules/nutrition';
 import { json, jsonBody, problemDocs, type GymosApp } from '../http';
-import { ProblemError } from '../problems';
+import { ProblemError, unknownFoodRuleCode, validationProblem } from '../problems';
 import { notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
+
+const unknownRestrictionsProblem = (unknown: { index: number; code: string }[]): ProblemError =>
+  validationProblem(
+    unknown.map(({ index, code }) => ({
+      path: ['restrictions', index, 'code'],
+      message: unknownFoodRuleCode(code),
+    })),
+  );
 
 export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void => {
   const { db, authorizeClient, asCoach, requireCoachId, resolveTenantManifest } = bind;
@@ -100,6 +113,9 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
         version,
       );
       if (!result.ok) {
+        if (result.error.code === 'UNKNOWN_RESTRICTIONS') {
+          throw unknownRestrictionsProblem(result.error.unknown);
+        }
         throw new ProblemError(
           409,
           result.error.code,
@@ -129,7 +145,11 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       // Only someone who can save can preview a save: the PUT's action and its coach requirement.
       await authorizeClient(c, 'dietary.write', clientId);
       requireCoachId(c.get('principal'));
-      return c.json(await previewProfile(db, clientId, c.req.valid('json').restrictions), 200);
+      const { restrictions } = c.req.valid('json');
+      const stored = (await getActiveProfile(db, clientId))?.restrictions ?? [];
+      const unknown = newUnknownRestrictions(restrictions, stored);
+      if (unknown.length > 0) throw unknownRestrictionsProblem(unknown);
+      return c.json(await previewProfile(db, clientId, restrictions), 200);
     },
   );
 
