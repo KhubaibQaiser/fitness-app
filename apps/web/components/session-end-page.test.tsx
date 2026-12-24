@@ -149,6 +149,19 @@ describe('a page of the app and its session', () => {
     document.cookie = 'gymos_hint=; max-age=0; path=/';
   });
 
+  it('a restored page of a live session loads afresh and keeps what it had', () => {
+    localStorage.clear();
+    document.cookie = `gymos_hint=1.${Math.floor(Date.now() / 1000) + 3600}; path=/`;
+    localStorage.setItem('gymos.clients.counts.v1', '1');
+    localStorage.setItem('gymos.palette.recentClients:h:u', '1');
+    draw(<Session />);
+    show(true);
+    expect(here.reload).toHaveBeenCalledOnce();
+    expect(localStorage).toHaveLength(2);
+    localStorage.clear();
+    document.cookie = 'gymos_hint=; max-age=0; path=/';
+  });
+
   it('goes to sign in when another tab signs out', async () => {
     draw(<Session />);
     await signOutElsewhere();

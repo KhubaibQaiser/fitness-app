@@ -4,7 +4,11 @@ import { useEffect } from 'react';
 import { configureApiClient, retryPendingSignOut } from '@gymos/contracts';
 import { isWeb } from '@gymos/platform';
 import { clearAccountStorage } from '../shell/account-storage';
-import { getSessionPresence, setSessionPresence } from '../shell/session-presence';
+import {
+  getSessionPresence,
+  leaveRestoredPage,
+  setSessionPresence,
+} from '../shell/session-presence';
 import { useAfterSessionChange } from '../shell/use-after-session-change';
 import {
   onWebAuthFailure,
@@ -49,7 +53,7 @@ export const useSignOutSync = (): void => {
     if (!isWeb) return undefined;
     const startAfresh = (e: PageTransitionEvent) => {
       if (!e.persisted || window.location.pathname === '/login') return;
-      setSessionPresence(false);
+      leaveRestoredPage();
       window.location.reload();
     };
     window.addEventListener('pageshow', startAfresh);

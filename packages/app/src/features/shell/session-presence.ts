@@ -26,10 +26,19 @@ export const hasSignedOutHere = (): boolean => signedOutHere;
 
 export const getServerSessionPresenceSnapshot = (): boolean => false;
 
+const notify = (): void => {
+  for (const listener of listeners) listener();
+};
+
+export const leaveRestoredPage = (): void => {
+  signedOutHere = true;
+  notify();
+};
+
 export const setSessionPresence = (present: boolean): void => {
   if (isWeb) signedOutHere = !present;
   else if (present) storage.setItem(AUTH_HINT_KEY, '1');
   else storage.removeItem(AUTH_HINT_KEY);
   if (!present) clearAccountStorage();
-  for (const listener of listeners) listener();
+  notify();
 };
