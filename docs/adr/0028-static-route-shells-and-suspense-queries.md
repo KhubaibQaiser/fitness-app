@@ -18,6 +18,8 @@ QueryErrorResetBoundary
         the reader     useSuspenseQuery(xQueryOptions()), no pending or error branch
 ```
 
+The `AppErrorBoundary` on `main` cannot do this yet: its retry does not reset the query. The spike adds an optional `fallback(retry)` prop for it, and the first converted screen brings that prop.
+
 **What it changes in Decision 3.**
 
 - "Native keeps its screens, stacks and `useQuery`" becomes: a shared screen converted to this structure reads with `useSuspenseQuery` on native too. Screens not yet converted keep `useQuery`.
@@ -30,12 +32,12 @@ QueryErrorResetBoundary
 
 - React Native: "React Native now fully supports Concurrent React features like Suspense and Transitions" (https://reactnative.dev/blog/2024/10/23/the-new-architecture-is-here). This app runs the New Architecture.
 - TanStack Query: with `useSuspenseQuery`, "data is guaranteed to be defined"; a failed background refetch keeps the cached data (https://tanstack.com/query/v5/docs/framework/react/guides/suspense). Its React Native page lists no limit on suspense (https://tanstack.com/query/v5/docs/framework/react/react-native).
-- Seen on web (localhost) and in the iPhone 17 Pro simulator (Expo Go): the skeleton first with Save disabled, the error state and Try again, a cached return visit with no skeleton, a failed background read leaving the form in place, and a save that keeps the same field mounted.
+- Seen on web (localhost) and in the iPhone 17 Pro simulator (Expo Go): the skeleton first with Save disabled, the error state and Try again, a cached return visit with no skeleton, a failed background read leaving the form in place (on native it was not confirmed that the refetch was sent), and a save that keeps the same field mounted.
 - Web: the route still builds as a static shell (`pnpm --filter @gymos/web build`, run before the last fix commit).
 
 **Limits of the evidence.** One screen, one query, no route id and no filters. Not checked: Android, a release build, a real device, light theme on native. In a development build React Native shows its error overlay over the error state. The skeleton-to-screen 1 px check (`route-skeletons.spec.ts`) has no case for this route yet.
 
-**Open before a roll-out.** A screen that waits on an id or changes filters needs the `enabled` and key-change rules above, and no screen has proven those under this structure yet. A draft survives a background refetch; the owner ruled on 2026-12-22 that the draft is kept and a notice says a newer saved version exists, and the spike screen does that.
+**Open before a roll-out.** A screen that changes filters needs the key-change rule above. A screen that waits on an id cannot use `enabled`, which `useSuspenseQuery` does not take, so it draws the reader only once the id is known. No screen has proven either under this structure yet. A draft survives a background refetch; the owner ruled on 2026-12-22 that the draft is kept and a notice says a newer saved version exists, and the spike screen does that.
 
 ## Revision 2026-12-14
 
@@ -213,7 +215,7 @@ Redirects happen in the browser before first paint, with no flash of the wrong s
 
 **Static prerender.** With Cache Components on, Next prerenders client components at build time, where there is no session and no absolute API origin. The components that call suspense queries render only in the browser (the existing `mounted` gate, or a client-only boundary), so the build emits the `loading.tsx` skeleton and never runs a query.
 
-**Native.** Native keeps its screens, stacks and `useQuery`. The shared hooks in `packages/app` expose their query options (`queryOptions` factories with the same keys), so web screens read them with `useSuspenseQuery` and native with `useQuery`, from one source. Moving native to suspense is not part of this ADR.
+**Native.** Native keeps its screens, stacks and `useQuery`. The shared hooks in `packages/app` expose their query options (`queryOptions` factories with the same keys), so web screens read them with `useSuspenseQuery` and native with `useQuery`, from one source. Moving native to suspense is not part of this ADR (changed by the revision of 2026-12-22 above).
 
 ### 4. The rest of the recommendation, under "No device storage"
 
@@ -317,5 +319,5 @@ These reopen a part of the design, not the rewrite itself (the owner ruled it do
 - Suspense key-change handling keeps regressing (filters flashing the fallback) in review or e2e.
 - The owner reopens device storage (a persisted cache) beyond the brand exception (O360), or a bootstrap route is approved.
 - Gym-specific login addresses (subdomains, O361) are taken up: the login page can then show the gym's brand.
-- Per-user data must be in the first HTML (for example a shared public page), or the native app moves to suspense.
+- Per-user data must be in the first HTML (for example a shared public page), or the native app moves to suspense (taken up by the revision of 2026-12-22).
 - Next's next major makes `cacheComponents` and `partialPrefetching` the default and removes the flags (drop them from the config then).
