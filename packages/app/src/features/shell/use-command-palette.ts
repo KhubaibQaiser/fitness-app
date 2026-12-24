@@ -8,8 +8,10 @@ import { askForNewIntake } from '../intake-deck/intake-new-asked';
 import { paletteKeyAction } from './palette-key';
 import { NEW_CLIENT_OPTION_ID, paletteOptions, type PaletteOption } from './palette-options';
 import { readRecentClients, rememberClient } from './recent-clients';
+import { oneHrefPerRoute } from './route-map';
 import { PALETTE_MEDIA } from './shell-layout';
 import { useAppRouter } from './use-app-router';
+import { useRoutePrefetch } from './use-route-prefetch';
 
 export type PaletteStatus = 'recent' | 'loading' | 'ready' | 'empty' | 'error';
 
@@ -93,6 +95,7 @@ export const useCommandPalette = (onClose: () => void) => {
           : 'ready';
   const options = paletteOptions(status === 'recent' ? recent : status === 'ready' ? found : []);
   const active = options[Math.min(index, options.length - 1)];
+  useRoutePrefetch(oneHrefPerRoute(options.map((option) => option.href)));
 
   const choose = (option: PaletteOption) => {
     if (option.client && userId !== undefined) rememberClient(userId, option.client);
