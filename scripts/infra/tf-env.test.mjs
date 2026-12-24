@@ -4,8 +4,9 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(new URL('./tf-env.sh', import.meta.url));
-const NEW = 'new-'.repeat(5);
-const OLD = 'old-'.repeat(5);
+const NEW = 'new1'.repeat(5);
+const OLD = 'old1'.repeat(5);
+const TOO_SHORT = 'only15lettersxx';
 
 function source(env) {
   return spawnSync('bash', ['-ec', '. "$1" && printf %s "$TF_ENCRYPTION"', 'bash', script], {
@@ -37,16 +38,29 @@ for (const name of ['GYMOS_STATE_PASSPHRASE', 'TF_STATE_PASSPHRASE']) {
 
   for (const [problem, value] of [
     ['empty', ''],
-    ['too short', 'only-15-letters'],
+    ['too short', TOO_SHORT],
   ]) {
     test(`${name} ${problem} stops the job without printing a value`, () => {
       const { status, stdout, stderr } = source({ ...valid, [name]: value });
       assert.notEqual(status, 0);
       assert.equal(stdout, '');
       assert.match(stderr, new RegExp(name));
-      for (const secret of [NEW, OLD, 'only-15-letters']) {
+      for (const secret of [NEW, OLD, TOO_SHORT]) {
         assert.ok(!stderr.includes(secret));
       }
     });
   }
+}
+
+for (const character of ['-', '"', '\\', '$', '%', ' ', '\n']) {
+  test(`GYMOS_STATE_PASSPHRASE with ${JSON.stringify(character)} stops the job without printing it`, () => {
+    const { status, stdout, stderr } = source({
+      GYMOS_STATE_PASSPHRASE: `${NEW}${character}${NEW}`,
+      TF_STATE_PASSPHRASE: OLD,
+    });
+    assert.notEqual(status, 0);
+    assert.equal(stdout, '');
+    assert.match(stderr, /GYMOS_STATE_PASSPHRASE.*letters and digits/);
+    assert.ok(!stderr.includes(NEW));
+  });
 }
