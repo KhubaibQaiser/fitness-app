@@ -198,7 +198,8 @@ describe('the head script splash sky (O646)', () => {
   it.each([
     ['/login', null],
     ['/', JSON.stringify(GREEN)],
-  ])('sets the sky on %s too, for a splash the app turns on later', (path, stored) => {
+    ['/', new Error('SecurityError')],
+  ])('sets the sky on %s with stored value %s', (path, stored) => {
     expect(skyOf(bootstrap(path, stored).properties)).toEqual(skyAt(13));
   });
 });

@@ -7,7 +7,7 @@
 - **State:** approved 2026-12-24 (O623). His words are in section 10.
 - **Shared parts:** the sky, its two light pools, the ink colours, the wordmark's type and the motion curves are Glass Deck's, in [`../shared/design.md`](../shared/design.md). This doc states only what the icon and splash add.
 - **How values were found.** "Read" means read from the file's JavaScript and CSS. "Measured" would mean read from a browser's layout: nothing here is measured, because the icon is one drawing in a 512 by 512 box and every position is in the file. "Proposed default" marks a value the file does not give. "Not specified" marks a gap, listed under [Open points](#11-open-points).
-- **What exists in code today, and must keep working:** the four icon files (`apps/web/app/icon.png`, `apps/web/app/apple-icon.png`, `apps/web/public/icon-192.png`, `apps/web/public/icon-512.png`), the manifest (`apps/web/app/manifest.ts`), and the first-visit splash (`apps/web/components/brand-splash.tsx` and the `.brand-splash` rules in `apps/web/app/globals.css`: ADR-0028 W4b, ruling O360). The splash's rule for when it shows and when it ends does not change. Only what it draws changes.
+- **What exists in code today, and must keep working:** the four icon files (`apps/web/app/icon.png`, `apps/web/app/apple-icon.png`, `apps/web/public/icon-192.png`, `apps/web/public/icon-512.png`), the manifest (`apps/web/app/manifest.ts`), and the splash (`apps/web/components/brand-splash.tsx` and the `.brand-splash` rules in `apps/web/app/globals.css`: ADR-0028 W4b, ruling O360). The splash's rule for when it shows and when it ends does not change. Only what it draws changes. In practice the splash is a cover for a rare wait, an app page opened signed in with no stored brand, not something a normal first sign-in shows; the owner kept it so (O675, "Only on a real wait (Recommended)").
 - **Web only.** The phone app's icon and splash (`apps/mobile`) are not part of this design.
 
 ## 1. Purpose
@@ -170,7 +170,7 @@ The splash has two looks, one per theme, and these words: "GymOS" and "Coach". L
 
 ## 6. Motion
 
-One moment, on the first-visit splash only. Read from the file.
+One moment, on the splash only, which shows on a real wait and not on a normal first sign-in (O675, "Only on a real wait (Recommended)"). Read from the file.
 
 | Step | What moves                 | From                              | To        | Duration | Curve                        | Starts at                                                                |
 | ---- | -------------------------- | --------------------------------- | --------- | -------- | ---------------------------- | ------------------------------------------------------------------------ |
@@ -183,7 +183,7 @@ One moment, on the first-visit splash only. Read from the file.
 - **Interrupted:** if the splash ends before the motion does, the splash goes at once; it never waits for the motion (O646).
 - **Reduced motion:** nothing moves; everything is in place at once.
 - **Haptics and sound:** none.
-- **Page-to-page:** when the splash ends, the screen behind it already has the same sky. No hand-off motion is drawn.
+- **Page-to-page:** no hand-off motion is drawn. The splash's sky is the app's sky for the hour, but the two can differ as it ends: on a screen that draws its own shade over the sky (Clients, Inbox), or when the 2 second cap ends it before the app's code has run.
 - **Installed web app:** Android draws its launch screen itself from the icon, the name and one colour, and iPhone shows a still picture. Neither can play this motion. The still is the settled frame.
 
 ## 7. Behaviour
