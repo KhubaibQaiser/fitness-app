@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { GdIconName, GdSegmentedVariant } from '@gymos/ui';
 
 export type GdSegmentedItem = {
@@ -14,6 +15,10 @@ export type GdSegmentedItem = {
   badge?: string | null;
   /** A 12 px `alert` after the label in `over` or `flag`: a problem the item holds while not shown (Plan 17.6). */
   alert?: 'over' | 'flag';
+  disabled?: boolean;
+  done?: boolean;
+  mark?: ReactNode;
+  waits?: boolean;
 };
 
 export type GdSegmentedProps = {
@@ -22,8 +27,7 @@ export type GdSegmentedProps = {
   value: string | null;
   onChange: (id: string) => void;
   variant?: GdSegmentedVariant;
-  /** `pressed` (default) marks the active button `aria-pressed`; `current` marks it `aria-current="page"`. */
-  semantics?: 'pressed' | 'current';
+  semantics?: 'pressed' | 'current' | 'step';
   /** Equal button widths (`flex: 1 1 0`): the tabs and the phone dock. */
   equal?: boolean;
   /** Names the group for assistive technology. */

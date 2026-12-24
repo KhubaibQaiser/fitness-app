@@ -27,7 +27,7 @@ import { resolveWeightKg } from '../client-onboarding/validate-step';
 import { AppScreen } from '../shell/app-screen';
 import { useAppRouter } from '../shell/use-app-router';
 import { GOAL_FIELDS_START, GoalFields, type GoalFieldsValue } from './goal-fields';
-import { GOAL_FORM_FOOTNOTE, GOAL_FORM_SUBTITLE } from './goal-form-copy';
+import { GOAL_FORM_FOOTNOTE, GOAL_FORM_SUBTITLE, goalFormPaceHint } from './goal-form-copy';
 
 const activityLevelFrom = (value: number | null): ActivityLevelValue =>
   ACTIVITY_LEVELS.find((option) => Number(option.value) === value)?.value ?? '1.55';
@@ -139,11 +139,12 @@ export const GoalFormScreen = ({ clientId }: { clientId: string }) => {
 
   const client = detail.data?.client;
   const startKg = resolveWeightKg(value.startWeightKg, prefs);
+  const ageYears = ageYearsFromDob(client?.dob);
   const pace =
-    client?.heightCm != null && startKg !== null
+    client?.heightCm != null && startKg !== null && ageYears !== null
       ? buildPaceControlView({
           sex: client.sex,
-          ageYears: ageYearsFromDob(client.dob),
+          ageYears,
           heightCm: client.heightCm,
           weightKg: startKg,
           activity: Number(value.activityLevel) as 1.2 | 1.375 | 1.55 | 1.725 | 1.9,
@@ -196,6 +197,7 @@ export const GoalFormScreen = ({ clientId }: { clientId: string }) => {
           onClearError={clearError}
           bind={chain.bind}
           pace={pace}
+          paceHint={client === undefined ? undefined : goalFormPaceHint(client.dob)}
         />
 
         {errors.form ? (

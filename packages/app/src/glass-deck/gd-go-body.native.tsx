@@ -16,7 +16,7 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
  * button; the check's `strokeDashoffset` draws after 140 ms. Web: `gd-go-body.tsx`.
  */
 export const GdGoBody = ({ label, form, textStyle, color, arrow }: GdGoBodyProps) => {
-  const g = useGdGo(label, form);
+  const g = useGdGo(label, form, arrow !== null);
   const m = useGdGoMotion(g.state, g.reduced);
   if (textStyle.lineHeight === undefined)
     throw new Error('GdGoBody: the label needs a line height');
@@ -29,7 +29,7 @@ export const GdGoBody = ({ label, form, textStyle, color, arrow }: GdGoBodyProps
           lineHeight={textStyle.lineHeight}
         />
       </Animated.View>
-      <Animated.View style={m.arrowStyle}>{arrow}</Animated.View>
+      {arrow === null ? null : <Animated.View style={m.arrowStyle}>{arrow}</Animated.View>}
       <View
         pointerEvents="none"
         style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}

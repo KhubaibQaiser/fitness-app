@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commit, render, resetRuntime, unmount } from './fake-react-test-runtime';
 
 vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
-vi.mock('@gymos/ui', async () => await import('../../../ui/src/glass-deck/gd-sheet-spec'));
+vi.mock('@gymos/ui', async () => ({
+  ...(await import('../../../ui/src/glass-deck/gd-sheet-spec')),
+  ...(await import('../../../ui/src/components/focus-trap')),
+}));
 
 type Key = {
   key: string;
@@ -15,6 +18,8 @@ class FakeEl {
   readonly fake = true;
   isConnected = true;
   shown = true;
+  under: FakeEl | null = null;
+  closest = () => this.under;
   getClientRects = () => (this.shown ? [1] : []);
   focus = vi.fn(() => {
     doc.activeElement = this;
@@ -140,6 +145,19 @@ describe('the sheet keeps focus (9.6, 12)', () => {
     expect(last.focus).toHaveBeenCalled();
     doc.activeElement = field;
     expect(key('Tab').preventDefault).not.toHaveBeenCalled();
+  });
+  it('its keys belong to a dialog opened over it, until that one closes', async () => {
+    const { at, onClose, dialog, first } = await setup();
+    at(true);
+    dialog.under = new FakeEl();
+    doc.activeElement = new FakeEl();
+    expect(key('Escape').preventDefault).not.toHaveBeenCalled();
+    key('Tab');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(first.focus).not.toHaveBeenCalled();
+    dialog.under = null;
+    key('Escape');
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
   it('Tab with focus outside the dialog comes back in', async () => {
     const { at, first } = await setup();

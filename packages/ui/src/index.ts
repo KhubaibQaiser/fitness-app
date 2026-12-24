@@ -50,6 +50,8 @@ export type { PhoneCountry, PhoneFieldProps } from './components/phone-field-typ
 export { HeightField } from './components/height-field';
 export type { HeightFieldProps } from './components/height-field';
 export { SignaturePad } from './components/signature-pad';
+export { useSignatureCanvas } from './components/use-signature-canvas';
+export type { SignatureLook, Stroke as SignatureStroke } from './components/signature-strokes';
 export type {
   SignaturePadProps,
   SignatureSurface,
@@ -71,6 +73,7 @@ export {
   todayCalendarDate,
   toCalendarDate,
 } from './components/date-field';
+export { trapTab } from './components/focus-trap';
 export { IosSwitch } from './components/ios-switch';
 export { PageHeader } from './components/page-header';
 export { StickyFormFooter } from './components/sticky-form-footer';
@@ -252,6 +255,7 @@ export type { GdWeekRingProps } from './glass-deck/gd-week-ring-props';
 export type { GdRingSize } from './glass-deck/gd-ring-maths';
 export { gdRingDiameter, gdRingFigureText } from './glass-deck/gd-ring-maths';
 export { insetRing } from './glass-deck/native-styles';
+export { gdChartY } from './glass-deck/gd-chart-maths';
 export { GdWeighInChart } from './glass-deck/gd-weigh-in-chart';
 export type { GdWeighInChartProps } from './glass-deck/gd-weigh-in-chart';
 export type { GdWeighIn, GdChartScale } from './glass-deck/gd-chart-maths';

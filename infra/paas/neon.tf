@@ -19,6 +19,10 @@ resource "neon_project" "pilot" {
     database_name = "gymos"
     role_name     = "gymos"
   }
+
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # --- Test branch for the Vercel API (ADR-0016) --------------------------------
