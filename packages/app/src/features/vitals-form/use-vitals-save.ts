@@ -6,6 +6,7 @@ import { ApiError, type Vitals } from '@gymos/contracts';
 import { toast, type GdGoPhase } from '@gymos/ui';
 import { useRecordVitalsHeld } from '../../api';
 import type { TaskFormAlertWords } from '../task-form/task-form-alert';
+import { mayBeSaved } from '../task-form/task-form-unanswered';
 import type { TaskForm } from '../task-form/use-task-form';
 import { vitalsOnFile } from './vitals-on-file';
 
@@ -19,9 +20,6 @@ const KEPT = 'Everything you entered is still here.';
 type Body = Record<string, number | string>;
 type Sent = { body: Body; known: ReadonlySet<string> };
 type Answer = 'saved' | 'absent' | 'unknown';
-
-const isUnanswered = (error: unknown, wasOnline: boolean) =>
-  error instanceof ApiError ? error.status >= 500 : wasOnline || !(error instanceof TypeError);
 
 const refusedWords = (error: unknown): TaskFormAlertWords => ({
   title: NOT_SAVED,
@@ -137,7 +135,7 @@ export const useVitalsSave = ({
       await record(body);
     } catch (error) {
       console.error('[vitals.save] failed', { operation: 'vitals.record', clientId, error });
-      if (!isUnanswered(error, wasOnline)) return fail(refusedWords(error), null);
+      if (!mayBeSaved(error, wasOnline)) return fail(refusedWords(error), null);
       const answer = await lookUp(sent);
       return answer === 'saved' ? succeed() : fail(unsureWords(answer), sent);
     }
