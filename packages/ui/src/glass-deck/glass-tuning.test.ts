@@ -12,7 +12,7 @@ import {
 } from './tuning';
 import { glassDeckVars } from './web-vars';
 
-const SCALED = ['g1', 'gd2', 'g2', 'g2f', 'g3', 'thumb', 'field'] as const;
+const SCALED = ['g1', 'gd2', 'g2', 'g2f', 'thumb', 'field'] as const;
 const alphaOf = (css: string) => Number(/,\s*([\d.]+)\)$/.exec(css)?.[1]);
 const rgbOf = (css: string) => css.replace(/,\s*[\d.]+\)$/, '');
 
@@ -40,6 +40,14 @@ describe('the owner glass setting (O265)', () => {
     }
   });
 
+  it('keeps top glass at its approved strength (O549)', () => {
+    expect(GLASS_TINTS.light.g3).toBe('rgba(255,255,255,.78)');
+    expect(GLASS_TINTS.dark.g3).toBe('rgba(5,26,31,.8)');
+    expect(glassDeckVars('light')['--gd-g3']).toBe('rgba(255,255,255,.78)');
+    expect(glassDeckVars('dark')['--gd-g3']).toBe('rgba(5,26,31,.8)');
+    expect(glassDeckSpec('near', 'light', 'glass').fill).toBe('rgba(255,255,255,.78)');
+  });
+
   it('blur is the base radius times blur; saturation scales the part above 1', () => {
     expect(GLASS_BLUR.mid.px).toBe(5.5);
     expect(GLASS_BLUR.near.px).toBe(10);
@@ -54,7 +62,8 @@ describe('the owner glass setting (O265)', () => {
   it('changing the three numbers changes every value (tuner maths at other settings)', () => {
     const t = { opacity: 1.5, blur: 2, saturation: 0.5 };
     const tints = tuneGlassTints(GLASS_TINTS_BASE, t);
-    expect(tints.light.g3).toBe('rgba(255,255,255,1)'); // .78 * 1.5 = 1.17, capped at 1
+    expect(tints.light.g3).toBe(GLASS_TINTS_BASE.light.g3);
+    expect(tints.light.g2f).toBe('rgba(255,255,255,1)');
     expect(tints.dark.g1).toBe('rgba(4,24,28,1)'); // .72 * 1.5 = 1.08
     expect(tints.light.gd2).toBe('rgba(255,255,255,0.75)');
     expect(tints.light.veil).toBe(GLASS_TINTS_BASE.light.veil);

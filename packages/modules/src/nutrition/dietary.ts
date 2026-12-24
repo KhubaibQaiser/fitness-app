@@ -1,7 +1,10 @@
 import { and, asc, eq } from 'drizzle-orm';
+import { z } from 'zod';
 import { err, ok, type Result } from '@gymos/core';
 import {
   assertNoRestrictedFoods,
+  isAllergenCode,
+  isReligiousCode,
   type ReligiousCode,
   type RestrictionType,
 } from '@gymos/core/nutrition';
@@ -20,6 +23,39 @@ export type DietaryProfile = {
   version: number;
   restrictions: { type: RestrictionInput['type']; code: string; note: string | null }[];
 };
+
+type RestrictionKey = Pick<RestrictionInput, 'type' | 'code'>;
+
+const codeAfter = (prefix: string, code: string): string | null =>
+  code.startsWith(prefix) ? code.slice(prefix.length) : null;
+
+export const isKnownRestriction = ({ type, code }: RestrictionKey): boolean => {
+  switch (type) {
+    case 'ALLERGY_SEVERE':
+    case 'ALLERGY_MILD':
+    case 'INTOLERANCE':
+      return isAllergenCode(codeAfter('allergen:', code) ?? '');
+    case 'RELIGIOUS':
+      return isReligiousCode(codeAfter('religious:', code) ?? '');
+    case 'DISLIKE':
+      return z.uuid().safeParse(codeAfter('dislike:', code)).success;
+    case 'PREFERRED':
+      return z.uuid().safeParse(codeAfter('preferred:', code)).success;
+    case 'ETHICAL':
+    case 'MEDICAL':
+      return true;
+  }
+};
+
+export const newUnknownRestrictions = (
+  restrictions: readonly RestrictionKey[],
+  stored: readonly RestrictionKey[],
+): { index: number; code: string }[] =>
+  restrictions.flatMap((r, index) =>
+    isKnownRestriction(r) || stored.some((old) => old.type === r.type && old.code === r.code)
+      ? []
+      : [{ index, code: r.code }],
+  );
 
 export const getActiveProfile = async (
   db: DbOrTx,
@@ -134,7 +170,9 @@ export type PutProfileResult = {
   planFlagged: boolean;
 };
 
-export type PutProfileError = { code: 'DIETARY_PROFILE_CHANGED' };
+export type PutProfileError =
+  | { code: 'DIETARY_PROFILE_CHANGED' }
+  | { code: 'UNKNOWN_RESTRICTIONS'; unknown: { index: number; code: string }[] };
 
 export type DietaryPreview = {
   /** Whether saving these restrictions moves `plan` to NEEDS_REVIEW (the save's `planFlagged`). */
@@ -296,12 +334,12 @@ export const putProfile = async (
       .from(s.clients)
       .where(eq(s.clients.id, clientId))
       .for('no key update');
-    if (
-      madeFromVersion !== undefined &&
-      ((await getActiveProfile(tx, clientId))?.version ?? 0) !== madeFromVersion
-    ) {
+    const current = await getActiveProfile(tx, clientId);
+    if (madeFromVersion !== undefined && (current?.version ?? 0) !== madeFromVersion) {
       return err({ code: 'DIETARY_PROFILE_CHANGED' });
     }
+    const unknown = newUnknownRestrictions(restrictions, current?.restrictions ?? []);
+    if (unknown.length > 0) return err({ code: 'UNKNOWN_RESTRICTIONS', unknown });
     const profile = await writeDietaryProfileTx(tx, principal, clientId, restrictions);
 
     // Re-validates the published plan against the NEW restrictions.

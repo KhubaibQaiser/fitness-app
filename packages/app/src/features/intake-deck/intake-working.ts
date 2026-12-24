@@ -6,7 +6,7 @@ import { formatWeeklyChange } from '../../lib/format/pace';
 import { formatBodyWeight, formatHeight } from '../../lib/format/units';
 import { GOAL_PRESET_OPTIONS } from '../../lib/goal-options';
 import { ageYearsFromDob, formatGoalEta } from '../../lib/goal-preview';
-import { intakeTargetKg } from './intake-numbers';
+import { intakeBody, intakeTargetKg } from './intake-numbers';
 import type { IntakeCalc } from './intake-preview';
 import type { IntakeStep, IntakeValues } from './intake-values';
 
@@ -31,8 +31,30 @@ const MINUS = '−';
 const NOT_COMPUTED = 'Not computed';
 export const NOT_TOWARD_TARGET = 'This pace does not move toward the target weight.';
 const UNDER_ONE = 'No figure under 1 year of age';
-const BODY_NEEDS = 'Needs sex, date of birth, height and weight';
 const ACTIVITY_NEEDS = 'Needs an activity level';
+
+const isUnderOne = (v: IntakeValues, today: Date | null): boolean =>
+  today !== null && calendarDateOf(v.dob.trim()) !== null && ageYearsFromDob(v.dob, today) === null;
+
+export const paceHint = (v: IntakeValues, calc: IntakeCalc | null, today: Date | null): string => {
+  if (calc !== null) return 'Choose a goal to set its pace.';
+  return isUnderOne(v, today)
+    ? UNDER_ONE
+    : 'Enter height, weight and activity to set a calorie target.';
+};
+
+const bodyNeeds = (v: IntakeValues, prefs: UnitPrefs): string => {
+  const { heightCm, weightKg } = intakeBody(v, prefs);
+  const missing = [
+    v.sex === null ? 'sex' : '',
+    v.dob.trim() === '' ? 'date of birth' : '',
+    heightCm === null ? 'height' : '',
+    weightKg === null ? 'weight' : '',
+  ].filter((name) => name !== '');
+  const last = missing.pop();
+  if (last === undefined) return ACTIVITY_NEEDS;
+  return `Needs ${missing.length === 0 ? last : `${missing.join(', ')} and ${last}`}`;
+};
 
 const kcalText = (n: number) => `${kcal.format(n)} kcal`;
 const signedKcal = (n: number) =>
@@ -78,25 +100,22 @@ export const buildWorking = (
       : given;
   };
   if (calc === null) {
-    const isUnderOne =
-      today !== null &&
-      calendarDateOf(v.dob.trim()) !== null &&
-      ageYearsFromDob(v.dob, today) === null;
-    const bodyNeeds = isUnderOne ? UNDER_ONE : BODY_NEEDS;
+    const isTooYoung = isUnderOne(v, today);
+    const needs = isTooYoung ? UNDER_ONE : bodyNeeds(v, prefs);
     return {
       headline: {
         label: null,
         figure: null,
-        line: isUnderOne ? `${UNDER_ONE}.` : 'The working fills in as the answers arrive.',
+        line: isTooYoung ? `${UNDER_ONE}.` : 'The working fills in as the answers arrive.',
       },
       lines: [
-        line(1, 'At rest', bodyNeeds, null),
+        line(1, 'At rest', needs, null),
         line(2, 'Activity', activitySmall, null),
         line(2, 'To hold this weight', 'What the body burns in a day', null, { total: true }),
-        line(3, goalName, 'Needs a goal', null),
+        line(3, goalName, v.goal === null ? 'Needs a goal' : 'Needs the figures above', null),
         line(3, 'Daily target', 'What to eat in a day', null, { total: true }),
         line(3, 'Protein', 'Set by the goal and the weight', null),
-        line(3, 'Goal date', dateWait(v.activity === null ? ACTIVITY_NEEDS : bodyNeeds), null),
+        line(3, 'Goal date', dateWait(needs), null),
       ],
     };
   }
