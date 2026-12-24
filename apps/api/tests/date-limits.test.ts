@@ -65,6 +65,17 @@ const addClient = async (dob: string | null = null) => {
   return client.id;
 };
 
+const inZone = async (timezone: string, run: () => Promise<void>) => {
+  const setZone = (zone: string) =>
+    db.update(s.outlets).set({ timezone: zone }).where(eq(s.outlets.id, seeded.outletId));
+  await setZone(timezone);
+  try {
+    await run();
+  } finally {
+    await setZone('Asia/Karachi');
+  }
+};
+
 const goal = { preset: 'LOSE', rate: 'STANDARD', startWeightKg: 70, targetWeightKg: 65 };
 const onboard = (over: { dob?: string; targetDate?: string; signedAt?: string }) => ({
   client: {
@@ -214,6 +225,67 @@ describe('the time of a measurement', () => {
       expect(res.status).toBe(200);
     },
   );
+});
+
+describe('the day of a measurement', () => {
+  const save = (clientId: string, body: Record<string, unknown>) =>
+    send('POST', `/v1/clients/${clientId}/vitals`, { weightKg: 70, ...body });
+
+  const stored = async (clientId: string) => {
+    const res = await app.request(`/v1/clients/${clientId}/vitals`, {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    return ((await res.json()) as { items: { recordedOn: string; recordedAt: string }[] }).items;
+  };
+
+  it.each([
+    ['Pacific/Auckland', '2026-12-08T23:00:00.000Z'],
+    ['Pacific/Kiritimati', '2026-12-08T22:00:00.000Z'],
+    ['Pacific/Pago_Pago', '2026-12-09T23:00:00.000Z'],
+    ['Asia/Karachi', '2026-12-09T07:00:00.000Z'],
+  ])('comes back as it was sent, at noon in %s', async (timezone, recordedAt) => {
+    await inZone(timezone, async () => {
+      const clientId = await addClient();
+      const res = await save(clientId, { recordedOn: '2026-12-09' });
+      expect(res.status, await res.clone().text()).toBe(200);
+      expect(await stored(clientId)).toMatchObject([{ recordedOn: '2026-12-09', recordedAt }]);
+    });
+  });
+
+  it('is the current time when it is today at the outlet', async () => {
+    const clientId = await addClient();
+    expect((await save(clientId, { recordedOn: TODAY_AT_OUTLET })).status).toBe(200);
+    expect(await stored(clientId)).toMatchObject([
+      { recordedOn: TODAY_AT_OUTLET, recordedAt: NOW },
+    ]);
+  });
+
+  it.each([TOMORROW_AT_OUTLET, '2016-12-24', '2026-02-30', 'yesterday'])(
+    'is refused: %s',
+    async (recordedOn) => {
+      const clientId = await addClient();
+      await expectRefused(await save(clientId, { recordedOn }), '#/recordedOn');
+      expect(await stored(clientId)).toEqual([]);
+    },
+  );
+
+  it('is refused next to a time', async () => {
+    const clientId = await addClient();
+    await expectRefused(
+      await save(clientId, { recordedOn: '2026-12-09', recordedAt: '2026-12-09T08:00:00Z' }),
+      '#/recordedOn',
+    );
+    expect(await stored(clientId)).toEqual([]);
+  });
+
+  it('is not a reading on its own', async () => {
+    const clientId = await addClient();
+    await expectRefused(
+      await send('POST', `/v1/clients/${clientId}/vitals`, { recordedOn: '2026-12-09' }),
+      '#',
+    );
+    expect(await stored(clientId)).toEqual([]);
+  });
 });
 
 describe('the time of a signature', () => {

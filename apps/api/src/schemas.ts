@@ -309,10 +309,22 @@ export const recordVitalsBody = z.object({
   notes: z.string().max(2000).optional(),
 });
 
-export const newVitalsBody = recordVitalsBody.refine(
-  ({ recordedAt: _, ...readings }) => Object.values(readings).some((value) => value !== undefined),
-  'Enter at least one reading or a note',
-);
+export const newVitalsBody = recordVitalsBody
+  .extend({
+    recordedOn: z.iso.date().optional().openapi({
+      description:
+        "The day of the reading at the client's outlet, today or earlier. Send it instead of recordedAt when only the day is known.",
+    }),
+  })
+  .refine(
+    ({ recordedAt: _at, recordedOn: _on, ...readings }) =>
+      Object.values(readings).some((value) => value !== undefined),
+    'Enter at least one reading or a note',
+  )
+  .refine(({ recordedAt, recordedOn }) => recordedAt === undefined || recordedOn === undefined, {
+    path: ['recordedOn'],
+    error: 'Send recordedOn or recordedAt, not both',
+  });
 
 export const previewDietaryBody = z.object({
   restrictions: z.array(restrictionSchema).max(50),
@@ -840,11 +852,11 @@ export const todayItemSchema = z
       description: 'The latest weigh-in; null when there is none or the role may not read vitals.',
     }),
     weights: z
-      .array(z.object({ kg: z.number(), at: isoInstant }))
+      .array(z.object({ kg: z.number(), at: isoInstant, recordedOn: z.iso.date() }))
       .max(8)
       .openapi({
         description:
-          'The newest 8 weigh-ins, oldest first (the last is lastWeight); empty when none or the role may not read vitals.',
+          "The newest 8 weigh-ins, oldest first (the last is lastWeight), each with its day in the client's outlet; empty when none or the role may not read vitals.",
       }),
     notes: z
       .array(z.object({ id: z.uuid(), body: z.string(), createdAt: isoInstant }))
@@ -1099,7 +1111,7 @@ export const progressResponse = z
     }),
     goal: progressGoal.nullable().openapi({ description: 'The active goal; null without one.' }),
     events: z.array(progressEventSchema).openapi({
-      description: `Oldest first; on one day, plan publishes, then vitals, then check-ins. Reads the newest ${PROGRESS_LIMIT} check-ins and the newest ${PROGRESS_LIMIT} vitals entries, and every plan version.`,
+      description: `Oldest first; on one day, plan publishes, then readings in the order they were measured and saved (a check-in stands where its own reading does), then check-ins without one. Reads the newest ${PROGRESS_LIMIT} check-ins and the newest ${PROGRESS_LIMIT} vitals entries, and every plan version.`,
     }),
   })
   .openapi('ProgressSeries', {

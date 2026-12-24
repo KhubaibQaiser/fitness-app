@@ -4,6 +4,7 @@ import {
   getGoal,
   listGoals,
   listVitals,
+  measuredAtForClient,
   saveActiveGoal,
   saveVitals,
   setGoalStatus,
@@ -73,9 +74,19 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'vitals.write', clientId);
       const coach = asCoach(c.get('principal'));
-      return idempotent(c, async (markSaved) =>
-        c.json(await saveVitals(db, coach, clientId, c.req.valid('json'), markSaved), 200),
-      );
+      return idempotent(c, async (markSaved) => {
+        const { recordedOn, ...vitals } = c.req.valid('json');
+        await requireDatesInRange({ recordedOn: { path: ['recordedOn'], value: recordedOn } }, () =>
+          todayForClient(db, clientId),
+        );
+        const input = {
+          ...vitals,
+          ...(recordedOn === undefined
+            ? {}
+            : { recordedAt: await measuredAtForClient(db, clientId, recordedOn) }),
+        };
+        return c.json(await saveVitals(db, coach, clientId, input, markSaved), 200);
+      });
     },
   );
 

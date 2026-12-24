@@ -1484,7 +1484,7 @@
             "items": {
               "$ref": "#/components/schemas/ProgressEvent"
             },
-            "description": "Oldest first; on one day, plan publishes, then vitals, then check-ins. Reads the newest 1000 check-ins and the newest 1000 vitals entries, and every plan version."
+            "description": "Oldest first; on one day, plan publishes, then readings in the order they were measured and saved (a check-in stands where its own reading does), then check-ins without one. Reads the newest 1000 check-ins and the newest 1000 vitals entries, and every plan version."
           }
         },
         "required": ["today", "goal", "events"],
@@ -2137,12 +2137,16 @@
                 "at": {
                   "type": "string",
                   "format": "date-time"
+                },
+                "recordedOn": {
+                  "type": "string",
+                  "format": "date"
                 }
               },
-              "required": ["kg", "at"]
+              "required": ["kg", "at", "recordedOn"]
             },
             "maxItems": 8,
-            "description": "The newest 8 weigh-ins, oldest first (the last is lastWeight); empty when none or the role may not read vitals."
+            "description": "The newest 8 weigh-ins, oldest first (the last is lastWeight), each with its day in the client's outlet; empty when none or the role may not read vitals."
           },
           "notes": {
             "type": "array",
@@ -4178,6 +4182,11 @@
                   "notes": {
                     "type": "string",
                     "maxLength": 2000
+                  },
+                  "recordedOn": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "The day of the reading at the client's outlet, today or earlier. Send it instead of recordedAt when only the day is known."
                   }
                 }
               }

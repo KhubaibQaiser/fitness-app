@@ -324,7 +324,9 @@ export const useCheckInScreen = ({
       return;
     }
     // Edit inputs sends only what changed; the server keeps every reading left out (fix round 1).
-    const body = isEdit ? checkInEditPayload(form.values, units, form.initial) : null;
+    const body = isEdit
+      ? checkInEditPayload(form.values, units, form.initial, row?.weightKg)
+      : null;
     const newBody = isEdit ? null : checkInPayload(form.values, units);
     const typed = JSON.stringify(newBody);
     const lastTry = newBody === null ? null : form.lastTry.current;

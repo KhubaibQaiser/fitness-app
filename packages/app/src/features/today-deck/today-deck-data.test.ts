@@ -95,6 +95,23 @@ describe('parseTodayDeck', () => {
     expect(c?.weights[1]?.date).toBe('18 Aug');
   });
 
+  it("prints the outlet's day of a weight when the API sends it, in the chart and the rows", () => {
+    const t = today();
+    const first = t.groups.redFlags[0] as {
+      weights: { kg: number; at: string; recordedOn?: string }[];
+    };
+    first.weights = [
+      { kg: 82, at: '2026-03-01T23:00:00Z', recordedOn: '2026-03-02' },
+      { kg: 81.5, at: '2026-03-08T23:00:00Z', recordedOn: '2026-03-09' },
+      { kg: 81, at: '2026-03-15T23:00:00Z', recordedOn: '2026-03-16' },
+    ];
+    const r = parseTodayDeck(t, new Date(2026, 2, 21, 9, 0));
+    if (!r.ok) throw r.error;
+    const c = r.data.clients[0];
+    expect(c?.weights.map((w) => w.date)).toEqual(['2 Mar', '9 Mar', '16 Mar']);
+    expect(c?.weighIns[0]?.date).toBe('9 Mar');
+  });
+
   it('sends a check-in to the check-in screen and a draft to the plan', () => {
     const r = parseTodayDeck(today(), NOW);
     if (!r.ok) throw r.error;

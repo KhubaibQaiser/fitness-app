@@ -406,6 +406,36 @@ describe('plan options', () => {
     return client.id;
   };
 
+  it('uses the weight saved last when two are for the same moment', async () => {
+    const first = { weightKg: 90, createdAt: '2026-12-09T08:00:00Z' };
+    const second = { weightKg: 60, createdAt: '2026-12-09T09:00:00Z' };
+    const kcalFor = async (name: string, rows: (typeof first)[]) => {
+      const clientId = await newClient(name);
+      for (const row of rows)
+        await db.insert(s.vitals).values({
+          ...row,
+          clientId,
+          outletId: seeded.outletId,
+          recordedBy: seeded.coachUserId,
+          recordedAt: '2026-12-08T07:00:00Z',
+        });
+      const result = await generatePlan(db, principal(), manifest(), clientId, {
+        kind: 'INITIAL',
+        ai,
+      });
+      if (!result.ok) throw new Error(result.error.code);
+      const [plan] = await db
+        .select({ targets: s.mealPlans.targets })
+        .from(s.mealPlans)
+        .where(eq(s.mealPlans.clientId, clientId));
+      return plan?.targets.kcal;
+    };
+    const onlySecond = await kcalFor('Only the second weight', [second]);
+    expect(onlySecond).toBeGreaterThan(0);
+    expect(await kcalFor('First, second', [first, second])).toBe(onlySecond);
+    expect(await kcalFor('Second, first', [second, first])).toBe(onlySecond);
+  });
+
   const generate = async (mealCount: 3 | 4 | 5, title?: string) => {
     const result = await generatePlan(
       db,

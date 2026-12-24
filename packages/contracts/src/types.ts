@@ -575,7 +575,7 @@ export type ProgressEvent = ProgressCheckIn | ProgressVitals | ProgressPlanPubli
 
 /**
  * GET /v1/clients/{clientId}/progress (F7.4). Dates are YYYY-MM-DD in the client's outlet.
- * Events come oldest first; on one day, plan publishes, then vitals, then check-ins.
+ * Events come oldest first; on one day, plan publishes, then readings as measured and saved, then check-ins without one.
  */
 export type ProgressSeries = {
   /** Today in the client's outlet, for the Today rule and overdue check-ins. */
@@ -640,7 +640,7 @@ export type TodayItem = {
   /** Latest weigh-in (`at` is ISO 8601 with an offset); null when none or no vitals.read. */
   lastWeight: { kg: number; at: string } | null;
   /** The newest 8 weigh-ins, oldest first; empty when none or no vitals.read. */
-  weights: { kg: number; at: string }[];
+  weights: { kg: number; at: string; recordedOn?: string }[];
   /** The newest 3 coach notes, newest first; empty without notes.read. */
   notes: { id: string; body: string; createdAt: string }[];
   /** The published plan; null when there is none or no plan.read. */
