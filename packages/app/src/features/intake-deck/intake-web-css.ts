@@ -205,7 +205,6 @@ export const intakeWebCss = (): string => {
     `${T} .app{max-width:none;}` +
     `${T} .col{inset:24px 16px 0 ${GD_SIDE_START};}${gdSideMoveCss(`${T} .col`)}` +
     `${T} .head{gap:12px;max-width:1040px;}` +
-    `${T} .head .hb{order:9;}` +
     `${T} .head .h1{margin-right:auto;}${T} .head .savec{font-size:14px;}` +
     `${T} .h1{flex:none;font-size:48px;line-height:52px;letter-spacing:-.03em;}` +
     `${T} .who{font-size:16px;line-height:24px;margin:0;}` +
