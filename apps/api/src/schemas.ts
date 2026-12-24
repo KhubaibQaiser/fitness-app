@@ -1208,7 +1208,10 @@ export const planResult = z
           .nullable()
           .openapi({ description: 'Null with under 3 weigh-ins or under 13 days.' }),
       })
-      .openapi({ description: 'The weigh-ins in those dates, read as a check-in reads them.' }),
+      .openapi({
+        description:
+          'Read from all the weigh-ins in those dates, however long the version was live.',
+      }),
     enoughData: z.boolean().openapi({
       description: 'True from 4 weigh-ins over 20 days; before that the pace is an early estimate.',
     }),
