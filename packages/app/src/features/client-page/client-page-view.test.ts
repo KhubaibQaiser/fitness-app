@@ -148,6 +148,29 @@ describe('clientPageView: the next steps in their fixed order (design 5.4)', () 
     expect(must(v.steps[0]).href).toBe('/clients/c1/check-ins/ci2026-12-05');
   });
 
+  it.each([
+    ['2026-12-10', 'RAPID_LOSS', "Rapid weight loss at today's check-in: 2.5 kg in 7 days."],
+    ['2026-12-09', 'RAPID_LOSS', "Rapid weight loss at yesterday's check-in: 2.5 kg in 7 days."],
+    ['2026-12-11', 'RAPID_LOSS', "Rapid weight loss at tomorrow's check-in: 2.5 kg in 7 days."],
+    ['2026-12-05', 'BP_CRISIS', 'Very high blood pressure at the Sat 5 Dec check-in.'],
+    ['2026-12-10', 'BP_CRISIS', "Very high blood pressure at today's check-in."],
+    [
+      '2026-12-10',
+      'BP_ELEVATED_WITH_MEDICAL',
+      "Raised blood pressure with a medical condition on file, at today's check-in.",
+    ],
+    ['2026-12-10', 'RHR_SPIKE', "Resting heart rate jumped at today's check-in."],
+    ['2026-12-10', 'UNKNOWN', "Red flag at today's check-in."],
+  ])('words the day of a red flag on %s, %s (#851)', (date, flag, words) => {
+    const flagged = checkIn(date, {
+      verdict: 'REFER_REVIEW',
+      changeKg: -2.5,
+      verdictReasons: [{ code: 'RED_FLAG', flag }],
+    } as Partial<ProgressEvent>);
+    const v = clientPageView(detail(), series([...WEIGHED, flagged]), KG);
+    expect(sentenceText(must(v.steps[0]).sentence)).toBe(`${words} Nobody has reviewed it yet.`);
+  });
+
   it('a brand-new client: not signed, then no goal; due today reads "Due today"', () => {
     const v = clientPageView(
       detail({ goal: null, plans: [], latestWeightKg: null }, { intake: null, dob: null }),
