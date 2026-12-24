@@ -5,11 +5,13 @@ import { View as Box } from 'tamagui';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { InboxEnd } from './inbox-end';
 import { InboxHead } from './inbox-head';
+import { INBOX_COLUMN_ID } from './inbox-ids';
 import { InboxNote } from './inbox-note';
 import { InboxOfflineFold } from './inbox-offline-fold';
 import { InboxPlate } from './inbox-plate';
 import { InboxTray } from './inbox-tray';
-import { INBOX_CLASS, INBOX_STYLE_HREF, inboxWebCss } from './inbox-web-css';
+import { INBOX_CLASS } from './inbox-web-css';
+import { InboxWebStyle } from './inbox-web-style';
 import type { InboxScreenModel } from './use-inbox-screen';
 
 /**
@@ -21,7 +23,7 @@ export const InboxColumn = ({ m }: { m: InboxScreenModel }) => {
   const { layout } = m;
   return (
     <Box
-      ref={m.refs.column as never}
+      id={INBOX_COLUMN_ID}
       className={INBOX_CLASS}
       style={{
         position: 'absolute',
@@ -31,9 +33,7 @@ export const InboxColumn = ({ m }: { m: InboxScreenModel }) => {
         bottom: 0,
       }}
     >
-      <style href={INBOX_STYLE_HREF} precedence="default">
-        {inboxWebCss()}
-      </style>
+      <InboxWebStyle />
       <GdScreenScroll
         ref={m.refs.scroller}
         onScroll={m.onScroll}

@@ -2,11 +2,12 @@
 
 import { Pressable, View, type ViewStyle } from 'react-native';
 import type { InboxNotice } from './inbox-copy';
+import { inboxRowDomId } from './inbox-ids';
 import { InboxMark } from './inbox-mark';
 import { InboxRowContent } from './inbox-row-content';
 import { InboxSeat } from './inbox-seat';
 import { useInboxRow } from './use-inbox-row';
-import { inboxRowDomId, type InboxScreenModel } from './use-inbox-screen';
+import type { InboxScreenModel } from './use-inbox-screen';
 
 // Web: a row scrolled into view by focus stays clear of the plate and the dock (design.md 4).
 const SCROLL_MARGIN = { scrollMarginTop: 64, scrollMarginBottom: 104 } as unknown as ViewStyle;

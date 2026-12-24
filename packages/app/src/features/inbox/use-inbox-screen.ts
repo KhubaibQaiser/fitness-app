@@ -40,13 +40,18 @@ import {
 } from './inbox-copy';
 import { inboxLayout, inboxPlateSizing } from './inbox-layout';
 import { INBOX_MOTION, inboxLeaveAfter, inboxMarkDelay } from './inbox-motion';
+import {
+  inboxFocusChip,
+  inboxFocusInRows,
+  inboxFocusNote,
+  inboxFocusOnMarkAll,
+  inboxFocusRow,
+} from './inbox-platform';
 import { useInboxKeys } from './use-inbox-keys';
 import { useInboxMotion } from './use-inbox-motion';
 
 /** The pill's own height (shared 9.29: 2 + 20 + 2). */
 const PILL = 24;
-
-export const inboxRowDomId = (id: string): string => `inbox-row-${id}`;
 
 const parse = (items: readonly Parameters<typeof inboxNotice>[0][], now: number) => {
   try {
@@ -161,7 +166,6 @@ export const useInboxScreen = () => {
   const [pressed, setPressed] = useState<string | null>(null);
   const [held, setHeld] = useState<string | null>(null);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  const column = useRef<HTMLElement | null>(null);
   const scrollTop = useRef(0);
   const offlineHeight = offline ? PILL + layout.offlineGap : 0;
   const headTop = layout.headHeight + offlineHeight;
@@ -210,21 +214,12 @@ export const useInboxScreen = () => {
     timers.current.add(timer);
   };
 
-  const focusById = (id: string): boolean => {
-    const el = document.getElementById(id);
-    el?.focus();
-    return el !== null;
-  };
-  const focusChip = () =>
-    column.current?.querySelector<HTMLElement>('[role=group] [aria-pressed=true]')?.focus();
-
   /**
    * Rows `ids` leave "Needs action" now (7.4). If focus was in one of them it goes to the row that took its
    * place, else the last row, else the note's button, else the pressed chip (9.3).
    */
   const leave = (ids: ReadonlySet<string>) => {
-    const active = document.activeElement;
-    const inLeaving = [...ids].some((id) => active?.closest(`[data-ibx-id="${CSS.escape(id)}"]`));
+    const inLeaving = inboxFocusInRows(ids);
     const order = rows.map((r) => r.id);
     const firstAt = order.findIndex((id) => ids.has(id));
     setKeep((k) => new Set([...k].filter((id) => !ids.has(id))));
@@ -232,10 +227,8 @@ export const useInboxScreen = () => {
     const left = order.filter((id) => !ids.has(id));
     requestAnimationFrame(() => {
       const next = left[Math.min(firstAt, left.length - 1)];
-      if (next !== undefined && focusById(inboxRowDomId(next))) return;
-      const button = column.current?.querySelector<HTMLElement>('[role=status] [role=button]');
-      if (button) button.focus();
-      else focusChip();
+      if (next !== undefined && inboxFocusRow(next)) return;
+      if (!inboxFocusNote()) inboxFocusChip();
     });
   };
 
@@ -248,7 +241,7 @@ export const useInboxScreen = () => {
     });
     marks.mutate({ id: n.id });
     setSay(inboxSay.marked(Math.max(0, counts.action - 1)));
-    if (focusRow) focusById(inboxRowDomId(n.id));
+    if (focusRow) inboxFocusRow(n.id);
     if (filter !== 'action') return;
     setKeep((k) => new Set(k).add(n.id));
     later(inboxLeaveAfter(1, reduced), () => leave(new Set([n.id])));
@@ -259,10 +252,10 @@ export const useInboxScreen = () => {
     const unread = rows.filter((r) => r.unread);
     const ids = new Set(unread.map((r) => r.id));
     setDelays(new Map(unread.map((r, i) => [r.id, reduced ? 0 : inboxMarkDelay(i)])));
-    const onButton = document.activeElement?.getAttribute('aria-label') === INBOX_WORDS.markAll;
+    const onButton = inboxFocusOnMarkAll();
     marks.mutate('all');
     setSay(inboxSay.markedAll(counts.action));
-    if (onButton) focusChip();
+    if (onButton) inboxFocusChip();
     const after = inboxLeaveAfter(unread.length, reduced);
     if (filter === 'action') {
       setKeep(ids);
@@ -331,7 +324,7 @@ export const useInboxScreen = () => {
     lensBox: lens === null ? null : motion.box(lens),
     motion,
     say,
-    refs: { scroller, column },
+    refs: { scroller },
     retry: () => void list.refetch(),
     onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const y = e.nativeEvent.contentOffset.y;
