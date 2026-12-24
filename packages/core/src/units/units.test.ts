@@ -47,6 +47,24 @@ describe('display formatting', () => {
     expect(displayWeight(80.5555, 'metric', 2)).toEqual({ value: 80.56, unit: 'kg' });
   });
 
+  it.each([
+    [2.95, 3, 6.5],
+    [0.05, 0.1, 0.1],
+    [0.04, 0, 0.1],
+    [85.35, 85.4, 188.2],
+    [0, 0, 0],
+  ])('rounds a gain and a loss of %s kg by its size, never to minus zero', (kg, inKg, inLb) => {
+    expect(formatWeight(kg, 'kg').value).toBe(inKg);
+    expect(formatWeight(kg, 'lb').value).toBe(inLb);
+    expect(formatWeight(-kg, 'kg').value).toBe(inKg === 0 ? 0 : -inKg);
+    expect(formatWeight(-kg, 'lb').value).toBe(inLb === 0 ? 0 : -inLb);
+  });
+
+  it('rounds the difference of two stored weights as the change it stands for', () => {
+    expect(77.15 - 80.1).not.toBe(-2.95);
+    expect(formatWeight(77.15 - 80.1, 'kg').value).toBe(-3);
+  });
+
   it('formats length in both systems', () => {
     expect(displayLength(96.5, 'metric')).toEqual({ value: 96.5, unit: 'cm' });
     expect(displayLength(96.52, 'imperial')).toEqual({ value: 38, unit: 'in' });

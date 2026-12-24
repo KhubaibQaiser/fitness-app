@@ -256,12 +256,14 @@ const stepsOf = (
   return out;
 };
 
-export const sinceGoalWords = (changeKg: number, units: UnitPrefs): string => {
-  const { value, unit } = formatWeight(changeKg, units.weight);
-  return value === 0
-    ? 'no change since the goal began'
-    : `${value < 0 ? '−' : '+'}${Math.abs(value).toFixed(1)} ${unit} since the goal began`;
+/** A change in the coach's unit: "−0.5 kg", "+0.2 kg", "no change" when the figure shown is 0.0 (5.10). */
+export const changeText = (kg: number, units: UnitPrefs): string => {
+  const { value } = formatWeight(kg, units.weight);
+  return value === 0 ? 'no change' : `${value < 0 ? '−' : '+'}${weightText(Math.abs(kg), units)}`;
 };
+
+export const sinceGoalWords = (changeKg: number, units: UnitPrefs): string =>
+  `${changeText(changeKg, units)} since the goal began`;
 
 /** The metric and its caption (5.5); null without a weigh-in. */
 const metricOf = (

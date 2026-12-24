@@ -6,7 +6,14 @@ import { verdictWords } from '../../lib/format/status';
 import { weightText } from '../../lib/format/units';
 import { TOO_EARLY } from '../check-in-deck/check-in-verdict';
 import { GOAL_RANGE_MIN, journeyEstimate } from './client-page-chart';
-import { dayNo, isoOf, paceSentence, sinceGoalWords, type Sentence } from './client-page-view';
+import {
+  changeText,
+  dayNo,
+  isoOf,
+  paceSentence,
+  sinceGoalWords,
+  type Sentence,
+} from './client-page-view';
 
 export type ProgressRange = 'recent' | 'goal' | 'all';
 
@@ -27,11 +34,6 @@ const GOAL_NEAR = 1.2;
 const TODAY_CLEAR = { start: 88, end: 104 } as const;
 /** A check-in counts as in range a hundredth of a day past either end (the file's `inr`). */
 const EDGE = 0.01;
-const MINUS = '−';
-
-/** A change in the coach's unit: "−0.5 kg", "+0.2 kg", "no change" under 0.05 kg (5.10). */
-export const changeText = (kg: number, units: UnitPrefs): string =>
-  Math.abs(kg) < 0.05 ? 'no change' : `${kg < 0 ? MINUS : '+'}${weightText(Math.abs(kg), units)}`;
 
 /** "Sat 5 Dec", the year added when it is not this year (the file's `fD`). */
 export const weekdayDate = (iso: string, today: string): string =>

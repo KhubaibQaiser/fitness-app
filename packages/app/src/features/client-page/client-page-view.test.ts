@@ -5,7 +5,11 @@ import {
   type ProgressEvent,
   type ProgressSeries,
 } from '@gymos/contracts';
+import { formatWeightChange } from '../../lib/format/units';
+import { parseTodayDeck } from '../today-deck/today-deck-data';
+import { progressMetric } from './client-page-progress';
 import {
+  changeText,
   clientPageMenu,
   clientPagePanelHrefs,
   clientPageView,
@@ -265,6 +269,63 @@ describe("clientPageView in pounds (O696): Overview's words in the coach's unit"
       LB,
     );
     expect(sentenceText(must(v.steps[0]).sentence)).toContain(': 5.5 lb in 7 days.');
+  });
+});
+
+describe('one change, one figure', () => {
+  const figure = (text: string) => /[\d.]+/.exec(text)?.[0];
+
+  it.each([
+    [80.1, 77.15, -2.95, KG, '3.0'],
+    [80.1, 77.15, -2.95, LB, '6.5'],
+    [88, 85.05, -2.95, KG, '3.0'],
+  ])('%s to %s kg on every screen', (start, latest, changeKg, units, shown) => {
+    const check = checkIn('2026-12-05', { verdict: 'REFER_REVIEW', weightKg: latest, changeKg });
+    const d = detail({ latestWeightKg: latest });
+    const s = series([vitals('2026-11-12', start), check]);
+    const g = { ...goal(), startWeightKg: start };
+    const v = clientPageView({ ...d, goal: g }, s, units);
+    const item = {
+      clientId: 'a',
+      clientName: 'Ayesha Khan',
+      weights: [],
+      notes: [],
+      livePlan: null,
+      reason: { kind: 'RED_FLAG', since: '2026-12-05' },
+      detail: {
+        kind: 'RED_FLAG',
+        checkInId: 'c9',
+        scheduledFor: '2026-12-05',
+        flags: ['RAPID_LOSS'],
+        reading: { flag: 'RAPID_LOSS', changeKg, days: 7 },
+        moreFlags: 0,
+      },
+    };
+    const deck = parseTodayDeck(
+      {
+        groups: { redFlags: [item], plansBlocked: [], overdue: [], dueToday: [], drafts: [] },
+        nextDueOn: null,
+        week: null,
+      },
+      new Date(2026, 11, 10, 9, 0),
+      units.weight,
+    );
+    if (!deck.ok) throw deck.error;
+    expect({
+      today: figure(must(deck.data.clients[0]?.figure).num),
+      redFlag: figure(must(must(v.steps[0]).sentence.find((p) => p.bold)).text),
+      overview: figure(must(v.metric).caption),
+      progress: figure(must(progressMetric({ ...s, goal: g }, units)).caption),
+      record: figure(changeText(changeKg, units)),
+      checkIn: figure(formatWeightChange(latest - start, units.weight)),
+    }).toEqual({
+      today: shown,
+      redFlag: shown,
+      overview: shown,
+      progress: shown,
+      record: shown,
+      checkIn: shown,
+    });
   });
 });
 

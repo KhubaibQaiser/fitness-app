@@ -11,7 +11,7 @@ import {
   progressRanges,
   progressValueText,
 } from './client-page-progress';
-import { sentenceText } from './client-page-view';
+import { changeText, sentenceText } from './client-page-view';
 
 const TODAY = '2026-12-10';
 const KG: UnitPrefs = { weight: 'kg', height: 'cm', length: 'cm' };
@@ -187,6 +187,17 @@ describe('Progress: the chart model (design 5.8)', () => {
 });
 
 describe('Progress: the metric, pace, legend and slider words (design 5.8)', () => {
+  it.each([
+    [0.04, 'no change', '+0.1 lb'],
+    [-0.03, 'no change', '−0.1 lb'],
+    [-0.02, 'no change', 'no change'],
+    [-0.05, '−0.1 kg', '−0.1 lb'],
+    [0, 'no change', 'no change'],
+  ])('words a change of %s kg by the figure it shows', (kg, inKg, inLb) => {
+    expect(changeText(kg, KG)).toBe(inKg);
+    expect(changeText(kg, LB)).toBe(inLb);
+  });
+
   it('reads the latest weighed check-in in the coach unit, or the goal start before any', () => {
     expect(progressMetric(series(onPath), KG)).toEqual({
       num: '83.0',
