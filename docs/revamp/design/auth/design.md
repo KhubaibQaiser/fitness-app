@@ -66,6 +66,8 @@ Line references are to `main` at the time of writing. Routes: web `apps/web/app/
 
 ## 3. Layout
 
+The panel boxes 316 and 504 here are from before the Google button; 5.9 has the new ones.
+
 One scrolling layer over the sky (`position: absolute; inset: 0; z-index: 2`, scrolls up and down, overscroll contained, no scroll bar). In it, the auth column: the brand on the sky and one panel under it (phone), or the two side by side (desktop).
 
 ### 3.1 Phone, designed at 390x844
@@ -302,6 +304,8 @@ Bars: radius 8, `field` fill, the shared breath (opacity to .35 and back, 1.3 s)
 
 ### 5.9 The Google button and the "or" line
 
+**Approved 2026-12-24, not built yet (O624).**
+
 On sign in and on create account, in this order: the primary, the "or" line, the Google button, the footer row (his choice, section 12).
 
 - **The "or" line:** the word "or", 400 12/16 `ink-2`, with a 1 px `rule` line on each side, at least 24 tall, padding `0 16px`.
@@ -319,15 +323,21 @@ On sign in and on create account, in this order: the primary, the "or" line, the
 
 ### 5.10 "Remember my email" and "Not you?"
 
+**Approved 2026-12-24, not built yet (O624).**
+
 - **The checkbox** is the check row (shared 9.53): a 24 px box, radius 8, the check drawn over 240 ms. It starts the row that holds "Forgot password?" (space between, `margin: -4px 4px -4px 8px`). Its words are 400 14/20 `ink`, one step under 9.53's 15/22, so the row fits one line at 390. Unticked at first (ADR-0031, 5).
 - **"Not you?"** is the quiet link (5.6) at the end of the email field: 6 from the right, 6 from the top, 44 tall. The field's value stops 96 from the right while it shows. It shows only while an email is remembered, fading over 140 ms. A press empties the field, unticks the box and puts focus in the field.
 - **No height is added:** the panel is 412 with and without a remembered email (measured).
 
 ### 5.11 The locked field
 
+**Approved 2026-12-24, not built yet (O624).**
+
 New with the person who arrives from Google (shared open point 25 has no read-only look). No well. A 1 px `rule` edge, the value in `ink-2`, a 20 px `lock` icon 16 from the right, and the helper line "From your Google account" under it. It takes no input and no focus ring of its own; whether it is in the tab order is not specified (open point 18).
 
 ## 6. States
+
+The panel boxes 316 and 504 here are from before the Google button; 5.9 has the new ones.
 
 All 22 states in the prototype's state list, in its order. Panel heights measured at 390x844 and 1440x1000.
 
@@ -627,7 +637,7 @@ A code lives 10 minutes and allows 5 tries (`packages/modules/src/identity/otp.t
 | The code's theme toggle on the auth screen (`auth-form-column.tsx:22`)                | Replaced by the light and dark switch (O201, 5.6)                                                            |
 | "Pilot build · Pakistan region" (`login/index.tsx:154-156`)                           | A build note, not something a coach acts on. Open point 2                                                    |
 | (Was left out) A way back from the sign-up code step to the details                   | The code has none; whether starting sign-up twice with the same email is allowed was not known. Open point 3 |
-| Social sign-in, "remember me", biometrics                                             | Not in the code                                                                                              |
+| Biometrics                                                                            | Not in the code. Sign in with Google and "Remember my email" were added by O624 (5.9 to 5.11)                |
 | Auto-submit when the sixth digit lands                                                | Not in the code                                                                                              |
 | A countdown on the rate limit and the lock-out                                        | The server does not send the wait                                                                            |
 | `maxLength` on the code input                                                         | It cut a pasted "123 456" to "123 45" before the digits were filtered                                        |

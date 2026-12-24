@@ -12,10 +12,11 @@
 - **Glass.** The file opens with its tuner at the owner's values, opacity x0.50, blur x0.25, saturation x1.00 (O265), which are the app's own values (shared 4.2) except top glass, which the app draws at its full strength (O549). Its CSS holds the glass tokens before the multipliers; the tuner applies them on load, as the app does. Every contrast figure here is at those values.
 - **Desktop shell.** O274 and O275: the desktop shell becomes a sidebar with words, app-wide, but no screen moves to it before the owner approves Today drawn in it. Until then Account keeps the left dock and the column of 3.2, and a later shell pull request moves it. **As built (pull request 411, merged as `1dfecede`, O324):** Account stands in the sidebar shell (shared 9.33), 3.2.
 - **Built (pull request 411, O322, O324), web.** Left out on purpose and drawing nothing: the photo upload (5.5 to 5.9: the disc is the no-photo state, initials, no button, no camera badge, no ring), the change-password form (5.16 item 1, 5.17) and the Profile well's Phone row (`/v1/me` does not return the phone, 10.2), so Profile is two rows and the Security well starts with "Sign out" under its heading. The 3.1 table's rows for the photo button, badge and ring, "Row Change password", and the Profile, Security and About well heights are the file's; the build's About well is taller (5.19). Loading (state 1) and error (state 3) are built but show only on a cold client-side move: on a hard load the sign-in gate waits for `/v1/me` and answers its failure itself.
-- **Owed, not built (read this before building).** Two parts of this design have no server behind them yet:
+- **Owed, not built (read this before building).** Three parts of this design have no server behind them yet:
   - **The photo upload.** The `users.avatar_key` column exists; no API route reads or writes it, `/v1/me` does not return it, and no file storage is wired into the API. Owed: a route that stores the photo and sets `avatar_key`, a route that clears it, the storage itself, and a photo address in `/v1/me`. Which storage service is used is the owner's choice at build time (O271).
   - **The change-password form.** Owed: a new API route that checks the current password, limits attempts as the sign-in routes do, and on success ends the coach's other sessions while keeping this one (O279). It gets a security review before it is built (O273).
   - Also owed, API only: `/v1/me` does not return the phone (10.2). None of this needs a database change.
+  - **Connected accounts** (5.18a to 5.19b; O585, O586). Owed as ADR-0031 describes it, with its database change.
 
 ## 1. Purpose
 
@@ -342,6 +343,8 @@ Measured at 390x844: sheet 8, 572, 374 × 264; title 32, 596; hint 32, 628 (two 
 
 ### 5.18a Connected accounts
 
+**Approved 2026-12-24, not built yet (O585, O586).**
+
 A new well between Security and "About and privacy", built from Account's own parts: the well and its heading with the saved word (5.10, as Units), the two-column line (5.11), the red text button with its small line (as "Sign out of all devices", 5.16), the confirm sheet and the one-field password sheet. Heading "Connected accounts"; its icon is not specified (open point 11).
 
 Three cases:
@@ -356,6 +359,8 @@ Offline: Account's rule applies (controls that need the server at opacity .4). I
 
 ### 5.19a The disconnect sheet
 
+**Approved 2026-12-24, not built yet (O585).**
+
 The shared sheet (9.6), buttons stacked, as the sign-out-all sheet (5.18):
 
 - Title "Disconnect Google?"; hint "You will sign in with your email and password. You can connect Google again at any time."
@@ -363,6 +368,8 @@ The shared sheet (9.6), buttons stacked, as the sign-out-all sheet (5.18):
 - A failed disconnect: the sheet has the place for an error line under the hint. Its words are not written (open point 12).
 
 ### 5.19b The set-password sheet
+
+**Approved 2026-12-24, not built yet (O585).**
 
 The one-field form of the change-password sheet (5.17), for a coach with no password:
 
