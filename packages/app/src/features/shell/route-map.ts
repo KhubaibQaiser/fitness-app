@@ -113,13 +113,14 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
     task: false,
     fullViewport: true,
   },
-  // Glass Deck Account (S11) on web and native; the meal naming editor is the old screen on both.
+  // Glass Deck Account (S11) on web and native; the meal naming editor on web.
   { pattern: '/settings', label: 'Account', tab: '/settings', task: false, fullViewport: true },
   {
     pattern: '/settings/meal-planner',
     label: 'Meal planner',
     tab: '/settings',
     task: false,
+    fullViewport: true,
   },
   // Still redirects to /tools/targets, so the coach never sees it under Account.
   { pattern: '/settings/nutrition', label: 'How targets work', tab: '/tools', task: false },

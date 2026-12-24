@@ -2,9 +2,10 @@
 
 import { Text, View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
+import type { PlanMenuPlace } from './plan-deck-menu';
 
 /**
- * The strip (design 5.1, shared 9.21, 9.22): Back, then the client's name and "Meal plan" at all times, then More (a sheet in part 2 with one row, O404) (the state
+ * The strip (design 5.1, shared 9.21, 9.22): Back, then the client's name and "Meal plan" at all times, then More (its menu, 17.4) (the state
  * is the head's chip, never the strip's). Pinned it takes the stuck look; nothing crossfades.
  */
 export const PlanDeckStrip = ({
@@ -16,7 +17,7 @@ export const PlanDeckStrip = ({
 }: {
   name: string | null;
   onBack: () => void;
-  onMore: () => void;
+  onMore: (at: PlanMenuPlace) => void;
   moreOpen: boolean;
   /** The static shell's strip, drawn before the client is known: Back is there for the box and does nothing. */
   inert?: boolean;
@@ -46,9 +47,13 @@ export const PlanDeckStrip = ({
         type="button"
         className="rnd more"
         aria-label="More actions"
-        aria-haspopup="dialog"
+        aria-haspopup="menu"
         aria-expanded={moreOpen}
-        onClick={onMore}
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          const width = e.currentTarget.ownerDocument.documentElement.clientWidth;
+          onMore({ top: r.bottom + 4, end: width - r.right });
+        }}
       >
         <span>
           <GdIcon name="dots" use="dots" color="currentColor" />

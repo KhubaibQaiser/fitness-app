@@ -7,6 +7,7 @@ import type {
   PlanItem,
   PlanOptionDrift,
   PlanWithItems,
+  PortionUnit,
   Restriction,
 } from '@gymos/contracts';
 import {
@@ -15,6 +16,7 @@ import {
   pdfName,
   planDeckState,
   planDeckView,
+  READ_FAILURE_LINE,
   signedPct,
 } from './plan-deck-view';
 
@@ -29,6 +31,7 @@ const detail = (over: Partial<ClientDetail> = {}, restrictions: Restriction[] = 
     ...over,
   }) as unknown as ClientDetail;
 
+const G = { name: 'g', grams: 1, step: 10, max: null, maxGrams: null };
 const item = (
   id: string,
   mealIndex: number,
@@ -46,7 +49,7 @@ const item = (
   foodName,
   foodId: `f-${foodName}`,
   portionGrams: grams,
-  unit: { name: 'g', grams: 1, step: 10, max: null, maxGrams: null },
+  unit: G,
   amount: grams,
   macros: { kcal, proteinG: 1, fatG: 1, carbsG: 1 },
   macrosSource: 'food_db',
@@ -117,7 +120,7 @@ const drift = (conflicts: PlanDrift['allergens']['conflicts'] = []): PlanDrift =
     opt(2, 1, 94, 0, true),
   ],
   optionsInRange: 2,
-  allergens: { solvedWith: [], checkedAgainst: [], conflicts },
+  allergens: { solvedWith: [], checkedAgainst: conflicts.map((c) => c.allergen), conflicts },
   ruleConflicts: [],
 });
 
@@ -140,7 +143,6 @@ describe('planDeckView head (5.3, v5 17.3)', () => {
     expect(v.version).toBeNull();
     expect(v).not.toHaveProperty('caption');
     expect(v.line).toBeNull();
-    expect(v.pdf).toBe(true);
     expect(v.light).toBe('clear');
     expect(v.kcal).toBe('1,890');
   });
@@ -158,7 +160,6 @@ describe('planDeckView head (5.3, v5 17.3)', () => {
       text: 'The client cannot see this version until you publish.',
       warn: false,
     });
-    expect(v.pdf).toBe(false);
     expect(v.light).toBe('draft');
   });
   it('a draft started from the live version names it (17.3); a draft with no live version does not', () => {
@@ -178,13 +179,14 @@ describe('planDeckView head (5.3, v5 17.3)', () => {
       drift([
         {
           itemId: 'i5',
-          foodId: 'f',
+          foodId: 'f-peanut butter',
           foodName: 'peanut butter',
           day: 1,
           mealIndex: 2,
           allergen: 'peanut',
         },
       ]),
+      [restriction('ALLERGY_SEVERE', 'allergen:peanut')],
     );
     expect(v.chip).toEqual({ label: 'Needs review', tone: 'flag' });
     expect(v.light).toBe('flag');
@@ -216,6 +218,16 @@ describe('planDeckView meals and options (5.4, 5.5, v5 17.6)', () => {
     const options = seven.map((n) => opt(0, n, 473, 0, true));
     const [breakfast] = view({ ...p, items }, { ...drift(), options }).meals;
     expect(breakfast?.options.map((o) => o.letter)).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G']);
+  });
+  it('a draft offers a new option up to three, never a fourth', () => {
+    const added = (count: number) => {
+      const p = plan('DRAFT');
+      const nos = Array.from({ length: count }, (_, i) => i + 1);
+      const items = nos.map((n) => item(`s${n}`, 0, n, 'eggs', 100, 144, 0));
+      const options = nos.map((n) => opt(0, n, 473, 0, true));
+      return view({ ...p, items }, { ...drift(), options }).meals[0]?.add?.letter ?? null;
+    };
+    expect([1, 2, 3, 7].map(added)).toEqual(['B', 'C', null, null]);
   });
   it('options are lettered, their foods in position order, energy against its target and mark from the drift', () => {
     const [breakfast, lunch] = view(plan('PUBLISHED')).meals;
@@ -261,13 +273,14 @@ describe('planDeckView meals and options (5.4, 5.5, v5 17.6)', () => {
       drift([
         {
           itemId: 'i5',
-          foodId: 'f',
+          foodId: 'f-peanut butter',
           foodName: 'peanut butter',
           day: 1,
           mealIndex: 2,
           allergen: 'peanut',
         },
       ]),
+      [restriction('ALLERGY_SEVERE', 'allergen:peanut')],
     );
     const snack = v.meals[2]?.options[0];
     expect(snack?.mark).toEqual({ tone: 'allergy', text: 'allergy' });
@@ -306,10 +319,32 @@ describe('change marks in the rows (5.5, shared 9.55; direction A, O401)', () =>
     ...over,
   });
   const changes = diffOf([
-    entry({ kind: 'portion', foodId: 'f-eggs', fromGrams: 120, toGrams: 100 }),
+    entry({
+      kind: 'portion',
+      foodId: 'f-eggs',
+      fromGrams: 120,
+      fromAmount: 120,
+      unit: G,
+      toGrams: 100,
+    }),
     entry({ kind: 'added', foodId: 'f-paratha', foodName: 'paratha', toGrams: 80 }),
-    entry({ kind: 'removed', foodId: 'f-toast', foodName: 'toast', fromGrams: 40 }),
-    entry({ kind: 'removed', mealIndex: 1, foodId: 'f-rice', foodName: 'rice', fromGrams: 150 }),
+    entry({
+      kind: 'removed',
+      foodId: 'f-toast',
+      foodName: 'toast',
+      fromGrams: 40,
+      fromAmount: 40,
+      unit: G,
+    }),
+    entry({
+      kind: 'removed',
+      mealIndex: 1,
+      foodId: 'f-rice',
+      foodName: 'rice',
+      fromGrams: 150,
+      fromAmount: 150,
+      unit: G,
+    }),
   ]);
   it('a draft marks each changed food in place: "was", "new", and the removed food struck', () => {
     const v = view(plan('DRAFT', { publishedAt: null }), drift(), [], changes);
@@ -327,6 +362,17 @@ describe('change marks in the rows (5.5, shared 9.55; direction A, O401)', () =>
       { key: 'f-rice', amount: '150 g', name: 'Rice' },
     ]);
   });
+  it('the amount before a change, and a removed food, read in the unit too (O490)', () => {
+    const unit: PortionUnit = { name: 'slice', grams: 40, step: 0.5, max: null, maxGrams: null };
+    const inSlices = diffOf([
+      entry({ kind: 'portion', fromGrams: 60, toGrams: 100, unit, fromAmount: 1.5, toAmount: 2.5 }),
+      entry({ kind: 'removed', foodId: 'f-toast', foodName: 'bread', unit, fromAmount: 2 }),
+    ]);
+    const a = view(plan('DRAFT', { publishedAt: null }), drift(), [], inSlices).meals[0]
+      ?.options[0];
+    expect(a?.foods[0]?.change).toEqual({ kind: 'was', was: '1½ slices' });
+    expect(a?.removed).toEqual([{ key: 'f-toast', amount: '2 slices', name: 'Bread' }]);
+  });
   it('a live plan, and a draft with no live version, show no marks', () => {
     expect(view(plan('PUBLISHED'), drift(), [], changes).meals[0]?.options[0]?.removed).toEqual([]);
     const first = view(plan('DRAFT', { publishedAt: null }), drift(), [], diffOf([], null));
@@ -343,6 +389,8 @@ describe('change marks match on the slot and the food (server key mealIndex:slot
     foodName: 'eggs',
     kind: 'portion',
     fromGrams: 120,
+    fromAmount: 120,
+    unit: G,
     toGrams: 100,
     kcalDelta: 0,
     ...over,
@@ -386,7 +434,7 @@ describe('calories in range, a macro off (owner O404, 2b): no percentage', () =>
     expect(a?.label).toContain(
       '1,404 of about 473 kilocalories, calories in range, macros out of range',
     );
-    expect(a?.sheet.total).toEqual({ tone: 'off', text: 'Macros out of range', kcal: '1,404' });
+    expect(a?.sheet.total).toEqual({ tone: 'off', text: 'Macros out of range', kcal: 1404 });
     expect(v.meals[0]?.options[1]?.mark).toEqual({ tone: 'off', text: 'macros off' });
   });
   it('calories outside the tolerance still show their signed percentage', () => {
@@ -413,7 +461,7 @@ describe('an option with no range check (ADR-0001: no invented figure)', () => {
     expect(o?.label).toContain('1,404 of about 473 kilocalories, not checked against its range');
     expect(o?.seg).toEqual({ name: 'Option A, not checked against its range', alert: null });
     expect(o?.label).not.toContain('out of range');
-    expect(o?.sheet.total).toEqual({ tone: 'none', text: 'Not checked', kcal: '1,404' });
+    expect(o?.sheet.total).toEqual({ tone: 'none', text: 'Not checked', kcal: 1404 });
   });
 });
 
@@ -431,6 +479,8 @@ describe('the changes read aloud (design 9.1)', () => {
           foodName: 'eggs',
           kind: 'portion',
           fromGrams: 120,
+          fromAmount: 120,
+          unit: G,
           toGrams: 100,
           kcalDelta: 0,
         },
@@ -452,6 +502,8 @@ describe('the changes read aloud (design 9.1)', () => {
           foodName: 'toast',
           kind: 'removed',
           fromGrams: 40,
+          fromAmount: 40,
+          unit: G,
           kcalDelta: 0,
         },
       ],
@@ -462,7 +514,7 @@ describe('the changes read aloud (design 9.1)', () => {
   });
 });
 
-describe('the option sheet (5.8, read-only)', () => {
+describe('the option sheet (5.8)', () => {
   it('live: the meal target hint says a live plan cannot be edited; rows show the amount as text', () => {
     const s = view(plan('PUBLISHED')).meals[0]?.options[1]?.sheet;
     expect(s?.title).toBe('Breakfast, option B');
@@ -470,14 +522,24 @@ describe('the option sheet (5.8, read-only)', () => {
       'This meal should come to about 473 kcal, give or take 5%. A live plan cannot be edited. To change it, use Edit in the classic editor in the More menu.',
     );
     expect(s?.rows).toEqual([
-      { id: 'i3', name: 'Oats', kcal: '190 kcal', amount: '50 g', allergen: null },
+      { id: 'i3', name: 'Oats', kcal: 190, amount: 50, unit: G, allergen: null },
     ]);
-    expect(s?.total).toEqual({ tone: 'off', text: 'Over by 7%', kcal: '1,190' });
+    expect(s?.total).toEqual({ tone: 'off', text: 'Over by 7%', kcal: 1190 });
+    expect(s?.edit).toBeNull();
+  });
+  it('a food with a household unit reads in it, on the card, in its label and in the sheet', () => {
+    const p = plan('DRAFT');
+    const cup = { name: 'cup', grams: 80, step: 0.25, max: 2, maxGrams: 160 };
+    const items = p.items.map((i) => (i.id === 'i3' ? { ...i, unit: cup, amount: 1.5 } : i));
+    const o = view({ ...p, items }).meals[0]?.options[1];
+    expect(o?.foods[0]).toMatchObject({ amount: '1½ cups', name: 'Oats' });
+    expect(o?.label).toContain('1½ cups oats');
+    expect(o?.sheet.rows[0]).toMatchObject({ amount: 1.5, unit: cup });
   });
   it('a draft keeps only the target sentence; under is "Under by"', () => {
     const s = view(plan('DRAFT')).meals[1]?.options[0]?.sheet;
     expect(s?.hint).toBe('This meal should come to about 662 kcal, give or take 5%.');
-    expect(s?.total).toEqual({ tone: 'off', text: 'Under by 12%', kcal: '683' });
+    expect(s?.total).toEqual({ tone: 'off', text: 'Under by 12%', kcal: 683 });
   });
 });
 
@@ -723,13 +785,16 @@ describe('generateOutcome (6, O346 item 10)', () => {
       retry: false,
     });
   });
-  it('a dropped connection can be tried again', () => {
-    expect(generateOutcome(new TypeError('Failed to fetch'))).toEqual({
-      kind: 'refused',
-      line: 'The connection dropped before the draft arrived. Try again.',
-      retry: true,
-    });
-  });
+  it.each([new TypeError('Failed to fetch'), new DOMException('timed out', 'TimeoutError')])(
+    'a dropped connection or no answer in time can be tried again',
+    (error) => {
+      expect(generateOutcome(error)).toEqual({
+        kind: 'refused',
+        line: 'The connection dropped before the draft arrived. Try again.',
+        retry: true,
+      });
+    },
+  );
 });
 
 describe('review fixes', () => {
@@ -792,6 +857,17 @@ describe('fix round 2: failures read by their cause (owner error rule)', () => {
     expect(failure(new ApiError(500, 'INTERNAL', 'Oops'))).toMatchObject({ failure: 'server' });
     expect(failure(new TypeError('Failed to fetch'))).toMatchObject({ failure: 'offline' });
     expect(failure(new Error('undefined is not a function'))).toMatchObject({ failure: 'bug' });
+  });
+  it('a read that fails after a save never says nothing was changed', () => {
+    const shown = { data: { plan: { id: 'p1' }, items: [] }, isError: false };
+    const state = planDeckState({
+      ...base,
+      planId: 'p1',
+      plan: shown as unknown as Parameters<typeof planDeckState>[0]['plan'],
+      detail: { data: undefined, isError: true, error: new ApiError(500, 'INTERNAL', 'Oops') },
+    });
+    expect(state).toMatchObject({ kind: 'error', failure: 'again' });
+    expect(READ_FAILURE_LINE.again).not.toContain('Nothing was changed');
   });
   it('a generate that fails in our code does not claim the connection dropped', () => {
     expect(generateOutcome(new Error('boom'))).toEqual({

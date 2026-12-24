@@ -98,9 +98,10 @@ Depends on PR 1. Web only, plus deleting `GateGuard` on both shells.
 - **Step 4 moves after step 5.** The toast shows on the sign-in page. A tab already on `/login` shows it at once and does not load again. A tab whose own refresh fails on `/signup` or `/forgot-password` stays there, as before.
 - **The cost.** Text that was typed and not saved is lost when a session ends, for the same coach too.
 
-## Note, 2026-12-24: the approved look, motion and swipe (proposed)
+## Note, 2026-12-24: the approved look, motion and swipe (accepted)
 
-**Status of this note: proposed.** Only the owner accepts it. The owner approved the toast's look and effects on 2026-12-24; two lines of Decision 1 say something else.
+**Status of this note: Accepted (owner, 2026-12-24, O611).** The owner approved the toast's look and effects on 2026-12-24; two lines of Decision 1 say something else.
 
 - **The look and the motion** are shared design.md 9.59, not the card first built. One card still draws it on web, iOS and Android.
 - **The swipe on web.** Decision 1 says: "Swipe to dismiss where `@tamagui/toast` already does. No second gesture system." The approved toast fades with the drag, goes either way and springs back on the app's own curve, which that package's item doesn't offer. So the web draws its own item through the package's public `renderItem`, with one pointer handler in place of the package's. The queue, the portal and the call stay the package's. Native keeps the package's item and swipe.
+- **The session toast is a warning (O610).** Step 4 of Decision 2 shows it in amber, not as a failure: nothing broke, the coach signs in again. Its words and its 8 seconds stay.
