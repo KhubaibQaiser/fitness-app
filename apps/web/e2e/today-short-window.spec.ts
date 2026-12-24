@@ -128,13 +128,15 @@ for (const [width, height] of [
     for (const name of ['Skip', 'Review check-in'])
       expect(await roomAboveDock(page, name)).toBeGreaterThanOrEqual(0);
     const deck = page.getByTestId('today-block-deck');
-    const card = await deck.boundingBox();
-    if (card === null) throw new Error('the card is not drawn');
-    for (const words of [NAME, '200/125', REASON, '4 Dec']) {
-      const text = await deck.getByText(words, { exact: true }).last().boundingBox();
-      if (text === null) throw new Error(`"${words}" is not drawn`);
-      expect(text.y + text.height).toBeLessThanOrEqual(card.y + card.height);
-    }
+    for (const words of [NAME, '200/125', REASON, '4 Dec'])
+      await expect
+        .poll(async () => {
+          const card = await deck.boundingBox();
+          const text = await deck.getByText(words, { exact: true }).last().boundingBox();
+          if (card === null || text === null) throw new Error(`"${words}" is not drawn`);
+          return card.y + card.height - text.y - text.height;
+        })
+        .toBeGreaterThanOrEqual(0);
   });
 
 for (const [width, height] of [
