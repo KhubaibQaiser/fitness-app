@@ -93,7 +93,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       request: { params: dto.clientIdParam, body: checkInBody },
       responses: {
         200: { description: 'Adaptive-engine verdict', ...json(dto.anyObject) },
-        ...problemDocs(404, 422),
+        ...problemDocs(404, 409, 422),
       },
     }),
     async (c) => {
@@ -108,6 +108,12 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       if (!result.ok) {
         if (result.error.code === 'CLIENT_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
+        }
+        if (result.error.code === 'NOT_FOUND') {
+          throw new ProblemError(404, 'NOT_FOUND', 'Check-in not found');
+        }
+        if (result.error.code === 'CHECKIN_ALREADY_COMPLETED') {
+          throw new ProblemError(409, result.error.code, 'This check-in was already completed');
         }
         throw new ProblemError(422, result.error.code, 'Check-in cannot be completed');
       }
