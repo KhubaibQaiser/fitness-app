@@ -83,7 +83,7 @@ const wordOf = (sign: string): string => {
 const signsAsWords = (words: string): string => words.replace(SIGN, (sign) => ` ${wordOf(sign)} `);
 
 const withoutSigns = (words: string): string =>
-  words.replace(/[<>]=?/g, ' ').replace(/[ \t]+/g, ' ');
+  words.replace(/=<|[<>]=?/g, ' ').replace(/[ \t]+/g, ' ');
 
 const paragraphs = (plainText: string): string =>
   plainText
