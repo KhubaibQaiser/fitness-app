@@ -15,12 +15,15 @@ Neon Free can go back 6 hours at most. The runbook promised a nightly dump that 
 - **Database access**: a role that can only read. It has `BYPASSRLS`, because `pg_dump` stops with an error on a table whose row-level security applies to its role. It uses the direct address, as Neon asks.
 - **Secrets**: in a GitHub environment that only `main` can use.
 - **Storage**: its own private bucket and its own key. A lifecycle rule removes copies after 30 days. A bucket lock stops the upload key from deleting or replacing them earlier.
-- **Refusals**: the run fails, and stores nothing, when any part of the pipe fails, when `clients` is empty, or when the copy is under 100,000 bytes. An empty database with today's tables makes about 96,000.
+- **Refusals**: the run fails, and stores nothing, when any part of the pipe fails or when `clients` is empty.
+- **Which file is ours**: age hides a file's content but does not prove who made it. The run prints the sha256 of each copy, and the restore script refuses a file with another one.
+- **Putting a restored copy into service**: the databases swap names on the same Neon branch, so no address and no OpenTofu file changes. All sessions are ended.
 - **Alarm**: GitHub can delay or drop scheduled runs. A successful run pings Healthchecks.io, which mails the owner when no ping arrives in time (owner, 2026-12-24). The ping carries no data, and its address is a secret.
 
 ## Consequences
 
 - Up to a day of work can be lost. Copies survive the loss of the Neon account.
+- Encryption protects the stored copies, not the login that makes them. That login can read the whole live database, so whoever obtained it could too. It cannot write, only jobs on `main` can use it, and a password reset in Neon ends it.
 - If the private key is lost, every copy is useless.
 - The copy proves nothing until the owner has done a restore drill.
 - A partial loss of data does not fail the run. The older copies are the protection.

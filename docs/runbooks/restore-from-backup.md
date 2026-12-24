@@ -9,76 +9,124 @@ Two ways back. Pick by how old the damage is.
 
 Changes made after the chosen moment are lost, and records deleted after it come back.
 
+**Never edit the `branch` block of `neon_project.pilot` in `infra/paas/neon.tf` during a restore.** OpenTofu would delete the whole Neon project and create an empty one. No restore below needs an OpenTofu change, except a lost project.
+
+## First: keep new work out
+
+Work entered from now on would be lost. Vercel dashboard → the API project → Settings → General → Pause Project. Coaches then see an error instead of saving into the damaged database. This stops production only; the swap below also closes the damaged database itself.
+
 ## Neon instant restore
 
-In the Neon Console, create a branch from a time before the damage, check the data there, then go to "Point the app at it".
+This puts the whole `main` branch back in place, with every database on it. The address stays the same.
+
+1. Neon Console → branch `main` → Backup & Restore → Restore from history. Choose a time before the damage, and check it with Time Travel Assist.
+2. Restore. Neon keeps the state from before the restore as a branch named `main_old_…`. Child branches, such as the test branch, may move to it, so read the next infra plan before you apply it.
+3. End all sessions, connected as in "Connect" below with `PGDATABASE=gymos`:
+
+   ```bash
+   psql -X -c 'UPDATE public.sessions SET revoked_at = now() WHERE revoked_at IS NULL'
+   ```
+
+4. Go to "Open the app again".
 
 ## Nightly copy
 
-`.github/workflows/db-backup.yml` runs at 21:23 UTC. It dumps the database, encrypts it with [age](https://github.com/FiloSottile/age) and stores `backups/pilot/<UTC time>.dump.age` in a private R2 bucket. Copies are removed after 30 days. Only the owner's private key opens them. Roles and their passwords are not in a copy.
+`.github/workflows/db-backup.yml` runs at 21:23 UTC. It dumps the database, encrypts it with [age](https://github.com/FiloSottile/age) and stores `backups/pilot/<UTC time>.dump.age` in a private R2 bucket. Copies are removed after 30 days. Only the owner's private key opens them. Roles, their passwords and their grants are not restored from a copy.
 
 You need the private key file, and on macOS `brew install age postgresql@17`. The tools must not be older: these keys need age 1.3 or later, and an older `pg_restore` may not read a version 17 copy.
 
-### 1. Get the copy
+A **drill** follows the same steps on a separate Neon branch: create a branch of `main` named `restore-drill` and use its host everywhere. Don't pause the API project for a drill. **Check `echo $PGHOST` before each step: the drill must not run on `main`.**
 
-Cloudflare dashboard → R2 → the backup bucket → `backups/pilot/` → newest file from before the damage → Download.
+### 1. Connect
 
-### 2. Make an empty database
-
-- **Drill**: create a Neon branch of `main` named `restore-drill`. A branch starts with all of `main`'s data, so also create an empty database on it, named `restore_drill`, owned by `gymos`.
-- **Real loss**: create an empty database named `gymos_restored`, owned by `gymos`, on the project's `main` branch, or a new Neon project (PostgreSQL 17, Singapore) when the project is gone.
-
-### 3. Restore and count
-
-Take the host from the Neon Console with "Connection pooling" off. From the repo root, in bash or zsh (for a real loss, use `gymos_restored`):
+Take the host from the Neon Console with "Connection pooling" off. Run this from the repo root, in bash or zsh. The password is typed at a hidden prompt, so it stays out of the shell history:
 
 ```bash
 export PATH="$(brew --prefix postgresql@17)/bin:$PATH"
-export PGHOST='<direct host>' PGUSER=gymos PGDATABASE=restore_drill
+export PGHOST='<direct host>' PGUSER=gymos PGDATABASE=gymos
 export PGSSLMODE=verify-full PGSSLROOTCERT=system
 read -rs PGPASSWORD && export PGPASSWORD
-scripts/backup/restore.sh ~/Downloads/<copy>.dump.age <private key file>
 ```
 
-The script refuses a database that already has tables. It restores in one transaction, so a failure leaves the database empty. It ends with the row count of every table and the seconds it took.
+### 2. Get the copy and its sha256
+
+- The file: Cloudflare dashboard → R2 → the backup bucket → `backups/pilot/` → newest file from before the damage → Download.
+- The sha256: GitHub → Actions → "Database backup (nightly)" → the run that stored that file. The log prints the file name and its `sha256`.
+
+A file that no run lists was not made by the workflow. Don't restore it.
+
+### 3. Restore into an empty database
+
+```bash
+psql -X -c 'CREATE DATABASE gymos_restored'
+PGDATABASE=gymos_restored scripts/backup/restore.sh ~/Downloads/<copy>.dump.age <private key file> <sha256>
+```
+
+The script refuses a file with another sha256, and a database that already has tables. It restores in one transaction, so a failure leaves the database empty. It ends with the row count of every table and the seconds it took.
 
 ### 4. Compare
 
-Count the live database the same way:
+Count the current database the same way:
 
 ```bash
-PGHOST='<direct host of main>' PGDATABASE=gymos psql -X -f scripts/backup/counts.sql
+psql -X -f scripts/backup/counts.sql
 ```
 
-Check `clients`, `vitals`, `check_ins`, `meal_plans` and `users`. They must match, apart from rows written since the copy. `drizzle.__drizzle_migrations` shows which migration the copy is at.
+In a drill, `clients`, `vitals`, `check_ins`, `meal_plans` and `users` must match, apart from rows written since the copy. In a real loss, check that what was lost is there. `drizzle.__drizzle_migrations` shows which migration the copy is at.
 
-### 5. Finish
+### 5. Swap the names
 
-- **Drill**: delete the `restore-drill` branch, delete the downloaded copy, run `unset PGPASSWORD`, and add a line to the drill log.
-- **Real loss**: continue below.
+```bash
+scripts/backup/swap.sh
+```
 
-## Point the app at it
+In `gymos_restored` it ends all sessions and repeats the backup role's grants. Then it closes `gymos` to new connections, ends the open ones, and renames `gymos` to `gymos_damaged` and `gymos_restored` to `gymos`. The API, the migrate job and the nightly copy keep their address. If `gymos_restored` is missing or empty, it stops before it touches `gymos`.
 
-This part has not been rehearsed.
+If it stops half way, look first: `psql -X -d gymos_restored -c 'SELECT datname, datallowconn FROM pg_database'`.
 
-1. Stop writes to the damaged database.
-2. Change `DATABASE_URL` in both places: the API's value comes from OpenTofu (`infra/paas/neon.tf`), the migrate job's is a GitHub secret.
-3. Recreate any role other than `gymos`, with its grants. The backup role is in the setup below.
-4. Redeploy the API, sign in, and open a client.
+| You see                                          | Do                                                                              |
+| ------------------------------------------------ | ------------------------------------------------------------------------------- |
+| `gymos` and `gymos_restored`                     | Run the script again                                                            |
+| `gymos_damaged` and `gymos_restored`, no `gymos` | `psql -X -d rename_helper -c 'ALTER DATABASE gymos_restored RENAME TO gymos'`   |
+| `gymos_damaged` and `gymos`                      | The swap is done. `psql -X -d gymos -c 'DROP DATABASE IF EXISTS rename_helper'` |
+
+To look into the damaged database later: `psql -X -d gymos -c 'ALTER DATABASE gymos_damaged WITH ALLOW_CONNECTIONS true'`.
+
+### 6. Finish
+
+- **Drill**: check that `psql -X -f scripts/backup/counts.sql` shows the restored counts. Delete the `restore-drill` branch and the downloaded copy, run `unset PGPASSWORD PGHOST`, and add a line to the drill log.
+- **Real loss**: if another role besides `gymos` and `gymos_backup` uses the database, repeat its grants. Then open the app again.
+
+## Open the app again
+
+1. Bring the schema up to date: `gh workflow run deploy-paas.yml`, and wait until it is green. The restored database can be older than the last migration.
+2. Vercel dashboard → the API project → Settings → General → Resume Project.
+3. Sign in and open a client. Every coach must sign in again, and a password changed after the restored moment is the old one again.
+4. Make a new copy: `gh workflow run db-backup.yml`.
+5. Keep `gymos_damaged` until nobody needs it. It counts towards Neon's storage limit. Deleting it is final.
+
+## The Neon project or account is gone
+
+This has not been rehearsed, and it takes longer.
+
+1. Create a new Neon project: PostgreSQL 17, Singapore, role `gymos`, database `gymos`.
+2. Connect to it and restore the newest copy straight into the empty `gymos`. No swap is needed. End all sessions with the command under "Neon instant restore".
+3. Repeat setup steps 5 and 6 below, for the backup role and the new host. Set the migrate job's `DATABASE_URL` secret to the new direct address.
+4. The API's address comes from OpenTofu, whose state still describes the lost project. The new project has to be imported into that state first. Read the plan line by line, and apply only when it neither creates nor deletes a Neon project.
+5. Go to "Open the app again".
 
 ## When the nightly run fails
 
 Open the failed run. If the step "Dump, encrypt, store" failed, nothing was stored, and the older copies stay. If only "Report success" failed, the copy is stored.
 
-| Message                                 | Meaning                                                                                    |
-| --------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `The clients table is empty`            | The database lost its data, or the role lost `BYPASSRLS`                                   |
-| `The copy is smaller than … bytes`      | Same suspicion. The older copies are untouched                                             |
-| `permission denied`                     | A new schema needs the grants in the setup below                                           |
-| `server version mismatch`               | Neon was upgraded: raise `PG_MAJOR` in the workflow                                        |
-| `PGHOST: parameter null or not set`     | A secret is missing in the `database-backup` environment                                   |
-| `curl: …` in "Report success"           | The ping did not arrive: Healthchecks.io is down, or `BACKUP_PING_URL` is missing or wrong |
-| Healthchecks.io mail, but no failed run | GitHub skipped or disabled the schedule                                                    |
+| Message                                      | Meaning                                                                     |
+| -------------------------------------------- | --------------------------------------------------------------------------- |
+| `The clients table is empty`                 | The database lost its data, or the role lost `BYPASSRLS`                    |
+| `permission denied`                          | A new schema needs the grants in the setup below                            |
+| `server version mismatch`                    | Neon was upgraded: raise `PG_MAJOR` in the workflow                         |
+| `PGHOST: parameter null or not set`          | A secret is missing in the `database-backup` environment                    |
+| `The ping did not count` in "Report success" | Healthchecks.io does not know the check, or the address is wrong or missing |
+| Healthchecks.io mail, but no failed run      | GitHub skipped or disabled the schedule                                     |
 
 Then start it again: `gh workflow run db-backup.yml`. GitHub turns off scheduled workflows in a public repository after 60 days without activity: `gh workflow enable db-backup.yml`.
 
@@ -101,7 +149,11 @@ Do this before the workflow reaches `main`, or the first night fails.
    age-keygen -y ~/gymos-backup-key.txt | gh variable set BACKUP_AGE_RECIPIENTS --env database-backup
    ```
 
-   Keep the file in two places outside GitHub and Cloudflare, such as a password manager and an offline drive. **If the private key is lost, no stored copy can ever be opened, by anyone.** A new key only helps copies made after it. If it leaks, make a new pair and delete the old copies.
+   Keep the file in two places outside GitHub and Cloudflare, such as a password manager and an offline drive. **If the private key is lost, no stored copy can ever be opened, by anyone.** A new key only helps copies made after it. If it leaks, make a new pair and delete the old copies. The lock from step 3 blocks deleting, so remove it first and add it back afterwards:
+
+   ```bash
+   npx wrangler r2 bucket lock remove gymos-db-backups --id keep-29-days
+   ```
 
 3. **Bucket**, private, with a 30-day expiry and a lock so that a leaked upload key cannot delete or replace recent copies:
 
@@ -120,16 +172,12 @@ Do this before the workflow reaches `main`, or the first night fails.
    pbpaste | gh secret set BACKUP_R2_SECRET_ACCESS_KEY --env database-backup
    ```
 
-5. **Read-only database role**. In `psql`, as `gymos`, on `main`. The password here is a throwaway: the role cannot sign in with it, and the next step replaces it.
+5. **Read-only database role**. Connect to `main` as in "Connect" above, then start `psql -X`. The password here is a throwaway: the role cannot sign in with it, and the next step replaces it.
 
    ```sql
    CREATE ROLE gymos_backup NOLOGIN BYPASSRLS PASSWORD '<throwaway, 12+ mixed characters>';
    ALTER ROLE gymos_backup SET default_transaction_read_only = on;
-   GRANT USAGE ON SCHEMA public, drizzle TO gymos_backup;
-   GRANT SELECT ON ALL TABLES IN SCHEMA public, drizzle TO gymos_backup;
-   GRANT SELECT ON ALL SEQUENCES IN SCHEMA public, drizzle TO gymos_backup;
-   ALTER DEFAULT PRIVILEGES IN SCHEMA public, drizzle GRANT SELECT ON TABLES TO gymos_backup;
-   ALTER DEFAULT PRIVILEGES IN SCHEMA public, drizzle GRANT SELECT ON SEQUENCES TO gymos_backup;
+   \i scripts/backup/grants.sql
    ```
 
    In the Neon Console, reset the password of `gymos_backup` and copy the new one:
@@ -152,10 +200,12 @@ Do this before the workflow reaches `main`, or the first night fails.
    pbpaste | gh secret set BACKUP_PING_URL --env database-backup
    ```
 
+   Then clear the clipboard, and the history of a clipboard manager if you use one: `pbcopy < /dev/null`. Run `unset PGPASSWORD` too.
+
 8. After the merge, run `gh workflow run db-backup.yml`, check that the file is in the bucket and that the check on Healthchecks.io is green, and do the first drill.
 
 ## Drill log
 
-Drill every quarter. Note the date, the copy used, the seconds the script printed, the whole time from start to counts, and whether the counts matched.
+Drill every quarter. Note the date, the copy used, the seconds the restore took, the whole time from start to a finished swap, and whether the counts matched.
 
 - No drill has been done yet.
