@@ -146,7 +146,7 @@ describe('one navigation above every coach screen (shared 9.3, 9.33)', () => {
     await draw('/');
     expect(document.querySelector('[role=banner]')).toBeNull();
     expect(navs()[0]).toBe(nav);
-    await draw('/settings/meal-planner');
+    await draw('/settings/nutrition');
     expect(document.querySelector('[role=banner]')).not.toBeNull();
     expect(navs()[0]).toBe(nav);
     expect(current()).toContain('Account');
