@@ -195,8 +195,10 @@ describe('the head script splash sky (O646)', () => {
     expect(skyOf(run.properties)).toEqual(skyAt(hour));
   });
 
-  it('sets no sky where no splash shows', () => {
-    expect(bootstrap('/', JSON.stringify(GREEN)).properties).toEqual({});
-    expect(bootstrap('/login', null).properties).toEqual({});
+  it.each([
+    ['/login', null],
+    ['/', JSON.stringify(GREEN)],
+  ])('sets the sky on %s too, for a splash the app turns on later', (path, stored) => {
+    expect(skyOf(bootstrap(path, stored).properties)).toEqual(skyAt(13));
   });
 });

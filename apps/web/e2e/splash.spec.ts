@@ -35,6 +35,16 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(splash.getByText('Coach', { exact: true })).toBeVisible();
     await expect(splash.locator('.brand-splash-scene')).toHaveAttribute('aria-hidden', 'true');
     await expect(splash.locator('.gd-pool')).toHaveCount(2);
+    for (const pool of ['sun', 'cool']) {
+      const expected = await page
+        .locator('html')
+        .evaluate((root, name) => root.style.getPropertyValue(name), `--splash-${pool}-${theme}`);
+      expect(expected).not.toBe('');
+      await expect(splash.locator(`.gd-pool[data-pool='${pool}']`)).toHaveCSS(
+        '--gd-pool-c',
+        expected,
+      );
+    }
     await expect.poll(() => requests).toContain(`/splash-scene-${theme}.svg`);
     await ctx.close();
   });

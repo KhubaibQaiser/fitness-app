@@ -22,7 +22,6 @@ const motionState = (page: Page) =>
         const style = getComputedStyle(element);
         if (style.display === 'none' || style.visibility === 'hidden') return false;
         if (isRnwImageShadow(element)) return false;
-        if (element.closest('.brand-splash')) return false;
         // The form primary's check is hidden until the form succeeds, then fades in (shared design.md 9.14):
         // it waits for an outcome, not for an animation. After success it is drawn (dash offset 0) and
         // must be seen, so only a check that is not drawn is excused.
@@ -201,6 +200,7 @@ test.describe('normal motion', () => {
   test('the not-found content rises in and then rests fully visible', async ({ page }) => {
     await page.goto('/login/missing', { waitUntil: 'load' });
     await expect(page.getByText("This screen isn't on the roster")).toBeVisible();
+    await expect(page.locator('.brand-splash')).toBeHidden();
     await page.waitForTimeout(600);
     const state = await motionState(page);
     expect(state.atZero).toEqual([]);

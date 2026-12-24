@@ -7,7 +7,7 @@
 - **State:** approved 2026-12-24 (O623). His words are in section 10.
 - **Shared parts:** the sky, its two light pools, the ink colours, the wordmark's type and the motion curves are Glass Deck's, in [`../shared/design.md`](../shared/design.md). This doc states only what the icon and splash add.
 - **How values were found.** "Read" means read from the file's JavaScript and CSS. "Measured" would mean read from a browser's layout: nothing here is measured, because the icon is one drawing in a 512 by 512 box and every position is in the file. "Proposed default" marks a value the file does not give. "Not specified" marks a gap, listed under [Open points](#11-open-points).
-- **What exists in code today, and must keep working:** the four icon files (`apps/web/app/icon.png`, `apps/web/app/apple-icon.png`, `apps/web/public/icon-192.png`, `apps/web/public/icon-512.png`), the manifest (`apps/web/app/manifest.ts`), and the first-visit splash (`apps/web/app/globals.css`, the `html[data-brand-pending] body::after` rule: ADR-0028 W4b, ruling O360). The splash's rule for when it shows and when it ends does not change. Only what it draws changes.
+- **What exists in code today, and must keep working:** the four icon files (`apps/web/app/icon.png`, `apps/web/app/apple-icon.png`, `apps/web/public/icon-192.png`, `apps/web/public/icon-512.png`), the manifest (`apps/web/app/manifest.ts`), and the first-visit splash (`apps/web/components/brand-splash.tsx` and the `.brand-splash` rules in `apps/web/app/globals.css`: ADR-0028 W4b, ruling O360). The splash's rule for when it shows and when it ends does not change. Only what it draws changes.
 - **Web only.** The phone app's icon and splash (`apps/mobile`) are not part of this design.
 
 ## 1. Purpose
@@ -74,7 +74,7 @@ The whole screen is the sky (section 4.1) in the app's current theme. One centre
 | "GymOS"   | one line  | 0         | display 650 28/32, −.02em, 10 above it                                                   |
 | "Coach"   | one line  | n/a       | ui 500 15/20, 78% strength, 4 px pulled up toward the wordmark                           |
 
-There is no breakpoint: the column is the same at every width, centred. Nothing scrolls. Safe areas are not specified (open point 2).
+There is no breakpoint: the column is the same at every width, centred. Nothing scrolls. No safe-area inset is added (O646).
 
 ## 4. Parts
 
@@ -166,7 +166,7 @@ A builder exporting image files copies the look, not the filter: the exported PN
 
 The icon has no states.
 
-The splash has two looks, one per theme, and these words: "GymOS" and "Coach". Loading, empty, error, offline and long text do not apply: the splash is itself the waiting state, and the rule that ends it is unchanged (O360). What the splash shows if the fonts have not loaded is not specified (open point 3).
+The splash has two looks, one per theme, and these words: "GymOS" and "Coach". Loading, empty, error, offline and long text do not apply: the splash is itself the waiting state, and the rule that ends it is unchanged (O360). If the fonts have not loaded, the words show in a fallback font until they do (O646).
 
 ## 6. Motion
 
@@ -180,7 +180,7 @@ One moment, on the first-visit splash only. Read from the file.
 | 4    | "Coach"                    | opacity 0, 8 px lower             | its place | 420 ms   | the same                     | 860 ms                                                                   |
 
 - It plays once and holds. It does not loop.
-- **Interrupted:** if the splash ends before the motion does, the splash goes as it does today; whether it should wait for the motion is not specified (open point 4).
+- **Interrupted:** if the splash ends before the motion does, the splash goes at once; it never waits for the motion (O646).
 - **Reduced motion:** nothing moves; everything is in place at once.
 - **Haptics and sound:** none.
 - **Page-to-page:** when the splash ends, the screen behind it already has the same sky. No hand-off motion is drawn.
@@ -188,13 +188,13 @@ One moment, on the first-visit splash only. Read from the file.
 
 ## 7. Behaviour
 
-No gestures, no keys, no focus: the splash takes no input. Right-to-left: the column is centred and does not mirror; the icon does not mirror. System text size: the two words are fixed sizes in the file; whether they scale is not specified (open point 5).
+No gestures, no keys, no focus: the splash takes no input. Right-to-left: the column is centred and does not mirror; the icon does not mirror. System text size: the two words are fixed sizes in the file; they stay fixed (O646).
 
-| Part                    | Name        | Role                                             | Note                                                                  |
-| ----------------------- | ----------- | ------------------------------------------------ | --------------------------------------------------------------------- |
-| Icon files              | n/a         | n/a                                              | the system names the app from the manifest                            |
-| The scene on the splash | none        | hidden from assistive technology (`aria-hidden`) | decoration                                                            |
-| "GymOS", "Coach"        | their words | text                                             | whether the splash announces anything is not specified (open point 6) |
+| Part                    | Name        | Role                                             | Note                                       |
+| ----------------------- | ----------- | ------------------------------------------------ | ------------------------------------------ |
+| Icon files              | n/a         | n/a                                              | the system names the app from the manifest |
+| The scene on the splash | none        | hidden from assistive technology (`aria-hidden`) | decoration                                 |
+| "GymOS", "Coach"        | their words | text                                             | nothing is announced (O646)                |
 
 Contrast: not measured. The two words are white on `#0a2329` and `#0c1f23` on `#e4eceb`, over the sky's light pools.
 

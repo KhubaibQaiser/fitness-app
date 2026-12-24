@@ -123,7 +123,7 @@ const splashSkySamples = (): (number | string)[][] =>
   });
 
 const splashSkyScript = (): string =>
-  `if(r.hasAttribute("data-brand-pending")){var f=${JSON.stringify(splashSkySamples())},t=new Date(),v=f[Math.max(0,Math.min(f.length-1,Math.round((t.getHours()+t.getMinutes()/60-${SKY_HOUR_MIN})/${SPLASH_SKY_STEP_HOURS})))];${JSON.stringify(SPLASH_SKY_NAMES)}.forEach(function(n,i){r.style.setProperty(n,i<${SPLASH_SKY_PLACES.length}?v[i]+"%":v[i])})}`;
+  `var f=${JSON.stringify(splashSkySamples())},t=new Date(),v=f[Math.max(0,Math.min(f.length-1,Math.round((t.getHours()+t.getMinutes()/60-${SKY_HOUR_MIN})/${SPLASH_SKY_STEP_HOURS})))];${JSON.stringify(SPLASH_SKY_NAMES)}.forEach(function(n,i){r.style.setProperty(n,i<${SPLASH_SKY_PLACES.length}?v[i]+"%":v[i])});`;
 
 /**
  * The head script's brand step (ADR-0028 W4b, O360, O361), run right after `themeBootstrapScript`. It puts
