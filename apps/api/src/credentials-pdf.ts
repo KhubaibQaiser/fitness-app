@@ -1,5 +1,6 @@
 import PDFDocument from 'pdfkit';
 import type { CredentialsPdfData } from '@gymos/modules/coaching';
+import { readSignature } from './signature';
 
 const dash = (value: string | number | null | undefined): string =>
   value === null || value === undefined || value === '' ? '—' : String(value);
@@ -11,8 +12,9 @@ const fmtKg = (kg: number | null | undefined): string =>
   kg === null || kg === undefined ? '—' : `${kg} kg`;
 
 /** Form-layout credentials PDF for a signed client intake. */
-export const renderCredentialsPdf = (data: CredentialsPdfData): Promise<Buffer> =>
-  new Promise((resolve, reject) => {
+export const renderCredentialsPdf = async (data: CredentialsPdfData): Promise<Buffer> => {
+  const signature = await readSignature(data.client.intake?.signaturePngBase64 ?? '');
+  return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: 'A4', margin: 48 });
     const chunks: Buffer[] = [];
     doc.on('data', (chunk: Buffer) => chunks.push(chunk));
@@ -127,22 +129,12 @@ export const renderCredentialsPdf = (data: CredentialsPdfData): Promise<Buffer> 
     section('Client signature');
     row('Signed at', signedAt);
 
-    const raw = client.intake?.signaturePngBase64 ?? '';
-    const base64 = raw.includes(',') ? (raw.split(',')[1] ?? raw) : raw;
-    try {
-      const img = Buffer.from(base64, 'base64');
-      if (img.length > 0) {
-        doc.moveDown(0.4);
-        doc.image(img, left, doc.y, { fit: [280, 100] });
-      }
-    } catch {
-      doc.moveDown(0.3);
-      doc.fillColor('#aa0000').text('Signature image could not be rendered.');
-      doc.fillColor('#000000');
-    }
+    doc.moveDown(0.4);
+    doc.image(signature, left, doc.y, { fit: [280, 100] });
 
     doc.end();
   });
+};
 
 export const credentialsFilename = (name: string): string => {
   const safe = name
