@@ -1,8 +1,41 @@
 # ADR-0028: Coach routes are static shells, and their data loads in the browser through suspense queries
 
 - **Status**: Accepted (owner, 2026-12-13)
-- **Date**: 2026-12-12 (revised 2026-12-13, 2026-12-14)
+- **Date**: 2026-12-12 (revised 2026-12-13, 2026-12-14; revised 2026-12-22, accepted 2026-12-24)
 - **Relates to**: supersedes most of ADR-0027; changes how ADR-0019's theme mode reaches first paint; keeps ADR-0016 and ADR-0025; keeps ADR-0002's token model, whose web transport and lifetimes change in [ADR-0029](0029-security-and-tenancy-hardening.md) (proposed; the link resolves once both ADRs merge); changes ruling O312 (amended by O357) and O69 (amended by O360), and keeps O107, O131, O147, O200, O225 and O235 (all in "What this overrides and why"). ADR-0018 (UI revamp program), rulings O349 and O350 to O361 in `docs/revamp/rulings.md`.
+
+## Revision 2026-12-22 (accepted by the owner, 2026-12-24)
+
+**Status of this section: accepted.** Screens move to this structure in the code health round, after the web is finished (owner, 2026-12-24). The rest of this ADR stays as it was. It takes up the "Revisit when" trigger "the native app moves to suspense".
+
+**What it decides.** One structure for a data screen on both web and native: the shared screen in `packages/app` wraps its own reader in an error boundary and a `<Suspense>`, and the reader calls `useSuspenseQuery`.
+
+```text
+QueryErrorResetBoundary
+  AppErrorBoundary     error state with Try again: resets the query, then the boundary
+    ClientOnly         web: the server render and the build draw the skeleton, never the query (probe P4)
+      Suspense         fallback: the screen's skeleton
+        the reader     useSuspenseQuery(xQueryOptions()), no pending or error branch
+```
+
+**What it changes in Decision 3.**
+
+- "Native keeps its screens, stacks and `useQuery`" becomes: a shared screen converted to this structure reads with `useSuspenseQuery` on native too. Screens not yet converted keep `useQuery`.
+- The first-load skeleton and error of a converted screen may live in the shared screen (its own `<Suspense>` and boundary), not only in the route's `loading.tsx` and `error.tsx`. A route keeps `loading.tsx` where it has one.
+- Unchanged: `ClientOnly` around every suspense reader, the key-change rule (`useTransition` or `useDeferredValue`), the waterfall rule, background-refetch errors staying inline, and the provider's retry rules.
+
+**Why.** The owner asked on 2026-12-22 whether one cleaner structure can replace `useQuery` with pending and error branches on both platforms. An audit the same day found 11 screens that hide a failed read and 5 forms that copy server data into state in an effect. On the meal instructions screen, Save could send an empty text while the read was loading.
+
+**Evidence: a spike on the meal instructions screen** (branch `feature/spike-suspense-meal-instructions`, PR 611). Its code is not merged: it was built on the screen's old design and is rebuilt on the new one in the code health round. In the spike, the same tree runs on web and native, with no cast, no workaround and no new dependency.
+
+- React Native: "React Native now fully supports Concurrent React features like Suspense and Transitions" (https://reactnative.dev/blog/2024/10/23/the-new-architecture-is-here). This app runs the New Architecture.
+- TanStack Query: with `useSuspenseQuery`, "data is guaranteed to be defined"; a failed background refetch keeps the cached data (https://tanstack.com/query/v5/docs/framework/react/guides/suspense). Its React Native page lists no limit on suspense (https://tanstack.com/query/v5/docs/framework/react/react-native).
+- Seen on web (localhost) and in the iPhone 17 Pro simulator (Expo Go): the skeleton first with Save disabled, the error state and Try again, a cached return visit with no skeleton, a failed background read leaving the form in place, and a save that keeps the same field mounted.
+- Web: the route still builds as a static shell (`pnpm --filter @gymos/web build`, run before the last fix commit).
+
+**Limits of the evidence.** One screen, one query, no route id and no filters. Not checked: Android, a release build, a real device, light theme on native. In a development build React Native shows its error overlay over the error state. The skeleton-to-screen 1 px check (`route-skeletons.spec.ts`) has no case for this route yet.
+
+**Open before a roll-out.** A screen that waits on an id or changes filters needs the `enabled` and key-change rules above, and no screen has proven those under this structure yet. A draft survives a background refetch; the owner ruled on 2026-12-22 that the draft is kept and a notice says a newer saved version exists, and the spike screen does that.
 
 ## Revision 2026-12-14
 
