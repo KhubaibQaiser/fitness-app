@@ -232,7 +232,8 @@ describe('meal instructions with suspense (native route)', () => {
   it('a read that started before a save and answers after it does not bring the old text back', async () => {
     get.mockReset();
     let answerRead: (value: { instructions: CoachMealInstructions }) => void = () => undefined;
-    get.mockReturnValue(new Promise((resolve) => (answerRead = resolve)));
+    get.mockReturnValueOnce(new Promise((resolve) => (answerRead = resolve)));
+    get.mockResolvedValue({ instructions: saved(2, 'New words') });
     put.mockResolvedValue(savedAnswer('New words'));
     const client = newClient();
     client.setQueryData(qk.mealInstructions, { instructions: saved(1, 'Old') }, { updatedAt: 0 });
@@ -249,6 +250,30 @@ describe('meal instructions with suspense (native route)', () => {
     expect(client.getQueryData(qk.mealInstructions)).toMatchObject({
       instructions: { version: 2, richText: 'New words' },
     });
+  });
+
+  it('a read that started during a save and answers after it does not bring the old text back', async () => {
+    get.mockReset();
+    let answerRead: (value: { instructions: CoachMealInstructions }) => void = () => undefined;
+    get.mockReturnValueOnce(new Promise((resolve) => (answerRead = resolve)));
+    get.mockResolvedValue({ instructions: saved(2, 'New words') });
+    let answerSave: (value: ReturnType<typeof savedAnswer>) => void = () => undefined;
+    put.mockReturnValue(new Promise((resolve) => (answerSave = resolve)));
+    const client = await openCached();
+    get.mockClear();
+
+    await fireEvent.changeText(field(), 'New words');
+    await fireEvent.press(saveButton());
+    await act(() => {
+      void client.refetchQueries({ queryKey: qk.mealInstructions });
+    });
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+    await act(() => answerSave(savedAnswer('New words')));
+    await screen.findByText('Saved');
+    await act(() => answerRead({ instructions: saved(1, 'Old') }));
+    await settle();
+
+    expect(field().props.value).toBe('New words');
   });
 
   const NOTICE = 'A newer saved version exists. Saving will replace it.';
@@ -284,6 +309,44 @@ describe('meal instructions with suspense (native route)', () => {
     await settle();
     expect(screen.queryByText(NOTICE)).toBeNull();
     said.mockRestore();
+  });
+
+  it('a read that brings this screen’s own save before the save answers raises no notice', async () => {
+    get.mockReset();
+    let answerRead: (value: { instructions: CoachMealInstructions }) => void = () => undefined;
+    get.mockReturnValueOnce(new Promise((resolve) => (answerRead = resolve)));
+    put.mockReturnValue(new Promise(() => undefined));
+    const client = newClient();
+    client.setQueryData(qk.mealInstructions, { instructions: saved(1, 'Old') }, { updatedAt: 0 });
+    await open(client);
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+
+    await fireEvent.changeText(field(), 'Mine');
+    await fireEvent.press(saveButton());
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1));
+    await act(() => answerRead({ instructions: saved(2, 'Mine') }));
+    await settle();
+
+    expect(screen.queryByText(NOTICE)).toBeNull();
+    expect(field().props.value).toBe('Mine');
+  });
+
+  it('a save that fails reads again, so a version saved elsewhere still raises the notice', async () => {
+    get.mockReset();
+    get.mockReturnValueOnce(new Promise(() => undefined));
+    get.mockResolvedValue({ instructions: saved(2, 'Edited elsewhere') });
+    put.mockRejectedValue(new Error('offline'));
+    const client = newClient();
+    client.setQueryData(qk.mealInstructions, { instructions: saved(1, 'Old') }, { updatedAt: 0 });
+    await open(client);
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+
+    await fireEvent.changeText(field(), 'Mine');
+    await fireEvent.press(saveButton());
+    await screen.findByText('offline');
+
+    await screen.findByText(NOTICE);
+    expect(field().props.value).toBe('Mine');
   });
 
   it('a newer version with nothing typed is just shown, with no notice', async () => {
