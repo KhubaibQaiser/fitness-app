@@ -16,6 +16,7 @@ import {
   tenantManifestSchema,
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
+import { issueAccessToken, verifyAccessToken } from '../src/auth/jwt';
 import {
   intakeDraftList,
   intakeDraftResponse,
@@ -49,6 +50,8 @@ let tokenB = '';
 let tokenOther = '';
 /** An org admin of the pilot org with no coach profile. */
 let tokenAdmin = '';
+let tokenHere = '';
+let tokenThere = '';
 
 const newUser = async (email: string) => {
   const [user] = await db
@@ -187,6 +190,19 @@ beforeAll(async () => {
   tokenB = await login('coach-b@pilot.local');
   tokenOther = await login('coach@other.local');
   tokenAdmin = await login('admin@pilot.local');
+
+  const both = await newUser('coach-both@pilot.local');
+  await db.insert(schema.memberships).values([
+    { userId: both.id, role: 'COACH', orgId: seeded.orgId, outletId: seeded.outletId },
+    { userId: both.id, role: 'COACH', orgId: org.id, outletId: outlet.id },
+  ]);
+  await db.insert(schema.coaches).values({ userId: both.id });
+  const claims = await verifyAccessToken(await login('coach-both@pilot.local'), JWT_SECRET);
+  if (claims === null) throw new Error('login returned an unreadable token');
+  const tokenIn = async (orgId: string, outletId: string) =>
+    (await issueAccessToken({ ...claims, orgId, outletId }, JWT_SECRET)).token;
+  tokenHere = await tokenIn(seeded.orgId, seeded.outletId);
+  tokenThere = await tokenIn(org.id, outlet.id);
 });
 
 describe('the draft endpoints', () => {
@@ -430,6 +446,52 @@ const holdNextTransaction = () => {
     },
   };
 };
+
+describe('a draft belongs to the gym it was started in', () => {
+  it('is listed, counted and opened in that gym', async () => {
+    const here = await create(tokenHere, 'Started here');
+    const there = await create(tokenThere, 'Started there');
+    for (const [token, own, elsewhere] of [
+      [tokenHere, here, there],
+      [tokenThere, there, here],
+    ] as const) {
+      expect(await listIds(token)).toEqual([own.id]);
+      const queue = await today(token);
+      expect(queue.groups.intakeDrafts.map((d) => d.id)).toEqual([own.id]);
+      expect((await pulse(token)).counts.intakeDrafts).toBe(1);
+      expect((await call('GET', `/v1/intake-drafts/${own.id}`, token)).status).toBe(200);
+      expect((await call('GET', `/v1/intake-drafts/${elsewhere.id}`, token)).status).toBe(404);
+    }
+  });
+
+  it('is saved, discarded and finished in that gym', async () => {
+    const draft = await create(tokenHere, 'Finished here');
+    const before = await stored(draft.id);
+    const url = `/v1/intake-drafts/${draft.id}`;
+    expect((await call('PUT', url, tokenThere, { step: 5, data: {} })).status).toBe(404);
+    expect((await call('DELETE', url, tokenThere)).status).toBe(404);
+    await expectDraftGone(await onboard(tokenThere, onboardBody('Finished here', draft.id)));
+    expect(await stored(draft.id)).toEqual(before);
+    expect(await clientsNamed('Finished here')).toEqual([]);
+
+    expect((await onboard(tokenHere, onboardBody('Finished here', draft.id))).status).toBe(200);
+    expect(await clientsNamed('Finished here')).toEqual([{ id: draft.id }]);
+  });
+
+  it('answers a repeated request from that gym only', async () => {
+    const draft = await create(tokenHere, 'Repeated here');
+    const body = onboardBody('Repeated here', draft.id);
+    const key = randomUUID();
+    const made = await onboard(tokenHere, body, key);
+    expect(made.status).toBe(200);
+
+    await expectDraftGone(await onboard(tokenThere, body, key));
+    const replay = await onboard(tokenHere, body, key);
+    expect(replay.headers.get('x-idempotent-replay')).toBe('true');
+    expect(await replay.json()).toEqual(await made.json());
+    expect(await clientsNamed('Repeated here')).toEqual([{ id: draft.id }]);
+  });
+});
 
 describe('onboarding with draftId (O491)', () => {
   it("deletes the coach's own draft and gives the client its id", async () => {

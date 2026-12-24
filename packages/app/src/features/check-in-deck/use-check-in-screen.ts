@@ -3,6 +3,7 @@
 import { onlineManager, useQueryClient } from '@tanstack/react-query';
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -43,13 +44,16 @@ import { useCheckInDone } from '../check-in/use-check-in-done';
 import { useCheckInTarget } from '../check-in/use-check-in-target';
 import { hasSignedOutHere } from '../shell/session-presence';
 import { useAppRouter } from '../shell/use-app-router';
+import { useWebPathname } from '../shell/use-web-pathname';
 import { isRefusal } from '../task-form/task-form-unanswered';
+import { checkInAddressed } from './check-in-address';
 import { checkInAround, goalPaceFor, newestCompleted, publishedPlan } from './check-in-context';
 import {
   checkInEditPayload,
   checkInEditValues,
   checkInPayload,
   checkInWaistCm,
+  EMPTY_CHECK_IN_VALUES,
   holdsCheckIn,
   type CheckInBody,
   type CheckInFieldId,
@@ -136,6 +140,29 @@ export const useCheckInScreen = ({
   const [applied, setApplied] = useState<ApplyResult | null>(null);
   const [applyPhase, setApplyPhase] = useState<'idle' | 'waiting' | 'success'>('idle');
   const [applyError, setApplyError] = useState<string | null>(null);
+  const [visit, setVisit] = useState(0);
+  const visitRef = useRef(0);
+  const addressed = checkInAddressed(useWebPathname('useCheckInScreen'), clientId);
+  const begin = (id: string | null) => {
+    shownRef.current = id;
+    setSavedId(id);
+    form.reset(EMPTY_CHECK_IN_VALUES);
+    setSent(null);
+    setApplied(null);
+    setApplyPhase('idle');
+    setApplyError(null);
+    setEditing(false);
+    setDirection(1);
+    setOpen(false);
+    setSheet(null);
+    setSay('');
+    setAlert('');
+    visitRef.current += 1;
+    setVisit(visitRef.current);
+  };
+  useLayoutEffect(() => {
+    if (addressed !== undefined && addressed !== shownRef.current) begin(addressed);
+  }, [addressed]);
   const titleRef = useRef<{ focus: () => void } | null>(null);
   const primaryRef = useRef<{ focus: () => void } | null>(null);
   const headRef = useRef<{ focus: () => void } | null>(null);
@@ -289,6 +316,8 @@ export const useCheckInScreen = ({
       return;
     }
     const isEdit = mode === 'edit';
+    const savedIn = visitRef.current;
+    const isSameVisit = () => visitRef.current === savedIn;
     if (offline) {
       form.fail(saveFailure(null, isEdit ? 'edit' : 'form', true, form.unclear));
       later(() => primaryRef.current?.focus(), 0);
@@ -305,6 +334,7 @@ export const useCheckInScreen = ({
     form.setPhase('waiting');
     setSay(isEdit ? 'Re-running.' : 'Analyzing.');
     const fail = (f: CheckInFailure) => {
+      if (!isSameVisit()) return;
       form.setPhase('idle');
       form.fail(f);
       setAlert(`${f.title} ${f.sentence}`);
@@ -324,6 +354,7 @@ export const useCheckInScreen = ({
         clientId,
         error,
       });
+      if (!isSameVisit()) return;
       const isDone = isAlreadyCompleted(error) || isAlreadySaved(error);
       if (dueId !== undefined && newBody !== null && isDone) {
         showCompleted(dueId, newBody, alreadyCompletedFailure(dueId));
@@ -347,11 +378,12 @@ export const useCheckInScreen = ({
       if (!isEdit) target.refused(error);
     };
     const onAnswer = (data: { checkInId: string; verdict: Verdict }) => {
+      if (!isSameVisit()) return;
       form.setPhase('success');
       const id = data.checkInId;
       // The address becomes the finished check-in's, so a reload keeps it (S07 bug 23); `from` stays.
       const moveAddress = () => {
-        if (!isEdit)
+        if (!isEdit && checkInAddressed(window.location.pathname, clientId) === null)
           window.history.replaceState(
             null,
             '',
@@ -363,6 +395,7 @@ export const useCheckInScreen = ({
         queryClient.query({ queryKey: qk.checkIn(id), queryFn: () => api.checkIns.get(id) }),
       ]).then(
         () => {
+          if (!isSameVisit()) return;
           setSent(form.values);
           setApplied(null);
           setDirection(1);
@@ -378,6 +411,7 @@ export const useCheckInScreen = ({
             checkInId: id,
             error,
           });
+          if (!isSameVisit()) return;
           setShown(id);
           moveAddress();
         },
@@ -432,11 +466,13 @@ export const useCheckInScreen = ({
     if (body !== null && savedId !== null)
       update.mutate({ checkInId: savedId, input: body }, { onSuccess: onAnswer, onError });
     else if (newBody !== null) {
-      const send = () =>
+      const send = () => {
+        if (!isSameVisit()) return;
         complete.mutate(
           { ...newBody, ...(dueId === undefined ? {} : { checkInId: dueId }) },
           { onSuccess: onAnswer, onError },
         );
+      };
       if (tried === null || dueId !== undefined) send();
       else showNewest(newBody, tried.failure, tried.isSaved ? undefined : send);
     } else throw new Error('checkIn.save: an edit with no check-in on screen');
@@ -515,6 +551,7 @@ export const useCheckInScreen = ({
     offline,
     mode,
     clientId,
+    visit,
     name,
     first,
     units,
