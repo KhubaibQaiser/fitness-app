@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Db } from '@gymos/db';
 import { tenantManifestSchema } from '@gymos/modules/tenancy';
@@ -56,13 +57,40 @@ describe('GET /internal/cron/nightly', () => {
     expect(runNightly).toHaveBeenCalledWith(expect.anything(), 'Asia/Karachi');
   });
 
-  it('returns 500 with the per-job results when a job failed', async () => {
+  it('returns 500 with each job, and names and codes for a failed one', async () => {
+    const cause = Object.assign(new Error('deadlock'), { name: 'PostgresError', code: '40P01' });
     runNightly.mockResolvedValue([
-      { job: 'checkins-roll', ok: false, error: 'boom' },
+      {
+        job: 'checkins-roll',
+        ok: false,
+        error: new DrizzleQueryError(
+          'update "check_ins" set "status" = $1',
+          ['stored value'],
+          cause,
+        ),
+      },
       { job: 'cleanup', ok: true },
     ]);
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const res = await call(app(SECRET), `Bearer ${SECRET}`);
+    const errors = [{ name: 'DrizzleQueryError' }, { name: 'PostgresError', code: '40P01' }];
     expect(res.status).toBe(500);
-    expect(((await res.json()) as { results: unknown[] }).results).toHaveLength(2);
+    expect(await res.json()).toEqual({
+      results: [
+        { job: 'checkins-roll', ok: false, errors },
+        { job: 'cleanup', ok: true },
+      ],
+    });
+    expect(log.mock.calls).toHaveLength(1);
+    expect(JSON.parse(String(log.mock.calls[0]?.[0]))).toMatchObject({
+      source: 'cron',
+      job: 'checkins-roll',
+      requestId: res.headers.get('x-request-id'),
+      method: 'GET',
+      route: '/internal/cron/nightly',
+      status: 500,
+      errors: [{ ...errors[0], query: 'update "check_ins" set "status" = $1' }, errors[1]],
+    });
+    log.mockRestore();
   });
 });

@@ -158,6 +158,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           install: 'false'
+          cache: ''
       - run: pnpm audit --prod --audit-level high
 
   mobile-bundle:

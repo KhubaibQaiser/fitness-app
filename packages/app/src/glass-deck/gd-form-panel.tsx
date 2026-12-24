@@ -5,6 +5,7 @@ import { View, type ViewStyle } from 'react-native';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GD_FORM } from '@gymos/ui';
 import type { GdFormPanelProps } from './gd-form-panel-types';
+import { GD_FORM_PANEL_STYLE_HREF, gdFormPanelWebCss } from './gd-form-panel-web-css';
 import { GdPanelContent } from './gd-panel-content';
 import { useGdForwardedRef } from './use-gd-forwarded-ref';
 import { useGdPanelExchange } from './use-gd-panel-exchange';
@@ -43,9 +44,13 @@ export const GdFormPanel = ({
       {...SCRIPT_FOCUS}
       style={{ borderRadius: spec.radius }}
     >
+      <style href={GD_FORM_PANEL_STYLE_HREF} precedence="default">
+        {gdFormPanelWebCss()}
+      </style>
       <GlassDeckSurface
         depth="mid"
         radius={spec.radius}
+        className="gd-panel-face"
         style={{ height: '100%', padding: spec.padding, ...CLIP }}
       >
         <GdPanelContent

@@ -47,6 +47,11 @@ vi.mock('../../glass-deck/gd-segmented', () => ({
   ),
 }));
 vi.mock('@gymos/ui', () => ({ GdIcon: () => null }));
+vi.mock('./plan-deck-option-tabs', () => ({
+  PlanDeckOptionTabs: ({ chosen, children }: { chosen: string; children: ReactNode }) => (
+    <aside data-chosen={chosen}>{children}</aside>
+  ),
+}));
 vi.mock('./plan-deck-option-row', () => ({
   PlanDeckOptionRow: ({ o, slide }: { o: PlanDeckOption; slide: string | null }) => (
     <button data-option={o.key} data-slide={slide ?? ''} />
@@ -146,6 +151,9 @@ describe('a meal shows one option at a time (v5 17.6, O415 to O417)', () => {
     const p = props(html(meal(3, [null, 'over', 'flag'])));
     expect(p.items.map((i) => i.alert ?? null)).toEqual([null, 'over', 'flag']);
   });
+  it('the control sits in the scroller, which follows the chosen option (B19)', () => {
+    expect(html(meal(2), '0.2')).toMatch(/<aside data-chosen="0.2"><nav [^>]*><\/nav><\/aside>/);
+  });
 });
 
 describe('adding an option to a draft (17.7)', () => {
@@ -161,6 +169,7 @@ describe('adding an option to a draft (17.7)', () => {
     });
     const p = props(h);
     expect(p.value).toBe('building');
+    expect(h).toContain('<aside data-chosen="building">');
     expect(p.items.at(-1)).toMatchObject({ label: 'C', name: 'Option C, being built' });
     expect(h).toContain('Building option C: allowed foods, fitted to about 640 kcal');
     expect(h).not.toContain('data-option');
@@ -189,6 +198,7 @@ describe('adding an option to a draft (17.7)', () => {
       key: '0.2',
       letter: 'B',
       before: '0.1',
+      foods: 'i2',
       busy: false,
       error: '',
     };
@@ -210,6 +220,7 @@ describe('adding an option to a draft (17.7)', () => {
       key: '0.2',
       letter: 'B',
       before: '0.1',
+      foods: 'i2',
       busy: false,
       error: 'Why.',
       lost: true,

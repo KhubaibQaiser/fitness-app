@@ -1,10 +1,10 @@
-import { and, desc, eq, ilike, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, sql } from 'drizzle-orm';
 import { err, ok, type ClientIntake, type Result, type SignedClientIntake } from '@gymos/core';
-import { type ScopeSet } from '@gymos/core/rbac';
 import { nowIso, schema as s, type Db } from '@gymos/db';
 import { writeDietaryProfileTx, type RestrictionInput } from '../nutrition/dietary';
 import { writeAudit } from '../shared/audit';
 import { type TenantManifest } from '../tenancy';
+import { type ClientScope } from './client-scope';
 import { clientHasSignedIntake } from './credentials';
 import { createGoalTx, type CreateGoalInput, type GoalError } from './goals';
 import { discardIntakeDraft } from './intake-drafts';
@@ -32,30 +32,22 @@ export type ListClientsOpts = {
   q?: string;
   status?: 'active' | 'archived';
   limit?: number;
-  /** Tenant scope from the authenticated principal — required for isolation. */
-  scope: ScopeSet;
-  orgId: string;
+  scope: ClientScope;
 };
 
 export const listClients = async (db: Db, opts: ListClientsOpts): Promise<ClientListItem[]> => {
   const conditions = [
     opts.status ? eq(s.clients.status, opts.status) : eq(s.clients.status, 'active'),
     ...(opts.q ? [ilike(s.clients.name, `%${opts.q}%`)] : []),
+    opts.scope.where,
   ];
-
-  if (opts.scope.orgWide) {
-    conditions.push(eq(s.outlets.orgId, opts.orgId));
-  } else if (opts.scope.outletIds.length > 0) {
-    conditions.push(inArray(s.clients.outletId, [...opts.scope.outletIds]));
-  } else if (opts.scope.assignedClientIds.length > 0) {
-    conditions.push(inArray(s.clients.id, [...opts.scope.assignedClientIds]));
-  } else {
-    conditions.push(sql`false`);
-  }
 
   const rows = await db
     .select({
       id: s.clients.id,
+      outletId: s.clients.outletId,
+      orgId: s.outlets.orgId,
+      userId: s.clients.userId,
       name: s.clients.name,
       status: s.clients.status,
       attentionScore: sql<number>`coalesce(${s.clientAttention.score}, 0)::int`,
@@ -77,7 +69,17 @@ export const listClients = async (db: Db, opts: ListClientsOpts): Promise<Client
     .where(and(...conditions))
     .orderBy(desc(sql`coalesce(${s.clientAttention.score}, 0)`), s.clients.name)
     .limit(opts.limit ?? 200);
-  return rows.map((r) => ({ ...r, attentionReasons: r.attentionReasons ?? [] }));
+  return rows
+    .filter((r) => opts.scope.includes(r))
+    .map((r) => ({
+      id: r.id,
+      name: r.name,
+      status: r.status,
+      attentionScore: r.attentionScore,
+      attentionReasons: r.attentionReasons ?? [],
+      latestWeightKg: opts.scope.allows('vitals.read', r) ? r.latestWeightKg : null,
+      goalPreset: opts.scope.allows('goal.read', r) ? r.goalPreset : null,
+    }));
 };
 
 export type CreateClientInput = {

@@ -3,7 +3,7 @@ import { deleteExpiredIntakeDrafts } from '../coaching';
 import { refreshFoodRankings } from '../nutrition';
 import { cleanupExpired, refreshAttention, rollCheckIns } from './checkins-roll';
 
-export type JobResult = { job: string; ok: boolean; error?: string };
+export type JobResult = { job: string; ok: boolean; error?: unknown };
 
 /**
  * The nightly maintenance jobs, in order. A failing job is recorded and
@@ -24,11 +24,7 @@ export const runNightly = async (db: Db, zone: string): Promise<JobResult[]> => 
       await run();
       results.push({ job, ok: true });
     } catch (error) {
-      results.push({
-        job,
-        ok: false,
-        error: error instanceof Error ? error.message : String(error),
-      });
+      results.push({ job, ok: false, error });
     }
   }
   return results;

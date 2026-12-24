@@ -68,6 +68,7 @@ const read = (next: PlanItem[]) => {
 };
 let checking = false;
 let stale = false;
+let outdated = false;
 const edited = vi.fn();
 const added = vi.fn();
 let optionKey = '1.2';
@@ -83,6 +84,7 @@ const hook = () => {
       sheet,
       checking,
       stale,
+      outdated,
       meal: { name: 'Lunch', aimKcal: '890' },
       edited,
       added,
@@ -111,6 +113,7 @@ beforeEach(() => {
   readAt = 1;
   checking = false;
   stale = false;
+  outdated = false;
   m.renewed.length = 0;
   optionKey = '1.2';
   planId = 'p1';
@@ -535,5 +538,74 @@ describe('a new meal for the option (5.8)', () => {
       'The connection dropped, so the meal may have changed. Check it before you try again.',
     );
     expect(reload).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a food for an option that moved to another number', () => {
+  const others = [
+    { ...rice, id: 'x1' },
+    { ...dal, id: 'x2' },
+  ];
+  const moved = 'This plan was changed somewhere else, so it was loaded again.';
+  it.each([
+    ['the changed plan is not drawn yet', () => (outdated = true)],
+    ['another option is drawn in its place', () => (sheet = sheetOf(others))],
+  ])('a search that was already open sends nothing when %s', (_, change) => {
+    hook().startAdd();
+    change();
+    hook().choose(chicken);
+    expect(m.sent).toHaveLength(0);
+    expect(hook()).toMatchObject({ pick: null, adding: null, notice: moved });
+    expect(hook().refocus.current).toBe('add');
+  });
+  it.each([
+    ['the changed plan is not drawn yet', () => (outdated = true)],
+    ['another option is drawn in its place', () => (sheet = sheetOf(others))],
+  ])('Try again sends nothing when %s', async (_, change) => {
+    hook().startAdd();
+    hook().choose(chicken);
+    sent(0).fail(refusal('RATE_LIMITED'));
+    await settled();
+    const retry = hook().adding?.retry;
+    expect(retry).toBeTypeOf('function');
+    change();
+    hook();
+    retry?.();
+    expect(m.sent).toHaveLength(1);
+    expect(hook()).toMatchObject({ adding: null, notice: moved });
+  });
+  it("the coach's own new meal takes a food that failed before it with it, and blames nobody", async () => {
+    hook().startAdd();
+    hook().choose(chicken);
+    sent(0).fail(refusal('RATE_LIMITED'));
+    await settled();
+    expect(hook().adding?.retry).toBeTypeOf('function');
+    hook().newMeal();
+    m.renewed[0]?.ok();
+    await settled();
+    sheet = sheetOf(others);
+    expect(hook()).toMatchObject({ adding: null, notice: '', unsaved: 0 });
+  });
+  it('a new meal that fails keeps the food that failed before it', async () => {
+    hook().startAdd();
+    hook().choose(chicken);
+    sent(0).fail(refusal('RATE_LIMITED'));
+    await settled();
+    hook().newMeal();
+    m.renewed[0]?.fail(refusal('SOLVER_FAILED'));
+    await settled();
+    expect(hook().adding?.retry).toBeTypeOf('function');
+  });
+  it('the coach changing the same option meanwhile holds nothing back', () => {
+    hook().startAdd();
+    sheet = sheetOf([dal]);
+    hook().choose(chicken);
+    expect(m.sent).toHaveLength(1);
+  });
+  it('the next food of an option built by hand goes on while its first is not drawn', () => {
+    sheet = sheetOf([]);
+    outdated = true;
+    hook().choose(chicken);
+    expect(m.sent).toHaveLength(1);
   });
 });

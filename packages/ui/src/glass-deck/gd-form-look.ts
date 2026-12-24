@@ -8,6 +8,8 @@ import { insetRing } from './native-styles';
 /** The three colours of a well's shadow: a mode's tokens, or the web's `var(--gd-…)` of them (`useGdColors`). */
 export type GdWellColors = { wellSh: string; wellLo: string; wellLip: string };
 
+export const gdErrorEdgeShadow = (color: string): string => `inset 0 0 0 1px ${color}`;
+
 /**
  * The field well's shadow (9.11): the well's own three layers, with the soft error edge on top of them when
  * `edge` is given. CSS string for the web, in the colours given (the web passes variables, so the string is the
@@ -17,7 +19,7 @@ export const gdWellShadowWith = (c: GdWellColors, edge?: string): string => {
   // The layers' sizes are the same in both modes; only their colours differ.
   const t = wellRecipe('light').topShadow;
   return [
-    ...(edge === undefined ? [] : [`inset 0 0 0 1px ${edge}`]),
+    ...(edge === undefined ? [] : [gdErrorEdgeShadow(edge)]),
     `inset 0 ${t.y}px ${t.blur}px ${t.spread}px ${c.wellSh}`,
     `inset 0 -1px 0 ${c.wellLo}`,
     `0 1px 0 ${c.wellLip}`,
