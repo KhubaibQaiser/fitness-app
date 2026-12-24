@@ -161,6 +161,7 @@ describe('what the intake creates (design 10.1)', () => {
 });
 
 describe('a client that was not created (design section 6)', () => {
+  const SERVER_ERROR = 'Something went wrong on the server.';
   const refusal = (...pointers: string[]) =>
     new ApiError(
       422,
@@ -229,13 +230,17 @@ describe('a client that was not created (design section 6)', () => {
   });
 
   it.each([
-    ['a dropped connection', new TypeError('Failed to fetch')],
-    ['no answer in time', new DOMException('timed out', 'TimeoutError')],
-    ['a gateway with no answer', new ApiError(504, 'UNKNOWN', 'Gateway Timeout')],
-    ["the server's own error, which can come after the save", new ApiError(500, 'INTERNAL', 'x')],
-  ])('says the client may be added after %s, only once a create was sent (O522)', (_, error) => {
-    expect(createFailure(error, 'Sara Ahmed')).toEqual({
-      title: "The server didn't answer.",
+    ['a dropped connection', new TypeError('Failed to fetch'), "The server didn't answer."],
+    ['no answer in time', new DOMException('x', 'TimeoutError'), "The server didn't answer."],
+    ['a gateway error', new ApiError(502, 'UNKNOWN', 'x'), "The server didn't answer."],
+    ['a gateway with no answer', new ApiError(504, 'UNKNOWN', 'x'), "The server didn't answer."],
+    ["the server's own error", new ApiError(500, 'INTERNAL', 'x'), SERVER_ERROR],
+    ['a server that is not available', new ApiError(503, 'UNKNOWN', 'x'), SERVER_ERROR],
+    ['a try turned away after a lost one', new ApiError(429, 'X', 'x'), 'What the lost one said.'],
+  ])('says the client may be added after %s, once a create was sent (O596)', (_, error, title) => {
+    const unsure = { name: 'Sara Ahmed', cause: 'What the lost one said.' };
+    expect(createFailure(error, unsure)).toEqual({
+      title,
       line: 'Sara Ahmed may already be added. Press Try again to check. Everything you entered is still here.',
     });
     expect(createFailure(error, null)).toEqual({

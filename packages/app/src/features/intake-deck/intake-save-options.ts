@@ -13,6 +13,8 @@ import {
   onboardClientOptions,
   saveIntakeDraftOptions,
 } from '../../api';
+import { lostSaveCause } from '../../api/lost-save';
+import type { IntakeUnsure } from './intake-create';
 
 export type IntakeCreated = { clientId: string };
 
@@ -20,7 +22,7 @@ export type IntakeFound = { clientId: string; name: string; isOwn: boolean };
 
 export type IntakeCreateOutcome = {
   isOnScreen: boolean;
-  sentName: string | null;
+  unsure: IntakeUnsure | null;
   isUnanswered: boolean;
 };
 
@@ -45,7 +47,7 @@ export type IntakeSavedDraft = {
     input: OnboardClientInput;
     idempotencyKey: string;
     answers: IntakeDraftInput;
-    isInDoubt: boolean;
+    lostCause: string | null;
   } | null;
   found: IntakeFound | null;
 };
@@ -183,6 +185,8 @@ const NOT_HANDLED = [401, 408, 429];
 const wasRefused = (error: unknown): boolean =>
   error instanceof ApiError && error.status < 500 && !NOT_HANDLED.includes(error.status);
 
+const NO_ANSWER = "The server didn't answer.";
+
 const mayHaveRun = (error: unknown): boolean =>
   !(error instanceof ApiError) || error.status >= 500 || error.status === 408;
 
@@ -221,7 +225,7 @@ export const intakeCreateOptions = (
         input,
         idempotencyKey: uuid(),
         answers: request.answers,
-        isInDoubt: false,
+        lostCause: null,
       };
     }
     const { attempt } = draft;
@@ -241,7 +245,7 @@ export const intakeCreateOptions = (
       if (error instanceof ApiError && error.code === 'DRAFT_GONE')
         await endDraft(draft, intakeDraftTimeout());
       else if (wasRefused(error)) draft.attempt = null;
-      else if (mayHaveRun(error)) attempt.isInDoubt = true;
+      else if (mayHaveRun(error)) attempt.lostCause = lostSaveCause(error) ?? NO_ANSWER;
       throw error;
     }
   };
@@ -268,7 +272,7 @@ export const intakeCreateOptions = (
         const { attempt } = draft;
         if (attempt !== null && !draft.gone && isAway()) {
           draft.isUnanswered = await isStillUnanswered(request.answers);
-          if (!draft.isUnanswered) attempt.isInDoubt = false;
+          if (!draft.isUnanswered) attempt.lostCause = null;
         }
         throw error;
       }

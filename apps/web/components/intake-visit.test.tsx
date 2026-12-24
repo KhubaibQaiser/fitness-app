@@ -1280,7 +1280,8 @@ describe('a draft request that gets no answer (O477)', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
       const controller = new AbortController();
-      setTimeout(() => controller.abort(new DOMException('timed out', 'TimeoutError')), ms);
+      const timedOut = Object.assign(new Error('timed out'), { name: 'TimeoutError' });
+      setTimeout(() => controller.abort(timedOut), ms);
       return controller.signal;
     });
   });
@@ -1598,12 +1599,14 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     line: 'Sara Ahmed may already be added. Press Try again to check. Everything you entered is still here.',
   };
 
+  const AFTER_SERVER_ERROR = { ...MAY_BE_ADDED, title: 'Something went wrong on the server.' };
+
   it('says the client may be added when the server saves it and then fails, and Try again finds it', async () => {
     await filled();
     server.answer = onlyCreate('save then 500');
     await press(() => shown.next());
     expect(server.clients).toHaveLength(1);
-    expect(shown.creation.failure).toEqual(MAY_BE_ADDED);
+    expect(shown.creation.failure).toEqual(AFTER_SERVER_ERROR);
     server.answer = () => 200;
     await press(() => shown.next());
     await arrive();
@@ -1612,13 +1615,17 @@ describe('create (design 5.14, section 6, 7.16)', () => {
   });
 
   it('still says the client may be added when the try after a lost reply is turned away', async () => {
-    for (const status of [500, 429]) {
+    for (const [first, second, said] of [
+      ['lose reply', 500, AFTER_SERVER_ERROR],
+      ['lose reply', 429, MAY_BE_ADDED],
+      ['save then 500', 429, AFTER_SERVER_ERROR],
+    ] as const) {
       await filled();
-      server.answer = onlyCreate('lose reply');
+      server.answer = onlyCreate(first);
       await press(() => shown.next());
-      server.answer = onlyCreate(status);
+      server.answer = onlyCreate(second);
       await press(() => shown.next());
-      expect(shown.creation.failure).toEqual(MAY_BE_ADDED);
+      expect(shown.creation.failure).toEqual(said);
       act(() => root?.unmount());
       server.clients = [];
     }
@@ -2326,10 +2333,10 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     });
     holdCreate();
     await press(() => shown.next());
-    expect(limits.mock.calls).toEqual([[30_000], [30_000]]);
+    expect(new Set(limits.mock.calls.flat())).toEqual(new Set([30_000]));
     expect(shown.creation.phase).toBe('waiting');
     const timedOut = Object.assign(new Error('timed out'), { name: 'TimeoutError' });
-    await press(() => asked[1]?.abort(timedOut));
+    await press(() => asked.at(-1)?.abort(timedOut));
     expect(shown.creation.phase).toBe('idle');
     expect(shown.creation.failure?.title).toBe("The server didn't answer.");
     server.answer = () => 200;

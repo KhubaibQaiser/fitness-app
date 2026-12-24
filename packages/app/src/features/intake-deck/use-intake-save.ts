@@ -162,9 +162,14 @@ export const useIntakeSave = (
       return;
     }
     if (draft.isUnanswered && draft.id !== null) refreshOnboarded(queryClient, draft.id, draft.id);
+    const { attempt } = draft;
+    const unsure =
+      attempt?.lostCause == null
+        ? null
+        : { name: attempt.input.client.name, cause: attempt.lostCause };
     request.done(result, {
       isOnScreen: !away.current,
-      sentName: draft.attempt?.isInDoubt === true ? draft.attempt.input.client.name : null,
+      unsure,
       isUnanswered: draft.isUnanswered,
     });
     if (draft.created && away.current) onLeft();

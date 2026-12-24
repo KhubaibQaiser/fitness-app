@@ -1,5 +1,6 @@
 import { ApiError, type OnboardClientInput } from '@gymos/contracts';
 import type { UnitPrefs } from '@gymos/core/units';
+import { lostSaveCause } from '../../api/lost-save';
 import { buildOnboardPayload } from '../client-onboarding/onboarding-payload';
 import { INITIAL_DRAFT } from '../client-onboarding/onboarding-types';
 import { validateIntakeStep, type IntakeErrors, type IntakeFieldId } from './intake-validate';
@@ -151,18 +152,18 @@ export const rowLine = (
 };
 
 export type IntakeCreateFailure = { title: string; line: string };
+export type IntakeUnsure = { name: string; cause: string };
 
 const NOT_CREATED = "The client wasn't created.";
-const NO_ANSWER = "The server didn't answer.";
 const STILL_HERE = 'Everything you entered is still here.';
 
-export const createFailure = (error: unknown, sentName: string | null): IntakeCreateFailure => {
+export const createFailure = (error: unknown, unsure: IntakeUnsure | null): IntakeCreateFailure => {
   if (error instanceof ApiError && error.code === 'DRAFT_TOO_LARGE')
     return { title: NOT_CREATED, line: error.title };
-  if (sentName !== null)
+  if (unsure !== null)
     return {
-      title: NO_ANSWER,
-      line: `${intakeCalled(sentName)} may already be added. Press Try again to check. ${STILL_HERE}`,
+      title: lostSaveCause(error) ?? unsure.cause,
+      line: `${intakeCalled(unsure.name)} may already be added. Press Try again to check. ${STILL_HERE}`,
     };
   return { title: NOT_CREATED, line: `Something went wrong. ${STILL_HERE}` };
 };

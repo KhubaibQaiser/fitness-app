@@ -73,7 +73,7 @@ export const useIntakeCreate = ({
 
   const land = (
     result: IntakeCreated | Error,
-    { isOnScreen, sentName, isUnanswered }: IntakeCreateOutcome,
+    { isOnScreen, unsure, isUnanswered }: IntakeCreateOutcome,
     pressed: { name: string; refusal: string | null },
   ) => {
     if (!(result instanceof Error)) {
@@ -100,11 +100,11 @@ export const useIntakeCreate = ({
       return;
     }
     if (refused !== null && showProblems(refused)) return;
-    const failed = createFailure(result, sentName);
+    const failed = createFailure(result, unsure);
     setFailure(failed);
     if (isOnScreen) onFailed(failed);
-    else if (isUnanswered && sentName !== null)
-      toast.warning(intakeMayBeAdded(sentName), undefined, INTAKE_WARNING_MS);
+    else if (isUnanswered && unsure !== null)
+      toast.warning(intakeMayBeAdded(unsure.name), undefined, INTAKE_WARNING_MS);
     else toast.error(NOT_CREATED_AWAY);
   };
 
