@@ -2,13 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } from '@gymos/core';
 import { nowIso, schema as s, type Db } from '@gymos/db';
-import { hashPassword } from '@gymos/modules/identity';
+import { createMemoryEmailSender, hashPassword } from '@gymos/modules/identity';
 import {
   resetManifestCache,
   resetRegistryCache,
@@ -27,6 +27,8 @@ const manifest = tenantManifestSchema.parse(
 );
 
 type Gym = { name: string; orgId: string; outletId: string };
+
+const mail = createMemoryEmailSender();
 
 let app: App;
 let db: Db;
@@ -67,11 +69,11 @@ const addCoach = async (gyms: Gym[]) => {
   return { userId: user.id, email, clientIds };
 };
 
-const login = (email: string) =>
+const login = (email: string, password: string = PASSWORD) =>
   app.request('/v1/auth/login', {
     method: 'POST',
     headers: { 'content-type': 'application/json', [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY },
-    body: JSON.stringify({ email, password: PASSWORD }),
+    body: JSON.stringify({ email, password }),
   });
 
 const tokenFor = async (email: string, gym: Gym): Promise<string> => {
@@ -108,6 +110,7 @@ beforeAll(async () => {
   app = buildApp({
     db,
     manifest,
+    mail,
     env: { JWT_ACCESS_SECRET: JWT_SECRET, AI_MODE: 'fallback' },
   });
 });
@@ -183,8 +186,8 @@ describe('a sign-in works in one gym at a time (ADR-0029 T8a)', () => {
 
 type SignedIn = { accessToken: string; refreshToken: string; me: { orgName: string } };
 
-const signIn = async (email: string): Promise<SignedIn> => {
-  const res = await login(email);
+const signIn = async (email: string, password?: string): Promise<SignedIn> => {
+  const res = await login(email, password);
   expect(res.status).toBe(200);
   return (await res.json()) as SignedIn;
 };
@@ -223,6 +226,16 @@ const endMembership = (userId: string, gym: Gym) =>
 
 const deleteGym = (gym: Gym) =>
   db.update(s.organizations).set({ deletedAt: nowIso() }).where(eq(s.organizations.id, gym.orgId));
+
+const post = (url: string, body: unknown, token?: string) =>
+  app.request(url, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      ...(token === undefined ? {} : { authorization: `Bearer ${token}` }),
+    },
+    body: JSON.stringify(body),
+  });
 
 const twoGyms = async () => {
   const first = await addGym(`First ${randomUUID()}`);
@@ -284,6 +297,42 @@ describe('the last gym used opens at sign-in (ADR-0029)', () => {
     expect((await signIn(email)).me.orgName).toBe(first.name);
   });
 
+  it('opens the gym used before it when the last of three gyms has ended', async () => {
+    const { second, userId, email } = await twoGyms();
+    const third = await addGym('Third Gym');
+    await db
+      .insert(s.memberships)
+      .values({ userId, role: 'COACH', orgId: third.orgId, outletId: third.outletId });
+    await moveTo(await signIn(email), second.orgId);
+    const device = await signIn(email);
+    await moveTo(device, third.orgId);
+    await endMembership(userId, third);
+
+    expect((await refreshed(device)).me.orgName).toBe(second.name);
+    expect((await signIn(email)).me.orgName).toBe(second.name);
+  });
+
+  it('opens a gym with an open branch before one without', async () => {
+    const { first, second, userId, email } = await twoGyms();
+    await db
+      .update(s.memberships)
+      .set({ role: 'ORG_ADMIN', outletId: null })
+      .where(eq(s.memberships.userId, userId));
+    await db
+      .update(s.coachAssignments)
+      .set({ unassignedAt: nowIso() })
+      .where(inArray(s.coachAssignments.outletId, [first.outletId, second.outletId]));
+    const device = await signIn(email);
+    await moveTo(device, second.orgId);
+    await db
+      .update(s.outlets)
+      .set({ deletedAt: nowIso() })
+      .where(eq(s.outlets.id, second.outletId));
+
+    expect((await signIn(email)).me.orgName).toBe(first.name);
+    expect((await refreshed(device)).me.orgName).toBe(first.name);
+  });
+
   it('answers 401 and ends the sessions when no gym is left at a refresh', async () => {
     const { first, second, userId, email } = await twoGyms();
     const device = await signIn(email);
@@ -308,11 +357,37 @@ describe('the last gym used opens at sign-in (ADR-0029)', () => {
     expect((await sessionOf(next)).orgId).toBe(first.orgId);
   });
 
-  it('keeps the gym when the password changes', async () => {
+  it('opens the last gym used after signing out everywhere', async () => {
     const { second, email } = await twoGyms();
     const device = await signIn(email);
     await moveTo(device, second.orgId);
     const inSecond = await refreshed(device);
+
+    expect((await post('/v1/auth/logout-all', {}, inSecond.accessToken)).status).toBe(200);
+    expect((await refresh(inSecond.refreshToken)).status).toBe(401);
+    expect((await signIn(email)).me.orgName).toBe(second.name);
+  });
+
+  it('opens the last gym used after a password reset', async () => {
+    const { second, email } = await twoGyms();
+    const device = await signIn(email);
+    await moveTo(device, second.orgId);
+    const newPassword = randomUUID();
+    await post('/v1/auth/password/forgot', { email });
+    const code = mail.sent.at(-1)?.code ?? '';
+    const reset = await post('/v1/auth/password/reset', { email, code, newPassword });
+
+    expect(reset.status).toBe(200);
+    expect((await refresh(device.refreshToken)).status).toBe(401);
+    expect((await signIn(email, newPassword)).me.orgName).toBe(second.name);
+  });
+
+  it("keeps the device's gym when the password changes, not the last gym used", async () => {
+    const { first, second, email } = await twoGyms();
+    const device = await signIn(email);
+    await moveTo(device, second.orgId);
+    const inSecond = await refreshed(device);
+    await moveTo(await signIn(email), first.orgId);
     const res = await app.request('/v1/auth/password/change', {
       method: 'POST',
       headers: {

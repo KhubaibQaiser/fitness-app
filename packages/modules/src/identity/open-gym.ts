@@ -1,7 +1,15 @@
-import { and, asc, eq, exists, isNull, max, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, exists, isNull, max, sql } from 'drizzle-orm';
 import { schema as s, type DbOrTx } from '@gymos/db';
 
 const liveMembership = and(isNull(s.memberships.revokedAt), isNull(s.organizations.deletedAt));
+
+const hasOpenBranch = (db: DbOrTx) =>
+  sql`(${s.memberships.outletId} is not null or ${exists(
+    db
+      .select({ id: s.outlets.id })
+      .from(s.outlets)
+      .where(and(eq(s.outlets.orgId, s.memberships.orgId), isNull(s.outlets.deletedAt))),
+  )})`;
 
 export const sessionGymIsLive = (db: DbOrTx) =>
   exists(
@@ -14,6 +22,7 @@ export const sessionGymIsLive = (db: DbOrTx) =>
           eq(s.memberships.userId, s.sessions.userId),
           eq(s.memberships.orgId, s.sessions.orgId),
           liveMembership,
+          hasOpenBranch(db),
         ),
       ),
   );
@@ -32,6 +41,7 @@ export const findGymToOpen = async (db: DbOrTx, userId: string): Promise<string 
     .leftJoin(lastUsed, eq(lastUsed.orgId, s.memberships.orgId))
     .where(and(eq(s.memberships.userId, userId), liveMembership))
     .orderBy(
+      desc(hasOpenBranch(db)),
       sql`${lastUsed.at} desc nulls last`,
       asc(s.memberships.createdAt),
       asc(s.memberships.id),
