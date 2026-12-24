@@ -65,6 +65,11 @@ describe('display formatting', () => {
     expect(formatWeight(77.15 - 80.1, 'kg').value).toBe(-3);
   });
 
+  it('leaves a value just under a half below it', () => {
+    expect(formatWeight(2.9499, 'kg').value).toBe(2.9);
+    expect(formatWeight(-2.9499, 'kg').value).toBe(-2.9);
+  });
+
   it('formats length in both systems', () => {
     expect(displayLength(96.5, 'metric')).toEqual({ value: 96.5, unit: 'cm' });
     expect(displayLength(96.52, 'imperial')).toEqual({ value: 38, unit: 'in' });
