@@ -413,7 +413,7 @@ The imperial figures in this table are computed here from the metric demo values
 | 3    | Target weight   | 20 to 400 kg                                    | "Enter a target weight"                                 |
 | 5    | Signature       | signed                                          | "The client's signature is needed"                      |
 
-A date of birth in the future cannot be picked (the `DateField`'s bounds). One that makes the client under 16 is accepted and shows the under-16 banner (5.10, O447). The height and weight sentences in other units are in 5.21.
+A date of birth in the future cannot be picked (the `DateField`'s bounds). A draft that holds a date the calendar cannot show (not a real day, in the future, or more than 120 years back) opens with the field empty, so Continue asks for it. One that makes the client under 16 is accepted and shows the under-16 banner (5.10, O447). The height and weight sentences in other units are in 5.21.
 
 ## 7. Motion, moment by moment
 

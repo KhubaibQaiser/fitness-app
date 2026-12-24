@@ -95,9 +95,17 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     loading || failed ? null : bodyOf(blankIntake(prefs.height), 1),
     leaveGoneDraft,
   );
-  if (resuming && isReady && !failed && !gone && stored.data !== undefined && !stored.isFetching) {
+  if (
+    resuming &&
+    isReady &&
+    today !== null &&
+    !failed &&
+    !gone &&
+    stored.data !== undefined &&
+    !stored.isFetching
+  ) {
     const at = intakeStepOf(stored.data.step);
-    const restored = intakeFromDraft(stored.data.data, prefs);
+    const restored = intakeFromDraft(stored.data.data, prefs, today);
     setResumed(stored.data.updatedAt);
     setDraft(restored);
     setStep(at);
