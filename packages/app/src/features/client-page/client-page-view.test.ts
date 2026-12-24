@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import type { ClientDetail, ProgressEvent, ProgressSeries } from '@gymos/contracts';
+import {
+  ApiError,
+  type ClientDetail,
+  type ProgressEvent,
+  type ProgressSeries,
+} from '@gymos/contracts';
 import {
   clientPageMenu,
   clientPagePanelHrefs,
   clientPageView,
   escapeGoesBack,
+  pdfFailure,
   sentenceText,
 } from './client-page-view';
 
@@ -242,7 +248,7 @@ describe('clientPageView: the safety line (5.2)', () => {
 
 describe('clientPageMenu (5.11)', () => {
   it('eight rows with a phone; the PDF cannot run without a signed intake', () => {
-    const rows = clientPageMenu(detail({}, { intake: null }), { pending: false, failed: false });
+    const rows = clientPageMenu(detail({}, { intake: null }), { pending: false, failed: null });
     expect(rows.map((r) => r.label)).toEqual([
       'Log check-in',
       'Weigh-in and vitals',
@@ -259,26 +265,40 @@ describe('clientPageMenu (5.11)', () => {
   it('no phone, no WhatsApp row; no goal reads "Set goal"', () => {
     const rows = clientPageMenu(detail({ goal: null }, { phone: null }), {
       pending: false,
-      failed: false,
+      failed: null,
     });
     expect(rows.map((r) => r.id)).not.toContain('whatsapp');
     expect(rows[2]?.label).toBe('Set goal');
   });
   it('the PDF row is busy while the file is prepared, and can be tried again when it failed', () => {
     const intake = { signedAt: '2026-12-24T09:00:00Z', signaturePngBase64: 'x' };
-    const row = (pdf: { pending: boolean; failed: boolean }) =>
+    const row = (pdf: { pending: boolean; failed: string | null }) =>
       clientPageMenu(detail({}, { intake }), pdf).at(-1);
-    expect(row({ pending: true, failed: false })).toEqual({
+    expect(row({ pending: true, failed: null })).toEqual({
       id: 'pdf',
       label: 'Preparing intake PDF…',
       icon: 'dl',
       disabled: true,
       busy: true,
     });
-    expect(row({ pending: false, failed: true })).toMatchObject({
+    expect(row({ pending: false, failed: 'why' })).toMatchObject({
       label: 'Download intake PDF',
-      small: "Couldn't prepare the PDF. Try again.",
+      small: 'why',
     });
+  });
+});
+
+describe('pdfFailure', () => {
+  it('says that a damaged signature is the reason', () => {
+    expect(pdfFailure(new ApiError(422, 'SIGNATURE_UNREADABLE', 'any title'))).toBe(
+      "Couldn't prepare the PDF. The saved signature can't be read.",
+    );
+  });
+  it.each([
+    ['a server error', new ApiError(500, 'INTERNAL', 'any title')],
+    ['no answer', new TypeError('Failed to fetch')],
+  ])('asks for another try after %s', (_label, error) => {
+    expect(pdfFailure(error)).toBe("Couldn't prepare the PDF. Try again.");
   });
 });
 
@@ -306,7 +326,7 @@ describe('clientPagePanelHrefs (finding 7, O400)', () => {
     ]);
   });
   it('holds every panel route of the menu, so a new menu row cannot skip the prefetch', () => {
-    const menu = clientPageMenu(detail(), { pending: false, failed: false })
+    const menu = clientPageMenu(detail(), { pending: false, failed: null })
       .map((r) => r.href)
       .filter((h): h is string => h !== undefined && h.startsWith('/') && !h.endsWith('/check-in'));
     expect([...clientPagePanelHrefs('c1')].sort()).toEqual([...menu].sort());

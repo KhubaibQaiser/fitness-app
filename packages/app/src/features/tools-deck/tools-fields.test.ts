@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitPrefs } from '@gymos/core/units';
-import { toolsBadFields, toolsBody, toolsGroupError, type ToolsFieldValues } from './tools-fields';
+import {
+  toolsBadFields,
+  toolsBody,
+  toolsGroupError,
+  toolsInUnits,
+  toolsValues,
+  type ToolsFieldValues,
+} from './tools-fields';
 
 const METRIC: UnitPrefs = { weight: 'kg', height: 'cm', length: 'cm' };
 const IMPERIAL: UnitPrefs = { weight: 'lb', height: 'ft_in', length: 'in' };
@@ -51,12 +58,13 @@ describe('field checks (Tools 5.5)', () => {
     expect(bad({ weight: '882' }, IMPERIAL)).toEqual(['weight']);
     expect(bad({ heightFt: '3', heightIn: '3' }, IMPERIAL)).toEqual(['heightFt']);
     expect(bad({ heightFt: '3', heightIn: '4' }, IMPERIAL)).toEqual([]);
-    expect(bad({ heightFt: '10', heightIn: '1' }, IMPERIAL)).toEqual(['heightFt']);
+    expect(bad({ heightFt: '9', heightIn: '0' }, IMPERIAL)).toEqual(['heightFt']);
   });
 
-  it('takes empty inches as 0, and marks inches only when they are not a number of 0 or more', () => {
+  it('takes empty inches as 0, and marks the inches alone when they are not from 0 to 11.9', () => {
     expect(bad({ heightFt: '6', heightIn: '' }, IMPERIAL)).toEqual([]);
     expect(bad({ heightIn: '0' }, IMPERIAL)).toEqual([]);
+    expect(bad({ heightIn: '14' }, IMPERIAL)).toEqual(['heightIn']);
     expect(bad({ heightIn: '-1' }, IMPERIAL)).toEqual(['heightIn']);
     expect(bad({ heightIn: 'x' }, IMPERIAL)).toEqual(['heightIn']);
   });
@@ -84,7 +92,7 @@ describe('the group error line (shared 9.37, Tools 5.5)', () => {
     expect(toolsGroupError(['weight'], METRIC)).toBe('Weight needs a number from 20 to 400 kg.');
     expect(toolsGroupError(['weight'], IMPERIAL)).toBe('Weight needs a number from 45 to 881 lb.');
     expect(toolsGroupError(['heightFt'], IMPERIAL)).toBe(
-      'Height needs a number from 3 ft 4 in to 10 ft.',
+      'Height needs a number from 3 ft 4 in to 8 ft 11.9 in.',
     );
     expect(toolsGroupError(['kcal'], METRIC)).toBe('Daily calories needs a number above 0.');
   });
@@ -94,17 +102,53 @@ describe('the group error line (shared 9.37, Tools 5.5)', () => {
       'Weight needs a number from 20 to 400 kg, age from 10 to 120 and height from 100 to 305 cm.',
     );
     expect(toolsGroupError(['heightFt', 'heightIn', 'weight'], IMPERIAL)).toBe(
-      'Weight needs a number from 45 to 881 lb and height from 3 ft 4 in to 10 ft.',
+      'Weight needs a number from 45 to 881 lb, height from 3 ft 4 in to 8 ft 11.9 in and inches from 0 to 11.9.',
+    );
+    expect(toolsGroupError(['weight', 'heightIn'], IMPERIAL)).toBe(
+      'Weight needs a number from 45 to 881 lb and inches from 0 to 11.9.',
     );
   });
 
   it('has its own sentence for the inches alone', () => {
-    expect(toolsGroupError(['heightIn'], IMPERIAL)).toBe(
-      'Height in inches needs a number, 0 or more.',
-    );
+    expect(toolsGroupError(['heightIn'], IMPERIAL)).toBe('Inches go from 0 to 11.9.');
   });
 
   it('is empty when nothing is bad', () => {
     expect(toolsGroupError([], METRIC)).toBeUndefined();
+  });
+});
+
+describe('a unit changed on Account (B32)', () => {
+  it('starts at round numbers in the coach’s unit while nothing is typed', () => {
+    expect(toolsValues({}, METRIC)).toMatchObject({ weight: '75', heightCm: '175' });
+    expect(toolsValues({}, IMPERIAL)).toMatchObject({
+      weight: '165',
+      heightFt: '5',
+      heightIn: '9',
+    });
+    expect(toolsInUnits({}, METRIC, IMPERIAL)).toEqual({});
+  });
+
+  it('converts a typed weight and height, and leaves age and calories', () => {
+    const typed = { weight: '80', heightCm: '188', age: '41', kcal: '1900' };
+    const now = toolsInUnits(typed, METRIC, IMPERIAL);
+    expect(toolsValues(now, IMPERIAL)).toMatchObject({
+      weight: '176.4',
+      heightFt: '6',
+      heightIn: '2',
+      age: '41',
+      kcal: '1900',
+    });
+    expect(toolsValues(toolsInUnits(now, IMPERIAL, METRIC), METRIC)).toMatchObject(typed);
+  });
+
+  it('counts the default feet when only the inches were typed', () => {
+    const now = toolsInUnits({ heightIn: '11' }, IMPERIAL, METRIC);
+    expect(toolsValues(now, METRIC).heightCm).toBe('180.3');
+  });
+
+  it('keeps a cleared height empty', () => {
+    const now = toolsInUnits({ heightCm: '' }, METRIC, IMPERIAL);
+    expect(toolsValues(now, IMPERIAL)).toMatchObject({ heightFt: '', heightIn: '' });
   });
 });

@@ -53,7 +53,6 @@ export const intakeWebCss = (): string => {
     `@keyframes gd-intake-open{from{grid-template-rows:0fr}}@keyframes gd-intake-in{from{opacity:0}}` +
     `${T} .chw{display:block;border-radius:17px;transition:box-shadow var(--t-move);}` +
     `${T} .chw.bad{box-shadow:${EDGE};}` +
-    `${T} .gd-well .hrow .chw.hu{flex:none;width:94px;margin:0 0 2px;}` +
     `${T} .steps{display:none;}` +
     `${T} .deck{display:flex;flex-direction:column;gap:12px;}` +
     `${T} .lc{display:contents;}` +
@@ -106,7 +105,7 @@ export const intakeWebCss = (): string => {
     `${T} .f{display:block;min-width:0;}` +
     `${T} .fg{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;margin-top:8px;}` +
     `${T} .fg>*{flex:1 1 128px;min-width:0;}` +
-    `${T} .fg .hp{flex:2 1 200px;}${T} .hp .fg{margin-top:0;}` +
+    `${T} .fg .hp{flex:2 1 200px;}` +
     `${T} .sub{display:block;margin:14px 0 6px;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
     `${T} .sub.sx{margin-top:6px;}` +
     `${T} .msg{display:flex;gap:6px;padding:4px 16px 0;font:500 14px/20px var(--f-ui);color:var(--gd-flag);}` +

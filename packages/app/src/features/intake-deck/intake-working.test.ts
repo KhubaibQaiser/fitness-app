@@ -9,7 +9,7 @@ const TODAY = new Date('2026-12-20T09:00:00Z');
 const NB = '\u00a0';
 
 const sara = (over: Partial<IntakeValues> = {}): IntakeValues => ({
-  ...blankIntake('cm'),
+  ...blankIntake(),
   name: 'Sara Ahmed',
   sex: 'F',
   dob: '1994-03-12',
@@ -26,7 +26,7 @@ const view = (v: IntakeValues, prefs = METRIC) =>
 
 describe('the working (design 5.5)', () => {
   it('shows only what each line needs while nothing is entered', () => {
-    const w = view(blankIntake('cm'));
+    const w = view(blankIntake());
     expect(w.headline).toEqual({
       label: null,
       figure: null,
@@ -140,7 +140,7 @@ describe('the working (design 5.5)', () => {
     ],
     [
       'all five',
-      blankIntake('cm'),
+      blankIntake(),
       'Enter sex, date of birth, height, weight and activity to set a calorie target.',
     ],
   ])('says at the slider why it waits: %s (O595, O605)', (_, over, hint) => {
