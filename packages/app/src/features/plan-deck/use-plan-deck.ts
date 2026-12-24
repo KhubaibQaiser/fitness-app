@@ -38,6 +38,7 @@ import {
 } from './plan-deck-view';
 import { usePlanDeckDraft } from './use-plan-deck-draft';
 import { usePlanDeckEdit } from './use-plan-deck-edit';
+import { usePlanDeckNotPublished } from './use-plan-deck-not-published';
 import { usePlanDeckOptions } from './use-plan-deck-options';
 import { usePlanDeckPublish } from './use-plan-deck-publish';
 import { usePlanDeckStamp } from './use-plan-deck-stamp';
@@ -137,6 +138,7 @@ export const usePlanDeck = (clientId: string) => {
   const stale = stamp.page === null && next.kind === 'error' && state.kind === 'plan';
   const client = stamp.page?.detail ?? detail.data;
   const shownNow = state.kind === 'plan' ? state : null;
+  const outdated = shownNow !== null && shownNow.plan !== plan.data;
   useEffect(() => {
     if (shownNow !== null) setHeld(shownNow);
   }, [shownNow?.plan, shownNow?.drift, shownNow?.diff]);
@@ -290,6 +292,12 @@ export const usePlanDeck = (clientId: string) => {
     reload: retry,
   });
 
+  const notPublished = usePlanDeckNotPublished({
+    shownId: shownPlan?.id ?? null,
+    plans: detail.data?.plans ?? NO_PLANS,
+    say: setSay,
+  });
+
   const chosenOf = (meal: PlanDeckMeal): string => {
     const c = chosen[meal.key]?.key;
     // A for every meal on arrival (O416, open point 45); a key the plan no longer holds falls back to A too.
@@ -320,6 +328,7 @@ export const usePlanDeck = (clientId: string) => {
     checking: drift.isFetching,
     say: setSay,
     stale: fresh !== null && making?.planId !== planId,
+    outdated,
     reload: retry,
     reopen: (key) => {
       if (!overlayOpen()) openSheet(key);
@@ -331,6 +340,7 @@ export const usePlanDeck = (clientId: string) => {
     clientId,
     planId,
     meals: view?.meals ?? NO_MEALS,
+    outdated,
     page: scroller,
     covered: overlayOpen,
     say: setSay,
@@ -367,7 +377,9 @@ export const usePlanDeck = (clientId: string) => {
     notify: edit.notify,
     reload: retry,
     sending: setSent,
+    refused: notPublished.refused,
     landed: () => {
+      notPublished.published();
       edit.clear();
       if (state.kind === 'plan' && client !== undefined) stamp.hold({ state, detail: client });
     },
@@ -417,7 +429,17 @@ export const usePlanDeck = (clientId: string) => {
       draft.discard.open ||
       adding.choice.open ||
       adding.remove.open,
-    view,
+    view:
+      view === null || notPublished.line === null
+        ? view
+        : {
+            ...view,
+            line: {
+              warn: view.line?.warn ?? false,
+              text:
+                view.line === null ? notPublished.line : `${view.line.text} ${notPublished.line}`,
+            },
+          },
     name: detail.data?.client.name ?? null,
     // Hidden while loading and on error (5.2).
     safety:
@@ -461,7 +483,7 @@ export const usePlanDeck = (clientId: string) => {
         openSheet(key);
       },
       remove: () => {
-        if (sheet !== null) adding.remove.show(sheet);
+        if (sheet !== null && !edit.waits) adding.remove.show(sheet);
       },
       close: () => {
         setSheetOpen(false);

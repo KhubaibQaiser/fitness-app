@@ -1,6 +1,7 @@
 import { ApiError } from '@gymos/contracts';
 import type { ClientDetail, PlanDiff, PlanDrift, PlanWithItems } from '@gymos/contracts';
 import { unanswered } from './plan-deck-draft';
+import { rulesBlocked } from './plan-deck-rules';
 import { allergenWord, isNetworkError, plural } from './plan-deck-view';
 
 const both = new Intl.ListFormat('en-GB', { type: 'conjunction' });
@@ -39,6 +40,11 @@ export const planReview = ({
   const { conflicts, solvedWith } = drift.allergens;
   const bad = new Set(conflicts.map((c) => `${c.mealIndex}.${c.day}`)).size;
   const kinds = [...new Set(conflicts.map((c) => allergenWord(c.allergen)))];
+  const allergy =
+    bad === 0
+      ? null
+      : `${plural(bad, 'option')} ${bad === 1 ? 'contains' : 'contain'} ${both.format(kinds)}. Replace ${bad === 1 ? 'it' : 'them'} first; a plan with an allergen cannot be published.`;
+  const blocked = [allergy, rulesBlocked(drift.ruleConflicts)].filter((line) => line !== null);
   const off = drift.options.filter((o) => !o.inRange);
   const unchecked = off.length > 0 && off.every((o) => o.aboutKcal === null);
   const from = plan.checkIn === null ? null : (diff?.live ?? null);
@@ -49,10 +55,7 @@ export const planReview = ({
         ? 'It replaces the version the client has now.'
         : 'It becomes the plan the client follows.'
     }${older.length === 0 ? '' : ` Draft ${older.length === 1 ? 'version' : 'versions'} ${both.format(older)} will be closed.`}`,
-    blocked:
-      bad === 0
-        ? null
-        : `${plural(bad, 'option')} ${bad === 1 ? 'contains' : 'contain'} ${both.format(kinds)}. Replace ${bad === 1 ? 'it' : 'them'} first; a plan with an allergen cannot be published.`,
+    blocked: blocked.length === 0 ? null : blocked.join(' '),
     rows: [
       {
         label: 'Options in range',
@@ -78,7 +81,12 @@ export const planReview = ({
 export type PlanReview = NonNullable<ReturnType<typeof planReview>>;
 
 const GONE = new Set(['PLAN_NOT_PUBLISHABLE', 'NOT_FOUND']);
-const CHANGED = new Set(['ALLERGEN_CONFLICT', 'DRIFT_ACK_REQUIRED', 'PLAN_EMPTY']);
+const CHANGED = new Set([
+  'ALLERGEN_CONFLICT',
+  'FOOD_RULE_CONFLICT',
+  'DRIFT_ACK_REQUIRED',
+  'PLAN_EMPTY',
+]);
 
 export const publishFailure = (
   error: unknown,

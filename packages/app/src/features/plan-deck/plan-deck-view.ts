@@ -8,8 +8,10 @@ import type {
   Restriction,
 } from '@gymos/contracts';
 import { formatRestrictionLabel, macroEnergyShares } from '@gymos/core/nutrition';
+import { foodRuleSentences } from '../../lib/food-rule-words';
 import { daysAgo, formatDate } from '../../lib/format/dates';
 import { amountText } from './plan-deck-amount';
+import { RULE_MARK, RULE_STATE, ruleSub } from './plan-deck-rules';
 
 export const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
@@ -259,7 +261,9 @@ export const planDeckView = ({
   );
   const conflicts = drift.allergens.conflicts;
   const blocked = blockedAllergens(drift.allergens.checkedAgainst, restrictions);
-  const failedOptions = new Set(conflicts.map((c) => `${c.mealIndex}.${c.day}`)).size;
+  const failedOptions = new Set(
+    [...conflicts, ...drift.ruleConflicts].map((c) => `${c.mealIndex}.${c.day}`),
+  ).size;
   const tol = drift.kcalTolerancePct;
   const from = p.plan.status === 'DRAFT' && diff !== null ? diff.live : null;
   const changes = from === null || diff === null ? [] : diff.entries;
@@ -277,6 +281,7 @@ export const planDeckView = ({
       const letter = LETTERS[at] ?? String(n);
       const bad = conflicts.filter((c) => c.mealIndex === m.mealIndex && c.day === n);
       const allergen = bad[0] === undefined ? null : allergenWord(bad[0].allergen);
+      const broken = drift.ruleConflicts.filter((c) => c.mealIndex === m.mealIndex && c.day === n);
       const kcal = thousands.format(d.kcal);
       const target = d.aboutKcal === null ? null : thousands.format(d.aboutKcal);
       const figure = target === null ? kcal : `${kcal} of about ${target}`;
@@ -286,24 +291,28 @@ export const planDeckView = ({
       const mark =
         allergen !== null
           ? { tone: 'allergy' as const, text: 'allergy' }
-          : d.inRange
-            ? { tone: 'in' as const, text: 'in range' }
-            : macrosOff
-              ? { tone: 'off' as const, text: 'macros off' }
-              : d.offPct !== null
-                ? { tone: 'off' as const, text: signedPct(d.offPct) }
-                : null;
+          : broken.length > 0
+            ? { tone: 'allergy' as const, text: RULE_MARK }
+            : d.inRange
+              ? { tone: 'in' as const, text: 'in range' }
+              : macrosOff
+                ? { tone: 'off' as const, text: 'macros off' }
+                : d.offPct !== null
+                  ? { tone: 'off' as const, text: signedPct(d.offPct) }
+                  : null;
       // `offPct` is null when the plan has no generation to check against: say so, never "out of range" (ADR-0001).
       const state =
         allergen !== null
           ? 'contains an allergen'
-          : d.inRange
-            ? 'in range'
-            : d.offPct === null
-              ? 'not checked against its range'
-              : macrosOff
-                ? 'calories in range, macros out of range'
-                : 'out of range';
+          : broken.length > 0
+            ? RULE_STATE
+            : d.inRange
+              ? 'in range'
+              : d.offPct === null
+                ? 'not checked against its range'
+                : macrosOff
+                  ? 'calories in range, macros out of range'
+                  : 'out of range';
       const optionChanges = changes.filter((c) => c.mealIndex === m.mealIndex && c.option === n);
       const changeOf = (i: PlanItem): PlanDeckFood['change'] => {
         // The server keys an entry on meal, slot, option and food: match slot and food, and skip a food held twice
@@ -345,7 +354,12 @@ export const planDeckView = ({
         letter,
         foods,
         removed,
-        sub: allergen === null ? null : `Contains ${allergen}. Replace it before you publish.`,
+        sub:
+          allergen !== null
+            ? `Contains ${allergen}. Replace it before you publish.`
+            : broken.length > 0
+              ? ruleSub(broken)
+              : null,
         kcal,
         target,
         seg: {
@@ -364,6 +378,7 @@ export const planDeckView = ({
               : `This meal should come to about ${thousands.format(m.about)} kcal, give or take ${tol}%.${live ? ' A live plan cannot be edited. To change it, use Edit in the classic editor in the More menu.' : ''}`,
           rows: items.map((i) => {
             const hit = bad.find((c) => c.itemId === i.id && c.foodId === i.foodId);
+            const breaks = broken.filter((c) => c.itemId === i.id && c.foodId === i.foodId);
             return {
               id: i.id,
               name: capital(i.foodName),
@@ -372,7 +387,7 @@ export const planDeckView = ({
               unit: i.unit,
               allergen:
                 hit === undefined
-                  ? null
+                  ? (foodRuleSentences(breaks)[0] ?? null)
                   : `Contains ${blocked[hit.allergen] ?? allergenWord(hit.allergen)}.`,
             };
           }),

@@ -31,6 +31,7 @@ const html = (review: Partial<PlanReview>, over: Partial<PlanDeckPublishModel> =
           published: '',
           ...review,
         },
+        keep: { current: null },
         open: true,
         error: '',
         unsaved: 0,

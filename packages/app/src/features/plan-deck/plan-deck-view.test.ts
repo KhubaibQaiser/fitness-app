@@ -291,6 +291,36 @@ describe('planDeckView meals and options (5.4, 5.5, v5 17.6)', () => {
       'Contains peanut, a severe allergy for this client.',
     );
   });
+  it('an option with a food that breaks a rule says so in the row and its sheet, an allergen first (O501)', () => {
+    const item = {
+      itemId: 'i5',
+      foodId: 'f-peanut butter',
+      foodName: 'peanut butter',
+      day: 1,
+      mealIndex: 2,
+    };
+    const ruleConflicts = [{ ...item, rule: 'vegan' as const }];
+    const checked = (v: ReturnType<typeof view>) =>
+      v.keptOut.find((r) => r.label === 'Checked')?.value;
+    const v = view(plan('DRAFT'), { ...drift(), ruleConflicts });
+    const snack = v.meals[2]?.options[0];
+    expect(snack?.mark).toEqual({ tone: 'allergy', text: 'food rule' });
+    expect(snack?.sub).toBe("Peanut butter isn't marked as vegan. Replace it before you publish.");
+    expect(snack?.label.endsWith('breaks a food rule')).toBe(true);
+    expect(snack?.seg).toEqual({ name: 'Option A, breaks a food rule', alert: 'flag' });
+    expect(snack?.sheet.rows[0]?.allergen).toBe("Peanut butter isn't marked as vegan.");
+    expect(v.meals[0]?.options[0]?.mark?.text).toBe('in range');
+    expect(checked(v)).toBe('Failed on 1 option');
+    const both = view(plan('DRAFT'), {
+      ...drift([{ ...item, allergen: 'peanut' }]),
+      ruleConflicts,
+    });
+    expect(both.meals[2]?.options[0]).toMatchObject({
+      mark: { text: 'allergy' },
+      sub: 'Contains peanut. Replace it before you publish.',
+    });
+    expect(checked(both)).toBe('Failed on 1 option');
+  });
   it('a plan without a pattern takes its meals from its items', () => {
     const v = view({ ...plan('PUBLISHED'), meals: [] });
     expect(v.meals.map((m) => m.name)).toEqual(['Breakfast', 'Lunch', 'Snack']);
@@ -769,6 +799,21 @@ describe('planDeckState (6)', () => {
 });
 
 describe('generateOutcome (6, O346 item 10)', () => {
+  it('says when the food rules changed while the plan was being made, and offers to try again (O530)', () => {
+    expect(
+      generateOutcome(
+        new ApiError(
+          409,
+          'FOOD_RULES_CHANGED',
+          "The client's food rules changed while the plan was being made. Try again",
+        ),
+      ),
+    ).toEqual({
+      kind: 'refused',
+      line: "The client's food rules changed while the plan was being made. Try again.",
+      retry: true,
+    });
+  });
   it('maps each refusal to its state', () => {
     expect(generateOutcome(new ApiError(422, 'SOLVER_FAILED', 'Plan generation failed'))).toEqual({
       kind: 'failed',
