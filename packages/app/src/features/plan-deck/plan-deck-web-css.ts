@@ -24,7 +24,7 @@ export const planDeckWebCss = (): string => {
     `--wellbox:inset 0 2px 4px -1px var(--gd-well-sh),inset 0 -1px 0 var(--gd-well-lo),0 1px 0 var(--gd-well-lip);--in:12px;` +
     `position:absolute;inset:0;overflow:clip;color:var(--gd-ink);font:400 16px/24px var(--f-ui);}` +
     `${T} *{box-sizing:border-box;}${T} p,${T} h1,${T} ul,${T} dl,${T} dd{margin:0;}${T} ul{padding:0;list-style:none;}` +
-    `${T} :where(button.rnd,button.op,button.lnk,button.act){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
+    `${T} :where(button.rnd,button.op,button.lnk,button.act,button.vr){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
     `${T} .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}` +
     `${T} :focus-visible{outline:2px solid var(--gd-focus);outline-offset:-3px;}` +
     // The light behind the glass (3.6, shared 2.4): one pool per kind, crossfading over 500 ms.
@@ -120,8 +120,8 @@ export const planDeckWebCss = (): string => {
     `[dir=rtl] ${T} .op.in-r{animation-name:gdpl-swl;}[dir=rtl] ${T} .op.in-l{animation-name:gdpl-swr;}` +
     `@media (hover:hover){${T} .op:hover .fn{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--gd-rule);}}` +
     // The side's wells (5.6): key-value rows.
-    `${T} .kv>div{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:16px;min-height:36px;padding:8px 0;font:400 14px/20px var(--f-ui);border-top:1px solid var(--gd-rule);}` +
-    `${T} .kv>div:first-child{border-top:0;}${T} .kv dt{color:var(--gd-ink2);flex:none;}${T} .kv dd{color:var(--gd-ink);font-weight:500;min-width:0;text-align:end;text-wrap:pretty;}` +
+    `${T} .kv>div,${T} .kv>li{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:16px;min-height:36px;padding:8px 0;font:400 14px/20px var(--f-ui);border-top:1px solid var(--gd-rule);}` +
+    `${T} .kv>:first-child{border-top:0;}${T} .kv dt,${T} .kv li>span{color:var(--gd-ink2);flex:none;}${T} .kv dd,${T} .kv li>b{margin-inline-start:auto;color:var(--gd-ink);font-weight:500;min-width:0;text-align:end;text-wrap:pretty;}` +
     `${T} .lnk{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:28px;font:500 13px/20px var(--f-ui);color:var(--gd-ink);border-radius:8px;}` +
     `${T} .lnk::after{content:"";position:absolute;inset:-8px;}${T} .lnk:focus-visible{outline-offset:3px;}` +
     // Versions (5.6, 17.5): a list well, its heading padded 8 at the top; each row the version and its dates.
@@ -129,6 +129,15 @@ export const planDeckWebCss = (): string => {
     `${T} .vs{margin:0;padding:0;list-style:none;}${T} .vs li+li{border-top:1px solid var(--gd-rule);}` +
     `${T} .vr{display:flex;flex-direction:column;justify-content:center;padding:10px 0;min-height:60px;font:400 14px/20px var(--f-ui);}` +
     `${T} .vr b{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:500;}${T} .vr span{color:var(--gd-ink2);}` +
+    `${T} button.vr{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-content:center;align-items:center;text-align:start;border-radius:10px;}${T} button.vr:focus-visible{outline-offset:2px;}` +
+    `${T} button.vr>span{grid-column:1;}${T} button.vr>[aria-hidden]{grid-column:2;grid-row:1/span 2;color:var(--gd-ink2);}` +
+    `@media (hover:hover){${T} button.vr:hover b{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--gd-rule);}}` +
+    `${T} .ver>*{flex:none;}${T} .ver .sh-h{margin-top:20px;}${T} .ver>.sh-h:first-child{margin-top:0;}${T} .ver .kv{margin-top:12px;}${T} .ver .ate{margin-top:0;}${T} .ver .kv .flg{color:var(--gd-flag);}` +
+    `${T} .ate li{align-items:flex-start;}${T} .ate b>span{display:block;}${T} .ver .skel{margin-top:8px;}${T} .ver .skel i{height:36px;}${T} .ver .skel i+i{margin-top:8px;}` +
+    `${T} .lg{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);}${T} .lg span{display:flex;flex-direction:row;align-items:center;gap:6px;}` +
+    `${T} .lg i{width:18px;height:0;border-top:1.75px solid var(--gd-ink);}${T} .lg .l2{border-top:1.25px dashed var(--gd-ink2);}` +
+    `${T} .adh{display:flex;flex-direction:row;gap:6px;align-items:flex-end;height:44px;margin-top:8px;}${T} .adh span{flex:1 1 0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;font:500 11px/14px var(--f-ui);color:var(--gd-ink2);}` +
+    `${T} .adh i{width:100%;border-radius:4px;background:color-mix(in srgb,var(--gd-ink) 55%,transparent);}` +
     `${T} .gd-well .hrow{display:flex;flex-direction:row;align-items:center;gap:12px;margin-bottom:8px;}${T} .gd-well .hrow .wh{margin:0;}` +
     // The in-flow notes (6, shared 9.27's `.mt`) and their fields (5.10's bordered field, O346 item 7).
     `${T} .mt{display:flex;flex-direction:column;align-items:center;text-align:center;padding:32px 16px 24px;}` +

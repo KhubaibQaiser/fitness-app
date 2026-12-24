@@ -36,6 +36,9 @@ export const usePlanDeckNotPublished = ({
     refused: (planId: string) => {
       if (draftOf(planId) !== undefined) setRefusedId(planId);
     },
-    published: () => setRefusedId(null),
+    forget: () => {
+      told.current = false;
+      setRefusedId(null);
+    },
   };
 };

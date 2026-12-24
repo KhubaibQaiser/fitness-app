@@ -555,7 +555,7 @@ describe('the option sheet (5.8)', () => {
     expect(s?.rows).toEqual([
       { id: 'i3', name: 'Oats', kcal: 190, amount: 50, unit: G, allergen: null },
     ]);
-    expect(s?.total).toEqual({ tone: 'off', text: 'Over by 7%', kcal: 1190 });
+    expect(s?.total).toEqual({ tone: 'off', text: 'Over by 7%', kcal: 1190, fitTo: '473' });
     expect(s?.edit).toBeNull();
   });
   it('a food with a household unit reads in it, on the card, in its label and in the sheet', () => {
@@ -570,7 +570,7 @@ describe('the option sheet (5.8)', () => {
   it('a draft keeps only the target sentence; under is "Under by"', () => {
     const s = view(plan('DRAFT')).meals[1]?.options[0]?.sheet;
     expect(s?.hint).toBe('This meal should come to about 662 kcal, give or take 5%.');
-    expect(s?.total).toEqual({ tone: 'off', text: 'Under by 12%', kcal: 683 });
+    expect(s?.total).toEqual({ tone: 'off', text: 'Under by 12%', kcal: 683, fitTo: '662' });
   });
 });
 
@@ -612,6 +612,71 @@ describe('Versions and their dates (5.6, v5 17.5)', () => {
       },
       { key: 'p2', name: 'Version 2', chip: null, line: '2 Jul to 6 Aug · 5 weeks', draft: false },
       { key: 'p1', name: 'Version 1', chip: null, line: '1 Jun to 2 Jul · 4 weeks', draft: false },
+    ]);
+  });
+  it('a row goes on with how its version went, once that is read (5.11.1)', () => {
+    const rows = planDeckView({
+      detail: detail({
+        plans: [
+          summary(3, 'PUBLISHED', '2026-08-06T09:00:00+05:00'),
+          summary(2, 'SUPERSEDED', '2026-07-02T09:00:00+05:00'),
+        ],
+      }),
+      plan: plan('PUBLISHED'),
+      drift: drift(),
+      now: NOW,
+      went: new Map([
+        [
+          'p2',
+          {
+            from: '2026-07-02',
+            to: '2026-08-06',
+            words: 'losing about 0.3 kg a week, planned 0.50 · adherence 4.0 of 5',
+          },
+        ],
+      ]),
+    }).versions;
+    expect(rows?.map((r) => r.line)).toEqual([
+      'Since 6 Aug · 5 weeks',
+      '2 Jul to 6 Aug · 5 weeks · losing about 0.3 kg a week, planned 0.50 · adherence 4.0 of 5',
+    ]);
+    expect(rows?.map((r) => r.hint)).toEqual([
+      undefined,
+      '2 Jul to 6 Aug, 5 weeks at 1,890 kcal a day.',
+    ]);
+  });
+  it('the live version opens on its dates to today (5.11)', () => {
+    const [live] =
+      planDeckView({
+        detail: detail({ plans: [summary(3, 'PUBLISHED', '2026-08-06T09:00:00+05:00')] }),
+        plan: plan('PUBLISHED'),
+        drift: drift(),
+        now: NOW,
+        went: new Map([
+          ['p3', { from: '2026-08-07', to: null, words: 'not enough weigh-ins yet' }],
+        ]),
+      }).versions ?? [];
+    expect(live?.hint).toBe('7 Aug to today, 4 weeks at 1,890 kcal a day.');
+  });
+  it("a row's dates are the result's own, in the gym's days", () => {
+    const rows = planDeckView({
+      detail: detail({
+        plans: [
+          summary(3, 'PUBLISHED', '2026-08-06T09:00:00+05:00'),
+          summary(2, 'SUPERSEDED', '2026-07-02T09:00:00+05:00'),
+        ],
+      }),
+      plan: plan('PUBLISHED'),
+      drift: drift(),
+      now: NOW,
+      went: new Map([
+        ['p3', { from: '2026-08-07', to: null, words: 'not enough weigh-ins yet' }],
+        ['p2', { from: '2026-07-04', to: '2026-08-07', words: 'not enough weigh-ins yet' }],
+      ]),
+    }).versions;
+    expect(rows?.map((r) => r.line)).toEqual([
+      'Since 7 Aug · 4 weeks · not enough weigh-ins yet',
+      '4 Jul to 7 Aug · 4 weeks · not enough weigh-ins yet',
     ]);
   });
   it('a live version 1 still shows, so its date is never lost; under a week counts days', () => {
