@@ -110,14 +110,7 @@ vi.mock('../../api', async () => ({
   useReplaceMeals: () => m.meals,
 }));
 vi.mock('./use-plan-deck-results', () => ({ usePlanDeckResults: () => new Map() }));
-const page = { body: {}, activeElement: null as unknown };
 vi.stubGlobal('document', {
-  get body() {
-    return page.body;
-  },
-  get activeElement() {
-    return page.activeElement;
-  },
   addEventListener: m.listen,
   removeEventListener: vi.fn(),
   querySelector: () => m.overlay,
@@ -197,7 +190,7 @@ const freshDrift = driftOf([
 beforeEach(() => {
   resetRuntime();
   m.saving = false;
-  page.activeElement = null;
+  Object.assign(document, { body: {}, activeElement: null });
   m.listen.mockClear();
   m.push.mockClear();
   m.diffFor.mockClear();
@@ -793,7 +786,7 @@ describe('usePlanDeck: new meals for the whole draft (O497, 10.2 item 7)', () =>
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     } as unknown as HTMLElement;
-    page.activeElement = page.body;
+    Object.assign(document, { activeElement: document.body });
     leave();
     hook();
     commit();
