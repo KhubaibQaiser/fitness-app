@@ -14,21 +14,25 @@ type Target = Pick<PlanVersion, 'generationId'> & {
 export const usePlanDeckNewMeals = ({
   clientId,
   read,
+  drawn,
   notify,
   reload,
   replaced,
 }: {
   clientId: string;
   read: PlanWithItems | null;
+  drawn: PlanWithItems | null;
   notify: (text: string) => void;
   reload: () => void;
   replaced: () => void;
 }) => {
   const replace = useReplaceMeals(clientId);
   const saving = usePlanSaving(clientId);
+  const behind = drawn !== read;
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState<Target | null>(null);
   const [unsure, setUnsure] = useState<Target | null>(null);
+  const waits = open && (saving || behind);
   const failure = replace.error === null ? null : newMealsFailure(replace.error);
 
   useEffect(() => {
@@ -57,16 +61,21 @@ export const usePlanDeckNewMeals = ({
 
   const wasSaving = useRef(false);
   useEffect(() => {
-    const ended = wasSaving.current && !saving;
-    wasSaving.current = open && saving;
-    if (!ended || !open || read === null) return;
-    setTarget((t) => (t?.planId === read.plan.id ? { ...t, shown: shownPortions(read.items) } : t));
-  }, [open, saving]);
+    if (!open || saving) {
+      wasSaving.current = open;
+      return;
+    }
+    if (!wasSaving.current || behind || drawn === null) return;
+    wasSaving.current = false;
+    setTarget((t) =>
+      t?.planId === drawn.plan.id ? { ...t, shown: shownPortions(drawn.items) } : t,
+    );
+  }, [open, saving, behind]);
 
   return {
     open,
     busy: replace.isPending,
-    waits: open && saving,
+    waits,
     gate: failure?.kind === 'gate' ? failure.line : null,
     show: ({ plan: { id, generationId }, items }: PlanWithItems) => {
       setTarget({ planId: id, generationId, shown: shownPortions(items) });
@@ -77,7 +86,7 @@ export const usePlanDeckNewMeals = ({
       if (failure !== null) replace.reset();
     },
     act: (reason?: string) => {
-      if (replace.isPending || target === null || (open && saving)) return;
+      if (replace.isPending || target === null || waits) return;
       setOpen(false);
       setUnsure(null);
       notify('');
