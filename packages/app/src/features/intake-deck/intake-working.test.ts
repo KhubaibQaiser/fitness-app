@@ -92,6 +92,7 @@ describe('the working (design 5.5)', () => {
   it.each<[string, Partial<IntakeValues>, string]>([
     ['the height', { heightCm: '' }, 'Needs height'],
     ['a height out of range', { heightCm: '20' }, 'Needs height'],
+    ['a date that is none', { dob: '1994-02-30' }, 'Needs date of birth'],
     ['two answers', { dob: '', weight: '' }, 'Needs date of birth and weight'],
     ['three answers', { sex: null, dob: '', weight: '' }, 'Needs sex, date of birth and weight'],
     ['only the activity', { activity: null }, 'Needs an activity level'],
@@ -124,16 +125,40 @@ describe('the working (design 5.5)', () => {
 
   it.each<[string, Partial<IntakeValues>, string]>([
     ['a client under 1 year', { dob: '2026-03-12' }, 'No figure under 1 year of age'],
+    ['no goal', { goal: null }, 'Choose a goal to set its pace.'],
+    ['no sex', { sex: null }, 'Enter sex to set a calorie target.'],
+    ['no date of birth', { dob: '' }, 'Enter date of birth to set a calorie target.'],
+    ['a date that is none', { dob: '1994-02-30' }, 'Enter date of birth to set a calorie target.'],
+    ['no height', { heightCm: '' }, 'Enter height to set a calorie target.'],
+    ['no weight', { weight: '' }, 'Enter weight to set a calorie target.'],
+    ['no activity', { activity: null }, 'Enter activity to set a calorie target.'],
+    ['two', { sex: null, dob: '' }, 'Enter sex and date of birth to set a calorie target.'],
     [
-      'a missing answer',
-      { weight: '' },
+      'three',
+      { heightCm: '', weight: '', activity: null },
       'Enter height, weight and activity to set a calorie target.',
     ],
-    ['no goal', { goal: null }, 'Choose a goal to set its pace.'],
-  ])('says at the slider why it waits: %s (O595)', (_, over, hint) => {
+    [
+      'all five',
+      blankIntake('cm'),
+      'Enter sex, date of birth, height, weight and activity to set a calorie target.',
+    ],
+  ])('says at the slider why it waits: %s (O595, O605)', (_, over, hint) => {
     const v = sara(over);
-    expect(paceHint(v, buildIntakeCalc(v, METRIC, undefined, TODAY), TODAY)).toBe(hint);
+    expect(paceHint(v, buildIntakeCalc(v, METRIC, undefined, TODAY), METRIC, TODAY)).toBe(hint);
   });
+
+  it.each<[string, Partial<IntakeValues>, string]>([
+    ['the target weight', { targetWeight: '' }, 'Needs a target weight'],
+    ['the goal', { goal: null }, 'Needs a goal'],
+    ['both', { goal: null, targetWeight: '' }, 'Needs a goal and a target weight'],
+  ])(
+    'names what the goal date waits for, with or without a height: %s (O605)',
+    (_, over, needs) => {
+      expect(view(sara(over)).lines[6]).toMatchObject({ small: needs, figure: null });
+      expect(view(sara({ ...over, heightCm: '' })).lines[6]?.small).toBe(needs);
+    },
+  );
 
   it('says Maintain has no date and no weekly change', () => {
     const w = view(sara({ goal: 'MAINTAIN', targetWeight: '' }));

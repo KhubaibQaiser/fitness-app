@@ -36,24 +36,34 @@ const ACTIVITY_NEEDS = 'Needs an activity level';
 const isUnderOne = (v: IntakeValues, today: Date | null): boolean =>
   today !== null && calendarDateOf(v.dob.trim()) !== null && ageYearsFromDob(v.dob, today) === null;
 
-export const paceHint = (v: IntakeValues, calc: IntakeCalc | null, today: Date | null): string => {
-  if (calc !== null) return 'Choose a goal to set its pace.';
-  return isUnderOne(v, today)
-    ? UNDER_ONE
-    : 'Enter height, weight and activity to set a calorie target.';
-};
-
-const bodyNeeds = (v: IntakeValues, prefs: UnitPrefs): string => {
+const missingBody = (v: IntakeValues, prefs: UnitPrefs): string[] => {
   const { heightCm, weightKg } = intakeBody(v, prefs);
-  const missing = [
+  return [
     v.sex === null ? 'sex' : '',
-    v.dob.trim() === '' ? 'date of birth' : '',
+    calendarDateOf(v.dob.trim()) === null ? 'date of birth' : '',
     heightCm === null ? 'height' : '',
     weightKg === null ? 'weight' : '',
   ].filter((name) => name !== '');
-  const last = missing.pop();
-  if (last === undefined) return ACTIVITY_NEEDS;
-  return `Needs ${missing.length === 0 ? last : `${missing.join(', ')} and ${last}`}`;
+};
+
+const listed = (names: readonly string[]): string =>
+  [names.slice(0, -1).join(', '), ...names.slice(-1)].filter((part) => part !== '').join(' and ');
+
+export const paceHint = (
+  v: IntakeValues,
+  calc: IntakeCalc | null,
+  prefs: UnitPrefs,
+  today: Date | null,
+): string => {
+  if (calc !== null) return 'Choose a goal to set its pace.';
+  if (isUnderOne(v, today)) return UNDER_ONE;
+  const missing = [...missingBody(v, prefs), ...(v.activity === null ? ['activity'] : [])];
+  return `Enter ${listed(missing)} to set a calorie target.`;
+};
+
+const bodyNeeds = (v: IntakeValues, prefs: UnitPrefs): string => {
+  const missing = missingBody(v, prefs);
+  return missing.length === 0 ? ACTIVITY_NEEDS : `Needs ${listed(missing)}`;
 };
 
 const kcalText = (n: number) => `${kcal.format(n)} kcal`;
@@ -95,9 +105,9 @@ export const buildWorking = (
   const goalName = goal?.label ?? 'Goal and pace';
   const dateWait = (given: string) => {
     if (v.goal === 'MAINTAIN') return 'Maintain has no date';
-    return v.goal === null || intakeTargetKg(v, prefs) === null
-      ? 'Needs a goal and a target weight'
-      : given;
+    const hasTarget = intakeTargetKg(v, prefs) !== null;
+    if (v.goal === null) return hasTarget ? 'Needs a goal' : 'Needs a goal and a target weight';
+    return hasTarget ? given : 'Needs a target weight';
   };
   if (calc === null) {
     const isTooYoung = isUnderOne(v, today);

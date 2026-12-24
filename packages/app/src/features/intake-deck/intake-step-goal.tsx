@@ -39,7 +39,7 @@ export const IntakeStepGoal = ({ m }: { m: IntakeModel }) => {
         preset={v.goal}
         tdeeKcal={m.calc?.pace == null ? null : m.calc.preview.tdeeKcal}
         weightUnit={m.prefs.weight}
-        emptyHint={paceHint(v, m.calc, m.today)}
+        emptyHint={paceHint(v, m.calc, m.prefs, m.today)}
         onPreset={choose}
         onRate={(rate) => m.choose({ rate, targetKcal: null })}
         onTarget={(targetKcal, rate) => m.edit({ targetKcal, rate })}
