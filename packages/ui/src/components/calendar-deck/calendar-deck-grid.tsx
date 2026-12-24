@@ -2,11 +2,6 @@ import type { KeyboardEvent } from 'react';
 import { MONTHS } from '../calendar-math';
 import { deckMonthName } from './calendar-deck-logic';
 
-/**
- * The months (twelve, four across) or the years (four across, in a list that scrolls from the earliest allowed year
- * to the latest) (9.58). The chosen one is on the lens; this month or this year, when not chosen, has the ring; one
- * outside the allowed dates is dimmed and does nothing.
- */
 export const CalendarDeckGrid = ({
   kind,
   y,
@@ -25,7 +20,6 @@ export const CalendarDeckGrid = ({
   m: number;
   todayY: number;
   todayM: number;
-  /** The months that can be picked in `y`. */
   open: readonly number[];
   years: readonly number[];
   cellNow: number;
