@@ -8,7 +8,7 @@ import {
   createNote,
   getActiveGoal,
   getClient,
-  getCredentialsPdfData,
+  getIntakeForm,
   goalProgressPct,
   latestWeightKg,
   listCheckIns,
@@ -30,6 +30,9 @@ import { allClientsScope, authorizeCreateClient, authorizeList, notFound } from 
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
 import { UnreadableSignatureError } from '../signature';
+
+const alreadySigned = () =>
+  new ProblemError(409, 'ALREADY_SIGNED', "This client's intake is already signed");
 
 export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
   const { db, authorizeClient, asCoach, resolveTenantManifest } = bind;
@@ -199,7 +202,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
     async (c) => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'client.read', clientId);
-      const result = await getCredentialsPdfData(db, clientId);
+      const result = await getIntakeForm(db, clientId);
       if (!result.ok) {
         if (result.error.code === 'CLIENT_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
@@ -218,7 +221,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
         );
         throw new ProblemError(422, 'SIGNATURE_UNREADABLE', "The saved signature can't be read");
       });
-      const filename = credentialsFilename(result.value.client.name);
+      const filename = credentialsFilename(result.value.details.name);
       return new Response(new Uint8Array(pdf), {
         status: 200,
         headers: {
@@ -282,7 +285,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       request: { params: dto.clientIdParam, body: jsonBody(dto.updateClientBody) },
       responses: {
         200: { description: 'Updated client', ...json(dto.anyObject) },
-        ...problemDocs(404, 422),
+        ...problemDocs(404, 409, 422),
       },
     }),
     async (c) => {
@@ -293,8 +296,13 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
         todayForClient(db, clientId),
       );
       const updated = await updateClient(db, asCoach(c.get('principal')), clientId, body);
-      if (!updated) throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
-      return c.json(updated);
+      if (!updated.ok) {
+        if (updated.error.code === 'CLIENT_NOT_FOUND') {
+          throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
+        }
+        throw alreadySigned();
+      }
+      return c.json(updated.value, 200);
     },
   );
 
@@ -323,7 +331,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       );
       if (!result.ok) {
         if (result.error.code === 'CLIENT_NOT_FOUND') throw notFound();
-        throw new ProblemError(409, 'ALREADY_SIGNED', "This client's intake is already signed");
+        throw alreadySigned();
       }
       return c.json(result.value, 200);
     },
