@@ -146,7 +146,7 @@ describe('Progress: the record (design 5.10)', () => {
     expect(kinds(r.rows).slice(-3)).toEqual(['plan', 'weigh', 'check']);
     expect(r.rows.find((x) => x.kind === 'weigh')).toMatchObject({
       weight: '85.0 kg',
-      line: 'Weigh-in logged, waist 92\u00a0cm, body fat 24.1%',
+      line: 'Weigh-in logged, waist 92\u00a0cm, body fat 24.1%, measured',
     });
     expect(r.rows.find((x) => x.kind === 'plan')).toMatchObject({
       line: 'Plan version 3 published',

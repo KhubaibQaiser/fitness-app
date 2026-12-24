@@ -53,4 +53,18 @@ describe('createEmailSender', () => {
     expect(typeof body).toBe('string');
     expect(body).toContain('onboarding@khubaibqaiesr.com');
   });
+
+  it('reports a failed send by its status only', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response('{"message":"coach@example.com"}', { status: 422 }),
+    );
+    const mail = createEmailSender({
+      apiKey: 're_test',
+      from: 'GymOS <onboarding@khubaibqaiesr.com>',
+      requireDelivery: true,
+    });
+    await expect(
+      mail.sendOtp({ to: 'coach@example.com', code: '123456', purpose: 'signup_coach' }),
+    ).rejects.toThrow(new Error('Resend send failed (422)'));
+  });
 });
