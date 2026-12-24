@@ -414,6 +414,23 @@ export type PlanVersion = PlanSummary & {
   checkIn: { id: string; scheduledFor: string } | null;
 };
 
+export type PlanResult = {
+  planId: string;
+  version: number;
+  from: string;
+  to: string | null;
+  weeks: number;
+  weeklyChangeKg: number | null;
+  goal: {
+    preset: 'LOSE' | 'RECOMP' | 'MAINTAIN' | 'GAIN';
+    rate: 'CONSERVATIVE' | 'STANDARD' | 'AGGRESSIVE';
+    expectedWeeklyDeltaKg: number;
+    estimated: boolean;
+  } | null;
+  checkIns: { done: number; expected: number };
+  adherence: number | null;
+};
+
 /** One meal of a plan's pattern: its share of the day's energy and "about N kcal". */
 export type PlanMeal = {
   mealIndex: number;

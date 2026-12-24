@@ -382,7 +382,7 @@ type Budget = { left: number };
 const spent = (budget: Budget): string =>
   budget.left <= 0 ? '; search budget spent before every plate was tried' : '';
 
-const budgetFor = (config: SolverConfig): Budget => ({
+const budgetFor = (config: Pick<SolverConfig, 'searchNodeBudget'>): Budget => ({
   left: config.searchNodeBudget ?? SEARCH_NODE_BUDGET,
 });
 
@@ -416,6 +416,7 @@ type PoolFood = {
   unitName: string;
   rank: number;
   steps: Step[];
+  min: Totals;
   /** The largest step: macros only grow with the portion. */
   max: Totals;
 };
@@ -453,6 +454,7 @@ const poolFood = (food: CandidateFood, group: FoodGroup, slot: MealSlot): PoolFo
     unitName: unit.name,
     rank: Math.max(1e-6, effectiveRank(food, group, slot)),
     steps,
+    min: steps.reduceRight<Totals>((_, step) => step.macros, ZERO),
     max: steps.reduce<Totals>((_, step) => step.macros, ZERO),
   };
 };
@@ -842,6 +844,86 @@ export const solveMeal = (
   }
   const items = chosen.plate.picks.map((p) => toSolvedItem(p, meal.slot));
   return ok({ slot: meal.slot, mealIndex, items, totals: sumRounded(items) });
+};
+
+export type RefitConfig = Tolerances & Pick<SolverConfig, 'searchNodeBudget'>;
+
+export const MAX_REFIT_FOODS = 8;
+export const REFIT_NODE_BUDGET = 200_000;
+
+export type RefitError =
+  | { readonly code: 'NO_FOODS' }
+  | { readonly code: 'TOO_MANY_FOODS'; readonly maxFoods: number }
+  | { readonly code: 'DUPLICATE_FOOD'; readonly foodId: string }
+  | {
+      readonly code: 'TARGET_OUT_OF_REACH' | 'NO_AMOUNTS_IN_RANGE';
+      readonly reachedKcal: number;
+      readonly targetKcal: number;
+    }
+  | { readonly code: 'SEARCH_LIMIT' };
+
+export type RefittedMeal = Pick<SolvedMeal, 'slot' | 'items' | 'totals'> & {
+  readonly macrosInRange: boolean;
+};
+
+export const refitMeal = (
+  slot: MealSlot,
+  foods: readonly CandidateFood[],
+  target: MacroTargets,
+  config: RefitConfig,
+): Result<RefittedMeal, RefitError> => {
+  for (const total of KEYS) {
+    if (!Number.isFinite(target[total])) {
+      throw new RangeError(`meal ${total} must be a finite number, got ${target[total]}`);
+    }
+  }
+  if (target.kcal <= 0) throw new RangeError(`meal kcal must be above 0, got ${target.kcal}`);
+  if (foods.length === 0) return err({ code: 'NO_FOODS' });
+  if (foods.length > MAX_REFIT_FOODS) {
+    return err({ code: 'TOO_MANY_FOODS', maxFoods: MAX_REFIT_FOODS });
+  }
+
+  const portions = foods.map((food) => poolFood(food, food.foodGroup, slot));
+  const twice = portions.find((p, i) =>
+    portions.slice(0, i).some((q) => q.food.id === p.food.id || q.key === p.key),
+  );
+  if (twice !== undefined) return err({ code: 'DUPLICATE_FOOD', foodId: twice.food.id });
+
+  const kcalBand = bandBounds(target, config, 'kcal');
+  const least = portions.reduce((sum, p) => sum + p.min.kcal, 0);
+  const most = portions.reduce((sum, p) => sum + p.max.kcal, 0);
+  const missed = (code: 'TARGET_OUT_OF_REACH' | 'NO_AMOUNTS_IN_RANGE', reachedKcal: number) =>
+    err({ code, reachedKcal, targetKcal: target.kcal });
+  if (most < kcalBand.lo.kcal) return missed('TARGET_OUT_OF_REACH', most);
+  if (least > kcalBand.hi.kcal) return missed('TARGET_OUT_OF_REACH', least);
+
+  const goalFor = (total: keyof Totals): Totals => ({ ...ZERO, [total]: target[total] });
+  const kcalGoal = goalFor('kcal');
+  const macroGoals = [goalFor('proteinG'), goalFor('fatG'), goalFor('carbsG')];
+  const score = (totals: Totals) => {
+    if (withinBand(totals, target, config)) {
+      return { score: bandDeviation(totals, target, config), inBand: true };
+    }
+    const goals = withinBand(totals, kcalGoal, config) ? macroGoals : [kcalGoal];
+    return {
+      score: goals.reduce((sum, goal) => sum + bandDeviation(totals, goal, config), 0),
+      inBand: false,
+    };
+  };
+  const closest = searchMeal(
+    portions.map((p) => ({ optional: false, foods: [p] })),
+    bandBounds(target, config),
+    kcalBand,
+    score,
+    new Set(),
+    () => 0,
+    { left: config.searchNodeBudget ?? REFIT_NODE_BUDGET },
+  );
+  if (closest === undefined) return err({ code: 'SEARCH_LIMIT' });
+  const { picks, totals } = closest.plate;
+  if (!withinBand(totals, kcalGoal, config)) return missed('NO_AMOUNTS_IN_RANGE', totals.kcal);
+  const items = picks.map((pick) => toSolvedItem(pick, slot));
+  return ok({ slot, items, totals: sumRounded(items), macrosInRange: closest.inBand });
 };
 
 /** Week-level generation mode (ADR-0015 D5). */
