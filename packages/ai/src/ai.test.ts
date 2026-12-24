@@ -400,3 +400,73 @@ describe('remembered names and the coach instructions', () => {
     expect((await name('Style A', 'pakistani')).cacheHit).toBe(true);
   });
 });
+
+describe('the log of a failed naming call', () => {
+  const PRIVATE = 'Private words from the answer';
+  let lines: string[] = [];
+
+  beforeEach(() => {
+    resetCircuit();
+    lines = [];
+    vi.spyOn(console, 'error').mockImplementation((line: string) => void lines.push(line));
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    resetCircuit();
+  });
+
+  const run = () =>
+    narrate(input, {
+      mode: 'hosted',
+      baseUrl: 'http://naming.test/v1',
+      apiKey: 'demo-key',
+      verbosity: 'standard',
+      coachAddendum: 'Private words from the coach',
+    });
+
+  it.each([
+    {
+      failure: 'no connection',
+      answer: () =>
+        Promise.reject(
+          new TypeError('fetch failed', {
+            cause: Object.assign(new Error(PRIVATE), { code: 'ECONNREFUSED' }),
+          }),
+        ),
+      error: { name: 'TypeError', code: 'ECONNREFUSED' },
+      tries: 3,
+    },
+    {
+      failure: 'the time limit',
+      answer: () => Promise.reject(new DOMException(PRIVATE, 'TimeoutError')),
+      error: { name: 'TimeoutError' },
+      tries: 3,
+    },
+    {
+      failure: 'a refusal',
+      answer: () => Promise.resolve(new Response(PRIVATE, { status: 401 })),
+      error: { name: 'Error', status: 401 },
+      tries: 1,
+    },
+    {
+      failure: 'an answer that is not JSON',
+      answer: () =>
+        Promise.resolve(Response.json({ choices: [{ message: { content: PRIVATE } }] })),
+      error: { name: 'SyntaxError' },
+      tries: 3,
+    },
+  ])('$failure: names the error and still falls back', async ({ answer, error, tries }) => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(answer);
+    const result = await run();
+    expect(result).toMatchObject({ fellBack: true, output: fallbackNarrative(input) });
+    expect(lines.map((line) => JSON.parse(line) as unknown)).toEqual(
+      Array.from({ length: tries }, (_, index) => ({
+        level: 'error',
+        event: 'ai_naming_failed',
+        attempt: index + 1,
+        ...error,
+      })),
+    );
+    expect(lines.join()).not.toMatch(/Private|Chicken|demo-key|naming\.test/);
+  });
+});

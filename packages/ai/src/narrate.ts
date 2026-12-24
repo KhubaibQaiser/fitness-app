@@ -161,6 +161,7 @@ export const narrate = async (
       break;
     } catch (error) {
       const status = httpStatusFromError(error);
+      logNamingFailure(error, attempt + 1, status);
       if (status !== null && status >= 400 && status < 500) break;
       recordCircuitFailure();
       if (attempt === MAX_RETRIES) break;
@@ -175,6 +176,26 @@ export const narrate = async (
     circuitOpen: getCircuitState().openUntilMs > Date.now(),
     modelId: 'fallback-templates',
   });
+};
+
+const errorCode = (error: unknown): string | undefined => {
+  if (!(error instanceof Error)) return undefined;
+  if ('code' in error && typeof error.code === 'string') return error.code;
+  return errorCode(error.cause);
+};
+
+const logNamingFailure = (error: unknown, attempt: number, status: number | null): void => {
+  const code = errorCode(error);
+  console.error(
+    JSON.stringify({
+      level: 'error',
+      event: 'ai_naming_failed',
+      attempt,
+      name: error instanceof Error ? error.name : typeof error,
+      ...(code === undefined ? {} : { code }),
+      ...(status === null ? {} : { status }),
+    }),
+  );
 };
 
 const httpStatusFromError = (error: unknown): number | null => {
