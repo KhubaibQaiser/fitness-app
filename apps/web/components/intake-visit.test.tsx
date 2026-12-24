@@ -1469,6 +1469,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     title: "The client wasn't created.",
     line: 'Something went wrong. Everything you entered is still here.',
   };
+  const SIGN_AGAIN = 'The answers changed. Please sign again.';
   const SAVE_AND_CREATE = ['PUT /v1/intake-drafts/d1', 'POST /v1/clients/onboard'];
 
   it('makes the client, finishes the draft, then shows the client page and starts afresh', async () => {
@@ -1592,6 +1593,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     await press(() => shown.editStep(1));
     await press(() => shown.edit({ name: 'Sara A' }));
     await press(() => shown.next());
+    await press(() => shown.signPad(PNG));
     await press(() => shown.next());
     await arrive();
     const creates = server.sent.filter((r) => r.path === '/v1/clients/onboard');
@@ -1920,7 +1922,8 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     await press(() => shown.next());
     expect(shown.step).toBe(5);
     expect(shown.creation.summary).toBeNull();
-    expect(shown.creation.isSigned).toBe(true);
+    expect(shown.errors).toEqual({ signature: SIGN_AGAIN });
+    await press(() => shown.signPad(PNG));
     await press(() => shown.next());
     await arrive();
     expect(server.clients.map((c) => c.body.client.phone)).toEqual(['+923005550143']);
@@ -1936,6 +1939,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
           })
         : 200;
     await press(() => shown.choose({ clearance: true }));
+    await press(() => shown.signPad(PNG));
     await press(() => shown.next());
     expect(paths()).toEqual(['PUT /v1/intake-drafts/d1']);
     await press(() => release(200));
@@ -1967,6 +1971,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     server.answer = onlyCreate('drop');
     await press(() => shown.next());
     await press(() => shown.choose({ name: 'Sara Khan' }));
+    await press(() => shown.signPad(PNG));
     server.answer = offline;
     await press(() => shown.next());
     expect(shown.creation.failure?.title).toBe("The server didn't answer.");
@@ -2059,9 +2064,68 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     await visit('/clients/new?draft=d1');
     expect(shown.step).toBe(5);
     expect(shown.creation.isSigned).toBe(false);
+    expect(shown.errors).toEqual({});
+    expect(shown.say).not.toContain(SIGN_AGAIN);
     await press(() => shown.next());
     expect(shown.errors.signature).toBe("The client's signature is needed");
     expect(server.clients).toHaveLength(0);
+    await press(() => shown.signPad(PNG));
+    await press(() => shown.editStep(1));
+    await press(() => shown.edit({ name: 'Sara A' }));
+    await press(() => shown.next());
+    expect(shown.errors).toEqual({ signature: SIGN_AGAIN });
+  });
+
+  it.each<[string, 1 | 4, Parameters<Model['edit']>[0]]>([
+    ['the name', 1, { name: 'Sara A' }],
+    ['an allergy', 4, { dietary: [{ type: 'ALLERGY_SEVERE', code: 'allergen:peanut' }] }],
+  ])(
+    'clears the signature when %s changes after signing, and says so (O579)',
+    async (_, step, patch) => {
+      await filled();
+      await press(() => shown.editStep(step));
+      await press(() => shown.edit(patch));
+      expect(shown.creation.isSigned).toBe(false);
+      await press(() => shown.next());
+      expect(shown.step).toBe(5);
+      expect(shown.errors).toEqual({ signature: SIGN_AGAIN });
+      expect(shown.say).toBe(`Step 5 of 5, Review and sign. ${SIGN_AGAIN}`);
+      expect(shown.creation.signedStrokes()).toEqual([]);
+      server.sent = [];
+      await press(() => shown.next());
+      expect(shown.alert).toBe(SIGN_AGAIN);
+      expect(paths()).toEqual([]);
+      await press(() => shown.signPad(PNG));
+      expect(shown.errors).toEqual({});
+      await press(() => shown.next());
+      await arrive();
+      expect(server.clients).toHaveLength(1);
+    },
+  );
+
+  it('keeps the signature when the coach only looks, or puts the signed answer back (O579)', async () => {
+    const drawnStrokes = [
+      [
+        { x: 1, y: 1 },
+        { x: 9, y: 9 },
+      ],
+    ];
+    await filled();
+    await press(() => shown.signPad(PNG, drawnStrokes));
+    await press(() => shown.editStep(1));
+    await press(() => shown.next());
+    expect(shown.creation.isSigned).toBe(true);
+    expect(shown.errors).toEqual({});
+    await press(() => shown.editStep(1));
+    await press(() => shown.edit({ name: 'Sara A' }));
+    await press(() => shown.next());
+    expect(shown.creation.isSigned).toBe(false);
+    await press(() => shown.editStep(1));
+    await press(() => shown.edit({ name: 'Sara Ahmed' }));
+    await press(() => shown.next());
+    expect(shown.creation.isSigned).toBe(true);
+    expect(shown.creation.signedStrokes()).toBe(drawnStrokes);
+    expect(shown.errors).toEqual({});
   });
 
   it('gives its draft save and the create 30 seconds each, then can try again for one client', async () => {

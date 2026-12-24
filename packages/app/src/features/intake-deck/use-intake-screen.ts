@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { useWindowDimensions, type ScrollView, type View } from 'react-native';
 import type { Food } from '@gymos/contracts';
-import { toast, useReducedMotion } from '@gymos/ui';
+import { toast, useReducedMotion, type SignatureStroke } from '@gymos/ui';
 import {
   refreshOnboarded,
   useDraftClient,
@@ -41,7 +41,7 @@ import {
   type IntakeValues,
 } from './intake-values';
 import { buildWorking } from './intake-working';
-import { useIntakeCreate } from './use-intake-create';
+import { SIGN_AGAIN, useIntakeCreate } from './use-intake-create';
 import { useIntakeLeave } from './use-intake-leave';
 import { useIntakeSave, type IntakeGone } from './use-intake-save';
 import type { IntakeVisit } from './use-intake-visit';
@@ -196,7 +196,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     },
     onUnsigned: (sentence) => {
       setErrors({ signature: sentence });
-      setAlert(`${sentence}.`);
+      setAlert(`${sentence.replace(/\.$/, '')}.`);
       targets.current.signature?.focus({ preventScroll: true });
       showFoot();
     },
@@ -267,7 +267,9 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     setReached((r) => (next > r ? next : r));
     setErrors(opts.errors ?? {});
     if (opts.keepBack !== true) setBack(false);
-    setSay(`Step ${next} of 5, ${intakeStepName(next)}`);
+    const isSigningAgain = next === 5 && creation.isStale;
+    setSay(`Step ${next} of 5, ${intakeStepName(next)}${isSigningAgain ? `. ${SIGN_AGAIN}` : ''}`);
+    if (isSigningAgain) showFoot();
     scrollRef.current?.scrollTo({ y: 0, animated: !reduced });
     focusLater(() => {
       const pane: unknown = (isRefused ? noticeRef.current : null) ?? paneRef.current;
@@ -325,7 +327,10 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     values,
     edit,
     choose,
-    errors: withNameTooLong(errors, values),
+    errors: withNameTooLong(
+      creation.isStale ? { ...errors, signature: SIGN_AGAIN } : errors,
+      values,
+    ),
     step,
     reached,
     back,
@@ -358,8 +363,8 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     isCreating,
     noticeRef,
     goRef,
-    signPad: (png: string | null) => {
-      creation.sign(png);
+    signPad: (png: string | null, strokes: SignatureStroke[] = []) => {
+      creation.sign(png, strokes);
       if (png !== null) setErrors({});
     },
     next,

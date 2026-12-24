@@ -285,6 +285,7 @@ In the Goal summary, 8 under the rows. As built (O528), it is the shared weigh-i
 - The stroke: 2.2 px, round caps and joins, `ink`, smoothed through the midpoints of the points it passes. It redraws in the theme's `ink` when the theme changes.
 - "Clear" in the heading row empties it.
 - Missing on Create: the pad takes the `flag` edge and its error line reads "The client's signature is needed"; focus goes to the pad.
+- **An answer changes after signing (O579):** the signature is cleared. On coming back to the step the form scrolls to the pad, which is empty with its `flag` edge, and its error line reads "The answers changed. Please sign again."; the step's announcement ends with the same sentence, and Create repeats it. Going back and only looking keeps the signature, and so does putting the signed answers back before signing again: what is compared is what the create would send. An allergy taken away and added again can count as a change, because the order of the list can differ. A resumed draft has no signature, so it never says this.
 - Named "Signature pad. The client signs here with a finger or the mouse." The capture and its PNG are the shipped `SignatureSurface`'s (`signature-surface*.ts(x)`). **A known limit (O445):** the pad needs a finger, a pen or a mouse; there is no other way to sign.
 
 ### 5.15 The resumed note (new)
@@ -421,6 +422,7 @@ The imperial figures in this table are computed here from the metric demo values
 | 3    | Goal            | chosen                                          | "Choose a goal"                                         |
 | 3    | Target weight   | 20 to 400 kg                                    | "Enter a target weight"                                 |
 | 5    | Signature       | signed                                          | "The client's signature is needed"                      |
+| 5    | Signature       | the answers are the signed ones (O579)          | "The answers changed. Please sign again."               |
 
 A date of birth in the future cannot be picked (the `DateField`'s bounds). A draft that holds a date the calendar cannot show (not a real day, in the future, or more than 120 years back) opens with the field empty, so Continue asks for it. One that makes the client under 16 is accepted and shows the under-16 banner (5.10, O447). The height and weight sentences in other units are in 5.21.
 

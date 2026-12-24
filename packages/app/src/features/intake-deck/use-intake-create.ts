@@ -24,6 +24,10 @@ import {
 import type { useIntakeSave } from './use-intake-save';
 
 const CHECK_MS = 520;
+export const SIGN_AGAIN = 'The answers changed. Please sign again.';
+
+type Signed = { png: string; strokes: SignatureStroke[]; answers: string };
+
 const NOT_CREATED_AWAY = "The client wasn't created. Open New client to try again.";
 
 export const useIntakeCreate = ({
@@ -51,8 +55,10 @@ export const useIntakeCreate = ({
 }) => {
   const arrival = useRef<((isStill: boolean) => void) | null>(null);
   const missed = useRef<IntakeErrors | null>(null);
-  const strokes = useRef<SignatureStroke[]>([]);
-  const [signature, setSignature] = useState<string | null>(null);
+  const [signed, setSigned] = useState<Signed | null>(null);
+  const answers = JSON.stringify(intakeToDraft(values, prefs));
+  const isStale = signed !== null && signed.answers !== answers;
+  const signature = signed === null || isStale ? null : signed;
   const [phase, setPhase] = useState<GdGoPhase>('idle');
   const [failure, setFailure] = useState<IntakeCreateFailure | null>(null);
   const [summary, setSummary] = useState<IntakeSummary | null>(null);
@@ -114,9 +120,11 @@ export const useIntakeCreate = ({
   }, []);
 
   return {
-    strokes,
+    signedStrokes: () => signature?.strokes ?? [],
     isSigned: signature !== null,
-    sign: setSignature,
+    isStale,
+    sign: (png: string | null, strokes: SignatureStroke[]) =>
+      setSigned(png === null ? null : { png, strokes, answers }),
     phase,
     failure,
     summary,
@@ -129,7 +137,7 @@ export const useIntakeCreate = ({
       setSummary(null);
       if (showProblems(intakeProblems(values, prefs, defaultCountry))) return;
       if (signature === null) {
-        onUnsigned("The client's signature is needed");
+        onUnsigned(isStale ? SIGN_AGAIN : "The client's signature is needed");
         return;
       }
       const pressed = { name: values.name, refusal };
@@ -140,7 +148,7 @@ export const useIntakeCreate = ({
             values,
             prefs,
             defaultCountry,
-            { signaturePngBase64: signature, signedAt },
+            { signaturePngBase64: signature.png, signedAt },
             draftId,
           ),
         done: (result, outcome) => latest.current(result, outcome, pressed),

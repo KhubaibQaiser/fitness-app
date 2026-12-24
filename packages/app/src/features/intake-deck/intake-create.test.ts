@@ -146,7 +146,11 @@ describe('what the intake creates (design 10.1)', () => {
 
   it.each(CASES)('sends the same after its draft is resumed: %s', (_name, prefs, mine) => {
     const typed = { ...intake, ...mine };
-    const resumed = intakeFromDraft(intakeToDraft(typed, prefs), prefs);
+    const resumed = intakeFromDraft(
+      intakeToDraft(typed, prefs),
+      prefs,
+      new Date('2026-12-20T09:00:00Z'),
+    );
     const before = intakeToCreate(typed, prefs, 'PK', SIGNED, 'd1');
     const after = intakeToCreate(resumed, prefs, 'PK', SIGNED, 'd1');
     expect(after.goal.targetWeightKg).toBeCloseTo(before.goal.targetWeightKg ?? 0, 2);
