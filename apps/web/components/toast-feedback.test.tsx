@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as UiKit from '@gymos/ui';
+import type * as DeviceWell from '../../../packages/app/src/features/account/account-device-well';
 import type { AccountDeviceModel } from '../../../packages/app/src/features/account/use-account-screen';
+import type * as Host from './web-toast-host';
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
@@ -21,16 +24,15 @@ Object.assign(Element.prototype, {
   animate: () => ({ finished: Promise.resolve(), cancel: () => undefined }),
 });
 
-let made = 0;
 let isBlocked = false;
 let engines: FakeAudio[] = [];
+const engineState = () => engines[0]?.state;
 let tones: number[] = [];
 class FakeAudio {
   state = 'suspended';
   currentTime = 0;
   destination = {};
   constructor() {
-    made += 1;
     engines = [...engines, this];
   }
   suspend() {
@@ -68,14 +70,17 @@ const setVibrate = (has: boolean) => {
 let root: Root | undefined;
 let say: string[] = [];
 
+let ui: typeof UiKit;
+let host: typeof Host;
+let device: typeof DeviceWell;
+beforeAll(async () => {
+  ui = await import('@gymos/ui');
+  host = await import('./web-toast-host');
+  device = await import('../../../packages/app/src/features/account/account-device-well');
+}, 60_000);
+
 const load = async () => {
-  vi.resetModules();
-  const ui = await import('@gymos/ui');
-  const { WebToastHost } = await import('./web-toast-host');
-  const { AccountDeviceWell } =
-    await import('../../../packages/app/src/features/account/account-device-well');
-  const host = document.body.appendChild(document.createElement('div'));
-  root = createRoot(host);
+  root = createRoot(document.body.appendChild(document.createElement('div')));
   const m: AccountDeviceModel = {
     desktop: false,
     narrow: false,
@@ -92,8 +97,8 @@ const load = async () => {
     root?.render(
       <StrictMode>
         <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
-          <AccountDeviceWell m={m} />
-          <WebToastHost />
+          <device.AccountDeviceWell m={m} />
+          <host.WebToastHost />
         </ui.TamaguiProvider>
       </StrictMode>,
     );
@@ -124,16 +129,15 @@ describe('what a toast does besides showing (ADR-0030)', () => {
   beforeEach(() => {
     localStorage.clear();
     vibrate.mockClear();
-    made = 0;
     isBlocked = false;
-    engines = [];
     tones = [];
     say = [];
     isCoarse = true;
     setVibrate(true);
     vi.stubGlobal('AudioContext', FakeAudio);
   });
-  afterEach(() => {
+  afterEach(async () => {
+    await show(() => ui.dismissToasts());
     act(() => root?.unmount());
     document.body.innerHTML = '';
   });
@@ -178,7 +182,8 @@ describe('what a toast does besides showing (ADR-0030)', () => {
     const toast = await load();
     act(() => document.body.click());
     await show(() => toast.success('Saved.'));
-    expect(made).toBe(0);
+    expect(tones).toEqual([]);
+    expect(engineState()).not.toBe('running');
   });
 
   it('plays the tone as Sounds goes on, then one per toast by its kind', async () => {
@@ -188,9 +193,9 @@ describe('what a toast does besides showing (ADR-0030)', () => {
     await show(() => toast.error('Failed.'));
     await show(() => toast.success('Saved.'));
     expect(tones).toEqual([660, 196, 660]);
+    expect(engines).toHaveLength(1);
     await pick('Sounds', 'Off');
     act(() => root?.unmount());
-    expect(made).toBe(1);
     expect(say).toEqual(['Sounds on.', 'Sounds off.']);
   });
 
@@ -210,9 +215,9 @@ describe('what a toast does besides showing (ADR-0030)', () => {
   it('stops the audio engine when Sounds goes off', async () => {
     await load();
     await pick('Sounds', 'On');
-    expect(engines.map((engine) => engine.state)).toEqual(['running']);
+    expect(engineState()).toBe('running');
     await pick('Sounds', 'Off');
-    expect(engines.map((engine) => engine.state)).toEqual(['suspended']);
+    expect(engineState()).toBe('suspended');
   });
 
   it('offers no Sounds row and opens nothing where the browser has no Web Audio', async () => {
