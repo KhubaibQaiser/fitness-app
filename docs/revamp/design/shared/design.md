@@ -147,7 +147,7 @@ box-shadow: inset 0 0 0 1px edge, <shadow>;
 | ---------- | ---- | -------------------------- | ------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Far, `g1`  | `g1` | none                       | `shadow`      | no         | Filter tabs, phone tokens, desktop rail tray, Skip, the week ring, the detail pane, the two cards behind (the second on `gd2`), skeleton, the hero's "Open Clients", the empty note's check disc |
 | Mid, `g2`  | `g2` | `blur(22px) saturate(1.6)` | `shadow-near` | yes        | The top card, the dock (with a `g1` tint, section 9.3), stand-in panels                                                                                                                          |
-| Near, `g3` | `g3` | `blur(40px) saturate(1.7)` | `shadow-near` | yes        | The sheet                                                                                                                                                                                        |
+| Near, `g3` | `g3` | `blur(40px) saturate(1.7)` | `shadow-near` | yes        | The sheet, dialogs, menus, the calendar, a pinned search plate, the scrub bubble                                                                                                                 |
 
 **The light edge** (mid and near only, and the sides of a turning card): a 1 px ring drawn inside the surface's radius, `linear-gradient(140deg, edge-hi, transparent 34%, transparent 66%, edge-lo)`, masked so only the 1 px border shows. It is bright where light enters (top left) and faint where it leaves (bottom right). The web masks a gradient-filled pseudo-element to its 1 px padding box (`mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0)`). React Native, per the designers' notes: a 1 px `LinearGradient` ring. How that ring is cut to 1 px inside a 28 or 32 radius on iOS and Android (a masked view, a Skia stroke) is not specified in the prototype (open point 23).
 
@@ -192,7 +192,7 @@ Far glass has no blur. The values are the same in all four approved prototypes (
 
 **On native.** expo-blur takes an `intensity` (0 to 100) and a `tint`, and has no saturation control. The `intensity` and `tint` per level (mid, near) and per platform (iOS, Android 12 and up), and what stands in for the saturation (accept its loss, or a colour matrix), are not specified in the prototype, and the designers' notes give no figure (open point 19). Glass is judged by eye per platform (section 1).
 
-**How it is tuned.** Not specified in the prototype: the approved files have no tuning control. For the owner's reviews the main session uses separate tuner copies of the prototypes (outside the repo, not approved files) with three multipliers per theme: one scales the alpha of every tint above (`g1`, `g2`, `g3`, `gd2`, `g2f`, `thumb`, `field`), one the mid and near blur, one their saturation. The build keeps its tokens in that shape: the three multipliers are one object, `GD_GLASS_TUNING` (`packages/ui/src/glass-deck/tuning.ts`), so one change is one edit (section 4.2). The tables above stay the approved base values; section 4.2 states the values that ship.
+**How it is tuned.** Not specified in the prototype: the approved files have no tuning control. For the owner's reviews the main session uses separate tuner copies of the prototypes (outside the repo, not approved files) with three multipliers per theme: one scales the alpha of every tint above (`g1`, `g2`, `g3`, `gd2`, `g2f`, `thumb`, `field`; in the app all but `g3`, O549), one the mid and near blur, one their saturation. The build keeps its tokens in that shape: the three multipliers are one object, `GD_GLASS_TUNING` (`packages/ui/src/glass-deck/tuning.ts`), so one change is one edit (section 4.2). The tables above stay the approved base values; section 4.2 states the values that ship.
 
 **Contrast.** Lower opacity lowers contrast. When any of these values changes, the contrast table (section 12) is recomputed before the change ships. It was recomputed for O265 (section 12).
 
@@ -202,11 +202,11 @@ The owner, in his words: "for the glass setting in general in the entire app, le
 
 The multipliers are the three of the prototypes' tuner, one object in code, `GD_GLASS_TUNING`, the same in both themes and on web, iPhone and Android:
 
-| Multiplier | Value | Scales                                                                                                                                                                                                                   |
-| ---------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Opacity    | x0.50 | The alpha of `g1`, `gd2`, `g2`, `g2f`, `g3`, `thumb` and `field` (the tuner's list). Alpha is rounded to 3 places and capped at 1. Colours do not change. `veil` and `bar` are not in the tuner's list and stay as drawn |
-| Blur       | x0.25 | The blur radius of mid and near glass                                                                                                                                                                                    |
-| Saturation | x1.00 | The part of mid and near saturation above 1 (`1 + (base - 1) * x`), so x1.00 leaves it as drawn                                                                                                                          |
+| Multiplier | Value | Scales                                                                                                                                                                                                                  |
+| ---------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Opacity    | x0.50 | The alpha of `g1`, `gd2`, `g2`, `g2f`, `thumb` and `field`. Alpha is rounded to 3 places and capped at 1. Colours do not change. `veil` and `bar` were never in the tuner's list and stay as drawn; `g3` left it (O549) |
+| Blur       | x0.25 | The blur radius of mid and near glass                                                                                                                                                                                   |
+| Saturation | x1.00 | The part of mid and near saturation above 1 (`1 + (base - 1) * x`), so x1.00 leaves it as drawn                                                                                                                         |
 
 The tables in 2.1, 2.2, 4 and 4.1 stay the approved base values (x1.00 of everything), which is what the prototypes draw. What ships is the base times the multipliers:
 
@@ -216,7 +216,7 @@ The tables in 2.1, 2.2, 4 and 4.1 stay the approved base values (x1.00 of everyt
 | `gd2`   | `rgba(255,255,255,.25)`  | `rgba(4,24,28,.3)`       |
 | `g2`    | `rgba(255,255,255,.31)`  | `rgba(4,24,28,.33)`      |
 | `g2f`   | `rgba(255,255,255,.35)`  | `rgba(6,28,33,.4)`       |
-| `g3`    | `rgba(255,255,255,.39)`  | `rgba(5,26,31,.4)`       |
+| `g3`    | `rgba(255,255,255,.78)`  | `rgba(5,26,31,.8)`       |
 | `thumb` | `rgba(255,255,255,.375)` | `rgba(255,255,255,.065)` |
 | `field` | `rgba(255,255,255,.275)` | `rgba(255,255,255,.035)` |
 | `veil`  | `rgba(228,236,235,.62)`  | `rgba(10,35,41,.62)`     |
@@ -228,6 +228,8 @@ The tables in 2.1, 2.2, 4 and 4.1 stay the approved base values (x1.00 of everyt
 | `near` | 40 px, 1.7               | 10 px  | 1.7        |
 
 The values in section 4's table (`blur(22px) saturate(1.6)`, `blur(40px) saturate(1.7)`) and the numbers written in the other sections are the base. The code derives every shipped value from the base and `GD_GLASS_TUNING`; the tests bind this table to that derivation and 2.2 and 4.1 to the base. To retune, change the three numbers: nothing else in the app holds a glass alpha, blur or saturation.
+
+**Top glass keeps its strength (owner ruling O549, 2026-12-24: "A: glass only").** Cards and the dock sit on the sky; top glass (`g3`: sheets, dialogs, menus, the calendar, a pinned search plate, the scrub bubble) sits on other content, and at half strength a dark button under it made its text hard to read. So `g3` ships as drawn, .78 light and .8 dark. Its blur is still tuned (10 px). A dark button under it still shows as a faint band, which the owner accepts.
 
 **On native.** Android blurs at the radius in the table (the expo-blur `intensity` is the radius in px). iOS has only a system material with a 0 to 100 `intensity`, so it takes the blur multiplier of full strength (25). Neither platform has a saturation control, so the saturation multiplier reaches web only (section 4.1; open point 19). Not run on a device.
 
@@ -564,7 +566,7 @@ The fields of the check-in form itself belong to the check-in screen (S07), whic
 
 ### 9.7 The empty-state note
 
-**Where a full-page note sits (owner ruling, 2026-12-23).** A note that stands for a whole page (Today cleared or failed, Clients first run or failed, Inbox clear or failed) is centred both ways in one box: the content area beside the sidebar on desktop, the screen above the dock on the phone (`gd-page-note-box.ts`). The page's list and filters are not drawn behind it. A note for an empty filter or search stays in its column under the controls that emptied it.
+**Where a full-page note sits (owner rulings, 2026-12-23 and O552).** A note that stands for a whole page (Today cleared or failed, Clients first run or failed, Inbox clear or failed, a form page that can't load: the check-in, the new client intake) is centred both ways in one box: the content area beside the sidebar on desktop, the screen above the dock on the phone (`gd-page-note-box.ts`). The page's list and filters are not drawn behind it; a form page draws no card, no summary and no action bar, and keeps its title and its way back, which stay pressable. The side panels over the client page (weigh-in, goal, dietary) keep their note inside the panel. A note for an empty filter or search stays in its column under the controls that emptied it.
 
 A filter or list with nothing in it is a quiet, centred note on the sky, not a slab. No celebration.
 
@@ -1372,6 +1374,8 @@ Introduced by the check-in (check-in doc 4.2, 5.10). A form's way forward and wa
 
 **Structure (O296).** The bar must never be a grid item in a grid row of its own: a grid item's containing block is its grid area, and a sticky box may not leave its containing block, so an engine that holds to the rule leaves the bar at the end of the form, below the fold (the suspected cause of the owner's "the submit action seems to be missing" on check-in v1). Under 1024 the bar is a flex item of a flex column holding the whole page's blocks (the check-in's `.lc` wrapper is `display: contents`); from 1024 it is a block after the form inside the form's grid cell. A screen that uses the bar checks its place in Safari and an embedded web view as well as Chromium (check-in doc 4.2).
 
+**Toasts (O550).** A toast may cover the form's bar for its 4 seconds. Its words never name a button it can cover.
+
 **The soft keyboard.** The page writes the height the keyboard covers (`innerHeight − visualViewport.height − visualViewport.offsetTop`, at least 0) into `--kb` on the visual viewport's `resize` and `scroll`, and the scroller ends at the keyboard's top (9.43), so the bar rides above it; fields carry `scroll-margin: 24px 0 100px` so a focused field comes to rest clear of the bar (a scroll padding would also move the sticky bar). Simulated only (open point 26).
 
 **Motion.** In: from `translateY(16px)` and opacity 0 on the layout spring (492 ms). Out: to `translateY(16px)` and opacity 0 over 180 ms `cubic-bezier(.5,0,.9,.4)`, then hidden. The phone dock leaves as the bar comes (to `translate(-50%, calc(100% + 40px))`, opacity 0, over 180 ms on the same curve, then hidden and `inert`) and returns on the layout spring with its opacity over 240 ms. Reduced motion: no move; 120 ms fades. React Native: a footer view outside the scroll view.
@@ -1884,7 +1888,7 @@ The form parts (9.10 to 9.14), from the auth designer's computed figures (round 
 
 Rows marked "estimated" were derived from the computed rows, not run afresh. **The asterisk (ruled, O200):** `flag` stays as it is. The two figures are the design agent's arithmetic on flat fills, not measured. Open check: the build samples real pixels in both themes, resting and focused, and must show at least 4.5:1; the colour changes only if a measured value falls under that. Not covered: text while a card is dragged or mid-turn, the ring's figure during its bloom, disabled controls (exempt), decorative 1 px rules, and v6's 13 px phone tab text and 15 px phone button text (same colours as the rows above). A measured pass on each platform is part of building.
 
-**Recomputed for O265 (glass x0.50, blur x0.25, saturation x1.00).** Method: the designers' own, which the base figures above reproduce to within 0.1: the worst backdrop is the darkest pool (the 20:00 cool pool, mixed with white by `lm`, at `pool-a`) over `base` in light, with the glass without its sheen; and the 13:00 cool pool at .8 under the draft light at .55, with the sheen, in dark. The tint is laid over that, then thumb, field or well over the glass. Blur is ignored, so a real pixel can differ. Contrast is WCAG relative luminance. "Before" is the same model at x1.00. A figure marked **fails** is under its need (4.5, or 3 for large text and control edges). Not changed: the pairs that sit on the sky or on a flat fill (title, date and week text, the lens and its text, the drag stamp, "Today is clear."), because no tinted glass is under them. The figures are the model's; no pixels were measured.
+**Recomputed for O265 (glass x0.50, blur x0.25, saturation x1.00).** Method: the designers' own, which the base figures above reproduce to within 0.1: the worst backdrop is the darkest pool (the 20:00 cool pool, mixed with white by `lm`, at `pool-a`) over `base` in light, with the glass without its sheen; and the 13:00 cool pool at .8 under the draft light at .55, with the sheen, in dark. The tint is laid over that, then thumb, field or well over the glass. Blur is ignored, so a real pixel can differ. Contrast is WCAG relative luminance. "Before" is the same model at x1.00. A figure marked **fails** is under its need (4.5, or 3 for large text and control edges). Not changed: the pairs that sit on the sky or on a flat fill (title, date and week text, the lens and its text, the drag stamp, "Today is clear."), because no tinted glass is under them. The figures are the model's; no pixels were measured. **Top glass (O549, 2026-12-24):** `g3` is no longer tuned, so the two rows on the sheet, which hold for every surface of 4's "Near" row, are back at the figures as drawn, and the drag stamp (a flat `g3` fill) is as its row above says. Measured on real pixels in the built app (2026-12-24; the calendar, the question dialog, the food sheet and the client page's menu, 390 and 1440, both themes, visible text only, a full dark slab under them, a light one in dark): the lowest text is 5.96 light (the question dialog) and 6.67 dark (the menu). The menu's lowest text was 2.05 light and 1.86 dark at half strength.
 
 | Pair                                           | Light before | Light after    | Dark before | Dark after     | Needs |
 | ---------------------------------------------- | ------------ | -------------- | ----------- | -------------- | ----- |
@@ -1902,8 +1906,8 @@ Rows marked "estimated" were derived from the computed rows, not run afresh. **T
 | Draft label on the top card                    | 5.85         | 4.49 **fails** | 5.89        | 3.01 **fails** | 4.5   |
 | Lens against far glass                         | 12.24        | 9.54           | 8.41        | 4.00           | 3     |
 | Lens against the top card                      | 12.65        | 9.72           | 7.39        | 3.78           | 3     |
-| Ink on the sheet                               | 14.38        | 10.42          | 9.75        | 4.28 **fails** | 4.5   |
-| Secondary ink on the sheet                     | 8.07         | 5.85           | 7.12        | 3.12 **fails** | 4.5   |
+| Ink on the sheet                               | 14.38        | 14.38          | 9.75        | 9.75           | 4.5   |
+| Secondary ink on the sheet                     | 8.07         | 8.07           | 7.12        | 7.12           | 4.5   |
 | Ink in a field, on Cancel                      | 15.78        | 12.02          | 7.96        | 4.02 **fails** | 4.5   |
 | Unselected choice (before O256)                | 8.85         | 6.74           | 5.81        | 2.93 **fails** | 4.5   |
 | Ink on the choice thumb                        | 16.68        | 13.75          | 5.59        | 3.59 **fails** | 4.5   |

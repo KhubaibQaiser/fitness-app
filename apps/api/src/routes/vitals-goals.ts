@@ -85,19 +85,28 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
           description: 'New profile version + immediate plan re-validation result',
           ...json(dto.anyObject),
         },
-        ...problemDocs(422),
+        ...problemDocs(409, 422),
       },
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'dietary.write', clientId);
+      const { restrictions, version } = c.req.valid('json');
       const result = await putProfile(
         db,
         asCoach(c.get('principal')),
         clientId,
-        c.req.valid('json').restrictions,
+        restrictions,
+        version,
       );
-      return c.json(result);
+      if (!result.ok) {
+        throw new ProblemError(
+          409,
+          result.error.code,
+          "The client's allergies or food rules changed while this was open",
+        );
+      }
+      return c.json(result.value);
     },
   );
 
@@ -106,7 +115,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       method: 'post',
       path: '/v1/clients/{clientId}/dietary-profile/preview',
       operationId: 'previewDietaryProfile',
-      request: { params: dto.clientIdParam, body: json(dto.putDietaryBody) },
+      request: { params: dto.clientIdParam, body: json(dto.previewDietaryBody) },
       responses: {
         200: {
           description: 'What saving this body would flag, without writing anything',

@@ -1,5 +1,6 @@
 'use client';
 
+import { Text } from 'tamagui';
 import type { CoachNote } from '@gymos/contracts';
 import { GdIcon } from '@gymos/ui';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
@@ -34,14 +35,16 @@ export const ClientPageNotes = ({
         <i />
       </p>
     ) : notes.failed ? (
-      <p className="none">
+      <Text render="p" className="none">
         Couldn&apos;t load the notes.{' '}
         <button type="button" className="lnk" onClick={notes.retry}>
           Try again
         </button>
-      </p>
+      </Text>
     ) : notes.items.length === 0 ? (
-      <p className="none">No notes yet.</p>
+      <Text render="p" className="none">
+        No notes yet.
+      </Text>
     ) : (
       <ol className="tl">
         {notes.items.map((n) => (

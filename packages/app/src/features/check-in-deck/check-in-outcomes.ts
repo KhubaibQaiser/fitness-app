@@ -1,8 +1,8 @@
-import { ApiError, type CheckIn, type PlanDiffEntry } from '@gymos/contracts';
+import { ApiError, type PlanDiffEntry } from '@gymos/contracts';
 
 /**
  * What the alert well says when a save fails (design.md 5.12). Nothing typed is lost in any case. `open` is a
- * check-in that may already hold this save, which the well offers to open.
+ * check-in that was already completed, which the well offers to open.
  */
 export type CheckInFailure = { title: string; sentence: string; open?: string };
 
@@ -31,13 +31,14 @@ export const saveFailure = (
   return { title: "The check-in wasn't saved.", sentence: `The connection dropped. ${KEPT}` };
 };
 
-/** The due check-in the form was completing, when a fresh list shows it completed (a lost answer). */
-export const savedBefore = (dueId: string | null, items: readonly CheckIn[]): string | null =>
-  items.some((c) => c.id === dueId && c.status === 'COMPLETED') ? dueId : null;
+export const isAlreadyCompleted = (error: unknown): boolean =>
+  error instanceof ApiError && error.code === 'CHECKIN_ALREADY_COMPLETED';
 
-export const alreadySavedFailure = (id: string): CheckInFailure => ({
-  title: 'This check-in may already be saved.',
-  sentence: 'It shows as done now. Open it to see the verdict.',
+export const ALREADY_COMPLETED = 'This check-in was already completed.';
+
+export const alreadyCompletedFailure = (id: string): CheckInFailure => ({
+  title: ALREADY_COMPLETED,
+  sentence: 'Open it to see the verdict.',
   open: id,
 });
 
@@ -58,6 +59,9 @@ export const settleApply = async <R>(
 
 /** A failed Apply (5.16): the server's first sentence when it is the quota, else the shipped one. */
 export const applyFailure = (error: unknown): string => {
+  if (error instanceof ApiError && error.code === 'FOOD_RULES_CHANGED') {
+    return "The client's food rules changed while the plan was being made. The check-in is saved. Try again.";
+  }
   const first =
     error instanceof ApiError && error.code === 'QUOTA_EXCEEDED'
       ? error.title

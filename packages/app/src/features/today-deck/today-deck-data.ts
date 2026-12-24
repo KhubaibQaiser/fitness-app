@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { formatRestrictionLabel } from '@gymos/core/nutrition';
 import { formatShortDate } from '../../lib/format';
 import { ROUTES_ON_WEB } from '../shell/route-on-web';
 
@@ -59,8 +60,7 @@ const reading = z.discriminatedUnion('flag', [
 ]);
 const item = z.object({
   clientId: z.string().min(1),
-  // A letter or a digit, as the avatar's initials take (`gd-avatar-logic.ts`): "007" is a name.
-  clientName: z.string().regex(/[\p{L}\p{N}]/u, 'a name with no letter or digit'),
+  clientName: z.string(),
   weights: z.array(z.object({ kg, at: day })),
   notes: z.array(z.object({ id: z.string(), body: z.string(), createdAt: day })),
   livePlan: z.object({ version: count, publishedAt: day }).nullable(),
@@ -94,6 +94,7 @@ const item = z.object({
       z.object({
         kind: z.literal('PLAN_NEEDS_REVIEW'),
         conflicts: z.array(z.object({ foodName: z.string(), allergen: z.string() })),
+        ruleConflicts: z.array(z.object({ foodName: z.string(), rule: z.string() })).default([]),
       }),
     ])
     .nullish(),
@@ -283,7 +284,16 @@ const toClient = (it: Item, today: string): DeckClient => {
       };
     }
     case 'PLAN_NEEDS_REVIEW': {
-      const conflicts = it.detail?.kind === 'PLAN_NEEDS_REVIEW' ? it.detail.conflicts : [];
+      const conflicts =
+        it.detail?.kind === 'PLAN_NEEDS_REVIEW'
+          ? [
+              ...it.detail.conflicts.map((c) => ({ foodName: c.foodName, with: c.allergen })),
+              ...it.detail.ruleConflicts.map((c) => ({
+                foodName: c.foodName,
+                with: formatRestrictionLabel(c.rule),
+              })),
+            ]
+          : [];
       const first = conflicts[0];
       const more = conflicts.length - 1;
       return {
@@ -301,7 +311,7 @@ const toClient = (it: Item, today: string): DeckClient => {
         reason:
           first === undefined
             ? `Plan v${r.planVersion} clashes with their restrictions.`
-            : `Plan v${r.planVersion} includes ${first.foodName}, which clashes with ${first.allergen}${more > 0 ? ` and ${more} more` : ''}.`,
+            : `Plan v${r.planVersion} includes ${first.foodName}, which clashes with ${first.with}${more > 0 ? ` and ${more} more` : ''}.`,
         peek: `Blocked v${r.planVersion}`,
         href: `${hub}/plan`,
       };

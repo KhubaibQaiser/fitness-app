@@ -105,6 +105,33 @@ describe('parseTodayDeck', () => {
     expect(draft?.days).toBe(3);
   });
 
+  it.each([
+    [
+      'a food rule',
+      { conflicts: [], ruleConflicts: [{ foodName: 'Chicken', rule: 'vegan' }] },
+      'Plan v2 includes Chicken, which clashes with Vegan.',
+    ],
+    [
+      'an allergy and a food rule',
+      {
+        conflicts: [{ foodName: 'Peanuts', allergen: 'peanut' }],
+        ruleConflicts: [{ foodName: 'Chicken', rule: 'vegan' }],
+      },
+      'Plan v2 includes Peanuts, which clashes with peanut and 1 more.',
+    ],
+  ])('names the food of a plan held for %s', (_name, clashes, reason) => {
+    const plansBlocked = [
+      {
+        ...base('e', 'Emaan Ali', { kind: 'PLAN_NEEDS_REVIEW', planId: 'p2', planVersion: 2 }),
+        detail: { kind: 'PLAN_NEEDS_REVIEW', ...clashes },
+      },
+    ];
+    const data = today();
+    const r = parseTodayDeck({ ...data, groups: { ...data.groups, plansBlocked } }, NOW);
+    if (!r.ok) throw r.error;
+    expect(r.data.clients.find((c) => c.id === 'e')?.reason).toBe(reason);
+  });
+
   it('hides the week when nothing is owed (never "0 of 0", O200)', () => {
     const r = parseTodayDeck(today({ week: { done: 0, total: 0 } }), NOW);
     if (!r.ok) throw r.error;
@@ -121,7 +148,7 @@ describe('parseTodayDeck', () => {
     expect(parseTodayDeck(badWeight, NOW).ok).toBe(false);
   });
 
-  it('takes a name of digits ("007"), as the avatar does, but not one with no letter or digit', () => {
+  it('takes a saved name of any shape, so one client never stops Today from opening', () => {
     const named = (name: string) => {
       const data = today();
       const first = data.groups.redFlags[0];
@@ -130,7 +157,7 @@ describe('parseTodayDeck', () => {
       return parseTodayDeck(data, NOW).ok;
     };
     expect(named('007')).toBe(true);
-    expect(named('- . -')).toBe(false);
+    expect(named('?')).toBe(true);
   });
 });
 

@@ -115,7 +115,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       request: { body: json(dto.onboardClientBody) },
       responses: {
         200: { description: 'Onboarded client with vitals and goal', ...json(dto.anyObject) },
-        ...problemDocs(422),
+        ...problemDocs(409, 422),
       },
     }),
     async (c) => {
@@ -153,6 +153,9 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
         tenant,
       );
       if (!result.ok) {
+        if (result.error.code === 'DRAFT_GONE') {
+          throw new ProblemError(409, 'DRAFT_GONE', 'This draft is no longer available');
+        }
         throw new ProblemError(
           422,
           result.error.code,

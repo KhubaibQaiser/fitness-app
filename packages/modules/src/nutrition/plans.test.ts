@@ -18,6 +18,7 @@ import {
   planMeals,
   publishPlan,
   regenerateMeal,
+  replaceMeals,
 } from './plans';
 
 const migrationsFolder = path.resolve(
@@ -133,6 +134,24 @@ describe('generatePlan weight', () => {
     const latest = await weigh(replaced, 100, '2026-11-02T12:00:00Z', null);
     await weigh(replaced, 79, '2026-11-01T12:00:00Z', latest);
     expect(await targetsOf(replaced)).toEqual(await targetsOf(plain));
+  });
+
+  it("stores the goal's weekly change with the plan, so a later goal edit does not change it", async () => {
+    const clientId = await newClient('Plan Goal Snapshot');
+    await targetsOf(clientId);
+    await db
+      .update(s.clientGoals)
+      .set({ preset: 'GAIN', expectedWeeklyDeltaKg: 0.25 })
+      .where(eq(s.clientGoals.clientId, clientId));
+    const [generation] = await db
+      .select({ inputs: s.planGenerations.inputs })
+      .from(s.planGenerations)
+      .where(eq(s.planGenerations.clientId, clientId));
+    expect(generation?.inputs).toMatchObject({
+      preset: 'LOSE',
+      rate: 'STANDARD',
+      expectedWeeklyDeltaKg: -0.5,
+    });
   });
 });
 
@@ -310,6 +329,7 @@ describe('pdfMeals', () => {
 });
 
 describe('diffPlanItems', () => {
+  const CUP = { name: 'cup', grams: 50, step: 0.25, max: null, maxGrams: null };
   const row = (day: number, mealIndex: number, foodId: string, grams: number) =>
     ({
       day,
@@ -318,6 +338,8 @@ describe('diffPlanItems', () => {
       foodId,
       portionGrams: grams,
       macros: { kcal: grams, proteinG: 0, fatG: 0, carbsG: 0 },
+      unit: { ...CUP, name: `cup of ${foodId}` },
+      amount: grams / CUP.grams,
     }) as unknown as Parameters<typeof diffPlanItems>[0][number];
 
   it('speaks options: the same food in another option is an add and a remove', () => {
@@ -333,6 +355,19 @@ describe('diffPlanItems', () => {
       [1, 1, 'A', 'portion'],
       [1, 1, 'B', 'removed'],
       [1, 2, 'B', 'added'],
+    ]);
+  });
+
+  it("gives the food's unit, and the amount on each side the change has", () => {
+    const entries = diffPlanItems(
+      [row(1, 1, 'a', 100), row(1, 1, 'b', 25)],
+      [row(1, 1, 'a', 150), row(1, 1, 'c', 200)],
+      new Map(),
+    );
+    expect(entries.map((e) => [e.kind, e.unit.name, e.fromAmount, e.toAmount])).toEqual([
+      ['portion', 'cup of a', 2, 3],
+      ['removed', 'cup of b', 0.5, undefined],
+      ['added', 'cup of c', undefined, 4],
     ]);
   });
 });
@@ -449,6 +484,20 @@ describe('plan options', () => {
     if (refused.ok || refused.error.code !== 'DRIFT_ACK_REQUIRED')
       throw new Error('expected drift');
     expect(refused.error.options).toEqual([{ mealIndex: 2, option: 1 }]);
+  });
+
+  it('counts new meals for a whole draft in the monthly limit, and still answers a repeat at the limit', async () => {
+    const plan = await generate(3);
+    const { id, generationId } = plan.plan;
+    const none = { ...manifest(), aiConfig: { ...manifest().aiConfig, monthlyGenerationQuota: 0 } };
+    const input = { ai, expectedGenerationId: generationId };
+    const refused = await replaceMeals(db, principal(), none, id, input);
+    expect(refused).toMatchObject({ ok: false, error: { code: 'QUOTA_EXCEEDED', limit: 0 } });
+    expect((await getPlanWithItems(db, id))?.items).toEqual(plan.items);
+
+    const made = await replaceMeals(db, principal(), manifest(), id, input);
+    expect(made.ok).toBe(true);
+    expect(await replaceMeals(db, principal(), none, id, input)).toEqual(made);
   });
 
   it('add-option fills a third option through the solver, and refuses a fourth', async () => {

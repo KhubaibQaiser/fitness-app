@@ -5,6 +5,8 @@ import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { describe, expect, it } from 'vitest';
+import * as schema from './schema';
+import { FOOD_SEED } from './seed-data/foods';
 
 const migrationsFolder = './migrations';
 
@@ -79,5 +81,164 @@ describe('migration 0020 (vitals.replaces_id)', () => {
        where table_name = 'vitals' and column_name = 'replaces_id'`,
     );
     expect(rows).toEqual([{ column_name: 'replaces_id', is_nullable: 'YES' }]);
+  });
+});
+
+describe('migration 0021 (idempotency_keys claims)', () => {
+  const OTHER_ORG = '00000000-0000-7000-8000-000000000009';
+  const OTHER_USER = '00000000-0000-7000-8000-00000000000a';
+
+  const migrated = async () => {
+    const client = new PGlite();
+    const pglite = drizzle(client);
+    const upTo20 = migrationsUpTo(20);
+    await migrate(pglite, { migrationsFolder: upTo20 });
+    rmSync(upTo20, { recursive: true });
+    await client.exec(`
+      insert into idempotency_keys (key, request_hash, response_status, response_body, expires_at)
+      values ('stored', 'hash', 201, '{"id":1}', '2026-12-24T00:00:00Z');
+    `);
+    await migrate(pglite, { migrationsFolder });
+    return client;
+  };
+  const claim = (client: PGlite, org: string, user: string, key: string) =>
+    client.query(
+      `insert into idempotency_keys
+         (org_id, user_id, key, request_hash, claim_id, claimed_until, expires_at)
+       values ($1, $2, $3, 'hash', gen_random_uuid(), now() + interval '60 seconds',
+               now() + interval '24 hours')`,
+      [org, user, key],
+    );
+
+  it('keeps the stored answers as they were', async () => {
+    const client = await migrated();
+    const { rows } = await client.query(
+      `select key, request_hash, response_status, response_body,
+              org_id, user_id, claim_id, claimed_until, saved_at
+       from idempotency_keys`,
+    );
+    expect(rows).toEqual([
+      {
+        key: 'stored',
+        request_hash: 'hash',
+        response_status: 201,
+        response_body: { id: 1 },
+        org_id: null,
+        user_id: null,
+        claim_id: null,
+        claimed_until: null,
+        saved_at: null,
+      },
+    ]);
+  });
+
+  it('takes a claim before there is an answer, once per organization, user and key', async () => {
+    const client = await migrated();
+    await claim(client, ORG, USER, 'k');
+    await expect(claim(client, ORG, USER, 'k')).rejects.toMatchObject({ code: '23505' });
+    await claim(client, ORG, OTHER_USER, 'k');
+    await claim(client, OTHER_ORG, USER, 'k');
+    const { rows } = await client.query(
+      `select count(*)::int as claims from idempotency_keys
+       where key = 'k' and response_status is null and saved_at is null`,
+    );
+    expect(rows).toEqual([{ claims: 3 }]);
+  });
+
+  it('still takes a row the way the running API stores one, and requires a key', async () => {
+    const client = await migrated();
+    const store = (key: string | null) =>
+      client.query(
+        `insert into idempotency_keys (key, request_hash, response_status, response_body, expires_at)
+         values ($1, 'hash', 200, '{}', now() + interval '24 hours') on conflict do nothing`,
+        [key],
+      );
+    await store('from the running API');
+    await store('from the running API');
+    const { rows } = await client.query(
+      `select response_status from idempotency_keys where key = 'from the running API'`,
+    );
+    expect(rows).toEqual([{ response_status: 200 }]);
+    await expect(store(null)).rejects.toMatchObject({ code: '23502' });
+  });
+});
+
+describe('migration 0022 (food limits)', () => {
+  const foodsAfter = async () => {
+    const client = new PGlite();
+    const pglite = drizzle(client, { schema });
+    const upTo21 = migrationsUpTo(21);
+    await migrate(pglite, { migrationsFolder: upTo21 });
+    rmSync(upTo21, { recursive: true });
+    await client.exec('delete from food_serving_units; delete from foods;');
+    const add = async (
+      food: Partial<typeof schema.foods.$inferInsert> & { name: string },
+      units: { name: string; grams: number }[],
+    ) => {
+      const [row] = await pglite
+        .insert(schema.foods)
+        .values({
+          source: 'curated',
+          foodGroup: 'staple',
+          dietaryFlags: { halalStatus: 'HALAL' },
+          per100g: { kcal: 100, proteinG: 1, fatG: 1, carbsG: 1, fiberG: 1 },
+          ...food,
+        })
+        .returning();
+      if (!row) throw new Error('food insert failed');
+      await pglite
+        .insert(schema.foodServingUnits)
+        .values(units.map((unit) => ({ foodId: row.id, ...unit })));
+      return row.id;
+    };
+    const seeded = new Map<string, string>();
+    for (const { name, servingUnits } of FOOD_SEED) {
+      seeded.set(name, await add({ name }, servingUnits));
+    }
+    const roti = [{ name: 'roti', grams: 40 }];
+    const others = {
+      'already set': await add({ name: 'Roti (whole wheat)', maxUnits: 6 }, roti),
+      "a gym's own": await add({ name: 'Roti (whole wheat)', source: 'tenant' }, roti),
+      'another name': await add({ name: 'roti (whole wheat)' }, roti),
+      'another weight': await add({ name: 'Roti (whole wheat)' }, [{ name: 'roti', grams: 60 }]),
+      'a second unit': await add({ name: 'Roti (whole wheat)' }, [
+        ...roti,
+        { name: 'half', grams: 20 },
+      ]),
+    };
+    await migrate(pglite, { migrationsFolder });
+    const rows = await pglite
+      .select({ id: schema.foods.id, maxUnits: schema.foods.maxUnits })
+      .from(schema.foods);
+    return { seeded, others, mostOf: new Map(rows.map((r) => [r.id, r.maxUnits])) };
+  };
+
+  it('gives every food of the seed list the most the seed gives it, and leaves other foods alone', async () => {
+    const { seeded, others, mostOf } = await foodsAfter();
+    for (const { name, maxUnits } of FOOD_SEED) {
+      expect(maxUnits, name).toBeGreaterThan(0);
+      expect(mostOf.get(seeded.get(name) ?? ''), name).toBe(maxUnits);
+    }
+    expect(
+      Object.fromEntries(Object.entries(others).map(([what, id]) => [what, mostOf.get(id)])),
+    ).toEqual({
+      'already set': 6,
+      "a gym's own": null,
+      'another name': null,
+      'another weight': null,
+      'a second unit': null,
+    });
+  });
+
+  it('covers the foods an older migration added', async () => {
+    const client = new PGlite();
+    const pglite = drizzle(client, { schema });
+    await migrate(pglite, { migrationsFolder });
+    const rows = await pglite
+      .select({ name: schema.foods.name, maxUnits: schema.foods.maxUnits })
+      .from(schema.foods);
+    const mosts = new Map(FOOD_SEED.map((f) => [f.name, f.maxUnits]));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const { name, maxUnits } of rows) expect(maxUnits, name).toBe(mosts.get(name));
   });
 });
