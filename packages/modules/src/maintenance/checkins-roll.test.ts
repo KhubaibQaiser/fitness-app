@@ -13,8 +13,11 @@ import { runNightly } from './nightly';
 
 const ZONE = 'Asia/Karachi';
 
-const freshDb = async (): Promise<Db> => {
-  const pglite = drizzle(new PGlite(), { schema: s });
+const freshDb = async (statements: string[] = []): Promise<Db> => {
+  const pglite = drizzle(new PGlite(), {
+    schema: s,
+    logger: { logQuery: (query) => statements.push(query) },
+  });
   await migrate(pglite, {
     migrationsFolder: path.resolve(import.meta.dirname, '../../../db/migrations'),
   });
@@ -330,6 +333,33 @@ describe('rollCheckIns with nobody to notify', () => {
     } finally {
       warn.mockRestore();
     }
+  });
+});
+
+describe('rollCheckIns locks', () => {
+  const statements: string[] = [];
+  let db: Db;
+  let checkInId: string;
+
+  beforeAll(async () => {
+    db = await freshDb(statements);
+    const org = await addOrg(db, 'Locks');
+    ({ checkInId } = await addOverdueClient(db, org.outletId, 'Lock client'));
+  });
+
+  it('waits for another roll before it reads anything', async () => {
+    statements.length = 0;
+    await rollCheckIns(db, ZONE);
+    expect(statements[0]).toContain('pg_advisory_xact_lock');
+  });
+
+  it('holds the goal, still active, right before it adds a check-in', async () => {
+    await db.update(s.checkIns).set({ status: 'SKIPPED' }).where(eq(s.checkIns.id, checkInId));
+    statements.length = 0;
+    await rollCheckIns(db, ZONE);
+    const added = statements.findIndex((q) => q.startsWith('insert into "check_ins"'));
+    expect(added).toBeGreaterThan(0);
+    expect(statements[added - 1]).toMatch(/from "client_goals" where .*"status" = .* for share$/);
   });
 });
 

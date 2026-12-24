@@ -44,6 +44,12 @@ const rollLocked = async (db: Tx, zone: string): Promise<void> => {
       // Schedule the next occurrence of the goal's weekday (local to the outlet).
       let next = DateTime.now().setZone(zone).plus({ days: 1 });
       while (next.weekday % 7 !== goal.weekday) next = next.plus({ days: 1 });
+      const [active] = await db
+        .select({ id: s.clientGoals.id })
+        .from(s.clientGoals)
+        .where(and(eq(s.clientGoals.id, goal.id), eq(s.clientGoals.status, 'ACTIVE')))
+        .for('share');
+      if (!active) continue;
       await db.insert(s.checkIns).values({
         clientId: goal.clientId,
         outletId: goal.outletId,
