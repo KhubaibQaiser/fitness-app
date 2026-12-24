@@ -1,5 +1,5 @@
 import { and, desc, eq } from 'drizzle-orm';
-import { nowIso, schema as s, toStrictIso, type Db, type DbOrTx } from '@gymos/db';
+import { nowIso, schema as s, toStrictIso, type DbOrTx } from '@gymos/db';
 import { outletDayOf } from './outlet-day';
 
 export type RecordVitalsInput = {
@@ -22,7 +22,7 @@ export type RecordVitalsInput = {
   notes?: string | undefined;
 };
 
-export const listVitals = async (db: Db, clientId: string, limit = 200) => {
+export const listVitals = async (db: DbOrTx, clientId: string, limit = 200) => {
   const rows = await db
     .select({ row: s.vitals, timezone: s.outlets.timezone })
     .from(s.vitals)
@@ -81,7 +81,7 @@ export const recordVitals = async (
   return row;
 };
 
-export const latestWeightKg = async (db: Db, clientId: string): Promise<number | null> => {
+export const latestWeightKg = async (db: DbOrTx, clientId: string): Promise<number | null> => {
   const rows = await db
     .select({ weightKg: s.vitals.weightKg, recordedAt: s.vitals.recordedAt })
     .from(s.vitals)
