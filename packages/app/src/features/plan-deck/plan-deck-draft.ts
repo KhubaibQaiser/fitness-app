@@ -1,5 +1,6 @@
 import { ApiError } from '@gymos/contracts';
 import type { PlanSummary } from '@gymos/contracts';
+import { hasFirstTryArrived } from '../../api/lost-save';
 import { pickPreferredPlanId } from '../../api/preferred-plan';
 import { FOOD_RULE_NOT_SAVED } from '../../lib/food-rule-words';
 import { isNetworkError } from './plan-deck-view';
@@ -91,7 +92,7 @@ export const draftSaveFailure = (error: unknown): DraftSaveFailure =>
       };
 
 export const unanswered = (error: unknown): boolean =>
-  !(error instanceof ApiError) || error.status >= 500;
+  !(error instanceof ApiError) || error.status >= 500 || hasFirstTryArrived(error);
 
 const unsureSave = (error: unknown): string =>
   `${isNetworkError(error) ? 'The connection dropped' : 'Something went wrong'}, so this may not be saved.`;
