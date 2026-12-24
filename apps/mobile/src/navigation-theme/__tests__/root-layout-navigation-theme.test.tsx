@@ -32,7 +32,12 @@ jest.mock('@gymos/app/provider/use-tenant-brand', () => ({
 }));
 jest.mock('@gymos/platform', () => ({
   hydrateStorage: () => Promise.resolve(),
-  storage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined },
+  storage: {
+    getItem: () => null,
+    setItem: () => undefined,
+    removeItem: () => undefined,
+    keys: () => [],
+  },
   useThemeMode: () => ({ mode: 'dark' }),
 }));
 jest.mock('tamagui', () => ({

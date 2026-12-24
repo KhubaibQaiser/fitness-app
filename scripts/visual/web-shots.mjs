@@ -96,7 +96,7 @@ try {
       for (const [key, path] of PUBLIC_ROUTES) await shoot(page, dir, key, path, log);
       await page.goto(base + '/login', { waitUntil: 'domcontentloaded' });
       await settle(page);
-      await page.getByLabel('Email').fill(email);
+      await page.getByRole('textbox', { name: 'Email' }).fill(email);
       await page.getByPlaceholder('Your password').fill(password);
       await page.getByRole('button', { name: 'Sign in' }).click();
       await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20_000 });
