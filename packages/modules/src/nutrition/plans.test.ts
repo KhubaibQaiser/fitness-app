@@ -6,6 +6,7 @@ import { and, count, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { NARRATE_MAX_MS } from '@gymos/ai';
 import { schema as s, seed, type Db } from '@gymos/db';
 import { tenantManifestSchema } from '../tenancy';
 import {
@@ -32,9 +33,13 @@ const manifestPath = path.resolve(
 
 let db: Db;
 let seeded: Awaited<ReturnType<typeof seed>>;
+const sql: string[] = [];
 
 beforeAll(async () => {
-  const pglite = drizzle(new PGlite(), { schema: s });
+  const pglite = drizzle(new PGlite(), {
+    schema: s,
+    logger: { logQuery: (query) => void sql.push(query) },
+  });
   await migrate(pglite, { migrationsFolder });
   db = pglite as unknown as Db;
   seeded = await seed(db, {});
@@ -540,7 +545,7 @@ describe('plan options', () => {
     ).toMatchObject(full);
   });
 
-  it('counts the plans still being made in the monthly limit, for two minutes', async () => {
+  it('keeps the monthly limit for a new plan and for new meals', async () => {
     const plan = await generate(3);
     const { id, clientId, generationId } = plan.plan;
     const [{ used } = { used: 0 }] = await db
@@ -572,11 +577,24 @@ describe('plan options', () => {
     ).toMatchObject(refused);
     expect(await newMeals()).toMatchObject(refused);
 
-    await db
-      .update(s.planGenerations)
-      .set({ createdAt: new Date(Date.now() - 3 * 60_000).toISOString() })
-      .where(eq(s.planGenerations.id, running.id));
+    const startedAgo = (ms: number) =>
+      db
+        .update(s.planGenerations)
+        .set({ createdAt: new Date(Date.now() - ms).toISOString() })
+        .where(eq(s.planGenerations.id, running.id));
+    await startedAgo(NARRATE_MAX_MS);
+    expect(await newMeals()).toMatchObject(refused);
+
+    await startedAgo(NARRATE_MAX_MS + 2 * 60_000);
+    sql.length = 0;
     expect(await newMeals()).toMatchObject({ ok: true });
+    const gym = sql.findIndex((q) => q.includes('from "organizations"') && /for no key/i.test(q));
+    const started = sql.findIndex((q) => q.includes('insert into "plan_generations"'));
+    const counted = sql.findLastIndex(
+      (q, i) => i < started && /select count\(\*\).* from "plan_generations"/.test(q),
+    );
+    expect(gym).toBeGreaterThanOrEqual(0);
+    expect(counted).toBeGreaterThan(gym);
   });
 
   it('counts new meals for a whole draft in the monthly limit, and still answers a repeat at the limit', async () => {
