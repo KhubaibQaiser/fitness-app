@@ -158,7 +158,6 @@ describe('the head script brand step (ADR-0028 W4b)', () => {
 const rgbOf = (hex: string) =>
   `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(',')})`;
 
-/** The splash's variables as fractions of the screen and `rgb()` colours, as the app's sky states them. */
 const skyOf = (properties: Record<string, string>) =>
   Object.fromEntries(
     Object.entries(properties).map(([name, value]) => [
@@ -167,7 +166,6 @@ const skyOf = (properties: Record<string, string>) =>
     ]),
   );
 
-/** The sky the app draws at an hour, as the splash's variables (O646). */
 const skyAt = (hour: number) => {
   const { sun, cool } = poolPlaces(hour, 1, 1);
   const to4 = (fraction: number) => Number(fraction.toFixed(4));

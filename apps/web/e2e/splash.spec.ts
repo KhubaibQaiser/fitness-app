@@ -1,6 +1,5 @@
 import { expect, test, type Browser, type BrowserContextOptions } from '@playwright/test';
 
-/** The first-visit splash (app-icon design.md 3.4 and 6, O646). Needs no API: the brand read is held. */
 const open = async (browser: Browser, options: BrowserContextOptions & { stored?: boolean }) => {
   const { stored = false, ...context } = options;
   const ctx = await browser.newContext(context);
