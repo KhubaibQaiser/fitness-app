@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -538,6 +538,45 @@ describe('plan options', () => {
         ai,
       }),
     ).toMatchObject(full);
+  });
+
+  it('counts the plans still being made in the monthly limit, for two minutes', async () => {
+    const plan = await generate(3);
+    const { id, clientId, generationId } = plan.plan;
+    const [{ used } = { used: 0 }] = await db
+      .select({ used: count() })
+      .from(s.planGenerations)
+      .innerJoin(s.outlets, eq(s.outlets.id, s.planGenerations.outletId))
+      .where(and(eq(s.outlets.orgId, seeded.orgId), eq(s.planGenerations.status, 'SUCCEEDED')));
+    const roomForOne = {
+      ...manifest(),
+      aiConfig: { ...manifest().aiConfig, monthlyGenerationQuota: used + 1 },
+    };
+    const [running] = await db
+      .insert(s.planGenerations)
+      .values({
+        clientId,
+        outletId: seeded.outletId,
+        coachId: seeded.coachId,
+        status: 'RUNNING',
+        inputs: {},
+        config: {},
+      })
+      .returning();
+    if (!running) throw new Error('generation insert failed');
+    const newMeals = () =>
+      replaceMeals(db, principal(), roomForOne, id, { ai, expectedGenerationId: generationId });
+    const refused = { ok: false, error: { code: 'QUOTA_EXCEEDED', used: used + 1 } };
+    expect(
+      await generatePlan(db, principal(), roomForOne, clientId, { kind: 'INITIAL', ai }),
+    ).toMatchObject(refused);
+    expect(await newMeals()).toMatchObject(refused);
+
+    await db
+      .update(s.planGenerations)
+      .set({ createdAt: new Date(Date.now() - 3 * 60_000).toISOString() })
+      .where(eq(s.planGenerations.id, running.id));
+    expect(await newMeals()).toMatchObject({ ok: true });
   });
 
   it('counts new meals for a whole draft in the monthly limit, and still answers a repeat at the limit', async () => {
