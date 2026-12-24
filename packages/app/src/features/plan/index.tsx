@@ -19,6 +19,7 @@ import { Link } from '../../lib/link';
 import { AppScreen } from '../shell/app-screen';
 import { OverridePrompt } from './override-prompt';
 import { PlanEditor } from './plan-editor';
+import { PlanHiddenHeading } from './plan-hidden-heading';
 import { PlanSkeleton } from './plan-skeleton';
 
 const MEAL_COUNT_OPTIONS = [
@@ -50,6 +51,7 @@ export const PlanScreen = ({ clientId }: { clientId: string }) => {
   if (detail.isError) {
     return (
       <AppScreen>
+        <PlanHiddenHeading>Meal plan</PlanHiddenHeading>
         <ErrorState message="Could not load." retry={() => void detail.refetch()} />
       </AppScreen>
     );
