@@ -122,7 +122,7 @@ export const useMealInstructionsScreen = ({ kept, latest }: MealVisit) => {
     if (keeps && own === html) {
       setOutcome({ kind: 'saved', saved: { changed: true, numbers: false } });
       setSaid('Saved.');
-    }
+    } else if (keeps && outcome.kind === 'saved') setOutcome(NONE);
     setShown({ version: currentVersion, html: stored });
   });
 
@@ -175,6 +175,7 @@ export const useMealInstructionsScreen = ({ kept, latest }: MealVisit) => {
       return;
     }
     const sent = field.html;
+    setChosen(true);
     setOutcome({ kind: 'saving' });
     setSaid('Saving');
     save.mutate(sent, {
@@ -190,7 +191,7 @@ export const useMealInstructionsScreen = ({ kept, latest }: MealVisit) => {
             numbers: instructions.numericClaimWarning,
           },
         });
-        setUnanswered([]);
+        setUnanswered((texts) => texts.filter((lost) => !isSameText(lost.text, sent)));
         setCheck(true);
         setSaid('Saved.');
       },

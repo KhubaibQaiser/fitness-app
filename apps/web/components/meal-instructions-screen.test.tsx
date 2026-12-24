@@ -479,8 +479,9 @@ describe('the meal naming instructions', () => {
     expect(server.put).toHaveBeenLastCalledWith('<p>Warm tone.</p>');
     expect(page()).toContain('Version 5');
     await vi.waitFor(() => expect(button('Save')).toBeDefined(), 3000);
+    await settle();
     await press('Save');
-    expect(server.put).toHaveBeenCalledTimes(2);
+    expect(server.put).toHaveBeenCalledTimes(3);
   });
 
   it('stays sure about a text that only got clear answers', async () => {
@@ -940,6 +941,61 @@ describe('the meal naming instructions', () => {
     expect(page()).not.toContain('Unsaved changes');
     await press('Save');
     expect(server.put).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays unsure about a lost text after another text was saved', async () => {
+    await loseMine();
+    await type('<p>Other.</p>');
+    server.put.mockResolvedValue(saved(4, '<p>Other.</p>'));
+    server.get.mockResolvedValue(saved(4, '<p>Other.</p>'));
+    await press('Save');
+    await comeBack();
+    await refuseMine();
+    expect(page()).toContain('The instructions may not be saved.');
+    expect(page()).not.toContain('weren’t saved');
+  });
+
+  it('is sure about a lost text again once that text was saved', async () => {
+    await loseMine();
+    server.put.mockResolvedValue(saved(4, '<p>Mine.</p>'));
+    server.get.mockResolvedValue(saved(4, '<p>Mine.</p>'));
+    await press('Try again');
+    await read(5, '<p>Theirs.</p>');
+    await vi.waitFor(() => expect(button('Save')).toBeDefined(), 3000);
+    await refuseMine();
+    expect(page()).toContain('weren’t saved');
+    expect(page()).not.toContain('may not be saved');
+  });
+
+  it('keeps the saved text as unsaved when a lost one arrives after it', async () => {
+    await loseMine();
+    await type('<p>Other.</p>');
+    server.put.mockResolvedValue(saved(4, '<p>Other.</p>'));
+    server.get.mockResolvedValue(saved(4, '<p>Other.</p>'));
+    await press('Save');
+    expect(page()).toContain('next generated plan');
+    await read(5, '<p>Mine.</p>');
+    expect(page()).toContain('Version 5');
+    expect(page()).toContain('Unsaved changes');
+    expect(page()).not.toContain('next generated plan');
+    await vi.waitFor(() => expect(button('Save')).toBeDefined(), 3000);
+    await settle();
+    server.put.mockResolvedValue(saved(6, '<p>Other.</p>'));
+    await press('Save');
+    expect(server.put).toHaveBeenCalledTimes(3);
+    expect(server.put).toHaveBeenLastCalledWith('<p>Other.</p>');
+  });
+
+  it('keeps a text saved after Discard when a lost one arrives after it', async () => {
+    await loseMine();
+    await press('Cancel');
+    await press('Discard');
+    await comeBack();
+    server.put.mockResolvedValue(saved(4, '<p>Warm tone.</p>'));
+    server.get.mockResolvedValue(saved(4, '<p>Warm tone.</p>'));
+    await press('Save');
+    await read(5, '<p>Mine.</p>');
+    expect(page()).toContain('Unsaved changes');
   });
 
   it('forgets a lost text after a sign-out', async () => {
