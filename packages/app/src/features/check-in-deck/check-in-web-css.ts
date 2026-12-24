@@ -37,6 +37,7 @@ export const checkInWebCss = (): string => {
     // The column (3.1); it scrolls in the shared GdScreenScroll, `wide` into the 16 px gutters (3.7; shared 9.43).
     `${T} .app{position:relative;z-index:1;width:100%;height:100%;max-width:520px;margin:0 auto;}` +
     `${T} .col{position:absolute;inset:calc(var(--safe-t) + 12px) 16px 0;}` +
+    `${T} .hdr{display:block;}` +
     // The head (5.1): the round back button, the title, earlier and later.
     `${T} .head{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:52px;}` +
     `${T} .h1{flex:1;min-width:0;margin:0;font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--gd-ink-sky);}` +
@@ -48,7 +49,7 @@ export const checkInWebCss = (): string => {
     `${T} .bkn{font:500 15px/20px var(--f-ui);color:var(--gd-ink);}` +
     // The who line (5.2).
     `${T} .who{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 8px;min-height:20px;margin:0 0 12px;font:400 14px/20px var(--f-ui);color:var(--gd-ink-sky);}` +
-    `${T} .who .nm{font-weight:650;}` +
+    `${T} .who .nm{font-weight:650;min-width:0;overflow-wrap:anywhere;}` +
     `${T} .kind{display:inline-flex;flex-direction:row;align-items:center;gap:6px;font-weight:650;color:var(--c);}` +
     `${T} .kind .ic{display:flex;}` +
     `${T} .pop{animation:gd-check-pop var(--t-rel) var(--sp-ui);}` +
@@ -215,6 +216,14 @@ export const checkInWebCss = (): string => {
     `${T} .loading .more{opacity:0;}` +
     `${T} .who .skn{display:inline-block;min-width:200px;min-height:20px;}` +
     `@media (max-width:1023px){${T} .res.open .side{opacity:0;}}` +
+    `@media (max-width:1023px){` +
+    `${T} .hdr{display:grid;grid-template-columns:44px minmax(0,1fr);grid-auto-columns:auto;gap:0 8px;align-items:start;margin:0 0 12px;}` +
+    `${T} .head{display:contents;}` +
+    `${T} .hb.bk1{grid-column:1;grid-row:1 / span 2;}` +
+    `${T} .h1{grid-column:2;grid-row:1;line-height:26px;margin:0 0 -2px;}` +
+    `${T} .pn{grid-column:3;grid-row:1 / span 2;}` +
+    `${T} .who{grid-column:2;grid-row:2;margin:0;}` +
+    `}` +
     `@media (max-width:359px){${T} .res-in{padding-left:16px;}${T} .side{display:none;}${T} .hn{font-size:24px;line-height:28px;}${T} .vt{font-size:20px;line-height:26px;}}` +
     // Desktop: the sidebar shell (3.2, 3.3).
     `@media (min-width:1024px){` +
