@@ -193,6 +193,7 @@ export const intakeWebCss = (): string => {
     `${T} .bar{position:sticky;bottom:calc(var(--safe-b) + 24px);z-index:7;display:block;border-radius:26px;}` +
     `${T} .bar-in{display:flex;flex-direction:row;gap:8px;padding:8px;border-radius:26px;}` +
     `${T} .bar .a-go{display:flex;flex:1;min-width:0;}${T} .bar .a-qb{display:flex;flex:none;}${T} .bar .a-go>*{flex:1;min-width:0;}` +
+    `${T} .bar .a-go,${T} .bar .a-qb{height:48px;}` +
     `@keyframes gd-intake-breathe{to{opacity:.35}}` +
     `${T} .loading .gd-well{color:transparent!important;background:var(--gd-field)!important;box-shadow:none!important;animation:gd-intake-breathe 1.3s ease-in-out infinite alternate;}` +
     `${T} .loading .gd-well>*{visibility:hidden;}` +
@@ -205,7 +206,6 @@ export const intakeWebCss = (): string => {
     `${T} .app{max-width:none;}` +
     `${T} .col{inset:24px 16px 0 ${GD_SIDE_START};}${gdSideMoveCss(`${T} .col`)}` +
     `${T} .head{gap:12px;max-width:1040px;}` +
-    `${T} .head .hb{order:9;}` +
     `${T} .head .h1{margin-right:auto;}${T} .head .savec{font-size:14px;}` +
     `${T} .h1{flex:none;font-size:48px;line-height:52px;letter-spacing:-.03em;}` +
     `${T} .who{font-size:16px;line-height:24px;margin:0;}` +
@@ -225,6 +225,7 @@ export const intakeWebCss = (): string => {
     `${T} .bar{margin-top:12px;bottom:16px;}` +
     `${T} .bar-in{justify-content:space-between;}` +
     `${T} .bar .a-go{flex:0 1 300px;margin-left:auto;}` +
+    `${T} .bar .a-go,${T} .bar .a-qb{height:56px;}` +
     `}` +
     `@media (min-width:1024px) and (max-width:1279px){${T} .deck{grid-template-columns:minmax(0,1fr) 320px;}}` +
     `@media (max-width:1023px){` +

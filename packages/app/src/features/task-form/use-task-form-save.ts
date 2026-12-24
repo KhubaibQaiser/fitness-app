@@ -100,7 +100,8 @@ export const useTaskFormSave = <Body extends object, Answer>({
   const fail = (shown: TaskFormAlertWords, open: Sent<Body> | null) => {
     if (open !== null) refresh();
     if (!here.current) {
-      toast.error(open === null ? words.notSaved : words.maybeSaved);
+      if (open === null) toast.error(words.notSaved);
+      else toast.warning(words.maybeSaved);
       return false;
     }
     mark(open);

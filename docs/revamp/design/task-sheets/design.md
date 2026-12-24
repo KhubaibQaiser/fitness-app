@@ -286,6 +286,8 @@ Cancel, the close, the form's own Back button (phone), Escape and a tap on the s
 
 The alert well (9.50) is the last thing in the form, 8 above: radius 16, padding `12px 16px`, 14/20, `flag`, the 20 px `warn`. The toast is intake 5.16's: near glass, 48 tall, radius 24, 500 15/20, the 18 px `check`, 4 s. Phone: centred, 96 above the safe bottom (measured 91, 700, 208 × 48). Desktop: 32 from the foot, centred on the content column (measured 664, 920 at 1440). With an impact it has two lines (650 15/20 over 400 13/18 `ink-2`) and the `warn` icon.
 
+**A failed save after the coach has left** is a toast (O610, shared 9.59): red when it surely failed ("The goal wasn't saved."), amber when nobody knows yet ("The goal may not be saved."). The date of birth's has two parts: "The date of birth wasn't saved." over the reason, red, or "The date of birth may not be saved." over "The save wasn't confirmed.", amber.
+
 ### 5.16 The check-in's own Body measurements
 
 The check-in loses its "Body fat" field and gains the estimate row (O481). The section reads "Body measurements", small line "Muscle mass, waist, hip, chest", fields Muscle mass, Waist, Hip, Chest, then 5.6's row. Check-in 5.9 and 5.19 carry the change.
@@ -300,7 +302,7 @@ O519. The file does not draw it; it is built from the calendar (9.58) and the co
 - **While it saves**, "Save" reads "Saving…", Cancel stands at 40% and is marked disabled, and Escape and a press outside do nothing (O532).
 - **When another date was saved first**, nothing is sent and the dialog stays: "Your date was not saved. Another one was saved first: 1 January 1980, age 46." Save replaces that date, Cancel keeps it.
 - **After a save that changes the age the goal was made for**, a first date included, because without one the goal assumes age 30 (O531): "Date of birth saved", "The goal's calories were worked out with the old age. Open the goal and save it to update them.", "Not now" and "Open goal". After a first date the sentence is "The goal's calories were worked out for age 30. Open the goal and save it to update them." (O540).
-- **A failed save** stays in the dialog, with "Try again" for "Save". With no clear answer it reads the client again; if the date is there it is saved, else "The date of birth may not be saved. The save wasn't confirmed."
+- **A failed save** stays in the dialog, with "Try again" for "Save". With no clear answer it reads the client again; if the date is there it is saved, else "The date of birth may not be saved. The save wasn't confirmed." When the client can't be read before the date is sent, nothing was sent: "The date of birth wasn't saved." with the reason, unless an earlier try is still not confirmed.
 
 ## 6. States
 

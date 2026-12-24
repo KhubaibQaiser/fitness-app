@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, Activity, StrictMode, useSyncExternalStore, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -1118,14 +1118,48 @@ describe('the close question (design 5.18)', () => {
     expect(address()).toBe('/clients');
   });
 
-  it('stays and says so when the draft was not discarded, then saves again', async () => {
+  it.each([
+    ['the server refused it', 500, true],
+    ['the browser was offline', 'drop', false],
+  ] as const)(
+    'stays and says so when the draft was not discarded: %s',
+    async (_why, reply, online) => {
+      server.drafts.set('d1', draftOf('d1', 'Sara'));
+      await open('/clients/new?draft=d1');
+      server.answer = (r) => (r.method === 'DELETE' ? reply : 200);
+      await askToLeave();
+      onlineManager.setOnline(online);
+      await discard();
+      onlineManager.setOnline(true);
+      expect(refused.mock.calls).toEqual([
+        ['The draft was not discarded. Check your connection, then try again.'],
+      ]);
+      expect(warn).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['the connection dropped', 'drop'],
+    ['a 502', 502],
+    ['a 504', 504],
+  ] as const)('warns when a Discard got no answer, then saves again: %s', async (_why, reply) => {
     server.drafts.set('d1', draftOf('d1', 'Sara'));
     await open('/clients/new?draft=d1');
-    server.answer = (r) => (r.method === 'DELETE' ? 'drop' : 200);
+    server.answer = (r) => (r.method === 'DELETE' ? reply : 200);
     await askToLeave();
     await discard();
     expect(address()).toBe('/clients/new?draft=d1');
-    expect(refused).toHaveBeenCalledTimes(1);
+    expect(refused).not.toHaveBeenCalled();
+    expect(warn.mock.calls).toEqual([
+      [
+        {
+          title: 'The server did not answer, so the draft may not be discarded.',
+          detail: 'Check your connection, then try again.',
+        },
+        undefined,
+        8000,
+      ],
+    ]);
     expect(done).not.toHaveBeenCalled();
     expect(shown.leaving.isAsking).toBe(false);
     await type('Sara Ahmed');
