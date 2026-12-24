@@ -1127,7 +1127,7 @@ React Native: rows in a `ScrollView` or an unwindowed `FlatList` (at most 50); t
 
 Introduced by the Inbox, which draws the quiet pill that Today's doc (4.7) and the Clients doc (6, "Not drawn") name as a proposed default (O200). With data on screen and no connection, the screen keeps the last data and says so in one pill: "Offline. Showing the last update."
 
-- Look: inline flex, items centred, gap 6, padding `2px 12px 2px 8px`, radius 10, `field` with `inset 0 0 0 1px edge`, 13/20 `ink-2`; the `off` icon 14 px, stroke 2.2. Measured 238.5 × 24.
+- Look: inline flex, items centred, gap 6, padding `2px 12px 2px 8px`, radius 10, `field` with `inset 0 0 0 1px edge`, 13/20 `ink-2`; the `off` icon 14 px, stroke 2.2. Measured 238.5 × 24. Long words wrap; the icon stays on the first row (O635).
 - Place (Inbox): its own row under the title, above the plate, 12 below it on the phone and 8 on desktop; `role="status"`.
 - Motion: the row folds open (`grid-template-rows: 0fr` to `1fr`, its content clipped) on the layout spring (492 ms), opacity over 240 ms; it folds shut the same way and is hidden at the end. Reduced motion: a 120 ms fade, no fold.
 - What changes with it (Inbox): controls that need the server ("Mark all read", the mark buttons) sit at opacity .4 with no input; the swipe does not start. The live region says "Offline. Showing the last update." and, back online, "Back online."

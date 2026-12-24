@@ -1,5 +1,6 @@
 'use client';
 
+import { INTAKE_CONSENT_TEXT } from '@gymos/core';
 import type { UnitPrefs } from '@gymos/core/units';
 import {
   AlertBanner,
@@ -117,10 +118,7 @@ export const StepSign = ({
           <Text fontFamily="heading" fontSize={22} fontWeight="800" color="color">
             Review, then sign
           </Text>
-          <Body color="textMuted">
-            The signature confirms the intake details and acknowledges that targets are estimates
-            reviewed at every check-in.
-          </Body>
+          <Body color="textMuted">{INTAKE_CONSENT_TEXT}</Body>
         </YStack>
         <SignaturePad
           ref={padRef}

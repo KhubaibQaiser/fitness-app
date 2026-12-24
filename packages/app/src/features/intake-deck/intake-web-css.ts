@@ -181,6 +181,7 @@ export const intakeWebCss = (): string => {
     `${T} .alert span{color:var(--gd-ink);font-weight:400;min-width:0;}` +
     `${T} .alert b{display:block;color:var(--gd-flag);font-weight:500;}` +
     `${T} .alert span>span{display:block;overflow-wrap:anywhere;}` +
+    `${T} .consent{margin:0 0 8px;font:400 14px/20px var(--f-ui);color:var(--gd-ink);text-wrap:pretty;}` +
     `${T} .sig{position:relative;display:block;height:160px;border-radius:16px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);overflow:hidden;touch-action:none;cursor:crosshair;}` +
     `${T} .sig::before{content:"";position:absolute;left:24px;right:24px;bottom:44px;border-top:1px dashed var(--gd-rule);}` +
     `${T} .sig .who-signs{position:absolute;left:24px;right:24px;bottom:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);pointer-events:none;}` +
