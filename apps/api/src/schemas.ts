@@ -472,6 +472,16 @@ export const resetPasswordBody = z.object({
   newPassword: z.string().min(8).max(200),
 });
 
+export const changePasswordBody = z
+  .object({
+    currentPassword: z.string().min(1).max(200),
+    newPassword: resetPasswordBody.shape.newPassword,
+  })
+  .refine((body) => body.newPassword !== body.currentPassword, {
+    path: ['newPassword'],
+    error: 'Choose a password different from the current one',
+  });
+
 const unitPrefsSchema = z.object({
   weight: z.enum(['kg', 'lb']),
   height: z.enum(['cm', 'ft_in']),
