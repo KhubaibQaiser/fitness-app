@@ -311,7 +311,14 @@ test.describe('the server gates nothing and clears nothing', () => {
   }
 
   // The service worker must register while signed out (probe P6), and a page's files must load on /login.
-  for (const path of ['/sw.js', '/icon.png', '/manifest.webmanifest', '/']) {
+  for (const path of [
+    '/sw.js',
+    '/icon.png',
+    '/favicon.ico',
+    '/robots.txt',
+    '/manifest.webmanifest',
+    '/',
+  ]) {
     test(`a signed-out GET of ${path} is never redirected`, async ({ request }) => {
       const res = await request.get(path, { maxRedirects: 0 });
       expect(res.status() < 300 || res.status() >= 400, `${res.status()}`).toBe(true);
