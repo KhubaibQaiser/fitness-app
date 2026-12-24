@@ -267,6 +267,12 @@ export const checkInWeightLine = (
   return figure.startsWith('0') ? { kind: 'same', figure: '' } : { kind: 'change', figure };
 };
 
+export const checkInWaistCm = (text: string, units: CheckInUnits): number | null => {
+  const n = parse(text);
+  const { lo, hi } = range('waist', units);
+  return n >= lo && n <= hi ? toMetric(n, 'length', units) : null;
+};
+
 export type CheckInBody = {
   vitals: Record<string, number>;
   adherenceRating: 1 | 2 | 3 | 4 | 5;
@@ -286,6 +292,33 @@ export const checkInPayload = (v: CheckInValues, units: CheckInUnits): CheckInBo
   }
   const notes = v.notes.trim();
   return { vitals, adherenceRating: v.adherence, ...(notes === '' ? {} : { coachNotes: notes }) };
+};
+
+const storedStep = (id: CheckInFieldId) => (CHECK_IN_FIELDS[id].kind === 'weight' ? 0.01 : 0.1);
+
+export const holdsCheckIn = (row: CheckIn, sent: CheckInBody): boolean => {
+  const stored: Record<CheckInFieldId, number | null | undefined> = {
+    weight: row.weightKg,
+    rhr: row.restingHr,
+    sys: row.bpSystolic,
+    dia: row.bpDiastolic,
+    fat: row.bodyFatPct,
+    muscle: row.muscleMassKg,
+    waist: row.waistCm,
+    hip: row.hipCm,
+    chest: row.chestCm,
+  };
+  const sameReading = (id: CheckInFieldId) => {
+    const was = stored[id];
+    const now = sent.vitals[CHECK_IN_FIELDS[id].key];
+    if (was == null || now === undefined) return was == null && now === undefined;
+    return Math.abs(was - now) <= storedStep(id) / 2 + 1e-6;
+  };
+  return (
+    row.adherenceRating === sent.adherenceRating &&
+    (row.coachNotes ?? '') === (sent.coachNotes ?? '') &&
+    ORDER.every(sameReading)
+  );
 };
 
 export type CheckInEditBody = {
