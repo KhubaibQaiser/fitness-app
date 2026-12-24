@@ -375,3 +375,72 @@ describe('migration 0024 (user_identities)', () => {
     ]);
   });
 });
+
+describe('migration 0025 (sessions.org_id)', () => {
+  const SESSION = '00000000-0000-7000-8000-00000000000d';
+  const NEXT_SESSION = '00000000-0000-7000-8000-00000000000e';
+
+  const migrated = async () => {
+    const client = new PGlite();
+    const pglite = drizzle(client);
+    const upTo24 = migrationsUpTo(24);
+    await migrate(pglite, { migrationsFolder: upTo24 });
+    rmSync(upTo24, { recursive: true });
+    await client.exec(`
+      insert into organizations (id, name) values ('${ORG}', 'Org');
+      insert into users (id, name) values ('${USER}', 'Coach');
+    `);
+    const storeAsTheRunningApi = (id: string) =>
+      client.query(
+        `insert into sessions (id, family_id, user_id, refresh_token_hash, expires_at)
+         values ($1, $1, $2, $3, '2026-12-24T00:00:00Z')`,
+        [id, USER, `hash of ${id}`],
+      );
+    await storeAsTheRunningApi(SESSION);
+    const before = (await client.query<object>('select * from sessions')).rows;
+    await migrate(pglite, { migrationsFolder });
+    return { client, storeAsTheRunningApi, before };
+  };
+
+  it('leaves the sessions of a live database as they were, with no organization', async () => {
+    const { client, before } = await migrated();
+    expect(before).toHaveLength(1);
+    expect((await client.query('select * from sessions')).rows).toEqual(
+      before.map((row) => ({ ...row, org_id: null })),
+    );
+  });
+
+  it('still takes a session the way the running API stores one', async () => {
+    const { client, storeAsTheRunningApi } = await migrated();
+    await storeAsTheRunningApi(NEXT_SESSION);
+    const { rows } = await client.query('select org_id from sessions where id = $1', [
+      NEXT_SESSION,
+    ]);
+    expect(rows).toEqual([{ org_id: null }]);
+  });
+
+  it('takes an organization, and refuses an unknown one', async () => {
+    const { client } = await migrated();
+    const setOrg = (orgId: string) =>
+      client.query<{ org_id: string }>('update sessions set org_id = $1 returning org_id', [orgId]);
+    expect((await setOrg(ORG)).rows).toEqual([{ org_id: ORG }]);
+    await expect(setOrg('00000000-0000-7000-8000-00000000000f')).rejects.toMatchObject({
+      code: '23503',
+      constraint: 'sessions_org_id_organizations_id_fk',
+    });
+  });
+
+  it('checks and indexes the new foreign key', async () => {
+    const { client } = await migrated();
+    const key = await client.query(
+      "select convalidated from pg_constraint where conname = 'sessions_org_id_organizations_id_fk'",
+    );
+    expect(key.rows).toEqual([{ convalidated: true }]);
+    const { rows } = await client.query(
+      "select indexdef from pg_indexes where indexname = 'sessions_org_idx'",
+    );
+    expect(rows).toEqual([
+      { indexdef: 'CREATE INDEX sessions_org_idx ON public.sessions USING btree (org_id)' },
+    ]);
+  });
+});
