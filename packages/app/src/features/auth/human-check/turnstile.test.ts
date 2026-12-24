@@ -4,6 +4,7 @@ import type { TurnstileOptions } from './turnstile';
 const render = vi.fn<(host: unknown, options: TurnstileOptions) => string | undefined>();
 const remove = vi.fn();
 const onShown = vi.fn();
+const frame = {};
 const scripts: { src: string; onload?: () => void; onerror?: () => void; remove: () => void }[] =
   [];
 const widget = () => {
@@ -20,7 +21,10 @@ const loaded = async () => {
 const load = async () => await import('./turnstile');
 const start = async (width = 334, signal = new AbortController().signal) => {
   const { askTurnstile } = await load();
-  const host = { getBoundingClientRect: () => ({ width }) } as HTMLElement;
+  const host = {
+    getBoundingClientRect: () => ({ width }),
+    contains: (node: unknown) => node === frame,
+  } as HTMLElement;
   const token = askTurnstile({
     host,
     siteKey: 'site-key',
@@ -81,7 +85,7 @@ describe('askTurnstile', () => {
     widget().callback('token-1');
     expect(await settled).toEqual({ value: 'token-1' });
     expect(remove).toHaveBeenCalledExactlyOnceWith('widget-1');
-    expect(onShown).toHaveBeenLastCalledWith(null);
+    expect(onShown).toHaveBeenLastCalledWith(null, false);
   });
 
   it('shows the box only once a person has to act, and then waits for them', async () => {
@@ -90,12 +94,23 @@ describe('askTurnstile', () => {
     expect(onShown).not.toHaveBeenCalled();
     expect(widget().size).toBe('compact');
     widget()['before-interactive-callback']();
-    expect(onShown).toHaveBeenLastCalledWith('compact');
+    expect(onShown).toHaveBeenLastCalledWith('compact', false);
     await vi.advanceTimersByTimeAsync(120_000);
     expect(remove).not.toHaveBeenCalled();
     widget()['after-interactive-callback']();
     widget().callback('token-2');
     expect(await settled).toEqual({ value: 'token-2' });
+  });
+
+  it('says when the box goes away with the keyboard focus in it', async () => {
+    const { settled } = await start();
+    await loaded();
+    widget()['before-interactive-callback']();
+    Object.assign(document, { activeElement: frame });
+    remove.mockImplementation(() => Object.assign(document, { activeElement: null }));
+    widget()['timeout-callback']();
+    await refused(settled);
+    expect(onShown).toHaveBeenLastCalledWith(null, true);
   });
 
   it.each(['error-callback', 'timeout-callback', 'unsupported-callback'] as const)(

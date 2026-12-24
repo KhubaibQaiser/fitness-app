@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { nameAndCode } from '@gymos/db';
 
 export type HumanAction = 'signup' | 'forgot' | 'signin';
 export type HumanVerdict = 'passed' | 'refused' | 'unavailable';
@@ -18,7 +19,15 @@ const answerSchema = z.object({
 });
 
 export const createHumanCheck =
-  (secret: string, fetcher: typeof fetch = fetch): HumanCheck =>
+  ({
+    secret,
+    live,
+    fetcher = fetch,
+  }: {
+    secret: string;
+    live: boolean;
+    fetcher?: typeof fetch;
+  }): HumanCheck =>
   async (token, action) => {
     const unavailable = (detail: object): HumanVerdict => {
       console.error('[auth.humanCheck] failed', {
@@ -36,13 +45,15 @@ export const createHumanCheck =
         signal: AbortSignal.timeout(SITEVERIFY_TIMEOUT_MS),
       });
       const answer = answerSchema.parse(await response.json());
-      if (answer.success)
-        return answer.action === undefined || answer.action === action ? 'passed' : 'refused';
+      if (answer.success) {
+        const testKey = !live && answer.action === undefined;
+        return testKey || answer.action === action ? 'passed' : 'refused';
+      }
       const codes = answer['error-codes'];
       return codes.length > 0 && codes.every((code) => TOKEN_ERRORS.has(code))
         ? 'refused'
         : unavailable({ codes });
     } catch (cause) {
-      return unavailable({ cause });
+      return unavailable({ cause: nameAndCode(cause) });
     }
   };

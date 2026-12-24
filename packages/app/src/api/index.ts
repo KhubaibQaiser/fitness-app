@@ -60,6 +60,9 @@ export const useMe = () => useQuery(meQueryOptions());
 export const publicConfigQueryOptions = () =>
   queryOptions({ queryKey: qk.config, queryFn: api.publicConfig, staleTime: 300_000 });
 
+export const freshPublicConfigQueryOptions = () =>
+  queryOptions({ queryKey: qk.config, queryFn: api.freshPublicConfig, staleTime: 0 });
+
 export const usePublicConfig = () => useQuery(publicConfigQueryOptions());
 
 export const useUpdateMe = () => {

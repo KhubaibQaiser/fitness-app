@@ -342,7 +342,7 @@ Cloudflare Turnstile, approved by Khubaib on 2026-12-25 ("Only when needed", "Ro
 
 - Asked on submit at create account and forgot password (and "Resend code" after it). At sign in only when the server asks for it. Its script loads then, not with the page.
 - Most coaches see nothing: the primary shows its waiting state while the check runs. The box appears only when Cloudflare needs a tick, directly above the primary: full width by 65, or 150 by 140 centred where there is less than 300 of room. Radius 16, clipped, with 8 more above and below than the panel's gap (16 above, 20 below; Khubaib, 2026-12-25). Its theme follows the app's.
-- When it appears the polite region says "Confirm you're a person to go on." The box is a group named "Check that you're a person", before the primary in the tab order. It goes away once answered, or when the coach moves to another form.
+- When it appears the polite region says "Confirm you're a person to go on." The box is a group named "Check that you're a person", before the primary in the tab order. While it shows, the panel's links work, and moving to another form takes it away. It also goes away once answered; if the keyboard focus was in it, focus goes to the panel.
 - It fails when Cloudflare reports an error, when a shown box is not answered, or after 20 seconds with no answer. The notice then shows (10.3) and what was typed stays.
 
 ## 6. States

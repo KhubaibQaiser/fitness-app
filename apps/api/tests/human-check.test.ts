@@ -111,7 +111,7 @@ describe('sign in', () => {
   const wrong = { email: COACH, password: 'not-the-password' };
   const right = { email: COACH, password: PASSWORD };
 
-  it('asks after three failures for the account, from any address, and not before', async () => {
+  it('asks for the check after repeated failures on an account', async () => {
     for (const n of [1, 2, 3])
       expect(await answer(await post('login', wrong, `203.0.113.${n}`))).toEqual([
         401,
@@ -127,7 +127,7 @@ describe('sign in', () => {
     expect((await post('login', right, '203.0.113.4')).status).toBe(200);
   });
 
-  it('asks after three failures from one address over different accounts', async () => {
+  it('asks for the check after repeated failures from an address', async () => {
     for (const n of [1, 2, 3])
       await post('login', { ...wrong, email: `nobody${n}@example.com` }, '203.0.113.7');
     expect(await answer(await post('login', right, '203.0.113.7'))).toEqual([
@@ -144,7 +144,7 @@ describe('sign in', () => {
     expect((await post('login', right, '203.0.113.7')).status).toBe(403);
   });
 
-  it('forgets failures after 15 minutes', async () => {
+  it('forgets old failures', async () => {
     for (const n of [1, 2, 3]) await post('login', wrong, `203.0.113.${n}`);
     await db
       .update(s.rateLimits)
@@ -152,7 +152,7 @@ describe('sign in', () => {
     expect((await post('login', right, '203.0.113.4')).status).toBe(200);
   });
 
-  it('does not keep a shared address waiting for a check on failures spread over time', async () => {
+  it('counts only recent failures', async () => {
     for (const n of [1, 2, 3]) {
       await post('login', { ...wrong, email: `nobody${n}@example.com` }, '203.0.113.7');
       await db
@@ -188,7 +188,7 @@ it('asks for nothing where the check is off', async () => {
 
 describe('createHumanCheck', () => {
   const fetcher = vi.fn<typeof fetch>();
-  const human = createHumanCheck('the-secret', fetcher);
+  const human = createHumanCheck({ secret: 'the-secret', live: true, fetcher });
   const says = (body: object, status = 200) =>
     fetcher.mockResolvedValueOnce(Response.json(body, { status }));
   beforeEach(() => {
@@ -215,6 +215,14 @@ describe('createHumanCheck', () => {
     expect(await human('tok', 'signup')).toBe('refused');
   });
 
+  it('refuses a live token that names no form; the local test keys never name one', async () => {
+    says({ success: true });
+    expect(await human('tok', 'signup')).toBe('refused');
+    says({ success: true });
+    const local = createHumanCheck({ secret: 'the-secret', live: false, fetcher });
+    expect(await local('tok', 'signup')).toBe('passed');
+  });
+
   it('says it is unavailable, and logs no secret or token, when Cloudflare cannot answer', async () => {
     fetcher.mockRejectedValueOnce(new TypeError('fetch failed'));
     expect(await human('tok', 'signup')).toBe('unavailable');
@@ -228,5 +236,9 @@ describe('createHumanCheck', () => {
     expect(vi.mocked(console.error)).toHaveBeenCalledTimes(4);
     expect(logged).not.toContain('the-secret');
     expect(logged).not.toContain('"tok"');
+    expect(logged).not.toContain('<html>');
+    expect(vi.mocked(console.error).mock.calls[0]?.[1]).toMatchObject({
+      cause: { name: 'TypeError' },
+    });
   });
 });

@@ -5,25 +5,32 @@ import type * as Turnstile from './turnstile';
 
 type Mocks = {
   config: { turnstileSiteKey?: string };
+  fresh: { turnstileSiteKey?: string };
   ask: Mock<typeof Turnstile.askTurnstile>;
 };
-const mocks = vi.hoisted((): Mocks => ({ config: {}, ask: vi.fn() }));
+const mocks = vi.hoisted((): Mocks => ({ config: {}, fresh: {}, ask: vi.fn() }));
 vi.mock(
   'react',
   async () => (await import('../../../glass-deck/fake-react-test-runtime')).fakeReact,
 );
 vi.mock('@tanstack/react-query', () => ({
-  useQueryClient: () => ({ query: () => Promise.resolve(mocks.config) }),
+  useQueryClient: () => ({
+    query: (options: { fresh?: true }) =>
+      Promise.resolve(options.fresh === true ? mocks.fresh : mocks.config),
+  }),
 }));
-vi.mock('../../../api', () => ({ publicConfigQueryOptions: () => ({}) }));
+vi.mock('../../../api', () => ({
+  publicConfigQueryOptions: () => ({}),
+  freshPublicConfigQueryOptions: () => ({ fresh: true }),
+}));
 vi.mock('./turnstile', () => ({ askTurnstile: mocks.ask }));
 const box = new EventTarget();
 vi.stubGlobal('HTMLElement', EventTarget);
 
 const { useHumanCheck } = await import('./use-human-check');
-const onNeeded = vi.fn();
+const onBox = vi.fn();
 const draw = (view: AuthView = 'reset') => {
-  const check = render(() => useHumanCheck(view, onNeeded));
+  const check = render(() => useHumanCheck(view, onBox));
   Object.assign(check.slot, { current: box });
   commit();
   return check;
@@ -32,7 +39,8 @@ const signals = () => mocks.ask.mock.calls.map(([options]) => options.signal.abo
 
 beforeEach(() => {
   resetRuntime();
-  onNeeded.mockReset();
+  onBox.mockReset();
+  mocks.fresh = {};
   mocks.config = { turnstileSiteKey: 'site-key' };
   mocks.ask.mockReset().mockReturnValue(new Promise(() => undefined));
 });
@@ -46,15 +54,25 @@ describe('useHumanCheck', () => {
 
   it('gives the token, and says when a person has to act', async () => {
     mocks.ask.mockImplementation(({ onShown }) => {
-      onShown('flexible');
+      onShown('flexible', false);
       return Promise.resolve('token');
     });
     expect(await draw().ask('forgot')).toBe('token');
     expect(mocks.ask).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ siteKey: 'site-key', action: 'forgot' }),
     );
-    expect(onNeeded).toHaveBeenCalledOnce();
+    expect(onBox).toHaveBeenCalledExactlyOnceWith({ shown: true, heldFocus: false });
     expect(draw().shown).toBe('flexible');
+  });
+
+  it('reads the settings once more when the server wants the check and there was no key', async () => {
+    mocks.config = {};
+    mocks.fresh = { turnstileSiteKey: 'new-key' };
+    mocks.ask.mockResolvedValue('token');
+    expect(await draw().ask('forgot', true)).toBe('token');
+    expect(mocks.ask).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ siteKey: 'new-key' }),
+    );
   });
 
   it('stops when the coach moves to another form', async () => {

@@ -31,7 +31,9 @@ const screen = (start: AuthState) => {
     resetPassword: vi.fn(() => Promise.resolve({ ok: true })),
   };
   const rememberEmail = vi.fn();
-  const human = vi.fn((_action: string): Promise<string | undefined> => Promise.resolve('person'));
+  const human = vi.fn((_action: string, _wanted?: boolean): Promise<string | undefined> =>
+    Promise.resolve('person'),
+  );
   const deps: AuthFlowDeps = {
     api,
     human,
@@ -390,12 +392,31 @@ describe('the check that a person is there', () => {
     const s = screen(signin);
     s.api.login.mockRejectedValueOnce(required);
     await authSubmit(s.deps);
-    expect(s.human.mock.calls).toEqual([['signin']]);
+    expect(s.human.mock.calls).toEqual([['signin', true]]);
     expect(s.api.login.mock.calls).toEqual([
       ['coach@example.com', 'correct-horse'],
       ['coach@example.com', 'correct-horse', 'person'],
     ]);
     expect(s.log).toContain('signedIn');
+  });
+
+  it('is asked once more when the app did not know the server wants it', async () => {
+    const s = screen(forgot);
+    s.human.mockResolvedValueOnce(undefined);
+    s.api.forgotPassword.mockRejectedValueOnce(required);
+    await authSubmit(s.deps);
+    expect(s.human.mock.calls).toEqual([['forgot'], ['forgot', true]]);
+    expect(s.api.forgotPassword.mock.calls.at(-1)).toEqual(['coach@example.com', 'person']);
+    expect(s.world.state.view).toBe('reset');
+  });
+
+  it('is not asked again when the server still wants it after an answer', async () => {
+    const s = screen(forgot);
+    s.api.forgotPassword.mockRejectedValue(required);
+    await authSubmit(s.deps);
+    expect(s.api.forgotPassword).toHaveBeenCalledOnce();
+    expect(s.world.state.phase).toBe('idle');
+    expect(s.world.state.notice).not.toBeNull();
   });
 
   it('that fails makes no call, says so and keeps what was typed', async () => {

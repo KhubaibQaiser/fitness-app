@@ -17,7 +17,7 @@ export type AuthApi = {
 
 export type AuthFlowDeps = {
   api: AuthApi;
-  human: (action: HumanAction) => Promise<string | undefined>;
+  human: (action: HumanAction, wanted?: boolean) => Promise<string | undefined>;
   /**
    * The screen's state as it is now, every dispatch applied. Not a render's copy: native batches keystrokes,
    * so a press can arrive before the render that shows them, and that copy would send stale values (#562).
@@ -58,14 +58,33 @@ const OP: Record<AuthView, AuthOp> = {
 /** The calls that answer with a session, so a failure may have left a stale hint behind. */
 const SIGNS_IN: readonly AuthView[] = ['signin', 'code'];
 
-const signIn = async (d: AuthFlowDeps, email: string, password: string): Promise<AuthTokens> => {
+const askedForPerson = async <T>(
+  d: AuthFlowDeps,
+  action: HumanAction,
+  call: (humanToken?: string) => Promise<T>,
+  humanToken?: string,
+): Promise<T> => {
   try {
-    return await d.api.login(email, password);
+    return await (humanToken === undefined ? call() : call(humanToken));
   } catch (error) {
-    if (!(error instanceof ApiError) || error.code !== 'HUMAN_CHECK_REQUIRED') throw error;
-    return await d.api.login(email, password, await d.human('signin'));
+    const wanted = error instanceof ApiError && error.code === 'HUMAN_CHECK_REQUIRED';
+    if (!wanted || humanToken !== undefined) throw error;
+    const answer = await d.human(action, true);
+    if (answer === undefined) throw error;
+    return await call(answer);
   }
 };
+
+const signIn = (d: AuthFlowDeps, email: string, password: string): Promise<AuthTokens> =>
+  askedForPerson(d, 'signin', (...humanToken) => d.api.login(email, password, ...humanToken));
+
+const forgot = async (d: AuthFlowDeps, email: string): Promise<unknown> =>
+  await askedForPerson(
+    d,
+    'forgot',
+    (...humanToken) => d.api.forgotPassword(email, ...humanToken),
+    await d.human('forgot'),
+  );
 
 /**
  * Submit (auth design.md 7.4, 7.5, 7.8). Every field is checked first and no call is made with problems. The
@@ -88,19 +107,24 @@ export const authSubmit = async (d: AuthFlowDeps): Promise<void> => {
     if (from === 'signin') tokens = await signIn(d, email, values.password);
     else if (from === 'signup') {
       const joinCode = values.joinCode.trim();
-      const humanToken = await d.human('signup');
-      await d.api.signupCoachStart({
-        name: values.name.trim(),
-        email,
-        phone: values.phone.trim(),
-        password: values.password,
-        ...(joinCode.length > 0 ? { joinCode } : {}),
-        ...(humanToken === undefined ? {} : { humanToken }),
-      });
+      await askedForPerson(
+        d,
+        'signup',
+        (humanToken) =>
+          d.api.signupCoachStart({
+            name: values.name.trim(),
+            email,
+            phone: values.phone.trim(),
+            password: values.password,
+            ...(joinCode.length > 0 ? { joinCode } : {}),
+            ...(humanToken === undefined ? {} : { humanToken }),
+          }),
+        await d.human('signup'),
+      );
       next = true;
     } else if (from === 'code') tokens = await d.api.signupCoachConfirm(state.email, values.code);
     else if (from === 'forgot') {
-      await d.api.forgotPassword(email, await d.human('forgot'));
+      await forgot(d, email);
       next = true;
     } else {
       await d.api.resetPassword(state.email, values.code, values.password);
@@ -170,9 +194,7 @@ export const authResend = async (d: AuthFlowDeps): Promise<void> => {
   d.dispatch({ type: 'resend' });
   const still = d.guard();
   try {
-    await (from === 'code'
-      ? d.api.signupCoachResend(state.email)
-      : d.api.forgotPassword(state.email, await d.human('forgot')));
+    await (from === 'code' ? d.api.signupCoachResend(state.email) : forgot(d, state.email));
   } catch (error) {
     const outcome = describeAuthFailure(from === 'code' ? 'signupResend' : 'resetResend', error);
     if (still()) d.dispatch({ type: 'failed', outcome, from });

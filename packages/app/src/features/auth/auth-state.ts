@@ -1,6 +1,7 @@
 import type { GdGoPhase } from '@gymos/ui';
 import {
   AUTH_BUTTON,
+  AUTH_CHECK_NEEDED,
   AUTH_EMAIL_FORGOTTEN,
   AUTH_FIELDS,
   AUTH_NEW_CODE,
@@ -37,6 +38,7 @@ export type AuthState = {
   details: AuthValues | null;
   shake: Once<{ field: AuthField | null }>;
   resending: boolean;
+  checking: boolean;
   /** "A new code is on its way.", under the cells until an error replaces it or the form is left (5.7). */
   codeHelper: string | undefined;
   /** A reset has succeeded: the sentence on the sky says so (7.8). */
@@ -70,6 +72,7 @@ export type AuthAction =
   | { type: 'forget' }
   /** A line for the polite region that is not the form's own: Today's, when the hand-off starts (7.9). */
   | { type: 'say'; text: string }
+  | { type: 'check'; shown: boolean; heldFocus: boolean }
   | { type: 'resend' }
   | { type: 'resent'; from: AuthView };
 
@@ -96,6 +99,7 @@ export const initialAuthState = (
     details: null,
     shake: { field: null, n: 0 },
     resending: false,
+    checking: false,
     codeHelper: undefined,
     done: false,
     focus: { target: null, n: 0 },
@@ -137,6 +141,7 @@ const arrive = (
     // The details hold a password: they are kept only while the coach is on sign-up or its code step.
     details: view === 'signup' || view === 'code' ? s.details : null,
     resending: false,
+    checking: false,
     codeHelper: undefined,
     focus: focus(s, fine ? first : 'panel'),
     live: say(s, AUTH_SENTENCE[view]),
@@ -253,10 +258,18 @@ export const authReduce = (s: AuthState, a: AuthAction): AuthState => {
     }
     case 'say':
       return { ...s, live: say(s, a.text) };
+    case 'check':
+      if (a.shown === s.checking && !a.heldFocus) return s;
+      return {
+        ...s,
+        checking: a.shown,
+        ...(a.shown ? { live: say(s, AUTH_CHECK_NEEDED) } : {}),
+        ...(a.heldFocus ? { focus: focus(s, 'panel') } : {}),
+      };
     case 'forget':
       return { ...s, values: { ...s.values, password: '', code: '' }, details: null };
     case 'go': {
-      if (s.phase !== 'idle' || a.view === s.view) return s;
+      if ((s.phase !== 'idle' && !s.checking) || a.view === s.view) return s;
       const typed = AUTH_FIELDS[s.view].includes('email') ? s.values.email.trim() : '';
       return arrive(s, a.view, {
         fine: a.fine,

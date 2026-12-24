@@ -23,7 +23,6 @@ import { setSessionPresence } from '../shell/session-presence';
 import { useAfterSessionChange } from '../shell/use-after-session-change';
 import {
   AUTH_BUTTON,
-  AUTH_CHECK_NEEDED,
   AUTH_FIELDS,
   AUTH_RESET_DONE,
   AUTH_RETRY,
@@ -176,9 +175,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     // On a change of content only (7.6).
   }, [state.view]);
 
-  const humanCheck = useHumanCheck(state.view, () =>
-    dispatch({ type: 'say', text: AUTH_CHECK_NEEDED }),
-  );
+  const humanCheck = useHumanCheck(state.view, (box) => dispatch({ type: 'check', ...box }));
   const resendBusy = useRef(false);
   const beginSession = (tokens: AuthTokens) =>
     authBeginSession(tokens, {
@@ -235,9 +232,9 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     authSubmit(flow).catch(fault(store.get().view));
   };
 
-  /** A link in the panel. While a submit waits, every link does nothing (8.1). */
   const go = (to: AuthFooterLink['to']) => {
-    if (store.get().phase !== 'idle') return;
+    const { phase, checking } = store.get();
+    if (phase !== 'idle' && !checking) return;
     if (to === 'resend') return void authResend(flow).catch(fault(`${store.get().view}Resend`));
     const next = to === 'details' ? 'signup' : to;
     dispatch({ type: 'go', view: next, fine: authPointerFine(), keep: to === 'details' });

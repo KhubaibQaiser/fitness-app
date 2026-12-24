@@ -65,7 +65,7 @@ export const askTurnstile = async ({
   host: HTMLElement;
   siteKey: string;
   action: HumanAction;
-  onShown: (size: HumanCheckSize | null) => void;
+  onShown: (size: HumanCheckSize | null, heldFocus: boolean) => void;
   signal: AbortSignal;
 }): Promise<string> => {
   let done = false;
@@ -105,7 +105,7 @@ export const askTurnstile = async ({
             'unsupported-callback': () => fail('this browser is not supported'),
             'before-interactive-callback': () => {
               clearTimeout(quiet);
-              onShown(size);
+              onShown(size, false);
             },
             'after-interactive-callback': waitQuietly,
           });
@@ -117,7 +117,8 @@ export const askTurnstile = async ({
   } finally {
     done = true;
     clearTimeout(quiet);
+    const heldFocus = host.contains(document.activeElement);
     removeWidget?.();
-    onShown(null);
+    onShown(null, heldFocus);
   }
 };

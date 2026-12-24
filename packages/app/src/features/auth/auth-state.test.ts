@@ -511,3 +511,37 @@ describe('the store (#562)', () => {
     expect(store.get().values.email).toBe('co');
   });
 });
+
+describe('the box that asks for a person', () => {
+  const waiting = run(
+    start,
+    typed('email', 'coach@example.com'),
+    typed('password', 'correct-horse'),
+    { type: 'submit' },
+  );
+  const shown = run(waiting, { type: 'check', shown: true, heldFocus: false });
+
+  it('is said when it shows, and the way to another form opens with it', () => {
+    expect(shown.live.text).toBe("Confirm you're a person to go on.");
+    const forgot: Loose = { type: 'go', view: 'forgot', fine: false };
+    expect(run(waiting, forgot)).toBe(waiting);
+    const left = run(shown, forgot);
+    expect(left).toMatchObject({ view: 'forgot', phase: 'idle', checking: false });
+    expect(left.values.email).toBe('coach@example.com');
+  });
+
+  it('closes that way again once answered', () => {
+    const answered = run(shown, { type: 'check', shown: false, heldFocus: false });
+    expect(run(answered, { type: 'go', view: 'forgot', fine: false })).toBe(answered);
+    expect(answered.focus).toEqual(shown.focus);
+  });
+
+  it('gives focus to the panel when it went away with it', () => {
+    const answered = run(shown, { type: 'check', shown: false, heldFocus: true });
+    expect(answered.focus).toEqual({ target: 'panel', n: shown.focus.n + 1 });
+  });
+
+  it('changes nothing when it never showed', () => {
+    expect(run(waiting, { type: 'check', shown: false, heldFocus: false })).toBe(waiting);
+  });
+});

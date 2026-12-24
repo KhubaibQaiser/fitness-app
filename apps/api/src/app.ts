@@ -98,7 +98,12 @@ export const buildApp = ({
   const loginFailures = createFailureCounter(db);
   const humanCheck =
     humanCheckOverride ??
-    (env.TURNSTILE_SECRET_KEY === undefined ? null : createHumanCheck(env.TURNSTILE_SECRET_KEY));
+    (env.TURNSTILE_SECRET_KEY === undefined
+      ? null
+      : createHumanCheck({
+          secret: env.TURNSTILE_SECRET_KEY,
+          live: env.NODE_ENV === 'production',
+        }));
   // Callers with no trusted IP share this cap per route instead of a per-IP bucket.
   const unattributedLimiter = createDbRateLimiter(db, 60, 60_000);
   const signupIpLimiter = createDbRateLimiter(db, 5, 15 * 60_000);

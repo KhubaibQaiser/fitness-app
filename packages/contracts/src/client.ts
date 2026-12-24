@@ -165,6 +165,7 @@ type RequestOptions = {
   headers?: Record<string, string>;
   signal?: AbortSignal | undefined;
   limitMs?: number;
+  cache?: RequestCache;
 };
 
 const REQUEST_LIMIT_MS = 30_000;
@@ -467,6 +468,7 @@ const attempt = async (
     headers,
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     ...(options.signal !== undefined ? { signal: options.signal } : {}),
+    ...(options.cache !== undefined ? { cache: options.cache } : {}),
   });
   scheduleProactiveRefresh();
 
@@ -705,6 +707,11 @@ export const api = {
   },
   publicConfig: () =>
     request<T.PublicConfig>('GET', '/v1/config/public', undefined, { skipAuth: true }),
+  freshPublicConfig: () =>
+    request<T.PublicConfig>('GET', '/v1/config/public', undefined, {
+      skipAuth: true,
+      cache: 'reload',
+    }),
   me: {
     get: () => request<T.Me>('GET', '/v1/me'),
     update: (input: T.UpdateMeInput) => request<T.Me>('PATCH', '/v1/me', input),
