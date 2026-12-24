@@ -118,10 +118,15 @@ export const usePlanDeck = (clientId: string) => {
     refetching: detail.isFetching || plan.isFetching || drift.isFetching || diff.isFetching,
   });
 
+  const [held, setHeld] = useState<Extract<
+    ReturnType<typeof planDeckState>,
+    { kind: 'plan' }
+  > | null>(null);
   const [redrawn, setRedrawn] = useState(true);
   const newMeals = usePlanDeckNewMeals({
     clientId,
     read: plan.data ?? null,
+    drawn: held?.plan ?? null,
     notify: (text) => edit.notify(text),
     reload: () => retry(),
     replaced: () => {
@@ -143,7 +148,6 @@ export const usePlanDeck = (clientId: string) => {
     generating: holding || newMeals.busy,
     generateError: generate.error,
   });
-  const [held, setHeld] = useState<Extract<typeof next, { kind: 'plan' }> | null>(null);
   const stamp = usePlanDeckStamp<{ state: NonNullable<typeof held>; detail: ClientDetail }>({
     refetching: detail.isFetching || plan.isFetching || drift.isFetching,
     placed: () => {
