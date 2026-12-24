@@ -11,6 +11,9 @@ vi.mock('@gymos/ui', () => ({
 const { planDeckWebCss } = await import('./plan-deck-web-css');
 
 describe('the Plan web CSS', () => {
+  it('leaves 8 under a well heading that has an action (9.27, B17)', () => {
+    expect(planDeckWebCss()).toMatch(/\.gd-well \.hrow\{[^}]*margin-bottom:8px;\}/);
+  });
   it('a field’s placeholder is fainter than its label (O256)', () => {
     expect(planDeckWebCss()).toMatch(/\.ta::placeholder\{color:var\(--gd-placeholder\);\}/);
   });

@@ -13,7 +13,7 @@ export const gdInertClaim = (host: HTMLElement, root: HTMLElement): (() => void)
     const parent = node.parentElement;
     if (parent === null) throw new Error('gdInertClaim: the sheet is not inside the root');
     for (const sibling of Array.from(parent.children)) {
-      if (sibling === node) continue;
+      if (sibling === node || sibling.matches('[aria-live]')) continue;
       const held = claims.get(sibling) ?? { count: 0, was: (sibling as HTMLElement).inert };
       held.count += 1;
       claims.set(sibling, held);
