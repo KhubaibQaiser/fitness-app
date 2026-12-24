@@ -12,7 +12,7 @@ import {
   Text,
   YStack,
 } from '@gymos/ui';
-import type { GoalPreview } from '../../lib/goal-preview';
+import { ageYearsFromDob, type GoalPreview } from '../../lib/goal-preview';
 import { buildPreviewJourney } from '../client-journey/client-journey';
 import { ClientJourneyMap } from '../client-journey/client-journey-map';
 import { GoalEnergySummary } from './goal-energy-summary';
@@ -54,11 +54,15 @@ export const StepSign = ({
 
   return (
     <YStack gap="7">
+      <StaggerItem index={0}>
+        <OnboardingClientSummary
+          draft={draft}
+          prefs={prefs}
+          ageYears={ageYearsFromDob(draft.dob)}
+        />
+      </StaggerItem>
       {preview !== null ? (
         <>
-          <StaggerItem index={0}>
-            <OnboardingClientSummary draft={draft} prefs={prefs} ageYears={preview.ageYears} />
-          </StaggerItem>
           <StaggerItem index={1}>
             <OnboardingGoalSummary draft={draft} prefs={prefs} preview={preview} />
           </StaggerItem>

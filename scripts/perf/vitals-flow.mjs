@@ -63,7 +63,7 @@ try {
   const { email, password } = coachCredentials();
   await page.goto(base + '/login');
   await page.waitForLoadState('networkidle');
-  await page.getByLabel('Email').fill(email);
+  await page.getByRole('textbox', { name: 'Email' }).fill(email);
   await page.getByPlaceholder('Your password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));

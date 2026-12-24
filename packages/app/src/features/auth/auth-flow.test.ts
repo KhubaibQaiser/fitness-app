@@ -29,6 +29,7 @@ const screen = (start: AuthState) => {
     forgotPassword: vi.fn(() => Promise.resolve({ ok: true })),
     resetPassword: vi.fn(() => Promise.resolve({ ok: true })),
   };
+  const rememberEmail = vi.fn();
   const deps: AuthFlowDeps = {
     api,
     state: () => world.state,
@@ -47,6 +48,7 @@ const screen = (start: AuthState) => {
       log.push(`wait ${ms}`);
       return Promise.resolve();
     },
+    rememberEmail,
     clearSession: () => log.push('clearSession'),
     begin: () => log.push('begin'),
     // The session replaces the auth screen: the route changes on the web, the root guard acts on native.
@@ -57,7 +59,7 @@ const screen = (start: AuthState) => {
     leaving: () => false,
     callOff: () => log.push('calledOff'),
   };
-  return { world, log, api, deps };
+  return { world, log, api, deps, rememberEmail };
 };
 const typed = (state: AuthState, values: Record<string, string>) =>
   Object.entries(values).reduce(
@@ -96,6 +98,22 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
       'wait 8000',
     ]);
   });
+  it('a sign-in with "Remember my email" ticked keeps the email that was sent, and nothing else', async () => {
+    const s = screen(authReduce(signin, { type: 'remember', on: true }));
+    await authSubmit(s.deps);
+    expect(s.rememberEmail.mock.calls).toEqual([['coach@example.com']]);
+  });
+  it('a sign-in with it unticked removes an older one', async () => {
+    const s = screen(signin);
+    await authSubmit(s.deps);
+    expect(s.rememberEmail.mock.calls).toEqual([['']]);
+  });
+  it('a failed sign-in keeps and removes nothing', async () => {
+    const s = screen(authReduce(signin, { type: 'remember', on: true }));
+    s.api.login.mockRejectedValue(new ApiError(401, 'INVALID_CREDENTIALS', 't'));
+    await authSubmit(s.deps);
+    expect(s.rememberEmail).not.toHaveBeenCalled();
+  });
   it('a reset holds 700 ms so the sentence can be read', async () => {
     const reset = typed(
       authReduce(
@@ -119,6 +137,7 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
       'correct-horse',
     );
     expect(s.log).toEqual(['submit', 'succeeded', 'begin', 'wait 700', 'signedIn', 'wait 8000']);
+    expect(s.rememberEmail).not.toHaveBeenCalled();
     // The reset goes through, the sign-in after it does not: on to sign in, and the reset form shows no failure.
     const t = screen(reset);
     t.api.login.mockRejectedValue(new ApiError(500, 'X', 't'));
