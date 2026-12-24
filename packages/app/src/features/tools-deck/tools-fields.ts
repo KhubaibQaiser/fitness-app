@@ -1,5 +1,5 @@
 import { kgToLb, parseWeight, type UnitPrefs } from '@gymos/core/units';
-import { HEIGHT_ENDS, INCHES_SENTENCE, readHeight } from '../../lib/height-schema';
+import { HEIGHT_ENDS, INCHES_RANGE, INCHES_SENTENCE, readHeight } from '../../lib/height-schema';
 
 /** Every number field on the Tools screen (Tools 5.5, 5.8). */
 export type ToolsFieldId = 'weight' | 'age' | 'heightCm' | 'heightFt' | 'heightIn' | 'kcal';
@@ -82,6 +82,7 @@ const asks = (id: ToolsFieldId, units: UnitPrefs): { word: string; range: string
     };
   if (id === 'age') return { word: 'age', range: `from ${AGE.min} to ${AGE.max}` };
   if (id === 'kcal') return { word: 'daily calories', range: 'above 0' };
+  if (id === 'heightIn') return { word: 'inches', range: INCHES_RANGE };
   const { from, to } = HEIGHT_ENDS[units.height];
   return { word: 'height', range: `from ${from} to ${to}` };
 };

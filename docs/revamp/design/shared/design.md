@@ -1283,7 +1283,7 @@ Around it: a value line above (`vl`: 500 16/20 `ink`, a secondary part 400 `ink-
 
 ### 9.36 The unit in a field well's label row
 
-Introduced by Tools. The field well (9.11) with its unit at the right end of the label row, so the value has the whole well: `position: absolute; right: 16px; top: 8px`, 400 12/16 `ink-2`, no pointer events, hidden from assistive technology (`aria-hidden`). The label carries the unit for screen readers in a hidden span (", in kg", ", in years", ", in feet", ", in inches", ", in cm", ", in kcal"). Source: `.un`, `fld()`.
+Introduced by Tools. The field well (9.11) with its unit at the right end of the label row, so the value has the whole well: `position: absolute; right: 16px; top: 8px`, 400 12/16 `ink-2`, no pointer events, hidden from assistive technology (`aria-hidden`). The label carries the unit for screen readers in a hidden span (", in kg", ", in years", ", in cm", ", in kcal"). Source: `.un`, `fld()`.
 
 **Height in feet and inches** (Khubaib, 2026-12-24): one well with two inputs, `GdHeightField`, used by Tools and New client. The label "Height" sits in the label row; each input has half the well, with its unit at the half's right end on the value's line (32 from the top, 16 in), and a 1 × 20 px line in `rule` stands between them, 28 from the top. The focus ring, the fill and the error edge are the whole well's. For screen readers it is a group named "Height" holding "Feet" and "Inches".
 

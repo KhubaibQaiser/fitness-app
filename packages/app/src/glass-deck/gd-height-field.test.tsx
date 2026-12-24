@@ -6,17 +6,22 @@ import { GdHeightField } from './gd-height-field';
 
 type Props = { children?: ReactNode; style?: unknown } & Record<string, unknown>;
 
+type Input = { 'aria-label': string; onChangeText: (text: string) => void; onBlur: () => void };
+const inputs = vi.hoisted((): Input[] => []);
+
 vi.mock('react-native', () => ({
   View: ({ children, style: _style, ...rest }: Props) => <section {...rest}>{children}</section>,
   Text: ({ children, style: _style, ...rest }: Props) => <span {...rest}>{children}</span>,
   TextInput: ({
     style: _style,
-    onChangeText: _change,
     inputMode: _mode,
-    returnKeyType: _key,
-    onSubmitEditing: _submit,
+    onChangeText,
+    onBlur,
     ...rest
-  }: Props & Record<string, unknown>) => <input readOnly {...rest} />,
+  }: Props & Input) => {
+    inputs.push({ 'aria-label': rest['aria-label'], onChangeText, onBlur });
+    return <input readOnly {...rest} />;
+  },
 }));
 vi.mock('tamagui', () => ({
   View: ({ children, style }: Props) => <main style={style as object}>{children}</main>,
@@ -35,6 +40,8 @@ vi.mock('./use-gd-field', () => ({
     fieldFill: 'white',
     reduced: false,
     focused: false,
+    onFocus: () => undefined,
+    onBlur: () => undefined,
     edge: group.invalid ? 'red' : undefined,
     a11y: { 'aria-invalid': group.invalid, 'aria-describedby': group.lineId },
     text: { label: {}, value: {}, unit: {} },
@@ -54,6 +61,33 @@ const draw = (invalid = false) =>
   );
 
 describe('GdHeightField', () => {
+  it('hands each half its own typing and leaving', () => {
+    const heard: string[] = [];
+    const part = (name: string) => {
+      const found = inputs.find((input) => input['aria-label'] === name);
+      if (found === undefined) throw new Error(`no ${name} input`);
+      return found;
+    };
+    inputs.length = 0;
+    renderToStaticMarkup(
+      <GdHeightField
+        id="tools-height"
+        feet=""
+        inches=""
+        onFeet={(text) => heard.push(`feet ${text}`)}
+        onInches={(text) => heard.push(`inches ${text}`)}
+        onBlurFeet={() => heard.push('left feet')}
+        onBlurInches={() => heard.push('left inches')}
+        group={{ invalid: false, lineId: 'line' }}
+      />,
+    );
+    part('Feet').onChangeText('6');
+    part('Feet').onBlur();
+    part('Inches').onChangeText('2');
+    part('Inches').onBlur();
+    expect(heard).toEqual(['feet 6', 'left feet', 'inches 2', 'left inches']);
+  });
+
   it('is one group named Height with a Feet and an Inches input', () => {
     const html = draw();
     expect(html).toContain('role="group" aria-label="Height"');

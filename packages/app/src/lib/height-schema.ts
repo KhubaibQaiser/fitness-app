@@ -11,7 +11,8 @@ export const HEIGHT_ENDS = {
   ft_in: { from: '3 ft 4 in', to: `${FEET.max} ft ${INCHES.max} in` },
 } as const satisfies Record<HeightUnit, { from: string; to: string }>;
 
-export const INCHES_SENTENCE = `Inches go from ${INCHES.min} to ${INCHES.max}.`;
+export const INCHES_RANGE = `from ${INCHES.min} to ${INCHES.max}`;
+export const INCHES_SENTENCE = `Inches go ${INCHES_RANGE}.`;
 
 const typedNumber = z.string().trim().min(1).transform(Number);
 const typedNumberOrZero = z.string().trim().transform(Number);

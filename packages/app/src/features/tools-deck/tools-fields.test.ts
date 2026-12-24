@@ -95,7 +95,10 @@ describe('the group error line (shared 9.37, Tools 5.5)', () => {
       'Weight needs a number from 20 to 400 kg, age from 10 to 120 and height from 100 to 305 cm.',
     );
     expect(toolsGroupError(['heightFt', 'heightIn', 'weight'], IMPERIAL)).toBe(
-      'Weight needs a number from 45 to 881 lb and height from 3 ft 4 in to 8 ft 11.9 in.',
+      'Weight needs a number from 45 to 881 lb, height from 3 ft 4 in to 8 ft 11.9 in and inches from 0 to 11.9.',
+    );
+    expect(toolsGroupError(['weight', 'heightIn'], IMPERIAL)).toBe(
+      'Weight needs a number from 45 to 881 lb and inches from 0 to 11.9.',
     );
   });
 
