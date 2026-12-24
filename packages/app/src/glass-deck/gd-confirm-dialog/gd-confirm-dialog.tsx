@@ -8,6 +8,8 @@ import { useGdConfirmDialog } from './use-gd-confirm-dialog';
 
 export const GdConfirmDialog = ({
   open,
+  calm = false,
+  keepOff = false,
   title,
   line,
   keepLabel,
@@ -16,6 +18,8 @@ export const GdConfirmDialog = ({
   onDrop,
 }: {
   open: boolean;
+  calm?: boolean;
+  keepOff?: boolean;
   title: string;
   line: string;
   keepLabel: string;
@@ -43,12 +47,20 @@ export const GdConfirmDialog = ({
           className="gd-ask-in"
         >
           <h2 id={d.titleId}>{title}</h2>
-          <p id={d.lineId}>{line}</p>
+          <p id={d.lineId} aria-live="polite">
+            {line}
+          </p>
           <span className="gd-ask-b">
-            <button ref={d.keepRef} type="button" className="keep" onClick={onKeep}>
+            <button
+              ref={d.keepRef}
+              type="button"
+              className="keep"
+              aria-disabled={keepOff || undefined}
+              onClick={onKeep}
+            >
               {keepLabel}
             </button>
-            <button type="button" className="drop" onClick={onDrop}>
+            <button type="button" className={calm ? 'gd-ask-go' : 'drop'} onClick={onDrop}>
               {dropLabel}
             </button>
           </span>
