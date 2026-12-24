@@ -3,7 +3,7 @@ import { type Context } from 'hono';
 import { type Principal } from '@gymos/modules/identity';
 import * as dto from './schemas';
 
-export type GymosVars = { requestId: string; principal: Principal };
+export type GymosVars = { requestId: string; principal: Principal; sessionId: string };
 export type AppContext = Context<{ Variables: GymosVars }>;
 export type GymosApp = OpenAPIHono<{ Variables: GymosVars }>;
 

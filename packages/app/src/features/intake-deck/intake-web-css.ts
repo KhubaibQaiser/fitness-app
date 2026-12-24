@@ -108,7 +108,7 @@ export const intakeWebCss = (): string => {
     `${T} .fg>*{flex:1 1 128px;min-width:0;}` +
     `${T} .fg .hp{flex:2 1 200px;}${T} .hp .fg{margin-top:0;}` +
     `${T} .sub{display:block;margin:14px 0 6px;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
-    `${T} .sx{margin-top:6px;}` +
+    `${T} .sub.sx{margin-top:6px;}` +
     `${T} .msg{display:flex;gap:6px;padding:4px 16px 0;font:500 14px/20px var(--f-ui);color:var(--gd-flag);}` +
     `${T} .msg:empty{display:none;}${T} .msg .i{margin-top:2px;}` +
     `${T} .msg.in{animation:gd-intake-drop var(--t-move) ${OUT};}` +

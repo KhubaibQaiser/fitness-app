@@ -17,9 +17,8 @@ export type FoodSeed = {
   /**
    * Realistic single-item serving ceiling, in native `servingUnits[0]` units
    * (ADR-0015 D1) — e.g. 3 for an egg (piece = 50g ⇒ 150g ceiling). Omitted
-   * foods fall back to the solver's conservative default; explicit values
-   * below are a first pass for the foods called out by the reported
-   * complaint, not a full nutrition-literate catalog review (that review is
+   * foods fall back to the solver's conservative default; the values below
+   * are a first pass (O527), not a nutrition-literate catalog review (that review is
    * a tracked follow-up, not something to silently skip — see ADR-0015's
    * blocking issue #2).
    */
@@ -77,6 +76,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 1,
     prepTimeMin: 25,
     servingUnits: [{ name: 'cup', grams: 200 }],
+    maxUnits: 2,
   },
   {
     name: 'Daal chana (cooked)',
@@ -90,6 +90,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 1,
     prepTimeMin: 30,
     servingUnits: [{ name: 'cup', grams: 200 }],
+    maxUnits: 2,
   },
   {
     name: 'Roti (whole wheat)',
@@ -103,6 +104,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 1,
     prepTimeMin: 10,
     servingUnits: [{ name: 'roti', grams: 40 }],
+    maxUnits: 4,
   },
   {
     name: 'White rice (cooked)',
@@ -129,6 +131,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 2,
     prepTimeMin: 25,
     servingUnits: [{ name: 'cup', grams: 195 }],
+    maxUnits: 2.5,
   },
   {
     name: 'Egg (whole, boiled)',
@@ -156,6 +159,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 1,
     prepTimeMin: 8,
     servingUnits: [{ name: 'serving', grams: 100 }],
+    maxUnits: 2,
   },
   {
     name: 'Omelette',
@@ -169,6 +173,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 1,
     prepTimeMin: 10,
     servingUnits: [{ name: 'omelette', grams: 120 }],
+    maxUnits: 2,
   },
   {
     name: 'Greek yogurt (plain)',
@@ -182,6 +187,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 2,
     prepTimeMin: 0,
     servingUnits: [{ name: 'cup', grams: 245 }],
+    maxUnits: 1.5,
   },
   {
     name: 'Granola yogurt bowl',
@@ -194,6 +200,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 2,
     prepTimeMin: 5,
     servingUnits: [{ name: 'bowl', grams: 250 }],
+    maxUnits: 1.5,
   },
   {
     name: 'Bran bread',
@@ -206,6 +213,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 1,
     prepTimeMin: 0,
     servingUnits: [{ name: 'slice', grams: 35 }],
+    maxUnits: 4,
   },
   {
     name: 'Black coffee',
@@ -218,6 +226,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 1,
     prepTimeMin: 5,
     servingUnits: [{ name: 'cup', grams: 240 }],
+    maxUnits: 2,
   },
   {
     name: 'Green tea',
@@ -230,6 +239,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 1,
     prepTimeMin: 5,
     servingUnits: [{ name: 'cup', grams: 240 }],
+    maxUnits: 2,
   },
   {
     name: 'Chai with stevia',
@@ -243,6 +253,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 1,
     prepTimeMin: 8,
     servingUnits: [{ name: 'cup', grams: 200 }],
+    maxUnits: 2,
   },
   {
     name: 'Milk (full fat)',
@@ -256,6 +267,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 1,
     prepTimeMin: 0,
     servingUnits: [{ name: 'glass', grams: 250 }],
+    maxUnits: 2,
   },
   {
     name: 'Paneer',
@@ -269,6 +281,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 2,
     prepTimeMin: 15,
     servingUnits: [{ name: 'cube', grams: 30 }],
+    maxUnits: 4,
   },
   {
     name: 'Chapli kebab',
@@ -282,6 +295,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 2,
     prepTimeMin: 25,
     servingUnits: [{ name: 'piece', grams: 100 }],
+    maxUnits: 3,
   },
   {
     name: 'Tilapia fillet (cooked)',
@@ -295,6 +309,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 2,
     prepTimeMin: 20,
     servingUnits: [{ name: 'fillet', grams: 115 }],
+    maxUnits: 3,
   },
   {
     name: 'Chicken karahi',
@@ -308,6 +323,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 2,
     prepTimeMin: 40,
     servingUnits: [{ name: 'serving', grams: 200 }],
+    maxUnits: 2,
   },
   {
     name: 'Aloo sabzi',
@@ -321,6 +337,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 1,
     prepTimeMin: 25,
     servingUnits: [{ name: 'serving', grams: 150 }],
+    maxUnits: 2,
   },
   {
     name: 'Bhindi masala',
@@ -334,6 +351,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 1,
     prepTimeMin: 25,
     servingUnits: [{ name: 'serving', grams: 150 }],
+    maxUnits: 2,
   },
   {
     name: 'Palak (cooked spinach)',
@@ -347,6 +365,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 1,
     prepTimeMin: 20,
     servingUnits: [{ name: 'serving', grams: 150 }],
+    maxUnits: 2,
   },
   {
     name: 'Kachumber salad',
@@ -360,6 +379,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 1,
     prepTimeMin: 10,
     servingUnits: [{ name: 'bowl', grams: 120 }],
+    maxUnits: 2,
   },
   {
     name: 'Banana',
@@ -373,6 +393,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 1,
     prepTimeMin: 0,
     servingUnits: [{ name: 'piece', grams: 118 }],
+    maxUnits: 2,
   },
   {
     name: 'Apple',
@@ -386,6 +407,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 1,
     prepTimeMin: 0,
     servingUnits: [{ name: 'piece', grams: 180 }],
+    maxUnits: 2,
   },
   {
     name: 'Almonds',
@@ -399,6 +421,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 3,
     prepTimeMin: 0,
     servingUnits: [{ name: 'handful', grams: 28 }],
+    maxUnits: 2,
   },
   {
     name: 'Peanut butter',
@@ -411,6 +434,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 2,
     prepTimeMin: 0,
     servingUnits: [{ name: 'tbsp', grams: 16 }],
+    maxUnits: 2,
   },
   {
     name: 'Olive oil',
@@ -450,6 +474,7 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 1,
     prepTimeMin: 10,
     servingUnits: [{ name: 'cup', grams: 80 }],
+    maxUnits: 2,
   },
   {
     name: 'Dates (khajoor)',
@@ -463,5 +488,6 @@ export const FOOD_SEED: FoodSeed[] = [
     costTier: 2,
     prepTimeMin: 0,
     servingUnits: [{ name: 'piece', grams: 7.1 }],
+    maxUnits: 4,
   },
 ];

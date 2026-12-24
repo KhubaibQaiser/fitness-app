@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
@@ -50,6 +50,13 @@ const login = async (): Promise<Tokens> => {
   return (await res.json()) as Tokens;
 };
 
+const refresh = async (refreshToken: string): Promise<Response> =>
+  await app.request('/v1/auth/refresh', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ refreshToken }),
+  });
+
 const expectProblem = async (res: Response, status: number, code: string, title: string) => {
   expect(res.status).toBe(status);
   expect(res.headers.get('content-type')).toContain('application/problem+json');
@@ -92,6 +99,7 @@ beforeAll(async () => {
   app = buildApp({ db, manifest: pilot, env: { ...env, AI_MODE: 'fallback' } });
   gate = new Hono<{ Variables: GymosVars }>();
   gate.use('/v1/*', createAuthMiddleware(db, env));
+  gate.get('/v1/session', (c) => c.json({ sessionId: c.get('sessionId') }));
   gate.get('/v1/probe', (c) => c.json({ userId: c.get('principal').userId }));
   gate.post('/v1/probe', (c) => c.json({ userId: c.get('principal').userId }));
   gate.get('/v1/config/public', (c) => c.json({ open: true }));
@@ -163,23 +171,34 @@ describe('/v1 auth middleware (ADR-0029 Z6)', () => {
     );
   });
 
-  it('answers a dead session with 401 and clears the auth cookies and the hint', async () => {
+  it('answers a rotated session with 401 and leaves the cookies of the new one alone', async () => {
     const { accessToken, refreshToken } = await login();
-    const out = await app.request('/v1/auth/logout', {
+    expect((await refresh(refreshToken)).status).toBe(200);
+    const res = await gate.request('/v1/probe', {
+      headers: { cookie: `gymos_access=${accessToken}` },
+    });
+    expect(res.headers.getSetCookie()).toEqual([]);
+    await expectProblem(res, 401, 'AUTH_REQUIRED', 'Session expired. Please sign in again');
+  });
+
+  it('answers an ended session with 401, and its next refresh clears the cookies and the hint', async () => {
+    const { accessToken, refreshToken } = await login();
+    const other = await login();
+    const out = await app.request('/v1/auth/logout-all', {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
+      headers: { authorization: `Bearer ${other.accessToken}` },
     });
     expect(out.status).toBe(200);
 
-    const res = await gate.request('/v1/probe', {
-      headers: { authorization: `Bearer ${accessToken}` },
+    const refused = await gate.request('/v1/probe', {
+      headers: { cookie: `gymos_access=${accessToken}` },
     });
-    const cookies = res.headers.getSetCookie();
+    expect(refused.headers.getSetCookie()).toEqual([]);
+    expect(refused.status).toBe(401);
+
+    const res = await refresh(refreshToken);
     for (const name of ['gymos_access', 'gymos_refresh', SESSION_HINT_COOKIE]) {
-      const cleared = cookies.find((line) => line.startsWith(`${name}=`));
-      expect(cleared, name).toBeDefined();
-      expect(cleared).toMatch(/Max-Age=0/i);
+      expect(findCookie(res, name), name).toMatch(/Max-Age=0/i);
     }
     await expectProblem(res, 401, 'AUTH_REQUIRED', 'Session expired. Please sign in again');
   });
@@ -258,6 +277,25 @@ describe('/v1 auth middleware (ADR-0029 Z6)', () => {
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({ userId });
     }
+  });
+});
+
+describe('the session id on the context', () => {
+  it('is the id of the session the access token belongs to', async () => {
+    const { accessToken, refreshToken } = await login();
+    const [row] = await db
+      .select({ id: schema.sessions.id })
+      .from(schema.sessions)
+      .where(
+        eq(
+          schema.sessions.refreshTokenHash,
+          createHash('sha256').update(refreshToken).digest('base64url'),
+        ),
+      );
+    const res = await gate.request('/v1/session', {
+      headers: { authorization: `Bearer ${accessToken}` },
+    });
+    expect(await res.json()).toEqual({ sessionId: row?.id });
   });
 });
 

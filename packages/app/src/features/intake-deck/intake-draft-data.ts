@@ -1,6 +1,7 @@
 import type { IntakeDraftData } from '@gymos/contracts';
 import { formatLength, formatWeight, type UnitPrefs } from '@gymos/core/units';
 import { ACTIVITY_LEVELS } from '../../lib/activity-levels';
+import { calendarDateOf, deviceDayOf } from '../../lib/format/dates';
 import { parseConditions } from '../client-onboarding/validate-step';
 import { intakeHeightCm, intakeMeasureCm, intakeTargetKg, intakeWeightKg } from './intake-numbers';
 import { ACTIVITY_FACTOR } from './intake-preview';
@@ -51,7 +52,22 @@ export const intakeToDraft = (v: IntakeValues, prefs: UnitPrefs): IntakeDraftDat
 
 const shown = (value: { value: number } | null) => (value === null ? '' : String(value.value));
 
-export const intakeFromDraft = (data: IntakeDraftData, prefs: UnitPrefs): IntakeValues => {
+const OLDEST_YEARS = 120;
+
+const isBirthDate = (text: string, now: Date): boolean => {
+  const born = calendarDateOf(text);
+  if (born === null) return false;
+  const today = deviceDayOf(now);
+  const oldest = new Date(today);
+  oldest.setUTCFullYear(today.getUTCFullYear() - OLDEST_YEARS);
+  return born >= oldest && born <= today;
+};
+
+export const intakeFromDraft = (
+  data: IntakeDraftData,
+  prefs: UnitPrefs,
+  today: Date,
+): IntakeValues => {
   const { client = {}, vitals = {}, goal = {}, dietary = [] } = data;
   const heightUnit = client.intake?.heightDisplayUnit ?? prefs.height;
   const weight = (kg: number | undefined) =>
@@ -60,7 +76,7 @@ export const intakeFromDraft = (data: IntakeDraftData, prefs: UnitPrefs): Intake
     ...blankIntake(heightUnit),
     name: client.name ?? '',
     sex: client.sex ?? null,
-    dob: client.dob ?? '',
+    dob: client.dob !== undefined && isBirthDate(client.dob, today) ? client.dob : '',
     phone: client.phone ?? '',
     email: client.email ?? '',
     weight: weight(vitals.weightKg),

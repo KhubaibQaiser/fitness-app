@@ -60,8 +60,7 @@ const reading = z.discriminatedUnion('flag', [
 ]);
 const item = z.object({
   clientId: z.string().min(1),
-  // A letter or a digit, as the avatar's initials take (`gd-avatar-logic.ts`): "007" is a name.
-  clientName: z.string().regex(/[\p{L}\p{N}]/u, 'a name with no letter or digit'),
+  clientName: z.string(),
   weights: z.array(z.object({ kg, at: day })),
   notes: z.array(z.object({ id: z.string(), body: z.string(), createdAt: day })),
   livePlan: z.object({ version: count, publishedAt: day }).nullable(),

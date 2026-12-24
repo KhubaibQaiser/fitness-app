@@ -277,7 +277,13 @@ export const foodsById = async (db: DbOrTx, ids: readonly string[]) => {
   if (ids.length === 0) {
     return new Map<
       string,
-      { allergenTags: string[]; per100g: s.Per100g; name: string; dietaryFlags: s.DietaryFlags }
+      {
+        allergenTags: string[];
+        per100g: s.Per100g;
+        name: string;
+        dietaryFlags: s.DietaryFlags;
+        maxUnits: number | null;
+      }
     >();
   }
   const rows = await db
@@ -287,6 +293,7 @@ export const foodsById = async (db: DbOrTx, ids: readonly string[]) => {
       allergenTags: s.foods.allergenTags,
       per100g: s.foods.per100g,
       dietaryFlags: s.foods.dietaryFlags,
+      maxUnits: s.foods.maxUnits,
     })
     .from(s.foods)
     .where(inArray(s.foods.id, [...ids]));
