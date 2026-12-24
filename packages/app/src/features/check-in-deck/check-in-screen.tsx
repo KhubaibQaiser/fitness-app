@@ -16,6 +16,7 @@ import { CheckInSky } from './check-in-sky';
 import { CheckInSummary } from './check-in-summary';
 import { CheckInWho } from './check-in-who';
 import { useCheckInBarLeave } from './use-check-in-bar-leave';
+import { useCheckInOfflineLine } from './use-check-in-offline-line';
 import { useCheckInScreen } from './use-check-in-screen';
 
 const HIDDEN = {
@@ -42,6 +43,7 @@ export const CheckInScreen = ({
   const m = useCheckInScreen({ clientId, checkInId });
   const titleId = useId();
   const leavingBar = useCheckInBarLeave(m.formOpen);
+  const offlineLine = useCheckInOfflineLine(m.offline, m.mode);
   const loading = m.mode === 'loading';
   const failed = m.mode === 'failed';
   const finished = m.mode === 'done';
@@ -56,18 +58,10 @@ export const CheckInScreen = ({
                 <CheckInHead m={m} titleId={titleId} />
                 <CheckInWho m={m} />
               </View>
-              <View role="status" className={m.offline && !failed ? 'offl on' : 'offl'}>
+              <View role="status" className={offlineLine.on ? 'offl on' : 'offl'}>
                 <View>
                   <View className="offl-in">
-                    <GdOfflinePill
-                      words={
-                        loading
-                          ? "Offline. The check-in loads when you're back online."
-                          : finished
-                            ? 'Offline. This check-in may be out of date.'
-                            : 'Offline. Fill it in now; the verdict needs a connection.'
-                      }
-                    />
+                    <GdOfflinePill words={offlineLine.words} />
                   </View>
                 </View>
               </View>

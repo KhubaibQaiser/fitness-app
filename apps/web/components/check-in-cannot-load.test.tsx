@@ -190,24 +190,31 @@ describe('the offline line of a check-in (O591)', () => {
   const FILL_IN = 'Offline. Fill it in now; the verdict needs a connection.';
   const OUT_OF_DATE = 'Offline. This check-in may be out of date.';
   const line = () => document.querySelector('.offl.on')?.textContent;
+  const leaving = () => document.querySelector('.offl:not(.on)')?.textContent;
   const online = (isOnline: boolean) => act(() => onlineManager.setOnline(isOnline));
 
   it.each([
     ['the form', null, FILL_IN],
     ['a finished check-in', 'k1', OUT_OF_DATE],
-  ])('says it loads later when offline from the start: %s', async (_name, checkInId, loaded) => {
-    answer = loadedAnswer;
-    online(false);
-    draw(checkInId);
-    expect(document.querySelector('.deck.loading')).not.toBeNull();
-    expect(line()).toBe(LOADS);
-    expect(asked).not.toHaveBeenCalled();
-    online(true);
-    expect(line()).toBeUndefined();
-    await isLoaded();
-    online(false);
-    expect(line()).toBe(loaded);
-  });
+  ])(
+    'says it loads later when offline from the start, and keeps its words while it leaves: %s',
+    async (_name, checkInId, loaded) => {
+      answer = loadedAnswer;
+      online(false);
+      draw(checkInId);
+      expect(document.querySelector('.deck.loading')).not.toBeNull();
+      expect(line()).toBe(LOADS);
+      expect(asked).not.toHaveBeenCalled();
+      online(true);
+      expect(line()).toBeUndefined();
+      await isLoaded();
+      expect(leaving()).toBe(LOADS);
+      online(false);
+      expect(line()).toBe(loaded);
+      online(true);
+      expect(leaving()).toBe(loaded);
+    },
+  );
 
   it('says it loads later when the connection goes during loading, and nothing once it failed', async () => {
     let refuse: () => void = () => undefined;
@@ -222,5 +229,6 @@ describe('the offline line of a check-in (O591)', () => {
     act(refuse);
     await failsToLoad();
     expect(line()).toBeUndefined();
+    expect(leaving()).toBe(LOADS);
   });
 });
