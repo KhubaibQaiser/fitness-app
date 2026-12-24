@@ -9,7 +9,6 @@ import { IntakeIcon } from './intake-icon';
 import type { IntakeModel } from './use-intake-screen';
 import { useIntakeStops } from './use-intake-stops';
 
-/** The level descriptions under the stops (design 5.7, O434). */
 const DESCRIPTIONS = {
   '1.2': 'Desk work and little exercise.',
   '1.375': 'Light exercise 1 to 3 days a week.',
@@ -18,10 +17,6 @@ const DESCRIPTIONS = {
   '1.9': 'Training twice a day, or a physical job.',
 } as const;
 
-/**
- * Activity (design 5.7): the adherence stops of shared 9.45 with the five levels, nothing chosen at first and
- * required; the value line, the ends, and the chosen level's description under them. No last-week tick.
- */
 export const IntakeActivity = ({ m }: { m: IntakeModel }) => {
   const lineId = useId();
   const at = ACTIVITY_LEVELS.findIndex((a) => a.value === m.values.activity);

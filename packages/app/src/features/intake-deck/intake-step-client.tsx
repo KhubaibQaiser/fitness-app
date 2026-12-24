@@ -18,7 +18,6 @@ const SEXES = [
   { id: 'M', label: 'Male' },
 ] as const;
 
-/** Step 1, Client (design 4): name, sex and date of birth, all required (O432); then the WhatsApp number and email. */
 export const IntakeStepClient = ({ m }: { m: IntakeModel }) => {
   const v = m.values;
   const bounds = useDobBounds();
