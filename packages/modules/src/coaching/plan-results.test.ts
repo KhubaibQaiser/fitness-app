@@ -171,6 +171,29 @@ describe('planResults', () => {
     expect(second?.progress.pace?.kgPerWeek).toBe(0.2);
   });
 
+  it('sends the weigh-ins it read and the rating of each check-in, oldest first', () => {
+    const events = [
+      published(1, '2026-07-02'),
+      checkIn('2026-07-09', 90, 4),
+      weighIn('2026-07-11', 89.4),
+      checkIn('2026-07-16', null, 2),
+      checkIn('2026-07-23', 89, null),
+      published(2, '2026-07-23'),
+      weighIn('2026-07-25', 88.5),
+    ];
+    const [live, first] = resultsOf(events, '2026-07-30');
+    expect(first?.weighIns).toEqual([
+      { date: '2026-07-09', weightKg: 90 },
+      { date: '2026-07-11', weightKg: 89.4 },
+      { date: '2026-07-23', weightKg: 89 },
+    ]);
+    expect(first?.ratings).toEqual([4, 2]);
+    expect(live?.weighIns).toEqual([
+      { date: '2026-07-23', weightKg: 89 },
+      { date: '2026-07-25', weightKg: 88.5 },
+    ]);
+    expect(live?.ratings).toEqual([]);
+  });
   it('counts a weigh-in on the day of a change for both versions, and one outside for neither', () => {
     const events = [
       weighIn('2026-06-20', 200),

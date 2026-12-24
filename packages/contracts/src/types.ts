@@ -437,6 +437,8 @@ export type PlanResult = ProgressReading & {
   } | null;
   checkIns: { done: number; expected: number };
   adherence: number | null;
+  weighIns: { date: string; weightKg: number }[];
+  ratings: number[];
 };
 
 /** One meal of a plan's pattern: its share of the day's energy and "about N kcal". */

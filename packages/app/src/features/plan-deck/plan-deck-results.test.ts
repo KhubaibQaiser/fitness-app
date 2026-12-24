@@ -22,6 +22,8 @@ const result = (over: Partial<PlanResult> = {}): PlanResult => ({
   goal: { preset: 'LOSE', rate: 'STANDARD', expectedWeeklyDeltaKg: -0.5, estimated: false },
   checkIns: { done: 5, expected: 5 },
   adherence: 4,
+  weighIns: [],
+  ratings: [],
   ...over,
 });
 const words = (over: Partial<PlanResult> = {}, unit: 'kg' | 'lb' = 'kg') =>

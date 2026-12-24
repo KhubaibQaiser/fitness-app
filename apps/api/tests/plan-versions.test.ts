@@ -463,6 +463,13 @@ describe('GET /v1/clients/{clientId}/meal-plans/results', () => {
       goal: { preset: 'LOSE', rate: 'STANDARD', expectedWeeklyDeltaKg: -0.5, estimated: false },
       checkIns: { done: 4, expected: 4 },
       adherence: 4.3,
+      weighIns: [
+        { date: '2026-07-08', weightKg: 80 },
+        { date: '2026-07-15', weightKg: 79.5 },
+        { date: '2026-07-22', weightKg: 79 },
+        { date: '2026-07-29', weightKg: 78.5 },
+      ],
+      ratings: [4, 4, 5, 4],
     });
     expect(items[0]).toMatchObject({ to: null, weeklyChangeKg: null, goal: null, adherence: null });
   });

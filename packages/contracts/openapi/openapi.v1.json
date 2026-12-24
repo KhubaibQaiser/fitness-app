@@ -2070,6 +2070,30 @@
           "adherence": {
             "type": ["number", "null"],
             "description": "Mean adherence of those check-ins, 1 to 5; null without a rating."
+          },
+          "weighIns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "weightKg": {
+                  "type": "number"
+                }
+              },
+              "required": ["date", "weightKg"]
+            },
+            "description": "The weigh-ins `progress` is read from, oldest first, in the outlet's days."
+          },
+          "ratings": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The adherence of each of those check-ins that has one, oldest first."
           }
         },
         "required": [
@@ -2085,7 +2109,9 @@
           "rapidLoss",
           "goal",
           "checkIns",
-          "adherence"
+          "adherence",
+          "weighIns",
+          "ratings"
         ]
       },
       "Today": {

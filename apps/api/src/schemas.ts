@@ -1252,6 +1252,12 @@ export const planResult = z
     adherence: z.number().nullable().openapi({
       description: 'Mean adherence of those check-ins, 1 to 5; null without a rating.',
     }),
+    weighIns: z.array(z.object({ date: z.iso.date(), weightKg: z.number() })).openapi({
+      description: "The weigh-ins `progress` is read from, oldest first, in the outlet's days.",
+    }),
+    ratings: z.array(z.number().int()).openapi({
+      description: 'The adherence of each of those check-ins that has one, oldest first.',
+    }),
   })
   .openapi('PlanResult');
 

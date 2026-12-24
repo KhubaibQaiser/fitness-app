@@ -37,6 +37,8 @@ export type PlanResult = ProgressReading & {
   goal: PlanGoal | null;
   checkIns: { done: number; expected: number };
   adherence: number | null;
+  weighIns: { date: string; weightKg: number }[];
+  ratings: number[];
 };
 
 export const planGoalOf = (
@@ -101,10 +103,8 @@ export const planResults = (
         c.adherenceRating === null ? [] : [c.adherenceRating],
       );
       const goal = goals.get(plan.id) ?? null;
-      const reading = readProgress(
-        weighInsOf(weights.filter((w) => w.date >= from && beforeEnd(w.date))),
-        goal?.expectedWeeklyDeltaKg ?? null,
-      );
+      const weighIns = weights.filter((w) => w.date >= from && beforeEnd(w.date));
+      const reading = readProgress(weighInsOf(weighIns), goal?.expectedWeeklyDeltaKg ?? null);
       return {
         planId: plan.id,
         version: plan.version,
@@ -119,6 +119,8 @@ export const planResults = (
           ratings.length === 0
             ? null
             : Number((ratings.reduce((sum, r) => sum + r, 0) / ratings.length).toFixed(1)),
+        weighIns,
+        ratings,
       };
     })
     .reverse();
