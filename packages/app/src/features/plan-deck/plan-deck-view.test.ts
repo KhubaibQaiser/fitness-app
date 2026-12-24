@@ -236,8 +236,8 @@ describe('planDeckView meals and options (5.4, 5.5, v5 17.6)', () => {
     expect(a?.letter).toBe('A');
     // Direction A (O401): one food per line, the amount in its own column.
     expect(a?.foods).toEqual([
-      { key: 'i1', amount: '100 g', name: 'Eggs', change: null },
-      { key: 'i2', amount: '80 g', name: 'Paratha', change: null },
+      { key: 'i1', amount: '100\u00a0g', name: 'Eggs', change: null },
+      { key: 'i2', amount: '80\u00a0g', name: 'Paratha', change: null },
     ]);
     expect(a?.removed).toEqual([]);
     expect(a?.kcal).toBe('1,404');
@@ -245,7 +245,7 @@ describe('planDeckView meals and options (5.4, 5.5, v5 17.6)', () => {
     expect(a?.target).toBe('473');
     expect(a?.mark).toEqual({ tone: 'in', text: 'in range' });
     expect(a?.label).toBe(
-      'Breakfast, option A: 100 g eggs, 80 g paratha. 1,404 of about 473 kilocalories, in range',
+      'Breakfast, option A: 100\u00a0g eggs, 80\u00a0g paratha. 1,404 of about 473 kilocalories, in range',
     );
     expect(b?.mark).toEqual({ tone: 'off', text: '+7%' });
     expect(lunch?.options[0]?.mark).toEqual({ tone: 'off', text: '−12%' });
@@ -265,7 +265,7 @@ describe('planDeckView meals and options (5.4, 5.5, v5 17.6)', () => {
     const a = v.meals[0]?.options[0];
     expect(a?.target).toBeNull();
     expect(a?.label).toBe(
-      'Breakfast, option A: 100 g eggs, 80 g paratha. 1,404 kilocalories, in range',
+      'Breakfast, option A: 100\u00a0g eggs, 80\u00a0g paratha. 1,404 kilocalories, in range',
     );
   });
   it('an option with an allergen of the client says so in the row and its sheet', () => {
@@ -381,16 +381,16 @@ describe('change marks in the rows (5.5, shared 9.55; direction A, O401)', () =>
     const v = view(plan('DRAFT', { publishedAt: null }), drift(), [], changes);
     const a = v.meals[0]?.options[0];
     expect(a?.foods).toEqual([
-      { key: 'i1', amount: '100 g', name: 'Eggs', change: { kind: 'was', was: '120 g' } },
-      { key: 'i2', amount: '80 g', name: 'Paratha', change: { kind: 'new' } },
+      { key: 'i1', amount: '100\u00a0g', name: 'Eggs', change: { kind: 'was', was: '120\u00a0g' } },
+      { key: 'i2', amount: '80\u00a0g', name: 'Paratha', change: { kind: 'new' } },
     ]);
-    expect(a?.removed).toEqual([{ key: 'f-toast', amount: '40 g', name: 'Toast' }]);
+    expect(a?.removed).toEqual([{ key: 'f-toast', amount: '40\u00a0g', name: 'Toast' }]);
     expect(a?.label).toBe(
-      'Breakfast, option A: 100 g eggs, 80 g paratha. 1,404 of about 473 kilocalories, in range. 3 changes from version 2',
+      'Breakfast, option A: 100\u00a0g eggs, 80\u00a0g paratha. 1,404 of about 473 kilocalories, in range. 3 changes from version 2',
     );
     expect(v.meals[0]?.options[1]?.foods[0]?.change).toBeNull();
     expect(v.meals[1]?.options[0]?.removed).toEqual([
-      { key: 'f-rice', amount: '150 g', name: 'Rice' },
+      { key: 'f-rice', amount: '150\u00a0g', name: 'Rice' },
     ]);
   });
   it('the amount before a change, and a removed food, read in the unit too (O490)', () => {
@@ -401,8 +401,8 @@ describe('change marks in the rows (5.5, shared 9.55; direction A, O401)', () =>
     ]);
     const a = view(plan('DRAFT', { publishedAt: null }), drift(), [], inSlices).meals[0]
       ?.options[0];
-    expect(a?.foods[0]?.change).toEqual({ kind: 'was', was: '1½ slices' });
-    expect(a?.removed).toEqual([{ key: 'f-toast', amount: '2 slices', name: 'Bread' }]);
+    expect(a?.foods[0]?.change).toEqual({ kind: 'was', was: '1½\u00a0slices' });
+    expect(a?.removed).toEqual([{ key: 'f-toast', amount: '2\u00a0slices', name: 'Bread' }]);
   });
   it('a live plan, and a draft with no live version, show no marks', () => {
     expect(view(plan('PUBLISHED'), drift(), [], changes).meals[0]?.options[0]?.removed).toEqual([]);
@@ -540,7 +540,9 @@ describe('the changes read aloud (design 9.1)', () => {
       ],
     };
     const v = view(plan('DRAFT', { publishedAt: null }), drift(), [], d);
-    expect(v.meals[0]?.options[0]?.changes).toBe('Eggs, was 120 g. Paratha, new. Toast, removed.');
+    expect(v.meals[0]?.options[0]?.changes).toBe(
+      'Eggs, was 120\u00a0g. Paratha, new. Toast, removed.',
+    );
     expect(v.meals[0]?.options[1]?.changes).toBeNull();
   });
 });
@@ -563,8 +565,8 @@ describe('the option sheet (5.8)', () => {
     const cup = { name: 'cup', grams: 80, step: 0.25, max: 2, maxGrams: 160 };
     const items = p.items.map((i) => (i.id === 'i3' ? { ...i, unit: cup, amount: 1.5 } : i));
     const o = view({ ...p, items }).meals[0]?.options[1];
-    expect(o?.foods[0]).toMatchObject({ amount: '1½ cups', name: 'Oats' });
-    expect(o?.label).toContain('1½ cups oats');
+    expect(o?.foods[0]).toMatchObject({ amount: '1½\u00a0cups', name: 'Oats' });
+    expect(o?.label).toContain('1½\u00a0cups oats');
     expect(o?.sheet.rows[0]).toMatchObject({ amount: 1.5, unit: cup });
   });
   it('a draft keeps only the target sentence; under is "Under by"', () => {

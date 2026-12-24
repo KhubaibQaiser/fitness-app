@@ -47,9 +47,13 @@ describe('the working (design 5.5)', () => {
     expect(view(sara({ dob: '' })).headline.figure).toBeNull();
   });
 
+  it('keeps the goal date on one line', () => {
+    expect(view(sara()).headline.line).toMatch(/ around 28\u00a0Jun\u00a02027$/);
+  });
+
   it("gives the demo client's figures, the shipped code's (design 17)", () => {
     const w = view(sara());
-    expect(w.headline).toEqual({
+    expect({ ...w.headline, line: w.headline.line.replace(/\u00a0(?=Jun|2027)/g, ' ') }).toEqual({
       label: 'Daily target',
       figure: '1,639',
       line: `172 g protein · 68${NB}kg around 28 Jun 2027`,

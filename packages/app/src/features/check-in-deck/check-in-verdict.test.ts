@@ -3,8 +3,9 @@ import type { Verdict } from '@gymos/contracts';
 import { checkInVerdictView, RED_FLAG_PARAGRAPH } from './check-in-verdict';
 import type { CheckInWords } from './weight-progress-words';
 
-const text = (parts: CheckInWords) => parts.map((p) => p.t).join('');
-const bold = (parts: CheckInWords) => parts.filter((p) => p.b).map((p) => p.t);
+const plain = (s: string | null | undefined) => s?.replaceAll('\u00a0', ' ') ?? null;
+const text = (parts: CheckInWords) => plain(parts.map((p) => p.t).join(''));
+const bold = (parts: CheckInWords) => parts.filter((p) => p.b).map((p) => plain(p.t));
 const base = { confidence: 0.8, reasons: [] };
 const plan = {
   version: 2,
@@ -212,7 +213,7 @@ describe('weight progress in three steps (design 5.14.3)', () => {
     v.state.label,
     text(v.title),
     v.body.map(text).join(' | '),
-    v.small,
+    plain(v.small),
   ];
 
   it('one recent weigh-in', () => {
@@ -279,7 +280,7 @@ describe('weight progress in three steps (design 5.14.3)', () => {
       ...need(3, 14),
       progress: { change: change(-1.1, 14, 3), pace: pace(-0.5, -0.9, -0.1) },
     });
-    expect(v.small).toBe(
+    expect(plain(v.small)).toBe(
       'Advice on calories comes from 4 weigh-ins over 20 days. There are 3 over 14 days.',
     );
   });
@@ -309,7 +310,7 @@ describe('weight progress in three steps (design 5.14.3)', () => {
       expectedWeeklyDeltaKg,
       progress: { change: change(0.6, 21, 4), pace: pace(0.2, 0.1, 0.3) },
     });
-    expect(v.small).toBe(`${words} 0.6 kg up in 21 days.`);
+    expect(plain(v.small)).toBe(`${words} 0.6 kg up in 21 days.`);
   });
 
   it('losing too fast: the pace under the flag, the change and the planned pace', () => {
@@ -398,19 +399,19 @@ describe('weight progress in three steps (design 5.14.3)', () => {
     expect(text(v.body[0] ?? [])).toBe(
       'Losing about 0.2 kg a week, between 0.1 and 0.4. The change was held inside the safe range.',
     );
-    expect(v.small).toBe('Planned: 0.50 kg a week down. 1.1 kg down in 35 days.');
+    expect(plain(v.small)).toBe('Planned: 0.50 kg a week down. 1.1 kg down in 35 days.');
     expect(v.pace).toEqual({
       planned: '−0.50 kg a week',
-      actual: 'about −0.2 kg a week',
+      actual: 'about −0.2\u00a0kg a week',
       actualName: 'Estimate',
       ratio: 0.42,
     });
   });
 
   it.each([
-    [-0.05, 'Losing about 0.1 kg a week', 'about −0.1 kg a week'],
-    [0.05, 'Gaining about 0.1 kg a week', 'about 0.1 kg a week'],
-    [-0.04, 'Holding steady', 'about 0.0 kg a week'],
+    [-0.05, 'Losing about 0.1 kg a week', 'about −0.1\u00a0kg a week'],
+    [0.05, 'Gaining about 0.1 kg a week', 'about 0.1\u00a0kg a week'],
+    [-0.04, 'Holding steady', 'about 0.0\u00a0kg a week'],
   ])('the sentence and the bar round %s the same way', (kg, sentence, bar) => {
     const v = view({
       ...base,
@@ -453,7 +454,7 @@ describe('weight progress in three steps (design 5.14.3)', () => {
       expectedWeeklyDeltaKg: -0.5,
       progress: { change: change(-1.6, days, 4), pace: pace(-0.5, -0.8, -0.2) },
     });
-    expect(v.small).toBe(`Planned: 0.50 kg a week down. 1.6 kg down in ${words}.`);
+    expect(plain(v.small)).toBe(`Planned: 0.50 kg a week down. 1.6 kg down in ${words}.`);
   });
 
   it("speaks the coach's unit", () => {
@@ -468,6 +469,6 @@ describe('weight progress in three steps (design 5.14.3)', () => {
       { unit: 'lb' },
     );
     expect(text(v.body[0] ?? [])).toBe('Losing about 1.1 lb a week, between 0.4 and 1.8.');
-    expect(v.small).toBe('Planned: 1.10 lb a week down. 3.5 lb down in 21 days.');
+    expect(plain(v.small)).toBe('Planned: 1.10 lb a week down. 3.5 lb down in 21 days.');
   });
 });
