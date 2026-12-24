@@ -273,6 +273,31 @@ The sheet, opened from a version row.
 
 Measured at 390x844 (version 2): sheet 8, 24, 374 × 812; plot 32, 140, 326 × 140; bars 32, 472, 326 × 44 (each 60.4 wide); buttons 141.8 and 176.2 × 56 at y 698. At 1440x1000: sheet 1016, 24, 400 × 952.
 
+### 5.11.1 Weight progress in the version rows and the panel (O507, O516, O521)
+
+Approved 2026-12-23 from [`../early-progress/prototype.html`](../early-progress/prototype.html). It replaces the result line of 5.6 item 3 and the "Change a week" row and the plot of 5.11. The words are the check-in's (check-in doc 5.14.3): the same sentence builders, so the two screens cannot differ. Plan shows no verdict.
+
+- **The version row's line**, by step: "{1} week · not enough weigh-ins yet · adherence {4.0} of 5"; "{1} week · {0.8 kg down in 7 days} · adherence …"; "{2} weeks · losing about {0.5} kg a week, early estimate · …"; "{5} weeks · losing about {0.3} kg a week, planned {0.50} · …". Too early to tell: "…, too early to tell". Rapid loss: the line starts "rapid weight loss · ". One day only: "weigh-ins on one day only". A long gap: "no recent weigh-ins to compare". Holding: "holding steady" with no "planned".
+- **The panel's rows**, in order: "Goal" "{Weight loss}"; "Warning" "Rapid weight loss" in `flag` (only when flagged); "Change" "{1.1 kg down in 14 days}" (or "Shows from the second weigh-in", "Shows from a weigh-in on another day", "Shows from the next weigh-in"); "Pace" "Losing about {0.5} kg a week" (or "Shows from 3 weigh-ins over 13 days"); "Range" "Between {0.1} and {0.9}. Early estimate" (the last two words at step 2 only); when too early to tell, a row with no name: "Too early to tell from no change. Usually 5 or 6 weekly weigh-ins"; "Planned" "{0.50} kg a week down" or "Hold weight"; "Check-ins done".
+- **The plot is the shared chart** (shared 9.18, O521), not the file's own `.vplot`: 140 tall, the y axis with ticks and grid, the x axis with a tick per weigh-in and thinned dates, the area, baseline, line and end dot, and the planned pace as the chart's dashed line. The legend under it stays ("{84.9} to {83.8} kg", "the goal's pace"). Named "Weight over the last {n} weigh-ins, {first date} to {last date}: {x} to {y} kilograms, against the planned pace".
+- **Data.** Each version needs the engine's `progress` for its own window (pull request 640's route sends one weekly figure today). Not built until it does (open point 60).
+- **Not ruled yet.** O546 replaced the check-in's sentences for one weigh-in, weigh-ins close together and "too early to tell" (check-in 5.14.3). The short forms here still say "Usually 5 or 6 weekly weigh-ins", "Shows from the second weigh-in" and "weigh-ins on one day only", which have the same fault. They need the owner's word before this panel is built.
+
+### 5.11.2 A draft that breaks a food rule (approved O529)
+
+In the allergen pattern (5.5, 5.9, 5.10), for a draft that already holds a food which breaks the client's food rule (O501). Drawn in the same prototype ("Plan: a draft that breaks a food rule"). The words were agreed with the Plan builder and mirror the dietary form's.
+
+| Place                                   | Allergen today                                                                               | Food rule                                                                                                                                                                                                         |
+| --------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The option row's mark                   | the `alert` icon and "allergy"; read "contains an allergen"                                  | the `alert` icon and "food rule"; read "breaks a food rule"                                                                                                                                                       |
+| The line under the option on the page   | "Contains peanut. Replace it before you publish."                                            | "Chicken breast isn’t marked as vegan. Replace it before you publish."                                                                                                                                            |
+| Under the food in the option sheet      | "Contains peanut, a severe allergy for this client."                                         | "Chicken breast isn’t marked as vegan."                                                                                                                                                                           |
+| Review and publish, Publish not offered | "{1} option contains peanut. Replace it first; a plan with an allergen cannot be published." | "{1} option breaks a food rule. Chicken breast isn’t marked as vegan. Replace it first; a plan that breaks a food rule cannot be published." ("{2} options break …", "Replace them first" by the number of foods) |
+| "Kept out of this plan", Checked        | "Failed on {1} option"                                                                       | the same                                                                                                                                                                                                          |
+
+- One sentence per rule, foods grouped: "Egg and Milk aren’t marked as vegan. Beef mince has beef."; five or more: "A, B, C, and 2 more aren’t marked as vegan."; a food in two options is named once. Rules: halal, vegetarian, vegan ("isn’t marked as halal/vegetarian/vegan"), no beef, no pork, no alcohol ("has …").
+- An option with an allergen and a broken rule: the allergen comes first (the mark says "allergy"; the review sheet shows the allergen line, then the food rule line). Not drawn.
+
 ### 5.12 The confirm dialog
 
 Shared 9.54, for anything that removes:
@@ -609,6 +634,11 @@ The pane and its sticky strip: shared 9.22's (`ScrollView` with a sticky header,
 45. v5, **ruled O416 (the recommended answer)**: the option shown on arrival: A for every meal (proposed), or the last one viewed, remembered.
 46. v5, **ruled O416 (the recommended answer)**: the skeleton's head (O410): keep the draft's height (proposed; a live plan's meals move up on arrival, as the action row is gone), or match the live head and let drafts move down.
 47. v5, **ruled O416 (the recommended answer)**: the live option sheet's hint before part 8: name "Edit in the classic editor" (proposed), or say nothing about how to change it.
+
+**Added 2026-12-23 (5.11.1, 5.11.2):**
+
+60. Version results need the engine's `progress` per version; the route sends one weekly figure today.
+61. **Closed by O529:** the food rule words (5.11.2) are approved; the search says "Not marked vegan" and "Has beef", not "Not vegan" or "Contains beef".
 
 ## 17. Plan v5: option tabs, the PDF in More, the side column on desktop (O415, approved O416)
 
