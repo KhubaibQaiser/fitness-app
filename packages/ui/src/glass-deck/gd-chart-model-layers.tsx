@@ -23,6 +23,7 @@ const GOAL_LABEL_FLIP = 22;
 const GOAL_LABEL_GAP = 3;
 const MARK = 6;
 const LABEL_LINE = 16;
+const PACE_STROKE = 1.25;
 /** Progress's marks (client page 5.8): a check-in 5 px with a 2 px ring, a weigh-in outside one and a plan
  * version are `GdChartVisitMarks`, the check-in in hand 10 px with rings of 2 and 6 px, its line 20 px on down through the weave. */
 const CHECK_IN = 5;
@@ -137,6 +138,16 @@ export const GdChartModelLayers = ({
           fill="none"
           opacity={m.journey}
         />
+        {m.pace === undefined ? null : (
+          <Path
+            d={seg(m.pace)}
+            {...gdSvgPaint({ stroke: ink2 })}
+            strokeWidth={PACE_STROKE}
+            strokeDasharray="4 5"
+            strokeLinecap="round"
+            fill="none"
+          />
+        )}
         <Path
           d={line}
           {...gdSvgPaint({ stroke: ink })}

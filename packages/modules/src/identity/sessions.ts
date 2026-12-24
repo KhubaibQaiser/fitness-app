@@ -175,7 +175,12 @@ export const rotateSessionByToken = async (
 
     const revokedMsAgo = Date.now() - dbTimestampToMillis(row.revokedAt);
     if (revokedMsAgo <= REFRESH_REUSE_GRACE_MS) {
-      return { kind: 'reuse-grace', userId: row.userId };
+      const [live] = await tx
+        .select({ id: s.sessions.id })
+        .from(s.sessions)
+        .where(and(eq(s.sessions.familyId, row.familyId), isNull(s.sessions.revokedAt)))
+        .limit(1);
+      return live ? { kind: 'reuse-grace', userId: row.userId } : { kind: 'invalid' };
     }
 
     await tx

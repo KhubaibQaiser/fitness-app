@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CheckIn } from '@gymos/contracts';
-import { checkInAround, dueWords, plannedPace } from './check-in-context';
+import { checkInAround, dueWords, goalPaceFor, plannedPace } from './check-in-context';
 
 const row = (
   id: string,
@@ -69,7 +69,16 @@ describe('the due line and the planned pace', () => {
     expect(dueWords('2026-12-14', now)).toEqual({ words: 'Due Mon 14 Dec', late: false });
   });
 
+  it('takes the planned pace from the goal only for a check-in of that goal', () => {
+    const goal = { id: 'g', expectedWeeklyDeltaKg: 0.24 };
+    expect(goalPaceFor(goal, { goalId: 'g' })).toBe(0.24);
+    expect(goalPaceFor(goal, undefined)).toBe(0.24);
+    expect(goalPaceFor(goal, { goalId: 'before' })).toBeNull();
+    expect(goalPaceFor(null, { goalId: 'g' })).toBeNull();
+  });
+
   it('prints the planned pace with two decimals and a real minus', () => {
-    expect(plannedPace(-0.5)).toBe('−0.50 kg a week');
+    expect(plannedPace(-0.5, 'kg')).toBe('−0.50 kg a week');
+    expect(plannedPace(-0.5, 'lb')).toBe('−1.10 lb a week');
   });
 });
