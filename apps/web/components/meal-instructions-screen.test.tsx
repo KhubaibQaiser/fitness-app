@@ -448,6 +448,73 @@ describe('the meal naming instructions', () => {
     expect(page()).toContain('The instructions weren’t saved.');
   });
 
+  it('is unsure again when the lost text comes back after an edit', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    server.put.mockRejectedValueOnce(new ApiError(500, 'INTERNAL', 'Internal error'));
+    await open();
+    await type('<p>Mine.</p>');
+    await press('Save');
+    await type('<p>Mine. More.</p>');
+    await type('<p>Mine.</p>');
+    server.put.mockRejectedValue(new ApiError(429, 'RATE_LIMITED', 'Slow down'));
+    await press('Save');
+    expect(server.put).toHaveBeenCalledTimes(2);
+    expect(page()).toContain('Not confirmed');
+    expect(page()).toContain('The instructions may not be saved.');
+    expect(page()).toContain('Something went wrong on the server.');
+    expect(page()).not.toContain('weren’t saved');
+  });
+
+  it('sends the last saved text while another text may be stored', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    server.put.mockRejectedValueOnce(new ApiError(500, 'INTERNAL', 'Internal error'));
+    await open();
+    await type('<p>Mine.</p>');
+    await press('Save');
+    await type('<p>Warm tone.</p>');
+    server.put.mockResolvedValue(saved(5, '<p>Warm tone.</p>'));
+    server.get.mockResolvedValue(saved(5, '<p>Warm tone.</p>'));
+    await press('Save');
+    expect(server.put).toHaveBeenCalledTimes(2);
+    expect(server.put).toHaveBeenLastCalledWith('<p>Warm tone.</p>');
+    expect(page()).toContain('Version 5');
+    await vi.waitFor(() => expect(button('Save')).toBeDefined(), 3000);
+    await press('Save');
+    expect(server.put).toHaveBeenCalledTimes(2);
+  });
+
+  it('stays sure about a text that only got clear answers', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    server.put.mockRejectedValue(new ApiError(429, 'RATE_LIMITED', 'Slow down'));
+    await open();
+    await type('<p>Mine.</p>');
+    await press('Save');
+    await type('<p>Mine. More.</p>');
+    await type('<p>Mine.</p>');
+    await press('Save');
+    expect(page()).toContain('The instructions weren’t saved.');
+    await type('<p>Warm tone.</p>');
+    await press('Save');
+    expect(server.put).toHaveBeenCalledTimes(2);
+  });
+
+  it('has nothing to save once a newer version replaced the lost text', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    server.put.mockRejectedValue(new ApiError(500, 'INTERNAL', 'Internal error'));
+    await open();
+    await type('<p>Mine.</p>');
+    await press('Save');
+    await type('<p>Warm tone.</p>');
+    await act(async () => {
+      client.setQueryData(api.qk.mealInstructions, saved(4, '<p>Theirs.</p>'));
+      await Promise.resolve();
+    });
+    await settle();
+    expect(page()).toContain('Version 4');
+    await press('Save');
+    expect(server.put).toHaveBeenCalledTimes(1);
+  });
+
   it('turns to saved when the read after a lost answer finds the text', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     server.put.mockRejectedValue(new TypeError('Failed to fetch'));

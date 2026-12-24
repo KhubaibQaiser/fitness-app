@@ -57,7 +57,7 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
   const [said, setSaid] = useState('Meal naming instructions.');
   const primary = useRef<TamaguiElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  const [unanswered, setUnanswered] = useState<string[]>([]);
+  const [unanswered, setUnanswered] = useState<{ text: string; failure: SaveFailure }[]>([]);
 
   const [shown, setShown] = useState<Shown | null>(null);
   const [first, setFirst] = useState('');
@@ -98,15 +98,17 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
   }, [html, base, dirty, shown, latest]);
   const newer = shown !== null && currentVersion > shown.version && !saving;
   const stored = current?.richText ?? '';
-  const own = [html, ...unanswered].find((text) => isSameText(text, stored));
+  const own = [html, ...unanswered.map((lost) => lost.text)].find((text) =>
+    isSameText(text, stored),
+  );
   const theirs = newer && dirty && own === undefined;
 
   useEffect(() => {
     if (!newer || theirs || !field.ready) return;
     if (dirty) {
       field.accept(own ?? stored);
-      setUnanswered([]);
     } else field.fill(stored);
+    setUnanswered([]);
     if (dirty && own === html) {
       setOutcome({ kind: 'saved', saved: { changed: true, numbers: false } });
       setSaid('Saved.');
@@ -138,12 +140,13 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
   const n = wordCount(field.words);
   const limit = limitWords(n);
 
-  const failed = (error: unknown, sent: boolean) => {
-    const next = saveFailure(error, { sent, before: failure });
+  const failed = (error: unknown, text: string, sent: boolean) => {
+    const before = unanswered.find((lost) => isSameText(lost.text, text))?.failure ?? null;
+    const next = saveFailure(error, { sent, before });
     console.error('[meal-instructions.save] failed', saveFailureLog(error));
     setSaid('');
     setOutcome({ kind: 'failed', failure: next });
-    return next;
+    if (next.unsure) setUnanswered((lost) => [{ text, failure: next }, ...lost]);
   };
 
   const onSave = () => {
@@ -153,12 +156,12 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
       setSaid(limit);
       return;
     }
-    if (!field.dirty && failure === null) {
+    if (!field.dirty && failure === null && unanswered.length === 0) {
       toast(NOTHING_TO_SAVE);
       return;
     }
     if (!onlineManager.isOnline()) {
-      failed(new TypeError('offline'), false);
+      failed(new TypeError('offline'), field.html, false);
       return;
     }
     const sent = field.html;
@@ -181,9 +184,7 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
         setCheck(true);
         setSaid('Saved.');
       },
-      onError: (error) => {
-        if (!failed(error, true).refused) setUnanswered((texts) => [...texts, sent]);
-      },
+      onError: (error) => failed(error, sent, true),
     });
   };
 
