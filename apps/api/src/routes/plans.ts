@@ -259,7 +259,12 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       request: { params: dto.idParam, body: json(dto.patchPlanBody) },
       responses: {
         200: { description: 'Updated plan with items', ...json(dto.anyObject) },
-        ...problemDocs(404, 409),
+        ...problemDocs(404),
+        409: {
+          description:
+            'Problem details. PLAN_CHANGED: what the edit names is not in the plan as it was, or `shown` is not what the option holds. FOOD_RULES_CHANGED: the client food rules were saved while an option was being made. Nothing is saved.',
+          ...json(dto.problem),
+        },
         422: {
           description:
             "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); FOOD_RULE_CONFLICT when it breaks one of the client's dietary rules, such as halal (the batch is rolled back too; detail names the rule and the food); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE or SOLVER_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
@@ -318,10 +323,18 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       method: 'post',
       path: '/v1/meal-plans/{id}/days/{day}/meals/{mealIndex}/regenerate',
       operationId: 'regenerateMeal',
-      request: { params: dto.regenerateMealParam },
+      request: {
+        params: dto.regenerateMealParam,
+        body: { ...json(dto.regenerateMealBody), required: false },
+      },
       responses: {
         200: { description: 'Plan with the regenerated meal', ...json(dto.anyObject) },
-        ...problemDocs(404, 409, 422),
+        ...problemDocs(404, 422),
+        409: {
+          description:
+            'Problem details. PLAN_CHANGED: the option changed while its meal was being made, or `shown` is not what it holds. FOOD_RULES_CHANGED: the client food rules were saved meanwhile. The option stays as it is.',
+          ...json(dto.problem),
+        },
       },
     }),
     async (c) => {
@@ -338,6 +351,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         id,
         day,
         mealIndex,
+        c.req.valid('json').shown,
       );
       if (!result.ok) {
         if (result.error.code === 'PLAN_NOT_FOUND') {
@@ -355,7 +369,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
           JSON.stringify(result.error),
         );
       }
-      return c.json(result.value);
+      return c.json(result.value, 200);
     },
   );
 

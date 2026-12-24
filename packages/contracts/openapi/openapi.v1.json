@@ -5382,6 +5382,25 @@
                               "type": "number",
                               "minimum": 1,
                               "maximum": 3000
+                            },
+                            "shown": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "foodId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  }
+                                },
+                                "required": ["id", "foodId"]
+                              },
+                              "maxItems": 50,
+                              "description": "The option's foods on screen, in any order; empty for an option that does not exist yet. When they are not the option's foods any more, nothing is saved: 409 PLAN_CHANGED. Without it the option is not compared."
                             }
                           },
                           "required": [
@@ -5500,6 +5519,25 @@
                               "type": "integer",
                               "minimum": 1,
                               "maximum": 3
+                            },
+                            "shown": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "foodId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  }
+                                },
+                                "required": ["id", "foodId"]
+                              },
+                              "maxItems": 50,
+                              "description": "The option's foods on screen, in any order; empty for an option that does not exist yet. When they are not the option's foods any more, nothing is saved: 409 PLAN_CHANGED. Without it the option is not compared."
                             }
                           },
                           "required": ["op", "mealIndex", "option"],
@@ -5539,7 +5577,7 @@
             }
           },
           "409": {
-            "description": "Problem details",
+            "description": "Problem details. PLAN_CHANGED: what the edit names is not in the plan as it was, or `shown` is not what the option holds. FOOD_RULES_CHANGED: the client food rules were saved while an option was being made. Nothing is saved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5881,6 +5919,37 @@
             "in": "path"
           }
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "shown": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "foodId": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
+                      "required": ["id", "foodId"]
+                    },
+                    "maxItems": 50,
+                    "description": "The option's foods on screen, in any order; empty for an option that does not exist yet. When they are not the option's foods any more, nothing is saved: 409 PLAN_CHANGED. Without it the option is not compared."
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Plan with the regenerated meal",
@@ -5904,7 +5973,7 @@
             }
           },
           "409": {
-            "description": "Problem details",
+            "description": "Problem details. PLAN_CHANGED: the option changed while its meal was being made, or `shown` is not what it holds. FOOD_RULES_CHANGED: the client food rules were saved meanwhile. The option stays as it is.",
             "content": {
               "application/json": {
                 "schema": {

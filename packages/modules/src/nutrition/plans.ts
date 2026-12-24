@@ -69,6 +69,7 @@ import {
   sameOption,
   type PlanOp,
 } from './plan-ops';
+import { sameShownOption, type ShownFood } from './plan-shown';
 import { amountIn, portionUnitOf, type PortionUnit } from './portion-units';
 
 export type { PlanOp } from './plan-ops';
@@ -921,6 +922,7 @@ export const regenerateMeal = async (
   /** The option's number (1 to 3), stored in the items' `day`. */
   day: number,
   mealIndex: number,
+  shown?: readonly ShownFood[],
 ): Promise<Result<PlanWithItems, RegenerateMealError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
@@ -929,6 +931,10 @@ export const regenerateMeal = async (
   }
 
   const dayItems = existing.items.filter((i) => i.day === day);
+  const optionItems = dayItems.filter((i) => i.mealIndex === mealIndex);
+  if (shown !== undefined && !sameShownOption(shown, optionItems)) {
+    return err({ code: 'PLAN_CHANGED' });
+  }
   // The generation's pattern, not the day's: a day missing a meal would pick the wrong template.
   // Any meal of the pattern can be regenerated, an empty one included.
   const { mealCount } = existing.plan;

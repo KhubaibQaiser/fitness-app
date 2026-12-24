@@ -19,6 +19,7 @@ Generation always creates a `DRAFT` (or leaves `NEEDS_REVIEW` when a later dieta
 - Given the plan reads (`GET /v1/clients/{clientId}/meal-plans`, `GET /v1/meal-plans/{id}`), Then each version carries the generation's `mealCount` and the check-in it came from (`checkIn`, null when generated from the goal), with ISO timestamps.
 - Given `regenerateMeal`, When it picks the meal's template, Then it uses the generation's `mealCount`, and any meal of that pattern can be regenerated, an empty one included. The coach editor still infers the pattern from the items until S06 moves onto `mealCount`.
 - Given a `PUBLISHED` plan, When `PATCH /v1/meal-plans/{id}`, Then 422 `PLAN_NOT_EDITABLE`.
+- Given an added food, a removed option or one new meal, When the request carries `shown` (the option's foods on screen, by item id and food) and they are not what the option holds now, Then 409 `PLAN_CHANGED` and nothing is saved. Amounts are not compared. Without `shown` the option is not compared.
 - Given a swap on a `DRAFT`, When the food exists, Then macros are recomputed as `per100g × grams` and an `ai_feedback_events` row of kind `SWAP` is written.
 
 ## Proven by

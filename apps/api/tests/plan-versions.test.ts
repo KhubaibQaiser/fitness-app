@@ -1691,6 +1691,100 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
     expect(await read(draft.plan.id)).toEqual(after);
   });
 
+  const shownOf = (plan: Plan, option: number) =>
+    plan.items
+      .filter((i) => i.mealIndex === 0 && i.day === option)
+      .map(({ id, foodId: food }) => ({ id, foodId: food }));
+  const addShown = (day: number, shown: unknown) => (plan: Plan) =>
+    edit(plan, [
+      { op: 'add', day, mealIndex: 0, mealSlot: 'breakfast', foodId, portionGrams: 50, shown },
+    ]);
+  const removeShown = (option: number, shown: unknown) => (plan: Plan) =>
+    edit(plan, [{ op: 'remove-option', mealIndex: 0, option, shown }]);
+  const newMealShown = (day: number, shown: unknown) => (plan: Plan) =>
+    call(tokenCoach, `/v1/meal-plans/${plan.plan.id}/days/${day}/meals/0/regenerate`, { shown });
+  const shownEdits = [
+    ['an added food', addShown],
+    ['the removal of an option', removeShown],
+    ['one new meal', newMealShown],
+  ] as const;
+
+  it.each(shownEdits)('refuses %s from a page that shows an old option', async (_name, change) => {
+    const draft = await newDraft();
+    await okJson(await addOption(draft));
+    const page = await read(draft.plan.id);
+    await okJson(await removeOption(1)(page));
+    const before = await read(draft.plan.id);
+
+    await expectRefused(await change(1, shownOf(page, 1))(page), 409, 'PLAN_CHANGED');
+    await expectRefused(await change(3, shownOf(page, 3))(page), 409, 'PLAN_CHANGED');
+    expect(await read(draft.plan.id)).toEqual(before);
+  });
+
+  it.each(shownEdits)(
+    'takes %s from a page that shows the option as it is',
+    async (_name, change) => {
+      const draft = await newDraft();
+      await okJson(await change(1, shownOf(draft, 1).reverse())(draft));
+      expect((await read(draft.plan.id)).items).not.toEqual(draft.items);
+    },
+  );
+
+  it('refuses one new meal when its option changed while the meal was made', async () => {
+    const draft = await newDraft();
+    const hold = holdNextTransaction();
+    const held = newMealShown(1, shownOf(draft, 1))(draft);
+    await hold.started;
+    await okJson(await swap(draft));
+    const after = await read(draft.plan.id);
+    hold.release();
+    await expectRefused(await held, 409, 'PLAN_CHANGED');
+    expect(await read(draft.plan.id)).toEqual(after);
+  });
+
+  it('takes an added food after an amount changed in the same option', async () => {
+    const draft = await newDraft();
+    await okJson(await newAmount(draft));
+    await okJson(await addShown(1, shownOf(draft, 1))(draft));
+    expect((await read(draft.plan.id)).items).toHaveLength(draft.items.length + 1);
+  });
+
+  it('adds several foods to one option in one request', async () => {
+    const draft = await newDraft();
+    const op = { op: 'add', day: 3, mealIndex: 0, mealSlot: 'breakfast', portionGrams: 50 };
+    await okJson(
+      await edit(draft, [
+        { ...op, foodId, shown: [] },
+        { ...op, foodId: otherFoodId, shown: [] },
+      ]),
+    );
+    expect(shownOf(await read(draft.plan.id), 3)).toHaveLength(2);
+  });
+
+  it.each([
+    ['an added food', addShown],
+    ['one new meal', newMealShown],
+  ] as const)('starts a new option once with %s from two pages', async (_name, change) => {
+    const draft = await newDraft();
+    await okJson(await change(3, [])(draft));
+    const after = await read(draft.plan.id);
+    await expectRefused(await change(3, [])(draft), 409, 'PLAN_CHANGED');
+    expect(await read(draft.plan.id)).toEqual(after);
+  });
+
+  it.each([
+    ['no body', {}, undefined],
+    ['an empty body', { 'content-type': 'application/json' }, '{}'],
+  ])('makes one new meal with %s, as the released app asks for it', async (_name, type, body) => {
+    const draft = await newDraft();
+    const res = await app.request(`/v1/meal-plans/${draft.plan.id}/days/1/meals/0/regenerate`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${tokenCoach}`, ...type },
+      ...(body === undefined ? {} : { body }),
+    });
+    await okJson(res);
+  });
+
   it('removes one option of three when the same request arrives twice at the same time', async () => {
     const draft = await newDraft();
     await okJson(await addOption(draft));
