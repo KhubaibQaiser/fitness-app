@@ -15,6 +15,10 @@ describe('cmToFtIn', () => {
     expect(cmToFtIn(182.9)).toEqual({ ft: 6, inches: 0 });
   });
 
+  it('never gives 12 inches', () => {
+    expect(cmToFtIn(182.8)).toEqual({ ft: 6, inches: 0 });
+  });
+
   it('round-trips with ftInToCm for common heights', () => {
     for (const [ft, inches] of [
       [4, 11],

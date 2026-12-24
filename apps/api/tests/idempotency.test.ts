@@ -329,6 +329,7 @@ describe('every write route', () => {
     const again = await send(request, key);
     expect(again.status).toBe(first.status);
     expect(again.headers.get('x-idempotent-replay')).toBe('true');
+    expect(again.headers.get('cache-control')).toBe('private, no-store');
     expect(again.headers.get('content-type')).toBe('application/json');
     expect(await again.json()).toEqual(await first.json());
   });

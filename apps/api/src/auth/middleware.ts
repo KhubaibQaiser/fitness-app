@@ -20,6 +20,17 @@ export const PUBLIC_PATHS = new Set([
   '/v1/auth/password/reset',
 ]);
 
+const isCrossSite = (c: AppContext): boolean => {
+  const site = c.req.header('sec-fetch-site');
+  return c.req.method !== 'GET' && site !== undefined && site !== 'same-origin' && site !== 'none';
+};
+
+const crossSiteProblem = (c: AppContext): Response =>
+  problemResponse(c, 403, 'CROSS_SITE_BLOCKED', 'Cross-site requests are not allowed');
+
+export const refuseCrossSite = async (c: AppContext, next: () => Promise<void>) =>
+  isCrossSite(c) ? crossSiteProblem(c) : next();
+
 /**
  * The `/v1/*` auth gate, in this order: access token (Bearer first, then the cookie), JWT check,
  * live-session check, `Sec-Fetch-Site` check on
@@ -55,12 +66,7 @@ export const createAuthMiddleware =
       return problemResponse(c, 401, 'AUTH_REQUIRED', 'Session expired. Please sign in again');
     }
 
-    if (c.req.method !== 'GET') {
-      const site = c.req.header('sec-fetch-site');
-      if (site !== undefined && site !== 'same-origin' && site !== 'none') {
-        return problemResponse(c, 403, 'CROSS_SITE_BLOCKED', 'Cross-site requests are not allowed');
-      }
-    }
+    if (isCrossSite(c)) return crossSiteProblem(c);
 
     const principal = await resolvePrincipal(db, claims.sub, claims.orgId);
     c.set('principal', principal);
