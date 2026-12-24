@@ -29,6 +29,8 @@ export const resolveLengthCm = (raw: string, prefs: UnitPrefs): number | null =>
   return parseLength(n, prefs.length);
 };
 
+export const isEmail = (raw: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.trim());
+
 export const resolvePhoneE164 = (raw: string, defaultCountry: string): string | null => {
   const country: CountryCode = isCountryCode(defaultCountry) ? defaultCountry : 'PK';
   return toE164(raw, country);
@@ -44,6 +46,9 @@ export const validateStep = (
 
   if (stepId === 'identity') {
     if (draft.name.trim().length === 0) errors.name = 'Name is required';
+    else if (!/[\p{L}\p{N}]/u.test(draft.name)) {
+      errors.name = 'Enter a name with at least one letter or number.';
+    }
     if (draft.dob.trim() !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(draft.dob.trim())) {
       errors.dob = 'Use YYYY-MM-DD format';
     }
@@ -61,7 +66,7 @@ export const validateStep = (
     else if (resolvePhoneE164(draft.phone, defaultCountry) === null) {
       errors.phone = 'Enter a valid phone number';
     }
-    if (draft.email.trim() !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(draft.email.trim())) {
+    if (draft.email.trim() !== '' && !isEmail(draft.email)) {
       errors.email = 'Enter a valid email';
     }
   }

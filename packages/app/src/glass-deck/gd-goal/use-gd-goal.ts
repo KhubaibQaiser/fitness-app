@@ -6,7 +6,7 @@ import type { WeightUnit } from '@gymos/core/units';
 import { GD_MS, gdSpringEasing, useReducedMotion } from '@gymos/ui';
 import { paceValueText } from '../../features/goal-form/pace-value-text';
 import { type PaceControlView } from '../../lib/pace-control';
-import { gdGoalEnds, gdGoalHelper } from './gd-goal-copy';
+import { gdGoalEnds, gdGoalHelper, gdGoalPace } from './gd-goal-copy';
 
 const LAYOUT_MS = 492;
 
@@ -20,14 +20,19 @@ export const useGdGoal = ({
   preset,
   weightUnit,
   emptyHint,
+  calm,
+  holdsAtMaintain,
 }: {
   pace: PaceControlView | null;
-  preset: GoalPreset;
+  preset: GoalPreset | null;
   weightUnit: WeightUnit;
   emptyHint: string;
+  calm: boolean;
+  holdsAtMaintain: boolean;
 }) => {
   const reduced = useReducedMotion();
-  const helper = gdGoalHelper(pace, preset, emptyHint);
+  const named = pace === null ? null : gdGoalPace(pace, preset, holdsAtMaintain);
+  const helper = gdGoalHelper(pace, preset ?? 'MAINTAIN', emptyHint, calm);
   const line = useRef<HTMLElement>(null);
   const icon = useRef<HTMLSpanElement>(null);
   const was = useRef(helper.tone);
@@ -62,9 +67,12 @@ export const useGdGoal = ({
     icon,
     waiting: pace === null,
     // A custom target presses no pace (its thumb fades); Maintain's pace choice waits.
-    pressed: pace === null || pace.kcalOverridden ? null : pace.nearestRate,
+    pressed: named?.pressed ?? null,
     paceWaits: pace === null || preset === 'MAINTAIN',
-    valueLine: pace === null ? null : paceValueText(pace, weightUnit),
-    ends: pace === null ? null : gdGoalEnds(preset, pace.min, pace.max),
+    valueLine:
+      pace === null || named === null
+        ? null
+        : paceValueText({ ...pace, label: named.label }, weightUnit),
+    ends: pace === null || preset === null ? null : gdGoalEnds(preset, pace.min, pace.max),
   };
 };

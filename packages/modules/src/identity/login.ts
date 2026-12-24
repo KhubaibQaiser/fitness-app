@@ -1,7 +1,8 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, exists, isNull } from 'drizzle-orm';
 import { schema as s, type Db } from '@gymos/db';
 import { hashPassword, verifyPassword } from './password';
 import { createSession, type CreatedSession, type SessionMeta } from './sessions';
+import { lockUser } from './user-lock';
 
 export type LoginSuccess = {
   userId: string;
@@ -36,7 +37,18 @@ export const loginWithPassword = async (
       passwordHash: s.users.passwordHash,
     })
     .from(s.users)
-    .where(and(eq(s.users.email, normalized), isNull(s.users.deletedAt)))
+    .where(
+      and(
+        eq(s.users.email, normalized),
+        isNull(s.users.deletedAt),
+        exists(
+          db
+            .select({ id: s.memberships.id })
+            .from(s.memberships)
+            .where(and(eq(s.memberships.userId, s.users.id), isNull(s.memberships.revokedAt))),
+        ),
+      ),
+    )
     .limit(1);
 
   const dummyHash = await DUMMY_HASH_PROMISE;
@@ -51,11 +63,16 @@ export const loginWithPassword = async (
   }
   if (!valid) return { ok: false, error: { reason: 'INVALID_CREDENTIALS' } };
 
-  const session = await createSession(db, user.id, meta);
-  return { ok: true, value: { userId: user.id, session } };
+  return db.transaction(async (tx): Promise<LoginResult> => {
+    const locked = await lockUser(tx, user.id);
+    if (locked?.passwordHash !== user.passwordHash) {
+      return { ok: false, error: { reason: 'INVALID_CREDENTIALS' } };
+    }
+    const session = await createSession(tx, user.id, meta);
+    return { ok: true, value: { userId: user.id, session } };
+  });
 };
 
-/** Set or replace a user's password hash (seed, reset, admin). */
 export const setUserPassword = async (db: Db, userId: string, password: string): Promise<void> => {
   const passwordHash = await hashPassword(password);
   await db.update(s.users).set({ passwordHash }).where(eq(s.users.id, userId));

@@ -1,4 +1,4 @@
-import { ApiError } from '@gymos/contracts';
+import { ApiError, isTimeout } from '@gymos/contracts';
 import type {
   ClientDetail,
   PlanDiff,
@@ -14,7 +14,8 @@ import { amountText } from './plan-deck-amount';
 import { RULE_MARK, RULE_STATE, ruleSub } from './plan-deck-rules';
 
 export const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const LETTERS = ['A', 'B', 'C'] as const;
+const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
+const MOST_OPTIONS = 3;
 const MEAL_NAME = {
   breakfast: 'Breakfast',
   lunch: 'Lunch',
@@ -418,7 +419,7 @@ export const planDeckView = ({
     const aim =
       about === null ? '' : `${name} should come to about ${about} kcal, give or take ${tol}%.`;
     const next = Math.max(0, ...optionNos) + 1;
-    const letter = LETTERS[options.length];
+    const letter = options.length < MOST_OPTIONS ? LETTERS[options.length] : undefined;
     return {
       key: String(m.mealIndex),
       name,
@@ -558,8 +559,9 @@ const gateLine = (detail = ''): string => {
   return `A plan is not built by itself for ${who}. Your reason is kept in the audit log.`;
 };
 
-/** A request the browser could not send or finish (fetch rejects with a TypeError). */
-export const isNetworkError = (error: unknown): boolean => error instanceof TypeError;
+/** A request the browser could not send or finish (fetch rejects with a TypeError), or one past its time limit. */
+export const isNetworkError = (error: unknown): boolean =>
+  error instanceof TypeError || isTimeout(error);
 
 export const generateOutcome = (error: unknown): GenerateOutcome => {
   if (!(error instanceof ApiError))

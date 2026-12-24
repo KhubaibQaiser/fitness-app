@@ -146,7 +146,7 @@ describe('Progress: the record (design 5.10)', () => {
     expect(kinds(r.rows).slice(-3)).toEqual(['plan', 'weigh', 'check']);
     expect(r.rows.find((x) => x.kind === 'weigh')).toMatchObject({
       weight: '85.0 kg',
-      line: 'Weigh-in logged, waist 92\u00a0cm, body fat 24.1%',
+      line: 'Weigh-in logged, waist 92\u00a0cm, body fat 24.1%, measured',
     });
     expect(r.rows.find((x) => x.kind === 'plan')).toMatchObject({
       line: 'Plan version 3 published',
@@ -193,6 +193,29 @@ describe('Progress: the record (design 5.10)', () => {
     expect(words(LB, plateau)).toBe(
       'The trend moved 0.7 lb in 21 days with adherence at 4.2 of 5.',
     );
+  });
+
+  it("says too early to tell in the check-in's own words (check-in 5.14.3)", () => {
+    const row = progressRecord(
+      series([
+        ci('2026-12-08', 80.6, {
+          verdict: 'INSUFFICIENT_DATA',
+          verdictReasons: [
+            {
+              code: 'TOO_EARLY_TO_TELL',
+              lowKgPerWeek: -0.5,
+              highKgPerWeek: 0.1,
+              expectedKgPerWeek: -0.25,
+            },
+          ],
+        }),
+      ]),
+      'c1',
+      KG,
+      false,
+      false,
+    ).rows.find((r) => r.kind === 'check');
+    expect(row).toMatchObject({ line: 'Too early to tell' });
   });
 
   it('gives the empty line with no check-ins and none owed', () => {

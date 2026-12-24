@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commit, render, resetRuntime, unmount } from './fake-react-test-runtime';
 
 vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
-vi.mock('@gymos/ui', async () => await import('../../../ui/src/glass-deck/gd-sheet-spec'));
+vi.mock('@gymos/ui', async () => ({
+  ...(await import('../../../ui/src/glass-deck/gd-sheet-spec')),
+  ...(await import('../../../ui/src/components/focus-trap')),
+}));
 
 type Key = {
   key: string;

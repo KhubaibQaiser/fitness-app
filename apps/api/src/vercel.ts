@@ -3,6 +3,7 @@ import { readManifestFile, syncSingleOrgRegistryFromFile } from '@gymos/modules/
 import { buildApp } from './app';
 import { loadEnv } from './env';
 import { memoizeAsync } from './lazy-app';
+import { StartError } from './start-error';
 
 /**
  * Vercel entry (ADR-0016). The VM path keeps using `src/index.ts`. The app is
@@ -22,7 +23,12 @@ const getApp = memoizeAsync(async () => {
   }
 });
 
-const handler = async (request: Request): Promise<Response> => (await getApp()).fetch(request);
+const handler = async (request: Request): Promise<Response> => {
+  const app = await getApp().catch((error: unknown) => {
+    throw new StartError(error);
+  });
+  return app.fetch(request);
+};
 
 export const GET = handler;
 export const POST = handler;

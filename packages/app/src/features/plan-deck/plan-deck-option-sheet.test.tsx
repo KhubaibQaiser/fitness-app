@@ -49,3 +49,30 @@ it('what an edit says is announced inside the sheet: the page behind it is inert
   );
   expect(html).toMatch(/<dialog>.*aria-live="polite".*Rice 110 g\..*<\/dialog>/);
 });
+
+it.each([
+  [true, 'aria-disabled="true">Remove option</button>'],
+  [false, '"act danger">Remove option</button>'],
+])('while the option can not be changed (%s), Remove option waits', (waits, button) => {
+  const row = { id: 'i1', name: 'Rice', kcal: 130, amount: 100, allergen: null };
+  const unit = { name: 'g', grams: 1, step: 10, max: null, maxGrams: null };
+  const html = renderToStaticMarkup(
+    <PlanDeckOptionSheet
+      sheet={{
+        title: 'Lunch, option B',
+        hint: null,
+        rows: [{ ...row, unit }],
+        total: { tone: 'in', text: 'In range', kcal: 882 },
+        edit: { mealIndex: 1, mealSlot: 'lunch', option: 2, letter: 'B', only: false, blocked: {} },
+      }}
+      fresh={false}
+      open
+      edit={{ pick: null, adding: null, waits } as unknown as PlanDeckEditModel}
+      say={{ text: '', n: 0 }}
+      onSay={() => undefined}
+      onRemove={() => undefined}
+      onClose={() => undefined}
+    />,
+  );
+  expect(html).toContain(button);
+});

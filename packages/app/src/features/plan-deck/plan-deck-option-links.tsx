@@ -14,7 +14,7 @@ export const PlanDeckOptionLinks = ({ edit }: { edit: PlanDeckEditModel }) => {
           type="button"
           className="lnk"
           data-focus="add"
-          aria-disabled={edit.reshaping || undefined}
+          aria-disabled={edit.waits || undefined}
           onClick={edit.startAdd}
         >
           <GdIcon name="plus" use="wellHeading" color="currentColor" />
@@ -25,7 +25,7 @@ export const PlanDeckOptionLinks = ({ edit }: { edit: PlanDeckEditModel }) => {
           className="lnk"
           data-focus="new"
           aria-busy={building}
-          aria-disabled={edit.reshaping || undefined}
+          aria-disabled={edit.waits || undefined}
           onClick={edit.newMeal}
         >
           <GdIcon name="swap" use="wellHeading" color="currentColor" />
