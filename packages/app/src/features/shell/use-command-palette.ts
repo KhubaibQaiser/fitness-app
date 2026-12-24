@@ -3,10 +3,11 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { TamaguiElement } from 'tamagui';
 import { useDebouncedValue } from '@gymos/platform';
+import { trapTab } from '@gymos/ui';
 import { useMe, useRoster } from '../../api';
-import { trapTab } from './focus-trap';
+import { askForNewIntake } from '../intake-deck/intake-new-asked';
 import { paletteKeyAction } from './palette-key';
-import { paletteOptions, type PaletteOption } from './palette-options';
+import { NEW_CLIENT_OPTION_ID, paletteOptions, type PaletteOption } from './palette-options';
 import { readRecentClients, rememberClient } from './recent-clients';
 import { PALETTE_MEDIA } from './shell-layout';
 import { useAppRouter } from './use-app-router';
@@ -105,6 +106,7 @@ export const useCommandPalette = (open: boolean, onClose: () => void) => {
 
   const choose = (option: PaletteOption) => {
     if (option.client && userId !== undefined) rememberClient(userId, option.client);
+    if (option.id === NEW_CLIENT_OPTION_ID) askForNewIntake();
     onClose();
     router.push(option.href);
   };

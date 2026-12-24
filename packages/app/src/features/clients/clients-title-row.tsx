@@ -45,7 +45,6 @@ export const ClientsTitleRow = ({ m }: { m: ClientsScreenModel }) => {
             kind="header"
             label={CLIENTS_WORDS.newClient}
             icon="plus"
-            role="link"
             hitSlopY={phone ? 4 : 2}
             onPress={m.onNew}
           />
