@@ -28,7 +28,7 @@ export const saveFailure = (
   }
   if (error instanceof ApiError)
     return { title: "The check-in wasn't saved.", sentence: `The server didn't save it. ${KEPT}` };
-  return { title: "The check-in wasn't saved.", sentence: `The connection dropped. ${KEPT}` };
+  return { title: "The server didn't answer.", sentence: 'The check-in may be saved.' };
 };
 
 /** The due check-in the form was completing, when a fresh list shows it completed (a lost answer). */

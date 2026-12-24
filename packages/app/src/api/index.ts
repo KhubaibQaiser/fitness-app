@@ -130,7 +130,7 @@ export const useCreateNote = (clientId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: string) => api.notes.create(clientId, body),
-    onSuccess: () => {
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: qk.notes(clientId) });
       void queryClient.invalidateQueries({ queryKey: qk.today() });
     },

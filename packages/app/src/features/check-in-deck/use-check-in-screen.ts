@@ -267,7 +267,7 @@ export const useCheckInScreen = ({
         error,
       });
       form.setPhase('idle');
-      const f = saveFailure(error, isEdit ? 'edit' : 'form', !onlineManager.isOnline());
+      const f = saveFailure(error, isEdit ? 'edit' : 'form', false);
       form.setFailure(f);
       setAlert(`${f.title} ${f.sentence}`);
       setTimeout(() => primaryRef.current?.focus(), 0);

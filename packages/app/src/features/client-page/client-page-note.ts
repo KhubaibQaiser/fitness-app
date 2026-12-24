@@ -79,6 +79,16 @@ export const linkProblem = (address: string): string => (isSafeLink(address) ? '
 export const isRefusedNote = (error: unknown): boolean =>
   error instanceof ApiError && error.status === 422 && error.code === 'NOTE_REFUSED';
 
+const NOTE_FAILED = "Couldn't save the note. Check your connection, then save again.";
+const NOTE_UNANSWERED =
+  "The server didn't answer. The note may be saved. Look at the notes before you save it again.";
+const NOTE_REFUSED = 'Use only http, https or mailto links. Then save.';
+
+export const noteFailureWords = (error: unknown, sent: boolean): string => {
+  if (isRefusedNote(error)) return NOTE_REFUSED;
+  return sent && !(error instanceof ApiError) ? NOTE_UNANSWERED : NOTE_FAILED;
+};
+
 /** The log context for a failed save: the operation, client, status and code, never the note's text. */
 export const noteFailure = (clientId: string, error: unknown) => {
   const api = error instanceof ApiError ? error : null;

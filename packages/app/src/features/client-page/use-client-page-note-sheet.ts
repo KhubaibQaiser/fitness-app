@@ -1,5 +1,6 @@
 'use client';
 
+import { onlineManager } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 import type {
   EnrichedTextInputInstance,
@@ -11,10 +12,10 @@ import type { TamaguiElement } from 'tamagui';
 import { useCreateNote } from '../../api';
 import {
   editorNoteHtml,
-  isRefusedNote,
   linkProblem,
   NOTE_MAX,
   noteFailure,
+  noteFailureWords,
 } from './client-page-note';
 
 /** The rich text tools (shared 9.26, plus Link by the owner's ruling of 2026-12-11). */
@@ -31,8 +32,6 @@ const NONE: Pressed = { bold: false, italic: false, ul: false, ol: false, link: 
 
 export const NOTE_EMPTY = 'Write the note before saving.';
 export const NOTE_TOO_LONG = 'The note is too long. Shorten it, then save.';
-export const NOTE_FAILED = "Couldn't save the note. Check your connection, then save again.";
-export const NOTE_REFUSED = 'Use only http, https or mailto links. Then save.';
 
 type Range = { start: number; end: number; text: string };
 /** The link form: the range it applies to, the address as typed, and whether a link is being edited. */
@@ -175,26 +174,34 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
         ed.focus();
         return;
       }
-      const failed = (err: unknown) => {
+      if (!onlineManager.isOnline()) {
+        setError(noteFailureWords(null, false));
+        ed.focus();
+        return;
+      }
+      const failed = (err: unknown, sent: boolean) => {
         console.error('[notes.create] failed', noteFailure(clientId, err));
-        setError(isRefusedNote(err) ? NOTE_REFUSED : NOTE_FAILED);
+        setError(noteFailureWords(err, sent));
         ed.focus();
       };
-      ed.getHTML().then((html) => {
-        const body = editorNoteHtml(html);
-        if (body.length > NOTE_MAX) {
-          setError(NOTE_TOO_LONG);
-          ed.focus();
-          return;
-        }
-        create.mutate(body, {
-          onSuccess: () => {
-            setOpen(false);
-            onSay('Note saved.');
-          },
-          onError: failed,
-        });
-      }, failed);
+      ed.getHTML().then(
+        (html) => {
+          const body = editorNoteHtml(html);
+          if (body.length > NOTE_MAX) {
+            setError(NOTE_TOO_LONG);
+            ed.focus();
+            return;
+          }
+          create.mutate(body, {
+            onSuccess: () => {
+              setOpen(false);
+              onSay('Note saved.');
+            },
+            onError: (err) => failed(err, true),
+          });
+        },
+        (err: unknown) => failed(err, false),
+      );
     },
   };
 };

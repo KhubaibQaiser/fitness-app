@@ -11,17 +11,21 @@ import {
 
 describe('a save that failed (design 5.12)', () => {
   it('offline when pressed', () => {
-    expect(saveFailure(new TypeError('Failed to fetch'), 'form', true)).toEqual({
+    expect(saveFailure(null, 'form', true)).toEqual({
       title: "You're offline.",
       sentence: 'Nothing was lost. Try again when you are back online.',
     });
   });
 
-  it('the connection dropped', () => {
-    expect(saveFailure(new TypeError('Failed to fetch'), 'form', false)).toEqual({
-      title: "The check-in wasn't saved.",
-      sentence: 'The connection dropped. Everything you entered is still here.',
-    });
+  it.each([
+    ['the connection dropped', new TypeError('Failed to fetch')],
+    ['the time ran out', new DOMException('signal timed out', 'TimeoutError')],
+  ])('no answer (%s): it may be saved, on the form and on Edit inputs (O577)', (_name, error) => {
+    for (const mode of ['form', 'edit'] as const)
+      expect(saveFailure(error, mode, false)).toEqual({
+        title: "The server didn't answer.",
+        sentence: 'The check-in may be saved.',
+      });
   });
 
   it("the server refused it: the server's title, and the reason on the form", () => {
