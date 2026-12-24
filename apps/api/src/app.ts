@@ -29,7 +29,7 @@ import { resolveEmailFrom, resolveOtpPepper } from './env';
 import { type AppContext, type GymosVars } from './http';
 import { logApiError } from './log-api-error';
 import { refuseNullCharacters } from './null-characters';
-import { ProblemError, problemResponse, validationProblem } from './problems';
+import { isDatabaseTimeout, ProblemError, problemResponse, validationProblem } from './problems';
 import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
 import { asCoach, authorize, authorizeClient, requireCoachId } from './rbac-http';
 import { resolveRequestId } from './request-id';
@@ -60,12 +60,15 @@ export const buildApp = ({
   mail: mailOverride,
   reportError = logApiError,
 }: AppDeps) => {
-  const resolveTenantManifest = async (principal: Principal) => {
-    try {
-      return await getManifestForOrg(db, principal.orgId);
-    } catch {
-      return bootstrapManifest;
+  const orgsOnDefaults = new Set<string>();
+  const resolveTenantManifest = async ({ orgId }: Principal) => {
+    const own = await getManifestForOrg(db, orgId);
+    if (own !== null) return own;
+    if (!orgsOnDefaults.has(orgId)) {
+      orgsOnDefaults.add(orgId);
+      console.warn(JSON.stringify({ level: 'warn', event: 'default_settings_used', orgId }));
     }
+    return bootstrapManifest;
   };
 
   const resolveAiConfig = (tenant: Awaited<ReturnType<typeof resolveTenantManifest>>): AiConfig => {
@@ -158,7 +161,9 @@ export const buildApp = ({
     if (error instanceof HTTPException && error.status === 415) {
       return problemResponse(c, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Send the request body as JSON');
     }
-    const response = problemResponse(c, 500, 'INTERNAL', 'Something went wrong on our side');
+    const response = isDatabaseTimeout(error)
+      ? problemResponse(c, 503, 'DATABASE_TIMEOUT', 'This took too long. Try again')
+      : problemResponse(c, 500, 'INTERNAL', 'Something went wrong on our side');
     const handlerRoute = matchedRoutes(c)
       .slice(c.req.routeIndex)
       .find((route) => !route.path.includes('*'))?.path;
