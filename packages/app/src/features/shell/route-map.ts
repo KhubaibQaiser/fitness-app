@@ -155,6 +155,15 @@ export const matchRoute = (pathname: string): RouteEntry | undefined =>
     (entry) => !(ROUTES_ON_WEB && entry.nativeOnly === true) && matches(entry.pattern, pathname),
   );
 
+export const oneHrefPerRoute = (hrefs: readonly string[]): string[] => {
+  const byRoute = new Map<RouteEntry, string>();
+  for (const href of hrefs) {
+    const route = matchRoute(href);
+    if (route !== undefined && !byRoute.has(route)) byRoute.set(route, href);
+  }
+  return [...byRoute.values()];
+};
+
 export type Crumb = { href: string; label: string | null };
 
 /**
