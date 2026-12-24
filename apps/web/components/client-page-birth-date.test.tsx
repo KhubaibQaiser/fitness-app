@@ -353,6 +353,18 @@ describe('correcting a date of birth from the Age row (O519)', () => {
       expect(api.reread).not.toHaveBeenCalled();
     });
 
+    it('still says it may not be saved when the client may not be read after a lost try', async () => {
+      api.save.mockRejectedValueOnce(lost());
+      draw('1990-12-24');
+      await choose(AGE, '20');
+      await pressIn('Save');
+      api.savedFirst.mockRejectedValueOnce(new ApiError(403, 'FORBIDDEN', 'No'));
+      await pressIn('Try again');
+      expect(question()?.textContent).toContain(MAYBE);
+      expect(question()?.textContent).not.toContain('Your role');
+      expect(api.save).toHaveBeenCalledOnce();
+    });
+
     it('still says it may not be saved when the coach tries that date again offline', async () => {
       api.save.mockRejectedValueOnce(lost());
       draw('1990-12-24');

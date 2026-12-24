@@ -130,8 +130,8 @@ export const useBirthDate = ({
       finish(first ?? (await request(picked)));
     } catch (error) {
       console.error('[client.birthDate] failed', { clientId, error });
-      const isOpen =
-        unsureOf.current === picked ? mayBeSaved(error) : isSent && mayBeSaved(error, wasOnline);
+      const isTriedBefore = unsureOf.current === picked;
+      const isOpen = isSent ? mayBeSaved(error, isTriedBefore || wasOnline) : isTriedBefore;
       if (!isOpen) {
         fail(NOT_SAVED, refusalWords(error));
         return;
