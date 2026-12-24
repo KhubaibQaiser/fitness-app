@@ -914,7 +914,11 @@ export const api = {
       ),
     replaceMeals: (
       planId: string,
-      body: { generationId: string | null; override?: { reason: string } },
+      body: {
+        generationId: string | null;
+        shown?: T.ShownPortion[];
+        override?: { reason: string };
+      },
     ) =>
       request<T.PlanWithItems>('POST', `/v1/meal-plans/${planId}/regenerate`, body, {
         idempotent: true,

@@ -267,7 +267,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         },
         422: {
           description:
-            "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); FOOD_RULE_CONFLICT when it breaks one of the client's dietary rules, such as halal (the batch is rolled back too; detail names the rule and the food); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE or SOLVER_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
+            "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); FOOD_RULE_CONFLICT when it breaks one of the client's dietary rules, such as halal (the batch is rolled back too; detail names the rule and the food); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE, SOLVER_FAILED or FIT_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
           ...json(dto.problem),
         },
       },
@@ -304,6 +304,16 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
             'FOOD_RULE_CONFLICT',
             FOOD_RULE_TITLES[result.error.rule],
             `rule=${result.error.rule}, foodId=${result.error.foodId}`,
+          );
+        }
+        if (result.error.code === 'FIT_FAILED') {
+          const { error } = result.error;
+          const food = error.code === 'DUPLICATE_FOOD' ? `, foodId=${error.foodId}` : '';
+          throw new ProblemError(
+            422,
+            'FIT_FAILED',
+            'Plan edit rejected',
+            `reason=${error.code}${food}`,
           );
         }
         throw new ProblemError(
@@ -384,7 +394,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         ...problemDocs(403, 404, 429),
         409: {
           description:
-            'Problem details. PLAN_CHANGED: the meals were edited or replaced since they were read. FOOD_RULES_CHANGED: the client food rules were saved while the new meals were being made. Nothing is replaced.',
+            'Problem details. PLAN_CHANGED: the meals were edited or replaced since they were read, or `shown` is not what the draft holds. FOOD_RULES_CHANGED: the client food rules were saved while the new meals were being made. Nothing is replaced.',
           ...json(dto.problem),
         },
         422: {
@@ -402,11 +412,12 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         authorizeClient(c, 'plan.generate', existing.plan.clientId),
         authorizeClient(c, 'plan.edit', existing.plan.clientId),
       ]);
-      const { generationId, override } = c.req.valid('json');
+      const { generationId, shown, override } = c.req.valid('json');
       const tenant = await resolveTenantManifest(c.get('principal'));
       const result = await replaceMeals(db, asCoach(c.get('principal')), tenant, id, {
         ai: resolveAiConfig(tenant),
         expectedGenerationId: generationId,
+        ...(shown === undefined ? {} : { shown }),
         ...(override === undefined ? {} : { override }),
       });
       if (!result.ok) {

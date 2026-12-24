@@ -64,6 +64,7 @@ const plan = (
   plan: {
     id: 'p3',
     clientId: 'c1',
+    generationId: 'g3',
     version: 3,
     title: null,
     status,
