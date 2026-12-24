@@ -3,6 +3,7 @@ import type { UnitPrefs } from '@gymos/core/units';
 import { intakeFromDraft, intakeToDraft } from './intake-draft-data';
 import { blankIntake, type IntakeValues } from './intake-values';
 
+const TODAY = new Date('2026-12-20T09:00:00Z');
 const METRIC: UnitPrefs = { weight: 'kg', height: 'cm', length: 'cm' };
 const IMPERIAL: UnitPrefs = { weight: 'lb', height: 'ft_in', length: 'in' };
 
@@ -59,11 +60,25 @@ describe('an intake as a draft (design 10.1)', () => {
     expect(intakeToDraft(blankIntake('cm'), METRIC)).toEqual({
       client: { intake: { heightDisplayUnit: 'cm' } },
     });
-    expect(intakeFromDraft({}, METRIC)).toEqual(blankIntake('cm'));
+    expect(intakeFromDraft({}, METRIC, TODAY)).toEqual(blankIntake('cm'));
+  });
+
+  it.each(['2026-02-30', '12/3/1994', 'soon', '2031-03-12', '1850-03-12'])(
+    'reads a stored date of birth the calendar cannot show ("%s") as not given',
+    (dob) => {
+      expect(intakeFromDraft({ client: { name: 'Sara Ahmed', dob } }, METRIC, TODAY)).toEqual({
+        ...blankIntake('cm'),
+        name: 'Sara Ahmed',
+      });
+    },
+  );
+
+  it.each(['2026-12-20', '1906-12-20'])('keeps a date of birth at the edge: %s', (dob) => {
+    expect(intakeFromDraft({ client: { dob } }, METRIC, TODAY).dob).toBe(dob);
   });
 
   it('comes back as it was entered, metric and imperial', () => {
-    expect(intakeFromDraft(intakeToDraft(full, METRIC), METRIC)).toEqual(full);
+    expect(intakeFromDraft(intakeToDraft(full, METRIC), METRIC, TODAY)).toEqual(full);
     const pounds: IntakeValues = {
       ...full,
       heightUnit: 'ft_in',
@@ -75,7 +90,7 @@ describe('an intake as a draft (design 10.1)', () => {
       waistCm: '35.8',
       thighRightCm: '22',
     };
-    expect(intakeFromDraft(intakeToDraft(pounds, IMPERIAL), IMPERIAL)).toEqual(pounds);
+    expect(intakeFromDraft(intakeToDraft(pounds, IMPERIAL), IMPERIAL, TODAY)).toEqual(pounds);
   });
 
   it('brings every half inch from 3 ft 4 in to 10 ft back, never as 12 in', () => {
@@ -86,7 +101,7 @@ describe('an intake as a draft (design 10.1)', () => {
         heightFt: String(ft),
         heightIn: String((half - ft * 24) / 2),
       };
-      const back = intakeFromDraft(intakeToDraft(v, IMPERIAL), IMPERIAL);
+      const back = intakeFromDraft(intakeToDraft(v, IMPERIAL), IMPERIAL, TODAY);
       expect([back.heightFt, back.heightIn]).toEqual([v.heightFt, v.heightIn]);
     }
   });

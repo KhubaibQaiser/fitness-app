@@ -4,6 +4,7 @@ import { gdChartY, type GdChartModel, type GdPct, type GdWeighInChartProps } fro
 import { daysAgo, formatDateWithYear } from '../../lib/format/dates';
 import { formatBodyWeight } from '../../lib/format/units';
 import type { IntakeCalc } from './intake-preview';
+import { NOT_TOWARD_TARGET } from './intake-working';
 
 const MIN_SPAN = 2;
 
@@ -18,8 +19,7 @@ export type IntakeChartView = {
 const noteFor = (preset: GoalPreset | null, calc: IntakeCalc): string => {
   if (calc.preview.safetyIssue !== null) return `${calc.preview.safetyIssue.title}.`;
   if (preset === 'MAINTAIN') return 'Maintain holds this weight: there is no goal date.';
-  if (preset !== null && calc.targetKg !== null)
-    return 'This pace does not move toward the target weight.';
+  if (preset !== null && calc.targetKg !== null) return NOT_TOWARD_TARGET;
   return 'The path ahead draws once a goal and a target weight are set.';
 };
 
@@ -36,11 +36,10 @@ export const buildIntakeChart = (
   prefs: UnitPrefs,
   today: Date,
 ): IntakeChartView => {
-  const { preview, weightKg, targetKg } = calc;
+  const { preview, weightKg, targetKg, goalDate: date } = calc;
   const inUnit = (kg: number) => (prefs.weight === 'lb' ? kg / KG_PER_LB : kg);
   const weight = inUnit(weightKg);
   const startText = formatBodyWeight(weightKg, prefs.weight);
-  const date = preview.safetyIssue === null ? preview.estimatedTargetDate : null;
   if (preset === null || targetKg === null || date === null) {
     const scale = scaleFor(weight, weight);
     const dot: GdPct = [0, gdChartY(weight, scale.lo, scale.span)];

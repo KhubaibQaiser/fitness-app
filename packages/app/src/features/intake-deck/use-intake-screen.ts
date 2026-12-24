@@ -22,7 +22,12 @@ import { intakeFromDraft, intakeToDraft } from './intake-draft-data';
 import { buildIntakeCalc } from './intake-preview';
 import { buildSafety } from './intake-safety';
 import { isDraftGone } from './intake-save-options';
-import { validateIntakeStep, type IntakeErrors, type IntakeFieldId } from './intake-validate';
+import {
+  validateIntakeStep,
+  withNameTooLong,
+  type IntakeErrors,
+  type IntakeFieldId,
+} from './intake-validate';
 import {
   blankIntake,
   INTAKE_DRAFT_GONE,
@@ -115,9 +120,17 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     loading || failed ? null : bodyOf(blankIntake(prefs.height), 1),
     leaveGoneDraft,
   );
-  if (resuming && isReady && !failed && !gone && stored.data !== undefined && !stored.isFetching) {
+  if (
+    resuming &&
+    isReady &&
+    today !== null &&
+    !failed &&
+    !gone &&
+    stored.data !== undefined &&
+    !stored.isFetching
+  ) {
     const at = intakeStepOf(stored.data.step);
-    const restored = intakeFromDraft(stored.data.data, prefs);
+    const restored = intakeFromDraft(stored.data.data, prefs, today);
     setResumed(stored.data.updatedAt);
     setDraft(restored);
     setStep(at);
@@ -140,7 +153,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
       client === null ? { is: 'gone' } : { is: 'found', clientId: client.id, name: client.name },
     );
   }, [gone, madeClient.isFetching, madeClient.isSuccess]);
-  const working = buildWorking(values, calc, prefs);
+  const working = buildWorking(values, calc, prefs, today);
   const safety = today === null ? [] : buildSafety(values, calc, today);
 
   const [stuck, setStuck] = useState(false);
@@ -312,7 +325,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     values,
     edit,
     choose,
-    errors,
+    errors: withNameTooLong(errors, values),
     step,
     reached,
     back,

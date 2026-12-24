@@ -23,6 +23,7 @@ export type IntakeCalc = {
   heightCm: number;
   weightKg: number;
   targetKg: number | null;
+  goalDate: string | null;
 };
 
 export const buildIntakeCalc = (
@@ -55,6 +56,8 @@ export const buildIntakeCalc = (
   };
   const preview = buildGoalPreview({ ...input, ...custom });
   if (preview === null) return null;
+  const isMoving = preview.safetyIssue === null && preview.etaWeeks !== 0;
+  const goalDate = isMoving ? preview.estimatedTargetDate : null;
   const pace =
     v.goal === null
       ? null
@@ -74,5 +77,5 @@ export const buildIntakeCalc = (
       ? buildGoalPreview({ ...input, rate: 'AGGRESSIVE' })
       : null;
   const aggressiveDate = aggressive?.safetyIssue === null ? aggressive.estimatedTargetDate : null;
-  return { preview, pace, aggressiveDate, heightCm, weightKg, targetKg };
+  return { preview, pace, aggressiveDate, heightCm, weightKg, targetKg, goalDate };
 };

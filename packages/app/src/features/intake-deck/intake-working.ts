@@ -1,11 +1,12 @@
 import { calorieFloor } from '@gymos/core/nutrition';
 import { formatWeight, type UnitPrefs } from '@gymos/core/units';
 import { ACTIVITY_LEVELS } from '../../lib/activity-levels';
-import { formatDateWithYear } from '../../lib/format/dates';
+import { calendarDateOf, formatDateWithYear } from '../../lib/format/dates';
 import { formatWeeklyChange } from '../../lib/format/pace';
 import { formatBodyWeight, formatHeight } from '../../lib/format/units';
 import { GOAL_PRESET_OPTIONS } from '../../lib/goal-options';
-import { formatGoalEta } from '../../lib/goal-preview';
+import { ageYearsFromDob, formatGoalEta } from '../../lib/goal-preview';
+import { intakeTargetKg } from './intake-numbers';
 import type { IntakeCalc } from './intake-preview';
 import type { IntakeStep, IntakeValues } from './intake-values';
 
@@ -28,6 +29,10 @@ const kcal = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
 const oneDecimal = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 1 });
 const MINUS = '−';
 const NOT_COMPUTED = 'Not computed';
+export const NOT_TOWARD_TARGET = 'This pace does not move toward the target weight.';
+const UNDER_ONE = 'No figure under 1 year of age';
+const BODY_NEEDS = 'Needs sex, date of birth, height and weight';
+const ACTIVITY_NEEDS = 'Needs an activity level';
 
 const kcalText = (n: number) => `${kcal.format(n)} kcal`;
 const signedKcal = (n: number) =>
@@ -60,25 +65,38 @@ export const buildWorking = (
   v: IntakeValues,
   calc: IntakeCalc | null,
   prefs: UnitPrefs,
+  today: Date | null,
 ): WorkingView => {
   const level = ACTIVITY_LEVELS.find((a) => a.value === v.activity);
   const goal = GOAL_PRESET_OPTIONS.find((g) => g.value === v.goal);
-  const activitySmall =
-    level === undefined ? 'Needs an activity level' : `${level.label}: × ${level.value}`;
+  const activitySmall = level === undefined ? ACTIVITY_NEEDS : `${level.label}: × ${level.value}`;
   const goalName = goal?.label ?? 'Goal and pace';
-  const dateWait =
-    v.goal === 'MAINTAIN' ? 'Maintain has no date' : 'Needs a goal and a target weight';
+  const dateWait = (given: string) => {
+    if (v.goal === 'MAINTAIN') return 'Maintain has no date';
+    return v.goal === null || intakeTargetKg(v, prefs) === null
+      ? 'Needs a goal and a target weight'
+      : given;
+  };
   if (calc === null) {
+    const isUnderOne =
+      today !== null &&
+      calendarDateOf(v.dob.trim()) !== null &&
+      ageYearsFromDob(v.dob, today) === null;
+    const bodyNeeds = isUnderOne ? UNDER_ONE : BODY_NEEDS;
     return {
-      headline: { label: null, figure: null, line: 'The working fills in as the answers arrive.' },
+      headline: {
+        label: null,
+        figure: null,
+        line: isUnderOne ? `${UNDER_ONE}.` : 'The working fills in as the answers arrive.',
+      },
       lines: [
-        line(1, 'At rest', 'Needs sex, date of birth, height and weight', null),
+        line(1, 'At rest', bodyNeeds, null),
         line(2, 'Activity', activitySmall, null),
         line(2, 'To hold this weight', 'What the body burns in a day', null, { total: true }),
         line(3, goalName, 'Needs a goal', null),
         line(3, 'Daily target', 'What to eat in a day', null, { total: true }),
         line(3, 'Protein', 'Set by the goal and the weight', null),
-        line(3, 'Goal date', dateWait, null),
+        line(3, 'Goal date', dateWait(v.activity === null ? ACTIVITY_NEEDS : bodyNeeds), null),
       ],
     };
   }
@@ -120,12 +138,12 @@ export const buildWorking = (
         line(3, goalName, why ?? 'Needs a goal', null),
         line(3, 'Daily target', why ?? 'What to eat in a day', null, { total: true }),
         line(3, 'Protein', why ?? 'Set by the goal and the weight', null),
-        line(3, 'Goal date', why ?? dateWait, null),
+        line(3, 'Goal date', why ?? dateWait(NOT_TOWARD_TARGET), null),
       ],
     };
   }
   const target = calc.targetKg;
-  const dated = p.estimatedTargetDate !== null && target !== null ? p.estimatedTargetDate : null;
+  const dated = calc.goalDate;
   const moveKg = target === null ? 0 : target - calc.weightKg;
   const floor = v.sex === null ? null : calorieFloor(v.sex);
   return {
@@ -165,7 +183,7 @@ export const buildWorking = (
         3,
         'Goal date',
         dated === null
-          ? dateWait
+          ? dateWait(NOT_TOWARD_TARGET)
           : `${oneDecimal.format(formatWeight(Math.abs(moveKg), prefs.weight).value)} ${prefs.weight} ${
               moveKg < 0 ? 'to lose' : 'to gain'
             }, ${formatGoalEta(p.etaWeeks).toLowerCase()}`,
