@@ -1,4 +1,10 @@
-import type { IntakeDraftSummary, Today, TodayCoach, TodayItem } from '@gymos/contracts';
+import {
+  isTimeout,
+  type IntakeDraftSummary,
+  type Today,
+  type TodayCoach,
+  type TodayItem,
+} from '@gymos/contracts';
 import { formatRestrictionLabel } from '@gymos/core/nutrition';
 import type { WeightUnit } from '@gymos/core/units';
 import type { StatusChipTone } from '@gymos/ui';
@@ -466,4 +472,5 @@ export const todayView = (q: {
  */
 export const isNetworkFailure = (error: unknown): boolean =>
   error instanceof TypeError ||
+  isTimeout(error) ||
   (error instanceof Error && error.message.startsWith('fetch failed: '));

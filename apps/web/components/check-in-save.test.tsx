@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, Activity } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -207,6 +207,47 @@ describe('the check-in form and the check-in it completes (O543)', () => {
     save();
     await until(() => expect(sent).toHaveLength(2));
     expect(sent.map((b) => b.checkInId)).toEqual(['week-1', 'week-9']);
+  });
+});
+
+describe('a save that may have landed, then a refusal (O587)', () => {
+  const MAY_BE_SAVED = {
+    title: 'Something went wrong on the server.',
+    sentence: 'The check-in may be saved.',
+  };
+  const setOnline = (online: boolean) => act(() => onlineManager.setOnline(online));
+
+  beforeEach(async () => {
+    fillIn();
+    answers = [
+      problem(500, 'INTERNAL', 'Something went wrong on our side'),
+      problem(422, 'NO_DUE_CHECKIN', 'No check-in is due'),
+    ];
+    save();
+    await until(() => expect(screen.form.failure).toEqual(MAY_BE_SAVED));
+    save();
+    await until(() => expect(screen.form.failure?.title).toBe('No check-in is due'));
+  });
+  afterEach(() => setOnline(true));
+
+  it('still says that it may be saved after a 429', async () => {
+    answers = [problem(429, 'RATE_LIMITED', 'Too many requests')];
+    save();
+    await until(() => expect(screen.form.failure).toEqual(MAY_BE_SAVED));
+  });
+
+  it('still says that it may be saved when pressed offline', () => {
+    setOnline(false);
+    save();
+    expect(screen.form.failure).toEqual(MAY_BE_SAVED);
+    expect(sent).toHaveLength(2);
+  });
+
+  it('forgets it once an answer in the form changes', () => {
+    act(() => screen.form.edit('weight', '83.9'));
+    setOnline(false);
+    save();
+    expect(screen.form.failure?.title).toBe("You're offline.");
   });
 });
 
