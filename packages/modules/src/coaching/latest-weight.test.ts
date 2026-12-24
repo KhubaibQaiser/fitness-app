@@ -108,6 +108,7 @@ describe.each([
     const queue = await getTodayQueue(db, {
       scope: await scopeOf(),
       coachId: seeded.coachId,
+      orgId: seeded.orgId,
       now: NOW,
     });
     const item = queue.groups.dueToday.find((row) => row.clientId === clientId);
