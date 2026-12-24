@@ -43,9 +43,6 @@ import { INBOX_MOTION, inboxLeaveAfter, inboxMarkDelay } from './inbox-motion';
 import { useInboxKeys } from './use-inbox-keys';
 import { useInboxMotion } from './use-inbox-motion';
 
-/** The pill's own height (shared 9.29: 2 + 20 + 2). */
-const PILL = 24;
-
 export const inboxRowDomId = (id: string): string => `inbox-row-${id}`;
 
 const parse = (items: readonly Parameters<typeof inboxNotice>[0][], now: number) => {
@@ -163,8 +160,8 @@ export const useInboxScreen = () => {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const column = useRef<HTMLElement | null>(null);
   const scrollTop = useRef(0);
-  const offlineHeight = offline ? PILL + layout.offlineGap : 0;
-  const headTop = layout.headHeight + offlineHeight;
+  const [offlineHeight, setOfflineHeight] = useState(0);
+  const headTop = layout.headHeight + (offline ? offlineHeight : 0);
 
   // Offline and back (9.2): said on the change, not on arrival.
   const wasOffline = useRef(offline);
@@ -326,7 +323,7 @@ export const useInboxScreen = () => {
     pinned,
     plateShadow: gdPlateShadowWith(c.shadow, pinned, reduced),
     sizing: inboxPlateSizing(width),
-    offlineHeight,
+    onOfflineHeight: setOfflineHeight,
     lens,
     lensBox: lens === null ? null : motion.box(lens),
     motion,
