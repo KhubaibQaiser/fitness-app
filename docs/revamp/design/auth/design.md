@@ -645,7 +645,7 @@ For the owner. Each says what is missing and the prototype's current choice.
 
 12. **The links' underline on native:** the underline's 4 px offset and `rule` colour cannot be set on React Native (and its colour not on Android); the recipe is not specified (5.6).
 13. **The soft keyboard on the phone:** which field stays in view when the keyboard covers the lower half, whether the fit rule (section 4) runs, and whether the panel moves, per platform (shared open point 26).
-14. **Native autofill:** the iOS strong-password and password-manager overlays on native fields (the web keeps the browser's autofill colour in the well's shape, shared 9.11): accept the native look, or override it.
+14. **Native autofill:** the iOS strong-password and password-manager overlays on native fields (the web keeps the browser's autofill colour in the well's shape, shared 9.11, which wins over the prototype here): accept the native look, or override it.
 15. **The strong link's hover:** its hover rule sets `ink`, which it already is, so it shows no hover change (5.6). The file does this; keep or change is the owner's call.
 16. **The desktop brand during a panel resize:** on desktop the brand block is centred on the panel, so when the panel changes height on the one spring that carries its top edge (O200, section 4) the brand would re-centre at once while the panel glides. Whether the brand rides the same spring is not specified; the likely answer is that it does. Owed to the next auth prototype round.
 17. **The theme switch on a 390 px phone (O201):** estimated, not measured: centred on the wordmark line, the control may overlap the sentence row ("Sign in to your coaching workstation."). Check its placement in the next auth prototype round.
