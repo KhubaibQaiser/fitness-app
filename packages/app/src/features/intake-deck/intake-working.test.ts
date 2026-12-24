@@ -22,7 +22,7 @@ const sara = (over: Partial<IntakeValues> = {}): IntakeValues => ({
 });
 
 const view = (v: IntakeValues, prefs = METRIC) =>
-  buildWorking(v, buildIntakeCalc(v, prefs, undefined, TODAY), prefs);
+  buildWorking(v, buildIntakeCalc(v, prefs, undefined, TODAY), prefs, TODAY);
 
 describe('the working (design 5.5)', () => {
   it('shows only what each line needs while nothing is entered', () => {
@@ -75,6 +75,36 @@ describe('the working (design 5.5)', () => {
     });
     expect(w.lines[2]?.current).toBe(true);
     expect(w.lines[4]?.figure).toBeNull();
+  });
+
+  it.each([
+    ['a target above the weight', { targetWeight: '85' }],
+    ['a target equal to the weight', { targetWeight: '78' }],
+  ])('has no date and says the pace does not move toward it: %s, Lose fat', (_, over) => {
+    const w = view(sara(over));
+    expect(w.headline.line).toBe('172 g protein');
+    expect(w.lines[6]).toMatchObject({
+      small: 'This pace does not move toward the target weight.',
+      figure: null,
+    });
+  });
+
+  it('names what is missing, not the goal and target already given, while no figure is worked', () => {
+    expect(view(sara({ heightCm: '' })).lines[6]?.small).toBe(
+      'Needs sex, date of birth, height and weight',
+    );
+    expect(view(sara({ activity: null })).lines[6]?.small).toBe('Needs an activity level');
+  });
+
+  it('says why there is no figure for a client under 1 year', () => {
+    const w = view(sara({ dob: '2026-03-12' }));
+    expect(w.headline).toEqual({
+      label: null,
+      figure: null,
+      line: 'No figure under 1 year of age.',
+    });
+    expect(w.lines[0]?.small).toBe('No figure under 1 year of age');
+    expect(w.lines[6]?.small).toBe('No figure under 1 year of age');
   });
 
   it('says Maintain has no date and no weekly change', () => {

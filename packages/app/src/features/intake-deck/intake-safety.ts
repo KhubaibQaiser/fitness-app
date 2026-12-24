@@ -1,4 +1,4 @@
-import { calendarDateOf } from '../../lib/format/dates';
+import { calendarDateOf, deviceDayOf } from '../../lib/format/dates';
 import { parseConditions } from '../client-onboarding/validate-step';
 import type { IntakeCalc } from './intake-preview';
 import type { IntakeValues } from './intake-values';
@@ -20,7 +20,7 @@ const NO_PLAN =
 export const isUnder16 = (dob: string, today: Date): boolean => {
   const born = calendarDateOf(dob.trim());
   if (born === null) return false;
-  const day = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  const day = deviceDayOf(today).getTime();
   const sixteen = Date.UTC(born.getUTCFullYear() + 16, born.getUTCMonth(), born.getUTCDate());
   return born.getTime() <= day && day < sixteen;
 };
