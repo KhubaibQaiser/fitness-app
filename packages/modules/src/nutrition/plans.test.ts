@@ -802,6 +802,17 @@ describe('plan options', () => {
       });
       expect(await fit(1, [])).toEqual({ ok: false, error: { code: 'PLAN_CHANGED' } });
     });
+
+    it('refuses a plan that was not generated, which has no shares to fit to', async () => {
+      const { plan } = await generate(3);
+      await db.update(s.mealPlans).set({ generationId: null }).where(eq(s.mealPlans.id, plan.id));
+      const solver = { manifest: manifest(), ai };
+      const fit = [{ op: 'fit-amounts' as const, mealIndex: 1, option: 1 }];
+      expect(await patchPlan(db, principal(), plan.id, fit, solver)).toEqual({
+        ok: false,
+        error: { code: 'OPTION_NOT_FOUND', mealIndex: 1, option: 1 },
+      });
+    });
   });
 
   it('remove-option drops the option, moves later ones up, and refuses the last one', async () => {

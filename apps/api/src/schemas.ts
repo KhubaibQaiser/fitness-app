@@ -467,11 +467,20 @@ export const planOpSchema = z.discriminatedUnion('op', [
     })
     .openapi({
       description:
-        "Changes the amounts of the option's foods, in half units, so its calories come within the tolerance of the meal's share; protein, fat and carbs get as close as they can. The foods stay. Refused with OPTION_NOT_FOUND when the meal has no such option, and FIT_FAILED when no amounts reach the share (detail says why).",
+        "Changes the amounts of the option's foods, in half units, so its calories come within the tolerance of the meal's share; protein, fat and carbs get as close as they can. The foods stay. One request fits one option. Refused with OPTION_NOT_FOUND when the meal has no such option or the plan was not generated, and FIT_FAILED otherwise. The detail of FIT_FAILED starts with the reason: reason=TARGET_OUT_OF_REACH or reason=NO_AMOUNTS_IN_RANGE when no amounts reach the share; reason=DUPLICATE_FOOD when the option holds a food twice, followed by its foodId; reason=TOO_MANY_FOODS above eight foods; reason=SEARCH_LIMIT when the search ended without an answer.",
     }),
 ]);
 
-export const patchPlanBody = z.object({ ops: z.array(planOpSchema).min(1).max(50) });
+export const patchPlanBody = z.object({
+  ops: z
+    .array(planOpSchema)
+    .min(1)
+    .max(50)
+    .refine(
+      (ops) => ops.filter((op) => op.op === 'fit-amounts').length <= 1,
+      'One request fits one option.',
+    ),
+});
 
 export const publishBody = z.object({
   reviewed: z.literal(true),

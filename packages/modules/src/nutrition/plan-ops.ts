@@ -378,10 +378,11 @@ const applyFitAmounts = async (
     );
   const template = mealCount === null ? [] : MEAL_TEMPLATES[mealCount];
   const meal = template[op.mealIndex];
-  const target = mealTargets(template, targets)[op.mealIndex];
-  if (held.length === 0 || meal === undefined || target === undefined) {
+  if (held.length === 0 || meal === undefined) {
     throw new PatchOptionRefused('OPTION_NOT_FOUND', op.mealIndex, op.option);
   }
+  const target = mealTargets(template, targets)[op.mealIndex];
+  if (target === undefined) throw new Error(`fit-amounts: meal ${op.mealIndex} has no target`);
   const ids = held.map((i) => i.foodId);
   const [foods, units] = await Promise.all([foodsById(ctx.tx, ids), unitsForFoods(ctx.tx, ids)]);
   const given = ids.map((id) => {

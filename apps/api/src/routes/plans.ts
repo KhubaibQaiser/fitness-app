@@ -306,6 +306,16 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
             `rule=${result.error.rule}, foodId=${result.error.foodId}`,
           );
         }
+        if (result.error.code === 'FIT_FAILED') {
+          const { error } = result.error;
+          const food = error.code === 'DUPLICATE_FOOD' ? `, foodId=${error.foodId}` : '';
+          throw new ProblemError(
+            422,
+            'FIT_FAILED',
+            'Plan edit rejected',
+            `reason=${error.code}${food}`,
+          );
+        }
         throw new ProblemError(
           422,
           result.error.code,
