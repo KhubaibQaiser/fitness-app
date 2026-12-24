@@ -730,6 +730,102 @@ describe('POST /v1/meal-plans/{id}/publish checks each option (O17)', () => {
   });
 });
 
+describe('POST /v1/meal-plans/{id}/publish compares the plan the coach reviewed', () => {
+  type Plan = ReturnType<typeof planWithItems.parse>;
+  const read = async (id: string): Promise<Plan> =>
+    planWithItems.parse(await okJson(await call(tokenCoach, `/v1/meal-plans/${id}`)));
+  const newPlan = async () => {
+    const clientId = await addAssignedClient('Reviewed plan', seeded.outletId, seeded.coachId);
+    return read(await addPlan({ clientId, version: 1 }, { days: [1, 2], mealCount: 3 }));
+  };
+  const edit = async (plan: Plan, op: unknown) =>
+    okJson(
+      await app.request(`/v1/meal-plans/${plan.plan.id}`, {
+        method: 'PATCH',
+        headers: { authorization: `Bearer ${tokenCoach}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ ops: [op] }),
+      }),
+    );
+  const shownOf = (plan: Plan) =>
+    plan.items.map(({ id, foodId: food, portionGrams }) => ({ id, foodId: food, portionGrams }));
+  const publish = (plan: Plan, shown?: unknown) =>
+    call(tokenCoach, `/v1/meal-plans/${plan.plan.id}/publish`, {
+      reviewed: true,
+      acknowledgeDrift: true,
+      ...(shown === undefined ? {} : { shown }),
+    });
+  const first = (plan: Plan) => {
+    const [item] = plan.items;
+    if (!item) throw new Error('no item');
+    return item;
+  };
+  const added = { op: 'add', day: 1, mealIndex: 0, mealSlot: 'breakfast', portionGrams: 50 };
+
+  it.each([
+    ['a swapped food', (p: Plan) => ({ op: 'swap', itemId: first(p).id, foodId: otherFoodId })],
+    [
+      'a changed amount',
+      (p: Plan) => ({ op: 'set-portion', itemId: first(p).id, portionGrams: 100.1 }),
+    ],
+    ['an added food', () => ({ ...added, foodId })],
+    ['a removed food', (p: Plan) => ({ op: 'remove', itemId: first(p).id })],
+  ])('does not publish %s the coach has not seen', async (_name, op) => {
+    const page = await newPlan();
+    await edit(page, op(page));
+    const before = await read(page.plan.id);
+
+    const refused = await publish(page, shownOf(page));
+    expect(refused.status, await refused.clone().text()).toBe(409);
+    expect(await refused.json()).toMatchObject({ code: 'PLAN_CHANGED' });
+    expect(await read(page.plan.id)).toEqual(before);
+    expect(before.plan.status).toBe('DRAFT');
+    expect((await publish(before, shownOf(before))).status).toBe(200);
+  });
+
+  it('says the plan changed when every food the coach saw is gone', async () => {
+    const page = await newPlan();
+    await db.delete(s.mealPlanItems).where(eq(s.mealPlanItems.planId, page.plan.id));
+    const refused = await publish(page, shownOf(page));
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ code: 'PLAN_CHANGED' });
+  });
+
+  it('publishes what the API returned, decimals included', async () => {
+    const page = await newPlan();
+    await edit(page, { op: 'set-portion', itemId: first(page).id, portionGrams: 33.333 });
+    const now = await read(page.plan.id);
+    expect(now.items.find((i) => i.id === first(page).id)?.portionGrams).toBe(33.3);
+    expect((await publish(now, shownOf(now).reverse())).status).toBe(200);
+  });
+
+  it('publishes a plan with 201 foods', async () => {
+    const page = await newPlan();
+    await db.insert(s.mealPlanItems).values(
+      Array.from({ length: 201 - page.items.length }, (_, position) => ({
+        planId: page.plan.id,
+        day: 1,
+        mealIndex: 0,
+        mealSlot: 'breakfast' as const,
+        mealName: 'Meal',
+        foodId,
+        portionGrams: 10,
+        macros: ON_TARGET,
+        macrosSource: 'food_db' as const,
+        position,
+      })),
+    );
+    const now = await read(page.plan.id);
+    expect(now.items).toHaveLength(201);
+    expect((await publish(now, shownOf(now))).status).toBe(200);
+  });
+
+  it('publishes without shown, as the released app does', async () => {
+    const page = await newPlan();
+    await edit(page, { ...added, foodId });
+    expect((await publish(page)).status).toBe(200);
+  });
+});
+
 /** The demo client, in order: generate, regenerate a meal, refill an empty draft, apply, diff. */
 describe('generated versions of the demo client', () => {
   const generate = async (mealCount: 3 | 4 | 5) =>

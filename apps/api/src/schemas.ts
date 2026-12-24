@@ -429,6 +429,14 @@ export const patchPlanBody = z.object({ ops: z.array(planOpSchema).min(1).max(50
 export const publishBody = z.object({
   reviewed: z.literal(true),
   acknowledgeDrift: z.boolean().optional(),
+  shown: z
+    .array(shownFood.extend({ portionGrams: z.number() }))
+    .max(1050)
+    .optional()
+    .openapi({
+      description:
+        'Every food of the plan the coach reviewed, in any order, with the amounts this API returned. When the plan holds anything else, it is not published: 409 PLAN_CHANGED. Without it the plan is not compared.',
+    }),
 });
 
 export const putMealInstructionsBody = z.object({

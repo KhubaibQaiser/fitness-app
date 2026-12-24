@@ -69,7 +69,7 @@ import {
   sameOption,
   type PlanOp,
 } from './plan-ops';
-import { sameShownOption, type ShownFood } from './plan-shown';
+import { sameShownOption, sameShownPlan, type ShownFood, type ShownPortion } from './plan-shown';
 import { amountIn, portionUnitOf, type PortionUnit } from './portion-units';
 
 export type { PlanOp } from './plan-ops';
@@ -1287,6 +1287,7 @@ export const replaceMeals = async (
 export type PublishOptions = {
   reviewed: boolean;
   acknowledgeDrift?: boolean;
+  shown?: readonly ShownPortion[];
 };
 
 /**
@@ -1332,6 +1333,7 @@ export const planRestrictionCheck = async (
 export type PublishError =
   | { code: 'PLAN_NOT_FOUND' }
   | { code: 'PLAN_NOT_PUBLISHABLE'; status: string }
+  | { code: 'PLAN_CHANGED' }
   | { code: 'PLAN_EMPTY' }
   | { code: 'REVIEW_REQUIRED' }
   | { code: 'ALLERGEN_CONFLICT'; conflicts: RestrictionConflict[] }
@@ -1493,6 +1495,9 @@ export const publishPlan = async (
       const { plan, items } = withItems;
       if (plan.status !== 'DRAFT' && plan.status !== 'NEEDS_REVIEW') {
         return err({ code: 'PLAN_NOT_PUBLISHABLE', status: plan.status });
+      }
+      if (options.shown !== undefined && !sameShownPlan(options.shown, items)) {
+        return err({ code: 'PLAN_CHANGED' });
       }
       // A plan with no items at all can't be published, even with the drift acknowledgement.
       if (items.length === 0) return err({ code: 'PLAN_EMPTY' });

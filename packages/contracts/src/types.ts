@@ -849,4 +849,5 @@ export type PlanOp =
 export type PublishPlanBody = {
   reviewed: true;
   acknowledgeDrift?: boolean;
+  shown?: (ShownFood & { portionGrams: number })[];
 };

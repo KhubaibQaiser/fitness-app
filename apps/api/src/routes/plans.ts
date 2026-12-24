@@ -430,6 +430,11 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
           ...json(dto.anyObject),
         },
         ...problemDocs(404),
+        409: {
+          description:
+            'Problem details. PLAN_CHANGED: `shown` is not what the plan holds. It is not published.',
+          ...json(dto.problem),
+        },
         422: {
           description:
             "Problem details. ALLERGEN_CONFLICT when an item's food carries an allergen of the client's current dietary profile (detail names each item; acknowledgeDrift doesn't override it); FOOD_RULE_CONFLICT, in the same form, when a food breaks one of the client's dietary rules; DRIFT_ACK_REQUIRED when an option is out of range or a meal has none; PLAN_EMPTY, REVIEW_REQUIRED or PLAN_NOT_PUBLISHABLE for other refusals; or an invalid body.",
@@ -450,6 +455,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         {
           reviewed: true,
           ...(body.acknowledgeDrift === true ? { acknowledgeDrift: true } : {}),
+          ...(body.shown === undefined ? {} : { shown: body.shown }),
         },
         {
           kcalTolerancePct: tenant.aiConfig.kcalTolerancePct,
@@ -460,6 +466,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         if (result.error.code === 'PLAN_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
         }
+        if (result.error.code === 'PLAN_CHANGED') throw planChanged();
         if (result.error.code === 'ALLERGEN_CONFLICT') {
           throw new ProblemError(
             422,

@@ -6127,6 +6127,28 @@
                   },
                   "acknowledgeDrift": {
                     "type": "boolean"
+                  },
+                  "shown": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "foodId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "portionGrams": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["id", "foodId", "portionGrams"]
+                    },
+                    "maxItems": 1050,
+                    "description": "Every food of the plan the coach reviewed, in any order, with the amounts this API returned. When the plan holds anything else, it is not published: 409 PLAN_CHANGED. Without it the plan is not compared."
                   }
                 },
                 "required": ["reviewed"]
@@ -6148,6 +6170,16 @@
           },
           "404": {
             "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem details. PLAN_CHANGED: `shown` is not what the plan holds. It is not published.",
             "content": {
               "application/json": {
                 "schema": {
