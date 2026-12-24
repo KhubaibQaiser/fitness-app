@@ -31,7 +31,7 @@ const unknownRestrictionsProblem = (unknown: { index: number; code: string }[]):
   );
 
 export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void => {
-  const { db, authorizeClient, asCoach, requireCoachId, resolveTenantManifest } = bind;
+  const { db, authorizeClient, asCoach, requireCoachId, resolveTenantManifest, idempotent } = bind;
   app.openapi(
     createRoute({
       method: 'get',
@@ -67,8 +67,9 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
     async (c) => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'vitals.write', clientId);
-      return c.json(
-        await recordVitals(db, asCoach(c.get('principal')), clientId, c.req.valid('json')),
+      const coach = asCoach(c.get('principal'));
+      return idempotent(c, async () =>
+        c.json(await recordVitals(db, coach, clientId, c.req.valid('json')), 200),
       );
     },
   );
@@ -170,26 +171,23 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
     async (c) => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'goal.manage', clientId);
-      const tenant = await resolveTenantManifest(c.get('principal'));
-      const result = await saveActiveGoal(
-        db,
-        asCoach(c.get('principal')),
-        clientId,
-        c.req.valid('json'),
-        tenant,
-      );
-      if (!result.ok) {
-        if (result.error.code === 'CLIENT_NOT_FOUND') {
-          throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
+      const coach = asCoach(c.get('principal'));
+      return idempotent(c, async () => {
+        const tenant = await resolveTenantManifest(c.get('principal'));
+        const result = await saveActiveGoal(db, coach, clientId, c.req.valid('json'), tenant);
+        if (!result.ok) {
+          if (result.error.code === 'CLIENT_NOT_FOUND') {
+            throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
+          }
+          throw new ProblemError(
+            422,
+            result.error.code,
+            'Goal cannot be saved',
+            JSON.stringify(result.error),
+          );
         }
-        throw new ProblemError(
-          422,
-          result.error.code,
-          'Goal cannot be saved',
-          JSON.stringify(result.error),
-        );
-      }
-      return c.json(result.value);
+        return c.json(result.value, 200);
+      });
     },
   );
 
@@ -222,25 +220,28 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
     async (c) => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'goal.manage', clientId);
-      const body = c.req.valid('json');
-      await requireDatesInRange(
-        { targetDate: { path: ['targetDate'], value: body.targetDate } },
-        () => todayForClient(db, clientId),
-      );
-      const tenant = await resolveTenantManifest(c.get('principal'));
-      const result = await createGoal(db, asCoach(c.get('principal')), clientId, body, tenant);
-      if (!result.ok) {
-        if (result.error.code === 'CLIENT_NOT_FOUND') {
-          throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
-        }
-        throw new ProblemError(
-          422,
-          result.error.code,
-          'Goal cannot be created',
-          JSON.stringify(result.error),
+      const coach = asCoach(c.get('principal'));
+      return idempotent(c, async () => {
+        const body = c.req.valid('json');
+        await requireDatesInRange(
+          { targetDate: { path: ['targetDate'], value: body.targetDate } },
+          () => todayForClient(db, clientId),
         );
-      }
-      return c.json(result.value);
+        const tenant = await resolveTenantManifest(c.get('principal'));
+        const result = await createGoal(db, coach, clientId, body, tenant);
+        if (!result.ok) {
+          if (result.error.code === 'CLIENT_NOT_FOUND') {
+            throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
+          }
+          throw new ProblemError(
+            422,
+            result.error.code,
+            'Goal cannot be created',
+            JSON.stringify(result.error),
+          );
+        }
+        return c.json(result.value, 200);
+      });
     },
   );
 

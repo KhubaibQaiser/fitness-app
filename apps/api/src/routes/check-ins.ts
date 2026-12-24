@@ -51,8 +51,7 @@ const checkInBodyHook = (
 };
 
 export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
-  const { db, authorizeClient, asCoach, requireCoachId, resolveTenantManifest, resolveAiConfig } =
-    bind;
+  const { db, authorizeClient, asCoach, resolveTenantManifest, resolveAiConfig, idempotent } = bind;
   app.openapi(
     createRoute({
       method: 'get',
@@ -99,25 +98,23 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
     async (c) => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'checkin.write', clientId);
-      const result = await completeCheckIn(
-        db,
-        asCoach(c.get('principal')),
-        clientId,
-        c.req.valid('json'),
-      );
-      if (!result.ok) {
-        if (result.error.code === 'CLIENT_NOT_FOUND') {
-          throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
+      const coach = asCoach(c.get('principal'));
+      return idempotent(c, async () => {
+        const result = await completeCheckIn(db, coach, clientId, c.req.valid('json'));
+        if (!result.ok) {
+          if (result.error.code === 'CLIENT_NOT_FOUND') {
+            throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
+          }
+          if (result.error.code === 'NOT_FOUND') {
+            throw new ProblemError(404, 'NOT_FOUND', 'Check-in not found');
+          }
+          if (result.error.code === 'CHECKIN_ALREADY_COMPLETED') {
+            throw new ProblemError(409, result.error.code, 'This check-in was already completed');
+          }
+          throw new ProblemError(422, result.error.code, 'Check-in cannot be completed');
         }
-        if (result.error.code === 'NOT_FOUND') {
-          throw new ProblemError(404, 'NOT_FOUND', 'Check-in not found');
-        }
-        if (result.error.code === 'CHECKIN_ALREADY_COMPLETED') {
-          throw new ProblemError(409, result.error.code, 'This check-in was already completed');
-        }
-        throw new ProblemError(422, result.error.code, 'Check-in cannot be completed');
-      }
-      return c.json(result.value);
+        return c.json(result.value, 200);
+      });
     },
     checkInBodyHook,
   );
@@ -190,70 +187,70 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       const checkIn = await getCheckIn(db, c.req.valid('param').id);
       if (!checkIn) throw notFound();
       await authorizeClient(c, 'plan.generate', checkIn.clientId);
+      const coach = asCoach(c.get('principal'));
 
-      const verdict = checkIn.engineOutput as { type?: string; newTargets?: unknown } | null;
-      if (verdict?.type !== 'ADJUST_TARGETS' || verdict.newTargets === undefined) {
-        throw new ProblemError(422, 'NOT_ADJUSTABLE', 'This check-in has no adjustment to apply');
-      }
+      return idempotent(c, async () => {
+        const verdict = checkIn.engineOutput as { type?: string; newTargets?: unknown } | null;
+        if (verdict?.type !== 'ADJUST_TARGETS' || verdict.newTargets === undefined) {
+          throw new ProblemError(422, 'NOT_ADJUSTABLE', 'This check-in has no adjustment to apply');
+        }
 
-      const plans = await listPlans(db, checkIn.clientId);
-      const publishedSummary = plans.find((plan) => plan.status === 'PUBLISHED');
-      const beforePlan = publishedSummary ? await getPlanWithItems(db, publishedSummary.id) : null;
+        const plans = await listPlans(db, checkIn.clientId);
+        const publishedSummary = plans.find((plan) => plan.status === 'PUBLISHED');
+        const beforePlan = publishedSummary
+          ? await getPlanWithItems(db, publishedSummary.id)
+          : null;
 
-      const liveSummary = publishedSummary ?? plans.find((plan) => plan.status === 'NEEDS_REVIEW');
-      const mealCount = liveSummary?.mealCount;
+        const liveSummary =
+          publishedSummary ?? plans.find((plan) => plan.status === 'NEEDS_REVIEW');
+        const mealCount = liveSummary?.mealCount;
 
-      const tenant = await resolveTenantManifest(c.get('principal'));
-      const generated = await generatePlan(
-        db,
-        asCoach(c.get('principal')),
-        tenant,
-        checkIn.clientId,
-        {
+        const tenant = await resolveTenantManifest(c.get('principal'));
+        const generated = await generatePlan(db, coach, tenant, checkIn.clientId, {
           kind: 'ADJUSTMENT',
           targetsOverride: verdict.newTargets as dto.MacroTargets,
           checkInId: checkIn.id,
           ai: resolveAiConfig(tenant),
           ...(mealCount ? { mealCount } : {}),
-        },
-      );
-      if (!generated.ok) {
-        if (generated.error.code === 'FOOD_RULES_CHANGED') throw foodRulesChanged();
-        if (generated.error.code === 'QUOTA_EXCEEDED') {
+        });
+        if (!generated.ok) {
+          if (generated.error.code === 'FOOD_RULES_CHANGED') throw foodRulesChanged();
+          if (generated.error.code === 'QUOTA_EXCEEDED') {
+            throw new ProblemError(
+              429,
+              'QUOTA_EXCEEDED',
+              'Monthly plan generation quota exceeded',
+              `used ${generated.error.used} of ${generated.error.limit}`,
+            );
+          }
           throw new ProblemError(
-            429,
-            'QUOTA_EXCEEDED',
-            'Monthly plan generation quota exceeded',
-            `used ${generated.error.used} of ${generated.error.limit}`,
+            422,
+            generated.error.code,
+            'Adjustment generation failed',
+            JSON.stringify(generated.error),
           );
         }
-        throw new ProblemError(
-          422,
-          generated.error.code,
-          'Adjustment generation failed',
-          JSON.stringify(generated.error),
-        );
-      }
 
-      await db.insert(s.aiFeedbackEvents).values({
-        planId: generated.value.plan.id,
-        coachId: requireCoachId(c.get('principal')),
-        kind: 'ADJUSTMENT_ACCEPTED',
-        payload: { checkInId: checkIn.id },
+        await db.insert(s.aiFeedbackEvents).values({
+          planId: generated.value.plan.id,
+          coachId: coach.coachId,
+          kind: 'ADJUSTMENT_ACCEPTED',
+          payload: { checkInId: checkIn.id },
+        });
+
+        const names = await foodsById(db, [
+          ...new Set([...(beforePlan?.items ?? []), ...generated.value.items].map((i) => i.foodId)),
+        ]);
+        const diff = beforePlan
+          ? diffPlanItems(
+              beforePlan.items,
+              generated.value.items,
+              new Map([...names].map(([id, f]) => [id, f.name])),
+            )
+          : [];
+
+        return c.json({ plan: generated.value.plan, items: generated.value.items, diff }, 200);
       });
-
-      const names = await foodsById(db, [
-        ...new Set([...(beforePlan?.items ?? []), ...generated.value.items].map((i) => i.foodId)),
-      ]);
-      const diff = beforePlan
-        ? diffPlanItems(
-            beforePlan.items,
-            generated.value.items,
-            new Map([...names].map(([id, f]) => [id, f.name])),
-          )
-        : [];
-
-      return c.json({ plan: generated.value.plan, items: generated.value.items, diff });
     },
   );
 };

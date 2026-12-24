@@ -29,8 +29,11 @@ import { allClientsScope, authorizeCreateClient, authorizeList, notFound } from 
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
 
+const createdClient = z.object({ id: z.uuid() });
+const onboardedClient = z.object({ client: createdClient });
+
 export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
-  const { db, authorizeClient, asCoach, resolveTenantManifest } = bind;
+  const { db, authorizeClient, asCoach, resolveTenantManifest, idempotent } = bind;
   app.openapi(
     createRoute({
       method: 'get',
@@ -104,12 +107,18 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
     async (c) => {
       authorizeCreateClient(c);
       const coach = asCoach(c.get('principal'));
-      const body = c.req.valid('json');
-      await requireDatesInRange({ dob: { path: ['dob'], value: body.dob } }, () =>
-        todayAtOutlet(db, coach.outletId),
+      return idempotent(
+        c,
+        async () => {
+          const body = c.req.valid('json');
+          await requireDatesInRange({ dob: { path: ['dob'], value: body.dob } }, () =>
+            todayAtOutlet(db, coach.outletId),
+          );
+          const client = await createClient(db, coach, body);
+          return c.json(client, 200);
+        },
+        (body) => authorizeClient(c, 'client.read', createdClient.parse(body).id),
       );
-      const client = await createClient(db, coach, body);
-      return c.json(client);
     },
   );
 
@@ -127,57 +136,63 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
     async (c) => {
       authorizeCreateClient(c);
       const coach = asCoach(c.get('principal'));
-      const body = c.req.valid('json');
-      await requireDatesInRange(
-        {
-          dob: { path: ['client', 'dob'], value: body.client.dob },
-          targetDate: { path: ['goal', 'targetDate'], value: body.goal.targetDate },
-        },
-        () => todayAtOutlet(db, coach.outletId),
-      );
-      const tenant = await resolveTenantManifest(c.get('principal'));
-      const result = await onboardClient(
-        db,
-        coach,
-        {
-          client: {
-            name: body.client.name,
-            sex: body.client.sex,
-            ...(body.client.dob !== undefined ? { dob: body.client.dob } : {}),
-            ...(body.client.phone !== undefined ? { phone: body.client.phone } : {}),
-            ...(body.client.email !== undefined ? { email: body.client.email } : {}),
-            heightCm: body.client.heightCm,
-            activityLevel: body.client.activityLevel,
-            ...(body.client.medicalFlags !== undefined
-              ? { medicalFlags: body.client.medicalFlags }
-              : {}),
-            intake: {
-              signaturePngBase64: body.client.intake.signaturePngBase64,
-              signedAt: body.client.intake.signedAt,
-              ...(body.client.intake.heightDisplayUnit !== undefined
-                ? { heightDisplayUnit: body.client.intake.heightDisplayUnit }
-                : {}),
+      return idempotent(
+        c,
+        async () => {
+          const body = c.req.valid('json');
+          await requireDatesInRange(
+            {
+              dob: { path: ['client', 'dob'], value: body.client.dob },
+              targetDate: { path: ['goal', 'targetDate'], value: body.goal.targetDate },
             },
-          },
-          vitals: body.vitals,
-          goal: body.goal,
-          ...(body.dietary !== undefined ? { dietary: body.dietary } : {}),
-          ...(body.draftId !== undefined ? { draftId: body.draftId } : {}),
+            () => todayAtOutlet(db, coach.outletId),
+          );
+          const tenant = await resolveTenantManifest(c.get('principal'));
+          const result = await onboardClient(
+            db,
+            coach,
+            {
+              client: {
+                name: body.client.name,
+                sex: body.client.sex,
+                ...(body.client.dob !== undefined ? { dob: body.client.dob } : {}),
+                ...(body.client.phone !== undefined ? { phone: body.client.phone } : {}),
+                ...(body.client.email !== undefined ? { email: body.client.email } : {}),
+                heightCm: body.client.heightCm,
+                activityLevel: body.client.activityLevel,
+                ...(body.client.medicalFlags !== undefined
+                  ? { medicalFlags: body.client.medicalFlags }
+                  : {}),
+                intake: {
+                  signaturePngBase64: body.client.intake.signaturePngBase64,
+                  signedAt: body.client.intake.signedAt,
+                  ...(body.client.intake.heightDisplayUnit !== undefined
+                    ? { heightDisplayUnit: body.client.intake.heightDisplayUnit }
+                    : {}),
+                },
+              },
+              vitals: body.vitals,
+              goal: body.goal,
+              ...(body.dietary !== undefined ? { dietary: body.dietary } : {}),
+              ...(body.draftId !== undefined ? { draftId: body.draftId } : {}),
+            },
+            tenant,
+          );
+          if (!result.ok) {
+            if (result.error.code === 'DRAFT_GONE') {
+              throw new ProblemError(409, 'DRAFT_GONE', 'This draft is no longer available');
+            }
+            throw new ProblemError(
+              422,
+              result.error.code,
+              'Onboarding could not complete',
+              JSON.stringify(result.error),
+            );
+          }
+          return c.json(result.value, 200);
         },
-        tenant,
+        (body) => authorizeClient(c, 'client.read', onboardedClient.parse(body).client.id),
       );
-      if (!result.ok) {
-        if (result.error.code === 'DRAFT_GONE') {
-          throw new ProblemError(409, 'DRAFT_GONE', 'This draft is no longer available');
-        }
-        throw new ProblemError(
-          422,
-          result.error.code,
-          'Onboarding could not complete',
-          JSON.stringify(result.error),
-        );
-      }
-      return c.json(result.value);
     },
   );
 
@@ -348,15 +363,18 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
     async (c) => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'notes.write', clientId);
-      // Stored as HTML cleaned to an allow-list (`cleanNoteHtml`); the message names no rule.
-      const body = cleanNoteHtml(c.req.valid('json').body);
-      if (body === null)
-        throw new ProblemError(
-          422,
-          'NOTE_REFUSED',
-          'The note has formatting or a link that cannot be saved.',
-        );
-      return c.json(await createNote(db, asCoach(c.get('principal')), clientId, body));
+      const coach = asCoach(c.get('principal'));
+      return idempotent(c, async () => {
+        // Stored as HTML cleaned to an allow-list (`cleanNoteHtml`); the message names no rule.
+        const body = cleanNoteHtml(c.req.valid('json').body);
+        if (body === null)
+          throw new ProblemError(
+            422,
+            'NOTE_REFUSED',
+            'The note has formatting or a link that cannot be saved.',
+          );
+        return c.json(await createNote(db, coach, clientId, body), 200);
+      });
     },
   );
 };

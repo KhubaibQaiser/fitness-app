@@ -17,6 +17,7 @@ export class ProblemError extends Error {
     readonly title: string,
     readonly detail?: string,
     readonly errors?: readonly ProblemFieldError[],
+    readonly retryAfterSeconds?: number,
   ) {
     super(`${code}: ${title}`);
   }
@@ -70,6 +71,17 @@ export const problemResponse = (
     ...(retryAfterSeconds !== undefined ? { 'retry-after': String(retryAfterSeconds) } : {}),
   });
 };
+
+export const problemErrorResponse = (c: Context, error: ProblemError): Response =>
+  problemResponse(
+    c,
+    error.status,
+    error.code,
+    error.title,
+    error.detail,
+    error.retryAfterSeconds,
+    error.errors,
+  );
 
 /** A JSON pointer (RFC 6901) in URI fragment form to the field an issue's path names: `#/clientId`, `#/a/0/b`. */
 const pointerOf = (path: readonly PropertyKey[]): string =>
