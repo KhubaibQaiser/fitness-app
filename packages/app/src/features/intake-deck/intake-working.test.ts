@@ -52,12 +52,12 @@ describe('the working (design 5.5)', () => {
     expect(w.headline).toEqual({
       label: 'Daily target',
       figure: '1,639',
-      line: `172 g protein · 68${NB}kg around 28 Jun 2027`,
+      line: `172 g protein · 68.0${NB}kg around 28 Jun 2027`,
     });
     expect(w.lines.map((l) => [l.name, l.small, l.figure])).toEqual([
-      ['At rest', `Female, 32 yr, 165${NB}cm, 78${NB}kg`, '1,490 kcal'],
+      ['At rest', `Female, 32 yr, 165${NB}cm, 78.0${NB}kg`, '1,490 kcal'],
       ['Activity', 'Light: × 1.375', '+559 kcal'],
-      [`To hold 78${NB}kg`, 'What the body burns in a day', '2,049 kcal'],
+      [`To hold 78.0${NB}kg`, 'What the body burns in a day', '2,049 kcal'],
       ['Lose fat, standard', `0.37${NB}kg a week`, '−410 kcal'],
       ['Daily target', 'Safe minimum 1,200 kcal', '1,639 kcal'],
       ['Protein', 'Set by the goal and the weight', '172 g'],

@@ -14,6 +14,10 @@ import {
 
 const NBSP = ' ';
 const MINUS = '−';
+const weightDecimals = new Intl.NumberFormat('en-PK', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
 const oneDecimal = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 1 });
 const whole = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
 
@@ -31,7 +35,7 @@ const known = <T extends string>(unit: T, allowed: readonly T[]) => {
 /** "84.5 kg", "186.3 lb" */
 export const formatBodyWeight = (kg: number, unit: WeightUnit): string => {
   const shown = formatWeight(finite(kg, 'Weight'), known(unit, ['kg', 'lb']));
-  return `${oneDecimal.format(shown.value)}${NBSP}${shown.unit}`;
+  return `${weightDecimals.format(shown.value)}${NBSP}${shown.unit}`;
 };
 
 export const weightText = (kg: number, units: { weight: WeightUnit }, dp = 1): string => {
@@ -44,7 +48,7 @@ export const formatWeightChange = (kg: number, unit: WeightUnit): string => {
   const shown = formatWeight(finite(kg, 'Weight change'), known(unit, ['kg', 'lb']));
   if (shown.value === 0) return `0${NBSP}${shown.unit}`;
   const sign = shown.value < 0 ? MINUS : '+';
-  return `${sign}${oneDecimal.format(Math.abs(shown.value))}${NBSP}${shown.unit}`;
+  return `${sign}${weightDecimals.format(Math.abs(shown.value))}${NBSP}${shown.unit}`;
 };
 
 /** "175 cm", "5 ft 9 in" */
