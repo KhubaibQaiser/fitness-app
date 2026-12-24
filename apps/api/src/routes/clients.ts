@@ -25,12 +25,12 @@ import { credentialsFilename, renderCredentialsPdf } from '../credentials-pdf';
 import { requireDatesInRange } from '../date-limits';
 import { json, jsonBody, problemDocs, type GymosApp } from '../http';
 import { ProblemError } from '../problems';
-import { notFound } from '../rbac-http';
+import { allClientsScope, authorizeCreateClient, authorizeList, notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
 
 export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
-  const { db, authorize, authorizeClient, asCoach, resolveTenantManifest } = bind;
+  const { db, authorizeClient, asCoach, resolveTenantManifest } = bind;
   app.openapi(
     createRoute({
       method: 'get',
@@ -45,14 +45,12 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       responses: { 200: { description: 'Roster, attention-sorted', ...json(dto.objectList) } },
     }),
     async (c) => {
-      authorize(c, 'client.list', { orgId: c.get('principal').orgId });
+      authorizeList(c, 'client.list');
       const { q, status } = c.req.valid('query');
-      const principal = c.get('principal');
       const items = await listClients(db, {
         ...(q !== undefined ? { q } : {}),
         ...(status !== undefined ? { status } : {}),
-        scope: principal.actor.scope,
-        orgId: principal.orgId,
+        scope: allClientsScope(c.get('principal')),
       });
       return c.json({ items });
     },
@@ -104,7 +102,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       },
     }),
     async (c) => {
-      authorize(c, 'client.manage', { orgId: c.get('principal').orgId });
+      authorizeCreateClient(c);
       const coach = asCoach(c.get('principal'));
       const body = c.req.valid('json');
       await requireDatesInRange({ dob: { path: ['dob'], value: body.dob } }, () =>
@@ -127,7 +125,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       },
     }),
     async (c) => {
-      authorize(c, 'client.manage', { orgId: c.get('principal').orgId });
+      authorizeCreateClient(c);
       const coach = asCoach(c.get('principal'));
       const body = c.req.valid('json');
       await requireDatesInRange(
