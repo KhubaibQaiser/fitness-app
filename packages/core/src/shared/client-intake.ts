@@ -1,3 +1,6 @@
+export const INTAKE_CONSENT_TEXT =
+  'The signature confirms the intake details and acknowledges that targets are estimates reviewed at every check-in.';
+
 /** Required e-sign payload collected during onboarding. */
 export type SignedClientIntake = {
   signaturePngBase64: string;

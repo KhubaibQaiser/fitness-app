@@ -87,6 +87,13 @@ export const validationProblem = (
 
 export const unknownFoodRuleCode = (code: string): string => `Unknown food rule code "${code}"`;
 
+const TARGET_WEIGHT_TOO_LOW = 'The target weight is dangerously low for this height';
+
+export const targetWeightTooLow = (path: readonly string[]): ProblemError =>
+  new ProblemError(422, 'TARGET_WEIGHT_TOO_LOW', TARGET_WEIGHT_TOO_LOW, TARGET_WEIGHT_TOO_LOW, [
+    { pointer: pointerOf(path), detail: TARGET_WEIGHT_TOO_LOW },
+  ]);
+
 export const foodRulesChanged = (): ProblemError =>
   new ProblemError(
     409,
@@ -95,8 +102,4 @@ export const foodRulesChanged = (): ProblemError =>
   );
 
 export const planChanged = (): ProblemError =>
-  new ProblemError(
-    409,
-    'PLAN_CHANGED',
-    "The meals or the client's food rules changed while this was open",
-  );
+  new ProblemError(409, 'PLAN_CHANGED', 'This plan was changed somewhere else');

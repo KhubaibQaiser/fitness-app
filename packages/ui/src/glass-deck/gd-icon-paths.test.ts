@@ -34,6 +34,7 @@ const OUTSIDE_TABLE = [
   'ul',
   'ol',
   'trend',
+  'caution',
 ] as const satisfies readonly GdIconName[];
 
 const PLAN_ICONS = ['minus', 'swap'] as const satisfies readonly GdIconName[];
@@ -57,7 +58,7 @@ describe('Glass Deck icons', () => {
   });
   it('has the icons Today and auth use', () => {
     expect(Object.keys(GD_ICON_SHAPES).sort()).toEqual(
-      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off leftArrow mail lock sun moon search x plus sort inbox help down bolt target food chevronLeft dots edit phone dl path ul ol trend minus swap'
+      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off leftArrow mail lock sun moon search x plus sort inbox help down bolt target food chevronLeft dots edit phone dl path ul ol trend caution minus swap'
         .split(' ')
         .sort(),
     );

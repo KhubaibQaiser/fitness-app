@@ -202,7 +202,7 @@ Agent contract for every tool (where code may live, alignment rules, nutrition r
 3. **Nutrition numbers stay in Layers 1–2.** Layer-3 payloads must pass `assertDeidentified`. Plans stay `DRAFT` until explicit publish.
 4. **Add a test that would have failed before the change.**
 5. **Verify** `pnpm lint`, `pnpm typecheck`, and scoped `pnpm test` (full workspace if `packages/contracts` or shared types changed). Touching web/app/ui/platform also needs `pnpm --filter @gymos/web build`.
-6. **UI changes need screenshots in the PR body.** Use a direct `raw.githubusercontent.com` URL or a GitHub-uploaded image. A relative path does not render on the pull request page.
+6. **Write the PR body for a person.** The open part says what changes and why, where to look first and what was not checked, in at most 250 words; the rest goes in the fold. UI changes need screenshots there. Use a direct `raw.githubusercontent.com` URL or a GitHub-uploaded image. A relative path does not render on the pull request page.
 
 The repo has one maintainer, so GitHub requires no approval and `CODEOWNERS` records who owns `packages/core`, `packages/ai` and `infra/`. Agents propose; the owner's merge, after a fresh-context review and green CI, is the human gate ([ADR-0017](docs/adr/0017-claude-code-primary-and-agent-guardrails.md)). The UI revamp track has one standing exception, set out in `AGENTS.md` (Human gate).
 

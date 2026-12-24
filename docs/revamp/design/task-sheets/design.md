@@ -235,28 +235,31 @@ A well with the `pulse` icon, "Activity". The five stops (9.45) with the value a
 A well with the `target` icon, "Goal" and the required mark. The Goal part (9.42), in this order:
 
 1. **Goal choice**: Lose fat, Recomp, Maintain, Gain; 40 tall. A new goal has none chosen.
-2. **Target weight**, required, unit in the label row, 8 above. Under Maintain with none typed, the chip "Hold at {78 kg}" (intake 5.11) fills it.
+2. **Target weight**, required, unit in the label row, 8 above. Under Maintain with none typed, the chip "Hold at {78 kg}" (intake 5.11) fills it; it does not show for a weight under BMI 16.
 3. **Start weight**, a setting row 60 tall, 8 above, no top line: "Start weight" over "Latest reading, {28 Nov}" or "From intake"; the weight in 650 16/20; the text button "Change", which swaps the row for a required field. The figures follow the start weight.
 4. **"Pace"** label, then Gentle, Standard, Aggressive; 40 tall. Under Maintain none is pressed and the group is at .4.
 5. **Value line**, 14/20, 10 above: "Standard · 0.38 kg a week · 1,639 kcal a day"; Maintain, "Maintain · {n} kcal a day"; moved by the slider, "Custom · …". The weekly figure is in the coach's unit (the file keeps kg; 14.3).
 6. **The slider** (9.42) with its ticks and its floor mark in `flag`, and the ends "800" and "2,049 · TDEE" (Gain: "TDEE · {n}" at the left).
 7. **Helper**: "Suggested for this goal."; "Custom target · suggested is 1,639 kcal."; "Maintain keeps calories at TDEE. Move the slider to set your own."; no goal, "Choose a goal to set its pace." with the pace and slider at .4; no date of birth, "Needs a date of birth."
 
-Errors: "Choose a goal"; "Enter a target weight between 20 and 400 kg"; "Enter a start weight between 20 and 400 kg". Focus goes to the first.
+Errors: "Choose a goal"; "Enter a target weight between 20 and 400 kg"; "Enter a start weight between 20 and 400 kg"; from age 19, a target under BMI 16 for the height, "Enter {43.6 kg} or more. Less is dangerously low for this height." (O594, O599). Focus goes to the first.
 
 ### 5.10 Goal: banners
 
 Banner: the recessed well fill with a 1 px inner line of its colour at 62%, radius 16, padding `12px 16px`, gap 8, 14/20 `ink`; the 16 px icon (stroke 2.2) and the title (650) in its colour. Parts and words are intake 5.10's.
 
-| When                                             | Colour, icon    | Title                                            | Text                                                            |
-| ------------------------------------------------ | --------------- | ------------------------------------------------ | --------------------------------------------------------------- |
-| The preview says below the floor for this client | `flag`, `warn`  | "Below the {1,200} kcal minimum for this client" | "This may not be healthy. Review at check-in."                  |
-| The preview says beyond the recommended pace     | `over`, `alert` | "Beyond the recommended Aggressive pace"         | "This may not be healthy for every client. Review at check-in." |
-| The server limited the pace                      | `over`, `alert` | "Pace limited by the calorie floor"              | "The minimum for this client is {n} kcal/day ({−0.4 kg/wk})."   |
+| When                                                                    | Colour, icon    | Title                                            | Text                                                                                  |
+| ----------------------------------------------------------------------- | --------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| The preview says below the floor for this client                        | `flag`, `warn`  | "Below the {1,200} kcal minimum for this client" | "This may not be healthy. Review at check-in."                                        |
+| The preview says beyond the recommended pace                            | `over`, `alert` | "Beyond the recommended Aggressive pace"         | "This may not be healthy for every client. Review at check-in."                       |
+| The server limited the pace                                             | `over`, `alert` | "Pace limited by the calorie floor"              | "The minimum for this client is {n} kcal/day ({−0.4 kg/wk})."                         |
+| The target is from BMI 16 up to 18.5 for the height, from age 19 (O594) | `flag`, `warn`  | "Target weight is in the underweight range"      | "Under {50.4 kg} counts as underweight at this height. Use clinical judgment." (O599) |
 
 They sit inside the Goal well, 8 under the helper and 8 apart. Each shows on its own condition, so at 1,000 kcal the first two show together. Above the Activity well, on `over`: medical flags, the `heart` icon, "Physician clearance required" and intake's sentence; no date of birth, the `alert` icon, "No date of birth on file", "A calorie target needs {first name}'s age." and the link "Add a date of birth" (O498), which opens the calendar of 9.58 there (O503); a chosen day is asked about first (5.17).
 
 A save with no date of birth answers with the alert well "A goal needs a date of birth", "Add {first name}'s date of birth, then set the goal." A save the server refuses (`NUTRITION_REFUSAL`): "Calories cannot support the minimum macros", "The safe calorie target cannot fit minimum protein and fat. Choose a gentler pace.", and the button keeps "Save goal".
+
+**Low target weight (O594, O599, O636).** The rule, the rounding and the server's refusal are intake 5.10's. Under BMI 16 only the refusal under the field shows, not the banner. A goal already saved stays as it is; the rule applies when it is saved again, so a low target on file is refused then too, whatever else changed. With nothing changed, Save closes the form unless its calories need an update (section 6); then the goal is saved again, so a low target is refused. If the server refuses the target (`TARGET_WEIGHT_TOO_LOW`): "The goal wasn't saved.", "The target weight is dangerously low for this height.", and the button keeps "Save goal".
 
 ### 5.11 Dietary profile: the three wells
 
@@ -286,6 +289,8 @@ Cancel, the close, the form's own Back button (phone), Escape and a tap on the s
 
 The alert well (9.50) is the last thing in the form, 8 above: radius 16, padding `12px 16px`, 14/20, `flag`, the 20 px `warn`. The toast is intake 5.16's: near glass, 48 tall, radius 24, 500 15/20, the 18 px `check`, 4 s. Phone: centred, 96 above the safe bottom (measured 91, 700, 208 × 48). Desktop: 32 from the foot, centred on the content column (measured 664, 920 at 1440). With an impact it has two lines (650 15/20 over 400 13/18 `ink-2`) and the `warn` icon.
 
+**A failed save after the coach has left** is a toast (O610, shared 9.59): red when it surely failed ("The goal wasn't saved."), amber when nobody knows yet ("The goal may not be saved."). The date of birth's has two parts: "The date of birth wasn't saved." over the reason, red, or "The date of birth may not be saved." over "The save wasn't confirmed.", amber.
+
 ### 5.16 The check-in's own Body measurements
 
 The check-in loses its "Body fat" field and gains the estimate row (O481). The section reads "Body measurements", small line "Muscle mass, waist, hip, chest", fields Muscle mass, Waist, Hip, Chest, then 5.6's row. Check-in 5.9 and 5.19 carry the change.
@@ -300,7 +305,7 @@ O519. The file does not draw it; it is built from the calendar (9.58) and the co
 - **While it saves**, "Save" reads "Saving…", Cancel stands at 40% and is marked disabled, and Escape and a press outside do nothing (O532).
 - **When another date was saved first**, nothing is sent and the dialog stays: "Your date was not saved. Another one was saved first: 1 January 1980, age 46." Save replaces that date, Cancel keeps it.
 - **After a save that changes the age the goal was made for**, a first date included, because without one the goal assumes age 30 (O531): "Date of birth saved", "The goal's calories were worked out with the old age. Open the goal and save it to update them.", "Not now" and "Open goal". After a first date the sentence is "The goal's calories were worked out for age 30. Open the goal and save it to update them." (O540).
-- **A failed save** stays in the dialog, with "Try again" for "Save". With no clear answer it reads the client again; if the date is there it is saved, else "The date of birth may not be saved. The save wasn't confirmed."
+- **A failed save** stays in the dialog, with "Try again" for "Save". With no clear answer it reads the client again; if the date is there it is saved, else "The date of birth may not be saved. The save wasn't confirmed." When the client can't be read before the date is sent, nothing was sent: "The date of birth wasn't saved." with the reason, unless an earlier try is still not confirmed.
 
 ## 6. States
 
@@ -315,7 +320,7 @@ O519. The file does not draw it; it is built from the calendar (9.58) and the co
 | Saving                     | The label rolls to "Saving…", the band crosses (9.14), the form is inert                                                                                                                                                                                                                                        |
 | Saved                      | The check draws; 700 ms later the form leaves (200 with reduced motion). Then the toast: "Vitals saved for {first name}", "Goal saved for {first name}", "Dietary profile saved" (with an impact, under it "Plan v{n} now needs review")                                                                        |
 | Save failed                | The alert well: "The vitals weren't saved." ("The goal wasn't saved.", "The dietary profile wasn't saved.") and "The connection dropped. Everything you entered is still here."; the button rolls to "Try again" and takes focus. Editing any field rolls it back                                               |
-| Saved with nothing changed | Goal and dietary leave quietly, with no request                                                                                                                                                                                                                                                                 |
+| Saved with nothing changed | Goal and dietary leave quietly, with no request; the goal is saved again when its calories need an update                                                                                                                                                                                                       |
 | Long text                  | The title and name wrap; a chip never breaks inside a word; the estimate's small line wraps                                                                                                                                                                                                                     |
 | Offline                    | The save fails as above (point 11)                                                                                                                                                                                                                                                                              |
 | A role that may not edit   | The server refuses, as shipped (point 14)                                                                                                                                                                                                                                                                       |
@@ -425,6 +430,9 @@ Live region: "Saving", "Saved", the problems of a failed submit, the calendar's 
 | O531   | "Yes, both (Recommended)"                                                                                          |
 | O532   | "Yes, on every form (Recommended)"                                                                                 |
 | O540   | The recommended option, 2026-12-24                                                                                 |
+| O594   | "Warn, refuse under BMI 16"                                                                                        |
+| O599   | "Use them (Recommended)"                                                                                           |
+| O636   | "Refuse that too (Recommended)"                                                                                    |
 
 ## 13. Acceptance
 

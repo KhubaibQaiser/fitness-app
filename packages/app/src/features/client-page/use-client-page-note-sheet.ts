@@ -10,6 +10,7 @@ import type {
 } from 'react-native-enriched-html';
 import type { TamaguiElement } from 'tamagui';
 import { useCreateNote } from '../../api';
+import { isAlreadySaved } from '../../api/lost-save';
 import {
   editorNoteHtml,
   linkProblem,
@@ -47,6 +48,7 @@ const NO_RANGE: Range = { start: 0, end: 0, text: '' };
 export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) => void) => {
   const create = useCreateNote(clientId);
   const [open, setOpen] = useState(false);
+  const [dimmed, setDimmed] = useState(false);
   const [error, setError] = useState('');
   const [pressed, setPressed] = useState<Pressed>(NONE);
   const [form, setForm] = useState<LinkForm | null>(null);
@@ -81,8 +83,20 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
     editor.current?.focus();
   };
 
+  const start = (fromDimmed: boolean) => {
+    create.reset();
+    setError('');
+    setPressed(NONE);
+    setForm(null);
+    text.current = '';
+    setDimmed(fromDimmed);
+    setOpen(true);
+    onSay('Add note.');
+  };
+
   return {
     open,
+    dimmed,
     error,
     saving: create.isPending,
     pressed,
@@ -91,15 +105,8 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
     focusArea,
     id,
     area,
-    show: () => {
-      create.reset();
-      setError('');
-      setPressed(NONE);
-      setForm(null);
-      text.current = '';
-      setOpen(true);
-      onSay('Add note.');
-    },
+    show: () => start(false),
+    showFromMenu: () => start(true),
     // A save in flight finishes first, so its answer is never lost.
     close: () => {
       if (!create.isPending) setOpen(false);
@@ -192,12 +199,13 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
             ed.focus();
             return;
           }
+          const landed = () => {
+            setOpen(false);
+            onSay('Note saved.');
+          };
           create.mutate(body, {
-            onSuccess: () => {
-              setOpen(false);
-              onSay('Note saved.');
-            },
-            onError: (err) => failed(err, true),
+            onSuccess: landed,
+            onError: (err) => (isAlreadySaved(err) ? landed() : failed(err, true)),
           });
         },
         (err: unknown) => failed(err, false),
