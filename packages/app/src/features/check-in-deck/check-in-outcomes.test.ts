@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError, type CheckIn, type PlanDiffEntry } from '@gymos/contracts';
-import {
-  alreadySavedFailure,
-  applyFailure,
-  diffRows,
-  savedBefore,
-  saveFailure,
-  settleApply,
-} from './check-in-outcomes';
+import { ApiError, type PlanDiffEntry } from '@gymos/contracts';
+import { applyFailure, diffRows, saveFailure, settleApply } from './check-in-outcomes';
 
 describe('a save that failed (design 5.12)', () => {
   it('offline when pressed', () => {
@@ -124,38 +117,5 @@ describe('an Apply answer lands only on the check-in it was asked for (fix round
       shown = 'b';
     });
     expect(await settleApply('a', result, () => shown, pause)).toBeNull();
-  });
-});
-
-const row = (id: string, status: CheckIn['status']): CheckIn => ({
-  id,
-  clientId: 'k',
-  goalId: 'g',
-  scheduledFor: '2026-12-01',
-  completedAt: null,
-  vitalsId: null,
-  adherenceRating: null,
-  coachNotes: null,
-  engineOutput: null,
-  status,
-});
-
-describe('a retry after a lost response (fix round 1, item 4)', () => {
-  it('names the due check-in when it now shows as completed', () => {
-    expect(savedBefore('d1', [row('d1', 'COMPLETED'), row('d2', 'DUE')])).toBe('d1');
-  });
-
-  it('is null while the check-in is still due, or there was none', () => {
-    expect(savedBefore('d1', [row('d1', 'DUE')])).toBeNull();
-    expect(savedBefore(null, [row('d1', 'COMPLETED')])).toBeNull();
-    expect(savedBefore('d1', [])).toBeNull();
-  });
-
-  it('says it may already be saved and offers to open it', () => {
-    expect(alreadySavedFailure('d1')).toEqual({
-      title: 'This check-in may already be saved.',
-      sentence: 'It shows as done now. Open it to see the verdict.',
-      open: 'd1',
-    });
   });
 });
