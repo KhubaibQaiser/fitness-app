@@ -5,6 +5,8 @@ import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { describe, expect, it } from 'vitest';
+import * as schema from './schema';
+import { FOOD_SEED } from './seed-data/foods';
 
 const migrationsFolder = './migrations';
 
@@ -158,5 +160,85 @@ describe('migration 0021 (idempotency_keys claims)', () => {
     );
     expect(rows).toEqual([{ response_status: 200 }]);
     await expect(store(null)).rejects.toMatchObject({ code: '23502' });
+  });
+});
+
+describe('migration 0022 (food limits)', () => {
+  const foodsAfter = async () => {
+    const client = new PGlite();
+    const pglite = drizzle(client, { schema });
+    const upTo21 = migrationsUpTo(21);
+    await migrate(pglite, { migrationsFolder: upTo21 });
+    rmSync(upTo21, { recursive: true });
+    await client.exec('delete from food_serving_units; delete from foods;');
+    const add = async (
+      food: Partial<typeof schema.foods.$inferInsert> & { name: string },
+      units: { name: string; grams: number }[],
+    ) => {
+      const [row] = await pglite
+        .insert(schema.foods)
+        .values({
+          source: 'curated',
+          foodGroup: 'staple',
+          dietaryFlags: { halalStatus: 'HALAL' },
+          per100g: { kcal: 100, proteinG: 1, fatG: 1, carbsG: 1, fiberG: 1 },
+          ...food,
+        })
+        .returning();
+      if (!row) throw new Error('food insert failed');
+      await pglite
+        .insert(schema.foodServingUnits)
+        .values(units.map((unit) => ({ foodId: row.id, ...unit })));
+      return row.id;
+    };
+    const seeded = new Map<string, string>();
+    for (const { name, servingUnits } of FOOD_SEED) {
+      seeded.set(name, await add({ name }, servingUnits));
+    }
+    const roti = [{ name: 'roti', grams: 40 }];
+    const others = {
+      'already set': await add({ name: 'Roti (whole wheat)', maxUnits: 6 }, roti),
+      "a gym's own": await add({ name: 'Roti (whole wheat)', source: 'tenant' }, roti),
+      'another name': await add({ name: 'roti (whole wheat)' }, roti),
+      'another weight': await add({ name: 'Roti (whole wheat)' }, [{ name: 'roti', grams: 60 }]),
+      'a second unit': await add({ name: 'Roti (whole wheat)' }, [
+        ...roti,
+        { name: 'half', grams: 20 },
+      ]),
+    };
+    await migrate(pglite, { migrationsFolder });
+    const rows = await pglite
+      .select({ id: schema.foods.id, maxUnits: schema.foods.maxUnits })
+      .from(schema.foods);
+    return { seeded, others, mostOf: new Map(rows.map((r) => [r.id, r.maxUnits])) };
+  };
+
+  it('gives every food of the seed list the most the seed gives it, and leaves other foods alone', async () => {
+    const { seeded, others, mostOf } = await foodsAfter();
+    for (const { name, maxUnits } of FOOD_SEED) {
+      expect(maxUnits, name).toBeGreaterThan(0);
+      expect(mostOf.get(seeded.get(name) ?? ''), name).toBe(maxUnits);
+    }
+    expect(
+      Object.fromEntries(Object.entries(others).map(([what, id]) => [what, mostOf.get(id)])),
+    ).toEqual({
+      'already set': 6,
+      "a gym's own": null,
+      'another name': null,
+      'another weight': null,
+      'a second unit': null,
+    });
+  });
+
+  it('covers the foods an older migration added', async () => {
+    const client = new PGlite();
+    const pglite = drizzle(client, { schema });
+    await migrate(pglite, { migrationsFolder });
+    const rows = await pglite
+      .select({ name: schema.foods.name, maxUnits: schema.foods.maxUnits })
+      .from(schema.foods);
+    const mosts = new Map(FOOD_SEED.map((f) => [f.name, f.maxUnits]));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const { name, maxUnits } of rows) expect(maxUnits, name).toBe(mosts.get(name));
   });
 });
