@@ -10,6 +10,7 @@ vi.mock('@gymos/platform', () => ({
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => void values.set(key, value),
     removeItem: (key: string) => void values.delete(key),
+    keys: () => [...values.keys()],
   },
 }));
 // Only the brand's storage key is read from the brand hook; its theme code is not under test.
@@ -130,7 +131,7 @@ describe('what a sign-out clears on this device', () => {
     values.set(LAST_BRAND_KEY, '#16A34A');
     values.set(accountKey('gymos.palette.recentClients', 'u1'), '["c1"]');
     const navigate = vi.fn();
-    expect(await signOut(action, false, deviceSignOutDeps('u1', navigate))).toBeNull();
+    expect(await signOut(action, false, deviceSignOutDeps(navigate))).toBeNull();
     return { navigate, LAST_BRAND_KEY, accountKey };
   };
 
