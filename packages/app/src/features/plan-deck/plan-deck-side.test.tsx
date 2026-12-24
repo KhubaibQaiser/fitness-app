@@ -21,13 +21,16 @@ vi.mock('../../glass-deck/gd-well-section', () => ({
   GdWellSection: ({
     title,
     className,
+    action,
     children,
   }: {
     title: string;
     className?: string;
+    action?: ReactNode;
     children: ReactNode;
   }) => (
     <article className={className} aria-label={title}>
+      {action}
       {children}
     </article>
   ),
@@ -62,6 +65,9 @@ const html = (versions: PlanDeckVersionRow[] | null) =>
   );
 
 describe('the side column (5.6, v5 17.5)', () => {
+  it('"Edit" is the well heading\'s small button (B17)', () => {
+    expect(html(null)).toContain('class="wact" aria-label="Edit the dietary profile">Edit<');
+  });
   it('Kept out, then Versions with each row opening on its dates', () => {
     const h = html(rows);
     expect(h.indexOf('Kept out of this plan')).toBeLessThan(
