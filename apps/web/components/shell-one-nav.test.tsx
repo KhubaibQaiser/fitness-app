@@ -140,7 +140,7 @@ describe('one navigation above every coach screen (shared 9.3, 9.33)', () => {
   // ADR-0028 W4-shell v2: the frame is the route group's layout, which Next remounts across `(panel)` and
   // `(viewport)`; the dock sits above both in the shell, so it must stay the same element (shared 9.3, 9.33).
   it('keeps the same navigation element from a panel screen to a Glass Deck screen and back', async () => {
-    await draw('/settings/meal-planner');
+    await draw('/settings/nutrition');
     expect(document.querySelector('[role=banner]')).not.toBeNull();
     const nav = navs()[0];
     await draw('/');
@@ -168,10 +168,11 @@ describe('one navigation above every coach screen (shared 9.3, 9.33)', () => {
   });
 
   it('keeps the old top bar on an old screen (its title) and draws none on a Glass Deck screen', async () => {
-    // The meal naming editor is still an old screen; Tools (S10) and Account (S11) joined the Glass Deck screens.
-    await draw('/settings/meal-planner');
-    expect(document.querySelector('[role=banner]')?.textContent).toContain('Meal planner');
+    await draw('/settings/nutrition');
+    expect(document.querySelector('[role=banner]')?.textContent).toContain('How targets work');
     expect(document.querySelector('[role=main] [data-testid=screen]')).not.toBeNull();
+    await draw('/settings/meal-planner');
+    expect(document.querySelector('[role=banner]')).toBeNull();
     await draw('/settings');
     expect(document.querySelector('[role=banner]')).toBeNull();
     await draw('/tools');
@@ -199,8 +200,8 @@ describe('the Glass Deck variables come with the shell', () => {
     );
   };
 
-  // `/settings/meal-planner` is an old screen: its frame draws the sky too, which draws the same sheet.
-  it.each(['/clients/c1/progress', '/settings/meal-planner'])(
+  // `/settings/nutrition` is an old screen: its frame draws the sky too, which draws the same sheet.
+  it.each(['/clients/c1/progress', '/settings/nutrition'])(
     'puts one gd-vars sheet, with both themes’ variables, in %s’s server HTML before <main>',
     (pathname) => {
       const html = serve(pathname);
