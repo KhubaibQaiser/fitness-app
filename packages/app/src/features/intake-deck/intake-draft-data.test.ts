@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitPrefs } from '@gymos/core/units';
-import { intakeFromDraft, intakeToDraft } from './intake-draft-data';
+import { intakeFromDraft, intakeInUnits, intakeToDraft } from './intake-draft-data';
 import { blankIntake, type IntakeValues } from './intake-values';
 
 const TODAY = new Date('2026-12-20T09:00:00Z');
@@ -117,5 +117,24 @@ describe('an intake as a draft (design 10.1)', () => {
       const back = intakeFromDraft(intakeToDraft(v, IMPERIAL), IMPERIAL, TODAY);
       expect([back.heightFt, back.heightIn]).toEqual([v.heightFt, v.heightIn]);
     }
+  });
+
+  it('converts what is typed when the unit changes while the form is open', () => {
+    const typed = { ...full, targetWeight: '' };
+    const now = intakeInUnits(typed, METRIC, IMPERIAL);
+    expect(now).toMatchObject({
+      heightCm: '',
+      heightFt: '5',
+      heightIn: '5',
+      weight: '172.512',
+      waistCm: '35.827',
+      targetWeight: '',
+      name: typed.name,
+    });
+    expect(intakeInUnits(now, IMPERIAL, METRIC)).toMatchObject({
+      weight: '78.25',
+      waistCm: '91.001',
+    });
+    expect(intakeInUnits(typed, METRIC, METRIC)).toEqual(typed);
   });
 });

@@ -2,6 +2,7 @@ import type { IntakeDraftData } from '@gymos/contracts';
 import { formatLength, formatWeight, type UnitPrefs } from '@gymos/core/units';
 import { ACTIVITY_LEVELS } from '../../lib/activity-levels';
 import { calendarDateOf, deviceDayOf } from '../../lib/format/dates';
+import { heightInUnit, heightText, lengthInUnit, weightInUnit } from '../../lib/typed-units';
 import { parseConditions } from '../client-onboarding/validate-step';
 import { intakeHeightCm, intakeMeasureCm, intakeTargetKg, intakeWeightKg } from './intake-numbers';
 import { ACTIVITY_FACTOR } from './intake-preview';
@@ -94,8 +95,25 @@ export const intakeFromDraft = (
     if (cm !== undefined) values[key] = shown(formatLength(cm, prefs.length, DECIMALS));
   }
   if (client.heightCm === undefined) return values;
-  if (prefs.height === 'cm') return { ...values, heightCm: String(client.heightCm) };
-  const tenths = Math.round((client.heightCm / 2.54) * 10);
-  const ft = Math.floor(tenths / 120);
-  return { ...values, heightFt: String(ft), heightIn: String((tenths - ft * 120) / 10) };
+  const { cm, ft, inches } = heightText(client.heightCm, prefs.height);
+  return { ...values, heightCm: cm, heightFt: ft, heightIn: inches };
+};
+
+export const intakeInUnits = (v: IntakeValues, from: UnitPrefs, to: UnitPrefs): IntakeValues => {
+  const height = heightInUnit(
+    { cm: v.heightCm, ft: v.heightFt, inches: v.heightIn },
+    from.height,
+    to.height,
+  );
+  const next: IntakeValues = {
+    ...v,
+    heightCm: height.cm,
+    heightFt: height.ft,
+    heightIn: height.inches,
+    weight: weightInUnit(v.weight, from.weight, to.weight, DECIMALS),
+    targetWeight: weightInUnit(v.targetWeight, from.weight, to.weight, DECIMALS),
+  };
+  for (const [key] of INTAKE_MEASURES)
+    next[key] = lengthInUnit(v[key], from.length, to.length, DECIMALS);
+  return next;
 };

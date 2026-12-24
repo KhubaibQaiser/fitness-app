@@ -20,8 +20,9 @@ import { onGdPanelSettled } from '../../glass-deck/gd-panel-settled';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { formatRelativeTime } from '../../lib/format/dates';
 import { defaultCountryFrom, unitPrefsFrom } from '../../lib/unit-prefs';
+import { useUnitsChange } from '../../lib/use-units-change';
 import { useAppRouter } from '../shell/use-app-router';
-import { intakeFromDraft, intakeToDraft } from './intake-draft-data';
+import { intakeFromDraft, intakeInUnits, intakeToDraft } from './intake-draft-data';
 import { buildIntakeCalc } from './intake-preview';
 import { buildSafety } from './intake-safety';
 import { isDraftGone } from './intake-save-options';
@@ -84,6 +85,10 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     (me.data === undefined && me.isError) || (config.data === undefined && config.isError);
 
   const [draft, setDraft] = useState<IntakeValues | null>(null);
+  useUnitsChange(isReady ? prefs : null, (from, to) => {
+    if (draft !== null) setDraft(intakeInUnits(draft, from, to));
+    setErrors({});
+  });
   const isHidden = me.data === undefined || visit.isWaiting;
   const values = isHidden || draft === null ? blankIntake() : draft;
   const [step, setStep] = useState<IntakeStep>(1);
