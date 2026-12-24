@@ -27,9 +27,11 @@ describe("the Account pane's shadow (account design 4)", () => {
     );
   });
   it("takes the column's own distance from each edge, phone and desktop", () => {
-    expect(phone).toContain('--edge-l:max(16px,calc((100vw - 488px)/2));--edge-r:var(--edge-l);');
+    expect(phone).toContain(
+      '.col{position:absolute;inset:calc(env(safe-area-inset-top,0px) + 12px) 16px 0;--edge-l:max(16px,calc((100vw - 488px)/2));--edge-r:var(--edge-l);',
+    );
     expect(desktop).toContain(
-      `--edge-l:${GD_SIDE_START};--edge-r:calc(100vw - ${GD_SIDE_START} - min(680px,100vw - ${GD_SIDE_CLEAR}));`,
+      `.col{inset:24px auto 0 ${GD_SIDE_START};width:min(680px,calc(100% - ${GD_SIDE_CLEAR}));--edge-l:${GD_SIDE_START};--edge-r:calc(100vw - ${GD_SIDE_START} - min(680px,100vw - ${GD_SIDE_CLEAR}));`,
     );
   });
 });

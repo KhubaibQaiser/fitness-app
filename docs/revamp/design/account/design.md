@@ -55,7 +55,7 @@ Measured at 390x844, the default state ("Demo Coach", no photo, phone not set):
 
 | Part                      | x     | y    | Width   | Height | Notes                                                                     |
 | ------------------------- | ----- | ---- | ------- | ------ | ------------------------------------------------------------------------- |
-| Column / scroller         | 16    | 12   | 358     | 832    | content 1403 tall                                                         |
+| Column                    | 16    | 12   | 358     | 832    | content 1403 tall; on web the scroller spans 0 to 390 (section 4)         |
 | Head                      | 16    | 12   | 358     | 52     | `min-height: 52px`, `padding-bottom: 12px`                                |
 | Title "Account"           | 16    | 18   | 94.1    | 28     | 24/28 display 650, `−.02em`, `ink-sky`                                    |
 | Pane                      | 16    | 64   | 358     | 1255   | straight under the head                                                   |
@@ -105,7 +105,7 @@ Measured at 1440x1000:
 
 | Part                     | x                     | y               | Width                | Height  | Notes                                                                                                                          |
 | ------------------------ | --------------------- | --------------- | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Column / scroller        | 144                   | 24              | 680                  | 976     | content 1331 tall                                                                                                              |
+| Column                   | 144                   | 24              | 680                  | 976     | content 1331 tall; on web the scroller spans 0 to 1440 (section 4)                                                             |
 | Head                     | 144                   | 24              | 680                  | 64      |                                                                                                                                |
 | Title                    | 144                   | 38              | 125.5                | 36      | 32/36                                                                                                                          |
 | Pane                     | 144                   | 100             | 680                  | 1231    | 12 below the head                                                                                                              |
