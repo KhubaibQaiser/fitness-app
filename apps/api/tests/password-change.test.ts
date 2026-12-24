@@ -303,7 +303,7 @@ describe('POST /v1/auth/password/change', () => {
               name: 'DrizzleQueryError',
               query: expect.stringMatching(/^update "users" set "password_hash" = \$1/) as string,
             },
-            { name: 'error', code: 'P0001' },
+            { name: 'error', code: 'P0001', routine: 'exec_stmt_raise' },
           ],
         },
       ],

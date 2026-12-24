@@ -3,6 +3,8 @@ import { formatWeight, KG_PER_LB, type UnitPrefs } from '@gymos/core/units';
 import type { GdChartDate, GdChartModel, GdPct } from '@gymos/ui';
 import { formatShortDate, formatWeekdayDate } from '../../lib/format/dates';
 import { verdictWords } from '../../lib/format/status';
+import { weightText } from '../../lib/format/units';
+import { TOO_EARLY } from '../check-in-deck/check-in-verdict';
 import { GOAL_RANGE_MIN, journeyEstimate } from './client-page-chart';
 import { dayNo, isoOf, paceSentence, type Sentence } from './client-page-view';
 
@@ -26,12 +28,6 @@ const TODAY_CLEAR = { start: 88, end: 104 } as const;
 /** A check-in counts as in range a hundredth of a day past either end (the file's `inr`). */
 const EDGE = 0.01;
 const MINUS = '−';
-
-/** A weight in the coach's unit to `dp` decimals there, with the unit: "80.6 kg", "177.7 lb" (5.8, Units). */
-export const weightText = (kg: number, units: UnitPrefs, dp = 1): string => {
-  const w = formatWeight(kg, units.weight, dp);
-  return `${w.value.toFixed(dp)} ${w.unit}`;
-};
 
 /** A change in the coach's unit: "−0.5 kg", "+0.2 kg", "no change" under 0.05 kg (5.10). */
 export const changeText = (kg: number, units: UnitPrefs): string =>
@@ -57,7 +53,9 @@ export const verdictText = (c: ProgressCheckIn): string =>
     ? 'Skipped'
     : c.verdict === null
       ? 'Completed'
-      : verdictWords(c.verdict).label;
+      : c.verdictReasons?.some((r) => r.code === 'TOO_EARLY_TO_TELL') === true
+        ? TOO_EARLY.label
+        : verdictWords(c.verdict).label;
 
 /** Where the client stands against the plan, from the latest weighed check-in or the goal's start weight. */
 const estimateOf = (s: ProgressSeries) => {

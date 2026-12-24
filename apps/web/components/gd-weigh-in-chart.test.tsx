@@ -234,4 +234,26 @@ describe("GdWeighInChart's Progress layers (client page 5.8): off by default, dr
     drawModel(model({ checkIns: [at(10, 20), at(20, 30), at(30, 40)] }));
     expect(views.map(style).filter((s) => s.width === 9 && s.height === 9)).toHaveLength(3);
   });
+
+  const paceLines = () =>
+    [...host.querySelectorAll('path')].filter(
+      (el) => el.getAttribute('stroke-dasharray') === '4 5',
+    );
+  it('draws the planned pace only when the model gives one', () => {
+    drawModel(model());
+    expect(paceLines()).toHaveLength(0);
+    act(() => root?.unmount());
+    drawModel(model({ pace: [at(0, 10), at(100, 50)] }));
+    expect(
+      paceLines().map((el) => [el.getAttribute('d'), el.getAttribute('stroke-width')]),
+    ).toEqual([['M0 10 L300 50', '1.25']]);
+  });
+
+  it('leaves the caption out when it is null', () => {
+    draw();
+    expect(host.textContent).toContain('Last 3 weigh-ins');
+    act(() => root?.unmount());
+    draw({ caption: null });
+    expect(host.textContent).not.toContain('weigh-ins');
+  });
 });
