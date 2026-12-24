@@ -21,3 +21,9 @@ export const gdTextProps = (
       : { fontWeight: s.fontWeight as TextStyle['fontWeight'] }),
   },
 });
+
+export const GD_UNDERLINE = {
+  textDecorationLine: 'underline',
+  textDecorationThickness: 1,
+  textUnderlineOffset: 4,
+} as const;

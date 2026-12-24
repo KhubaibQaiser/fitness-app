@@ -8,11 +8,14 @@ const hexAt = (hex: string, alpha: string) => {
 };
 
 describe('field placeholder colour (owner ruling)', () => {
-  it.each(['light', 'dark'] as const)(
-    '%s placeholder is ink-2 at 60%, fainter than the label',
-    (mode) => {
+  it.each([
+    ['light', '.86'],
+    ['dark', '.6'],
+  ] as const)(
+    '%s placeholder is ink-2 at %s, fainter than the label (O613, O620)',
+    (mode, alpha) => {
       const c = GLASS_DECK_COLORS[mode];
-      expect(c.placeholder).toBe(hexAt(c.ink2, '.6'));
+      expect(c.placeholder).toBe(hexAt(c.ink2, alpha));
       expect(c.placeholder).not.toBe(c.ink2);
     },
   );
