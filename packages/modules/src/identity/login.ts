@@ -2,6 +2,7 @@ import { and, eq, exists, isNull } from 'drizzle-orm';
 import { schema as s, type Db } from '@gymos/db';
 import { hashPassword, verifyPassword } from './password';
 import { createSession, type CreatedSession, type SessionMeta } from './sessions';
+import { lockUser } from './user-lock';
 
 export type LoginSuccess = {
   userId: string;
@@ -62,11 +63,16 @@ export const loginWithPassword = async (
   }
   if (!valid) return { ok: false, error: { reason: 'INVALID_CREDENTIALS' } };
 
-  const session = await createSession(db, user.id, meta);
-  return { ok: true, value: { userId: user.id, session } };
+  return db.transaction(async (tx): Promise<LoginResult> => {
+    const locked = await lockUser(tx, user.id);
+    if (locked?.passwordHash !== user.passwordHash) {
+      return { ok: false, error: { reason: 'INVALID_CREDENTIALS' } };
+    }
+    const session = await createSession(tx, user.id, meta);
+    return { ok: true, value: { userId: user.id, session } };
+  });
 };
 
-/** Set or replace a user's password hash (seed, reset, admin). */
 export const setUserPassword = async (db: Db, userId: string, password: string): Promise<void> => {
   const passwordHash = await hashPassword(password);
   await db.update(s.users).set({ passwordHash }).where(eq(s.users.id, userId));
