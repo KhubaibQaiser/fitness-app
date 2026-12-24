@@ -2,6 +2,7 @@
 
 import { useId } from 'react';
 import { Text, View } from 'tamagui';
+import { GdHeightField } from '../../glass-deck/gd-height-field';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { ToolsField } from './tools-field';
@@ -26,10 +27,21 @@ export const ToolsBodyWell = ({ m, withAge }: { m: ToolsModel; withAge: boolean 
           <ToolsField m={m} id="age" label="Age" unit="yr" numeric lineId={lineId} />
         ) : null}
         {ft ? (
-          <>
-            <ToolsField m={m} id="heightFt" label="Height" unit="ft" numeric lineId={lineId} />
-            <ToolsField m={m} id="heightIn" label="Height" unit="in" lineId={lineId} />
-          </>
+          <View className="f ht sk">
+            <GdHeightField
+              id="tools-height"
+              feet={m.values.heightFt}
+              inches={m.values.heightIn}
+              onFeet={(next) => m.setValue('heightFt', next)}
+              onInches={(next) => m.setValue('heightIn', next)}
+              onBlurFeet={() => m.check('heightFt')}
+              onBlurInches={() => m.check('heightIn')}
+              group={{
+                invalid: m.bad.includes('heightFt') || m.bad.includes('heightIn'),
+                lineId,
+              }}
+            />
+          </View>
         ) : (
           <ToolsField m={m} id="heightCm" label="Height" unit="cm" lineId={lineId} />
         )}
