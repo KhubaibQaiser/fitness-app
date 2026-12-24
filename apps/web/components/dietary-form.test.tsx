@@ -493,6 +493,53 @@ describe('the dietary form (S09)', () => {
     });
   });
 
+  describe.each<[string, Restriction, string]>([
+    ['severe allergy', MILK, 'Milk'],
+    ['food rule', { type: 'RELIGIOUS', code: 'religious:halal' }, 'Halal'],
+  ])('a %s this coach added, once its lost save was stored', (_kind, entry, name) => {
+    const isOn = () => button(name)?.getAttribute('aria-pressed') === 'true';
+    const addLoseAndTheyRemove = async () => {
+      await draw();
+      await press(name);
+      await lose();
+      api.version = 4;
+      api.filed.mockResolvedValue([PEANUT, OKRA]);
+    };
+
+    it('is not added again without a word when another coach removed it', async () => {
+      await addLoseAndTheyRemove();
+      await press('Try again');
+      await pass(1000);
+      expect(api.save).toHaveBeenCalledOnce();
+      expect(alertWords()).toBe(CHANGED_WORDS);
+      expect(isOn()).toBe(false);
+      expect(toasts.success).not.toHaveBeenCalled();
+    });
+
+    it('is saved when the coach checks the list and adds it back', async () => {
+      await addLoseAndTheyRemove();
+      await press('Try again');
+      await pass(1000);
+      await press(name);
+      await press('Save profile');
+      await pass(1000);
+      expect(codes(1)).toEqual([entry.code, 'allergen:peanut', 'food:okra'].sort());
+      expect(api.save.mock.calls[1]?.[1]).toBe(4);
+      expect(toasts.success).toHaveBeenCalledOnce();
+    });
+
+    it('keeps what the coach added after the lost save', async () => {
+      await addLoseAndTheyRemove();
+      await press('Egg');
+      await press('Save profile');
+      await pass(1000);
+      expect(api.save).toHaveBeenCalledOnce();
+      expect(alertWords()).toBe(CHANGED_WORDS);
+      expect(isOn()).toBe(false);
+      expect(button('Egg')?.getAttribute('aria-pressed')).toBe('true');
+    });
+  });
+
   it('asks about an allergy put back after a lost save, also when a later try was refused', async () => {
     await draw();
     await press('Peanut');

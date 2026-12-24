@@ -37,11 +37,25 @@ export const dietaryPutBack = (
   tried: readonly Restriction[],
 ): string[] => edits.drop.filter((code) => has(newest, code) && !has(tried, code));
 
+type DietaryList = { version: number; restrictions: readonly Restriction[] };
+
+export const dietaryTakenOff = (
+  newest: DietaryList,
+  edits: DietaryEdits,
+  tried: DietaryList,
+): string[] => {
+  const isOnlyOthersSave = newest.version === tried.version + 1;
+  if (isOnlyOthersSave) return [];
+  return edits.add
+    .map((r) => r.code)
+    .filter((code) => has(tried.restrictions, code) && !has(newest.restrictions, code));
+};
+
 export const dietaryRebased = (
   newest: readonly Restriction[],
   edits: DietaryEdits,
-  putBack: readonly string[],
+  undone: readonly string[],
 ): DietaryEdits => ({
-  add: edits.add.filter((r) => !has(newest, r.code)),
-  drop: edits.drop.filter((code) => has(newest, code) && !putBack.includes(code)),
+  add: edits.add.filter((r) => !has(newest, r.code) && !undone.includes(r.code)),
+  drop: edits.drop.filter((code) => has(newest, code) && !undone.includes(code)),
 });

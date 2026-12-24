@@ -14,6 +14,7 @@ import {
   dietaryChanged,
   dietaryPutBack,
   dietaryRebased,
+  dietaryTakenOff,
   dietaryToggled,
   NO_EDITS,
   type DietaryEdits,
@@ -119,16 +120,20 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
     const { version, restrictions: newest } = await request.filed();
     const tried = save.unsureBody();
     const isStillOut = tried !== null && tried.version === version;
-    const putBack =
-      tried === null || isStillOut ? [] : dietaryPutBack(newest, edits, tried.restrictions);
+    const hasMoved = tried !== null && !isStillOut;
+    const putBack = hasMoved ? dietaryPutBack(newest, edits, tried.restrictions) : [];
+    const takenOff = hasMoved
+      ? dietaryTakenOff({ version, restrictions: newest }, edits, tried)
+      : [];
+    const undone = putBack.length === 0 ? takenOff : putBack;
     const isNew = isStillOut || dietaryChanged(newest, edits);
     const next = dietaryApplied(newest, edits);
     return {
       next,
       version,
       isNew,
-      rebased: putBack.length === 0 ? null : dietaryRebased(newest, edits, putBack),
-      impact: putBack.length === 0 && (isNew || form.unsure) ? await request.preview(next) : null,
+      rebased: undone.length === 0 ? null : dietaryRebased(newest, edits, undone),
+      impact: undone.length === 0 && (isNew || form.unsure) ? await request.preview(next) : null,
     };
   };
 
