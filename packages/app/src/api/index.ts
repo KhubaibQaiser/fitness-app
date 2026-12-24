@@ -33,8 +33,9 @@ export { pickPreferredPlanId } from './preferred-plan';
 export { pulseQueryOptions, usePulse } from './use-pulse';
 
 /*
- * Every read hook is `useQuery(xQueryOptions(...))`. Web screens read the same options with
- * `useSuspenseQuery`, native keeps `useQuery`, and both share one key and one function. The
+ * Every read hook is `useQuery(xQueryOptions(...))`. A screen converted to suspense reads the same
+ * options with `useSuspenseQuery` on web and native (meal instructions is the first; ADR-0028's 2026-12-22
+ * revision); other native screens keep `useQuery`. Both share one key and one function. The
  * options carry no `enabled` (useSuspenseQuery rejects it): hooks that wait add it themselves.
  */
 
@@ -68,12 +69,14 @@ export const useUpdateMe = () => {
 export const mealInstructionsQueryOptions = () =>
   queryOptions({ queryKey: qk.mealInstructions, queryFn: api.me.mealInstructions.get });
 
-export const useMealInstructions = () => useQuery(mealInstructionsQueryOptions());
-
 export const useSaveMealInstructions = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (text: string) => api.me.mealInstructions.put(text),
+    onMutate: () => queryClient.cancelQueries({ queryKey: qk.mealInstructions }),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: qk.mealInstructions });
+    },
     onSuccess: (data) => {
       queryClient.setQueryData(qk.mealInstructions, { instructions: data.instructions });
     },

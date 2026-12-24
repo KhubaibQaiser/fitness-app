@@ -1,4 +1,4 @@
-import { MealInstructionsScreen } from '@gymos/app/features/settings/meal-instructions';
+import { MealInstructionsScreen } from '@gymos/app/features/settings/meal-instructions/meal-instructions';
 import { CanvasPanel } from '../../../../src/coach-shell/canvas-panel';
 
 /**
