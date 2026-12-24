@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import type { ClientDetail, ProgressEvent, ProgressSeries } from '@gymos/contracts';
+import {
+  ApiError,
+  type ClientDetail,
+  type ProgressEvent,
+  type ProgressSeries,
+} from '@gymos/contracts';
 import {
   clientPageMenu,
   clientPagePanelHrefs,
   clientPageView,
   escapeGoesBack,
+  pdfFailure,
   sentenceText,
 } from './client-page-view';
 
@@ -242,7 +248,7 @@ describe('clientPageView: the safety line (5.2)', () => {
 
 describe('clientPageMenu (5.11)', () => {
   it('eight rows with a phone; the PDF cannot run without a signed intake', () => {
-    const rows = clientPageMenu(detail({}, { intake: null }), { pending: false, failed: false });
+    const rows = clientPageMenu(detail({}, { intake: null }), { pending: false, failed: null });
     expect(rows.map((r) => r.label)).toEqual([
       'Log check-in',
       'Log weigh-in and vitals',
@@ -259,10 +265,29 @@ describe('clientPageMenu (5.11)', () => {
   it('no phone, no WhatsApp row; no goal reads "Set goal"', () => {
     const rows = clientPageMenu(detail({ goal: null }, { phone: null }), {
       pending: false,
-      failed: false,
+      failed: null,
     });
     expect(rows.map((r) => r.id)).not.toContain('whatsapp');
     expect(rows[2]?.label).toBe('Set goal');
+  });
+  it('a failed PDF says why in its row, and the row can be pressed again', () => {
+    const row = clientPageMenu(detail(), { pending: false, failed: 'why' }).at(-1);
+    expect(row).toMatchObject({ id: 'pdf', small: 'why' });
+    expect(row?.disabled).toBeUndefined();
+  });
+});
+
+describe('pdfFailure', () => {
+  it('says that a damaged signature is the reason', () => {
+    expect(pdfFailure(new ApiError(422, 'SIGNATURE_UNREADABLE', 'any title'))).toBe(
+      "Couldn't prepare the PDF. The saved signature can't be read.",
+    );
+  });
+  it.each([
+    ['a server error', new ApiError(500, 'INTERNAL', 'any title')],
+    ['no answer', new TypeError('Failed to fetch')],
+  ])('asks for another try after %s', (_label, error) => {
+    expect(pdfFailure(error)).toBe("Couldn't prepare the PDF. Try again.");
   });
 });
 
@@ -290,7 +315,7 @@ describe('clientPagePanelHrefs (finding 7, O400)', () => {
     ]);
   });
   it('holds every panel route of the menu, so a new menu row cannot skip the prefetch', () => {
-    const menu = clientPageMenu(detail(), { pending: false, failed: false })
+    const menu = clientPageMenu(detail(), { pending: false, failed: null })
       .map((r) => r.href)
       .filter((h): h is string => h !== undefined && h.startsWith('/') && !h.endsWith('/check-in'));
     expect([...clientPagePanelHrefs('c1')].sort()).toEqual([...menu].sort());

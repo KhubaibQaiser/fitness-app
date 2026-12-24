@@ -183,6 +183,9 @@ pdfkit reads its standard fonts and one Unicode table from disk, so both are cop
 Bundling for Node](https://github.com/foliojs/pdfkit/blob/v0.21.0/README.md#bundling-for-node)). Do not swap in
 pdfkit's browser build: until 2026-12-24 it was used, and it never finished an intake PDF with a signature.
 
+sharp reads the client's signature. It is a native library, so it can't go into that one file: the script copies it, with
+the packages it needs, to `node_modules` next to the file.
+
 ## Open items
 
 - Deployment is CI-only (`.github/workflows/infra-paas.yml`, R2 state): no local `tofu apply`, no dashboard secrets.

@@ -1,4 +1,9 @@
-import type { ClientDetail, ProgressCheckIn, ProgressSeries } from '@gymos/contracts';
+import {
+  ApiError,
+  type ClientDetail,
+  type ProgressCheckIn,
+  type ProgressSeries,
+} from '@gymos/contracts';
 import { formatRestrictionLabel } from '@gymos/core/nutrition';
 import type { GdIconName, GdWeighIn } from '@gymos/ui';
 import { clientsWeights } from '../clients/clients-card-data';
@@ -379,12 +384,17 @@ export const clientPagePanelHrefs = (clientId: string): readonly string[] => [
   `/clients/${clientId}/vitals/new`,
 ];
 
+export const pdfFailure = (error: unknown): string =>
+  error instanceof ApiError && error.code === 'SIGNATURE_UNREADABLE'
+    ? "Couldn't prepare the PDF. The saved signature can't be read."
+    : "Couldn't prepare the PDF. Try again.";
+
 /**
  * The More menu's rows (5.11), in order; the WhatsApp row only with a phone number.
  */
 export const clientPageMenu = (
   d: ClientDetail,
-  pdf: { pending: boolean; failed: boolean },
+  pdf: { pending: boolean; failed: string | null },
 ): MenuItem[] => {
   const base = `/clients/${d.client.id}`;
   const digits = d.client.phone === null ? '' : d.client.phone.replace(/[^\d]/g, '');
@@ -422,13 +432,8 @@ export const clientPageMenu = (
       : pdf.pending
         ? // The shipped menu's words while the PDF is prepared (not drawn, open point 7).
           { id: 'pdf', label: 'Preparing Client Intake PDF…', icon: 'dl', disabled: true }
-        : pdf.failed
-          ? {
-              id: 'pdf',
-              label: 'Download intake PDF',
-              icon: 'dl',
-              small: "Couldn't prepare the PDF. Try again.",
-            }
+        : pdf.failed !== null
+          ? { id: 'pdf', label: 'Download intake PDF', icon: 'dl', small: pdf.failed }
           : { id: 'pdf', label: 'Download intake PDF', icon: 'dl' },
   );
   return items;

@@ -1,5 +1,6 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { MATRIX } from '@gymos/core/rbac';
+import { errorForLog } from '@gymos/db';
 import {
   cleanNoteHtml,
   collectClientSignature,
@@ -28,6 +29,7 @@ import { ProblemError } from '../problems';
 import { allClientsScope, authorizeCreateClient, authorizeList, notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
+import { UnreadableSignatureError } from '../signature';
 
 export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
   const { db, authorizeClient, asCoach, resolveTenantManifest } = bind;
@@ -206,7 +208,14 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
           'Client has not completed e-sign onboarding',
         );
       }
-      const pdf = await renderCredentialsPdf(result.value);
+      const pdf = await renderCredentialsPdf(result.value).catch((error: unknown) => {
+        if (!(error instanceof UnreadableSignatureError)) throw error;
+        console.error(
+          `[${c.get('requestId')}] Credentials PDF: the stored signature can't be read`,
+          errorForLog(error),
+        );
+        throw new ProblemError(422, 'SIGNATURE_UNREADABLE', "The saved signature can't be read");
+      });
       const filename = credentialsFilename(result.value.client.name);
       return new Response(new Uint8Array(pdf), {
         status: 200,

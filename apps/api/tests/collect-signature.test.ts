@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import { inspect } from 'node:util';
 import { PGlite } from '@electric-sql/pglite';
 import { and, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import sharp from 'sharp';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER, type ClientIntake } from '@gymos/core';
 import type * as Rbac from '@gymos/core/rbac';
@@ -16,6 +18,7 @@ import {
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
 import { clientSignature, problem } from '../src/schemas';
+import { SIGNATURE_PNG as SIGNATURE } from './signature-png';
 
 /** Actions `can` refuses whatever the role, so a test can take away one grant. */
 const denied = vi.hoisted(() => new Set<string>());
@@ -29,8 +32,6 @@ vi.mock('@gymos/core/rbac', async (importOriginal) => {
 
 const JWT_SECRET = 'a-test-jwt-access-secret-that-is-long-enough';
 const PASSWORD = 'collect-signature-test-password';
-const SIGNATURE =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const SIGNED = { signaturePngBase64: SIGNATURE, signedAt: new Date().toISOString() };
 
 const manifest = tenantManifestSchema.parse(
@@ -303,5 +304,99 @@ describe('POST /v1/clients/{clientId}/signature', () => {
     expect(res.status).toBe(403);
     expect(await problemOf(res)).toMatchObject({ code: 'COACH_REQUIRED' });
     expect(await intakeOf(clientId)).toBeNull();
+  });
+});
+
+const plain = (width: number, height: number) =>
+  sharp({ create: { width, height, channels: 4, background: '#00000000' } });
+const drawn = readFileSync(path.join(import.meta.dirname, 'signature-drawn.txt'), 'utf8');
+const UNREADABLE: [string, () => Promise<string>][] = [
+  ['text', () => Promise.resolve('A'.repeat(60))],
+  ['half of a PNG', () => Promise.resolve(drawn.slice(0, drawn.length / 2))],
+  ['a JPEG', async () => (await plain(320, 180).jpeg().toBuffer()).toString('base64')],
+  [
+    'an SVG',
+    () =>
+      Promise.resolve(
+        Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>').toString(
+          'base64',
+        ),
+      ),
+  ],
+  [
+    'a PNG over 4,000,000 pixels',
+    async () => (await plain(2001, 2000).png().toBuffer()).toString('base64'),
+  ],
+];
+const person = { name: 'Signature client', sex: 'F', heightCm: 165, activityLevel: 1.375 };
+const send = (method: string, url: string, body?: unknown) =>
+  app.request(url, {
+    method,
+    headers: { authorization: `Bearer ${tokenCoach}`, 'content-type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+
+describe('a signature has to be a complete PNG image', () => {
+  it.each(UNREADABLE)('answers 422 for %s, and stores nothing', async (_label, image) => {
+    const clientId = await addClient();
+    const res = await sign(tokenCoach, clientId, { ...SIGNED, signaturePngBase64: await image() });
+    expect(res.status).toBe(422);
+    expect(await problemOf(res)).toMatchObject({
+      code: 'VALIDATION_FAILED',
+      errors: [{ pointer: '#/signaturePngBase64', detail: 'Must be a complete PNG image' }],
+    });
+    expect(await intakeOf(clientId)).toBeNull();
+  });
+
+  it.each([
+    ['drawn in a browser', drawn],
+    ['sent as a data URL', `data:image/png;base64,${drawn}`],
+  ])('stores a signature %s as it came, and the PDF shows it', async (_label, image) => {
+    const clientId = await addClient();
+    expect(
+      (await sign(tokenCoach, clientId, { ...SIGNED, signaturePngBase64: image })).status,
+    ).toBe(200);
+    expect(await intakeOf(clientId)).toEqual({ ...SIGNED, signaturePngBase64: image });
+    const pdf = await send('GET', `/v1/clients/${clientId}/credentials.pdf`);
+    expect(pdf.status).toBe(200);
+    expect(Buffer.from(await pdf.arrayBuffer()).toString('latin1')).toMatch(/\/Subtype \/Image/);
+  });
+
+  it('is checked on every route that takes one', async () => {
+    const intake = { ...SIGNED, signaturePngBase64: 'A'.repeat(60) };
+    const answers = [
+      await send('POST', '/v1/clients', { ...person, intake }),
+      await send('PATCH', `/v1/clients/${await addClient()}`, { intake }),
+      await send('POST', '/v1/clients/onboard', {
+        client: { ...person, intake },
+        vitals: { weightKg: 70 },
+        goal: { preset: 'LOSE', rate: 'STANDARD', startWeightKg: 70, targetWeightKg: 64 },
+      }),
+    ];
+    const problems = await Promise.all(answers.map(problemOf));
+    expect(answers.map((res) => res.status)).toEqual([422, 422, 422]);
+    expect(problems.map(({ errors }) => errors?.map(({ pointer }) => pointer))).toEqual([
+      ['#/intake/signaturePngBase64'],
+      ['#/intake/signaturePngBase64'],
+      ['#/client/intake/signaturePngBase64'],
+    ]);
+  });
+
+  it.each(UNREADABLE)('the PDF says that a stored %s is unreadable', async (_label, image) => {
+    const stored = await image();
+    const clientId = await addClient(seeded.coachId, { ...SIGNED, signaturePngBase64: stored });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const res = await send('GET', `/v1/clients/${clientId}/credentials.pdf`);
+      expect(res.status).toBe(422);
+      expect(await problemOf(res)).toMatchObject({ code: 'SIGNATURE_UNREADABLE' });
+      expect(log).toHaveBeenCalledTimes(1);
+      const line = inspect(log.mock.calls, { depth: null });
+      expect(line).toContain("the stored signature can't be read");
+      for (const secret of [stored.slice(0, 40), 'Signature client', clientId])
+        expect(line).not.toContain(secret);
+    } finally {
+      log.mockRestore();
+    }
   });
 });
