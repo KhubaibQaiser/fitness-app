@@ -15,6 +15,7 @@ vi.hoisted(() => {
 });
 const api = vi.hoisted(() => ({
   save: vi.fn(),
+  savedFirst: vi.fn(),
   show: vi.fn(),
   refresh: vi.fn(),
   reread: vi.fn(),
@@ -118,9 +119,8 @@ beforeEach(() => {
   Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
   vi.useFakeTimers({ now: new Date(2026, 11, 23, 9) });
   vi.clearAllMocks();
-  api.save.mockImplementation(({ picked }: { picked: string }) =>
-    Promise.resolve({ dob: picked, isPicked: true }),
-  );
+  api.savedFirst.mockResolvedValue(null);
+  api.save.mockImplementation((picked: string) => Promise.resolve({ dob: picked, isPicked: true }));
   HTMLDialogElement.prototype.showModal = function open() {
     this.open = true;
   };
@@ -144,7 +144,8 @@ describe('adding a date of birth on the client page (O503, O519)', () => {
     expect(question()?.textContent).toContain('Born 12 December 1996, age 30');
     expect(api.save).not.toHaveBeenCalled();
     await pressIn('Save');
-    expect(api.save).toHaveBeenCalledExactlyOnceWith({ picked: '1996-12-12', from: null });
+    expect(api.savedFirst).toHaveBeenLastCalledWith({ picked: '1996-12-12', from: null });
+    expect(api.save).toHaveBeenCalledExactlyOnceWith('1996-12-12');
     expect(toasts.success).toHaveBeenCalledWith('Date of birth saved: 12 Dec 1996');
     expect(onAdded).toHaveBeenCalledOnce();
     expect(question()).toBeNull();
@@ -184,7 +185,8 @@ describe('correcting a date of birth from the Age row (O519)', () => {
     expect(question()?.textContent).toContain('Born 20 March 1990, age 36');
     expect(question()?.textContent).toContain('On file now: 12 March 1990, age 36.');
     await pressIn('Save');
-    expect(api.save).toHaveBeenCalledExactlyOnceWith({ picked: '1990-03-20', from: '1990-03-12' });
+    expect(api.savedFirst).toHaveBeenLastCalledWith({ picked: '1990-03-20', from: '1990-03-12' });
+    expect(api.save).toHaveBeenCalledExactlyOnceWith('1990-03-20');
     expect(toasts.success).toHaveBeenCalledWith('Date of birth saved: 20 Mar 1990');
     expect(onAdded).not.toHaveBeenCalled();
   });
@@ -210,7 +212,7 @@ describe('correcting a date of birth from the Age row (O519)', () => {
   });
 
   it('never says a date was saved when another tab had put another one', async () => {
-    api.save.mockResolvedValue({ dob: '1971-01-02', isPicked: false });
+    api.savedFirst.mockResolvedValueOnce({ dob: '1971-01-02', isPicked: false });
     draw('1990-12-24');
     await choose(AGE, '20');
     await pressIn('Save');
@@ -218,9 +220,10 @@ describe('correcting a date of birth from the Age row (O519)', () => {
     expect(question()?.textContent).toBe(
       'Born 20 December 1990, age 36Your date was not saved. Another one was saved first: 2 January 1971, age 55.CancelSave',
     );
-    api.save.mockClear();
+    expect(api.save).not.toHaveBeenCalled();
     await pressIn('Save');
-    expect(api.save).toHaveBeenCalledExactlyOnceWith({ picked: '1990-12-20', from: '1971-01-02' });
+    expect(api.savedFirst).toHaveBeenLastCalledWith({ picked: '1990-12-20', from: '1971-01-02' });
+    expect(api.save).toHaveBeenCalledExactlyOnceWith('1990-12-20');
   });
 
   it('locks Cancel, Escape and a press outside while it saves (O532), and "Try again" sends the date again', async () => {
@@ -250,7 +253,8 @@ describe('correcting a date of birth from the Age row (O519)', () => {
     expect(question()?.querySelector('.keep')?.getAttribute('aria-disabled')).toBeNull();
     api.save.mockClear();
     await pressIn('Try again');
-    expect(api.save).toHaveBeenCalledExactlyOnceWith({ picked: '1990-12-20', from: '1990-12-24' });
+    expect(api.savedFirst).toHaveBeenLastCalledWith({ picked: '1990-12-20', from: '1990-12-24' });
+    expect(api.save).toHaveBeenCalledExactlyOnceWith('1990-12-20');
   });
 
   it.each([true, false])(
@@ -277,10 +281,13 @@ describe('correcting a date of birth from the Age row (O519)', () => {
   );
 
   describe('when the answer comes after the coach has left (O610)', () => {
-    const leaveThen = async (answer: () => Promise<{ dob: string; isPicked: boolean }>) => {
+    const leaveThen = async (
+      answer: () => Promise<{ dob: string; isPicked: boolean }>,
+      asked = api.save,
+    ) => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
       let settle = (_value: ReturnType<typeof answer>): void => undefined;
-      api.save.mockImplementationOnce(() => new Promise((resolve) => (settle = resolve)));
+      asked.mockImplementationOnce(() => new Promise((resolve) => (settle = resolve)));
       draw('1990-12-24');
       await choose(AGE, '20');
       await pressIn('Save');
@@ -311,7 +318,10 @@ describe('correcting a date of birth from the Age row (O519)', () => {
     });
 
     it('says in two parts that another date was saved first', async () => {
-      await leaveThen(() => Promise.resolve({ dob: '1971-01-02', isPicked: false }));
+      await leaveThen(
+        () => Promise.resolve({ dob: '1971-01-02', isPicked: false }),
+        api.savedFirst,
+      );
       expect(toasts.error.mock.calls).toEqual([
         [
           {
@@ -320,6 +330,69 @@ describe('correcting a date of birth from the Age row (O519)', () => {
           },
         ],
       ]);
+    });
+  });
+
+  describe('when the client cannot be read before the date is sent', () => {
+    const lost = () => new TypeError('Failed to fetch');
+    const MAYBE = "The date of birth may not be saved. The save wasn't confirmed.";
+    beforeEach(() => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    it.each([
+      ['no answer', lost(), 'The connection dropped.'],
+      ['a server error', new ApiError(500, 'INTERNAL', 'No'), "The server didn't save it."],
+    ])('says it was not saved: %s', async (_name, error, why) => {
+      api.savedFirst.mockRejectedValueOnce(error);
+      draw('1990-12-24');
+      await choose(AGE, '20');
+      await pressIn('Save');
+      expect(question()?.textContent).toContain(`The date of birth wasn't saved. ${why}`);
+      expect(api.save).not.toHaveBeenCalled();
+      expect(api.reread).not.toHaveBeenCalled();
+    });
+
+    it('still says it may not be saved when the client may not be read after a lost try', async () => {
+      api.save.mockRejectedValueOnce(lost());
+      draw('1990-12-24');
+      await choose(AGE, '20');
+      await pressIn('Save');
+      api.savedFirst.mockRejectedValueOnce(new ApiError(403, 'FORBIDDEN', 'No'));
+      await pressIn('Try again');
+      expect(question()?.textContent).toContain(MAYBE);
+      expect(question()?.textContent).not.toContain('Your role');
+      expect(api.save).toHaveBeenCalledOnce();
+    });
+
+    it('still says it may not be saved when the coach tries that date again offline', async () => {
+      api.save.mockRejectedValueOnce(lost());
+      draw('1990-12-24');
+      await choose(AGE, '20');
+      await pressIn('Save');
+      expect(question()?.textContent).toContain(MAYBE);
+      api.savedFirst.mockRejectedValueOnce(lost());
+      onlineManager.setOnline(false);
+      await pressIn('Try again');
+      onlineManager.setOnline(true);
+      expect(question()?.textContent).toContain(MAYBE);
+    });
+
+    it('still says it may not be saved when an earlier try of that date got no answer', async () => {
+      api.save.mockRejectedValueOnce(lost());
+      draw('1990-12-24');
+      await choose(AGE, '20');
+      await pressIn('Save');
+      expect(question()?.textContent).toContain(MAYBE);
+      api.savedFirst.mockRejectedValueOnce(lost());
+      await pressIn('Try again');
+      expect(question()?.textContent).toContain(MAYBE);
+      expect(api.save).toHaveBeenCalledOnce();
+      await pressIn('Cancel');
+      api.savedFirst.mockRejectedValueOnce(lost());
+      await choose(AGE, '21');
+      await pressIn('Save');
+      expect(question()?.textContent).toContain("The date of birth wasn't saved.");
     });
   });
 

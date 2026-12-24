@@ -184,6 +184,7 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
     if (!form.unsure) tries.current = [];
     const known = [goalAsTry(start), ...tries.current];
     if (!known.some((one) => isSameGoal(goalAsTry(newest), one))) {
+      if (!save.isHere()) return save.stop(new Error('left before a changed goal was checked'));
       setOpened(newest);
       setPhase('idle');
       save.setFailure(CHANGED_ELSEWHERE);
