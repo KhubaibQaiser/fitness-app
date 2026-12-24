@@ -1,18 +1,30 @@
 'use client';
 
 import { View } from 'tamagui';
-import { GdRoll } from '@gymos/ui';
+import { GdIcon, GdRoll } from '@gymos/ui';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { AccountErrorLine } from './account-error-line';
+import { PASSWORD_COPY } from './account-password';
+import { useAccountFadeIn } from './use-account-open';
+import type { AccountPasswordModel } from './use-account-password';
 import type { AccountModel } from './use-account-screen';
 
 /**
- * Security (Account 5.16): "Sign out" signs out at once, its words rolling to "Signing out…"; apart, under a
- * rule line, "Sign out of all devices" in the flag ink opens the confirming sheet. The change-password row
- * waits for its route (header, O273), so it is not drawn yet and "Sign out" sits under the heading.
+ * Security (Account 5.16): the "Change password" row opens its sheet; "Sign out" signs out at once, its words
+ * rolling to "Signing out…"; apart, under a rule line, "Sign out of all devices" in the flag ink opens the
+ * confirming sheet.
  */
-export const AccountSecurityWell = ({ m }: { m: AccountModel }) => (
+export const AccountSecurityWell = ({ m, pw }: { m: AccountModel; pw: AccountPasswordModel }) => (
   <GdWellSection icon="lock" title="Security">
+    <button type="button" className="lr" aria-haspopup="dialog" onClick={pw.show}>
+      <span className="tx">
+        <b>{PASSWORD_COPY.title}</b>
+        <small ref={useAccountFadeIn(pw.changed)}>
+          {pw.changed ? PASSWORD_COPY.rowChanged : PASSWORD_COPY.rowIdle}
+        </small>
+      </span>
+      <GdIcon name="rightArrow" color="currentColor" />
+    </button>
     <button
       type="button"
       className="qb"

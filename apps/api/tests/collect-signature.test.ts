@@ -31,7 +31,7 @@ const JWT_SECRET = 'a-test-jwt-access-secret-that-is-long-enough';
 const PASSWORD = 'collect-signature-test-password';
 const SIGNATURE =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
-const SIGNED = { signaturePngBase64: SIGNATURE, signedAt: '2026-12-02T09:00:00.000Z' };
+const SIGNED = { signaturePngBase64: SIGNATURE, signedAt: new Date().toISOString() };
 
 const manifest = tenantManifestSchema.parse(
   JSON.parse(
