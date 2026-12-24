@@ -12,6 +12,7 @@ import {
   type CheckInValues,
 } from './check-in-fields';
 import type { CheckInFailure } from './check-in-outcomes';
+import { useScreenTimeouts } from './use-screen-timeouts';
 
 type Focusable = { focus: () => void; scrollIntoView?: (o: ScrollIntoViewOptions) => void } | null;
 
@@ -24,6 +25,7 @@ const OPEN_MS = 260;
  * a submit with problems marks them and moves focus to the first (state 4).
  */
 export const useCheckInForm = (units: CheckInUnits, reduced: boolean) => {
+  const later = useScreenTimeouts();
   const [values, setValues] = useState<CheckInValues>(EMPTY_CHECK_IN_VALUES);
   const [initial, setInitial] = useState<CheckInValues>(EMPTY_CHECK_IN_VALUES);
   const [marked, setMarked] = useState<CheckInProblems | null>(null);
@@ -63,7 +65,7 @@ export const useCheckInForm = (units: CheckInUnits, reduced: boolean) => {
   };
 
   const focusFirst = (first: CheckInFieldId | 'adherence', delay: number) => {
-    setTimeout(() => {
+    later(() => {
       const el = targets.current[first];
       el?.focus();
       el?.scrollIntoView?.({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });

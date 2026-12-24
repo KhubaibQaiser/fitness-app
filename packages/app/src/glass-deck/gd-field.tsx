@@ -62,6 +62,7 @@ export const GdField = ({
     // The doc's "full width and height": without them the browser sizes the input by its own rules and the value sits 1 px high.
     width: '100%',
     height: '100%',
+    borderRadius: field.radius,
     paddingTop: field.inputPadding.top,
     paddingBottom: field.inputPadding.bottom,
     paddingStart: field.inputPadding.horizontal,
