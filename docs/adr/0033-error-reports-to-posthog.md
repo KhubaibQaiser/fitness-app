@@ -1,6 +1,6 @@
 # ADR-0033: Error reports go to PostHog Cloud EU
 
-- **Status**: Proposed
+- **Status**: Accepted (owner, 2026-12-24, O686)
 - **Date**: 2026-12-24
 
 ## Context
