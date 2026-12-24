@@ -11,7 +11,7 @@ import {
   type CheckInUnits,
   type CheckInValues,
 } from './check-in-fields';
-import type { CheckInFailure } from './check-in-outcomes';
+import { mayBeSaved, type CheckInFailure } from './check-in-outcomes';
 import { useScreenTimeouts } from './use-screen-timeouts';
 
 type Focusable = { focus: () => void; scrollIntoView?: (o: ScrollIntoViewOptions) => void } | null;
@@ -31,6 +31,7 @@ export const useCheckInForm = (units: CheckInUnits, reduced: boolean) => {
   const [marked, setMarked] = useState<CheckInProblems | null>(null);
   const [open, setOpen] = useState<CheckInSection | null>(null);
   const [failure, setFailure] = useState<CheckInFailure | null>(null);
+  const [unclear, setUnclear] = useState<CheckInFailure | null>(null);
   const [phase, setPhase] = useState<GdGoPhase>('idle');
   const targets = useRef<Partial<Record<CheckInFieldId | 'adherence', Focusable>>>({});
 
@@ -52,6 +53,7 @@ export const useCheckInForm = (units: CheckInUnits, reduced: boolean) => {
     if (id !== 'notes') withdraw(id);
     // Editing anything after a failed save rolls the primary back to its own words (5.12).
     setFailure(null);
+    setUnclear(null);
   };
 
   /** Fill the form (empty for a new check-in, the saved answers for Edit inputs). */
@@ -60,8 +62,14 @@ export const useCheckInForm = (units: CheckInUnits, reduced: boolean) => {
     setInitial(next);
     setMarked(null);
     setFailure(null);
+    setUnclear(null);
     setPhase('idle');
     setOpen(null);
+  };
+
+  const fail = (next: CheckInFailure) => {
+    setFailure(next);
+    if (mayBeSaved(next)) setUnclear(next);
   };
 
   const focusFirst = (first: CheckInFieldId | 'adherence', delay: number) => {
@@ -100,7 +108,9 @@ export const useCheckInForm = (units: CheckInUnits, reduced: boolean) => {
     open,
     toggle: (key: string) => setOpen((o) => (o === key ? null : (key as CheckInSection))),
     failure,
-    setFailure,
+    unclear,
+    fail,
+    clearFailure: () => setFailure(null),
     phase,
     setPhase,
     focus: (id: CheckInFieldId | 'adherence') => targets.current[id]?.focus(),

@@ -1,4 +1,4 @@
-import { ApiError } from '@gymos/contracts';
+import { ApiError, isTimeout } from '@gymos/contracts';
 import type {
   ClientDetail,
   PlanDiff,
@@ -544,8 +544,9 @@ const gateLine = (detail = ''): string => {
   return `A plan is not built by itself for ${who}. Your reason is kept in the audit log.`;
 };
 
-/** A request the browser could not send or finish (fetch rejects with a TypeError). */
-export const isNetworkError = (error: unknown): boolean => error instanceof TypeError;
+/** A request the browser could not send or finish (fetch rejects with a TypeError), or one past its time limit. */
+export const isNetworkError = (error: unknown): boolean =>
+  error instanceof TypeError || isTimeout(error);
 
 export const generateOutcome = (error: unknown): GenerateOutcome => {
   if (!(error instanceof ApiError))
