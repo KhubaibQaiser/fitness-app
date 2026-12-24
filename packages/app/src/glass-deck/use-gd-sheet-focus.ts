@@ -2,13 +2,14 @@
 
 import { useEffect, useRef, type RefObject } from 'react';
 import type { TamaguiElement } from 'tamagui';
-import { GD_SHEET } from '@gymos/ui';
-import { trapTab } from '../features/shell/focus-trap';
+import { GD_SHEET, trapTab } from '@gymos/ui';
 
 type Focusable = RefObject<{ focus: (options?: FocusOptions) => void } | null>;
 
 /** The page must never scroll for a focus (the panel is partly off screen at 60 ms), as the prototype's calls say. */
 const KEEP_PLACE = { preventScroll: true } as const;
+
+const LAYERS = 'dialog,[role=dialog],[role=alertdialog]';
 
 /**
  * Web: the open sheet's keyboard and focus (9.6, 12). Focus moves to `initialFocus` 60 ms after opening and returns
@@ -38,6 +39,8 @@ export const useGdSheetFocus = ({
       target?.focus(KEEP_PLACE);
     }, GD_SHEET.focusDelayMs);
     const onKey = (e: KeyboardEvent) => {
+      const layer = e.target instanceof HTMLElement ? e.target.closest(LAYERS) : null;
+      if (layer !== null && layer !== ref.current) return;
       const dialog = ref.current;
       if (dialog instanceof HTMLElement && dialog.closest('[inert]') !== null) return;
       if (e.key === 'Escape') {

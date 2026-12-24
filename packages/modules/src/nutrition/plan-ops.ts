@@ -9,6 +9,7 @@ import {
   type DietaryProfile,
 } from './dietary';
 import { foodsById, unitsForFoods } from './foods';
+import { sameShownOption, type ShownFood } from './plan-shown';
 import { portionForKcal, portionUnitOf } from './portion-units';
 
 /** A meal holds one to three options; option n is stored in the item's `day` (ADR-0018, Plan 5.4). */
@@ -25,6 +26,7 @@ export type PlanOp =
       mealSlot: 'breakfast' | 'lunch' | 'dinner' | 'snack';
       foodId: string;
       portionGrams: number;
+      shown?: readonly ShownFood[] | undefined;
     }
   | {
       op: 'override-macros';
@@ -36,7 +38,12 @@ export type PlanOp =
   | { op: 'set-title'; title: string }
   /** The solver fills the new option through the regenerate-meal path; it must be the only op. */
   | { op: 'add-option'; mealIndex: number }
-  | { op: 'remove-option'; mealIndex: number; option: number };
+  | {
+      op: 'remove-option';
+      mealIndex: number;
+      option: number;
+      shown?: readonly ShownFood[] | undefined;
+    };
 
 export type PlanItemRow = typeof s.mealPlanItems.$inferSelect & { foodName?: string };
 
@@ -290,10 +297,22 @@ const applyDayToWeek = async (
   }
 };
 
+const assertOptionShown = (
+  ctx: ApplyCtx,
+  mealIndex: number,
+  option: number,
+  shown: readonly ShownFood[] | undefined,
+): void => {
+  if (shown === undefined) return;
+  const held = ctx.working.items.filter((i) => i.mealIndex === mealIndex && i.day === option);
+  if (!sameShownOption(shown, held)) throw new PlanChanged(ctx.planId);
+};
+
 const applyRemoveOption = async (
   ctx: ApplyCtx,
   op: Extract<PlanOp, { op: 'remove-option' }>,
 ): Promise<void> => {
+  assertOptionShown(ctx, op.mealIndex, op.option, op.shown);
   const ofMeal = ctx.working.items.filter((i) => i.mealIndex === op.mealIndex);
   const options = [...new Set(ofMeal.map((i) => i.day))];
   if (!options.includes(op.option)) {
@@ -326,6 +345,7 @@ const applySetTitle = async (
 };
 
 const applyAdd = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'add' }>): Promise<void> => {
+  assertOptionShown(ctx, op.mealIndex, op.day, op.shown);
   // Options stay 1..k: a new option can only be the next one.
   const held = new Set(
     ctx.working.items.filter((i) => i.mealIndex === op.mealIndex).map((i) => i.day),

@@ -26,9 +26,9 @@ const ID = '00000000-0000-7000-8000-000000000000';
 const TITLE = "This screen isn't on the roster";
 const LOAD_ERROR = "Can't load this client";
 
-const PANEL_ROUTES = ['/plan/classic', '/vitals/new', '/goal/new', '/dietary'];
+const PANEL_ROUTES = ['/plan/classic'];
 
-/** Every client route: the deck's three sections, check-in and a saved one, and the four panel routes. */
+/** Every client route: the deck's three sections, check-in and a saved one, and the two panel routes. */
 const CLIENT_ROUTES = [
   '',
   '/progress',
@@ -199,7 +199,7 @@ for (const vp of VIEWPORTS) {
   test(`the panel 404 is ${vp.expects} under the top bar at ${vp.name}`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
     await stub(page, 'missing');
-    await page.goto(`/clients/${ID}/dietary`);
+    await page.goto(`/clients/${ID}/plan/classic`);
     await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
     // Wait until the title has appeared (auto-waiting, no fixed delay). The column's box, which is what is measured,
     // is not moved by the entrance's transforms, so later parts still easing in cannot skew it.

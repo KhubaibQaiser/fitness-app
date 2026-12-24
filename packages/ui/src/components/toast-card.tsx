@@ -1,75 +1,53 @@
 'use client';
 
 import type { ToastT } from '@tamagui/toast';
-import { Text, XStack } from 'tamagui';
-import { GhostButton } from './buttons';
-import { toastVariant, type ToastVariant } from './toast-layout';
+import type { ComponentType } from 'react';
+import type { GlassSurfaceBaseProps } from '../glass-deck/glass-surface-base-types';
+import { useGdColors } from '../glass-deck/use-gd-colors';
+import { TOAST_LOOK, toastMark, toastVariant } from './toast-layout';
+import { ToastBadge } from './toast/toast-badge';
+import { ToastButton } from './toast/toast-button';
+import { ToastCheck } from './toast/toast-check';
+import { toastContent } from './toast/toast-content';
+import { ToastWords } from './toast/toast-words';
 
-// Info keeps the plain raised card. The other three use the same washes as AlertBanner.
-const TONE: Record<ToastVariant, { bg: string; border: string; fg: string }> = {
-  info: { bg: 'bgRaised', border: 'borderSubtle', fg: 'fgPrimary' },
-  warning: { bg: 'warningMuted', border: 'statusWarningBorder', fg: 'statusWarningWashText' },
-  error: { bg: 'statusDangerWash', border: 'statusDangerBorder', fg: 'statusDangerWashText' },
-  success: { bg: 'successMuted', border: 'statusSuccessBorder', fg: 'statusSuccessWashText' },
-};
+export type ToastSurface = ComponentType<Omit<GlassSurfaceBaseProps, 'look' | 'behind'>>;
 
-const messageOf = (title: ToastT['title']): string => {
-  const value = typeof title === 'function' ? title() : title;
-  return typeof value === 'string' ? value : '';
-};
-
-const actionOf = (item: ToastT): { label: string; onPress: () => void } | undefined => {
-  const data = item.data;
-  const label = data?.label;
-  const onPress = data?.onPress;
-  if (typeof label !== 'string' || typeof onPress !== 'function') return undefined;
-  const press = onPress as () => void;
-  return { label, onPress: press };
-};
+type ToastCardProps = { item: ToastT; surface: ToastSurface; onClose: () => void };
 
 /** The Glass Deck toast card. One look on web, iOS and Android (ADR-0030). */
-export const ToastCard = ({ item, onClose }: { item: ToastT; onClose: () => void }) => {
-  const action = actionOf(item);
-  const tone = TONE[toastVariant(item.type)];
+export const ToastCard = ({ item, surface: Surface, onClose }: ToastCardProps) => {
+  const c = useGdColors();
+  const { title, detail, action } = toastContent(item);
+  const mark = toastMark(toastVariant(item.type));
+  const twoLine = detail !== undefined;
   return (
-    <XStack
-      testID="gymos-toast"
-      alignSelf="flex-end"
-      alignItems="center"
-      gap="3"
-      minHeight={48}
-      maxWidth="100%"
-      style={{ width: 'fit-content' }}
-      paddingStart="4"
-      paddingEnd={action ? '1' : '4'}
-      paddingVertical="1"
-      borderRadius={12}
-      backgroundColor={tone.bg}
-      borderWidth={1}
-      borderColor={tone.border}
+    <Surface
+      depth="near"
+      radius={TOAST_LOOK.radius}
+      ring={mark?.kind === 'badge' ? { color: c[mark.status], width: TOAST_LOOK.ring } : undefined}
+      style={{
+        flexDirection: 'row',
+        alignItems: twoLine ? 'flex-start' : 'center',
+        gap: TOAST_LOOK.gap,
+        minHeight: TOAST_LOOK.minHeight,
+        paddingVertical: TOAST_LOOK.padY,
+        paddingStart: mark === null ? TOAST_LOOK.padStartPlain : TOAST_LOOK.padStart,
+        paddingEnd: TOAST_LOOK.padEnd,
+      }}
     >
-      <Text
-        flexShrink={1}
-        minWidth={0}
-        fontSize={14}
-        color={tone.fg}
-        numberOfLines={2}
-        ellipsizeMode="tail"
-      >
-        {messageOf(item.title)}
-      </Text>
-      {action ? (
-        <GhostButton
-          color="actionWashText"
-          fontWeight="600"
+      {mark?.kind === 'check' ? <ToastCheck twoLine={twoLine} /> : null}
+      {mark?.kind === 'badge' ? <ToastBadge mark={mark} twoLine={twoLine} /> : null}
+      <ToastWords title={title} detail={detail} />
+      {action === undefined ? null : (
+        <ToastButton
+          label={action.label}
           onPress={() => {
             action.onPress();
             onClose();
           }}
-        >
-          {action.label}
-        </GhostButton>
-      ) : null}
-    </XStack>
+        />
+      )}
+    </Surface>
   );
 };

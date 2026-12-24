@@ -12,6 +12,7 @@ Generation always creates a `DRAFT` (or leaves `NEEDS_REVIEW` when a later dieta
 - Given a `DRAFT`, When `POST /v1/meal-plans/{id}/publish` omits `reviewed: true` or sends no body, Then 422 `VALIDATION_FAILED` (Zod: `publishBody.reviewed` is `z.literal(true)`) and the plan stays a draft. Domain `REVIEW_REQUIRED` is 422 if the service is called with `reviewed: false`.
 - Given a `DRAFT` with a day (1–7) whose totals sit outside tenant kcal/macro tolerance, or a day with no items, When publish without `acknowledgeDrift: true`, Then 422 `DRIFT_ACK_REQUIRED` with those days in `detail` (O17).
 - Given a `DRAFT` or `NEEDS_REVIEW` plan with no items, When publish (even with `acknowledgeDrift: true`), Then 422 problem+json `PLAN_EMPTY` and the plan keeps its status. The coach editor offers no Publish while the plan has no items.
+- Given a publish that carries `shown` (every food of the reviewed plan, by item id, food and amount to a tenth of a gram), When the plan holds anything else, Then 409 `PLAN_CHANGED` and the plan keeps its status. Calories and macros are not compared. Without `shown` the plan is not compared.
 - Given a publish succeeds, When the client's other versions are read, Then the old live version and any `NEEDS_REVIEW` version are `SUPERSEDED`.
 - Given a version, When `GET /v1/meal-plans/{id}/drift`, Then each day 1–7 has its kcal, macros and fiber, whether it is in band (the rule publish applies; an empty day never is), and the days in band, plus the dietary-profile check publish runs.
 - Given a version, When `GET /v1/meal-plans/{id}/diff`, Then it lists the changes from the client's live version (`diffPlanItems`); without a live version, `live` is null and there are no entries.
@@ -19,6 +20,7 @@ Generation always creates a `DRAFT` (or leaves `NEEDS_REVIEW` when a later dieta
 - Given the plan reads (`GET /v1/clients/{clientId}/meal-plans`, `GET /v1/meal-plans/{id}`), Then each version carries the generation's `mealCount` and the check-in it came from (`checkIn`, null when generated from the goal), with ISO timestamps.
 - Given `regenerateMeal`, When it picks the meal's template, Then it uses the generation's `mealCount`, and any meal of that pattern can be regenerated, an empty one included. The coach editor still infers the pattern from the items until S06 moves onto `mealCount`.
 - Given a `PUBLISHED` plan, When `PATCH /v1/meal-plans/{id}`, Then 422 `PLAN_NOT_EDITABLE`.
+- Given an added food, a removed option or one new meal, When the request carries `shown` (the option's foods on screen, by item id and food) and they are not what the option holds now, Then 409 `PLAN_CHANGED` and nothing is saved. Amounts are not compared. Without `shown` the option is not compared.
 - Given a swap on a `DRAFT`, When the food exists, Then macros are recomputed as `per100g × grams` and an `ai_feedback_events` row of kind `SWAP` is written.
 
 ## Proven by

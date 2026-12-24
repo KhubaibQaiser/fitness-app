@@ -115,6 +115,8 @@ export const formatTime = (value: string): string => {
 const localDay = (date: Date) =>
   Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS;
 
+export const deviceDayOf = (now: Date): Date => new Date(localDay(now) * DAY_MS);
+
 /** Whole calendar days from `value` to today, on the device's calendar (negative is in the future). */
 export const daysAgo = (value: string, now: Date = new Date()): number => {
   const { date, dateOnly } = parse(value);

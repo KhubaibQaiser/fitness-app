@@ -105,7 +105,7 @@ The rich text field of shared 9.26 (the client page's note field), with these di
 - **Label** above the box: "Your instructions" (500 13/16 `ink-2`, 6 under).
 - **Tools**, left to right, each 44 × 40, radius 12: Bold ("B", 650), Italic (an italic serif "I"), **Heading** ("H", display 650 15/24), Bulleted list (the `ul` icon). No numbered list. A tool that is on has the `thumb` fill and `aria-pressed="true"`; inside a heading, Bold is never shown as on.
 - **Text area**: min-height 200, max-height 360, padding `12px 16px`, 16/24. A heading in the text is display 650 18/24, tracking −.01em, margin `4px 0`. Bullets are discs, 24 from the left.
-- **Placeholder** (shown while the field is empty, `ink-2` at 60%): "e.g. Prefer high-protein breakfasts. Keep prep notes under 10 minutes. Use a warm, encouraging tone." (the shipped words).
+- **Placeholder** (shown while the field is empty, the shared `placeholder`): "e.g. Prefer high-protein breakfasts. Keep prep notes under 10 minutes. Use a warm, encouraging tone." (the shipped words).
 - **Error line** under the box (500 13/16 `flag`, `role="alert"`, 6 above, 16 tall even when empty) and the box's 1.5 px `flag` ring: only for the limit (5.4).
 - **Helper** (400 12/16 `ink-2`, 8 above): "How meals are named and described in your plans. It never changes calories, macros or which foods are picked."
 - What the field allows: bold, italic, one heading level, bulleted lists, plain paragraphs. Pasted text arrives as plain text.
@@ -135,7 +135,7 @@ Shared 9.44: Cancel (the quiet button) and the primary "Save" (shared 9.14). On 
 
 ### 5.8 Leaving with changes
 
-Back, Cancel, the dock or the sidebar, with unsaved text: the confirm dialog (shared 9.54): "Discard changes?", "Your changes to the instructions will not be saved.", "Keep editing" and the act "Discard". Without unsaved text they leave at once. While a save runs nothing asks (O532): Cancel is off (shared 9.2's disabled look), and Back, the dock or the sidebar waits for the answer. Saved, it goes there; not saved, the page stays with "Not saved" and the text. The browser's own Back can't be held: it leaves at once and the save runs on. A reload is guarded by the browser's own prompt. Leaving returns to Account with focus on its row.
+Back, Cancel, the dock or the sidebar, with unsaved text: the confirm dialog (shared 9.54): "Discard changes?", "Your changes to the instructions will not be saved.", "Keep editing" and the act "Discard". When the text in the field is itself one whose save got no clear answer (5.6), it asks (O600): "Leave before it's confirmed?", "The instructions may not be saved.", "Stay here" and the act "Leave", which does what Discard does. When the page finds the text saved while it asks, the question goes and the coach stays on the page. Without unsaved text they leave at once. While a save runs nothing asks (O532): Cancel is off (shared 9.2's disabled look), and Back, the dock or the sidebar waits for the answer. Saved, it goes there; not saved, the page stays with "Not saved" and the text. The browser's own Back can't be held: it leaves at once and the save runs on. A reload is guarded by the browser's own prompt. Leaving returns to Account with focus on its row.
 
 ## 6. States
 

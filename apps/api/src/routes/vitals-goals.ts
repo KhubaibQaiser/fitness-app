@@ -17,7 +17,12 @@ import {
 } from '@gymos/modules/nutrition';
 import { requireDatesInRange } from '../date-limits';
 import { json, jsonBody, problemDocs, type GymosApp } from '../http';
-import { ProblemError, unknownFoodRuleCode, validationProblem } from '../problems';
+import {
+  ProblemError,
+  targetWeightTooLow,
+  unknownFoodRuleCode,
+  validationProblem,
+} from '../problems';
 import { notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
@@ -182,6 +187,8 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
         if (result.error.code === 'CLIENT_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
         }
+        if (result.error.code === 'TARGET_WEIGHT_TOO_LOW')
+          throw targetWeightTooLow(['targetWeightKg']);
         throw new ProblemError(
           422,
           result.error.code,
@@ -233,6 +240,8 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
         if (result.error.code === 'CLIENT_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
         }
+        if (result.error.code === 'TARGET_WEIGHT_TOO_LOW')
+          throw targetWeightTooLow(['targetWeightKg']);
         throw new ProblemError(
           422,
           result.error.code,

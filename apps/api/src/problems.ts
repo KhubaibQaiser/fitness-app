@@ -22,6 +22,23 @@ export class ProblemError extends Error {
   }
 }
 
+const problemIdentity = (status: ProblemStatus, code: string, title: string) => ({
+  type: `https://gymos.app/problems/${code.toLowerCase().replaceAll('_', '-')}`,
+  title,
+  status,
+  code,
+});
+
+export const problemWithoutContext = (
+  status: ProblemStatus,
+  code: string,
+  title: string,
+): Response =>
+  new Response(JSON.stringify(problemIdentity(status, code, title)), {
+    status,
+    headers: { 'content-type': 'application/problem+json' },
+  });
+
 export const problemResponse = (
   c: Context,
   status: ProblemStatus,
@@ -34,10 +51,7 @@ export const problemResponse = (
 ): Response => {
   const requestId: unknown = c.get('requestId');
   const body = {
-    type: `https://gymos.app/problems/${code.toLowerCase().replaceAll('_', '-')}`,
-    title,
-    status,
-    code,
+    ...problemIdentity(status, code, title),
     ...(detail !== undefined ? { detail } : {}),
     ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
     ...(errors !== undefined ? { errors } : {}),
@@ -73,6 +87,13 @@ export const validationProblem = (
 
 export const unknownFoodRuleCode = (code: string): string => `Unknown food rule code "${code}"`;
 
+const TARGET_WEIGHT_TOO_LOW = 'The target weight is dangerously low for this height';
+
+export const targetWeightTooLow = (path: readonly string[]): ProblemError =>
+  new ProblemError(422, 'TARGET_WEIGHT_TOO_LOW', TARGET_WEIGHT_TOO_LOW, TARGET_WEIGHT_TOO_LOW, [
+    { pointer: pointerOf(path), detail: TARGET_WEIGHT_TOO_LOW },
+  ]);
+
 export const foodRulesChanged = (): ProblemError =>
   new ProblemError(
     409,
@@ -81,8 +102,4 @@ export const foodRulesChanged = (): ProblemError =>
   );
 
 export const planChanged = (): ProblemError =>
-  new ProblemError(
-    409,
-    'PLAN_CHANGED',
-    "The meals or the client's food rules changed while this was open",
-  );
+  new ProblemError(409, 'PLAN_CHANGED', 'This plan was changed somewhere else');
