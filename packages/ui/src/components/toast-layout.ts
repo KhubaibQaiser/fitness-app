@@ -38,6 +38,7 @@ export const TOAST_LOOK = {
   gap: 8,
   stackGap: 8,
   twoLineHeight: 60,
+  lines: { title: 2, detail: 3 },
   ring: 1.5,
   badge: { size: 28, marginStart: -6, marginEnd: 2, twoLineTop: 5 },
   check: { twoLineTop: 1 },

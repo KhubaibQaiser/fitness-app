@@ -308,6 +308,124 @@ describe('ToastHost (ADR-0030)', () => {
     expect(badge?.options).toMatchObject({ duration: 390, delay: 80, fill: 'backwards' });
   });
 
+  it('never draws a waiting toast that was dismissed with the rest', async () => {
+    root = mount(<ToastHost surface={GlassDeckSurface} />);
+    act(() => {
+      toast('One');
+      toast('Two');
+      toast.error('Three');
+    });
+    const seen: (string | null)[][] = [];
+    const watch = new MutationObserver(() => seen.push(words()));
+    watch.observe(document.body, { childList: true, subtree: true });
+    act(() => {
+      dismissToasts();
+    });
+    await pass(1000);
+    watch.disconnect();
+    expect(seen.flat()).not.toContain('Three');
+    expect(words()).toEqual([]);
+  });
+
+  it('gives keyboard focus to the other toast, then back to where it came from', async () => {
+    root = mount(
+      <>
+        <input aria-label="Name" />
+        <ToastHost surface={GlassDeckSurface} />
+      </>,
+    );
+    act(() => {
+      toast('One');
+      toast('Two', { label: 'Undo', onPress: () => undefined });
+    });
+    const name = document.querySelector('input');
+    act(() => name?.focus());
+    act(() => grip().focus());
+    await act(async () => {
+      card().querySelector<HTMLElement>('[role="button"], button')?.focus();
+      card().querySelector<HTMLElement>('[role="button"], button')?.click();
+      await Promise.resolve();
+    });
+    await pass(10);
+    expect(words()).toEqual(['One']);
+    expect(document.activeElement).toBe(grip());
+    act(() => {
+      grip().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await pass(10);
+    expect(words()).toEqual([]);
+    expect(document.activeElement).toBe(name);
+  });
+
+  it.each(['pointerup', 'pointercancel'])(
+    'waits while its button is pressed, until %s',
+    async (end) => {
+      root = mount(<ToastHost surface={GlassDeckSurface} />);
+      act(() => {
+        toast('Removed', { label: 'Undo', onPress: () => undefined });
+      });
+      await pass(5900);
+      const button = card().querySelector<HTMLElement>('[role="button"], button');
+      const press = new MouseEvent('pointerdown', { bubbles: true, button: 0 });
+      act(() => {
+        button?.dispatchEvent(press);
+      });
+      await pass(3000);
+      expect(words()).toEqual(['RemovedUndo']);
+      act(() => {
+        document.body.dispatchEvent(new MouseEvent(end, { bubbles: true }));
+      });
+      await pass(300);
+      expect(words()).toEqual([]);
+    },
+  );
+
+  it('is one live region, not one inside another', () => {
+    root = mount(<ToastHost surface={GlassDeckSurface} />);
+    act(() => {
+      toast.error('Not saved');
+    });
+    const around = card().parentElement?.closest(
+      '[aria-live]:not([aria-live="off"]), [role=status]',
+    );
+    expect(around ?? null).toBeNull();
+  });
+
+  it('ends a long second line after three lines', () => {
+    root = mount(<ToastHost surface={GlassDeckSurface} />);
+    act(() => {
+      toast({ title: 'Not saved', detail: 'word '.repeat(200) });
+    });
+    const lines = [...card().querySelectorAll<HTMLElement>('*')]
+      .filter((el) => el.children.length === 0 && el.textContent.startsWith('word'))
+      .map((el) => el.style.webkitLineClamp || el.style.getPropertyValue('-webkit-line-clamp'));
+    expect(lines).toEqual(['3']);
+  });
+
+  it('keeps its time while the tab is hidden, and does not lift', async () => {
+    const hide = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    const turn = () => act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    root = mount(<ToastHost surface={GlassDeckSurface} />);
+    act(() => {
+      toast('While you were away');
+    });
+    await pass(9000);
+    expect(words()).toEqual(['While you were away']);
+    expect(grip().style.transform).toBe('');
+    hide.mockReturnValue('visible');
+    turn();
+    await pass(3000);
+    hide.mockReturnValue('hidden');
+    turn();
+    await pass(9000);
+    expect(words()).toEqual(['While you were away']);
+    hide.mockReturnValue('visible');
+    turn();
+    await pass(1300);
+    expect(words()).toEqual([]);
+    hide.mockRestore();
+  });
+
   it('only fades under reduced motion', async () => {
     setReduced(true);
     root = mount(<ToastHost surface={GlassDeckSurface} />);
