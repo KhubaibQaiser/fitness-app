@@ -143,7 +143,7 @@ export const usePlanDeckOptions = ({
     setUndo(null);
     notify('');
     setBuilding({ planId, mealKey, letter, key: null });
-    say(`Building option ${letter} for ${meal.name}.`);
+    focusAt.current = `[data-meal="${mealKey}"] .bz5 .stage-l`;
     try {
       const made = await patch.mutateAsync({ planId, ops: [{ op: 'add-option', mealIndex }] });
       setBuilding({
