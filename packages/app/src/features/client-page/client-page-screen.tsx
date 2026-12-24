@@ -200,6 +200,8 @@ export const ClientPageScreen = ({
       <ClientPageMenu
         items={m.items}
         at={m.menu}
+        handing={m.menuHanding}
+        covered={m.note.open}
         menuRef={m.refs.menuEl}
         desktop={m.desktop && m.hydrated}
         onItem={m.onItem}

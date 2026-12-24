@@ -23,6 +23,7 @@ import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
 import { useGdListWindow } from '../../glass-deck/use-gd-list-window';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { useAppRouter } from '../shell/use-app-router';
+import { useRoutePrefetch } from '../shell/use-route-prefetch';
 import { clientsFocusAfterClose, clientsIndexOf } from './clients-card-data';
 import {
   CLIENTS_PICK,
@@ -266,6 +267,8 @@ export const useClientsScreen = (openId: string | null = null) => {
   useEffect(() => release, []);
 
   const rowAt = (index: number) => clientsRowAt(roster.pages, index);
+  const firstRow = rowAt(0);
+  useRoutePrefetch(firstRow === null ? null : `/clients/${firstRow.id}`);
   // Desktop: the selection is the open client (or the one being opened); on arrival nothing is selected.
   const selected =
     roster.count === 0 || !desktop ? null : clientsIndexOf(roster.pages, goingTo ?? openId);

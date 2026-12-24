@@ -22,6 +22,7 @@ const { phone, desktop } = GD_SHEET;
  */
 export const GdSheet = ({
   open,
+  dimmed = false,
   onClose,
   title,
   titleMark,
@@ -33,7 +34,7 @@ export const GdSheet = ({
   pinnedFoot = false,
   children,
 }: GdSheetProps) => {
-  const s = useGdSheet({ open });
+  const s = useGdSheet({ open, dimmed });
   const hostRef = useGdSheetInert(open);
   const { ref } = useGdSheetFocus({
     open,
@@ -78,7 +79,7 @@ export const GdSheet = ({
           inset: 0,
           zIndex: GD_SHEET.scrim.zIndex,
           backgroundColor: s.c.scrim,
-          opacity: s.shown && (phoneLayout || !wide) ? 1 : 0,
+          opacity: s.scrimShown && (phoneLayout || !wide) ? 1 : 0,
           transition: `opacity ${s.reduced ? opacityMs : GD_SHEET.scrim.ms}ms ease`,
         })}
       />
