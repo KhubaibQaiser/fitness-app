@@ -1,6 +1,6 @@
 'use client';
 
-import type { CheckInWords as Words } from './check-in-verdict';
+import type { CheckInWords as Words } from './weight-progress-words';
 
 /** A run of words with the server's figures in bold (design 5.14). */
 export const CheckInWords = ({ words }: { words: Words }) => (

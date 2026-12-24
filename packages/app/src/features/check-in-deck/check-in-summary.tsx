@@ -3,17 +3,20 @@
 import { useId } from 'react';
 import { Text, View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
-import { GdIcon } from '@gymos/ui';
+import { GdIcon, GdWeighInChart } from '@gymos/ui';
 import { formatBodyWeight } from '../../lib/format/units';
+import { checkInChart } from './check-in-chart';
 import {
   adherenceWord,
   checkInDate,
+  goalPaceFor,
   plannedPace,
   targetRows,
   weightParts,
 } from './check-in-context';
-import { CheckInTrend } from './check-in-trend';
 import type { CheckInModel } from './use-check-in-screen';
+
+const PLOT_HEIGHT = 112;
 
 /**
  * The last check-in (design 5.3): the Tools results pane holding the check-in before this one; on the phone a
@@ -36,6 +39,8 @@ export const CheckInSummary = ({ m }: { m: CheckInModel }) => {
   const line =
     before === null ? 'Starting weight. No check-in yet.' : word === null ? '' : `${word} on plan`;
   const points = finished ? m.around.weighIns : m.around.weighIns.filter((p) => !p.isNew);
+  const weeklyKg = goalPaceFor(goal, m.row);
+  const chart = checkInChart(points, weeklyKg, m.units.weight);
   return (
     <View
       render="section"
@@ -89,11 +94,24 @@ export const CheckInSummary = ({ m }: { m: CheckInModel }) => {
         </View>
         <View id={foldId} className="fold">
           <View>
-            <CheckInTrend
-              points={points}
-              weeklyKg={goal?.expectedWeeklyDeltaKg ?? null}
-              draw={finished && m.around.latest}
-            />
+            {chart === null ? null : (
+              <View>
+                <GdWeighInChart
+                  key={chart.name}
+                  weighIns={[]}
+                  kind="ink"
+                  plotHeight={PLOT_HEIGHT}
+                  drawn
+                  latest={false}
+                  model={chart}
+                  caption={null}
+                />
+                <span className="tcap">
+                  <i>Weigh-ins</i>
+                  {weeklyKg === null ? null : <i>Planned path</i>}
+                </span>
+              </View>
+            )}
             {before?.coachNotes ? (
               <>
                 <Text className="fh">Notes that week</Text>
@@ -110,7 +128,12 @@ export const CheckInSummary = ({ m }: { m: CheckInModel }) => {
                     ...(m.plan === null ? [] : targetRows(m.plan.targets)),
                     ...(goal === null
                       ? []
-                      : [{ k: 'Planned pace', v: plannedPace(goal.expectedWeeklyDeltaKg) }]),
+                      : [
+                          {
+                            k: 'Planned pace',
+                            v: plannedPace(goal.expectedWeeklyDeltaKg, m.units.weight),
+                          },
+                        ]),
                     ...(goal?.targetWeightKg == null
                       ? []
                       : [

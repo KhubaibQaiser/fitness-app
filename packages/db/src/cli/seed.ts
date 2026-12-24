@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createDb } from '../client';
+import { errorForLog } from '../error-log';
 import { seed } from '../seed';
 
 /**
@@ -82,17 +83,24 @@ const tenantSlug =
     ? tenantManifest.slug
     : 'pilot';
 
-const { db, close } = createDb(url, 1);
-try {
-  const result = await seed(db, {
-    coachPasswordHash,
-    tenantManifest,
-    tenantSlug,
-    extraClients,
-  });
-  console.log('seeded:', result);
-  console.log('tenant registry slug:', tenantSlug);
-  console.log('pilot coach login: coach@pilot.local (password from PILOT_COACH_PASSWORD)');
-} finally {
-  await close();
-}
+const start = async (): Promise<void> => {
+  const { db, close } = createDb(url, 1);
+  try {
+    const result = await seed(db, {
+      coachPasswordHash,
+      tenantManifest,
+      tenantSlug,
+      extraClients,
+    });
+    console.log('seeded:', result);
+    console.log('tenant registry slug:', tenantSlug);
+    console.log('pilot coach login: coach@pilot.local (password from PILOT_COACH_PASSWORD)');
+  } finally {
+    await close();
+  }
+};
+
+await start().catch((error: unknown) => {
+  console.error('Seed failed', errorForLog(error));
+  process.exit(1);
+});
