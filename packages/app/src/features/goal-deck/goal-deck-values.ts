@@ -1,5 +1,5 @@
 import type { ClientDetail, PublicConfig, SaveActiveGoalInput } from '@gymos/contracts';
-import type { GoalPreset, GoalRate } from '@gymos/core/nutrition';
+import type { GoalPreset, GoalRate, TargetWeightFloors } from '@gymos/core/nutrition';
 import { formatWeight } from '@gymos/core/units';
 import {
   ACTIVITY_LEVELS,
@@ -9,6 +9,7 @@ import {
 import { formatShortDate } from '../../lib/format/dates';
 import { goalFormTargetKcal } from '../../lib/format/pace';
 import { weeklyDeltaKgFromPublicConfig } from '../../lib/goal-pace';
+import { lowTargetProblem } from '../../lib/low-target-weight';
 import {
   readingInRange,
   vitalRange,
@@ -104,18 +105,23 @@ export const goalProblems = (
   v: GoalValues,
   { filed }: GoalStart,
   units: VitalUnits,
+  floors: TargetWeightFloors | null,
 ): { errors: GoalErrors; first: GoalFieldId | null; alert: string } => {
   const { lo, hi } = vitalRange(WEIGHT, units);
   const between = `between ${lo} and ${hi} ${units.weight}`;
   const errors: GoalErrors = {};
   if (v.activity === null) errors.activity = 'Choose an activity level';
   if (v.preset === null) errors.goal = 'Choose a goal';
-  if (goalWeightKg(v.target, filed.target, units) === null)
-    errors.target = `Enter a target weight ${between}`;
+  const targetKg = goalWeightKg(v.target, filed.target, units);
+  const targetProblem =
+    targetKg === null
+      ? `Enter a target weight ${between}`
+      : lowTargetProblem(targetKg, floors, units.weight);
+  if (targetProblem !== undefined) errors.target = targetProblem;
   if (goalWeightKg(v.start, filed.start, units) === null)
     errors.start = `Enter a start weight ${between}`;
   const bad = FIELD_ORDER.filter((id) => errors[id] !== undefined);
-  const sentences = bad.map((id) => `${errors[id] ?? ''}.`).join(' ');
+  const sentences = bad.map((id) => `${errors[id]?.replace(/\.$/, '') ?? ''}.`).join(' ');
   return {
     errors,
     first: bad[0] ?? null,

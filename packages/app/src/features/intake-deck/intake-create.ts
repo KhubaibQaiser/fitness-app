@@ -81,10 +81,11 @@ export const intakeProblems = (
   v: IntakeValues,
   prefs: UnitPrefs,
   defaultCountry: string,
+  today: Date | null,
 ): IntakeErrors => ({
-  ...validateIntakeStep(1, v, prefs, defaultCountry),
-  ...validateIntakeStep(2, v, prefs, defaultCountry),
-  ...validateIntakeStep(3, v, prefs, defaultCountry),
+  ...validateIntakeStep(1, v, prefs, defaultCountry, today),
+  ...validateIntakeStep(2, v, prefs, defaultCountry, today),
+  ...validateIntakeStep(3, v, prefs, defaultCountry, today),
 });
 
 export const NUMBER_REFUSED = 'This number was not accepted. Check it and try again.';
@@ -93,6 +94,7 @@ export const refusedFields = (error: unknown, refusal: string | null): IntakeErr
   if (!(error instanceof ApiError) || error.status !== 422) return null;
   if (error.code === 'NUTRITION_REFUSAL')
     return { goal: refusal ?? 'This answer was not accepted. Check it and try again.' };
+  if (error.code === 'TARGET_WEIGHT_TOO_LOW') return { targetWeight: `${error.title}.` };
   if (error.errors === undefined || error.errors.length === 0) return null;
   const refused: IntakeErrors = {};
   for (const { pointer } of error.errors) {

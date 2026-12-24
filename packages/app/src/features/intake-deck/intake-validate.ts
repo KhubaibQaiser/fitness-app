@@ -1,8 +1,10 @@
 import type { UnitPrefs } from '@gymos/core/units';
+import { lowTargetProblem } from '../../lib/low-target-weight';
 import { isEmail, resolvePhoneE164 } from '../client-onboarding/validate-step';
 import {
   intakeHeightCm,
   intakeMeasureCm,
+  intakeTargetFloors,
   intakeTargetKg,
   intakeWeightKg,
   weightBounds,
@@ -54,6 +56,7 @@ export const validateIntakeStep = (
   v: IntakeValues,
   prefs: UnitPrefs,
   defaultCountry: string,
+  today: Date | null,
 ): IntakeErrors => {
   const e: IntakeErrors = {};
   if (step === 1) {
@@ -85,6 +88,10 @@ export const validateIntakeStep = (
     if (v.goal === null) e.goal = 'Choose a goal';
     const kg = intakeTargetKg(v, prefs);
     if (kg === null || kg < 20 || kg > 400) e.targetWeight = 'Enter a target weight';
+    else if (today !== null) {
+      const low = lowTargetProblem(kg, intakeTargetFloors(v, prefs, today), prefs.weight);
+      if (low !== undefined) e.targetWeight = low;
+    }
   }
   return e;
 };

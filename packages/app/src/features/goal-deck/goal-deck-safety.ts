@@ -1,5 +1,8 @@
 import type { ClientDetail } from '@gymos/contracts';
+import type { TargetWeightFloors } from '@gymos/core/nutrition';
 import type { GoalPreview } from '../../lib/goal-preview';
+import { lowTargetWarning } from '../../lib/low-target-weight';
+import type { VitalUnits } from '../../lib/vital-reading';
 import type { TaskFormBanner } from '../task-form/task-form-banners';
 
 const KCAL = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
@@ -41,6 +44,12 @@ export const goalFileBanners = (
     });
   return items;
 };
+
+export const goalTargetBanners = (
+  targetKg: number | null,
+  floors: TargetWeightFloors | null,
+  units: VitalUnits,
+): TaskFormBanner[] => lowTargetWarning(targetKg, floors, units.weight);
 
 export const goalPaceBanners = (
   preview: GoalPreview | null,

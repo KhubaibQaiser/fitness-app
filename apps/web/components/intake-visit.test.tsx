@@ -1601,6 +1601,32 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     expect(paths()).not.toContain('POST /v1/clients/onboard');
   });
 
+  it.each([
+    ['height', 2, { heightCm: '210' }],
+    ['date of birth', 1, { dob: '1994-03-12' }],
+  ] as const)(
+    'opens Goal before the review when a new %s makes the target too low',
+    async (_, step, change) => {
+      await filled();
+      if (step === 1) {
+        await press(() => shown.edit({ dob: '2010-03-12', targetWeight: '40' }));
+        await press(() => shown.signPad(PNG));
+      }
+      await press(() => shown.editStep(step));
+      await press(() => shown.edit(change));
+      await press(() => shown.next());
+      expect(shown.step).toBe(3);
+      expect(shown.back).toBe(true);
+      expect(shown.errors.targetWeight).toContain('Less is dangerously low for this height.');
+      expect(shown.alert).toContain('Less is dangerously low for this height.');
+      expect(shown.creation.summary).toBeNull();
+      await press(() => shown.edit({ targetWeight: '75' }, ['targetWeight']));
+      await press(() => shown.next());
+      expect(shown.step).toBe(5);
+      expect(shown.back).toBe(false);
+    },
+  );
+
   it('makes one client however often it is pressed', async () => {
     await filled();
     const answer = holdCreate();
