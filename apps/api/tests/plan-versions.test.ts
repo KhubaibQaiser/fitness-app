@@ -776,7 +776,10 @@ describe('POST /v1/meal-plans/{id}/publish compares the plan the coach reviewed'
 
     const refused = await publish(page, shownOf(page));
     expect(refused.status, await refused.clone().text()).toBe(409);
-    expect(await refused.json()).toMatchObject({ code: 'PLAN_CHANGED' });
+    expect(await refused.json()).toMatchObject({
+      code: 'PLAN_CHANGED',
+      title: 'This plan was changed somewhere else',
+    });
     expect(await read(page.plan.id)).toEqual(before);
     expect(before.plan.status).toBe('DRAFT');
     expect((await publish(before, shownOf(before))).status).toBe(200);
