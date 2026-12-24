@@ -112,7 +112,7 @@ const safetyGateReasons = (
 ): string[] => {
   const reasons: string[] = [];
   if (client.dob !== null) {
-    const age = Math.abs(DateTime.fromISO(client.dob).diffNow('years').years);
+    const age = DateTime.utc().diff(DateTime.fromISO(client.dob), 'years').years;
     if (age < 16) reasons.push('UNDER_16');
   }
   if (client.medicalFlags?.pregnant === true) reasons.push('PREGNANCY');

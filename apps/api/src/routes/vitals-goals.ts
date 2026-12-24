@@ -7,6 +7,7 @@ import {
   recordVitals,
   saveActiveGoal,
   setGoalStatus,
+  todayForClient,
 } from '@gymos/modules/coaching';
 import {
   getActiveProfile,
@@ -14,6 +15,7 @@ import {
   previewProfile,
   putProfile,
 } from '@gymos/modules/nutrition';
+import { requireDatesInRange } from '../date-limits';
 import { json, jsonBody, problemDocs, type GymosApp } from '../http';
 import { ProblemError, unknownFoodRuleCode, validationProblem } from '../problems';
 import { notFound } from '../rbac-http';
@@ -220,14 +222,13 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
     async (c) => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'goal.manage', clientId);
-      const tenant = await resolveTenantManifest(c.get('principal'));
-      const result = await createGoal(
-        db,
-        asCoach(c.get('principal')),
-        clientId,
-        c.req.valid('json'),
-        tenant,
+      const body = c.req.valid('json');
+      await requireDatesInRange(
+        { targetDate: { path: ['targetDate'], value: body.targetDate } },
+        () => todayForClient(db, clientId),
       );
+      const tenant = await resolveTenantManifest(c.get('principal'));
+      const result = await createGoal(db, asCoach(c.get('principal')), clientId, body, tenant);
       if (!result.ok) {
         if (result.error.code === 'CLIENT_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Client not found');

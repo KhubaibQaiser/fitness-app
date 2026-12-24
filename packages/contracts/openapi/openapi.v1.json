@@ -424,8 +424,7 @@
           },
           "signedAt": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 64
+            "format": "date-time"
           },
           "heightDisplayUnit": {
             "type": "string",
@@ -443,8 +442,7 @@
           },
           "signedAt": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 64
+            "format": "date-time"
           },
           "heightDisplayUnit": {
             "type": "string",
