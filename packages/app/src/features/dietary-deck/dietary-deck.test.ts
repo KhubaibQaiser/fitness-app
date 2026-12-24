@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { DietaryPreview, Restriction } from '@gymos/contracts';
-import { dietaryApplied, dietaryChanged, dietaryToggled, NO_EDITS } from './dietary-edits';
+import {
+  dietaryApplied,
+  dietaryChanged,
+  dietaryPutBack,
+  dietaryRebased,
+  dietaryToggled,
+  NO_EDITS,
+} from './dietary-edits';
 import { dietaryHoldWords, dietaryImpactBanner } from './dietary-impact';
 
 const PEANUT: Restriction = { type: 'ALLERGY_SEVERE', code: 'allergen:peanut' };
@@ -55,6 +62,35 @@ describe('the edits after a save with no clear answer', () => {
     const edits = dietaryToggled([PEANUT, FISH], NO_EDITS, MILK, true);
     expect(dietaryApplied([PEANUT], edits)).toEqual([PEANUT, MILK]);
     expect(dietaryApplied([PEANUT, DISLIKE], edits)).toEqual([PEANUT, DISLIKE, MILK]);
+  });
+});
+
+describe('an entry this coach took off that is on a newer list', () => {
+  it.each<[string, Restriction]>([
+    ['severe allergy', PEANUT],
+    ['mild allergy', MILD],
+    ['food rule', { type: 'RELIGIOUS', code: 'religious:halal' }],
+    ['disliked food', DISLIKE],
+    ['preferred food', { type: 'PREFERRED', code: 'preferred:f1', note: 'Daal' }],
+  ])('puts a %s back as it is on that list', (_kind, entry) => {
+    const edits = dietaryToggled([entry], NO_EDITS, entry);
+    const back = dietaryPutBack([MILK, entry], edits, []);
+    expect(back).toEqual([entry.code]);
+    expect(dietaryApplied([MILK, entry], dietaryRebased([MILK, entry], edits, back))).toEqual([
+      MILK,
+      entry,
+    ]);
+  });
+  it('leaves out one the unclear save still had, and one that is off the newer list', () => {
+    const edits = { add: [], drop: [PEANUT.code, MILD.code] };
+    expect(dietaryPutBack([PEANUT], edits, [PEANUT])).toEqual([]);
+  });
+  it('keeps only the changes the newer list does not have yet', () => {
+    const edits = { add: [MILK, MILD], drop: [PEANUT.code, DISLIKE.code] };
+    expect(dietaryRebased([MILK, DISLIKE], edits, [])).toEqual({
+      add: [MILD],
+      drop: [DISLIKE.code],
+    });
   });
 });
 

@@ -30,3 +30,18 @@ export const dietaryToggled = (
 
 export const dietaryChanged = (filed: readonly Restriction[], edits: DietaryEdits): boolean =>
   edits.add.some((r) => !has(filed, r.code)) || edits.drop.some((code) => has(filed, code));
+
+export const dietaryPutBack = (
+  newest: readonly Restriction[],
+  edits: DietaryEdits,
+  tried: readonly Restriction[],
+): string[] => edits.drop.filter((code) => has(newest, code) && !has(tried, code));
+
+export const dietaryRebased = (
+  newest: readonly Restriction[],
+  edits: DietaryEdits,
+  putBack: readonly string[],
+): DietaryEdits => ({
+  add: edits.add.filter((r) => !has(newest, r.code)),
+  drop: edits.drop.filter((code) => has(newest, code) && !putBack.includes(code)),
+});
