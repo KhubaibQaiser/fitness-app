@@ -20,10 +20,11 @@ import {
   todayForClient,
   updateClient,
 } from '@gymos/modules/coaching';
+import { resolvePrincipal } from '@gymos/modules/identity';
 import { getActiveProfile, listPlans } from '@gymos/modules/nutrition';
 import { credentialsFilename, renderCredentialsPdf } from '../credentials-pdf';
 import { requireDatesInRange } from '../date-limits';
-import { json, jsonBody, problemDocs, type GymosApp } from '../http';
+import { json, jsonBody, problemDocs, type AppContext, type GymosApp } from '../http';
 import { ProblemError, targetWeightTooLow } from '../problems';
 import { allClientsScope, authorizeCreateClient, authorizeList, notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
@@ -34,6 +35,13 @@ const onboardedClient = z.object({ client: createdClient });
 
 export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
   const { db, authorizeClient, asCoach, resolveTenantManifest, idempotent } = bind;
+
+  const authorizeNewClient = async (c: AppContext, clientId: string) => {
+    const { userId, orgId } = c.get('principal');
+    c.set('principal', await resolvePrincipal(db, userId, orgId));
+    await authorizeClient(c, 'client.read', clientId);
+  };
+
   app.openapi(
     createRoute({
       method: 'get',
@@ -117,7 +125,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
           const client = await createClient(db, coach, body);
           return c.json(client, 200);
         },
-        (body) => authorizeClient(c, 'client.read', createdClient.parse(body).id),
+        (body) => authorizeNewClient(c, createdClient.parse(body).id),
       );
     },
   );
@@ -193,7 +201,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
           }
           return c.json(result.value, 200);
         },
-        (body) => authorizeClient(c, 'client.read', onboardedClient.parse(body).client.id),
+        (body) => authorizeNewClient(c, onboardedClient.parse(body).client.id),
       );
     },
   );

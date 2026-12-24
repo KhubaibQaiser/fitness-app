@@ -335,7 +335,7 @@ describe('every write route', () => {
   });
 
   it.each(Object.entries(KEYED).filter(([route]) => route !== 'POST /v1/intake-drafts'))(
-    '%s checks the client again on a repeat',
+    '%s answers a repeat like any other request for its client',
     async (route, make) => {
       const existing = await newClient();
       const request = await make(existing);
@@ -377,6 +377,45 @@ describe('a repeated idempotency key while the first request is still running', 
     expect(await named()).toBe(1);
   });
 
+  it.each(['POST /v1/clients', 'POST /v1/clients/onboard'])(
+    '%s answers a repeat that arrived before the client was made',
+    async (route) => {
+      const request = await KEYED[route]?.('');
+      if (request === undefined) throw new Error(`no request for ${route}`);
+      const key = randomUUID();
+      const reading = signal();
+      const gate = signal();
+      const body = JSON.stringify(request.body);
+      const early = new Request(`http://localhost${request.url}`, {
+        method: request.method,
+        headers: {
+          authorization: `Bearer ${coachA}`,
+          'content-type': 'application/json',
+          'content-length': String(Buffer.byteLength(body)),
+          'idempotency-key': key,
+        },
+        body,
+      });
+      const copy = early.clone();
+      vi.spyOn(early, 'clone').mockReturnValueOnce(copy);
+      const read = copy.text.bind(copy);
+      vi.spyOn(copy, 'text').mockImplementationOnce(async () => {
+        reading.fire();
+        await gate.fired;
+        return read();
+      });
+      const repeat = app.request(early);
+      await reading.fired;
+      const first = await send(request, key);
+      gate.fire();
+
+      const answer = await repeat;
+      expect(answer.status).toBe(200);
+      expect(answer.headers.get('x-idempotent-replay')).toBe('true');
+      expect(await answer.json()).toEqual(await first.json());
+    },
+  );
+
   it('saves nothing from the first when its claim ended and a repeat took over', async () => {
     const plan = await newPlan(await newClient());
     const items = () => db.$count(s.mealPlanItems, eq(s.mealPlanItems.planId, plan.plan.id));
@@ -403,7 +442,7 @@ describe('a repeated idempotency key while the first request is still running', 
 });
 
 describe('what a request with a key gets', () => {
-  it('stores no key for a client the coach may not write to', async () => {
+  it('stores no key for a request that names no client of the coach', async () => {
     const clientId = await newClient();
     const key = randomUUID();
     await expectProblem(await send(vitals(clientId), key, coachB), 404, 'NOT_FOUND');
