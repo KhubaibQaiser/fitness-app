@@ -52,7 +52,7 @@ const FOOD_RULES_CHANGED =
 export const buildFailure = (
   error: unknown,
   meal: Pick<PlanDeckMeal, 'name' | 'aimKcal'>,
-  { no, unsure }: { no: string; unsure: string },
+  { no, unsure, wasLost = false }: { no: string; unsure: string; wasLost?: boolean },
 ): BuildFailure => {
   if (draftSaveFailure(error).kind === 'moved') return { kind: 'moved' };
   if (error instanceof ApiError && error.code === 'FOOD_RULES_CHANGED')
@@ -63,7 +63,7 @@ export const buildFailure = (
       line: `The allowed foods can't reach ${meal.aimKcal === null ? 'the target' : `about ${meal.aimKcal} kcal`} for ${meal.name.toLowerCase()} inside the portion limits. ${no}`,
       lost: false,
     };
-  const lost = unanswered(error);
+  const lost = wasLost || unanswered(error);
   const why = isNetworkError(error) ? 'The connection dropped' : 'Something went wrong';
   return { kind: 'failed', line: lost ? `${why}, so ${unsure}` : `${why}. ${no}`, lost };
 };

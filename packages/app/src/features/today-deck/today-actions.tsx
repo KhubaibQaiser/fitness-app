@@ -43,6 +43,7 @@ export const TodayActions = ({
     <View
       testID="today-block-actions"
       aria-hidden={idle}
+      {...{ inert: idle }}
       pointerEvents={loading || idle ? 'none' : 'auto'}
       style={[
         {

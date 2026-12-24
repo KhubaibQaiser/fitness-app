@@ -517,6 +517,37 @@ describe('a goal that is not the one the form opened on', () => {
     expect(api.save).toHaveBeenCalledOnce();
   });
 
+  it.each([401, 403, 404, 408, 409, 429])(
+    'may still be saved when the try after a lost answer gets a %i',
+    async (status) => {
+      await lose();
+      api.save.mockRejectedValueOnce(new ApiError(status, 'X', 'x'));
+      await press('Try again');
+      await pass(400);
+      expect(api.save).toHaveBeenCalledTimes(2);
+      expect(alertWords()).toContain('The goal may not be saved.');
+    },
+  );
+
+  it('may still be saved when the check before the next try is refused', async () => {
+    await lose();
+    api.filed.mockRejectedValueOnce(new ApiError(403, 'FORBIDDEN', 'No'));
+    await press('Try again');
+    await pass(400);
+    expect(api.save).toHaveBeenCalledOnce();
+    expect(alertWords()).toContain('The goal may not be saved.');
+  });
+
+  it('may still be saved when the next try asks for the client profile', async () => {
+    await lose();
+    api.save.mockRejectedValueOnce(new ApiError(422, 'CLIENT_PROFILE_INCOMPLETE', 'x'));
+    await press('Try again');
+    await pass(400);
+    expect(alertWords()).toBe(
+      'The goal may not be saved.Complete the client profile first (height and activity).',
+    );
+  });
+
   it('sends the old values again when the coach puts them back after a lost answer', async () => {
     await lose();
     api.goal = { ...GOAL, rate: 'AGGRESSIVE' };
@@ -582,7 +613,7 @@ describe('a goal that is not the one the form opened on', () => {
     api.save.mockRejectedValueOnce(new ApiError(403, 'FORBIDDEN', 'No'));
     await press('Try again');
     await pass(400);
-    expect(alertWords()).toContain("The server didn't save it.");
+    expect(alertWords()).toContain('The goal may not be saved.');
     await press('Standard');
     await press('Save goal');
     await pass(900);
