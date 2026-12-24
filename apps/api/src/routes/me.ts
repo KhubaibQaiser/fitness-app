@@ -78,7 +78,7 @@ export const registerMeRoutes = (app: GymosApp, bind: RouteBind): void => {
         ...(body.defaultCountry !== undefined ? { defaultCountry: body.defaultCountry } : {}),
       });
 
-      const refreshed = await resolvePrincipal(db, p.userId);
+      const refreshed = await resolvePrincipal(db, p.userId, p.orgId);
       return c.json(meResponse(refreshed, tenant));
     },
   );
