@@ -195,6 +195,11 @@ export const planVersionsQueryOptions = (clientId: string) =>
 
 export const usePlanVersions = (clientId: string) => useQuery(planVersionsQueryOptions(clientId));
 
+export const planResultsQueryOptions = (clientId: string) =>
+  queryOptions({ queryKey: qk.planResults(clientId), queryFn: () => api.plans.results(clientId) });
+
+export const usePlanResults = (clientId: string) => useQuery(planResultsQueryOptions(clientId));
+
 /** Each day of the version against its targets, and the days within band (F7.5). */
 export const planDriftQueryOptions = (planId: string) =>
   queryOptions({ queryKey: qk.planDrift(planId), queryFn: () => api.plans.drift(planId) });

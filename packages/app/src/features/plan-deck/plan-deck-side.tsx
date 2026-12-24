@@ -8,9 +8,9 @@ const CHIP_CLASS = { live: 'chip', flag: 'chip flg', draft: 'chip off' } as cons
 
 /**
  * The side column (design 5.6, v5 17.5): "Kept out of this plan" with its "Edit" to the dietary profile, then
- * "Versions and how they went" once a version has been published, each row opening on its dates. The rows' results
- * and the version panel they open wait on part 7, so the rows are plain text until then; the two ADR-0024 wells
- * are not built (O346 item 29).
+ * "Versions and how they went" once a version has been published, each row opening on its dates, then how it went
+ * (5.11.1). The version panel is not built, so the rows are plain text; the two ADR-0024 wells are not built
+ * (O346 item 29).
  */
 export const PlanDeckSide = ({
   rows,

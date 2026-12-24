@@ -108,7 +108,7 @@ export type PlanDeckAdd = {
   sheet: PlanDeckSheet & { edit: PlanDeckSheetEdit };
 };
 
-/** A row of "Versions and how they went" (5.6, v5 17.5): its dates now; its results wait on part 7. */
+/** A row of "Versions and how they went" (5.6, v5 17.5): its dates, then how it went (5.11.1). */
 export type PlanDeckVersionRow = {
   key: string;
   name: string;
@@ -128,6 +128,8 @@ const CHIP = {
   ARCHIVED: { label: 'Archived', tone: 'draft' },
 } as const;
 
+const NOT_READ: ReadonlyMap<string, string> = new Map();
+
 /** "3 days", "5 weeks": whole weeks once a week has passed. */
 const span = (from: string, to: Date): string => {
   const d = Math.max(0, daysAgo(from, to));
@@ -145,6 +147,7 @@ const versionRows = (
   now: Date,
   /** The live version the shown draft is compared with (its diff); null when there is none or no diff. */
   liveVersion: number | null,
+  went: ReadonlyMap<string, string>,
 ): PlanDeckVersionRow[] | null => {
   if (!plans.some((v) => v.publishedAt !== null)) return null;
   const newest = [...plans].sort((a, b) => b.version - a.version);
@@ -171,15 +174,17 @@ const versionRows = (
     const end =
       [...newest.slice(0, i)].reverse().find((n) => n.publishedAt !== null)?.publishedAt ?? null;
     const current = v.status === 'PUBLISHED' || v.status === 'NEEDS_REVIEW';
+    const dates =
+      current || end === null
+        ? `Since ${formatDate(v.publishedAt)} · ${span(v.publishedAt, now)}`
+        : `${formatDate(v.publishedAt)} to ${formatDate(end)} · ${span(v.publishedAt, new Date(end))}`;
+    const how = went.get(v.id);
     return [
       {
         key: v.id,
         name,
         chip: v.status === 'PUBLISHED' || v.status === 'NEEDS_REVIEW' ? CHIP[v.status] : null,
-        line:
-          current || end === null
-            ? `Since ${formatDate(v.publishedAt)} · ${span(v.publishedAt, now)}`
-            : `${formatDate(v.publishedAt)} to ${formatDate(end)} · ${span(v.publishedAt, new Date(end))}`,
+        line: how === undefined ? dates : `${dates} · ${how}`,
         draft: false,
       },
     ];
@@ -241,6 +246,7 @@ export const planDeckView = ({
   drift,
   diff = null,
   now = new Date(),
+  went = NOT_READ,
 }: {
   detail: ClientDetail;
   plan: PlanWithItems;
@@ -249,6 +255,7 @@ export const planDeckView = ({
   diff?: PlanDiff | null;
   /** Today, for the versions' spans; a test pins it. */
   now?: Date;
+  went?: ReadonlyMap<string, string>;
 }) => {
   const t = p.plan.targets;
   const e = macroEnergyShares(t);
@@ -490,7 +497,7 @@ export const planDeckView = ({
           : ('draft' as const),
     safety: planSafety(detail),
     meals,
-    versions: versionRows(detail.plans, p.plan, now, from?.version ?? null),
+    versions: versionRows(detail.plans, p.plan, now, from?.version ?? null, went),
     keptOut: [
       severe.length > 0
         ? {

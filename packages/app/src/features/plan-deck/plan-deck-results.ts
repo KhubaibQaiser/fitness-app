@@ -1,0 +1,27 @@
+import type { PlanResult, WeightUnit } from '@gymos/contracts';
+import { formatWeight } from '@gymos/core/units';
+import { changeWords, paceWords } from '../check-in-deck/weight-progress-words';
+
+const lowerFirst = (text: string): string => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
+
+const weightWords = (
+  { progress: { change, pace }, enoughData, tooEarlyToTell, goal }: PlanResult,
+  unit: WeightUnit,
+): string => {
+  if (pace === null)
+    return change === null ? 'not enough weigh-ins yet' : lowerFirst(changeWords(change, unit));
+  const words = paceWords(pace, unit, false).slice(0, -1);
+  const said = lowerFirst(words.map((w) => w.t).join(''));
+  if (!enoughData) return `${said}, early estimate`;
+  if (tooEarlyToTell) return `${said}, too early to tell`;
+  const planned = goal?.expectedWeeklyDeltaKg ?? 0;
+  if (planned === 0 || words.length === 1) return said;
+  return `${said}, planned ${formatWeight(Math.abs(planned), unit, 2).value.toFixed(2)}`;
+};
+
+export const planResultWords = (result: PlanResult, unit: WeightUnit): string =>
+  [
+    ...(result.rapidLoss ? ['rapid weight loss'] : []),
+    weightWords(result, unit),
+    ...(result.adherence === null ? [] : [`adherence ${result.adherence.toFixed(1)} of 5`]),
+  ].join(' · ');

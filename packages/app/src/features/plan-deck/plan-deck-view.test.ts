@@ -613,6 +613,24 @@ describe('Versions and their dates (5.6, v5 17.5)', () => {
       { key: 'p1', name: 'Version 1', chip: null, line: '1 Jun to 2 Jul · 4 weeks', draft: false },
     ]);
   });
+  it('a row goes on with how its version went, once that is read (5.11.1)', () => {
+    const rows = planDeckView({
+      detail: detail({
+        plans: [
+          summary(3, 'PUBLISHED', '2026-08-06T09:00:00+05:00'),
+          summary(2, 'SUPERSEDED', '2026-07-02T09:00:00+05:00'),
+        ],
+      }),
+      plan: plan('PUBLISHED'),
+      drift: drift(),
+      now: NOW,
+      went: new Map([['p2', 'losing about 0.3 kg a week, planned 0.50 · adherence 4.0 of 5']]),
+    }).versions;
+    expect(rows?.map((r) => r.line)).toEqual([
+      'Since 6 Aug · 5 weeks',
+      '2 Jul to 6 Aug · 5 weeks · losing about 0.3 kg a week, planned 0.50 · adherence 4.0 of 5',
+    ]);
+  });
   it('a live version 1 still shows, so its date is never lost; under a week counts days', () => {
     expect(
       versions(plan('PUBLISHED', { version: 1, id: 'p1' }), [

@@ -41,6 +41,7 @@ import { usePlanDeckEdit } from './use-plan-deck-edit';
 import { usePlanDeckNotPublished } from './use-plan-deck-not-published';
 import { usePlanDeckOptions } from './use-plan-deck-options';
 import { usePlanDeckPublish } from './use-plan-deck-publish';
+import { usePlanDeckResults } from './use-plan-deck-results';
 import { usePlanDeckStamp } from './use-plan-deck-stamp';
 
 /** The strip takes the stuck look past this scroll (4: 56 rests, 57 pins). */
@@ -79,6 +80,7 @@ export const usePlanDeck = (clientId: string) => {
   const drift = usePlanDrift(planId);
   // A draft's changes from the live version, marked in its rows (5.5; direction A, O401).
   const diff = usePlanDiff(plan.data?.plan.status === 'DRAFT' ? planId : null);
+  const went = usePlanDeckResults(clientId);
   const generate = useGeneratePlan(clientId);
   const pdf = useDownloadDietPlanPdf(planId ?? '');
 
@@ -149,6 +151,7 @@ export const usePlanDeck = (clientId: string) => {
           plan: state.plan,
           drift: state.drift,
           diff: state.diff,
+          went,
         })
       : null;
 
