@@ -3,11 +3,11 @@
 import { View } from 'tamagui';
 import { GdThumb } from '../../../glass-deck/gd-thumb';
 import { gdWebStyle } from '../../../glass-deck/gd-web-style';
-import { PaletteOption } from '../palette-option';
 import type { useCommandPalette } from '../use-command-palette';
 import { PaletteHeading } from './palette-heading';
 import { PALETTE_LOOK } from './palette-look';
 import { PaletteMessage } from './palette-message';
+import { PaletteOption } from './palette-option';
 import { PaletteWaiting } from './palette-waiting';
 import { PALETTE_STYLE_HREF, paletteWebCss } from './palette-web-css';
 import { usePaletteLens } from './use-palette-lens';
@@ -58,9 +58,7 @@ export const PaletteResults = ({ p }: { p: ReturnType<typeof useCommandPalette> 
       {p.status === 'error' ? (
         <PaletteMessage words="Couldn’t search clients." onRetry={p.retry} />
       ) : null}
-      {p.status === 'empty' ? (
-        <PaletteMessage words={`No clients match “${p.query.trim()}”`} />
-      ) : null}
+      {p.noMatch !== '' ? <PaletteMessage words={p.noMatch} /> : null}
       {clients.length > 0 ? (
         <PaletteHeading label={p.status === 'recent' ? 'Recent clients' : 'Clients'} />
       ) : null}

@@ -27,6 +27,7 @@ export const PaletteField = ({
     >
       <GdIcon name="search" color={c.ink2} />
       <Input
+        ref={p.field}
         flex={1}
         style={gdWebStyle({
           ...text,
@@ -52,7 +53,9 @@ export const PaletteField = ({
         aria-autocomplete="list"
         aria-controls={p.listId}
         aria-activedescendant={p.activeId}
-        onKeyDown={(e) => p.onKey(e.key, () => e.preventDefault())}
+        onKeyDown={(e) => {
+          if (!e.nativeEvent.isComposing) p.onKey(e.key, () => e.preventDefault());
+        }}
       />
     </View>
   );

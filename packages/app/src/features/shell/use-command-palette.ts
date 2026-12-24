@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import type { TamaguiElement } from 'tamagui';
 import { useDebouncedValue } from '@gymos/platform';
 import { useMe, useRoster } from '../../api';
 import { trapTab } from './focus-trap';
@@ -57,11 +58,19 @@ export const useCommandPalette = (open: boolean, onClose: () => void) => {
   const router = useAppRouter();
   const listId = useId();
   const dialogId = useId();
+  const field = useRef<TamaguiElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
   const [query, setQuery] = useState('');
   // A modal dialog keeps Tab and Shift Tab inside it while it is open (F6 N5).
   useEffect(() => {
     if (!open) return undefined;
-    const onTab = (e: KeyboardEvent) => {
+    const onDialogKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.isComposing && !e.defaultPrevented) {
+        e.preventDefault();
+        close.current();
+        return;
+      }
       const dialog = document.getElementById(dialogId);
       if (e.key !== 'Tab' || dialog === null) return;
       const next = trapTab(dialog, document.activeElement, e.shiftKey);
@@ -69,9 +78,9 @@ export const useCommandPalette = (open: boolean, onClose: () => void) => {
       e.preventDefault();
       next.focus();
     };
-    document.addEventListener('keydown', onTab);
+    document.addEventListener('keydown', onDialogKey);
     return () => {
-      document.removeEventListener('keydown', onTab);
+      document.removeEventListener('keydown', onDialogKey);
     };
   }, [dialogId, open]);
   const [index, setIndex] = useState(0);
@@ -107,9 +116,6 @@ export const useCommandPalette = (open: boolean, onClose: () => void) => {
     } else if (key === 'Enter' && active) {
       preventDefault();
       choose(active);
-    } else if (key === 'Escape') {
-      preventDefault();
-      onClose();
     }
   };
 
@@ -125,9 +131,14 @@ export const useCommandPalette = (open: boolean, onClose: () => void) => {
     activeOptionId: active?.id,
     listId,
     dialogId,
+    field,
+    noMatch: status === 'empty' ? `No clients match “${q}”` : '',
     choose,
     point: (option: PaletteOption) => setIndex(options.indexOf(option)),
     onKey,
-    retry: () => void roster.refetch(),
+    retry: () => {
+      field.current?.focus();
+      void roster.refetch();
+    },
   };
 };

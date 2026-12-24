@@ -109,9 +109,9 @@ const lens = () => {
   if (el === null) throw new Error('no lens');
   return el.style;
 };
-const key = (name: string) =>
+const key = (name: string, isComposing = false) =>
   act(async () => {
-    field().dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+    field().dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, isComposing }));
     await Promise.resolve();
   });
 const type = async (words: string) => {
@@ -198,6 +198,47 @@ describe('the search window (shared design.md 9.60)', () => {
       await Promise.resolve();
     });
     expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves Enter, Escape and the arrows to a word that is still being composed', async () => {
+    await show(true);
+    for (const name of ['ArrowDown', 'Enter', 'Escape']) await key(name, true);
+    expect(chosen()).toBe('SASara Ahmed');
+    expect(push).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    await key('Escape');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes on Escape from "Try again", which gives focus back to the field', async () => {
+    mockRoster = { data: undefined, isPending: false, isError: true, refetch };
+    await show(true);
+    await type('sara');
+    await wait(250);
+    const again = need('[role=alert] [role=button]');
+    await act(async () => {
+      again.focus();
+      again.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await Promise.resolve();
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      again.click();
+      await Promise.resolve();
+    });
+    expect(document.activeElement).toBe(field());
+  });
+
+  it('says that nothing matches in a live region that was already there', async () => {
+    await show(true);
+    const live = need('[role=dialog] [aria-live=polite]');
+    expect(live.closest('[role=listbox]')).toBeNull();
+    expect(live.textContent).toBe('');
+    mockRoster = { data: { pages: [{ items: [] }] }, isPending: false, isError: false, refetch };
+    await type('qqq');
+    await wait(250);
+    expect(live.isConnected).toBe(true);
+    expect(live.textContent).toBe('No clients match “qqq”');
   });
 
   it('leaves before it goes, holds nothing while it leaves, and opens empty again', async () => {
