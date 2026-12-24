@@ -1,0 +1,103 @@
+import type { IntakeDraftData } from '@gymos/contracts';
+import { formatLength, formatWeight, type UnitPrefs } from '@gymos/core/units';
+import { ACTIVITY_LEVELS } from '../../lib/activity-levels';
+import { calendarDateOf, deviceDayOf } from '../../lib/format/dates';
+import { parseConditions } from '../client-onboarding/validate-step';
+import { intakeHeightCm, intakeMeasureCm, intakeTargetKg, intakeWeightKg } from './intake-numbers';
+import { ACTIVITY_FACTOR } from './intake-preview';
+import { blankIntake, INTAKE_MEASURES, type IntakeValues } from './intake-values';
+
+const DECIMALS = 3;
+
+const some = (part: object) => Object.keys(part).length > 0;
+
+export const intakeToDraft = (v: IntakeValues, prefs: UnitPrefs): IntakeDraftData => {
+  const [name, dob, phone, email] = [v.name, v.dob, v.phone, v.email].map((t) => t.trim());
+  const heightCm = intakeHeightCm(v);
+  const weightKg = intakeWeightKg(v, prefs);
+  const targetWeightKg = intakeTargetKg(v, prefs);
+  const conditions = parseConditions(v.conditions);
+  const medicalFlags = {
+    ...(conditions.length === 0 ? {} : { conditions }),
+    ...(v.clearance ? { physicianClearanceRequired: true } : {}),
+    ...(v.pregnant ? { pregnant: true } : {}),
+  };
+  const vitals: NonNullable<IntakeDraftData['vitals']> = weightKg === null ? {} : { weightKg };
+  for (const [key] of INTAKE_MEASURES) {
+    const cm = intakeMeasureCm(v, key, prefs);
+    if (cm !== null) vitals[key] = cm;
+  }
+  const goal = {
+    ...(v.goal === null ? {} : { preset: v.goal, rate: v.rate }),
+    ...(targetWeightKg === null ? {} : { targetWeightKg }),
+    ...(v.targetKcal === null ? {} : { targetKcal: v.targetKcal }),
+  };
+  return {
+    client: {
+      ...(name ? { name } : {}),
+      ...(v.sex === null ? {} : { sex: v.sex }),
+      ...(dob ? { dob } : {}),
+      ...(phone ? { phone } : {}),
+      ...(email ? { email } : {}),
+      ...(heightCm === null ? {} : { heightCm }),
+      ...(v.activity === null ? {} : { activityLevel: ACTIVITY_FACTOR[v.activity] }),
+      ...(some(medicalFlags) ? { medicalFlags } : {}),
+      intake: { heightDisplayUnit: v.heightUnit },
+    },
+    ...(some(vitals) ? { vitals } : {}),
+    ...(some(goal) ? { goal } : {}),
+    ...(v.dietary.length === 0 ? {} : { dietary: v.dietary }),
+  };
+};
+
+const shown = (value: { value: number } | null) => (value === null ? '' : String(value.value));
+
+const OLDEST_YEARS = 120;
+
+const isBirthDate = (text: string, now: Date): boolean => {
+  const born = calendarDateOf(text);
+  if (born === null) return false;
+  const today = deviceDayOf(now);
+  const oldest = new Date(today);
+  oldest.setUTCFullYear(today.getUTCFullYear() - OLDEST_YEARS);
+  return born >= oldest && born <= today;
+};
+
+export const intakeFromDraft = (
+  data: IntakeDraftData,
+  prefs: UnitPrefs,
+  today: Date,
+): IntakeValues => {
+  const { client = {}, vitals = {}, goal = {}, dietary = [] } = data;
+  const heightUnit = client.intake?.heightDisplayUnit ?? prefs.height;
+  const weight = (kg: number | undefined) =>
+    shown(kg === undefined ? null : formatWeight(kg, prefs.weight, DECIMALS));
+  const values: IntakeValues = {
+    ...blankIntake(heightUnit),
+    name: client.name ?? '',
+    sex: client.sex ?? null,
+    dob: client.dob !== undefined && isBirthDate(client.dob, today) ? client.dob : '',
+    phone: client.phone ?? '',
+    email: client.email ?? '',
+    weight: weight(vitals.weightKg),
+    activity:
+      ACTIVITY_LEVELS.find((a) => ACTIVITY_FACTOR[a.value] === client.activityLevel)?.value ?? null,
+    goal: goal.preset ?? null,
+    rate: goal.rate ?? 'STANDARD',
+    targetWeight: weight(goal.targetWeightKg),
+    targetKcal: goal.targetKcal ?? null,
+    conditions: client.medicalFlags?.conditions?.join(', ') ?? '',
+    clearance: client.medicalFlags?.physicianClearanceRequired ?? false,
+    pregnant: client.medicalFlags?.pregnant ?? false,
+    dietary,
+  };
+  for (const [key] of INTAKE_MEASURES) {
+    const cm = vitals[key];
+    if (cm !== undefined) values[key] = shown(formatLength(cm, prefs.length, DECIMALS));
+  }
+  if (client.heightCm === undefined) return values;
+  if (heightUnit === 'cm') return { ...values, heightCm: String(client.heightCm) };
+  const tenths = Math.round((client.heightCm / 2.54) * 10);
+  const ft = Math.floor(tenths / 120);
+  return { ...values, heightFt: String(ft), heightIn: String((tenths - ft * 120) / 10) };
+};

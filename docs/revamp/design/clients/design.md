@@ -325,6 +325,8 @@ The shared dock (shared 9.3), Clients selected (`aria-current="page"`). It rises
 
 ### 5.12 The New client sheet (stand-in)
 
+**As built (web, S08):** this stand-in is replaced by the Continue sheet of the [intake doc](../intake/design.md), 5.19. With no drafts, "New client" opens the empty intake at once.
+
 A stand-in for the intake flow (S08, not designed), on the shared sheet (shared 9.6) with one field well (shared 9.11): title "New client"; hint "Stand-in for the intake flow. Nothing is saved."; one required field "Full name" with the red asterisk; Cancel and "Start intake". An empty submit shows "Enter the client's full name." under the well (the field takes `aria-invalid`, focus stays). Typing withdraws the error. "Start intake" closes the sheet and announces "Stand-in: the intake flow would start here." Measured at 390x844: sheet 8, 584, 374 × 252. In the product "New client" goes where intake starts (`/clients/new`, S08); whether that is this sheet or a screen is S08's to design.
 
 ## 6. States

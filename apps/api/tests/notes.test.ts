@@ -92,7 +92,7 @@ describe('POST /v1/clients/{clientId}/notes', () => {
     '<a href="java&#x09;script:alert(1)">x</a>',
     '<a href="data:text/html,hi">x</a>',
     '<a href="vbscript:msgbox(1)">x</a>',
-    'a\u0000b',
+    'a\u0001b',
   ])('refuses %j with a fixed 422 and stores nothing', async (body) => {
     const before = (await stored()).length;
     const res = await post({ body });

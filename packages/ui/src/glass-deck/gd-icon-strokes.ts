@@ -22,7 +22,6 @@ export const GD_ICON_USES = {
   kind: { size: 16, stroke: 2.2 },
   /** The client page's `dots` in its round header button: the doc sets stroke 3 on the path (9.27). */
   dots: { size: 16, stroke: 3 },
-  /** A finished step's check in the intake's step control (intake design 5.3). */
   stepCheck: { size: 14, stroke: 2.6 },
   /** Well headings. */
   wellHeading: { size: 14, stroke: 2.2 },
@@ -32,6 +31,10 @@ export const GD_ICON_USES = {
   clearSearch: { size: 14, stroke: 2.4 },
   /** The Plan option row's and sheet total's `check` and `alert` marks (plan design 5.5, 5.8). */
   mark: { size: 12, stroke: 2.4 },
+  /** The check row's check (9.53). */
+  checkRow: { size: 14, stroke: 3 },
+  /** The check in Plan's publish stamp (plan design 7.7). */
+  publishStamp: { size: 34, stroke: 2.4 },
   /** Token badge, weigh-in direction glyph. */
   badge: { size: 12, stroke: 2.75 },
 } as const;

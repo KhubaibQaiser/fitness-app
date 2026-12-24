@@ -8,7 +8,7 @@ import { ACCESS_COOKIE_NAME } from './constants';
 import { verifyAccessToken } from './jwt';
 
 /** `/v1` paths that run without a signed-in principal. */
-const PUBLIC_PATHS = new Set([
+export const PUBLIC_PATHS = new Set([
   '/v1/config/public',
   '/v1/auth/login',
   '/v1/auth/refresh',

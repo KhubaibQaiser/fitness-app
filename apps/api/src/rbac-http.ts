@@ -1,6 +1,6 @@
-import { can, type Action, type ResourceRef } from '@gymos/core/rbac';
+import { can, MATRIX, type Action, type ResourceRef } from '@gymos/core/rbac';
 import { type Db } from '@gymos/db';
-import { getClientOrgId } from '@gymos/modules/coaching';
+import { getClientOrgId, resolveClientScope, type ClientScope } from '@gymos/modules/coaching';
 import { type Principal } from '@gymos/modules/identity';
 import { type AppContext } from './http';
 import { ProblemError } from './problems';
@@ -25,6 +25,23 @@ export const notFound = (): ProblemError =>
 /** RBAC check — denies read as 404 to avoid existence leaks. */
 export const authorize = (c: AppContext, action: Action, resource: ResourceRef = {}): void => {
   if (!can(c.get('principal').actor, action, resource)) throw notFound();
+};
+
+export const authorizeList = (c: AppContext, action: Action): void => {
+  if (!c.get('principal').actor.roles.some((role) => MATRIX[role][action] !== undefined)) {
+    throw notFound();
+  }
+};
+
+export const allClientsScope = (principal: Principal): ClientScope => {
+  const scope = resolveClientScope(principal, 'all');
+  if (!scope.ok) throw new Error(`client scope refused: ${scope.error.code}`);
+  return scope.value;
+};
+
+export const authorizeCreateClient = (c: AppContext): void => {
+  const { orgId, outletId } = c.get('principal');
+  authorize(c, 'client.create', { orgId, outletId });
 };
 
 /** Checks `action` on a client, with the organization read from the stored client row. */

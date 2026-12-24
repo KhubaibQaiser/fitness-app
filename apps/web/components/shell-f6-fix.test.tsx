@@ -237,7 +237,6 @@ describe("the phone top bar's title (N3)", () => {
     ['/clients/new', 'New client', true],
     ['/clients/c1/dietary', 'Dietary profile', true],
     ['/clients/c1/plan', 'Plan editor', true],
-    ['/settings/meal-planner', 'Meal planner', false],
   ])('%s: the title %s, Close %s', async (path, title, close) => {
     mockPathname = path;
     await mount(inPanel(null));

@@ -5,10 +5,12 @@ import { DateField } from '@gymos/ui';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { useDobBounds } from '../client-onboarding/use-dob-bounds';
+import { IntakeBanners } from './intake-banners';
 import { IntakeField } from './intake-field';
 import { IntakeFieldError } from './intake-field-error';
 import { IntakeIcon } from './intake-icon';
 import { choiceTarget, pickOption } from './intake-pick';
+import { UNDER_16 } from './intake-safety';
 import type { IntakeModel } from './use-intake-screen';
 
 const SEXES = [
@@ -16,7 +18,6 @@ const SEXES = [
   { id: 'M', label: 'Male' },
 ] as const;
 
-/** Step 1, Client (design 4): name, sex and date of birth, all required (O432); then the WhatsApp number and email. */
 export const IntakeStepClient = ({ m }: { m: IntakeModel }) => {
   const v = m.values;
   const bounds = useDobBounds();
@@ -57,7 +58,7 @@ export const IntakeStepClient = ({ m }: { m: IntakeModel }) => {
                 onChange={(id) => {
                   const sex = pickOption(SEXES, id);
                   if (sex !== undefined)
-                    m.edit(sex === 'M' ? { sex, pregnant: false } : { sex }, ['sex']);
+                    m.choose(sex === 'M' ? { sex, pregnant: false } : { sex }, ['sex']);
                 }}
               />
             </span>
@@ -74,13 +75,16 @@ export const IntakeStepClient = ({ m }: { m: IntakeModel }) => {
               label="Date of birth"
               required
               value={v.dob}
-              onChange={(dob) => m.edit({ dob }, ['dob'])}
+              onChange={(dob) => m.choose({ dob }, ['dob'])}
               error={m.errors.dob ?? null}
-              {...(bounds === null ? {} : { maxDate: bounds.max, minDate: bounds.min })}
+              {...(bounds === null
+                ? {}
+                : { maxDate: bounds.max, minDate: bounds.min, opensOn: bounds.opensOn })}
             />
           </span>
         </span>
       </GdWellSection>
+      <IntakeBanners items={m.safety.filter((s) => s.key === UNDER_16.key)} />
       <GdWellSection glyph={<IntakeIcon name="chat" size={14} stroke={2.2} />} title="Contact">
         <span className="x">
           <IntakeField

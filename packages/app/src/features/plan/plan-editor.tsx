@@ -143,8 +143,8 @@ export const PlanEditor = ({
   generateBlocked: boolean;
 }) => {
   const patch = usePatchPlan(planId, clientId);
-  const publish = usePublishPlan(planId, clientId);
-  const regenerateMeal = useRegenerateMeal(planId, clientId);
+  const publish = usePublishPlan(clientId);
+  const regenerateMeal = useRegenerateMeal(clientId);
   const downloadPdf = useDownloadDietPlanPdf(planId);
   const [regenOpen, setRegenOpen] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
@@ -420,7 +420,7 @@ export const PlanEditor = ({
                     flex={1}
                     minWidth={140}
                     disabled={regenerateMeal.isPending}
-                    onPress={() => regenerateMeal.mutate({ day, mealIndex })}
+                    onPress={() => regenerateMeal.mutate({ planId, day, mealIndex })}
                   >
                     {regenerateMeal.isPending ? 'Regenerating…' : 'Regenerate meal'}
                   </GhostButton>
@@ -465,7 +465,7 @@ export const PlanEditor = ({
         <PlanPublishConfirm
           busy={publish.isPending}
           error={publish.error}
-          onPublish={(body) => publish.mutate(body)}
+          onPublish={(body) => publish.mutate({ planId, ...body })}
         />
       ) : null}
       {publish.isError &&

@@ -15,10 +15,6 @@ export type ReviewWell = { step: IntakeStep; title: string; rows: ReviewRow[] };
 
 const joined = (codes: readonly string[]) => (codes.length === 0 ? 'None' : codes.join(', '));
 
-/**
- * The review's four summary wells (design 5.12): key-value rows in the coach's units (5.21). The daily target,
- * protein and goal date are not repeated: the working beside the review says them.
- */
 export const buildReview = (
   v: IntakeValues,
   calc: IntakeCalc | null,
@@ -32,7 +28,6 @@ export const buildReview = (
   const goal = GOAL_PRESET_OPTIONS.find((g) => g.value === v.goal);
   const pace = calc?.pace ?? null;
   const age = ageYearsFromDob(v.dob, today);
-  // The age only when there is a real one (#595): never an assumed age.
   const dob =
     v.dob === '' ? '' : `${formatDateWithYear(v.dob)}${age === null ? '' : ` · ${age} yr`}`;
   const measures = INTAKE_MEASURES.flatMap(([key, label]) => {
