@@ -94,6 +94,9 @@ export const planDeckWebCss = (): string => {
     // v5 (17.6, O417): the option row, the compact range control sized to its letters, no rule line, 6 above the option.
     `${T} .sw5{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 16px;min-height:44px;padding-top:4px;}` +
     `${T} .sw5+.op{padding-top:6px;}` +
+    `${T} .tabs{--fade-l:0px;--fade-r:0px;min-width:0;max-width:calc(100% + 32px);margin:-10px -16px;padding:10px 16px;overflow-x:auto;overscroll-behavior-x:contain;scroll-behavior:smooth;scroll-padding:0 56px;scrollbar-width:none;mask-image:linear-gradient(90deg,transparent,#000 var(--fade-l),#000 calc(100% - var(--fade-r)),transparent);}` +
+    `${T} .tabs::-webkit-scrollbar{display:none;}${T} .tabs>*{width:max-content;}` +
+    `${T} .tabs.more-l{--fade-l:40px;}${T} .tabs.more-r{--fade-r:40px;}` +
     // The chosen option (17.6): its figure against its target and mark on one line, then its foods one per line with
     // the amount in its own column (no letter disc, no indent); the change marks of a draft sit on the food (9.55).
     `${T} .op{width:100%;display:flex;flex-direction:column;gap:8px;padding:12px 0 14px;text-align:start;border-radius:10px;font:400 14px/20px var(--f-ui);color:var(--gd-ink);}` +
@@ -178,6 +181,7 @@ export const planDeckWebCss = (): string => {
     `.gd-pls .row2{display:flex;flex-direction:row;gap:8px;margin-top:24px;}.gd-pls .row2>*{flex:1;}` +
     // Reduced motion (7.10): no rise; transitions keep only opacity and colour, over 120 ms; nothing breathes.
     `${T}.rm .rise>*,${T}.rm .skel i,${T}.rm .stage-l .dot,${T}.rm .roll>span{animation:none;}` +
+    `${T}.rm .tabs{scroll-behavior:auto;}` +
     `${T}.rm .op.in-r,${T}.rm .op.in-l{animation:none;}` +
     // The outgoing word rests hidden only at its animation's end: with no roll it leaves at once (7.10).
     `${T}.rm .roll .r-out{display:none;}` +

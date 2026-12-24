@@ -191,7 +191,7 @@ These are for gestures and anything that may be interrupted mid-flight. Reanimat
 
 ### 3.6 Haptic pairings
 
-These live behind a semantic wrapper in `packages/platform`: `haptic('select' | 'step' | 'bound' | 'success' | 'attention' | 'error' | 'lift' | 'drop')`. Web is a no-op, because `navigator.vibrate` doesn't exist in iOS Safari and buzzing a desktop is meaningless. On Android, `performAndroidHapticsAsync` is preferred over the Vibrator-based calls and needs no VIBRATE permission (Expo SDK 57 docs).
+These live behind a semantic wrapper in `packages/platform`: `haptic('select' | 'step' | 'bound' | 'success' | 'attention' | 'error' | 'lift' | 'drop')`. Web is a no-op except the web toast (ADR-0030 amendment), because `navigator.vibrate` doesn't exist in iOS Safari and buzzing a desktop is meaningless. On Android, `performAndroidHapticsAsync` is preferred over the Vibrator-based calls and needs no VIBRATE permission (Expo SDK 57 docs).
 
 | Event           | Moments                                                                                  | iOS (`expo-haptics`)                                  | Android (`AndroidHaptics`)   |
 | --------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------- | ---------------------------- |
@@ -650,7 +650,7 @@ packages/ui/src/motion/
   reveal.tsx            cover wipe (verdict)
   stamp.tsx             the publish stamp
   press-scale.tsx       press feedback (scale on iOS/web, ripple on Android)
-packages/platform/src/haptics.ts / haptics.native.ts   semantic haptic(); web no-op
+packages/platform/src/haptics.ts / haptics.native.ts   semantic haptic(); web no-op except the web toast (ADR-0030 amendment)
 apps/web/app/globals.css  --motion-* variables, view-transition CSS, reduced-motion overrides
 ```
 

@@ -424,8 +424,7 @@
           },
           "signedAt": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 64
+            "format": "date-time"
           },
           "heightDisplayUnit": {
             "type": "string",
@@ -443,8 +442,7 @@
           },
           "signedAt": {
             "type": "string",
-            "minLength": 1,
-            "maxLength": 64
+            "format": "date-time"
           },
           "heightDisplayUnit": {
             "type": "string",
@@ -1938,6 +1936,100 @@
           }
         ]
       },
+      "PlanResultList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanResult"
+            }
+          }
+        },
+        "required": ["items"],
+        "description": "Published versions only, newest first."
+      },
+      "PlanResult": {
+        "type": "object",
+        "properties": {
+          "planId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "The day the version was last published, in the client's outlet."
+          },
+          "to": {
+            "type": ["string", "null"],
+            "format": "date",
+            "description": "The day the next version was published; null for the latest one."
+          },
+          "weeks": {
+            "type": "integer",
+            "description": "Whole weeks from `from` to `to`, or to today."
+          },
+          "weeklyChangeKg": {
+            "type": ["number", "null"],
+            "description": "Weight change a week in those dates, from the straight line through the weigh-ins. Null with under 4 weigh-ins or under 20 days between the first and the last."
+          },
+          "goal": {
+            "type": ["object", "null"],
+            "properties": {
+              "preset": {
+                "type": "string",
+                "enum": ["LOSE", "GAIN", "MAINTAIN", "RECOMP"]
+              },
+              "rate": {
+                "type": "string",
+                "enum": ["CONSERVATIVE", "STANDARD", "AGGRESSIVE"]
+              },
+              "expectedWeeklyDeltaKg": {
+                "type": "number",
+                "description": "Stored with the version; worked out from its goal type, speed and calories for one made before it was stored."
+              },
+              "estimated": {
+                "type": "boolean",
+                "description": "True when `expectedWeeklyDeltaKg` was not stored with the version and is worked out; it can then be far from the real goal."
+              }
+            },
+            "required": ["preset", "rate", "expectedWeeklyDeltaKg", "estimated"],
+            "description": "The goal the version was made from; null when it was made without one."
+          },
+          "checkIns": {
+            "type": "object",
+            "properties": {
+              "done": {
+                "type": "integer"
+              },
+              "expected": {
+                "type": "integer"
+              }
+            },
+            "required": ["done", "expected"],
+            "description": "Completed check-ins, of one a week."
+          },
+          "adherence": {
+            "type": ["number", "null"],
+            "description": "Mean adherence of those check-ins, 1 to 5; null without a rating."
+          }
+        },
+        "required": [
+          "planId",
+          "version",
+          "from",
+          "to",
+          "weeks",
+          "weeklyChangeKg",
+          "goal",
+          "checkIns",
+          "adherence"
+        ]
+      },
       "Today": {
         "type": "object",
         "properties": {
@@ -2558,6 +2650,7 @@
       "patch": {
         "operationId": "updateMe",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -2779,6 +2872,7 @@
       "post": {
         "operationId": "createClient",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -3027,6 +3121,7 @@
       "post": {
         "operationId": "onboardClient",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -3384,6 +3479,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -3519,6 +3615,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -3632,6 +3729,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -3712,6 +3810,7 @@
       "post": {
         "operationId": "createIntakeDraft",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -3835,6 +3934,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -3987,6 +4087,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -4147,6 +4248,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -4245,6 +4347,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -4347,6 +4450,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -4491,6 +4595,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -4589,6 +4694,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -4713,6 +4819,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "checkInId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
                   "vitals": {
                     "type": "object",
                     "properties": {
@@ -4849,6 +4959,16 @@
             }
           },
           "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Problem details",
             "content": {
               "application/json": {
@@ -5291,6 +5411,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -5701,6 +5822,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -5941,6 +6063,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -6047,6 +6170,7 @@
           }
         ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
@@ -6138,6 +6262,44 @@
         }
       }
     },
+    "/v1/clients/{clientId}/meal-plans/results": {
+      "get": {
+        "operationId": "listPlanResults",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "clientId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "How each published version went, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanResultList"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/me/meal-instructions": {
       "get": {
         "operationId": "getMealInstructions",
@@ -6158,6 +6320,7 @@
       "put": {
         "operationId": "putMealInstructions",
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {

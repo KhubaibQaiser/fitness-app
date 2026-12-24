@@ -49,12 +49,25 @@ const ENDPOINTS: { method: string; route: string; body?: unknown; ownStatus: num
   { method: 'GET', route: '/v1/clients/{clientId}/goals', ownStatus: [200] },
   { method: 'GET', route: '/v1/clients/{clientId}/check-ins', ownStatus: [200] },
   { method: 'GET', route: '/v1/clients/{clientId}/meal-plans', ownStatus: [200] },
+  { method: 'GET', route: '/v1/clients/{clientId}/progress', ownStatus: [200] },
+  { method: 'GET', route: '/v1/foods?clientId={clientId}', ownStatus: [200] },
+  { method: 'GET', route: '/v1/clients/{clientId}/meal-plans/results', ownStatus: [200] },
   { method: 'GET', route: '/v1/check-ins/{checkInId}', ownStatus: [200] },
   { method: 'GET', route: '/v1/meal-plans/{planId}', ownStatus: [200] },
   { method: 'GET', route: '/v1/meal-plans/{planId}/drift', ownStatus: [200] },
   { method: 'GET', route: '/v1/meal-plans/{planId}/diff', ownStatus: [200] },
   { method: 'GET', route: '/v1/meal-plans/{planId}/diet-plan.pdf', ownStatus: [200] },
   { method: 'PATCH', route: '/v1/clients/{clientId}', body: { heightCm: 176 }, ownStatus: [200] },
+  {
+    method: 'POST',
+    route: '/v1/clients/{clientId}/signature',
+    body: {
+      signaturePngBase64:
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      signedAt: new Date().toISOString(),
+    },
+    ownStatus: [200],
+  },
   {
     method: 'POST',
     route: '/v1/clients/{clientId}/notes',
@@ -444,19 +457,24 @@ describe('org-level checks stay inside the actor organization', () => {
     goalId: crypto.randomUUID(),
   };
 
-  it.each(ENDPOINTS)("another organization's id is not found: $method $route", async (ep) => {
-    for (const [bearer, target] of [
-      [token.b, ids.a],
-      [token.b, ids.u],
-      [token.a, ids.b],
-    ] as const) {
-      const res = await call(bearer, ep.method, urlFor(ep.route, target), ep.body);
-      expect(res.status).toBe(404);
-      const absent = await call(bearer, ep.method, urlFor(ep.route, missing), ep.body);
-      expect(absent.status).toBe(404);
-      expect(await problemOf(res)).toEqual(await problemOf(absent));
-    }
-  });
+  it.each(ENDPOINTS)(
+    "another coach's or organization's id is not found: $method $route",
+    async (ep) => {
+      for (const [bearer, target] of [
+        [token.b, ids.a],
+        [token.b, ids.u],
+        [token.a, ids.b],
+        [token.c, ids.a],
+        [token.c, ids.b],
+      ] as const) {
+        const res = await call(bearer, ep.method, urlFor(ep.route, target), ep.body);
+        expect(res.status).toBe(404);
+        const absent = await call(bearer, ep.method, urlFor(ep.route, missing), ep.body);
+        expect(absent.status).toBe(404);
+        expect(await problemOf(res)).toEqual(await problemOf(absent));
+      }
+    },
+  );
 
   it("wrote nothing to either organization's records", async () => {
     expect(await snapshot(ids.a.clientId)).toBe(before.a);

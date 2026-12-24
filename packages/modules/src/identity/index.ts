@@ -7,3 +7,4 @@ export * from './otp';
 export * from './mail';
 export * from './signup-coach';
 export * from './password-reset';
+export * from './change-password';
