@@ -1,8 +1,12 @@
 import type { ClientDetail, ProgressCheckIn, ProgressSeries, Vitals } from '@gymos/contracts';
 import { formatLength, formatWeight, type UnitPrefs } from '@gymos/core/units';
+import {
+  clientBodyFatPct,
+  latestWaistOf,
+} from '../../components/body-fat-estimate/body-fat-estimate';
 import { ACTIVITY_LEVELS } from '../../lib/activity-levels';
+import { ageOn } from '../../lib/age-on';
 import { formatAdherence } from '../../lib/format/adherence';
-import { calendarDateOf } from '../../lib/format/dates';
 import { formatBodyWeight, formatHeight } from '../../lib/format/units';
 import { CLIENTS_GOAL } from '../clients/clients-copy';
 import { currentPlanOf, dateWords } from './client-page-view';
@@ -62,13 +66,14 @@ const shown = (n: number, kind: Kind, units: UnitPrefs) =>
 const withUnit = (n: number, unit: string) =>
   `${oneDecimal.format(n)}${unit === '%' ? '' : NBSP}${unit}`;
 
-/** A weigh-in's measures in 5.6's order, "waist 92 cm, body fat 24.1%" (Progress's weigh-in line, 5.10). */
+/** A weigh-in's measures in 5.6's order, "waist 92 cm, body fat 24.1%, measured" (Progress's weigh-in line, 5.10). */
 export const measureWords = (v: Partial<Vitals>, units: UnitPrefs): string =>
   MEASURES.flatMap(([key, label, kind]) => {
     const n = v[key];
     if (typeof n !== 'number') return [];
     const s = shown(n, kind, units);
-    return [`${label.toLowerCase()} ${withUnit(s.value, s.unit)}`];
+    const measured = key === 'bodyFatPct' ? ', measured' : '';
+    return [`${label.toLowerCase()} ${withUnit(s.value, s.unit)}${measured}`];
   }).join(', ');
 
 /**
@@ -97,10 +102,19 @@ const measurementRow = (
   };
 };
 
-const measurements = (vitals: readonly Vitals[], since: string | null, units: UnitPrefs) => {
+const measurements = (
+  vitals: readonly Vitals[],
+  since: string | null,
+  units: UnitPrefs,
+  bodyFatPct: number | null,
+) => {
   // Newest first, as GET /v1/clients/{clientId}/vitals sends it.
   const inGoal = vitals.filter((v) => since === null || (v.recordedOn ?? v.recordedAt) >= since);
   return MEASURES.flatMap(([key, label, kind]) => {
+    if (key === 'bodyFatPct')
+      return bodyFatPct === null
+        ? []
+        : [{ label: 'Body fat, estimated', value: `about ${bodyFatPct}%` }];
     const seen = inGoal.flatMap((v) => {
       const n = v[key];
       return typeof n === 'number' ? [n] : [];
@@ -117,20 +131,6 @@ const adherenceOverall = (ratings: readonly number[]): string => {
   if (ratings.length === 0) return 'No check-ins yet';
   const mean = ratings.reduce((sum, r) => sum + r, 0) / ratings.length;
   return `${formatAdherence(Math.round(mean))}, ${mean.toFixed(1)} of 5`;
-};
-
-/**
- * Full years on the outlet's day; null for a date of birth that is not a real calendar date or is after
- * today, so the well never shows an invented age (as `ageYearsFromDob`, which gives no age then).
- */
-const ageOn = (dob: string, today: string): number | null => {
-  const born = calendarDateOf(dob);
-  const now = calendarDateOf(today);
-  if (born === null || now === null || born > now) return null;
-  const before =
-    now.getUTCMonth() < born.getUTCMonth() ||
-    (now.getUTCMonth() === born.getUTCMonth() && now.getUTCDate() < born.getUTCDate());
-  return now.getUTCFullYear() - born.getUTCFullYear() - (before ? 1 : 0);
 };
 
 /**
@@ -200,6 +200,9 @@ export const clientPageFacts = (
   if (activity !== undefined) progress.push({ label: 'Activity', value: activity.label });
   progress.push({ label: 'Client since', value: monthYear.format(Date.parse(c.createdAt)) });
 
+  const waist = latestWaistOf(vitals);
+  const bodyFatPct = waist === null ? null : clientBodyFatPct(c, waist.cm, today);
+
   const plan = currentPlanOf(d.plans);
   if (plan !== undefined && plan.status in PLAN_CHIP)
     progress.push({
@@ -210,7 +213,7 @@ export const clientPageFacts = (
 
   const groups: DetailGroup[] = [
     { rows: goal },
-    { label: 'Measurements', rows: measurements(vitals, g?.startDate ?? null, units) },
+    { label: 'Measurements', rows: measurements(vitals, g?.startDate ?? null, units, bodyFatPct) },
     { rows: progress },
   ];
   return groups.filter((x) => x.rows.length > 0);

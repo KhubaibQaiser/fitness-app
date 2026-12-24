@@ -209,6 +209,14 @@ describe('planDeckView meals and options (5.4, 5.5, v5 17.6)', () => {
     expect(v.meals.map((m) => m.name)).toEqual(['Breakfast', 'Lunch', 'Snack']);
     expect(v.meals[0]).not.toHaveProperty('about');
   });
+  it('letters run A to G for a plan with seven options (B19)', () => {
+    const p = plan('PUBLISHED');
+    const seven = [1, 2, 3, 4, 5, 6, 7];
+    const items = seven.map((n) => item(`s${n}`, 0, n, 'eggs', 100, 144, 0));
+    const options = seven.map((n) => opt(0, n, 473, 0, true));
+    const [breakfast] = view({ ...p, items }, { ...drift(), options }).meals;
+    expect(breakfast?.options.map((o) => o.letter)).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G']);
+  });
   it('options are lettered, their foods in position order, energy against its target and mark from the drift', () => {
     const [breakfast, lunch] = view(plan('PUBLISHED')).meals;
     const [a, b] = breakfast?.options ?? [];

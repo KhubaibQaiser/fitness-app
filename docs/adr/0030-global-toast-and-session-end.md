@@ -1,6 +1,7 @@
 # ADR-0030: A global toast, then a failed refresh signs the web coach out
 
 - **Status**: Accepted (owner, 2026-12-16, O369)
+- **Amendment**: vibration and sound, accepted by the owner 2026-12-24. Decision 1 gives the web a vibration on a failed toast and a tone the coach can turn on.
 - **Date**: 2026-12-16
 - **Relates to**: [ADR-0029](0029-security-and-tenancy-hardening.md) task Z2 (the failed refresh signs out once; this ADR wires that sign-out on web), [ADR-0028](0028-static-route-shells-and-suspense-queries.md) (the head-script gate stays; `GateGuard` was the stand-in this ADR removes), [motion.md](../revamp/reference/motion.md) §5.11 (amended here). Ruling O369 in `docs/revamp/rulings.md`.
 
@@ -27,7 +28,7 @@ The look is the Glass Deck toast `GymosToast` already draws, on all three platfo
 - Dismiss after 4 s, or 6 s when the toast has an action. Those durations stay `TOAST_MS` and `TOAST_WITH_ACTION_MS` in `packages/ui/src/motion/dismiss-timer.ts`. Pause on hover or focus.
 - At most 2 visible. A newer toast pushes the older one up.
 - Swipe to dismiss where `@tamagui/toast` already does. No second gesture system.
-- `aria-live="polite"`. It never takes focus. No haptic.
+- `aria-live="polite"`. It never takes focus. On the web a failed toast vibrates once where the browser allows it (`navigator.vibrate`), and a toast may play a short tone when the coach has turned sounds on; both have a switch under Account, This device. Native haptics are unchanged.
 - Reduced motion is the app's existing flag, passed into the host, and the toast fades only.
 
 The public call is `toast(message)` from `@gymos/ui`. `GymosToast` is deleted in the same PR, so the kit has one toast. `packages/ui/src/tokens/brand-fill-text.test.ts` follows the file that replaces it.
