@@ -3,6 +3,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { DateTime } from 'luxon';
 import { dbTimestampToMillis, newId, nowIso, schema as s, type Db, type DbOrTx } from '@gymos/db';
+import { endLiveSessions, lockUser } from './user-lock';
 
 /** A session family ends this many days after sign-in, however often it refreshes (ADR-0029). */
 export const SESSION_ABSOLUTE_DAYS = 30;
@@ -124,55 +125,70 @@ export const rotateSessionByToken = async (
   meta: SessionMeta = {},
 ): Promise<RotateOutcome> => {
   const hash = hashRefreshToken(refreshToken);
-  const now = nowIso();
-
-  const [row] = await db
-    .select({
-      sessionId: s.sessions.id,
-      familyId: s.sessions.familyId,
-      userId: s.sessions.userId,
-      expiresAt: s.sessions.expiresAt,
-      revokedAt: s.sessions.revokedAt,
-      createdAt: s.sessions.createdAt,
-      familyCreatedAt: familyRoot.createdAt,
-    })
+  const [owner] = await db
+    .select({ userId: s.sessions.userId })
     .from(s.sessions)
-    .innerJoin(familyRoot, eq(familyRoot.id, s.sessions.familyId))
     .where(eq(s.sessions.refreshTokenHash, hash))
     .limit(1);
+  if (!owner) return { kind: 'invalid' };
 
-  if (!row) return { kind: 'invalid' };
-  if (sessionEndMillis(row) <= Date.now()) return { kind: 'invalid' };
+  return db.transaction(async (tx): Promise<RotateOutcome> => {
+    if ((await lockUser(tx, owner.userId)) === undefined) return { kind: 'invalid' };
+    const now = nowIso();
 
-  if (row.revokedAt === null) {
-    const updated = await db
-      .update(s.sessions)
-      .set({ revokedAt: now })
-      .where(and(eq(s.sessions.id, row.sessionId), isNull(s.sessions.revokedAt)))
-      .returning({ id: s.sessions.id });
+    const [row] = await tx
+      .select({
+        sessionId: s.sessions.id,
+        familyId: s.sessions.familyId,
+        userId: s.sessions.userId,
+        expiresAt: s.sessions.expiresAt,
+        revokedAt: s.sessions.revokedAt,
+        createdAt: s.sessions.createdAt,
+        familyCreatedAt: familyRoot.createdAt,
+      })
+      .from(s.sessions)
+      .innerJoin(familyRoot, eq(familyRoot.id, s.sessions.familyId))
+      .where(eq(s.sessions.refreshTokenHash, hash))
+      .limit(1);
 
-    if (updated.length === 0) {
-      // Lost the atomic race to revoke — a sibling request rotated it first.
-      return { kind: 'reuse-grace', userId: row.userId };
+    if (!row) return { kind: 'invalid' };
+    if (sessionEndMillis(row) <= Date.now()) return { kind: 'invalid' };
+
+    if (row.revokedAt === null) {
+      const updated = await tx
+        .update(s.sessions)
+        .set({ revokedAt: now })
+        .where(and(eq(s.sessions.id, row.sessionId), isNull(s.sessions.revokedAt)))
+        .returning({ id: s.sessions.id });
+
+      if (updated.length === 0) {
+        // Lost the atomic race to revoke — a sibling request rotated it first.
+        return { kind: 'reuse-grace', userId: row.userId };
+      }
+
+      const session = await createSession(tx, row.userId, meta, {
+        familyId: row.familyId,
+        familyCreatedAt: row.familyCreatedAt,
+      });
+      return { kind: 'rotated', userId: row.userId, session };
     }
 
-    const session = await createSession(db, row.userId, meta, {
-      familyId: row.familyId,
-      familyCreatedAt: row.familyCreatedAt,
-    });
-    return { kind: 'rotated', userId: row.userId, session };
-  }
+    const revokedMsAgo = Date.now() - dbTimestampToMillis(row.revokedAt);
+    if (revokedMsAgo <= REFRESH_REUSE_GRACE_MS) {
+      const [live] = await tx
+        .select({ id: s.sessions.id })
+        .from(s.sessions)
+        .where(and(eq(s.sessions.familyId, row.familyId), isNull(s.sessions.revokedAt)))
+        .limit(1);
+      return live ? { kind: 'reuse-grace', userId: row.userId } : { kind: 'invalid' };
+    }
 
-  const revokedMsAgo = Date.now() - dbTimestampToMillis(row.revokedAt);
-  if (revokedMsAgo <= REFRESH_REUSE_GRACE_MS) {
-    return { kind: 'reuse-grace', userId: row.userId };
-  }
-
-  await db
-    .update(s.sessions)
-    .set({ revokedAt: now })
-    .where(and(eq(s.sessions.familyId, row.familyId), isNull(s.sessions.revokedAt)));
-  return { kind: 'reuse-detected', userId: row.userId };
+    await tx
+      .update(s.sessions)
+      .set({ revokedAt: now })
+      .where(and(eq(s.sessions.familyId, row.familyId), isNull(s.sessions.revokedAt)));
+    return { kind: 'reuse-detected', userId: row.userId };
+  });
 };
 
 export const revokeSession = async (db: Db, sessionId: string): Promise<void> => {
@@ -189,15 +205,18 @@ export const revokeSession = async (db: Db, sessionId: string): Promise<void> =>
 export const revokeSessionByRefreshToken = async (db: Db, refreshToken: string): Promise<void> => {
   const hash = hashRefreshToken(refreshToken);
   const [row] = await db
-    .select({ familyId: s.sessions.familyId })
+    .select({ familyId: s.sessions.familyId, userId: s.sessions.userId })
     .from(s.sessions)
     .where(eq(s.sessions.refreshTokenHash, hash))
     .limit(1);
   if (!row) return;
-  await db
-    .update(s.sessions)
-    .set({ revokedAt: nowIso() })
-    .where(and(eq(s.sessions.familyId, row.familyId), isNull(s.sessions.revokedAt)));
+  await db.transaction(async (tx) => {
+    await lockUser(tx, row.userId);
+    await tx
+      .update(s.sessions)
+      .set({ revokedAt: nowIso() })
+      .where(and(eq(s.sessions.familyId, row.familyId), isNull(s.sessions.revokedAt)));
+  });
 };
 
 /**
@@ -229,14 +248,11 @@ export const isSessionActive = async (
 };
 
 /** Log out everywhere — revoke all active sessions for a user. */
-export const revokeAllSessionsForUser = async (db: Db, userId: string): Promise<number> => {
-  const rows = await db
-    .update(s.sessions)
-    .set({ revokedAt: nowIso() })
-    .where(and(eq(s.sessions.userId, userId), isNull(s.sessions.revokedAt)))
-    .returning({ id: s.sessions.id });
-  return rows.length;
-};
+export const revokeAllSessionsForUser = async (db: Db, userId: string): Promise<number> =>
+  db.transaction(async (tx) => {
+    await lockUser(tx, userId);
+    return endLiveSessions(tx, userId);
+  });
 
 export const touchSession = async (db: Db, sessionId: string): Promise<void> => {
   await db.update(s.sessions).set({ lastUsedAt: nowIso() }).where(eq(s.sessions.id, sessionId));
