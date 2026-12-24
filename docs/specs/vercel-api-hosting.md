@@ -176,6 +176,10 @@ same cron route.
 ## Open items
 
 - Deployment is CI-only (`.github/workflows/infra-paas.yml`, R2 state): no local `tofu apply`, no dashboard secrets.
+- The API and its workspace packages are bundled into one file by `apps/api/scripts/bundle.mjs`. pdfkit reads its
+  standard fonts and one Unicode table from disk, so both are copied next to that file ([pdfkit, Bundling for
+  Node](https://github.com/foliojs/pdfkit/blob/v0.21.0/README.md#bundling-for-node)). Do not swap in pdfkit's
+  browser build: until 2026-12-24 it was used, and it never finished an intake PDF with a signature.
 - The manifest is copied into `apps/api/tenants/` by the project build command and bundled with
   `includeFiles: tenants/**` (the provider cannot set "files outside the Root Directory"). The first deploy must
   confirm where the file lands relative to `TENANT_MANIFEST_PATH` (`tenants/pilot.json`) and that extensionless
