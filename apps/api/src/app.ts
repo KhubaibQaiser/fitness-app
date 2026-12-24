@@ -33,7 +33,7 @@ import { refuseNullCharacters } from './null-characters';
 import { isDatabaseTimeout, ProblemError, problemResponse, validationProblem } from './problems';
 import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
 import { asCoach, authorize, authorizeClient, requireCoachId } from './rbac-http';
-import { resolveRequestId } from './request-id';
+import { madeRequestId, resolveRequestId } from './request-id';
 import { type RouteBind } from './route-bind';
 import { registerAuthRoutes } from './routes/auth';
 import { registerCheckInRoutes } from './routes/check-ins';
@@ -174,6 +174,7 @@ export const buildApp = ({
     reportError(error, {
       source: 'request',
       requestId: c.get('requestId'),
+      requestIdMadeHere: madeRequestId(c.req.header('x-request-id'), c.get('requestId')),
       method: c.req.method,
       route: handlerRoute ?? routePath(c),
       status: response.status,

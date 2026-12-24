@@ -4,6 +4,7 @@ import { errorChain, nameAndCode } from '@gymos/db';
 import { runNightly } from '@gymos/modules/maintenance';
 import { type GymosApp } from '../http';
 import { problemResponse } from '../problems';
+import { madeRequestId } from '../request-id';
 import { type RouteBind } from '../route-bind';
 
 const digest = (value: string): Buffer => createHash('sha256').update(value).digest();
@@ -31,6 +32,7 @@ export const registerCronRoutes = (app: GymosApp, bind: RouteBind): void => {
       bind.reportError(error, {
         source: 'cron',
         requestId: c.get('requestId'),
+        requestIdMadeHere: madeRequestId(c.req.header('x-request-id'), c.get('requestId')),
         method: c.req.method,
         route: routePath(c),
         status,

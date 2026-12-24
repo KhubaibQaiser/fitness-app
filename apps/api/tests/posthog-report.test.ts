@@ -105,7 +105,7 @@ const lines = () =>
     .mocked(console.error)
     .mock.calls.map(([line]) => JSON.parse(String(line)) as { event: string; errors: unknown });
 
-const edit = (on: App, id: string = clientId) =>
+const edit = (on: App, id: string = clientId, headers: Record<string, string> = {}) =>
   on.request(`/v1/clients/${id}`, {
     method: 'PATCH',
     headers: {
@@ -113,6 +113,7 @@ const edit = (on: App, id: string = clientId) =>
       authorization: `Bearer ${token}`,
       cookie: `gymos_extra=${COOKIE}`,
       'idempotency-key': randomUUID(),
+      ...headers,
     },
     body: JSON.stringify({ name: NAME, sex: 'F', email: EMAIL, phone: PHONE, note: BODY_ONLY }),
   });
@@ -243,44 +244,44 @@ describe('what leaves the server', () => {
 });
 
 describe('the request id', () => {
-  it.each([['zubaida.testwala'], ['923000000000']])(
-    'stays out when it is the caller’s own words: %s',
-    async (chosen) => {
-      createReporting(PROJECT_TOKEN).reportError(new TypeError('boom'), {
-        source: 'request',
-        requestId: chosen,
-      });
-      const events = await sentEvents();
-      expect(events.map(({ properties }) => properties.request_id)).toEqual([undefined]);
-    },
-  );
+  it('is sent only when the API made it', async () => {
+    const chosen = randomUUID();
+    const res = await edit(app, clientId, { 'x-request-id': chosen });
+    expect(res.headers.get('x-request-id')).toBe(chosen);
+    const [event] = await sentEvents();
+    expect(event?.properties.request_id).toBeUndefined();
+    expect(await sentText()).not.toContain(chosen);
+    expect(lines()).toMatchObject([{ event: 'api_error', requestId: chosen }]);
+  });
 
-  it('is sent when it is a UUID', async () => {
-    const requestId = randomUUID();
+  it('is not sent when a report does not say who made it', async () => {
     createReporting(PROJECT_TOKEN).reportError(new TypeError('boom'), {
       source: 'request',
-      requestId,
+      requestId: randomUUID(),
     });
-    const [event] = await sentEvents();
-    expect(event?.properties.request_id).toBe(requestId);
+    const events = await sentEvents();
+    expect(events.map(({ properties }) => properties.request_id)).toEqual([undefined]);
   });
 });
 
 describe('the limit on reports', () => {
-  it('sends 10 of one kind at once, then one every 10 seconds, and counts kinds apart', async () => {
+  it('limits each kind of error on its own, and lets more through later', async () => {
     const clock = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
     const report = createReporting(PROJECT_TOKEN).reportError;
     const times = (count: number, make: () => Error) => {
       for (let i = 0; i < count; i += 1) report(make(), { source: 'request' });
       return pending.length;
     };
-    expect(times(25, () => new TypeError('boom'))).toBe(10);
-    expect(times(1, () => new RangeError('boom'))).toBe(11);
+    const coded = (code: string) => () =>
+      new TypeError('outer', { cause: Object.assign(new Error('inner'), { code }) });
+    expect(times(25, coded('57014'))).toBe(10);
+    expect(times(1, coded('42P01'))).toBe(11);
+    expect(times(1, () => new RangeError('boom'))).toBe(12);
     clock.mockReturnValue(1_009_999);
-    expect(times(1, () => new TypeError('boom'))).toBe(11);
+    expect(times(1, coded('57014'))).toBe(12);
     clock.mockReturnValue(1_020_000);
-    expect(times(5, () => new TypeError('boom'))).toBe(13);
-    expect(lines().filter(({ event }) => event === 'api_error')).toHaveLength(32);
+    expect(times(5, coded('57014'))).toBe(14);
+    expect(lines().filter(({ event }) => event === 'api_error')).toHaveLength(33);
     await Promise.all(pending);
   });
 });
@@ -299,6 +300,7 @@ describe('a failed job or start', () => {
     expect(events.map(({ properties }) => [properties.source, properties.job])).toEqual([
       ['cron', 'checkins-roll'],
     ]);
+    expect(events[0]?.properties.request_id).toBe(res.headers.get('x-request-id'));
     expectNoPlantedValue(await sentText());
   });
 
