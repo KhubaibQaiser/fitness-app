@@ -16,6 +16,7 @@ const GATED = [
   'features/tools-deck/use-tools-screen.ts',
   'features/account/use-account-screen.ts',
   'features/not-found/use-not-found-screen.ts',
+  'features/meal-instructions-deck/meal-instructions-screen.tsx',
   'features/shell/use-shell-ready.ts',
 ];
 
@@ -30,6 +31,8 @@ const FLAG_EFFECT = new RegExp(
 
 // Effects the scan finds that are not mount gates, each with the reason.
 const NOT_GATES: Record<string, string> = {
+  'features/intake-deck/use-intake-screen.ts':
+    'tells the dock-hold store the intake is open, so the phone dock steps away (a store call, not a gate)',
   'features/handoff/use-handoff-gate.ts':
     'tells the hand-off store the route mounted (a store call, not state that gates a draw)',
   'features/today-deck/use-today-handoff-face.ts':

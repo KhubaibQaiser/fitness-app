@@ -19,7 +19,6 @@ import {
 } from './calendar-deck-logic';
 import { deckShownKey, useCalendarSwap } from './use-calendar-swap';
 
-/** The cell that takes focus: the focused day, or the focused month or year. */
 const CURRENT = 'data-cal-current';
 
 const at = (iso: Iso) => {
@@ -28,15 +27,9 @@ const at = (iso: Iso) => {
   return p;
 };
 
-/**
- * The panel's state (9.58): the view, the focused day (its month is the one shown) and, in the month and year
- * lists, the focused choice. Opening and every change of view or month move focus to the current cell once the
- * new body has arrived; the arrows move it in the days (roving tabindex) and in the lists. A day is picked with a
- * press, Enter or Space (it is a `button`); the panel's owner closes it.
- */
 export const useCalendarDeck = ({
   value,
-  today,
+  opensOn,
   min,
   max,
   reduced,
@@ -45,21 +38,20 @@ export const useCalendarDeck = ({
 }: {
   label: string;
   value: string;
-  today: Iso;
+  opensOn: Iso;
   min: Iso;
   max: Iso;
   reduced: boolean;
   onPick: (iso: Iso) => void;
 }) => {
   const [view, setView] = useState<DeckView>('days');
-  const [focus, setFocus] = useState(() => calendarDeckTarget(value, today, min, max));
+  const [focus, setFocus] = useState(() => calendarDeckTarget(value, opensOn, min, max));
   const [cell, setCell] = useState<number | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const wantsFocus = useRef(true);
   const { y, m } = at(focus);
   const swap = useCalendarSwap({ view, y, m }, reduced);
   const shownKey = deckShownKey(swap.shown);
-  // The polite region's words (9.58 Names): set 60 ms after opening, as the prototype does, so it is heard.
   const [said, setSaid] = useState('');
   const opening = useRef({ label, y, m });
   useEffect(() => {
@@ -77,7 +69,6 @@ export const useCalendarDeck = ({
     }
   }, [shownKey, swap.settled, focus, cell]);
 
-  // The year list opens with the chosen year centred.
   useLayoutEffect(() => {
     if (swap.shown.view !== 'years') return;
     const list = bodyRef.current?.querySelector('.yscroll');
@@ -110,13 +101,11 @@ export const useCalendarDeck = ({
     years,
     canEarlier: deckStep(view, focus, -1, min, max) !== null,
     canLater: deckStep(view, focus, 1, min, max) !== null,
-    /** The focused choice in the month or year list (roving tabindex). */
     cellNow: cell ?? (view === 'years' ? y : m),
     step: (dir: -1 | 1) => {
       const next = deckStep(view, focus, dir, min, max);
       if (next !== null) setFocus(next);
     },
-    /** A pill: open its view, or return to the days when it is already open. */
     toggle: (next: 'months' | 'years') => show(view === next ? 'days' : next),
     pickDay: (iso: Iso) => {
       if (!isAvailable(iso, min, max)) return;

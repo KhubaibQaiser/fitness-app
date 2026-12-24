@@ -7,13 +7,28 @@ import {
   recordVitals,
   saveActiveGoal,
   setGoalStatus,
+  todayForClient,
 } from '@gymos/modules/coaching';
-import { getActiveProfile, previewProfile, putProfile } from '@gymos/modules/nutrition';
-import { json, problemDocs, type GymosApp } from '../http';
-import { ProblemError } from '../problems';
+import {
+  getActiveProfile,
+  newUnknownRestrictions,
+  previewProfile,
+  putProfile,
+} from '@gymos/modules/nutrition';
+import { requireDatesInRange } from '../date-limits';
+import { json, jsonBody, problemDocs, type GymosApp } from '../http';
+import { ProblemError, unknownFoodRuleCode, validationProblem } from '../problems';
 import { notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
+
+const unknownRestrictionsProblem = (unknown: { index: number; code: string }[]): ProblemError =>
+  validationProblem(
+    unknown.map(({ index, code }) => ({
+      path: ['restrictions', index, 'code'],
+      message: unknownFoodRuleCode(code),
+    })),
+  );
 
 export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void => {
   const { db, authorizeClient, asCoach, requireCoachId, resolveTenantManifest } = bind;
@@ -43,7 +58,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       method: 'post',
       path: '/v1/clients/{clientId}/vitals',
       operationId: 'recordVitals',
-      request: { params: dto.clientIdParam, body: json(dto.recordVitalsBody) },
+      request: { params: dto.clientIdParam, body: jsonBody(dto.newVitalsBody) },
       responses: {
         200: { description: 'Recorded vitals', ...json(dto.anyObject) },
         ...problemDocs(422),
@@ -79,7 +94,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       method: 'put',
       path: '/v1/clients/{clientId}/dietary-profile',
       operationId: 'putDietaryProfile',
-      request: { params: dto.clientIdParam, body: json(dto.putDietaryBody) },
+      request: { params: dto.clientIdParam, body: jsonBody(dto.putDietaryBody) },
       responses: {
         200: {
           description: 'New profile version + immediate plan re-validation result',
@@ -100,6 +115,9 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
         version,
       );
       if (!result.ok) {
+        if (result.error.code === 'UNKNOWN_RESTRICTIONS') {
+          throw unknownRestrictionsProblem(result.error.unknown);
+        }
         throw new ProblemError(
           409,
           result.error.code,
@@ -115,7 +133,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       method: 'post',
       path: '/v1/clients/{clientId}/dietary-profile/preview',
       operationId: 'previewDietaryProfile',
-      request: { params: dto.clientIdParam, body: json(dto.previewDietaryBody) },
+      request: { params: dto.clientIdParam, body: jsonBody(dto.previewDietaryBody) },
       responses: {
         200: {
           description: 'What saving this body would flag, without writing anything',
@@ -129,7 +147,11 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       // Only someone who can save can preview a save: the PUT's action and its coach requirement.
       await authorizeClient(c, 'dietary.write', clientId);
       requireCoachId(c.get('principal'));
-      return c.json(await previewProfile(db, clientId, c.req.valid('json').restrictions), 200);
+      const { restrictions } = c.req.valid('json');
+      const stored = (await getActiveProfile(db, clientId))?.restrictions ?? [];
+      const unknown = newUnknownRestrictions(restrictions, stored);
+      if (unknown.length > 0) throw unknownRestrictionsProblem(unknown);
+      return c.json(await previewProfile(db, clientId, restrictions), 200);
     },
   );
 
@@ -139,7 +161,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       method: 'put',
       path: '/v1/clients/{clientId}/goal',
       operationId: 'saveActiveGoal',
-      request: { params: dto.clientIdParam, body: json(dto.saveActiveGoalBody) },
+      request: { params: dto.clientIdParam, body: jsonBody(dto.saveActiveGoalBody) },
       responses: {
         200: { description: 'Saved active goal with Layer-1 targets', ...json(dto.anyObject) },
         ...problemDocs(404, 422),
@@ -191,7 +213,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       method: 'post',
       path: '/v1/clients/{clientId}/goals',
       operationId: 'createGoal',
-      request: { params: dto.clientIdParam, body: json(dto.createGoalBody) },
+      request: { params: dto.clientIdParam, body: jsonBody(dto.createGoalBody) },
       responses: {
         200: { description: 'Created goal with Layer-1 targets', ...json(dto.anyObject) },
         ...problemDocs(404, 422),
@@ -200,14 +222,13 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
     async (c) => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'goal.manage', clientId);
-      const tenant = await resolveTenantManifest(c.get('principal'));
-      const result = await createGoal(
-        db,
-        asCoach(c.get('principal')),
-        clientId,
-        c.req.valid('json'),
-        tenant,
+      const body = c.req.valid('json');
+      await requireDatesInRange(
+        { targetDate: { path: ['targetDate'], value: body.targetDate } },
+        () => todayForClient(db, clientId),
       );
+      const tenant = await resolveTenantManifest(c.get('principal'));
+      const result = await createGoal(db, asCoach(c.get('principal')), clientId, body, tenant);
       if (!result.ok) {
         if (result.error.code === 'CLIENT_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
@@ -228,7 +249,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       method: 'patch',
       path: '/v1/goals/{id}',
       operationId: 'setGoalStatus',
-      request: { params: dto.idParam, body: json(dto.goalStatusBody) },
+      request: { params: dto.idParam, body: jsonBody(dto.goalStatusBody) },
       responses: {
         200: { description: 'Updated goal', ...json(dto.anyObject) },
         ...problemDocs(404),

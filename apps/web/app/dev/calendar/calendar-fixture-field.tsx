@@ -18,7 +18,6 @@ const PAGE = `.cal-fx{position:fixed;inset:0;overflow:auto;color:var(--gd-ink);f
 .cal-fx h3{margin:0 0 4px;font:650 14px/20px "Onest",sans-serif}
 @media (min-width:1024px){.cal-fx main{padding-top:24px}.cal-fx .pane{padding:16px}.cal-fx .well{padding:16px}}`;
 
-/** The stand-in page around the field: the sky, the title and one glass pane with the client well. */
 export const CalendarFixtureField = ({
   initial,
   missing,
@@ -46,7 +45,6 @@ export const CalendarFixtureField = ({
               required
               value={dob}
               onChange={setDob}
-              // The date-of-birth bounds (use-dob-bounds.ts); read only when the panel opens.
               maxDate={todayCalendarDate()}
               minDate={calendarDateYearsAgo(120)}
               error={missing && dob === '' ? 'Enter a date of birth' : null}

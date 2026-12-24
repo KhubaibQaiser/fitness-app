@@ -1,0 +1,107 @@
+import { onlineManager, QueryClient } from '@tanstack/react-query';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { configureApiClient } from '@gymos/contracts';
+import { discardPlanOptions, editPlanOptions, qk, regenerateMealOptions } from './index';
+
+afterEach(() => {
+  onlineManager.setOnline(true);
+  vi.unstubAllGlobals();
+});
+
+const offline = () => {
+  const lost = new TypeError('Failed to fetch');
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(lost));
+  configureApiClient({ baseUrl: '', getAccessToken: () => null });
+  onlineManager.setOnline(false);
+  return { lost, client: new QueryClient() };
+};
+
+describe('plan edits with no connection fail at once, so the screen can say so', () => {
+  it('a rename', async () => {
+    const { lost, client } = offline();
+    const mutation = client.getMutationCache().build(client, editPlanOptions(client, 'c1'));
+    await expect(
+      mutation.execute({ planId: 'p1', ops: [{ op: 'set-title', title: 'Cut' }] }),
+    ).rejects.toBe(lost);
+  });
+  it('a discard', async () => {
+    const { lost, client } = offline();
+    const mutation = client.getMutationCache().build(client, discardPlanOptions(client, 'c1'));
+    await expect(mutation.execute('p1')).rejects.toBe(lost);
+  });
+});
+
+describe('a refused food', () => {
+  const after = async (code: string) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ code }, { status: 422 })));
+    configureApiClient({ baseUrl: '', getAccessToken: () => null });
+    const client = new QueryClient();
+    const keys = [qk.foods('egg', 'c1'), qk.planDrift('p1'), qk.clientDetail('c1')];
+    for (const key of keys) client.setQueryData(key, {});
+    await expect(
+      client
+        .getMutationCache()
+        .build(client, editPlanOptions(client, 'c1'))
+        .execute({ planId: 'p1', ops: [{ op: 'remove', itemId: 'i1' }] }),
+    ).rejects.toMatchObject({ code });
+    return keys.map((key) => client.getQueryState(key)?.isInvalidated);
+  };
+  it.each(['FOOD_RULE_CONFLICT', 'ALLERGEN_CONFLICT', 'FOOD_RULES_CHANGED'])(
+    '%s: the search, the checks and the client are read again, so the food shows its reason',
+    async (code) => {
+      expect(await after(code)).toEqual([true, true, true]);
+    },
+  );
+  it('another refusal reads nothing again', async () => {
+    expect(await after('OPTION_GAP')).toEqual([false, false, false]);
+  });
+});
+
+describe('a new meal the server refused', () => {
+  it('reads the plans and the client again when the food rules changed meanwhile', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          Response.json({ code: 'FOOD_RULES_CHANGED', title: 'x', status: 409 }, { status: 409 }),
+        ),
+    );
+    configureApiClient({ baseUrl: '', getAccessToken: () => null });
+    const client = new QueryClient();
+    const keys = [qk.plan('p1'), qk.clientDetail('c1')];
+    for (const key of keys) client.setQueryData(key, {});
+    await expect(
+      client
+        .getMutationCache()
+        .build(client, regenerateMealOptions(client, 'c1'))
+        .execute({ planId: 'p1', day: 1, mealIndex: 0 }),
+    ).rejects.toMatchObject({ code: 'FOOD_RULES_CHANGED' });
+    expect(keys.map((key) => client.getQueryState(key)?.isInvalidated)).toEqual([true, true]);
+  });
+});
+
+describe('a saved edit', () => {
+  it('is kept under the plan it was sent to, over a read that began before it', async () => {
+    const saved = { plan: { id: 'p1', title: 'Cut' }, items: [] };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json(saved)));
+    configureApiClient({ baseUrl: '', getAccessToken: () => null });
+    const client = new QueryClient();
+    const before = { plan: { id: 'p1', title: null }, items: [] };
+    client.setQueryData(qk.plan('p1'), before);
+    let answer: (plan: unknown) => void = () => undefined;
+    const read = client
+      .query({
+        queryKey: qk.plan('p1'),
+        queryFn: () => new Promise((resolve) => (answer = resolve)),
+      })
+      .catch((cause: unknown) => cause);
+    await client
+      .getMutationCache()
+      .build(client, editPlanOptions(client, 'c1'))
+      .execute({ planId: 'p1', ops: [{ op: 'set-title', title: 'Cut' }] });
+    answer(before);
+    await read;
+    expect(client.getQueryData(qk.plan('p1'))).toEqual(saved);
+  });
+});

@@ -8,10 +8,6 @@ const STEP_NAMES: Readonly<Record<DeckView, readonly [string, string]>> = {
   years: ['Earlier years', 'Later years'],
 };
 
-/**
- * The calendar's head (9.58): earlier, the month and year pills, later. The pill whose view is open is on the lens
- * (`aria-pressed`); earlier or later with nowhere to go is at .35 and does nothing.
- */
 export const CalendarDeckHead = ({
   view,
   y,

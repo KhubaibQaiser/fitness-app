@@ -4,12 +4,9 @@ import { CalendarDeckGrid } from './calendar-deck-grid';
 import { CalendarDeckHead } from './calendar-deck-head';
 import { useCalendarDeck } from './use-calendar-deck';
 
-/**
- * The calendar inside the panel (9.58): the head, then a body 286 tall in each of its three views (days, months,
- * years), which changes by sliding a month or scaling a view. The head changes at once.
- */
 export const CalendarDeck = ({
   value,
+  opensOn,
   today,
   min,
   max,
@@ -19,13 +16,14 @@ export const CalendarDeck = ({
 }: {
   label: string;
   value: string;
+  opensOn: Iso;
   today: Iso;
   min: Iso;
   max: Iso;
   reduced: boolean;
   onPick: (iso: Iso) => void;
 }) => {
-  const cal = useCalendarDeck({ label, value, today, min, max, reduced, onPick });
+  const cal = useCalendarDeck({ label, value, opensOn, min, max, reduced, onPick });
   const now = parseIso(today);
   const { shown } = cal;
   return (

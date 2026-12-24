@@ -5,11 +5,6 @@ import { CalendarDeck } from './calendar-deck';
 import { CalendarDeckIcon } from './calendar-deck-icon';
 import type { DeckLayout } from './calendar-deck-logic';
 
-/**
- * The panel (9.58): top glass in a `<dialog>`, named "Choose {field}". On the phone the sheet's head row (the title
- * and a round Close button) comes first; the popover has none. `on` moves it in; `up` turns the popover's origin
- * when it sits above the field; `rm` is reduced motion.
- */
 export const CalendarDialog = ({
   dialogRef,
   label,
@@ -18,6 +13,7 @@ export const CalendarDialog = ({
   up,
   reduced,
   value,
+  opensOn,
   today,
   min,
   max,
@@ -35,6 +31,7 @@ export const CalendarDialog = ({
   up: boolean;
   reduced: boolean;
   value: string;
+  opensOn: Iso;
   today: Iso;
   min: Iso;
   max: Iso;
@@ -80,6 +77,7 @@ export const CalendarDialog = ({
     ) : null}
     <CalendarDeck
       value={value}
+      opensOn={opensOn}
       today={today}
       min={min}
       max={max}

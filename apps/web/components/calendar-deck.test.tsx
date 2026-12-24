@@ -1,13 +1,8 @@
 // @vitest-environment jsdom
-import { act, type ReactNode } from 'react';
+import { act, type ReactElement, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-
-/**
- * The web date field and its calendar panel in Glass Deck (shared design.md 9.58, O452 to O456). Server render, as
- * the web build first paints, with React logging no warning.
- */
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 
@@ -101,6 +96,7 @@ describe('the calendar panel (9.58)', () => {
       <CalendarDeck
         label="Date of birth"
         value={value}
+        opensOn="2026-12-20"
         today="2026-12-20"
         min="1906-12-20"
         max="2026-12-20"
@@ -120,7 +116,6 @@ describe('the calendar panel (9.58)', () => {
 
   it('draws no day of the months around: their cells stay empty and hidden (O456)', () => {
     const out = deck('');
-    // December 2026: one empty cell before the 1st, ten after the 31st.
     expect(out.match(/<span class="d e" aria-hidden="true"><\/span>/g)).toHaveLength(11);
     expect(out).not.toContain('November 2026,');
     expect(out).not.toContain('January 2027,');
@@ -154,5 +149,85 @@ describe('the calendar panel (9.58)', () => {
 
   it('logs no React warning', () => {
     expect(errors).toEqual([]);
+  });
+});
+
+describe('where the calendar opens (9.58, O454, O531)', () => {
+  const monthShown = (field: ReactElement) => {
+    Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: noop,
+      removeEventListener: noop,
+    }));
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    act(() => root.render(field));
+    act(() => host.querySelector<HTMLButtonElement>('.dfld')?.click());
+    const names = Array.from(document.querySelectorAll('dialog [aria-label^="Choose "]'), (el) =>
+      el.getAttribute('aria-label'),
+    );
+    act(() => root.unmount());
+    host.remove();
+    return names;
+  };
+  const field = (value: string) => (
+    <DateField label="Date of birth" value={value} opensOn="1996-12-20" onChange={noop} />
+  );
+
+  it('opens an empty field on the day the caller names', () => {
+    expect(monthShown(field(''))).toEqual(['Choose month, December', 'Choose year, 1996']);
+  });
+
+  it('opens on the chosen date all the same', () => {
+    expect(monthShown(field('1994-03-12'))).toEqual(['Choose month, March', 'Choose year, 1994']);
+  });
+});
+
+describe('the disc behind the chosen day (9.58)', () => {
+  const CELL = 44;
+  const isShown = (el: Element) => el.closest('dialog')?.open === true;
+  const cellOf = (el: Element) =>
+    Array.from(el.parentElement?.querySelectorAll('.d') ?? []).indexOf(el);
+  const layout = (of: (el: Element) => number) =>
+    function (this: HTMLElement) {
+      return isShown(this) ? of(this) : 0;
+    };
+
+  it('sits on the chosen day when the calendar opens on it', () => {
+    Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+    vi.stubGlobal('matchMedia', () => ({
+      matches: false,
+      addEventListener: noop,
+      removeEventListener: noop,
+    }));
+    const box = HTMLElement.prototype;
+    vi.spyOn(box, 'offsetWidth', 'get').mockImplementation(layout(() => CELL));
+    vi.spyOn(box, 'offsetHeight', 'get').mockImplementation(layout(() => CELL));
+    vi.spyOn(box, 'offsetLeft', 'get').mockImplementation(layout((el) => (cellOf(el) % 7) * CELL));
+    vi.spyOn(box, 'offsetTop', 'get').mockImplementation(
+      layout((el) => Math.floor(cellOf(el) / 7) * CELL),
+    );
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    act(() => root.render(<DateField label="Date of birth" value="1994-03-12" onChange={noop} />));
+    act(() => host.querySelector<HTMLButtonElement>('.dfld')?.click());
+    const disc = document.querySelector<HTMLElement>('.disc');
+    const day = document.querySelector<HTMLElement>('.d.sel');
+    expect(day?.textContent).toBe('12');
+    expect(disc?.style.opacity).toBe('1');
+    expect(disc?.style.transform).toBe(
+      `translate(${String((day?.offsetLeft ?? 0) + 2)}px,${String((day?.offsetTop ?? 0) + 2)}px)`,
+    );
+    act(() => root.unmount());
+    host.remove();
   });
 });

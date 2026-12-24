@@ -20,22 +20,15 @@ type DateFieldProps = {
   value: string;
   onChange: (isoDate: string) => void;
   error?: string | null;
-  /** Native only: the web field's line is the date in words and the age (9.58, O453). */
   hint?: string | null;
   helper?: string | undefined;
   required?: boolean;
-  /** Latest allowed day; later days are dimmed and cannot be picked. */
   maxDate?: string;
   /** Earliest allowed day; also where the year list starts (about 120 years back by default). */
   minDate?: string;
+  opensOn?: string;
 };
 
-/**
- * Web: the kit date field in Glass Deck (shared design.md 9.58; O117, O118, O452 to O456). The field well as one
- * button, the date day first, a calendar icon; under it the date in words and the age once chosen, or the error in
- * its place. It opens the calendar panel: a sheet under 1024, a popover under the field from there. Native keeps
- * the F5 look: `date-field.native.tsx`.
- */
 export const DateField = ({
   label,
   value,
@@ -46,6 +39,7 @@ export const DateField = ({
   required = false,
   maxDate,
   minDate,
+  opensOn,
 }: DateFieldProps) => {
   const id = useId();
   const f = useDeckDateField({ value, onChange, minDate, maxDate });
@@ -108,6 +102,7 @@ export const DateField = ({
           up={f.up}
           reduced={f.reduced}
           value={value}
+          opensOn={opensOn ?? f.panel.today}
           today={f.panel.today}
           min={f.panel.min}
           max={f.panel.max}
