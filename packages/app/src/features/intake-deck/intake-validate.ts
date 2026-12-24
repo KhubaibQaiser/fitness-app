@@ -47,11 +47,11 @@ export const withNameTooLong = (errors: IntakeErrors, v: IntakeValues): IntakeEr
   return name === undefined ? errors : { ...errors, name };
 };
 
-const heightProblem = (v: IntakeValues): string | undefined => {
-  const { bad } = checkedIntakeHeight(v);
+const heightProblem = (v: IntakeValues, prefs: UnitPrefs): string | undefined => {
+  const { bad } = checkedIntakeHeight(v, prefs);
   if (bad.length === 0) return undefined;
   if (bad.length === 1 && bad[0] === 'inches') return INCHES_SENTENCE;
-  const { from, to } = HEIGHT_ENDS[v.heightUnit];
+  const { from, to } = HEIGHT_ENDS[prefs.height];
   return `Enter a height between ${from} and ${to}`;
 };
 
@@ -74,7 +74,7 @@ export const validateIntakeStep = (
     if (v.email.trim() !== '' && !isEmail(v.email)) e.email = 'Enter a valid email';
   }
   if (step === 2) {
-    const height = heightProblem(v);
+    const height = heightProblem(v, prefs);
     if (height !== undefined) e.height = height;
     const kg = intakeWeightKg(v, prefs);
     if (kg === null || kg < 20 || kg > 400) {

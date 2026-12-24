@@ -13,7 +13,7 @@ const some = (part: object) => Object.keys(part).length > 0;
 
 export const intakeToDraft = (v: IntakeValues, prefs: UnitPrefs): IntakeDraftData => {
   const [name, dob, phone, email] = [v.name, v.dob, v.phone, v.email].map((t) => t.trim());
-  const heightCm = intakeHeightCm(v);
+  const heightCm = intakeHeightCm(v, prefs);
   const weightKg = intakeWeightKg(v, prefs);
   const targetWeightKg = intakeTargetKg(v, prefs);
   const conditions = parseConditions(v.conditions);
@@ -42,7 +42,6 @@ export const intakeToDraft = (v: IntakeValues, prefs: UnitPrefs): IntakeDraftDat
       ...(heightCm === null ? {} : { heightCm }),
       ...(v.activity === null ? {} : { activityLevel: ACTIVITY_FACTOR[v.activity] }),
       ...(some(medicalFlags) ? { medicalFlags } : {}),
-      intake: { heightDisplayUnit: v.heightUnit },
     },
     ...(some(vitals) ? { vitals } : {}),
     ...(some(goal) ? { goal } : {}),
@@ -69,11 +68,10 @@ export const intakeFromDraft = (
   today: Date,
 ): IntakeValues => {
   const { client = {}, vitals = {}, goal = {}, dietary = [] } = data;
-  const heightUnit = client.intake?.heightDisplayUnit ?? prefs.height;
   const weight = (kg: number | undefined) =>
     shown(kg === undefined ? null : formatWeight(kg, prefs.weight, DECIMALS));
   const values: IntakeValues = {
-    ...blankIntake(heightUnit),
+    ...blankIntake(),
     name: client.name ?? '',
     sex: client.sex ?? null,
     dob: client.dob !== undefined && isBirthDate(client.dob, today) ? client.dob : '',
@@ -96,7 +94,7 @@ export const intakeFromDraft = (
     if (cm !== undefined) values[key] = shown(formatLength(cm, prefs.length, DECIMALS));
   }
   if (client.heightCm === undefined) return values;
-  if (heightUnit === 'cm') return { ...values, heightCm: String(client.heightCm) };
+  if (prefs.height === 'cm') return { ...values, heightCm: String(client.heightCm) };
   const tenths = Math.round((client.heightCm / 2.54) * 10);
   const ft = Math.floor(tenths / 120);
   return { ...values, heightFt: String(ft), heightIn: String((tenths - ft * 120) / 10) };

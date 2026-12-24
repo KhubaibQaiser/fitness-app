@@ -32,7 +32,7 @@ export const intakeToCreate = (
       physicianClearanceRequired: clearance,
       signaturePngBase64,
     },
-    { ...prefs, height: v.heightUnit },
+    prefs,
     defaultCountry,
     signedAt,
   );

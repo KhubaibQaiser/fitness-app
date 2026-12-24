@@ -7,11 +7,11 @@ import { lowTargetProblem } from '../../lib/low-target-weight';
 import { resolveLengthCm, resolveWeightKg } from '../client-onboarding/validate-step';
 import type { IntakeMeasureKey, IntakeValues } from './intake-values';
 
-export const intakeHeightCm = (v: IntakeValues): number | null =>
-  resolveHeightCmInput(v.heightUnit, { cm: v.heightCm, ft: v.heightFt, inches: v.heightIn });
+export const intakeHeightCm = (v: IntakeValues, prefs: UnitPrefs): number | null =>
+  resolveHeightCmInput(prefs.height, { cm: v.heightCm, ft: v.heightFt, inches: v.heightIn });
 
-export const checkedIntakeHeight = (v: IntakeValues) =>
-  readHeight(v.heightUnit, { cm: v.heightCm, feet: v.heightFt, inches: v.heightIn });
+export const checkedIntakeHeight = (v: IntakeValues, prefs: UnitPrefs) =>
+  readHeight(prefs.height, { cm: v.heightCm, feet: v.heightFt, inches: v.heightIn });
 
 export const intakeWeightKg = (v: IntakeValues, prefs: UnitPrefs): number | null =>
   resolveWeightKg(v.weight, prefs);
@@ -19,7 +19,7 @@ export const intakeWeightKg = (v: IntakeValues, prefs: UnitPrefs): number | null
 export const intakeBody = (v: IntakeValues, prefs: UnitPrefs) => {
   const weightKg = intakeWeightKg(v, prefs);
   return {
-    heightCm: checkedIntakeHeight(v).cm,
+    heightCm: checkedIntakeHeight(v, prefs).cm,
     weightKg: weightKg === null || weightKg < 20 || weightKg > 400 ? null : weightKg,
   };
 };

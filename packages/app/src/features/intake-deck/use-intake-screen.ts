@@ -85,7 +85,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
 
   const [draft, setDraft] = useState<IntakeValues | null>(null);
   const isHidden = me.data === undefined || visit.isWaiting;
-  const values = isHidden || draft === null ? blankIntake(prefs.height) : draft;
+  const values = isHidden || draft === null ? blankIntake() : draft;
   const [step, setStep] = useState<IntakeStep>(1);
   const [reached, setReached] = useState<IntakeStep>(1);
   const [back, setBack] = useState(false);
@@ -125,7 +125,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const saving = useIntakeSave(
     visit,
     loading || failed ? null : bodyOf(values, step),
-    loading || failed ? null : bodyOf(blankIntake(prefs.height), 1),
+    loading || failed ? null : bodyOf(blankIntake(), 1),
     leaveGoneDraft,
   );
   if (
@@ -233,7 +233,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
 
   const edit = (patch: Partial<IntakeValues>, cleared: readonly IntakeFieldId[] = []) => {
     if (loading || isCreating) return;
-    setDraft((was) => ({ ...(was ?? blankIntake(prefs.height)), ...patch }));
+    setDraft((was) => ({ ...(was ?? blankIntake()), ...patch }));
     if (cleared.some((id) => errors[id] !== undefined)) {
       setErrors((was) => {
         const left = Object.entries(was).filter(([id]) => !cleared.some((c) => c === id));
