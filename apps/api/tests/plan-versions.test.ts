@@ -1900,6 +1900,23 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
     await okJson(res);
   });
 
+  it.each([
+    ['nothing, called JSON', { 'content-type': 'application/json' }, '', 400, 'MALFORMED_BODY'],
+    ['text', { 'content-type': 'text/plain' }, 'x', 415, 'UNSUPPORTED_MEDIA_TYPE'],
+  ])(
+    'tells a caller who sends %s for a new meal what is wrong',
+    async (_n, type, body, status, code) => {
+      const draft = await newDraft();
+      const res = await app.request(`/v1/meal-plans/${draft.plan.id}/days/1/meals/0/regenerate`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${tokenCoach}`, ...type },
+        body,
+      });
+      await expectRefused(res, status, code);
+      expect(await read(draft.plan.id)).toEqual(draft);
+    },
+  );
+
   it('removes one option of three when the same request arrives twice at the same time', async () => {
     const draft = await newDraft();
     await okJson(await addOption(draft));
