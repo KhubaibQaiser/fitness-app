@@ -149,6 +149,7 @@ describe('readInstructions', () => {
     ['Budget < Rs 500', 'Budget Rs 500'],
     ['Fat 60 <', 'Fat 60'],
     ['Fat 60 <=', 'Fat 60'],
+    ['protein =< carbs', 'protein carbs'],
     ['Swap 2 roti > 1 naan', 'Swap 2 roti over 1 naan'],
     ['protein >carbs, fat< protein, a<b', 'protein carbs, fat protein, a b'],
     ['rice -> roti, naan --> roti, tea => milk', 'rice - roti, naan -- roti, tea = milk'],
