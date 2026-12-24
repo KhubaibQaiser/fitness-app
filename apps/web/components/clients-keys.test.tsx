@@ -112,6 +112,16 @@ describe('the roster keys with focus in the search (design 8.2)', () => {
     expect(press('/').defaultPrevented).toBe(false);
     expect(on.onSearch).not.toHaveBeenCalled();
   });
+  it('leaves the keys of an open sheet alone', () => {
+    const { on, press } = mount(false, true);
+    const sheet = document.body.appendChild(document.createElement('div'));
+    sheet.setAttribute('aria-modal', 'true');
+    const button = sheet.appendChild(document.createElement('button'));
+    expect(press('ArrowDown', button).defaultPrevented).toBe(false);
+    expect(press('/', button).defaultPrevented).toBe(false);
+    expect(on.onStep).not.toHaveBeenCalled();
+    expect(on.onSearch).not.toHaveBeenCalled();
+  });
   it('with nothing focused, Enter opens and "/" goes to the search', () => {
     const { on, press } = mount();
     press('Enter', document.body);

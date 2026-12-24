@@ -2,7 +2,6 @@
 
 import { IntakeIcon } from './intake-icon';
 
-/** A chip (design 5.9): a toggle with `aria-pressed`; pressed, the lens fill and a check that opens before the word. */
 export const IntakeChip = ({
   label,
   on,

@@ -22,6 +22,16 @@ export type Principal = {
   readonly currencyPref: CurrencyCode | null;
 };
 
+export class NoLiveAccountError extends Error {
+  constructor(
+    readonly userId: string,
+    reason: string,
+  ) {
+    super(reason);
+    this.name = 'NoLiveAccountError';
+  }
+}
+
 /**
  * Resolve a principal for a specific user — per-request, no process-global cache.
  * Callers must pass a verified userId from a JWT (or equivalent).
@@ -41,7 +51,7 @@ export const resolvePrincipal = async (db: Db, userId: string): Promise<Principa
     .from(s.users)
     .where(and(eq(s.users.id, userId), isNull(s.users.deletedAt)))
     .limit(1);
-  if (!user) throw new Error(`user not found: ${userId}`);
+  if (!user) throw new NoLiveAccountError(userId, `user not found: ${userId}`);
 
   // Each row carries its own organization's name, joined on that membership's `orgId` and nothing else:
   // the row that sets the principal's org id is the row that names it. No caller input reaches the join.
@@ -57,7 +67,12 @@ export const resolvePrincipal = async (db: Db, userId: string): Promise<Principa
     .where(and(eq(s.memberships.userId, user.userId), isNull(s.memberships.revokedAt)));
   const first = membershipRows[0];
   // An inner join: a membership whose organization row is missing comes back as no row, and fails here.
-  if (!first) throw new Error(`memberships, or their organization, missing for user ${userId}`);
+  if (!first) {
+    throw new NoLiveAccountError(
+      userId,
+      `memberships, or their organization, missing for user ${userId}`,
+    );
+  }
 
   const [coach] = await db
     .select({ coachId: s.coaches.id })

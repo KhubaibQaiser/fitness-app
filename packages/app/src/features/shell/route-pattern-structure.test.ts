@@ -93,7 +93,7 @@ describe('the shell structure of each route pattern', () => {
     [
       '/settings/meal-planner',
       '/settings',
-      'old',
+      'deck',
       true,
       'Meal planner',
       ['Account', 'Meal planner'],

@@ -59,10 +59,8 @@ export const clientDietaryProfiles = pgTable(
 /**
  * Coach-scoped Layer-3 narration override (ADR-0015 D2) — versioned,
  * one active row per coach, mirroring `clientDietaryProfiles` above exactly.
- * `richText` stores the raw markdown-subset string a coach typed (not a
- * bespoke JSON doc — there is no separate document model to keep in sync);
- * `plainText` is the sanitized, markdown-stripped string actually threaded
- * into `narrate.ts` as `AiConfig.coachAddendum`. Both are written only by
+ * `plainText` is the sanitized string actually threaded
+ * into `narrate.ts` as `AiConfig.coachAddendum`. Both texts are written only by
  * `saveInstructions`, already sanitized — never re-sanitized on read.
  */
 export const coachMealInstructions = pgTable(

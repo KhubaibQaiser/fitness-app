@@ -18,7 +18,6 @@ const RATES = GOAL_RATE_OPTIONS.map((o) => ({ id: o.value, label: o.label }));
 export type GdGoalProps = {
   /** The shipped pace control's view, or null while there are no body details. */
   pace: PaceControlView | null;
-  /** The chosen goal; null while none is (the intake starts with nothing chosen, intake 5.6). */
   preset: GoalPreset | null;
   /** A goal was chosen; the screen resets the pace to Standard and clears a custom target. */
   onPreset: (preset: GoalPreset) => void;
@@ -33,17 +32,13 @@ export type GdGoalProps = {
   emptyHint: string;
   /** From 1024: the choices at 14 px and the value line at 16 (shared 9.42). */
   desktop: boolean;
-  /** The screen's own goal choice in place of the shared one (the intake's can start empty, intake 5.6). */
   choice?: ReactNode;
-  /** Drawn between the goal choice and "Pace" (the intake's Target weight, intake 5.8). */
   field?: ReactNode;
   foot?: ReactNode;
-  /** The helper never turns into the warning; the screen says it in a banner (intake 5.8). */
   calm?: boolean;
-  /** The heading carries the required mark (intake 4). */
   required?: boolean;
-  /** No value line at all while there is no pace, where the shared part keeps its space (intake 5.8). */
   hideEmptyValue?: boolean;
+  holdsAtMaintain?: boolean;
 };
 
 /**
@@ -66,8 +61,9 @@ export const GdGoal = ({
   calm = false,
   required = false,
   hideEmptyValue = false,
+  holdsAtMaintain = false,
 }: GdGoalProps) => {
-  const g = useGdGoal({ pace, preset, weightUnit, emptyHint, calm });
+  const g = useGdGoal({ pace, preset, weightUnit, emptyHint, calm, holdsAtMaintain });
   const size = desktop ? 14 : 13;
   return (
     <GdWellSection icon="target" title="Goal" required={required}>
