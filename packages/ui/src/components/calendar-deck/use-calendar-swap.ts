@@ -6,12 +6,6 @@ export type DeckShown = { view: DeckView; y: number; m: number };
 
 export const deckShownKey = (s: DeckShown): string => `${s.view}:${s.y}:${s.m}`;
 
-/**
- * What the body draws, a step behind what it should show (9.58 motion): when the view or the month changes, the
- * old body leaves over 100 ms (`out-{dir}`), then the new one arrives on the layout spring (`in-{dir}`). A month
- * slides (dir 1 later, -1 earlier); a view changes by scale (dir 0). Under reduced motion it swaps at once with a
- * fade. A change during the leave waits for it and then shows the latest.
- */
 export const useCalendarSwap = (target: DeckShown, reduced: boolean) => {
   const [shown, setShown] = useState(target);
   const [motion, setMotion] = useState('');

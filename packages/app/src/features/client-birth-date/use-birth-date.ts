@@ -8,7 +8,7 @@ import { useSaveBirthDateHeld } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
 import { ageOn } from '../../lib/age-on';
 import { formatDateWithYear } from '../../lib/format/dates';
-import { isUnanswered } from '../task-form/task-form-unanswered';
+import { mayBeSaved } from '../task-form/task-form-unanswered';
 import {
   birthDateCheck,
   birthDateSavedFirst,
@@ -126,7 +126,7 @@ export const useBirthDate = ({
       finish(await request(change));
     } catch (error) {
       console.error('[client.birthDate] failed', { clientId, error });
-      if (!isUnanswered(error, wasOnline)) {
+      if (!mayBeSaved(error, wasOnline)) {
         fail(`${NOT_SAVED} ${refusalWords(error)}`);
         return;
       }

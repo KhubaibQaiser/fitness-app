@@ -49,7 +49,6 @@ describe('the Glass Deck calendar (shared design 9.58)', () => {
   });
 
   it('draws only the month’s own days: the neighbours’ cells stay empty (O456)', () => {
-    // December 2026 starts on a Tuesday: one empty cell, then 31 days, then ten empty cells.
     const grid = calendarDeckGrid(2026, 11);
     expect(grid).toHaveLength(42);
     expect(grid[0]).toBeNull();
@@ -94,7 +93,6 @@ describe('the Glass Deck calendar (shared design 9.58)', () => {
       x: 120,
       above: true,
     });
-    // Right to left the panel's start edge (its right) sits on the field's.
     expect(calendarDeckPlace(field, 366, 1000, true, 1440).x).toBe(444);
     const link = { ...field, x: 1239, width: 127 };
     expect(calendarDeckPlace(link, 366, 1000, false, 1440).x).toBe(1084);
