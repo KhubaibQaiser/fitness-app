@@ -87,13 +87,23 @@ test('a finger on the card scrolls a short window and does not skip the client',
 }) => {
   const page = await browser.newPage({ hasTouch: true, isMobile: true });
   await openToday(page, 844, 390);
-  const client = await page.context().newCDPSession(page);
-  await client.send('Input.synthesizeScrollGesture', {
-    x: 422,
-    y: 280,
-    yDistance: -200,
-    gestureSourceType: 'touch',
-  });
+  const finger = { x: 422, y: 280 };
+  await expect
+    .poll(() =>
+      page.evaluate(({ x, y }) => {
+        const under = document.elementsFromPoint(x, y);
+        return under.some((el) => getComputedStyle(el).touchAction === 'pan-y');
+      }, finger),
+    )
+    .toBe(true);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [finger] });
+  for (let y = finger.y - 10; y >= 80; y -= 10)
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x: finger.x, y }],
+    });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await expect
     .poll(() => page.locator('[data-gd-scroll]').evaluate((el) => el.scrollTop))
     .toBeGreaterThan(100);
