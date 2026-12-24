@@ -378,6 +378,10 @@ export const useCompleteCheckIn = (clientId: string) => {
     mutationFn: (input: Parameters<typeof api.checkIns.complete>[1]) =>
       api.checkIns.complete(clientId, input),
     onSuccess: () => invalidateClient(queryClient, clientId),
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409)
+        invalidateClient(queryClient, clientId);
+    },
   });
 };
 
