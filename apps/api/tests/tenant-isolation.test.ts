@@ -7,7 +7,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } from '@gymos/core';
 import { schema, seed, type Db } from '@gymos/db';
-import { listClients } from '@gymos/modules/coaching';
+import { listClients, resolveClientScope } from '@gymos/modules/coaching';
 import { hashPassword, resetPrincipalCache } from '@gymos/modules/identity';
 import {
   getManifestForOrg,
@@ -195,16 +195,29 @@ describe('tenant isolation', () => {
   });
 
   it('module-level listClients filters by org when orgWide', async () => {
-    const items = await listClients(db, {
-      scope: {
-        userId: 'x',
-        orgId,
-        orgWide: true,
-        outletIds: [],
-        assignedClientIds: [],
-      },
-      orgId,
-    });
+    const orgWideScope = (ofOrg: string) => {
+      const scope = resolveClientScope(
+        {
+          coachId: null,
+          orgId: ofOrg,
+          actor: {
+            userId: 'x',
+            roles: ['ORG_ADMIN'],
+            scope: {
+              userId: 'x',
+              orgId: ofOrg,
+              orgWide: true,
+              outletIds: [],
+              assignedClientIds: [],
+            },
+          },
+        },
+        'all',
+      );
+      if (!scope.ok) throw new Error('scope refused');
+      return scope.value;
+    };
+    const items = await listClients(db, { scope: orgWideScope(orgId) });
     expect(items.some((i) => i.name === 'Secret Other Client')).toBe(false);
 
     const [other] = await db
@@ -213,16 +226,7 @@ describe('tenant isolation', () => {
       .where(eq(schema.organizations.name, 'Other Gym Chain'))
       .limit(1);
     if (!other) throw new Error('other org missing');
-    const foreign = await listClients(db, {
-      scope: {
-        userId: 'x',
-        orgId: other.id,
-        orgWide: true,
-        outletIds: [],
-        assignedClientIds: [],
-      },
-      orgId: other.id,
-    });
+    const foreign = await listClients(db, { scope: orgWideScope(other.id) });
     expect(foreign.some((i) => i.name === 'Secret Other Client')).toBe(true);
     expect(foreign.some((i) => i.name === 'Adnan (Demo)')).toBe(false);
   });
