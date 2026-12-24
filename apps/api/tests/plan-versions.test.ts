@@ -2016,6 +2016,25 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
     },
   );
 
+  it('makes one plan for a repeated request, also from a page that still sends the older key', async () => {
+    const { plan } = await newDraft();
+    const ask = () =>
+      app.request(`${versionsUrl(plan.clientId)}/generate`, {
+        method: 'POST',
+        headers: {
+          authorization: `Bearer ${tokenCoach}`,
+          'content-type': 'application/json',
+          'idempotency-key': `generate-${plan.id}`,
+        },
+        body: JSON.stringify({ idempotencyKey: `older-${plan.id}` }),
+      });
+    const first = await ask();
+    const again = await ask();
+    expect([first.status, again.status]).toEqual([200, 200]);
+    expect(again.headers.get('x-idempotent-replay')).toBe('true');
+    expect(await again.json()).toEqual(await first.json());
+  });
+
   it('removes one option of three when the same request arrives twice at the same time', async () => {
     const draft = await newDraft();
     await okJson(await addOption(draft));
@@ -2110,10 +2129,7 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
   describe.each([
     [
       'a new plan',
-      (plan: Plan) =>
-        call(tokenCoach, `${versionsUrl(plan.plan.clientId)}/generate`, {
-          idempotencyKey: `rules-${plan.plan.id}`,
-        }),
+      (plan: Plan) => call(tokenCoach, `${versionsUrl(plan.plan.clientId)}/generate`, {}),
     ],
     [
       "a check-in's adjustment",

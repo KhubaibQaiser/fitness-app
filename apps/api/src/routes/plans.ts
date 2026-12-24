@@ -206,7 +206,6 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         mealCount: body.mealCount,
         ...(body.title !== undefined ? { title: body.title } : {}),
         ...(body.override !== undefined ? { override: body.override } : {}),
-        ...(body.idempotencyKey !== undefined ? { idempotencyKey: body.idempotencyKey } : {}),
       });
       if (!result.ok) {
         if (result.error.code === 'CLIENT_NOT_FOUND') {

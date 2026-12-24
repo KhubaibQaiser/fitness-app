@@ -472,52 +472,35 @@ describe('usePlanDeck: a new plan after a discarded draft', () => {
     expect(again.planName.value).toBe('');
     expect(again.gate.value).toBe('');
     again.onGenerate();
-    expect(Object.keys(m.generate.mutate.mock.lastCall?.[0] as object)).toEqual(['idempotencyKey']);
+    expect(m.generate.mutate).toHaveBeenLastCalledWith({});
   });
 });
 
-describe('usePlanDeck: a retried generate never makes a second draft (owner, PR 440)', () => {
+describe('usePlanDeck: Try again asks for the same plan (owner, PR 440)', () => {
   beforeEach(() => {
     m.detail = q({ ...detail, plans: [] });
   });
-  const keyOf = (call: number) =>
-    (m.generate.mutate.mock.calls[call]?.[0] as { idempotencyKey?: string }).idempotencyKey;
-  it('Try again after a lost answer sends the same key; a new name is a new request', () => {
+  const asked = () => m.generate.mutate.mock.calls.map(([input]) => input as unknown);
+  it('after a lost answer it sends the same request, and a new name goes with the next one', () => {
     hook().onGenerate();
     m.generate.error = new TypeError('Failed to fetch');
     hook().onRetryGenerate();
-    expect(keyOf(0)).toEqual(expect.any(String));
-    expect(keyOf(1)).toBe(keyOf(0));
     m.generate.error = null;
     hook().planName.set('Ramadan plan');
     hook().onGenerate();
-    expect(keyOf(2)).not.toBe(keyOf(0));
+    expect(asked()).toEqual([{}, {}, { title: 'Ramadan plan' }]);
   });
-  it('a new override reason is a new request too, and its Try again keeps that key', () => {
+  it('it keeps the override reason', () => {
     hook().onGenerate();
     m.generate.error = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'Safety gate');
     hook().gate.set('Cleared by a physician letter');
     hook().onOverride();
-    expect(keyOf(1)).not.toBe(keyOf(0));
     m.generate.error = new TypeError('Failed to fetch');
     hook().onRetryGenerate();
-    expect(keyOf(2)).toBe(keyOf(1));
+    const reason = 'Cleared by a physician letter';
+    expect(asked()).toEqual([{}, { reason }, { reason }]);
   });
-  it('after a generate succeeds, the next one is a new request', () => {
-    hook().onGenerate();
-    // The draft arrived and was read: the finished request is let go.
-    m.generate.isSuccess = true;
-    m.detail = q(detail);
-    m.plan = q(filled);
-    m.drift = q(freshDrift);
-    hook();
-    commit();
-    m.generate.isSuccess = false;
-    m.detail = q({ ...detail, plans: [] });
-    hook().onGenerate();
-    expect(keyOf(1)).not.toBe(keyOf(0));
-  });
-  it('a lost answer whose draft arrived is let go too: name, reason, key and error (Review K, 648-1)', () => {
+  it('a lost answer whose draft arrived is let go too: name, reason and error (Review K, 648-1)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     hook().planName.set('Ramadan plan');
     hook().gate.set('Cleared by a physician letter');
@@ -534,8 +517,7 @@ describe('usePlanDeck: a retried generate never makes a second draft (owner, PR 
     m.detail = q({ ...detail, plans: [] });
     expect(hook()).toMatchObject({ planName: { value: '' }, gate: { value: '' } });
     hook().onGenerate();
-    expect(keyOf(1)).not.toBe(keyOf(0));
-    expect(m.generate.mutate.mock.calls[1]?.[0]).not.toHaveProperty('reason');
+    expect(asked()[1]).toEqual({});
   });
 });
 

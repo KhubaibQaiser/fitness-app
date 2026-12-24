@@ -1055,6 +1055,16 @@ describe('contracts client — the same save again (O544)', () => {
     }) as unknown as typeof fetch;
   });
 
+  it('makes one plan for "Generate" and its "Try again", and another for a new name', async () => {
+    answers = [lost];
+    const generate = (body: { title?: string }) => api.plans.generate('c1', body);
+    await expect(generate({})).rejects.toThrow('Failed to fetch');
+    await generate({});
+    await generate({ title: 'Ramadan plan' });
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[1]);
+  });
+
   it.each([
     ['the connection dropped', lost],
     ['the answer stopped halfway', cutShort],

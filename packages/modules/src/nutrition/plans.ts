@@ -102,8 +102,6 @@ export type GenerateOptions = {
   /** The plan's name, set before the first look (Plan design 10.2 item 5). */
   title?: string;
   ai: AiConfig;
-  /** Client-supplied key; same key+client SUCCEEDED within 24h returns that plan. */
-  idempotencyKey?: string;
 };
 
 /** Safety gates run in code, before anything else (spec §11). */
@@ -366,33 +364,6 @@ export const generatePlan = async (
   const [client] = await db.select().from(s.clients).where(eq(s.clients.id, clientId)).limit(1);
   if (!client) return err({ code: 'CLIENT_NOT_FOUND' });
 
-  // Idempotent replay: same key + client with SUCCEEDED generation in 24h.
-  if (options.idempotencyKey !== undefined && options.idempotencyKey.length > 0) {
-    const since = iso(DateTime.utc().minus({ hours: 24 }));
-    const [prior] = await db
-      .select({
-        id: s.planGenerations.id,
-        planId: s.planGenerations.planId,
-      })
-      .from(s.planGenerations)
-      .where(
-        and(
-          eq(s.planGenerations.clientId, clientId),
-          eq(s.planGenerations.status, 'SUCCEEDED'),
-          gte(s.planGenerations.createdAt, since),
-          sql`${s.planGenerations.config}->>'idempotencyKey' = ${options.idempotencyKey}`,
-        ),
-      )
-      .orderBy(desc(s.planGenerations.createdAt))
-      .limit(1);
-    if (prior?.planId) {
-      const withItems = await getPlanWithItems(db, prior.planId);
-      if (withItems) {
-        return ok({ ...withItems, generationId: prior.id });
-      }
-    }
-  }
-
   const overQuota = await quotaExceeded(db, manifest);
   if (overQuota) return err(overQuota);
 
@@ -490,10 +461,7 @@ export const generatePlan = async (
         restrictionCodes: restrictions.map((r) => r.code),
         ...(options.checkInId !== undefined ? { checkInId: options.checkInId } : {}),
       },
-      config: {
-        ...generationConfig(manifest, options.ai, mealCount),
-        idempotencyKey: options.idempotencyKey ?? null,
-      },
+      config: generationConfig(manifest, options.ai, mealCount),
       ...(options.override
         ? {
             override: { byUserId: principal.userId, reason: options.override.reason, at: nowIso() },

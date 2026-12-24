@@ -372,7 +372,6 @@ export const generateBody = z.object({
   title: z.string().max(50).optional().openapi({
     description: "The plan's name, set before the first look; blank is no name.",
   }),
-  idempotencyKey: z.string().min(8).max(128).optional(),
 });
 
 export const replaceMealsBody = z.object({

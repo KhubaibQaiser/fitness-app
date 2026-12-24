@@ -859,8 +859,6 @@ export const api = {
         override?: { reason: string };
         mealCount?: 3 | 4 | 5;
         title?: string;
-        /** One per generate the coach asks for, kept on its retries: a succeeded one is replayed, never repeated. */
-        idempotencyKey?: string;
       },
     ) =>
       request<T.PlanWithItems & { generationId: string }>(

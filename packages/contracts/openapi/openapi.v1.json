@@ -5898,11 +5898,6 @@
                     "type": "string",
                     "maxLength": 50,
                     "description": "The plan's name, set before the first look; blank is no name."
-                  },
-                  "idempotencyKey": {
-                    "type": "string",
-                    "minLength": 8,
-                    "maxLength": 128
                   }
                 }
               }
