@@ -287,7 +287,7 @@ export const useCheckInScreen = ({
     }
     const isEdit = mode === 'edit';
     if (offline) {
-      form.setFailure(saveFailure(null, isEdit ? 'edit' : 'form', true));
+      form.fail(saveFailure(null, isEdit ? 'edit' : 'form', true, form.unclear));
       later(() => primaryRef.current?.focus(), 0);
       return;
     }
@@ -299,7 +299,7 @@ export const useCheckInScreen = ({
     setSay(isEdit ? 'Re-running.' : 'Analyzing.');
     const fail = (f: CheckInFailure) => {
       form.setPhase('idle');
-      form.setFailure(f);
+      form.fail(f);
       setAlert(`${f.title} ${f.sentence}`);
       later(() => primaryRef.current?.focus(), 0);
       // The alert comes to rest clear of the bar once the pane has its new height (4.1).
@@ -321,7 +321,7 @@ export const useCheckInScreen = ({
         showCompleted(dueId, newBody);
         return;
       }
-      fail(saveFailure(error, isEdit ? 'edit' : 'form', !onlineManager.isOnline()));
+      fail(saveFailure(error, isEdit ? 'edit' : 'form', false, form.unclear));
       if (!isEdit) target.refused(error);
     };
     const onAnswer = (data: { checkInId: string; verdict: Verdict }) => {
@@ -434,7 +434,7 @@ export const useCheckInScreen = ({
         });
         setApplyPhase('idle');
         if (shownRef.current !== askedFor) return;
-        const words = applyFailure(error);
+        const words = applyFailure(error, applyError);
         setApplyError(words);
         setAlert(words);
       },
@@ -529,7 +529,7 @@ export const useCheckInScreen = ({
     later: around.later === null ? null : () => show(around.later?.id ?? '', 1),
     /** The check-in that was already completed. */
     openSaved: (id: string) => {
-      form.setFailure(null);
+      form.clearFailure();
       show(id, 1);
     },
     /** The routes "Log vitals" and "Open draft" go to; the action row prefetches the one it shows (O400). */

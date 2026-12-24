@@ -1,4 +1,5 @@
 import { ApiError } from '@gymos/contracts';
+import { lostSaveCause } from '../../api/lost-save';
 
 /**
  * A coach's note as stored (the owner's ruling, 2026-12-11): HTML written by the react-native-enriched-html
@@ -78,6 +79,17 @@ export const linkProblem = (address: string): string => (isSafeLink(address) ? '
 /** The API refused the note's text (an unsafe link, a control character, nothing left once cleaned). */
 export const isRefusedNote = (error: unknown): boolean =>
   error instanceof ApiError && error.status === 422 && error.code === 'NOTE_REFUSED';
+
+const NOTE_FAILED = "Couldn't save the note. Check your connection, then save again.";
+const NOTE_MAY_BE_SAVED = 'The note may be saved. Look at the notes before you save it again.';
+const NOTE_REFUSED = 'Use only http, https or mailto links. Then save.';
+
+export const noteFailureWords = (error: unknown, sent: boolean, shown = ''): string => {
+  if (isRefusedNote(error)) return NOTE_REFUSED;
+  const cause = sent ? lostSaveCause(error) : null;
+  if (cause !== null) return `${cause} ${NOTE_MAY_BE_SAVED}`;
+  return shown.endsWith(NOTE_MAY_BE_SAVED) ? shown : NOTE_FAILED;
+};
 
 /** The log context for a failed save: the operation, client, status and code, never the note's text. */
 export const noteFailure = (clientId: string, error: unknown) => {
