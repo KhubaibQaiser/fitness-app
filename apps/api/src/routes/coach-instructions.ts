@@ -4,7 +4,7 @@ import {
   saveInstructions,
   type InstructionsError,
 } from '@gymos/modules/nutrition';
-import { json, problemDocs, type GymosApp } from '../http';
+import { json, jsonBody, problemDocs, type GymosApp } from '../http';
 import { ProblemError } from '../problems';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
@@ -45,7 +45,7 @@ export const registerCoachInstructionsRoutes = (app: GymosApp, bind: RouteBind):
       method: 'put',
       path: '/v1/me/meal-instructions',
       operationId: 'putMealInstructions',
-      request: { body: json(dto.putMealInstructionsBody) },
+      request: { body: jsonBody(dto.putMealInstructionsBody) },
       responses: {
         200: { description: 'Saved coach meal instructions', ...json(dto.anyObject) },
         ...problemDocs(422),

@@ -1,14 +1,17 @@
 import { z } from '@hono/zod-openapi';
 import { RELIGIOUS_CODES } from '@gymos/core/nutrition';
 import {
+  isMeasuredAtInRange,
+  isSignedAtInRange,
   PROGRESS_LIMIT,
   ROSTER_PAGE_SIZE,
   ROSTER_PLAN_STATUSES,
   ROSTER_SORTS,
   ROSTER_STATUS_FILTERS,
 } from '@gymos/modules/coaching';
-import { MAX_PORTION_GRAMS } from '@gymos/modules/nutrition';
+import { isKnownRestriction, MAX_PORTION_GRAMS } from '@gymos/modules/nutrition';
 import { CURRENCY_CODES, LOCALE_CODES } from '@gymos/modules/tenancy';
+import { unknownFoodRuleCode } from './problems';
 
 /** Request/response DTOs — the OpenAPI contract source. */
 
@@ -25,7 +28,9 @@ export const macroTargetsSchema = z.object({
 
 const clientIntakeObject = z.object({
   signaturePngBase64: z.string().min(40).max(2_000_000),
-  signedAt: z.string().min(1).max(64),
+  signedAt: z.iso
+    .datetime({ offset: true, abort: true })
+    .refine(isSignedAtInRange, 'Must be at most 24 hours ahead and at most 1 year ago'),
   heightDisplayUnit: z.enum(['cm', 'ft_in']).optional(),
 });
 
@@ -141,7 +146,19 @@ export const onboardClientBody = z.object({
     bodyFatPct: z.number().min(2).max(70).optional(),
     targetKcal: z.number().int().min(800).max(8000).optional(),
   }),
-  dietary: z.array(restrictionSchema).max(50).optional(),
+  dietary: z
+    .array(
+      restrictionSchema.superRefine((restriction, ctx) => {
+        if (isKnownRestriction(restriction)) return;
+        ctx.addIssue({
+          code: 'custom',
+          path: ['code'],
+          message: unknownFoodRuleCode(restriction.code),
+        });
+      }),
+    )
+    .max(50)
+    .optional(),
   draftId: z.uuid().optional().openapi({
     description:
       "The intake draft this finishes. It is deleted with the create and the client takes its id, so one draft makes one client. Any id that is not a live draft of the signed-in coach's answers 409 `DRAFT_GONE` and creates nothing.",
@@ -253,7 +270,10 @@ export const intakeDraftList = z
   .openapi('IntakeDraftList', { description: "The signed-in coach's drafts, newest save first." });
 
 export const recordVitalsBody = z.object({
-  recordedAt: z.iso.datetime({ offset: true }).optional(),
+  recordedAt: z.iso
+    .datetime({ offset: true, abort: true })
+    .refine(isMeasuredAtInRange, 'Must be at most 5 minutes ahead and at most 10 years ago')
+    .optional(),
   weightKg: z.number().min(20).max(400).optional(),
   bodyFatPct: z.number().min(2).max(70).optional(),
   muscleMassKg: z.number().min(5).max(120).optional(),
@@ -271,6 +291,11 @@ export const recordVitalsBody = z.object({
   bpDiastolic: z.number().int().min(30).max(180).optional(),
   notes: z.string().max(2000).optional(),
 });
+
+export const newVitalsBody = recordVitalsBody.refine(
+  ({ recordedAt: _, ...readings }) => Object.values(readings).some((value) => value !== undefined),
+  'Enter at least one reading or a note',
+);
 
 export const previewDietaryBody = z.object({
   restrictions: z.array(restrictionSchema).max(50),
@@ -448,9 +473,7 @@ export const loginBody = z.object({
   email: z.email().max(320),
   password: z.string().min(8).max(200),
 });
-export const refreshBody = z.object({
-  refreshToken: z.string().min(16).max(500).optional(),
-});
+export const refreshBody = z.object({ refreshToken: z.string().optional() }).nullable();
 
 export const signupCoachStartBody = z.object({
   name: z.string().trim().min(1).max(120),

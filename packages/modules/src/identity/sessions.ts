@@ -133,7 +133,10 @@ export const rotateSessionByToken = async (
   if (!owner) return { kind: 'invalid' };
 
   return db.transaction(async (tx): Promise<RotateOutcome> => {
-    if ((await lockUser(tx, owner.userId)) === undefined) return { kind: 'invalid' };
+    if ((await lockUser(tx, owner.userId)) === undefined) {
+      await endLiveSessions(tx, owner.userId);
+      return { kind: 'invalid' };
+    }
     const now = nowIso();
 
     const [row] = await tx

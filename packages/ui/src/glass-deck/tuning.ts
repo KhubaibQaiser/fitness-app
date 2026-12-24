@@ -75,8 +75,8 @@ export const GLASS_BLUR_BASE = {
   near: { px: 40, saturation: 1.7 },
 } as const satisfies Record<'mid' | 'near', GlassBlur>;
 
-/** The tints the tuner scales (its list `T`); `veil` and `bar` are not tuned. */
-const TUNED_TINTS = ['g1', 'gd2', 'g2', 'g2f', 'g3', 'thumb', 'field'] as const;
+/** The tints the tuner scales (its list `T`); `g3`, `veil` and `bar` are not tuned (O265, O549). */
+const TUNED_TINTS = ['g1', 'gd2', 'g2', 'g2f', 'thumb', 'field'] as const;
 
 const RGBA = /^rgba\((\d+),(\d+),(\d+),([\d.]+)\)$/;
 
