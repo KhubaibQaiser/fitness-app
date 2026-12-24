@@ -108,6 +108,8 @@ describe('what the sheet says when a note is not confirmed (O577)', () => {
   it.each([
     ['the connection dropped', new TypeError('Failed to fetch')],
     ['the time ran out', new DOMException('signal timed out', 'TimeoutError')],
+    ['a gateway answered 502', new ApiError(502, 'UNKNOWN', 'Bad Gateway')],
+    ['a gateway answered 504', new ApiError(504, 'UNKNOWN', 'Gateway Timeout')],
   ])('no answer after sending (%s): it may be saved', (_name, error) => {
     expect(noteFailureWords(error, true)).toBe(
       "The server didn't answer. The note may be saved. Look at the notes before you save it again.",
@@ -119,6 +121,7 @@ describe('what the sheet says when a note is not confirmed (O577)', () => {
   });
   it("a real error answer keeps today's words", () => {
     expect(noteFailureWords(new ApiError(500, 'INTERNAL', 'x'), true)).toBe(NOT_SAVED);
+    expect(noteFailureWords(new ApiError(503, 'UNAVAILABLE', 'x'), true)).toBe(NOT_SAVED);
     expect(noteFailureWords(new ApiError(422, 'NOTE_REFUSED', 'x'), true)).toBe(
       'Use only http, https or mailto links. Then save.',
     );

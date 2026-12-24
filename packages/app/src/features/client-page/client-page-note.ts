@@ -1,4 +1,4 @@
-import { ApiError } from '@gymos/contracts';
+import { ApiError, isUnanswered } from '@gymos/contracts';
 
 /**
  * A coach's note as stored (the owner's ruling, 2026-12-11): HTML written by the react-native-enriched-html
@@ -86,7 +86,7 @@ const NOTE_REFUSED = 'Use only http, https or mailto links. Then save.';
 
 export const noteFailureWords = (error: unknown, sent: boolean): string => {
   if (isRefusedNote(error)) return NOTE_REFUSED;
-  return sent && !(error instanceof ApiError) ? NOTE_UNANSWERED : NOTE_FAILED;
+  return sent && isUnanswered(error) ? NOTE_UNANSWERED : NOTE_FAILED;
 };
 
 /** The log context for a failed save: the operation, client, status and code, never the note's text. */

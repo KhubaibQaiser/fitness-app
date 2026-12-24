@@ -1,4 +1,4 @@
-import { ApiError, type CheckIn, type PlanDiffEntry } from '@gymos/contracts';
+import { ApiError, isUnanswered, type CheckIn, type PlanDiffEntry } from '@gymos/contracts';
 
 /**
  * What the alert well says when a save fails (design.md 5.12). Nothing typed is lost in any case. `open` is a
@@ -26,9 +26,9 @@ export const saveFailure = (
         mode === 'form' ? `There is no due check-in or active goal for this client. ${KEPT}` : KEPT,
     };
   }
-  if (error instanceof ApiError)
-    return { title: "The check-in wasn't saved.", sentence: `The server didn't save it. ${KEPT}` };
-  return { title: "The server didn't answer.", sentence: 'The check-in may be saved.' };
+  if (isUnanswered(error))
+    return { title: "The server didn't answer.", sentence: 'The check-in may be saved.' };
+  return { title: "The check-in wasn't saved.", sentence: `The server didn't save it. ${KEPT}` };
 };
 
 /** The due check-in the form was completing, when a fresh list shows it completed (a lost answer). */
@@ -58,6 +58,8 @@ export const settleApply = async <R>(
 
 /** A failed Apply (5.16): the server's first sentence when it is the quota, else the shipped one. */
 export const applyFailure = (error: unknown): string => {
+  if (isUnanswered(error))
+    return "The server didn't answer. A new draft may be ready. Look at the plan before you try again.";
   if (error instanceof ApiError && error.code === 'FOOD_RULES_CHANGED') {
     return "The client's food rules changed while the plan was being made. The check-in is saved. Try again.";
   }

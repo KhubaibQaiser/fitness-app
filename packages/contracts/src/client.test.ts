@@ -7,13 +7,21 @@ let api: typeof Client.api;
 let ApiError: typeof Client.ApiError;
 let configureApiClient: typeof Client.configureApiClient;
 let isTimeout: typeof Client.isTimeout;
+let isUnanswered: typeof Client.isUnanswered;
 let ensureFreshSession: typeof Client.ensureFreshSession;
 let requestSignal: typeof Client.requestSignal;
 
 beforeEach(async () => {
   vi.resetModules();
-  ({ api, ApiError, configureApiClient, ensureFreshSession, isTimeout, requestSignal } =
-    await import('./client'));
+  ({
+    api,
+    ApiError,
+    configureApiClient,
+    ensureFreshSession,
+    isTimeout,
+    isUnanswered,
+    requestSignal,
+  } = await import('./client'));
 });
 
 afterEach(() => {
@@ -677,6 +685,20 @@ describe('contracts client — validation problems carry their field errors', ()
     const e = await failWith(errors);
     expect(e).toBeInstanceOf(ApiError);
     expect(e.errors).toBeUndefined();
+  });
+});
+
+describe('contracts client — an error that says nothing about the save (O577)', () => {
+  it.each([
+    ['a dropped connection', () => new TypeError('Failed to fetch'), true],
+    ['a time-out', () => new DOMException('timed out', 'TimeoutError'), true],
+    ['a 502 from the gateway', () => new ApiError(502, 'UNKNOWN', 'Bad Gateway'), true],
+    ['a 504 from the gateway', () => new ApiError(504, 'UNKNOWN', 'Gateway Timeout'), true],
+    ['a 500', () => new ApiError(500, 'INTERNAL', 'x'), false],
+    ['a 503', () => new ApiError(503, 'DATABASE_TIMEOUT', 'x'), false],
+    ['a 422', () => new ApiError(422, 'VALIDATION_FAILED', 'x'), false],
+  ])('%s', (_name, error, unanswered) => {
+    expect(isUnanswered(error())).toBe(unanswered);
   });
 });
 

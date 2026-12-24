@@ -20,6 +20,8 @@ describe('a save that failed (design 5.12)', () => {
   it.each([
     ['the connection dropped', new TypeError('Failed to fetch')],
     ['the time ran out', new DOMException('signal timed out', 'TimeoutError')],
+    ['a gateway answered 502', new ApiError(502, 'UNKNOWN', 'Bad Gateway')],
+    ['a gateway answered 504', new ApiError(504, 'UNKNOWN', 'Gateway Timeout')],
   ])('no answer (%s): it may be saved, on the form and on Edit inputs (O577)', (_name, error) => {
     for (const mode of ['form', 'edit'] as const)
       expect(saveFailure(error, mode, false)).toEqual({
@@ -42,8 +44,8 @@ describe('a save that failed (design 5.12)', () => {
     });
   });
 
-  it('any other server answer keeps the input and says the save did not happen', () => {
-    expect(saveFailure(new ApiError(500, 'INTERNAL', 'Internal error'), 'form', false)).toEqual({
+  it.each([500, 503])('a %i keeps the input and says the save did not happen', (status) => {
+    expect(saveFailure(new ApiError(status, 'INTERNAL', 'Internal error'), 'form', false)).toEqual({
       title: "The check-in wasn't saved.",
       sentence: "The server didn't save it. Everything you entered is still here.",
     });
@@ -57,8 +59,20 @@ describe('Apply (design 5.16)', () => {
     ).toBe(
       'Monthly plan generation quota exceeded. The verdict is saved and the plan is unchanged.',
     );
-    expect(applyFailure(new TypeError('Failed to fetch'))).toBe(
-      'Adjustment generation failed. The verdict is saved and the plan is unchanged.',
+    for (const status of [500, 503])
+      expect(applyFailure(new ApiError(status, 'INTERNAL', 'x'))).toBe(
+        'Adjustment generation failed. The verdict is saved and the plan is unchanged.',
+      );
+  });
+
+  it.each([
+    ['the connection dropped', new TypeError('Failed to fetch')],
+    ['the time ran out', new DOMException('signal timed out', 'TimeoutError')],
+    ['a gateway answered 502', new ApiError(502, 'UNKNOWN', 'Bad Gateway')],
+    ['a gateway answered 504', new ApiError(504, 'UNKNOWN', 'Gateway Timeout')],
+  ])('no answer (%s): a new draft may be ready (O577)', (_name, error) => {
+    expect(applyFailure(error)).toBe(
+      "The server didn't answer. A new draft may be ready. Look at the plan before you try again.",
     );
   });
 

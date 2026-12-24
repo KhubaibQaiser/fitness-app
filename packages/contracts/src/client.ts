@@ -178,6 +178,11 @@ export const requestSignal = ({
 export const isTimeout = (error: unknown): boolean =>
   error instanceof Error && error.name === 'TimeoutError';
 
+const NO_ANSWER_FROM_THE_SERVER = [502, 504];
+
+export const isUnanswered = (error: unknown): boolean =>
+  !(error instanceof ApiError) || NO_ANSWER_FROM_THE_SERVER.includes(error.status);
+
 const waitWhile = async <T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> => {
   if (signal === undefined) return work;
   let stop = (): void => undefined;
