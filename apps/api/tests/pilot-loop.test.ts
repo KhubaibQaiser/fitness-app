@@ -11,6 +11,7 @@ import {
   resetManifestCache,
   resetRegistryCache,
   tenantManifestSchema,
+  upsertTenantConfig,
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
 
@@ -637,6 +638,30 @@ describe('the pilot core loop', () => {
       json: { weightKg: 99 },
     });
     expect(conflict.status).toBe(409);
+  });
+
+  it('does not keep a refusal for too many plans, so the same save works once there is room', async () => {
+    const [tenant] = await db.select().from(schema.tenantConfigs);
+    if (!tenant) throw new Error('no tenant config');
+    const setQuota = (monthlyGenerationQuota: number) =>
+      upsertTenantConfig(db, {
+        orgId: tenant.orgId,
+        slug: tenant.slug,
+        manifest: { ...manifest, aiConfig: { ...manifest.aiConfig, monthlyGenerationQuota } },
+      });
+    const generate = () =>
+      req(`/v1/clients/${demoClientId}/meal-plans/generate`, {
+        method: 'POST',
+        headers: { 'idempotency-key': 'test-idempotency-key-quota' }, // gitleaks:allow — non-secret test fixture
+        json: {},
+      });
+    await setQuota(1);
+    expect((await generate()).status).toBe(429);
+    await setQuota(manifest.aiConfig.monthlyGenerationQuota);
+    const made = await generate();
+    expect(made.status).toBe(200);
+    expect(made.headers.get('x-idempotent-replay')).toBeNull();
+    expect((await generate()).headers.get('x-idempotent-replay')).toBe('true');
   });
 
   it('ADR-0015 D3: regenerates one meal without touching any other meal, day, or plan', async () => {

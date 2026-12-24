@@ -1,6 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { type Db } from '@gymos/db';
-import { nameAndCode } from './error-log';
+import { nameAndCode, type Db } from '@gymos/db';
 
 /** An error from this module, with a code so the log line can name it without its message. */
 const storeError = (code: string): Error =>

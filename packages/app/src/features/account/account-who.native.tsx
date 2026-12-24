@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native';
+import { GdIcon } from '@gymos/ui';
 import { GdSkeletonBlock } from '../../glass-deck/gd-skeleton-block';
 import { useAccountLook } from './use-account-look.native';
 import type { AccountModel } from './use-account-screen';
@@ -17,7 +18,11 @@ export const AccountWho = ({ m }: { m: AccountModel }) => {
         importantForAccessibility="no-hide-descendants"
         style={s.disc}
       >
-        <Text style={s.initials}>{m.who?.initials ?? ''}</Text>
+        {m.who?.initials === null ? (
+          <GdIcon name="user" color={s.initials.color} />
+        ) : (
+          <Text style={s.initials}>{m.who?.initials ?? ''}</Text>
+        )}
       </View>
       <View style={{ flexShrink: 1, minWidth: 0, gap: m.who === undefined ? 8 : 0 }}>
         {m.who === undefined ? (

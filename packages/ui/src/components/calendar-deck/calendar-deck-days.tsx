@@ -5,11 +5,6 @@ import { useCalendarDisc } from './use-calendar-disc';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] as const;
 
-/**
- * The days (9.58): the weekday row, then six rows of seven 44 px buttons, each a 40 px disc. A neighbouring month's
- * cell stays empty and hidden from assistive technology (O456); a day outside the allowed dates is dimmed and says
- * so (O452). The one lens disc sits behind the chosen day.
- */
 export const CalendarDeckDays = ({
   y,
   m,

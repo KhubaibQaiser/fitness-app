@@ -146,13 +146,13 @@ describe('How targets work', () => {
         { t: now, weightKg: 77.4 },
       ],
       tdeeEstimate: targets.value.tdee,
-      adherenceRatings: [5, 5, 5],
+      adherenceRatings: [0, 7, 14].map((days) => ({ t: now - days * DAY, rating: 5 })),
       hasMedicalFlags: false,
       now,
     });
     expect(progress.pace?.kgPerWeek).toBe(-0.82);
     expect(words('safety')).toContain(
-      `Weekly check-ins draw a straight line through the last ${ADAPTIVE.windowDays / 7} weeks of weigh-ins and compare it with the expected rate.`,
+      `Weekly check-ins draw a straight line through the last ${ADAPTIVE.windowDays / 7} to ${ADAPTIVE.longWindowDays / 7} weeks of weigh-ins and compare it with the expected rate.`,
     );
   });
 
