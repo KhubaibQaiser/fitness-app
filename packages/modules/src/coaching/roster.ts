@@ -297,7 +297,7 @@ export const listRoster = async (
           s.vitalsNotReplaced(s.vitals.id),
         ),
       )
-      .orderBy(s.vitals.clientId, desc(s.vitals.recordedAt)),
+      .orderBy(s.vitals.clientId, desc(s.vitals.recordedAt), desc(s.vitals.createdAt)),
   );
   const latestPlan = db.$with('latest_plan').as(
     db

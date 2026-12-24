@@ -14,6 +14,9 @@ const zoneAt = async (db: DbOrTx, outlet: SQL): Promise<string> => {
   return row.timezone;
 };
 
+export const zoneForClient = (db: DbOrTx, clientId: string): Promise<string> =>
+  zoneAt(db, eq(s.clients.id, clientId));
+
 const todayAt = async (db: DbOrTx, outlet: SQL): Promise<string> =>
   outletToday(DateTime.utc())(await zoneAt(db, outlet));
 
@@ -28,7 +31,7 @@ export const measuredAtForClient = async (
   clientId: string,
   recordedOn: string,
 ): Promise<string> => {
-  const zone = await zoneAt(db, eq(s.clients.id, clientId));
+  const zone = await zoneForClient(db, clientId);
   const now = DateTime.utc();
   if (recordedOn === outletToday(now)(zone)) return iso(now);
   return iso(DateTime.fromISO(recordedOn, { zone }).set({ hour: 12 }).toUTC());

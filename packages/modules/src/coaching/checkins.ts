@@ -22,6 +22,7 @@ import {
 import { hasMedicalFlags } from '@gymos/db/schema';
 import { notify } from '../notifications';
 import { writeAudit } from '../shared/audit';
+import { zoneForClient } from './date-limits';
 import { outletDayOf } from './outlet-day';
 import { recordVitals, type RecordVitalsInput } from './vitals';
 
@@ -109,13 +110,16 @@ type CheckInSample = {
  * Weekly check-in weights are observations of that scheduled week, even if the
  * coach submitted several catch-up check-ins in one sitting (wall-clock
  * `recordedAt` then collapses onto a single day and the engine reports
- * INSUFFICIENT_DATA for lack of span). Unlinked vitals keep their own timestamps.
+ * INSUFFICIENT_DATA for lack of span). Unlinked vitals count up to the end of the scheduled day
+ * at the outlet and keep their own timestamps, capped at the check-in's.
  */
 const assembleWeighIns = (
   vitals: readonly VitalSample[],
   completedCheckIns: readonly CheckInSample[],
-  asOfMs: number,
+  scheduledFor: string,
+  zone: string,
 ): WeighIn[] => {
+  const asOfMs = checkInAsOf(scheduledFor).toMillis();
   const linkedIds = new Set(
     completedCheckIns.flatMap((row) => (row.vitalsId === null ? [] : [row.vitalsId])),
   );
@@ -126,8 +130,8 @@ const assembleWeighIns = (
   });
   const fromVitals = vitals.flatMap((row) => {
     if (row.weightKg === null || linkedIds.has(row.id)) return [];
-    const t = dbTimestampToMillis(row.recordedAt);
-    return t <= asOfMs ? [{ t, weightKg: row.weightKg }] : [];
+    if (outletDayOf(row.recordedAt, zone) > scheduledFor) return [];
+    return [{ t: Math.min(dbTimestampToMillis(row.recordedAt), asOfMs), weightKg: row.weightKg }];
   });
   return [...fromVitals, ...fromCheckIns];
 };
@@ -151,19 +155,14 @@ const loadVitalSamples = (db: DbOrTx, clientId: string) =>
     })
     .from(s.vitals)
     .where(and(eq(s.vitals.clientId, clientId), s.vitalsNotReplaced(s.vitals.id)))
-    .orderBy(s.vitals.recordedAt);
+    .orderBy(s.vitals.recordedAt, s.vitals.createdAt);
 
 const loadKcalUnchangedSince = async (
   db: DbOrTx,
   clientId: string,
   scheduledFor: string,
+  zone: string,
 ): Promise<number | undefined> => {
-  const [outlet] = await db
-    .select({ timezone: s.outlets.timezone })
-    .from(s.clients)
-    .innerJoin(s.outlets, eq(s.outlets.id, s.clients.outletId))
-    .where(eq(s.clients.id, clientId));
-  if (!outlet) throw new Error(`client ${clientId} has no outlet`);
   const stamped = await db
     .select({ targets: s.mealPlans.targets, at: sql<string>`${s.mealPlans.publishedAt}` })
     .from(s.mealPlans)
@@ -183,15 +182,13 @@ const loadKcalUnchangedSince = async (
     .map(({ targets, at }) => ({
       kcal: targets.kcal,
       at: dbTimestampToMillis(at),
-      day: outletDayOf(at, outlet.timezone),
+      day: outletDayOf(at, zone),
     }))
     .filter((p) => p.day <= scheduledFor)
     .sort((a, b) => b.at - a.at);
   const changed = publishes.findIndex((p) => p.kcal !== publishes[0]?.kcal);
   const since = publishes.at(changed === -1 ? -1 : changed - 1);
-  return since === undefined
-    ? undefined
-    : DateTime.fromISO(since.day, { zone: outlet.timezone }).toMillis();
+  return since === undefined ? undefined : DateTime.fromISO(since.day, { zone }).toMillis();
 };
 
 const loadCompletedCheckIns = (db: DbOrTx, clientId: string) =>
@@ -282,6 +279,7 @@ export const completeCheckIn = async (
     });
 
     // 2. Assemble the adaptive-engine input.
+    const zone = await zoneForClient(tx, clientId);
     const history = await loadVitalSamples(tx, clientId);
     const completedCheckIns = [
       ...(await loadCompletedCheckIns(tx, clientId)),
@@ -292,7 +290,7 @@ export const completeCheckIn = async (
         adherenceRating: input.adherenceRating,
       },
     ];
-    const weighIns = assembleWeighIns(history, completedCheckIns, asOf.toMillis());
+    const weighIns = assembleWeighIns(history, completedCheckIns, due.scheduledFor, zone);
     const adherenceRatings = assembleAdherence(completedCheckIns, asOf.toMillis());
     const baselineRestingHr = history.find((v) => v.restingHr !== null)?.restingHr ?? undefined;
 
@@ -303,9 +301,10 @@ export const completeCheckIn = async (
       .limit(1);
     const currentTargets = publishedPlan?.targets ?? goal.initialTargets ?? DEFAULT_TARGETS;
 
-    const latestWeight = [...weighIns].sort((a, b) => b.t - a.t)[0]?.weightKg ?? goal.startWeightKg;
+    const latestWeight =
+      [...weighIns].sort((a, b) => a.t - b.t).at(-1)?.weightKg ?? goal.startWeightKg;
 
-    const kcalUnchangedSince = await loadKcalUnchangedSince(tx, clientId, due.scheduledFor);
+    const kcalUnchangedSince = await loadKcalUnchangedSince(tx, clientId, due.scheduledFor, zone);
     const verdict = evaluateProgress({
       sex: client.sex,
       weightKg: latestWeight,
@@ -453,6 +452,7 @@ export const updateAndRerunCheckIn = async (
     await tx.update(s.checkIns).set({ vitalsId: row.id }).where(eq(s.checkIns.id, checkIn.id));
     const vitalsId = row.id;
 
+    const zone = await zoneForClient(tx, clientId);
     const history = await loadVitalSamples(tx, clientId);
     const completed = (await loadCompletedCheckIns(tx, clientId)).map((row) =>
       row.scheduledFor === checkIn.scheduledFor
@@ -464,7 +464,7 @@ export const updateAndRerunCheckIn = async (
           }
         : row,
     );
-    const weighIns = assembleWeighIns(history, completed, asOfMs);
+    const weighIns = assembleWeighIns(history, completed, checkIn.scheduledFor, zone);
     const adherenceRatings = assembleAdherence(completed, asOfMs);
     const baselineRestingHr =
       history.find((v) => {
@@ -481,9 +481,15 @@ export const updateAndRerunCheckIn = async (
       .limit(1);
     const currentTargets = publishedPlan?.targets ?? goal.initialTargets ?? DEFAULT_TARGETS;
 
-    const latestWeight = [...weighIns].sort((a, b) => b.t - a.t)[0]?.weightKg ?? goal.startWeightKg;
+    const latestWeight =
+      [...weighIns].sort((a, b) => a.t - b.t).at(-1)?.weightKg ?? goal.startWeightKg;
 
-    const kcalUnchangedSince = await loadKcalUnchangedSince(tx, clientId, checkIn.scheduledFor);
+    const kcalUnchangedSince = await loadKcalUnchangedSince(
+      tx,
+      clientId,
+      checkIn.scheduledFor,
+      zone,
+    );
     const verdict = evaluateProgress({
       sex: client.sex,
       weightKg: latestWeight,

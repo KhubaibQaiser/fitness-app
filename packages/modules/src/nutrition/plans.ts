@@ -443,7 +443,7 @@ export const generatePlan = async (
           s.vitalsNotReplaced(s.vitals.id),
         ),
       )
-      .orderBy(desc(s.vitals.recordedAt))
+      .orderBy(desc(s.vitals.recordedAt), desc(s.vitals.createdAt))
       .limit(1);
     const weightKg = weightRows[0]?.weightKg ?? goal.startWeightKg;
 

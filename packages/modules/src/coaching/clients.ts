@@ -56,7 +56,7 @@ export const listClients = async (db: Db, opts: ListClientsOpts): Promise<Client
         select v.weight_kg::float from vitals v
         where v.client_id = ${s.clients.id} and v.weight_kg is not null
           and ${s.vitalsNotReplaced(sql`v.id`)}
-        order by v.recorded_at desc limit 1
+        order by v.recorded_at desc, v.created_at desc limit 1
       )`,
       goalPreset: sql<string | null>`(
         select g.preset::text from client_goals g

@@ -271,7 +271,7 @@ const recentWeights = async (db: Db, clientIds: string[]) => {
       kg: sql<number>`${s.vitals.weightKg}::float`.as('kg'),
       at: sql<string>`${s.vitals.recordedAt}`.as('at'),
       rank: sql<number>`(row_number() over (
-        partition by ${s.vitals.clientId} order by ${s.vitals.recordedAt} desc, ${s.vitals.id} desc
+        partition by ${s.vitals.clientId} order by ${s.vitals.recordedAt} desc, ${s.vitals.createdAt} desc, ${s.vitals.id} desc
       ))::int`.as('rank'),
     })
     .from(s.vitals)
@@ -396,7 +396,7 @@ export const getTodayQueue = async (
         s.vitalsNotReplaced(s.vitals.id),
       ),
     )
-    .orderBy(desc(s.vitals.recordedAt))
+    .orderBy(desc(s.vitals.recordedAt), desc(s.vitals.createdAt))
     .limit(1)
     .as('last_weight');
 

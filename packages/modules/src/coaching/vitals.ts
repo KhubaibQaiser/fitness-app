@@ -29,7 +29,7 @@ export const listVitals = async (db: Db, clientId: string, limit = 200) => {
     .innerJoin(s.clients, eq(s.clients.id, s.vitals.clientId))
     .innerJoin(s.outlets, eq(s.outlets.id, s.clients.outletId))
     .where(and(eq(s.vitals.clientId, clientId), s.vitalsNotReplaced(s.vitals.id)))
-    .orderBy(desc(s.vitals.recordedAt))
+    .orderBy(desc(s.vitals.recordedAt), desc(s.vitals.createdAt))
     .limit(limit);
   // Drivers emit SQL-format timestamps; clients get strict ISO, always. `recordedOn` is the
   // reading's day in the client's outlet, so a UI can show it without knowing that zone.
@@ -84,7 +84,7 @@ export const latestWeightKg = async (db: Db, clientId: string): Promise<number |
     .select({ weightKg: s.vitals.weightKg, recordedAt: s.vitals.recordedAt })
     .from(s.vitals)
     .where(and(eq(s.vitals.clientId, clientId), s.vitalsNotReplaced(s.vitals.id)))
-    .orderBy(desc(s.vitals.recordedAt))
+    .orderBy(desc(s.vitals.recordedAt), desc(s.vitals.createdAt))
     .limit(50);
   for (const row of rows) {
     if (row.weightKg !== null) return row.weightKg;
