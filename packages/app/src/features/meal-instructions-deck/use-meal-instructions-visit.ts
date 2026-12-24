@@ -2,16 +2,21 @@
 
 import { useLayoutEffect, useRef, useState } from 'react';
 import { hasSignedOutHere } from '../shell/session-presence';
+import type { SaveFailure } from './meal-instructions-copy';
 
 export type MealDraft = { version: number; saved: string; html: string };
+export type LostText = { text: string; failure: SaveFailure };
+export type MealKept = { draft: MealDraft | null; unanswered: LostText[] };
+
+const NOTHING: MealKept = { draft: null, unanswered: [] };
 
 export const useMealInstructionsVisit = () => {
-  const latest = useRef<MealDraft | null>(null);
-  const [visit, setVisit] = useState<{ n: number; draft: MealDraft | null }>({ n: 0, draft: null });
+  const latest = useRef(NOTHING);
+  const [visit, setVisit] = useState({ n: 0, kept: NOTHING });
   useLayoutEffect(
     () => () => {
-      const draft = hasSignedOutHere() ? null : latest.current;
-      setVisit((v) => ({ n: v.n + 1, draft }));
+      const kept = hasSignedOutHere() ? NOTHING : latest.current;
+      setVisit((v) => ({ n: v.n + 1, kept }));
     },
     [],
   );

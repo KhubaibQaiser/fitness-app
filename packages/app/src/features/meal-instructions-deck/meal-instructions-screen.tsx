@@ -7,7 +7,7 @@ import { useMealInstructionsVisit } from './use-meal-instructions-visit';
 
 export const MealInstructionsScreen = () => {
   const mounted = useInBrowser();
-  const { n, draft, latest } = useMealInstructionsVisit();
+  const { n, kept, latest } = useMealInstructionsVisit();
   if (!mounted) return <MealInstructionsSky />;
-  return <MealInstructionsPage key={n} draft={draft} latest={latest} />;
+  return <MealInstructionsPage key={n} kept={kept} latest={latest} />;
 };

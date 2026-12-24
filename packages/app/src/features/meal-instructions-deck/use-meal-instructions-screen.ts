@@ -23,7 +23,7 @@ import {
 } from './meal-instructions-copy';
 import { useMealInstructionsEditor } from './use-meal-instructions-editor';
 import { useMealInstructionsLeave } from './use-meal-instructions-leave';
-import type { MealDraft } from './use-meal-instructions-visit';
+import type { MealKept } from './use-meal-instructions-visit';
 
 const CHECK_MS = 1100;
 const CHECK_REDUCED_MS = 200;
@@ -43,9 +43,10 @@ const MODE_WORDS = {
   error: 'Could not load your instructions.',
 } as const;
 
-export type MealVisit = { draft: MealDraft | null; latest: RefObject<MealDraft | null> };
+export type MealVisit = { kept: MealKept; latest: RefObject<MealKept> };
 
-export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
+export const useMealInstructionsScreen = ({ kept, latest }: MealVisit) => {
+  const { draft } = kept;
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const start = useGdContentStart();
@@ -57,7 +58,8 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
   const [said, setSaid] = useState('Meal naming instructions.');
   const primary = useRef<TamaguiElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  const [unanswered, setUnanswered] = useState<{ text: string; failure: SaveFailure }[]>([]);
+  const [unanswered, setUnanswered] = useState(kept.unanswered);
+  const [chosen, setChosen] = useState(draft !== null);
 
   const [shown, setShown] = useState<Shown | null>(null);
   const [first, setFirst] = useState('');
@@ -80,7 +82,10 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
     saved: shown?.html ?? null,
     draft,
     bad: (words) => limitWords(wordCount(words)) !== '',
-    onEdit: () => setOutcome(NONE),
+    onEdit: () => {
+      setChosen(true);
+      setOutcome(NONE);
+    },
   });
   const saving = outcome.kind === 'saving';
   const leave = useMealInstructionsLeave({
@@ -88,14 +93,18 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
     saving,
     failed: outcome.kind === 'failed',
     onDiscard: () => {
-      latest.current = null;
+      latest.current = { draft: null, unanswered };
     },
   });
   const { html, base, dirty } = field;
   useEffect(() => {
     if (base === null || shown === null) return;
-    latest.current = dirty ? { version: shown.version, saved: base, html } : null;
-  }, [html, base, dirty, shown, latest]);
+    const keep = dirty || (chosen && unanswered.length > 0);
+    latest.current = {
+      draft: keep ? { version: shown.version, saved: base, html } : null,
+      unanswered,
+    };
+  }, [html, base, dirty, chosen, unanswered, shown, latest]);
   const newer = shown !== null && currentVersion > shown.version && !saving;
   const stored = current?.richText ?? '';
   const own = [html, ...unanswered.map((lost) => lost.text)].find((text) =>
@@ -106,7 +115,7 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
   useEffect(() => {
     if (!newer || theirs || !field.ready) return;
     const found = unanswered.some((lost) => isSameText(lost.text, stored));
-    const keeps = dirty || found;
+    const keeps = dirty || (chosen && found);
     if (keeps) field.accept(own ?? stored);
     else field.fill(stored);
     if (found) setUnanswered((texts) => texts.filter((lost) => !isSameText(lost.text, stored)));

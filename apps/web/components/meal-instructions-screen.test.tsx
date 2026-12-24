@@ -871,6 +871,98 @@ describe('the meal naming instructions', () => {
     expect(page()).not.toContain('Unsaved changes');
   });
 
+  const comeBack = async () => {
+    await show('hidden');
+    await show('visible');
+  };
+  const loseMine = async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await open();
+    await type('<p>Mine.</p>');
+    lose();
+    await press('Save');
+  };
+  const refuseMine = async () => {
+    await type('<p>Mine.</p>');
+    server.put.mockRejectedValue(new ApiError(429, 'RATE_LIMITED', 'Slow down'));
+    await press('Save');
+  };
+
+  it('stays unsure about a lost text after a return visit', async () => {
+    await loseMine();
+    await comeBack();
+    await refuseMine();
+    expect(page()).toContain('The instructions may not be saved.');
+    expect(page()).not.toContain('weren’t saved');
+  });
+
+  it('still sends the last saved text after a return visit', async () => {
+    await loseMine();
+    await type('<p>Warm tone.</p>');
+    await comeBack();
+    expect(page()).not.toContain('Unsaved changes');
+    server.put.mockResolvedValue(saved(5, '<p>Warm tone.</p>'));
+    await press('Save');
+    expect(server.put).toHaveBeenCalledTimes(2);
+    expect(server.put).toHaveBeenLastCalledWith('<p>Warm tone.</p>');
+  });
+
+  it('keeps the last saved text after a return visit when a read finds the lost one', async () => {
+    await loseMine();
+    await type('<p>Warm tone.</p>');
+    await comeBack();
+    await read(4, '<p>Mine.</p>');
+    expect(page()).toContain('Version 4');
+    expect(page()).toContain('Unsaved changes');
+    server.put.mockResolvedValue(saved(5, '<p>Warm tone.</p>'));
+    await press('Save');
+    expect(server.put).toHaveBeenLastCalledWith('<p>Warm tone.</p>');
+  });
+
+  it('stays unsure about a lost text after Discard', async () => {
+    await loseMine();
+    await press('Cancel');
+    await press('Discard');
+    await comeBack();
+    expect(page()).not.toContain('Unsaved changes');
+    await refuseMine();
+    expect(page()).toContain('The instructions may not be saved.');
+    expect(page()).not.toContain('weren’t saved');
+  });
+
+  it('shows a lost text that is found after Discard as the saved one', async () => {
+    await loseMine();
+    await press('Cancel');
+    await press('Discard');
+    await comeBack();
+    await read(4, '<p>Mine.</p>');
+    expect(page()).toContain('Version 4');
+    expect(page()).not.toContain('Unsaved changes');
+    await press('Save');
+    expect(server.put).toHaveBeenCalledTimes(1);
+  });
+
+  it('forgets a lost text after a sign-out', async () => {
+    await loseMine();
+    act(() => presence.setSessionPresence(false));
+    await show('hidden');
+    act(() => presence.setSessionPresence(true));
+    await show('visible');
+    await refuseMine();
+    expect(page()).toContain('weren’t saved');
+    expect(page()).not.toContain('may not be saved');
+  });
+
+  it('forgets a lost text on a return visit once it was found', async () => {
+    await loseMine();
+    await read(4, '<p>Mine.</p>');
+    await read(5, '<p>Theirs.</p>');
+    await comeBack();
+    await refuseMine();
+    expect(page()).toContain('weren’t saved');
+    expect(page()).not.toContain('may not be saved');
+  });
+
   it('moves between the tools with the arrow keys, one tab stop', async () => {
     await open();
     const tools = [...document.querySelectorAll<HTMLElement>('[role=toolbar] button')];
