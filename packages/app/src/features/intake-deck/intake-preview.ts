@@ -22,6 +22,7 @@ export type IntakeCalc = {
   heightCm: number;
   weightKg: number;
   targetKg: number | null;
+  goalDate: string | null;
 };
 
 export const buildIntakeCalc = (
@@ -54,6 +55,8 @@ export const buildIntakeCalc = (
     today,
   });
   if (preview === null) return null;
+  const isMoving = preview.safetyIssue === null && preview.etaWeeks !== 0;
+  const goalDate = isMoving ? preview.estimatedTargetDate : null;
   const pace =
     v.goal === null
       ? null
@@ -68,5 +71,5 @@ export const buildIntakeCalc = (
           ...custom,
           weeklyDeltaForRate: (rate) => weeklyDeltaKgFromPublicConfig(config, preset, rate),
         });
-  return { preview, pace, heightCm, weightKg, targetKg };
+  return { preview, pace, heightCm, weightKg, targetKg, goalDate };
 };
