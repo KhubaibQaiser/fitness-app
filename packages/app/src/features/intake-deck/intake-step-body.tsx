@@ -2,6 +2,7 @@
 
 import { useId, useState } from 'react';
 import { GdAccordion } from '../../glass-deck/gd-accordion/gd-accordion';
+import { GdHeightField } from '../../glass-deck/gd-height-field';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { IntakeActivity } from './intake-activity';
@@ -9,6 +10,7 @@ import { NUMBER_REFUSED, rowLine } from './intake-create';
 import { IntakeField } from './intake-field';
 import { IntakeFieldError } from './intake-field-error';
 import { switchHeightUnit } from './intake-height-unit';
+import { checkedIntakeHeight } from './intake-numbers';
 import { pickOption } from './intake-pick';
 import { INTAKE_MEASURES } from './intake-values';
 import type { IntakeModel } from './use-intake-screen';
@@ -33,6 +35,7 @@ export const IntakeStepBody = ({ m }: { m: IntakeModel }) => {
     m.errors,
     SIZES.filter(([id]) => isRefused(id)),
   );
+  const inchesWrong = checkedIntakeHeight(v).bad[0] === 'inches';
   const heightGroup = {
     invalid: m.errors.height !== undefined,
     lineId: isRefused('height') ? sizeLine : heightLine,
@@ -79,31 +82,18 @@ export const IntakeStepBody = ({ m }: { m: IntakeModel }) => {
             />
           ) : (
             <span className="f hp">
-              <span className="fg" role="group" aria-label="Height">
-                <IntakeField
-                  m={m}
-                  id="intake-height-ft"
-                  error="height"
-                  label="Height"
-                  required
-                  unit="ft"
-                  value={v.heightFt}
-                  onChange={(heightFt) => m.edit({ heightFt }, ['height'])}
-                  group={heightGroup}
-                  input={{ inputMode: 'decimal', returnKeyType: 'next' }}
-                />
-                <IntakeField
-                  m={m}
-                  id="intake-height-in"
-                  error={null}
-                  label="Inches"
-                  unit="in"
-                  value={v.heightIn}
-                  onChange={(heightIn) => m.edit({ heightIn }, ['height'])}
-                  group={heightGroup}
-                  input={{ inputMode: 'decimal', returnKeyType: 'next' }}
-                />
-              </span>
+              <GdHeightField
+                id="intake-height"
+                feet={v.heightFt}
+                inches={v.heightIn}
+                onFeet={(heightFt) => m.edit({ heightFt }, ['height'])}
+                onInches={(heightIn) => m.edit({ heightIn }, ['height'])}
+                required
+                group={heightGroup}
+                feetRef={inchesWrong ? undefined : m.target('height')}
+                inchesRef={inchesWrong ? m.target('height') : undefined}
+                input={{ returnKeyType: 'next', onSubmitEditing: m.next }}
+              />
               <IntakeFieldError
                 id={heightLine}
                 error={isRefused('height') ? undefined : m.errors.height}
