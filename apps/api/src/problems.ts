@@ -3,7 +3,7 @@ import { type Context } from 'hono';
 /** One failing field of a validation problem (RFC 9457 section 3, an extension member). */
 export type ProblemFieldError = { pointer: string; detail: string };
 
-type ProblemStatus = 400 | 401 | 403 | 404 | 409 | 410 | 422 | 429 | 500;
+type ProblemStatus = 400 | 401 | 403 | 404 | 409 | 410 | 415 | 422 | 429 | 500;
 
 /**
  * RFC 9457-shaped error. Handlers THROW this; the app-level onError maps it
@@ -70,6 +70,8 @@ export const validationProblem = (
     issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
     issues.map((i) => ({ pointer: pointerOf(i.path), detail: i.message })),
   );
+
+export const unknownFoodRuleCode = (code: string): string => `Unknown food rule code "${code}"`;
 
 export const foodRulesChanged = (): ProblemError =>
   new ProblemError(

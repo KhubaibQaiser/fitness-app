@@ -1,14 +1,17 @@
 import { z } from '@hono/zod-openapi';
 import { RELIGIOUS_CODES } from '@gymos/core/nutrition';
 import {
+  isMeasuredAtInRange,
+  isSignedAtInRange,
   PROGRESS_LIMIT,
   ROSTER_PAGE_SIZE,
   ROSTER_PLAN_STATUSES,
   ROSTER_SORTS,
   ROSTER_STATUS_FILTERS,
 } from '@gymos/modules/coaching';
-import { MAX_PORTION_GRAMS } from '@gymos/modules/nutrition';
+import { isKnownRestriction, MAX_PORTION_GRAMS } from '@gymos/modules/nutrition';
 import { CURRENCY_CODES, LOCALE_CODES } from '@gymos/modules/tenancy';
+import { unknownFoodRuleCode } from './problems';
 
 /** Request/response DTOs — the OpenAPI contract source. */
 
@@ -25,7 +28,9 @@ export const macroTargetsSchema = z.object({
 
 const clientIntakeObject = z.object({
   signaturePngBase64: z.string().min(40).max(2_000_000),
-  signedAt: z.string().min(1).max(64),
+  signedAt: z.iso
+    .datetime({ offset: true, abort: true })
+    .refine(isSignedAtInRange, 'Must be at most 24 hours ahead and at most 1 year ago'),
   heightDisplayUnit: z.enum(['cm', 'ft_in']).optional(),
 });
 
@@ -40,8 +45,15 @@ export const clientSignature = z
   .object({ clientId: z.uuid(), signedAt: z.string() })
   .openapi('ClientSignature');
 
+const clientName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120)
+  .refine((name) => /[\p{L}\p{N}]/u.test(name), 'Enter a name with at least one letter or number.');
+
 export const createClientBody = z.object({
-  name: z.string().min(1).max(120),
+  name: clientName,
   sex: z.enum(['F', 'M']),
   dob: z.iso.date().optional(),
   phone: z.string().max(32).optional(),
@@ -95,7 +107,7 @@ export const restrictionSchema = z.object({
 
 export const onboardClientBody = z.object({
   client: z.object({
-    name: z.string().min(1).max(120),
+    name: clientName,
     sex: z.enum(['F', 'M']),
     dob: z.iso.date().optional(),
     phone: z.string().max(32).optional(),
@@ -134,7 +146,19 @@ export const onboardClientBody = z.object({
     bodyFatPct: z.number().min(2).max(70).optional(),
     targetKcal: z.number().int().min(800).max(8000).optional(),
   }),
-  dietary: z.array(restrictionSchema).max(50).optional(),
+  dietary: z
+    .array(
+      restrictionSchema.superRefine((restriction, ctx) => {
+        if (isKnownRestriction(restriction)) return;
+        ctx.addIssue({
+          code: 'custom',
+          path: ['code'],
+          message: unknownFoodRuleCode(restriction.code),
+        });
+      }),
+    )
+    .max(50)
+    .optional(),
   draftId: z.uuid().optional().openapi({
     description:
       "The intake draft this finishes. It is deleted with the create and the client takes its id, so one draft makes one client. Any id that is not a live draft of the signed-in coach's answers 409 `DRAFT_GONE` and creates nothing.",
@@ -246,7 +270,10 @@ export const intakeDraftList = z
   .openapi('IntakeDraftList', { description: "The signed-in coach's drafts, newest save first." });
 
 export const recordVitalsBody = z.object({
-  recordedAt: z.iso.datetime({ offset: true }).optional(),
+  recordedAt: z.iso
+    .datetime({ offset: true, abort: true })
+    .refine(isMeasuredAtInRange, 'Must be at most 5 minutes ahead and at most 10 years ago')
+    .optional(),
   weightKg: z.number().min(20).max(400).optional(),
   bodyFatPct: z.number().min(2).max(70).optional(),
   muscleMassKg: z.number().min(5).max(120).optional(),
@@ -264,6 +291,11 @@ export const recordVitalsBody = z.object({
   bpDiastolic: z.number().int().min(30).max(180).optional(),
   notes: z.string().max(2000).optional(),
 });
+
+export const newVitalsBody = recordVitalsBody.refine(
+  ({ recordedAt: _, ...readings }) => Object.values(readings).some((value) => value !== undefined),
+  'Enter at least one reading or a note',
+);
 
 export const previewDietaryBody = z.object({
   restrictions: z.array(restrictionSchema).max(50),
@@ -300,6 +332,7 @@ export const goalStatusBody = z.object({ status: z.enum(['ACHIEVED', 'ABANDONED'
 
 /** Rulings O9: today's weight and the week's adherence are always required. */
 export const completeCheckInBody = z.object({
+  checkInId: z.uuid().optional(),
   vitals: recordVitalsBody.required({ weightKg: true }),
   adherenceRating: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
   coachNotes: z.string().max(2000).optional(),
@@ -310,7 +343,7 @@ export const completeCheckInBody = z.object({
  * reading sent as `null` is cleared, and `coachNotes: null` clears the notes. Weight stays required.
  */
 const vitalsShape = recordVitalsBody.shape;
-export const updateCheckInBody = completeCheckInBody.extend({
+export const updateCheckInBody = completeCheckInBody.omit({ checkInId: true }).extend({
   vitals: recordVitalsBody
     .extend({
       bodyFatPct: vitalsShape.bodyFatPct.nullable(),
@@ -440,9 +473,7 @@ export const loginBody = z.object({
   email: z.email().max(320),
   password: z.string().min(8).max(200),
 });
-export const refreshBody = z.object({
-  refreshToken: z.string().min(16).max(500).optional(),
-});
+export const refreshBody = z.object({ refreshToken: z.string().optional() }).nullable();
 
 export const signupCoachStartBody = z.object({
   name: z.string().trim().min(1).max(120),
@@ -471,6 +502,16 @@ export const resetPasswordBody = z.object({
   code: z.string().regex(/^\d{6}$/),
   newPassword: z.string().min(8).max(200),
 });
+
+export const changePasswordBody = z
+  .object({
+    currentPassword: z.string().min(1).max(200),
+    newPassword: resetPasswordBody.shape.newPassword,
+  })
+  .refine((body) => body.newPassword !== body.currentPassword, {
+    path: ['newPassword'],
+    error: 'Choose a password different from the current one',
+  });
 
 const unitPrefsSchema = z.object({
   weight: z.enum(['kg', 'lb']),
@@ -1110,6 +1151,54 @@ export const planVersionList = z
   .openapi('PlanVersionList', {
     description: 'Every version, newest first.',
   });
+
+export const planResult = z
+  .object({
+    planId: z.uuid(),
+    version: z.number().int(),
+    from: z.iso.date().openapi({
+      description: "The day the version was last published, in the client's outlet.",
+    }),
+    to: z.iso.date().nullable().openapi({
+      description: 'The day the next version was published; null for the latest one.',
+    }),
+    weeks: z
+      .number()
+      .int()
+      .openapi({ description: 'Whole weeks from `from` to `to`, or to today.' }),
+    weeklyChangeKg: z.number().nullable().openapi({
+      description:
+        'Weight change a week in those dates, from the straight line through the weigh-ins. Null with under 4 weigh-ins or under 20 days between the first and the last.',
+    }),
+    goal: z
+      .object({
+        preset: z.enum(GOAL_PRESETS),
+        rate: z.enum(GOAL_RATES),
+        expectedWeeklyDeltaKg: z.number().openapi({
+          description:
+            'Stored with the version; worked out from its goal type, speed and calories for one made before it was stored.',
+        }),
+        estimated: z.boolean().openapi({
+          description:
+            'True when `expectedWeeklyDeltaKg` was not stored with the version and is worked out; it can then be far from the real goal.',
+        }),
+      })
+      .nullable()
+      .openapi({
+        description: 'The goal the version was made from; null when it was made without one.',
+      }),
+    checkIns: z.object({ done: z.number().int(), expected: z.number().int() }).openapi({
+      description: 'Completed check-ins, of one a week.',
+    }),
+    adherence: z.number().nullable().openapi({
+      description: 'Mean adherence of those check-ins, 1 to 5; null without a rating.',
+    }),
+  })
+  .openapi('PlanResult');
+
+export const planResultList = z
+  .object({ items: z.array(planResult) })
+  .openapi('PlanResultList', { description: 'Published versions only, newest first.' });
 
 export const planWithItems = z
   .object({

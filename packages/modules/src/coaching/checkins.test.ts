@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
@@ -206,6 +207,217 @@ describe('adaptive engine data sufficiency', () => {
 
     const second = await checkIn({ weightKg: 79.5, restingHr: 80 });
     expect(second).toMatchObject({ type: 'REFER_REVIEW', flags: ['RHR_SPIKE'] });
+  });
+
+  describe('the date the engine gets for the last change of calories', () => {
+    const historyOf = async (outletId: string) => {
+      const client = await createClient(
+        db,
+        { ...principal(), outletId },
+        {
+          name: 'Calorie history',
+          sex: 'M',
+          dob: '1994-05-01',
+          heightCm: 178,
+          activityLevel: 1.55,
+        },
+      );
+      const goal = await createGoal(db, principal(), client.id, {
+        preset: 'LOSE',
+        rate: 'CONSERVATIVE',
+        startWeightKg: 90,
+        targetWeightKg: 82,
+      });
+      expect(goal.ok).toBe(true);
+      const publish = async (version: number, kcal: number, ...times: string[]) => {
+        const [plan] = await db
+          .insert(s.mealPlans)
+          .values({
+            clientId: client.id,
+            coachId: seeded.coachId,
+            outletId,
+            version,
+            status: 'SUPERSEDED',
+            targets: { kcal, proteinG: 150, fatG: 60, carbsG: 200, fiberG: 30 },
+            publishedAt: times.at(-1) ?? null,
+          })
+          .returning();
+        if (!plan) throw new Error('plan insert failed');
+        await db.insert(s.auditLog).values(
+          times.map((createdAt) => ({
+            action: 'plan.publish',
+            resourceType: 'meal_plan',
+            resourceId: plan.id,
+            createdAt,
+          })),
+        );
+      };
+      const sinceAt = async (scheduledFor: string) => {
+        await db
+          .update(s.checkIns)
+          .set({ scheduledFor })
+          .where(and(eq(s.checkIns.clientId, client.id), eq(s.checkIns.status, 'DUE')));
+        const result = await completeCheckIn(db, { ...principal(), outletId }, client.id, {
+          vitals: { weightKg: 90 },
+          adherenceRating: 4,
+        });
+        if (!result.ok) throw new Error(result.error.code);
+        const completed = engineInputs.at(-1)?.kcalUnchangedSince;
+        const rerun = await updateAndRerunCheckIn(
+          db,
+          { ...principal(), outletId },
+          result.value.checkInId,
+          { vitals: { weightKg: 90 }, adherenceRating: 4 },
+        );
+        expect(rerun.ok).toBe(true);
+        expect(engineInputs.at(-1)?.kcalUnchangedSince).toBe(completed);
+        return completed === undefined ? undefined : new Date(completed).toISOString();
+      };
+      return { clientId: client.id, publish, sinceAt };
+    };
+
+    it('is the first publish of the latest plans with the same calories', async () => {
+      const { publish, sinceAt } = await historyOf(seeded.outletId);
+      await publish(1, 2200, '2026-02-02T15:00:00Z');
+      await publish(2, 2000, '2026-03-02T15:00:00Z');
+      await publish(3, 2000, '2026-03-16T15:00:00Z');
+      await publish(4, 1900, '2026-04-06T15:00:00Z');
+
+      expect(await sinceAt('2026-01-26')).toBeUndefined();
+      expect(await sinceAt('2026-02-16')).toBe('2026-02-01T19:00:00.000Z');
+      expect(await sinceAt('2026-03-30')).toBe('2026-03-01T19:00:00.000Z');
+      expect(await sinceAt('2026-04-06')).toBe('2026-04-05T19:00:00.000Z');
+    });
+
+    it('stays when a held plan is published again', async () => {
+      const { publish, sinceAt } = await historyOf(seeded.outletId);
+      await publish(1, 2000, '2026-03-02T15:00:00Z', '2026-04-10T15:00:00Z');
+      expect(await sinceAt('2026-04-13')).toBe('2026-03-01T19:00:00.000Z');
+    });
+
+    it('counts a plan that came back after another one from its last publish', async () => {
+      const { publish, sinceAt } = await historyOf(seeded.outletId);
+      await publish(1, 2200, '2026-01-05T15:00:00Z', '2026-04-20T15:00:00Z');
+      await publish(2, 2000, '2026-03-23T15:00:00Z');
+      expect(await sinceAt('2026-04-06')).toBe('2026-03-22T19:00:00.000Z');
+      expect(await sinceAt('2026-04-27')).toBe('2026-04-19T19:00:00.000Z');
+    });
+
+    it('leaves out the rating of the day the calories changed, also when a check-in is edited (O565)', async () => {
+      const { clientId, publish } = await historyOf(seeded.outletId);
+      await publish(1, 2000, '2026-03-02T15:00:00Z');
+      await db
+        .update(s.clientGoals)
+        .set({ expectedWeeklyDeltaKg: -0.25 })
+        .where(eq(s.clientGoals.clientId, clientId));
+      await db
+        .update(s.checkIns)
+        .set({ scheduledFor: '2026-03-02' })
+        .where(and(eq(s.checkIns.clientId, clientId), eq(s.checkIns.status, 'DUE')));
+      const plateau = [{ code: 'PLATEAU', meanAdherence: 4 }];
+
+      let last: Awaited<ReturnType<typeof completeCheckIn>> | undefined;
+      for (const [weightKg, adherenceRating] of [
+        [80, 1],
+        [80.2, 4],
+        [80, 4],
+        [80.1, 4],
+        [80.15, 4],
+      ] as const) {
+        last = await completeCheckIn(db, principal(), clientId, {
+          vitals: { weightKg },
+          adherenceRating,
+        });
+      }
+      if (!last?.ok) throw new Error('check-in not completed');
+      expect(last.value.verdict.reasonData).toMatchObject(plateau);
+
+      const edited = await updateAndRerunCheckIn(db, principal(), last.value.checkInId, {
+        vitals: { weightKg: 80.15 },
+        adherenceRating: 4,
+      });
+      if (!edited.ok) throw new Error(edited.error.code);
+      expect(edited.value.verdict.reasonData).toMatchObject(plateau);
+    });
+
+    it("is a day of the client's gym, not a UTC day", async () => {
+      const [seededOutlet] = await db
+        .select()
+        .from(s.outlets)
+        .where(eq(s.outlets.id, seeded.outletId));
+      if (!seededOutlet) throw new Error('no seeded outlet');
+      const [outlet] = await db
+        .insert(s.outlets)
+        .values({
+          ...seededOutlet,
+          id: randomUUID(),
+          name: 'New York',
+          timezone: 'America/New_York',
+        })
+        .returning();
+      if (!outlet) throw new Error('outlet insert failed');
+      const { publish, sinceAt } = await historyOf(outlet.id);
+      await publish(1, 2200, '2026-02-02T15:00:00Z');
+      await publish(2, 2000, '2026-03-03T01:00:00Z');
+      expect(await sinceAt('2026-03-02')).toBe('2026-03-02T05:00:00.000Z');
+    });
+  });
+
+  it('gives the engine every adherence rating so far with its week, also when a check-in is edited', async () => {
+    const client = await createClient(db, principal(), {
+      name: 'Adherence weeks',
+      sex: 'M',
+      dob: '1994-05-01',
+      heightCm: 178,
+      activityLevel: 1.55,
+    });
+    const goal = await createGoal(db, principal(), client.id, {
+      preset: 'LOSE',
+      rate: 'CONSERVATIVE',
+      startWeightKg: 90,
+      targetWeightKg: 82,
+    });
+    expect(goal.ok).toBe(true);
+    await db
+      .update(s.checkIns)
+      .set({ scheduledFor: '2026-03-02' })
+      .where(and(eq(s.checkIns.clientId, client.id), eq(s.checkIns.status, 'DUE')));
+    const given = () =>
+      engineInputs
+        .at(-1)
+        ?.adherenceRatings.map(({ t, rating }) => [new Date(t).toISOString().slice(0, 10), rating])
+        .sort();
+
+    const checkInIds: string[] = [];
+    for (const adherenceRating of [1, 2, 3, 4, 5] as const) {
+      const result = await completeCheckIn(db, principal(), client.id, {
+        vitals: { weightKg: 90 },
+        adherenceRating,
+      });
+      if (!result.ok) throw new Error(result.error.code);
+      checkInIds.push(result.value.checkInId);
+    }
+    expect(given()).toEqual([
+      ['2026-03-02', 1],
+      ['2026-03-09', 2],
+      ['2026-03-16', 3],
+      ['2026-03-23', 4],
+      ['2026-03-30', 5],
+    ]);
+
+    const fourth = checkInIds[3];
+    if (fourth === undefined) throw new Error('no fourth check-in');
+    const edited = await updateAndRerunCheckIn(db, principal(), fourth, {
+      vitals: { weightKg: 90 },
+      adherenceRating: 2,
+    });
+    expect(edited.ok).toBe(true);
+    expect(given()).toEqual([
+      ['2026-03-02', 1],
+      ['2026-03-09', 2],
+      ['2026-03-16', 3],
+      ['2026-03-23', 2],
+    ]);
   });
 
   it('dates catch-up check-ins by scheduled week so later weeks are not INSUFFICIENT_DATA', async () => {
