@@ -23,11 +23,13 @@ export const gdScreenScrollWebCss = (): string => {
     `${S}::-webkit-scrollbar{display:none;}` +
     `${S}[data-gd-scroll=dock]>*{padding-bottom:calc(${SAFE} + 96px);}` +
     `${S}[data-gd-scroll=bar]>*{padding-bottom:calc(${SAFE} + 12px);}` +
+    `${S}[data-gd-scroll=none]{scroll-padding-bottom:calc(${SAFE} + 84px);}` +
     `${S}[data-gd-wide]{margin-left:-${G}px;margin-right:-${G}px;}` +
     `${S}[data-gd-wide]>*{padding-left:${G}px;padding-right:${G}px;}` +
     `@media (min-width:1024px){` +
     `${S}[data-gd-scroll=dock]>*{padding-bottom:24px;}` +
     `${S}[data-gd-scroll=bar]>*{padding-bottom:16px;}` +
+    `${S}[data-gd-scroll=none]{scroll-padding-bottom:0;}` +
     `}`
   );
 };
