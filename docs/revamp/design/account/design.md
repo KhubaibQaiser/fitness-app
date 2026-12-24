@@ -3,6 +3,8 @@
 **The prototype wins.** [`prototype.html`](prototype.html) in this folder is the approved design, a byte-for-byte copy of the v2 file (sha256 `5b51d3442af96192599bfabd6d7f2b39df01c7fb6d9b0940c7b43fdf325a0552`; the same file is [`../../screens/account.html`](../../screens/account.html)). Where this text and the file disagree, the file wins.
 **The proto controls are not the design.** The dashed "proto" pill and its panel (theme, replay entrance, loading, error, offline, saving takes 3 s, the next save fails, long text, open the sign-out-all sheet, the three photo buttons, open the change-password form, the password answer, slow motion, reduced motion, reset, time of day) and the dashed "glass" pill (the glass tuner, which keeps its setting in the browser under `glass-tuning-account-v2`) only exist to judge the prototype. Build none of it. The stand-in screens (another dock item, "Meal naming instructions", the sign-in screen after signing out) with their "Back to Account" button, the made-up demo photo and the timed answers that stand in for the server (a save in 500 ms, a sign-out in 700 ms, an upload in 1300 ms, a password answer in 900 ms) are not the design either.
 
+**"Connected accounts" has its own file.** [`connected-accounts/prototype.html`](connected-accounts/prototype.html) is the approved design for the "Connected accounts" well, its sheets, and the Security row of a coach who signs in with Google only (O585, O586, section 12), a byte-for-byte copy. It is this folder's prototype with those parts added, and for those parts it wins over this text. Its proto controls are not the design. Two things in it are out of date: see 14.3.
+
 - **State:** approved 2026-12-09 by the owner: v1 "Looks good just need to add the ui ux for allowing users to upload their avatar photo" (O271), then v2 "Approve as drawn" (O278), with O273, O279 and O280.
 - **Shared parts:** colour (with `veil`), sky, glass at the values that ship (4.2), type, spacing, radii, icons, the segmented control (9.1), buttons and press (9.2), the dock and its count (9.3), the avatar token's initials rule (9.4), the week ring's track and arc (9.5), the sheet (9.6), the empty note (9.7) in the flow (9.27), the field well (9.11), the password reveal (9.12), the primary that waits and succeeds (9.14), the shake (9.15), the menu (9.25), the well heading and the page quiet button (9.27), the offline pill (9.29), and the parts Account adds: the photo button (9.30), the position step (9.31) and the link row in a well (9.32); motion (10, with 10.13 for the photo), breakpoints and accessibility are in [`../shared/design.md`](../shared/design.md) ("shared" below). This file names them and adds only what is Account's.
 - **How values were found:** read from the file's CSS and JavaScript. "Measured" means read from the file's layout in headless Chromium (Playwright from `apps/web`) at the stated size, after the fonts had loaded (`document.fonts.check` true for Onest and Schibsted Grotesk), with no safe areas, on 2026-12-09 by the docs writer, with the file's demo account ("Demo Coach") unless a figure is credited to the designer's notes. "Computed" means worked out from the file's own CSS or script. Anything the file does not give says "not specified in the prototype" and is listed under [Open points](#16-open-points).
@@ -10,10 +12,11 @@
 - **Glass.** The file opens with its tuner at the owner's values, opacity x0.50, blur x0.25, saturation x1.00 (O265), which are the app's own values (shared 4.2) except top glass, which the app draws at its full strength (O549). Its CSS holds the glass tokens before the multipliers; the tuner applies them on load, as the app does. Every contrast figure here is at those values.
 - **Desktop shell.** O274 and O275: the desktop shell becomes a sidebar with words, app-wide, but no screen moves to it before the owner approves Today drawn in it. Until then Account keeps the left dock and the column of 3.2, and a later shell pull request moves it. **As built (pull request 411, merged as `1dfecede`, O324):** Account stands in the sidebar shell (shared 9.33), 3.2.
 - **Built (pull request 411, O322, O324), web.** Left out on purpose and drawing nothing: the photo upload (5.5 to 5.9: the disc is the no-photo state, initials, no button, no camera badge, no ring), the change-password form (5.16 item 1, 5.17) and the Profile well's Phone row (`/v1/me` does not return the phone, 10.2), so Profile is two rows and the Security well starts with "Sign out" under its heading. The 3.1 table's rows for the photo button, badge and ring, "Row Change password", and the Profile, Security and About well heights are the file's; the build's About well is taller (5.19). Loading (state 1) and error (state 3) are built but show only on a cold client-side move: on a hard load the sign-in gate waits for `/v1/me` and answers its failure itself.
-- **Owed, not built (read this before building).** Two parts of this design have no server behind them yet:
+- **Owed, not built (read this before building).** Three parts of this design have no server behind them yet:
   - **The photo upload.** The `users.avatar_key` column exists; no API route reads or writes it, `/v1/me` does not return it, and no file storage is wired into the API. Owed: a route that stores the photo and sets `avatar_key`, a route that clears it, the storage itself, and a photo address in `/v1/me`. Which storage service is used is the owner's choice at build time (O271).
   - **The change-password form.** Owed: a new API route that checks the current password, limits attempts as the sign-in routes do, and on success ends the coach's other sessions while keeping this one (O279). It gets a security review before it is built (O273).
   - Also owed, API only: `/v1/me` does not return the phone (10.2). None of this needs a database change.
+  - **Connected accounts** (5.18a to 5.19b; O585, O586). Owed as ADR-0031 describes it, with its database change.
 
 ## 1. Purpose
 
@@ -55,7 +58,7 @@ Measured at 390x844, the default state ("Demo Coach", no photo, phone not set):
 
 | Part                      | x     | y    | Width   | Height | Notes                                                                     |
 | ------------------------- | ----- | ---- | ------- | ------ | ------------------------------------------------------------------------- |
-| Column / scroller         | 16    | 12   | 358     | 832    | content 1403 tall                                                         |
+| Column                    | 16    | 12   | 358     | 832    | content 1403 tall; on web the scroller spans 0 to 390 (section 4)         |
 | Head                      | 16    | 12   | 358     | 52     | `min-height: 52px`, `padding-bottom: 12px`                                |
 | Title "Account"           | 16    | 18   | 94.1    | 28     | 24/28 display 650, `−.02em`, `ink-sky`                                    |
 | Pane                      | 16    | 64   | 358     | 1255   | straight under the head                                                   |
@@ -105,7 +108,7 @@ Measured at 1440x1000:
 
 | Part                     | x                     | y               | Width                | Height  | Notes                                                                                                                          |
 | ------------------------ | --------------------- | --------------- | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Column / scroller        | 144                   | 24              | 680                  | 976     | content 1331 tall                                                                                                              |
+| Column                   | 144                   | 24              | 680                  | 976     | content 1331 tall; on web the scroller spans 0 to 1440 (section 4)                                                             |
 | Head                     | 144                   | 24              | 680                  | 64      |                                                                                                                                |
 | Title                    | 144                   | 38              | 125.5                | 36      | 32/36                                                                                                                          |
 | Pane                     | 144                   | 100             | 680                  | 1231    | 12 below the head                                                                                                              |
@@ -146,6 +149,7 @@ Back to front: sky (0, with the veil and grain inside it); the app (1): the colu
 ## 4. Scrolling
 
 - The whole column scrolls; the title scrolls away; nothing pins.
+- **Web (owner, 2026-12-24):** the scroller reaches both edges of the screen and pads its content back by the same amount, so the pane's shadow fades out instead of stopping at a line beside the pane. The content stays where it was. The native screen is not changed.
 - The bottom stays clear of the dock: the scroller's bottom padding is `safe-b + 96px` on the phone, 24 on desktop.
 - The pane is never windowed: it holds at most six wells.
 
@@ -279,12 +283,14 @@ A choice saves at once (`PATCH /v1/me { unitPrefs }`): the thumb moves, the stat
 
 ### 5.14 This device
 
-| Row        | Choices             | Small line                   | Kept                                                                       |
-| ---------- | ------------------- | ---------------------------- | -------------------------------------------------------------------------- |
-| Appearance | System, Light, Dark | none                         | the app's theme preference, on the device; the product's default is System |
-| Surfaces   | Glass, Solid        | "Solid turns the glass off." | the existing "Solid bars" preference, on the device                        |
+| Row        | Choices             | Small line                                    | Kept                                                                                                 |
+| ---------- | ------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Appearance | System, Light, Dark | none                                          | the app's theme preference, on the device; the product's default is System                           |
+| Surfaces   | Glass, Solid        | "Solid turns the glass off."                  | the existing "Solid bars" preference, on the device                                                  |
+| Vibration  | On, Off             | "A short buzz when something fails."          | on the device; starts On; web only, and only where the browser can vibrate and the pointer is coarse |
+| Sounds     | On, Off             | "A soft tone with every notification." (O619) | on the device; starts Off; web only, and only where the browser has Web Audio                        |
 
-Both work while loading, on error and offline (no server). Appearance is the same setting the sign-in screens' round theme button flips (O252), so a choice there shows pressed here. "System" follows the device's own theme as it changes. A change is a cut (7.4); live region "Appearance: Dark." or "Surfaces: Solid.". The file starts on Light for steady screenshots.
+All work while loading, on error and offline (no server). Appearance is the same setting the sign-in screens' round theme button flips (O252), so a choice there shows pressed here. "System" follows the device's own theme as it changes. A change is a cut (7.4); live region "Appearance: Dark.", "Surfaces: Solid.", "Vibration on." or "Sounds off.". Turning Vibration on buzzes once and turning Sounds on plays the saved tone once (shared 9.59). The file starts on Light for steady screenshots.
 
 ### 5.15 Meal planner
 
@@ -294,7 +300,7 @@ One link row (shared 9.32): "Meal naming instructions", small line "How meals ar
 
 In this order:
 
-1. **"Change password"**, a link row (shared 9.32) with `aria-haspopup="dialog"`, small line "Other devices are signed out when it changes."; it opens the form (5.17). After a change its small line reads "Changed just now. Other devices were signed out." (faded in over 240 ms) until the screen is left (open point 6).
+1. **"Change password"**, a link row (shared 9.32) with `aria-haspopup="dialog"`, small line "Other devices are signed out when it changes."; it opens the form (5.17). After a change its small line reads "Changed just now. Other devices were signed out." (faded in over 240 ms) until the screen is left (open point 6). **For a coach who signs in with Google only (O585):** this row reads "Set a password" with the small line "You sign in with Google only." A press goes to Google first (ADR-0031, 4), then opens the set-password sheet (5.19b). After it succeeds the row reads "Change password" again.
 2. **"Sign out"**: the page quiet button (shared 9.27) at full width, 46 tall, radius 14, 15 px weight 500, 8 below the row. A press signs out at once (no question): its words roll to "Signing out…" and it sits at opacity .8 with `aria-busy="true"`; then the sign-in screen. If it fails its words roll back and an error line under it says "Couldn't sign out. Check your connection, then try again." **As built (pull request 411; pull request 412, O325):** item 1 was not built (O322); pull request 653 builds it on web. "Sign out" always ends the session on this device and goes to sign in, even when the server does not answer; then the sign-in screen says once "You're signed out on this device. We couldn't confirm it with the server, so the session may stay active until it expires.", so this button has no error line. On web a failed call marks the browser signed out (`gymos_hint=signed-out`, so sign in is served and nothing refreshes), and the next load with a network sends the sign-out again (ADR-0029 Z5).
 3. **Apart:** 12 below, a 1 px `rule` line, 4 padding, then **"Sign out of all devices"**: plain words, 15/20 weight 500 `flag`, centred, full width, min-height 44, radius 12, focus ring offset −2 px, `aria-haspopup="dialog"`; under it "Ends every session, on this device too." 12/16 `ink-2`, centred, 2 below. A press opens the confirming sheet (5.18). **As built (pull request 412, O325):** when the server cannot confirm "Sign out of all devices", the coach stays signed in, the tokens are kept, and the sheet shows "Couldn't sign out. Check your connection, then try again." with the control enabled for a retry; a 401 (the session already gone) signs out as a success.
 
@@ -336,6 +342,43 @@ The shared sheet (9.6), buttons stacked:
 - Focus goes to "Stay signed in" when it opens.
 
 Measured at 390x844: sheet 8, 572, 374 × 264; title 32, 596; hint 32, 628 (two lines); buttons 32, 692 and 32, 756, 326 × 56. At 1100x760 the title wraps to two lines.
+
+### 5.18a Connected accounts
+
+**Approved 2026-12-24, not built yet (O585, O586).**
+
+A new well between Security and "About and privacy", built from Account's own parts: the well and its heading with the saved word (5.10, as Units), the two-column line (5.11), the red text button with its small line (as "Sign out of all devices", 5.16), the confirm sheet and the one-field password sheet. Heading "Connected accounts"; its icon is not specified (open point 11).
+
+Three cases:
+
+1. **Not connected.** The line "Google" and "Not connected". 8 below it, the Google button (auth 5.9: 56 tall, radius 16, Google's colours, "Continue with Google"). While the browser goes to Google it is at opacity .6. On return the heading says "Connected" for 2.2 s.
+2. **Connected, the account has a password.** The line "Google" and the Google address as it was when linked. Then the red text button "Disconnect Google" with the small line "You will sign in with your email and password." It opens the confirm sheet (5.19a). On success the heading says "Disconnected".
+3. **Connected, Google only.** The line "Google" and the address, then "To disconnect Google, set a password first, under Security." (400 12/16 `ink-2`, 8 above it). No disconnect button. Security's row changes (5.16 item 1). After a password is set the heading says "Password set".
+
+Errors use Account's error line (7.5) under the Google line: "Google sign-in didn't finish. Try again." and, when the Google account belongs to someone else, "This Google account is connected to another GymOS account."
+
+Offline: Account's rule applies (controls that need the server at opacity .4). It was not drawn for this well.
+
+### 5.19a The disconnect sheet
+
+**Approved 2026-12-24, not built yet (O585).**
+
+The shared sheet (9.6), buttons stacked, as the sign-out-all sheet (5.18):
+
+- Title "Disconnect Google?"; hint "You will sign in with your email and password. You can connect Google again at any time."
+- "Keep connected" (Cancel, first) and "Disconnect" (`a-go`), each full width. While it works "Disconnect" reads "Disconnecting…".
+- A failed disconnect: the sheet has the place for an error line under the hint. Its words are not written (open point 12).
+
+### 5.19b The set-password sheet
+
+**Approved 2026-12-24, not built yet (O585).**
+
+The one-field form of the change-password sheet (5.17), for a coach with no password:
+
+- Title "Set a password"; hint "Google confirmed it is you. With a password you can also sign in with your email."
+- One field, "New password", helper "At least 8 characters"; too short: "Use at least 8 characters."
+- "Cancel" and "Set password" ("Saving…" while it works).
+- A failed save: the place for an error line is there. Its words are not written (open point 12).
 
 ### 5.19 About and privacy
 
@@ -477,7 +520,7 @@ Web `/settings` (the URL stays, named Account: S11 spec).
 
 ### 9.2 Announcements (polite)
 
-"Uploading your photo."; "Photo updated."; "Photo removed."; "Saved."; "Appearance: {choice}."; "Surfaces: {choice}."; "Changing your password."; "Password changed. Other devices were signed out."; "{N} problems." then the sentences; "Offline. Showing the last update."; "Back online."
+"Uploading your photo."; "Photo updated."; "Photo removed."; "Saved."; "Appearance: {choice}."; "Surfaces: {choice}."; "Changing your password."; "Password changed. Other devices were signed out."; "{N} problems." then the sentences; "Offline. Showing the last update."; "Back online." "Opening Google."; "Google connected."; "Google disconnected."; "Password set."
 
 ### 9.3 Focus order
 
@@ -556,6 +599,7 @@ Rule (O178): only what the database already holds; an API may change or be added
 - v2: "Approve as drawn" (O278): the photo button and menu, a position step with no zoom, JPEG, PNG or WebP up to 10 MB sent as 256 px, no question on remove, the photo nowhere else yet, "Take a photo" kept as a row that cannot run on the web, "Change password" in the "Security" well, no confirm field.
 - Other devices after a change: "Sign out the others, keep this one (Recommended)" (O279).
 - The red error sentence at 4.34:1: "Leave it, judge by eye" (O280). The glass contrast at his values: "Merge as is, judge by eye" (O272).
+- "Connected accounts" (O585, O586): its three cases and the new sentences, "Approve as drawn and listed (Recommended)". The control that connects Google: "Google's own button (Recommended)", so there is no plain "Connect Google" row. For a coach who signs in with Google only, Security's row reads "Set a password" and Connected accounts has no second row.
 
 Rulings this design also follows: O178, O182, O184, O200, O252 (the theme setting shared with the sign-in button), O265 (glass), O274 and O275 (the desktop shell, not applied yet; see the header).
 
@@ -585,6 +629,7 @@ The file wins:
 
 - "Sign out" has no words while the first load runs: the file sets them only when the account loads or fails (open point 3).
 - The photo's error line starts 12 px left of the photo on the phone and lines up with it on desktop (open point 2).
+- **In `connected-accounts/prototype.html`:** the Sounds row's small line reads "A soft tone when a save works or fails."; the words are "A soft tone with every notification." (O619, 5.14). The sentence "This browser can't vibrate." is in the file behind a proto switch; it was not approved, because the Vibration row is hidden where the browser can't vibrate (5.14). The mark on the Google button is a stand-in (auth 5.9).
 
 ## 15. React Native equivalents, in one place
 
@@ -604,6 +649,11 @@ For the owner or a designer. Each gives the prototype's current choice.
 8. **"Try again in a few minutes."** The sentence names no time; how long the new route's attempt limit lasts is set when the route is built and reviewed.
 9. **The soft keyboard over the password sheet** (shared open point 26) and a password manager's autofill and "save new password" offer on this form were not checked.
 10. **The desktop shell** (O274, O275) will replace the left dock and may move the column of 3.2 and 3.3.
+11. **The "Connected accounts" heading's icon** (5.18a). Not specified in the prototype.
+12. **The words for a failed disconnect and a failed set-password** (5.19a, 5.19b). Not written; they need the owner's word before the sheets are built.
+13. **Measured boxes for the Connected accounts well and its two sheets,** at 390 and 1440. Not measured.
+14. **Offline for the Connected accounts well.** Not drawn.
+15. **Not checked by anyone for these parts:** the app itself (it was not run); a real phone; Safari and Firefox; a screen reader's speech.
 
 **Not checked by anyone:** a real phone or tablet; Safari and Firefox; a screen reader's speech; safe areas; 200% zoom and system text size; the browser's own file picker (the checks fed made-up files through the same code path); a real photograph; the native side; contrast with the tuner off the owner's values and at solid surfaces.
 

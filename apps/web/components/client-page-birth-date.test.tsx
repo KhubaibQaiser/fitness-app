@@ -1,0 +1,282 @@
+// @vitest-environment jsdom
+import { onlineManager } from '@tanstack/react-query';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.hoisted(() => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+});
+const api = vi.hoisted(() => ({
+  save: vi.fn(),
+  show: vi.fn(),
+  refresh: vi.fn(),
+  reread: vi.fn(),
+}));
+const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('../../../packages/app/src/api', () => ({ useSaveBirthDateHeld: () => api }));
+vi.mock('../../../packages/ui/src/components/toast-host', async (original) => ({
+  ...(await original<object>()),
+  toast: toasts,
+}));
+vi.mock('react-native', () => vi.importActual('react-native-web'));
+vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
+
+const { TamaguiProvider } = await import('tamagui');
+const { config } = await import('@gymos/ui/tamagui-config');
+const { ApiError } = await import('@gymos/contracts');
+const { ClientPageSteps } =
+  await import('../../../packages/app/src/features/client-page/client-page-steps');
+const { ClientPageDetails } =
+  await import('../../../packages/app/src/features/client-page/client-page-details');
+const { BirthDateConfirm } =
+  await import('../../../packages/app/src/features/client-birth-date/birth-date-confirm');
+const { useBirthDate } =
+  await import('../../../packages/app/src/features/client-birth-date/use-birth-date');
+
+const STEP = {
+  id: 'dob',
+  family: 'draft',
+  icon: 'user',
+  label: 'Date of birth missing',
+  short: 'No birth date',
+  sentence: [{ text: 'Targets assume age 30 until a date of birth is added.' }],
+  action: 'Add date of birth',
+  href: null,
+  color: 'draft',
+} as const;
+
+const onAdded = vi.fn();
+const onGo = vi.fn();
+const Page = ({ dob, goalHref }: { dob: string | null; goalHref: string | null }) => {
+  const m = useBirthDate({ clientId: 'c1', onFile: dob, goalHref, onAdded, onGo });
+  return (
+    <>
+      <ClientPageSteps
+        steps={dob === null ? [STEP] : []}
+        calmNext={null}
+        deal={false}
+        desktop
+        birthDate={m}
+        onGo={vi.fn()}
+      />
+      <ClientPageDetails
+        groups={dob === null ? [] : [{ rows: [{ label: 'Age', value: '35 yr' }] }]}
+        delay={null}
+        birthDate={m}
+      />
+      <BirthDateConfirm m={m} />
+    </>
+  );
+};
+
+let root: Root;
+let host: HTMLElement;
+const pass = (ms: number) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+const draw = (dob: string | null, goalHref: string | null = '/clients/c1/goal/new') =>
+  act(() =>
+    root.render(
+      <TamaguiProvider config={config} defaultTheme="light">
+        <Page dob={dob} goalHref={goalHref} />
+      </TamaguiProvider>,
+    ),
+  );
+const calendar = () => host.querySelector('dialog');
+const question = () => host.querySelector('[role=alertdialog]');
+const pressIn = async (label: string) => {
+  const button = [...(question()?.querySelectorAll('button') ?? [])].find(
+    (b) => b.textContent === label,
+  );
+  if (button === undefined) throw new Error(`no button "${label}"`);
+  act(() => button.click());
+  await pass(10);
+  await pass(500);
+};
+const choose = async (opener: string, day: string) => {
+  act(() => host.querySelector<HTMLElement>(opener)?.click());
+  await pass(50);
+  act(() =>
+    [...host.querySelectorAll<HTMLButtonElement>('dialog .days button')]
+      .find((b) => b.textContent === day)
+      ?.click(),
+  );
+  await pass(1500);
+};
+const AGE = '[aria-label="Edit date of birth"]';
+const ADD = '.step [role=button]';
+
+beforeEach(() => {
+  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+  vi.useFakeTimers({ now: new Date(2026, 11, 23, 9) });
+  vi.clearAllMocks();
+  api.save.mockImplementation(({ picked }: { picked: string }) =>
+    Promise.resolve({ dob: picked, isPicked: true }),
+  );
+  HTMLDialogElement.prototype.showModal = function open() {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function close() {
+    this.open = false;
+  };
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  vi.useRealTimers();
+});
+
+describe('adding a date of birth on the client page (O503, O519)', () => {
+  it('opens the calendar 30 years back, and asks with the age before it saves', async () => {
+    draw(null);
+    await choose(ADD, '12');
+    expect(question()?.textContent).toContain('Born 12 December 1996, age 30');
+    expect(api.save).not.toHaveBeenCalled();
+    await pressIn('Save');
+    expect(api.save).toHaveBeenCalledExactlyOnceWith({ picked: '1996-12-12', from: null });
+    expect(toasts.success).toHaveBeenCalledWith('Date of birth saved: 12 Dec 1996');
+    expect(onAdded).toHaveBeenCalledOnce();
+    expect(question()).toBeNull();
+  });
+
+  it('offers the goal after a first date when the goal was made for age 30 and the client is not 30 (O531)', async () => {
+    draw(null);
+    await choose(ADD, '24');
+    expect(question()?.textContent).toContain('Born 24 December 1996, age 29');
+    await pressIn('Save');
+    expect(question()?.textContent).toBe(
+      "Date of birth savedThe goal's calories were worked out for age 30. Open the goal and save it to update them.Not nowOpen goal",
+    );
+    await pressIn('Open goal');
+    expect(onGo).toHaveBeenCalledWith('/clients/c1/goal/new');
+  });
+
+  it('says nothing about a goal after a first date when there is none', async () => {
+    draw(null, null);
+    await choose(ADD, '24');
+    await pressIn('Save');
+    expect(question()).toBeNull();
+    expect(toasts.success).toHaveBeenCalledOnce();
+  });
+});
+
+describe('correcting a date of birth from the Age row (O519)', () => {
+  it('opens on the date on file and shows it beside the new one', async () => {
+    draw('1990-03-12');
+    act(() => host.querySelector<HTMLElement>(AGE)?.click());
+    await pass(50);
+    expect(calendar()?.textContent).toContain('March');
+    expect(calendar()?.textContent).toContain('1990');
+    act(() => host.querySelector<HTMLElement>(AGE)?.click());
+    await pass(500);
+    await choose(AGE, '20');
+    expect(question()?.textContent).toContain('Born 20 March 1990, age 36');
+    expect(question()?.textContent).toContain('On file now: 12 March 1990, age 36.');
+    await pressIn('Save');
+    expect(api.save).toHaveBeenCalledExactlyOnceWith({ picked: '1990-03-20', from: '1990-03-12' });
+    expect(toasts.success).toHaveBeenCalledWith('Date of birth saved: 20 Mar 1990');
+    expect(onAdded).not.toHaveBeenCalled();
+  });
+
+  it('says the goal used the old age when the age changed, with the way to Goal', async () => {
+    draw('1990-12-24');
+    await choose(AGE, '20');
+    expect(question()?.textContent).toContain('age 36');
+    await pressIn('Save');
+    expect(question()?.textContent).toContain(
+      "The goal's calories were worked out with the old age.",
+    );
+    await pressIn('Open goal');
+    expect(onGo).toHaveBeenCalledWith('/clients/c1/goal/new');
+  });
+
+  it('says nothing about a goal when there is none', async () => {
+    draw('1990-12-24', null);
+    await choose(AGE, '20');
+    await pressIn('Save');
+    expect(question()).toBeNull();
+    expect(toasts.success).toHaveBeenCalledOnce();
+  });
+
+  it('never says a date was saved when another tab had put another one', async () => {
+    api.save.mockResolvedValue({ dob: '1971-01-02', isPicked: false });
+    draw('1990-12-24');
+    await choose(AGE, '20');
+    await pressIn('Save');
+    expect(toasts.success).not.toHaveBeenCalled();
+    expect(question()?.textContent).toBe(
+      'Born 20 December 1990, age 36Your date was not saved. Another one was saved first: 2 January 1971, age 55.CancelSave',
+    );
+    api.save.mockClear();
+    await pressIn('Save');
+    expect(api.save).toHaveBeenCalledExactlyOnceWith({ picked: '1990-12-20', from: '1971-01-02' });
+  });
+
+  it('locks Cancel, Escape and a press outside while it saves (O532), and "Try again" sends the date again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let refuse: (error: Error) => void = () => undefined;
+    api.save.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          refuse = reject;
+        }),
+    );
+    draw('1990-12-24');
+    await choose(AGE, '20');
+    await pressIn('Save');
+    expect(question()?.querySelector('.keep')?.getAttribute('aria-disabled')).toBe('true');
+    await pressIn('Cancel');
+    act(() => {
+      host.querySelector<HTMLElement>('.gd-ask-s')?.click();
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+    });
+    await pass(500);
+    expect(question()?.textContent).toContain('Saving…');
+    refuse(new ApiError(403, 'FORBIDDEN', 'No'));
+    await pass(500);
+    expect(question()?.querySelector('.keep')?.getAttribute('aria-disabled')).toBeNull();
+    api.save.mockClear();
+    await pressIn('Try again');
+    expect(api.save).toHaveBeenCalledExactlyOnceWith({ picked: '1990-12-20', from: '1990-12-24' });
+  });
+
+  it.each([true, false])(
+    'is not known after the time limit, and Cancel works again (online: %s)',
+    async (online) => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      onlineManager.setOnline(online);
+      let over = (_error: unknown): void => undefined;
+      api.save.mockImplementationOnce(() => new Promise((_answer, reject) => (over = reject)));
+      draw('1990-12-24');
+      await choose(AGE, '20');
+      await pressIn('Save');
+      expect(question()?.querySelector('.keep')?.getAttribute('aria-disabled')).toBe('true');
+      over(new DOMException('The operation timed out.', 'TimeoutError'));
+      await pass(500);
+      onlineManager.setOnline(true);
+      expect(question()?.textContent).toContain('The date of birth may not be saved.');
+      expect(question()?.textContent).not.toContain("wasn't saved");
+      await pressIn('Cancel');
+      expect(question()).toBeNull();
+    },
+  );
+
+  it('asks nothing when the day on file is chosen again', async () => {
+    draw('1990-03-12');
+    await choose(AGE, '12');
+    expect(question()).toBeNull();
+  });
+});

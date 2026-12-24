@@ -156,7 +156,20 @@ export const useAccountScreen = () => {
     closeSheet: () => setSheetOpen(false),
     signOutAll: () => void logoutAll(),
     say,
+    announce: (words: string) => setSay(words),
   };
 };
 
 export type AccountModel = ReturnType<typeof useAccountScreen>;
+
+export type AccountDeviceModel = Pick<
+  AccountModel,
+  | 'desktop'
+  | 'narrow'
+  | 'tiny'
+  | 'appearance'
+  | 'setAppearance'
+  | 'surfaces'
+  | 'setSurfaces'
+  | 'announce'
+>;

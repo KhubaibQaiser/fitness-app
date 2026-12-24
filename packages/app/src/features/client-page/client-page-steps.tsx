@@ -5,6 +5,8 @@ import { Text, View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GD_RADIUS_ROUND, GdIcon } from '@gymos/ui';
 import { GdButton } from '../../glass-deck/gd-button';
+import type { BirthDate } from '../client-birth-date/use-birth-date';
+import { ClientPageBirthDateStep } from './client-page-birth-date-step';
 import type { Step } from './client-page-view';
 
 /** The arrival's deal (7.1 step 2, shared 10.11): the back plate first from 80 ms, 70 ms apart. */
@@ -13,20 +15,22 @@ const DEAL_GAP_MS = 70;
 
 /**
  * The next-steps stack (design 5.4, shared 9.24): the front plate says one thing and offers one action; the
- * rest wait behind it, inert. Nothing waiting: the calm line. An action with no screen yet (the signature, the
- * date of birth) shows its words and cannot run until its flow is built.
+ * rest wait behind it, inert. Nothing waiting: the calm line. An action with no screen yet (the signature)
+ * shows its words and cannot run until its flow is built.
  */
 export const ClientPageSteps = ({
   steps,
   calmNext,
   deal,
   desktop,
+  birthDate,
   onGo,
 }: {
   steps: readonly Step[];
   calmNext: string | null;
   deal: boolean;
   desktop: boolean;
+  birthDate: BirthDate;
   onGo: (href: string) => void;
 }) => {
   if (steps.length === 0)
@@ -77,16 +81,20 @@ export const ClientPageSteps = ({
               )}
             </Text>
             <View className="s-row">
-              <GdButton
-                kind="primary"
-                label={s.action}
-                todayRow={!desktop}
-                shortcuts="Enter"
-                disabled={s.href === null}
-                onPress={() => {
-                  if (s.href !== null) onGo(s.href);
-                }}
-              />
+              {s.id === 'dob' ? (
+                <ClientPageBirthDateStep m={birthDate} label={s.action} todayRow={!desktop} />
+              ) : (
+                <GdButton
+                  kind="primary"
+                  label={s.action}
+                  todayRow={!desktop}
+                  shortcuts="Enter"
+                  disabled={s.href === null}
+                  onPress={() => {
+                    if (s.href !== null) onGo(s.href);
+                  }}
+                />
+              )}
             </View>
           </View>
         </section>

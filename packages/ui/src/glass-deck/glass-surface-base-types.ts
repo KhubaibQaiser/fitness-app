@@ -10,6 +10,7 @@ export type GlassSurfaceBaseProps = {
   /** `g1` for the dock, `gd2` for the card two back, `g2f` for a turning card. */
   tint?: Extract<GlassTintKey, 'g1' | 'gd2' | 'g2f'> | undefined;
   radius: number;
+  ring?: { color: string; width: number } | undefined;
   /** Native only: the live blur, drawn behind the tint. The web blurs in CSS and ignores it. */
   behind?: ReactNode;
   children?: ReactNode;

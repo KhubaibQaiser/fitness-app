@@ -82,6 +82,8 @@ describe('the route gate in the head script (ADR-0028 W2)', () => {
     expect(gate('/dev/today', '', 'production').to).toBe('/login');
     expect(gate('/dev/today', '', 'test').to).toBe('/login');
     expect(gate('/dev/today/x', '', 'development').to).toBe('/login');
+    expect(gate('/dev/calendar', '', 'development').to).toBeNull();
+    expect(gate('/dev/calendar', '', 'production').to).toBe('/login');
     expect(gate('/dev', '', 'development').to).toBe('/login');
   });
 

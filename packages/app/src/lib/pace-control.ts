@@ -50,6 +50,9 @@ export type PaceControlView = {
   expectedWeeklyDeltaKg: number;
 };
 
+export const customTargetHelper = (suggestedKcal: number): string =>
+  `Custom target · suggested is ${kcalNumber.format(suggestedKcal)} kcal.`;
+
 export const buildPaceControlView = (input: PaceControlInput): PaceControlView => {
   const physiology = {
     sex: input.sex,
@@ -104,7 +107,7 @@ export const buildPaceControlView = (input: PaceControlInput): PaceControlView =
 
   let helper = 'Suggested for this goal.';
   if (warning === 'custom') {
-    helper = `Custom target · suggested is ${kcalNumber.format(suggestedValue)} kcal.`;
+    helper = customTargetHelper(suggestedValue);
   } else if (warning === 'beyond') {
     helper = `Beyond the recommended ${PACE_WORDS.AGGRESSIVE} pace. This may not be healthy for every client. Review at check-in.`;
   } else if (warning === 'floor') {

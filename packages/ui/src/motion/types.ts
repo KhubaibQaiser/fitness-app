@@ -29,6 +29,13 @@ export type DrawPathProps = {
   strokeLinejoin?: 'miter' | 'round' | 'bevel';
   /** False renders the finished stroke (a revisit; draw-ins play once per session). */
   animate?: boolean;
+  timing?: DrawPathTiming;
+};
+
+export type DrawPathTiming = {
+  ms: number;
+  delayMs: number;
+  bezier: readonly [number, number, number, number];
 };
 
 export type MotionChildrenProps = { children: ReactNode };

@@ -27,5 +27,20 @@ export {
   setSidebarCompact,
   useSidebarCompactPreference,
 } from './sidebar-compact-store';
+export {
+  canPlayTone,
+  canVibrate,
+  playToastTone,
+  vibrateToast,
+  wakeToastTone,
+} from './toast-feedback';
+export type { ToastFeedbackKind } from './toast-feedback';
+export {
+  setToastSounds,
+  setToastVibration,
+  useToastSounds,
+  useToastVibration,
+} from './toast-feedback-store';
+export { useToastFeedback } from './use-toast-feedback';
 export { GlassDeckSurface } from './glass-deck-surface';
 export type { GlassDeckSurfaceProps } from './glass-deck-surface';
