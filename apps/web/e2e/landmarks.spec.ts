@@ -90,9 +90,15 @@ test('the classic plan editor has a level 1 heading after a failed load', async 
       json: { status: 500, code: 'INTERNAL', title: 'Server error' },
     }),
   );
-  await page.goto(CLASSIC);
-  await expect(page.getByRole('main').getByRole('button', { name: 'Try again' })).toBeVisible({
-    timeout: 20_000,
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      if (document.querySelector('main')?.textContent.includes('Could not load.') !== true) return;
+      const headings = document.querySelectorAll('main [role=heading][aria-level="1"]');
+      console.info(`failed load, headings: ${[...headings].map((h) => h.textContent).join()}`);
+    }).observe(document, { childList: true, subtree: true });
   });
+  const failed = page.waitForEvent('console', (m) => m.text().startsWith('failed load'));
+  await page.goto(CLASSIC);
+  expect((await failed).text()).toBe('failed load, headings: Meal plan');
   await classicHeading(page, 'Meal plan');
 });
