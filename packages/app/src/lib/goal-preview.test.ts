@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { PublicConfig } from '@gymos/contracts';
 import {
   ageYearsFromDob,
@@ -16,14 +16,38 @@ const legacyConfig = {
   },
 } as PublicConfig;
 
-/** A body with a real age always has a preview; a test that gets none fails here. */
 const previewOf = (input: Parameters<typeof buildGoalPreview>[0]) => {
   const preview = buildGoalPreview(input);
   if (preview === null) throw new Error('expected a preview for a body with a real age');
   return preview;
 };
 
+const initialTz = process.env.TZ;
+afterEach(() => {
+  if (initialTz === undefined) delete process.env.TZ;
+  else process.env.TZ = initialTz;
+});
+
 describe('goal preview', () => {
+  it("takes today from the device's calendar, not the UTC day (#610)", () => {
+    process.env.TZ = 'Asia/Karachi';
+    const afterMidnight = new Date('2026-08-14T20:00:00Z');
+    expect(ageYearsFromDob('1996-08-15', afterMidnight)).toBe(30);
+    const preview = previewOf({
+      sex: 'F',
+      dob: '1996-08-15',
+      heightCm: 165,
+      weightKg: 78,
+      activity: 1.375,
+      preset: 'LOSE',
+      rate: 'STANDARD',
+      startWeightKg: 78,
+      targetWeightKg: 78,
+      today: afterMidnight,
+    });
+    expect(preview.estimatedTargetDate).toBe('2026-08-15');
+  });
+
   it('gives the exact age, and no age at all when there is no real one (fail closed, #595)', () => {
     const today = new Date('2026-08-15T09:00:00Z');
     expect(ageYearsFromDob('1996-08-16', today)).toBe(29);

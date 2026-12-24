@@ -48,7 +48,7 @@ const onboard = (name: string) =>
       activityLevel: 1.375,
       intake: {
         signaturePngBase64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQ',
-        signedAt: '2026-12-02T09:00:00.000Z',
+        signedAt: new Date().toISOString(),
       },
     },
     vitals: { weightKg: 70 },

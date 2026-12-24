@@ -11,7 +11,7 @@ import {
   type PaceClampReason,
   type Sex,
 } from '@gymos/core/nutrition';
-import { calendarDateOf } from './format/dates';
+import { calendarDateOf, deviceDayOf } from './format/dates';
 import { formatPaceKgPerWeek, weeklyDeltaKgFromPublicConfig } from './goal-pace';
 
 const MS_PER_DAY = 86_400_000;
@@ -61,22 +61,17 @@ export type GoalPreview = {
   beyondRecommended: boolean;
   belowSexFloor: boolean;
   macrosDegraded: boolean;
-  /** The protein target `computeTargets` set; null when it refused (the fallback energy has no macros). */
   proteinG: number | null;
 };
 
-/**
- * Whole years from a date of birth (`YYYY-MM-DD`) to `today`'s UTC day, or null when there is no real age: no
- * date, not a calendar date, today or later, or under one year. Never an assumed age: every caller shows no figure
- * then (fail closed, rule 4 of the intake design, O432; #595).
- */
 export const ageYearsFromDob = (
   dob: string | null | undefined,
-  today = new Date(),
+  now = new Date(),
 ): number | null => {
   if (dob === null || dob === undefined) return null;
   const birth = calendarDateOf(dob.trim());
   if (birth === null) return null;
+  const today = deviceDayOf(now);
   let years = today.getUTCFullYear() - birth.getUTCFullYear();
   const beforeBirthday =
     today.getUTCMonth() < birth.getUTCMonth() ||
@@ -176,7 +171,6 @@ const paceAdjustmentFrom = (
   };
 };
 
-/** The preview, or null when the date of birth gives no real age: no figure is computed then (#595). */
 export const buildGoalPreview = (input: GoalPreviewInput): GoalPreview | null => {
   const today = input.today ?? new Date();
   const ageYears = ageYearsFromDob(input.dob, today);
@@ -241,7 +235,9 @@ export const buildGoalPreview = (input: GoalPreviewInput): GoalPreview | null =>
   const targetDate =
     etaWeeks === null
       ? null
-      : new Date(today.getTime() + Math.ceil(etaWeeks * 7) * MS_PER_DAY).toISOString().slice(0, 10);
+      : new Date(deviceDayOf(today).getTime() + Math.ceil(etaWeeks * 7) * MS_PER_DAY)
+          .toISOString()
+          .slice(0, 10);
   const dailyEnergyDeltaKcal = energy.targetKcal - energy.tdeeKcal;
 
   return {

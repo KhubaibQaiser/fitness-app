@@ -139,7 +139,6 @@ export const GoalFormScreen = ({ clientId }: { clientId: string }) => {
 
   const client = detail.data?.client;
   const startKg = resolveWeightKg(value.startWeightKg, prefs);
-  // No real age (no date of birth on file), no pace figures: never an assumed age (#595).
   const ageYears = ageYearsFromDob(client?.dob);
   const pace =
     client?.heightCm != null && startKg !== null && ageYears !== null

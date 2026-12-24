@@ -93,6 +93,26 @@ describe('can()', () => {
     expect(can(coach, 'vitals.write', { clientId: 'c-unassigned' })).toBe(false);
   });
 
+  it('lets a coach add a client at their own outlet, and manage only assigned ones', () => {
+    const joined: Actor = { ...coach, scope: scope({ outletIds: ['o1'] }) };
+    expect(can(joined, 'client.create', { orgId: ORG, outletId: 'o1' })).toBe(true);
+    expect(can(joined, 'client.create', { orgId: ORG, outletId: 'o2' })).toBe(false);
+    expect(can(joined, 'client.create', { orgId: ORG })).toBe(false);
+    expect(can(joined, 'client.manage', { orgId: ORG, outletId: 'o1', clientId: 'c1' })).toBe(
+      false,
+    );
+    expect(can(joined, 'client.list', { orgId: ORG, outletId: 'o1', clientId: 'c1' })).toBe(false);
+  });
+
+  it('grants client.create to the org-wide roles and the coach only', () => {
+    expect(ROLES.filter((role) => MATRIX[role]['client.create'] !== undefined)).toEqual([
+      'PLATFORM_OPERATOR',
+      'SUPER_ADMIN',
+      'ORG_ADMIN',
+      'COACH',
+    ]);
+  });
+
   it('denies actions absent from the role grants', () => {
     const frontDesk: Actor = {
       userId: 'u-fd',
