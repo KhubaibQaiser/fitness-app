@@ -145,5 +145,8 @@ describe('a toast on the phone (shared 9.59)', () => {
     expect(within(region).getByText('Sara Ahmed added')).toBeTruthy();
     expect(within(region).queryByText('Not saved')).toBeNull();
     expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.queryAllByRole('status')).toHaveLength(0);
+    const polite = screen.container.queryAll((el) => el.props['aria-live'] === 'polite');
+    expect(polite).toHaveLength(1);
   });
 });

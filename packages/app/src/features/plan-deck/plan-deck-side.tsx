@@ -28,7 +28,7 @@ export const PlanDeckSide = ({
       action={
         <button
           type="button"
-          className="lnk"
+          className="wact"
           aria-label="Edit the dietary profile"
           onClick={onEdit}
         >
