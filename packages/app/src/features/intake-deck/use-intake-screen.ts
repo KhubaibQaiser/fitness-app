@@ -10,7 +10,12 @@ import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold'
 import { defaultCountryFrom, unitPrefsFrom } from '../../lib/unit-prefs';
 import { useAppRouter } from '../shell/use-app-router';
 import { buildIntakeCalc } from './intake-preview';
-import { validateIntakeStep, type IntakeErrors, type IntakeFieldId } from './intake-validate';
+import {
+  validateIntakeStep,
+  withNameTooLong,
+  type IntakeErrors,
+  type IntakeFieldId,
+} from './intake-validate';
 import { blankIntake, intakeStepName, type IntakeStep, type IntakeValues } from './intake-values';
 import { buildWorking } from './intake-working';
 
@@ -54,7 +59,7 @@ export const useIntakeScreen = () => {
 
   const today = useMemo(() => (mounted ? new Date() : null), [mounted]);
   const calc = today === null ? null : buildIntakeCalc(values, prefs, config.data, today);
-  const working = buildWorking(values, calc, prefs);
+  const working = buildWorking(values, calc, prefs, today);
 
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
@@ -147,7 +152,7 @@ export const useIntakeScreen = () => {
     prefs,
     values,
     edit,
-    errors,
+    errors: withNameTooLong(errors, values),
     step,
     reached,
     back,
