@@ -63,6 +63,13 @@ describe('an intake as a draft (design 10.1)', () => {
     expect(intakeFromDraft({}, METRIC, TODAY)).toEqual(blankIntake('cm'));
   });
 
+  it('records "not pregnant" for a female client, and nothing for a male one', () => {
+    const flags = (sex: 'F' | 'M') =>
+      intakeToDraft({ ...blankIntake('cm'), sex }, METRIC).client?.medicalFlags;
+    expect(flags('F')).toEqual({ pregnant: false });
+    expect(flags('M')).toBeUndefined();
+  });
+
   it.each(['2026-02-30', '12/3/1994', 'soon', '2031-03-12', '1850-03-12'])(
     'reads a stored date of birth the calendar cannot show ("%s") as not given',
     (dob) => {

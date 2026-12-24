@@ -43,14 +43,29 @@ describe('the review (design 5.12)', () => {
         'WhatsApp: 0300 5550142',
       ],
       [`Height: 165${NB}cm`, `Weight: 78${NB}kg`, 'Activity: Light', `Waist: 91${NB}cm`],
-      ['Goal: Lose fat', `Target weight: 68${NB}kg`, `Pace: Standard · 0.37${NB}kg a week`],
+      [
+        'Goal: Lose fat',
+        `Target weight: 68${NB}kg`,
+        `Pace: Standard · 0.37${NB}kg a week`,
+        'Pregnant: No',
+      ],
       ['Severe allergies: Peanut', 'Lifestyle: Halal', 'Preferred foods: Daal masoor'],
     ]);
   });
 
+  it('shows the pregnancy answer for a female client only, before the signature', () => {
+    expect(rows(sara, METRIC)[2]).toContain('Pregnant: No');
+    expect(rows({ ...sara, pregnant: true }, METRIC)[2]).toContain('Pregnant: Yes');
+    expect(
+      rows({ ...sara, sex: 'M' }, METRIC)
+        .flat()
+        .join(),
+    ).not.toContain('Pregnant');
+  });
+
   it('says None for an empty diet and gives no pace for Maintain', () => {
     const r = rows({ ...sara, goal: 'MAINTAIN', dietary: [] }, METRIC);
-    expect(r[2]).toEqual(['Goal: Maintain', `Target weight: 68${NB}kg`]);
+    expect(r[2]).toEqual(['Goal: Maintain', `Target weight: 68${NB}kg`, 'Pregnant: No']);
     expect(r[3]).toEqual(['Severe allergies: None', 'Lifestyle: None', 'Preferred foods: None']);
   });
 

@@ -261,12 +261,12 @@ When the goal is Maintain, a weight is entered and the target weight is empty, a
 
 Each is a well whose heading row holds the heading and an "Edit" button at the right (650 14/20, underlined 1 px with 4 px offset, at least 44 × 44, radius 12; named "Edit client", "Edit body and activity", "Edit goal", "Edit diet"). Under it, key-value rows (Account 5.11's: `min-height: 36px`, padding `8px 0`, 14/20, a `rule` line above every row but the first; the name `ink-2`, the value 500, right-aligned, wrapping anywhere).
 
-| Well              | Rows                                                                                                                         |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Client            | Name. Sex. Date of birth ("12 Mar 1994 · 32 yr"). WhatsApp. Email, when given                                                |
-| Body and activity | Height ("165 cm" or "5 ft 5 in"). Weight ("78 kg" or "172 lb"). Activity. Each measurement given, in the coach's length unit |
-| Goal              | Goal. Target weight. Pace ("Standard · 0.37 kg a week"; none for Maintain). Then the path chart                              |
-| Diet              | Severe allergies. Lifestyle. Preferred foods. Each reads "None" when empty                                                   |
+| Well              | Rows                                                                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Client            | Name. Sex. Date of birth ("12 Mar 1994 · 32 yr"). WhatsApp. Email, when given                                                                                             |
+| Body and activity | Height ("165 cm" or "5 ft 5 in"). Weight ("78 kg" or "172 lb"). Activity. Each measurement given, in the coach's length unit                                              |
+| Goal              | Goal. Target weight. Pace ("Standard · 0.37 kg a week"; none for Maintain). "Pregnant" ("Yes" or "No"), for a female client only (owner, 2026-12-24). Then the path chart |
+| Diet              | Severe allergies. Lifestyle. Preferred foods. Each reads "None" when empty                                                                                                |
 
 The daily target, protein and goal date are not repeated here: the working beside the review says them. Edit opens that step with the primary reading "Back to review" and Back hidden; "Back to review" returns to step 5.
 

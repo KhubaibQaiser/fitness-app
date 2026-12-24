@@ -20,7 +20,7 @@ export const OnboardingClientSummary = ({
   const conditions = parseConditions(draft.medicalConditions);
   const importantDiet = draft.dietary.slice(0, 4).map((item) => formatRestrictionLabel(item.code));
   const medical = [
-    draft.pregnant ? 'Pregnant' : null,
+    draft.sex === 'F' ? (draft.pregnant ? 'Pregnant' : 'Not pregnant') : null,
     draft.physicianClearanceRequired ? 'Physician clearance required' : null,
     ...conditions,
   ].filter((item): item is string => item !== null);
