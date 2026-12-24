@@ -82,7 +82,11 @@ describe('D6 smoke test — candidatesForRestrictions positive preferences', () 
       ).map((f) => f.id);
     const all = await ids();
     expect(await ids('dislike:okra')).toEqual(all);
-    expect(await ids(`dislike:${eggId.toUpperCase()}`)).toEqual(all.filter((id) => id !== eggId));
+    const bare = eggId.replaceAll('-', '');
+    const spellings = [eggId, eggId.toUpperCase(), `{${eggId}}`, bare, `{${bare.toUpperCase()}}`];
+    for (const spelling of spellings) {
+      expect(await ids(`dislike:${spelling}`), spelling).toEqual(all.filter((id) => id !== eggId));
+    }
   });
 
   it('never lets a preference override a hard allergen exclusion for the same food', async () => {

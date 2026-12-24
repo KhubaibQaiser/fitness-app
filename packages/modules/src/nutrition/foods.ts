@@ -142,10 +142,8 @@ export const candidatesForRestrictions = async (
   // Explicit dislike codes: dislike:<foodUuid> — hard exclusion.
   for (const code of codes) {
     if (code.startsWith('dislike:')) {
-      const foodId = code.slice('dislike:'.length);
-      if (foodId.length > 0) {
-        conditions.push(sql`${s.foods.id}::text <> ${foodId.toLowerCase()}`);
-      }
+      const idDigits = code.slice('dislike:'.length).replace(/[{}-]/g, '').toLowerCase();
+      conditions.push(sql`replace(${s.foods.id}::text, '-', '') <> ${idDigits}`);
     }
   }
 
