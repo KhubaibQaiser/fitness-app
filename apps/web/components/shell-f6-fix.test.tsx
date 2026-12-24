@@ -172,6 +172,18 @@ describe('the skip link and the main landmark (N5)', () => {
     expect(main?.textContent).toBe('Page');
   });
 
+  it('comes before everything else in the shell, on a Glass Deck screen too', async () => {
+    await mount(
+      <shell.AppShell>
+        <viewportFrame.FullViewportFrame>
+          <button type="button">First control</button>
+        </viewportFrame.FullViewportFrame>
+      </shell.AppShell>,
+    );
+    const main = document.querySelector('[role=main]');
+    expect(document.querySelector('a[href], button')?.getAttribute('href')).toBe(`#${main?.id}`);
+  });
+
   // Cache Components keeps a page that was left in the document, hidden (`<Activity>`, Next
   // `preserving-ui-state.md`). Each frame is in one group layout, so the hidden page is a screen of the other group,
   // here a viewport page left for a panel one. A fixed id would be in the document twice for two panel frames, and the
