@@ -97,6 +97,18 @@ test('template guidance, placeholders and links outside "Spec / ADR" do not coun
   assert.equal(checkPrBody(undefined).length, 3);
 });
 
+test('the workflow skips drafts and runs when a PR is marked ready', () => {
+  const workflow = readFileSync(
+    new URL('../../.github/workflows/pr-contract.yml', import.meta.url),
+    'utf8',
+  );
+  assert.match(workflow, /^ {4}types: \[.*\bready_for_review\b.*\]$/m);
+  assert.match(
+    workflow,
+    /^ {4}if: >-\n {6}github\.event\.pull_request\.user\.login != 'dependabot\[bot\]' &&\n {6}!github\.event\.pull_request\.draft$/m,
+  );
+});
+
 test('a ticked box outside "Track" does not count as a Track', () => {
   const body = filled
     .replace('- [x] Bugfix / hotfix', '- [ ] Bugfix / hotfix')
