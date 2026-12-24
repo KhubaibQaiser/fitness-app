@@ -219,15 +219,15 @@ export const useDietaryPreview = (clientId: string, restrictions: Restriction[] 
     enabled: restrictions !== null,
   });
 
-export const foodsQueryOptions = (q?: string) =>
+export const foodsQueryOptions = (q?: string, clientId?: string) =>
   queryOptions({
-    queryKey: qk.foods(q),
-    queryFn: () => api.foods.list(q),
+    queryKey: qk.foods(q, clientId),
+    queryFn: () => api.foods.list(q, clientId),
     staleTime: 300_000,
     placeholderData: keepPreviousData,
   });
 
-export const useFoods = (q?: string) => useQuery(foodsQueryOptions(q));
+export const useFoods = (q?: string, clientId?: string) => useQuery(foodsQueryOptions(q, clientId));
 
 export const notificationsQueryOptions = () =>
   queryOptions({ queryKey: qk.notifications, queryFn: api.notifications.list });

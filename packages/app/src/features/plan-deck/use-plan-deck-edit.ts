@@ -384,6 +384,7 @@ export const usePlanDeckEdit = ({
     reshaping: reshapingNow,
     unsaved: failures.filter((unsure) => !unsure).length,
     unsure: failures.filter((unsure) => unsure).length,
+    clientId,
     clear,
     checking,
     notice,

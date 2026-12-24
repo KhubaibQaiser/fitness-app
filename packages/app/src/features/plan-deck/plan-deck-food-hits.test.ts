@@ -19,6 +19,33 @@ describe('the food results (17.7)', () => {
       blocked: null,
     });
   });
+  it.each([
+    ['halal', 'Not marked halal'],
+    ['vegetarian', 'Not marked vegetarian'],
+    ['vegan', 'Not marked vegan'],
+    ['no_beef', 'Has beef'],
+    ['no_pork', 'Has pork'],
+    ['no_alcohol', 'Has alcohol'],
+    [null, null],
+    [undefined, null],
+  ] as const)(
+    'a food that breaks the rule %s stays in the list and says "%s" (O501, O529)',
+    (rule, why) => {
+      const hits = foodHits(
+        [{ ...food('bar'), ...(rule !== undefined && { brokenRule: rule }) }],
+        'bar',
+        {},
+      );
+      expect(hits).toHaveLength(1);
+      expect(hits[0]?.blocked).toBe(why);
+    },
+  );
+  it('an allergen is named before a rule', () => {
+    const both = { ...food('bar', ['milk']), brokenRule: 'vegan' as const };
+    expect(foodHits([both], 'bar', { milk: 'milk, restricted for this client' })[0]?.blocked).toBe(
+      'Contains milk, restricted for this client',
+    );
+  });
   it('blocks every allergen the server refuses and names its real kind', () => {
     const blocked = blockedAllergens(['peanut', 'milk', 'egg'], [
       { type: 'ALLERGY_SEVERE', code: 'allergen:peanut' },
