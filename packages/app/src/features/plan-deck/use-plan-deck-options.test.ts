@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, type PlanOp } from '@gymos/contracts';
+import { ApiError, type PlanItem, type PlanOp } from '@gymos/contracts';
 import { commit, render, resetRuntime } from '../../glass-deck/fake-react-test-runtime';
 import type { PlanDeckMeal } from './plan-deck-view';
 
@@ -66,6 +66,14 @@ const spies = {
   leave: vi.fn(),
 };
 let meal = lunch(2);
+let food = 'rice';
+const itemsNow = () =>
+  meal.options.map((o, i) => ({
+    id: o.sheet.rows[0]?.id,
+    foodId: food,
+    mealIndex: 1,
+    day: i + 1,
+  })) as unknown as PlanItem[];
 let planId = 'p1';
 const segment = { focus: vi.fn() };
 const page = { querySelector: vi.fn(() => segment) };
@@ -75,6 +83,7 @@ const hook = () => {
       clientId: 'c1',
       planId,
       meals: [meal],
+      items: itemsNow(),
       page: { current: page as unknown as HTMLElement },
       covered: () => false,
       ...spies,
@@ -99,6 +108,7 @@ beforeEach(() => {
   resetRuntime();
   m.sent.length = 0;
   meal = lunch(2);
+  food = 'rice';
   planId = 'p1';
   segment.focus.mockClear();
   for (const spy of Object.values(spies)) spy.mockClear();
@@ -142,7 +152,9 @@ describe('the planner adds an option (17.7 A)', () => {
     meal = lunch(3);
     hook();
     void hook().undo();
-    expect(last().ops).toEqual([{ op: 'remove-option', mealIndex: 1, option: 3 }]);
+    expect(last().ops).toEqual([
+      { op: 'remove-option', mealIndex: 1, option: 3, shown: [{ id: '3-2', foodId: 'rice' }] },
+    ]);
     last().fail(new ApiError(429, 'RATE_LIMITED', 'x'));
     await settled();
     expect(work().undo?.error).toBe('Something went wrong. Try again.');
@@ -248,7 +260,9 @@ describe('removing an option (17.8)', () => {
     expect(hook().remove).toMatchObject({ open: true, title: 'Remove Lunch option B?' });
     expect(m.sent).toHaveLength(0);
     void hook().remove.act();
-    expect(last().ops).toEqual([{ op: 'remove-option', mealIndex: 1, option: 2 }]);
+    expect(last().ops).toEqual([
+      { op: 'remove-option', mealIndex: 1, option: 2, shown: [{ id: '3-1', foodId: 'rice' }] },
+    ]);
     last().ok();
     await settled();
     expect(spies.choose).toHaveBeenCalledWith('1', '1.2');
@@ -259,6 +273,12 @@ describe('removing an option (17.8)', () => {
     );
     expect(segment.focus).toHaveBeenCalledOnce();
     expect(hook().remove.open).toBe(false);
+  });
+  it('sends the foods the option had when the question opened (KHU-103)', () => {
+    hook().remove.show('1.2');
+    food = 'egg';
+    void hook().remove.act();
+    expect(last().ops).toMatchObject([{ shown: [{ id: '2-1', foodId: 'rice' }] }]);
   });
   it('the last one removed chooses the one before it', async () => {
     hook().remove.show('1.2');

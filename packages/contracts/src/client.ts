@@ -714,11 +714,11 @@ export const api = {
       request<T.PlanSummary>('POST', `/v1/meal-plans/${planId}/publish`, body, {
         idempotent: true,
       }),
-    regenerateMeal: (planId: string, day: number, mealIndex: number) =>
+    regenerateMeal: (planId: string, day: number, mealIndex: number, shown?: T.ShownFood[]) =>
       request<T.PlanWithItems>(
         'POST',
         `/v1/meal-plans/${planId}/days/${day}/meals/${mealIndex}/regenerate`,
-        {},
+        { shown },
         { idempotent: true },
       ),
     replaceMeals: (

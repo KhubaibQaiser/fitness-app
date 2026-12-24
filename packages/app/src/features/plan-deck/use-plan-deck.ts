@@ -338,6 +338,7 @@ export const usePlanDeck = (clientId: string) => {
     clientId,
     planId,
     meals: view?.meals ?? NO_MEALS,
+    items: plan.data?.items ?? NO_ITEMS,
     page: scroller,
     covered: overlayOpen,
     say: setSay,
@@ -480,7 +481,7 @@ export const usePlanDeck = (clientId: string) => {
         openSheet(key);
       },
       remove: () => {
-        if (sheet !== null) adding.remove.show(sheet);
+        if (sheet !== null && !edit.reshaping) adding.remove.show(sheet);
       },
       close: () => {
         setSheetOpen(false);

@@ -289,6 +289,10 @@ describe('swap, remove and add', () => {
         mealSlot: 'lunch',
         foodId: 'f9',
         portionGrams: 120,
+        shown: [
+          { id: 'i1', foodId: 'f-i1' },
+          { id: 'i2', foodId: 'f-i2' },
+        ],
       },
     ]);
     sent(0).ok();
@@ -311,6 +315,39 @@ describe('swap, remove and add', () => {
     sent(1).ok();
     await settled();
     expect(hook().adding).toBeNull();
+  });
+  it('sends the foods the option had when the search was opened (KHU-103)', () => {
+    hook().startAdd();
+    read(itemsOf([rice]));
+    hook().choose(chicken);
+    expect(sent(0).ops).toMatchObject([
+      {
+        shown: [
+          { id: 'i1', foodId: 'f-i1' },
+          { id: 'i2', foodId: 'f-i2' },
+        ],
+      },
+    ]);
+  });
+  it('an add sent again names the foods the option has by then', async () => {
+    hook().startAdd();
+    hook().choose(chicken);
+    sent(0).fail(refusal('RATE_LIMITED'));
+    await settled();
+    const { retry } = hook().adding ?? {};
+    read(itemsOf([rice], { foodId: 'f7' }));
+    retry?.();
+    expect(sent(1).ops).toMatchObject([{ op: 'add', shown: [{ id: 'i1', foodId: 'f7' }] }]);
+  });
+  it('names only the foods of its own option', () => {
+    items = [
+      ...itemsOf([rice]),
+      ...itemsOf([dal], { day: 1 }),
+      ...itemsOf([{ id: 'i4', amount: 10 }], { mealIndex: 0 }),
+    ];
+    hook().startAdd();
+    hook().choose(chicken);
+    expect(sent(0).ops).toMatchObject([{ shown: [{ id: 'i1', foodId: 'f-i1' }] }]);
   });
   it.each([lost, new ApiError(500, 'INTERNAL', 'x')])(
     'an add with no clear answer (%s) is never sent again: the plan is read, and the row goes once the food is there',
@@ -438,8 +475,9 @@ describe('an edit with no clear answer (review of PR 646)', () => {
 describe('a new option built by hand (17.7 B)', () => {
   it('a food picked with no pick open is added, and the page is told which option it made', async () => {
     sheet = sheetOf([]);
+    items = [];
     hook().choose(chicken);
-    expect(sent(0).ops).toMatchObject([{ op: 'add', day: 2, mealIndex: 1 }]);
+    expect(sent(0).ops).toMatchObject([{ op: 'add', day: 2, mealIndex: 1, shown: [] }]);
     expect(edited).toHaveBeenCalled();
     checking = true;
     sent(0).ok();
@@ -468,7 +506,15 @@ describe('a new meal for the option (5.8)', () => {
   };
   it('locks the foods while it builds, then bumps the option', async () => {
     hook().newMeal();
-    expect(renewed().at).toEqual({ planId: 'p1', day: 2, mealIndex: 1 });
+    expect(renewed().at).toEqual({
+      planId: 'p1',
+      day: 2,
+      mealIndex: 1,
+      shown: [
+        { id: 'i1', foodId: 'f-i1' },
+        { id: 'i2', foodId: 'f-i2' },
+      ],
+    });
     expect(hook().reshaping).toBe(true);
     hook().remove(dal);
     expect(m.sent).toHaveLength(0);

@@ -102,7 +102,12 @@ export const PlanDeckOptionSheet = ({
           ) : (
             <>
               {s.edit === null || s.edit.only || s.rows.length === 0 ? null : (
-                <button type="button" className="act danger" onClick={onRemove}>
+                <button
+                  type="button"
+                  className="act danger"
+                  aria-disabled={edit.reshaping || undefined}
+                  onClick={onRemove}
+                >
                   Remove option
                 </button>
               )}

@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { Food, PlanItem, PlanOp } from '@gymos/contracts';
+import type { Food, PlanItem, PlanOp, ShownFood } from '@gymos/contracts';
 import { useEditPlan, useRegenerateMeal } from '../../api';
 import { amountText, portionGrams, startAmount, stepped } from './plan-deck-amount';
 import { itemSaveFailure, PLAN_MOVED, unanswered, unsureAdd } from './plan-deck-draft';
 import { buildFailure } from './plan-deck-options';
+import { shownOption } from './plan-deck-shown';
 import {
   capital,
   thousands,
@@ -27,7 +28,12 @@ type Save = {
   unsure: boolean;
   asked: Asked | null;
 };
-type Target = { planId: string; key: string; edit: NonNullable<PlanDeckSheet['edit']> };
+type Target = {
+  planId: string;
+  key: string;
+  edit: NonNullable<PlanDeckSheet['edit']>;
+  shown: ShownFood[];
+};
 type Picking = { to: Target } & ({ kind: 'add' } | { kind: 'swap'; row: PlanDeckSheetRow });
 type Renew = { planId: string; optionKey: string; error: string | null };
 type Adding = {
@@ -102,9 +108,11 @@ export const usePlanDeckEdit = ({
   const refocus = useRef<string | null>(null);
   const lastRead = useRef(readAt);
   const shownPlan = useRef(planId);
+  const lastItems = useRef(items);
   useEffect(() => {
     lastRead.current = readAt;
     shownPlan.current = planId;
+    lastItems.current = items;
   });
   const visit = useRef(0);
   useLayoutEffect(
@@ -151,7 +159,7 @@ export const usePlanDeckEdit = ({
   const target: Target | null =
     planId === null || optionKey === null || !sheet?.edit
       ? null
-      : { planId, key: optionKey, edit: sheet.edit };
+      : { planId, key: optionKey, edit: sheet.edit, shown: shownOption(items, sheet.edit) };
 
   const settle = (id: string, kind: Save['kind']) => {
     wanted.current.delete(id);
@@ -323,6 +331,7 @@ export const usePlanDeckEdit = ({
             mealSlot: to.edit.mealSlot,
             foodId: food.id,
             portionGrams: portionGrams(start, food.unit),
+            shown: to.shown,
           },
         ],
       });
@@ -340,7 +349,13 @@ export const usePlanDeckEdit = ({
       show({
         ...row,
         error: failure.line,
-        retry: failure.retry ? again('done', () => void add(food, to, known)) : null,
+        retry: failure.retry
+          ? again(
+              'done',
+              () =>
+                void add(food, { ...to, shown: shownOption(lastItems.current, to.edit) }, known),
+            )
+          : null,
       });
     } finally {
       reshaping.current = false;
@@ -360,6 +375,7 @@ export const usePlanDeckEdit = ({
         planId: to.planId,
         day: to.edit.option,
         mealIndex: to.edit.mealIndex,
+        shown: to.shown,
       });
       setRenew(null);
       setBump((b) => ({ optionKey: to.key, n: (b?.n ?? 0) + 1 }));

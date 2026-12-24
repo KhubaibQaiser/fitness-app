@@ -86,6 +86,7 @@ const CHANGED = new Set([
   'FOOD_RULE_CONFLICT',
   'DRIFT_ACK_REQUIRED',
   'PLAN_EMPTY',
+  'PLAN_CHANGED',
 ]);
 
 export const publishFailure = (

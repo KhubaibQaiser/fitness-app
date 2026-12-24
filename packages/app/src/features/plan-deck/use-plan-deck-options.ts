@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState, type RefObject } from 'react';
+import type { PlanItem, ShownFood } from '@gymos/contracts';
 import { useEditPlan } from '../../api';
 import { draftSaveFailure, PLAN_MOVED, unanswered } from './plan-deck-draft';
 import { buildFailure, newestOption, optionCount, removeWords } from './plan-deck-options';
+import { shownOption } from './plan-deck-shown';
 import { isNetworkError, type PlanDeckMeal, type PlanDeckOption } from './plan-deck-view';
 
 type Building = { planId: string; mealKey: string; letter: string; key: string | null };
@@ -25,6 +27,7 @@ const NOT_ASKED = {
   mealKey: '',
   key: '',
   foods: '',
+  shown: [] as ShownFood[],
   title: '',
   line: '',
   removed: '',
@@ -43,6 +46,7 @@ export const usePlanDeckOptions = ({
   clientId,
   planId,
   meals,
+  items,
   page,
   covered,
   say,
@@ -56,6 +60,7 @@ export const usePlanDeckOptions = ({
   clientId: string;
   planId: string | null;
   meals: readonly PlanDeckMeal[];
+  items: readonly PlanItem[];
   page: RefObject<HTMLElement | null>;
   covered: () => boolean;
   say: (text: string) => void;
@@ -237,7 +242,14 @@ export const usePlanDeckOptions = ({
       try {
         await patch.mutateAsync({
           planId,
-          ops: [{ op: 'remove-option', mealIndex: option.mealIndex, option: option.option }],
+          ops: [
+            {
+              op: 'remove-option',
+              mealIndex: option.mealIndex,
+              option: option.option,
+              shown: shownOption(items, option),
+            },
+          ],
         });
         choose(mealKey, before);
         setUndo(null);
@@ -257,7 +269,10 @@ export const usePlanDeckOptions = ({
       ...ask,
       show: (key: string) => {
         const meal = meals.find((m) => m.options.some((o) => o.key === key));
-        if (meal === undefined || meal.options.length < 2 || planId === null) return;
+        const option = meal?.options.find((o) => o.key === key);
+        const edit = option?.sheet.edit ?? null;
+        if (meal === undefined || edit === null || meal.options.length < 2 || planId === null)
+          return;
         notify('');
         setAsk({
           ...NOT_ASKED,
@@ -265,7 +280,8 @@ export const usePlanDeckOptions = ({
           planId,
           mealKey: meal.key,
           key,
-          foods: foodsOf(meal.options.find((o) => o.key === key)),
+          foods: foodsOf(option),
+          shown: shownOption(items, edit),
           ...removeWords(meal, key),
         });
       },
@@ -296,7 +312,14 @@ export const usePlanDeckOptions = ({
         try {
           await patch.mutateAsync({
             planId: ask.planId,
-            ops: [{ op: 'remove-option', mealIndex: option.mealIndex, option: option.option }],
+            ops: [
+              {
+                op: 'remove-option',
+                mealIndex: option.mealIndex,
+                option: option.option,
+                shown: ask.shown,
+              },
+            ],
           });
           const next = meal.options[Math.min(at, meal.options.length - 2)];
           if (next !== undefined) choose(meal.key, next.key);
