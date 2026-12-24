@@ -54,13 +54,13 @@ pnpm db:migrate && pnpm db:seed
 
 ## Day-2 changes (all from git)
 
-| Change                        | Edit                                                            |
-| ----------------------------- | --------------------------------------------------------------- |
-| Neon region / PG version / CU | `neon.tf` / `terraform.tfvars` → `tofu apply`                   |
-| Delete/replace Neon project   | first remove `prevent_destroy` in `neon.tf`, in its own PR      |
-| Vercel build/root/API_ORIGIN  | `vercel.tf` / `variables.tf` → `tofu apply`                     |
-| API env, region               | `vercel.tf` / `variables.tf` → `tofu apply`                     |
-| Re-enable worker later        | abandon this path; use `infra/vm/` + set `PILOT_DEPLOY_ENABLED` |
+| Change                                                        | Edit                                                            |
+| ------------------------------------------------------------- | --------------------------------------------------------------- |
+| Neon CU                                                       | `neon.tf` / `terraform.tfvars` → `tofu apply`                   |
+| Delete/replace Neon project (also a new region or PG version) | first remove `prevent_destroy` in `neon.tf`, in its own PR      |
+| Vercel build/root/API_ORIGIN                                  | `vercel.tf` / `variables.tf` → `tofu apply`                     |
+| API env, region                                               | `vercel.tf` / `variables.tf` → `tofu apply`                     |
+| Re-enable worker later                                        | abandon this path; use `infra/vm/` + set `PILOT_DEPLOY_ENABLED` |
 
 ## GitHub Actions
 
