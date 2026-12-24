@@ -93,8 +93,13 @@ One-time GitHub setup. Create the environment and its branch rule before the fir
 - secrets in `production-infra`: `API_JWT_ACCESS_SECRET` (>= 32 chars), `API_OTP_PEPPER`, `RESEND_API_KEY`
 - repo variables (Settings → Secrets and variables → Actions): `CLOUDFLARE_ACCOUNT_ID`, `NEON_ORG_ID`, `EMAIL_FROM`, `PAAS_IAC_ENABLED=true`, `PAAS_API_ORIGIN`, `VERCEL_TEAM_ID` (team accounts only)
 
-`GYMOS_STATE_PASSPHRASE` encrypts the state. `TF_STATE_PASSPHRASE` is the previous passphrase: it is only read, through OpenTofu's
-[`fallback`](https://opentofu.org/docs/language/state/encryption/), until an apply has saved the state with the new one.
+`GYMOS_STATE_PASSPHRASE` encrypts the state. `TF_STATE_PASSPHRASE` is the previous passphrase, used by OpenTofu's
+[`fallback`](https://opentofu.org/docs/language/state/encryption/) to read state saved before the change. Both are required, and a run
+fails without either, until the fallback is removed from `scripts/infra/tf-env.sh`.
+
+Remove the fallback and `TF_STATE_PASSPHRASE` only after a run whose `Apply` job itself is green. A green run is not enough: `Apply` is
+skipped when the plan shows no change, even with `apply=true`, and the state then keeps the previous passphrase. Once an apply has
+started, don't go back to a `tf-env.sh` without `GYMOS_STATE_PASSPHRASE`: the state may already be saved with it.
 
 The workflow only runs its checks until `PAAS_IAC_ENABLED=true`.
 
