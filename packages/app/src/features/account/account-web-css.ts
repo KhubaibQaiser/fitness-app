@@ -99,7 +99,7 @@ export const accountWebCss = (): string => {
     `${T} .pws{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}` +
     `${T} .gd-auth-go [role=button]:focus-visible{outline-color:var(--gd-on-lens);outline-offset:-4px;}` +
     // About and privacy (5.19).
-    `${T} .about p{margin:0;font:400 14px/20px var(--f-ui);padding:8px 0 4px;border-top:1px solid var(--gd-rule);text-wrap:pretty;color:var(--gd-ink);}` +
+    `${T} .about p{display:block;margin:0;font:400 14px/20px var(--f-ui);padding:8px 0 4px;border-top:1px solid var(--gd-rule);text-wrap:pretty;color:var(--gd-ink);}` +
     `${T} .about p+p{border:0;padding-top:0;font-size:12px;line-height:16px;color:var(--gd-ink2);}` +
     // The shared press (9.2): .96 in 80 ms, back on the control spring; reduced motion dims to .8 (7.9).
     `${T} .lr,${T} .qb,${T} .dzb{-webkit-user-select:none;user-select:none;}` +
