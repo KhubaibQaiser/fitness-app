@@ -19,6 +19,16 @@ describe('errorForLog', () => {
     expect(logged).not.toContain('someone@example.com');
   });
 
+  it('adds the text of a failed query, which holds placeholders and no values', () => {
+    const error = new DrizzleQueryError('select $1', ['someone@example.com'], driverError());
+    expect(errorForLog(error)).toEqual({
+      errors: [
+        { name: 'DrizzleQueryError', query: 'select $1' },
+        { name: 'Error', code: '23505' },
+      ],
+    });
+  });
+
   it('keeps any other error whole, with its message and stack', () => {
     const error = new TypeError('x is not a function');
     expect(errorForLog(error)).toBe(error);

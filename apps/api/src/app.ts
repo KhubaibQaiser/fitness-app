@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { OpenAPIHono } from '@hono/zod-openapi';
-import { sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
+import { bodyLimit } from 'hono/body-limit';
 import { type AiConfig } from '@gymos/ai';
 import { schema as s } from '@gymos/db';
 import { createEmailSender, resolvePrincipal, type Principal } from '@gymos/modules/identity';
@@ -8,7 +9,7 @@ import { getManifestForOrg } from '@gymos/modules/tenancy';
 import { type AppDeps } from './app-deps';
 import { setAccessCookie, setHintCookie, setRefreshCookie, wantsBodyTokens } from './auth-cookies';
 import { issueAccessToken } from './auth/jwt';
-import { createAuthMiddleware } from './auth/middleware';
+import { createAuthMiddleware, PUBLIC_PATHS } from './auth/middleware';
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
 import { errorForLog } from './error-log';
@@ -34,6 +35,8 @@ import { registerTodayRoutes } from './routes/today';
 import { registerVitalsGoalRoutes } from './routes/vitals-goals';
 
 export type { AppDeps } from './app-deps';
+
+const PUBLIC_BODY_LIMIT_BYTES = 16 * 1024;
 
 export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverride }: AppDeps) => {
   const resolveTenantManifest = async (principal: Principal) => {
@@ -200,6 +203,12 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     resetDeps,
   };
 
+  const limitBody = bodyLimit({
+    maxSize: PUBLIC_BODY_LIMIT_BYTES,
+    onError: (c) => problemResponse(c, 413, 'BODY_TOO_LARGE', 'The request is too large'),
+  });
+  for (const publicPath of PUBLIC_PATHS) app.use(publicPath, limitBody);
+
   registerConfigRoutes(app, bind);
   registerAuthRoutes(app, bind);
 
@@ -210,13 +219,20 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
   app.use('/v1/*', async (c: AppContext, next) => {
     if (c.req.method !== 'POST' && c.req.method !== 'PUT') return next();
     const key = c.req.header('idempotency-key');
-    if (key === undefined) return next();
+    if (key === undefined || PUBLIC_PATHS.has(c.req.path)) return next();
+    const { orgId, userId } = c.get('principal');
     const bodyText = await c.req.raw.clone().text();
     const requestHash = createHash('sha256').update(`${c.req.path}:${bodyText}`).digest('hex');
     const [existing] = await db
       .select()
       .from(s.idempotencyKeys)
-      .where(sql`${s.idempotencyKeys.key} = ${key}`)
+      .where(
+        and(
+          eq(s.idempotencyKeys.orgId, orgId),
+          eq(s.idempotencyKeys.userId, userId),
+          eq(s.idempotencyKeys.key, key),
+        ),
+      )
       .limit(1);
     if (existing) {
       if (existing.requestHash !== requestHash) {
@@ -236,6 +252,8 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
       await db
         .insert(s.idempotencyKeys)
         .values({
+          orgId,
+          userId,
           key,
           requestHash,
           responseStatus: c.res.status,

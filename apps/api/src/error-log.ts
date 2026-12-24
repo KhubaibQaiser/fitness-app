@@ -24,7 +24,12 @@ const mayHoldQueryValues = (error: unknown): boolean =>
   error instanceof DrizzleQueryError ||
   (error instanceof Error && ('severity' in error || 'query' in error));
 
+const withQueryText = (error: unknown) => ({
+  ...nameAndCode(error),
+  ...(error instanceof DrizzleQueryError ? { query: error.query } : {}),
+});
+
 export const errorForLog = (error: unknown): unknown => {
   const chain = errorChain(error);
-  return chain.some(mayHoldQueryValues) ? { errors: chain.map(nameAndCode) } : error;
+  return chain.some(mayHoldQueryValues) ? { errors: chain.map(withQueryText) } : error;
 };

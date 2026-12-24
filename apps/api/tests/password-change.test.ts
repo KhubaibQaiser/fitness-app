@@ -297,7 +297,15 @@ describe('POST /v1/auth/password/change', () => {
     expect(errorLog.mock.calls).toEqual([
       [
         `[${requestId}]`,
-        { errors: [{ name: 'DrizzleQueryError' }, { name: 'error', code: 'P0001' }] },
+        {
+          errors: [
+            {
+              name: 'DrizzleQueryError',
+              query: expect.stringMatching(/^update "users" set "password_hash" = \$1/) as string,
+            },
+            { name: 'error', code: 'P0001' },
+          ],
+        },
       ],
     ]);
     expect(inspect(errorLog.mock.calls, { depth: Infinity, showHidden: true })).not.toContain(
