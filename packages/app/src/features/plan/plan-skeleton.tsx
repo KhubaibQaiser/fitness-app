@@ -14,6 +14,7 @@ import {
 } from '@gymos/ui';
 import { Link } from '../../lib/link';
 import { AppScreen } from '../shell/app-screen';
+import { PlanHiddenHeading } from './plan-hidden-heading';
 
 const DAY_OPTIONS = [
   { value: 1, label: 'Mon' },
@@ -43,6 +44,7 @@ const MealCardSkeleton = () => (
  */
 export const PlanSkeleton = ({ clientId }: { clientId?: string }) => (
   <AppScreen>
+    <PlanHiddenHeading>Meal plan</PlanHiddenHeading>
     <SkeletonRegion label="Loading meal plan" gap="4">
       <XStack alignItems="flex-start" gap="2" width="100%">
         <Link href={clientId === undefined ? '/clients' : `/clients/${clientId}`}>

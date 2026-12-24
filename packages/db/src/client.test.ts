@@ -1,5 +1,6 @@
+import { createServer, type AddressInfo } from 'node:net';
 import { describe, expect, it, vi } from 'vitest';
-import { runtimeOptions } from './client';
+import { createMigrationDb, runtimeOptions } from './client';
 
 describe('runtimeOptions', () => {
   it('leaves prepared statements at the driver default when unset (VM path)', () => {
@@ -29,5 +30,37 @@ describe('createDb', () => {
       expect.objectContaining({ max: 1, prepare: false }),
     );
     vi.doUnmock('postgres');
+  });
+});
+
+describe('createMigrationDb', () => {
+  it('asks for a connection without time limits when it connects', async () => {
+    let settings: string[] = [];
+    const server = createServer((socket) => {
+      socket.once('data', (message) => {
+        settings = message.toString().split('\0');
+        const refusal = Buffer.from('SFATAL\0C28000\0Mrefused\0\0');
+        const header = Buffer.alloc(5, 'E');
+        header.writeInt32BE(refusal.length + 4, 1);
+        socket.end(Buffer.concat([header, refusal]));
+      });
+    });
+    await new Promise<void>((listening) => server.listen(0, '127.0.0.1', listening));
+    const { port } = server.address() as AddressInfo;
+    const { sql, close } = createMigrationDb(`postgres://x:x@127.0.0.1:${port}/x`);
+    try {
+      await expect(sql`select 1`).rejects.toThrow('refused');
+      for (const limit of [
+        'lock_timeout',
+        'statement_timeout',
+        'idle_in_transaction_session_timeout',
+      ]) {
+        expect(settings).toContain(limit);
+        expect(settings[settings.indexOf(limit) + 1]).toBe('0');
+      }
+    } finally {
+      await close();
+      server.close();
+    }
   });
 });

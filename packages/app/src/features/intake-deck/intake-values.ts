@@ -1,6 +1,5 @@
 import type { Restriction } from '@gymos/contracts';
 import type { GoalPreset, GoalRate } from '@gymos/core/nutrition';
-import type { HeightUnit } from '@gymos/core/units';
 import type { ActivityLevelValue } from '../../lib/activity-levels';
 
 export const INTAKE_MEASURES = [
@@ -21,7 +20,6 @@ export type IntakeValues = {
   dob: string;
   phone: string;
   email: string;
-  heightUnit: HeightUnit;
   heightCm: string;
   heightFt: string;
   heightIn: string;
@@ -37,13 +35,12 @@ export type IntakeValues = {
   dietary: Restriction[];
 } & Record<IntakeMeasureKey, string>;
 
-export const blankIntake = (heightUnit: HeightUnit): IntakeValues => ({
+export const blankIntake = (): IntakeValues => ({
   name: '',
   sex: null,
   dob: '',
   phone: '',
   email: '',
-  heightUnit,
   heightCm: '',
   heightFt: '',
   heightIn: '',
@@ -67,7 +64,7 @@ export const blankIntake = (heightUnit: HeightUnit): IntakeValues => ({
 });
 
 export const isIntakeEntered = (values: IntakeValues): boolean =>
-  JSON.stringify(values) !== JSON.stringify(blankIntake(values.heightUnit));
+  JSON.stringify(values) !== JSON.stringify(blankIntake());
 
 export const INTAKE_STEPS = [
   { name: 'Client', short: 'Client' },

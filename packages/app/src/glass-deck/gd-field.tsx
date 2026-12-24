@@ -1,17 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { View as RnView, Text, TextInput, type TextStyle, type ViewStyle } from 'react-native';
+import { View as RnView, Text, TextInput, type TextStyle } from 'react-native';
 import { View } from 'tamagui';
 import {
   GD_FORM,
   GD_FORM_STYLE_HREF,
-  GD_MS,
   gdErrorEdgeShadow,
   gdFormWebCss,
   gdWellShadowWith,
 } from '@gymos/ui';
+import { GdFieldLabel } from './gd-field-label';
 import { GdFieldMessage } from './gd-field-message';
+import { gdFieldRing } from './gd-field-ring';
 import type { GdFieldProps } from './gd-field-types';
 import { GdPasswordReveal } from './gd-password-reveal';
 import { GdShake } from './gd-shake';
@@ -20,15 +21,6 @@ import { useGdField } from './use-gd-field';
 import { useGdForwardedRef } from './use-gd-forwarded-ref';
 
 const { field } = GD_FORM;
-
-/** The doc's outline focus ring, drawn inside at -2 px; React Native's types have no outline keys. */
-const ringStyle = (color: string) =>
-  ({
-    outlineStyle: 'solid',
-    outlineWidth: field.focusRing,
-    outlineOffset: field.focusRingOffset,
-    outlineColor: color,
-  }) as unknown as ViewStyle;
 
 /**
  * Web: a text field as one recessed well with its label and value inside it (shared design.md 9.11, the one
@@ -77,7 +69,7 @@ export const GdField = ({
     color: f.c.ink,
     caretColor: f.c.ink,
     boxShadow: f.edge === undefined ? 'none' : gdErrorEdgeShadow(f.edge),
-    ...(f.focused ? ringStyle(f.c.focus) : { outlineStyle: 'none' }),
+    ...(f.focused ? gdFieldRing(f.c.focus) : { outlineStyle: 'none' }),
     textOverflow: 'ellipsis',
     ...f.text.value,
   } as unknown as TextStyle;
@@ -97,35 +89,7 @@ export const GdField = ({
             boxShadow: gdWellShadowWith(f.c),
           })}
         >
-          <Text
-            style={[
-              f.text.label,
-              {
-                position: 'absolute',
-                start: field.labelStart,
-                top: field.labelTop,
-                zIndex: 1,
-                color: f.focused ? f.c.ink : f.c.ink2,
-                pointerEvents: 'none',
-                transition: `color ${f.reduced ? GD_MS.reduced : field.labelMs}ms linear`,
-              } as unknown as TextStyle,
-            ]}
-          >
-            {label}
-            {required ? (
-              <Text
-                aria-hidden
-                style={{
-                  color: f.c.flag,
-                  fontWeight: String(field.asterisk.weight) as TextStyle['fontWeight'],
-                  fontStyle: 'normal',
-                  marginStart: field.asterisk.gap,
-                }}
-              >
-                {field.asterisk.char}
-              </Text>
-            ) : null}
-          </Text>
+          <GdFieldLabel f={f} label={label} required={required} />
           {unit === undefined ? null : (
             // 9.36: the unit at the label row's right end; the label speaks it.
             <Text
