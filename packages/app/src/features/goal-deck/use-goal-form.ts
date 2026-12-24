@@ -12,6 +12,7 @@ import {
   useVitals,
 } from '../../api';
 import { ageYearsFromDob } from '../../lib/goal-preview';
+import { lowTargetProblem } from '../../lib/low-target-weight';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { useBirthDate } from '../client-birth-date/use-birth-date';
 import type { TaskFormAlertWords } from '../task-form/task-form-alert';
@@ -119,6 +120,11 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
     ? null
     : targetWeightFloors(client?.heightCm ?? null, client?.dob ?? null, today);
   const figures = goalFigures(client, values, startKg, targetKg, config.data);
+  const mayHold =
+    values.preset === 'MAINTAIN' &&
+    values.target.trim() === '' &&
+    startKg !== null &&
+    lowTargetProblem(startKg, floors, units.weight) === undefined;
 
   const form = useTaskForm({
     clientId,
@@ -242,6 +248,7 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
     errors,
     figures,
     startKg,
+    holdKg: mayHold ? startKg : null,
     ready,
     say,
     alert,

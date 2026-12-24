@@ -2,6 +2,7 @@ import { targetWeightFloors, type TargetWeightFloors } from '@gymos/core/nutriti
 import { kgToLb, type UnitPrefs } from '@gymos/core/units';
 import { calendarDateOf, deviceDayOf } from '../../lib/format/dates';
 import { resolveHeightCmInput } from '../../lib/height-units';
+import { lowTargetProblem } from '../../lib/low-target-weight';
 import { resolveLengthCm, resolveWeightKg } from '../client-onboarding/validate-step';
 import type { IntakeMeasureKey, IntakeValues } from './intake-values';
 
@@ -32,6 +33,17 @@ export const intakeTargetFloors = (
   if (calendarDateOf(dob) === null) return null;
   const day = deviceDayOf(today).toISOString().slice(0, 10);
   return targetWeightFloors(intakeBody(v, prefs).heightCm, dob, day);
+};
+
+export const intakeHoldKg = (
+  v: IntakeValues,
+  prefs: UnitPrefs,
+  today: Date | null,
+): number | null => {
+  const kg = intakeWeightKg(v, prefs);
+  if (v.goal !== 'MAINTAIN' || kg === null || v.targetWeight.trim() !== '') return null;
+  const floors = today === null ? null : intakeTargetFloors(v, prefs, today);
+  return lowTargetProblem(kg, floors, prefs.weight) === undefined ? kg : null;
 };
 
 export const intakeMeasureCm = (

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitPrefs } from '@gymos/core/units';
+import { intakeHoldKg } from './intake-numbers';
 import { validateIntakeStep, withNameTooLong } from './intake-validate';
 import { blankIntake, type IntakeValues } from './intake-values';
 
@@ -108,6 +109,25 @@ describe('validateIntakeStep (design section 6)', () => {
     });
     expect(validateIntakeStep(3, sara(), METRIC, 'PK', TODAY)).toEqual({});
     expect(validateIntakeStep(4, blankIntake('cm'), METRIC, 'PK', TODAY)).toEqual({});
+  });
+});
+
+describe('the weight that Maintain offers to hold', () => {
+  const holding = (over: Partial<IntakeValues>) =>
+    intakeHoldKg(sara({ goal: 'MAINTAIN', targetWeight: '', ...over }), METRIC, TODAY);
+
+  it('is the weight of today while no target is typed', () => {
+    expect(holding({ heightCm: '165', weight: '78' })).toBe(78);
+    expect(holding({ heightCm: '165', weight: '' })).toBeNull();
+    expect(holding({ heightCm: '165', weight: '78', targetWeight: '70' })).toBeNull();
+    expect(holding({ heightCm: '165', weight: '78', goal: 'LOSE' })).toBeNull();
+  });
+
+  it('is not offered under BMI 16, where it would be refused', () => {
+    const grown = { heightCm: '165', dob: '1994-03-12' };
+    expect(holding({ ...grown, weight: '40' })).toBeNull();
+    expect(holding({ ...grown, weight: '43.6' })).toBe(43.6);
+    expect(holding({ ...grown, weight: '40', dob: '2010-03-12' })).toBe(40);
   });
 });
 

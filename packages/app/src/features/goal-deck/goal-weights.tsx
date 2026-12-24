@@ -9,7 +9,6 @@ import type { GoalForm } from './use-goal-form';
 
 export const GoalWeights = ({ m }: { m: GoalForm }) => {
   const unit = { shown: m.units.weight, spoken: `, in ${SPOKEN_UNITS[m.units.weight]}` };
-  const hold = m.values.preset === 'MAINTAIN' && m.values.target.trim() === '' ? m.startKg : null;
   return (
     <>
       <View className="gap">
@@ -31,13 +30,13 @@ export const GoalWeights = ({ m }: { m: GoalForm }) => {
             }}
           />
         </View>
-        {hold === null ? null : (
+        {m.holdKg === null ? null : (
           <button
             type="button"
             className="chip use"
             onClick={() => m.edit({ target: m.values.start }, 'target')}
           >
-            Hold at {formatBodyWeight(hold, m.units.weight)}
+            Hold at {formatBodyWeight(m.holdKg, m.units.weight)}
           </button>
         )}
       </View>

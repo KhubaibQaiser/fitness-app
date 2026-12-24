@@ -265,6 +265,17 @@ describe('the goal form (S09)', () => {
     expect(api.save.mock.calls[0]?.[0]).toMatchObject({ preset: 'MAINTAIN', rate: 'STANDARD' });
   });
 
+  it('does not offer to hold a weight that it would refuse', async () => {
+    api.goal = { ...GOAL, startWeightKg: 40, targetWeightKg: null };
+    await draw();
+    await press('Maintain');
+    expect(document.body.textContent).not.toContain('Hold at');
+    await press('Change start weight');
+    type('start', '43.6');
+    await pass(10);
+    expect(document.body.textContent).toContain('Hold at 43.6\u00a0kg');
+  });
+
   it('swaps the start weight row for a field that has the focus', async () => {
     await draw();
     expect(input('start')).toBeNull();
