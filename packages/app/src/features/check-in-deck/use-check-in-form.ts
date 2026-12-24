@@ -22,7 +22,11 @@ export type CheckInTry = {
   failure: CheckInFailure;
 };
 
-type Focusable = { focus: () => void; scrollIntoView?: (o: ScrollIntoViewOptions) => void } | null;
+type Focusable = {
+  focus: () => void;
+  select?: () => void;
+  scrollIntoView?: (o: ScrollIntoViewOptions) => void;
+} | null;
 
 /** The section's fold takes this long before a field inside it can be scrolled to (shared 9.40, design 4.1). */
 const OPEN_MS = 260;
@@ -82,10 +86,11 @@ export const useCheckInForm = (units: CheckInUnits, reduced: boolean) => {
     if (mayBeSaved(next)) setUnclear(next);
   };
 
-  const focusFirst = (first: CheckInFieldId | 'adherence', delay: number) => {
+  const focusFirst = (first: CheckInFieldId | 'adherence', delay: number, isSelected = false) => {
     later(() => {
       const el = targets.current[first];
       el?.focus();
+      if (isSelected) el?.select?.();
       el?.scrollIntoView?.({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
     }, delay);
   };
@@ -125,6 +130,7 @@ export const useCheckInForm = (units: CheckInUnits, reduced: boolean) => {
     phase,
     setPhase,
     focus: (id: CheckInFieldId | 'adherence') => targets.current[id]?.focus(),
+    checkWeight: () => focusFirst('weight', 0, true),
     /** For a field or the stops: what focus and scrolling go to. */
     target: (id: CheckInFieldId | 'adherence') => (el: Focusable) => {
       targets.current[id] = el;
