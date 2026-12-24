@@ -3,9 +3,11 @@ import type { DietaryPreview, Restriction } from '@gymos/contracts';
 import {
   dietaryApplied,
   dietaryChanged,
+  dietaryMayBeTakenOff,
   dietaryPutBack,
   dietaryRebased,
   dietaryToggled,
+  dietaryUnsaved,
   NO_EDITS,
 } from './dietary-edits';
 import { dietaryHoldWords, dietaryImpactBanner } from './dietary-impact';
@@ -91,6 +93,21 @@ describe('an entry this coach took off that is on a newer list', () => {
       add: [MILD],
       drop: [DISLIKE.code],
     });
+  });
+});
+
+describe('an entry this coach added that is not on a newer list', () => {
+  const edits = dietaryToggled([PEANUT], NO_EDITS, MILK);
+  const tried = { version: 2, restrictions: [PEANUT, MILK], madeFrom: [PEANUT] };
+  it.each([
+    ['only others saved since the try', 3, tried, false],
+    ['the try may have been stored and changed since', 4, tried, true],
+    ['the list of the try had it already', 3, { ...tried, madeFrom: [PEANUT, MILK] }, true],
+  ])('says whether somebody may have taken it off when %s', (_name, version, sent, expected) => {
+    expect(dietaryMayBeTakenOff({ version, restrictions: [PEANUT] }, edits, sent)).toBe(expected);
+  });
+  it('stays in the edits', () => {
+    expect(dietaryUnsaved([PEANUT], dietaryRebased([PEANUT], edits, []))).toEqual([MILK]);
   });
 });
 

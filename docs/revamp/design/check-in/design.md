@@ -619,7 +619,7 @@ With nothing chosen, the first arrow press chooses the focused stop.
 
 ### 8.3 The page address
 
-The form at `/clients/{id}/check-in` (with `from` and `next` from Today, screens README hand-offs); after "Get verdict" the address is replaced with `/check-ins/{id}`; Edit inputs, earlier and later keep the page (the address of an earlier check-in is not specified in the prototype; the shipped route is its own `/check-ins/{id}`).
+The form at `/clients/{id}/check-in` (with `from` and `next` from Today, screens README hand-offs); after "Get verdict" the address is replaced with `/check-ins/{id}`; Edit inputs, earlier and later keep the page (the address of an earlier check-in is not specified in the prototype; the shipped route is its own `/check-ins/{id}`). The address decides what the page shows, also when the browser brings back a page it kept in memory (issue 693): `/check-ins/{id}` shows that finished check-in, and the form's address shows the form, with the unsent draft the coach left there, or empty when a finished check-in was on the page before. An answer that arrives after a new check-in was started changes nothing on screen, and one that arrives after the coach left doesn't change the address (issue 723).
 
 ## 9. Accessibility
 
