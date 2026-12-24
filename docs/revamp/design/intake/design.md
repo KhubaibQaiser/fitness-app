@@ -285,6 +285,7 @@ In the Goal summary, 8 under the rows. As built (O528), it is the shared weigh-i
 
 ### 5.14 The signature pad (new)
 
+- **The consent sentence (owner, 2026-12-24; not in the prototype):** above the pad, 8 between them: "The signature confirms the intake details and acknowledges that targets are estimates reviewed at every check-in." (400 14/20 `ink`, `text-wrap: pretty`; three lines at 390, two at 1440). It is the one constant `INTAKE_CONSENT_TEXT`, and the pad is described by it.
 - Box: 160 tall, radius 16, `field` fill, `inset 0 0 0 1px rule`, clipped, a crosshair cursor, `touch-action: none`.
 - A dashed 1 px `rule` line 44 above the bottom, 24 in from each side; under it at the left, "{first name} signs here" (400 12/16 `ink-2`, 16 above the pad's bottom; "the client signs here" before a name).
 - The stroke: 2.2 px, round caps and joins, `ink`, smoothed through the midpoints of the points it passes. It redraws in the theme's `ink` when the theme changes.
@@ -500,7 +501,7 @@ Durations and springs are shared 10.1 and 10.2: the control spring (stiffness 38
 | Banners                      | their words                                                        | inside a `status` region                                                                                                                      |
 | Edit                         | "Edit client" and the others                                       | button                                                                                                                                        |
 | Path chart                   | 5.13's sentence                                                    | `img`                                                                                                                                         |
-| Signature pad                | "Signature pad. The client signs here with a finger or the mouse." | `img`, described by its error                                                                                                                 |
+| Signature pad                | "Signature pad. The client signs here with a finger or the mouse." | `img`, described by the consent sentence and its error                                                                                        |
 | Error summary                | its words                                                          | `alert`, focusable                                                                                                                            |
 | Dialog, sheet                | their titles                                                       | `alertdialog` and `dialog`, modal                                                                                                             |
 | Toast, resumed note          | their words                                                        | `status`                                                                                                                                      |
