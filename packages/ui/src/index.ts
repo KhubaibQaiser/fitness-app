@@ -375,7 +375,12 @@ export {
   GD_CHECK_D,
   GD_REVEAL_SHAPES,
 } from './glass-deck/gd-form-logic';
-export { gdWellShadowCss, gdWellShadowNative, gdWellShadowWith } from './glass-deck/gd-form-look';
+export {
+  gdErrorEdgeShadow,
+  gdWellShadowCss,
+  gdWellShadowNative,
+  gdWellShadowWith,
+} from './glass-deck/gd-form-look';
 export { GD_FORM_STYLE_HREF, gdFormWebCss } from './glass-deck/gd-form-web-css';
 export { GD_GLASS_CLASS, GD_GLASS_STYLE_HREF, glassDeckWebCss } from './glass-deck/glass-web-css';
 export type { GdBox, GdCodeCell, GdGoPhase } from './glass-deck/gd-form-logic';

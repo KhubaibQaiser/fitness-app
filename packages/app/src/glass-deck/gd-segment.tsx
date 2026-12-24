@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { LayoutChangeEvent, TextStyle } from 'react-native';
 import { StyleSheet, Text, View } from 'react-native';
 import {
@@ -34,6 +34,8 @@ export type GdSegmentProps = {
   alert?: 'over' | 'flag';
   disabled?: boolean;
   done?: boolean;
+  mark?: ReactNode;
+  waits?: boolean;
   dim: boolean;
   /** Pushed to the foot of a column (`margin-top: auto`): the sidebar's Account (9.33). */
   foot: boolean;
@@ -68,6 +70,8 @@ export const GdSegment = ({
   alert,
   disabled = false,
   done = false,
+  mark,
+  waits = false,
   dim,
   foot,
   active,
@@ -109,10 +113,10 @@ export const GdSegment = ({
         : active
           ? { 'aria-current': semantics === 'step' ? 'step' : 'page' }
           : {})}
-      {...(disabled ? { 'aria-disabled': true } : {})}
+      {...(disabled || waits ? { 'aria-disabled': true } : {})}
       {...(names.ariaLabel === undefined ? {} : { 'aria-label': names.ariaLabel })}
       hitSlopY={spec.hitSlopY}
-      onPress={disabled ? () => undefined : onPress}
+      onPress={disabled || waits ? undefined : onPress}
       onLayout={onLayout}
       // The content fills only a segment its track sizes; a content-sized one keeps its own size (#549).
       fill={equal || grow}
@@ -159,6 +163,7 @@ export const GdSegment = ({
         />
       )}
       {alert === undefined ? null : <GdIcon name="alert" use="mark" color={alertColor[alert]} />}
+      {mark}
       {badge === undefined || stacked ? null : <GdDockBadge badge={badge} onIcon={false} />}
     </GdPressable>
   );

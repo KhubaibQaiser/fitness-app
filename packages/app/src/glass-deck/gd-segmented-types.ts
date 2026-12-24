@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { GdIconName, GdSegmentedVariant } from '@gymos/ui';
 
 export type GdSegmentedItem = {
@@ -16,6 +17,8 @@ export type GdSegmentedItem = {
   alert?: 'over' | 'flag';
   disabled?: boolean;
   done?: boolean;
+  mark?: ReactNode;
+  waits?: boolean;
 };
 
 export type GdSegmentedProps = {

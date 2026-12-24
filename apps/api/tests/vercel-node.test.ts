@@ -36,7 +36,10 @@ it('logs a failed start with a database error by name and code', async () => {
   expect(status).toBe(500);
   expect(body).toBe('Internal Server Error');
   expect(logged).toEqual({
-    errors: [{ name: 'DrizzleQueryError' }, { name: 'PostgresError', code: '23505' }],
+    errors: [
+      { name: 'DrizzleQueryError', query: 'insert into "org" values ($1)' },
+      { name: 'PostgresError', code: '23505' },
+    ],
   });
 });
 

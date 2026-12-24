@@ -57,6 +57,8 @@ export const GdSegmented = ({
           {...(item.alert === undefined ? {} : { alert: item.alert })}
           disabled={item.disabled === true}
           done={item.done === true}
+          {...(item.mark === undefined ? {} : { mark: item.mark })}
+          waits={item.waits === true}
           foot={spec.lastAtFoot && i === items.length - 1}
           active={item.id === value}
           semantics={semantics}
