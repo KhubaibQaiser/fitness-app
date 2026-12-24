@@ -36,11 +36,18 @@ const words = (html: string) => html.replace(/<[^>]*>/g, '');
 type EditorProps = {
   ref: Ref<object>;
   defaultValue: string;
+  placeholderTextColor: string;
   onChangeHtml: (e: { nativeEvent: { value: string } }) => void;
   onChangeText: (e: { nativeEvent: { value: string } }) => void;
 };
 vi.mock('react-native-enriched-html', () => ({
-  EnrichedTextInput: ({ ref, defaultValue, onChangeHtml, onChangeText }: EditorProps) => {
+  EnrichedTextInput: ({
+    ref,
+    defaultValue,
+    placeholderTextColor,
+    onChangeHtml,
+    onChangeText,
+  }: EditorProps) => {
     const now = { html: defaultValue };
     const emit = (value: string) => {
       now.html = value;
@@ -54,7 +61,14 @@ vi.mock('react-native-enriched-html', () => ({
       getHTML: () => Promise.resolve(now.html),
     }));
     useEffect(() => emit(defaultValue), []);
-    return <div contentEditable suppressContentEditableWarning tabIndex={0} />;
+    return (
+      <div
+        contentEditable
+        suppressContentEditableWarning
+        tabIndex={0}
+        data-hint={placeholderTextColor}
+      />
+    );
   },
 }));
 
@@ -199,6 +213,14 @@ describe('the meal naming instructions', () => {
     await press('Try again');
     expect(button('Try again')).toBeUndefined();
     expect(document.activeElement?.tagName).toBe('H1');
+  });
+
+  it('gives its example text the shared placeholder colour (O613)', async () => {
+    server.get.mockResolvedValue(saved(1, ''));
+    await open();
+    expect(host.querySelector('[contenteditable]')?.getAttribute('data-hint')).toBe(
+      'var(--gd-placeholder)',
+    );
   });
 
   it('puts focus in the field on a desktop return visit with unsaved text', async () => {

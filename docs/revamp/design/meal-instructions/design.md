@@ -105,7 +105,7 @@ The rich text field of shared 9.26 (the client page's note field), with these di
 - **Label** above the box: "Your instructions" (500 13/16 `ink-2`, 6 under).
 - **Tools**, left to right, each 44 × 40, radius 12: Bold ("B", 650), Italic (an italic serif "I"), **Heading** ("H", display 650 15/24), Bulleted list (the `ul` icon). No numbered list. A tool that is on has the `thumb` fill and `aria-pressed="true"`; inside a heading, Bold is never shown as on.
 - **Text area**: min-height 200, max-height 360, padding `12px 16px`, 16/24. A heading in the text is display 650 18/24, tracking −.01em, margin `4px 0`. Bullets are discs, 24 from the left.
-- **Placeholder** (shown while the field is empty, `ink-2` at 60%): "e.g. Prefer high-protein breakfasts. Keep prep notes under 10 minutes. Use a warm, encouraging tone." (the shipped words).
+- **Placeholder** (shown while the field is empty, the shared `placeholder`): "e.g. Prefer high-protein breakfasts. Keep prep notes under 10 minutes. Use a warm, encouraging tone." (the shipped words).
 - **Error line** under the box (500 13/16 `flag`, `role="alert"`, 6 above, 16 tall even when empty) and the box's 1.5 px `flag` ring: only for the limit (5.4).
 - **Helper** (400 12/16 `ink-2`, 8 above): "How meals are named and described in your plans. It never changes calories, macros or which foods are picked."
 - What the field allows: bold, italic, one heading level, bulleted lists, plain paragraphs. Pasted text arrives as plain text.
