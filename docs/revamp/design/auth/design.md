@@ -323,11 +323,12 @@ On sign in and on create account, in this order: the primary, the "or" line, the
 
 ### 5.10 "Remember my email" and "Not you?"
 
-**Approved 2026-12-24, not built yet (O624).**
+**Approved 2026-12-24 (O624). Built on the web (ADR-0031, R1); the phone app keeps "Forgot password?" alone.**
 
 - **The checkbox** is the check row (shared 9.53): a 24 px box, radius 8, the check drawn over 240 ms. It starts the row that holds "Forgot password?" (space between, `margin: -4px 4px -4px 8px`). Its words are 400 14/20 `ink`, one step under 9.53's 15/22, so the row fits one line at 390. Unticked at first (ADR-0031, 5).
-- **"Not you?"** is the quiet link (5.6) at the end of the email field: 6 from the right, 6 from the top, 44 tall. The field's value stops 96 from the right while it shows. It shows only while an email is remembered, fading over 140 ms. A press empties the field, unticks the box and puts focus in the field.
-- **No height is added:** the panel is 412 with and without a remembered email (measured).
+- **"Not you?"** is the quiet link (5.6) at the end of the email field: 6 from the right, 6 from the top, 44 tall. The field's value stops 96 from the right while it shows. It shows only while an email is remembered, fading over 140 ms. A press empties the email and the password (O645), unticks the box and puts focus in the email field.
+- **Another email** (O644): when the remembered email is changed to a different one, the box unticks. Typing the same email back does not tick it again. A tick given after the change stays while that email is corrected. An email emptied by hand is not filled in again.
+- **No height is added:** the panel is 412 with and without a remembered email (measured). Until the Google button is built it is 316, also the same with and without.
 
 ### 5.11 The locked field
 
@@ -396,7 +397,7 @@ Values at normal speed. Shared springs, durations and easings: shared section 10
 1. The brand rises 8 px and fades in on the layout spring (492 ms), from 0 ms.
 2. The panel is dealt like a card, holding its skeleton: from `translateY(46%) scale(.94)` and opacity 0 to rest over 440 ms `cubic-bezier(.3,1.4,.5,1)` (the card spring), also from 0 ms: the brand and the panel start together.
 3. When the form is ready, the skeleton fades out over 240 ms `linear` in place while each block of the form fades in over 240 ms `linear`, 20 ms apart. The skeleton's wells are the form's wells, so nothing moves. Timing (ruled, O200, the same rule as Today 4.1): the skeleton shows only if the screen is not ready after 150 ms, then stays at least 400 ms (proposed default, O200; no approved file draws it); the file's 700 ms is a stand-in.
-4. On a pointer device (`hover: hover` and `pointer: fine`) focus goes to Email. On touch nothing is focused, so the keyboard does not cover the screen.
+4. On a pointer device (`hover: hover` and `pointer: fine`) focus goes to the first empty field: Email, or Password when the email is remembered (5.10). On touch nothing is focused, so the keyboard does not cover the screen.
 
 React Native: the deal is the card spring's curve, `withTiming` over 440 ms with `Easing.bezier(.3, 1.4, .5, 1)` (the designer's `withSpring({stiffness: 220, damping: 18})` is a different motion; shared 10.1); the skeleton and the form as two stacked views crossfaded with `withTiming(240)`.
 

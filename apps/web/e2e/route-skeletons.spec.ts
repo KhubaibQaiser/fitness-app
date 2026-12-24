@@ -28,7 +28,7 @@ const hold = async (ms: number) => {
 
 const signIn = async (page: Page) => {
   await page.goto('/login');
-  await page.getByLabel('Email').fill('coach@pilot.local');
+  await page.getByRole('textbox', { name: 'Email' }).fill('coach@pilot.local');
   await page.getByPlaceholder('Your password').fill(password as string);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));

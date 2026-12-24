@@ -79,6 +79,7 @@ export const usePlanDeckNewMeals = ({
     gate: failure?.kind === 'gate' ? failure.line : null,
     show: ({ plan: { id, generationId }, items }: PlanWithItems) => {
       setTarget({ planId: id, generationId, shown: shownPortions(items) });
+      wasSaving.current = behind;
       setOpen(true);
     },
     keep: () => {
