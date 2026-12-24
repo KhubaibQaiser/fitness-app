@@ -22,7 +22,7 @@ export const planDeckWebCss = (): string => {
     // Doubled, so the root's place beats the atomic classes of the View it is drawn on.
     `${T}${T}{--out:${out};--f-ui:${gdFontFace('ui', 400).fontFamily};--f-display:${gdFontFace('display', 650).fontFamily};` +
     `--wellbox:inset 0 2px 4px -1px var(--gd-well-sh),inset 0 -1px 0 var(--gd-well-lo),0 1px 0 var(--gd-well-lip);--in:12px;` +
-    `position:absolute;inset:0;overflow:hidden;color:var(--gd-ink);font:400 16px/24px var(--f-ui);}` +
+    `position:absolute;inset:0;overflow:clip;color:var(--gd-ink);font:400 16px/24px var(--f-ui);}` +
     `${T} *{box-sizing:border-box;}${T} p,${T} h1,${T} ul,${T} dl,${T} dd{margin:0;}${T} ul{padding:0;list-style:none;}` +
     `${T} :where(button.rnd,button.op,button.lnk,button.act){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
     `${T} .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}` +
@@ -141,7 +141,7 @@ export const planDeckWebCss = (): string => {
     `${T} .fld,${T} .ta{display:block;width:100%;border:0;border-radius:16px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);font:400 16px/24px var(--f-ui);color:var(--gd-ink);outline:0;}` +
     `${T} .fld{height:52px;padding:0 16px;}${T} .ta{min-height:88px;padding:12px 16px;resize:none;}` +
     `${T} .fld:focus-visible,${T} .ta:focus-visible{box-shadow:inset 0 0 0 2px var(--gd-focus);}` +
-    `${T} .fld::placeholder,${T} .ta::placeholder{color:var(--gd-ink2);}` +
+    `${T} .fld::placeholder,${T} .ta::placeholder{color:var(--gd-placeholder);}` +
     `${T} .fh{margin-top:6px;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
     `${T} .fe{min-height:16px;margin-top:6px;font:500 13px/16px var(--f-ui);color:var(--gd-flag);}` +
     // The file's `.mt p` rule also reaches the help line under the plan name (15/22, 4 above) and the error line's place.
