@@ -1248,6 +1248,32 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 6. **A sheet with a dialog over it.** `useGdSheetFocus` read Escape and Tab for both, so Escape closed the two at once. A sheet that another one has made inert now leaves the keys alone. A sheet on its way out is `aria-hidden`, so the page behind it counts as open again and can take focus.
 7. **Shared kit, additive.** `GdSegmented` items take `mark` and `waits`; `GdSheet` takes `titleMark` (web), a chip beside the title.
 
+### 2026-12-23, Plan (S06) review and publish: fixes from the stack review on PR 646 (web)
+
+1. **An edit with no clear answer is never called unsaved.** The plan is read again. If it holds the change, the failure clears. Until the read is back, Publish waits.
+2. **New words:** "1 change may not be saved. Check it before you publish." in the review sheet, and "The connection dropped, so this may not be saved." on the food's row. "1 change isn't saved, so it won't be published." stays for a clear refusal only.
+3. **A lost answer to Publish:** when the plan turns out to be live, the sheet closes, the version is announced and the stamp plays.
+4. **Two quick presses** send one publish request.
+5. **The two buttons** of the sheet are the same width, as in the file.
+6. **From PR 638:** after a lost "Remove option", focus goes to the meal's chosen option. The building line is a status (17.7).
+
+### 2026-12-23, Plan (S06) part 7: review and publish (web)
+
+1. **The stamp plays on the server's success** (open point 14, as proposed). Until then the button reads "Publishing…". The page stays under the stamp for 1,100 ms, and longer if the live plan has not been read yet, so the draft never shows again.
+2. **The sheet and the stamp overlap**, as in the file's script. Section 7.7 says "Then"; the file wins.
+3. **A tick covers the plan it was given for.** If the plan changes while the sheet is open, the boxes clear.
+4. **Publish waits for the last save** and its range check. The button reads "Checking…".
+5. **A failed publish** (open point 11, not drawn) keeps the sheet open with a line. New words: "Not published: the plan or its checks have changed. Look at it again.", "1 change isn't saved, so it won't be published."
+6. **Several options with an allergen** (open point 6): "2 options contain peanut and milk. Replace them first; a plan with an allergen cannot be published."
+7. **A plan with no range to check against** says "Not checked" and "Publish with {n} options not checked against a range".
+8. **Focus** goes to the plan's heading once the page is live, since the button that opened the sheet is gone.
+9. **The sheet publishes the plan it was opened for.** If another draft took over, or the plan was published somewhere else, the sheet closes, nothing is sent, and the page says so under the version line.
+10. **Shared kit, additive.** Two icon uses: `checkRow` (14, stroke 3) and `publishStamp` (34, stroke 2.4). The check row (9.53) lives in the Plan feature until a second screen needs it.
+11. **A plan that can't be read again stays on screen.** The page and the review sheet say "The plan and its checks couldn't be read again. Saved changes are kept. Try again.", and Publish waits until a read works.
+12. **Publish waits for every read that was asked for**, also while the connection is down, so a change with no clear answer is checked first.
+13. **A publish whose answer was lost is said when the plan turns out live**, also if the sheet was closed.
+14. **"Review and publish" fades while a sheet is open**, as the client page's button does, so it no longer shows through the sheet under a line of text.
+
 ### 2026-12-12, instant tab switches, part 3: prefetch of the dock routes
 
 1. **What.** The coach shell (`useDockPrefetch`, `apps/web/app/(coach)/`) calls `router.prefetch` for the five dock routes and again on every route change, and again when Next says a prefetch went stale (`onInvalidate`). The dock sends a tap through `router.push`, not a link, so nothing prefetched before.

@@ -28,6 +28,14 @@ describe('holdPlan: an option added or removed never flashes the page', () => {
     const fewer = shown([1]);
     expect(holdPlan(held, fewer, { ...at, checking: false })).toBe(fewer);
   });
+  it('keeps the plan when only reading it again failed (Review K, 646-2)', () => {
+    const again = { kind: 'error', failure: 'again', cause: null } as const;
+    const calm = { ...at, checking: false };
+    expect(holdPlan(held, again, calm)).toBe(held);
+    expect(holdPlan(held, again, { ...calm, planId: 'p2' })).toBe(again);
+    const denied = { kind: 'error', failure: 'denied', cause: null } as const;
+    expect(holdPlan(held, denied, calm)).toBe(denied);
+  });
   it('never holds another plan, or an error', () => {
     const loading = { kind: 'loading' } as const;
     expect(holdPlan(held, loading, { ...at, planId: 'p2' })).toBe(loading);

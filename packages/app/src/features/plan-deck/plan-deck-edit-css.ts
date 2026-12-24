@@ -45,7 +45,7 @@ export const planDeckEditCss = (): string => {
     `${T} .stp button[aria-disabled=true]{opacity:.35;cursor:default;}` +
     `${T} .stp output{min-width:76px;text-align:center;font:500 14px/20px ${ui};font-variant-numeric:tabular-nums;white-space:nowrap;}` +
     `${T} .nf{grid-column:1/-1;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 8px;font:500 12px/16px ${ui};color:var(--gd-flag);}` +
-    `${T} .nf .lnk{min-height:44px;}${T} .nf>span{max-width:calc(100% - 20px);}${T} .well>.nf{padding:0 0 12px;}` +
+    `${T} .nf .lnk{min-height:44px;}${T} .nf>span{max-width:calc(100% - 20px);}${T} .well>.nf{padding:4px 0 12px;}${T} .hd>.nf,${T} .sh-b>.nf{margin-top:8px;}` +
     `${T} .tot{transition:opacity ${GD_MS.move}ms;}${T} .tot[aria-busy=true]{opacity:.5;}` +
     `${T} .sh-links{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px 20px;margin-top:12px;}` +
     `${T} .q5{margin-top:16px;}${T} .q5 .fld::-webkit-search-cancel-button{display:block;}${T} .res5{margin-bottom:12px;}${T} .res5 li+li{border-top:1px solid var(--gd-rule);}` +
@@ -75,6 +75,24 @@ export const planDeckEditCss = (): string => {
     `${T} .pick5 .ic5{grid-row:1/span 2;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--gd-thumb);box-shadow:inset 0 1px 0 var(--gd-edge-lo),inset 0 0 0 1px var(--gd-edge);}` +
     `${T} .pick5 b{font:650 15px/20px ${ui};}${T} .pick5 small{grid-column:2;font:400 13px/18px ${ui};color:var(--gd-ink2);text-wrap:pretty;}` +
     `${T} .pick5 .go{grid-column:3;grid-row:1/span 2;color:var(--gd-ink2);}` +
+    `${T} .pl-h h1:focus{outline:0;}` +
+    `${T} .pl-a{transition:opacity var(--t-move),visibility 0s;}` +
+    `${T}.cov .pl-a{opacity:0;visibility:hidden;transition:opacity var(--t-move),visibility 0s var(--t-move);}` +
+    `${T} .pl-a{display:flex;flex-direction:row;gap:8px;margin-top:16px;}${T} .pl-a .act{flex:1;height:46px;border-radius:14px;font-size:15px;}` +
+    `.gd-pls .pl-w.al{margin-top:0;}${T} .ck{position:relative;display:flex;flex-direction:row;gap:12px;align-items:flex-start;min-height:44px;padding:10px 0;font:400 15px/22px ${ui};color:var(--gd-ink);cursor:pointer;}` +
+    `${T} .ck input{position:absolute;opacity:0;width:24px;height:24px;margin:0;}` +
+    `${T} .ck>i{flex:none;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;background:var(--gd-field);box-shadow:inset 0 0 0 1.5px var(--gd-ink2);color:var(--gd-on-lens);transition:background-color ${GD_MS.fade}ms,box-shadow ${GD_MS.fade}ms;}` +
+    `${T} .ck>i path{stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset ${GD_MS.move}ms var(--out);}` +
+    `${T} .ck input:checked+i{background:var(--gd-lens);box-shadow:none;}${T} .ck input:checked+i path{stroke-dashoffset:0;}` +
+    `${T} .ck input:focus-visible+i{outline:2px solid var(--gd-focus);outline-offset:2px;}` +
+    `${T} .stamp{position:absolute;inset:0;margin:auto;z-index:9;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:var(--gd-lens);color:var(--gd-on-lens);box-shadow:var(--gd-shadow);opacity:0;pointer-events:none;transform:scale(.3);transition:transform 300ms ${cssBezier(GD_BEZIER.card)},opacity ${GD_MS.move}ms;}` +
+    `${T} .stamp path{stroke-dasharray:30;stroke-dashoffset:30;transition:stroke-dashoffset 240ms var(--out) 60ms;}` +
+    `${T} .done>.stamp{opacity:1;transform:none;}${T} .done>.stamp path{stroke-dashoffset:0;}` +
+    `${T} .sweep{position:absolute;z-index:8;top:0;bottom:0;left:0;width:55%;pointer-events:none;opacity:0;background:linear-gradient(100deg,transparent,var(--gd-edge-hi) 48%,transparent);transform:translateX(-110%);}` +
+    `${T} .done>.sweep{opacity:.9;transform:translateX(290%);transition:transform 520ms cubic-bezier(.4,0,.2,1);}` +
+    `${T} .c-in{transition:opacity ${GD_MS.move}ms;}${T} .pane.done .c-in{opacity:.35;}` +
+    `${T}.rm .stamp{transform:none;transition:opacity ${GD_MS.reduced}ms;}${T}.rm .stamp path,${T}.rm .ck>i path{stroke-dashoffset:0;transition:none;}${T}.rm .done>.sweep{opacity:0;transition:none;}` +
+    `${T}.rm .ck input:not(:checked)+i path{stroke-dashoffset:22;}${T}.rm .c-in,${T}.rm .ck>i{transition-duration:${GD_MS.reduced}ms;}` +
     `@keyframes gdpl-bump0{35%{transform:scale(1.06);}}@keyframes gdpl-bump1{35%{transform:scale(1.06);}}` +
     `${T} .op.bump-0{animation:gdpl-bump0 ${GD_MS.release}ms ${cssBezier(GD_BEZIER.controlFallback)};}` +
     `${T} .op.bump-1{animation:gdpl-bump1 ${GD_MS.release}ms ${cssBezier(GD_BEZIER.controlFallback)};}` +
@@ -87,6 +105,7 @@ export const planDeckEditCss = (): string => {
     `${T}${T} .mn.on{transform:none;}` +
     `${T}${T} .mn-s{background:transparent;}` +
     `${T} .mi{min-height:44px;border-radius:16px;}` +
+    `${T} .pl-a .act{flex:0 1 280px;height:56px;border-radius:16px;font-size:16px;}` +
     `}`
   );
 };

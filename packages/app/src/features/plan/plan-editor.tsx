@@ -143,7 +143,7 @@ export const PlanEditor = ({
   generateBlocked: boolean;
 }) => {
   const patch = usePatchPlan(planId, clientId);
-  const publish = usePublishPlan(planId, clientId);
+  const publish = usePublishPlan(clientId);
   const regenerateMeal = useRegenerateMeal(clientId);
   const downloadPdf = useDownloadDietPlanPdf(planId);
   const [regenOpen, setRegenOpen] = useState(false);
@@ -465,7 +465,7 @@ export const PlanEditor = ({
         <PlanPublishConfirm
           busy={publish.isPending}
           error={publish.error}
-          onPublish={(body) => publish.mutate(body)}
+          onPublish={(body) => publish.mutate({ planId, ...body })}
         />
       ) : null}
       {publish.isError &&

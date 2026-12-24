@@ -86,6 +86,8 @@ vi.mock('../../api', async () => ({
   useGeneratePlan: () => m.generate,
   useDownloadDietPlanPdf: () => m.pdf,
   useEditPlan: () => m.patch,
+  usePublishPlan: () => ({ isPending: false, mutate: vi.fn() }),
+  usePlanSaving: () => false,
   useRegenerateMeal: () => ({ mutateAsync: vi.fn() }),
   useDiscardPlan: () => m.discard,
 }));
@@ -632,5 +634,36 @@ describe('usePlanDeck: an amount save that fails after its sheet was closed', ()
     hook().sheet.show('0.1');
     expect(hook().notice).toBeNull();
     expect(hook().edit.notice).not.toBe('');
+  });
+});
+
+describe('usePlanDeck: reading the plan again (Review K, 638-1 and 646-2)', () => {
+  const read = (at: number, over: Partial<Q<PlanWithItems>> = {}) => {
+    m.plan = { ...q(filled, over), dataUpdatedAt: at };
+  };
+  const show = () => {
+    const model = hook();
+    commit();
+    return model;
+  };
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    m.drift = q(freshDrift);
+    read(1);
+    show().publish.show();
+  });
+  it('publish waits from the moment a read is asked for until it has answered, also offline', () => {
+    expect(show().publish.waiting).toBe(false);
+    show().retry();
+    expect(show().publish.waiting).toBe(true);
+    read(2);
+    expect(show().publish.waiting).toBe(false);
+  });
+  it('a failed read keeps the plan and the open sheet, and says so until a read works', () => {
+    show();
+    read(1, { isError: true, error: new TypeError('Failed to fetch') });
+    expect(show()).toMatchObject({ state: { kind: 'plan' }, stale: true, publish: { open: true } });
+    read(2);
+    expect(show()).toMatchObject({ stale: false, publish: { open: true } });
   });
 });

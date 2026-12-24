@@ -1,7 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { ApiError, uuid } from '@gymos/contracts';
+import {
+  ApiError,
+  uuid,
+  type ClientDetail,
+  type PlanItem,
+  type PlanSummary,
+} from '@gymos/contracts';
 import { downloadBlob } from '@gymos/platform';
 import { useReducedMotion } from '@gymos/ui';
 import {
@@ -18,6 +24,7 @@ import { useRoutePrefetch } from '../shell/use-route-prefetch';
 import { planMenuRows, type PlanMenuRow } from './plan-deck-draft';
 import type { PlanMenuPlace } from './plan-deck-menu';
 import { holdPlan } from './plan-deck-options';
+import { planReview } from './plan-deck-review';
 import {
   escapeGoesBack,
   generateHolds,
@@ -32,6 +39,8 @@ import {
 import { usePlanDeckDraft } from './use-plan-deck-draft';
 import { usePlanDeckEdit } from './use-plan-deck-edit';
 import { usePlanDeckOptions } from './use-plan-deck-options';
+import { usePlanDeckPublish } from './use-plan-deck-publish';
+import { usePlanDeckStamp } from './use-plan-deck-stamp';
 
 /** The strip takes the stuck look past this scroll (4: 56 rests, 57 pins). */
 const PIN_AT = 56;
@@ -43,6 +52,8 @@ const REASON_SHORT = 'Give a reason of at least 5 characters, so the audit log i
 const PDF_FAILED = "Couldn't prepare the PDF. Try again.";
 
 const NO_MEALS: readonly PlanDeckMeal[] = [];
+const NO_ITEMS: readonly PlanItem[] = [];
+const NO_PLANS: readonly PlanSummary[] = [];
 
 /** Another overlay (a sheet, the command palette) is open: its own Escape wins. */
 const overlayOpen = (): boolean =>
@@ -109,15 +120,27 @@ export const usePlanDeck = (clientId: string) => {
     generateError: generate.error,
   });
   const [held, setHeld] = useState<Extract<typeof next, { kind: 'plan' }> | null>(null);
-  const state = holdPlan(held, next, { planId, checking: drift.isFetching || diff.isFetching });
+  const stamp = usePlanDeckStamp<{ state: NonNullable<typeof held>; detail: ClientDetail }>({
+    refetching: detail.isFetching || plan.isFetching || drift.isFetching,
+    placed: () => {
+      const at = document.activeElement;
+      if (at !== document.body && at?.closest('.pl-a') == null) return;
+      scroller.current?.querySelector('h1')?.focus({ preventScroll: true });
+    },
+  });
+  const state =
+    stamp.page?.state ??
+    holdPlan(held, next, { planId, checking: drift.isFetching || diff.isFetching });
+  const stale = stamp.page === null && next.kind === 'error' && state.kind === 'plan';
+  const client = stamp.page?.detail ?? detail.data;
   const shownNow = state.kind === 'plan' ? state : null;
   useEffect(() => {
     if (shownNow !== null) setHeld(shownNow);
   }, [shownNow?.plan, shownNow?.drift, shownNow?.diff]);
   const view =
-    state.kind === 'plan' && detail.data !== undefined
+    state.kind === 'plan' && client !== undefined
       ? planDeckView({
-          detail: detail.data,
+          detail: client,
           plan: state.plan,
           drift: state.drift,
           diff: state.diff,
@@ -145,8 +168,9 @@ export const usePlanDeck = (clientId: string) => {
 
   // No failure goes unseen (owner's error rule): a failed read, and a generate failure that is not the server's
   // answer, are logged with what they were for. No names or other personal data.
-  const failed = state.kind === 'error' ? state.failure : null;
-  const failCause = state.kind === 'error' ? state.cause : null;
+  const broken = state.kind === 'error' ? state : stale ? next : null;
+  const failed = broken?.failure ?? null;
+  const failCause = broken?.cause ?? null;
   useEffect(() => {
     if (failed === null) return;
     console.error('[plan.read] failed', { clientId, planId, failure: failed, cause: failCause });
@@ -235,9 +259,14 @@ export const usePlanDeck = (clientId: string) => {
     });
   };
 
+  const readAt = useRef(plan.dataUpdatedAt);
+  readAt.current = plan.dataUpdatedAt;
+  const [asked, setAsked] = useState<number | null>(null);
+  const owed = !stale && asked === plan.dataUpdatedAt;
   const retry = () => {
     void detail.refetch();
     if (planId !== null) {
+      setAsked(readAt.current);
       void plan.refetch();
       void drift.refetch();
       if (plan.data?.plan.status === 'DRAFT') void diff.refetch();
@@ -276,6 +305,8 @@ export const usePlanDeck = (clientId: string) => {
   const edit = usePlanDeckEdit({
     clientId,
     planId,
+    items: plan.data?.items ?? NO_ITEMS,
+    readAt: plan.dataUpdatedAt,
     optionKey: shown === null ? null : sheet,
     sheet: shown,
     meal: view?.meals.find((m) => m.key === sheet?.split('.')[0]) ?? null,
@@ -306,14 +337,60 @@ export const usePlanDeck = (clientId: string) => {
     },
     leave: () => setSheetOpen(false),
   });
+  const publish = usePlanDeckPublish({
+    clientId,
+    planId,
+    plan: state.kind === 'plan' ? state.plan : null,
+    review:
+      state.kind === 'plan' && client !== undefined
+        ? planReview({
+            detail: client,
+            plan: state.plan,
+            drift: state.drift,
+            diff: state.diff,
+          })
+        : null,
+    plans: detail.data?.plans ?? NO_PLANS,
+    reading: detail.isFetching || plan.isFetching,
+    checking: plan.isFetching || drift.isFetching || diff.isFetching || owed,
+    stale,
+    unsaved: edit.unsaved,
+    unsure: edit.unsure,
+    say: setSay,
+    notify: edit.notify,
+    reload: retry,
+    landed: () => {
+      edit.clear();
+      if (state.kind === 'plan' && client !== undefined) stamp.hold({ state, detail: client });
+    },
+  });
   const sheetShown = sheetOpen && shown !== null;
   const notice = edit.notice === '' || sheetShown ? null : edit.notice;
   useEffect(() => {
     if (notice !== null) scroller.current?.scrollTo({ top: 0 });
   }, [notice]);
 
+  const wasStale = useRef(false);
+  useEffect(() => {
+    const read = wasStale.current && !stale;
+    wasStale.current = stale;
+    if (!read || document.activeElement !== document.body) return;
+    const to = publish.open
+      ? document.querySelector<HTMLElement>('.gd-pls [data-focus="keep"]')
+      : scroller.current?.querySelector('h1');
+    to?.focus({ preventScroll: true });
+  }, [stale, publish.open]);
+
   return {
     state,
+    stale,
+    covered:
+      sheetShown ||
+      publish.open ||
+      draft.rename.open ||
+      draft.discard.open ||
+      adding.choice.open ||
+      adding.remove.open,
     view,
     name: detail.data?.client.name ?? null,
     // Hidden while loading and on error (5.2).
@@ -367,6 +444,8 @@ export const usePlanDeck = (clientId: string) => {
     },
     edit,
     adding,
+    publish,
+    stamped: stamp.page !== null,
     notice,
     onSay: setSay,
     more: {
