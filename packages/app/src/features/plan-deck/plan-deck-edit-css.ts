@@ -78,7 +78,7 @@ export const planDeckEditCss = (): string => {
     `${T} .pick5 .go{grid-column:3;grid-row:1/span 2;color:var(--gd-ink2);}` +
     `${T} .pl-h h1:focus,${T} .bz5 .stage-l:focus{outline:0;}` +
     `${T} .pl-a{transition:opacity var(--t-move),visibility 0s;}` +
-    `${T}.cov .pl-a{opacity:0;visibility:hidden;transition:opacity var(--t-move),visibility 0s var(--t-move);}` +
+    `@media (max-width:1023px){${T}.cov .pl-a{opacity:0;visibility:hidden;transition:opacity var(--t-move),visibility 0s var(--t-move);}}` +
     `${T} .pl-a{display:flex;flex-direction:row;gap:8px;margin-top:16px;}${T} .pl-a .act{flex:1;height:46px;border-radius:14px;font-size:15px;}` +
     `.gd-pls .pl-w.al{margin-top:0;}${T} .ck{position:relative;display:flex;flex-direction:row;gap:12px;align-items:flex-start;min-height:44px;padding:10px 0;font:400 15px/22px ${ui};color:var(--gd-ink);cursor:pointer;}` +
     `${T} .ck input{position:absolute;opacity:0;width:24px;height:24px;margin:0;}` +

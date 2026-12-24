@@ -702,7 +702,7 @@ describe('fitting the amounts (17.7 B, O504)', () => {
     sent(0).fail(refusal('FIT_FAILED'));
     await settled();
     expect(hook().fitting?.error).toBe(
-      "The allowed foods can't reach about 890 kcal for lunch inside the portion limits. Nothing was changed.",
+      "These foods can't reach about 890 kcal for lunch inside the portion limits. Nothing was changed.",
     );
     expect(hook().refocus.current).toBe('fit');
     hook().closed();

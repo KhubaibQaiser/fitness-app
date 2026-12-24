@@ -84,7 +84,7 @@ describe('buildFailure (17.7 A)', () => {
       lost: false,
     });
     expect(buildFailure(new ApiError(422, 'FIT_FAILED', 'x'), lunch, words)).toMatchObject({
-      line: "The allowed foods can't reach about 890 kcal for lunch inside the portion limits. Nothing was added.",
+      line: "These foods can't reach about 890 kcal for lunch inside the portion limits. Nothing was added.",
       lost: false,
     });
     expect(buildFailure(new TypeError('Failed to fetch'), lunch, words)).toMatchObject({
