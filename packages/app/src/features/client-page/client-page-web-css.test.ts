@@ -13,6 +13,10 @@ vi.mock('@gymos/ui', () => ({
 const { clientPageWebCss } = await import('./client-page-web-css');
 
 describe('the client page web CSS', () => {
+  it('gives the note box its height before the editor loads, so the sheet does not jump', () => {
+    expect(clientPageWebCss()).toMatch(/\.ta\{[^}]*min-height:112px;/);
+  });
+
   it('hides the page sky only while the roster is mounted beside it, so a first paint keeps it', () => {
     const rule = '.gd-cp>.gd-sky{display:none;}';
     const css = clientPageWebCss();
