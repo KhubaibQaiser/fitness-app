@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GymOS open points: prototype v1</title>
+<meta name="claude:search" content="A moving design prototype for five open points of a coaching app&#39;s glass interface: a calendar sheet over a dark button, a toast over a form&#39;s button bar, faint text in a question dialog, the width of an error card, and a Back button in place of Close. A strip at the top switches the point, the before and proposed versions and the light or dark theme. It looks like a phone or desktop app screen on a soft coloured sky.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400..700&family=Schibsted+Grotesk:wght@500..800&display=swap" rel="stylesheet">
+<style>
+/* Tokens, sky, glass recipe, press and motion values are the approved Glass Deck prototypes' (calendar and intake files), copied.
+   One difference, on purpose: the glass tints and blur here are the values that SHIP (shared design 4.2, ruling O265: opacity x0.50,
+   blur x0.25), because the four points only show at the shipped strength. The approved files draw x1.00. */
+:root{
+  color-scheme:light;
+  --base:#e4eceb; --vig:rgba(228,236,235,.5);
+  --ink:#0c1f23; --ink-2:#34494c; --ink-sky:#0c1f23;
+  --flag:#a12f18;
+  --g1:rgba(255,255,255,.29); --g2:rgba(255,255,255,.31); --g3:rgba(255,255,255,.39);
+  --edge:rgba(12,31,35,.07); --edge-hi:rgba(255,255,255,.98); --edge-lo:rgba(255,255,255,.5); --sheen:rgba(255,255,255,.4); --rule:rgba(12,31,35,.13);
+  --shadow:0 1px 1px rgba(16,48,56,.05),0 14px 34px -12px rgba(16,48,56,.24);
+  --shadow-near:0 2px 2px rgba(16,48,56,.06),0 30px 70px -18px rgba(16,48,56,.36);
+  --lens:#0c1f23; --on-lens:#f2f7f6;
+  --thumb:rgba(255,255,255,.375); --field:rgba(255,255,255,.275); --hover:rgba(255,255,255,.3);
+  --scrim:rgba(20,44,50,.28);
+  --pool-a:.8; --grain-a:.035; --lm:65%;
+  --focus:#0c1f23;
+  --well:rgba(12,31,35,.05); --well-sh:rgba(16,48,56,.22); --well-lo:rgba(255,255,255,.85); --well-lip:rgba(255,255,255,.6);
+  --tw-bg:#FFEBCF; --tw-b:#B56D00; --tw-fg:#7D4600;
+}
+[data-theme=dark]{
+  color-scheme:dark;
+  --base:#0a2329; --vig:rgba(10,35,41,.62);
+  --ink:#f4f8f7; --ink-2:#cad8d7; --ink-sky:#ffffff;
+  --flag:#ffc7ba;
+  --g1:rgba(4,24,28,.36); --g2:rgba(4,24,28,.33); --g3:rgba(5,26,31,.4);
+  --edge:rgba(255,255,255,.1); --edge-hi:rgba(255,255,255,.46); --edge-lo:rgba(255,255,255,.14); --sheen:rgba(255,255,255,.06); --rule:rgba(255,255,255,.16);
+  --shadow:0 1px 1px rgba(0,0,0,.22),0 14px 34px -10px rgba(0,0,0,.5);
+  --shadow-near:0 2px 2px rgba(0,0,0,.25),0 30px 70px -16px rgba(0,0,0,.62);
+  --lens:#f4f8f7; --on-lens:#061417;
+  --thumb:rgba(255,255,255,.065); --field:rgba(255,255,255,.035); --hover:rgba(255,255,255,.05);
+  --scrim:rgba(2,10,12,.5);
+  --pool-a:.5; --grain-a:.06; --lm:100%;
+  --focus:#f4f8f7;
+  --well:rgba(0,0,0,.26); --well-sh:rgba(0,0,0,.55); --well-lo:rgba(255,255,255,.09); --well-lip:rgba(255,255,255,.06);
+  --tw-bg:#422000; --tw-b:#D78600; --tw-fg:#FCBF71;
+}
+:root{
+  --k:1; --strip:64px;
+  --t-press:calc(80ms*var(--k)); --t-fade:calc(140ms*var(--k)); --t-move:calc(240ms*var(--k)); --t-ui:calc(390ms*var(--k)); --t-rel:calc(420ms*var(--k)); --t-card:calc(440ms*var(--k)); --t-lay:calc(492ms*var(--k)); --t-out:calc(180ms*var(--k));
+  --sp-ui:cubic-bezier(.3,1.3,.55,1); --sp-lay:cubic-bezier(.3,1.3,.55,1); --sp-card:cubic-bezier(.3,1.4,.5,1); --out:cubic-bezier(.16,1,.3,1); --in:cubic-bezier(.5,0,.9,.4);
+  --blur-mid:5.5px; --blur-near:10px;
+  --f-ui:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-display:"Schibsted Grotesk","Onest",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --wellbox:inset 0 2px 4px -1px var(--well-sh),inset 0 -1px 0 var(--well-lo),0 1px 0 var(--well-lip);
+}
+.bare{--strip:0px}
+*,*::before,*::after{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+html{overflow:hidden;-webkit-text-size-adjust:100%}
+body{background:var(--base);color:var(--ink);font:400 16px/24px var(--f-ui);overflow:hidden;position:relative;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}
+ul{list-style:none;padding:0}
+:focus-visible{outline:2px solid var(--focus);outline-offset:-3px}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+[hidden]{display:none!important}
+
+/* ---------- proto strip (not the design) ---------- */
+.strip{position:absolute;inset:0 0 auto 0;height:var(--strip);z-index:200;background:var(--base);border-bottom:1px dashed var(--ink-2);font:500 12px/16px var(--f-ui);overflow:hidden}
+.bare .strip,.bare .more{display:none}
+.pr1{display:flex;align-items:center;gap:6px;height:40px;padding:0 8px}
+.pg{display:flex;border:1px dashed var(--ink-2);border-radius:10px;padding:2px;gap:2px}
+.pg button{position:relative;min-width:30px;height:28px;padding:0 8px;border-radius:7px;font:650 12px/16px var(--f-ui);color:var(--ink-2);white-space:nowrap}
+.pg button::after{content:"";position:absolute;inset:-7px -1px}
+.pg button[aria-pressed=true]{background:var(--lens);color:var(--on-lens)}
+.pg .i{width:16px;height:16px;stroke-width:2}
+.sp{flex:1}
+.cap{height:24px;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
+.cap b{color:var(--ink);font-weight:650}
+.more{position:absolute;z-index:199;top:calc(var(--strip) + 6px);right:8px;width:min(300px,calc(100% - 16px));padding:12px;border-radius:12px;border:1px dashed var(--ink-2);background:var(--base);font:500 12px/16px var(--f-ui);display:grid;gap:10px}
+.more label{display:grid;gap:4px}
+.more input[type=range]{width:100%;accent-color:var(--lens)}
+.more .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.more p{color:var(--ink-2);font-weight:400}
+
+/* ---------- the stage: the app screen ---------- */
+.stage{position:absolute;inset:var(--strip) 0 0 0;overflow:hidden;isolation:isolate}
+.sky{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none;background:var(--base)}
+.sky-in{position:absolute;inset:-48px}
+.pool{position:absolute;width:120vmax;height:120vmax;margin:-60vmax 0 0 -60vmax;border-radius:50%;opacity:var(--pool-a);background:radial-gradient(closest-side,color-mix(in srgb,var(--pc) var(--lm),white),transparent)}
+.pool.sun{animation:drift-a calc(46s*var(--k)) ease-in-out infinite alternate}
+.pool.cool{animation:drift-b calc(58s*var(--k)) ease-in-out infinite alternate}
+@keyframes drift-a{to{transform:translate3d(5vmax,3vmax,0) scale(1.06)}}
+@keyframes drift-b{to{transform:translate3d(-6vmax,-4vmax,0) scale(.95)}}
+.vigt{position:absolute;inset:0 0 auto;height:260px;background:linear-gradient(var(--vig) 46%,transparent)}
+.grain{position:absolute;inset:0;opacity:var(--grain-a);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* glass, one recipe per depth */
+.glass{position:relative;background:linear-gradient(180deg,var(--sheen),transparent 42%),var(--tint);box-shadow:inset 0 0 0 1px var(--edge),var(--sh,var(--shadow))}
+.g1{--tint:var(--g1)}
+.g2{--tint:var(--g2);--sh:var(--shadow-near);-webkit-backdrop-filter:blur(var(--blur-mid)) saturate(1.6);backdrop-filter:blur(var(--blur-mid)) saturate(1.6)}
+.g3{--tint:var(--g3);--sh:var(--shadow-near);-webkit-backdrop-filter:blur(var(--blur-near)) saturate(1.7);backdrop-filter:blur(var(--blur-near)) saturate(1.7)}
+.g2::before,.g3::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(140deg,var(--edge-hi),transparent 34%,transparent 66%,var(--edge-lo));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+
+[data-press]{transition:transform var(--t-rel) var(--sp-ui),opacity var(--t-move);-webkit-user-select:none;user-select:none}
+[data-press]:active{transform:scale(.96);transition-duration:var(--t-press);transition-timing-function:ease-out}
+
+/* ---------- layout: phone ---------- */
+.app{position:relative;z-index:1;height:100%;max-width:520px;margin:0 auto}
+.sbar{display:none}
+.col{position:absolute;inset:12px 16px 0}
+#scroll{position:absolute;inset:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;padding:0 0 calc(var(--safe-b) + 12px);display:flex;flex-direction:column}
+#scroll::-webkit-scrollbar{display:none}
+.head{flex:none;display:flex;align-items:center;gap:12px;min-height:48px}
+.xb{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--ink-sky);min-width:0}
+.sv{margin-left:auto;display:flex;align-items:center;gap:6px;font:500 13px/20px var(--f-ui);color:var(--ink-2);white-space:nowrap}
+.sv .i{width:14px;height:14px;stroke-width:2.2}
+.sv.bad{color:var(--flag)}
+.sv .rt{margin-left:4px;font-weight:650;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;color:var(--flag)}
+.bk2{display:none}
+.stepl{flex:none;font:400 14px/20px var(--f-ui);color:var(--ink-sky);margin:6px 0 14px}
+.steps{display:none}
+.deck{flex:1 0 auto;display:flex;flex-direction:column}
+.res{flex:none;border-radius:28px;padding:12px 8px 12px 20px;display:flex;align-items:center;gap:8px;min-height:88px}
+.res p{flex:1;font:400 14px/20px var(--f-ui)}
+.res .cv{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.res .wide{display:none}
+.hn{font:650 28px/32px var(--f-display);letter-spacing:-.02em}
+.hn small{font:500 13px/16px var(--f-ui);letter-spacing:0;color:var(--ink-2);margin-left:4px}
+.res .ln{display:block;font:400 13px/18px var(--f-ui);color:var(--ink-2)}
+.main{flex:none;margin-top:12px;border-radius:28px;padding:12px;display:grid;gap:8px}
+.main>*{min-width:0}
+.well{border-radius:16px;padding:12px 16px 16px;background:var(--well);box-shadow:var(--wellbox)}
+.well h3{display:flex;align-items:center;gap:6px;min-height:20px;margin-bottom:10px;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.well h3 .i{width:14px;height:14px;stroke-width:2.2}
+.well h3 .ed{margin-left:auto;font:650 13px/20px var(--f-ui);color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.fw{position:relative;display:block;width:100%;height:56px;border-radius:16px;background:var(--well);box-shadow:var(--wellbox);text-align:start}
+.fw+.fw,.hlp+.fw{margin-top:8px}
+.fw .lb{position:absolute;left:16px;top:8px;display:flex;gap:3px;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.req{font-style:normal;font-weight:600;color:var(--flag)}
+.fw .val{position:absolute;left:16px;right:52px;top:26px;font:400 16px/24px var(--f-ui);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fw .ph{color:color-mix(in srgb,var(--ink-2) 60%,transparent)}
+.fw>.i{position:absolute;right:16px;top:18px;color:var(--ink-2)}
+.dfld[aria-expanded=true]{background:var(--field);outline:2px solid var(--focus);outline-offset:-2px}
+.dfld[aria-expanded=true] .lb{color:var(--ink)}
+.hlp{padding:4px 16px 0;font:400 12px/16px var(--f-ui);color:var(--ink-2)}
+.sub{display:flex;gap:3px;margin:14px 0 6px;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.choice{display:flex;height:40px;padding:3px;border-radius:18px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);margin-bottom:8px}
+.choice span{flex:1;display:grid;place-items:center;border-radius:14px;font:500 14px/20px var(--f-ui)}
+.kv li{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:36px;padding:8px 0;font-size:14px;line-height:20px;border-top:1px solid var(--rule)}
+.kv li:first-child{border-top:0}
+.kv span{color:var(--ink-2);flex:none}
+.kv b{font-weight:500;min-width:0;text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.bar{--tint:var(--g1);flex:none;position:sticky;bottom:calc(var(--safe-b) + 12px);z-index:7;display:flex;gap:8px;padding:8px;border-radius:26px;margin-top:12px;transition:transform var(--t-lay) var(--sp-lay),opacity var(--t-move)}
+.qb{flex:none;display:flex;align-items:center;justify-content:center;height:48px;padding:0 20px;border-radius:18px;font:500 15px/20px var(--f-ui);background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);white-space:nowrap}
+.go{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:18px;font:650 15px/20px var(--f-ui);white-space:nowrap;background:var(--lens);color:var(--on-lens);box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 8px 20px -8px rgba(0,0,0,.45)}
+.go:focus-visible{outline-color:var(--on-lens);outline-offset:-4px}
+/* point 1, B: the bar steps away while a sheet is open, as the dock does */
+.away .bar{transform:translateY(calc(100% + 40px));opacity:0;transition:transform var(--t-out) var(--in),opacity var(--t-out)}
+/* point 2, A: the bar always sits where the dock sits */
+.pin .bar{margin-top:auto}
+.pin .main{margin-bottom:12px}
+
+/* ---------- overlays ---------- */
+.scrim{position:absolute;inset:0;z-index:50;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity var(--t-move)}
+.scrim.on{opacity:1;pointer-events:auto}
+.scrim.s2{z-index:60}
+.cal{position:absolute;z-index:51;opacity:0;visibility:hidden}
+.cal .shead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 -10px 4px 0}
+.cal .shead h2{font:650 24px/28px var(--f-display);letter-spacing:-.02em}
+.cal .rb{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%}
+.chead{display:flex;align-items:center;gap:4px;margin:0 -4px 4px}
+.chead .mid{flex:1;display:flex;justify-content:center;gap:6px;min-width:0}
+.pill{position:relative;display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 8px 0 14px;border-radius:14px;font:650 15px/20px var(--f-ui);background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);white-space:nowrap}
+.pill .i{width:16px;height:16px;stroke-width:2.2;color:var(--ink-2)}
+.cbody{position:relative;height:286px}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);height:22px;font:500 12px/16px var(--f-ui);color:var(--ink-2);text-align:center}
+.days{position:relative;display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:44px}
+.d{position:relative;display:grid;place-items:center;height:44px;font:500 15px/20px var(--f-ui);font-variant-numeric:tabular-nums;border-radius:22px}
+.d span{position:relative;z-index:1;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;transition:color var(--t-fade) linear,background-color var(--t-move)}
+.d.sel span{color:var(--on-lens);font-weight:650}
+@media (hover:hover){.d:not(.sel):hover span,.cal .rb:hover{background:var(--hover)}}
+.disc{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50%;background:var(--lens);box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 6px 14px -6px rgba(0,0,0,.45);pointer-events:none;opacity:0;transition:transform var(--t-ui) var(--sp-ui),opacity var(--t-move)}
+.disc.no-t{transition:none}
+@media (max-width:1023px){
+  .cal{left:8px;right:8px;bottom:calc(var(--safe-b) + 8px);max-width:504px;margin:0 auto;border-radius:32px;padding:16px 24px 24px;transform:translateY(56px);transition:transform var(--t-out) var(--in),opacity var(--t-out),visibility 0s var(--t-out)}
+  .cal.on{transform:none;opacity:1;visibility:visible;transition:transform calc(400ms*var(--k)) var(--out),opacity var(--t-move),visibility 0s}
+}
+.dlg{position:absolute;z-index:61;left:50%;top:50%;width:min(360px,calc(100% - 32px));border-radius:28px;padding:24px;transform:translate(-50%,-46%) scale(.96);opacity:0;visibility:hidden;transition:transform var(--t-out) var(--in),opacity var(--t-out),visibility 0s var(--t-out)}
+.dlg.on{transform:translate(-50%,-50%);opacity:1;visibility:visible;transition:transform var(--t-card) var(--sp-card),opacity var(--t-move),visibility 0s}
+.dlg h2{font:650 22px/28px var(--f-display);letter-spacing:-.02em;text-wrap:balance}
+.dlg p{margin-top:6px;font:400 15px/22px var(--f-ui);color:var(--ink-2);text-wrap:pretty}
+[data-pt="3"][data-v=b] .dlg p{color:var(--ink)}
+.dlg .bs{display:flex;gap:8px;margin-top:20px}
+.dlg .bs button{flex:1 1 0;min-width:0;height:48px;border-radius:14px;font:500 15px/24px var(--f-ui);white-space:nowrap}
+.dlg .keep{background:var(--field);box-shadow:inset 0 0 0 1px var(--rule)}
+.dlg .drop{background:var(--flag);color:var(--base);font-weight:650}
+/* the toast as built today (ADR-0030's card with the warning wash), so only its place is in question */
+.toast{position:absolute;z-index:70;right:16px;bottom:calc(var(--safe-b) + 100px);width:fit-content;max-width:min(400px,calc(100% - 32px));min-height:48px;display:flex;align-items:center;padding:4px 16px;border-radius:12px;border:1px solid var(--tw-b);background:var(--tw-bg);color:var(--tw-fg);font:400 14px/22px var(--f-ui);opacity:0;visibility:hidden;transform:translateY(16px);transition:transform var(--t-out) var(--in),opacity var(--t-out),visibility 0s var(--t-out)}
+.toast.on{transform:none;opacity:1;visibility:visible;transition:transform var(--t-lay) var(--sp-lay),opacity var(--t-move),visibility 0s}
+@media (max-width:1023px){
+  [data-pt="2"][data-v=a] .toast{bottom:calc(var(--safe-b) + 96px)}
+  [data-pt="2"][data-v=b] .toast{bottom:auto;top:68px;transform:translateY(-16px)}
+  [data-pt="2"][data-v=b] .toast.on{transform:none}
+}
+
+/* ---------- point 4: the note, the card, the loading shape ---------- */
+.note{display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px}
+.note .dc{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;margin-bottom:16px}
+.note .dc .i{width:24px;height:24px}
+.note h2{font:650 22px/28px var(--f-display);letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
+.note p{margin-top:4px;font:400 15px/22px var(--f-ui);max-width:30ch;text-wrap:pretty}
+.btn2{margin-top:20px;min-height:48px;padding:0 24px;border-radius:16px;background:var(--lens);color:var(--on-lens);font:650 16px/24px var(--f-ui)}
+.btn2[aria-busy=true]{opacity:.8}
+.enote{padding-top:8px}
+.main.fx{overflow:hidden}
+.main .swap{transition:opacity calc(100ms*var(--k)) linear}
+.main .swap.out{opacity:0}
+.pnote{position:absolute;inset:0;z-index:2;display:grid;place-items:center;pointer-events:none;transition:opacity var(--t-out)}
+.pnote .note{pointer-events:auto;color:var(--ink-sky);animation:note-in var(--t-card) var(--sp-card) backwards,fade-in var(--t-move) backwards}
+.pnote.out{opacity:0}
+@keyframes note-in{from{transform:scale(.96)}}
+@keyframes fade-in{from{opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.rise{animation:rise var(--t-lay) var(--sp-lay) backwards}
+.sk{background:var(--field);border-radius:8px;animation:breath calc(1.3s*var(--k)) ease-in-out infinite alternate}
+@keyframes breath{to{opacity:.35}}
+.sk.f{height:56px;border-radius:16px;margin-top:8px}
+.sk.l{height:12px;width:72px;margin:4px 0 14px}
+.sk.c{height:40px;border-radius:18px;margin-top:8px}
+
+/* ---------- layout: desktop, from 1024 ---------- */
+@media (min-width:1024px){
+  .app{max-width:none}
+  .sbar{display:flex;flex-direction:column;gap:4px;position:absolute;z-index:20;left:16px;top:16px;bottom:16px;width:216px;border-radius:28px;padding:12px}
+  .brand{display:flex;align-items:center;justify-content:space-between;height:56px;margin-bottom:16px;padding:0 0 0 14px;font:750 20px/24px var(--f-display);letter-spacing:-.03em;color:var(--ink-sky)}
+  .brand span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .brand .i{width:16px;height:16px;stroke-width:2.2}
+  .nv{display:flex;align-items:center;gap:12px;height:48px;padding:0 14px;border-radius:18px;font:500 15px/20px var(--f-ui);color:var(--ink-2)}
+  .nv.on{background:var(--thumb);box-shadow:inset 0 1px 0 var(--edge-lo),inset 0 0 0 1px var(--edge);color:var(--ink);font-weight:650}
+  .nv.end{margin-top:auto}
+  .col{inset:24px 16px 0 248px}
+  #scroll{padding-bottom:16px}
+  .head{max-width:1040px;min-height:52px}
+  .head .xb{order:3}
+  .head .xb.bk{order:0}
+  .head .xb.pm{display:none}
+  .bk2{flex:none;align-self:flex-start;display:inline-flex;align-items:center;gap:6px;height:44px;margin-top:8px;padding:0 16px 0 10px;border-radius:22px;font:500 15px/20px var(--f-ui);--sh:none}
+  .head .sv{order:2;margin-left:0;font-size:14px}
+  h1{flex:1;font-size:48px;line-height:52px;letter-spacing:-.03em}
+  .stepl{display:none}
+  .steps{flex:none;align-self:flex-start;display:inline-flex;gap:0;margin-top:12px;border-radius:22px;padding:4px}
+  .steps span{display:flex;align-items:center;gap:6px;min-height:34px;padding:0 14px;border-radius:18px;font:500 14px/20px var(--f-ui);color:var(--ink-2)}
+  .steps span.on{background:var(--thumb);box-shadow:inset 0 1px 0 var(--edge-lo),inset 0 0 0 1px var(--edge);color:var(--ink);font-weight:650}
+  .steps span.off{opacity:.45}
+  .steps .i{width:14px;height:14px;stroke-width:2.6}
+  .deck{flex:none;margin-top:16px;max-width:1040px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0 16px;align-items:start}
+  .deck.one{grid-template-columns:var(--cw,664px)}
+  .main{grid-column:1;grid-row:1;margin-top:0}
+  .res{grid-area:1/2;position:sticky;top:0;display:block;padding:24px;min-height:0}
+  .res .cv,.res .narrow{display:none}
+  .res .wide{display:block}
+  .res .wide .t0{font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+  .res .wide .hn{font-size:40px;line-height:44px}
+  .res .wide .kv{margin-top:12px}
+  .res .wide .kv li{min-height:48px}
+  .res .wide .kv span{color:var(--ink);font-weight:500}
+  .res .wide .kv small{display:block;font:400 12px/16px var(--f-ui);color:var(--ink-2)}
+  .bar{grid-column:1;grid-row:2;bottom:0;justify-content:space-between}
+  .pin .bar{margin-top:12px}
+  .pin .main{margin-bottom:0}
+  .qb{height:56px;padding:0 28px;border-radius:16px;font-size:16px}
+  .go{flex:0 1 300px;height:56px;border-radius:16px;font-size:16px;margin-left:auto}
+  .note{padding:32px}
+  .pnote{inset:0 16px 0 248px}
+  .cal{z-index:30;width:340px;border-radius:28px;padding:16px;transform-origin:24px 0;transform:translateY(-8px) scale(.98);transition:transform var(--t-out) var(--in),opacity var(--t-out),visibility 0s var(--t-out)}
+  .cal.up{transform-origin:24px 100%}
+  .cal.on{transform:none;opacity:1;visibility:visible;transition:transform var(--t-card) var(--sp-card),opacity var(--t-move),visibility 0s}
+  .cal .shead,.scrim.s1{display:none}
+  .toast{bottom:16px}
+}
+@media (min-width:1024px) and (max-width:1279px){.deck{grid-template-columns:minmax(0,1fr) 320px}}
+
+/* reduced motion (shared 10.6): fades and cuts only, nothing left hidden */
+.rm *,.rm *::before,.rm *::after{transition-property:opacity,background-color,color,visibility!important;transition-duration:120ms!important;transition-delay:0s!important;animation:none!important}
+.rm .cal,.rm .toast,.rm .bar{transform:none!important}
+.rm .dlg{transform:translate(-50%,-50%)!important}
+.rm [data-press]:active{transform:none;opacity:.8}
+</style>
+</head>
+<body>
+<div class="strip" id="strip">
+  <div class="pr1">
+    <div class="pg" id="pts" role="group" aria-label="Point"></div>
+    <div class="pg" id="vers" role="group" aria-label="Version"></div>
+    <span class="sp"></span>
+    <div class="pg"><button id="bTheme" aria-label="Light or dark"></button><button id="bReplay" aria-label="Replay"></button><button id="bMore" aria-label="More controls" aria-pressed="false"></button></div>
+  </div>
+  <div class="cap" id="cap"></div>
+</div>
+<div class="more" id="more" hidden>
+  <label id="mGlass"><span class="row"><span>Top glass strength</span><b id="gOut"></b></span><input type="range" id="gIn" min="0.5" max="1.25" step="0.05" value="1"><p>x0.50 is what ships today. x1.00 is the approved files' strength.</p></label>
+  <div class="row" id="mScr"><span>Screen that failed</span><div class="pg" id="scrs"></div></div>
+  <div class="row"><span>Slow motion, 5 times</span><div class="pg"><button id="bSlow" aria-pressed="false">Off</button></div></div>
+  <div class="row"><span>Reduced motion</span><div class="pg"><button id="bRm" aria-pressed="false">Off</button></div></div>
+  <p>The dashed strip and this panel are prototype controls, not the design. Keys: 1 to 5, B, A, O, T, R.</p>
+</div>
+<div class="stage" id="stage"></div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const root=document.documentElement,stage=$('#stage');
+const I={
+ x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',right:'<path d="M4.5 12h15M13.5 6l6 6-6 6"/>',
+ down:'<path d="M6 9.5l6 6 6-6"/>',prev:'<path d="M14.5 6l-6 6 6 6"/>',next:'<path d="M9.5 6l6 6-6 6"/>',
+ alert:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.3v.2"/>',warn:'<path d="M12 4.5l8.5 15h-17zM12 10v4.5M12 17v.2"/>',
+ user:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.3 19c1.1-2.3 3.2-3.5 5.700-3.500s4.600 1.200 5.700 3.500"/>',
+ chat:'<path d="M12 4.500a7.500 7.500 0 11-3.600 14.100L4.500 19.500l.9-3.900A7.500 7.500 0 0112 4.500z"/>',
+ cal:'<path d="M5 6.5h14a.5.5 0 01.5.5v12a.5.5 0 01-.5.5H5a.5.5 0 01-.5-.5V7a.5.5 0 01.5-.5zM4.5 10.5h15M8.5 4v4M15.500 4v4"/>',
+ today:'<path d="M3.5 6.5l1.8 1.8L8.5 5M3.5 13l1.8 1.8L8.5 11.5M12 7h8.5M12 13.5h8.5M4 19.5h16.5"/>',
+ users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.900 1.900 6.500 5.500M16 4.800a3.500 3.500 0 010 6.400M18.500 14.900c1.700.8 2.700 2.500 3 5.100"/>',
+ inbox:'<path d="M3.5 13.5l2.6-7.9a1.5 1.5 0 011.4-1.1h9a1.5 1.5 0 011.4 1.100l2.600 7.900v4.500a1.500 1.500 0 01-1.500 1.500H5A1.500 1.500 0 013.500 18zM3.500 13.500h5l1 2.500h5l1-2.500h5"/>',
+ tools:'<path d="M3.5 7h9M17.5 7h3M3.5 17h3M11.5 17h9"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/>',
+ scale:'<path d="M6 4.5h12A1.5 1.5 0 0119.5 6v12a1.5 1.5 0 01-1.5 1.5H6A1.5 1.5 0 014.5 18V6A1.5 1.5 0 016 4.5zM8.5 9a5 5 0 017 0M12 11.5l1.5-2"/>',
+ target:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 11.900v.2"/>',
+ left:'<path d="M19.5 12h-15M10.5 6l-6 6 6 6"/>',
+ moon:'<path d="M19.500 14.500A8 8 0 019.500 4.500a8 8 0 1010 10z"/>',replay:'<path d="M5 12a7 7 0 107-7H7.500M10 2.500L7.500 5 10 7.500"/>',dots:'<path d="M6 12h.1M12 12h.1M18 12h.1"/>'
+};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+
+/* The prototypes' spring, sampled into a linear() curve of 41 points (shared design 10.1). */
+function spring(st,d){const w0=Math.sqrt(st),z=d/(2*w0),wd=w0*Math.sqrt(1-z*z),f=t=>1-Math.exp(-z*w0*t)*(Math.cos(wd*t)+z*w0/wd*Math.sin(wd*t));let end=0;for(let t=0;t<=1.5;t+=.004)if(Math.abs(1-f(t))>.002)end=t;end+=.004;return{ms:Math.round(end*1000),css:'linear('+Array.from({length:41},(_,i)=>+f(i/40*end).toFixed(4)).join(',')+')'}}
+const SP={ui:spring(380,32),lay:spring(260,28)};
+if(window.CSS&&CSS.supports('transition-timing-function','linear(0,1)')){root.style.setProperty('--sp-ui',SP.ui.css);root.style.setProperty('--sp-lay',SP.lay.css)}
+
+const P={
+ 1:{t:'Calendar sheet over a dark button',v:{before:['Before','as built: top glass at half strength'],a:['A','top glass keeps its approved strength'],b:['B','A, and on a phone the bar steps away under a sheet']}},
+ 2:{t:'Toast over the form\u2019s buttons',v:{before:['Before','as built: 100 px above the bottom edge'],a:['A','one bottom place: the bar sits where the dock sits, the toast 8 px above it'],b:['B','on a phone the toast comes in under the header']}},
+ 3:{t:'Faint text in the question',v:{before:['Before','as built: top glass at half strength'],a:['A','top glass keeps its approved strength'],b:['B','glass as built, the sentence in the darker text colour']}},
+ 5:{t:'New client: Back in place of Close',v:{before:['Before','as built: Close, at the start on a phone, at the far right on desktop'],a:['A','a round Back button before the title, on both widths'],b:['B','phone as A; on desktop the back pill under the title, as the check-in has it']}},
+ 4:{t:'\u201cCould not load\u201d card, one width',v:{before:['Before','as built: as wide as the form, 664 or 584 px'],a:['A','664 px on every form page'],b:['B','no card: the centred note of Today and Clients']}}
+};
+const S={pt:1,v:'before',theme:'light',top:1,scr:'intake',slow:false,rm:matchMedia('(prefers-reduced-motion: reduce)').matches};
+let timers=[];const later=(f,ms)=>timers.push(setTimeout(f,ms));
+const desk=()=>stage.clientWidth>=1024;
+
+/* ---------- the pages ---------- */
+const sidebar=()=>`<nav class="sbar glass g1" aria-label="Main"><div class="brand">GymOS<span>${ic('prev')}</span></div>
+ <div class="nv">${ic('today')}Today</div><div class="nv on">${ic('users')}Clients</div><div class="nv">${ic('inbox')}Inbox</div><div class="nv">${ic('tools')}Tools</div><div class="nv end">${ic('user')}Account</div></nav>`;
+const head=(title,sv,hb)=>`<div class="head"><button class="xb${hb?' bk':''}${hb=='pill'?' pm':''}" data-press aria-label="${hb?'Back':'Close'}" data-act="x">${ic(hb?'left':'x')}</button><h1>${title}</h1>${sv=='bad'?`<span class="sv bad">${ic('warn')}Not saved<span class="rt">Retry</span></span>`:sv=='ok'?`<span class="sv">${ic('check')}Saved</span>`:''}</div>`;
+const steps=n=>`<div class="steps glass g1">${['Client','Body','Goal','Diet','Review'].map((s,i)=>`<span class="${i+1==n?'on':i+1>n?'off':''}">${i+1<n?ic('check'):''}${s}</span>`).join('')}</div>`;
+const fw=(lb,val,req,ph)=>`<div class="fw"><span class="lb">${lb}${req?'<i class="req">*</i>':''}</span><span class="val${ph?' ph':''}">${val}</span></div>`;
+const step1=(name)=>`
+ <section class="well"><h3>${ic('user')}Client</h3>${fw('Full name',name,1)}
+  <span class="sub">Sex<i class="req">*</i></span><div class="choice"><span>Female</span><span>Male</span></div>
+  <button class="fw dfld" id="dob" aria-haspopup="dialog" aria-expanded="false" data-act="cal"><span class="lb">Date of birth<i class="req">*</i></span><span class="val" id="dobv"></span>${ic('cal')}</button><p class="hlp" id="dobh" hidden></p></section>
+ <section class="well"><h3>${ic('chat')}Contact</h3>${fw('WhatsApp number','e.g. 0300 1234567',1,1)}${fw('Email','')}</section>`;
+const review=()=>`
+ <section class="well"><h3>${ic('user')}Client<button class="ed">Edit</button></h3><ul class="kv"><li><span>Name</span><b>Sara Ahmed</b></li><li><span>Sex</span><b>Female</b></li><li><span>Date of birth</span><b>12 Mar 1994 · 32 yr</b></li><li><span>WhatsApp</span><b>0300 5550142</b></li><li><span>Email</span><b>sara.ahmed@example.com</b></li></ul></section>
+ <section class="well"><h3>${ic('scale')}Body and activity<button class="ed">Edit</button></h3><ul class="kv"><li><span>Height</span><b>165 cm</b></li><li><span>Weight</span><b>78 kg</b></li><li><span>Activity</span><b>Light</b></li></ul></section>
+ <section class="well"><h3>${ic('target')}Goal<button class="ed">Edit</button></h3><ul class="kv"><li><span>Goal</span><b>Lose fat</b></li><li><span>Target weight</span><b>68 kg</b></li><li><span>Pace</span><b>Standard · 0.37 kg a week</b></li></ul></section>`;
+const working=full=>full?`<div class="narrow" style="flex:1"><span class="hn">1,639<small>kcal</small></span><span class="ln">172 g protein · 68 kg around 1 Jul 2027</span></div><button class="cv" aria-label="Show the working">${ic('down')}</button>
+ <div class="wide"><span class="t0">Daily target</span><div class="hn">1,639<small>kcal</small></div><span class="ln">172 g protein · 68 kg around 1 Jul 2027</span>
+ <ul class="kv"><li><span>At rest<small>Female, 32 yr, 165 cm, 78 kg</small></span><b>1,490 kcal</b></li><li><span>Activity<small>Light: × 1.375</small></span><b>+559 kcal</b></li><li><span>To hold 78 kg<small>What the body burns in a day</small></span><b>2,049 kcal</b></li><li><span>Lose fat, standard<small>0.37 kg a week</small></span><b>−410 kcal</b></li><li><span>Daily target<small>Safe minimum 1,200 kcal</small></span><b>1,639 kcal</b></li></ul></div>`
+ :`<p>The working fills in as the answers arrive.</p><button class="cv" aria-label="Show the working">${ic('down')}</button>`;
+const bar=(back,go)=>`<div class="bar glass g2">${back?'<button class="qb" data-press>Back</button>':''}<button class="go" data-press>${go}${ic('right')}</button></div>`;
+const form=(n,sv,name,hb)=>head('New client',sv,hb)+(hb=='pill'?`<button class="bk2 glass g1" data-press aria-label="Back to Clients" data-act="x">${ic('left')}Clients</button>`:'')+`<p class="stepl">Step ${n} of 5 · ${n==1?'Client':'Review'}</p>${steps(n)}
+ <div class="deck"><div class="res glass g2">${working(n==5)}</div><div class="main glass g2">${n==1?step1(name):review()}</div>${bar(n>1,n==5?'Create client':'Continue')}</div>`;
+const SCR={intake:{h:'New client',sub:'',t:'Could not load this draft',l:'Check your connection, then try again. The draft is safe.',w:664},checkin:{h:'Check-in',sub:'Sara Ahmed',t:'Could not load this check-in',l:'Check your connection, then try again.',w:584}};
+const note=(c,cls)=>`<div class="note ${cls||''}" role="alert"><div class="dc glass g1">${ic('alert')}</div><h2>${c.t}</h2><p>${c.l}</p><button class="btn2" data-press data-act="retry">Try again</button></div>`;
+const skel=()=>S.scr=='intake'
+ ?`<section class="well"><div class="sk l"></div><div class="sk f"></div><div class="sk c"></div><div class="sk f"></div></section><section class="well"><div class="sk l"></div><div class="sk f"></div><div class="sk f"></div></section>`
+ :`<section class="well"><div class="sk l"></div><div class="sk f"></div></section><section class="well"><div class="sk l"></div><div class="sk c"></div><div class="sk c"></div></section><section class="well"><div class="sk l"></div><div class="sk f" style="height:104px"></div></section>`;
+function failed(){const c=SCR[S.scr],w=S.v=='a'?664:c.w;
+ return head(c.h,'')+`<p class="stepl">${c.sub||'&nbsp;'}</p><div class="deck one" style="--cw:${w}px">${S.v=='b'?'':`<div class="main glass g2" id="fcard"><div class="swap"><div class="enote">${note(c)}</div></div></div>`}</div>`}
+const overlays=()=>`
+ <div class="scrim s1" id="s1" data-act="calx"></div>
+ <div class="cal glass g3" id="cal" role="dialog" aria-modal="true" aria-label="Choose date of birth">
+  <div class="shead"><h2>Date of birth</h2><button class="rb" data-press aria-label="Close" data-act="calx">${ic('x')}</button></div>
+  <div class="chead"><button class="rb" aria-label="Previous month">${ic('prev')}</button><span class="mid"><span class="pill">December${ic('down')}</span><span class="pill">1996${ic('down')}</span></span><button class="rb" aria-label="Next month">${ic('next')}</button></div>
+  <div class="cbody"><div class="wk">${['Mo','Tu','We','Th','Fr','Sa','Su'].map(d=>`<span>${d}</span>`).join('')}</div>
+   <div class="days" id="days"><span class="disc no-t" id="disc"></span>${Array.from({length:42},(_,i)=>{const n=i-5;return n<1||n>31?'<span></span>':`<button class="d" data-day="${n}"><span>${n}</span></button>`}).join('')}</div></div>
+ </div>
+ <div class="scrim s2" id="s2" data-act="dlgx"></div>
+ <div class="dlg glass g3" id="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgt" aria-describedby="dlgp"><h2 id="dlgt">Keep this draft?</h2><p id="dlgp">${S.pt==5?'Sara Ahmed is at step 1 of 5. A draft waits under New client for 30 days.':'Sara Ahmed is at step 5 of 5. A draft waits under New client for 30 days. The signature is not kept.'}</p><div class="bs"><button class="keep" data-press data-act="dlgx">Keep draft</button><button class="drop" data-press data-act="dlgx">Discard draft</button></div></div>
+ <div class="toast" id="toast" role="status">Sara Ahmed is not saved yet. Press Retry, then start a new intake.</div>`;
+
+function sky(){const w=stage.clientWidth,h=stage.clientHeight,now=new Date(),hr=Math.min(22,Math.max(5,window.PROTO_HOUR??now.getHours()+now.getMinutes()/60)),u=(hr-5)/17;
+ const x=(1-u)**2*-.12*w+2*u*(1-u)*.5*w+u*u*1.12*w,y=(1-u)**2*.46*h+2*u*(1-u)*.02*h+u*u*.46*h;
+ const K=[[5,[255,157,108],[58,167,184]],[13,[255,210,122],[53,201,181]],[20,[255,111,60],[29,111,147]],[22,[255,111,60],[29,111,147]]];
+ let i=0;while(i<K.length-2&&hr>K[i+1][0])i++;const a=K[i],b=K[i+1],t=(hr-a[0])/(b[0]-a[0]),mix=j=>'rgb('+a[j].map((c,n)=>Math.round(c+(b[j][n]-c)*t)).join(',')+')';
+ const s=$('.pool.sun'),c=$('.pool.cool');if(!s)return;s.style.cssText=`left:${x+48}px;top:${y+48}px;--pc:${mix(1)}`;c.style.cssText=`left:${w-x+48}px;top:${.92*h+48}px;--pc:${mix(2)}`}
+
+function build(){timers.forEach(clearTimeout);timers=[];
+ const body=S.pt==1?form(1,'','' ):S.pt==2?form(1,'bad','Sara Ahmed'):S.pt==3?form(5,'ok'):S.pt==5?form(1,'ok','Sara Ahmed',S.v=='a'?'round':S.v=='b'?'pill':''):failed();
+ stage.innerHTML=`<div class="sky"><div class="sky-in"><div class="pool sun"></div><div class="pool cool"></div></div><div class="vigt"></div><div class="grain"></div></div>
+  <div class="app">${sidebar()}<div class="col"><div id="scroll">${body}</div></div>${S.pt==4&&S.v=='b'?`<div class="pnote" id="pnote">${note(SCR[S.scr])}</div>`:''}</div>${overlays()}`;
+ sky();apply();
+ if(S.pt==1)later(openCal,600);if(S.pt==2)later(()=>$('#toast').classList.add('on'),600);if(S.pt==3)later(openDlg,600)}
+
+function apply(){const dark=S.theme=='dark';root.dataset.theme=S.theme;document.body.dataset.pt=S.pt;document.body.dataset.v=S.v;
+ root.style.setProperty('--k',S.slow?5:1);document.body.classList.toggle('rm',S.rm);
+ const strong=(S.pt==1&&S.v!='before')||(S.pt==3&&S.v=='a')||S.pt==5,al=Math.min(1,+((dark?.8:.78)*(strong?S.top:.5)).toFixed(3));
+ root.style.setProperty('--g3',dark?`rgba(5,26,31,${al})`:`rgba(255,255,255,${al})`);
+ $('#gIn').value=strong?S.top:.5;$('#gIn').disabled=!strong;$('#gOut').textContent=`x${(strong?S.top:.5).toFixed(2)} · alpha ${al}`;
+ $('#mGlass').hidden=!(S.pt==1||S.pt==3);$('#mScr').hidden=S.pt!=4;
+ const sc=$('#scroll');if(sc)sc.classList.toggle('pin',S.pt==2&&S.v=='a');
+ stage.classList.toggle('away',S.pt==1&&S.v=='b'&&!desk()&&!!$('#cal.on'));
+ $$('#pts button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pt==S.pt));
+ $('#vers').innerHTML=Object.entries(P[S.pt].v).map(([k,[n]])=>`<button data-v="${k}" aria-pressed="${k==S.v}">${n}</button>`).join('');
+ $$('#scrs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scr==S.scr));
+ $('#bSlow').textContent=S.slow?'On':'Off';$('#bSlow').setAttribute('aria-pressed',S.slow);$('#bRm').textContent=S.rm?'On':'Off';$('#bRm').setAttribute('aria-pressed',S.rm);
+ $('#cap').innerHTML=`<b>${S.pt} of 5 · ${P[S.pt].t}.</b> ${P[S.pt].v[S.v][0]}: ${P[S.pt].v[S.v][1]}.`}
+
+/* ---------- the calendar (shared 9.58): opens, a day is picked, it closes 260 ms later ---------- */
+function openCal(){const c=$('#cal'),f=$('#dob');if(!c||!f)return;
+ if(desk()){const r=f.getBoundingClientRect(),s=stage.getBoundingClientRect(),hh=c.offsetHeight,below=r.bottom-s.top+8,up=below+hh+16>s.height;c.style.left=r.left-s.left+'px';c.style.top=(up?r.top-s.top-8-hh:below)+'px';c.classList.toggle('up',up)}else{c.style.left=c.style.top='';c.classList.remove('up')}
+ c.classList.add('on');$('#s1').classList.add('on');f.setAttribute('aria-expanded','true');apply()}
+function closeCal(){const c=$('#cal');if(!c)return;c.classList.remove('on');$('#s1').classList.remove('on');$('#dob').setAttribute('aria-expanded','false');apply()}
+function pick(b){const d=$('#disc'),n=+b.dataset.day,was=$('.d.sel');d.classList.toggle('no-t',!was);
+ d.style.transform=`translate(${b.offsetLeft+(b.offsetWidth-40)/2}px,${b.offsetTop+2}px)`;d.offsetWidth;d.classList.remove('no-t');d.style.opacity=1;
+ was&&was.classList.remove('sel');b.classList.add('sel');
+ const age=30-(n>24?1:0);$('#dobv').textContent=`${n} Dec 1996`;const h=$('#dobh');h.hidden=false;h.textContent=`${n} December 1996 · ${age} years old`;
+ later(closeCal,S.rm?0:260*(S.slow?5:1))}
+function openDlg(){const d=$('#dlg');if(!d)return;d.classList.add('on');$('#s2').classList.add('on');later(()=>$('#dlg .keep').focus({preventScroll:true}),60)}
+function closeDlg(){$('#dlg').classList.remove('on');$('#s2').classList.remove('on')}
+
+/* ---------- point 4: Try again. The loading shape stands in for the form. ---------- */
+function retry(btn){btn.setAttribute('aria-busy','true');btn.textContent='Trying\u2026';const k=S.slow?5:1,c=SCR[S.scr];
+ later(()=>{
+  if(S.v=='b'){const pn=$('#pnote');pn.classList.add('out');later(()=>{pn.remove();$('.deck').innerHTML=`<div class="main glass g2 rise">${skel()}</div>`},S.rm?120:180*k);return}
+  const m=$('#fcard'),sw=$('.swap',m),a=m.getBoundingClientRect();sw.classList.add('out');
+  later(()=>{$('.deck').style.setProperty('--cw',c.w+'px');sw.innerHTML=skel();sw.style.display='grid';sw.style.gap='8px';const b=m.getBoundingClientRect();sw.classList.remove('out');
+   if(!S.rm){m.classList.add('fx');m.animate([{width:a.width+'px',height:a.height+'px'},{width:b.width+'px',height:b.height+'px'}],{duration:SP.lay.ms*k,easing:getComputedStyle(root).getPropertyValue('--sp-lay').trim()||'ease'}).onfinish=()=>m.classList.remove('fx')}},S.rm?0:100*k)},700)}
+
+/* ---------- controls ---------- */
+$('#pts').innerHTML=[1,2,3,4,5].map(n=>`<button data-pt="${n}">${n}</button>`).join('');
+$('#scrs').innerHTML=`<button data-scr="intake">Intake</button><button data-scr="checkin">Check-in</button>`;
+$('#bTheme').innerHTML=ic('moon');$('#bReplay').innerHTML=ic('replay');$('#bMore').innerHTML=ic('dots');
+const setV=v=>{const keep=(S.pt==1||S.pt==3);S.v=v;keep?apply():build()};
+const setPt=n=>{S.pt=n;S.v='before';build()};
+const theme=()=>{S.theme=S.theme=='dark'?'light':'dark';apply()};
+$('#strip').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.pt)setPt(+b.dataset.pt);else if(b.dataset.v)setV(b.dataset.v);else if(b.id=='bTheme')theme();else if(b.id=='bReplay')build();
+ else if(b.id=='bMore'){const m=$('#more');m.hidden=!m.hidden;b.setAttribute('aria-pressed',!m.hidden)}});
+$('#more').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.scr){S.scr=b.dataset.scr;build()}else if(b.id=='bSlow'){S.slow=!S.slow;apply()}else if(b.id=='bRm'){S.rm=!S.rm;apply()}});
+$('#gIn').addEventListener('input',e=>{S.top=+e.target.value;apply()});
+stage.addEventListener('click',e=>{const d=e.target.closest('.d');if(d)return pick(d);const a=e.target.closest('[data-act]');if(!a)return;
+ const k=a.dataset.act;if(k=='cal')$('#cal.on')?closeCal():openCal();else if(k=='calx')closeCal();else if(k=='dlgx')closeDlg();else if(k=='x'&&(S.pt==3||S.pt==5))openDlg();else if(k=='retry')retry(a)});
+stage.addEventListener('pointerdown',e=>{if(desk()&&$('#cal.on')&&!e.target.closest('#cal,#dob'))closeCal()});
+addEventListener('keydown',e=>{if(e.target.matches('input'))return;const k=e.key.toLowerCase();
+ if(k=='escape'){$('#cal.on')&&closeCal();$('#dlg.on')&&closeDlg()}else if('12345'.includes(k)&&k)setPt(+k);else if(k=='b')setV('before');else if(k=='a')setV('a');else if(k=='o')setV('b');else if(k=='t')theme();else if(k=='r')build()});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(build,150)});
+if(window.PROTO_BARE)document.body.classList.add('bare');
+window.proto={S,build,apply,setPt,setV};
+build();
+</script>
+</body>
+</html>
