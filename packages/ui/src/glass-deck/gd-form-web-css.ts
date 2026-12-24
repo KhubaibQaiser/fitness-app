@@ -21,7 +21,9 @@ export const gdFormWebCss = (): string => {
     `.gd-check{stroke-dasharray:${go.check.dash};transition:stroke-dashoffset ${go.check.ms}ms ${cssBezier(go.check.bezier)} ${go.check.delayMs}ms}`,
     `.gd-rm.gd-check{transition:opacity ${GD_MS.reduced}ms linear}`,
     `.gd-field-ease{transition:background-color ${GD_FORM.field.wellMs}ms ${cssBezier(GD_BEZIER.ease)},box-shadow ${GD_FORM.field.wellMs}ms ${cssBezier(GD_BEZIER.ease)}}`,
+    `.gd-field-ease input{transition:box-shadow ${GD_FORM.field.wellMs}ms ${cssBezier(GD_BEZIER.ease)}}`,
     // `!important`: the app's reduced-motion rule lets every outline colour fade, and the ring must cut in.
     `.gd-rm.gd-field-ease{transition:background-color ${GD_MS.reduced}ms ${cssBezier(GD_BEZIER.ease)},box-shadow ${GD_MS.reduced}ms ${cssBezier(GD_BEZIER.ease)};transition-property:background-color,box-shadow!important}`,
+    `.gd-rm.gd-field-ease input{transition:box-shadow ${GD_MS.reduced}ms ${cssBezier(GD_BEZIER.ease)};transition-property:box-shadow!important}`,
   ].join('');
 };
