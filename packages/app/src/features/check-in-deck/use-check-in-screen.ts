@@ -327,10 +327,12 @@ export const useCheckInScreen = ({
     const body = isEdit ? checkInEditPayload(form.values, units, form.initial) : null;
     const newBody = isEdit ? null : checkInPayload(form.values, units);
     const typed = JSON.stringify(newBody);
-    const tried =
-      newBody !== null && form.lastTry.current?.typed === typed ? form.lastTry.current : null;
+    const lastTry = newBody === null ? null : form.lastTry.current;
+    const isSameTry = lastTry?.typed === typed;
+    const looksFirst = lastTry !== null && lastTry.checkInId === undefined;
+    const tried = isSameTry || looksFirst ? lastTry : null;
     const newestBefore = tried === null ? newestCompleted(target.items)?.id : tried.newestBefore;
-    const dueId = isEdit || tried !== null ? tried?.checkInId : target.due?.id;
+    const dueId = isEdit || isSameTry ? lastTry?.checkInId : target.due?.id;
     form.setPhase('waiting');
     setSay(isEdit ? 'Re-running.' : 'Analyzing.');
     const fail = (f: CheckInFailure) => {
@@ -357,7 +359,7 @@ export const useCheckInScreen = ({
       if (!isSameVisit()) return;
       const isDone = isAlreadyCompleted(error) || isAlreadySaved(error);
       if (dueId !== undefined && newBody !== null && isDone) {
-        showCompleted(dueId, newBody, alreadyCompletedFailure(dueId));
+        showCompleted(dueId, newBody);
         return;
       }
       const failure = saveFailure(error, isEdit ? 'edit' : 'form', false, form.unclear);
@@ -369,7 +371,7 @@ export const useCheckInScreen = ({
           isSaved: isAlreadySaved(error),
           failure,
         };
-      else if (tried !== null && isRefusal(error)) form.lastTry.current = null;
+      else if (isSameTry && isRefusal(error)) form.lastTry.current = null;
       if (newBody !== null && isAlreadySaved(error)) {
         showNewest(newBody, failure);
         return;
@@ -420,13 +422,13 @@ export const useCheckInScreen = ({
     const showNewest = (
       body: CheckInBody,
       otherwise: CheckInFailure,
-      onOther = () => fail(otherwise),
+      onNone = () => fail(otherwise),
     ) => {
       queryClient.query({ ...clientCheckInsQueryOptions(clientId), staleTime: 0 }).then(
         ({ items }) => {
           const newest = newestCompleted(items);
-          if (newest === null || newest.id === newestBefore) onOther();
-          else showCompleted(newest.id, body, otherwise, onOther);
+          if (newest === null || newest.id === newestBefore) onNone();
+          else showCompleted(newest.id, body);
         },
         (error: unknown) => {
           console.error('[checkIn.save] may be saved, but the check-ins did not load', {
@@ -438,12 +440,8 @@ export const useCheckInScreen = ({
         },
       );
     };
-    const showCompleted = (
-      id: string,
-      body: CheckInBody,
-      otherwise: CheckInFailure,
-      onOther = () => fail(otherwise),
-    ) => {
+    const showCompleted = (id: string, body: CheckInBody) => {
+      const otherwise = alreadyCompletedFailure(id);
       queryClient
         .query({ queryKey: qk.checkIn(id), queryFn: () => api.checkIns.get(id), staleTime: 0 })
         .then(
@@ -451,7 +449,7 @@ export const useCheckInScreen = ({
             const was = parseStoredVerdict(done.engineOutput);
             if (was.ok && was.verdict !== null && holdsCheckIn(done, body))
               onAnswer({ checkInId: id, verdict: was.verdict });
-            else onOther();
+            else fail(otherwise);
           },
           (error: unknown) => {
             console.error('[checkIn.save] already completed, but the check-in did not load', {
@@ -473,8 +471,8 @@ export const useCheckInScreen = ({
           { onSuccess: onAnswer, onError },
         );
       };
-      if (tried === null || dueId !== undefined) send();
-      else showNewest(newBody, tried.failure, tried.isSaved ? undefined : send);
+      if (looksFirst) showNewest(newBody, lastTry.failure, lastTry.isSaved ? undefined : send);
+      else send();
     } else throw new Error('checkIn.save: an edit with no check-in on screen');
   };
 

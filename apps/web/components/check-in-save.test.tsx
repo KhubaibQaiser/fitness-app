@@ -249,6 +249,11 @@ describe('a check-in sent while none was due on screen', () => {
     title: 'Something went wrong on the server.',
     sentence: 'The check-in may be saved.',
   };
+  const COMPLETED = {
+    title: 'This check-in was already completed.',
+    sentence: 'Open it to see the verdict.',
+    open: 'week-1',
+  };
   const week0 = doneRow('week-0', {
     scheduledFor: '2026-12-14',
     completedAt: '2026-12-14T09:00:00Z',
@@ -287,27 +292,59 @@ describe('a check-in sent while none was due on screen', () => {
     expect(screen.form.failure).toEqual(MAY_BE_SAVED);
   });
 
-  it('is sent again as it was when the list now shows another one due', async () => {
-    rows = [week1({ weightKg: 90 }), week2];
+  it('is sent again as it was when nothing newer is completed', async () => {
+    rows = [week0, dueRow('week-1', '2026-12-21')];
     await readAgain();
-    await until(() => expect(screen.around.due?.id).toBe('week-2'));
+    await until(() => expect(screen.around.due?.id).toBe('week-1'));
     await press();
     expect(ids()).toEqual([undefined, undefined]);
     expect(screen.form.failure).toEqual(MAY_BE_SAVED);
   });
 
-  it('is not sent a third time when the newest one holds something else', async () => {
-    rows = [week1({ weightKg: 90 }), week2];
+  it('offers the newer one that holds something else, and sends nothing more', async () => {
+    rows = [week0, week1({ weightKg: 90 }), week2];
+    await readAgain();
+    await until(() => expect(screen.around.due?.id).toBe('week-2'));
     await press();
     await press();
-    expect(ids()).toEqual([undefined, undefined]);
-    expect(screen.form.failure).toEqual(MAY_BE_SAVED);
+    expect(ids()).toEqual([undefined]);
+    expect(screen.form.failure).toEqual(COMPLETED);
     expect(screen.mode).toBe('form');
 
-    rows = [week1(), week2];
+    rows = [week0, week1(), week2];
     save();
     await until(() => expect(screen.mode).toBe('done'));
+    expect(ids()).toHaveLength(1);
+  });
+
+  it.each([true, false])(
+    'offers the one it completed after an answer changed (list read again: %s)',
+    async (isReadAgain) => {
+      rows = [week0, week1(), week2];
+      if (isReadAgain) {
+        await readAgain();
+        await until(() => expect(screen.around.due?.id).toBe('week-2'));
+      }
+      act(() => screen.form.edit('weight', '84.5'));
+      await press();
+      await press();
+      expect(ids()).toEqual([undefined]);
+      expect(screen.form.failure).toEqual(COMPLETED);
+      expect(screen.form.values.weight).toBe('84.5');
+    },
+  );
+
+  it('sends changed answers when nothing newer is completed, and keeps looking first', async () => {
+    rows = [week0];
+    answers = [lost];
+    act(() => screen.form.edit('weight', '84.5'));
+    await press();
+    expect(sent.map((b) => (b.vitals as { weightKg: number }).weightKg)).toEqual([84.2, 84.5]);
+
+    rows = [week0, week1(), week2];
+    await press();
     expect(ids()).toHaveLength(2);
+    expect(screen.form.failure).toEqual(COMPLETED);
   });
 
   it('is not sent again while the check-ins do not load', async () => {
