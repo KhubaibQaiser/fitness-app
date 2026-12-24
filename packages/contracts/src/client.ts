@@ -641,12 +641,12 @@ const changePassword = async (input: T.ChangePasswordInput): Promise<T.AuthToken
 };
 
 export const api = {
-  login: async (email: string, password: string): Promise<T.AuthTokens> => {
+  login: async (email: string, password: string, humanToken?: string): Promise<T.AuthTokens> => {
     await pendingSignOut;
     const data = await request<T.AuthTokens>(
       'POST',
       '/v1/auth/login',
-      { email, password },
+      { email, password, humanToken },
       { skipAuth: true },
     );
     return signedIn(data);
@@ -665,8 +665,13 @@ export const api = {
   },
   signupCoachResend: (email: string) =>
     request<{ ok: boolean }>('POST', '/v1/auth/signup/coach/resend', { email }, { skipAuth: true }),
-  forgotPassword: (email: string) =>
-    request<{ ok: boolean }>('POST', '/v1/auth/password/forgot', { email }, { skipAuth: true }),
+  forgotPassword: (email: string, humanToken?: string) =>
+    request<{ ok: boolean }>(
+      'POST',
+      '/v1/auth/password/forgot',
+      { email, humanToken },
+      { skipAuth: true },
+    ),
   resetPassword: (email: string, code: string, newPassword: string) =>
     request<{ ok: boolean }>(
       'POST',

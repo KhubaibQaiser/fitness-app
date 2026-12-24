@@ -87,6 +87,9 @@
               "enum": ["PKR", "USD", "EUR", "GBP", "AED", "SAR"]
             }
           },
+          "turnstileSiteKey": {
+            "type": "string"
+          },
           "nutrition": {
             "type": "object",
             "properties": {

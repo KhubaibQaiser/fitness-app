@@ -32,6 +32,7 @@ export type PublicConfig = {
   defaultCountry: string;
   currency: CurrencyCode;
   currencies: CurrencyCode[];
+  turnstileSiteKey?: string;
   /** Optional tenant fixed kg/week pace overrides (Lose/Gain ladders, etc.). */
   nutrition?: {
     weeklyDeltaKg?: Partial<
@@ -78,6 +79,7 @@ export type SignupCoachStartInput = {
   phone: string;
   password: string;
   joinCode?: string;
+  humanToken?: string;
   timezone?: string;
 };
 

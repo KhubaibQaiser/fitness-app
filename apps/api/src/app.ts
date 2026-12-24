@@ -27,11 +27,12 @@ import { createAuthMiddleware, PUBLIC_PATHS, refuseCrossSite } from './auth/midd
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
 import { type AppContext, type GymosVars } from './http';
+import { createHumanCheck } from './human-check';
 import { logApiError } from './log-api-error';
 import { noStoreByDefault } from './no-store';
 import { refuseNullCharacters } from './null-characters';
 import { isDatabaseTimeout, ProblemError, problemResponse, validationProblem } from './problems';
-import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
+import { createAccountLimiter, createDbRateLimiter, createFailureCounter } from './rate-limit';
 import { asCoach, authorize, authorizeClient, requireCoachId } from './rbac-http';
 import { resolveRequestId } from './request-id';
 import { type RouteBind } from './route-bind';
@@ -55,7 +56,13 @@ export type { AppDeps } from './app-deps';
 const PUBLIC_BODY_LIMIT_BYTES = 16 * 1024;
 const SIGNED_IN_BODY_LIMIT_BYTES = 2_250_000;
 
-export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverride }: AppDeps) => {
+export const buildApp = ({
+  db,
+  manifest: bootstrapManifest,
+  env,
+  mail: mailOverride,
+  humanCheck: humanCheckOverride,
+}: AppDeps) => {
   const resolveTenantManifest = async (principal: Principal) => {
     try {
       return await getManifestForOrg(db, principal.orgId);
@@ -88,6 +95,10 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
 
   const loginLimiter = createDbRateLimiter(db, 10, 60_000);
   const loginAccountLimiter = createAccountLimiter(db);
+  const loginFailures = createFailureCounter(db);
+  const humanCheck =
+    humanCheckOverride ??
+    (env.TURNSTILE_SECRET_KEY === undefined ? null : createHumanCheck(env.TURNSTILE_SECRET_KEY));
   // Callers with no trusted IP share this cap per route instead of a per-IP bucket.
   const unattributedLimiter = createDbRateLimiter(db, 60, 60_000);
   const signupIpLimiter = createDbRateLimiter(db, 5, 15 * 60_000);
@@ -243,6 +254,8 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     clientIp,
     loginLimiter,
     loginAccountLimiter,
+    loginFailures,
+    humanCheck,
     unattributedLimiter,
     signupIpLimiter,
     signupEmailLimiter,
