@@ -1,9 +1,9 @@
-import { ApiError, type CheckIn, type PlanDiffEntry } from '@gymos/contracts';
+import { ApiError, type PlanDiffEntry } from '@gymos/contracts';
 import { lostSaveCause } from '../../api/lost-save';
 
 /**
  * What the alert well says when a save fails (design.md 5.12). Nothing typed is lost in any case. `open` is a
- * check-in that may already hold this save, which the well offers to open.
+ * check-in that was already completed, which the well offers to open.
  */
 export type CheckInFailure = { title: string; sentence: string; open?: string };
 
@@ -11,16 +11,16 @@ const KEPT = 'Everything you entered is still here.';
 const MAY_BE_SAVED = 'The check-in may be saved.';
 const DRAFT_MAY_BE_READY = 'A new draft may be ready. Look at the plan before you try again.';
 
-const mayBeSaved = (shown: CheckInFailure | null): shown is CheckInFailure =>
-  shown !== null && (shown.open !== undefined || shown.sentence === MAY_BE_SAVED);
+export const mayBeSaved = (failure: CheckInFailure): boolean =>
+  failure.open !== undefined || failure.sentence === MAY_BE_SAVED;
 
 export const saveFailure = (
   error: unknown,
   mode: 'form' | 'edit',
   offline: boolean,
-  shown: CheckInFailure | null = null,
+  unclear: CheckInFailure | null = null,
 ): CheckInFailure => {
-  if (offline && mayBeSaved(shown)) return shown;
+  if (offline && unclear !== null) return unclear;
   if (offline)
     return {
       title: "You're offline.",
@@ -36,17 +36,18 @@ export const saveFailure = (
   }
   const cause = lostSaveCause(error);
   if (cause !== null) return { title: cause, sentence: MAY_BE_SAVED };
-  if (mayBeSaved(shown)) return shown;
+  if (unclear !== null) return unclear;
   return { title: "The check-in wasn't saved.", sentence: `The server didn't save it. ${KEPT}` };
 };
 
-/** The due check-in the form was completing, when a fresh list shows it completed (a lost answer). */
-export const savedBefore = (dueId: string | null, items: readonly CheckIn[]): string | null =>
-  items.some((c) => c.id === dueId && c.status === 'COMPLETED') ? dueId : null;
+export const isAlreadyCompleted = (error: unknown): boolean =>
+  error instanceof ApiError && error.code === 'CHECKIN_ALREADY_COMPLETED';
 
-export const alreadySavedFailure = (id: string): CheckInFailure => ({
-  title: 'This check-in may already be saved.',
-  sentence: 'It shows as done now. Open it to see the verdict.',
+export const ALREADY_COMPLETED = 'This check-in was already completed.';
+
+export const alreadyCompletedFailure = (id: string): CheckInFailure => ({
+  title: ALREADY_COMPLETED,
+  sentence: 'Open it to see the verdict.',
   open: id,
 });
 
