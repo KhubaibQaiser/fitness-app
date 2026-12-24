@@ -15,7 +15,15 @@ type Loose = AuthAction extends infer A
     ? Omit<A, 'from'> & { from?: AuthView }
     : A
   : never;
-const ANSWERS = ['failed', 'next', 'succeeded', 'resent', 'resetSignedOut', 'faulted'];
+const ANSWERS = [
+  'failed',
+  'next',
+  'succeeded',
+  'resent',
+  'passwordSaved',
+  'resetSignedOut',
+  'faulted',
+];
 const run = (state: AuthState, ...actions: Loose[]) =>
   actions.reduce(
     (s, a) => authReduce(s, (ANSWERS.includes(a.type) ? { from: s.view, ...a } : a) as AuthAction),
@@ -539,6 +547,33 @@ describe('the box that asks for a person', () => {
   it('gives focus to the panel when it went away with it', () => {
     const answered = run(shown, { type: 'check', shown: false, heldFocus: true });
     expect(answered.focus).toEqual({ target: 'panel', n: shown.focus.n + 1 });
+  });
+
+  it('keeps the way closed once the sign-in went through', () => {
+    const done = run(shown, { type: 'succeeded' });
+    expect(done.checking).toBe(true);
+    expect(run(done, { type: 'go', view: 'forgot', fine: false })).toBe(done);
+  });
+
+  it('left after the new password was saved, says that it was', () => {
+    const reset = run(
+      initialAuthState('forgot'),
+      typed('email', 'coach@example.com'),
+      { type: 'submit' },
+      { type: 'next', email: 'coach@example.com', fine: true },
+      typed('code', '481516'),
+      typed('password', 'correct-horse'),
+      { type: 'submit' },
+      { type: 'check', shown: true, heldFocus: false },
+    );
+    const back: Loose = { type: 'go', view: 'signin', fine: true };
+    expect(run(reset, back).notice).toBeNull();
+    const left = run(reset, { type: 'passwordSaved' }, back);
+    expect(left).toMatchObject({ view: 'signin', phase: 'idle', checking: false });
+    expect(left.values.email).toBe('coach@example.com');
+    expect(left.notice).toEqual({ icon: 'warn', text: AUTH_RESET_SIGN_IN });
+    const again = run(left, { type: 'go', view: 'forgot', fine: true }, back);
+    expect(again.notice).toBeNull();
   });
 
   it('changes nothing when it never showed', () => {

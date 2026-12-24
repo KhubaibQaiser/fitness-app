@@ -515,7 +515,8 @@ Haptics and sound: none.
 | Tap     | "Resend code"                 | Resend (5.7); ignored while resending                            |
 | Paste   | Code input                    | Digits only, the first six, cells fill 28 ms apart (shared 9.13) |
 
-While a submit waits, every button and link in the panel does nothing.
+While a submit waits, every button and link in the panel does nothing, except while the check's box
+shows: then the links work (5.12).
 
 ### 8.2 Keyboard
 

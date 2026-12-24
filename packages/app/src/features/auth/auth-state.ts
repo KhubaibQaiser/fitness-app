@@ -39,6 +39,7 @@ export type AuthState = {
   shake: Once<{ field: AuthField | null }>;
   resending: boolean;
   checking: boolean;
+  passwordSaved: boolean;
   /** "A new code is on its way.", under the cells until an error replaces it or the form is left (5.7). */
   codeHelper: string | undefined;
   /** A reset has succeeded: the sentence on the sky says so (7.8). */
@@ -57,6 +58,7 @@ export type AuthAction =
   | { type: 'failed'; outcome: AuthOutcome; from: AuthView }
   /** The reset went through but the sign-in after it did not: on to sign in, with the email and a notice. */
   | { type: 'resetSignedOut'; fine: boolean; from: AuthView }
+  | { type: 'passwordSaved'; from: AuthView }
   /**
    * The call succeeded and the next step follows: details to code, forgot to reset. It carries what was
    * sent (the address, and the sign-up details), not what the fields hold now: a coach may have edited
@@ -100,6 +102,7 @@ export const initialAuthState = (
     shake: { field: null, n: 0 },
     resending: false,
     checking: false,
+    passwordSaved: false,
     codeHelper: undefined,
     done: false,
     focus: { target: null, n: 0 },
@@ -142,6 +145,7 @@ const arrive = (
     details: view === 'signup' || view === 'code' ? s.details : null,
     resending: false,
     checking: false,
+    passwordSaved: false,
     codeHelper: undefined,
     focus: focus(s, fine ? first : 'panel'),
     live: say(s, AUTH_SENTENCE[view]),
@@ -180,6 +184,15 @@ const fail = (s: AuthState, outcome: AuthOutcome): AuthState => {
 
 /** The auth screen's state (auth design.md 7.4 to 7.8, 10.4). */
 export const AUTH_RESET_SIGN_IN = 'Your password is updated. Sign in with your new password.';
+
+const signInWithNewPassword = (s: AuthState, fine: boolean): AuthState => ({
+  ...arrive(s, 'signin', { fine }),
+  notice: { icon: 'warn', text: AUTH_RESET_SIGN_IN },
+  alert: shout(s, AUTH_RESET_SIGN_IN),
+});
+
+export const authMayLeave = (s: AuthState): boolean =>
+  s.phase === 'idle' || (s.phase === 'waiting' && s.checking);
 
 export const authReduce = (s: AuthState, a: AuthAction): AuthState => {
   // A late answer for a content the coach has left changes nothing.
@@ -269,7 +282,8 @@ export const authReduce = (s: AuthState, a: AuthAction): AuthState => {
     case 'forget':
       return { ...s, values: { ...s.values, password: '', code: '' }, details: null };
     case 'go': {
-      if ((s.phase !== 'idle' && !s.checking) || a.view === s.view) return s;
+      if (!authMayLeave(s) || a.view === s.view) return s;
+      if (s.passwordSaved && a.view === 'signin') return signInWithNewPassword(s, a.fine);
       const typed = AUTH_FIELDS[s.view].includes('email') ? s.values.email.trim() : '';
       return arrive(s, a.view, {
         fine: a.fine,
@@ -293,14 +307,10 @@ export const authReduce = (s: AuthState, a: AuthAction): AuthState => {
         alert: shout(s, AUTH_TROUBLE),
       };
     }
-    case 'resetSignedOut': {
-      const next = arrive(s, 'signin', { fine: a.fine });
-      return {
-        ...next,
-        notice: { icon: 'warn', text: AUTH_RESET_SIGN_IN },
-        alert: shout(s, AUTH_RESET_SIGN_IN),
-      };
-    }
+    case 'passwordSaved':
+      return { ...s, passwordSaved: true };
+    case 'resetSignedOut':
+      return signInWithNewPassword(s, a.fine);
     case 'resend':
       return s.phase !== 'idle' || s.resending ? s : { ...s, resending: true };
     case 'resent':

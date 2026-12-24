@@ -128,6 +128,7 @@ export const authSubmit = async (d: AuthFlowDeps): Promise<void> => {
       next = true;
     } else {
       await d.api.resetPassword(state.email, values.code, values.password);
+      d.dispatch({ type: 'passwordSaved', from });
       try {
         tokens = await signIn(d, state.email, values.password);
       } catch (error) {

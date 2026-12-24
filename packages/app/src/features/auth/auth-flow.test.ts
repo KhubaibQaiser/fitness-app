@@ -141,13 +141,21 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
       '481516',
       'correct-horse',
     );
-    expect(s.log).toEqual(['submit', 'succeeded', 'begin', 'wait 700', 'signedIn', 'wait 8000']);
+    expect(s.log).toEqual([
+      'submit',
+      'passwordSaved',
+      'succeeded',
+      'begin',
+      'wait 700',
+      'signedIn',
+      'wait 8000',
+    ]);
     expect(s.rememberEmail).not.toHaveBeenCalled();
     // The reset goes through, the sign-in after it does not: on to sign in, and the reset form shows no failure.
     const t = screen(reset);
     t.api.login.mockRejectedValue(new ApiError(500, 'X', 't'));
     await authSubmit(t.deps);
-    expect(t.log).toEqual(['submit', 'clearSession', 'resetSignedOut']);
+    expect(t.log).toEqual(['submit', 'passwordSaved', 'clearSession', 'resetSignedOut']);
     expect(t.world.state).toMatchObject({ view: 'signin', values: { email: 'coach@example.com' } });
     expect(t.world.state.notice?.text).toBe(
       'Your password is updated. Sign in with your new password.',

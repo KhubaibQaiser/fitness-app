@@ -45,7 +45,7 @@ import {
   authRoutedDispatch,
 } from './auth-route';
 import { AUTH, authTop } from './auth-spec';
-import { authFirstEmpty, createAuthStore, initialAuthState } from './auth-state';
+import { authFirstEmpty, authMayLeave, createAuthStore, initialAuthState } from './auth-state';
 import { useHumanCheck } from './human-check/use-human-check';
 import { keepRememberedEmail, readRememberedEmail } from './remember-email/remembered-email';
 import { useAuthFit } from './use-auth-fit';
@@ -233,8 +233,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
   };
 
   const go = (to: AuthFooterLink['to']) => {
-    const { phase, checking } = store.get();
-    if (phase !== 'idle' && !checking) return;
+    if (!authMayLeave(store.get())) return;
     if (to === 'resend') return void authResend(flow).catch(fault(`${store.get().view}Resend`));
     const next = to === 'details' ? 'signup' : to;
     dispatch({ type: 'go', view: next, fine: authPointerFine(), keep: to === 'details' });

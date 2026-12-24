@@ -4,7 +4,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { schema as s, seed, type Db } from '@gymos/db';
 import { createMemoryEmailSender, hashPassword } from '@gymos/modules/identity';
 import {
@@ -186,6 +186,44 @@ it('asks for nothing where the check is off', async () => {
   expect((await post('password/forgot', { email: COACH })).status).toBe(200);
 });
 
+describe('the live app', () => {
+  const fetcher = vi.fn<typeof fetch>();
+  const says = (hostname: string) =>
+    fetcher.mockResolvedValueOnce(Response.json({ success: true, action: 'forgot', hostname }));
+  beforeAll(() => {
+    vi.stubGlobal('fetch', fetcher);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    app = buildApp({
+      db,
+      manifest,
+      env: {
+        ...env,
+        NODE_ENV: 'production',
+        OTP_PEPPER: 'test-otp-pepper-at-least-32-characters!!',
+        WEB_ORIGIN: 'https://web.gymos.test',
+        TURNSTILE_SITE_KEY: SITE_KEY,
+        TURNSTILE_SECRET_KEY: 'the-secret',
+      },
+      mail,
+    });
+  });
+  afterAll(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('takes a token from our own address, and none from another', async () => {
+    const ask = async () =>
+      await answer(await post('password/forgot', { email: COACH, humanToken: 't' }));
+    says('other.example');
+    expect(await ask()).toEqual([403, 'HUMAN_CHECK_FAILED']);
+    expect(mail.sent).toHaveLength(0);
+    says('web.gymos.test');
+    expect(await ask()).toEqual([200, undefined]);
+    expect(mail.sent).toHaveLength(1);
+  });
+});
+
 describe('createHumanCheck', () => {
   const fetcher = vi.fn<typeof fetch>();
   const human = createHumanCheck({
@@ -253,7 +291,9 @@ describe('createHumanCheck', () => {
     expect(logged).not.toContain('the-secret');
     expect(logged).not.toContain('"tok"');
     expect(logged).not.toContain('<html>');
-    expect(vi.mocked(console.error).mock.calls[0]?.[1]).toMatchObject({
+    expect(vi.mocked(console.error).mock.calls[0]?.[1]).toStrictEqual({
+      operation: 'auth.humanCheck',
+      action: 'signup',
       cause: { name: 'TypeError' },
     });
   });
