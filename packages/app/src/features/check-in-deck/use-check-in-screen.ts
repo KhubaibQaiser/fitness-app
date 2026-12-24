@@ -53,6 +53,7 @@ import {
 } from './check-in-outcomes';
 import { checkInVerdictView } from './check-in-verdict';
 import { useCheckInForm } from './use-check-in-form';
+import { useScreenTimeouts } from './use-screen-timeouts';
 
 export type CheckInMode = 'loading' | 'failed' | 'form' | 'done' | 'edit';
 
@@ -78,6 +79,7 @@ export const useCheckInScreen = ({
   checkInId: string | null;
 }) => {
   const router = useAppRouter();
+  const later = useScreenTimeouts();
   const queryClient = useQueryClient();
   const leave = useCheckInDone(clientId);
   const params = useSearchParams<{ from: string; next: string }>();
@@ -219,7 +221,7 @@ export const useCheckInScreen = ({
   /** The verdict has arrived: focus its title, and on the phone scroll back to the top (4.1, 7.4 step 8). */
   const arrive = (spoken: string) => {
     setSay(spoken);
-    setTimeout(() => {
+    later(() => {
       titleRef.current?.focus();
       if (!desktop) scrollRef.current?.scrollTo({ y: 0, animated: !reduced });
     }, 60);
@@ -256,7 +258,7 @@ export const useCheckInScreen = ({
     const isEdit = mode === 'edit';
     if (offline) {
       form.setFailure(saveFailure(null, isEdit ? 'edit' : 'form', true));
-      setTimeout(() => primaryRef.current?.focus(), 0);
+      later(() => primaryRef.current?.focus(), 0);
       return;
     }
     // Edit inputs sends only what changed; the server keeps every reading left out (fix round 1).
@@ -269,9 +271,9 @@ export const useCheckInScreen = ({
       form.setPhase('idle');
       form.setFailure(f);
       setAlert(`${f.title} ${f.sentence}`);
-      setTimeout(() => primaryRef.current?.focus(), 0);
+      later(() => primaryRef.current?.focus(), 0);
       // The alert comes to rest clear of the bar once the pane has its new height (4.1).
-      setTimeout(
+      later(
         () =>
           document
             .getElementById('check-in-alert')

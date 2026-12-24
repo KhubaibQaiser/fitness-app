@@ -44,6 +44,8 @@ let rows: Row[] = [];
 let sent: Record<string, unknown>[] = [];
 let lists = 0;
 let answers: (() => Response)[] = [];
+let held: Promise<void> | undefined;
+let asked: string[] = [];
 let root: Root | undefined;
 let queryClient: QueryClient;
 let screen: ReturnType<typeof useCheckInScreen>;
@@ -124,9 +126,15 @@ beforeEach(async () => {
   rows = [dueRow('week-1', '2026-12-21')];
   sent = [];
   answers = [];
+  held = undefined;
+  asked = [];
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
-    Promise.resolve().then(() => server(url, init)),
+    Promise.resolve().then(async () => {
+      asked.push(url);
+      if (url.endsWith('/v1/check-ins/week-1')) await held;
+      return server(url, init);
+    }),
   );
   queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 15_000 } },
@@ -304,5 +312,40 @@ describe('"Discard check-in"', () => {
     discardAndComeBack();
     expect(screen.form.values.weight).toBe('84.2');
     expect(screen.dirty).toBe(false);
+  });
+});
+
+describe('leaving the check-in screen', () => {
+  const leaveAndWait = () => {
+    const find = vi.spyOn(document, 'getElementById');
+    act(() => root?.unmount());
+    return async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(find).not.toHaveBeenCalledWith('check-in-alert');
+    };
+  };
+
+  beforeEach(fillIn);
+
+  it('drops what a failed save still had to do', async () => {
+    answers = [completed];
+    save();
+    await failed();
+    const stayedQuiet = leaveAndWait();
+    await stayedQuiet();
+  });
+
+  it('plans nothing for an answer that arrives afterwards', async () => {
+    let release: () => void = vi.fn();
+    held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    rows = [doneRow('week-1', { weightKg: 90 }), dueRow('week-2', '2026-12-28')];
+    answers = [completed];
+    save();
+    await until(() => expect(asked.some((url) => url.endsWith('/v1/check-ins/week-1'))).toBe(true));
+    const stayedQuiet = leaveAndWait();
+    release();
+    await stayedQuiet();
   });
 });
