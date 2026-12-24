@@ -1,9 +1,9 @@
 import { eq, type SQL } from 'drizzle-orm';
 import { DateTime, type DurationLike } from 'luxon';
-import { isoDate, schema as s, type Db } from '@gymos/db';
+import { isoDate, schema as s, type Db, type DbOrTx } from '@gymos/db';
 import { outletToday } from './outlet-day';
 
-const todayAt = async (db: Db, outlet: SQL): Promise<string> => {
+const todayAt = async (db: DbOrTx, outlet: SQL): Promise<string> => {
   const [row] = await db
     .select({ timezone: s.outlets.timezone })
     .from(s.outlets)
@@ -14,7 +14,7 @@ const todayAt = async (db: Db, outlet: SQL): Promise<string> => {
   return outletToday(DateTime.utc())(row.timezone);
 };
 
-export const todayAtOutlet = (db: Db, outletId: string): Promise<string> =>
+export const todayAtOutlet = (db: DbOrTx, outletId: string): Promise<string> =>
   todayAt(db, eq(s.outlets.id, outletId));
 
 export const todayForClient = (db: Db, clientId: string): Promise<string> =>

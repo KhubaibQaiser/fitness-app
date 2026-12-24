@@ -47,10 +47,10 @@ export const MealInstructionsPage = (visit: MealVisit) => {
       </View>
       <GdConfirmDialog
         open={m.leave.asking}
-        title="Discard changes?"
-        line="Your changes to the instructions will not be saved."
-        keepLabel="Keep editing"
-        dropLabel="Discard"
+        title={m.leave.words.title}
+        line={m.leave.words.line}
+        keepLabel={m.leave.words.keep}
+        dropLabel={m.leave.words.drop}
         onKeep={m.leave.keep}
         onDrop={m.leave.discard}
       />

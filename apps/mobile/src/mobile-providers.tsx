@@ -3,7 +3,7 @@
 import { type ReactNode } from 'react';
 import { AppProviders } from '@gymos/app/provider';
 import { useTenantBrand } from '@gymos/app/provider/use-tenant-brand';
-import { ThemeModeProvider } from '@gymos/platform';
+import { GlassDeckSurface, ThemeModeProvider } from '@gymos/platform';
 import {
   ErrorState,
   LoadingState,
@@ -32,7 +32,7 @@ export const MobileProviders = ({ children }: { children: ReactNode }) => {
   return (
     <TamaguiProvider key={brand ?? 'pending'} config={tamaguiConfig} defaultTheme="dark">
       <ThemeModeProvider>
-        <ToastHost />
+        <ToastHost surface={GlassDeckSurface} />
         <AppProviders dehydratedState={queries}>
           {ready ? children : null}
           {ready ? null : (

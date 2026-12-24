@@ -25,7 +25,9 @@ import { useInBrowser } from '../../components/use-in-browser';
 import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { AlertTimeError } from '../notifications/alert-time';
+import { oneHrefPerRoute } from '../shell/route-map';
 import { useAppRouter } from '../shell/use-app-router';
+import { useRoutePrefetch } from '../shell/use-route-prefetch';
 import {
   INBOX_WORDS,
   inboxEntries,
@@ -111,6 +113,7 @@ export const useInboxScreen = () => {
   const [delays, setDelays] = useState<ReadonlyMap<string, number>>(new Map());
   const entries = inboxEntries(notices, filter, now, keep);
   const rows = rowsOf(entries);
+  useRoutePrefetch(oneHrefPerRoute(rows.flatMap((r) => r.href ?? [])));
 
   const unreadInList = notices.filter((n) => n.unread).length;
   // The chip's count is the dock's, every unread notice (O259, O262); with the pulse away, the list's.

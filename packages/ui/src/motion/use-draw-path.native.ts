@@ -6,10 +6,12 @@ import {
   ReduceMotion,
   useAnimatedProps,
   useSharedValue,
+  withDelay,
   withTiming,
 } from 'react-native-reanimated';
 import { pathLength } from './path-length';
 import { duration, easing } from './tokens';
+import type { DrawPathTiming } from './types';
 import { useReducedMotion } from './use-reduced-motion';
 
 /**
@@ -17,7 +19,7 @@ import { useReducedMotion } from './use-reduced-motion';
  * stroke fades in over 120 ms. `animate` false renders it finished. Plays once per mount; remount
  * to replay.
  */
-export const useDrawPath = (d: string, animate: boolean) => {
+export const useDrawPath = (d: string, animate: boolean, timing?: DrawPathTiming) => {
   const reduced = useReducedMotion();
   const length = useMemo(() => pathLength(d), [d]);
   const drawn = useSharedValue(animate && !reduced ? 0 : 1);
@@ -32,7 +34,13 @@ export const useDrawPath = (d: string, animate: boolean) => {
       });
       return;
     }
-    drawn.value = withTiming(1, { duration: duration.draw, easing: Easing.bezier(...easing.ink) });
+    drawn.value = withDelay(
+      timing?.delayMs ?? 0,
+      withTiming(1, {
+        duration: timing?.ms ?? duration.draw,
+        easing: Easing.bezier(...(timing?.bezier ?? easing.ink)),
+      }),
+    );
     // Plays once per mount; a later Reduce Motion change doesn't replay it.
   }, []);
 

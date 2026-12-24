@@ -334,12 +334,14 @@ export const usePlanDeck = (clientId: string) => {
       if (!overlayOpen()) openSheet(key);
     },
     edited: () => adding.edited(),
+    confirmed: (own) => adding.confirmed(own),
     added: (key) => pickOption(key.split('.')[0] ?? '', key),
   });
   const adding = usePlanDeckOptions({
     clientId,
     planId,
     meals: view?.meals ?? NO_MEALS,
+    items: shownNow?.plan.items ?? NO_ITEMS,
     outdated,
     page: scroller,
     covered: overlayOpen,

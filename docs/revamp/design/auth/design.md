@@ -3,6 +3,8 @@
 **The prototype wins.** [`prototype.html`](prototype.html) in this folder is the approved design. Where this text and the file disagree, the file wins.
 **The proto controls are not the design.** The dashed "proto" pill and its panel (theme, replay entrance, the state list, slow motion, reduced motion, reset, time of day, the line about the three failing values) only exist to judge the prototype. Build none of it. The Today still that the hand-off lands on is a stand-in too (section 7.9): Today's own design is [`../today/design.md`](../today/design.md).
 
+**The Google parts have their own file.** [`google/prototype.html`](google/prototype.html) is the approved design for the Google button, "Is this you?", the new person from Google, "Remember my email" and "Not you?" (O624, section 12), a byte-for-byte copy. It is this folder's prototype with those parts added. For those parts it wins over this text. Its proto panel, the choice of what Google answers, and the place and corner switches are not the design. The mark on its Google button is a stand-in (5.9).
+
 - **State:** approved 2026-12-05. His words are in section 12.
 - **Shared parts:** colour, sky, glass, type, spacing, radii, icons, buttons and press, skeletons, motion, breakpoints and accessibility are in [`../shared/design.md`](../shared/design.md). The form parts auth introduced are there too and are not repeated here: the form panel and its resize rule (shared 9.10), the field well with its label inside, focus, helper and error lines and the required asterisk (9.11), password reveal (9.12), the code cells (9.13), the primary while it waits and on success (9.14), the shake (9.15), and their motion (10.8). This file names them and adds only what is auth's.
 - **How values were found:** read from the file's CSS and JavaScript. "Measured" means read from the file's layout in headless Chromium (Playwright) at the stated size, fonts loaded, no safe areas, light theme, after each state had settled. Anything the file does not give says "not specified in the prototype" and is listed under [Open points](#16-open-points).
@@ -63,6 +65,8 @@ Line references are to `main` at the time of writing. Routes: web `apps/web/app/
 - Tracked-caps eyebrows "COACH", "COACH SIGNUP", "RESET PASSWORD" (`login/index.tsx:95-97`, `signup/index.tsx:129-131`, `forgot-password/index.tsx:86-88`), which the S01 spec already removes.
 
 ## 3. Layout
+
+The panel boxes 316 and 504 here are from before the Google button; 5.9 has the new ones.
 
 One scrolling layer over the sky (`position: absolute; inset: 0; z-index: 2`, scrolls up and down, overscroll contained, no scroll bar). In it, the auth column: the brand on the sky and one panel under it (phone), or the two side by side (desktop).
 
@@ -298,7 +302,42 @@ The panel's own blocks at their final sizes, so nothing moves when the form arri
 
 Bars: radius 8, `field` fill, the shared breath (opacity to .35 and back, 1.3 s). Hidden from assistive technology.
 
+### 5.9 The Google button and the "or" line
+
+**Approved 2026-12-24, not built yet (O624).**
+
+On sign in and on create account, in this order: the primary, the "or" line, the Google button, the footer row (his choice, section 12).
+
+- **The "or" line:** the word "or", 400 12/16 `ink-2`, with a 1 px `rule` line on each side, at least 24 tall, padding `0 16px`.
+- **The button:** a custom button inside Google's branding guidelines (https://developers.google.com/identity/branding-guidelines). 56 tall, the width of the primary, radius 16 (his choice; Google's own pill is not used). It is not glass, and its colours are Google's, not Glass Deck tokens:
+
+|       | Fill      | 1 px inside edge | Text      |
+| ----- | --------- | ---------------- | --------- |
+| Light | `#FFFFFF` | `#747775`        | `#1F1F1F` |
+| Dark  | `#131314` | `#8E918F`        | `#E3E3E3` |
+
+- **Inside:** Google's mark at 20 px, a 10 px gap, then "Continue with Google" in Google's button font, 16/24, weight 500. The same words on both screens.
+- **Pressed:** the press of every control (shared 9.2). **While the browser goes to Google:** opacity .6, no input. **Focus:** the 2 px ring at 2 px offset.
+- **The mark is owed.** The file's mark is a stand-in (Google's earlier four-colour G). Google's page says "It must be the standard color version (the standard color gradient super G logo)", so the build takes the file from Google's download bundle. Google's pages disagree on the font (Google Sans Medium on the guidelines page, Roboto Medium on the button reference); the guidelines page was followed. The text is 16 px on a 56 px button, scaled from Google's 14 px on 40 px (proposed default).
+- **Measured:** the sign-in panel is 358 × 412 at 390 (no scrolling at 390x844 or 390x664). The create-account panel is 358 × 600 (it scrolls 60 px at 390x664). At 1440 the panels are 440 wide, 412 and 600 tall.
+
+### 5.10 "Remember my email" and "Not you?"
+
+**Approved 2026-12-24, not built yet (O624).**
+
+- **The checkbox** is the check row (shared 9.53): a 24 px box, radius 8, the check drawn over 240 ms. It starts the row that holds "Forgot password?" (space between, `margin: -4px 4px -4px 8px`). Its words are 400 14/20 `ink`, one step under 9.53's 15/22, so the row fits one line at 390. Unticked at first (ADR-0031, 5).
+- **"Not you?"** is the quiet link (5.6) at the end of the email field: 6 from the right, 6 from the top, 44 tall. The field's value stops 96 from the right while it shows. It shows only while an email is remembered, fading over 140 ms. A press empties the field, unticks the box and puts focus in the field.
+- **No height is added:** the panel is 412 with and without a remembered email (measured).
+
+### 5.11 The locked field
+
+**Approved 2026-12-24, not built yet (O624).**
+
+New with the person who arrives from Google (shared open point 25 has no read-only look). No well. A 1 px `rule` edge, the value in `ink-2`, a 20 px `lock` icon 16 from the right, and the helper line "From your Google account" under it. It takes no input and no focus ring of its own; whether it is in the tab order is not specified (open point 18).
+
 ## 6. States
+
+The panel boxes 316 and 504 here are from before the Google button; 5.9 has the new ones.
 
 All 22 states in the prototype's state list, in its order. Panel heights measured at 390x844 and 1440x1000.
 
@@ -330,6 +369,23 @@ All 22 states in the prototype's state list, in its order. Panel heights measure
 The file also reaches, by hand, "Account created." (live) when the code step succeeds, then the hand-off after 400 ms.
 
 **Not drawn by the prototype, ruled (O200; words in 10.3):** `INVALID_PHONE` and `INVALID_JOIN_CODE` at sign-up; a 429 at sign-up, code confirm, resend, forgot and reset; too many wrong codes (`OTP_LOCKED`); no pending code (`OTP_NOT_FOUND`); a failed resend; `USER_NOT_FOUND` at reset; a 422 from the API; any other error status. Long emails and names: the info line wraps the address anywhere; the field value ends in an ellipsis; nothing else is specified in the prototype.
+
+**States added with Google (O624; file: [`google/prototype.html`](google/prototype.html)).**
+
+| State                                       | What shows                                                                                                                                                                                                                                                                                                                               | Measured at 390 |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
+| "Is this you?", the account has a password  | Headline "Is this you?". The info line (5.5) with the `user` icon: "A GymOS account already uses **{email}**. Enter its password once to connect Google." The password field, placeholder "Your GymOS password". "Forgot password?". The primary "Connect and sign in". Then "Back to sign in".                                          | 358 × 332       |
+| The same, waiting                           | The primary reads "Connecting…"                                                                                                                                                                                                                                                                                                          | same            |
+| The same, done                              | Said aloud: "Google connected. Signed in." Then the hand-off (7.9)                                                                                                                                                                                                                                                                       | n/a             |
+| The same, wrong password                    | The field shakes (7.4); under it "That password doesn't match this account."                                                                                                                                                                                                                                                             | not measured    |
+| "Is this you?", the account has no password | The info line with the `mail` icon: "A GymOS account already uses **{email}**. It has no password, so we sent it a 6-digit code." The six code cells (2.4), the primary, then "Resend code" and "Back to sign in".                                                                                                                       | 358 × 312       |
+| More than 10 minutes                        | The notice well (5.4): "That took longer than 10 minutes. Start again with Google."                                                                                                                                                                                                                                                      | not measured    |
+| A new person from Google                    | The create-account form with the info line and the `check` icon: "Google confirmed **{email}**. Add your details to finish." The name filled in and open to edit. The email filled in and locked (5.11). Phone, join code, the primary "Create account" ("Creating account…" while it waits), then "Back to sign in". No password field. | 358 × 520       |
+| The phone is already used                   | "An account with this phone already exists. Sign in with your email and password, then connect Google in Account."                                                                                                                                                                                                                       | not measured    |
+| Google didn't finish                        | "Google sign-in didn't finish. Try again."                                                                                                                                                                                                                                                                                               | not measured    |
+| Google has not confirmed the email          | "Google couldn't confirm this email address. Create your account with an emailed code."                                                                                                                                                                                                                                                  | not measured    |
+
+Used again unchanged: "Forgot password?", "Resend code", "Back to sign in", the paused sentence, the wrong-code sentence. Loading, offline and long text for these states are as the form they stand in; none was drawn apart.
 
 ## 7. Motion, moment by moment
 
@@ -371,6 +427,8 @@ Shared 9.11, 9.12, 9.13 and 10.8.
 ### 7.6 Between sign in, create account, the code step, forgot and reset
 
 The shared content exchange (shared 9.10): old content out over 100 ms `linear` sliding 16 px away, new content in from 100 ms on the layout spring from 16 px, the panel's height on the layout spring throughout. The sentence on the sky changes at the same time (5.1).
+
+**With the Google forms (O624).** The order of the forms, which sets the slide's direction: sign in, "Is this you?", forgot, reset, create account, the new person from Google, the code step. "Is this you?" exchanges with sign in the way forgot does.
 
 - **Direction:** the file orders the contents sign in, forgot, reset, create account, code. Moving to a later one slides the old content left and brings the new one from the right; moving to an earlier one, the reverse.
 - **The email follows the coach:** an email typed in the content being left is kept and put into the next content's Email (not into sign-up's), and into the info line's address. So sign in → forgot → reset → back to sign in carries it.
@@ -419,6 +477,17 @@ React Native (designer's notes): keep the panel in an overlay above the navigato
 ### 7.10 Reduced motion
 
 The shared rules (shared 10.6) and, for auth: no deal and no brand rise; the skeleton is simply replaced, the form's blocks fade in over 120 ms; a change of content is a cut with the new content fading in over 120 ms; the sentence changes at once; no shake, no band, no panel resize; the hand-off is a cut with everything in place (Today's chrome, the card, both cards behind, the chart unclipped).
+
+### 7.11 The Google parts
+
+| Moment                             | Trigger                              | Motion                                                          | Reduced motion |
+| ---------------------------------- | ------------------------------------ | --------------------------------------------------------------- | -------------- |
+| The check of "Remember my email"   | a press                              | the check draws over 240 ms (shared 9.53)                       | shown at once  |
+| "Not you?"                         | an email is remembered, or forgotten | opacity over 140 ms                                             | the same fade  |
+| The Google button                  | the browser leaves for Google        | opacity to .6; curve and duration not specified (open point 19) | the same       |
+| A wrong password on "Is this you?" | the answer                           | the field's shake (7.4)                                         | as 7.10        |
+
+Haptics and sound: none.
 
 ## 8. Interactions and keys
 
@@ -476,6 +545,8 @@ No other shortcut. On native the app's focus chain (`useFocusChain`, `submitKey:
 | Notice icon (amber) in a well                          | 5.18  | 8.52 | 3     |
 
 The desktop figure was computed for round 1's layout (tops aligned); round 2 centres the brand on the panel, which moves the brand on the sky. Not recomputed.
+
+**The Google parts.** "Not you?" is named "Not you? Forget this email". The checkbox is named by its words. The Google button is named by its words; its mark is hidden from assistive technology. Said aloud, politely, and drawn nowhere: "Opening Google." when the browser leaves, "Email forgotten." after "Not you?", "Google connected. Signed in." after "Is this you?". Contrast of Google's own button colours was not measured here: they are Google's values.
 
 ## 10. Data mapping and API changes
 
@@ -566,7 +637,7 @@ A code lives 10 minutes and allows 5 tries (`packages/modules/src/identity/otp.t
 | The code's theme toggle on the auth screen (`auth-form-column.tsx:22`)                | Replaced by the light and dark switch (O201, 5.6)                                                            |
 | "Pilot build · Pakistan region" (`login/index.tsx:154-156`)                           | A build note, not something a coach acts on. Open point 2                                                    |
 | (Was left out) A way back from the sign-up code step to the details                   | The code has none; whether starting sign-up twice with the same email is allowed was not known. Open point 3 |
-| Social sign-in, "remember me", biometrics                                             | Not in the code                                                                                              |
+| Biometrics                                                                            | Not in the code. Sign in with Google and "Remember my email" were added by O624 (5.9 to 5.11)                |
 | Auto-submit when the sixth digit lands                                                | Not in the code                                                                                              |
 | A countdown on the rate limit and the lock-out                                        | The server does not send the wait                                                                            |
 | `maxLength` on the code input                                                         | It cut a pasted "123 456" to "123 45" before the digits were filtered                                        |
@@ -592,6 +663,13 @@ His picks on the designer's questions:
 - Desktop layout: he answered "Let me review the design first", then approved with "rest looks good". So the pair layout stands as built (section 3.3).
 
 Recorded in [`../../rulings.md`](../../rulings.md): O190 (the required-marking rule; his later words replace his first pick), O191 (the split messages) and O192 (the auth approval). Earlier rulings this design follows: O178 (only what the database can back), O182 (the Glass Deck language, auth first), O184 (all screens designed before any is built), O186 (no reviewer agent for a mock).
+
+**Google, "Is this you?" and "Remember my email" (O624).** Asked four things, he answered:
+
+- Where the Google button sits: "Below the form, both screens".
+- Its corners: "Ours, 16 px (Recommended)".
+- "Remember my email" and "Not you?": "As drawn (Recommended)".
+- "Is this you?", the new person and the new sentences: "Approve, name editable (Recommended)". So on the new-person screen the name can be edited and only the email is locked.
 
 ## 13. Acceptance
 
@@ -649,5 +727,10 @@ For the owner. Each says what is missing and the prototype's current choice.
 15. **The strong link's hover:** its hover rule sets `ink`, which it already is, so it shows no hover change (5.6). The file does this; keep or change is the owner's call.
 16. **The desktop brand during a panel resize:** on desktop the brand block is centred on the panel, so when the panel changes height on the one spring that carries its top edge (O200, section 4) the brand would re-centre at once while the panel glides. Whether the brand rides the same spring is not specified; the likely answer is that it does. Owed to the next auth prototype round.
 17. **The theme switch on a 390 px phone (O201):** estimated, not measured: centred on the wordmark line, the control may overlap the sentence row ("Sign in to your coaching workstation."). Check its placement in the next auth prototype round.
+18. **The locked field in the tab order** (5.11). Not specified in the prototype.
+19. **The Google button's fade while the browser leaves** (7.11): curve and duration. Not specified in the prototype.
+20. **Google's mark.** The file's mark is a stand-in; the build takes Google's own file (5.9).
+21. **The Google states that were not measured** (section 6): their heights at 390 and at 1440.
+22. **Not checked by anyone for the Google parts:** the app itself (it was not run); a real phone; Safari and Firefox; a screen reader's speech; Google's brand check of the 16 px corners, for which a small risk was stated to the owner.
 
 **Not checked by anyone:** Safari; a real iPhone (safe areas, the keyboard pushing the page, the one-time-code suggestion, `:has()`, `dvh`, animating `height` on blurred glass); screen readers (labels, `aria-invalid`, `aria-describedby` and the two regions were only read as attributes); password managers and browser autofill (the autofill shape was checked in Chrome, B18); 768 to 1023 px; right-to-left. From the designer's notes, also unchecked: Firefox, landscape phones, 320 px width, 200% zoom, offline fonts, and the motion's feel on a device (it was sampled as stills under a script-driven clock). The contrast figures are computed from the tokens, not sampled from pixels.

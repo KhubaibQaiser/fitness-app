@@ -64,6 +64,7 @@ const ROWS: Record<GdTypeRole, Check> = {
     skip: ['face', 'weight'],
   },
   tokenInitials: { row: 'Token initials' },
+  smallInitials: { row: 'Search row initials' },
   tokenMore: {
     row: 'Token initials',
     says: { phone: (m) => new RegExp(`"\\+N" token ${m.size}`) },
@@ -102,6 +103,8 @@ const ROWS: Record<GdTypeRole, Check> = {
   chipLabel: { row: 'Chips in the search plate' },
   scrubberBubble: { row: 'Scrubber bubble' },
   sheetTitle: { row: 'Sheet title' },
+  toastText: { row: 'Toast text' },
+  toastDetail: { row: 'Toast second line' },
 };
 
 const table = docTypeRows();

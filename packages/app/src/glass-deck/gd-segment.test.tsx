@@ -87,3 +87,11 @@ describe('GdSegment minHeight', () => {
     expect(html()).toContain('&quot;minHeight&quot;:24');
   });
 });
+
+describe('GdSegment with a check and a mark', () => {
+  it('draws the check before the label and the mark after it, in one row', () => {
+    const drawn = html({ done: true, mark: <i className="dot" />, disabled: true, waits: true });
+    expect(drawn).toContain('data-icon="check" data-color="ink"></i><b>B</b><i class="dot"></i>');
+    expect(drawn).toContain('&quot;flexDirection&quot;:&quot;row&quot;');
+  });
+});

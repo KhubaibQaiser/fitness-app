@@ -128,8 +128,8 @@ export const usePlanDeckPublish = ({
     tickOutside: tick('outside'),
     tickReviewed: tick('reviewed'),
     act: () => {
-      if (review?.blocked !== null || publish.isPending || sending.current || waiting || stale)
-        return;
+      if (plan === null || review?.blocked !== null || waiting || stale) return;
+      if (publish.isPending || sending.current) return;
       if (planId === null || planId !== openedOn) {
         moved();
         return;
@@ -142,7 +142,12 @@ export const usePlanDeckPublish = ({
       sending.current = true;
       onSend(planId);
       publish.mutate(
-        { planId, reviewed: true, ...(review.outside === null ? {} : { acknowledgeDrift: true }) },
+        {
+          planId,
+          reviewed: true,
+          ...(review.outside === null ? {} : { acknowledgeDrift: true }),
+          shown: plan.items.map(({ id, foodId, portionGrams }) => ({ id, foodId, portionGrams })),
+        },
         {
           onSuccess: () => {
             lost.current = null;

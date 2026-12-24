@@ -11,6 +11,7 @@ import {
   type PaceClampReason,
   type Sex,
 } from '@gymos/core/nutrition';
+import { calendarDateOf, deviceDayOf } from './format/dates';
 import { formatPaceKgPerWeek, weeklyDeltaKgFromPublicConfig } from './goal-pace';
 
 const MS_PER_DAY = 86_400_000;
@@ -40,6 +41,7 @@ export type GoalPaceAdjustment = {
   reasons: readonly PaceClampReason[];
   title: string;
   detail: string;
+  limit: string;
 };
 
 export type GoalPreview = {
@@ -60,18 +62,23 @@ export type GoalPreview = {
   beyondRecommended: boolean;
   belowSexFloor: boolean;
   macrosDegraded: boolean;
+  proteinG: number | null;
 };
 
-export const ageYearsFromDob = (dob: string | null | undefined, today = new Date()): number => {
-  if (dob === null || dob === undefined || dob.trim() === '') return 30;
-  const birth = new Date(`${dob}T00:00:00Z`);
-  if (!Number.isFinite(birth.getTime()) || birth.getTime() >= today.getTime()) return 30;
+export const ageYearsFromDob = (
+  dob: string | null | undefined,
+  now = new Date(),
+): number | null => {
+  if (dob === null || dob === undefined) return null;
+  const birth = calendarDateOf(dob.trim());
+  if (birth === null) return null;
+  const today = deviceDayOf(now);
   let years = today.getUTCFullYear() - birth.getUTCFullYear();
   const beforeBirthday =
     today.getUTCMonth() < birth.getUTCMonth() ||
     (today.getUTCMonth() === birth.getUTCMonth() && today.getUTCDate() < birth.getUTCDate());
   if (beforeBirthday) years -= 1;
-  return years > 0 ? years : 30;
+  return years >= 1 ? years : null;
 };
 
 export const estimateGoalWeeks = (
@@ -137,37 +144,40 @@ const paceAdjustmentFrom = (
   const weekly = formatPaceKgPerWeek(expectedWeeklyDeltaKg);
   const requested = requestedKcal.toLocaleString();
   const target = targetKcal.toLocaleString();
+  const adjustment = (title: string, limit: string): GoalPaceAdjustment => ({
+    reasons,
+    title,
+    limit,
+    detail: `This pace requested ${requested} kcal/day. ${limit}`,
+  });
   if (reasons[0] === 'DEFICIT_CAP') {
-    return {
-      reasons,
-      title: 'Pace limited to the safe deficit',
-      detail: `This pace requested ${requested} kcal/day. The 25% deficit cap sets the target at ${target} kcal/day (${weekly}).`,
-    };
+    return adjustment(
+      'Pace limited to the safe deficit',
+      `The 25% deficit cap sets the target at ${target} kcal/day (${weekly}).`,
+    );
   }
   if (reasons[0] === 'CALORIE_FLOOR') {
-    return {
-      reasons,
-      title: 'Pace limited by the calorie floor',
-      detail: `This pace requested ${requested} kcal/day. The minimum for this client is ${target} kcal/day (${weekly}).`,
-    };
+    return adjustment(
+      'Pace limited by the calorie floor',
+      `The minimum for this client is ${target} kcal/day (${weekly}).`,
+    );
   }
   if (reasons[0] === 'SURPLUS_CAP') {
-    return {
-      reasons,
-      title: 'Pace limited to the safe surplus',
-      detail: `This pace requested ${requested} kcal/day. The 15% surplus cap sets the target at ${target} kcal/day (${weekly}).`,
-    };
+    return adjustment(
+      'Pace limited to the safe surplus',
+      `The 15% surplus cap sets the target at ${target} kcal/day (${weekly}).`,
+    );
   }
-  return {
-    reasons,
-    title: 'Pace limited to 1% of body weight per week',
-    detail: `This pace requested ${requested} kcal/day. The weekly-rate cap sets the target at ${target} kcal/day (${weekly}).`,
-  };
+  return adjustment(
+    'Pace limited to 1% of body weight per week',
+    `The weekly-rate cap sets the target at ${target} kcal/day (${weekly}).`,
+  );
 };
 
-export const buildGoalPreview = (input: GoalPreviewInput): GoalPreview => {
+export const buildGoalPreview = (input: GoalPreviewInput): GoalPreview | null => {
   const today = input.today ?? new Date();
   const ageYears = ageYearsFromDob(input.dob, today);
+  if (ageYears === null) return null;
   const physiology = {
     sex: input.sex,
     ageYears,
@@ -228,7 +238,9 @@ export const buildGoalPreview = (input: GoalPreviewInput): GoalPreview => {
   const targetDate =
     etaWeeks === null
       ? null
-      : new Date(today.getTime() + Math.ceil(etaWeeks * 7) * MS_PER_DAY).toISOString().slice(0, 10);
+      : new Date(deviceDayOf(today).getTime() + Math.ceil(etaWeeks * 7) * MS_PER_DAY)
+          .toISOString()
+          .slice(0, 10);
   const dailyEnergyDeltaKcal = energy.targetKcal - energy.tdeeKcal;
 
   return {
@@ -257,5 +269,6 @@ export const buildGoalPreview = (input: GoalPreviewInput): GoalPreview => {
     beyondRecommended: energy.beyondRecommended,
     belowSexFloor: energy.belowSexFloor,
     macrosDegraded: energy.macrosDegraded,
+    proteinG: computation.ok ? computation.value.targets.proteinG : null,
   };
 };

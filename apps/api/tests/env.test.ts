@@ -41,6 +41,16 @@ describe('loadEnv production mail config', () => {
   });
 });
 
+describe('loadEnv names the setting that is wrong', () => {
+  it.each(['OTP_PEPPER', 'RESEND_API_KEY', 'EMAIL_FROM'])('%s', (name) => {
+    expect(() => loadEnv({ ...productionOk, [name]: undefined })).toThrow(
+      expect.objectContaining({
+        issues: [expect.objectContaining({ path: [name] })],
+      }) as Error,
+    );
+  });
+});
+
 describe('resolveEmailFrom', () => {
   it('does not require EMAIL_FROM when Resend is unused', () => {
     const env = loadEnv(base);

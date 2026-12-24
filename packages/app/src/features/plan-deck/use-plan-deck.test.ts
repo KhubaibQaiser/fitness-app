@@ -424,7 +424,7 @@ describe('usePlanDeck: an option acted on is the one on screen', () => {
     expect(hook().edit.waits).toBe(false);
     hook().edit.startAdd();
     expect(hook().sheet.shown?.rows[0]?.id).toBe('c');
-    expect(hook().edit.pick?.kind).toBe('add');
+    expect(hook().edit.pick?.to.shown).toEqual([{ id: 'c', foodId: 'f-c' }]);
   });
   it('a range check that is late for the plan on screen holds nothing back', () => {
     opened('0.2');
@@ -445,7 +445,9 @@ describe('usePlanDeck: an option acted on is the one on screen', () => {
     hook().edit.choose({ id: 'f9', name: 'egg', unit: filled.items[0]?.unit } as never);
     expect(m.patch.mutateAsync).toHaveBeenCalledWith({
       planId: 'p1',
-      ops: [expect.objectContaining({ op: 'add', day: 2 })],
+      ops: [
+        expect.objectContaining({ op: 'add', day: 2, shown: [{ id: 'new', foodId: 'f-new' }] }),
+      ],
     });
   });
 });
