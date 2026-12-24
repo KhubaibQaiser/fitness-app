@@ -1202,6 +1202,14 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 5. **Brought up to main on 2026-12-18.** The page moved from `(coach)/(panel)` to `(coach)/(viewport)` (shell v2, O362), with the client gate in the page as the check-in has it (O365); the screen no longer reads the theme mode (ADR-0028 Decision 5.3: dark comes from `html.t_dark`); navigation goes through `useAppRouter`, so it carries its transition type (PR 508).
 6. **Rows to direction A (O401, 2026-12-18).** Each option is a card with one food per line and the amount in its own column; from 1024 the meals stack in one column and a meal's options sit side by side; the option sheet's food names wrap. A draft with a live version marks its changes on the food from `GET /v1/meal-plans/{id}/diff` and is not shown until that read answers. `rows-v1/` is in the PR; `design.md` 3.2, 5.4, 5.5 and 5.8 follow it.
 
+### 2026-12-23, Plan (S06) part 4: household amounts (web)
+
+1. **Every amount reads in the food's own unit** (O490): "1½ cups", "½ tbsp", "3 servings". Quarters are drawn as ¼, ½ and ¾, as in the file. An amount between quarters, such as one typed in grams, shows its two decimals: "2.53 cups".
+2. **A unit that is the food itself is only a number**, as in the file: "2" roti, "3" eggs. The rule: the unit is `piece`, or the food's name holds the unit's word. The food's name stays as the catalog has it; the file's "Omelettes" needs a plural the catalog doesn't hold.
+3. **One press moves to the next whole step**, not by a step from where the amount stands: 1½ eggs go to 2 or 1. When the next step would pass the food's most, + goes to the most (O506): 2½ with a most of 3 goes to 3. The file stops at 2½.
+4. **"Most for one meal: {n}."** shows once the amount is at the most. No line where the catalog holds no most, or where the food holds an allergen.
+5. **The changes read in the unit too:** what a food was in the live version, and foods the draft dropped, from the amounts the diff route returns (#649).
+
 ### 2026-12-23, Plan (S06) options: the same review fixes on PR 638 (web)
 
 1. **Adding, undoing and removing an option keep their plan.** If another draft takes over the page, or the option's foods change behind the question, nothing is sent and the dialog says why, with "Close".

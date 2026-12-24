@@ -3,12 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Food, PlanItem, PlanOp } from '@gymos/contracts';
 import { useEditPlan, useRegenerateMeal } from '../../api';
-import { startGrams, stepped } from './plan-deck-amount';
+import { amountText, portionGrams, startAmount, stepped } from './plan-deck-amount';
 import { itemSaveFailure, PLAN_MOVED, unanswered, unsureAdd } from './plan-deck-draft';
 import { buildFailure } from './plan-deck-options';
 import {
   capital,
-  grams,
   thousands,
   type PlanDeckMeal,
   type PlanDeckSheet,
@@ -37,7 +36,7 @@ type Adding = {
   known: ReadonlySet<string> | null;
   readAt: number | null;
   name: string;
-  grams: number;
+  amount: string;
   saved: boolean;
   error: string | null;
   retry: (() => void) | null;
@@ -201,14 +200,14 @@ export const usePlanDeckEdit = ({
     const tell = (amount: number) =>
       setTold({
         optionKey: to.key,
-        text: `${row.name} ${grams(amount)}.`,
+        text: `${row.name} ${amountText(row.name, amount, row.unit)}.`,
       });
     try {
       let next = wanted.current.get(row.id);
       while (next !== undefined && next !== saved) {
         await patch.mutateAsync({
           planId: to.planId,
-          ops: [{ op: 'set-portion', itemId: row.id, portionGrams: next }],
+          ops: [{ op: 'set-portion', itemId: row.id, portionGrams: portionGrams(next, row.unit) }],
         });
         saved = next;
         next = wanted.current.get(row.id);
@@ -223,7 +222,8 @@ export const usePlanDeckEdit = ({
       const asked = ask(
         cause,
         to,
-        (all) => all.some((i) => i.id === row.id && i.portionGrams === last),
+        (all) =>
+          all.some((i) => i.id === row.id && i.portionGrams === portionGrams(last, row.unit)),
         () => tell(last),
       );
       setSaves((s) => ({
@@ -281,7 +281,8 @@ export const usePlanDeckEdit = ({
     if (reshaping.current) return;
     reshaping.current = true;
     const name = capital(food.name);
-    const amount = startGrams(food);
+    const start = startAmount(food.unit);
+    const amount = amountText(name, start, food.unit);
     edited();
     const row = {
       to,
@@ -290,7 +291,7 @@ export const usePlanDeckEdit = ({
       readAt: null,
       saved: false,
       name,
-      grams: amount,
+      amount,
       error: null,
       retry: null,
     };
@@ -307,13 +308,13 @@ export const usePlanDeckEdit = ({
             mealIndex: to.edit.mealIndex,
             mealSlot: to.edit.mealSlot,
             foodId: food.id,
-            portionGrams: amount,
+            portionGrams: portionGrams(start, food.unit),
           },
         ],
       });
       show({ ...row, saved: true });
       added(to.key);
-      say(`${name}, ${grams(amount)}, added to option ${to.edit.letter}. Saved.`);
+      say(`${name}, ${amount}, added to option ${to.edit.letter}. Saved.`);
     } catch (cause) {
       const failure = refused('add', cause, to);
       if (failure === null) return;
@@ -405,10 +406,10 @@ export const usePlanDeckEdit = ({
       }
       return null;
     },
-    amountOf: (row: PlanDeckSheetRow) => amounts[row.id] ?? row.grams,
+    amountOf: (row: PlanDeckSheetRow) => amounts[row.id] ?? row.amount,
     saveOf: (row: PlanDeckSheetRow) => saves[row.id] ?? null,
     step: (row: PlanDeckSheetRow, direction: 1 | -1) => {
-      const next = stepped(wanted.current.get(row.id) ?? row.grams, direction);
+      const next = stepped(wanted.current.get(row.id) ?? row.amount, row.unit, direction);
       const save = saves[row.id];
       if (next === null || target === null) return;
       if (save !== undefined && save.kind !== 'amount' && save.error === null) return;

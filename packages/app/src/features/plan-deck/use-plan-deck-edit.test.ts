@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, type Food, type PlanItem, type PlanOp } from '@gymos/contracts';
+import {
+  ApiError,
+  type Food,
+  type PlanItem,
+  type PlanOp,
+  type PortionUnit,
+} from '@gymos/contracts';
 import { commit, render, resetRuntime } from '../../glass-deck/fake-react-test-runtime';
 import type { PlanDeckMeal, PlanDeckSheet } from './plan-deck-view';
 
@@ -23,8 +29,9 @@ vi.mock('../../api', () => ({
 
 const { usePlanDeckEdit } = await import('./use-plan-deck-edit');
 
-const rice = { id: 'i1', name: 'Rice', kcal: 130, grams: 100, allergen: null };
-const dal = { id: 'i2', name: 'Dal', kcal: 90, grams: 80, allergen: null };
+const unit: PortionUnit = { name: 'g', grams: 1, step: 10, max: null, maxGrams: null };
+const rice = { id: 'i1', name: 'Rice', kcal: 130, amount: 100, unit, allergen: null };
+const dal = { id: 'i2', name: 'Dal', kcal: 90, amount: 80, unit, allergen: null };
 const sheetOf = (rows = [rice, dal]): PlanDeckSheet => ({
   title: 'Lunch, option B',
   hint: null,
@@ -35,14 +42,14 @@ const sheetOf = (rows = [rice, dal]): PlanDeckSheet => ({
 const chicken = {
   id: 'f9',
   name: 'chicken breast',
-  servingUnits: [{ grams: 120 }],
+  unit: { name: 'fillet', grams: 120, step: 1, max: 2, maxGrams: 240 },
 } as unknown as Food;
 
-const itemsOf = (rows: readonly { id: string; grams: number }[], over = {}) =>
+const itemsOf = (rows: readonly { id: string; amount: number }[], over = {}) =>
   rows.map((r) => ({
     id: r.id,
     foodId: `f-${r.id}`,
-    portionGrams: r.grams,
+    portionGrams: r.amount,
     mealIndex: 1,
     day: 2,
     ...over,
@@ -170,6 +177,21 @@ describe('an amount step (5.8, 7.4)', () => {
     hook().closed();
     expect(hook().notice).toBe('');
   });
+  it('a household amount moves by its own step and is sent in grams', async () => {
+    const yogurt = {
+      ...rice,
+      amount: 1,
+      unit: { name: 'cup', grams: 245, step: 0.25, max: 1.5, maxGrams: 367.5 },
+    };
+    sheet = sheetOf([yogurt, dal]);
+    hook().step(yogurt, 1);
+    expect(hook().amountOf(yogurt)).toBe(1.25);
+    expect(sent(0).ops).toEqual([{ op: 'set-portion', itemId: 'i1', portionGrams: 306.3 }]);
+    sent(0).ok();
+    await settled();
+    hook();
+    expect(say).toHaveBeenLastCalledWith(expect.stringContaining('Rice 1¼ cups.'));
+  });
   it('a food removed while its amount is still being saved: the later amount is never sent', async () => {
     hook().step(rice, 1);
     hook().step(rice, 1);
@@ -226,7 +248,7 @@ describe('swap, remove and add', () => {
     sent(1).ok();
     await settled();
     expect(m.sent).toHaveLength(2);
-    expect(hook().amountOf({ ...rice, grams: 45 })).toBe(45);
+    expect(hook().amountOf({ ...rice, amount: 45 })).toBe(45);
   });
   it('an amount save that ends during a swap leaves the swap busy', async () => {
     hook().step(rice, 1);
@@ -272,7 +294,7 @@ describe('swap, remove and add', () => {
     sent(0).ok();
     await settled();
     expect(hook().adding).toBeNull();
-    expect(say).toHaveBeenCalledWith('Chicken breast, 120 g, added to option B. Saved.');
+    expect(say).toHaveBeenCalledWith('Chicken breast, 1 fillet, added to option B. Saved.');
   });
   it('an add the server refused outright can be sent again', async () => {
     hook().startAdd();
@@ -281,7 +303,7 @@ describe('swap, remove and add', () => {
     await settled();
     expect(hook().adding).toMatchObject({
       name: 'Chicken breast',
-      grams: 120,
+      amount: '1 fillet',
       error: 'Not saved: something went wrong.',
     });
     hook().adding?.retry?.();
@@ -301,7 +323,7 @@ describe('swap, remove and add', () => {
       expect(hook().adding?.error).toContain('so this may not be saved. Check the option');
       expect(reload).toHaveBeenCalledOnce();
       expect(hook()).toMatchObject({ unsaved: 0, unsure: 1 });
-      read([...itemsOf([rice, dal]), ...itemsOf([{ id: 'i3', grams: 120 }], { foodId: 'f9' })]);
+      read([...itemsOf([rice, dal]), ...itemsOf([{ id: 'i3', amount: 120 }], { foodId: 'f9' })]);
       expect(hook().adding).toBeNull();
       expect(hook()).toMatchObject({ unsure: 0 });
     },
@@ -348,7 +370,7 @@ describe('an edit with no clear answer (review of PR 646)', () => {
     hook().choose(chicken);
   };
   it.each([
-    ['amount', () => hook().step(rice, 1), itemsOf([{ ...rice, grams: 110 }, dal]), 'Rice 110 g.'],
+    ['amount', () => hook().step(rice, 1), itemsOf([{ ...rice, amount: 110 }, dal]), 'Rice 110 g.'],
     ['swap', swap, itemsOf([rice, dal], { foodId: 'f9' }), 'Food swapped.'],
     ['remove', () => hook().remove(rice), itemsOf([dal]), 'Rice removed.'],
   ])('%s: the plan is read again, and a change it holds is saved', async (_, act, after, words) => {
@@ -387,7 +409,7 @@ describe('an edit with no clear answer (review of PR 646)', () => {
     await settled();
     hook();
     planId = 'p9';
-    read(itemsOf([{ id: 'i7', grams: 50 }]));
+    read(itemsOf([{ id: 'i7', amount: 50 }]));
     expect(say).not.toHaveBeenCalled();
     expect(hook()).toMatchObject({ unsaved: 0, unsure: 0 });
   });

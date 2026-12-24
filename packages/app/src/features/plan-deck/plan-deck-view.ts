@@ -9,6 +9,7 @@ import type {
 } from '@gymos/contracts';
 import { formatRestrictionLabel, macroEnergyShares } from '@gymos/core/nutrition';
 import { daysAgo, formatDate } from '../../lib/format/dates';
+import { amountText } from './plan-deck-amount';
 
 export const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
@@ -38,7 +39,8 @@ export type PlanDeckSheetRow = {
   id: string;
   name: string;
   kcal: number;
-  grams: number;
+  amount: number;
+  unit: PlanItem['unit'];
   allergen: string | null;
 };
 
@@ -181,8 +183,11 @@ const versionRows = (
   });
 };
 
-export const grams = (g: number) => `${g} g`;
-const foodText = (i: PlanItem) => `${grams(i.portionGrams)} ${i.foodName}`;
+const amountBefore = (c: PlanDiff['entries'][number]): string | null =>
+  c.unit === undefined || c.fromAmount === undefined
+    ? null
+    : amountText(c.foodName, c.fromAmount, c.unit);
+const foodText = (i: PlanItem) => `${amountText(i.foodName, i.amount, i.unit)} ${i.foodName}`;
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The meals in order: the plan's pattern from the API, else the meals its items hold. */
@@ -310,11 +315,12 @@ export const planDeckView = ({
         const c = optionChanges.find(same);
         if (c === undefined) return null;
         if (c.kind === 'added') return { kind: 'new' };
-        return c.fromGrams === undefined ? null : { kind: 'was', was: grams(c.fromGrams) };
+        const was = amountBefore(c);
+        return was === null ? null : { kind: 'was', was };
       };
       const foods = items.map((i) => ({
         key: i.id,
-        amount: grams(i.portionGrams),
+        amount: amountText(i.foodName, i.amount, i.unit),
         name: capital(i.foodName),
         change: changeOf(i),
       }));
@@ -322,7 +328,7 @@ export const planDeckView = ({
         .filter((c) => c.kind === 'removed')
         .map((c) => ({
           key: c.foodId,
-          amount: c.fromGrams === undefined ? '' : grams(c.fromGrams),
+          amount: amountBefore(c) ?? '',
           name: capital(c.foodName),
         }));
       const changeWords = [
@@ -362,7 +368,8 @@ export const planDeckView = ({
               id: i.id,
               name: capital(i.foodName),
               kcal: i.macros.kcal,
-              grams: i.portionGrams,
+              amount: i.amount,
+              unit: i.unit,
               allergen:
                 hit === undefined
                   ? null

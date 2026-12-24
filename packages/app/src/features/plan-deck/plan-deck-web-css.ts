@@ -173,6 +173,7 @@ export const planDeckWebCss = (): string => {
     `.gd-pls .it b{font:500 15px/20px ${gdFontFace('ui', 400).fontFamily};min-width:0;text-wrap:pretty;}` +
     `.gd-pls .it em{font:500 14px/20px ${gdFontFace('ui', 400).fontFamily};font-variant-numeric:tabular-nums;text-align:end;}` +
     `.gd-pls .it .am{grid-column:1/-1;font:400 14px/20px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-ink2);}` +
+    `.gd-pls .it .cap{grid-column:1/-1;font:500 12px/16px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-over);}` +
     `.gd-pls .it .al{grid-column:1/-1;font:500 12px/16px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-flag);}` +
     `.gd-pls .tot{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--gd-rule);}` +
     `.gd-pls .tot b{font:650 24px/28px ${gdFontFace('display', 650).fontFamily};letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;}` +
