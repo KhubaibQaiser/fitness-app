@@ -576,6 +576,24 @@ describe('the box that asks for a person', () => {
     expect(again.notice).toBeNull();
   });
 
+  it('of a resend keeps the way closed while a submitted reset waits', () => {
+    const resending = run(
+      initialAuthState('forgot'),
+      typed('email', 'coach@example.com'),
+      { type: 'submit' },
+      { type: 'next', email: 'coach@example.com', fine: true },
+      typed('code', '481516'),
+      typed('password', 'correct-horse'),
+      { type: 'resend' },
+      { type: 'check', shown: true, heldFocus: false },
+    );
+    const back: Loose = { type: 'go', view: 'signin', fine: true };
+    expect(run(resending, back).view).toBe('signin');
+    const submitted = run(resending, { type: 'submit' });
+    expect(submitted.phase).toBe('waiting');
+    expect(run(submitted, back)).toBe(submitted);
+  });
+
   it('changes nothing when it never showed', () => {
     expect(run(waiting, { type: 'check', shown: false, heldFocus: false })).toBe(waiting);
   });

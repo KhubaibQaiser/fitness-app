@@ -192,7 +192,7 @@ const signInWithNewPassword = (s: AuthState, fine: boolean): AuthState => ({
 });
 
 export const authMayLeave = (s: AuthState): boolean =>
-  s.phase === 'idle' || (s.phase === 'waiting' && s.checking);
+  s.phase === 'idle' || (s.phase === 'waiting' && s.checking && !s.resending);
 
 export const authReduce = (s: AuthState, a: AuthAction): AuthState => {
   // A late answer for a content the coach has left changes nothing.
