@@ -1,20 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError, type PlanDiffEntry } from '@gymos/contracts';
-import { applyFailure, diffRows, saveFailure, settleApply } from './check-in-outcomes';
+import {
+  alreadyCompletedFailure,
+  applyFailure,
+  diffRows,
+  mayBeSaved,
+  saveFailure,
+  settleApply,
+} from './check-in-outcomes';
 
 describe('a save that failed (design 5.12)', () => {
   it('offline when pressed', () => {
-    expect(saveFailure(new TypeError('Failed to fetch'), 'form', true)).toEqual({
+    expect(saveFailure(null, 'form', true)).toEqual({
       title: "You're offline.",
       sentence: 'Nothing was lost. Try again when you are back online.',
     });
   });
 
-  it('the connection dropped', () => {
-    expect(saveFailure(new TypeError('Failed to fetch'), 'form', false)).toEqual({
-      title: "The check-in wasn't saved.",
-      sentence: 'The connection dropped. Everything you entered is still here.',
-    });
+  it.each([
+    ['the connection dropped', new TypeError('Failed to fetch')],
+    ['the time ran out', new DOMException('signal timed out', 'TimeoutError')],
+    ['a gateway answered 502', new ApiError(502, 'UNKNOWN', 'Bad Gateway')],
+    ['a gateway answered 504', new ApiError(504, 'UNKNOWN', 'Gateway Timeout')],
+  ])('no answer (%s): it may be saved, on the form and on Edit inputs (O577)', (_name, error) => {
+    for (const mode of ['form', 'edit'] as const)
+      expect(saveFailure(error, mode, false)).toEqual({
+        title: "The server didn't answer.",
+        sentence: 'The check-in may be saved.',
+      });
   });
 
   it("the server refused it: the server's title, and the reason on the form", () => {
@@ -31,10 +44,47 @@ describe('a save that failed (design 5.12)', () => {
     });
   });
 
-  it('any other server answer keeps the input and says the save did not happen', () => {
-    expect(saveFailure(new ApiError(500, 'INTERNAL', 'Internal error'), 'form', false)).toEqual({
+  it.each([500, 503])('a %i says what went wrong and that it may be saved (O587)', (status) => {
+    for (const mode of ['form', 'edit'] as const)
+      expect(saveFailure(new ApiError(status, 'INTERNAL', 'Internal error'), mode, false)).toEqual({
+        title: 'Something went wrong on the server.',
+        sentence: 'The check-in may be saved.',
+      });
+  });
+
+  it('another refusal keeps the input and says the save did not happen', () => {
+    expect(saveFailure(new ApiError(429, 'TOO_MANY', 'x'), 'form', false)).toEqual({
       title: "The check-in wasn't saved.",
       sentence: "The server didn't save it. Everything you entered is still here.",
+    });
+  });
+
+  describe('after a save that may be saved (O587)', () => {
+    const lost = saveFailure(new TypeError('Failed to fetch'), 'form', false);
+
+    it.each([
+      ['a 401', new ApiError(401, 'AUTH_REQUIRED', 'x'), false],
+      ['a 429', new ApiError(429, 'TOO_MANY', 'x'), false],
+      ['a press while offline', null, true],
+    ])('%s keeps those words', (_name, error, offline) => {
+      expect(saveFailure(error, 'form', offline, lost)).toEqual(lost);
+      expect(saveFailure(error, 'form', offline, alreadyCompletedFailure('d1'))).toEqual(
+        alreadyCompletedFailure('d1'),
+      );
+    });
+
+    it('a 422 shows its reason, and a new 500 its own words', () => {
+      const refused = new ApiError(422, 'X', 'Check-in cannot be completed');
+      expect(saveFailure(refused, 'form', false, lost).title).toBe('Check-in cannot be completed');
+      expect(saveFailure(new ApiError(500, 'INTERNAL', 'x'), 'form', false, lost).title).toBe(
+        'Something went wrong on the server.',
+      );
+    });
+
+    it('a refusal before it does not stick', () => {
+      const refused = saveFailure(new ApiError(429, 'TOO_MANY', 'x'), 'form', false);
+      expect(mayBeSaved(refused)).toBe(false);
+      expect(mayBeSaved(lost)).toBe(true);
     });
   });
 });
@@ -46,8 +96,30 @@ describe('Apply (design 5.16)', () => {
     ).toBe(
       'Monthly plan generation quota exceeded. The verdict is saved and the plan is unchanged.',
     );
-    expect(applyFailure(new TypeError('Failed to fetch'))).toBe(
+    expect(applyFailure(new ApiError(404, 'NOT_FOUND', 'x'))).toBe(
       'Adjustment generation failed. The verdict is saved and the plan is unchanged.',
+    );
+  });
+
+  it.each([500, 503])('a %i: a new draft may be ready (O587)', (status) => {
+    expect(applyFailure(new ApiError(status, 'INTERNAL', 'x'))).toBe(
+      'Something went wrong on the server. A new draft may be ready. Look at the plan before you try again.',
+    );
+  });
+
+  it.each([401, 429])('a %i after a lost Apply keeps those words (O587)', (status) => {
+    const lost = applyFailure(new TypeError('Failed to fetch'));
+    expect(applyFailure(new ApiError(status, 'X', 'x'), lost)).toBe(lost);
+  });
+
+  it.each([
+    ['the connection dropped', new TypeError('Failed to fetch')],
+    ['the time ran out', new DOMException('signal timed out', 'TimeoutError')],
+    ['a gateway answered 502', new ApiError(502, 'UNKNOWN', 'Bad Gateway')],
+    ['a gateway answered 504', new ApiError(504, 'UNKNOWN', 'Gateway Timeout')],
+  ])('no answer (%s): a new draft may be ready (O577)', (_name, error) => {
+    expect(applyFailure(error)).toBe(
+      "The server didn't answer. A new draft may be ready. Look at the plan before you try again.",
     );
   });
 
