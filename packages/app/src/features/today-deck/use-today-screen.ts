@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, type ComponentRef, type RefObject } from 'react';
+import type { ScrollView } from 'react-native';
 import { useGlassAccessibility } from '@gymos/platform';
 import { glassDeckLook, useGdColors } from '@gymos/ui';
 import { useInBrowser } from '../../components/use-in-browser';
@@ -34,21 +35,30 @@ export const useTodayScreen = () => {
   // The server does not know the window: the screen draws after hydration, and at once on a client navigation.
   const mounted = useInBrowser();
 
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrollBy = (by: number) => {
+    const node: unknown = scroller.current?.getScrollableNode();
+    if (node instanceof HTMLElement) node.scrollTop += by;
+  };
   const light = useRef<ViewHandle>(null);
   const skipButton = useRef<ViewHandle>(null);
   const goButton = useRef<ViewHandle>(null);
   const { el: ringEl, text: ringText } = useRingFlight(m.ring, m.reduced, m.onRingLanded);
 
+  const hero = m.mode === 'cleared' && m.ring.at === 'hero';
+  const scrolls = !hero && !m.failed && m.layout.minHeight > m.layout.height;
+
   useTodayKeys({
     // Not while the panel from sign-in is still becoming the top card (auth design.md 7.9).
     enabled: m.mode === 'deck' && !m.busy && !flying,
+    scroll: scrolls ? scrollBy : null,
     act: m.act,
     skip: () => m.skip(),
     back: m.back,
   });
 
   const visible = m.visibleClients;
-  const heroVeil = useHeroVeil(m.mode === 'cleared' && m.ring.at === 'hero');
+  const heroVeil = useHeroVeil(hero);
   const order = useMemo(
     () => (visible === null ? [] : [...visible.map((c) => c.id), MORE_KEY]),
     [visible],
@@ -64,6 +74,7 @@ export const useTodayScreen = () => {
 
   return {
     ...m,
+    scrolls,
     look,
     c,
     mounted,
@@ -77,7 +88,7 @@ export const useTodayScreen = () => {
     date: mounted
       ? new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
       : '',
-    refs: { light, skipButton, goButton, ringEl, ringText },
+    refs: { scroller, light, skipButton, goButton, ringEl, ringText },
     dom: {
       light: asDom(light),
       skipButton: asDom(skipButton),

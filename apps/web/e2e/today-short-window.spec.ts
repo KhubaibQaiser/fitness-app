@@ -20,16 +20,17 @@ const flagged = {
     moreFlags: 0,
   },
 };
-const byPath: Readonly<Record<string, object>> = {
-  ...answers,
-  '/v1/today': {
-    groups: { redFlags: [flagged], plansBlocked: [], overdue: [], dueToday: [], drafts: [] },
-    nextDueOn: null,
-    week: { done: 3, total: 9 },
-  },
-};
+const byPath: Readonly<Record<string, object>> = answers;
+const todayOf = (redFlags: readonly object[]) => ({
+  groups: { redFlags, plansBlocked: [], overdue: [], dueToday: [], drafts: [] },
+  nextDueOn: null,
+  week: { done: 3, total: 9 },
+});
 
-const openToday = async (page: Page, width: number, height: number) => {
+const SECOND = 'Demo client two';
+const second = { ...flagged, clientId: 'demo-2', clientName: SECOND };
+
+const openToday = async (page: Page, width: number, height: number, clients = [flagged]) => {
   const now = Math.floor(Date.now() / 1000);
   await page.setViewportSize({ width, height });
   await page
@@ -38,7 +39,8 @@ const openToday = async (page: Page, width: number, height: number) => {
       { name: 'gymos_hint', value: `${now + 900}.${now + 86_400}`, url: 'http://127.0.0.1:3000' },
     ]);
   await page.route('**/v1/**', (route) => {
-    const json = byPath[new URL(route.request().url()).pathname];
+    const { pathname } = new URL(route.request().url());
+    const json = pathname === '/v1/today' ? todayOf(clients) : byPath[pathname];
     return json === undefined
       ? route.fulfill({ status: 404, json: { error: 'not in this test' } })
       : route.fulfill({ json });
@@ -179,4 +181,47 @@ test('a finger on the card scrolls a short window and does not skip the client',
   ).toBeVisible();
   await expect(page.getByRole('button', { name: 'Review check-in' })).toBeVisible();
   await page.close();
+});
+
+const scrollTop = (page: Page) => page.locator('[data-gd-scroll]').evaluate((el) => el.scrollTop);
+
+const expectOnTop = (page: Page, name: string) =>
+  expect(
+    page.getByRole('button', { name: new RegExp(`for ${name}$`), disabled: false }),
+  ).toHaveCount(1);
+
+test('Down and Up scroll at 200% zoom and only Skip skips (#700)', async ({ page }) => {
+  await openToday(page, 720, 450, [flagged, second]);
+  await expectOnTop(page, NAME);
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => scrollTop(page)).toBeGreaterThan(0);
+  await expectOnTop(page, NAME);
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(() => scrollTop(page)).toBe(0);
+  await expectOnTop(page, NAME);
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await expectOnTop(page, SECOND);
+});
+
+test('a mouse drag up on the card scrolls at 200% zoom and does not skip (#700)', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openToday(page, 720, 450, [flagged, second]);
+  await expectOnTop(page, NAME);
+  await page.mouse.move(360, 330);
+  await page.mouse.down();
+  await page.mouse.move(360, 130, { steps: 10 });
+  await page.mouse.up();
+  await expect.poll(() => scrollTop(page)).toBe(200);
+  await expectOnTop(page, NAME);
+});
+
+test('Up still skips and Down steps back where Today does not scroll', async ({ page }) => {
+  await openToday(page, 390, 844, [flagged, second]);
+  await expectOnTop(page, NAME);
+  await page.keyboard.press('ArrowUp');
+  await expectOnTop(page, SECOND);
+  await page.keyboard.press('ArrowDown');
+  await expectOnTop(page, NAME);
 });

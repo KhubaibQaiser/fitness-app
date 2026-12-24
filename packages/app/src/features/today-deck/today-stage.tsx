@@ -108,6 +108,7 @@ export const TodayStage = ({ m }: { m: TodayScreenModel }) => {
                 nudged: m.nudged,
                 reduced,
                 busy: m.busy,
+                scrolls: m.scrolls,
                 ring: m.dom.ringEl,
                 light: m.dom.light,
                 skipButton: m.dom.skipButton,

@@ -152,6 +152,7 @@ beforeAll(async () => {
 let unmount: () => void = () => undefined;
 afterEach(() => {
   act(() => unmount());
+  Object.assign(dims, { width: 390, height: 844 });
   vi.useRealTimers();
   vi.restoreAllMocks();
   push.mockClear();
@@ -431,6 +432,70 @@ describe('Glass Deck Today', () => {
     expect(thrown(host)).toBe(1);
     tick(1500);
     expect(cardsOf(host, 44)).toBe(1);
+    expect(leftovers(host)).toEqual({ moved: 0, stamps: 0 });
+  });
+
+  const onTop = (host: HTMLElement, n: number) =>
+    host.querySelector(`[aria-label$="for Demo client ${n}"]:not([disabled])`) !== null;
+  const press = (key: string) => {
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key })));
+  };
+
+  it('a window that scrolls scrolls with Up and Down, and only Skip skips (#700)', () => {
+    vi.useFakeTimers();
+    Object.assign(dims, { width: 720, height: 450 });
+    api.today = query(today([61, 62, 63].map((n) => overdue(n, 70 - n))));
+    const host = mount();
+    tick(1000);
+    const scroller = host.querySelector('[data-gd-scroll]');
+    for (const [key, top] of [
+      ['ArrowDown', 40],
+      ['ArrowDown', 80],
+      ['ArrowUp', 40],
+    ] as const) {
+      press(key);
+      tick(1500);
+      expect(scroller?.scrollTop).toBe(top);
+      expect(onTop(host, 61)).toBe(true);
+    }
+    act(() =>
+      host
+        .querySelector<HTMLElement>(
+          '[aria-label="Skip: send this client to the back of the queue"]',
+        )
+        ?.click(),
+    );
+    tick(1500);
+    expect(onTop(host, 62)).toBe(true);
+  });
+
+  it.each([
+    ['straight up', 0],
+    ['sideways first, then up', 40],
+  ])('a mouse drag %s never skips in a window that scrolls (#700)', (_, side) => {
+    vi.useFakeTimers();
+    Object.assign(dims, { width: 720, height: 450 });
+    api.today = query(today([64, 65, 66].map((n) => overdue(n, 70 - n))));
+    const host = mount();
+    tick(1000);
+    const grip = host.querySelector('[aria-label$="for Demo client 64"]:not([disabled])')
+      ?.parentElement?.parentElement;
+    const scroller = host.querySelector('[data-gd-scroll]');
+    if (!grip || !scroller) throw new Error('no top card or scroller');
+    const fire = (type: string, x: number, y: number) =>
+      act(() => {
+        grip.dispatchEvent(
+          new MouseEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y }),
+        );
+      });
+    fire('pointerdown', 200, 400);
+    if (side > 0) fire('pointermove', 200 + side, 400);
+    for (const y of [380, 330, 280, 230]) fire('pointermove', 200 + side, y);
+    expect(leftovers(host).stamps).toBe(0);
+    fire('pointerup', 200 + side, 230);
+    expect(scroller.scrollTop).toBe(side > 0 ? 0 : 170);
+    tick(1500);
+    expect(onTop(host, 64)).toBe(true);
     expect(leftovers(host)).toEqual({ moved: 0, stamps: 0 });
   });
 

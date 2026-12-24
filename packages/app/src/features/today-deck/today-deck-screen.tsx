@@ -22,17 +22,16 @@ const HIDDEN = {
  */
 export const TodayDeckScreen = () => {
   const m = useTodayScreen();
-  const { height, minHeight, phone } = m.layout;
-  const hero = m.mode === 'cleared' && m.ring.at === 'hero';
-  const scrolls = !hero && !m.failed && minHeight > height;
+  const { minHeight, phone } = m.layout;
   return (
     <View style={{ flex: 1, minHeight: '100%' as never, overflow: 'hidden' }}>
       <GlassDeckSky />
       {m.mounted ? (
         <GdScreenScroll
+          ref={m.refs.scroller}
           foot="none"
           contentContainerStyle={{
-            height: scrolls ? minHeight : '100%',
+            height: m.scrolls ? minHeight : '100%',
             overflow: 'hidden',
           }}
         >
