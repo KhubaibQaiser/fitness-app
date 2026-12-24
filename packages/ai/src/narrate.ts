@@ -37,6 +37,9 @@ export type NarrateOptions = {
 };
 
 const MAX_RETRIES = 2;
+const CALL_TIMEOUT_MS = 60_000;
+
+export const NARRATE_MAX_MS = (MAX_RETRIES + 1) * CALL_TIMEOUT_MS;
 
 /**
  * Layer-3 dispatcher. `fallback` is instant and always available; `local` /
@@ -220,7 +223,7 @@ const callOpenAiCompatible = async (
       },
       temperature: 0.4,
     }),
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`llm http ${response.status}`);
   const body = (await response.json()) as {
