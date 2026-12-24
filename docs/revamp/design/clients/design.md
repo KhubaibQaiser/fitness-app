@@ -597,16 +597,17 @@ Smaller points: the file's chart test (a change figure exists) is a stand-in for
 
 ## 11. What was left out, and why
 
-| Left out                                                                                              | Why                                                                    |
-| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Client photos, tags, favourites, pins, bulk actions, an archive view, last message, snooze            | Not in the database (ruling O178)                                      |
-| The Mine / All coaches switch                                                                         | One coach for now (ruling O179)                                        |
-| The S03 spec's table columns, row hover quick actions (Check-in, Log vitals), five of the seven sorts | Too many numbers; one thing in focus (the designer, kept by the owner) |
-| Red flag and Overdue as their own chips                                                               | Both lead "Needs you" in the default order                             |
-| Group headers by status                                                                               | They would say the chips' counts twice                                 |
-| A card per row, a blur per row                                                                        | The rejected board look; cost                                          |
-| A still of Today behind the Today dock item                                                           | Stand-in only                                                          |
-| Adding the typed name to the list after "Start intake"                                                | Stand-in only                                                          |
+| Left out                                                                                              | Why                                                                                                        |
+| ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Client photos, tags, favourites, pins, bulk actions, last message, snooze                             | Not in the database (ruling O178)                                                                          |
+| An archive view                                                                                       | Archived status is in the database (`packages/db/src/schema/enums.ts:20`); left out because of ruling O682 |
+| The Mine / All coaches switch                                                                         | One coach for now (ruling O179)                                                                            |
+| The S03 spec's table columns, row hover quick actions (Check-in, Log vitals), five of the seven sorts | Too many numbers; one thing in focus (the designer, kept by the owner)                                     |
+| Red flag and Overdue as their own chips                                                               | Both lead "Needs you" in the default order                                                                 |
+| Group headers by status                                                                               | They would say the chips' counts twice                                                                     |
+| A card per row, a blur per row                                                                        | The rejected board look; cost                                                                              |
+| A still of Today behind the Today dock item                                                           | Stand-in only                                                                                              |
+| Adding the typed name to the list after "Start intake"                                                | Stand-in only                                                                                              |
 
 ## 12. His words, and the rulings this design records
 

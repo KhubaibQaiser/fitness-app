@@ -74,6 +74,8 @@ Unique keys: `(issuer, subject)`, so one identity belongs to one user, and `(use
 | The Google account's email changes later                      | Nothing breaks: the link is by `subject`. The GymOS email stays as it is.                                                                                                                                                                                                                                                  |
 | The button is pressed twice, or in two tabs                   | The pending step lives in one HttpOnly cookie that lasts 10 minutes and is tied to `state`. A second return with a used `state` is refused.                                                                                                                                                                                |
 
+> **Proposed, 2026-12-24 (not accepted).** One coach account belongs to one gym (ruling O669), so the row "A coach in two gyms" falls away, and with it the gym switcher (ADR-0029 T8b). T8a stays as built.
+
 ### 5. "Remember my email"
 
 The owner's decision: build it, **unticked by default**, kept in this device's local storage (4), with the words **"Remember my email"** and the forget link **"Not you?"** (6).
