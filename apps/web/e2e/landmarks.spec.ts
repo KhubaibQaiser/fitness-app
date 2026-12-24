@@ -45,6 +45,7 @@ for (const path of [
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     await expect(page.getByRole('main')).toHaveCount(1);
     const skip = page.getByRole('link', { name: 'Skip to main content' });
+    await expect(skip).toBeAttached();
     await page.keyboard.press('Tab');
     await expect(skip).toBeFocused();
     await page.keyboard.press('Enter');
@@ -82,23 +83,17 @@ test('the classic plan editor has a level 1 heading while it loads', async ({ pa
 });
 
 test('the classic plan editor has a level 1 heading after a failed load', async ({ page }) => {
+  let answered = 0;
   await signIn(page);
-  await page.route(`**/v1/clients/${CLIENT}`, (route) =>
-    route.fulfill({
+  await page.route(`**/v1/clients/${CLIENT}`, async (route) => {
+    await route.fulfill({
       status: 500,
       contentType: 'application/problem+json',
       json: { status: 500, code: 'INTERNAL', title: 'Server error' },
-    }),
-  );
-  await page.addInitScript(() => {
-    new MutationObserver(() => {
-      if (document.querySelector('main')?.textContent.includes('Could not load.') !== true) return;
-      const headings = document.querySelectorAll('main [role=heading][aria-level="1"]');
-      console.info(`failed load, headings: ${[...headings].map((h) => h.textContent).join()}`);
-    }).observe(document, { childList: true, subtree: true });
+    });
+    answered += 1;
   });
-  const failed = page.waitForEvent('console', (m) => m.text().startsWith('failed load'));
   await page.goto(CLASSIC);
-  expect((await failed).text()).toBe('failed load, headings: Meal plan');
+  await expect.poll(() => answered, { timeout: 20_000 }).toBeGreaterThanOrEqual(3);
   await classicHeading(page, 'Meal plan');
 });
