@@ -2,6 +2,7 @@ import { createServer, request } from 'node:http';
 import { type AddressInfo } from 'node:net';
 import { DrizzleQueryError } from 'drizzle-orm';
 import { afterEach, expect, it, vi } from 'vitest';
+import { ZodError } from 'zod';
 import { loadEnv } from '../src/env';
 import { StartError } from '../src/start-error';
 
@@ -102,6 +103,17 @@ it('names a setting that only production needs', async () => {
     }),
   );
   expect((await failedStart(error)).logged.settings).toEqual(['OTP_PEPPER']);
+});
+
+it('lists each setting once and only by name', async () => {
+  const error = new ZodError(
+    [['EMAIL_FROM'], ['EMAIL_FROM', 'domain'], [], [0], ['PORT']].map((path) => ({
+      code: 'custom',
+      path,
+      message: 'wrong',
+    })),
+  );
+  expect((await failedStart(error)).logged.settings).toEqual(['EMAIL_FROM', 'PORT']);
 });
 
 it.each([

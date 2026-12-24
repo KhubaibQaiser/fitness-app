@@ -8,7 +8,7 @@ export type ApiErrorFields = {
   status?: number;
   job?: string;
   note?: string;
-  settings?: (PropertyKey | undefined)[];
+  settings?: string[];
 };
 
 const MAX_ERRORS = 10;

@@ -5,6 +5,10 @@ import { problemWithoutContext } from './problems';
 import { StartError } from './start-error';
 import { GET } from './vercel';
 
+const settingNames = ({ issues }: ZodError): string[] => [
+  ...new Set(issues.map(({ path }) => path[0]).filter((name) => typeof name === 'string')),
+];
+
 const describeDatabaseUrl = (raw: string | undefined): string => {
   if (!raw) return 'DATABASE_URL is not set';
   return URL.canParse(raw) ? 'DATABASE_URL is a valid URL' : 'DATABASE_URL is not a valid URL';
@@ -23,9 +27,7 @@ export default getRequestListener(GET, {
         source: 'start',
         status: response.status,
         note: describeDatabaseUrl(process.env.DATABASE_URL),
-        ...(error.cause instanceof ZodError
-          ? { settings: error.cause.issues.map((issue) => issue.path[0]) }
-          : {}),
+        ...(error.cause instanceof ZodError ? { settings: settingNames(error.cause) } : {}),
       });
     } else {
       logApiError(error, { source: 'outside_app', status: response.status });
