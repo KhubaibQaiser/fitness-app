@@ -27,8 +27,7 @@ export const ignoredKey = (e: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKe
 };
 
 /**
- * The deck's keys (design.md 6.2): Right arrow or Enter takes the action, Up skips, Down steps back;
- * where the screen scrolls (3.6), Up and Down scroll it.
+ * The deck's keys (design.md 6.2): Right arrow or Enter takes the action, Up skips, Down steps back.
  * Enter on a focused button stays that button's.
  */
 export const useTodayKeys = (keys: TodayKeys) => {
