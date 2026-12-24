@@ -222,6 +222,17 @@ describe('a weight entered for an earlier day that has one already (O652)', () =
     ]);
   });
 
+  it('stays on its day where the clock skips midnight', async () => {
+    const client = await clientIn('Asia/Beirut');
+    await client.weighAt('2026-03-29T21:30:00Z', 90);
+    await client.weighOn('2026-03-29', 80);
+    expect(await client.current()).toBe(90);
+    expect(await client.days()).toEqual([
+      ['2026-03-30', 90],
+      ['2026-03-29', 80],
+    ]);
+  });
+
   it('does not follow a reading that was replaced', async () => {
     const client = await clientIn('Asia/Karachi');
     const wrong = await client.weighAt('2026-03-16T18:00:00Z', 90);
@@ -234,6 +245,57 @@ describe('a weight entered for an earlier day that has one already (O652)', () =
       replacesId: wrong.id,
     });
     expect(await measuredAtForClient(db, client.id, '2026-03-16')).toBe('2026-03-16T07:00:00.000Z');
+  });
+});
+
+describe('a check-in weight entered last for its day (O652)', () => {
+  const evening = [
+    ['Asia/Karachi', '2026-03-16T14:00:00.123456Z'],
+    ['America/New_York', '2026-03-16T23:00:00.123456Z'],
+  ] as const;
+
+  it.each(evening)('is current after a weight that evening in %s', async (timezone, at) => {
+    const client = await clientIn(timezone);
+    await client.weighAt(at, 90);
+    await client.checkIn(80);
+    expect(await client.current()).toBe(80);
+    expect(await client.days()).toEqual([
+      ['2026-03-16', 80],
+      ['2026-03-16', 90],
+    ]);
+  });
+
+  it.each(evening)('is current after an edit of the weight in %s', async (timezone, at) => {
+    const client = await clientIn(timezone);
+    const checkInId = await client.checkIn(90);
+    await client.weighAt(at, 80);
+    await client.edit(checkInId, 90, 'a note');
+    expect(await client.current()).toBe(80);
+    await client.edit(checkInId, 85, 'corrected');
+    expect(await client.current()).toBe(85);
+    await client.edit(checkInId, 85, 'another note');
+    expect(await client.current()).toBe(85);
+  });
+
+  it.each(['Asia/Karachi', 'America/New_York'])(
+    'is current after a weight entered for the day in %s',
+    async (timezone) => {
+      const client = await clientIn(timezone);
+      await client.weighOn('2026-03-16', 90);
+      const checkInId = await client.checkIn(80);
+      expect(await client.current()).toBe(80);
+      await client.weighOn('2026-03-16', 70);
+      await client.edit(checkInId, 85, 'corrected');
+      expect(await client.current()).toBe(85);
+    },
+  );
+
+  it('leaves the weight of a later day alone', async () => {
+    const client = await clientIn('Asia/Karachi');
+    await client.weighAt('2026-03-16T19:00:00Z', 90);
+    const checkInId = await client.checkIn(80);
+    await client.edit(checkInId, 85, 'corrected');
+    expect(await client.current()).toBe(90);
   });
 });
 
