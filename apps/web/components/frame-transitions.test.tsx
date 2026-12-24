@@ -128,8 +128,7 @@ describe('the frames enter and exit by the navigation type (O400)', () => {
     expect(host.children).toHaveLength(1);
     const outer = host.firstElementChild;
     expect(props(outer)).toEqual({ enter: nav.BY_TYPE, exit: nav.BY_TYPE, default: 'none' });
-    // The sky, the skip link and the panel all sit under it.
-    expect(outer?.querySelector('.gymos-skip-link')).not.toBeNull();
+    expect(outer?.querySelector('[role=main]')).not.toBeNull();
     const inner = outer?.querySelectorAll('vt-mark');
     expect(inner).toHaveLength(1);
     expect(props(inner?.[0])).toEqual({ default: nav.BY_TYPE });

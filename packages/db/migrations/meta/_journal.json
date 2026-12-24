@@ -162,6 +162,13 @@
       "when": 1788200000000,
       "tag": "0022_food_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1788300000000,
+      "tag": "0023_time_limits",
+      "breakpoints": true
     }
   ]
 }

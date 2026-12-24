@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { inspect } from 'node:util';
 import { PGlite } from '@electric-sql/pglite';
-import { eq, sql } from 'drizzle-orm';
+import { DrizzleQueryError, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -244,9 +244,149 @@ describe('the size of a request without sign-in', () => {
     expect(longest.length).toBeLessThan(LIMIT / 2);
   });
 
-  it('does not limit a signed-in request', async () => {
+  it('does not apply to a signed-in request', async () => {
     const res = await createClient(first, { name: 'Large', sex: 'F', extra: 'x'.repeat(LIMIT) });
     expect(res.status).toBe(200);
+  });
+});
+
+describe('the size of a signed-in request', () => {
+  const MAX_SIGNATURE = 2_000_000;
+
+  it('has room for the largest signature and the longest food rules', async () => {
+    const body = JSON.stringify({
+      client: {
+        name: '\u0635'.repeat(120),
+        sex: 'F',
+        heightCm: 165,
+        activityLevel: 'LIGHT',
+        intake: {
+          signaturePngBase64: 'A'.repeat(MAX_SIGNATURE),
+          signedAt: new Date().toISOString(),
+        },
+      },
+      vitals: { weightKg: 70 },
+      goal: { preset: 'LOSE', rate: 'STANDARD', startWeightKg: 70, targetWeightKg: 65 },
+      dietary: Array.from({ length: 50 }, () => ({
+        kind: 'DISLIKE',
+        code: 'x'.repeat(80),
+        note: '\u0635'.repeat(500),
+      })),
+    });
+    const res = await app.request('/v1/clients/onboard', {
+      method: 'POST',
+      headers: {
+        ...JSON_TYPE,
+        authorization: `Bearer ${first}`,
+        'content-length': String(Buffer.byteLength(body)),
+      },
+      body,
+    });
+    expect(res.status).toBe(422);
+    expect(await res.text()).not.toContain('signaturePngBase64');
+  });
+
+  it('is decided from the stated length, before the body is read', async () => {
+    const pull = vi.fn();
+    const res = await app.request('/v1/clients', {
+      method: 'POST',
+      headers: {
+        ...JSON_TYPE,
+        authorization: `Bearer ${first}`,
+        'content-length': String(MAX_SIGNATURE * 1.5),
+      },
+      body: new ReadableStream({ pull }, { highWaterMark: 0 }),
+      duplex: 'half',
+    } as RequestInit);
+    expect(res.status).toBe(413);
+    expect(await res.json()).toMatchObject({ status: 413, code: 'BODY_TOO_LARGE' });
+    expect(pull).not.toHaveBeenCalled();
+  });
+
+  it('is counted while reading when no length is stated', async () => {
+    const res = await createClient(first, { name: 'x'.repeat(MAX_SIGNATURE * 1.5), sex: 'F' });
+    expect(res.status).toBe(413);
+  });
+});
+
+describe('the site a request comes from', () => {
+  const send = (route: string, site?: string) =>
+    app.request(route, {
+      method: 'POST',
+      headers: { ...JSON_TYPE, ...(site === undefined ? {} : { 'sec-fetch-site': site }) },
+      body: '{}',
+    });
+  const routes = [...PUBLIC_PATHS].filter((route) => route.startsWith('/v1/auth/'));
+
+  it.each(routes)('is checked: %s', async (route) => {
+    for (const site of ['cross-site', 'same-site']) {
+      const res = await send(route, site);
+      expect(res.status).toBe(403);
+      expect(res.headers.getSetCookie()).toEqual([]);
+      expect(await res.json()).toMatchObject({ code: 'CROSS_SITE_BLOCKED' });
+    }
+  });
+
+  it.each(routes)('may be the app, a typed address or a phone: %s', async (route) => {
+    for (const site of ['same-origin', 'none', undefined]) {
+      expect((await send(route, site)).status).not.toBe(403);
+    }
+  });
+
+  it('is not asked of a read of the public settings', async () => {
+    const res = await app.request('/v1/config/public', {
+      headers: { 'sec-fetch-site': 'cross-site' },
+    });
+    expect(res.status).toBe(200);
+  });
+});
+
+describe('the readiness check', () => {
+  const ready = async (execute: () => Promise<unknown>) => {
+    const lines = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const probe = buildApp({
+      db: { execute } as unknown as Db,
+      manifest,
+      env: {
+        JWT_ACCESS_SECRET: 'a-test-jwt-access-secret-that-is-long-enough',
+        AI_MODE: 'fallback',
+      },
+    });
+    return { res: await probe.request('/health/ready'), lines };
+  };
+
+  it('logs why the database is not ready, without its address, user or password', async () => {
+    const planted = ['planted-host.example', 'planted-user', 'planted-password'];
+    const [host, user, password] = planted;
+    const cause = Object.assign(
+      new Error(`connect ECONNREFUSED postgres://${user}:${password}@${host}:5432/app`),
+      { code: 'ECONNREFUSED', address: host, hostname: host, user, password },
+    );
+    const { res, lines } = await ready(() =>
+      Promise.reject(new DrizzleQueryError('select 1', [password], cause)),
+    );
+    expect(res.status).toBe(500);
+    const answer = await res.text();
+    expect(JSON.parse(answer)).toMatchObject({ code: 'NOT_READY' });
+    expect(lineOf(lines.mock.calls)).toMatchObject({
+      source: 'request',
+      requestId: res.headers.get('x-request-id'),
+      method: 'GET',
+      route: '/health/ready',
+      status: 500,
+      errors: [{ name: 'DrizzleQueryError' }, { code: 'ECONNREFUSED' }],
+    });
+    const logged = inspect(lines.mock.calls, { depth: Infinity, showHidden: true });
+    for (const value of planted) {
+      expect(logged).not.toContain(value);
+      expect(answer).not.toContain(value);
+    }
+  });
+
+  it('logs nothing when the database answers', async () => {
+    const { res, lines } = await ready(() => Promise.resolve([]));
+    expect(res.status).toBe(200);
+    expect(lines).not.toHaveBeenCalled();
   });
 });
 

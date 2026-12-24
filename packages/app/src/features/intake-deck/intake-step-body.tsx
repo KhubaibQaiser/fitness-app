@@ -3,22 +3,14 @@
 import { useId, useState } from 'react';
 import { GdAccordion } from '../../glass-deck/gd-accordion/gd-accordion';
 import { GdHeightField } from '../../glass-deck/gd-height-field';
-import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { IntakeActivity } from './intake-activity';
 import { NUMBER_REFUSED, rowLine } from './intake-create';
 import { IntakeField } from './intake-field';
 import { IntakeFieldError } from './intake-field-error';
-import { switchHeightUnit } from './intake-height-unit';
 import { checkedIntakeHeight } from './intake-numbers';
-import { pickOption } from './intake-pick';
 import { INTAKE_MEASURES } from './intake-values';
 import type { IntakeModel } from './use-intake-screen';
-
-const UNITS = [
-  { id: 'cm', label: 'cm' },
-  { id: 'ft_in', label: 'ft, in' },
-] as const;
 
 const SIZES = [
   ['height', 'Height'],
@@ -35,7 +27,7 @@ export const IntakeStepBody = ({ m }: { m: IntakeModel }) => {
     m.errors,
     SIZES.filter(([id]) => isRefused(id)),
   );
-  const inchesWrong = checkedIntakeHeight(v).bad[0] === 'inches';
+  const inchesWrong = checkedIntakeHeight(v, m.prefs).bad[0] === 'inches';
   const heightGroup = {
     invalid: m.errors.height !== undefined,
     lineId: isRefused('height') ? sizeLine : heightLine,
@@ -45,29 +37,9 @@ export const IntakeStepBody = ({ m }: { m: IntakeModel }) => {
   const length = m.prefs.length;
   return (
     <>
-      <GdWellSection
-        icon="scale"
-        title="Height and weight"
-        action={
-          <span className="chw hu">
-            <GdSegmented
-              variant="section"
-              label="Height unit"
-              equal
-              buttonPadX={6}
-              labelSize={13}
-              items={UNITS}
-              value={v.heightUnit}
-              onChange={(id) => {
-                const unit = pickOption(UNITS, id);
-                if (unit !== undefined) m.choose(switchHeightUnit(v, unit), ['height']);
-              }}
-            />
-          </span>
-        }
-      >
+      <GdWellSection icon="scale" title="Height and weight">
         <span className="fg">
-          {v.heightUnit === 'cm' ? (
+          {m.prefs.height === 'cm' ? (
             <IntakeField
               m={m}
               id="intake-height"

@@ -192,6 +192,7 @@ Mid glass `g2`, radius 28, padding 12, a grid with an 8 px gap (Account 5.3). We
 | Height (ft and in) | "Height"         | "ft" and "in", one well | "Feet" / "Inches", in a group named "Height" | `numeric` / `decimal` | 5 ft 9 in           |
 | Daily calories     | "Daily calories" | "kcal"                  | ", in kcal"                                  | `numeric`             | 2200                |
 
+- When a unit changes on Account while Tools holds typed numbers, a typed weight and height are converted once to the new unit, to one decimal (80 kg to 176.4 lb, 6 ft 2 in to 188 cm). Untouched fields start at the numbers above in the new unit (Khubaib, 2026-12-24).
 - Every keystroke works the numbers out again (no button). A value that is not a number above 0 is checked when the field is left, and again on each keystroke while it is marked. Height goes from 100 to 305 cm, or from 3 ft 4 in to 8 ft 11.9 in: feet a whole number from 1 to 8, inches from 0 to 11.9, empty inches 0 (`lib/height-schema.ts`). The group's error line: shared 9.37, with these sentences:
 
 | Case                               | Sentence                                                                                    |
