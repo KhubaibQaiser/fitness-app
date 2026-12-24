@@ -770,7 +770,7 @@
                 "day": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 3
+                  "maximum": 7
                 },
                 "mealIndex": {
                   "type": "integer"
@@ -802,7 +802,7 @@
                 "day": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 3
+                  "maximum": 7
                 },
                 "mealIndex": {
                   "type": "integer"
@@ -1102,8 +1102,8 @@
                 "day": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 3,
-                  "description": "The option's number (1 to 3) within its meal."
+                  "maximum": 7,
+                  "description": "The option's number within its meal."
                 },
                 "mealIndex": {
                   "type": "integer"
@@ -1207,7 +1207,7 @@
           }
         },
         "required": ["plan", "items", "meals"],
-        "description": "Items ordered by option, meal and position; each meal has one to three options."
+        "description": "Items ordered by option, meal and position; each meal has one to three options, up to seven in an older plan."
       },
       "PlanDrift": {
         "type": "object",
@@ -1249,7 +1249,7 @@
                 "option": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 3
+                  "maximum": 7
                 },
                 "aboutKcal": {
                   "type": ["integer", "null"],
@@ -1314,7 +1314,7 @@
                 "day": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 3
+                  "maximum": 7
                 },
                 "mealIndex": {
                   "type": "integer"
@@ -1376,7 +1376,7 @@
                 "day": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 3
+                  "maximum": 7
                 },
                 "mealIndex": {
                   "type": "integer"
@@ -1424,7 +1424,7 @@
                 "option": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 3
+                  "maximum": 7
                 },
                 "slot": {
                   "type": "string"
@@ -5483,8 +5483,8 @@
                             "day": {
                               "type": "integer",
                               "minimum": 1,
-                              "maximum": 3,
-                              "description": "The option's number, 1 to 3."
+                              "maximum": 7,
+                              "description": "The option's number: one the meal holds, or the next one up to 3. A new one past 3 is refused with OPTION_LIMIT."
                             },
                             "mealIndex": {
                               "type": "integer",
@@ -5639,7 +5639,7 @@
                             "option": {
                               "type": "integer",
                               "minimum": 1,
-                              "maximum": 3
+                              "maximum": 7
                             },
                             "shown": {
                               "type": "array",
@@ -6022,11 +6022,11 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 3,
-              "description": "The option's number (1 to 3); the name is kept from when a plan had seven days."
+              "maximum": 7,
+              "description": "The option's number: one the meal holds, or the next one up to 3. The name is kept from when a plan had seven days."
             },
             "required": true,
-            "description": "The option's number (1 to 3); the name is kept from when a plan had seven days.",
+            "description": "The option's number: one the meal holds, or the next one up to 3. The name is kept from when a plan had seven days.",
             "name": "day",
             "in": "path"
           },

@@ -788,7 +788,7 @@ export type PatchError =
   | { code: 'ALLERGEN_CONFLICT'; foodId: string; allergen: string }
   | { code: 'FOOD_RULE_CONFLICT'; foodId: string; rule: ReligiousCode }
   | { code: 'DAY_NOT_FOUND'; day: number }
-  | { code: 'OPTION_LIMIT'; mealIndex: number }
+  | { code: 'OPTION_LIMIT'; mealIndex: number; option: number }
   | { code: 'OPTION_NOT_FOUND'; mealIndex: number; option: number }
   | { code: 'LAST_OPTION'; mealIndex: number; option: number }
   | { code: 'OPTION_GAP'; mealIndex: number; option: number }
@@ -905,6 +905,7 @@ export type RegenerateMealError =
   | { code: 'PLAN_NOT_EDITABLE'; status: string }
   | { code: 'MEAL_NOT_FOUND'; day: number; mealIndex: number }
   | { code: 'OPTION_GAP'; mealIndex: number; option: number }
+  | { code: 'OPTION_LIMIT'; mealIndex: number; option: number }
   | { code: 'SOLVER_FAILED'; error: SolverError }
   | { code: 'ALLERGEN_POSTCHECK_FAILED'; foodId: string; allergen: string };
 
@@ -920,7 +921,7 @@ export const regenerateMeal = async (
   manifest: TenantManifest,
   ai: AiConfig,
   planId: string,
-  /** The option's number (1 to 3), stored in the items' `day`. */
+  /** The option's number, stored in the items' `day`. */
   day: number,
   mealIndex: number,
   shown?: readonly ShownFood[],
@@ -944,8 +945,9 @@ export const regenerateMeal = async (
 
   // Options stay 1..k: only an existing option or the next one can be regenerated.
   const held = new Set(existing.items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day));
-  if (!held.has(day) && day > held.size + 1) {
-    return err({ code: 'OPTION_GAP', mealIndex, option: day });
+  if (!held.has(day)) {
+    if (day > held.size + 1) return err({ code: 'OPTION_GAP', mealIndex, option: day });
+    if (day > MAX_OPTIONS) return err({ code: 'OPTION_LIMIT', mealIndex, option: day });
   }
 
   const profile = await getActiveProfile(db, existing.plan.clientId);
@@ -1093,8 +1095,6 @@ export const regenerateMeal = async (
   return ok(updated);
 };
 
-export type AddOptionError = RegenerateMealError | { code: 'OPTION_LIMIT'; mealIndex: number };
-
 /**
  * Adds the next option to a meal: the solver fills it through the regenerate-meal path, so it gets
  * the same candidate pool, tolerance and allergen post-check. Refuses a fourth option.
@@ -1106,7 +1106,7 @@ export const addOption = async (
   ai: AiConfig,
   planId: string,
   mealIndex: number,
-): Promise<Result<PlanWithItems, AddOptionError>> => {
+): Promise<Result<PlanWithItems, RegenerateMealError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
   if (!isPlanEditable(existing.plan.status)) {
@@ -1114,7 +1114,6 @@ export const addOption = async (
   }
   const next =
     Math.max(0, ...existing.items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day)) + 1;
-  if (next > MAX_OPTIONS) return err({ code: 'OPTION_LIMIT', mealIndex });
   return regenerateMeal(db, principal, manifest, ai, planId, next, mealIndex);
 };
 

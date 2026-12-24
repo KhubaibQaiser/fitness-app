@@ -1,6 +1,12 @@
 import { ApiError, type PlanWithItems } from '@gymos/contracts';
 import { draftSaveFailure, unanswered } from './plan-deck-draft';
-import { isNetworkError, type PlanDeckMeal, type PlanDeckState } from './plan-deck-view';
+import {
+  andList,
+  isNetworkError,
+  MOST_OPTIONS,
+  type PlanDeckMeal,
+  type PlanDeckState,
+} from './plan-deck-view';
 
 type Shown = Extract<PlanDeckState, { kind: 'plan' }>;
 
@@ -36,10 +42,11 @@ export const removeWords = (meal: PlanDeckMeal, optionKey: string) => {
       ? ''
       : later.length === 1
         ? ` Option ${later.join()} becomes ${becomes.join()}.`
-        : ` Options ${later.join(' and ')} become ${becomes.join(' and ')}.`;
+        : ` Options ${andList(later)} become ${andList(becomes)}.`;
+  const again = letters.length - 1 < MOST_OPTIONS ? ' You can add one again later.' : '';
   return {
     title: `Remove ${meal.name} option ${option.letter}?`,
-    line: `${meal.name} will have ${optionCount(letters.length - 1)} left.${moves} You can add one again later.`,
+    line: `${meal.name} will have ${optionCount(letters.length - 1)} left.${moves}${again}`,
     removed: `${meal.name} option ${option.letter} removed.`,
   };
 };

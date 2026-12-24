@@ -1544,19 +1544,23 @@ describe('plan options through the API', () => {
     expect(optionsOf((await read(planId)).items, 2)).toEqual([1]);
   });
 
-  it('limits an option number to 1 to 3 in every body and parameter', async () => {
+  it('takes the option numbers a plan can hold, 1 to 7, and no others', async () => {
     const [item] = (await read(planId)).items;
     if (!item) throw new Error('no item');
     for (const op of [
-      { op: 'add', day: 4, mealIndex: 0, mealSlot: 'breakfast', foodId, portionGrams: 50 },
+      { op: 'add', day: 8, mealIndex: 0, mealSlot: 'breakfast', foodId, portionGrams: 50 },
       { op: 'apply-day-to-week', day: 4 },
-      { op: 'remove-option', mealIndex: 0, option: 4 },
+      { op: 'remove-option', mealIndex: 0, option: 8 },
       { op: 'add-option', mealIndex: 9 },
     ]) {
       expect((await patch(tokenCoach, planId, [op])).status, JSON.stringify(op)).toBe(422);
     }
-    const regen = await call(tokenCoach, `/v1/meal-plans/${planId}/days/4/meals/0/regenerate`, {});
+    const regen = await call(tokenCoach, `/v1/meal-plans/${planId}/days/8/meals/0/regenerate`, {});
     expect(regen.status).toBe(422);
+    const held = await patch(tokenCoach, planId, [
+      { op: 'remove-option', mealIndex: 0, option: 7 },
+    ]);
+    expect(await held.json()).toMatchObject({ code: 'OPTION_NOT_FOUND' });
   });
 
   it("answers another coach's and another organization's plan 404 to add-option and remove-option, as a missing one", async () => {

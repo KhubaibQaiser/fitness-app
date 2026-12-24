@@ -383,8 +383,8 @@ export const replaceMealsBody = z.object({
   override: z.object({ reason: z.string().min(5).max(500) }).optional(),
 });
 
-/** A meal holds one to three options; option n is stored in the item's `day` (Plan design 5.4). */
-const optionNumber = z.number().int().min(1).max(3);
+/** Option n of a meal is stored in the item's `day`: a new plan stops at three, an older one can hold seven. */
+const optionNumber = z.number().int().min(1).max(7);
 
 const shownFood = z.object({ id: z.uuid(), foodId: z.uuid() });
 const shownOption = z.array(shownFood).max(50).optional().openapi({
@@ -407,7 +407,10 @@ export const planOpSchema = z.discriminatedUnion('op', [
   z.object({ op: z.literal('remove'), itemId: z.uuid() }),
   z.object({
     op: z.literal('add'),
-    day: optionNumber.openapi({ description: "The option's number, 1 to 3." }),
+    day: optionNumber.openapi({
+      description:
+        "The option's number: one the meal holds, or the next one up to 3. A new one past 3 is refused with OPTION_LIMIT.",
+    }),
     mealIndex: z.number().int().min(0).max(6),
     mealSlot: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
     foodId: z.uuid(),
@@ -427,7 +430,7 @@ export const planOpSchema = z.discriminatedUnion('op', [
   }),
   z.object({
     op: z.literal('apply-day-to-week'),
-    day: optionNumber.openapi({
+    day: z.number().int().min(1).max(3).openapi({
       description: 'Copies this option onto the other options (1 to 3) of every meal.',
     }),
   }),
@@ -478,8 +481,9 @@ export const putMealInstructionsBody = z.object({
 
 export const regenerateMealParam = z.object({
   id: z.uuid(),
-  day: z.coerce.number().int().min(1).max(3).openapi({
-    description: "The option's number (1 to 3); the name is kept from when a plan had seven days.",
+  day: z.coerce.number().int().min(1).max(7).openapi({
+    description:
+      "The option's number: one the meal holds, or the next one up to 3. The name is kept from when a plan had seven days.",
   }),
   mealIndex: z.coerce.number().int().min(0).max(4),
 });
@@ -1225,7 +1229,7 @@ export const planWithItems = z
       z.object({
         id: z.uuid(),
         planId: z.uuid(),
-        day: optionNumber.openapi({ description: "The option's number (1 to 3) within its meal." }),
+        day: optionNumber.openapi({ description: "The option's number within its meal." }),
         mealIndex: z.number().int(),
         mealSlot: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
         mealName: z.string(),
@@ -1257,7 +1261,8 @@ export const planWithItems = z
       }),
   })
   .openapi('PlanWithItems', {
-    description: 'Items ordered by option, meal and position; each meal has one to three options.',
+    description:
+      'Items ordered by option, meal and position; each meal has one to three options, up to seven in an older plan.',
   });
 
 const restrictionConflict = z.object({

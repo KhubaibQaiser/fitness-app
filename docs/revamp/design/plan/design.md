@@ -305,7 +305,7 @@ Shared 9.54, for anything that removes:
 
 | Trigger              | Title                        | Line                                                                                                                                             | Buttons (back, then act)       |
 | -------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
-| Remove option        | "Remove {Lunch} option {A}?" | "{Lunch} will have {1} option left. You can add one again later." (plural "options")                                                             | "Keep option", "Remove option" |
+| Remove option        | "Remove {Lunch} option {A}?" | "{Lunch} will have {1} option left. You can add one again later." (plural "options"; the last sentence only when fewer than three are left)      | "Keep option", "Remove option" |
 | A snack's "Remove"   | "Remove this snack?"         | "Its options go, and the other meals are refitted to cover its calories."                                                                        | "Keep snack", "Remove snack"   |
 | "Discard this draft" | "Discard draft version {n}?" | With a live version: "Version {n−1} stays live. The draft's changes are lost." Without: "The client has no plan until you generate a new draft." | "Keep draft", "Discard draft"  |
 
@@ -755,7 +755,7 @@ This choice sheet, not one tap straight to the planner (open point 38, ruled O41
 
 ### 17.8 Removing an option (draft only)
 
-From the option sheet's "Remove option" (5.8; shown only while the meal has more than one option, the server refuses the last with `LAST_OPTION`). The confirm (5.12) says what moves: "Remove {Dinner} option {B}?" / "{Dinner} will have {2} options left. Option {C} becomes {B}. You can add one again later." (two later options: "Options {B} and {C} become {A} and {B}."; the last option: no middle sentence). Buttons "Keep option" and "Remove option". `remove-option {mealIndex, option}`; the server moves the later ones up. After it the sheet closes, the option now in that place is chosen, and "{Dinner} option {B} removed." is announced.
+From the option sheet's "Remove option" (5.8; shown only while the meal has more than one option, the server refuses the last with `LAST_OPTION`). The confirm (5.12) says what moves: "Remove {Dinner} option {B}?" / "{Dinner} will have {2} options left. Option {C} becomes {B}. You can add one again later." (two later options: "Options {B} and {C} become {A} and {B}."; more, in an older plan with up to seven: "Options {D}, {E} and {F} become {C}, {D} and {E}."; the last option: no middle sentence; three or more left: no "You can add one again later.", because Add option hides). Buttons "Keep option" and "Remove option". `remove-option {mealIndex, option}`; the server moves the later ones up. After it the sheet closes, the option now in that place is chosen, and "{Dinner} option {B} removed." is announced.
 
 ### 17.9 A live plan
 

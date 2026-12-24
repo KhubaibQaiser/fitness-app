@@ -12,7 +12,7 @@ import { foodsById, unitsForFoods } from './foods';
 import { sameShownOption, type ShownFood } from './plan-shown';
 import { portionForKcal, portionUnitOf } from './portion-units';
 
-/** A meal holds one to three options; option n is stored in the item's `day` (ADR-0018, Plan 5.4). */
+/** The most options a new one can make; an older plan can hold up to seven (ADR-0018, Plan 5.4). */
 export const MAX_OPTIONS = 3;
 
 export type PlanOp =
@@ -56,7 +56,7 @@ export class PatchFoodMissing extends Error {
 /** A refused option edit: the batch is rolled back and the route answers 422 with this code. */
 export class PatchOptionRefused extends Error {
   constructor(
-    readonly code: 'LAST_OPTION' | 'OPTION_NOT_FOUND' | 'OPTION_GAP',
+    readonly code: 'LAST_OPTION' | 'OPTION_NOT_FOUND' | 'OPTION_GAP' | 'OPTION_LIMIT',
     readonly mealIndex: number,
     readonly option: number,
   ) {
@@ -350,8 +350,9 @@ const applyAdd = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'add' }>): Prom
   const held = new Set(
     ctx.working.items.filter((i) => i.mealIndex === op.mealIndex).map((i) => i.day),
   );
-  if (!held.has(op.day) && op.day > held.size + 1) {
-    throw new PatchOptionRefused('OPTION_GAP', op.mealIndex, op.day);
+  if (!held.has(op.day)) {
+    if (op.day > held.size + 1) throw new PatchOptionRefused('OPTION_GAP', op.mealIndex, op.day);
+    if (op.day > MAX_OPTIONS) throw new PatchOptionRefused('OPTION_LIMIT', op.mealIndex, op.day);
   }
   const food = await foodsById(ctx.tx, [op.foodId]);
   const per100g = food.get(op.foodId)?.per100g;

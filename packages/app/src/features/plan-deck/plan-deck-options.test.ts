@@ -65,6 +65,14 @@ describe('removeWords (17.8)', () => {
       removed: 'Dinner option B removed.',
     });
   });
+
+  it('promises a new option only when the meal then has room for one (#737)', () => {
+    const line = (letters: string[], key: string) => removeWords(meal(...letters), key).line;
+    expect(line(['A', 'B', 'C', 'D'], '3.4')).toBe('Dinner will have 3 options left.');
+    expect(line(['A', 'B', 'C', 'D', 'E', 'F', 'G'], '3.3')).toBe(
+      'Dinner will have 6 options left. Options D, E, F and G become C, D, E and F.',
+    );
+  });
 });
 
 describe('buildFailure (17.7 A)', () => {

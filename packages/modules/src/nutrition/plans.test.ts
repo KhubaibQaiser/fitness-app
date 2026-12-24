@@ -521,7 +521,10 @@ describe('plan options', () => {
       [{ op: 'add-option', mealIndex: 1 }],
       solver,
     );
-    expect(refused).toEqual({ ok: false, error: { code: 'OPTION_LIMIT', mealIndex: 1 } });
+    expect(refused).toEqual({
+      ok: false,
+      error: { code: 'OPTION_LIMIT', mealIndex: 1, option: 4 },
+    });
     expect(optionsOf((await getPlanWithItems(db, plan.plan.id))?.items ?? [], 1)).toEqual([
       1, 2, 3,
     ]);
@@ -588,6 +591,55 @@ describe('plan options', () => {
     );
     expect(add).toEqual({ ok: false, error: { code: 'OPTION_GAP', mealIndex: 0, option: 3 } });
     expect(optionsOf((await getPlanWithItems(db, plan.plan.id))?.items ?? [], 0)).toEqual([1]);
+  });
+
+  it('edits and removes options 4 to 7 of an older draft, and still makes no option past the third', async () => {
+    const plan = await generate(3);
+    const { id } = plan.plan;
+    const breakfast = plan.items.filter((i) => i.mealIndex === 0 && i.day === 1);
+    await db.insert(s.mealPlanItems).values(
+      [3, 4, 5, 6, 7].flatMap((day) =>
+        breakfast.map((i) => ({
+          planId: id,
+          day,
+          mealIndex: 0,
+          mealSlot: i.mealSlot,
+          mealName: i.mealName,
+          foodId: i.foodId,
+          portionGrams: i.portionGrams,
+          macros: i.macros,
+          macrosSource: i.macrosSource,
+          position: i.position,
+        })),
+      ),
+    );
+    const foodId = breakfast[0]?.foodId ?? '';
+    const add = (day: number) =>
+      patchPlan(db, principal(), id, [
+        { op: 'add', day, mealIndex: 0, mealSlot: 'breakfast', foodId, portionGrams: 50 },
+      ]);
+    const added = await add(7);
+    if (!added.ok) throw new Error(JSON.stringify(added.error));
+    expect(added.value.items.filter((i) => i.mealIndex === 0 && i.day === 7)).toHaveLength(
+      breakfast.length + 1,
+    );
+    const renewed = await regenerateMeal(db, principal(), manifest(), ai, id, 5, 0);
+    if (!renewed.ok) throw new Error(JSON.stringify(renewed.error));
+    expect(optionsOf(renewed.value.items, 0)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+
+    const removed = await patchPlan(
+      db,
+      principal(),
+      id,
+      [7, 6, 5, 4].map((option) => ({ op: 'remove-option' as const, mealIndex: 0, option })),
+    );
+    if (!removed.ok) throw new Error(JSON.stringify(removed.error));
+    expect(optionsOf(removed.value.items, 0)).toEqual([1, 2, 3]);
+
+    const limit = { ok: false, error: { code: 'OPTION_LIMIT', mealIndex: 0, option: 4 } };
+    expect(await add(4)).toEqual(limit);
+    expect(await regenerateMeal(db, principal(), manifest(), ai, id, 4, 0)).toEqual(limit);
+    expect(optionsOf((await getPlanWithItems(db, id))?.items ?? [], 0)).toEqual([1, 2, 3]);
   });
 
   it('add-option must be the only op of its request', async () => {

@@ -16,7 +16,7 @@ import { RULE_MARK, RULE_STATE, ruleSub } from './plan-deck-rules';
 
 export const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
-const MOST_OPTIONS = 3;
+export const MOST_OPTIONS = 3;
 const MEAL_NAME = {
   breakfast: 'Breakfast',
   lunch: 'Lunch',
@@ -30,7 +30,7 @@ export const signedPct = (n: number): string =>
   `${n > 0 ? '+' : n < 0 ? MINUS : ''}${Math.abs(Math.round(n))}%`;
 
 export const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
-const andList = (words: readonly string[]) =>
+export const andList = (words: readonly string[]) =>
   words.length <= 1
     ? (words[0] ?? '')
     : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1] ?? ''}`;
