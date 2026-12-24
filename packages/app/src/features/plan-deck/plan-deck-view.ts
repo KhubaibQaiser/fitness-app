@@ -14,7 +14,8 @@ import { amountText } from './plan-deck-amount';
 import { RULE_MARK, RULE_STATE, ruleSub } from './plan-deck-rules';
 
 export const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const LETTERS = ['A', 'B', 'C'] as const;
+const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
+const MOST_OPTIONS = 3;
 const MEAL_NAME = {
   breakfast: 'Breakfast',
   lunch: 'Lunch',
@@ -418,7 +419,7 @@ export const planDeckView = ({
     const aim =
       about === null ? '' : `${name} should come to about ${about} kcal, give or take ${tol}%.`;
     const next = Math.max(0, ...optionNos) + 1;
-    const letter = LETTERS[options.length];
+    const letter = options.length < MOST_OPTIONS ? LETTERS[options.length] : undefined;
     return {
       key: String(m.mealIndex),
       name,
