@@ -27,6 +27,7 @@ import {
   useUpdateCheckIn,
   useVitals,
 } from '../../api';
+import { isAlreadySaved } from '../../api/lost-save';
 import {
   bodyFatEstimateWords,
   latestWaistOf,
@@ -317,7 +318,8 @@ export const useCheckInScreen = ({
         clientId,
         error,
       });
-      if (dueId !== undefined && newBody !== null && isAlreadyCompleted(error)) {
+      const isDone = isAlreadyCompleted(error) || isAlreadySaved(error);
+      if (dueId !== undefined && newBody !== null && isDone) {
         showCompleted(dueId, newBody);
         return;
       }

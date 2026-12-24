@@ -799,6 +799,17 @@ describe('planDeckState (6)', () => {
 });
 
 describe('generateOutcome (6, O346 item 10)', () => {
+  it.each([
+    ['ALREADY_SAVED', 409, 'This was already saved'],
+    ['IDEMPOTENCY_CONFLICT', 422, 'This key was already used for another request'],
+    ['IDEMPOTENCY_CONFLICT', 409, 'Same key, different request body'],
+  ])('%s (%i): a draft may be ready, never the title of the server', (code, status, title) => {
+    expect(generateOutcome(new ApiError(status, code, title))).toEqual({
+      kind: 'refused',
+      line: 'Something went wrong on the server. A new draft may be ready. Look at the plan before you try again.',
+      retry: true,
+    });
+  });
   it('says when the food rules changed while the plan was being made, and offers to try again (O530)', () => {
     expect(
       generateOutcome(

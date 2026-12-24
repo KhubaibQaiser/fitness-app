@@ -4,8 +4,9 @@ import { onlineManager } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '@gymos/contracts';
 import { toast, type GdGoPhase } from '@gymos/ui';
+import { isAlreadySaved } from '../../api/lost-save';
 import type { TaskFormAlertWords } from './task-form-alert';
-import { mayBeSaved } from './task-form-unanswered';
+import { isRefusal, mayBeSaved } from './task-form-unanswered';
 import type { TaskForm } from './use-task-form';
 
 const HOLD_MS = 700;
@@ -131,7 +132,7 @@ export const useTaskFormSave = <Body extends object, Answer>({
 
   const failed = (error: unknown) => {
     const open = unsure.current;
-    return fail(open !== null && mayBeSaved(error) ? unsureWords(null) : refusedWords(error), open);
+    return fail(open !== null && !isRefusal(error) ? unsureWords(null) : refusedWords(error), open);
   };
 
   const read = async <T extends object>(ask: () => Promise<T>): Promise<T | null> => {
@@ -185,8 +186,9 @@ export const useTaskFormSave = <Body extends object, Answer>({
       console.error(`[${operation}] failed`, { operation, clientId, error });
       const retried = again?.(error) ?? null;
       if (retried !== null) return retried;
+      if (isAlreadySaved(error)) return succeed(said);
       if (!mayBeSaved(error, wasOnline)) {
-        if (sent.check !== null) mark(null);
+        if (sent.check !== null && isRefusal(error)) mark(null);
         return failed(error);
       }
       if (sent.check === null) return fail(unsureWords(null), sent);

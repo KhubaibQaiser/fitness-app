@@ -464,6 +464,18 @@ describe('a goal that is not the one the form opened on', () => {
     expect(api.save).toHaveBeenCalledOnce();
   });
 
+  it.each([401, 408, 429])(
+    'may still be saved when the try after a lost answer gets a %i',
+    async (status) => {
+      await lose();
+      api.save.mockRejectedValueOnce(new ApiError(status, 'X', 'x'));
+      await press('Try again');
+      await pass(400);
+      expect(api.save).toHaveBeenCalledTimes(2);
+      expect(alertWords()).toContain('The goal may not be saved.');
+    },
+  );
+
   it('sends the old values again when the coach puts them back after a lost answer', async () => {
     await lose();
     api.goal = { ...GOAL, rate: 'AGGRESSIVE' };
