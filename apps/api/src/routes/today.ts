@@ -27,6 +27,7 @@ export const registerTodayRoutes = (app: GymosApp, bind: RouteBind): void => {
     const queue = await getTodayQueue(db, {
       scope: scope.value,
       coachId: c.get('principal').coachId,
+      orgId: c.get('principal').orgId,
     });
     return { scope: scope.value.choice, ...queue };
   };
