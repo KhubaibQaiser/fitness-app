@@ -1,6 +1,7 @@
 # ADR-0031: Sign in with Google on the web, Apple with the iPhone app, and "Remember my email"
 
 - **Status**: Accepted (owner, 2026-12-24)
+- **Amendment**: one gym per coach account, accepted by the owner 2026-12-24 (O685). One coach account belongs to one gym (O669), so the row "A coach in two gyms" falls away, and with it the gym switcher (ADR-0029 T8b). T8a stays as built.
 - **Date**: 2026-12-24
 - **Relates to**: [ADR-0002](0002-jwt-refresh-sessions.md) (sessions, kept as they are), [ADR-0006](0006-coach-self-signup-otp.md) (coach sign-up with an email code, kept and extended), [ADR-0029](0029-security-and-tenancy-hardening.md) (cookies only on web, no third-party script, tasks T8a and T8b), [ADR-0030](0030-global-toast-and-session-end.md) (session end). The owner's standing order of 2026-12-24: the web app first, no mobile work.
 - **Building is a separate go-ahead.** Nothing here starts before the web app is production ready.
@@ -73,8 +74,6 @@ Unique keys: `(issuer, subject)`, so one identity belongs to one user, and `(use
 | Signing out everywhere                                        | Unchanged: every GymOS session of the user ends, however it was started. It does not sign the person out of Google; `prompt=select_account` covers the shared computer. A password reset still ends every session.                                                                                                         |
 | The Google account's email changes later                      | Nothing breaks: the link is by `subject`. The GymOS email stays as it is.                                                                                                                                                                                                                                                  |
 | The button is pressed twice, or in two tabs                   | The pending step lives in one HttpOnly cookie that lasts 10 minutes and is tied to `state`. A second return with a used `state` is refused.                                                                                                                                                                                |
-
-> **Proposed, 2026-12-24 (not accepted).** One coach account belongs to one gym (ruling O669), so the row "A coach in two gyms" falls away, and with it the gym switcher (ADR-0029 T8b). T8a stays as built.
 
 ### 5. "Remember my email"
 
