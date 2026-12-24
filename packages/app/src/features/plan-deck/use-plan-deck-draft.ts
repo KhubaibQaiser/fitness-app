@@ -3,16 +3,28 @@
 import { useEffect, useState } from 'react';
 import type { ClientDetail, PlanVersion } from '@gymos/contracts';
 import { useDiscardPlan, useEditPlan } from '../../api';
+import type { GdFailure } from '../../glass-deck/gd-failure-line/gd-failure-line-types';
 import { discardWords, draftSaveFailure, PLAN_MOVED, renameWords } from './plan-deck-draft';
 import { generateHolds } from './plan-deck-view';
 
-const NO_RENAME = {
+type Rename = {
+  open: boolean;
+  planId: string;
+  was: string;
+  value: string;
+  version: number;
+  error: string;
+  failure: GdFailure | null;
+  moved: boolean;
+};
+const NO_RENAME: Rename = {
   open: false,
   planId: '',
   was: '',
   value: '',
   version: 0,
   error: '',
+  failure: null,
   moved: false,
 };
 const NO_ASK = { open: false, planId: '', title: '', line: '', error: '', moved: false };
@@ -76,7 +88,7 @@ export const usePlanDeckDraft = ({
       close: () => {
         if (!patch.isPending) setRename((r) => ({ ...r, open: false }));
       },
-      set: (value: string) => setRename((r) => ({ ...r, value, error: '' })),
+      set: (value: string) => setRename((r) => ({ ...r, value, error: '', failure: null })),
       save: () => {
         if (patch.isPending) return;
         const { planId } = rename;
@@ -85,7 +97,6 @@ export const usePlanDeckDraft = ({
           setRename((r) => ({ ...r, open: false }));
           return;
         }
-        setRename((r) => ({ ...r, error: '' }));
         patch.mutate(
           { planId, ops: [{ op: 'set-title', title }] },
           {
@@ -95,7 +106,18 @@ export const usePlanDeckDraft = ({
             },
             onError: (cause) => {
               const failure = failed('rename', planId, cause);
-              setRename((r) => ({ ...r, ...failure }));
+              setRename((r) =>
+                failure.moved
+                  ? { ...r, ...failure, failure: null }
+                  : {
+                      ...r,
+                      failure: {
+                        words: failure.error,
+                        isUnsure: false,
+                        attempt: (r.failure?.attempt ?? 0) + 1,
+                      },
+                    },
+              );
             },
           },
         );

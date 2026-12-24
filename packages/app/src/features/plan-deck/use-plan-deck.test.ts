@@ -656,8 +656,15 @@ describe('usePlanDeck: renaming a draft (5.10)', () => {
     expect(hook().draft.rename).toMatchObject({
       open: true,
       value: 'Cut',
-      error: 'The connection dropped. Try again.',
+      error: '',
+      failure: { words: 'The connection dropped. Try again.', isUnsure: false, attempt: 1 },
     });
+    hook().draft.rename.save();
+    expect(hook().draft.rename.failure).toMatchObject({ attempt: 1 });
+    callbacks(m.patch.mutate, 1).onError(lost);
+    expect(hook().draft.rename.failure).toMatchObject({ attempt: 2 });
+    hook().draft.rename.set('Cuts');
+    expect(hook().draft.rename.failure).toBeNull();
     expect(log).toHaveBeenCalledWith('[plan.rename] failed', {
       clientId: 'c1',
       planId: 'p1',

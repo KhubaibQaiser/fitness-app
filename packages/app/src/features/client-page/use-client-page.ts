@@ -14,6 +14,7 @@ import {
   useVitals,
 } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
+import { useOutOfDate } from '../../glass-deck/gd-out-of-date/use-out-of-date';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { useBirthDate } from '../client-birth-date/use-birth-date';
 import { clientsLanded, clientsMark, clientsMarked } from '../clients/clients-kept';
@@ -111,6 +112,7 @@ export const useClientPage = (
   const config = usePublicConfig();
   // Overview's notes well (5.7); the page does not wait for it.
   const notes = useClientNotes(clientId);
+  const notesOutOfDate = useOutOfDate(notes);
   const pdf = useDownloadCredentialsPdf(clientId);
 
   // False on the server and during hydration, so markup that reads `desktop` matches before it switches.
@@ -479,8 +481,9 @@ export const useClientPage = (
     notes: {
       items: notes.data?.items ?? [],
       pending: notes.isPending,
-      failed: notes.isError,
+      failed: notes.isLoadingError,
       retry: () => void notes.refetch(),
+      outOfDate: notesOutOfDate,
     },
     note,
     refs: { root, scroller, name, content, back, more, menuEl },

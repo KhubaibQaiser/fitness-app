@@ -12,7 +12,8 @@ export const BirthDateConfirm = ({ m }: { m: BirthDate }) => {
       calm
       open={m.asking}
       title={question.title}
-      line={m.failure ?? question.line}
+      line={question.line}
+      failure={m.failure}
       keepLabel={question.keep}
       dropLabel={m.saving ? 'Saving…' : again}
       keepOff={m.saving}

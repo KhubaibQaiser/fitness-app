@@ -3,6 +3,8 @@
 import { Text } from 'tamagui';
 import type { CoachNote } from '@gymos/contracts';
 import { GdIcon } from '@gymos/ui';
+import { GdOutOfDate } from '../../glass-deck/gd-out-of-date/gd-out-of-date';
+import type { OutOfDate } from '../../glass-deck/gd-out-of-date/use-out-of-date';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { ClientPageNoteBody } from './client-page-note-body';
 import { dateWords } from './client-page-view';
@@ -12,6 +14,7 @@ export type NotesState = {
   pending: boolean;
   failed: boolean;
   retry: () => void;
+  outOfDate: OutOfDate;
 };
 
 /**
@@ -28,7 +31,7 @@ export const ClientPageNotes = ({
   today: string;
   onAdd: () => void;
 }) => (
-  <GdWellSection icon="note" title="Notes">
+  <GdWellSection icon="note" title="Notes" action={<GdOutOfDate {...notes.outOfDate} />}>
     {notes.pending ? (
       <p className="sk nsk" aria-label="Loading notes">
         <i />

@@ -29,6 +29,7 @@ import { oneHrefPerRoute } from '../shell/route-map';
 import { useAppRouter } from '../shell/use-app-router';
 import { useRoutePrefetch } from '../shell/use-route-prefetch';
 import {
+  INBOX_MARK_FAILED,
   INBOX_WORDS,
   inboxEntries,
   inboxNotice,
@@ -77,8 +78,7 @@ export const useInboxScreen = () => {
 
   const list = useNotifications();
   const pulse = usePulse();
-  // A failed mark is said with the corrected count (the cache has already put the failed notices back).
-  const marks = useMarkNotices((unread) => setSay(inboxSay.markFailed(unread)));
+  const marks = useMarkNotices(INBOX_MARK_FAILED);
 
   // The times are read against the clock when the list lands (no ticking clock is specified).
   // No list, no clock read: the static prerender has no data and must not read the clock (ADR-0028 W4).
