@@ -25,28 +25,28 @@ Light is the default, on `:root`. Dark is under `[data-theme=dark]`. The app fol
 
 ### 2.1 Ink, status and surfaces
 
-| Token         | Role                                                                       | Light                   | Dark                    |
-| ------------- | -------------------------------------------------------------------------- | ----------------------- | ----------------------- |
-| `base`        | Sky floor, page background                                                 | `#e4eceb`               | `#0a2329`               |
-| `vig`         | Vignette at the top of the sky, the hero's veil                            | `rgba(228,236,235,.5)`  | `rgba(10,35,41,.62)`    |
-| `ink`         | Primary text and lines                                                     | `#0c1f23`               | `#f4f8f7`               |
-| `ink-2`       | Secondary text, inactive labels, captions                                  | `#34494c`               | `#cad8d7`               |
-| `placeholder` | Field placeholder: `ink-2` at 60%, fainter than the label (ruled, O256)    | `rgba(52,73,76,.6)`     | `rgba(202,216,215,.6)`  |
-| `ink-sky`     | Text set straight on the sky (title, date, week text)                      | `#0c1f23`               | `#ffffff`               |
-| `flag`        | Red flag text, icon, chart end marker                                      | `#a12f18`               | `#ffc7ba`               |
-| `over`        | Overdue text, icon, chart end marker                                       | `#774600`               | `#ffd99f`               |
-| `draft`       | Draft text, icon, chart end marker                                         | `#0a5c55`               | `#a3ecdf`               |
-| `lens`        | Primary button, done token, badge, done stamp, ring arc, phone cursor      | `#0c1f23`               | `#f4f8f7`               |
-| `on-lens`     | Text and icons on the lens                                                 | `#f2f7f6`               | `#061417`               |
-| `focus`       | Focus ring                                                                 | `#0c1f23`               | `#f4f8f7`               |
-| `rule`        | 1 px rules, field edges, chart baseline                                    | `rgba(12,31,35,.13)`    | `rgba(255,255,255,.16)` |
-| `arc`         | Week ring track                                                            | `rgba(12,31,35,.18)`    | `rgba(255,255,255,.14)` |
-| `thumb`       | Sliding thumb, plan chip                                                   | `rgba(255,255,255,.75)` | `rgba(255,255,255,.13)` |
-| `field`       | Inset fields, token disc (desktop), skeleton bars, Cancel, the turn seat   | `rgba(255,255,255,.55)` | `rgba(255,255,255,.07)` |
-| `hover`       | Hover fill of a desktop list row (Clients 9.16; Today declares it, unused) | `rgba(255,255,255,.3)`  | `rgba(255,255,255,.05)` |
-| `scrim`       | Behind the sheet                                                           | `rgba(20,44,50,.28)`    | `rgba(2,10,12,.5)`      |
-| `veil`        | The base colour laid over the sky behind a full-height list (Clients)      | `rgba(228,236,235,.62)` | `rgba(10,35,41,.62)`    |
-| `bar`         | The pinned bar's frozen glass once content passes beneath it (9.22)        | `rgba(243,247,246,.86)` | `rgba(8,32,38,.88)`     |
+| Token         | Role                                                                                                     | Light                   | Dark                    |
+| ------------- | -------------------------------------------------------------------------------------------------------- | ----------------------- | ----------------------- |
+| `base`        | Sky floor, page background                                                                               | `#e4eceb`               | `#0a2329`               |
+| `vig`         | Vignette at the top of the sky, the hero's veil                                                          | `rgba(228,236,235,.5)`  | `rgba(10,35,41,.62)`    |
+| `ink`         | Primary text and lines                                                                                   | `#0c1f23`               | `#f4f8f7`               |
+| `ink-2`       | Secondary text, inactive labels, captions                                                                | `#34494c`               | `#cad8d7`               |
+| `placeholder` | Field placeholder: `ink-2` at 86% in light, 60% in dark, fainter than the label (O613, O620; section 12) | `rgba(52,73,76,.86)`    | `rgba(202,216,215,.6)`  |
+| `ink-sky`     | Text set straight on the sky (title, date, week text)                                                    | `#0c1f23`               | `#ffffff`               |
+| `flag`        | Red flag text, icon, chart end marker                                                                    | `#a12f18`               | `#ffc7ba`               |
+| `over`        | Overdue text, icon, chart end marker                                                                     | `#774600`               | `#ffd99f`               |
+| `draft`       | Draft text, icon, chart end marker                                                                       | `#0a5c55`               | `#a3ecdf`               |
+| `lens`        | Primary button, done token, badge, done stamp, ring arc, phone cursor                                    | `#0c1f23`               | `#f4f8f7`               |
+| `on-lens`     | Text and icons on the lens                                                                               | `#f2f7f6`               | `#061417`               |
+| `focus`       | Focus ring                                                                                               | `#0c1f23`               | `#f4f8f7`               |
+| `rule`        | 1 px rules, field edges, chart baseline                                                                  | `rgba(12,31,35,.13)`    | `rgba(255,255,255,.16)` |
+| `arc`         | Week ring track                                                                                          | `rgba(12,31,35,.18)`    | `rgba(255,255,255,.14)` |
+| `thumb`       | Sliding thumb, plan chip                                                                                 | `rgba(255,255,255,.75)` | `rgba(255,255,255,.13)` |
+| `field`       | Inset fields, token disc (desktop), skeleton bars, Cancel, the turn seat                                 | `rgba(255,255,255,.55)` | `rgba(255,255,255,.07)` |
+| `hover`       | Hover fill of a desktop list row (Clients 9.16; Today declares it, unused)                               | `rgba(255,255,255,.3)`  | `rgba(255,255,255,.05)` |
+| `scrim`       | Behind the sheet                                                                                         | `rgba(20,44,50,.28)`    | `rgba(2,10,12,.5)`      |
+| `veil`        | The base colour laid over the sky behind a full-height list (Clients)                                    | `rgba(228,236,235,.62)` | `rgba(10,35,41,.62)`    |
+| `bar`         | The pinned bar's frozen glass once content passes beneath it (9.22)                                      | `rgba(243,247,246,.86)` | `rgba(8,32,38,.88)`     |
 
 ### 2.2 Glass and edges
 
@@ -268,6 +268,9 @@ Base: `400 16px/24px f-ui`, antialiased, no text-size adjust. Tabular figures ar
 | Empty note line                                               | ui           | 400                                       | 15/22                                    | 15/22                                                      | 15/22              | 0                  |
 | Hero line                                                     | display      | 650                                       | 20/28 (its second sentence ui 400 16/28) | same                                                       | same               | -.015em            |
 | Sheet title                                                   | display      | 650                                       | 24/28                                    | 24/28                                                      | 24/28              | -.02em             |
+| Toast text (one line, or the first of two)                    | ui           | 500 (650 first of two)                    | 15/20                                    | 15/20                                                      | 15/20              | 0                  |
+| Toast second line                                             | ui           | 400                                       | 13/18                                    | 13/18                                                      | 13/18              | 0                  |
+| Search row initials                                           | display      | 650                                       | 11/1                                     | 11/1                                                       | 11/1               | .02em              |
 | Drag stamp                                                    | ui           | 650                                       | 16/20                                    | 16/20                                                      | 16/20              | 0                  |
 | Field label (inside the well)                                 | ui           | 500                                       | 12/16                                    | 12/16                                                      | 12/16              | 0                  |
 | Field value and placeholder                                   | ui           | 400                                       | 16/24                                    | 16/24                                                      | 16/24              | 0                  |
@@ -445,6 +448,8 @@ Every symbol, as the files write it (view box `0 0 24 24`; the strokes and caps 
 
 `alert` (Clients) and `warn` (auth) differ only in the dot's start (16.3 against 16.2).
 
+The toast (9.59) draws a warning as the triangle, `<path d="M12 4.500l8.500 15h-17zM12 10v4.500M12 17v.2"/>`, named `caution` in code because `warn` is auth's circle. It is the shape the intake, check-in and calendar files call `warn`.
+
 Tools also uses `target`, `food`, `user`, `doc`, `alert`, `right`, `off` and the dock icons. Two of its names have other shapes elsewhere, both stated and not chosen here: Tools' `target` is `<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4.500"/><path d="M12 11.900v.2"/>` (the client page's, 9.27, has an inner radius of 4 and a 2.6 stroke dot), and Tools' `x` is `<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>` (Clients' above spans 6 to 18) (open point 50).
 
 ## 9. Components
@@ -545,7 +550,7 @@ The ring is one element: when the day is cleared it is moved into the stage and 
 
 ### 9.6 The sheet
 
-Near glass, floating, a modal dialog (`aria-modal`, labelled by its title, described by its hint). While it is open the screen behind is `inert`, the scrim covers it, and Escape or a tap on the scrim closes it. Focus moves in 60 ms after opening, to the form's first visible field (Today: the weight field, or the note's text area for a draft, whose weight and choice are hidden; Clients: the name field), and returns to the control that opened it on close (or the primary button if that control is gone). Whether a drag down dismisses the phone sheet, and how the sheet moves when the soft keyboard opens, are not specified in the prototype (open points 26, 27).
+Near glass, floating, a modal dialog (`aria-modal`, labelled by its title, described by its hint). While it is open the screen behind is `inert` (all but the toast's hidden polite region, 9.59, so a message is still read aloud), the scrim covers it, and Escape or a tap on the scrim closes it. Focus moves in 60 ms after opening, to the form's first visible field (Today: the weight field, or the note's text area for a draft, whose weight and choice are hidden; Clients: the name field), and returns to the control that opened it on close (or the primary button if that control is gone). Whether a drag down dismisses the phone sheet, and how the sheet moves when the soft keyboard opens, are not specified in the prototype (open points 26, 27).
 
 | Value            | Phone                                                                                                                  | Desktop ≥ 1024                                                                         |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -558,7 +563,7 @@ Near glass, floating, a modal dialog (`aria-modal`, labelled by its title, descr
 
 Scrim: `scrim` colour, z-index 50 (sheet 51), opacity over 240 ms. A sheet that opens over a page a menu has already dimmed (`dimmed`, web) has its scrim from the first frame, and the menu's goes without a fade, so the dimming never dips (client page 7.8). The page never scrolls sideways (the root clips), because the desktop sheet waits off the right edge.
 
-Inside: title (24/28 display 650), a hint line (14/20 `ink-2`, its bold part `ink` 500), fields 16 apart. A field label is 14/20 500 `ink-2`, 8 above its input. Inputs and text areas: `min-height:48px`, padding `12px 16px`, radius 16, `field` fill, `inset 0 0 0 1px rule`, caret `ink`, placeholder `placeholder` (`ink-2` at 60%, O256), focus ring offset 1 px. A text area (`rows="3"`) is three lines tall (computed 96: 3 × 24 + 24 padding, so its 48 minimum does not bind), has no resize handle (`resize: none`) and does not grow; a longer note scrolls inside it. **One field look (ruled, O200):** later forms, the New client sheet included, use the field well of 9.11; this bordered input is retired, kept only in Today's stand-in sheet, which is not built. A multi-line field is the same well: label 8 from the top, at least 104 tall, growing with the text to 200, then scrolling inside (proposed default, O200; no approved file draws it). A choice is a segmented control on `field` with a `rule` edge, radius 18, thumb radius 14, options sharing the width. Two buttons, 8 apart, 24 below the last field: Cancel and the primary, each sharing the width. React Native (designers' notes): Reanimated on a `BlurView`, or a native sheet. A native sheet would not match this look; keeping or dropping that option is open point 27.
+Inside: title (24/28 display 650), a hint line (14/20 `ink-2`, its bold part `ink` 500), fields 16 apart. A field label is 14/20 500 `ink-2`, 8 above its input. Inputs and text areas: `min-height:48px`, padding `12px 16px`, radius 16, `field` fill, `inset 0 0 0 1px rule`, caret `ink`, placeholder `placeholder` (`ink-2` at 86% in light, 60% in dark; O613, O620), focus ring offset 1 px. A text area (`rows="3"`) is three lines tall (computed 96: 3 × 24 + 24 padding, so its 48 minimum does not bind), has no resize handle (`resize: none`) and does not grow; a longer note scrolls inside it. **One field look (ruled, O200):** later forms, the New client sheet included, use the field well of 9.11; this bordered input is retired, kept only in Today's stand-in sheet, which is not built. A multi-line field is the same well: label 8 from the top, at least 104 tall, growing with the text to 200, then scrolling inside (proposed default, O200; no approved file draws it). A choice is a segmented control on `field` with a `rule` edge, radius 18, thumb radius 14, options sharing the width. Two buttons, 8 apart, 24 below the last field: Cancel and the primary, each sharing the width. React Native (designers' notes): Reanimated on a `BlurView`, or a native sheet. A native sheet would not match this look; keeping or dropping that option is open point 27.
 
 The fields of the check-in form itself belong to the check-in screen (S07), which is not designed yet.
 
@@ -628,7 +633,7 @@ Introduced by auth. A text field is one of the recessed wells (section 4) with i
 | Well        | `display: block`, height 56, radius 16, `background: well`, the well shadow (`inset 0 2px 4px -1px well-sh, inset 0 -1px 0 well-lo, 0 1px 0 well-lip`). Background and shadow transition over 240 ms                                                                                           |
 | Label       | Absolutely placed 16 from the left, 8 from the top, above the input; 12/16 weight 500 in `ink-2`; takes no pointer events. Colour transitions over 140 ms `linear`. Measured box: 16 tall at the well's y + 8                                                                                  |
 | Input       | Covers the whole well (`inset: 0`, full width and height), so a tap anywhere in the well focuses it. Padding `26px 16px 6px`; no border, no background, no outline of its own; caret `ink`; 16/24 weight 400; long values end in an ellipsis. Measured: the value line sits at y + 26, 24 tall |
-| Placeholder | `placeholder` (`ink-2` at 60%, O256)                                                                                                                                                                                                                                                           |
+| Placeholder | `placeholder` (`ink-2` at 86% in light, 60% in dark; O613, O620)                                                                                                                                                                                                                               |
 | Autofill    | The browser keeps its own autofill colour (Khubaib, 2026-12-24). The input carries the well's radius, 16, so the colour fills the well's shape and no square corner shows. This wins over the auth prototype, which still holds the colour off                                                 |
 
 **Focus** (on `:focus`, so a tap shows it too, not only the keyboard): the well's fill changes from `well` to `field` over 240 ms; a 2 px `focus` ring cuts in, drawn inside at −2 px; the label turns to `ink` over 140 ms. On the web the ring and the error's edge are drawn on the input, not on the well under it, so the browser's autofill colour does not cover them (B20, Khubaib, 2026-12-24).
@@ -783,7 +788,7 @@ It is pinned when the scroller's `scrollTop` is greater than the title row's hei
 
 - Height 44, radius 20, `background: well`, the well shadow; background transitions over 240 ms.
 - Search icon (`search`, 20 px, stroke 1.75) absolutely placed 14 from the left, centred, `ink-2`, no pointer events.
-- Input: fills the well; padding `0 46px 0 44px`; no border, background or outline of its own; 16/24 weight 400 `f-ui` (16 px so iOS does not zoom); caret `ink`; a long value ends in an ellipsis. Placeholder "Search by name", `placeholder` (`ink-2` at 60%, O256).
+- Input: fills the well; padding `0 46px 0 44px`; no border, background or outline of its own; 16/24 weight 400 `f-ui` (16 px so iOS does not zoom); caret `ink`; a long value ends in an ellipsis. Placeholder "Search by name", `placeholder` (`ink-2` at 86% in light, 60% in dark; O613, O620).
 - Attributes: `type="text"`, `role="searchbox"`, `inputmode="search"`, `enterkeyhint="search"`, `autocomplete`, `autocapitalize`, `autocorrect` off, `spellcheck="false"`, `aria-keyshortcuts="/"`, `aria-controls` the list. Its label, "Search clients by name", is visually hidden and read out.
 - Focus (any focus, `:has(input:focus)`): fill `well` → `field`; a 2 px `focus` ring inside at −2 px.
 - Clear button: absolutely placed at the right, 44 × 44, round, `ink-2`, holding a 24 px round disc (`field`, `inset 0 0 0 1px edge`) with an `x` icon of 14 px, stroke 2.4. Hidden while the field is empty: opacity 0, `scale: .6`, no pointer events, `tabindex="-1"`. With a value: opacity 1, scale 1, `tabindex="0"`. Opacity over 240 ms; scale over 390 ms on the control spring curve; it presses like any control. Named "Clear search". Focus ring offset −8 px. A press empties the field, keeps focus in it and announces the count.
@@ -1389,7 +1394,7 @@ Introduced by the check-in (check-in doc 4.2, 5.10). A form's way forward and wa
 
 **Structure (O296).** The bar must never be a grid item in a grid row of its own: a grid item's containing block is its grid area, and a sticky box may not leave its containing block, so an engine that holds to the rule leaves the bar at the end of the form, below the fold (the suspected cause of the owner's "the submit action seems to be missing" on check-in v1). Under 1024 the bar is a flex item of a flex column holding the whole page's blocks (the check-in's `.lc` wrapper is `display: contents`); from 1024 it is a block after the form inside the form's grid cell. A screen that uses the bar checks its place in Safari and an embedded web view as well as Chromium (check-in doc 4.2).
 
-**Toasts (O550).** A toast may cover the form's bar for its 4 seconds. Its words never name a button it can cover.
+**Toasts (O550, 9.59).** A toast may cover the form's bar for its 4 seconds. Its words never name a button it can cover.
 
 **The soft keyboard.** The page writes the height the keyboard covers (`innerHeight − visualViewport.height − visualViewport.offsetTop`, at least 0) into `--kb` on the visual viewport's `resize` and `scroll`, and the scroller ends at the keyboard's top (9.43), so the bar rides above it; fields carry `scroll-margin: 24px 0 100px` so a focused field comes to rest clear of the bar (a scroll padding would also move the sticky bar). Simulated only (open point 26).
 
@@ -1581,6 +1586,53 @@ Reduced motion (10.6): no slide, no scale; the body and the disc change with 120
 **Right-to-left.** As O118's mock rules: earlier and later swap sides and their chevrons flip, the week starts on the right, the icon sits at the field's start. Not drawn in this file.
 
 React Native: the kit's `DateField` with these values; the sheet as 9.6; the disc a shared value on `withSpring({stiffness: 380, damping: 32})`; the month exchange two keyed grids with `exiting` and `entering` as 9.10.
+
+### 9.59 The toast
+
+The app's one toast, on web, iPhone and Android (ADR-0030). Source: [`toast-search/prototype.html`](toast-search/prototype.html), look C, approved by the owner on 2026-12-24. It replaces the washed card first built and the pill of intake 5.16.
+
+- **Surface:** top glass `g3` (section 4), radius 24, `min-height: 48px`, padding `10px 20px 10px 16px`, 20 on the start side when there is no icon, gap 8.
+- **Width:** as wide as its words, up to `min(400px, 100% - 32px)`. One sentence is 500 15/20 `ink`, wraps to two lines, then ends in an ellipsis. A message in two parts: the first line 650 15/20 `ink`, the second 400 13/18 `ink-2`, at most three lines, then an ellipsis, the icon at the top.
+
+| Kind    | Icon                                                               | Ring                       | Said     |
+| ------- | ------------------------------------------------------------------ | -------------------------- | -------- |
+| Plain   | none                                                               | the glass's 1 px `edge`    | politely |
+| Saved   | `check`, 18 px, stroke 2.4, `ink`                                  | the glass's 1 px `edge`    | politely |
+| Warning | `caution`, 18 px, stroke 2.4, `base`, on a round 28 px `over` disc | `inset 0 0 0 1.5px` `over` | politely |
+| Failed  | `alert`, 18 px, stroke 2.4, `base`, on a round 28 px `flag` disc   | `inset 0 0 0 1.5px` `flag` | at once  |
+
+- **Which kind (O610):** failed only when something surely didn't work ("wasn't saved", "wasn't created"). "Your session ended. Sign in again." (8 s) and a result nobody knows yet ("may be saved", "may already be added") are warnings.
+- **Two parts (O610):** a sentence too long for two lines on a phone is split, in the same words: what happened first, the next step second.
+- The disc's margins are `0 2px 0 -6px`, and 5 on top beside two parts (the check: 1 on top). The words stay `ink` in every kind.
+- **Button:** underlined words (1 px, 4 below), 650 14/20 `ink`, a 44 px target, padding `0 10px`, margins `-8px -10px -8px 4px`, centred in the height.
+- **Place:** 16 from the right; 100 above the safe area on the phone, 16 from the bottom on desktop. At most two, 8 apart, the newest at the bottom. A third waits until one is gone.
+- **Time:** 4 s, 6 s with a button. A mouse on it, keyboard focus in it, a press on its button, a drag or a hidden tab holds it, and it goes on with the time that was left. Escape closes the focused one and nothing under it. When a toast with keyboard focus leaves, focus goes to the other toast, else back to where it came from.
+- **Read aloud:** one hidden polite region is always there, empty until a saved, plain or warning toast shows; it gets that toast's words, and the toast itself has no role (on native: role `none`, `aria-live` off). An open sheet does not silence the region (9.6). A failed toast has `role="alert"` and is not in the region. So nothing is read twice.
+- **In:** from 16 px lower on the layout spring (492 ms), opacity over 240 ms. **Out:** the same way in 180 ms `cubic-bezier(.5,0,.9,.4)`. The other toast moves by the height plus 8 on the layout spring.
+- **The icon:** the check draws over 240 ms `out` after 120 ms. The disc grows from `scale(.4)` and opacity 0 on the control spring (390 ms) after 80 ms.
+- **Held:** `scale(1.02)` over 420 ms on the control spring's curve.
+- **Dragged sideways,** either way: it follows the pointer at opacity `max(.2, 1 - |dx| / 260)`. Past 72 px it flies off by its width plus 48 in 180 ms, else it springs back as when released.
+- **Reduced motion:** no slide, growth, lift, drag travel or drawing; opacity fades of 120 ms.
+- **Vibration (web):** a failed toast vibrates once as it takes its place, `navigator.vibrate([12, 60, 12])`, where the browser has the call and the pointer is coarse. A switch in Account (5.14), on at first. It works in Chrome on Android. Safari, so every iPhone browser, and Firefox have no such call, and a phone on silent or Do Not Disturb may not vibrate.
+- **Sound (web):** off until the coach turns on Sounds in Account (5.14). Then every toast has a tone, plain ones too (O612). A sine tone of 0.12 s as a toast takes its place: 196 Hz for failed, 330 Hz for a warning, 660 Hz for saved and plain; its level goes from .0001 to .05 in 12 ms and back by 110 ms. Browsers let a page make sound only after a press, so a toast that comes before the first click or key after a load is silent, and its tone is not played later. Toasts that arrive together play one tone, the most serious kind's. Turning Sounds off stops the audio engine.
+- **React Native:** no vibration and no tone from a toast; the app's own haptics are unchanged (10.7).
+- **React Native:** the same card, disc and check. The way in and out, the stack's move and the swipe (down, not sideways) are `@tamagui/toast`'s own, and there is no lift while held. The time is the app's own: a finger on the toast holds it, and so does the app in the background; it goes on with the time that was left. A drag (over 10 px) that springs back starts it again.
+
+### 9.60 The search window
+
+The window `⌘K` (`Ctrl K`), `/` and the search field open, from 744 px (rulings O71). Web only: phones and the native app search on Clients. Source: [`toast-search/prototype.html`](toast-search/prototype.html), approved by the owner on 2026-12-24 with one effect, the gliding lens. The words, the keys, the order of the rows and the 640 px stay as F6 built them; only the look changes.
+
+- **Surface:** near glass `g3` (section 4), 640 wide, at most 92% of the window, 96 from the top, radius 28, padding 8. Behind it the `scrim`.
+- **Field:** 56 high, padding `0 16px`, a 20 px `search` icon in `ink-2`, 10 from the text. Text 400 16/24 `ink`, the placeholder `placeholder` (section 2). The caret shows the focus; there is no ring and no line under the field.
+- **Results:** the recessed well, radius 20, padding 4, at most 440 high, then it scrolls with a thin `rule` scrollbar.
+- **Heading:** 500 12/16 `ink-2`, padding `8px 12px 4px`.
+- **Row:** 48 high, radius 16, padding `0 16px 0 10px`, gap 12, text 500 15/20 `ink` on one line with an ellipsis, 650 when chosen. A client has a round 28 px disc, `g1` with an `edge` ring and the initials in 650 11/1. An action has the 18 px `rightArrow` in `ink-2` in a 28 px box.
+- **The lens:** one, under the chosen row and as large as it: radius 16, the lens fill (section 4), `inset 0 1px 0` `edge-lo` and a 1 px `edge` ring. It glides on the control spring (390 ms) when the arrows or the pointer choose another row, and the list scrolls to keep that row in view. When the rows change it is on the first one at once.
+- **Waiting:** three rows of a 28 px disc and a 160 by 12 bar, breathing (9.8). Their place is held at once and they show after 150 ms, over 240 ms.
+- **No match or a failure:** 400 15/22 `ink`, padding 12. "Try again" is 650 14/20, underlined, a 44 px target.
+- **Keys and reading:** Escape closes from anywhere in the window. On a toast over it, Escape closes the toast only. Keys pressed while a word is still being composed (Urdu, Arabic or Chinese input, for example) belong to that word. "Try again" puts focus back in the field. "No clients match" is also said by a live region outside the list.
+- **In:** from `translateY(-8px) scale(.98)` over 440 ms on the card curve, opacity over 240 ms. **Out:** the same way in 180 ms `cubic-bezier(.5,0,.9,.4)`; it takes no key or pointer while it leaves. The scrim fades over 240 ms both ways.
+- **Reduced motion:** opacity fades of 120 ms; the lens is on the next row at once.
 
 ## 10. Motion system
 
@@ -1902,6 +1954,8 @@ The form parts (9.10 to 9.14), from the auth designer's computed figures (round 
 | The required asterisk (`flag`) in a well, resting and focused        | about 5.9 (estimate, O200) | above 10 (estimate, O200) | 3 (as a symbol beside text); the build must measure at least 4.5 |
 
 Rows marked "estimated" were derived from the computed rows, not run afresh. **The asterisk (ruled, O200):** `flag` stays as it is. The two figures are the design agent's arithmetic on flat fills, not measured. Open check: the build samples real pixels in both themes, resting and focused, and must show at least 4.5:1; the colour changes only if a measured value falls under that. Not covered: text while a card is dragged or mid-turn, the ring's figure during its bloom, disabled controls (exempt), decorative 1 px rules, and v6's 13 px phone tab text and 15 px phone button text (same colours as the rows above). A measured pass on each platform is part of building.
+
+**The placeholder (O613, O620, 2026-12-24; replaces O256's 60% in light).** It is `ink-2` at 86% in light and 60% in dark. Measured on real pixels of the built app, 390 and 1440: in light it reaches 4.5 on every field measured, resting and focused (the lowest was 2.68 at 60%). Dark stays at 60% by the owner's choice of 2026-12-24, which leaves sign-in below 4.5 in dark: 4.14 at 390 and 3.61 at 1440 at rest, 3.20 and 2.63 in the empty focused field at midday. The check-in notes (5.02) and the search window (4.61) pass in dark.
 
 **Recomputed for O265 (glass x0.50, blur x0.25, saturation x1.00).** Method: the designers' own, which the base figures above reproduce to within 0.1: the worst backdrop is the darkest pool (the 20:00 cool pool, mixed with white by `lm`, at `pool-a`) over `base` in light, with the glass without its sheen; and the 13:00 cool pool at .8 under the draft light at .55, with the sheen, in dark. The tint is laid over that, then thumb, field or well over the glass. Blur is ignored, so a real pixel can differ. Contrast is WCAG relative luminance. "Before" is the same model at x1.00. A figure marked **fails** is under its need (4.5, or 3 for large text and control edges). Not changed: the pairs that sit on the sky or on a flat fill (title, date and week text, the lens and its text, the drag stamp, "Today is clear."), because no tinted glass is under them. The figures are the model's; no pixels were measured. **Top glass (O549, 2026-12-24):** `g3` is no longer tuned, so the two rows on the sheet, which hold for every surface of 4's "Near" row, are back at the figures as drawn, and the drag stamp (a flat `g3` fill) is as its row above says. Measured on real pixels in the built app (2026-12-24; the calendar, the question dialog, the food sheet and the client page's menu, 390 and 1440, both themes, visible text only, a full dark slab under them, a light one in dark): the lowest text is 5.96 light (the question dialog) and 6.67 dark (the menu). The menu's lowest text was 2.05 light and 1.86 dark at half strength.
 

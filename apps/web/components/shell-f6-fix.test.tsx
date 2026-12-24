@@ -235,9 +235,7 @@ describe("the phone top bar's title (N3)", () => {
   // in the crumbs from its id. Every route of the `(panel)` group.
   it.each([
     ['/clients/new', 'New client', true],
-    ['/clients/c1/vitals/new', 'Vitals', true],
-    ['/clients/c1/goal/new', 'Goal', true],
-    ['/clients/c1/dietary', 'Dietary profile', true],
+    ['/clients/c1/plan/classic', 'Classic plan editor', true],
     ['/clients/c1/plan', 'Plan editor', true],
   ])('%s: the title %s, Close %s', async (path, title, close) => {
     mockPathname = path;
@@ -361,6 +359,10 @@ describe("a task screen's footer on web (B3)", () => {
 });
 
 describe('the palette keeps Tab inside it (N5)', () => {
+  beforeAll(() => {
+    Element.prototype.scrollIntoView = () => undefined;
+  });
+
   it('wraps from the last stop to the first and back, and lets steps inside pass', () => {
     const dialog = document.createElement('div');
     dialog.innerHTML = '<input id="a"><button id="b">B</button><button id="c">C</button>';
@@ -382,7 +384,7 @@ describe('the palette keeps Tab inside it (N5)', () => {
     await mount(
       <>
         <button type="button">Outside</button>
-        <palette.CommandPalette onClose={vi.fn()} />
+        <palette.CommandPalette open onClose={vi.fn()} />
       </>,
     );
     const field = document.querySelector<HTMLElement>('[role="combobox"]');

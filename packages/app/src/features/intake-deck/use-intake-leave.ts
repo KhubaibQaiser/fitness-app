@@ -3,11 +3,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { toast } from '@gymos/ui';
 import { setGdDockHold } from '../../glass-deck/gd-dock-hold';
+import { INTAKE_WARNING_MS } from './intake-values';
 import type { useIntakeSave } from './use-intake-save';
 
 const NOT_DISCARDED = 'The draft was not discarded. Check your connection, then try again.';
-const NOT_ANSWERED =
-  'The server did not answer, so the draft may not be discarded. Check your connection, then try again.';
+const NOT_ANSWERED = {
+  title: 'The server did not answer, so the draft may not be discarded.',
+  detail: 'Check your connection, then try again.',
+};
 const OWN_BACK = 'intake-leave';
 
 type Traverser = EventTarget & {
@@ -108,7 +111,9 @@ export const useIntakeLeave = ({
       saving.discard((error, onScreen) => {
         if (onScreen) close();
         if (error !== null) {
-          toast.error(error.name === 'TimeoutError' ? NOT_ANSWERED : NOT_DISCARDED);
+          if (error.name === 'TimeoutError')
+            toast.warning(NOT_ANSWERED, undefined, INTAKE_WARNING_MS);
+          else toast.error(NOT_DISCARDED);
           return;
         }
         toast.success('Draft discarded');

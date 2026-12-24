@@ -1,12 +1,12 @@
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { AccountSettingRow } from './account-setting-row.native';
-import type { AccountModel } from './use-account-screen';
+import type { AccountDeviceModel } from './use-account-screen';
 
 /**
  * Native: This device (Account 5.14): the theme preference and the "Solid bars" preference as Surfaces, kept on
  * the device, so they work while loading, on error and offline. Web: `account-device-well.tsx`.
  */
-export const AccountDeviceWell = ({ m }: { m: AccountModel }) => {
+export const AccountDeviceWell = ({ m }: { m: AccountDeviceModel }) => {
   const size = { desktop: false, narrow: m.narrow, tiny: m.tiny };
   return (
     <GdWellSection icon="today" title="This device">

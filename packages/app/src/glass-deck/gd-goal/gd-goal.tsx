@@ -34,6 +34,7 @@ export type GdGoalProps = {
   desktop: boolean;
   choice?: ReactNode;
   field?: ReactNode;
+  foot?: ReactNode;
   calm?: boolean;
   required?: boolean;
   hideEmptyValue?: boolean;
@@ -56,6 +57,7 @@ export const GdGoal = ({
   desktop,
   choice,
   field,
+  foot,
   calm = false,
   required = false,
   hideEmptyValue = false,
@@ -130,6 +132,7 @@ export const GdGoal = ({
         )}
         <span>{g.helper.text}</span>
       </Text>
+      {foot}
     </GdWellSection>
   );
 };
