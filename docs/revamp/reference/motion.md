@@ -562,6 +562,8 @@ Overview · Progress · Plan · Profile.
 
 Amended 2026-12-16 ([ADR-0030](../../adr/0030-global-toast-and-session-end.md), O369): one in-app toast on web, iOS and Android. The Android snackbar and the iOS in-place confirmation below are withdrawn. Placement still clears the dock on a phone and sits bottom right on desktop. No haptic.
 
+The look and the motion are shared design.md 9.59 since 2026-12-24. The table's in, out and swipe values are the first build's.
+
 | Platform    | Placement                                                                                | Motion                                                                                                                                              |
 | ----------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Web desktop | Bottom right                                                                             | In: 8 px rise plus fade, 220 ms `emphasized`. Out: fade plus 4 px, 140 ms `exit`. New toasts push older ones up (layout 220 ms). At most 2 visible. |

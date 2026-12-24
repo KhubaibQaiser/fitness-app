@@ -1,11 +1,12 @@
 'use client';
 
-import { toast as show, Toast, type ToastItemRenderProps } from '@tamagui/toast';
+import { toast as show, Toast } from '@tamagui/toast';
 import { Platform } from 'react-native';
 import { useMedia } from 'tamagui';
 import { useReducedMotion } from '../motion/use-reduced-motion';
-import { ToastCard } from './toast-card';
+import type { ToastSurface } from './toast-card';
 import {
+  TOAST_LOOK,
   TOAST_MAX_WIDTH,
   TOAST_VISIBLE,
   toastBottomOffset,
@@ -13,50 +14,46 @@ import {
   toastRightOffset,
   type ToastVariant,
 } from './toast-layout';
+import { ToastStack } from './toast/toast-stack';
 
 export type { ToastVariant };
 export type ToastAction = { label: string; onPress: () => void };
 
-type ShowToast = (message: string, action?: ToastAction, durationMs?: number) => string | number;
+export type ToastMessage = string | { title: string; detail: string };
 
-const showVariant = (
-  variant: ToastVariant,
-  message: string,
+type ShowToast = (
+  message: ToastMessage,
   action?: ToastAction,
   durationMs?: number,
-) =>
-  // `type` is not on ExternalToast. toast.info / warning / error / success set it.
-  show[variant](message, {
-    duration: durationMs ?? toastDuration(action !== undefined),
-    ...(action === undefined ? {} : { data: { label: action.label, onPress: action.onPress } }),
-  });
+) => string | number;
 
-const showInfo: ShowToast = (message, action) => showVariant('info', message, action);
+const showAs =
+  (variant: ToastVariant): ShowToast =>
+  (message, action, durationMs) => {
+    const { title, detail } =
+      typeof message === 'string' ? { title: message, detail: undefined } : message;
+    // `type` is not on ExternalToast. toast.info / warning / error / success set it.
+    return show[variant](title, {
+      duration: durationMs ?? toastDuration(action !== undefined),
+      ...(detail === undefined ? {} : { description: detail }),
+      ...(action === undefined ? {} : { data: { label: action.label, onPress: action.onPress } }),
+    });
+  };
 
 /** `toast()` is info. `toast.warning`, `toast.error` and `toast.success` are the other looks. */
-export const toast: ShowToast & Record<ToastVariant, ShowToast> = Object.assign(showInfo, {
-  info: showInfo,
-  warning: (message: string, action?: ToastAction, durationMs?: number) =>
-    showVariant('warning', message, action, durationMs),
-  error: (message: string, action?: ToastAction, durationMs?: number) =>
-    showVariant('error', message, action, durationMs),
-  success: (message: string, action?: ToastAction, durationMs?: number) =>
-    showVariant('success', message, action, durationMs),
+export const toast: ShowToast & Record<ToastVariant, ShowToast> = Object.assign(showAs('info'), {
+  info: showAs('info'),
+  warning: showAs('warning'),
+  error: showAs('error'),
+  success: showAs('success'),
 });
 
 export const dismissToasts = (): void => {
   show.dismiss();
 };
 
-const renderItem = ({ toast: item, index, handleClose }: ToastItemRenderProps) =>
-  index >= TOAST_VISIBLE ? null : (
-    <Toast.Item key={item.id} toast={item} index={index} alignItems="flex-end">
-      <ToastCard item={item} onClose={handleClose} />
-    </Toast.Item>
-  );
-
 /** One toast viewport for the app. Mount it once inside `TamaguiProvider`. */
-export const ToastHost = () => {
+export const ToastHost = ({ surface }: { surface: ToastSurface }) => {
   const desktop = useMedia().md === true;
   const reduced = useReducedMotion();
   return (
@@ -65,6 +62,9 @@ export const ToastHost = () => {
       duration={toastDuration(false)}
       visibleToasts={TOAST_VISIBLE}
       reducedMotion={reduced}
+      expand
+      gap={TOAST_LOOK.stackGap}
+      toastHeight={TOAST_LOOK.twoLineHeight}
     >
       <Toast.Viewport
         alignItems="flex-end"
@@ -73,6 +73,8 @@ export const ToastHost = () => {
         // plus the offset, so the home indicator still clears the card.
         {...(Platform.OS === 'web'
           ? {
+              flexDirection: 'column-reverse',
+              gap: TOAST_LOOK.stackGap,
               width: TOAST_MAX_WIDTH,
               maxWidth: 'calc(100vw - 32px)',
               ...(desktop
@@ -94,7 +96,7 @@ export const ToastHost = () => {
           right: toastRightOffset(desktop),
         }}
       >
-        <Toast.List renderItem={renderItem} />
+        <ToastStack surface={surface} />
       </Toast.Viewport>
     </Toast>
   );

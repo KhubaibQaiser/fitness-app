@@ -289,6 +289,8 @@ When a draft is resumed, a pill under the title's line (the offline pill's look,
 
 ### 5.16 The toast (new)
 
+**Replaced by the shared toast (shared 9.59), approved on 2026-12-24:** its look, place and motion. The words here stay. The rest of this part records the intake's own file.
+
 After create, on the client page: top glass `g3`, radius 24, `min-height: 48px`, padding `0 20px 0 16px`, the 18 px `check` (stroke 2.4) and "{name} added" in 500 15/20, no wrap. Centred, `safe-b + 96` above the bottom on the phone; from 1024, 32 above the bottom and centred on the content. In: from 16 px lower and opacity 0, on the layout spring with opacity over 240 ms. It leaves after 4 s the same way back. `role="status"`. The words are the hand-off's (screens README). **With a second line** (used by 5.19): the icon at the top, a title in 650 15/20 and under it a line in 400 13/18 `ink-2`; the toast wraps, padding `10px 20px 10px 16px`, as wide as its words up to the window less 32.
 
 ### 5.17 The action bar

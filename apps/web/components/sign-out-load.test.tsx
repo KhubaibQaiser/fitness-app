@@ -9,6 +9,7 @@ vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 const { TamaguiProvider } = await import('tamagui');
 const { config } = await import('@gymos/ui/tamagui-config');
 const { dismissToasts, ToastHost } = await import('@gymos/ui');
+const { GlassDeckSurface } = await import('@gymos/platform');
 const { useLoginNotice } = await import('../../../packages/app/src/features/auth/use-login-notice');
 const { AUTH_SESSION_ENDED } = await import('../../../packages/app/src/features/auth/auth-copy');
 const { isSignOutUnconfirmed, noteUnconfirmedSignOut } =
@@ -33,7 +34,7 @@ const load = async (address: string) => {
       <StrictMode>
         <TamaguiProvider config={config} defaultTheme="light">
           <SignIn />
-          <ToastHost />
+          <ToastHost surface={GlassDeckSurface} />
         </TamaguiProvider>
       </StrictMode>,
     );
@@ -47,6 +48,7 @@ const address = () => window.location.pathname + window.location.search;
 
 beforeAll(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  Element.prototype.animate = () => ({ finished: Promise.resolve() }) as unknown as Animation;
 });
 
 afterEach(() => {

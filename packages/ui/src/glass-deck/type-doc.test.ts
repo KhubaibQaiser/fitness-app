@@ -102,6 +102,8 @@ const ROWS: Record<GdTypeRole, Check> = {
   chipLabel: { row: 'Chips in the search plate' },
   scrubberBubble: { row: 'Scrubber bubble' },
   sheetTitle: { row: 'Sheet title' },
+  toastText: { row: 'Toast text' },
+  toastDetail: { row: 'Toast second line' },
 };
 
 const table = docTypeRows();
