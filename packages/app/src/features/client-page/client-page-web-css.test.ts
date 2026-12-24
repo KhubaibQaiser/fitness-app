@@ -13,6 +13,9 @@ vi.mock('@gymos/ui', () => ({
 const { clientPageWebCss } = await import('./client-page-web-css');
 
 describe('the client page web CSS', () => {
+  it('leaves 8 under a well heading that has an action (9.27, B17)', () => {
+    expect(clientPageWebCss()).toMatch(/\.gd-well \.hrow\{[^}]*margin-bottom:8px;\}/);
+  });
   it('hides the page sky only while the roster is mounted beside it, so a first paint keeps it', () => {
     const rule = '.gd-cp>.gd-sky{display:none;}';
     const css = clientPageWebCss();

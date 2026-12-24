@@ -363,7 +363,7 @@ Exceptions kept from the two source prototypes, all in the file: segmented contr
 | Menu row on desktop (9.25)                                                                       | 16      |
 | Page quiet buttons ("Add note", "Log weigh-in"), step and plan actions on the phone              | 14      |
 | History row's focus shape (9.27)                                                                 | 10      |
-| Well heading's action link (9.27)                                                                | 8       |
+| Well heading's action link (9.27)                                                                | 10      |
 | Macro bar / its swatches (9.27)                                                                  | 4 / 2   |
 | Weigh-in chart note pill                                                                         | 10      |
 | Search key cap, waiting-row bars                                                                 | 7       |
@@ -1043,7 +1043,7 @@ React Native: the web can use `contenteditable` as the file does. On iPhone and 
 
 Introduced by the client page, each a few values.
 
-- **Well heading with an action** (`.well h3` plus `.lnk`): the well heading (14 px icon, 12/16 500 `ink-2`, gap 6, min-height 20, 4 below) with a text button at its right (`margin-left: auto`): inline flex, gap 6, `min-height: 28px`, radius 8, 13/20 weight 500 `ink`; a transparent overhang of 8 px on every side (44 to touch); focus ring offset +3 px. Words "Edit" or "Add". A heading with an action is 28 tall (measured).
+- **Well heading with an action** (`.well h3` plus `.lnk`): the well heading (14 px icon, 12/16 500 `ink-2`, gap 6, min-height 20, 4 below) with a small button at its right (`margin-left: auto`; a button since 2026-12-24, B17, it was plain text): inline flex, `min-height: 28px`, padding `0 12px`, radius 10, `field` fill, `inset 0 0 0 1px rule`, 13/20 weight 500 `ink`, its edge on the values' edge; the row is 8 above the values; a transparent overhang of 8 px on every side (44 to touch); focus ring offset +3 px. Words "Edit" or "Add". A heading with an action is 28 tall (measured).
 - **Wells on this page** keep the shared recipe (section 4) with padding `12px 16px` on the phone and 16 at 1024 and up; a list well (`.flat`) is `4px 16px` everywhere.
 - **Tag chips in a well**: the raised chip (section 4) without its dot (`padding: 0 10px`), in a wrapping row, gap 6, padding `4px 0 6px`; a group label above it, 12/16 weight 500 `ink-2`, 6 above; a severe allergy group label is `flag` with a 14 px `alert` icon (stroke 2.2), gap 6. An empty well says so in one line, 14/20 `ink-2`, padding `6px 0` ("No restrictions recorded.", "No notes yet.").
 - **The dated rail** (Today's "Earlier notes" rail, Today doc 3.7), with two additions: a point not yet reached is hollow (fill `base`, `inset 0 0 0 1.5px ink-2`), and today is an 11 px `lens` dot with a 3 px ring of `lens` at 18% (`left: -2px; top: 3px`). Rows: date 12/16 500 `ink-2`, the line 14/20 2 below (lead words 650, a second line `ink-2`), padding-left 20, the 7 px `ink-2` dot at `top: 5px`. Two values differ from Today's file, both recorded: the gap between rows is 10 here (8 on Today), and the 1 px rail at `left: 3px` is solid `rule` from 12 below the top to 8 above the bottom here (Today: from 12 down to the bottom, fading out at 70%).
