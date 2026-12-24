@@ -16,11 +16,14 @@ import {
   listRoster,
   onboardClient,
   resolveClientScope,
+  todayAtOutlet,
+  todayForClient,
   updateClient,
 } from '@gymos/modules/coaching';
 import { getActiveProfile, listPlans } from '@gymos/modules/nutrition';
 import { credentialsFilename, renderCredentialsPdf } from '../credentials-pdf';
-import { json, problemDocs, type GymosApp } from '../http';
+import { requireDatesInRange } from '../date-limits';
+import { json, jsonBody, problemDocs, type GymosApp } from '../http';
 import { ProblemError } from '../problems';
 import { allClientsScope, authorizeCreateClient, authorizeList, notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
@@ -92,7 +95,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       method: 'post',
       path: '/v1/clients',
       operationId: 'createClient',
-      request: { body: json(dto.createClientBody) },
+      request: { body: jsonBody(dto.createClientBody) },
       responses: {
         200: { description: 'Created client', ...json(dto.anyObject) },
         ...problemDocs(422),
@@ -100,7 +103,12 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
     }),
     async (c) => {
       authorizeCreateClient(c);
-      const client = await createClient(db, asCoach(c.get('principal')), c.req.valid('json'));
+      const coach = asCoach(c.get('principal'));
+      const body = c.req.valid('json');
+      await requireDatesInRange({ dob: { path: ['dob'], value: body.dob } }, () =>
+        todayAtOutlet(db, coach.outletId),
+      );
+      const client = await createClient(db, coach, body);
       return c.json(client);
     },
   );
@@ -110,7 +118,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       method: 'post',
       path: '/v1/clients/onboard',
       operationId: 'onboardClient',
-      request: { body: json(dto.onboardClientBody) },
+      request: { body: jsonBody(dto.onboardClientBody) },
       responses: {
         200: { description: 'Onboarded client with vitals and goal', ...json(dto.anyObject) },
         ...problemDocs(409, 422),
@@ -118,11 +126,19 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
     }),
     async (c) => {
       authorizeCreateClient(c);
+      const coach = asCoach(c.get('principal'));
       const body = c.req.valid('json');
+      await requireDatesInRange(
+        {
+          dob: { path: ['client', 'dob'], value: body.client.dob },
+          targetDate: { path: ['goal', 'targetDate'], value: body.goal.targetDate },
+        },
+        () => todayAtOutlet(db, coach.outletId),
+      );
       const tenant = await resolveTenantManifest(c.get('principal'));
       const result = await onboardClient(
         db,
-        asCoach(c.get('principal')),
+        coach,
         {
           client: {
             name: body.client.name,
@@ -252,7 +268,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       method: 'patch',
       path: '/v1/clients/{clientId}',
       operationId: 'updateClient',
-      request: { params: dto.clientIdParam, body: json(dto.updateClientBody) },
+      request: { params: dto.clientIdParam, body: jsonBody(dto.updateClientBody) },
       responses: {
         200: { description: 'Updated client', ...json(dto.anyObject) },
         ...problemDocs(404, 422),
@@ -261,12 +277,11 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
     async (c) => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'client.manage', clientId);
-      const updated = await updateClient(
-        db,
-        asCoach(c.get('principal')),
-        clientId,
-        c.req.valid('json'),
+      const body = c.req.valid('json');
+      await requireDatesInRange({ dob: { path: ['dob'], value: body.dob } }, () =>
+        todayForClient(db, clientId),
       );
+      const updated = await updateClient(db, asCoach(c.get('principal')), clientId, body);
       if (!updated) throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
       return c.json(updated);
     },
@@ -277,7 +292,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       method: 'post',
       path: '/v1/clients/{clientId}/signature',
       operationId: 'collectClientSignature',
-      request: { params: dto.clientIdParam, body: json(dto.signedClientIntakeSchema) },
+      request: { params: dto.clientIdParam, body: jsonBody(dto.signedClientIntakeSchema) },
       responses: {
         200: {
           description: 'The intake signed, as onboarding stores it',
@@ -324,7 +339,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       method: 'post',
       path: '/v1/clients/{clientId}/notes',
       operationId: 'createNote',
-      request: { params: dto.clientIdParam, body: json(dto.noteBody) },
+      request: { params: dto.clientIdParam, body: jsonBody(dto.noteBody) },
       responses: {
         200: { description: 'Created note', ...json(dto.anyObject) },
         ...problemDocs(422),

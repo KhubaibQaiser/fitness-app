@@ -134,7 +134,7 @@ const onboardBody = (name: string, draftId?: string) => ({
     sex: 'F',
     heightCm: 165,
     activityLevel: 1.375,
-    intake: { signaturePngBase64: SIGNATURE, signedAt: '2026-11-30T09:00:00.000Z' },
+    intake: { signaturePngBase64: SIGNATURE, signedAt: new Date().toISOString() },
   },
   vitals: { weightKg: 70 },
   goal: { preset: 'LOSE', rate: 'STANDARD', startWeightKg: 70, targetWeightKg: 64 },

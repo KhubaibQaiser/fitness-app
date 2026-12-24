@@ -20,7 +20,7 @@ import {
   type ReplaceMealsError,
 } from '@gymos/modules/nutrition';
 import { dietPlanFilename, renderDietPlanPdf } from '../diet-plan-pdf';
-import { json, problemDocs, type GymosApp } from '../http';
+import { json, jsonBody, problemDocs, type GymosApp } from '../http';
 import { foodRulesChanged, planChanged, ProblemError } from '../problems';
 import { authorizeList, notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
@@ -188,7 +188,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       method: 'post',
       path: '/v1/clients/{clientId}/meal-plans/generate',
       operationId: 'generatePlan',
-      request: { params: dto.clientIdParam, body: json(dto.generateBody) },
+      request: { params: dto.clientIdParam, body: jsonBody(dto.generateBody) },
       responses: {
         200: { description: 'Draft plan with items', ...json(dto.anyObject) },
         ...problemDocs(403, 404, 409, 422, 429),
@@ -256,7 +256,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       method: 'patch',
       path: '/v1/meal-plans/{id}',
       operationId: 'patchPlan',
-      request: { params: dto.idParam, body: json(dto.patchPlanBody) },
+      request: { params: dto.idParam, body: jsonBody(dto.patchPlanBody) },
       responses: {
         200: { description: 'Updated plan with items', ...json(dto.anyObject) },
         ...problemDocs(404, 409),
@@ -364,7 +364,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       method: 'post',
       path: '/v1/meal-plans/{id}/regenerate',
       operationId: 'replaceMeals',
-      request: { params: dto.idParam, body: json(dto.replaceMealsBody) },
+      request: { params: dto.idParam, body: jsonBody(dto.replaceMealsBody) },
       responses: {
         200: { description: 'The same draft with new meals', ...json(dto.planWithItems) },
         ...problemDocs(403, 404, 429),
@@ -409,7 +409,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       method: 'post',
       path: '/v1/meal-plans/{id}/publish',
       operationId: 'publishPlan',
-      request: { params: dto.idParam, body: json(dto.publishBody) },
+      request: { params: dto.idParam, body: jsonBody(dto.publishBody) },
       responses: {
         200: {
           description: "Published plan. The client's drafts with a lower version are closed.",
@@ -434,7 +434,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         asCoach(c.get('principal')),
         c.req.valid('param').id,
         {
-          reviewed: true,
+          reviewed: body.reviewed,
           ...(body.acknowledgeDrift === true ? { acknowledgeDrift: true } : {}),
         },
         {
