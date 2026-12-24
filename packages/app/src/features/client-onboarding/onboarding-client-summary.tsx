@@ -15,7 +15,7 @@ export const OnboardingClientSummary = ({
 }: {
   draft: OnboardingDraft;
   prefs: UnitPrefs;
-  ageYears: number;
+  ageYears: number | null;
 }) => {
   const conditions = parseConditions(draft.medicalConditions);
   const importantDiet = draft.dietary.slice(0, 4).map((item) => formatRestrictionLabel(item.code));
@@ -41,8 +41,7 @@ export const OnboardingClientSummary = ({
             {draft.name || 'New client'}
           </Text>
           <Muted>
-            {sexLabel(draft.sex)} · {ageYears} years
-            {draft.dob.trim() === '' ? ' (age assumed)' : ''}
+            {`${sexLabel(draft.sex)} · ${ageYears === null ? 'age not given' : `${ageYears} years`}`}
           </Muted>
         </YStack>
 
