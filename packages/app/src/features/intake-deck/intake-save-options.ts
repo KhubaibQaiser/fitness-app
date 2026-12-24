@@ -13,7 +13,7 @@ import {
   onboardClientOptions,
   saveIntakeDraftOptions,
 } from '../../api';
-import { lostSaveCause } from '../../api/lost-save';
+import { isAlreadySaved, lostSaveCause } from '../../api/lost-save';
 import type { IntakeUnsure } from './intake-create';
 
 export type IntakeCreated = { clientId: string };
@@ -185,9 +185,6 @@ export const intakeDiscardOptions = (
 
 const NO_ANSWER = "The server didn't answer.";
 
-const mayHaveRun = (error: unknown): boolean =>
-  !(error instanceof ApiError) || error.status >= 500 || error.status === 408;
-
 const KEY_LIFE_MS = 23 * 60 * 60 * 1000;
 
 export const intakeCreateOptions = (
@@ -240,10 +237,13 @@ export const intakeCreateOptions = (
       if (isSameCoach()) onboard.onSuccess(made, input);
       return { clientId: made.client.id };
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'DRAFT_GONE')
-        await endDraft(draft, intakeDraftTimeout());
-      else if (wasRefused(error)) draft.attempt = null;
-      else if (mayHaveRun(error)) attempt.lostCause = lostSaveCause(error) ?? NO_ANSWER;
+      const isTimedOut = error instanceof ApiError && error.status === 408;
+      const cause = isTimedOut ? NO_ANSWER : lostSaveCause(error);
+      if (cause !== null) attempt.lostCause = cause;
+      if (wasRefused(error)) attempt.idempotencyKey = uuid();
+      const isDraftUsed = error instanceof ApiError && error.code === 'DRAFT_GONE';
+      if (isDraftUsed || isAlreadySaved(error)) await endDraft(draft, intakeDraftTimeout());
+      else if (attempt.lostCause === null && wasRefused(error)) draft.attempt = null;
       throw error;
     }
   };

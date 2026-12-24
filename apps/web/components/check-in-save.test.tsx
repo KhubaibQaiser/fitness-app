@@ -8,6 +8,7 @@ vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 vi.mock('solito/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => window.location.pathname,
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock('../../../packages/app/src/features/check-in/use-check-in-done', () => ({
@@ -40,10 +41,13 @@ const doneRow = (id: string, over: Record<string, unknown>): Row => ({
   ...over,
 });
 
+const FORM = '/clients/c1/check-in';
+const CLIENT = '/clients/c1';
+
 let rows: Row[] = [];
 let sent: Record<string, unknown>[] = [];
 let lists = 0;
-let answers: (() => Response)[] = [];
+let answers: (() => Response | Promise<Response>)[] = [];
 let held: Promise<void> | undefined;
 let asked: string[] = [];
 let root: Root | undefined;
@@ -67,6 +71,11 @@ const server = (url: string, init?: RequestInit) => {
     sent.push(
       JSON.parse(typeof init.body === 'string' ? init.body : '') as Record<string, unknown>,
     );
+    const answer = answers.shift();
+    if (answer === undefined) throw new Error('no answer left');
+    return answer();
+  }
+  if (init?.method === 'PATCH') {
     const answer = answers.shift();
     if (answer === undefined) throw new Error('no answer left');
     return answer();
@@ -124,6 +133,7 @@ const failed = () => until(() => expect(screen.form.failure).not.toBeNull());
 
 beforeEach(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  window.history.replaceState(null, '', FORM);
   rows = [dueRow('week-1', '2026-12-21')];
   sent = [];
   answers = [];
@@ -196,6 +206,26 @@ describe('the check-in form and the check-in it completes (O543)', () => {
     });
     expect(screen.mode).toBe('form');
     expect(screen.form.values.weight).toBe('84.2');
+  });
+
+  it('shows the check-in as saved when the server says it already was', async () => {
+    answers = [lost, problem(409, 'ALREADY_SAVED', 'This was already saved')];
+    save();
+    await failed();
+    rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
+    save();
+    await until(() => expect(screen.mode).toBe('done'));
+    expect(screen.row?.id).toBe('week-1');
+  });
+
+  it('may be saved when its key was used before', async () => {
+    answers = [problem(422, 'IDEMPOTENCY_CONFLICT', 'This key was already used')];
+    save();
+    await failed();
+    expect(screen.form.failure).toEqual({
+      title: 'Something went wrong on the server.',
+      sentence: 'The check-in may be saved.',
+    });
   });
 
   it('takes the one now due after the server refused the first', async () => {
@@ -389,5 +419,107 @@ describe('leaving the check-in screen', () => {
     const stayedQuiet = leaveAndWait();
     release();
     await stayedQuiet();
+  });
+});
+
+describe('opening the check-in form again in the same tab', () => {
+  const goTo = (path: string, mode: 'visible' | 'hidden') => {
+    window.history.pushState(null, '', path);
+    page(mode);
+  };
+  const done = () => until(() => expect(screen.mode).toBe('done'));
+  const answered = () => until(() => expect(asked).toContain('/v1/check-ins/week-1'));
+  const saveWeekOne = () => {
+    fillIn();
+    answers = [() => json({ checkInId: 'week-1', verdict: VERDICT })];
+    rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
+    save();
+  };
+
+  it('shows an empty form for the check-in now due after a saved one', async () => {
+    saveWeekOne();
+    await done();
+    expect(window.location.pathname).toBe('/clients/c1/check-ins/week-1');
+    goTo(CLIENT, 'hidden');
+    goTo(FORM, 'visible');
+    expect(screen.mode).toBe('form');
+    expect(screen.form.values).toMatchObject({ weight: '', adherence: null });
+    expect(screen.form.phase).toBe('idle');
+    await until(() => expect(screen.around.due?.id).toBe('week-2'));
+    expect(screen.say).toBe('');
+  });
+
+  it('shows the finished check-in again when its own address comes back', async () => {
+    saveWeekOne();
+    await done();
+    goTo(CLIENT, 'hidden');
+    goTo('/clients/c1/check-ins/week-1', 'visible');
+    expect(screen.mode).toBe('done');
+    goTo(FORM, 'visible');
+    expect(screen.mode).toBe('form');
+    goTo('/clients/c1/check-ins/week-1', 'visible');
+    await done();
+    expect(screen.row?.id).toBe('week-1');
+  });
+
+  it('leaves the address alone, and starts afresh, when left before the verdict shows', async () => {
+    saveWeekOne();
+    await answered();
+    goTo(CLIENT, 'hidden');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+    expect(window.location.pathname).toBe(CLIENT);
+    goTo(FORM, 'visible');
+    expect(screen.mode).toBe('form');
+    expect(screen.form.values.weight).toBe('');
+    expect(screen.form.phase).toBe('idle');
+  });
+
+  describe('while an edit left behind still waits for its answer', () => {
+    const editLeaveAndType = async (answer: () => Response) => {
+      let release: () => void = () => undefined;
+      const slow = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      saveWeekOne();
+      await done();
+      act(() => screen.startEdit());
+      act(() => screen.form.edit('weight', '85'));
+      let answered = false;
+      answers = [
+        () =>
+          slow.then(() => {
+            answered = true;
+            return answer();
+          }),
+      ];
+      save();
+      expect(screen.form.phase).toBe('waiting');
+      goTo(CLIENT, 'hidden');
+      goTo(FORM, 'visible');
+      act(() => screen.form.edit('weight', '83.1'));
+      act(() => screen.form.edit('notes', 'Slept badly'));
+      release();
+      await until(() => expect(answered).toBe(true));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+    };
+    const keepsTheNewForm = () => {
+      expect(window.location.pathname).toBe(FORM);
+      expect(screen.mode).toBe('form');
+      expect(screen.form.values).toMatchObject({ weight: '83.1', notes: 'Slept badly' });
+      expect(screen.form.phase).toBe('idle');
+      expect(screen.form.failure).toBeNull();
+      expect(screen.alert).toBe('');
+      expect(screen.say).toBe('');
+    };
+
+    it('keeps what is typed in the new form when the edit is saved', async () => {
+      await editLeaveAndType(() => json({ checkInId: 'week-1', verdict: VERDICT }));
+      keepsTheNewForm();
+    });
+
+    it('keeps what is typed in the new form when the edit fails', async () => {
+      await editLeaveAndType(problem(500, 'INTERNAL', 'Something went wrong on our side'));
+      keepsTheNewForm();
+    });
   });
 });

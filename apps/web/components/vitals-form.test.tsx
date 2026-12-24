@@ -86,6 +86,7 @@ vi.mock('../../../packages/app/src/api', () => {
 const { TamaguiProvider } = await import('tamagui');
 const { config } = await import('@gymos/ui/tamagui-config');
 const { VitalsForm } = await import('../../../packages/app/src/features/vitals-form/vitals-form');
+const { ApiError } = await import('@gymos/contracts');
 
 let root: Root;
 let host: HTMLElement;
@@ -384,6 +385,31 @@ describe('a save with no clear answer', () => {
     act(() => root.render(null));
     expect(nav.back).toHaveBeenCalledOnce();
     expect(api.refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('is saved when the server says it already was, also when the history cannot be read', async () => {
+    api.onFile.mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    api.record.mockRejectedValue(new ApiError(409, 'ALREADY_SAVED', 'x'));
+    await draw();
+    type('weight', '77.4');
+    await press('Save vitals');
+    await pass(1000);
+    expect(alertWords()).toBeUndefined();
+    expect(toasts.success).toHaveBeenCalledOnce();
+    expect(nav.back).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['its key was used before', 422, 'IDEMPOTENCY_CONFLICT'],
+    ['there were too many requests', 429, 'RATE_LIMITED'],
+  ])('still may be saved when the next try is told that %s', async (_name, status, code) => {
+    await lose();
+    api.record.mockRejectedValue(new ApiError(status, code, 'x'));
+    await press('Try again');
+    await pass(100);
+    expect(api.record).toHaveBeenCalledTimes(2);
+    expect(alertWords()).toContain('The vitals may not be saved.');
   });
 
   it('says the first try was saved when the values changed since', async () => {

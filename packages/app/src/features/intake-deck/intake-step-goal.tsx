@@ -11,7 +11,7 @@ import { IntakeBanners } from './intake-banners';
 import { IntakeField } from './intake-field';
 import { IntakeFieldError } from './intake-field-error';
 import { IntakeIcon } from './intake-icon';
-import { intakeWeightKg } from './intake-numbers';
+import { intakeHoldKg } from './intake-numbers';
 import { choiceTarget, pickOption } from './intake-pick';
 import { IntakeSwitchRow } from './intake-switch-row';
 import { paceHint } from './intake-working';
@@ -22,9 +22,7 @@ const GOALS = GOAL_PRESET_OPTIONS.map((o) => ({ id: o.value, label: o.label }));
 export const IntakeStepGoal = ({ m }: { m: IntakeModel }) => {
   const v = m.values;
   const goalLine = useId();
-  const weightKg = intakeWeightKg(v, m.prefs);
-  const hold =
-    v.goal === 'MAINTAIN' && weightKg !== null && v.targetWeight.trim() === '' ? weightKg : null;
+  const hold = intakeHoldKg(v, m.prefs, m.today);
   const choose = (goal: GoalPreset) =>
     m.choose({ goal, rate: 'STANDARD', targetKcal: null }, ['goal']);
   return (

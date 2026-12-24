@@ -45,7 +45,14 @@ export const loginWithPassword = async (
           db
             .select({ id: s.memberships.id })
             .from(s.memberships)
-            .where(and(eq(s.memberships.userId, s.users.id), isNull(s.memberships.revokedAt))),
+            .innerJoin(s.organizations, eq(s.organizations.id, s.memberships.orgId))
+            .where(
+              and(
+                eq(s.memberships.userId, s.users.id),
+                isNull(s.memberships.revokedAt),
+                isNull(s.organizations.deletedAt),
+              ),
+            ),
         ),
       ),
     )

@@ -1,5 +1,6 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { MATRIX } from '@gymos/core/rbac';
+import { errorForLog } from '@gymos/db';
 import {
   cleanNoteHtml,
   collectClientSignature,
@@ -24,10 +25,11 @@ import { getActiveProfile, listPlans } from '@gymos/modules/nutrition';
 import { credentialsFilename, renderCredentialsPdf } from '../credentials-pdf';
 import { requireDatesInRange } from '../date-limits';
 import { json, jsonBody, problemDocs, type GymosApp } from '../http';
-import { ProblemError } from '../problems';
+import { ProblemError, targetWeightTooLow } from '../problems';
 import { allClientsScope, authorizeCreateClient, authorizeList, notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
+import { UnreadableSignatureError } from '../signature';
 
 const alreadySigned = () =>
   new ProblemError(409, 'ALREADY_SIGNED', "This client's intake is already signed");
@@ -173,6 +175,8 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
         if (result.error.code === 'DRAFT_GONE') {
           throw new ProblemError(409, 'DRAFT_GONE', 'This draft is no longer available');
         }
+        if (result.error.code === 'TARGET_WEIGHT_TOO_LOW')
+          throw targetWeightTooLow(['goal', 'targetWeightKg']);
         throw new ProblemError(
           422,
           result.error.code,
@@ -209,7 +213,14 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
           'Client has not completed e-sign onboarding',
         );
       }
-      const pdf = await renderCredentialsPdf(result.value);
+      const pdf = await renderCredentialsPdf(result.value).catch((error: unknown) => {
+        if (!(error instanceof UnreadableSignatureError)) throw error;
+        console.error(
+          `[${c.get('requestId')}] Credentials PDF: the stored signature can't be read`,
+          errorForLog(error),
+        );
+        throw new ProblemError(422, 'SIGNATURE_UNREADABLE', "The saved signature can't be read");
+      });
       const filename = credentialsFilename(result.value.details.name);
       return new Response(new Uint8Array(pdf), {
         status: 200,

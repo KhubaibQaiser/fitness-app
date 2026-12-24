@@ -87,6 +87,16 @@ describe('buildFailure (17.7 A)', () => {
       kind: 'moved',
     });
   });
+  it.each([
+    ['ALREADY_SAVED', 409],
+    ['IDEMPOTENCY_CONFLICT', 422],
+  ])('%s: the first try may have worked, so the plan is read again', (code, status) => {
+    expect(buildFailure(new ApiError(status, code, 'x'), lunch, words)).toEqual({
+      kind: 'failed',
+      line: 'Something went wrong, so it may be there.',
+      lost: true,
+    });
+  });
   it("the client's food rules changed meanwhile: says so, and nothing was lost (O530)", () => {
     expect(buildFailure(new ApiError(409, 'FOOD_RULES_CHANGED', 'x'), lunch, words)).toEqual({
       kind: 'failed',

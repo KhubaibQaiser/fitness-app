@@ -20,14 +20,16 @@ import { onGdPanelSettled } from '../../glass-deck/gd-panel-settled';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { formatRelativeTime } from '../../lib/format/dates';
 import { defaultCountryFrom, unitPrefsFrom } from '../../lib/unit-prefs';
+import { useUnitsChange } from '../../lib/use-units-change';
 import { useAppRouter } from '../shell/use-app-router';
-import { intakeFromDraft, intakeToDraft } from './intake-draft-data';
+import { intakeFromDraft, intakeInUnits, intakeToDraft } from './intake-draft-data';
 import { buildIntakeCalc } from './intake-preview';
 import { buildSafety } from './intake-safety';
 import { isDraftGone } from './intake-save-options';
 import {
   validateIntakeStep,
   withNameTooLong,
+  withoutMeasured,
   type IntakeErrors,
   type IntakeFieldId,
 } from './intake-validate';
@@ -61,6 +63,9 @@ const goneWords = (gone: Exclude<IntakeGone, { is: 'found' }>) => {
     : intakeMayBeAdded(gone.name);
 };
 
+const fieldsIn = (errors: IntakeErrors) =>
+  Object.keys(errors).filter((k): k is IntakeFieldId => k in errors);
+
 type Focusable = { focus: (options?: FocusOptions) => void };
 
 export const useIntakeScreen = (visit: IntakeVisit) => {
@@ -81,12 +86,16 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     (me.data === undefined && me.isError) || (config.data === undefined && config.isError);
 
   const [draft, setDraft] = useState<IntakeValues | null>(null);
+  const [errors, setErrors] = useState<IntakeErrors>({});
+  useUnitsChange(isReady ? prefs : null, (from, to) => {
+    if (draft !== null) setDraft(intakeInUnits(draft, from, to));
+    setErrors(withoutMeasured);
+  });
   const isHidden = me.data === undefined || visit.isWaiting;
-  const values = isHidden || draft === null ? blankIntake(prefs.height) : draft;
+  const values = isHidden || draft === null ? blankIntake() : draft;
   const [step, setStep] = useState<IntakeStep>(1);
   const [reached, setReached] = useState<IntakeStep>(1);
   const [back, setBack] = useState(false);
-  const [errors, setErrors] = useState<IntakeErrors>({});
   const [direction, setDirection] = useState<1 | -1>(1);
   const [open, setOpen] = useState(false);
   const [say, setSay] = useState('');
@@ -122,7 +131,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const saving = useIntakeSave(
     visit,
     loading || failed ? null : bodyOf(values, step),
-    loading || failed ? null : bodyOf(blankIntake(prefs.height), 1),
+    loading || failed ? null : bodyOf(blankIntake(), 1),
     leaveGoneDraft,
   );
   if (
@@ -160,7 +169,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     );
   }, [gone, madeClient.isFetching, madeClient.isSuccess]);
   const working = buildWorking(values, calc, prefs, today);
-  const safety = today === null ? [] : buildSafety(values, calc, today);
+  const safety = today === null ? [] : buildSafety(values, calc, today, prefs);
 
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
@@ -190,6 +199,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     values,
     prefs,
     defaultCountry,
+    today,
     refusal: calc?.preview.safetyIssue?.title ?? null,
     onStart: () => {
       setAlert('');
@@ -229,7 +239,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
 
   const edit = (patch: Partial<IntakeValues>, cleared: readonly IntakeFieldId[] = []) => {
     if (loading || isCreating) return;
-    setDraft((was) => ({ ...(was ?? blankIntake(prefs.height)), ...patch }));
+    setDraft((was) => ({ ...(was ?? blankIntake()), ...patch }));
     if (cleared.some((id) => errors[id] !== undefined)) {
       setErrors((was) => {
         const left = Object.entries(was).filter(([id]) => !cleared.some((c) => c === id));
@@ -278,20 +288,30 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     if (isSigningAgain) showFoot();
     scrollRef.current?.scrollTo({ y: 0, animated: !reduced });
     focusLater(() => {
-      const pane: unknown = (isRefused ? noticeRef.current : null) ?? paneRef.current;
+      const field = fieldsIn(opts.errors ?? {})[0];
+      const refused = noticeRef.current ?? (field === undefined ? null : targets.current[field]);
+      const pane: unknown = (isRefused ? refused : null) ?? paneRef.current;
       if (pane instanceof HTMLElement) pane.focus({ preventScroll: true });
     });
   };
 
   const next = () => {
     if (loading || isCreating) return;
-    const found = validateIntakeStep(step, values, prefs, defaultCountry);
-    const ids = Object.keys(found).filter((k): k is IntakeFieldId => k in found);
+    const problemsAt = (at: IntakeStep) =>
+      validateIntakeStep(at, values, prefs, defaultCountry, today);
+    const here = problemsAt(step);
+    const isHere = fieldsIn(here).length > 0;
+    const found = isHere || !back ? here : problemsAt(3);
+    const ids = fieldsIn(found);
     if (ids.length > 0) {
       creation.forget();
-      setErrors(found);
-      const sentences = ids.map((id) => found[id]).join('. ');
+      const sentences = ids.map((id) => found[id]?.replace(/\.$/, '')).join('. ');
       setAlert(`${ids.length > 1 ? `${ids.length} problems. ` : ''}${sentences}.`);
+      if (!isHere) {
+        goTo(3, { errors: found, keepBack: true });
+        return;
+      }
+      setErrors(found);
       const first = ids[0];
       if (first !== undefined) targets.current[first]?.focus();
       return;

@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import type * as UiKit from '@gymos/ui';
 import type * as ScreenModule from '../../../packages/app/src/features/check-in-deck/check-in-screen';
 
+const route = vi.hoisted(() => ({ path: '' }));
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 vi.mock('react-native-ui-datepicker', () => ({
@@ -14,7 +15,7 @@ vi.mock('react-native-ui-datepicker', () => ({
 }));
 vi.mock('solito/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
-  usePathname: () => '/clients/c1/check-in',
+  usePathname: () => route.path,
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -84,7 +85,10 @@ beforeEach(() => {
     return answer(url);
   });
 });
-const draw = (checkInId: string | null = null) => {
+const pathOf = (checkInId: string | null) =>
+  checkInId === null ? '/clients/c1/check-in' : `/clients/c1/check-ins/${checkInId}`;
+const draw = (checkInId: string | null = null, path = pathOf(checkInId)) => {
+  route.path = path;
   const host = document.createElement('div');
   document.body.replaceChildren(host);
   root = createRoot(host);
@@ -182,6 +186,20 @@ describe('a check-in that cannot load (O552)', () => {
     await release();
     await act(() => vi.waitFor(() => expect(again()).toBeDefined()));
     expect(document.activeElement).toBe(back);
+  });
+});
+
+describe('what a check-in shows while it loads', () => {
+  it.each([
+    ['the form at the address of the form', null, null, false],
+    ['a finished check-in at its own address', 'k1', 'k1', true],
+    ['a finished check-in when the page of the form comes back to its address', null, 'k1', true],
+  ])('is %s', (_name, checkInId, addressed, isFinished) => {
+    answer = () => new Promise(() => undefined);
+    draw(checkInId, pathOf(addressed));
+    expect(document.querySelector('.deck.loading')).not.toBeNull();
+    expect(document.querySelector('.vd.sk') !== null).toBe(isFinished);
+    expect(document.querySelector('.adh') === null).toBe(isFinished);
   });
 });
 

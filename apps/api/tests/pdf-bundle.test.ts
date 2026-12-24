@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -7,8 +7,7 @@ import { inflateSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bundleForNode } from '../scripts/bundle.mjs';
 
-const SIGNATURE =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+const SIGNATURE = `data:image/png;base64,${readFileSync(path.join(import.meta.dirname, 'signature-drawn.txt'), 'utf8')}`;
 const FORM = {
   details: {
     studio: 'Test studio',
@@ -57,18 +56,7 @@ describe('the PDFs, rendered by plain Node from a deployed-style bundle', () => 
   it('finishes a signed intake, with the signature in it', async () => {
     const pdf = await renderInNode('credentials-pdf', 'renderCredentialsPdf', FORM);
     expect(pdf).toMatch(/^%PDF-/);
-    expect(pdf).toContain('/Subtype /Image');
-    expect(pdf.trimEnd()).toMatch(/%%EOF$/);
-  }, 20_000);
-
-  it('says so when the saved signature picture is damaged, and still finishes', async () => {
-    const damaged = Buffer.from(SIGNATURE.slice(SIGNATURE.indexOf(',') + 1), 'base64');
-    damaged.fill(0, 41, 49);
-    const pdf = await renderInNode('credentials-pdf', 'renderCredentialsPdf', {
-      ...FORM,
-      signaturePngBase64: damaged.toString('base64'),
-    });
-    expect(pdf).not.toContain('/Subtype /Image');
+    expect(pdf).toMatch(/\/Subtype \/Image[\s\S]*\/Width 320\s+\/Height 180/);
     expect(pdf.trimEnd()).toMatch(/%%EOF$/);
   }, 20_000);
 

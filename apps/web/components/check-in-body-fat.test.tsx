@@ -9,6 +9,7 @@ vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 vi.mock('solito/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => '/clients/c1/check-in',
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock('../../../packages/app/src/features/check-in/use-check-in-done', () => ({

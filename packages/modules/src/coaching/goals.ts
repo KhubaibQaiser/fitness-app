@@ -3,6 +3,7 @@ import { DateTime } from 'luxon';
 import { err, ok, type Result } from '@gymos/core';
 import {
   computeTargets,
+  targetWeightFloors,
   type GoalPreset,
   type GoalRate,
   type NutritionRefusal,
@@ -11,6 +12,7 @@ import { isoDate, schema as s, type Db, type DbOrTx } from '@gymos/db';
 import { writeAudit } from '../shared/audit';
 import { weeklyDeltaKgFromManifest, type TenantManifest } from '../tenancy';
 import { type ClientScope } from './client-scope';
+import { todayAtOutlet } from './date-limits';
 
 /** Used when DOB is omitted during onboarding — Mifflin still needs an age. */
 export const DEFAULT_AGE_YEARS = 30;
@@ -44,6 +46,7 @@ export type SaveActiveGoalInput = {
 export type GoalError =
   | { code: 'CLIENT_NOT_FOUND' }
   | { code: 'CLIENT_PROFILE_INCOMPLETE'; missing: string[] }
+  | { code: 'TARGET_WEIGHT_TOO_LOW' }
   | { code: 'NUTRITION_REFUSAL'; refusal: NutritionRefusal };
 
 const profileMissing = (client: typeof s.clients.$inferSelect): string[] => {
@@ -51,6 +54,17 @@ const profileMissing = (client: typeof s.clients.$inferSelect): string[] => {
   if (client.heightCm === null) missing.push('heightCm');
   if (client.activityLevel === null) missing.push('activityLevel');
   return missing;
+};
+
+const isTargetTooLow = async (
+  db: DbOrTx,
+  client: typeof s.clients.$inferSelect,
+  targetWeightKg: number | undefined,
+): Promise<boolean> => {
+  if (targetWeightKg === undefined) return false;
+  const today = await todayAtOutlet(db, client.outletId);
+  const floors = targetWeightFloors(client.heightCm, client.dob, today);
+  return floors !== null && targetWeightKg < floors.refusedUnderKg;
 };
 
 const computeGoalTargets = (
@@ -95,6 +109,9 @@ export const createGoalTx = async (
   const missing = profileMissing(client);
   if (missing.length > 0) return err({ code: 'CLIENT_PROFILE_INCOMPLETE', missing });
 
+  if (await isTargetTooLow(db, client, input.targetWeightKg))
+    return err({ code: 'TARGET_WEIGHT_TOO_LOW' });
+
   const activity = (client.activityLevel ?? 1.55) as 1.2 | 1.375 | 1.55 | 1.725 | 1.9;
   const computation = computeGoalTargets(
     client,
@@ -120,6 +137,7 @@ export const createGoalTx = async (
     .where(and(eq(s.checkIns.clientId, client.id), eq(s.checkIns.status, 'DUE')));
 
   const weekday = input.checkinWeekday ?? 1;
+  const today = await todayAtOutlet(db, client.outletId);
   const [created] = await db
     .insert(s.clientGoals)
     .values({
@@ -127,7 +145,7 @@ export const createGoalTx = async (
       outletId: client.outletId,
       preset: input.preset,
       rate: input.rate,
-      startDate: isoDate(DateTime.utc()),
+      startDate: today,
       startWeightKg: input.startWeightKg,
       targetWeightKg: input.targetWeightKg ?? null,
       targetDate: input.targetDate ?? null,
@@ -141,8 +159,7 @@ export const createGoalTx = async (
     .returning();
   if (!created) throw new Error('goal insert failed');
 
-  const now = DateTime.utc();
-  let next = now.plus({ days: 1 });
+  let next = DateTime.fromISO(today, { zone: 'utc' }).plus({ days: 1 });
   while (next.weekday % 7 !== weekday) {
     next = next.plus({ days: 1 });
   }
@@ -205,6 +222,9 @@ export const saveActiveGoal = async (
   const nextClient = { ...client, activityLevel: input.activityLevel };
   const missing = profileMissing(nextClient);
   if (missing.length > 0) return err({ code: 'CLIENT_PROFILE_INCOMPLETE', missing });
+
+  if (await isTargetTooLow(db, client, input.targetWeightKg))
+    return err({ code: 'TARGET_WEIGHT_TOO_LOW' });
 
   const computation = computeGoalTargets(
     nextClient,

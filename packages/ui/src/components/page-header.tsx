@@ -38,6 +38,8 @@ export const PageHeader = ({
           ) : null}
           {isPlainText(title) ? (
             <Text
+              role="heading"
+              aria-level={1}
               fontFamily="heading"
               fontWeight="700"
               fontSize={strip ? 22 : 20}

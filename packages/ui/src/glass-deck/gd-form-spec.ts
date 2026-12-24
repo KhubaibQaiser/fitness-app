@@ -39,6 +39,7 @@ export const GD_FORM = {
       arriveBezier: GD_BEZIER.scriptOut,
     },
   },
+  pair: { unitTop: 32, inputPadEnd: 36, lineTop: 28, lineWidth: 1, lineHeight: 20 },
   /** 9.12: the password reveal. */
   reveal: {
     size: 44,

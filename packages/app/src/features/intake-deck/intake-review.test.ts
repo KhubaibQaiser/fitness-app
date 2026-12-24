@@ -10,7 +10,7 @@ const METRIC: UnitPrefs = { weight: 'kg', height: 'cm', length: 'cm' };
 const IMPERIAL: UnitPrefs = { weight: 'lb', height: 'ft_in', length: 'in' };
 
 const sara: IntakeValues = {
-  ...blankIntake('cm'),
+  ...blankIntake(),
   name: 'Sara Ahmed',
   sex: 'F',
   dob: '1994-03-12',
@@ -72,7 +72,6 @@ describe('the review (design 5.12)', () => {
   it('prints feet and inches, pounds and inches for an imperial coach (5.21)', () => {
     const v = {
       ...sara,
-      heightUnit: 'ft_in' as const,
       heightFt: '5',
       heightIn: '5',
       weight: '172',

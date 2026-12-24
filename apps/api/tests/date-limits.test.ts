@@ -14,6 +14,7 @@ import {
   tenantManifestSchema,
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
+import { SIGNATURE_PNG } from './signature-png';
 
 const PASSWORD = 'date-limits-test-password';
 const NOW = '2026-12-24T20:30:00.000Z';
@@ -71,7 +72,7 @@ const onboard = (over: { dob?: string; targetDate?: string; signedAt?: string })
     sex: 'F',
     heightCm: 165,
     activityLevel: 1.55,
-    intake: { signaturePngBase64: 'A'.repeat(60), signedAt: over.signedAt ?? NOW },
+    intake: { signaturePngBase64: SIGNATURE_PNG, signedAt: over.signedAt ?? NOW },
     ...(over.dob === undefined ? {} : { dob: over.dob }),
   },
   vitals: { weightKg: 70 },
@@ -218,7 +219,7 @@ describe('the time of a measurement', () => {
 describe('the time of a signature', () => {
   const sign = (clientId: string, signedAt: string) =>
     send('POST', `/v1/clients/${clientId}/signature`, {
-      signaturePngBase64: 'A'.repeat(60),
+      signaturePngBase64: SIGNATURE_PNG,
       signedAt,
     });
 

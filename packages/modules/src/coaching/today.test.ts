@@ -114,7 +114,12 @@ const queueFor = async (userId: string, choice?: ClientScopeChoice, orgId?: stri
   const principal = await resolvePrincipal(db, userId);
   const scope = resolveClientScope({ ...principal, ...(orgId ? { orgId } : {}) }, choice);
   if (!scope.ok) throw new Error(scope.error.code);
-  return getTodayQueue(db, { scope: scope.value, coachId: principal.coachId, now: NOW });
+  return getTodayQueue(db, {
+    scope: scope.value,
+    coachId: principal.coachId,
+    orgId: principal.orgId,
+    now: NOW,
+  });
 };
 
 beforeAll(async () => {
@@ -408,6 +413,7 @@ const queueWithout = async (userId: string, denied: Action, choice?: ClientScope
   return getTodayQueue(db, {
     scope: { ...scope, allows, includes: (c) => allows('client.list', c) && scope.includes(c) },
     coachId: principal.coachId,
+    orgId: principal.orgId,
     now: NOW,
   });
 };

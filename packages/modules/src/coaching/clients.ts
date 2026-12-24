@@ -222,7 +222,7 @@ class OnboardAbortError extends Error {
 /** Atomic onboarding: client + assignment + initial vitals + goal. */
 export const onboardClient = async (
   db: Db,
-  principal: { userId: string; coachId: string; outletId: string },
+  principal: { userId: string; coachId: string; orgId: string; outletId: string },
   input: OnboardClientInput,
   manifest?: TenantManifest,
 ): Promise<Result<OnboardClientResult, OnboardError>> => {
@@ -230,7 +230,7 @@ export const onboardClient = async (
     return await db.transaction(async (tx) => {
       if (
         input.draftId !== undefined &&
-        !(await discardIntakeDraft(tx, principal.coachId, input.draftId))
+        !(await discardIntakeDraft(tx, principal, input.draftId))
       ) {
         throw new OnboardAbortError(err({ code: 'DRAFT_GONE' }));
       }

@@ -7,7 +7,7 @@ import { blankIntake, type IntakeValues } from './intake-values';
 const METRIC: UnitPrefs = { weight: 'kg', height: 'cm', length: 'cm' };
 const TODAY = new Date('2026-12-20T09:00:00Z');
 const sara = (over: Partial<IntakeValues> = {}): IntakeValues => ({
-  ...blankIntake('cm'),
+  ...blankIntake(),
   name: 'Sara Ahmed',
   sex: 'F',
   dob: '1994-03-12',
@@ -19,7 +19,7 @@ const sara = (over: Partial<IntakeValues> = {}): IntakeValues => ({
   ...over,
 });
 const titles = (v: IntakeValues) =>
-  buildSafety(v, buildIntakeCalc(v, METRIC, undefined, TODAY), TODAY).map((s) => s.title);
+  buildSafety(v, buildIntakeCalc(v, METRIC, undefined, TODAY), TODAY, METRIC).map((s) => s.title);
 
 const initialTz = process.env.TZ;
 afterEach(() => {
@@ -44,12 +44,38 @@ describe('the safety banners and lines (design 5.10)', () => {
       sara({ targetKcal: 1000 }),
       buildIntakeCalc(sara({ targetKcal: 1000 }), METRIC, undefined, TODAY),
       TODAY,
+      METRIC,
     );
     expect(items[0]).toMatchObject({
       tone: 'flag',
       title: 'Below the 1,200 kcal minimum for this client',
       sentence: 'This may not be healthy. Review at check-in.',
     });
+  });
+
+  it('warns about a target in the underweight range, from BMI 16 up to 18.5 (O594, O599)', () => {
+    const low = (targetWeight: string, over: Partial<IntakeValues> = {}, prefs = METRIC) => {
+      const v = sara({ targetWeight, ...over });
+      return buildSafety(v, buildIntakeCalc(v, prefs, undefined, TODAY), TODAY, prefs)
+        .filter((s) => s.key === 'lowTarget')
+        .map((s) => s.sentence.replaceAll('\u00a0', ' '));
+    };
+    const at = (weight: string) => [
+      `Under ${weight} counts as underweight at this height. Use clinical judgment.`,
+    ];
+    expect(low('43.6')).toEqual(at('50.4 kg'));
+    expect(low('50.3')).toEqual(at('50.4 kg'));
+    expect(low('50.4')).toEqual([]);
+    expect(low('43.5')).toEqual([]);
+    expect(low('111', {}, { ...METRIC, weight: 'lb' })).toEqual(at('111.1 lb'));
+    expect(low('111.1', {}, { ...METRIC, weight: 'lb' })).toEqual([]);
+    expect(low('45', { goal: null, activity: null })).toEqual(at('50.4 kg'));
+    expect(low('45', { heightCm: '' })).toEqual([]);
+    expect(low('45', { dob: '' })).toEqual([]);
+    expect(low('45', { dob: '2010-01-01' })).toEqual([]);
+    expect(titles(sara({ targetWeight: '45' }))).toEqual([
+      'Target weight is in the underweight range',
+    ]);
   });
 
   it('shows the refusal first and hides the three goal warnings with it', () => {
@@ -70,7 +96,7 @@ describe('the safety banners and lines (design 5.10)', () => {
       clearance: true,
       conditions: 'asthma\nhypertension',
     });
-    const items = buildSafety(v, buildIntakeCalc(v, METRIC, undefined, TODAY), TODAY);
+    const items = buildSafety(v, buildIntakeCalc(v, METRIC, undefined, TODAY), TODAY, METRIC);
     expect(items.map((s) => s.title)).toEqual([
       'Under 16',
       'Pregnancy noted',
@@ -80,7 +106,7 @@ describe('the safety banners and lines (design 5.10)', () => {
       'asthma, hypertension. Use clinical judgment. GymOS is not medical advice.',
     );
     expect(titles(sara({ conditions: 'asthma' }))).toEqual(['Medical conditions noted']);
-    expect(buildSafety(sara({ clearance: true }), null, TODAY)[0]?.sentence).toBe(
+    expect(buildSafety(sara({ clearance: true }), null, TODAY, METRIC)[0]?.sentence).toBe(
       'Use clinical judgment. GymOS is not medical advice.',
     );
   });
@@ -96,6 +122,6 @@ describe('the safety banners and lines (design 5.10)', () => {
     expect(isUnder16('2026-09-01', TODAY)).toBe(true);
     expect(isUnder16('2026-12-21', TODAY)).toBe(false);
     expect(isUnder16('', TODAY)).toBe(false);
-    expect(isUnder16(blankIntake('cm').dob, TODAY)).toBe(false);
+    expect(isUnder16(blankIntake().dob, TODAY)).toBe(false);
   });
 });

@@ -22,7 +22,7 @@ const PEANUT: Restriction = { type: 'ALLERGY_SEVERE', code: 'allergen:peanut' };
 const LENTILS: Restriction = { type: 'PREFERRED', code: 'preferred:f1', note: 'Daal masoor' };
 
 const intake: IntakeValues = {
-  ...blankIntake('cm'),
+  ...blankIntake(),
   name: ' Test Client ',
   sex: 'F',
   dob: '1994-03-12',
@@ -71,7 +71,6 @@ const CASES: [string, UnitPrefs, Partial<IntakeValues>, Partial<OnboardingDraft>
     'pounds, feet and inches',
     IMPERIAL,
     {
-      heightUnit: 'ft_in',
       heightCm: '',
       heightFt: '5',
       heightIn: '5',
@@ -138,15 +137,14 @@ describe('what the intake creates (design 10.1)', () => {
     expect(flags('M')).toEqual({ physicianClearanceRequired: false });
   });
 
-  it('keeps the height unit chosen for this client', () => {
+  it("signs the height in the coach's unit", () => {
     const v: IntakeValues = {
       ...intake,
-      heightUnit: 'ft_in',
       heightCm: '',
       heightFt: '5',
       heightIn: '5',
     };
-    const { client } = intakeToCreate(v, METRIC, 'PK', SIGNED, 'd1');
+    const { client } = intakeToCreate(v, IMPERIAL, 'PK', SIGNED, 'd1');
     expect(client.intake.heightDisplayUnit).toBe('ft_in');
     expect(client.heightCm).toBe(165.1);
   });
@@ -212,6 +210,25 @@ describe('a client that was not created (design section 6)', () => {
     expect(summarise(refused ?? {})?.step).toBe(3);
   });
 
+  it("gives the server's reason for a target weight that is too low", () => {
+    const reason = 'The target weight is dangerously low for this height';
+    const error = new ApiError(
+      422,
+      'TARGET_WEIGHT_TOO_LOW',
+      reason,
+      undefined,
+      undefined,
+      undefined,
+      [{ pointer: '#/goal/targetWeightKg', detail: reason }],
+    );
+    const refused = refusedFields(error, null);
+    expect(refused).toEqual({ targetWeight: `${reason}.` });
+    expect(summarise(refused ?? {})).toMatchObject({
+      step: 3,
+      lines: ['Target weight: the target weight is dangerously low for this height.'],
+    });
+  });
+
   it('claims no field when it does not know one, or when the server failed', () => {
     expect(refusedFields(refusal('#/other'), null)).toBeNull();
     expect(refusedFields(new ApiError(500, 'INTERNAL', 'x'), null)).toBeNull();
@@ -270,8 +287,13 @@ describe('a client that was not created (design section 6)', () => {
   });
 
   it('finds what a step skipped by the step control left unanswered', () => {
-    expect(intakeProblems(intake, METRIC, 'PK')).toEqual({});
-    const found = intakeProblems({ ...intake, weight: '', goal: null }, METRIC, 'PK');
+    expect(intakeProblems(intake, METRIC, 'PK', new Date('2026-12-24T09:00:00Z'))).toEqual({});
+    const found = intakeProblems(
+      { ...intake, weight: '', goal: null },
+      METRIC,
+      'PK',
+      new Date('2026-12-24T09:00:00Z'),
+    );
     expect(summarise(found)).toEqual({
       step: 2,
       first: 'weight',

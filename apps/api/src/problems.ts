@@ -3,7 +3,7 @@ import { type Context } from 'hono';
 /** One failing field of a validation problem (RFC 9457 section 3, an extension member). */
 export type ProblemFieldError = { pointer: string; detail: string };
 
-type ProblemStatus = 400 | 401 | 403 | 404 | 409 | 410 | 413 | 415 | 422 | 429 | 500;
+type ProblemStatus = 400 | 401 | 403 | 404 | 409 | 410 | 413 | 415 | 422 | 429 | 500 | 503;
 
 /**
  * RFC 9457-shaped error. Handlers THROW this; the app-level onError maps it
@@ -21,6 +21,14 @@ export class ProblemError extends Error {
     super(`${code}: ${title}`);
   }
 }
+
+const STOPPED_BY_A_TIME_LIMIT = new Set(['55P03', '57014']);
+
+export const isDatabaseTimeout = (error: unknown): boolean => {
+  if (!(error instanceof Error)) return false;
+  if ('code' in error && STOPPED_BY_A_TIME_LIMIT.has(String(error.code))) return true;
+  return isDatabaseTimeout(error.cause);
+};
 
 const problemIdentity = (status: ProblemStatus, code: string, title: string) => ({
   type: `https://gymos.app/problems/${code.toLowerCase().replaceAll('_', '-')}`,
@@ -86,6 +94,13 @@ export const validationProblem = (
   );
 
 export const unknownFoodRuleCode = (code: string): string => `Unknown food rule code "${code}"`;
+
+const TARGET_WEIGHT_TOO_LOW = 'The target weight is dangerously low for this height';
+
+export const targetWeightTooLow = (path: readonly string[]): ProblemError =>
+  new ProblemError(422, 'TARGET_WEIGHT_TOO_LOW', TARGET_WEIGHT_TOO_LOW, TARGET_WEIGHT_TOO_LOW, [
+    { pointer: pointerOf(path), detail: TARGET_WEIGHT_TOO_LOW },
+  ]);
 
 export const foodRulesChanged = (): ProblemError =>
   new ProblemError(

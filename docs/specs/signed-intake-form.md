@@ -14,7 +14,7 @@ A signed form never changes. The answers and the consent words are copied into `
 - Given a signed client, when `PATCH /v1/clients/{clientId}` carries `intake`, then it answers 409 `ALREADY_SIGNED` and changes nothing, the other fields included.
 - Given a create or an edit whose `intake` carries a signature, then it answers 422. Only onboarding and `POST /v1/clients/{clientId}/signature` store one.
 - Given a client with no signature, when the form is asked for, then it answers 422 `SIGNATURE_MISSING`.
-- Given a saved signature picture that cannot be read, when the form is made, then it says so in the signature's place and still finishes.
+- Given a saved signature picture that cannot be read, when the form is asked for, then it answers 422 `SIGNATURE_UNREADABLE`.
 - Given an answer that was never recorded, then the form says "Not given", "None recorded" or "Not recorded", never "No".
 - Allergies and intolerances are listed under Health declaration. Dislikes and preferences are not.
 - Each measurement is the last value recorded before signing, even when a later weigh-in left it out. Left and right values replace a single arm or thigh value.
@@ -29,7 +29,7 @@ The form uses the PDF's built-in Helvetica, which has Latin letters only. A name
 
 ## Tests
 
-- `apps/api/tests/collect-signature.test.ts`: the stored copy, later edits, older signatures, the 409
+- `apps/api/tests/collect-signature.test.ts`: the stored copy, later edits, older signatures, unreadable signatures, the 409
 - `apps/api/tests/consent-form-rows.test.ts`: the rows and the words for missing answers
-- `apps/api/tests/pdf-bundle.test.ts`: the real PDF from a deployed-style bundle, a damaged signature, two pages
+- `apps/api/tests/pdf-bundle.test.ts`: the real PDF from a deployed-style bundle, two pages
 - `apps/api/tests/pilot-loop.test.ts`: the endpoint, signed and unsigned

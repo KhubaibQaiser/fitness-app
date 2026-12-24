@@ -2,11 +2,12 @@
 
 import { View } from 'react-native';
 import { View as Box } from 'tamagui';
+import { GdOfflineFold } from '../../glass-deck/gd-offline-fold';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
+import { INBOX_WORDS } from './inbox-copy';
 import { InboxEnd } from './inbox-end';
 import { InboxHead } from './inbox-head';
 import { InboxNote } from './inbox-note';
-import { InboxOfflineFold } from './inbox-offline-fold';
 import { InboxPlate } from './inbox-plate';
 import { InboxTray } from './inbox-tray';
 import { INBOX_CLASS, INBOX_STYLE_HREF, inboxWebCss } from './inbox-web-css';
@@ -41,11 +42,12 @@ export const InboxColumn = ({ m }: { m: InboxScreenModel }) => {
         stickyHeaderIndices={m.plate ? [2] : []}
       >
         <InboxHead layout={layout} c={m.c} />
-        <InboxOfflineFold
+        <GdOfflineFold
           offline={m.offline}
-          height={m.offline ? m.offlineHeight : 0}
+          words={INBOX_WORDS.offline}
           gap={layout.offlineGap}
           reduced={m.reduced}
+          onHeight={m.onOfflineHeight}
         />
         {m.plate ? <InboxPlate m={m} /> : null}
         <View>

@@ -1,7 +1,7 @@
 import PDFDocument from 'pdfkit';
-import { errorForLog } from '@gymos/db';
 import type { IntakeForm } from '@gymos/modules/coaching';
 import { consentFormSections } from './consent-form-rows';
+import { readSignature } from './signature';
 
 const INK = '#111111';
 const MUTED = '#555555';
@@ -27,20 +27,7 @@ const SIGNATURE = { height: 54, line: 679, lineWidth: 1.1, inset: 5 };
 const SIGNED_BY = { caption: 13, name: 38, valueGap: 14, signedOnGap: 14 };
 const FOOTER_FROM_BOTTOM = 38;
 
-const DAMAGED_SIGNATURE = 'The saved signature picture is damaged and cannot be shown.';
-
 type Doc = InstanceType<typeof PDFDocument>;
-
-const signatureImage = (base64: string): Buffer | null => {
-  const image = Buffer.from(base64.slice(base64.indexOf(',') + 1), 'base64');
-  try {
-    new PDFDocument().image(image);
-    return image;
-  } catch (error) {
-    console.error('[intake-form] saved signature picture is unreadable', errorForLog(error));
-    return null;
-  }
-};
 
 const paintSide = (doc: Doc): void => {
   doc
@@ -87,10 +74,9 @@ const drawRecord = (doc: Doc, { details, detailsAsOf }: IntakeForm): void => {
   }
 };
 
-const drawConsent = (doc: Doc, form: IntakeForm): void => {
+const drawConsent = (doc: Doc, form: IntakeForm, signature: Buffer): void => {
   const x = doc.page.width - SIDE_WIDTH + SIDE_PAD;
   const width = SIDE_WIDTH - 2 * SIDE_PAD;
-  const signature = signatureImage(form.signaturePngBase64);
   const signed = (caption: string, value: string, y: number) => {
     doc.font(REGULAR).fontSize(SIZE.caption).fillColor(MUTED).text(caption, x, y, { width });
     doc.font(BOLD).fontSize(SIZE.body).fillColor(INK);
@@ -109,19 +95,10 @@ const drawConsent = (doc: Doc, form: IntakeForm): void => {
     .text(form.consentText, x, CONSENT_TOP, { width, lineGap: CONSENT_LINE_GAP });
 
   doc.rect(x, paperTop, width, SIGNATURE.height).fill(PAPER);
-  if (signature === null) {
-    doc
-      .fontSize(SIZE.caption)
-      .fillColor(MUTED)
-      .text(DAMAGED_SIGNATURE, x + SIGNATURE.inset, paperTop + SIGNATURE.inset, {
-        width: width - 2 * SIGNATURE.inset,
-      });
-  } else {
-    doc.image(signature, x + SIGNATURE.inset, paperTop + SIGNATURE.inset, {
-      fit: [width - 2 * SIGNATURE.inset, SIGNATURE.height - 2 * SIGNATURE.inset],
-      valign: 'bottom',
-    });
-  }
+  doc.image(signature, x + SIGNATURE.inset, paperTop + SIGNATURE.inset, {
+    fit: [width - 2 * SIGNATURE.inset, SIGNATURE.height - 2 * SIGNATURE.inset],
+    valign: 'bottom',
+  });
   doc
     .moveTo(x, line)
     .lineTo(x + width, line)
@@ -152,8 +129,9 @@ const drawFooters = (doc: Doc, name: string): void => {
   }
 };
 
-export const renderCredentialsPdf = (form: IntakeForm): Promise<Buffer> =>
-  new Promise((resolve, reject) => {
+export const renderCredentialsPdf = async (form: IntakeForm): Promise<Buffer> => {
+  const signature = await readSignature(form.signaturePngBase64);
+  return new Promise((resolve, reject) => {
     const doc = new PDFDocument({
       size: 'A4',
       margins: MARGINS,
@@ -171,11 +149,12 @@ export const renderCredentialsPdf = (form: IntakeForm): Promise<Buffer> =>
     });
 
     paintSide(doc);
-    drawConsent(doc, form);
+    drawConsent(doc, form, signature);
     drawRecord(doc, form);
     drawFooters(doc, form.details.name);
     doc.end();
   });
+};
 
 export const credentialsFilename = (name: string): string => {
   const safe = name
