@@ -14,6 +14,8 @@ import type { MenuItem } from './client-page-view';
 export const ClientPageMenu = ({
   items,
   at,
+  handing,
+  covered,
   menuRef,
   desktop,
   onItem,
@@ -21,6 +23,8 @@ export const ClientPageMenu = ({
 }: {
   items: readonly MenuItem[];
   at: { top: number; end: number } | null;
+  handing: boolean;
+  covered: boolean;
   menuRef: RefObject<HTMLElement | null>;
   desktop: boolean;
   onItem: (item: MenuItem) => void;
@@ -28,8 +32,8 @@ export const ClientPageMenu = ({
 }) => (
   <>
     <View
-      className={at === null ? 'scrim' : 'scrim on'}
-      pointerEvents={at === null ? 'none' : 'auto'}
+      className={at !== null || handing ? 'scrim on' : covered ? 'scrim cut' : 'scrim'}
+      pointerEvents={at === null && !handing ? 'none' : 'auto'}
       onPress={onClose}
       aria-hidden
     />
@@ -54,7 +58,11 @@ export const ClientPageMenu = ({
             aria-disabled={item.disabled === true || undefined}
             onClick={() => onItem(item)}
           >
-            <GdIcon name={item.icon} color="currentColor" />
+            {item.busy === true ? (
+              <span className="spin" aria-hidden />
+            ) : (
+              <GdIcon name={item.icon} color="currentColor" />
+            )}
             <span>
               {item.label}
               {item.small === undefined ? null : <small>{item.small}</small>}
