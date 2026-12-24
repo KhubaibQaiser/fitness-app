@@ -1,9 +1,9 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { schema as s, type Db } from '@gymos/db';
-import { setUserPassword } from './login';
 import { type EmailSender } from './mail';
 import { createChallenge, verifyAndConsume, type OtpDeps } from './otp';
-import { revokeAllSessionsForUser } from './sessions';
+import { hashPassword } from './password';
+import { endLiveSessions, lockUser } from './user-lock';
 
 export type PasswordResetDeps = OtpDeps & {
   mail: EmailSender;
@@ -77,7 +77,13 @@ export const resetPasswordWithOtp = async (
     return { ok: false, error: { reason: 'USER_NOT_FOUND' } };
   }
 
-  await setUserPassword(db, targetId, input.newPassword);
-  await revokeAllSessionsForUser(db, targetId);
-  return { ok: true };
+  const passwordHash = await hashPassword(input.newPassword);
+  return db.transaction(async (tx) => {
+    if ((await lockUser(tx, targetId)) === undefined) {
+      return { ok: false, error: { reason: 'USER_NOT_FOUND' } };
+    }
+    await tx.update(s.users).set({ passwordHash }).where(eq(s.users.id, targetId));
+    await endLiveSessions(tx, targetId);
+    return { ok: true };
+  });
 };

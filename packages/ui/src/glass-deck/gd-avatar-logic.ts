@@ -27,9 +27,9 @@ export const gdPopSegments = (): number[] => segmentDurations(GD_TOKEN.popMs, GD
 /**
  * Two letters, upper case: the first letter of the first word and of the last word; a one-word name
  * gives its first two letters. Punctuation is not a letter: "Adnan (Demo)" gives "AD", not "A(". Digits
- * count, as in the prototype ("Demo client 12" gives "D1"). A name with no letters is a caller's bug, so it throws.
+ * count, as in the prototype ("Demo client 12" gives "D1"). A saved name with neither gives null.
  */
-export const gdInitials = (name: string): string => {
+export const gdInitials = (name: string): string | null => {
   const words = name
     .trim()
     .split(/\s+/)
@@ -37,7 +37,7 @@ export const gdInitials = (name: string): string => {
     .filter(Boolean);
   const first = words[0];
   const last = words[words.length - 1];
-  if (first === undefined || last === undefined) throw new Error('gdInitials: empty name');
+  if (first === undefined || last === undefined) return null;
   const letters =
     words.length === 1
       ? Array.from(first).slice(0, 2)

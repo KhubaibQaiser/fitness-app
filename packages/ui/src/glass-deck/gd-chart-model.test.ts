@@ -4,6 +4,7 @@ import {
   GD_CHART_CHECK_IN_MARKS_MAX,
   gdChartCheckInMarks,
   gdChartModelMix,
+  gdPacedChartModel,
   type GdChartModel,
   type GdPct,
 } from './gd-chart-model';
@@ -116,5 +117,45 @@ describe("the client page's Progress layers (client page 5.8), off unless given"
     expect(GD_CHART_CHECK_IN_MARKS_MAX).toBe(26);
     expect(gdChartCheckInMarks(pts(26))).toHaveLength(26);
     expect(gdChartCheckInMarks(pts(27))).toEqual([]);
+  });
+});
+
+describe('gdPacedChartModel (shared 9.18, one chart with settings: weigh-ins in time and the planned pace)', () => {
+  const weighIns = [
+    { day: 0, kg: 80, date: '16 Nov' },
+    { day: 7, kg: 79.8, date: '23 Nov' },
+    { day: 28, kg: 79, date: '14 Dec' },
+  ];
+  const paced = (o: Partial<Parameters<typeof gdPacedChartModel>[0]> = {}) =>
+    gdPacedChartModel({ weighIns, weeklyKg: -0.5, unitsPerKg: 1, name: 'a', ...o });
+
+  it('places the weigh-ins in time and runs the pace from the first of them to the last day', () => {
+    const m = paced();
+    expect(m?.line.map((p) => p[0])).toEqual([0, 25, 100]);
+    expect(m?.dot).toEqual(m?.line[2]);
+    expect(m?.scale).toMatchObject({ lo: 78, span: 2 });
+    expect(m?.pace).toEqual([at(0, 8), at(100, 92)]);
+    expect(m).toMatchObject({ journey: 0, goalOpacity: 0, name: 'a' });
+  });
+  it('gives every weigh-in its date, the last one ending at the plot edge', () => {
+    expect(paced()?.dates).toEqual([
+      { x: 0, text: '16 Nov' },
+      { x: 25, text: '23 Nov' },
+      { x: 100, text: '14 Dec', align: 'end' },
+    ]);
+  });
+  it('without a pace draws no pace line and scales to the weigh-ins alone', () => {
+    const m = paced({ weeklyKg: null });
+    expect(m?.pace).toBeUndefined();
+    expect(m?.scale).toMatchObject({ lo: 79, span: 1 });
+  });
+  it("puts the axis in the coach's unit and leaves the drawing where it was", () => {
+    const m = paced({ unitsPerKg: 2 });
+    expect(m?.scale).toEqual({ lo: 156, span: 4, low: 156, high: 160 });
+    expect(m?.line).toEqual(paced()?.line);
+  });
+  it('is null under two weigh-ins', () => {
+    expect(paced({ weighIns: weighIns.slice(0, 1) })).toBeNull();
+    expect(paced({ weighIns: [] })).toBeNull();
   });
 });

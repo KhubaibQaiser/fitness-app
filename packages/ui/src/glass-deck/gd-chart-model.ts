@@ -1,4 +1,4 @@
-import type { GdChartScale } from './gd-chart-maths';
+import { GD_CHART, gdChartY, type GdChartScale } from './gd-chart-maths';
 import type { GdWeave } from './gd-chart-weave';
 
 /** A point in the plot's 100 x 100 percent space: `[x, y]`. */
@@ -30,6 +30,7 @@ export type GdChartModel = {
   goalDot: GdPct;
   /** The Journey layers' opacity. */
   journey: number;
+  pace?: readonly [GdPct, GdPct];
   /** The x axis's date labels at their `x` (O313's labelled ticks, placed in time on this page). */
   dates: readonly GdChartDate[];
   /** The plot's accessible name. */
@@ -90,5 +91,57 @@ export const gdChartModelMix = (a: GdChartModel, b: GdChartModel, p: number): Gd
         }),
     goalDot: mixPt(a.goalDot, b.goalDot, p),
     journey: mix(a.journey, b.journey, p),
+  };
+};
+
+export const gdPacedChartModel = ({
+  weighIns,
+  weeklyKg,
+  unitsPerKg,
+  name,
+}: {
+  weighIns: readonly { day: number; kg: number; date: string }[];
+  weeklyKg: number | null;
+  unitsPerKg: number;
+  name: string;
+}): GdChartModel | null => {
+  const first = weighIns[0];
+  const last = weighIns.at(-1);
+  if (first === undefined || last === undefined || weighIns.length < GD_CHART.minPoints)
+    return null;
+  const days = last.day - first.day;
+  const paceEndKg = weeklyKg === null ? null : first.kg + (weeklyKg * days) / 7;
+  const drawnKg = [...weighIns.map((w) => w.kg), ...(paceEndKg === null ? [] : [paceEndKg])];
+  const lo = Math.min(...drawnKg);
+  const hi = Math.max(...drawnKg);
+  const span = Math.max(hi - lo, GD_CHART.minSpanKg);
+  const x = (day: number) => ((day - first.day) / (days || 1)) * 100;
+  const at = (day: number, kg: number): GdPct => [x(day), gdChartY(kg, lo, span)];
+  const dot = at(last.day, last.kg);
+  return {
+    scale: {
+      lo: lo * unitsPerKg,
+      span: span * unitsPerKg,
+      low: lo * unitsPerKg,
+      high: hi * unitsPerKg,
+    },
+    line: weighIns.map((w) => at(w.day, w.kg)),
+    dot,
+    goalY: dot[1],
+    goalOpacity: 0,
+    goalLabel: '',
+    planned: [dot, dot],
+    fromHere: [dot, dot],
+    goalDot: dot,
+    journey: 0,
+    ...(paceEndKg === null
+      ? {}
+      : { pace: [at(first.day, first.kg), at(last.day, paceEndKg)] as const }),
+    dates: weighIns.map((w) => ({
+      x: x(w.day),
+      text: w.date,
+      ...(w === last ? { align: 'end' as const } : {}),
+    })),
+    name,
   };
 };
