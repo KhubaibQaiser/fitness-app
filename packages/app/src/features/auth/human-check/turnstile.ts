@@ -30,18 +30,24 @@ const QUIET_WAIT_MS = 20_000;
 const FLEXIBLE_MIN_WIDTH = 300;
 
 let script: Promise<Turnstile> | null = null;
+let dropScript: (() => void) | null = null;
 const loadTurnstile = (): Promise<Turnstile> => {
   script ??= new Promise<Turnstile>((resolve, reject) => {
     const tag = document.createElement('script');
     const fail = (reason: string) => {
       script = null;
+      dropScript = null;
       tag.remove();
       reject(new HumanCheckError(reason));
     };
+    dropScript = () => fail('the script did not answer');
     tag.src = SCRIPT_URL;
     tag.onload = () => {
       if (globalThis.turnstile === undefined) fail('the script gave no widget');
-      else resolve(globalThis.turnstile);
+      else {
+        dropScript = null;
+        resolve(globalThis.turnstile);
+      }
     };
     tag.onerror = () => fail('the script did not load');
     document.head.append(tag);
@@ -70,7 +76,10 @@ export const askTurnstile = async ({
       const fail = (reason: string) => reject(new HumanCheckError(reason));
       const waitQuietly = () => {
         clearTimeout(quiet);
-        quiet = setTimeout(() => fail('no answer in time'), QUIET_WAIT_MS);
+        quiet = setTimeout(() => {
+          fail('no answer in time');
+          dropScript?.();
+        }, QUIET_WAIT_MS);
       };
       signal.addEventListener('abort', () => fail('the form was left'), { once: true });
       waitQuietly();

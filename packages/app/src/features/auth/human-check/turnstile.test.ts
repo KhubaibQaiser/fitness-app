@@ -133,6 +133,17 @@ describe('askTurnstile', () => {
     expect(scripts).toHaveLength(2);
   });
 
+  it('loads the script again after one that never answered', async () => {
+    const first = await start();
+    await vi.advanceTimersByTimeAsync(20_000);
+    await refused(first.settled);
+    const second = await start();
+    expect(scripts).toHaveLength(2);
+    await loaded();
+    widget().callback('token-5');
+    expect(await second.settled).toEqual({ value: 'token-5' });
+  });
+
   it('stops when the form is left', async () => {
     const left = new AbortController();
     const { settled } = await start(334, left.signal);

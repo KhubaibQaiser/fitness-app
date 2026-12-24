@@ -177,7 +177,7 @@ export const createFailureCounter = (db: Db): FailureCounter => ({
         values (${key}, ${nowIso}::timestamptz, 1)
         on conflict (key) do update set
           count = case when r.window_start < ${streakStartIso}::timestamptz then 1 else r.count + 1 end,
-          window_start = ${nowIso}::timestamptz
+          window_start = case when r.window_start < ${streakStartIso}::timestamptz then ${nowIso}::timestamptz else r.window_start end
       `);
     } catch (error) {
       logStoreFailure(key, 'add', 'failure not counted', error);

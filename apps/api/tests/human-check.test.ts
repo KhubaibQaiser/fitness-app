@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
+import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -149,6 +150,16 @@ describe('sign in', () => {
       .update(s.rateLimits)
       .set({ windowStart: new Date(Date.now() - 15 * 60_000 - 1000).toISOString() });
     expect((await post('login', right, '203.0.113.4')).status).toBe(200);
+  });
+
+  it('does not keep a shared address waiting for a check on failures spread over time', async () => {
+    for (const n of [1, 2, 3]) {
+      await post('login', { ...wrong, email: `nobody${n}@example.com` }, '203.0.113.7');
+      await db
+        .update(s.rateLimits)
+        .set({ windowStart: sql`${s.rateLimits.windowStart} - interval '10 minutes'` });
+    }
+    expect((await post('login', right, '203.0.113.7')).status).toBe(200);
   });
 
   it('counts no password attempt when the check is refused', async () => {

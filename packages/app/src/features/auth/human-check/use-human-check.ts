@@ -4,15 +4,16 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import type { View } from 'react-native';
 import { publicConfigQueryOptions } from '../../../api';
+import type { AuthView } from '../auth-copy';
 import { HumanCheckError } from './human-check-error';
 import { askTurnstile, type HumanAction, type HumanCheckSize } from './turnstile';
 
-export const useHumanCheck = (onNeeded: () => void) => {
+export const useHumanCheck = (view: AuthView, onNeeded: () => void) => {
   const queryClient = useQueryClient();
   const slot = useRef<ComponentRef<typeof View>>(null);
   const asked = useRef<AbortController | null>(null);
   const [shown, setShown] = useState<HumanCheckSize | null>(null);
-  useEffect(() => () => asked.current?.abort(), []);
+  useEffect(() => () => asked.current?.abort(), [view]);
 
   const ask = async (action: HumanAction): Promise<string | undefined> => {
     const { turnstileSiteKey } = await queryClient.query(publicConfigQueryOptions());

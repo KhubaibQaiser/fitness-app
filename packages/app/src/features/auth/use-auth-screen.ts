@@ -176,7 +176,9 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     // On a change of content only (7.6).
   }, [state.view]);
 
-  const humanCheck = useHumanCheck(() => dispatch({ type: 'say', text: AUTH_CHECK_NEEDED }));
+  const humanCheck = useHumanCheck(state.view, () =>
+    dispatch({ type: 'say', text: AUTH_CHECK_NEEDED }),
+  );
   const resendBusy = useRef(false);
   const beginSession = (tokens: AuthTokens) =>
     authBeginSession(tokens, {
