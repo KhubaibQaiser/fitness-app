@@ -1,6 +1,6 @@
-import { eq, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, lt, type SQL } from 'drizzle-orm';
 import { DateTime, type DurationLike } from 'luxon';
-import { iso, isoDate, schema as s, type Db, type DbOrTx } from '@gymos/db';
+import { dbTimestampToMillis, iso, isoDate, schema as s, type Db, type DbOrTx } from '@gymos/db';
 import { outletToday } from './outlet-day';
 
 const zoneAt = async (db: DbOrTx, outlet: SQL): Promise<string> => {
@@ -34,7 +34,24 @@ export const measuredAtForClient = async (
   const zone = await zoneForClient(db, clientId);
   const now = DateTime.utc();
   if (recordedOn === outletToday(now)(zone)) return iso(now);
-  return iso(DateTime.fromISO(recordedOn, { zone }).set({ hour: 12 }).toUTC());
+  const day = DateTime.fromISO(recordedOn, { zone });
+  const noon = day.set({ hour: 12 });
+  const [latest] = await db
+    .select({ recordedAt: s.vitals.recordedAt })
+    .from(s.vitals)
+    .where(
+      and(
+        eq(s.vitals.clientId, clientId),
+        gte(s.vitals.recordedAt, iso(day.toUTC())),
+        lt(s.vitals.recordedAt, iso(day.plus({ days: 1 }).toUTC())),
+        s.vitalsNotReplaced(s.vitals.id),
+      ),
+    )
+    .orderBy(desc(s.vitals.recordedAt))
+    .limit(1);
+  return latest && dbTimestampToMillis(latest.recordedAt) >= noon.toMillis()
+    ? latest.recordedAt
+    : iso(noon.toUTC());
 };
 
 export const isBirthDateInRange = (dob: string, today: string): boolean =>

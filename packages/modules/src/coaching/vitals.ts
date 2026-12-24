@@ -47,12 +47,14 @@ export const recordVitals = async (
   input: RecordVitalsInput,
   /** The row this reading replaces (a check-in re-run); that row is left as it is. */
   replacesId: string | null = null,
+  savedAt?: string,
 ) => {
   const [row] = await db
     .insert(s.vitals)
     .values({
       clientId,
       replacesId,
+      ...(savedAt === undefined ? {} : { createdAt: savedAt }),
       outletId: principal.outletId,
       recordedAt: input.recordedAt ?? nowIso(),
       recordedBy: principal.userId,

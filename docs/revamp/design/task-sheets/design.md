@@ -176,6 +176,8 @@ The calendar is 9.58 unchanged, with the title "Measured on", the name "Choose t
 
 When the date is older than the latest weight on file, the note well (9.50) appears between the date and Body, with the `clock` icon: "Older than {first name}'s latest reading ({28 Nov}). It joins the history at {21 Nov}, and the current figures stay as they are." 84 tall at 416 wide. It opens and closes on its height (7).
 
+**A second reading for the same earlier day** (O652, "80, entered last (Recommended)"): the one entered last counts for that day. With 90 kg on file for a day and 80 kg entered for it later, the client page and the next plan use 80. The server stores the new reading at noon at the outlet, or at the time of that day's latest reading when that is later.
+
 ### 5.4 Weight
 
 A field well with the unit in the label row (9.36), label "Weight", no placeholder, decimal keyboard. One helper line under it, padding `0 16px`, 12/16 `ink-2`, figures in 650:
@@ -390,7 +392,7 @@ Live region: "Saving", "Saved", the problems of a failed submit, the calendar's 
 | Name, height, sex, date of birth | `GET /v1/clients/{id}`                                                                             |
 | "Last …" and the latest reading  | `GET /v1/clients/{id}/vitals`, newest first; for each field the newest row that has it             |
 | Save vitals                      | `POST /v1/clients/{id}/vitals`, metric, only the filled fields. **`bodyFatPct` is no longer sent** |
-| Measured on                      | `recordedAt` of the same call, a timestamp today; the form has a day (build plan)                  |
+| Measured on                      | `recordedOn` of the same call for an earlier day; today is sent without a day (5.2)                |
 | The estimate                     | `packages/core`, on the device, from height, sex, age and waist                                    |
 | Goal figures and flags           | the shipped preview; `belowSexFloor` and `beyondRecommended` for the two banners                   |
 | Save goal                        | `PUT /v1/clients/{id}/goal`                                                                        |
@@ -433,6 +435,7 @@ Live region: "Saving", "Saved", the problems of a failed submit, the calendar's 
 | O594   | "Warn, refuse under BMI 16"                                                                                        |
 | O599   | "Use them (Recommended)"                                                                                           |
 | O636   | "Refuse that too (Recommended)"                                                                                    |
+| O652   | "80, entered last (Recommended)"                                                                                   |
 
 ## 13. Acceptance
 
@@ -474,7 +477,7 @@ All settled on 2026-12-23. The numbers are the ones the rest of this doc uses.
 5. **372 wide from 1024 to 1279** (the doc's recommendation). Shared 9.6 says 300; these forms do not follow it.
 6. **The estimate uses the last waist on file**, dated, when none is typed (the doc's recommendation).
 7. **Heart rate and blood pressure stay folded** behind one tap (O499).
-8. **"Measured on" goes back five years at most** (O499). The server sets no limit.
+8. **"Measured on" goes back five years at most** (O499). The server refuses a day more than 10 years ago or after today at the outlet.
 9. **"How it works" is left out** (the doc's recommendation).
 10. **Carbs and fat are left out** of the goal form; the plan shows them (the doc's recommendation).
 11. **Offline uses the failed save's words** (the doc's recommendation).
