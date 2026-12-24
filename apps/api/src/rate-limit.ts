@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { type Db } from '@gymos/db';
+import { nameAndCode } from './error-log';
 
 /** An error from this module, with a code so the log line can name it without its message. */
 const storeError = (code: string): Error =>
@@ -14,15 +15,6 @@ const rowsOf = <T>(result: unknown): T[] => {
   }
   throw storeError('UNEXPECTED_RESULT_SHAPE');
 };
-
-const nameAndCode = (error: unknown): { name: string; code?: string } =>
-  error instanceof Error
-    ? {
-        // DrizzleQueryError keeps the default name, so fall back to the class name.
-        name: error.name === 'Error' ? error.constructor.name : error.name,
-        ...('code' in error && typeof error.code === 'string' ? { code: error.code } : {}),
-      }
-    : { name: typeof error };
 
 /**
  * Logs a limiter store failure: the limiter (the key's fixed `<route>:<kind>` prefix), the

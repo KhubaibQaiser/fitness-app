@@ -19,7 +19,7 @@ export const clientPageProgressCss = (T: string): string =>
   `${T} .pgs .lg svg path{fill:none;stroke-width:1.25;stroke-linecap:round;}` +
   // The record (5.10).
   `${T} .qlh{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:24px;min-height:40px;}` +
-  `${T} .qlh p{font-size:13px;line-height:20px;color:var(--gd-ink2);}` +
+  `${T} .qlh p{font:400 13px/20px var(--f-ui);color:var(--gd-ink2);}` +
   `${T} .qflt{flex:none;}` +
   `${T} .qrec{margin-top:8px;}` +
   `${T} .qtl{list-style:none;margin:0;padding:0;animation:gdcp-qfade 240ms cubic-bezier(.22,1,.36,1) both;}` +
@@ -31,7 +31,7 @@ export const clientPageProgressCss = (T: string): string =>
   `${T} .qtl>li::before{content:"";position:absolute;inset:3px -8px;border-radius:12px;background:var(--gd-thumb);box-shadow:inset 0 1px 0 var(--gd-edge-lo),inset 0 0 0 1px var(--gd-edge);opacity:0;pointer-events:none;transition:opacity 140ms linear;}` +
   `${T} .qtl>li.lit::before,${T} .qtl>li.is-open::before,${T} .qtl>li:has(>.qrw:active)::before{opacity:1;}` +
   `${T} :where(button.qrw,button.qmore,button.rgo){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
-  `${T} .qrw{position:relative;width:100%;min-height:60px;padding:8px 0;display:grid;grid-template-columns:minmax(0,1fr) auto 20px;gap:0 12px;align-items:center;text-align:left;border-radius:10px;font-size:14px;line-height:20px;color:var(--gd-ink);}` +
+  `${T} .qrw{position:relative;width:100%;min-height:60px;padding:8px 0;display:grid;grid-template-columns:minmax(0,1fr) auto 20px;gap:0 12px;align-items:center;text-align:left;border-radius:10px;font:400 14px/20px var(--f-ui);color:var(--gd-ink);}` +
   `${T} span.qrw{grid-template-columns:minmax(0,1fr) auto;}` +
   `${T} .qrw .rd,${T} .qrw .rwt{font-weight:500;}` +
   `${T} .qrw .rwt,${T} .qrw .rc{text-align:right;white-space:nowrap;}` +
@@ -43,13 +43,13 @@ export const clientPageProgressCss = (T: string): string =>
   `${T} .is-open>.qrw .rch{transform:rotate(180deg);}` +
   `${T} .qrw:focus-visible{outline-offset:2px;}` +
   `${T} .qfu .qrw{color:var(--gd-ink2);}${T} .qfu .qrw .rd{color:var(--gd-ink);}` +
-  `${T} .rgo{grid-column:2;grid-row:1/span 2;display:flex;align-items:center;height:44px;padding:0 16px;border-radius:14px;font-size:15px;font-weight:500;background:var(--gd-lens);color:var(--gd-on-lens);}` +
+  `${T} .rgo{grid-column:2;grid-row:1/span 2;display:flex;align-items:center;height:44px;padding:0 16px;border-radius:14px;font:500 15px/20px var(--f-ui);background:var(--gd-lens);color:var(--gd-on-lens);}` +
   `${T} .rgo:focus-visible{outline-offset:-4px;}` +
   // An open row's body (shared 9.40's motion): its grid row from 0fr to 1fr on the layout spring.
   `${T} .qrbd{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows var(--t-lay) var(--sp-lay),opacity 240ms ease,visibility 0s var(--t-lay);}` +
   `${T} .is-open>.qrbd{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows var(--t-lay) var(--sp-lay),opacity 240ms ease;}` +
   `${T} .qrbi{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:0;overflow:hidden;}` +
-  `${T} .qrbd p{font-size:14px;line-height:20px;max-width:70ch;text-wrap:pretty;padding-top:2px;}` +
+  `${T} .qrbd p{font:400 14px/20px var(--f-ui);max-width:70ch;text-wrap:pretty;padding-top:2px;}` +
   `${T} .qrbd p b{font-weight:650;}${T} .qrbd p+p{padding-top:8px;}${T} .qrbd p.q{color:var(--gd-ink2);}` +
   `${T} .qrbd .nl{display:flex;flex-direction:row;align-items:center;gap:6px;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);padding-top:10px;}` +
   `${T} .qrbd .lnk{margin:8px 0 12px;}` +
@@ -57,7 +57,7 @@ export const clientPageProgressCss = (T: string): string =>
   `${T} .qtoday::after{content:"";flex:1;height:1px;background:var(--gd-rule);}` +
   `${T} .qtoday i{flex:none;width:9px;height:9px;margin-left:-1px;border-radius:50%;background:var(--gd-lens);box-shadow:0 0 0 3px color-mix(in srgb,var(--gd-lens) 18%,transparent);}` +
   `${T} .qtoday small{font:inherit;font-weight:400;color:var(--gd-ink2);}` +
-  `${T} .qmore{display:flex;align-items:center;justify-content:center;width:100%;margin:8px 0 12px;height:44px;border-radius:14px;font-size:15px;font-weight:500;color:var(--gd-ink);background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
+  `${T} .qmore{display:flex;align-items:center;justify-content:center;width:100%;margin:8px 0 12px;height:44px;border-radius:14px;font:500 15px/24px var(--f-ui);color:var(--gd-ink);background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
   `${T} .qmore:focus-visible{outline-offset:-4px;}` +
   `@media (hover:hover){${T} .qrw[aria-expanded]:hover .rd{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--gd-rule);}}` +
   `@media (max-width:1023px){${T} .qcap small{display:none;}}` +
