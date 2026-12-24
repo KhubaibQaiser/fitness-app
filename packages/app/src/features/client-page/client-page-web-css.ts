@@ -201,7 +201,7 @@ export const clientPageWebCss = (): string => {
     `${T} .rtt u{font:500 13px/16px var(--f-ui);text-underline-offset:2px;}${T} .rtt b{font-weight:650;}${T} .rtt em{font-style:italic;font-family:Georgia,serif;}` +
     `${T} .rtt[aria-pressed=true]{background:var(--gd-thumb);color:var(--gd-ink);box-shadow:inset 0 0 0 1px var(--gd-edge);}` +
     `@media (hover:hover){${T} .rtt:hover{color:var(--gd-ink);}}` +
-    `${T} .ta{display:block;max-height:240px;overflow:auto;}` +
+    `${T} .ta{display:block;min-height:112px;max-height:240px;overflow:auto;}` +
     `${T} .ta .tiptap{box-sizing:border-box;min-height:112px;padding:12px 16px;font:400 16px/24px var(--f-ui);color:var(--gd-ink);overflow-wrap:anywhere;outline:0;}` +
     `${T} .ta b{font-weight:650;}${T} .ta a{color:var(--gd-ink);text-decoration:underline;text-underline-offset:2px;}` +
     `${T} .ta .eti-editor :is(ul,ol){margin:0;padding-left:24px;}${T} .ta .eti-editor ul{list-style:disc;}${T} .ta .eti-editor ol{list-style:decimal;}` +
