@@ -1,7 +1,7 @@
 'use client';
 
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { onlineManager, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { RosterRow } from '@gymos/contracts';
 import { useDebouncedValue } from '@gymos/platform';
 import { qk } from '../../api';
@@ -19,6 +19,10 @@ import {
 /** A scrubber drag crosses many pages: a page is read once the window has rested on it this long. */
 const PAGE_REST_MS = 120;
 
+const subscribeOnline = (cb: () => void) => onlineManager.subscribe(cb);
+const isOnline = () => onlineManager.isOnline();
+const onServer = () => true;
+
 export type ClientsQuery = { q: string; show: ClientsShow; sort: ClientsSort };
 
 /**
@@ -35,6 +39,8 @@ export const useClientsRoster = (
     ...(show === 'all' ? {} : { status: show }),
   };
   const first = useQuery(clientsPageOptions(base, 0));
+  const online = useSyncExternalStore(subscribeOnline, isOnline, onServer);
+  const missing = first.data === undefined && (first.isError || first.fetchStatus === 'paused');
   const counts = first.data?.counts ?? null;
   // The chip whose answer is on screen: the old rows all stay until the new answer lands (7.3).
   const shownShow = useRef(show);
@@ -77,8 +83,9 @@ export const useClientsRoster = (
   if (!stale) shown.current = { pages: unique.pages, failed: failedNow };
   const { pages, failed } = shown.current;
   return {
-    loading: first.data === undefined && !first.isError,
-    failed: first.data === undefined && first.isError,
+    loading: first.data === undefined && !missing,
+    failed: missing,
+    offline: first.data !== undefined && !online,
     /** The rows and counts shown belong to the previous search, chip or order. */
     stale,
     counts,
