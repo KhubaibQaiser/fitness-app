@@ -6,10 +6,9 @@ export const ftInToCm = (ft: number, inches: number): number =>
 
 /** Split centimeters into whole feet and remaining inches. */
 export const cmToFtIn = (cm: number): { ft: number; inches: number } => {
-  const totalIn = cm / 2.54;
-  const ft = Math.floor(totalIn / 12);
-  const inches = Math.round((totalIn - ft * 12) * 10) / 10;
-  return { ft, inches };
+  const tenths = Math.round((cm / 2.54) * 10);
+  const ft = Math.floor(tenths / 120);
+  return { ft, inches: (tenths - ft * 120) / 10 };
 };
 
 export const parsePositive = (raw: string): number | null => {

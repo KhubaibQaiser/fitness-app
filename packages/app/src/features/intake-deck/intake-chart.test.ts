@@ -11,7 +11,7 @@ const METRIC: UnitPrefs = { weight: 'kg', height: 'cm', length: 'cm' };
 const IMPERIAL: UnitPrefs = { weight: 'lb', height: 'ft_in', length: 'in' };
 
 const sara: IntakeValues = {
-  ...blankIntake('cm'),
+  ...blankIntake(),
   sex: 'F',
   dob: '1994-03-12',
   heightCm: '165',
@@ -139,7 +139,10 @@ describe('the path chart (design 5.13)', () => {
   });
 
   it("speaks and draws in the coach's unit", () => {
-    const { view } = chart({ weight: '172', targetWeight: '150' }, IMPERIAL);
+    const { view } = chart(
+      { heightFt: '5', heightIn: '5', weight: '172', targetWeight: '150' },
+      IMPERIAL,
+    );
     expect(plain(view.model.name)).toMatch(/^The path ahead: 172 lb today to 150 lb by /);
     expect(view.start.map(plain)).toEqual(['172 lb today']);
     expect(view.model.scale.lo).toBeCloseTo(150);
