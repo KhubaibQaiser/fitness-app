@@ -1,6 +1,6 @@
 'use client';
 
-import { View } from 'tamagui';
+import { Text, View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
 
 /**
@@ -36,10 +36,10 @@ export const PlanDeckStrip = ({
       </span>
     </button>
     {name === null ? null : (
-      <span className="peek">
+      <Text className="peek">
         <b>{name}</b>
         <span>Meal plan</span>
-      </span>
+      </Text>
     )}
     {name === null ? null : (
       <button

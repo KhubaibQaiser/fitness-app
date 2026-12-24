@@ -6,9 +6,9 @@
  */
 
 import { type ClientIntake, type SignedClientIntake } from '@gymos/core';
-import { type VerdictReason } from '@gymos/core/nutrition';
+import { type ReligiousCode, type VerdictReason, type WeightProgress } from '@gymos/core/nutrition';
 
-export type { ClientIntake, SignedClientIntake, VerdictReason };
+export type { ClientIntake, SignedClientIntake, VerdictReason, WeightProgress };
 
 export type CurrencyCode = 'PKR' | 'USD' | 'EUR' | 'GBP' | 'AED' | 'SAR';
 export type LocaleCode = 'en' | 'ur';
@@ -69,6 +69,8 @@ export type AuthTokens = {
   refreshToken?: string;
   me: Me;
 };
+
+export type ChangePasswordInput = { currentPassword: string; newPassword: string };
 
 export type SignupCoachStartInput = {
   name: string;
@@ -297,7 +299,7 @@ export type OnboardClientInput = {
     targetKcal?: number;
   };
   dietary?: Restriction[];
-  /** The intake draft this finishes: deleted with the create when it is the coach's own. */
+  /** The intake draft this finishes: its id becomes the client's; 409 `DRAFT_GONE` when it is not a live draft of the coach's. */
   draftId?: string;
 };
 
@@ -364,6 +366,8 @@ export type DietaryPreview = {
   plan: { id: string; version: number } | null;
   /** The live version's items whose food carries an allergen of the new restrictions. */
   conflicts: PlanDrift['allergens']['conflicts'];
+  /** The live version's items whose food breaks a food rule, each with the first rule it breaks. */
+  ruleConflicts: PlanDrift['ruleConflicts'];
 };
 
 export type PlanSummary = {
@@ -373,6 +377,14 @@ export type PlanSummary = {
   status: 'DRAFT' | 'PUBLISHED' | 'SUPERSEDED' | 'NEEDS_REVIEW' | 'ARCHIVED';
   targets: MacroTargets;
   publishedAt: string | null;
+};
+
+export type PortionUnit = {
+  name: string;
+  grams: number;
+  step: number;
+  max: number | null;
+  maxGrams: number | null;
 };
 
 export type PlanItem = {
@@ -385,6 +397,8 @@ export type PlanItem = {
   foodName: string;
   foodId: string;
   portionGrams: number;
+  unit: PortionUnit;
+  amount: number;
   macros: { kcal: number; proteinG: number; fatG: number; carbsG: number };
   macrosSource: 'food_db' | 'coach_override';
   prepNotes: string | null;
@@ -400,6 +414,23 @@ export type PlanVersion = PlanSummary & {
   mealCount: 3 | 4 | 5 | null;
   /** The check-in whose adjustment produced this version; null when generated from the goal. */
   checkIn: { id: string; scheduledFor: string } | null;
+};
+
+export type PlanResult = {
+  planId: string;
+  version: number;
+  from: string;
+  to: string | null;
+  weeks: number;
+  weeklyChangeKg: number | null;
+  goal: {
+    preset: 'LOSE' | 'RECOMP' | 'MAINTAIN' | 'GAIN';
+    rate: 'CONSERVATIVE' | 'STANDARD' | 'AGGRESSIVE';
+    expectedWeeklyDeltaKg: number;
+    estimated: boolean;
+  } | null;
+  checkIns: { done: number; expected: number };
+  adherence: number | null;
 };
 
 /** One meal of a plan's pattern: its share of the day's energy and "about N kcal". */
@@ -460,6 +491,14 @@ export type PlanDrift = {
       allergen: string;
     }[];
   };
+  ruleConflicts: {
+    itemId: string;
+    foodId: string;
+    foodName: string;
+    day: number;
+    mealIndex: number;
+    rule: ReligiousCode;
+  }[];
 };
 
 /** A coach's note on a client (`GET`/`POST /v1/clients/{clientId}/notes`); `body` is HTML cleaned by the API to p, br, b, strong, i, em, ul, ol, li and a href (http, https, mailto), at most 4000 characters; an older note may be plain text. */
@@ -589,7 +628,11 @@ export type TodayReasonDetail =
       /** Flags after the first. */
       moreFlags: number;
     }
-  | { kind: 'PLAN_NEEDS_REVIEW'; conflicts: { foodName: string; allergen: string }[] };
+  | {
+      kind: 'PLAN_NEEDS_REVIEW';
+      conflicts: { foodName: string; allergen: string }[];
+      ruleConflicts: { foodName: string; rule: ReligiousCode }[];
+    };
 
 export type TodayItem = {
   clientId: string;
@@ -675,6 +718,7 @@ export type Verdict = {
   reasons: string[];
   /** The reasons as data for the UI to phrase (F7.8); absent on verdicts stored before F7.8. */
   reasonData?: VerdictReason[];
+  progress?: WeightProgress;
   actualWeeklyDeltaKg?: number;
   expectedWeeklyDeltaKg?: number;
   observedTdeeEstimate?: number;
@@ -709,6 +753,8 @@ export type Food = {
   per100g: { kcal: number; proteinG: number; fatG: number; carbsG: number; fiberG: number };
   allergenTags: string[];
   servingUnits: { name: string; grams: number }[];
+  unit: PortionUnit;
+  brokenRule?: ReligiousCode | null;
 };
 
 export const NOTIFICATION_TYPES = [
@@ -756,8 +802,11 @@ export type PlanDiffEntry = {
   foodId: string;
   foodName: string;
   kind: 'portion' | 'added' | 'removed';
+  unit?: PortionUnit;
   fromGrams?: number;
+  fromAmount?: number;
   toGrams?: number;
+  toAmount?: number;
   kcalDelta: number;
 };
 

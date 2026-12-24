@@ -1,4 +1,5 @@
 import { z } from '@hono/zod-openapi';
+import { RELIGIOUS_CODES } from '@gymos/core/nutrition';
 import {
   PROGRESS_LIMIT,
   ROSTER_PAGE_SIZE,
@@ -6,6 +7,7 @@ import {
   ROSTER_SORTS,
   ROSTER_STATUS_FILTERS,
 } from '@gymos/modules/coaching';
+import { MAX_PORTION_GRAMS } from '@gymos/modules/nutrition';
 import { CURRENCY_CODES, LOCALE_CODES } from '@gymos/modules/tenancy';
 
 /** Request/response DTOs — the OpenAPI contract source. */
@@ -38,8 +40,15 @@ export const clientSignature = z
   .object({ clientId: z.uuid(), signedAt: z.string() })
   .openapi('ClientSignature');
 
+const clientName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120)
+  .refine((name) => /[\p{L}\p{N}]/u.test(name), 'Enter a name with at least one letter or number.');
+
 export const createClientBody = z.object({
-  name: z.string().min(1).max(120),
+  name: clientName,
   sex: z.enum(['F', 'M']),
   dob: z.iso.date().optional(),
   phone: z.string().max(32).optional(),
@@ -58,9 +67,14 @@ export const createClientBody = z.object({
   intake: clientIntakeSchema.optional(),
 });
 
-export const updateClientBody = createClientBody.partial().extend({
-  status: z.enum(['active', 'archived']).optional(),
-});
+export const updateClientBody = createClientBody
+  .partial()
+  .extend({
+    status: z.enum(['active', 'archived']).optional(),
+  })
+  .refine((body) => Object.values(body).some((value) => value !== undefined), {
+    error: 'Provide at least one field to update',
+  });
 
 export const activityLevelSchema = z.union([
   z.literal(1.2),
@@ -88,7 +102,7 @@ export const restrictionSchema = z.object({
 
 export const onboardClientBody = z.object({
   client: z.object({
-    name: z.string().min(1).max(120),
+    name: clientName,
     sex: z.enum(['F', 'M']),
     dob: z.iso.date().optional(),
     phone: z.string().max(32).optional(),
@@ -130,7 +144,7 @@ export const onboardClientBody = z.object({
   dietary: z.array(restrictionSchema).max(50).optional(),
   draftId: z.uuid().optional().openapi({
     description:
-      "The intake draft this finishes. It is deleted with the create when it is the signed-in coach's; any other id deletes nothing and the create still succeeds.",
+      "The intake draft this finishes. It is deleted with the create and the client takes its id, so one draft makes one client. Any id that is not a live draft of the signed-in coach's answers 409 `DRAFT_GONE` and creates nothing.",
   }),
 });
 
@@ -258,8 +272,15 @@ export const recordVitalsBody = z.object({
   notes: z.string().max(2000).optional(),
 });
 
-export const putDietaryBody = z.object({
+export const previewDietaryBody = z.object({
   restrictions: z.array(restrictionSchema).max(50),
+});
+
+export const putDietaryBody = previewDietaryBody.extend({
+  version: z.number().int().min(0).optional().openapi({
+    description:
+      "The profile version these restrictions were made from, 0 for none. When it is not the client's current one, nothing is saved: 409 DIETARY_PROFILE_CHANGED. Without it the save replaces the current profile.",
+  }),
 });
 
 export const createGoalBody = z.object({
@@ -286,6 +307,7 @@ export const goalStatusBody = z.object({ status: z.enum(['ACHIEVED', 'ABANDONED'
 
 /** Rulings O9: today's weight and the week's adherence are always required. */
 export const completeCheckInBody = z.object({
+  checkInId: z.uuid().optional(),
   vitals: recordVitalsBody.required({ weightKg: true }),
   adherenceRating: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
   coachNotes: z.string().max(2000).optional(),
@@ -296,7 +318,7 @@ export const completeCheckInBody = z.object({
  * reading sent as `null` is cleared, and `coachNotes: null` clears the notes. Weight stays required.
  */
 const vitalsShape = recordVitalsBody.shape;
-export const updateCheckInBody = completeCheckInBody.extend({
+export const updateCheckInBody = completeCheckInBody.omit({ checkInId: true }).extend({
   vitals: recordVitalsBody
     .extend({
       bodyFatPct: vitalsShape.bodyFatPct.nullable(),
@@ -328,6 +350,14 @@ export const generateBody = z.object({
   idempotencyKey: z.string().min(8).max(128).optional(),
 });
 
+export const replaceMealsBody = z.object({
+  generationId: z.uuid().nullable().openapi({
+    description:
+      'The `generationId` of the plan on screen. Once its meals are replaced, a repeat answers with the new ones; any other value answers 409 `PLAN_CHANGED`.',
+  }),
+  override: z.object({ reason: z.string().min(5).max(500) }).optional(),
+});
+
 /** A meal holds one to three options; option n is stored in the item's `day` (Plan design 5.4). */
 const optionNumber = z.number().int().min(1).max(3);
 
@@ -335,9 +365,12 @@ export const planOpSchema = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('set-portion'),
     itemId: z.uuid(),
-    portionGrams: z.number().min(1).max(3000),
+    portionGrams: z.number().min(1).max(MAX_PORTION_GRAMS),
   }),
-  z.object({ op: z.literal('swap'), itemId: z.uuid(), foodId: z.uuid() }),
+  z.object({ op: z.literal('swap'), itemId: z.uuid(), foodId: z.uuid() }).openapi({
+    description:
+      "The new food starts at the whole number of steps of its unit with the calories closest to the old item's, at least one step and never over the unit's max.",
+  }),
   z.object({ op: z.literal('remove'), itemId: z.uuid() }),
   z.object({
     op: z.literal('add'),
@@ -345,7 +378,7 @@ export const planOpSchema = z.discriminatedUnion('op', [
     mealIndex: z.number().int().min(0).max(6),
     mealSlot: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
     foodId: z.uuid(),
-    portionGrams: z.number().min(1).max(3000),
+    portionGrams: z.number().min(1).max(MAX_PORTION_GRAMS),
   }),
   z.object({
     op: z.literal('override-macros'),
@@ -446,6 +479,16 @@ export const resetPasswordBody = z.object({
   code: z.string().regex(/^\d{6}$/),
   newPassword: z.string().min(8).max(200),
 });
+
+export const changePasswordBody = z
+  .object({
+    currentPassword: z.string().min(1).max(200),
+    newPassword: resetPasswordBody.shape.newPassword,
+  })
+  .refine((body) => body.newPassword !== body.currentPassword, {
+    path: ['newPassword'],
+    error: 'Choose a password different from the current one',
+  });
 
 const unitPrefsSchema = z.object({
   weight: z.enum(['kg', 'lb']),
@@ -723,11 +766,12 @@ export const todayReasonDetailSchema = z
     z.object({
       kind: z.literal('PLAN_NEEDS_REVIEW'),
       conflicts: z.array(z.object({ foodName: z.string(), allergen: z.string() })),
+      ruleConflicts: z.array(z.object({ foodName: z.string(), rule: z.enum(RELIGIOUS_CODES) })),
     }),
   ])
   .openapi('TodayReasonDetail', {
     description:
-      "RED_FLAG: the flags of the latest check-in whose verdict raised the flag. PLAN_NEEDS_REVIEW: each food on the plan that clashes with the client's restrictions now, once.",
+      "RED_FLAG: the flags of the latest check-in whose verdict raised the flag. PLAN_NEEDS_REVIEW: each food on the plan that clashes with the client's restrictions now, once per allergen in conflicts or, without an allergen, once with the first food rule it breaks in ruleConflicts.",
   });
 
 export const todayItemSchema = z
@@ -888,6 +932,12 @@ export const verdictReasonSchema = z
       minSpanDays: z.number(),
     }),
     z.object({
+      code: z.literal('TOO_EARLY_TO_TELL'),
+      lowKgPerWeek: z.number(),
+      highKgPerWeek: z.number(),
+      expectedKgPerWeek: z.number(),
+    }),
+    z.object({
       code: z.literal('RED_FLAG'),
       flag: z.enum(['BP_CRISIS', 'BP_ELEVATED_WITH_MEDICAL', 'RHR_SPIKE', 'RAPID_LOSS']),
     }),
@@ -1007,6 +1057,41 @@ const itemMacros = z.object({
   carbsG: z.number(),
 });
 
+const portionUnit = z
+  .object({
+    name: z.string().openapi({
+      description: "The food's own serving unit; `g` for a food without one.",
+    }),
+    grams: z.number().openapi({ description: 'Grams in one unit.' }),
+    step: z.number().openapi({ description: 'What one press of + or - moves the amount by.' }),
+    max: z.number().nullable().openapi({
+      description: 'The most for one meal, in this unit; null when the catalog holds none.',
+    }),
+    maxGrams: z.number().nullable().openapi({ description: '`max` in grams.' }),
+  })
+  .openapi('PortionUnit');
+
+export const foodList = z
+  .object({
+    items: z.array(
+      z.object({
+        id: z.uuid(),
+        name: z.string(),
+        nameUr: z.string().nullable(),
+        foodGroup: z.string(),
+        per100g: itemMacros.extend({ fiberG: z.number() }),
+        allergenTags: z.array(z.string()),
+        servingUnits: z.array(z.object({ name: z.string(), grams: z.number() })),
+        unit: portionUnit,
+        brokenRule: z.enum(RELIGIOUS_CODES).nullable().optional().openapi({
+          description:
+            "The client's dietary rule this food breaks, so swap, add and publish refuse it; null when it breaks none. Only with clientId. A food not recorded as halal, vegetarian or vegan breaks that rule.",
+        }),
+      }),
+    ),
+  })
+  .openapi('FoodList');
+
 /** Matches the contracts' `PlanVersion`. */
 export const planVersion = z
   .object({
@@ -1044,6 +1129,54 @@ export const planVersionList = z
     description: 'Every version, newest first.',
   });
 
+export const planResult = z
+  .object({
+    planId: z.uuid(),
+    version: z.number().int(),
+    from: z.iso.date().openapi({
+      description: "The day the version was last published, in the client's outlet.",
+    }),
+    to: z.iso.date().nullable().openapi({
+      description: 'The day the next version was published; null for the latest one.',
+    }),
+    weeks: z
+      .number()
+      .int()
+      .openapi({ description: 'Whole weeks from `from` to `to`, or to today.' }),
+    weeklyChangeKg: z.number().nullable().openapi({
+      description:
+        'Weight change a week in those dates, from the straight line through the weigh-ins. Null with under 4 weigh-ins or under 20 days between the first and the last.',
+    }),
+    goal: z
+      .object({
+        preset: z.enum(GOAL_PRESETS),
+        rate: z.enum(GOAL_RATES),
+        expectedWeeklyDeltaKg: z.number().openapi({
+          description:
+            'Stored with the version; worked out from its goal type, speed and calories for one made before it was stored.',
+        }),
+        estimated: z.boolean().openapi({
+          description:
+            'True when `expectedWeeklyDeltaKg` was not stored with the version and is worked out; it can then be far from the real goal.',
+        }),
+      })
+      .nullable()
+      .openapi({
+        description: 'The goal the version was made from; null when it was made without one.',
+      }),
+    checkIns: z.object({ done: z.number().int(), expected: z.number().int() }).openapi({
+      description: 'Completed check-ins, of one a week.',
+    }),
+    adherence: z.number().nullable().openapi({
+      description: 'Mean adherence of those check-ins, 1 to 5; null without a rating.',
+    }),
+  })
+  .openapi('PlanResult');
+
+export const planResultList = z
+  .object({ items: z.array(planResult) })
+  .openapi('PlanResultList', { description: 'Published versions only, newest first.' });
+
 export const planWithItems = z
   .object({
     plan: planVersion,
@@ -1058,6 +1191,10 @@ export const planWithItems = z
         foodId: z.uuid(),
         foodName: z.string(),
         portionGrams: z.number(),
+        unit: portionUnit,
+        amount: z.number().openapi({
+          description: '`portionGrams` in `unit`, to two decimal places.',
+        }),
         macros: itemMacros,
         macrosSource: z.enum(['food_db', 'coach_override']),
         prepNotes: z.string().nullable(),
@@ -1090,6 +1227,10 @@ const restrictionConflict = z.object({
   mealIndex: z.number().int(),
   allergen: z.string(),
 });
+
+const foodRuleConflict = restrictionConflict
+  .omit({ allergen: true })
+  .extend({ rule: z.enum(RELIGIOUS_CODES) });
 
 export const planDriftResponse = z
   .object({
@@ -1136,6 +1277,10 @@ export const planDriftResponse = z
       .openapi('PlanAllergenCheck', {
         description: 'Publish answers 422 ALLERGEN_CONFLICT while conflicts is not empty.',
       }),
+    ruleConflicts: z.array(foodRuleConflict).openapi({
+      description:
+        "The items whose food breaks a food rule of the client's current dietary profile, each with the first rule it breaks. Publish answers 422 FOOD_RULE_CONFLICT while it is not empty. An item can be in allergens.conflicts too.",
+    }),
   })
   .openapi('PlanDrift', {
     description:
@@ -1155,7 +1300,11 @@ export const dietaryPreviewResponse = z
     }),
     conflicts: z.array(restrictionConflict).openapi({
       description:
-        "The live version's items whose food carries an allergen of the new restrictions; empty when nothing is flagged.",
+        "The live version's items whose food carries an allergen of the new restrictions.",
+    }),
+    ruleConflicts: z.array(foodRuleConflict).openapi({
+      description:
+        "The live version's items whose food breaks a food rule of the new restrictions, each with the first rule it breaks. An item can be in conflicts too.",
     }),
   })
   .openapi('DietaryPreview', {
@@ -1179,8 +1328,11 @@ export const planDiffResponse = z
           foodId: z.uuid(),
           foodName: z.string(),
           kind: z.enum(['portion', 'added', 'removed']),
+          unit: portionUnit,
           fromGrams: z.number().optional(),
+          fromAmount: z.number().optional(),
           toGrams: z.number().optional(),
+          toAmount: z.number().optional(),
           kcalDelta: z.number(),
         }),
       )

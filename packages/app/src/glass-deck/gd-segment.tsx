@@ -3,7 +3,14 @@
 import { useState } from 'react';
 import type { LayoutChangeEvent, TextStyle } from 'react-native';
 import { StyleSheet, Text, View } from 'react-native';
-import { GD_MS, GdIcon, GdTooltip, type GdIconName, type GdSegmentedVariant } from '@gymos/ui';
+import {
+  GD_MS,
+  gdClippedLine,
+  GdIcon,
+  GdTooltip,
+  type GdIconName,
+  type GdSegmentedVariant,
+} from '@gymos/ui';
 import { GdDockBadge } from './gd-dock-badge';
 import { GdPressable } from './gd-pressable';
 import { GdSegmentCount } from './gd-segment-count';
@@ -38,6 +45,7 @@ export type GdSegmentProps = {
   gap: number;
   /** The button's least width, when the screen sets one. */
   minWidth?: number;
+  minHeight?: number;
   /** Takes its label's width plus a share of the rest (`flex: 1 1 auto`): the chips. */
   grow: boolean;
   labelSize: number | undefined;
@@ -64,6 +72,7 @@ export const GdSegment = ({
   padX,
   gap,
   minWidth,
+  minHeight,
   grow,
   labelSize,
   countHidden,
@@ -84,7 +93,8 @@ export const GdSegment = ({
   const names = gdSegmentNames(label, name, iconOnly);
   // A chip with nothing in it: its words at half strength; the control, and so its focus ring, stays whole.
   const dimmed = dim ? { opacity: 0.8 } : null;
-  const size = labelSize === undefined ? null : { fontSize: labelSize, lineHeight: labelSize };
+  const size =
+    labelSize === undefined ? null : { fontSize: labelSize, lineHeight: gdClippedLine(labelSize) };
   const button = (
     <GdPressable
       role="button"
@@ -109,7 +119,7 @@ export const GdSegment = ({
         alignItems: 'center',
         justifyContent: spec.buttonAlign === 'row' && !iconOnly ? 'flex-start' : 'center',
         gap,
-        minHeight: spec.buttonMinHeight,
+        minHeight: minHeight ?? spec.buttonMinHeight,
         ...(minWidth === undefined ? {} : { minWidth }),
         paddingHorizontal: iconOnly ? 0 : padX,
         borderRadius: spec.buttonRadius,

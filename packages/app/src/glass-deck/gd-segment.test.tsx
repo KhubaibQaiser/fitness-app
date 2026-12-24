@@ -10,6 +10,7 @@ vi.mock('react-native', () => ({
 }));
 vi.mock('@gymos/ui', () => ({
   GD_MS: { fade: 140 },
+  gdClippedLine: (size: number) => size + 3,
   GdIcon: ({ name, color }: { name: string; color: string }) => (
     <i data-icon={name} data-color={color} />
   ),
@@ -77,5 +78,12 @@ describe('GdSegment minWidth', () => {
   it('sets the least width on the button when the screen gives one, and nothing otherwise', () => {
     expect(html({ minWidth: 44 })).toContain('&quot;minWidth&quot;:44');
     expect(html()).not.toContain('minWidth');
+  });
+});
+
+describe('GdSegment minHeight', () => {
+  it('replaces the variant’s button height when the screen gives one', () => {
+    expect(html({ minHeight: 36 })).toContain('&quot;minHeight&quot;:36');
+    expect(html()).toContain('&quot;minHeight&quot;:24');
   });
 });

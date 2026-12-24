@@ -23,7 +23,10 @@ vi.mock('@gymos/contracts', async (original) => ({
   ...(await original<typeof Contracts>()),
   api: { login: mocks.login },
 }));
-vi.mock('@gymos/platform', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
+vi.mock('@gymos/platform', () => ({
+  isWeb: true,
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0 }),
+}));
 vi.mock('@gymos/ui', () => ({ GD_MS: { card: 0 }, gdFontFace: () => ({}) }));
 vi.mock('../../api', () => ({ qk: { me: ['me'] } }));
 vi.mock('../shell/session-presence', () => ({ setSessionPresence: vi.fn() }));

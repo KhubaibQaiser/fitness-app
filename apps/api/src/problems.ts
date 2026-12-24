@@ -70,3 +70,17 @@ export const validationProblem = (
     issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; '),
     issues.map((i) => ({ pointer: pointerOf(i.path), detail: i.message })),
   );
+
+export const foodRulesChanged = (): ProblemError =>
+  new ProblemError(
+    409,
+    'FOOD_RULES_CHANGED',
+    "The client's food rules changed while the plan was being made. Try again",
+  );
+
+export const planChanged = (): ProblemError =>
+  new ProblemError(
+    409,
+    'PLAN_CHANGED',
+    "The meals or the client's food rules changed while this was open",
+  );

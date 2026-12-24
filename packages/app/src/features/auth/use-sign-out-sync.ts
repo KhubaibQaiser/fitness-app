@@ -17,17 +17,11 @@ import { onSessionEndedElsewhere, onSignOutElsewhere } from './sign-out-channel'
  * sent now; when another tab signs out, this one forgets the session (presence off clears the query cache) and
  * goes to /login. A failed refresh in another tab posts `session-ended` (ADR-0030): the same leave, plus the
  * session sentence. That listener does not post again. A deliberate Sign out still does not show the sentence.
- *
- * On web, this also registers `router.replace` and `onAuthFailure` while rendering, before child queries.
- * The refresh callback is not a hook. Native keeps the callback `configureMobileApiClient` passes; this
- * only runs in the browser, and `configureApiClient` merges so omitted keys stay.
  */
 export const useSignOutSync = (): void => {
   const afterSessionChange = useAfterSessionChange();
   if (isWeb && typeof window !== 'undefined') {
-    registerSessionEndedReplace((href) => {
-      afterSessionChange(href);
-    });
+    registerSessionEndedReplace(afterSessionChange);
     configureApiClient({ onAuthFailure: onWebAuthFailure });
   }
 
@@ -39,7 +33,7 @@ export const useSignOutSync = (): void => {
     () =>
       onSignOutElsewhere(() => {
         setSessionPresence(false);
-        afterSessionChange('/login');
+        if (window.location.pathname !== '/login') afterSessionChange('/login');
       }),
     [afterSessionChange],
   );
@@ -48,4 +42,15 @@ export const useSignOutSync = (): void => {
     () => onSessionEndedElsewhere(() => sessionEndedElsewhere(afterSessionChange)),
     [afterSessionChange],
   );
+
+  useEffect(() => {
+    if (!isWeb) return undefined;
+    const startAfresh = (e: PageTransitionEvent) => {
+      if (!e.persisted || window.location.pathname === '/login') return;
+      setSessionPresence(false);
+      window.location.reload();
+    };
+    window.addEventListener('pageshow', startAfresh);
+    return () => window.removeEventListener('pageshow', startAfresh);
+  }, []);
 };

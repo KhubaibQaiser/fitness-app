@@ -1,4 +1,5 @@
 import { ApiError } from '@gymos/contracts';
+import type { LoginNotice } from '../shell/login-notice';
 
 export type SignOutDeps = {
   /** Forgets the account on this device: its storage and the session presence (which clears the query cache). */
@@ -7,7 +8,7 @@ export type SignOutDeps = {
   markSignedOut: () => void;
   /** Sends this app's other tabs to /login. */
   broadcast: () => void;
-  navigate: (href: '/login') => void;
+  navigate: (href: '/login', notice?: LoginNotice) => void;
   /** Leaves the one-time notice for the sign-in screen. */
   noteUnconfirmed: () => void;
 };
@@ -24,6 +25,7 @@ export const signOut = async (
   everywhere: boolean,
   deps: SignOutDeps,
 ): Promise<Error | null> => {
+  let notice: LoginNotice | undefined;
   try {
     await action();
   } catch (cause) {
@@ -33,12 +35,13 @@ export const signOut = async (
       return cause instanceof Error ? cause : new Error('Sign out failed');
     } else {
       console.error('Sign out: the server call failed, signed out on this device only', { cause });
+      notice = 'sign-out-unconfirmed';
       deps.noteUnconfirmed();
       deps.markSignedOut();
     }
   }
   deps.clearLocal();
   deps.broadcast();
-  deps.navigate('/login');
+  deps.navigate('/login', notice);
   return null;
 };

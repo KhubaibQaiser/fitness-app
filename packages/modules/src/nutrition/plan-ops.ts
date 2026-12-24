@@ -1,8 +1,15 @@
+import { isDeepStrictEqual } from 'node:util';
 import { and, eq, sql } from 'drizzle-orm';
-import { assertNoRestrictedFoods, portionMacros } from '@gymos/core/nutrition';
+import { assertNoRestrictedFoods, portionMacros, type ReligiousCode } from '@gymos/core/nutrition';
 import { schema as s, type Db, type DbOrTx } from '@gymos/db';
-import { getActiveProfile, restrictedAllergenCodes } from './dietary';
-import { foodsById } from './foods';
+import {
+  brokenFoodRule,
+  getActiveProfile,
+  restrictedAllergenCodes,
+  type DietaryProfile,
+} from './dietary';
+import { foodsById, unitsForFoods } from './foods';
+import { portionForKcal, portionUnitOf } from './portion-units';
 
 /** A meal holds one to three options; option n is stored in the item's `day` (ADR-0018, Plan 5.4). */
 export const MAX_OPTIONS = 3;
@@ -59,6 +66,62 @@ export class PatchAllergenConflict extends Error {
   }
 }
 
+export class PlanChanged extends Error {
+  constructor(planId: string) {
+    super(`the meals of plan ${planId} changed`);
+  }
+}
+
+export class PatchPlanNotEditable extends Error {
+  constructor(readonly status: string) {
+    super(`a ${status} plan can't be edited`);
+  }
+}
+
+export const isPlanEditable = (status: string): boolean =>
+  status === 'DRAFT' || status === 'NEEDS_REVIEW';
+
+export const lockClient = async (tx: DbOrTx, clientId: string) => {
+  await tx
+    .select({ id: s.clients.id })
+    .from(s.clients)
+    .where(eq(s.clients.id, clientId))
+    .for('no key update');
+};
+
+export const lockPlan = async (tx: DbOrTx, planId: string) => {
+  const [owner] = await tx
+    .select({ clientId: s.mealPlans.clientId })
+    .from(s.mealPlans)
+    .where(eq(s.mealPlans.id, planId));
+  if (!owner) return null;
+  // Locks the client's row, as putProfile does: publishes, edits and dietary profile writes for one
+  // client run one after the other, so the checks and the writes that follow see one profile and
+  // one set of versions. NO KEY UPDATE, because two of these exclude each other while a foreign-key
+  // insert pointing at the client (a new plan version) doesn't wait on it.
+  await lockClient(tx, owner.clientId);
+  const [plan] = await tx
+    .select({
+      clientId: s.mealPlans.clientId,
+      generationId: s.mealPlans.generationId,
+      status: s.mealPlans.status,
+      version: s.mealPlans.version,
+    })
+    .from(s.mealPlans)
+    .where(eq(s.mealPlans.id, planId))
+    .for('update');
+  return plan ?? null;
+};
+
+export class PatchFoodRuleConflict extends Error {
+  constructor(
+    readonly foodId: string,
+    readonly rule: ReligiousCode,
+  ) {
+    super(`food ${foodId} breaks the client's ${rule} rule`);
+  }
+}
+
 /** Pure: scale food macros to a portion, rounded as the engine rounds them (core `portionMacros`). */
 export const gramsMacros = (per100g: s.Per100g, grams: number) => portionMacros(per100g, grams);
 
@@ -101,19 +164,25 @@ type ApplyCtx = {
   readonly tx: DbOrTx;
   readonly planId: string;
   readonly coachId: string;
+  readonly generationId: string | null;
   readonly working: { items: PlanItemRow[] };
-  /** The client's allergen codes, by the same rule as the solver's Layer-2 filter. */
-  readonly restrictedAllergens: readonly string[];
+  readonly restrictions: DietaryProfile['restrictions'];
 };
 
-/** A coach can't put into a plan by hand what generation would exclude (ADR-0001, ruling O16). */
-const assertNoAllergen = (
+/** A coach can't put into a plan by hand what generation would exclude (ADR-0001, rulings O16, O501). */
+const assertFoodsAllowed = (
   ctx: ApplyCtx,
   items: readonly { foodId: string }[],
   foods: Awaited<ReturnType<typeof foodsById>>,
 ): void => {
-  const check = assertNoRestrictedFoods(items, foods, ctx.restrictedAllergens);
+  const check = assertNoRestrictedFoods(items, foods, restrictedAllergenCodes(ctx.restrictions));
   if (!check.ok) throw new PatchAllergenConflict(check.error.foodId, check.error.allergen);
+  for (const { foodId } of items) {
+    const food = foods.get(foodId);
+    if (food === undefined) throw new PatchFoodMissing(foodId);
+    const rule = brokenFoodRule(food, ctx.restrictions);
+    if (rule !== null) throw new PatchFoodRuleConflict(foodId, rule);
+  }
 };
 
 const requireItem = (ctx: ApplyCtx, itemId: string): PlanItemRow | null =>
@@ -150,22 +219,27 @@ const applySetPortion = async (
 const applySwap = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'swap' }>): Promise<void> => {
   const item = requireItem(ctx, op.itemId);
   if (!item) return;
-  const food = await foodsById(ctx.tx, [op.foodId]);
-  const per100g = food.get(op.foodId)?.per100g;
-  if (!per100g) throw new PatchFoodMissing(op.foodId);
-  assertNoAllergen(ctx, [{ foodId: op.foodId }], food);
-  const macros = gramsMacros(per100g, item.portionGrams);
+  const foods = await foodsById(ctx.tx, [op.foodId]);
+  const food = foods.get(op.foodId);
+  if (!food) throw new PatchFoodMissing(op.foodId);
+  assertFoodsAllowed(ctx, [{ foodId: op.foodId }], foods);
+  const units = await unitsForFoods(ctx.tx, [op.foodId]);
+  const unit = portionUnitOf(units.get(op.foodId)?.[0], food.maxUnits);
+  const portionGrams = portionForKcal(unit, food.per100g.kcal, item.macros.kcal);
+  const macros = gramsMacros(food.per100g, portionGrams);
   await ctx.tx
     .update(s.mealPlanItems)
-    .set({ foodId: op.foodId, macros, macrosSource: 'food_db' })
+    .set({ foodId: op.foodId, portionGrams, macros, macrosSource: 'food_db' })
     .where(eq(s.mealPlanItems.id, op.itemId));
   await ctx.tx.insert(s.aiFeedbackEvents).values({
     planId: ctx.planId,
     coachId: ctx.coachId,
+    generationId: ctx.generationId,
     kind: 'SWAP',
     payload: { from: item.foodId, to: op.foodId, slot: item.mealSlot },
   });
   item.foodId = op.foodId;
+  item.portionGrams = portionGrams;
   item.macros = macros;
   item.macrosSource = 'food_db';
 };
@@ -185,6 +259,7 @@ const applyOverrideMacros = async (
   await ctx.tx.insert(s.aiFeedbackEvents).values({
     planId: ctx.planId,
     coachId: ctx.coachId,
+    generationId: ctx.generationId,
     kind: 'EDIT',
     payload: {
       op: 'override-macros',
@@ -200,8 +275,12 @@ const applyDayToWeek = async (
   op: Extract<PlanOp, { op: 'apply-day-to-week' }>,
 ): Promise<void> => {
   const source = ctx.working.items.filter((i) => i.day === op.day);
-  // Fail closed on an allergen item already in the plan (from before this check), not copy it.
-  assertNoAllergen(ctx, source, await foodsById(ctx.tx, [...new Set(source.map((i) => i.foodId))]));
+  // Fail closed on a forbidden item already in the plan (from before this check), not copy it.
+  assertFoodsAllowed(
+    ctx,
+    source,
+    await foodsById(ctx.tx, [...new Set(source.map((i) => i.foodId))]),
+  );
   await ctx.tx
     .delete(s.mealPlanItems)
     .where(and(eq(s.mealPlanItems.planId, ctx.planId), sql`${s.mealPlanItems.day} <> ${op.day}`));
@@ -257,7 +336,7 @@ const applyAdd = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'add' }>): Prom
   const food = await foodsById(ctx.tx, [op.foodId]);
   const per100g = food.get(op.foodId)?.per100g;
   if (!per100g) throw new PatchFoodMissing(op.foodId);
-  assertNoAllergen(ctx, [{ foodId: op.foodId }], food);
+  assertFoodsAllowed(ctx, [{ foodId: op.foodId }], food);
   await ctx.tx.insert(s.mealPlanItems).values({
     planId: ctx.planId,
     day: op.day,
@@ -301,29 +380,98 @@ export const applyPlanOp = async (ctx: ApplyCtx, op: PlanOp): Promise<void> => {
   }
 };
 
+type ItemContent = Pick<
+  PlanItemRow,
+  'id' | 'day' | 'mealIndex' | 'foodId' | 'portionGrams' | 'macros'
+>;
+
+const sameItems = (before: readonly ItemContent[], now: readonly ItemContent[]): boolean =>
+  before.length === now.length &&
+  before.every((item) => {
+    const other = now.find((i) => i.id === item.id);
+    return (
+      other?.foodId === item.foodId &&
+      other.portionGrams === item.portionGrams &&
+      isDeepStrictEqual(other.macros, item.macros)
+    );
+  });
+
+const sameOptionNumbers = (
+  before: readonly ItemContent[],
+  now: readonly ItemContent[],
+  mealIndex: number,
+): boolean => {
+  const numbers = (items: readonly ItemContent[]) =>
+    new Set(items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day));
+  return isDeepStrictEqual(numbers(before), numbers(now));
+};
+
+export const sameOption = (
+  before: readonly ItemContent[],
+  now: readonly ItemContent[],
+  mealIndex: number,
+  option: number,
+): boolean => {
+  const held = (i: ItemContent) => i.mealIndex === mealIndex && i.day === option;
+  return (
+    sameOptionNumbers(before, now, mealIndex) && sameItems(before.filter(held), now.filter(held))
+  );
+};
+
+const samePart = (
+  op: PlanOp,
+  before: readonly ItemContent[],
+  now: readonly ItemContent[],
+): boolean => {
+  switch (op.op) {
+    case 'set-portion':
+    case 'swap':
+    case 'remove':
+    case 'override-macros': {
+      const named = (i: ItemContent) => i.id === op.itemId;
+      return sameItems(before.filter(named), now.filter(named));
+    }
+    case 'apply-day-to-week': {
+      const copied = (i: ItemContent) => i.day === op.day;
+      return sameItems(before.filter(copied), now.filter(copied));
+    }
+    case 'add':
+      return sameOptionNumbers(before, now, op.mealIndex);
+    case 'remove-option':
+      return sameOption(before, now, op.mealIndex, op.option);
+    case 'set-title':
+    case 'add-option':
+      return true;
+    default: {
+      const _exhaustive: never = op;
+      throw new Error('unreachable plan op');
+    }
+  }
+};
+
 /** Run a batch of coach edits in one transaction + audit EDIT event. */
 export const applyPlanOps = async (
   db: Db,
   principal: { userId: string; coachId: string },
   planId: string,
-  existingItems: readonly PlanItemRow[],
+  existing: { plan: { generationId: string | null }; items: readonly PlanItemRow[] },
   ops: PlanOp[],
 ): Promise<void> => {
-  const working = { items: [...existingItems] };
   await db.transaction(async (tx) => {
-    const [plan] = await tx
-      .select({ clientId: s.mealPlans.clientId })
-      .from(s.mealPlans)
-      .where(eq(s.mealPlans.id, planId))
-      .limit(1);
+    const plan = await lockPlan(tx, planId);
     if (!plan) throw new Error(`applyPlanOps: plan ${planId} not found`);
+    if (!isPlanEditable(plan.status)) throw new PatchPlanNotEditable(plan.status);
+    if (plan.generationId !== existing.plan.generationId) throw new PlanChanged(planId);
+    const items = await tx.select().from(s.mealPlanItems).where(eq(s.mealPlanItems.planId, planId));
+    if (!ops.every((op) => samePart(op, existing.items, items))) throw new PlanChanged(planId);
     const profile = await getActiveProfile(tx, plan.clientId);
     const ctx: ApplyCtx = {
       tx,
       planId,
       coachId: principal.coachId,
-      working,
-      restrictedAllergens: restrictedAllergenCodes(profile?.restrictions ?? []),
+      generationId: plan.generationId,
+      working: { items },
+      restrictions: profile?.restrictions ?? [],
     };
     for (const op of ops) {
       await applyPlanOp(ctx, op);
@@ -331,6 +479,7 @@ export const applyPlanOps = async (
     await tx.insert(s.aiFeedbackEvents).values({
       planId,
       coachId: principal.coachId,
+      generationId: plan.generationId,
       kind: 'EDIT',
       payload: { ops: ops.map((o) => o.op) },
     });

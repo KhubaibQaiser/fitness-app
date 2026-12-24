@@ -141,7 +141,7 @@ describe('what a sign-out clears on this device', () => {
 
     expect(values.get(LAST_BRAND_KEY)).toBe('#16A34A');
     expect(values.has(accountKey('gymos.palette.recentClients', 'u1'))).toBe(false);
-    expect(navigate).toHaveBeenCalledWith('/login');
+    expect(navigate).toHaveBeenCalledWith('/login', undefined);
   });
 
   it('with the logout call failing, marks the browser signed out, keeps the brand and goes to /login', async () => {
@@ -154,6 +154,6 @@ describe('what a sign-out clears on this device', () => {
 
     expect(doc.cookie).toMatch(new RegExp(`^${SESSION_HINT_COOKIE}=signed-out; Path=/;`));
     expect(values.get(LAST_BRAND_KEY)).toBe('#16A34A');
-    expect(navigate).toHaveBeenCalledWith('/login');
+    expect(navigate).toHaveBeenCalledWith('/login', 'sign-out-unconfirmed');
   });
 });

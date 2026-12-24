@@ -15,7 +15,7 @@ import {
   tenantManifestSchema,
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
-import { progressResponse, verdictReasonSchema } from '../src/schemas';
+import { progressResponse, updateCheckInBody, verdictReasonSchema } from '../src/schemas';
 
 const JWT_SECRET = 'a-test-jwt-access-secret-that-is-long-enough';
 const PASSWORD = 'check-ins-test-password';
@@ -176,17 +176,33 @@ describe('other routes keep their validation problem body', () => {
   });
 });
 
-/** The reason code each verdict type carries (bug 8). */
-const REASON_CODE: Record<string, string> = {
-  INSUFFICIENT_DATA: 'NOT_ENOUGH_WEIGH_INS',
-  REFER_REVIEW: 'RED_FLAG',
-  HOLD: 'ON_TRACK',
-  PLATEAU_PROTOCOL: 'PLATEAU',
-  ADHERENCE_FOCUS: 'LOW_ADHERENCE',
-  ADJUST_TARGETS: 'OFF_TARGET',
+/** The verdict type each reason code belongs to (bug 8). */
+const VERDICT_OF_REASON: Record<string, string> = {
+  NOT_ENOUGH_WEIGH_INS: 'INSUFFICIENT_DATA',
+  TOO_EARLY_TO_TELL: 'INSUFFICIENT_DATA',
+  RED_FLAG: 'REFER_REVIEW',
+  ON_TRACK: 'HOLD',
+  PLATEAU: 'PLATEAU_PROTOCOL',
+  LOW_ADHERENCE: 'ADHERENCE_FOCUS',
+  OFF_TARGET: 'ADJUST_TARGETS',
 };
 
-type StoredVerdict = { type: string; reasons: string[]; reasonData?: unknown[] };
+const weightProgress = z.strictObject({
+  change: z.strictObject({ changeKg: z.number(), days: z.number(), weighIns: z.number().int() }),
+  pace: z.strictObject({
+    kgPerWeek: z.number(),
+    lowKgPerWeek: z.number(),
+    highKgPerWeek: z.number(),
+    marginKgPerWeek: z.number(),
+  }),
+});
+
+type StoredVerdict = {
+  type: string;
+  reasons: string[];
+  reasonData?: unknown[];
+  progress?: unknown;
+};
 
 /** The reasons arrive as data the schema documents, coded for the verdict, beside the strings. */
 const expectReasonData = (verdict: StoredVerdict | null | undefined, where: string) => {
@@ -194,7 +210,7 @@ const expectReasonData = (verdict: StoredVerdict | null | undefined, where: stri
   if (!verdict) return;
   expect(verdict.reasons.length, where).toBeGreaterThan(0);
   const data = z.array(verdictReasonSchema).min(1).parse(verdict.reasonData);
-  for (const reason of data) expect(reason.code, where).toBe(REASON_CODE[verdict.type]);
+  for (const reason of data) expect(VERDICT_OF_REASON[reason.code], where).toBe(verdict.type);
 };
 
 const get = (url: string) => app.request(url, { headers: { authorization: `Bearer ${token}` } });
@@ -211,20 +227,25 @@ describe('verdict reasons as data on every response (F7.8, bug 8)', () => {
       verdict: StoredVerdict;
     };
     expectReasonData(verdict, 'POST');
+    const progress = weightProgress.parse(verdict.progress);
 
     const updated = await send('PATCH', `/v1/check-ins/${checkInId}`, {
       vitals: { weightKg: 83.8 },
       adherenceRating: 3,
     });
     expect(updated.status).toBe(200);
-    expectReasonData(((await updated.json()) as { verdict: StoredVerdict }).verdict, 'PATCH');
+    const rerun = ((await updated.json()) as { verdict: StoredVerdict }).verdict;
+    expectReasonData(rerun, 'PATCH');
+    expect(weightProgress.parse(rerun.progress).change.changeKg).toBeCloseTo(
+      progress.change.changeKg - 0.2,
+      6,
+    );
 
     const detail = await get(`/v1/check-ins/${checkInId}`);
     expect(detail.status).toBe(200);
-    expectReasonData(
-      ((await detail.json()) as { engineOutput: StoredVerdict | null }).engineOutput,
-      'GET detail',
-    );
+    const stored = ((await detail.json()) as { engineOutput: StoredVerdict | null }).engineOutput;
+    expectReasonData(stored, 'GET detail');
+    expect(stored?.progress).toEqual(rerun.progress);
 
     const history = await get(`/v1/clients/${seeded.demoClientId}/check-ins`);
     expect(history.status).toBe(200);
@@ -245,7 +266,7 @@ describe('verdict reasons as data on every response (F7.8, bug 8)', () => {
     }
     expect(event.verdictReasons?.length, 'GET progress').toBeGreaterThan(0);
     for (const reason of event.verdictReasons ?? []) {
-      expect(reason.code, 'GET progress').toBe(REASON_CODE[event.verdict]);
+      expect(VERDICT_OF_REASON[reason.code], 'GET progress').toBe(event.verdict);
     }
   });
 
@@ -446,5 +467,122 @@ describe('a malformed id names its field by pointer (RFC 9457 section 3)', () =>
         url,
       ).toEqual([pointer]);
     }
+  });
+});
+
+describe('a check-in names the one it completes (O543)', () => {
+  const url = () => `/v1/clients/${seeded.demoClientId}/check-ins`;
+  const body = { vitals: { weightKg: 84 }, adherenceRating: 4 };
+
+  const dueOf = async (clientId: string) => {
+    const [row] = await db
+      .select()
+      .from(s.checkIns)
+      .where(and(eq(s.checkIns.clientId, clientId), eq(s.checkIns.status, 'DUE')));
+    if (!row) throw new Error('no due check-in');
+    return row;
+  };
+
+  const recordOf = async (clientId: string) => ({
+    checkIns: await db
+      .select()
+      .from(s.checkIns)
+      .where(eq(s.checkIns.clientId, clientId))
+      .orderBy(s.checkIns.id),
+    vitals: await db
+      .select()
+      .from(s.vitals)
+      .where(eq(s.vitals.clientId, clientId))
+      .orderBy(s.vitals.id),
+  });
+
+  const problemOf = async (res: Response) => {
+    const { requestId: _requestId, ...rest } = (await res.json()) as Record<string, unknown>;
+    return rest;
+  };
+
+  it('completes that check-in, and a repeat gets 409 and changes nothing', async () => {
+    const due = await dueOf(seeded.demoClientId);
+    const first = await send('POST', url(), { ...body, checkInId: due.id });
+    expect(first.status).toBe(200);
+    expect(((await first.json()) as { checkInId: string }).checkInId).toBe(due.id);
+    const before = await recordOf(seeded.demoClientId);
+
+    const again = await send('POST', url(), { ...body, checkInId: due.id });
+    expect(again.status).toBe(409);
+    expect(again.headers.get('content-type')).toContain('application/problem+json');
+    expect(await problemOf(again)).toMatchObject({ code: 'CHECKIN_ALREADY_COMPLETED' });
+    expect(await recordOf(seeded.demoClientId)).toEqual(before);
+    expect((await dueOf(seeded.demoClientId)).scheduledFor > due.scheduledFor).toBe(true);
+  });
+
+  it("answers another client's check-in like an unknown one, and changes neither client", async () => {
+    const [client] = await db
+      .insert(s.clients)
+      .values({ outletId: seeded.outletId, name: 'Other client', sex: 'F' })
+      .returning();
+    if (!client) throw new Error('client insert failed');
+    const [goal] = await db
+      .insert(s.clientGoals)
+      .values({
+        clientId: client.id,
+        outletId: seeded.outletId,
+        preset: 'LOSE',
+        rate: 'STANDARD',
+        startDate: '2026-07-01',
+        startWeightKg: 80,
+        expectedWeeklyDeltaKg: -0.5,
+      })
+      .returning();
+    if (!goal) throw new Error('goal insert failed');
+    const [foreign] = await db
+      .insert(s.checkIns)
+      .values({
+        clientId: client.id,
+        outletId: seeded.outletId,
+        goalId: goal.id,
+        scheduledFor: '2026-07-30',
+      })
+      .returning();
+    if (!foreign) throw new Error('check-in insert failed');
+    const before = [await recordOf(client.id), await recordOf(seeded.demoClientId)];
+
+    const other = await send('POST', url(), { ...body, checkInId: foreign.id });
+    const unknown = await send('POST', url(), { ...body, checkInId: crypto.randomUUID() });
+    expect(other.status).toBe(404);
+    expect(unknown.status).toBe(404);
+    expect(await problemOf(other)).toEqual(await problemOf(unknown));
+    expect([await recordOf(client.id), await recordOf(seeded.demoClientId)]).toEqual(before);
+  });
+
+  it('refuses one that was skipped, and stores no weigh-in', async () => {
+    const due = await dueOf(seeded.demoClientId);
+    await db.update(s.checkIns).set({ status: 'SKIPPED' }).where(eq(s.checkIns.id, due.id));
+    const before = await recordOf(seeded.demoClientId);
+    const res = await send('POST', url(), { ...body, checkInId: due.id });
+    expect(res.status).toBe(422);
+    expect(await problemOf(res)).toMatchObject({ code: 'NO_DUE_CHECKIN' });
+    expect(await recordOf(seeded.demoClientId)).toEqual(before);
+    await db.update(s.checkIns).set({ status: 'DUE' }).where(eq(s.checkIns.id, due.id));
+  });
+
+  it('without an id takes the oldest one that is due', async () => {
+    const due = await dueOf(seeded.demoClientId);
+    const res = await send('POST', url(), body);
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { checkInId: string }).checkInId).toBe(due.id);
+  });
+
+  it('locks the check-in row before it writes the weigh-in', async () => {
+    const due = await dueOf(seeded.demoClientId);
+    sql.length = 0;
+    expect((await send('POST', url(), { ...body, checkInId: due.id })).status).toBe(200);
+    const lock = sql.findIndex((q) => q.includes('from "check_ins"') && /for update/i.test(q));
+    expect(lock).toBeGreaterThanOrEqual(0);
+    expect(lock).toBeLessThan(sql.findIndex((q) => q.includes('insert into "vitals"')));
+  });
+
+  it('an edit takes no check-in id in its body', () => {
+    expect('checkInId' in updateCheckInBody.shape).toBe(false);
   });
 });

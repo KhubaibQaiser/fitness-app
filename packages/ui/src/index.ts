@@ -210,6 +210,7 @@ export { GlassDeckVarsStyle } from './glass-deck/glass-deck-vars-style';
 export {
   GD_COMPACT_MIN_PX,
   GD_TYPE_ROLES,
+  gdClippedLine,
   GD_TEXT_GROWTH,
   gdBreakpoint,
 } from './glass-deck/type-roles';
@@ -256,6 +257,7 @@ export type { GdWeighInChartProps } from './glass-deck/gd-weigh-in-chart';
 export type { GdWeighIn, GdChartScale } from './glass-deck/gd-chart-maths';
 export {
   gdChartModelMix,
+  gdPacedChartModel,
   type GdChartDate,
   type GdChartModel,
   type GdPct,

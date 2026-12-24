@@ -148,6 +148,20 @@
       "when": 1788000000000,
       "tag": "0020_vitals_replaces_id",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1788100000000,
+      "tag": "0021_idempotency_claims",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1788200000000,
+      "tag": "0022_food_limits",
+      "breakpoints": true
     }
   ]
 }

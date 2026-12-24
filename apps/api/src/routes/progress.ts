@@ -1,6 +1,6 @@
 import { createRoute } from '@hono/zod-openapi';
 import { type Action } from '@gymos/core/rbac';
-import { getProgressSeries } from '@gymos/modules/coaching';
+import { getProgressSeries, listPlanResults } from '@gymos/modules/coaching';
 import { json, problemDocs, type GymosApp } from '../http';
 import { notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
@@ -10,7 +10,7 @@ import * as dto from '../schemas';
 const PROGRESS_READS: readonly Action[] = ['checkin.read', 'vitals.read', 'plan.read', 'goal.read'];
 
 export const registerProgressRoutes = (app: GymosApp, bind: RouteBind): void => {
-  const { db, authorizeClient } = bind;
+  const { db, authorizeClient, resolveTenantManifest } = bind;
   app.openapi(
     createRoute({
       method: 'get',
@@ -32,6 +32,33 @@ export const registerProgressRoutes = (app: GymosApp, bind: RouteBind): void => 
       const series = await getProgressSeries(db, clientId);
       if (series === null) throw notFound();
       return c.json(series, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'get',
+      path: '/v1/clients/{clientId}/meal-plans/results',
+      operationId: 'listPlanResults',
+      request: { params: dto.clientIdParam },
+      responses: {
+        200: {
+          description: 'How each published version went, newest first',
+          ...json(dto.planResultList),
+        },
+        ...problemDocs(404),
+      },
+    }),
+    async (c) => {
+      const { clientId } = c.req.valid('param');
+      await Promise.all(PROGRESS_READS.map((action) => authorizeClient(c, action, clientId)));
+      const items = await listPlanResults(
+        db,
+        clientId,
+        await resolveTenantManifest(c.get('principal')),
+      );
+      if (items === null) throw notFound();
+      return c.json({ items }, 200);
     },
   );
 };

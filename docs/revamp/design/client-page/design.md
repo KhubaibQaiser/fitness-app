@@ -65,7 +65,7 @@ Measured at 390x844, Demo client 4 (overdue, two steps):
 | Back button (its seat) | 24   | 8    | 44    | 44     | seat 32, 16, 28 × 28                                                                                 |
 | State slot             | 72   | 8    | 250   | 44     |                                                                                                      |
 | More button            | 322  | 8    | 44    | 44     |                                                                                                      |
-| Name                   | 40   | 56   | 310   | 36     | 4 below the strip; two lines (72) for a long name                                                    |
+| Name                   | 40   | 56   | 310   | 39     | 4 below the strip; two lines (78) for a long name                                                    |
 | Sections row           | 16   | 100  | 358   | 52     | track 28, 104, 334 × 40; v2: three buttons 109.3 × 34 at x 31, 140.3, 249.7 (v3: four, 82 wide)      |
 | Next steps region      | 28   | 152  | 334   | 168    | padding-top 8; stack 28, 160, 334 × 160                                                              |
 | Front plate            | 28   | 170  | 334   | 138    | sentence 44, 186, 302 × 48; action 44, 246, 302 × 46                                                 |
@@ -129,7 +129,7 @@ Measured at 1440x1000, Demo client 4 (layout v3):
 | Clients column | 248 | 24   | 356   | 976    | the roster stand-in                                                            |
 | Pane           | 636 | 100  | 772   | 876    | fills its area; content 1294 tall, so it scrolls                               |
 | Strip          | 636 | 100  | 772   | 44     |                                                                                |
-| Name           | 668 | 148  | 708   | 44     | 40/44                                                                          |
+| Name           | 668 | 148  | 708   | 48     | 40/48                                                                          |
 | Sections row   | 636 | 204  | 772   | 64     | track 668, 208, 266.2 × 48                                                     |
 | Next steps     | 648 | 268  | 748   | 154    |                                                                                |
 | Figure         | 668 | 430  | 708   | 358    | plot 668, 530, 704 × 200; pace sentence 668, 764, 708 × 24                     |
@@ -157,14 +157,14 @@ Demo client 12 (one step), Overview: the same boxes from the figure down, 90 hig
 
 ### 3.3 Compact desktop, 1024 to 1279 (measured at 1100x760)
 
-Layout v3. The sidebar 16, 16, 216 × 728; the Clients column at 248, 304 wide (`--colw: 304px`), a 24 gap; the pane at 576, 100, 500 × 636, filling its area as 3.2 says; name 32/36 and figure 48/48; sheet 300 wide. One column, as 3.2: the details well's runs in one column (rows 444 wide), Plan's wells stacked.
+Layout v3. The sidebar 16, 16, 216 × 728; the Clients column at 248, 304 wide (`--colw: 304px`), a 24 gap; the pane at 576, 100, 500 × 636, filling its area as 3.2 says; name 32/39 and figure 48/48; sheet 300 wide. One column, as 3.2: the details well's runs in one column (rows 444 wide), Plan's wells stacked.
 
 | Part           | x   | y    | Width | Height | Notes                                 |
 | -------------- | --- | ---- | ----- | ------ | ------------------------------------- |
 | Sidebar        | 16  | 16   | 216   | 728    | shared 9.33                           |
 | Clients column | 248 | 24   | 304   | 736    |                                       |
 | Pane           | 576 | 100  | 500   | 636    | client 4's content 1602 tall, scrolls |
-| Name           | 608 | 148  | 436   | 36     |                                       |
+| Name           | 608 | 148  | 436   | 39     |                                       |
 | Sections row   | 576 | 196  | 500   | 64     | track 608, 200, 266.2 × 48            |
 | Next steps     | 588 | 260  | 476   | 154    |                                       |
 | Plot           | 608 | 514  | 432   | 200    | pace sentence 608, 748, 436 × 24      |
@@ -210,7 +210,7 @@ The pinned bar's strip (shared 9.22) with the round back button (`left` chevron,
 
 ### 5.2 The name and the safety line
 
-- **Name**: 4 below the strip, 32/36 display 650 `−.025em` (40/44 at 1280 and up; 32/36 from 1024 to 1279), at most two lines then an ellipsis (`-webkit-line-clamp: 2`, `overflow-wrap: anywhere`), the full name in `title`. The pane is named by the client's name.
+- **Name**: 4 below the strip, 32/39 display 650 `−.025em` (40/48 at 1280 and up; 32/39 from 1024 to 1279), at most two lines then an ellipsis (`-webkit-line-clamp: 2`, `overflow-wrap: anywhere`), the full name in `title`. The pane is named by the client's name. Line height 1.2 times the size so the clamped line keeps its descenders (owner ruling, 2026-12-23); measured tables elsewhere in this file predate it, so blocks under the name sit 3 px lower (4 from 1280).
 - **Safety line** (`.care`), only with a severe allergy or a medical flag: 8 below the name, flex, items at the start, gap 6, 14/20 weight 500 `flag`, a 16 px `alert` icon (stroke 2.2) 2 px down. Words: "Severe allergy: {A}, {B}" then each medical flag, joined by ". " and ended with "." (demo: "Severe allergy: Peanuts, Shellfish. Physician clearance required. Asthma."). It replaces the shipped page's medical and allergy banners.
 
 ### 5.3 The sections
