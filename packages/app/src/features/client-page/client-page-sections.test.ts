@@ -108,6 +108,7 @@ describe('the page chart (shared 9.18, "On the client page")', () => {
     expect(kgAt(m.line[0]?.[1] ?? 0)).toBeCloseTo(ends[0] ?? 0);
     expect(kgAt(m.line.at(-1)?.[1] ?? 0)).toBeCloseTo(ends[1] ?? 0);
     expect(m.line.at(-1)).toEqual(m.dot);
+    expect(m.name).toContain(`: ${ends[0]?.toFixed(1)} kg to ${ends[1]?.toFixed(1)} kg, lowest`);
   });
   it('draws the goal line on Overview only when the target is near the data, stretching the scale to it', () => {
     const events = [vitals('2026-12-01', 84), vitals('2026-12-10', 83)];
