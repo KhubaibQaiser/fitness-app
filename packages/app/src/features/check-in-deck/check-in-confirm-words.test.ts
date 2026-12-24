@@ -89,6 +89,24 @@ describe('what the confirmation says (5.11.1)', () => {
     expect(words('38.1', { saved: 38.1 }).note).toBeNull();
   });
 
+  it('names the weight that is sent, with every decimal typed', () => {
+    expect(words('82.55').title).toBe('Save 82.55 kg for Sana?');
+    expect(words('82,55').title).toBe('Save 82.55 kg for Sana?');
+    expect(words('181.95', { units: LB }).title).toBe('Save 181.95 lb for Sana?');
+    expect(words('82.54', { saved: 82.5 })).toMatchObject({
+      title: 'Save 82.54 kg for Sana?',
+      lead: 'It was [82.5 kg].',
+    });
+  });
+
+  it('Edit inputs, left as it opened, whatever is stored behind it', () => {
+    expect(words('82.5', { saved: 82.54 })).toMatchObject({
+      title: 'Save and re-run for Sana?',
+      lead: 'The weight stays [82.5 kg].',
+    });
+    expect(words('181.9', { saved: 82.5, units: LB }).title).toBe('Save and re-run for Sana?');
+  });
+
   it('in pounds, and with nothing to compare', () => {
     expect(words('181.9', { units: LB }).title).toBe('Save 181.9 lb for Sana?');
     expect(words('82.5', { ref: null })).toMatchObject({ lead: null, tail: USES, note: null });

@@ -35,6 +35,7 @@ export const checkInWebCss = (): string => {
     `${T} *{box-sizing:border-box;}` +
     `${T} .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}` +
     `${T} [role=button]:focus-visible,${T} button:focus-visible{outline:2px solid var(--gd-focus);outline-offset:-3px;}` +
+    `${T} .a-go [role=button]:focus-visible,${T} .row2.ask>:last-child [role=button]:focus-visible{outline-color:var(--gd-on-lens);outline-offset:-4px;}` +
     // The column (3.1); it scrolls in the shared GdScreenScroll, `wide` into the 16 px gutters (3.7; shared 9.43).
     `${T} .app{position:relative;z-index:1;width:100%;height:100%;max-width:520px;margin:0 auto;}` +
     `${T} .col{position:absolute;inset:calc(var(--safe-t) + 12px) 16px 0;}` +
@@ -106,6 +107,7 @@ export const checkInWebCss = (): string => {
     `${T} .hlp{display:block;margin-top:8px;min-height:16px;padding:0 16px;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);text-wrap:pretty;}` +
     `${T} .hlp b{font-weight:500;color:var(--gd-ink);}` +
     `${T} .hlp.c{display:flex;flex-direction:row;gap:6px;margin-top:4px;font:500 14px/20px var(--f-ui);color:var(--c);}` +
+    `${T} .hlp.c>*{color:inherit;}` +
     `${T} .hlp.c b{color:inherit;}` +
     `${T} .hlp .ic{display:flex;margin-top:2px;flex:none;}` +
     `${T} .msg-in{animation:gd-check-drop var(--t-move) ${cssBezier(GD_BEZIER.out)};}` +
@@ -208,7 +210,9 @@ export const checkInWebCss = (): string => {
     // The leave sheet's buttons (5.22): side by side, 24 under the hint.
     `${T} .row2{display:flex;flex-direction:row;gap:8px;margin-top:24px;}` +
     `${T} .row2>*{flex:1 1 0;min-width:0;}` +
-    `${T} .row2.ask>:first-child{flex:none;}${T} .note.ask{margin-top:16px;}${T} .ask b{font-weight:650;}` +
+    `${T} .row2.ask{flex-wrap:wrap;}${T} .row2.ask>:first-child{flex:1 0 auto;}` +
+    `${T} .row2.ask>:last-child{flex:999 1 0;min-width:max-content;flex-direction:row;}` +
+    `${T} .note.ask{margin-top:16px;}${T} .ask b{font-weight:650;}` +
     // Loading (state 1): every block breathes in its own box (shared 9.8).
     `@keyframes gd-check-breathe{to{opacity:.35}}` +
     `${T} .loading .sk{color:transparent!important;border-radius:8px;background:var(--gd-field)!important;box-shadow:none!important;animation:gd-check-breathe 1.3s ease-in-out infinite alternate;}` +

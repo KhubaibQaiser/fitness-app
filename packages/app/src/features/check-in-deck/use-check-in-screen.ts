@@ -80,6 +80,8 @@ import { useScreenTimeouts } from './use-screen-timeouts';
 
 export type CheckInMode = 'loading' | 'failed' | 'form' | 'done' | 'edit';
 
+type Focusable = { focus: (options?: FocusOptions) => void };
+
 /** The check draws, then the verdict replaces the form this long after the answer (design 7.4, 7.5). */
 const AFTER_ANSWER_MS = 520;
 
@@ -147,10 +149,12 @@ export const useCheckInScreen = ({
   const [applied, setApplied] = useState<ApplyResult | null>(null);
   const [applyPhase, setApplyPhase] = useState<'idle' | 'waiting' | 'success'>('idle');
   const [applyError, setApplyError] = useState<string | null>(null);
-  const [isConfirming, setIsConfirming] = useState(false);
-  const [confirmWords, setConfirmWords] = useState<ReturnType<typeof checkInConfirmWords> | null>(
-    null,
-  );
+  const [isAsked, setIsAsked] = useState(false);
+  const [question, setQuestion] = useState<{
+    words: ReturnType<typeof checkInConfirmWords>;
+    mode: CheckInMode;
+    checkInId: string | null;
+  } | null>(null);
   const [visit, setVisit] = useState(0);
   const visitRef = useRef(0);
   const addressed = checkInAddressed(useWebPathname('useCheckInScreen'), clientId);
@@ -166,7 +170,7 @@ export const useCheckInScreen = ({
     setDirection(1);
     setOpen(false);
     setSheet(null);
-    setIsConfirming(false);
+    setIsAsked(false);
     setSay('');
     setAlert('');
     visitRef.current += 1;
@@ -176,22 +180,21 @@ export const useCheckInScreen = ({
     if (addressed !== undefined && addressed !== shownRef.current) begin(addressed);
   }, [addressed]);
   const titleRef = useRef<{ focus: () => void } | null>(null);
-  const primaryRef = useRef<{ focus: () => void } | null>(null);
+  const primaryRef = useRef<Focusable | null>(null);
   const headRef = useRef<{ focus: () => void } | null>(null);
-  const againRef = useRef<{ focus: () => void } | null>(null);
+  const againRef = useRef<Focusable | null>(null);
   const isRetrying = useRef(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const keepRef = useRef<{ focus: () => void } | null>(null);
-  const checkAgainRef = useRef<{ focus: () => void } | null>(null);
-  const confirmRef = useRef<{ focus: () => void } | null>(null);
+  const keepRef = useRef<Focusable | null>(null);
+  const checkAgainRef = useRef<Focusable | null>(null);
+  const confirmRef = useRef<Focusable | null>(null);
   // GdButton keeps its element to itself: the box around it finds the button to focus.
-  const boxFocus =
-    (target: { current: { focus: () => void } | null }) => (el: HTMLElement | null) => {
-      target.current =
-        el === null
-          ? null
-          : { focus: () => el.querySelector<HTMLElement>('[role=button]')?.focus() };
-    };
+  const boxFocus = (target: { current: Focusable | null }) => (el: HTMLElement | null) => {
+    target.current =
+      el === null
+        ? null
+        : { focus: (o) => el.querySelector<HTMLElement>('[role=button]')?.focus(o) };
+  };
 
   const row: CheckIn | undefined = saved.data;
   const stored = useMemo(
@@ -230,6 +233,12 @@ export const useCheckInScreen = ({
         : editing
           ? 'edit'
           : 'done';
+
+  const isConfirming = isAsked && question?.mode === mode && question.checkInId === savedId;
+  useEffect(() => {
+    if (!isConfirming) setIsAsked(false);
+  }, [isConfirming]);
+  useEffect(() => () => setIsAsked(false), []);
 
   useEffect(() => {
     if (mode === 'loading' || !isRetrying.current) return;
@@ -334,21 +343,23 @@ export const useCheckInScreen = ({
       return;
     }
     primaryRef.current?.focus();
-    setConfirmWords(
-      checkInConfirmWords({
+    setQuestion({
+      words: checkInConfirmWords({
         weight: form.values.weight,
         ref: weightBefore(around.before, goal),
         saved: mode === 'edit' ? (row?.weightKg ?? null) : undefined,
         units,
         first,
       }),
-    );
-    setIsConfirming(true);
+      mode,
+      checkInId: savedId,
+    });
+    setIsAsked(true);
   };
 
   const confirm = () => {
     if (!isConfirming) return;
-    setIsConfirming(false);
+    setIsAsked(false);
     send();
   };
 
@@ -622,6 +633,7 @@ export const useCheckInScreen = ({
     primaryRef,
     primaryBox: boxFocus(primaryRef),
     headRef,
+    againRef,
     againBox: boxFocus(againRef),
     keepRef,
     keepBox: boxFocus(keepRef),
@@ -631,11 +643,11 @@ export const useCheckInScreen = ({
     phone: detail.data?.client.phone ?? null,
     save,
     isConfirming,
-    confirmWords,
+    confirmWords: question?.words ?? null,
     confirm,
-    closeConfirm: () => setIsConfirming(false),
+    closeConfirm: () => setIsAsked(false),
     checkAgain: () => {
-      setIsConfirming(false);
+      setIsAsked(false);
       form.checkWeight();
     },
     checkAgainRef,

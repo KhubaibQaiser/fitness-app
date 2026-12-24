@@ -1,7 +1,12 @@
 import { formatBodyWeight } from '../../lib/format/units';
 import { parseReading, UNUSUAL_WEIGHT_SHARE, vitalToMetric } from '../../lib/vital-reading';
 import { sinceWords, type WeightBefore } from './check-in-context';
-import { CHECK_IN_FIELDS, checkInWeightLine, type CheckInUnits } from './check-in-fields';
+import {
+  CHECK_IN_FIELDS,
+  checkInShownValue,
+  checkInWeightLine,
+  type CheckInUnits,
+} from './check-in-fields';
 
 type Sentence = { before: string; bold: string; after: string };
 
@@ -17,13 +22,20 @@ export const checkInConfirmWords = ({
   saved: number | null | undefined;
   units: CheckInUnits;
   first: string;
-}): { title: string; lead: Sentence | null; tail: string; note: Sentence | null } => {
-  const shown = formatBodyWeight(
-    vitalToMetric(parseReading(weight), CHECK_IN_FIELDS.weight, units),
-    units.weight,
-  );
-  const was = saved == null ? null : formatBodyWeight(saved, units.weight);
-  const isSame = was === shown;
+}): {
+  title: string;
+  lead: Sentence | null;
+  tail: string;
+  note: Sentence | null;
+  primary: string;
+} => {
+  const typed = parseReading(weight);
+  const shown =
+    Number(typed.toFixed(1)) === typed
+      ? formatBodyWeight(vitalToMetric(typed, CHECK_IN_FIELDS.weight, units), units.weight)
+      : `${typed}\u00a0${units.weight}`;
+  const isSame = saved != null && typed === Number(checkInShownValue(saved, 'weight', units));
+  const was = saved == null ? null : isSame ? shown : formatBodyWeight(saved, units.weight);
   const line = checkInWeightLine(weight, ref, units);
   const isOdd = line.kind === 'odd' && !isSame;
   const since = `${sinceWords(ref)}.`;
@@ -49,5 +61,6 @@ export const checkInConfirmWords = ({
             after: `${since} That is more than ${UNUSUAL_WEIGHT_SHARE * 100}% away from the last weight.`,
           }
         : null,
+    primary: saved === undefined ? 'Get verdict' : 'Save and re-run',
   };
 };

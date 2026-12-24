@@ -8,14 +8,21 @@ type Box = {
   children?: ReactNode;
   'aria-hidden'?: boolean;
   'aria-modal'?: boolean;
+  'aria-describedby'?: string;
 };
 vi.mock('react-native', () => ({
   View: ({ nativeID, children }: Box) => <section id={nativeID}>{children}</section>,
-  Text: ({ children }: Box) => <span>{children}</span>,
+  Text: ({ nativeID, children }: Box) => <span id={nativeID}>{children}</span>,
 }));
 vi.mock('tamagui', () => ({
-  View: ({ role, children, 'aria-hidden': hidden, 'aria-modal': modal }: Box) => (
-    <section role={role} aria-modal={modal} aria-hidden={hidden}>
+  View: ({
+    role,
+    children,
+    'aria-hidden': hidden,
+    'aria-modal': modal,
+    'aria-describedby': describedBy,
+  }: Box) => (
+    <section role={role} aria-modal={modal} aria-hidden={hidden} aria-describedby={describedBy}>
       {children}
     </section>
   ),
@@ -73,8 +80,8 @@ describe('GdSheet, web', () => {
         buttons
       </GdSheet>,
     );
-    expect(asked).toContain('role="alertdialog" aria-modal="true"');
-    expect(asked).toContain('It was <b>82.5 kg</b>.');
+    expect(asked).toContain('role="alertdialog" aria-modal="true" aria-describedby="h"');
+    expect(asked).toContain('<span id="h">It was <b>82.5 kg</b>.</span>');
   });
   it('a mark beside the title is part of its name', () => {
     expect(html(true, <i>New</i>)).toContain(

@@ -13,6 +13,7 @@ export type GdSheetProps = {
   /** A line under the title that describes it. */
   hint?: ReactNode;
   isQuestion?: boolean;
+  noteId?: string | undefined;
   wide?: boolean;
   /** The first field, which takes focus 60 ms after opening. */
   initialFocus?: RefObject<{ focus: () => void } | null>;

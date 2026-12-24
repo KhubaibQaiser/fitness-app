@@ -9,7 +9,9 @@ import type { GdSheetProps } from './gd-sheet-types';
 import { gdWebStyle } from './gd-web-style';
 import { useGdSheet } from './use-gd-sheet';
 import { useGdSheetFocus } from './use-gd-sheet-focus';
+import { useGdSheetHeldKey } from './use-gd-sheet-held-key';
 import { useGdSheetInert } from './use-gd-sheet-inert';
+import { useGdSheetPause } from './use-gd-sheet-pause';
 
 const { phone, desktop } = GD_SHEET;
 
@@ -28,6 +30,7 @@ export const GdSheet = ({
   titleMark,
   hint,
   isQuestion = false,
+  noteId,
   wide = false,
   closeName,
   initialFocus,
@@ -43,6 +46,8 @@ export const GdSheet = ({
     ...(initialFocus === undefined ? {} : { initialFocus }),
     ...(returnFocus === undefined ? {} : { returnFocus }),
   });
+  useGdSheetHeldKey(ref, open && isQuestion);
+  const isPaused = useGdSheetPause(open);
   if (!s.mounted) return null;
   const phoneLayout = s.layout === 'phone';
   const size = wide ? desktop.wide : desktop;
@@ -74,7 +79,9 @@ export const GdSheet = ({
     <View ref={hostRef} style={gdWebStyle({ display: 'contents' })}>
       <View
         aria-hidden
-        onPress={onClose}
+        onPress={() => {
+          if (!isQuestion || !isPaused()) onClose();
+        }}
         style={gdWebStyle({
           position: 'fixed',
           inset: 0,
@@ -91,7 +98,9 @@ export const GdSheet = ({
           aria-modal
           aria-hidden={!open || undefined}
           aria-labelledby={s.titleId}
-          {...(hint === undefined ? {} : { 'aria-describedby': s.hintId })}
+          {...(hint === undefined
+            ? {}
+            : { 'aria-describedby': noteId === undefined ? s.hintId : `${s.hintId} ${noteId}` })}
           tabIndex={-1}
           style={gdWebStyle({
             flexGrow: 1,

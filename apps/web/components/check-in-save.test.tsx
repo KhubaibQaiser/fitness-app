@@ -18,6 +18,11 @@ vi.mock('../../../packages/app/src/features/check-in/use-check-in-done', () => (
 const { useCheckInScreen } =
   await import('../../../packages/app/src/features/check-in-deck/use-check-in-screen');
 
+const { CheckInConfirmSheet } =
+  await import('../../../packages/app/src/features/check-in-deck/check-in-confirm-sheet');
+const { TamaguiProvider } = await import('tamagui');
+const { config } = await import('@gymos/ui/tamagui-config');
+
 const VERDICT = { type: 'HOLD', confidence: 0.9, reasons: ['On pace'] };
 type Row = Record<string, unknown> & { id: string; status: string };
 const dueRow = (id: string, scheduledFor: string): Row => ({
@@ -53,6 +58,8 @@ let held: Promise<void> | undefined;
 let asked: string[] = [];
 let root: Root | undefined;
 let queryClient: QueryClient;
+let host: HTMLElement;
+let isSheetDrawn = false;
 let screen: ReturnType<typeof useCheckInScreen>;
 
 const json = (body: unknown, status = 200) =>
@@ -97,7 +104,11 @@ const server = (url: string, init?: RequestInit) => {
 
 const CheckIn = () => {
   screen = useCheckInScreen({ clientId: 'c1', checkInId: null });
-  return null;
+  return isSheetDrawn ? (
+    <TamaguiProvider config={config} defaultTheme="light">
+      <CheckInConfirmSheet m={screen} />
+    </TamaguiProvider>
+  ) : null;
 };
 const page = (mode: 'visible' | 'hidden') => {
   act(() =>
@@ -157,13 +168,17 @@ beforeEach(async () => {
   queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 15_000 } },
   });
-  root = createRoot(document.createElement('div'));
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
   page('visible');
   await until(() => expect(screen.mode).toBe('form'));
 });
 
 afterEach(() => {
   act(() => root?.unmount());
+  host.remove();
+  isSheetDrawn = false;
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -380,6 +395,220 @@ describe('the confirmation before a save (5.11.1)', () => {
     pressPrimary();
     expect(screen.isConfirming).toBe(true);
     expect(screen.form.phase).toBe('idle');
+  });
+
+  it('is gone, for good, when the check-in being corrected no longer loads', async () => {
+    await doneWeekOne();
+    act(() => screen.startEdit());
+    act(() => screen.form.edit('weight', '84.5'));
+    pressPrimary();
+    expect(screen.isConfirming).toBe(true);
+    rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
+    listFails = true;
+    await act(() => queryClient.invalidateQueries());
+    await until(() => expect(screen.mode).toBe('failed'));
+    expect(screen.isConfirming).toBe(false);
+    act(() => screen.confirm());
+    expect(screen.form.phase).toBe('idle');
+    expect(sent).toHaveLength(1);
+    listFails = false;
+    await act(() => queryClient.invalidateQueries());
+    await until(() => expect(screen.mode).toBe('edit'));
+    expect(screen.isConfirming).toBe(false);
+    expect(screen.form.values.weight).toBe('84.5');
+  });
+
+  it('is closed after leaving the page and coming back', () => {
+    fillIn();
+    pressPrimary();
+    page('hidden');
+    page('visible');
+    expect(screen.isConfirming).toBe(false);
+    expect(screen.form.values).toMatchObject({ weight: '84.2', adherence: 4 });
+    expect(sent).toHaveLength(0);
+  });
+
+  describe('drawn', () => {
+    const buttons = () => [
+      ...document.querySelectorAll<HTMLElement>('[role=alertdialog] [role=button]'),
+    ];
+    const names = () => buttons().map((b) => b.textContent);
+    const drawn = () => {
+      isSheetDrawn = true;
+      page('visible');
+    };
+
+    const lastWeek = async () => {
+      rows = [
+        { ...doneRow('week-0', { weightKg: 84 }), scheduledFor: '2026-12-14' },
+        dueRow('week-1', '2026-12-21'),
+      ];
+      await readAgain();
+    };
+
+    it('starts on the primary for a usual weight', async () => {
+      drawn();
+      fillIn();
+      pressPrimary();
+      expect(names()).toEqual(['Check again', 'Get verdict']);
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      await until(() => expect(document.activeElement).toBe(buttons()[1]));
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    });
+
+    it('starts on "Check again" for an unusual weight', async () => {
+      await lastWeek();
+      drawn();
+      fillIn();
+      act(() => screen.form.edit('weight', '48.2'));
+      pressPrimary();
+      expect(document.querySelector('[role=alertdialog]')?.textContent).toContain(
+        'more than 5% away',
+      );
+      await until(() => expect(document.activeElement).toBe(buttons()[0]));
+    });
+
+    it('says "Save and re-run" on Edit inputs', async () => {
+      await doneWeekOne();
+      drawn();
+      act(() => screen.startEdit());
+      pressPrimary();
+      expect(names()).toEqual(['Check again', 'Save and re-run']);
+      await until(() => expect(document.activeElement).toBe(buttons()[1]));
+    });
+
+    it('is described by the line under the title, and by the warning for an unusual weight', async () => {
+      const spoken = () =>
+        (document.querySelector('[role=alertdialog]')?.getAttribute('aria-describedby') ?? '')
+          .split(' ')
+          .map((id) => document.getElementById(id)?.textContent);
+      const uses = 'The verdict and the next plan use this weight.';
+      await lastWeek();
+      drawn();
+      fillIn();
+      pressPrimary();
+      expect(spoken()).toEqual([expect.stringContaining(uses)]);
+      act(() => screen.closeConfirm());
+      act(() => screen.form.edit('weight', '48.2'));
+      pressPrimary();
+      expect(spoken()).toEqual([
+        uses,
+        expect.stringContaining('That is more than 5% away from the last weight.'),
+      ]);
+    });
+
+    describe('in its first half second', () => {
+      let ahead = 0;
+      const after = (ms: number) => {
+        ahead = ms;
+      };
+      const click = (el: Element | null | undefined) =>
+        act(() => {
+          el?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        });
+      const key = (el: Element | undefined, init: KeyboardEventInit) => {
+        const e = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+        act(() => {
+          el?.dispatchEvent(e);
+        });
+        return e;
+      };
+      const scrim = () =>
+        document.querySelector('[role=alertdialog]')?.parentElement?.previousElementSibling;
+      const ask = (weightTyped = '84.2') => {
+        drawn();
+        fillIn();
+        act(() => screen.form.edit('weight', weightTyped));
+        pressPrimary();
+        expect(screen.isConfirming).toBe(true);
+      };
+
+      beforeEach(() => {
+        ahead = 0;
+        const start = performance.now();
+        vi.spyOn(performance, 'now').mockImplementation(() => start + ahead);
+      });
+
+      it.each([80, 400])('does not save %i ms after it opened', (ms) => {
+        ask();
+        after(ms);
+        click(buttons()[1]);
+        expect(screen.isConfirming).toBe(true);
+        expect(screen.form.phase).toBe('idle');
+        expect(sent).toHaveLength(0);
+      });
+
+      it('saves 600 ms after it opened', async () => {
+        ask();
+        after(600);
+        answers = [failure];
+        click(buttons()[1]);
+        expect(screen.isConfirming).toBe(false);
+        await until(() => expect(sent).toHaveLength(1));
+      });
+
+      it('waits again each time it opens', () => {
+        ask();
+        after(600);
+        act(() => screen.closeConfirm());
+        pressPrimary();
+        after(680);
+        click(buttons()[1]);
+        expect(screen.isConfirming).toBe(true);
+      });
+
+      it('does not save an unusual weight either', async () => {
+        await lastWeek();
+        ask('48.2');
+        after(250);
+        click(buttons()[1]);
+        expect(screen.isConfirming).toBe(true);
+        expect(sent).toHaveLength(0);
+      });
+
+      it('does not close by a press outside, and does afterwards', () => {
+        ask();
+        after(80);
+        click(scrim());
+        expect(screen.isConfirming).toBe(true);
+        after(600);
+        click(scrim());
+        expect(screen.isConfirming).toBe(false);
+      });
+
+      it('lets "Check again" and Escape work at once', () => {
+        ask();
+        after(80);
+        click(buttons()[0]);
+        expect(screen.isConfirming).toBe(false);
+        pressPrimary();
+        after(160);
+        key(buttons()[1], { key: 'Escape' });
+        expect(screen.isConfirming).toBe(false);
+      });
+
+      it('waits as long with reduced motion', () => {
+        vi.stubGlobal('matchMedia', (media: string) => ({
+          media,
+          matches: media.includes('reduce'),
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }));
+        ask();
+        after(400);
+        click(buttons()[1]);
+        expect(screen.isConfirming).toBe(true);
+      });
+
+      it('never takes a held key as a press, nor touches keys outside', () => {
+        ask();
+        after(5000);
+        for (const held of ['Enter', ' '])
+          expect(key(buttons()[1], { key: held, repeat: true }).defaultPrevented).toBe(true);
+        expect(key(buttons()[1], { key: 'Enter' }).defaultPrevented).toBe(false);
+        expect(key(document.body, { key: 'Enter', repeat: true }).defaultPrevented).toBe(false);
+      });
+    });
   });
 
   it('is gone when another check-in is opened', async () => {
