@@ -570,6 +570,42 @@ describe('the meal naming instructions', () => {
     expect(page()).not.toContain('A newer saved version exists');
   });
 
+  it.each<[string, () => Promise<void>]>([
+    [
+      'the coach left the page and came back',
+      async () => {
+        await show('hidden');
+        await show('visible');
+      },
+    ],
+    [
+      'the coach typed something else and then the same text again',
+      async () => {
+        await type('<p>Other.</p>');
+        await type('<p>Warm tone.</p>');
+      },
+    ],
+  ])(
+    'keeps a text with no answer that equals the last saved one, after %s',
+    async (_name, then) => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      await open();
+      await type('<p>Mine.</p>');
+      lose();
+      await press('Save');
+      await type('<p>Warm tone.</p>');
+      lose();
+      await press('Save');
+      await then();
+      await read(4, '<p>Theirs.</p>');
+      expect(page()).toContain('A newer saved version exists');
+      server.put.mockResolvedValue(saved(5, '<p>Warm tone.</p>'));
+      await press('Save');
+      expect(server.put).toHaveBeenLastCalledWith('<p>Warm tone.</p>');
+      expect(page()).toContain('Version 5');
+    },
+  );
+
   it('turns to saved when the last saved text was sent again and is found', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await open();

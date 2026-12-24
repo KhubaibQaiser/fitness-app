@@ -112,7 +112,7 @@ export const useMealInstructionsScreen = ({ kept, latest }: MealVisit) => {
     isSameText(text, stored),
   );
   const failure = outcome.kind === 'failed' ? outcome.failure : null;
-  const mine = dirty || failure !== null;
+  const mine = dirty || failure !== null || unanswered.some((lost) => isSameText(lost.text, html));
   const theirs = newer && mine && own === undefined;
 
   useEffect(() => {
