@@ -4,10 +4,15 @@ import { CIRCUIT, isCircuitOpen, recordCircuitFailure, resetCircuit } from './ci
 import { assertDeidentified } from './deidentify';
 import { fallbackNarrative } from './fallback';
 import { isGrounded, runGuardrails } from './guardrails';
-import { narrate } from './narrate';
+import { narrate, type NarrateOptions } from './narrate';
 import { narrateAdjustment } from './narrate-adjustment';
 import { MEAL_NARRATIVE_SYSTEM, PROMPT_VERSION } from './prompts/meal-narrative.v1';
-import { containsNumericClaim, type NarrativeInput, type NarrativeOutput } from './types';
+import {
+  containsNumericClaim,
+  type AiConfig,
+  type NarrativeInput,
+  type NarrativeOutput,
+} from './types';
 
 const input: NarrativeInput = {
   locale: 'en',
@@ -415,14 +420,19 @@ describe('the log of a failed naming call', () => {
     resetCircuit();
   });
 
-  const run = () =>
-    narrate(input, {
-      mode: 'hosted',
-      baseUrl: 'http://naming.test/v1',
-      apiKey: 'demo-key',
-      verbosity: 'standard',
-      coachAddendum: 'Private words from the coach',
-    });
+  const run = (config: Partial<AiConfig> = {}, options?: NarrateOptions) =>
+    narrate(
+      input,
+      {
+        mode: 'hosted',
+        baseUrl: 'http://naming.test/v1',
+        apiKey: 'demo-key',
+        verbosity: 'standard',
+        coachAddendum: 'Private words from the coach',
+        ...config,
+      },
+      options,
+    );
 
   it.each([
     {
@@ -455,6 +465,12 @@ describe('the log of a failed naming call', () => {
       error: { name: 'SyntaxError' },
       tries: 3,
     },
+    {
+      failure: 'an answer without content',
+      answer: () => Promise.resolve(Response.json({ choices: [], note: PRIVATE })),
+      error: { name: 'Error', code: 'NO_CONTENT' },
+      tries: 3,
+    },
   ])('$failure: names the error and still falls back', async ({ answer, error, tries }) => {
     vi.spyOn(globalThis, 'fetch').mockImplementation(answer);
     const result = await run();
@@ -468,5 +484,46 @@ describe('the log of a failed naming call', () => {
       })),
     );
     expect(lines.join()).not.toMatch(/Private|Chicken|demo-key|naming\.test/);
+  });
+
+  it('says when no address is set', async () => {
+    await run({ baseUrl: '' });
+    expect(lines.map((line) => JSON.parse(line) as unknown)).toEqual(
+      [1, 2, 3].map((attempt) => ({
+        level: 'error',
+        event: 'ai_naming_failed',
+        attempt,
+        name: 'Error',
+        code: 'AI_BASE_URL_MISSING',
+      })),
+    );
+  });
+
+  it('names a failed save of good names as a save, not as a naming call', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.resolve(
+        Response.json({
+          choices: [{ message: { content: JSON.stringify(fallbackNarrative(input)) } }],
+        }),
+      ),
+    );
+    const result = await run(
+      {},
+      {
+        cache: {
+          get: () => Promise.resolve(null),
+          set: () => Promise.reject(new Error(PRIVATE)),
+        },
+      },
+    );
+    expect(result).toMatchObject({ fellBack: true, output: fallbackNarrative(input) });
+    expect(lines.map((line) => JSON.parse(line) as unknown)).toEqual(
+      [1, 2, 3].map((attempt) => ({
+        level: 'error',
+        event: 'ai_names_save_failed',
+        attempt,
+        name: 'Error',
+      })),
+    );
   });
 });

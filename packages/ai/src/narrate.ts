@@ -132,6 +132,7 @@ export const narrate = async (
   let lastGuardrail: GuardrailReason | null = null;
 
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
+    let event: FailureEvent = 'ai_naming_failed';
     try {
       const raw = await callOpenAiCompatible(input, config, promptVersion);
       lastRaw =
@@ -140,6 +141,7 @@ export const narrate = async (
       if (gated.ok) {
         recordCircuitSuccess();
         if (options.cache) {
+          event = 'ai_names_save_failed';
           await options.cache.set(inputHash, gated.output, modelId);
         }
         return {
@@ -161,7 +163,7 @@ export const narrate = async (
       break;
     } catch (error) {
       const status = httpStatusFromError(error);
-      logNamingFailure(error, attempt + 1, status);
+      logNamingFailure(event, error, attempt + 1, status);
       if (status !== null && status >= 400 && status < 500) break;
       recordCircuitFailure();
       if (attempt === MAX_RETRIES) break;
@@ -184,12 +186,19 @@ const errorCode = (error: unknown): string | undefined => {
   return errorCode(error.cause);
 };
 
-const logNamingFailure = (error: unknown, attempt: number, status: number | null): void => {
+type FailureEvent = 'ai_naming_failed' | 'ai_names_save_failed';
+
+const logNamingFailure = (
+  event: FailureEvent,
+  error: unknown,
+  attempt: number,
+  status: number | null,
+): void => {
   const code = errorCode(error);
   console.error(
     JSON.stringify({
       level: 'error',
-      event: 'ai_naming_failed',
+      event,
       attempt,
       name: error instanceof Error ? error.name : typeof error,
       ...(code === undefined ? {} : { code }),
@@ -209,7 +218,9 @@ const callOpenAiCompatible = async (
   config: AiConfig,
   promptVersion: string,
 ): Promise<unknown> => {
-  if (!config.baseUrl) throw new Error('AI_BASE_URL not configured');
+  if (!config.baseUrl) {
+    throw Object.assign(new Error('AI_BASE_URL not configured'), { code: 'AI_BASE_URL_MISSING' });
+  }
   const pack = resolvePromptPack(config.promptPackId);
   // Coach addendum appended last (highest precedence on conflict) — never
   // prepended, so it can't reorder MEAL_NARRATIVE_SYSTEM's core constraints.
@@ -248,6 +259,8 @@ const callOpenAiCompatible = async (
     choices?: { message?: { content?: string } }[];
   };
   const content = body.choices?.[0]?.message?.content;
-  if (typeof content !== 'string') throw new Error('llm returned no content');
+  if (typeof content !== 'string') {
+    throw Object.assign(new Error('llm returned no content'), { code: 'NO_CONTENT' });
+  }
   return JSON.parse(content) as unknown;
 };
