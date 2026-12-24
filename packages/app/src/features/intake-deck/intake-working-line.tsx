@@ -7,10 +7,6 @@ import type { IntakeModel } from './use-intake-screen';
 
 const DASH = '—';
 
-/**
- * One line of the working (design 5.5): a button back to the step that sets it once that step was reached,
- * otherwise `aria-disabled`. Its spoken name says the figure, the small line and where it goes (14.2 item 6).
- */
 export const IntakeWorkingLine = ({ m, line }: { m: IntakeModel; line: WorkingLine }) => {
   const off = line.step > m.reached;
   const said = line.figure === null ? line.small : `${line.figure}, ${line.small}`;

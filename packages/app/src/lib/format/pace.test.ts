@@ -67,7 +67,6 @@ const formView = (goal: Goal, targetKcal: number | null) =>
     ...(targetKcal !== null ? { targetKcal } : {}),
   });
 
-/** The client's real age; the test's dates always give one. */
 const ageOf = (dob: string, on: Date): number => {
   const age = ageYearsFromDob(dob, on);
   if (age === null) throw new Error(`no age for ${dob}`);

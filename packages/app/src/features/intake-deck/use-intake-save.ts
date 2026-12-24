@@ -9,7 +9,6 @@ import type { IntakeHold, IntakeVisit } from './use-intake-visit';
 
 export type IntakeSaveState = 'none' | 'saving' | 'saved' | 'failed';
 
-/** What the alert region says after a failed save (design 5.2; the server's own words for one too large, 6). */
 const failureWords = (error: unknown): string =>
   error instanceof ApiError && error.code === 'DRAFT_TOO_LARGE'
     ? error.title
@@ -26,12 +25,6 @@ type Live = {
   end: () => void;
 };
 
-/**
- * The draft's autosave (design 5.2, O437). `current` is the intake as it stands and `blank` an untouched one, or
- * null until the coach's settings (and a resumed draft) are here. The screen calls `save` when a step changes, a
- * field is left or a choice is pressed; nothing is sent when nothing changed. Leaving the screen saves what is
- * left, and ends the visit once it is all saved; a failed save keeps the intake as it was, with its Retry.
- */
 export const useIntakeSave = (
   { coachId, resumeId, isWaiting, onSaved, onHold, onEnding, onLeft }: IntakeVisit,
   current: IntakeDraftInput | null,
@@ -130,7 +123,6 @@ export const useIntakeSave = (
     if (isKnown) onHold(hold);
   }, [isKnown, hold]);
 
-  // A reload or a closed tab warns while something is not saved (design 8).
   useEffect(() => {
     if (!isUnsaved && !isWaiting) return undefined;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
@@ -144,7 +136,6 @@ export const useIntakeSave = (
     if (unsettled.current.size > 0 && savesInQueue() === 0) live.current?.forgetLostSave();
     return () => {
       away.current = true;
-      // After this commit: Strict Mode runs the effect again at once, which is not a leave.
       queueMicrotask(() => {
         const last = live.current;
         if (!away.current || last === null) return;
@@ -176,11 +167,9 @@ export const useIntakeSave = (
     retry: () => {
       if (current !== null && !isGone) send(current);
     },
-    /** The coach pressed Close: a first save that lands now leaves the address to that navigation. */
     closing: () => {
       closing.current = true;
     },
-    /** A resumed draft is on screen: this is what is saved already. */
     resumed: (input: IntakeDraftInput) => setSaved(textOf(input)),
   };
 };
