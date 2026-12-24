@@ -25,6 +25,7 @@ import { recordVitals, type RecordVitalsInput } from './vitals';
 
 /** Rulings O9: today's weight and the week's adherence are always required. */
 export type CompleteCheckInInput = {
+  checkInId?: string | undefined;
   vitals: RecordVitalsInput & { weightKg: number };
   adherenceRating: 1 | 2 | 3 | 4 | 5;
   coachNotes?: string | undefined;
@@ -58,6 +59,7 @@ export type UpdateCheckInInput = {
 
 export type CheckInError =
   | { code: 'NO_DUE_CHECKIN' }
+  | { code: 'CHECKIN_ALREADY_COMPLETED' }
   | { code: 'NO_ACTIVE_GOAL' }
   | { code: 'CLIENT_NOT_FOUND' }
   | { code: 'NOT_FOUND' }
@@ -173,107 +175,127 @@ const upsertAttention = async (tx: Tx, clientId: string, verdict: AdjustmentReco
     });
 };
 
+type Completed = {
+  checkInId: string;
+  clientName: string;
+  verdict: AdjustmentRecommendation;
+  narrative: ReturnType<typeof narrateAdjustment>;
+  vitalsId: string;
+};
+
 export const completeCheckIn = async (
   db: Db,
   principal: { userId: string; coachId: string; outletId: string },
   clientId: string,
   input: CompleteCheckInInput,
 ): Promise<Result<CompletedCheckIn, CheckInError>> => {
-  const [client] = await db.select().from(s.clients).where(eq(s.clients.id, clientId)).limit(1);
-  if (!client) return err({ code: 'CLIENT_NOT_FOUND' });
+  const completed = await db.transaction(async (tx): Promise<Result<Completed, CheckInError>> => {
+    const [client] = await tx.select().from(s.clients).where(eq(s.clients.id, clientId)).limit(1);
+    if (!client) return err({ code: 'CLIENT_NOT_FOUND' });
 
-  const [due] = await db
-    .select()
-    .from(s.checkIns)
-    .where(and(eq(s.checkIns.clientId, clientId), eq(s.checkIns.status, 'DUE')))
-    .orderBy(s.checkIns.scheduledFor)
-    .limit(1);
-  if (!due) return err({ code: 'NO_DUE_CHECKIN' });
+    const [due] = await tx
+      .select()
+      .from(s.checkIns)
+      .where(
+        and(
+          eq(s.checkIns.clientId, clientId),
+          input.checkInId === undefined
+            ? eq(s.checkIns.status, 'DUE')
+            : eq(s.checkIns.id, input.checkInId),
+        ),
+      )
+      .orderBy(s.checkIns.scheduledFor)
+      .limit(1)
+      .for('update');
+    if (!due) return err({ code: input.checkInId === undefined ? 'NO_DUE_CHECKIN' : 'NOT_FOUND' });
+    if (due.status === 'COMPLETED') return err({ code: 'CHECKIN_ALREADY_COMPLETED' });
+    if (due.status !== 'DUE') return err({ code: 'NO_DUE_CHECKIN' });
 
-  const [goal] = await db
-    .select()
-    .from(s.clientGoals)
-    .where(and(eq(s.clientGoals.id, due.goalId), eq(s.clientGoals.status, 'ACTIVE')))
-    .limit(1);
-  if (!goal) return err({ code: 'NO_ACTIVE_GOAL' });
+    const [goal] = await tx
+      .select()
+      .from(s.clientGoals)
+      .where(and(eq(s.clientGoals.id, due.goalId), eq(s.clientGoals.status, 'ACTIVE')))
+      .limit(1);
+    if (!goal) return err({ code: 'NO_ACTIVE_GOAL' });
 
-  // 1. Record the new vitals so they join the analysis window.
-  // Stamp at the check-in date, not wall-clock now — catch-up submissions
-  // would otherwise collapse onto one day and fail minSpanDays.
-  const asOf = checkInAsOf(due.scheduledFor);
-  const { id: vitalsId } = await recordVitals(db, principal, clientId, {
-    ...input.vitals,
-    recordedAt: input.vitals.recordedAt ?? iso(asOf),
-  });
+    // 1. Record the new vitals so they join the analysis window.
+    // Stamp at the check-in date, not wall-clock now — catch-up submissions
+    // would otherwise collapse onto one day and fail minSpanDays.
+    const asOf = checkInAsOf(due.scheduledFor);
+    const { id: vitalsId } = await recordVitals(tx, principal, clientId, {
+      ...input.vitals,
+      recordedAt: input.vitals.recordedAt ?? iso(asOf),
+    });
 
-  // 2. Assemble the adaptive-engine input.
-  const history = await loadVitalSamples(db, clientId);
-  const completedWeights = await loadCompletedCheckInWeights(db, clientId);
-  const weighIns = assembleWeighIns(
-    history,
-    [
-      ...completedWeights,
-      { scheduledFor: due.scheduledFor, vitalsId, weightKg: input.vitals.weightKg },
-    ],
-    asOf.toMillis(),
-  );
-  const baselineRestingHr = history.find((v) => v.restingHr !== null)?.restingHr ?? undefined;
+    // 2. Assemble the adaptive-engine input.
+    const history = await loadVitalSamples(tx, clientId);
+    const completedWeights = await loadCompletedCheckInWeights(tx, clientId);
+    const weighIns = assembleWeighIns(
+      history,
+      [
+        ...completedWeights,
+        { scheduledFor: due.scheduledFor, vitalsId, weightKg: input.vitals.weightKg },
+      ],
+      asOf.toMillis(),
+    );
+    const baselineRestingHr = history.find((v) => v.restingHr !== null)?.restingHr ?? undefined;
 
-  const pastRatings = await db
-    .select({ rating: s.checkIns.adherenceRating })
-    .from(s.checkIns)
-    .where(and(eq(s.checkIns.clientId, clientId), eq(s.checkIns.status, 'COMPLETED')))
-    .orderBy(desc(s.checkIns.scheduledFor))
-    .limit(3);
-  const adherenceRatings = [
-    input.adherenceRating,
-    ...pastRatings.flatMap((r) => (r.rating === null ? [] : [r.rating])),
-  ];
+    const pastRatings = await tx
+      .select({ rating: s.checkIns.adherenceRating })
+      .from(s.checkIns)
+      .where(and(eq(s.checkIns.clientId, clientId), eq(s.checkIns.status, 'COMPLETED')))
+      .orderBy(desc(s.checkIns.scheduledFor))
+      .limit(3);
+    const adherenceRatings = [
+      input.adherenceRating,
+      ...pastRatings.flatMap((r) => (r.rating === null ? [] : [r.rating])),
+    ];
 
-  const [publishedPlan] = await db
-    .select({ targets: s.mealPlans.targets })
-    .from(s.mealPlans)
-    .where(and(eq(s.mealPlans.clientId, clientId), eq(s.mealPlans.status, 'PUBLISHED')))
-    .limit(1);
-  const currentTargets = publishedPlan?.targets ?? goal.initialTargets ?? DEFAULT_TARGETS;
+    const [publishedPlan] = await tx
+      .select({ targets: s.mealPlans.targets })
+      .from(s.mealPlans)
+      .where(and(eq(s.mealPlans.clientId, clientId), eq(s.mealPlans.status, 'PUBLISHED')))
+      .limit(1);
+    const currentTargets = publishedPlan?.targets ?? goal.initialTargets ?? DEFAULT_TARGETS;
 
-  const latestWeight = [...weighIns].sort((a, b) => b.t - a.t)[0]?.weightKg ?? goal.startWeightKg;
+    const latestWeight = [...weighIns].sort((a, b) => b.t - a.t)[0]?.weightKg ?? goal.startWeightKg;
 
-  const verdict = evaluateProgress({
-    sex: client.sex,
-    weightKg: latestWeight,
-    goal: {
-      preset: goal.preset,
-      rate: goal.rate,
-      expectedWeeklyDeltaKg: goal.expectedWeeklyDeltaKg,
-    },
-    currentTargets,
-    tdeeEstimate: goal.tdeeEstimate ?? Math.round(currentTargets.kcal * 1.2),
-    weighIns,
-    adherenceRatings,
-    hasMedicalFlags: hasMedicalFlags(client.medicalFlags),
-    ...(input.vitals.bpSystolic !== undefined || input.vitals.restingHr !== undefined
-      ? {
-          vitals: {
-            ...(input.vitals.bpSystolic !== undefined
-              ? { bpSystolic: input.vitals.bpSystolic }
-              : {}),
-            ...(input.vitals.bpDiastolic !== undefined
-              ? { bpDiastolic: input.vitals.bpDiastolic }
-              : {}),
-            ...(input.vitals.restingHr !== undefined ? { restingHr: input.vitals.restingHr } : {}),
-            ...(baselineRestingHr !== undefined ? { baselineRestingHr } : {}),
-          },
-        }
-      : {}),
-    now: asOf.toMillis(),
-  });
+    const verdict = evaluateProgress({
+      sex: client.sex,
+      weightKg: latestWeight,
+      goal: {
+        preset: goal.preset,
+        rate: goal.rate,
+        expectedWeeklyDeltaKg: goal.expectedWeeklyDeltaKg,
+      },
+      currentTargets,
+      tdeeEstimate: goal.tdeeEstimate ?? Math.round(currentTargets.kcal * 1.2),
+      weighIns,
+      adherenceRatings,
+      hasMedicalFlags: hasMedicalFlags(client.medicalFlags),
+      ...(input.vitals.bpSystolic !== undefined || input.vitals.restingHr !== undefined
+        ? {
+            vitals: {
+              ...(input.vitals.bpSystolic !== undefined
+                ? { bpSystolic: input.vitals.bpSystolic }
+                : {}),
+              ...(input.vitals.bpDiastolic !== undefined
+                ? { bpDiastolic: input.vitals.bpDiastolic }
+                : {}),
+              ...(input.vitals.restingHr !== undefined
+                ? { restingHr: input.vitals.restingHr }
+                : {}),
+              ...(baselineRestingHr !== undefined ? { baselineRestingHr } : {}),
+            },
+          }
+        : {}),
+      now: asOf.toMillis(),
+    });
 
-  const narrative = narrateAdjustment(verdict, { mode: 'fallback', verbosity: 'terse' });
-  const engineOutput = { ...verdict, narrative };
+    const narrative = narrateAdjustment(verdict, { mode: 'fallback', verbosity: 'terse' });
+    const engineOutput = { ...verdict, narrative };
 
-  // 3. Persist: complete this check-in, schedule the next one.
-  await db.transaction(async (tx) => {
+    // 3. Persist: complete this check-in, schedule the next one.
     await tx
       .update(s.checkIns)
       .set({
@@ -305,26 +327,30 @@ export const completeCheckIn = async (
       resourceId: due.id,
       after: { verdict: verdict.type },
     });
+
+    return ok({ checkInId: due.id, clientName: client.name, verdict, narrative, vitalsId });
   });
+  if (!completed.ok) return completed;
+  const { checkInId, clientName, verdict, narrative, vitalsId } = completed.value;
 
   if (verdict.type === 'REFER_REVIEW') {
     await notify(db, {
       recipientUserId: principal.userId,
       type: 'RED_FLAG',
       priority: 'HIGH',
-      payload: { clientId, clientName: client.name, flags: verdict.flags },
+      payload: { clientId, clientName, flags: verdict.flags },
       deepLink: `/clients/${clientId}`,
     });
   } else if (verdict.type === 'ADJUST_TARGETS' || verdict.type === 'ADHERENCE_FOCUS') {
     await notify(db, {
       recipientUserId: principal.userId,
       type: 'OFF_TRACK',
-      payload: { clientId, clientName: client.name, verdict: verdict.type },
+      payload: { clientId, clientName, verdict: verdict.type },
       deepLink: `/clients/${clientId}`,
     });
   }
 
-  return ok({ checkInId: due.id, verdict: { ...verdict, narrative }, vitalsId });
+  return ok({ checkInId, verdict: { ...verdict, narrative }, vitalsId });
 };
 
 /** Update a completed check-in's inputs and re-run the adaptive engine (no new DUE). */
