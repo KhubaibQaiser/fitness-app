@@ -405,10 +405,12 @@ export const usePlanDeck = (clientId: string) => {
     say: setSay,
     notify: edit.notify,
     reload: retry,
-    sending: setSent,
+    sending: (id) => {
+      notPublished.forget();
+      setSent(id);
+    },
     refused: notPublished.refused,
     landed: () => {
-      notPublished.published();
       edit.clear();
       if (state.kind === 'plan' && client !== undefined) stamp.hold({ state, detail: client });
     },
@@ -428,6 +430,7 @@ export const usePlanDeck = (clientId: string) => {
 
   const leave = () => {
     setSent(null);
+    notPublished.forget();
     setChosen({});
     setSheetOpen(false);
     setMoreOpen(false);
@@ -455,6 +458,17 @@ export const usePlanDeck = (clientId: string) => {
       : scroller.current?.querySelector('h1');
     to?.focus({ preventScroll: true });
   }, [stale, publish.open]);
+
+  const shownId = shownPlan?.id ?? null;
+  const focusedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (shownId === null) return;
+    const moved = focusedFor.current !== null && focusedFor.current !== shownId;
+    if (moved && publish.open) return;
+    focusedFor.current = shownId;
+    if (!moved || document.activeElement !== document.body) return;
+    scroller.current?.querySelector('h1')?.focus({ preventScroll: true });
+  }, [shownId, publish.open]);
 
   return {
     state,

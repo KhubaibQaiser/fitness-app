@@ -978,6 +978,61 @@ describe('usePlanDeck: publishing the older of two drafts (O508)', () => {
       text: "The dietary profile changed. The plan is blocked until you review it. Version 1 wasn't published. It is still saved as a draft.",
     });
   });
+  const refuseP1 = () => {
+    publishP1();
+    const { onError } = m.publish.mock.calls.at(-1)?.[1] as Callbacks;
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    onError(new ApiError(422, 'FOOD_RULE_CONFLICT', 'x'));
+  };
+  const liveP2 = () => {
+    plans(['p2', 'PUBLISHED'], ['p1', 'DRAFT']);
+    m.plan = q({ ...filled, plan: { ...filled.plan, id: 'p2', version: 2, status: 'PUBLISHED' } });
+    m.drift = q({ ...freshDrift, planId: 'p2' });
+  };
+  const moveToLiveP2 = (activeElement: unknown) => {
+    const focus = vi.fn();
+    const body = {};
+    Object.assign(document, { body, activeElement: activeElement ?? body });
+    show().refs.scroller.current = { querySelector: () => ({ focus }) } as unknown as HTMLElement;
+    show().publish.close();
+    show();
+    expect(focus).not.toHaveBeenCalled();
+    liveP2();
+    show();
+    show();
+    return focus;
+  };
+  it('after a refusal, focus lost with the draft goes to the title of the plan the page moves to', () => {
+    refuseP1();
+    expect(moveToLiveP2(null)).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+  });
+  it('focus that is still on a control stays there', () => {
+    refuseP1();
+    expect(moveToLiveP2({ closest: () => null })).not.toHaveBeenCalled();
+  });
+  it('a refusal is forgotten once another publish starts', () => {
+    refuseP1();
+    m.publish.mockClear();
+    m.plan = { ...q(filled), dataUpdatedAt: 2 };
+    show().publish.tickOutside(true);
+    show().publish.tickReviewed(true);
+    show().publish.act();
+    expect(m.publish).toHaveBeenCalledTimes(1);
+    liveP2();
+    show();
+    expect(show().view?.line).toBeNull();
+  });
+  it('leaving Plan forgets the refusal, so coming back does not say it again', () => {
+    refuseP1();
+    liveP2();
+    show();
+    expect(show().say.text).toContain("wasn't published");
+    const { n } = show().say;
+    unmount();
+    show();
+    expect(show().say.n).toBe(n);
+    expect(show().view?.line).toBeNull();
+  });
   it('coming back to the page shows the newer draft (662-B1): Next hides a page, it does not remove it', () => {
     publishP1();
     plans(['p2', 'DRAFT'], ['p1', 'PUBLISHED']);
