@@ -36,7 +36,9 @@ export const accountWebCss = (): string => {
     `${T} [role=status] [role=button]:focus-visible{outline-color:var(--gd-on-lens);outline-offset:-4px;}` +
     // The column (3.1); it scrolls in the shared GdScreenScroll, never rounded (O314).
     `${T} .app{position:relative;z-index:1;width:100%;height:100%;max-width:520px;margin:0 auto;}` +
-    `${T} .col{position:absolute;inset:calc(env(safe-area-inset-top,0px) + 12px) 16px 0;}` +
+    `${T} .col{position:absolute;inset:calc(env(safe-area-inset-top,0px) + 12px) 16px 0;--edge-l:max(16px,calc((100vw - 488px)/2));--edge-r:var(--edge-l);}` +
+    `${T} .col [data-gd-scroll][data-gd-scroll]{margin-left:calc(-1*var(--edge-l));margin-right:calc(-1*var(--edge-r));}` +
+    `${T} .col [data-gd-scroll][data-gd-scroll]>*{padding-left:var(--edge-l);padding-right:var(--edge-r);}` +
     `${T} .head{display:flex;flex-direction:row;align-items:center;min-height:52px;padding:0 0 12px;}` +
     `${T} .h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--gd-ink-sky);margin:0;}` +
     // The offline pill folds in under the head (5.2, state 7).
@@ -99,7 +101,7 @@ export const accountWebCss = (): string => {
     `${T} .pws{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}` +
     `${T} .gd-auth-go [role=button]:focus-visible{outline-color:var(--gd-on-lens);outline-offset:-4px;}` +
     // About and privacy (5.19).
-    `${T} .about p{margin:0;font:400 14px/20px var(--f-ui);padding:8px 0 4px;border-top:1px solid var(--gd-rule);text-wrap:pretty;color:var(--gd-ink);}` +
+    `${T} .about p{display:block;margin:0;font:400 14px/20px var(--f-ui);padding:8px 0 4px;border-top:1px solid var(--gd-rule);text-wrap:pretty;color:var(--gd-ink);}` +
     `${T} .about p+p{border:0;padding-top:0;font-size:12px;line-height:16px;color:var(--gd-ink2);}` +
     // The shared press (9.2): .96 in 80 ms, back on the control spring; reduced motion dims to .8 (7.9).
     `${T} .lr,${T} .qb,${T} .dzb{-webkit-user-select:none;user-select:none;}` +
@@ -118,7 +120,7 @@ export const accountWebCss = (): string => {
     `@media (min-width:1024px){` +
     `${T} .gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) calc(${GD_SIDE_START} + 40px + min(680px,100vw - ${GD_SIDE_CLEAR})),transparent calc(${GD_SIDE_START} + 320px + min(680px,100vw - ${GD_SIDE_CLEAR})));}` +
     `${T} .app{max-width:none;}` +
-    `${T} .col{inset:24px auto 0 ${GD_SIDE_START};width:min(680px,calc(100% - ${GD_SIDE_CLEAR}));}${gdSideMoveCss(`${T} .col`)}` +
+    `${T} .col{inset:24px auto 0 ${GD_SIDE_START};width:min(680px,calc(100% - ${GD_SIDE_CLEAR}));--edge-l:${GD_SIDE_START};--edge-r:calc(100vw - ${GD_SIDE_START} - min(680px,100vw - ${GD_SIDE_CLEAR}));}${gdSideMoveCss(`${T} .col`)}` +
     `${T} .head{align-items:flex-start;min-height:76px;padding:0;}` +
     `${T} .h1{font-size:48px;line-height:52px;letter-spacing:-.03em;white-space:nowrap;}` +
     `${T} .offl-in{padding:0 0 8px;}` +

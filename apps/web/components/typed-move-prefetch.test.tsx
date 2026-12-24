@@ -8,6 +8,7 @@ import type { CheckInModel } from '../../../packages/app/src/features/check-in-d
 import type * as FigureModule from '../../../packages/app/src/features/client-page/client-page-figure';
 import type { ClientPageView } from '../../../packages/app/src/features/client-page/client-page-view';
 import type * as PrefetchModule from '../../../packages/app/src/features/shell/router-prefetch-context';
+import type * as RoutePrefetchModule from '../../../packages/app/src/features/shell/use-route-prefetch';
 
 /**
  * Finding 7 (PR 528, ruling O400): the moves from a Glass Deck screen into a panel route find the route ready, as a
@@ -53,6 +54,7 @@ let ui: typeof UiKit;
 let row: typeof PlateRowModule;
 let figure: typeof FigureModule;
 let prefetchContext: typeof PrefetchModule;
+let routePrefetch: typeof RoutePrefetchModule;
 beforeAll(async () => {
   // jsdom has no media queries. React Native Web still listens with the old addListener.
   window.matchMedia = (query: string) => {
@@ -73,6 +75,7 @@ beforeAll(async () => {
   figure = await import('../../../packages/app/src/features/client-page/client-page-figure');
   prefetchContext =
     await import('../../../packages/app/src/features/shell/router-prefetch-context');
+  routePrefetch = await import('../../../packages/app/src/features/shell/use-route-prefetch');
 }, 60_000);
 
 let root: Root | undefined;
@@ -177,6 +180,25 @@ describe("the check-in's action row", () => {
   it('prefetches nothing when its buttons stay on the screen', () => {
     const prefetch = vi.fn<(href: string, o?: unknown) => void>();
     draw(<row.CheckInPlateRow m={model({})} />, prefetch);
+    expect(prefetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('a list of routes', () => {
+  const Routes = ({ hrefs }: { hrefs: readonly string[] }) => {
+    routePrefetch.useRoutePrefetch(hrefs);
+    return null;
+  };
+
+  it('prefetches each route once', () => {
+    const prefetch = vi.fn<(href: string, o?: unknown) => void>();
+    draw(<Routes hrefs={['/clients/c1', '/clients/c1/check-in']} />, prefetch);
+    expect(prefetch.mock.calls.map((c) => c[0])).toEqual(['/clients/c1', '/clients/c1/check-in']);
+  });
+
+  it('prefetches nothing when the list is empty (B27)', () => {
+    const prefetch = vi.fn<(href: string, o?: unknown) => void>();
+    draw(<Routes hrefs={[]} />, prefetch);
     expect(prefetch).not.toHaveBeenCalled();
   });
 });

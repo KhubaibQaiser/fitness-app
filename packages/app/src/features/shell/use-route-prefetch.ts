@@ -16,7 +16,7 @@ export const useRoutePrefetch = (href: string | readonly string[] | null) => {
   // A list is keyed by its content, so a new array of the same routes prefetches nothing again.
   const key = href === null ? null : typeof href === 'string' ? href : href.join('\n');
   useEffect(() => {
-    if (key === null) return undefined;
+    if (key === null || key === '') return undefined;
     let stopped = false;
     const run = (route: string) => {
       if (!stopped) prefetch(route, { onInvalidate: () => run(route) });
