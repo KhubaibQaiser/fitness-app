@@ -124,14 +124,28 @@ const safetyGateReasons = (
 const quotaExceeded = async (
   db: Db,
   manifest: TenantManifest,
+  outletId: string,
 ): Promise<Extract<GenerateError, { code: 'QUOTA_EXCEEDED' }> | null> => {
-  // Monthly SUCCEEDED quota (UTC calendar month, tenant-wide).
+  // Monthly SUCCEEDED quota (UTC calendar month, all of the gym's outlets).
   const monthStart = iso(DateTime.utc().startOf('month'));
+  const ownOutlets = db
+    .select({ id: s.outlets.id })
+    .from(s.outlets)
+    .where(
+      eq(
+        s.outlets.orgId,
+        db.select({ orgId: s.outlets.orgId }).from(s.outlets).where(eq(s.outlets.id, outletId)),
+      ),
+    );
   const [quotaRow] = await db
     .select({ used: count() })
     .from(s.planGenerations)
     .where(
-      and(eq(s.planGenerations.status, 'SUCCEEDED'), gte(s.planGenerations.createdAt, monthStart)),
+      and(
+        inArray(s.planGenerations.outletId, ownOutlets),
+        eq(s.planGenerations.status, 'SUCCEEDED'),
+        gte(s.planGenerations.createdAt, monthStart),
+      ),
     );
   const used = quotaRow?.used ?? 0;
   const limit = manifest.aiConfig.monthlyGenerationQuota;
@@ -393,7 +407,7 @@ export const generatePlan = async (
     }
   }
 
-  const overQuota = await quotaExceeded(db, manifest);
+  const overQuota = await quotaExceeded(db, manifest, client.outletId);
   if (overQuota) return err(overQuota);
 
   const profile = await getActiveProfile(db, clientId);
@@ -1156,7 +1170,7 @@ export const replaceMeals = async (
   if (plan.status !== 'DRAFT') return err({ code: 'PLAN_NOT_EDITABLE', status: plan.status });
   if (plan.generationId !== expectedGenerationId) return err({ code: 'PLAN_CHANGED' });
 
-  const overQuota = await quotaExceeded(db, manifest);
+  const overQuota = await quotaExceeded(db, manifest, plan.outletId);
   if (overQuota) return err(overQuota);
 
   const [[client], profile, [goal], [previous]] = await Promise.all([

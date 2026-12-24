@@ -486,6 +486,60 @@ describe('plan options', () => {
     expect(refused.error.options).toEqual([{ mealIndex: 2, option: 1 }]);
   });
 
+  it("counts the gym's own plans in the monthly limit", async () => {
+    const [org] = await db.insert(s.organizations).values({ name: 'Second gym' }).returning();
+    if (!org) throw new Error('organization insert failed');
+    const [outlet] = await db
+      .insert(s.outlets)
+      .values({ orgId: org.id, name: 'Second gym', timezone: 'Asia/Karachi' })
+      .returning();
+    if (!outlet) throw new Error('outlet insert failed');
+    const draft = await generate(3);
+    const { id, clientId, generationId } = draft.plan;
+    const own = await db
+      .select({ id: s.planGenerations.id })
+      .from(s.planGenerations)
+      .where(eq(s.planGenerations.status, 'SUCCEEDED'));
+    const withLimit = (monthlyGenerationQuota: number) => ({
+      ...manifest(),
+      aiConfig: { ...manifest().aiConfig, monthlyGenerationQuota },
+    });
+    const madeAt = (outletId: string) => ({
+      clientId,
+      outletId,
+      coachId: seeded.coachId,
+      status: 'SUCCEEDED' as const,
+      inputs: {},
+      config: {},
+    });
+    await db.insert(s.planGenerations).values(Array.from({ length: 3 }, () => madeAt(outlet.id)));
+
+    const roomForTwo = withLimit(own.length + 2);
+    const made = await generatePlan(db, principal(), roomForTwo, clientId, { kind: 'INITIAL', ai });
+    expect(made).toMatchObject({ ok: true });
+    const input = { ai, expectedGenerationId: generationId };
+    expect(await replaceMeals(db, principal(), roomForTwo, id, input)).toMatchObject({ ok: true });
+
+    const [ownOutlet] = await db
+      .select({ orgId: s.outlets.orgId })
+      .from(s.outlets)
+      .where(eq(s.outlets.id, seeded.outletId));
+    if (!ownOutlet) throw new Error('outlet missing');
+    const [branch] = await db
+      .insert(s.outlets)
+      .values({ orgId: ownOutlet.orgId, name: 'Own branch', timezone: 'Asia/Karachi' })
+      .returning();
+    if (!branch) throw new Error('outlet insert failed');
+    await db.insert(s.planGenerations).values(madeAt(branch.id));
+    const full = { ok: false, error: { code: 'QUOTA_EXCEEDED', used: own.length + 3 } };
+    expect(
+      await generatePlan(db, principal(), withLimit(own.length + 3), clientId, {
+        kind: 'INITIAL',
+        ai,
+      }),
+    ).toMatchObject(full);
+  });
+
   it('counts new meals for a whole draft in the monthly limit, and still answers a repeat at the limit', async () => {
     const plan = await generate(3);
     const { id, generationId } = plan.plan;
