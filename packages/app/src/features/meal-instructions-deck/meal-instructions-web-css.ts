@@ -61,6 +61,7 @@ export const mealInstructionsWebCss = (): string => {
     `${T} .cnt.over{color:var(--gd-flag);font-weight:500;}` +
     `${T} .hlp{margin-top:8px;min-height:16px;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);text-wrap:pretty;}` +
     `${T} .ban{display:grid;gap:8px;}${T} .ban:empty{display:none;}${T} .after.none{display:none;}` +
+    `${T} .app [data-gd-scroll][data-gd-scroll]{scroll-padding-bottom:0;}` +
     `${T} .after{scroll-margin:24px 0 184px;}${T} .after .msg{margin-top:8px;}` +
     `${T} .msg{display:flex;flex-direction:row;gap:8px;border-radius:16px;padding:12px 16px;background:var(--gd-well);box-shadow:var(--wellbox);font:400 14px/20px var(--f-ui);text-wrap:pretty;}` +
     `${T} .msg .ic{display:flex;flex:none;margin-top:2px;color:var(--gd-flag);}` +
