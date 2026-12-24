@@ -2,7 +2,7 @@
 
 How weight progress shows as weigh-ins come in. **Approved by the owner 2026-12-23** (O507 "Three steps", O516 "Too early to tell", O521 with "Early progress" on the strip at steps 1 and 2). The states are written into the check-in doc (5.14.3) and the Plan doc (5.11.1); those docs are what a builder follows, and this file is the picture of them.
 
-Also in the file, **not approved**: a draft that breaks a food rule (Plan doc 5.11.2), and the check-in's mini trend drawn as the shared chart beside the approved small line.
+Also in the file: a draft that breaks a food rule (Plan doc 5.11.2, approved O529; the picture still says "isn’t vegan", and O529's words win), and the check-in's mini trend drawn as the shared chart, 112 tall (approved O528).
 
 **File:** [`prototype.html`](prototype.html). It holds the approved Check-in prototype and the approved Plan prototype whole and unchanged; only the words of the finished check-in's plate, the version rows' result line and the version panel's rows are replaced, and the two weight graphs are drawn as the shared weigh-in chart with its axes (shared 9.18, O521). One line is added to the embedded Plan file so its states can be switched. No new part and no new look. The "states" tab on the left edge picks the screen, the goal and the step. The address does the same: `?screen=ci|plan|panel|rule|rulereview&goal=lose|gain|keep&state=few|same|gap|change|early|warn|track|wide|adjust&theme=dark&rm=1&axes=0&open=1`.
 
@@ -49,7 +49,7 @@ Never in the title, never bold, never on a bar or an axis beside the goal. It fo
 
 **What changes on the live check-in** (check-in doc 5.14):
 
-- "Not enough data yet": title "Need 4 weigh-ins over 10 days." and body "There are 3 over 7 days. Log a weigh-in between check-ins and the verdict will follow." become the three rows above. "Log vitals" and "Done" stay.
+- "Not enough data yet": title "Need 4 weigh-ins over 20 days." and body "There are 3 over 7 days. Log a weigh-in between check-ins and the verdict will follow." become the three rows above. "Log vitals" and "Done" stay.
 - "On track" and "Adjust targets": "Losing **0.52 kg a week** against a planned 0.50 kg a week." becomes "Losing about **0.5 kg a week**, between 0.2 and 0.8." with "Planned: 0.50 kg a week down." under it. The pace is one decimal, because two would look more exact than it is; the planned pace keeps two.
 - The pace bars' second label "Actual" becomes "Estimate", and its figure gains "about".
 - "Red flag" with rapid loss gains the pace sentence under the flag row.
@@ -68,7 +68,7 @@ Every weight graph is the one shared chart with its x and y axis (shared 9.18 ha
 
 ## Data
 
-`progress.change` and `progress.pace` (kg a week with its low and high) from pull request 654. "Too early to tell" is read from the range crossing no change. The Plan rows need the same `progress` per version (pull request 640 does not send it yet). No new table or column.
+`progress.change` and `progress.pace` (kg a week with its low and high) from pull request 654. For "Too early to tell" the engine sends `TOO_EARLY_TO_TELL`. The Plan rows need the same `progress` per version (pull request 640 does not send it yet). No new table or column.
 
 ## Demo values
 

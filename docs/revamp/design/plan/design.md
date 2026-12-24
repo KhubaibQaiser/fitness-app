@@ -283,19 +283,19 @@ Approved 2026-12-23 from [`../early-progress/prototype.html`](../early-progress/
 - **Data.** Each version needs the engine's `progress` for its own window (pull request 640's route sends one weekly figure today). Not built until it does (open point 60).
 - **Not ruled yet.** O546 replaced the check-in's sentences for one weigh-in, weigh-ins close together and "too early to tell" (check-in 5.14.3). The short forms here still say "Usually 5 or 6 weekly weigh-ins", "Shows from the second weigh-in" and "weigh-ins on one day only", which have the same fault. They need the owner's word before this panel is built.
 
-### 5.11.2 A draft that breaks a food rule (drawn 2026-12-23, not approved)
+### 5.11.2 A draft that breaks a food rule (approved O529)
 
-In the allergen pattern (5.5, 5.9, 5.10), for a draft that already holds a food which breaks the client's food rule (O501). Drawn in the same prototype ("Plan: a draft that breaks a food rule"). The words were agreed with the Plan builder and mirror the dietary form's; the owner has not approved them (open point 61).
+In the allergen pattern (5.5, 5.9, 5.10), for a draft that already holds a food which breaks the client's food rule (O501). Drawn in the same prototype ("Plan: a draft that breaks a food rule"). The words were agreed with the Plan builder and mirror the dietary form's.
 
-| Place                                   | Allergen today                                                                               | Food rule                                                                                                                                                                                               |
-| --------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The option row's mark                   | the `alert` icon and "allergy"; read "contains an allergen"                                  | the `alert` icon and "food rule"; read "breaks a food rule"                                                                                                                                             |
-| The line under the option on the page   | "Contains peanut. Replace it before you publish."                                            | "Chicken breast isn’t vegan. Replace it before you publish."                                                                                                                                            |
-| Under the food in the option sheet      | "Contains peanut, a severe allergy for this client."                                         | "Chicken breast isn’t vegan."                                                                                                                                                                           |
-| Review and publish, Publish not offered | "{1} option contains peanut. Replace it first; a plan with an allergen cannot be published." | "{1} option breaks a food rule. Chicken breast isn’t vegan. Replace it first; a plan that breaks a food rule cannot be published." ("{2} options break …", "Replace them first" by the number of foods) |
-| "Kept out of this plan", Checked        | "Failed on {1} option"                                                                       | the same                                                                                                                                                                                                |
+| Place                                   | Allergen today                                                                               | Food rule                                                                                                                                                                                                         |
+| --------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The option row's mark                   | the `alert` icon and "allergy"; read "contains an allergen"                                  | the `alert` icon and "food rule"; read "breaks a food rule"                                                                                                                                                       |
+| The line under the option on the page   | "Contains peanut. Replace it before you publish."                                            | "Chicken breast isn’t marked as vegan. Replace it before you publish."                                                                                                                                            |
+| Under the food in the option sheet      | "Contains peanut, a severe allergy for this client."                                         | "Chicken breast isn’t marked as vegan."                                                                                                                                                                           |
+| Review and publish, Publish not offered | "{1} option contains peanut. Replace it first; a plan with an allergen cannot be published." | "{1} option breaks a food rule. Chicken breast isn’t marked as vegan. Replace it first; a plan that breaks a food rule cannot be published." ("{2} options break …", "Replace them first" by the number of foods) |
+| "Kept out of this plan", Checked        | "Failed on {1} option"                                                                       | the same                                                                                                                                                                                                          |
 
-- One sentence per rule, foods grouped: "Egg and Milk aren’t vegan. Beef mince has beef."; five or more: "A, B, C, and 2 more aren’t vegan."; a food in two options is named once. Rules: halal, vegetarian, vegan ("isn’t …"), no beef, no pork, no alcohol ("has …").
+- One sentence per rule, foods grouped: "Egg and Milk aren’t marked as vegan. Beef mince has beef."; five or more: "A, B, C, and 2 more aren’t marked as vegan."; a food in two options is named once. Rules: halal, vegetarian, vegan ("isn’t marked as halal/vegetarian/vegan"), no beef, no pork, no alcohol ("has …").
 - An option with an allergen and a broken rule: the allergen comes first (the mark says "allergy"; the review sheet shows the allergen line, then the food rule line). Not drawn.
 
 ### 5.12 The confirm dialog
@@ -638,7 +638,7 @@ The pane and its sticky strip: shared 9.22's (`ScrollView` with a sticky header,
 **Added 2026-12-23 (5.11.1, 5.11.2):**
 
 60. Version results need the engine's `progress` per version; the route sends one weekly figure today.
-61. The food rule words (5.11.2) are not approved. One clash to settle: the food search says "Not vegan" and "Contains beef" (pull request 668), these lines say "isn’t vegan" and "has beef".
+61. **Closed by O529:** the food rule words (5.11.2) are approved; the search says "Not marked vegan" and "Has beef", not "Not vegan" or "Contains beef".
 
 ## 17. Plan v5: option tabs, the PDF in More, the side column on desktop (O415, approved O416)
 

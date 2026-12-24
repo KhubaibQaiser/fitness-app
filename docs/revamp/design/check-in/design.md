@@ -250,7 +250,7 @@ The Tools results pane (shared 9.34) holding the check-in before this one, **not
 
 Shared 9.49. Here: the last five weigh-ins (four on an earlier check-in) and the planned path from the first of them at the goal's planned pace; on the finished check-in the new weigh-in is added as the drawn segment and dot. Under it the caption "Weigh-ins" and "Planned path" with their line samples. Named "Weight at the last {n} check-ins, from {first} to {last}, against the planned path". Measured 36, 191, 318 × 76 at 390 (in the fold), 872, 255, 312 × 76 at 1440.
 
-**Ruled (O521): the mini trend becomes the shared chart.** It is drawn with shared 9.18, as every weight graph is: 112 tall in place of 76 (40 px label column, 22 px under the plot), the y axis with its ticks and grid, the x axis with a tick per weigh-in and thinned dates, the area, baseline, line and end dot, and the planned pace as the chart's dashed line. The caption "Weigh-ins" and "Planned path" stays. The summary pane grows by 36 px. Both ways are in [`../early-progress/prototype.html`](../early-progress/prototype.html) (the "states" tab, "Check-in trend"); the owner has not seen the two side by side, so the 112 height is a default (open point 19).
+**Ruled (O521): the mini trend becomes the shared chart.** It is drawn with shared 9.18, as every weight graph is: 112 tall in place of 76 (40 px label column, 22 px under the plot), the y axis with its ticks and grid, the x axis with a tick per weigh-in and thinned dates, the area, baseline, line and end dot, and the planned pace as the chart's dashed line. The caption "Weigh-ins" and "Planned path" stays. The summary pane grows by 36 px. Both ways are in [`../early-progress/prototype.html`](../early-progress/prototype.html) (the "states" tab, "Check-in trend"); 112 is approved (O528).
 
 ### 5.5 The form pane and its wells
 
@@ -366,7 +366,7 @@ Every figure in **bold** below is the server's, from the field named (rule 2); t
 | INSUFFICIENT_DATA | "Not enough data yet" (`clock`, `ink-2`) | "Need **4** weigh-ins over **20** days." (`minWeighIns`, `minSpanDays`)                                | "There are **3 over 7 days**. Log a weigh-in between check-ins and the verdict will follow." (`NOT_ENOUGH_WEIGH_INS`: `weighIns`, `spanDays`)    | primary "Log vitals" and quiet "Done"                                                       |
 | Skipped           | "Skipped" (no icon, `ink-2`)             | "This check-in was skipped."                                                                           | "No weight or adherence was recorded for the week of Mon 7 Dec."                                                                                 | primary "Back to Sana" (the client's first name); no "What was entered", no "Next check-in" |
 
-INSUFFICIENT_DATA has a second reason, `TOO_EARLY_TO_TELL` (O516): there are enough weigh-ins, but the range (`lowKgPerWeek`, `highKgPerWeek`) holds both the planned pace (`expectedKgPerWeek`) and no change. Its own words wait for an approved picture. Until then the screen shows its general title, "Not enough weigh-ins yet.", and the engine's sentence: "Too early to tell. The weight may be steady, or changing at the planned pace."
+INSUFFICIENT_DATA has a second reason, `TOO_EARLY_TO_TELL` (O516): there are enough weigh-ins, but the range (`lowKgPerWeek`, `highKgPerWeek`) holds both the planned pace (`expectedKgPerWeek`) and no change. Its words are in 5.14.3 (O516, O546).
 
 The file's demo body for PLATEAU_PROTOCOL bolds only "0.1 kg in 21 days"; the adherence figure is printed as sent too. **As built (pull request 403 and its fix round 1):** the engine sends `spanDays` as a fraction (20.93) and averages with two decimals; days are printed whole and floored, so a span never reads past a threshold (20.93 reads "20 days"; 13.6 days against a minimum of 14 reads "5 over 13 days"), and averages one decimal ("4.3 of 5"). Weights are plain decimals: digits with an optional `.` or `,` fraction ("5e1", "0x32", "+80" are refused). The title words "Focus on adherence, not targets." keep the shipped title's words (`verdict-copy.ts`).
 
@@ -413,7 +413,7 @@ Approved 2026-12-23 from [`../early-progress/prototype.html`](../early-progress/
 - Gaining and holding use the same sentences with "up", "Gaining" and "Planned: hold weight".
 - "Early progress" and "Too early to tell" are new strip words; the client page's record uses them for those check-ins too (5.13's rule).
 - Weights go through the coach's unit, as everywhere.
-- **Data.** `progress.change`, `progress.pace` (pull request 654). "Too early to tell", the one-day case and the long gap must come from the engine, not be worked out on the screen (open point 20). Until the engine sends the long gap, that check-in says "One recent weigh-in."
+- **Data.** `progress.change`, `progress.pace` (pull request 654). The engine already sends `TOO_EARLY_TO_TELL` (O516); only the long gap is still missing and must come from the engine, not be worked out on the screen (open point 20). Until the engine sends the long gap, that check-in says "One recent weigh-in."
 - **Ruled later (O546, 2026-12-24).** "Weighing in more often makes it clear sooner." replaces "5 or 6 of them", which a client who weighs in weekly may never reach. "One recent weigh-in." and "less than a day apart" say what the engine counts: the last three weeks, and hours. The figures are rounded once, by one helper, for the sentence and for the pace bar.
 - **Motion.** None new: the verdict arrives as 7.4 has it; the words are in place when it does.
 - Not pictured: "Raise calories", and advice for a gaining goal.
@@ -792,5 +792,5 @@ For the owner or a designer. Each gives the prototype's current choice.
 
 **Added with 5.14.3 (2026-12-23):**
 
-19. **The mini trend's height as the shared chart** (5.4): 112 in the prototype, a default. The owner ruled one chart with axes everywhere (O521) and has not compared the two heights.
-20. **Who says "too early to tell", "one day only" and "a long gap"**: the engine should send them. The prototype reads them from made-up figures.
+19. **The mini trend's height as the shared chart** (5.4): closed by O528, 112.
+20. **Who says "a long gap"**: the engine should send it; it already sends `TOO_EARLY_TO_TELL`. The prototype reads its states from made-up figures.
