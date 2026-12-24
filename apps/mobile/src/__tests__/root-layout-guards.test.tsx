@@ -48,6 +48,7 @@ jest.mock('@gymos/platform', () => {
       removeItem: (key: string) => {
         values.delete(key);
       },
+      keys: () => [...values.keys()],
     },
   };
 });

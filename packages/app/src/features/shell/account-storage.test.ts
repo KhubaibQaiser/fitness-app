@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CLIENTS_COUNTS_KEY } from '../clients/clients-kept';
 import { accountKey, clearAccountStorage } from './account-storage';
 import { pushRecent, readRecentClients, rememberClient } from './recent-clients';
 
@@ -8,6 +9,7 @@ vi.mock('@gymos/platform', () => ({
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => void values.set(key, value),
     removeItem: (key: string) => void values.delete(key),
+    keys: () => [...values.keys()],
   },
 }));
 vi.mock('@gymos/contracts', () => ({
@@ -39,12 +41,17 @@ describe('per-account storage', () => {
     );
   });
 
-  it("clears the account's entries at sign-out and leaves others", () => {
+  it("clears every coach's recent clients and the kept counts, and nothing else", () => {
+    values.set('gymos.rememberedEmail', 'coach@example.com');
+    values.set('gymos.device.example', 'kept');
     rememberClient('coach-a', ana);
     rememberClient('coach-b', ben);
-    clearAccountStorage('coach-a');
-    expect(readRecentClients('coach-a')).toEqual([]);
-    expect(readRecentClients('coach-b')).toEqual([ben]);
+    values.set(CLIENTS_COUNTS_KEY, '{"all":4,"attention":1,"new":1,"onTrack":2}');
+    clearAccountStorage();
+    expect([...values]).toEqual([
+      ['gymos.rememberedEmail', 'coach@example.com'],
+      ['gymos.device.example', 'kept'],
+    ]);
   });
 
   it('fails loudly on a damaged list', () => {

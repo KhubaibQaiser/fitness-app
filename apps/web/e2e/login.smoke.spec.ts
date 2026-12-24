@@ -5,7 +5,7 @@ test('login screen renders without an API', async ({ page }) => {
   await expect(
     page.getByRole('heading', { level: 1, name: 'Sign in to your coaching workstation.' }),
   ).toBeVisible();
-  await expect(page.getByLabel('Email')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Email' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
 });
 
@@ -14,8 +14,11 @@ test('submit is never disabled: an empty form says what is missing', async ({ pa
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByText('Enter your email address.').first()).toBeVisible();
   await expect(page.getByText('Enter your password.').first()).toBeVisible();
-  await expect(page.getByLabel('Email')).toBeFocused();
-  await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByRole('textbox', { name: 'Email' })).toBeFocused();
+  await expect(page.getByRole('textbox', { name: 'Email' })).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
 });
 
 test('the theme toggle changes the app theme and stays across the public routes', async ({
@@ -42,7 +45,7 @@ test('the theme toggle changes the app theme and stays across the public routes'
 test('the one panel stays mounted from sign in to create account and back', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/login');
-  await page.getByLabel('Email').fill('coach@example.com');
+  await page.getByRole('textbox', { name: 'Email' }).fill('coach@example.com');
   const panel = await page
     .getByRole('group', { name: 'Sign in to your coaching workstation.' })
     .elementHandle();
@@ -61,7 +64,7 @@ test('the one panel stays mounted from sign in to create account and back', asyn
 
 test('the email typed at sign in follows the coach to forgot password', async ({ page }) => {
   await page.goto('/login');
-  await page.getByLabel('Email').fill('coach@example.com');
+  await page.getByRole('textbox', { name: 'Email' }).fill('coach@example.com');
   await page.getByRole('button', { name: 'Forgot password?' }).click();
   await expect(page).toHaveURL(/\/forgot-password$/);
   // By id: for 100 ms the leaving content's copy still holds the old Email input.
