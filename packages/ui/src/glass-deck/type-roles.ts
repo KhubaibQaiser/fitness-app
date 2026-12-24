@@ -363,6 +363,13 @@ export const GD_TYPE_ROLES = {
     tracking: same(-0.02),
     growth: 'reading',
   },
+  smallInitials: {
+    face: 'display',
+    weight: 650,
+    metric: same(m1(11)),
+    tracking: same(0.02),
+    growth: 'control',
+  },
   toastText: {
     face: 'ui',
     weight: 500,

@@ -53,13 +53,14 @@ export const usePaletteShortcut = () => {
 };
 
 /** The palette's query, results (roster search, F7.2), selection and keys (O71). */
-export const useCommandPalette = (onClose: () => void) => {
+export const useCommandPalette = (open: boolean, onClose: () => void) => {
   const router = useAppRouter();
   const listId = useId();
   const dialogId = useId();
   const [query, setQuery] = useState('');
   // A modal dialog keeps Tab and Shift Tab inside it while it is open (F6 N5).
   useEffect(() => {
+    if (!open) return undefined;
     const onTab = (e: KeyboardEvent) => {
       const dialog = document.getElementById(dialogId);
       if (e.key !== 'Tab' || dialog === null) return;
@@ -72,7 +73,7 @@ export const useCommandPalette = (onClose: () => void) => {
     return () => {
       document.removeEventListener('keydown', onTab);
     };
-  }, [dialogId]);
+  }, [dialogId, open]);
   const [index, setIndex] = useState(0);
   const userId = useMe().data?.userId;
   const [recent] = useState(() => (userId === undefined ? [] : readRecentClients(userId)));
@@ -125,6 +126,7 @@ export const useCommandPalette = (onClose: () => void) => {
     listId,
     dialogId,
     choose,
+    point: (option: PaletteOption) => setIndex(options.indexOf(option)),
     onKey,
     retry: () => void roster.refetch(),
   };

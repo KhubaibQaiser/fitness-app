@@ -270,6 +270,7 @@ Base: `400 16px/24px f-ui`, antialiased, no text-size adjust. Tabular figures ar
 | Sheet title                                                   | display      | 650                                       | 24/28                                    | 24/28                                                      | 24/28              | -.02em             |
 | Toast text (one line, or the first of two)                    | ui           | 500 (650 first of two)                    | 15/20                                    | 15/20                                                      | 15/20              | 0                  |
 | Toast second line                                             | ui           | 400                                       | 13/18                                    | 13/18                                                      | 13/18              | 0                  |
+| Search row initials                                           | display      | 650                                       | 11/1                                     | 11/1                                                       | 11/1               | .02em              |
 | Drag stamp                                                    | ui           | 650                                       | 16/20                                    | 16/20                                                      | 16/20              | 0                  |
 | Field label (inside the well)                                 | ui           | 500                                       | 12/16                                    | 12/16                                                      | 12/16              | 0                  |
 | Field value and placeholder                                   | ui           | 400                                       | 16/24                                    | 16/24                                                      | 16/24              | 0                  |
@@ -1610,6 +1611,21 @@ The app's one toast, on web, iPhone and Android (ADR-0030). Source: `prototype-t
 - **Dragged sideways,** either way: it follows the pointer at opacity `max(.2, 1 - |dx| / 260)`. Past 72 px it flies off by its width plus 48 in 180 ms, else it springs back as when released.
 - **Reduced motion:** no slide, growth, lift, drag travel or drawing; opacity fades of 120 ms.
 - **React Native:** the same card, disc and check. The way in and out, the stack's move and the swipe (down, not sideways) are `@tamagui/toast`'s own, and there is no lift while held.
+
+### 9.60 The search window
+
+The window `⌘K` (`Ctrl K`), `/` and the search field open, from 744 px (rulings O71). Web only: phones and the native app search on Clients. Source: `prototype-toast-search-v1`, approved by the owner on 2026-12-24 with one effect, the gliding lens. The words, the keys, the order of the rows and the 640 px stay as F6 built them; only the look changes.
+
+- **Surface:** near glass `g3` (section 4), 640 wide, at most 92% of the window, 96 from the top, radius 28, padding 8. Behind it the `scrim`.
+- **Field:** 56 high, padding `0 16px`, a 20 px `search` icon in `ink-2`, 10 from the text. Text 400 16/24 `ink`, the placeholder `ink-2` at 60%. The caret shows the focus; there is no ring and no line under the field.
+- **Results:** the recessed well, radius 20, padding 4, at most 440 high, then it scrolls with a thin `rule` scrollbar.
+- **Heading:** 500 12/16 `ink-2`, padding `8px 12px 4px`.
+- **Row:** 48 high, radius 16, padding `0 16px 0 10px`, gap 12, text 500 15/20 `ink` on one line with an ellipsis, 650 when chosen. A client has a round 28 px disc, `g1` with an `edge` ring and the initials in 650 11/1. An action has the 18 px `rightArrow` in `ink-2` in a 28 px box.
+- **The lens:** one, under the chosen row and as large as it: radius 16, the lens fill (section 4), `inset 0 1px 0` `edge-lo` and a 1 px `edge` ring. It glides on the control spring (390 ms) when the arrows or the pointer choose another row, and the list scrolls to keep that row in view. When the rows change it is on the first one at once.
+- **Waiting:** three rows of a 28 px disc and a 160 by 12 bar, breathing (9.8). Their place is held at once and they show after 150 ms, over 240 ms.
+- **No match or a failure:** 400 15/22 `ink`, padding 12. "Try again" is 650 14/20, underlined, a 44 px target.
+- **In:** from `translateY(-8px) scale(.98)` over 440 ms on the card curve, opacity over 240 ms. **Out:** the same way in 180 ms `cubic-bezier(.5,0,.9,.4)`; it takes no key or pointer while it leaves. The scrim fades over 240 ms both ways.
+- **Reduced motion:** opacity fades of 120 ms; the lens is on the next row at once.
 
 ## 10. Motion system
 

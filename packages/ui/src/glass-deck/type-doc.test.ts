@@ -64,6 +64,7 @@ const ROWS: Record<GdTypeRole, Check> = {
     skip: ['face', 'weight'],
   },
   tokenInitials: { row: 'Token initials' },
+  smallInitials: { row: 'Search row initials' },
   tokenMore: {
     row: 'Token initials',
     says: { phone: (m) => new RegExp(`"\\+N" token ${m.size}`) },
