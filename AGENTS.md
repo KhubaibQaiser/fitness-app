@@ -68,7 +68,8 @@ The "PR contract" check (`.github/workflows/pr-contract.yml`) reads the PR body 
 - "What changes and why", "Look here first" and "Risk and what was not checked" are filled in.
 - A PR that changes screen files shows a picture under "Pictures", or says "No visible change".
 - The part above the fold has at most 250 words. Checks, spec, tests and review go in the folded part.
-- Over 1,000 changed lines gives a warning, not a failure. The lockfile, OpenAPI spec, migration snapshots and HTML mocks don't count.
+
+Any PR with over 1,000 changed lines gets a warning, not a failure. The lockfile, OpenAPI spec, migration snapshots and HTML mocks don't count.
 
 Drafts are not checked: the check runs when a PR is marked ready for review (Khubaib, 2026-12-24).
 

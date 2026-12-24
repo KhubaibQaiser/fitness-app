@@ -60,7 +60,7 @@ What nobody tested. Deploy order or migrations. How to undo it. -->
 
 ## Safety
 
-<!-- Keep only the lines this PR touches and say how each one holds. Delete the rest. Nothing touched: "Not touched".
+<!-- Copy the lines this PR touches to below this comment and say how each one holds. Nothing touched: write "Not touched".
 
 Nutrition and AI
 - Kcal, macros and targets come from Layers 1–2 only; Layer-3 emits no numbers
@@ -87,7 +87,7 @@ Architecture
 
 ## Verification
 
-<!-- What you ran and its result: format:check, lint, typecheck, test (scope), web build. Name what you skipped and why.
+<!-- What you ran and its result: format:check, lint, typecheck, test (scope), web build, and `./scripts/eval-agent-diff.sh` for agent-eval or harness changes. Name what you skipped and why.
 Not CI-gated, so do not claim them as gates: Maestro, Lighthouse, authenticated roster e2e. -->
 
 ## Review

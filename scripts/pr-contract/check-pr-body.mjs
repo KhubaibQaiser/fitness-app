@@ -7,24 +7,39 @@ const MAX_VISIBLE_WORDS = 250;
 const LARGE_CHANGE_LINES = 1000;
 const REQUIRED_PARTS = ['What changes and why', 'Look here first', 'Risk and what was not checked'];
 const SCREEN_ROOTS = /^(packages\/(app|ui)\/src|apps\/web\/(app|components)|apps\/mobile)\//;
-const SCREEN_NAMES = /(\.tsx|\.css|(css|styles?)(\.native)?\.ts)$/;
+const SCREEN_NAMES =
+  /(\.tsx|\.css|(css|styles?|colors|motion|copy)(\.native)?\.ts|\/tokens\/[^/]+\.ts)$/;
 const TEST_NAMES = /\.(test|spec)\.tsx?$/;
 const NOT_READ_BY_HAND =
   /^(pnpm-lock\.yaml|packages\/contracts\/openapi\/.*\.json|packages\/db\/migrations\/meta\/.*|docs\/.*\.html)$/;
-const RENDERED_PICTURE = /!\[[^\]]*\]\(https:\/\/[^)\s]+\)|<img\b[^>]*\bsrc="https:\/\/[^"]+"/i;
+const RENDERED_PICTURE =
+  /!\[.*?\]\(https:\/\/[^)\s]+|<img\b[^>]*\bsrc=["']https:\/\/|https:\/\/github\.com\/user-attachments\/assets\//i;
 
 const section = (text, heading) => {
   const lines = text.split(/\r?\n/);
   const start = lines.findIndex((l) => new RegExp(`^#{2,3}[ \\t]+${heading}[ \\t]*$`, 'i').test(l));
   if (start === -1) return '';
   const rest = lines.slice(start + 1);
-  const end = rest.findIndex((l) => /^#{1,6}[ \t]/.test(l));
+  const level = lines[start].search(/[^#]/);
+  const end = rest.findIndex((l) => new RegExp(`^#{1,${level}}[ \\t]`).test(l));
   return (end === -1 ? rest : rest.slice(0, end)).join('\n');
 };
 
-const visibleWords = (text) =>
+const aboveTheFold = (text) => {
+  let depth = 0;
+  return text
+    .split(/(<\/?details\b[^>]*>)/i)
+    .filter((piece) => {
+      if (/^<details\b/i.test(piece)) depth += 1;
+      else if (/^<\/details\b/i.test(piece)) depth = Math.max(0, depth - 1);
+      else return depth === 0;
+      return false;
+    })
+    .join('');
+};
+
+const countWords = (text) =>
   text
-    .replace(/<details>[\s\S]*?<\/details>/gi, '')
     .replace(/^#{1,6}[ \t].*$/gm, '')
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/\]\([^)]*\)/g, ']')
@@ -61,11 +76,12 @@ export const largeChangeWarning = (files) => {
 };
 
 const descriptionProblems = (text, files) => {
-  const problems = REQUIRED_PARTS.filter(
-    (part) => !/[\p{L}\p{N}]/u.test(section(text, part).replace(/<[^>]+>/g, '')),
-  ).map((part) => `Fill in "## ${part}".`);
+  const visible = aboveTheFold(text);
+  const problems = REQUIRED_PARTS.filter((part) => countWords(section(visible, part)) === 0).map(
+    (part) => `Fill in "## ${part}", above the fold.`,
+  );
 
-  const pictures = section(text, 'Pictures');
+  const pictures = section(visible, 'Pictures');
   if (
     files.some(({ path }) => isScreenFile(path)) &&
     !RENDERED_PICTURE.test(pictures) &&
@@ -76,7 +92,7 @@ const descriptionProblems = (text, files) => {
     );
   }
 
-  const words = visibleWords(text);
+  const words = countWords(visible);
   if (words > MAX_VISIBLE_WORDS) {
     problems.push(
       `The part above the fold has ${words} words. Keep it to ${MAX_VISIBLE_WORDS}, and move detail into the folded part.`,

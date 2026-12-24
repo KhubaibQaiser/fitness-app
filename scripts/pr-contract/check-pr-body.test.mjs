@@ -132,6 +132,9 @@ test('a screen change needs a picture that renders, or the words "No visible cha
   for (const words of [
     PICTURE,
     '<img width="390" src="https://github.com/user-attachments/assets/1">',
+    "<img src='https://github.com/user-attachments/assets/1'>",
+    '![Menu [open]](https://raw.githubusercontent.com/o/r/s/a.png "Menu")',
+    'https://github.com/user-attachments/assets/1',
     'No visible change: only the label a screen reader hears.',
   ]) {
     assert.deepEqual(checkPrBody(write(filled, 'Pictures', words), { files: SCREEN }), []);
@@ -146,12 +149,47 @@ test('a screen change needs a picture that renders, or the words "No visible cha
   assert.match(checkPrBody(elsewhere, { files: SCREEN })[0], /"## Pictures"/);
 });
 
+test('a part left empty is caught when the next open part was deleted', () => {
+  const noTryIt = filled
+    .replace(/## Try it\n[\s\S]*?(?=<details>)/, '')
+    .replace('Low. Not checked on an iPhone. Undo: revert.', '');
+  const problems = checkPrBody(noTryIt);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /"## Risk and what was not checked"/);
+});
+
+test('subheadings stay inside their part', () => {
+  const body = write(
+    filled.replace('The hand-over in `use-menu.ts`.', '### Template\n\nThe new parts.'),
+    'Pictures',
+    `### Before\n\n${PICTURE}`,
+  );
+  assert.deepEqual(checkPrBody(body, { files: SCREEN }), []);
+});
+
+test('the parts a person decides from cannot sit inside the fold', () => {
+  const folded = `<details>\n<summary>All</summary>\n\n${filled}\n\n</details>`;
+  assert.equal(checkPrBody(folded).length, 3);
+});
+
+test('the fold is not counted when it is open, nested or never closed', () => {
+  const log = `<details>\n<summary>Log</summary>\n\n${'word '.repeat(300)}\n\n</details>`;
+  const nested = write(filled, 'Tests', `${log}\n\n${'word '.repeat(300)}`);
+  assert.deepEqual(checkPrBody(nested), []);
+  assert.deepEqual(checkPrBody(nested.replace('<details>', '<details open>')), []);
+  assert.deepEqual(checkPrBody(nested.replace(/<\/details>\s*$/, '')), []);
+});
+
 test('screen files are components and stylesheets, not tests or logic', () => {
   for (const path of [
     'packages/app/src/features/home/today.tsx',
     'packages/ui/src/components/field-css.ts',
     'packages/app/src/features/shell/shell-styles.ts',
     'apps/web/app/globals.css',
+    'packages/ui/src/glass-deck/colors.ts',
+    'packages/ui/src/glass-deck/gd-motion.ts',
+    'packages/ui/src/tokens/floodlight.generated.ts',
+    'packages/app/src/features/inbox/inbox-copy.ts',
     'apps/mobile/app/(coach)/clients/new.tsx',
   ]) {
     assert.equal(isScreenFile(path), true, path);
