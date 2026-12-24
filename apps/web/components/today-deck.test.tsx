@@ -219,12 +219,12 @@ describe('Glass Deck Today', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it('prefetches nothing for a check-in, which stays in the full-viewport frame', () => {
+  it("prefetches the first client's check-in, so its button opens it without the server (B27)", () => {
     vi.useFakeTimers();
     api.today = query(THREE);
     mount();
     tick(1000);
-    expect(prefetch).not.toHaveBeenCalled();
+    expect(prefetch.mock.calls.map((c) => c[0])).toEqual(['/clients/c1/check-in']);
   });
 
   it('draws no navigation of its own: the shell mounts the one navigation above the screens', () => {

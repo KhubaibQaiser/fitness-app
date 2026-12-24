@@ -28,7 +28,7 @@ export const errorChain = (error: unknown): unknown[] => {
 
 const SCHEMA_FIELDS = ['table_name', 'constraint_name', 'routine'] as const;
 
-const withQueryAndSchemaNames = (error: unknown) => ({
+export const withQueryAndSchemaNames = (error: unknown) => ({
   ...nameAndCode(error),
   ...(error instanceof DrizzleQueryError ? { query: error.query } : {}),
   ...(error instanceof Error
