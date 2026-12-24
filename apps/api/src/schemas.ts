@@ -12,6 +12,7 @@ import {
 import { isKnownRestriction, MAX_PORTION_GRAMS } from '@gymos/modules/nutrition';
 import { CURRENCY_CODES, LOCALE_CODES } from '@gymos/modules/tenancy';
 import { unknownFoodRuleCode } from './problems';
+import { readSignature, UnreadableSignatureError } from './signature';
 
 /** Request/response DTOs — the OpenAPI contract source. */
 
@@ -27,7 +28,18 @@ export const macroTargetsSchema = z.object({
 });
 
 const clientIntakeObject = z.object({
-  signaturePngBase64: z.string().min(40).max(2_000_000),
+  signaturePngBase64: z
+    .string()
+    .min(40, { abort: true })
+    .max(2_000_000, { abort: true })
+    .superRefine(async (stored, ctx) => {
+      try {
+        await readSignature(stored);
+      } catch (error) {
+        if (!(error instanceof UnreadableSignatureError)) throw error;
+        ctx.addIssue({ code: 'custom', message: 'Must be a readable PNG image' });
+      }
+    }),
   signedAt: z.iso
     .datetime({ offset: true, abort: true })
     .refine(isSignedAtInRange, 'Must be at most 24 hours ahead and at most 1 year ago'),
@@ -835,11 +847,11 @@ export const todayItemSchema = z
       description: 'The latest weigh-in; null when there is none or the role may not read vitals.',
     }),
     weights: z
-      .array(z.object({ kg: z.number(), at: isoInstant }))
+      .array(z.object({ kg: z.number(), at: isoInstant, recordedOn: z.iso.date() }))
       .max(8)
       .openapi({
         description:
-          'The newest 8 weigh-ins, oldest first (the last is lastWeight); empty when none or the role may not read vitals.',
+          "The newest 8 weigh-ins, oldest first (the last is lastWeight), each with its day in the client's outlet; empty when none or the role may not read vitals.",
       }),
     notes: z
       .array(z.object({ id: z.uuid(), body: z.string(), createdAt: isoInstant }))

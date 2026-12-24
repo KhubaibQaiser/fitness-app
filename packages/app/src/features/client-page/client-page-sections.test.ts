@@ -70,6 +70,45 @@ describe('the page chart (shared 9.18, "On the client page")', () => {
     expect(m?.goalOpacity).toBe(0);
     expect(m?.journey).toBe(0);
   });
+  it.each([
+    {
+      name: 'two weights on the last day',
+      weights: [85, 88, 90, 80],
+      days: ['2026-12-01', '2026-12-05', '2026-12-10', '2026-12-10'],
+      ends: [85, 80],
+    },
+    {
+      name: 'three weights on the last day',
+      weights: [85, 90, 70, 80],
+      days: ['2026-12-01', '2026-12-10', '2026-12-10', '2026-12-10'],
+      ends: [85, 80],
+    },
+    {
+      name: 'only that day',
+      weights: [90, 80],
+      days: ['2026-12-10', '2026-12-10'],
+      ends: [80, 80],
+    },
+    {
+      name: 'two weights on the first day',
+      weights: [90, 80, 78],
+      days: ['2026-12-01', '2026-12-01', '2026-12-10'],
+      ends: [80, 78],
+    },
+  ])('follows the weight entered last within a day: $name (O671)', ({ weights, days, ends }) => {
+    const m = clientPageChart(
+      series(
+        weights.map((kg, i) => vitals(days[i] ?? '', kg)),
+        null,
+      ),
+      'recent',
+    );
+    if (!m) throw new Error('no chart');
+    const kgAt = (y: number) => m.scale.lo + (1 - (y - 8) / 84) * m.scale.span;
+    expect(kgAt(m.line[0]?.[1] ?? 0)).toBeCloseTo(ends[0] ?? 0);
+    expect(kgAt(m.line.at(-1)?.[1] ?? 0)).toBeCloseTo(ends[1] ?? 0);
+    expect(m.line.at(-1)).toEqual(m.dot);
+  });
   it('draws the goal line on Overview only when the target is near the data, stretching the scale to it', () => {
     const events = [vitals('2026-12-01', 84), vitals('2026-12-10', 83)];
     const near = clientPageChart(series(events, goal({ targetWeightKg: 82 })), 'recent');

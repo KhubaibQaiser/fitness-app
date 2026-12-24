@@ -17,6 +17,7 @@ import {
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
 import { PUBLIC_PATHS } from '../src/auth/middleware';
+import { SIGNATURE_PNG } from './signature-png';
 
 const PASSWORD = randomUUID();
 const LIMIT = 16 * 1024;
@@ -252,8 +253,21 @@ describe('the size of a request without sign-in', () => {
 
 describe('the size of a signed-in request', () => {
   const MAX_SIGNATURE = 2_000_000;
+  const PNG_HEAD = 33;
+
+  const largestSignature = () => {
+    const png = Buffer.from(SIGNATURE_PNG, 'base64');
+    const filler = Buffer.alloc((MAX_SIGNATURE / 4) * 3 - png.length);
+    filler.writeUInt32BE(filler.length - 12);
+    filler.write('teSt', 4);
+    return Buffer.concat([png.subarray(0, PNG_HEAD), filler, png.subarray(PNG_HEAD)]).toString(
+      'base64',
+    );
+  };
 
   it('has room for the largest signature and the longest food rules', async () => {
+    const signaturePngBase64 = largestSignature();
+    expect(signaturePngBase64).toHaveLength(MAX_SIGNATURE);
     const body = JSON.stringify({
       client: {
         name: '\u0635'.repeat(120),
@@ -261,7 +275,7 @@ describe('the size of a signed-in request', () => {
         heightCm: 165,
         activityLevel: 'LIGHT',
         intake: {
-          signaturePngBase64: 'A'.repeat(MAX_SIGNATURE),
+          signaturePngBase64,
           signedAt: new Date().toISOString(),
         },
       },

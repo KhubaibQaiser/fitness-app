@@ -93,10 +93,10 @@ export const clientPageChart = (s: ProgressSeries, range: ChartRange): GdChartMo
   const Y = (w: number) => 8 + (1 - (w - lo) / span) * 84;
   const weightAt = (d: number) => {
     let i = 1;
-    while (i < pts.length - 1 && (pts[i]?.d ?? d) < d) i += 1;
+    while (i < pts.length - 1 && (pts[i]?.d ?? d) <= d) i += 1;
     const p = pts[i - 1] ?? a;
     const q = pts[i] ?? p;
-    const u = q.d === p.d ? 0 : Math.min(1, Math.max(0, (d - p.d) / (q.d - p.d)));
+    const u = q.d === p.d ? 1 : Math.min(1, Math.max(0, (d - p.d) / (q.d - p.d)));
     return p.w + (q.w - p.w) * u;
   };
   const line: GdPct[] = Array.from({ length: LINE_POINTS }, (_, i) => {

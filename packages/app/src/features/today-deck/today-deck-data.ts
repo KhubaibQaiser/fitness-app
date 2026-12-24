@@ -61,7 +61,7 @@ const reading = z.discriminatedUnion('flag', [
 const item = z.object({
   clientId: z.string().min(1),
   clientName: z.string(),
-  weights: z.array(z.object({ kg, at: day })),
+  weights: z.array(z.object({ kg, at: day, recordedOn: day.optional() })),
   notes: z.array(z.object({ id: z.string(), body: z.string(), createdAt: day })),
   livePlan: z.object({ version: count, publishedAt: day }).nullable(),
   reason: z.discriminatedUnion('kind', [
@@ -190,14 +190,18 @@ const redFlag = (it: Item, since: string): Pick<DeckClient, 'figure' | 'reason' 
   };
 };
 
-const weighIns = (weights: { kg: number; at: string }[]): DeckWeighIn[] => {
+type Weight = Item['weights'][number];
+
+const dayOf = (w: Weight): string => w.recordedOn ?? w.at.slice(0, 10);
+
+const weighIns = (weights: Weight[]): DeckWeighIn[] => {
   // The four before the latest, newest first, each against the one before it (Today 3.7).
   const rows: { at: string; kg: number; delta: number }[] = [];
   for (let k = weights.length - 2; k >= 1 && rows.length < 4; k -= 1) {
     const now = weights[k];
     const before = weights[k - 1];
     if (now === undefined || before === undefined) break;
-    rows.push({ at: now.at, kg: now.kg, delta: +(now.kg - before.kg).toFixed(1) });
+    rows.push({ at: dayOf(now), kg: now.kg, delta: +(now.kg - before.kg).toFixed(1) });
   }
   const largest = Math.max(0.1, ...rows.map((r) => Math.abs(r.delta)));
   return rows.map((r) => ({
@@ -224,7 +228,7 @@ const toClient = (it: Item, today: string): DeckClient => {
     // The date part only, so the chart prints the outlet's day as the rows do (`shortDate`).
     weights: it.weights
       .slice(-8)
-      .map((w) => ({ kg: w.kg, date: formatShortDate(w.at.slice(0, 10), today) })),
+      .map((w) => ({ kg: w.kg, date: formatShortDate(dayOf(w), today) })),
     lastNote: notes[0] ?? null,
     earlierNotes: notes.slice(1, 3),
     weighIns: weighIns(it.weights.slice(-8)),

@@ -3,7 +3,7 @@ import { formatRestrictionLabel } from '@gymos/core/nutrition';
 import { foodRuleSentences } from '../../lib/food-rule-words';
 
 const NAMED = 3;
-const andList = new Intl.ListFormat('en-GB', { type: 'conjunction' });
+export const andList = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 const orList = new Intl.ListFormat('en-GB', { type: 'disjunction' });
 const allergenWord = (code: string) => formatRestrictionLabel(code).toLowerCase();
 

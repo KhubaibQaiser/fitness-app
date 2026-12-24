@@ -292,6 +292,32 @@ describe('a late check-in (O670)', () => {
   );
 });
 
+describe("a check-in's weight on Today", () => {
+  it.each([
+    ['Pacific/Auckland', '2026-03-16T23:00:00Z', '2026-03-15T23:00:00.000Z'],
+    ['America/New_York', '2026-03-17T01:00:00Z', '2026-03-17T01:00:00.000Z'],
+  ])("comes with the outlet's day in %s", async (timezone, finished, recordedAt) => {
+    const client = await clientIn(timezone);
+    vi.useFakeTimers({ toFake: ['Date'], now: DateTime.fromISO(finished).toMillis() });
+    await client.checkIn(90);
+    vi.useRealTimers();
+    await db
+      .update(s.checkIns)
+      .set({ scheduledFor: '2026-03-18' })
+      .where(and(eq(s.checkIns.clientId, client.id), eq(s.checkIns.status, 'DUE')));
+    const scope = resolveClientScope(await resolvePrincipal(db, seeded.coachUserId), 'mine');
+    if (!scope.ok) throw new Error(scope.error.code);
+    const queue = await getTodayQueue(db, {
+      scope: scope.value,
+      coachId: seeded.coachId,
+      orgId: seeded.orgId,
+      now: DateTime.fromISO('2026-03-20T12:00:00Z'),
+    });
+    const item = queue.groups.overdue.find((row) => row.clientId === client.id);
+    expect(item?.weights).toEqual([{ kg: 90, at: recordedAt, recordedOn: '2026-03-16' }]);
+  });
+});
+
 describe('the weights of one day in the progress series (O671)', () => {
   const weights = async (clientId: string) => {
     const series = await getProgressSeries(db, clientId);
