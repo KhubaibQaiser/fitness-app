@@ -107,7 +107,11 @@ export const GdWeighInChart = ({
       style={{ flex: 1 }}
     >
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        {caption ?? <Text {...gdTextProps(label, c.ink2)}>{gdChartCaption(weighIns.length)}</Text>}
+        {caption === undefined ? (
+          <Text {...gdTextProps(label, c.ink2)}>{gdChartCaption(weighIns.length)}</Text>
+        ) : (
+          caption
+        )}
         {captionEnd !== undefined ? (
           captionEnd
         ) : showLatest && mode === 'trend' && latest !== null ? (

@@ -76,8 +76,11 @@ export const registerAuthRoutes = (app: GymosApp, bind: RouteBind): void => {
   });
 
   app.post('/v1/auth/refresh', async (c) => {
-    const body = (await c.req.json().catch(() => null)) as { refreshToken?: string } | null;
-    const refreshToken = body?.refreshToken ?? readRefreshToken(c);
+    const parsed = dto.refreshBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) {
+      return problemResponse(c, 422, 'VALIDATION_FAILED', 'Provide { refreshToken } as text');
+    }
+    const refreshToken = parsed.data?.refreshToken ?? readRefreshToken(c);
     if (refreshToken === undefined) {
       // An empty or unreadable cookie still counts as a session to the web route gate; remove it.
       clearAuthCookies(c);
@@ -110,8 +113,11 @@ export const registerAuthRoutes = (app: GymosApp, bind: RouteBind): void => {
   });
 
   app.post('/v1/auth/logout', async (c) => {
-    const body = (await c.req.json().catch(() => null)) as { refreshToken?: string } | null;
-    const refreshToken = body?.refreshToken ?? readRefreshToken(c);
+    const parsed = dto.refreshBody.safeParse(await c.req.json().catch(() => null));
+    if (!parsed.success) {
+      return problemResponse(c, 422, 'VALIDATION_FAILED', 'Provide { refreshToken } as text');
+    }
+    const refreshToken = parsed.data?.refreshToken ?? readRefreshToken(c);
     if (refreshToken !== undefined) {
       await revokeSessionByRefreshToken(db, refreshToken);
     }
