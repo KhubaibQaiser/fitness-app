@@ -69,16 +69,14 @@ export const useTaskFormSave = <Body extends object, Answer>({
     };
   }, []);
 
-  const refusedWords = (error: unknown): TaskFormAlertWords => {
-    const answered = error instanceof ApiError;
-    return (
-      (answered ? refusal?.(error) : null) ?? {
-        title: words.notSaved,
-        sentence: `${answered ? words.serverRefused : 'The connection dropped.'} ${KEPT}`,
-        retry: true,
-      }
-    );
-  };
+  const ownWords = (error: unknown): TaskFormAlertWords | null =>
+    error instanceof ApiError ? (refusal?.(error) ?? null) : null;
+  const refusedWords = (error: unknown): TaskFormAlertWords =>
+    ownWords(error) ?? {
+      title: words.notSaved,
+      sentence: `${error instanceof ApiError ? words.serverRefused : 'The connection dropped.'} ${KEPT}`,
+      retry: true,
+    };
   const unsureWords = (found: Found | null): TaskFormAlertWords => ({
     title: words.maybeSaved,
     sentence: `The save wasn't confirmed${
@@ -132,7 +130,9 @@ export const useTaskFormSave = <Body extends object, Answer>({
 
   const failed = (error: unknown) => {
     const open = unsure.current;
-    return fail(open !== null && !isRefusal(error) ? unsureWords(null) : refusedWords(error), open);
+    if (open === null) return fail(refusedWords(error), null);
+    const own = ownWords(error) ?? unsureWords(null);
+    return fail(own.title === words.notSaved ? { ...own, title: words.maybeSaved } : own, open);
   };
 
   const read = async <T extends object>(ask: () => Promise<T>): Promise<T | null> => {

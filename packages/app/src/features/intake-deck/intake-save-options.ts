@@ -243,7 +243,7 @@ export const intakeCreateOptions = (
       if (isKeyUsed(error)) attempt.idempotencyKey = uuid();
       const isDraftUsed = error instanceof ApiError && error.code === 'DRAFT_GONE';
       if (isDraftUsed || isAlreadySaved(error)) await endDraft(draft, intakeDraftTimeout());
-      else if (cause === null && wasRefused(error)) draft.attempt = null;
+      else if (attempt.lostCause === null && wasRefused(error)) draft.attempt = null;
       throw error;
     }
   };

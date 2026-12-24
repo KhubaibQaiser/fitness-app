@@ -483,7 +483,8 @@ const secondsStillRunning = async (response: Response): Promise<number | null> =
   if (response.status !== 409) return null;
   const problem = await parseProblem(response.clone());
   if (problem?.code !== 'IDEMPOTENCY_IN_PROGRESS') return null;
-  return problem.retryAfterSeconds ?? STILL_RUNNING_WAIT_SECONDS;
+  const told: unknown = problem.retryAfterSeconds;
+  return typeof told === 'number' && told >= 1 ? told : STILL_RUNNING_WAIT_SECONDS;
 };
 
 const send = async (

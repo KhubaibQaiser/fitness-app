@@ -1097,7 +1097,7 @@ describe('contracts client — the same save again (O544)', () => {
   });
 
   const stillRunning =
-    (retryAfterSeconds: number): Answer =>
+    (retryAfterSeconds?: unknown): Answer =>
     () =>
       Promise.resolve(
         jsonResponse({ code: 'IDEMPOTENCY_IN_PROGRESS', title: 'x', retryAfterSeconds }, 409),
@@ -1118,6 +1118,19 @@ describe('contracts client — the same save again (O544)', () => {
     expect(keys).toHaveLength(4);
     expect(new Set(keys).size).toBe(1);
   });
+
+  it.each([undefined, null, 0, -5, 0.5, 'soon', '7'])(
+    'waits 2 seconds when it was told to wait %j',
+    async (told) => {
+      answers = [stillRunning(told)];
+      const saved = weigh();
+      await vi.advanceTimersByTimeAsync(1_900);
+      expect(keys).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(keys).toHaveLength(2);
+      expect(await saved).toBe('answered');
+    },
+  );
 
   it('stops asking at the time limit as a save with no answer, and keeps the key', async () => {
     const limit = new AbortController();

@@ -1670,22 +1670,29 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     expect(server.clients).toHaveLength(1);
   });
 
-  it('still says the client may be added when the try after a lost reply is turned away', async () => {
-    for (const [first, second, said] of [
-      ['lose reply', 500, AFTER_SERVER_ERROR],
-      ['lose reply', 429, MAY_BE_ADDED],
-      ['save then 500', 429, AFTER_SERVER_ERROR],
-    ] as const) {
+  it.each([
+    ['lose reply', 500, AFTER_SERVER_ERROR],
+    ['lose reply', 429, MAY_BE_ADDED],
+    ['lose reply', 403, MAY_BE_ADDED],
+    ['lose reply', 404, MAY_BE_ADDED],
+    ['save then 500', 429, AFTER_SERVER_ERROR],
+    ['save then 500', 403, AFTER_SERVER_ERROR],
+  ] as const)(
+    'still says the client may be added when the try after "%s" gets a %i',
+    async (first, second, said) => {
       await filled();
       server.answer = onlyCreate(first);
       await press(() => shown.next());
       server.answer = onlyCreate(second);
       await press(() => shown.next());
       expect(shown.creation.failure).toEqual(said);
-      act(() => root?.unmount());
-      server.clients = [];
-    }
-  });
+      server.answer = () => 200;
+      await press(() => shown.next());
+      await arrive();
+      expect(address()).toBe('/clients/d1');
+      expect(server.clients).toHaveLength(1);
+    },
+  );
 
   it('opens the client when the server says it was already saved', async () => {
     await lostCreate();
