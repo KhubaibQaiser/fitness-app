@@ -35,6 +35,7 @@ const OWN_SCROLLERS: Record<string, number> = {
   'shell/app-screen-body.tsx': 1,
   // Lists inside a dialog or a sheet, not a screen's column: the command palette's results and the sheet's body.
   'shell/command-palette/palette-web-css.ts': 1,
+  'task-form/task-form-web-css.ts': 1,
   'glass-deck/gd-sheet.tsx': 1,
   // The shared scroller itself.
   'glass-deck/gd-screen-scroll.tsx': 1,

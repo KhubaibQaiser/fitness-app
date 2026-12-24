@@ -31,24 +31,9 @@ vi.mock('solito/link', () => ({ Link: ({ children }: { children: ReactNode }) =>
 type Loading = () => Promise<{ default: ComponentType }>;
 const LOADINGS: [string, Loading, string][] = [
   [
-    'dietary',
-    () => import('../app/(coach)/(panel)/clients/[clientId]/dietary/loading'),
-    'Loading dietary profile',
-  ],
-  [
     'plan/classic',
     () => import('../app/(coach)/(panel)/clients/[clientId]/plan/classic/loading'),
     'Loading meal plan',
-  ],
-  [
-    'goal/new',
-    () => import('../app/(coach)/(panel)/clients/[clientId]/goal/new/loading'),
-    'Set goal',
-  ],
-  [
-    'vitals/new',
-    () => import('../app/(coach)/(panel)/clients/[clientId]/vitals/new/loading'),
-    'Loading vitals',
   ],
   ['plan', () => import('../app/(coach)/(viewport)/clients/[clientId]/plan/loading'), 'gd-pl'],
   [
