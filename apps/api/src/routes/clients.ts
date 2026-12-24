@@ -109,12 +109,12 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       const coach = asCoach(c.get('principal'));
       return idempotent(
         c,
-        async () => {
+        async (markSaved) => {
           const body = c.req.valid('json');
           await requireDatesInRange({ dob: { path: ['dob'], value: body.dob } }, () =>
             todayAtOutlet(db, coach.outletId),
           );
-          const client = await createClient(db, coach, body);
+          const client = await createClient(db, coach, body, markSaved);
           return c.json(client, 200);
         },
         (body) => authorizeClient(c, 'client.read', createdClient.parse(body).id),
@@ -138,7 +138,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       const coach = asCoach(c.get('principal'));
       return idempotent(
         c,
-        async () => {
+        async (markSaved) => {
           const body = c.req.valid('json');
           await requireDatesInRange(
             {
@@ -177,6 +177,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
               ...(body.draftId !== undefined ? { draftId: body.draftId } : {}),
             },
             tenant,
+            markSaved,
           );
           if (!result.ok) {
             if (result.error.code === 'DRAFT_GONE') {
@@ -366,7 +367,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'notes.write', clientId);
       const coach = asCoach(c.get('principal'));
-      return idempotent(c, async () => {
+      return idempotent(c, async (markSaved) => {
         // Stored as HTML cleaned to an allow-list (`cleanNoteHtml`); the message names no rule.
         const body = cleanNoteHtml(c.req.valid('json').body);
         if (body === null)
@@ -375,7 +376,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
             'NOTE_REFUSED',
             'The note has formatting or a link that cannot be saved.',
           );
-        return c.json(await createNote(db, coach, clientId, body), 200);
+        return c.json(await createNote(db, coach, clientId, body, markSaved), 200);
       });
     },
   );

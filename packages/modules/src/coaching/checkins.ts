@@ -17,6 +17,7 @@ import {
   schema as s,
   type Db,
   type DbOrTx,
+  type MarkSaved,
   type Tx,
 } from '@gymos/db';
 import { hasMedicalFlags } from '@gymos/db/schema';
@@ -252,6 +253,7 @@ export const completeCheckIn = async (
   principal: { userId: string; coachId: string; outletId: string },
   clientId: string,
   input: CompleteCheckInInput,
+  markSaved?: MarkSaved,
 ): Promise<Result<CompletedCheckIn, CheckInError>> => {
   const completed = await db.transaction(async (tx): Promise<Result<Completed, CheckInError>> => {
     const [client] = await tx.select().from(s.clients).where(eq(s.clients.id, clientId)).limit(1);
@@ -383,6 +385,7 @@ export const completeCheckIn = async (
       after: { verdict: verdict.type },
     });
 
+    await markSaved?.(tx);
     return ok({ checkInId: due.id, clientName: client.name, verdict, narrative, vitalsId });
   });
   if (!completed.ok) return completed;

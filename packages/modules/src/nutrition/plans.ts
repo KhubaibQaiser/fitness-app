@@ -597,6 +597,14 @@ export const generatePlan = async (
         payload: { previousVersion: version - 1, generationId: generation.id },
       });
     }
+    if (options.checkInId !== undefined) {
+      await tx.insert(s.aiFeedbackEvents).values({
+        planId: plan.id,
+        coachId: principal.coachId,
+        kind: 'ADJUSTMENT_ACCEPTED',
+        payload: { checkInId: options.checkInId },
+      });
+    }
     await options.markSaved?.(tx);
 
     return plan.id;

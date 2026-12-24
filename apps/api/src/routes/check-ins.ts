@@ -1,5 +1,4 @@
 import { createRoute, type z } from '@hono/zod-openapi';
-import { schema as s } from '@gymos/db';
 import {
   completeCheckIn,
   getCheckIn,
@@ -99,8 +98,8 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'checkin.write', clientId);
       const coach = asCoach(c.get('principal'));
-      return idempotent(c, async () => {
-        const result = await completeCheckIn(db, coach, clientId, c.req.valid('json'));
+      return idempotent(c, async (markSaved) => {
+        const result = await completeCheckIn(db, coach, clientId, c.req.valid('json'), markSaved);
         if (!result.ok) {
           if (result.error.code === 'CLIENT_NOT_FOUND') {
             throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
@@ -189,7 +188,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       await authorizeClient(c, 'plan.generate', checkIn.clientId);
       const coach = asCoach(c.get('principal'));
 
-      return idempotent(c, async () => {
+      return idempotent(c, async (markSaved) => {
         const verdict = checkIn.engineOutput as { type?: string; newTargets?: unknown } | null;
         if (verdict?.type !== 'ADJUST_TARGETS' || verdict.newTargets === undefined) {
           throw new ProblemError(422, 'NOT_ADJUSTABLE', 'This check-in has no adjustment to apply');
@@ -211,6 +210,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
           targetsOverride: verdict.newTargets as dto.MacroTargets,
           checkInId: checkIn.id,
           ai: resolveAiConfig(tenant),
+          markSaved,
           ...(mealCount ? { mealCount } : {}),
         });
         if (!generated.ok) {
@@ -230,13 +230,6 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
             JSON.stringify(generated.error),
           );
         }
-
-        await db.insert(s.aiFeedbackEvents).values({
-          planId: generated.value.plan.id,
-          coachId: coach.coachId,
-          kind: 'ADJUSTMENT_ACCEPTED',
-          payload: { checkInId: checkIn.id },
-        });
 
         const names = await foodsById(db, [
           ...new Set([...(beforePlan?.items ?? []), ...generated.value.items].map((i) => i.foodId)),

@@ -1,6 +1,6 @@
 import { and, desc, eq, ilike, sql } from 'drizzle-orm';
 import { err, ok, type ClientIntake, type Result, type SignedClientIntake } from '@gymos/core';
-import { nowIso, schema as s, type Db } from '@gymos/db';
+import { nowIso, schema as s, type Db, type MarkSaved } from '@gymos/db';
 import { writeDietaryProfileTx, type RestrictionInput } from '../nutrition/dietary';
 import { writeAudit } from '../shared/audit';
 import { type TenantManifest } from '../tenancy';
@@ -98,6 +98,7 @@ export const createClient = async (
   db: Db,
   principal: { userId: string; coachId: string; outletId: string },
   input: CreateClientInput,
+  markSaved?: MarkSaved,
 ) => {
   return db.transaction(async (tx) => {
     const [client] = await tx
@@ -136,6 +137,7 @@ export const createClient = async (
       resourceId: client.id,
       after: { name: client.name },
     });
+    await markSaved?.(tx);
     return client;
   });
 };
@@ -198,6 +200,7 @@ export const onboardClient = async (
   principal: { userId: string; coachId: string; outletId: string },
   input: OnboardClientInput,
   manifest?: TenantManifest,
+  markSaved?: MarkSaved,
 ): Promise<Result<OnboardClientResult, OnboardError>> => {
   try {
     return await db.transaction(async (tx) => {
@@ -274,6 +277,7 @@ export const onboardClient = async (
 
       await writeDietaryProfileTx(tx, principal, client.id, input.dietary ?? []);
 
+      await markSaved?.(tx);
       return ok({ client, vitals, goal: goalResult.value });
     });
   } catch (caught) {

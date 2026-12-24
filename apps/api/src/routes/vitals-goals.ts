@@ -4,8 +4,8 @@ import {
   getGoal,
   listGoals,
   listVitals,
-  recordVitals,
   saveActiveGoal,
+  saveVitals,
   setGoalStatus,
   todayForClient,
 } from '@gymos/modules/coaching';
@@ -73,8 +73,8 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'vitals.write', clientId);
       const coach = asCoach(c.get('principal'));
-      return idempotent(c, async () =>
-        c.json(await recordVitals(db, coach, clientId, c.req.valid('json')), 200),
+      return idempotent(c, async (markSaved) =>
+        c.json(await saveVitals(db, coach, clientId, c.req.valid('json'), markSaved), 200),
       );
     },
   );
@@ -177,9 +177,16 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'goal.manage', clientId);
       const coach = asCoach(c.get('principal'));
-      return idempotent(c, async () => {
+      return idempotent(c, async (markSaved) => {
         const tenant = await resolveTenantManifest(c.get('principal'));
-        const result = await saveActiveGoal(db, coach, clientId, c.req.valid('json'), tenant);
+        const result = await saveActiveGoal(
+          db,
+          coach,
+          clientId,
+          c.req.valid('json'),
+          tenant,
+          markSaved,
+        );
         if (!result.ok) {
           if (result.error.code === 'CLIENT_NOT_FOUND') {
             throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
@@ -228,14 +235,14 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'goal.manage', clientId);
       const coach = asCoach(c.get('principal'));
-      return idempotent(c, async () => {
+      return idempotent(c, async (markSaved) => {
         const body = c.req.valid('json');
         await requireDatesInRange(
           { targetDate: { path: ['targetDate'], value: body.targetDate } },
           () => todayForClient(db, clientId),
         );
         const tenant = await resolveTenantManifest(c.get('principal'));
-        const result = await createGoal(db, coach, clientId, body, tenant);
+        const result = await createGoal(db, coach, clientId, body, tenant, markSaved);
         if (!result.ok) {
           if (result.error.code === 'CLIENT_NOT_FOUND') {
             throw new ProblemError(404, 'NOT_FOUND', 'Client not found');

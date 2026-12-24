@@ -64,8 +64,8 @@ export const registerIntakeDraftRoutes = (app: GymosApp, bind: RouteBind): void 
     }),
     async (c) => {
       const owner = coach(c);
-      return idempotent(c, async () => {
-        const result = await createIntakeDraft(db, owner, c.req.valid('json'));
+      return idempotent(c, async (markSaved) => {
+        const result = await createIntakeDraft(db, owner, c.req.valid('json'), markSaved);
         return result.ok ? c.json(result.value, 201) : fail(result.error);
       });
     },

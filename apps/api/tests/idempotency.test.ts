@@ -455,7 +455,10 @@ describe('what a request with a key gets', () => {
     const key = randomUUID();
     expect((await send(vitals(clientId), key)).status).toBe(200);
     const row = eq(s.idempotencyKeys.key, key);
-    await db.update(s.idempotencyKeys).set({ responseStatus: null, responseBody: null }).where(row);
+    await db
+      .update(s.idempotencyKeys)
+      .set({ savedAt: null, responseStatus: null, responseBody: null })
+      .where(row);
     const [claim] = await db
       .select({
         seconds: sql<number>`extract(epoch from claimed_until - created_at)::int`,
@@ -583,5 +586,96 @@ describe('a plan that was saved, but whose answer was not stored', () => {
     expect(await db.$count(s.planGenerations, eq(s.planGenerations.clientId, clientId))).toBe(
       generations,
     );
+  });
+});
+
+const WRITTEN = [
+  s.clients,
+  s.intakeDrafts,
+  s.coachNotes,
+  s.vitals,
+  s.clientGoals,
+  s.checkIns,
+  s.mealPlans,
+  s.planGenerations,
+  s.aiFeedbackEvents,
+  s.auditLog,
+];
+const written = () => Promise.all(WRITTEN.map((table) => db.$count(table)));
+
+describe('any other save that went through, but whose answer was not stored', () => {
+  it.each([
+    ['a client', 'POST /v1/clients'],
+    ['an onboarded client', 'POST /v1/clients/onboard'],
+    ['an unfinished client', 'POST /v1/intake-drafts'],
+    ['a note', 'POST /v1/clients/:clientId/notes'],
+    ['a weigh-in', 'POST /v1/clients/:clientId/vitals'],
+    ['a goal', 'PUT /v1/clients/:clientId/goal'],
+    ['a new goal', 'POST /v1/clients/:clientId/goals'],
+    ['a check-in', 'POST /v1/clients/:clientId/check-ins'],
+    ['an applied adjustment', 'POST /v1/check-ins/:id/apply'],
+  ])('answers %s, and tells a repeat it is saved', async (_what, route) => {
+    const request = await KEYED[route]?.(await newClient());
+    if (request === undefined) throw new Error(`no request for ${route}`);
+    const key = randomUUID();
+    await refuseWrites('update', 'idempotency_keys', 'new.response_status is not null');
+    const before = await written();
+    expect((await send(request, key)).ok).toBe(true);
+    await allowWrites();
+    const after = await written();
+    expect(after).not.toEqual(before);
+
+    await expectProblem(await send(request, key), 409, 'ALREADY_SAVED');
+    expect(await written()).toEqual(after);
+  });
+
+  it('keeps no client when "saved" could not be recorded', async () => {
+    await refuseWrites('update', 'idempotency_keys', 'new.saved_at is not null');
+    const before = await written();
+    const res = await send(onboard(`Client ${randomUUID()}`), randomUUID());
+    expect(res.status).toBe(500);
+    expect(await written()).toEqual(before);
+  });
+
+  it.each([
+    ['names the check-in', true],
+    ['names none', false],
+  ])('saves one check-in when its notice fails and the request %s', async (_what, isNamed) => {
+    const clientId = await newClient();
+    const ofClient = eq(s.checkIns.clientId, clientId);
+    const [due] = await db.select().from(s.checkIns).where(ofClient);
+    const request = {
+      method: 'POST',
+      url: `/v1/clients/${clientId}/check-ins`,
+      body: {
+        vitals: { weightKg: 69.5, bpSystolic: 190, bpDiastolic: 125 },
+        adherenceRating: 4,
+        ...(isNamed ? { checkInId: due?.id } : {}),
+      },
+    };
+    const key = randomUUID();
+    await refuseWrites('insert', 'notifications');
+    const before = await vitalsOf(clientId);
+    expect((await send(request, key)).status).toBe(500);
+    await allowWrites();
+
+    await expectProblem(await send(request, key), 409, 'ALREADY_SAVED');
+    expect(await vitalsOf(clientId)).toBe(before + 1);
+    const rows = await db.select().from(s.checkIns).where(ofClient);
+    expect(rows.filter((row) => row.status === 'COMPLETED').map((row) => row.id)).toEqual([
+      due?.id,
+    ]);
+  });
+
+  it.each([
+    ['PUT', 'goal', { activityLevel: 1.375 }],
+    ['POST', 'goals', {}],
+  ])('records nothing as saved when a %s to %s is refused', async (method, address, more) => {
+    const clientId = await newClient();
+    const key = randomUUID();
+    const body = { ...goal, preset: 'LOSE', targetWeightKg: 30, ...more };
+    const request = { method, url: `/v1/clients/${clientId}/${address}`, body };
+    expect((await send(request, key)).status).toBe(422);
+    expect(await rowOf(key)).toMatchObject({ savedAt: null, responseStatus: 422 });
   });
 });
