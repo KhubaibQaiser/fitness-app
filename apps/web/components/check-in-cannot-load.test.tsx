@@ -85,8 +85,10 @@ beforeEach(() => {
     return answer(url);
   });
 });
-const draw = (checkInId: string | null = null) => {
-  route.path = checkInId === null ? '/clients/c1/check-in' : `/clients/c1/check-ins/${checkInId}`;
+const pathOf = (checkInId: string | null) =>
+  checkInId === null ? '/clients/c1/check-in' : `/clients/c1/check-ins/${checkInId}`;
+const draw = (checkInId: string | null = null, path = pathOf(checkInId)) => {
+  route.path = path;
   const host = document.createElement('div');
   document.body.replaceChildren(host);
   root = createRoot(host);
@@ -184,6 +186,20 @@ describe('a check-in that cannot load (O552)', () => {
     await release();
     await act(() => vi.waitFor(() => expect(again()).toBeDefined()));
     expect(document.activeElement).toBe(back);
+  });
+});
+
+describe('what a check-in shows while it loads', () => {
+  it.each([
+    ['the form at the address of the form', null, null, false],
+    ['a finished check-in at its own address', 'k1', 'k1', true],
+    ['a finished check-in when the page of the form comes back to its address', null, 'k1', true],
+  ])('is %s', (_name, checkInId, addressed, isFinished) => {
+    answer = () => new Promise(() => undefined);
+    draw(checkInId, pathOf(addressed));
+    expect(document.querySelector('.deck.loading')).not.toBeNull();
+    expect(document.querySelector('.vd.sk') !== null).toBe(isFinished);
+    expect(document.querySelector('.adh') === null).toBe(isFinished);
   });
 });
 

@@ -139,6 +139,7 @@ export const useCheckInScreen = ({
   const [applyPhase, setApplyPhase] = useState<'idle' | 'waiting' | 'success'>('idle');
   const [applyError, setApplyError] = useState<string | null>(null);
   const [visit, setVisit] = useState(0);
+  const visitRef = useRef(0);
   const addressed = checkInAddressed(useWebPathname('useCheckInScreen'), clientId);
   const begin = (id: string | null) => {
     shownRef.current = id;
@@ -154,7 +155,8 @@ export const useCheckInScreen = ({
     setSheet(null);
     setSay('');
     setAlert('');
-    setVisit((n) => n + 1);
+    visitRef.current += 1;
+    setVisit(visitRef.current);
   };
   useLayoutEffect(() => {
     if (addressed !== undefined && addressed !== shownRef.current) begin(addressed);
@@ -312,6 +314,8 @@ export const useCheckInScreen = ({
       return;
     }
     const isEdit = mode === 'edit';
+    const savedIn = visitRef.current;
+    const isSameVisit = () => visitRef.current === savedIn;
     if (offline) {
       form.fail(saveFailure(null, isEdit ? 'edit' : 'form', true, form.unclear));
       later(() => primaryRef.current?.focus(), 0);
@@ -324,6 +328,7 @@ export const useCheckInScreen = ({
     form.setPhase('waiting');
     setSay(isEdit ? 'Re-running.' : 'Analyzing.');
     const fail = (f: CheckInFailure) => {
+      if (!isSameVisit()) return;
       form.setPhase('idle');
       form.fail(f);
       setAlert(`${f.title} ${f.sentence}`);
@@ -343,6 +348,7 @@ export const useCheckInScreen = ({
         clientId,
         error,
       });
+      if (!isSameVisit()) return;
       const isDone = isAlreadyCompleted(error) || isAlreadySaved(error);
       if (dueId !== undefined && newBody !== null && isDone) {
         showCompleted(dueId, newBody);
@@ -352,6 +358,7 @@ export const useCheckInScreen = ({
       if (!isEdit) target.refused(error);
     };
     const onAnswer = (data: { checkInId: string; verdict: Verdict }) => {
+      if (!isSameVisit()) return;
       form.setPhase('success');
       const id = data.checkInId;
       // The address becomes the finished check-in's, so a reload keeps it (S07 bug 23); `from` stays.
@@ -368,6 +375,7 @@ export const useCheckInScreen = ({
         queryClient.query({ queryKey: qk.checkIn(id), queryFn: () => api.checkIns.get(id) }),
       ]).then(
         () => {
+          if (!isSameVisit()) return;
           setSent(form.values);
           setApplied(null);
           setDirection(1);
@@ -383,6 +391,7 @@ export const useCheckInScreen = ({
             checkInId: id,
             error,
           });
+          if (!isSameVisit()) return;
           setShown(id);
           moveAddress();
         },

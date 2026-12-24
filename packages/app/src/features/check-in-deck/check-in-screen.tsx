@@ -76,10 +76,8 @@ export const CheckInScreen = ({
                         labelledBy={titleId}
                         ready={!loading}
                       >
-                        {loading && checkInId !== null ? <CheckInFinishedSkeleton /> : null}
-                        {(loading && checkInId === null) ||
-                        m.mode === 'form' ||
-                        m.mode === 'edit' ? (
+                        {loading && !m.formOpen ? <CheckInFinishedSkeleton /> : null}
+                        {(loading && m.formOpen) || m.mode === 'form' || m.mode === 'edit' ? (
                           <CheckInFormBody m={m} />
                         ) : null}
                         {finished ? <CheckInFinished m={m} /> : null}

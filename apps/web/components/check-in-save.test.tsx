@@ -47,7 +47,7 @@ const CLIENT = '/clients/c1';
 let rows: Row[] = [];
 let sent: Record<string, unknown>[] = [];
 let lists = 0;
-let answers: (() => Response)[] = [];
+let answers: (() => Response | Promise<Response>)[] = [];
 let held: Promise<void> | undefined;
 let asked: string[] = [];
 let root: Root | undefined;
@@ -71,6 +71,11 @@ const server = (url: string, init?: RequestInit) => {
     sent.push(
       JSON.parse(typeof init.body === 'string' ? init.body : '') as Record<string, unknown>,
     );
+    const answer = answers.shift();
+    if (answer === undefined) throw new Error('no answer left');
+    return answer();
+  }
+  if (init?.method === 'PATCH') {
     const answer = answers.shift();
     if (answer === undefined) throw new Error('no answer left');
     return answer();
@@ -467,5 +472,54 @@ describe('opening the check-in form again in the same tab', () => {
     expect(screen.mode).toBe('form');
     expect(screen.form.values.weight).toBe('');
     expect(screen.form.phase).toBe('idle');
+  });
+
+  describe('while an edit left behind still waits for its answer', () => {
+    const editLeaveAndType = async (answer: () => Response) => {
+      let release: () => void = () => undefined;
+      const slow = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      saveWeekOne();
+      await done();
+      act(() => screen.startEdit());
+      act(() => screen.form.edit('weight', '85'));
+      let answered = false;
+      answers = [
+        () =>
+          slow.then(() => {
+            answered = true;
+            return answer();
+          }),
+      ];
+      save();
+      expect(screen.form.phase).toBe('waiting');
+      goTo(CLIENT, 'hidden');
+      goTo(FORM, 'visible');
+      act(() => screen.form.edit('weight', '83.1'));
+      act(() => screen.form.edit('notes', 'Slept badly'));
+      release();
+      await until(() => expect(answered).toBe(true));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+    };
+    const keepsTheNewForm = () => {
+      expect(window.location.pathname).toBe(FORM);
+      expect(screen.mode).toBe('form');
+      expect(screen.form.values).toMatchObject({ weight: '83.1', notes: 'Slept badly' });
+      expect(screen.form.phase).toBe('idle');
+      expect(screen.form.failure).toBeNull();
+      expect(screen.alert).toBe('');
+      expect(screen.say).toBe('');
+    };
+
+    it('keeps what is typed in the new form when the edit is saved', async () => {
+      await editLeaveAndType(() => json({ checkInId: 'week-1', verdict: VERDICT }));
+      keepsTheNewForm();
+    });
+
+    it('keeps what is typed in the new form when the edit fails', async () => {
+      await editLeaveAndType(problem(500, 'INTERNAL', 'Something went wrong on our side'));
+      keepsTheNewForm();
+    });
   });
 });
