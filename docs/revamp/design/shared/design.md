@@ -1600,6 +1600,8 @@ The app's one toast, on web, iPhone and Android (ADR-0030). Source: `prototype-t
 | Warning | `caution`, 18 px, stroke 2.4, `base`, on a round 28 px `over` disc | `inset 0 0 0 1.5px` `over` | `status` |
 | Failed  | `alert`, 18 px, stroke 2.4, `base`, on a round 28 px `flag` disc   | `inset 0 0 0 1.5px` `flag` | `alert`  |
 
+- **Which kind (O610):** failed only when something surely didn't work ("wasn't saved", "wasn't created"). "Your session ended. Sign in again." (8 s) and a result nobody knows yet ("may be saved", "may already be added") are warnings.
+- **Two parts (O610):** a sentence too long for two lines on a phone is split, in the same words: what happened first, the next step second.
 - The disc's margins are `0 2px 0 -6px`, and 5 on top beside two parts (the check: 1 on top). The words stay `ink` in every kind.
 - **Button:** underlined words (1 px, 4 below), 650 14/20 `ink`, a 44 px target, padding `0 10px`, margins `-8px -10px -8px 4px`, centred in the height.
 - **Place:** 16 from the right; 100 above the safe area on the phone, 16 from the bottom on desktop. At most two, 8 apart, the newest at the bottom. A third waits until one is gone.
