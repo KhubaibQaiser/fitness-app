@@ -156,15 +156,13 @@ const NOT_CREATED = "The client wasn't created.";
 const NO_ANSWER = "The server didn't answer.";
 const STILL_HERE = 'Everything you entered is still here.';
 
-const isGatewayError = (error: ApiError) => error.code === 'UNKNOWN' && error.status > 500;
-
 export const createFailure = (error: unknown, sentName: string | null): IntakeCreateFailure => {
-  if (sentName !== null && (!(error instanceof ApiError) || isGatewayError(error)))
+  if (error instanceof ApiError && error.code === 'DRAFT_TOO_LARGE')
+    return { title: NOT_CREATED, line: error.title };
+  if (sentName !== null)
     return {
       title: NO_ANSWER,
       line: `${intakeCalled(sentName)} may already be added. Press Try again to check. ${STILL_HERE}`,
     };
-  if (error instanceof ApiError && error.code === 'DRAFT_TOO_LARGE')
-    return { title: NOT_CREATED, line: error.title };
   return { title: NOT_CREATED, line: `Something went wrong. ${STILL_HERE}` };
 };

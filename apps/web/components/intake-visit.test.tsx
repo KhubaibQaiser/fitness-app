@@ -106,6 +106,7 @@ const server = {
     | number
     | 'drop'
     | 'lose reply'
+    | 'save then 500'
     | 'other 404'
     | 'refuse phone'
     | Promise<number | 'refuse phone' | 'lose reply'> => 200,
@@ -149,6 +150,7 @@ const onboard = async (key: string | null, body: OnboardClientInput, signal?: Ab
     server.drafts.delete(body.draftId ?? '');
   }
   if (answer === 'lose reply') throw new TypeError('Failed to fetch');
+  if (answer === 'save then 500') return problem(500);
   return Response.json({ client: { id: made.id, name: body.client.name } });
 };
 
@@ -1585,6 +1587,44 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     expect(server.sent[2]?.key).toBe(server.sent[1]?.key);
     expect(server.clients).toHaveLength(1);
     expect(address()).toBe('/clients/d1');
+  });
+
+  const MAY_BE_ADDED = {
+    title: "The server didn't answer.",
+    line: 'Sara Ahmed may already be added. Press Try again to check. Everything you entered is still here.',
+  };
+
+  it('says the client may be added when the server saves it and then fails, and Try again finds it', async () => {
+    await filled();
+    server.answer = onlyCreate('save then 500');
+    await press(() => shown.next());
+    expect(server.clients).toHaveLength(1);
+    expect(shown.creation.failure).toEqual(MAY_BE_ADDED);
+    server.answer = () => 200;
+    await press(() => shown.next());
+    await arrive();
+    expect(address()).toBe('/clients/d1');
+    expect(server.clients).toHaveLength(1);
+  });
+
+  it('still says the client may be added when the try after a lost reply is turned away', async () => {
+    for (const status of [500, 429]) {
+      await filled();
+      server.answer = onlyCreate('lose reply');
+      await press(() => shown.next());
+      server.answer = onlyCreate(status);
+      await press(() => shown.next());
+      expect(shown.creation.failure).toEqual(MAY_BE_ADDED);
+      act(() => root?.unmount());
+      server.clients = [];
+    }
+  });
+
+  it('says the client was not created when the only try was turned away before it ran', async () => {
+    await filled();
+    server.answer = onlyCreate(429);
+    await press(() => shown.next());
+    expect(shown.creation.failure).toEqual(NOT_CREATED);
   });
 
   it('uses a new key once the answers change after a drop that made nothing', async () => {

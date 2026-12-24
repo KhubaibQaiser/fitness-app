@@ -45,6 +45,7 @@ export type IntakeSavedDraft = {
     input: OnboardClientInput;
     idempotencyKey: string;
     answers: IntakeDraftInput;
+    isInDoubt: boolean;
   } | null;
   found: IntakeFound | null;
 };
@@ -182,6 +183,9 @@ const NOT_HANDLED = [401, 408, 429];
 const wasRefused = (error: unknown): boolean =>
   error instanceof ApiError && error.status < 500 && !NOT_HANDLED.includes(error.status);
 
+const mayHaveRun = (error: unknown): boolean =>
+  !(error instanceof ApiError) || error.status >= 500 || error.status === 408;
+
 const KEY_LIFE_MS = 23 * 60 * 60 * 1000;
 
 export const intakeCreateOptions = (
@@ -213,7 +217,12 @@ export const intakeCreateOptions = (
     if (!isAskedAgain(request)) {
       const draftId = await saveDraft(request.answers, request.signal);
       const input = request.inputFor(draftId, new Date().toISOString());
-      draft.attempt = { input, idempotencyKey: uuid(), answers: request.answers };
+      draft.attempt = {
+        input,
+        idempotencyKey: uuid(),
+        answers: request.answers,
+        isInDoubt: false,
+      };
     }
     if (draft.attempt === null) throw new Error('Intake create: no attempt to send');
     const { input, idempotencyKey } = draft.attempt;
@@ -231,6 +240,7 @@ export const intakeCreateOptions = (
       if (error instanceof ApiError && error.code === 'DRAFT_GONE')
         await endDraft(draft, intakeDraftTimeout());
       else if (wasRefused(error)) draft.attempt = null;
+      else if (mayHaveRun(error)) draft.attempt.isInDoubt = true;
       throw error;
     }
   };
@@ -254,8 +264,11 @@ export const intakeCreateOptions = (
       try {
         return await send(request);
       } catch (error) {
-        if (draft.attempt !== null && !draft.gone && isAway())
+        const { attempt } = draft;
+        if (attempt !== null && !draft.gone && isAway()) {
           draft.isUnanswered = await isStillUnanswered(request.answers);
+          if (!draft.isUnanswered) attempt.isInDoubt = false;
+        }
         throw error;
       }
     },
