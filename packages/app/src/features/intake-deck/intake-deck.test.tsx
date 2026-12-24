@@ -47,7 +47,6 @@ vi.mock('./use-intake-screen', () => ({
 }));
 
 describe('the food search sheet (design 5.22)', () => {
-  // The panel's `backdrop-filter` makes it the containing block of `position: fixed`, which boxes and clips a sheet.
   it('renders at the screen root, outside the glass form panel', () => {
     const h = renderToStaticMarkup(
       <IntakeDeck

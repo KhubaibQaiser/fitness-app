@@ -3,7 +3,6 @@ import type { GoalPreset, GoalRate } from '@gymos/core/nutrition';
 import type { HeightUnit } from '@gymos/core/units';
 import type { ActivityLevelValue } from '../../lib/activity-levels';
 
-/** The seven measurement fields of step 2 (design 4), in order, with their words. */
 export const INTAKE_MEASURES = [
   ['waistCm', 'Waist'],
   ['chestCm', 'Chest'],
@@ -16,10 +15,6 @@ export const INTAKE_MEASURES = [
 
 export type IntakeMeasureKey = (typeof INTAKE_MEASURES)[number][0];
 
-/**
- * What the coach has entered (design 4, 10.1). Numbers stay as typed, in the units shown: height in the client's
- * height unit, weight and measurements in the coach's. Sex, activity and goal start with nothing chosen (rule 3).
- */
 export type IntakeValues = {
   name: string;
   sex: 'F' | 'M' | null;
@@ -42,7 +37,6 @@ export type IntakeValues = {
   dietary: Restriction[];
 } & Record<IntakeMeasureKey, string>;
 
-/** A new intake: nothing entered, nothing chosen; the height unit is the coach's and the pace Standard (5.6). */
 export const blankIntake = (heightUnit: HeightUnit): IntakeValues => ({
   name: '',
   sex: null,
@@ -75,7 +69,6 @@ export const blankIntake = (heightUnit: HeightUnit): IntakeValues => ({
 export const isIntakeEntered = (values: IntakeValues): boolean =>
   JSON.stringify(values) !== JSON.stringify(blankIntake(values.heightUnit));
 
-/** The five steps (rule 1): their full names, and the step control's short words (5.3). */
 export const INTAKE_STEPS = [
   { name: 'Client', short: 'Client' },
   { name: 'Body and activity', short: 'Body' },
@@ -88,7 +81,6 @@ export type IntakeStep = 1 | 2 | 3 | 4 | 5;
 
 const STEP_NUMBERS = [1, 2, 3, 4, 5] as const satisfies readonly IntakeStep[];
 
-/** A saved draft's step as one of the five; the server keeps it within them. */
 export const intakeStepOf = (n: number): IntakeStep => {
   const step = STEP_NUMBERS.find((s) => s === n);
   if (step === undefined) throw new Error(`Not an intake step: ${n}`);

@@ -31,11 +31,6 @@ const HIDDEN = {
   opacity: 0,
 } as const;
 
-/**
- * Glass Deck new client intake (docs/revamp/design/intake/design.md), web: the veiled sky, one column that scrolls
- * with the head, the line under the title (phone) or the step control (from 1024), and the deck: the working, the
- * form pane that exchanges its step, and the action bar. The navigation is the shell's; the phone dock steps away.
- */
 export const IntakeDeck = ({ visit }: { visit: IntakeVisit }) => {
   const m = useIntakeScreen(visit);
   const titleId = useId();
@@ -82,9 +77,7 @@ export const IntakeDeck = ({ visit }: { visit: IntakeVisit }) => {
                         />
                       </View>
                     ) : (
-                      // Leaving any field of the step saves the draft (O437).
                       <View className="x" onBlur={m.leaveField}>
-                        {/* The error summary's place above the step (section 6); on the review it is at the foot. */}
                         {m.step === 5 ? null : <View className="serr" />}
                         <View className="x2">
                           {m.step === 1 ? <IntakeStepClient m={m} /> : null}
@@ -103,7 +96,6 @@ export const IntakeDeck = ({ visit }: { visit: IntakeVisit }) => {
           </GdScreenScroll>
         </View>
       </View>
-      {/* Mounted with step 4 only, so the food search asks nothing before it. */}
       {m.step === 4 ? (
         <IntakeFoodSheet
           open={m.foodSheet}

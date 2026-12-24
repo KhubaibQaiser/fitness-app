@@ -6,17 +6,10 @@ import { intakeHeightCm, intakeMeasureCm, intakeTargetKg, intakeWeightKg } from 
 import { ACTIVITY_FACTOR } from './intake-preview';
 import { blankIntake, INTAKE_MEASURES, type IntakeValues } from './intake-values';
 
-/** Finer than the screen shows, so a number comes back as it was typed. */
 const DECIMALS = 3;
 
-/** Whether a part holds an answer: a draft holds only what was entered. */
 const some = (part: object) => Object.keys(part).length > 0;
 
-/**
- * The intake as its draft holds it (design 10.1): metric, under the create's names. The signature is never part of
- * `IntakeValues`, so it cannot reach a draft (rule 5). Text that is not a number yet has no place in the draft's
- * shape and stays on the screen only.
- */
 export const intakeToDraft = (v: IntakeValues, prefs: UnitPrefs): IntakeDraftData => {
   const [name, dob, phone, email] = [v.name, v.dob, v.phone, v.email].map((t) => t.trim());
   const heightCm = intakeHeightCm(v);
@@ -58,7 +51,6 @@ export const intakeToDraft = (v: IntakeValues, prefs: UnitPrefs): IntakeDraftDat
 
 const shown = (value: { value: number } | null) => (value === null ? '' : String(value.value));
 
-/** A draft back as the form's values, in the coach's units and the client's own height unit. */
 export const intakeFromDraft = (data: IntakeDraftData, prefs: UnitPrefs): IntakeValues => {
   const { client = {}, vitals = {}, goal = {}, dietary = [] } = data;
   const heightUnit = client.intake?.heightDisplayUnit ?? prefs.height;
@@ -89,7 +81,6 @@ export const intakeFromDraft = (data: IntakeDraftData, prefs: UnitPrefs): Intake
   }
   if (client.heightCm === undefined) return values;
   if (heightUnit === 'cm') return { ...values, heightCm: String(client.heightCm) };
-  // Whole tenths of an inch before the split, so 4 ft never comes back as 3 ft 12 in.
   const tenths = Math.round((client.heightCm / 2.54) * 10);
   const ft = Math.floor(tenths / 120);
   return { ...values, heightFt: String(ft), heightIn: String((tenths - ft * 120) / 10) };

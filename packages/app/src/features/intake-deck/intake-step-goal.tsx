@@ -18,11 +18,6 @@ import type { IntakeModel } from './use-intake-screen';
 
 const GOALS = GOAL_PRESET_OPTIONS.map((o) => ({ id: o.value, label: o.label }));
 
-/**
- * Step 3, Goal and safety (design 4): the Goal part (shared 9.42 with the intake's differences, 5.8) holding the
- * goal choice, Target weight and the "Hold at" chip; the safety banners (5.10); then Medical, its conditions and
- * switches.
- */
 export const IntakeStepGoal = ({ m }: { m: IntakeModel }) => {
   const v = m.values;
   const goalLine = useId();
@@ -40,7 +35,6 @@ export const IntakeStepGoal = ({ m }: { m: IntakeModel }) => {
         desktop={false}
         pace={m.calc?.pace ?? null}
         preset={v.goal}
-        // The rail's filled part only with a pace, as Tools: with no goal the slider waits unfilled (shared 9.42).
         tdeeKcal={m.calc?.pace == null ? null : m.calc.preview.tdeeKcal}
         weightUnit={m.prefs.weight}
         emptyHint={

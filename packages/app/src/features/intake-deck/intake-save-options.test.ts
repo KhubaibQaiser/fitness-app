@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { configureApiClient, type IntakeDraftInput } from '@gymos/contracts';
 import { intakeSavedDraft, intakeSaveOptions } from './intake-save-options';
 
-/** Holds each request until the test answers it, and records what was sent, in order. */
 const heldFetch = () => {
   const sent: string[] = [];
   const answers: ((status: number, id?: string) => void)[] = [];

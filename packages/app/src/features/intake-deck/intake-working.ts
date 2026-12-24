@@ -10,17 +10,12 @@ import type { IntakeCalc } from './intake-preview';
 import type { IntakeStep, IntakeValues } from './intake-values';
 
 export type WorkingLine = {
-  /** The step that sets it: the line is a way back there once that step was reached (5.5, O441). */
   step: IntakeStep;
   name: string;
   small: string;
-  /** Null: no figure yet, drawn as an en dash. */
   figure: string | null;
-  /** Lines 3 and 5 (the stronger rule above). */
   total: boolean;
-  /** The current total, at weight 650. */
   current: boolean;
-  /** A target under the safe minimum: the figure in `flag`. */
   low: boolean;
 };
 
@@ -38,7 +33,6 @@ const kcalText = (n: number) => `${kcal.format(n)} kcal`;
 const signedKcal = (n: number) =>
   n === 0 ? '0 kcal' : `${n < 0 ? MINUS : '+'}${kcal.format(Math.abs(n))} kcal`;
 
-/** "0.37 kg a week" from the shipped "−0.37 kg/wk"; "No change a week" for none (5.5, 5.21). */
 export const weeklyWords = (kgPerWeek: number, unit: UnitPrefs['weight']): string => {
   const shown = formatWeeklyChange(kgPerWeek, unit);
   return shown.startsWith('0')
@@ -62,11 +56,6 @@ const line = (
   low: look.low === true,
 });
 
-/**
- * The working (design 5.5): the headline and the seven lines, worded from the shipped preview's figures. The device
- * only takes differences of those figures and turns weights into the coach's unit. When the shipped code refuses
- * the calculation no target, protein or date is shown from the fallback figures the preview still carries.
- */
 export const buildWorking = (
   v: IntakeValues,
   calc: IntakeCalc | null,
@@ -95,7 +84,6 @@ export const buildWorking = (
   }
   const p = calc.preview;
   const issue = p.safetyIssue;
-  // A target only with its protein: without one (only when refused today) the working holds the TDEE.
   const protein = issue === null ? p.proteinG : null;
   const pace = calc.pace;
   const weightText = formatBodyWeight(calc.weightKg, prefs.weight);

@@ -9,7 +9,6 @@ import {
 } from './intake-numbers';
 import { INTAKE_MEASURES, type IntakeStep, type IntakeValues } from './intake-values';
 
-/** A field that can fail, named as the screen focuses it. */
 export type IntakeFieldId =
   | 'name'
   | 'sex'
@@ -25,17 +24,11 @@ export type IntakeFieldId =
 
 export type IntakeErrors = Partial<Record<IntakeFieldId, string>>;
 
-/** The height error in the client's height unit: the metric bounds turned inward to whole units (5.21). */
 const heightSentence = (unit: IntakeValues['heightUnit']): string =>
   unit === 'cm'
     ? 'Enter a height between 100 and 305 cm'
     : 'Enter a height between 3 ft 4 in and 10 ft';
 
-/**
- * The step's rules (design section 6): `validate-step.ts`'s, regrouped into five steps, with the three required
- * choices and the required date of birth added, and the approved file's sentences. In the order the fields stand,
- * so the first key is the first failing field. Step 5's signature arrives with the signature pad.
- */
 export const validateIntakeStep = (
   step: IntakeStep,
   v: IntakeValues,

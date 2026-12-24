@@ -4,11 +4,6 @@ import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-/**
- * The web date field and its calendar panel in Glass Deck (shared design.md 9.58, O452 to O456). Server render, as
- * the web build first paints, with React logging no warning.
- */
-
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 
 const { DateField } = await import('../../../packages/ui/src/components/date-field');
@@ -121,7 +116,6 @@ describe('the calendar panel (9.58)', () => {
 
   it('draws no day of the months around: their cells stay empty and hidden (O456)', () => {
     const out = deck('');
-    // December 2026: one empty cell before the 1st, ten after the 31st.
     expect(out.match(/<span class="d e" aria-hidden="true"><\/span>/g)).toHaveLength(11);
     expect(out).not.toContain('November 2026,');
     expect(out).not.toContain('January 2027,');

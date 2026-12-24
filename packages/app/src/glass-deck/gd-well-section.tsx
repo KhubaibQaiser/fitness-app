@@ -5,7 +5,6 @@ import { Text, View } from 'tamagui';
 import { GdIcon, type GdIconName } from '@gymos/ui';
 import { GD_WELL_STYLE_HREF, gdWellWebCss } from './gd-well-web-css';
 
-/** The heading's 14 px icon: one of the shared set, or a screen's own (`glyph`) for one the set does not have (intake 5.20). */
 type GdWellIcon = { icon: GdIconName; glyph?: undefined } | { icon?: undefined; glyph: ReactNode };
 
 /**
