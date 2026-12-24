@@ -119,7 +119,7 @@ export const toolsWebCss = (): string => {
     // Fields, setting rows, the units line (5.5).
     `${T} .fg{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;}` +
     `${T} .fg>.f{flex:1 1 92px;min-width:0;}` +
-    `${T} .fg.n4>.f{flex-basis:40%;}` +
+    `${T} .fg.n4>.f{flex-basis:40%;}${T} .fg.n4>.ht{flex-basis:100%;}` +
     `${T} .msg{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows var(--t-lay) var(--sp-lay),opacity var(--t-move);}` +
     `${T} .msg>*{min-height:0;overflow:hidden;}` +
     `${T} .msg.on{grid-template-rows:1fr;opacity:1;}` +
@@ -184,7 +184,7 @@ export const toolsWebCss = (): string => {
     `${T} .fold{grid-template-rows:1fr;opacity:1;visibility:visible;padding-right:0;}` +
     `${T} .kv{margin-top:16px;}` +
     `${T} .scale{margin-top:12px;}` +
-    `${T} .fg.n4>.f{flex-basis:20%;}` +
+    `${T} .fg.n4>.f{flex-basis:20%;}${T} .fg.n4>.ht{flex:2 1 calc(40% + 8px);}` +
     `}` +
     `@media (min-width:1024px) and (max-width:1279px){${T} .deck{grid-template-columns:minmax(0,1fr) 320px;}}` +
     // Reduced motion (7.8, shared 10.6): fades and cuts only, nothing left hidden.

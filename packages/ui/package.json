@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./fonts": "./src/fonts/index.ts",
     "./fonts.css": "./src/fonts/fonts.web.css",
+    "./glass-deck-colors": "./src/glass-deck/colors.ts",
     "./tenant-brand": "./src/theme/tenant-brand.ts",
     "./tamagui-config": "./src/tamagui.config.ts",
     "./theme-style-flush": "./src/theme/theme-style-flush.tsx"

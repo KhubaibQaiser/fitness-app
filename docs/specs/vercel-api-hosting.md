@@ -71,6 +71,11 @@ Out: AI hosting (stays `AI_MODE=fallback`), mobile feature work, any change to n
   duplicate escalation notifications, and no changed attention rows beyond `computedAt` (idempotency test for
   each job). The overdue escalation at +3 days must fire once only; confirm in the test because the
   escalation code was not part of the review that produced this spec.
+- Given a client with a red flag or an off-track verdict, When the attention refresh runs, Then only the
+  check-in reason (`CHECKIN_DUE`, `CHECKIN_OVERDUE`) is replaced, the other reasons stay and the score is the
+  highest of them; the verdict of the next completed check-in ends the flag.
+- Given two runs at the same time, When both send check-in notices, Then the second waits for the first and
+  sends nothing again.
 - Given the route, Then it is registered from `apps/api/src/routes/`, not appended to `app.ts`, is not part
   of the public OpenAPI document, and the OpenAPI drift CI check still passes.
 - Given job bodies, Then they live in `packages/modules` (public barrel) and use Luxon only (no
@@ -182,6 +187,9 @@ packages ship TypeScript source, which Vercel's zero-config functions cannot run
 pdfkit reads its standard fonts and one Unicode table from disk, so both are copied next to that file ([pdfkit,
 Bundling for Node](https://github.com/foliojs/pdfkit/blob/v0.21.0/README.md#bundling-for-node)). Do not swap in
 pdfkit's browser build: until 2026-12-24 it was used, and it never finished an intake PDF with a signature.
+
+sharp reads the client's signature. It is a native library, so it can't go into that one file: the script copies it, with
+the packages it needs, to `node_modules` next to the file.
 
 ## Open items
 

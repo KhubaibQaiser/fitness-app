@@ -13,6 +13,7 @@ import {
   YStack,
   type BadgeTone,
 } from '@gymos/ui';
+import { PlanHiddenHeading } from './plan-hidden-heading';
 
 const TITLE_MAX = 50;
 
@@ -65,6 +66,7 @@ export const PlanTitleHeader = ({
   return (
     <XStack alignItems="flex-start" justifyContent="space-between" gap="3" width="100%">
       <YStack flex={1} gap={2} minWidth={0}>
+        {editing ? <PlanHiddenHeading>{display}</PlanHiddenHeading> : null}
         {editing ? (
           <XStack gap="2-5" alignItems="center" width="100%">
             <Input
@@ -111,6 +113,8 @@ export const PlanTitleHeader = ({
         ) : (
           <XStack gap="2-5" alignItems="center" minWidth={0} flexWrap="wrap">
             <Body
+              role="heading"
+              aria-level={1}
               fontFamily="heading"
               fontWeight="700"
               fontSize={20}
