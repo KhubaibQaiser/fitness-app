@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
   preview: vi.fn(),
   save: vi.fn(),
   refresh: vi.fn(),
+  version: 2,
   profile: null as object | null,
   drift: undefined as object | undefined,
 }));
@@ -55,7 +56,11 @@ vi.mock('../../../packages/app/src/api', () => ({
     refetch: vi.fn(),
   }),
   usePutDietaryHeld: () => ({
-    filed: api.filed,
+    filed: async () => {
+      const profile = { version: api.version, restrictions: (await api.filed()) as unknown };
+      api.profile = profile;
+      return profile;
+    },
     preview: api.preview,
     save: api.save,
     refresh: api.refresh,
@@ -127,6 +132,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   api.profile = { version: 2, restrictions: [PEANUT, OKRA] };
+  api.version = 2;
   api.drift = CLEAR;
   api.filed.mockResolvedValue([PEANUT, OKRA]);
   api.preview.mockResolvedValue(CLEAR);
@@ -259,6 +265,7 @@ describe('the dietary form (S09)', () => {
         await draw();
         await press('Milk');
         await lose();
+        api.version = 3;
         api.filed.mockResolvedValue(isStored ? [PEANUT, OKRA, MILK] : [PEANUT, OKRA]);
         await press('Try again');
         await pass(1000);
@@ -275,6 +282,7 @@ describe('the dietary form (S09)', () => {
         await draw();
         await press('Milk');
         await lose();
+        api.version = 3;
         api.filed.mockResolvedValue(isStored ? [PEANUT, OKRA, MILK] : [PEANUT, OKRA]);
         await press('Egg');
         await press('Save profile');
@@ -289,6 +297,7 @@ describe('the dietary form (S09)', () => {
         await draw();
         await press('Milk');
         await lose();
+        api.version = 3;
         api.filed.mockResolvedValue(isStored ? [PEANUT, OKRA, MILK, entry] : [PEANUT, OKRA, entry]);
         await press('Egg');
         await press('Save profile');
@@ -300,10 +309,114 @@ describe('the dietary form (S09)', () => {
     );
   });
 
+  const CHANGED_WORDS =
+    'The details changed since you opened this form.The form shows the newest ones. Check them, then save again.';
+
+  describe.each<[string, Restriction, string]>([
+    ['severe allergy', { type: 'ALLERGY_SEVERE', code: 'allergen:fish' }, 'Fish'],
+    ['mild allergy', { type: 'ALLERGY_MILD', code: 'allergen:fish', note: 'raw only' }, 'Fish'],
+    ['food rule', { type: 'RELIGIOUS', code: 'religious:halal' }, 'Halal'],
+    ['preferred food', { type: 'PREFERRED', code: 'preferred:f1', note: 'Daal' }, 'Daal'],
+  ])('a %s this coach took off, after a lost save', (_kind, entry, name) => {
+    const isOn = () => button(name)?.getAttribute('aria-pressed') === 'true';
+    const takeOffAndLose = async () => {
+      api.profile = { version: 2, restrictions: [PEANUT, OKRA, entry] };
+      api.filed.mockResolvedValue([PEANUT, OKRA, entry]);
+      await draw();
+      await press(name);
+      await press('Milk');
+      api.filed.mockResolvedValue([PEANUT, OKRA, entry]);
+      await lose();
+      expect(isOn()).toBe(false);
+    };
+
+    it.each([true, false])(
+      'comes back on screen, and nothing is sent, when it is on a newer list (first try stored: %s)',
+      async (isStored) => {
+        await takeOffAndLose();
+        api.version = 4;
+        api.filed.mockResolvedValue([PEANUT, OKRA, ...(isStored ? [MILK] : []), entry]);
+        await press('Try again');
+        await pass(1000);
+        expect(api.save).toHaveBeenCalledOnce();
+        expect(toasts.success).not.toHaveBeenCalled();
+        expect(alertWords()).toBe(CHANGED_WORDS);
+        expect(isOn()).toBe(true);
+        expect(button('Milk')?.getAttribute('aria-pressed')).toBe('true');
+        expect(document.activeElement).toBe(button('Save profile'));
+      },
+    );
+
+    it('stays when the coach then saves the list as shown', async () => {
+      await takeOffAndLose();
+      api.version = 3;
+      api.filed.mockResolvedValue([PEANUT, OKRA, entry]);
+      await press('Try again');
+      await press('Save profile');
+      await pass(1000);
+      expect(api.save).toHaveBeenCalledTimes(2);
+      expect(codes(1)).toEqual(
+        ['allergen:milk', 'allergen:peanut', 'food:okra', entry.code].sort(),
+      );
+    });
+
+    it('goes when the coach takes it off again', async () => {
+      await takeOffAndLose();
+      api.version = 4;
+      api.filed.mockResolvedValue([PEANUT, OKRA, MILK, entry]);
+      await press('Try again');
+      await press(name);
+      await press('Save profile');
+      await pass(1000);
+      expect(api.save).toHaveBeenCalledTimes(2);
+      expect(codes(1)).toEqual(['allergen:milk', 'allergen:peanut', 'food:okra']);
+      expect(toasts.success).toHaveBeenCalledOnce();
+    });
+
+    it('goes with "Try again" when the first try was never stored and nobody saved', async () => {
+      await takeOffAndLose();
+      await press('Try again');
+      await pass(1000);
+      expect(codes(1)).toEqual(['allergen:milk', 'allergen:peanut', 'food:okra']);
+      expect(alertWords()).toBeUndefined();
+      expect(toasts.success).toHaveBeenCalledOnce();
+    });
+
+    it('is not asked about when only the first try moved the version', async () => {
+      await takeOffAndLose();
+      api.version = 3;
+      api.filed.mockResolvedValue([PEANUT, OKRA, MILK]);
+      await press('Try again');
+      await pass(1000);
+      expect(api.save).toHaveBeenCalledOnce();
+      expect(alertWords()).toBeUndefined();
+      expect(toasts.success).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('asks about an allergy put back after a lost save, also when a later try was refused', async () => {
+    await draw();
+    await press('Peanut');
+    await lose();
+    await press('Peanut');
+    api.version = 4;
+    api.save.mockRejectedValueOnce(new ApiError(403, 'FORBIDDEN', 'No'));
+    await press('Milk');
+    await press('Save profile');
+    expect(alertWords()).toContain("The server didn't save it.");
+    await press('Peanut');
+    await press('Save profile');
+    await pass(1000);
+    expect(api.save).toHaveBeenCalledTimes(2);
+    expect(alertWords()).toBe(CHANGED_WORDS);
+    expect(button('Peanut')?.getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('puts an allergy back on the server when the lost save had removed it', async () => {
     await draw();
     await press('Peanut');
     await lose();
+    api.version = 3;
     api.filed.mockResolvedValue([OKRA]);
     await press('Peanut');
     await press('Save profile');
@@ -317,6 +430,7 @@ describe('the dietary form (S09)', () => {
     await press('Peanut');
     await press('Milk');
     await lose();
+    api.version = 3;
     api.filed.mockResolvedValue([OKRA, MILK]);
     await press('Peanut');
     await press('Save profile');
@@ -329,6 +443,7 @@ describe('the dietary form (S09)', () => {
     await draw();
     await press('Milk');
     await lose();
+    api.version = 3;
     api.filed.mockResolvedValue([PEANUT, OKRA, MILK, egg]);
     await press('Milk');
     await press('Save profile');
@@ -343,6 +458,7 @@ describe('the dietary form (S09)', () => {
     api.save.mockRejectedValueOnce(new ApiError(403, 'FORBIDDEN', 'No'));
     await press('Try again');
     expect(alertWords()).toContain("The server didn't save it.");
+    api.version = 3;
     api.filed.mockResolvedValue([OKRA]);
     await press('Peanut');
     await press('Save profile');
