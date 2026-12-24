@@ -294,20 +294,18 @@ describe('POST /v1/auth/password/change', () => {
     const res = await post(route, body, bearer(mine));
     expect(res.status).toBe(500);
     const { requestId } = (await res.json()) as { requestId: string };
-    expect(errorLog.mock.calls).toEqual([
-      [
-        `[${requestId}]`,
+    expect(errorLog.mock.calls).toHaveLength(1);
+    expect(JSON.parse(String(errorLog.mock.calls[0]?.[0]))).toMatchObject({
+      requestId,
+      route,
+      errors: [
         {
-          errors: [
-            {
-              name: 'DrizzleQueryError',
-              query: expect.stringMatching(/^update "users" set "password_hash" = \$1/) as string,
-            },
-            { name: 'error', code: 'P0001', routine: 'exec_stmt_raise' },
-          ],
+          name: 'DrizzleQueryError',
+          query: expect.stringMatching(/^update "users" set "password_hash" = \$1/) as string,
         },
+        { name: 'error', code: 'P0001', routine: 'exec_stmt_raise' },
       ],
-    ]);
+    });
     expect(inspect(errorLog.mock.calls, { depth: Infinity, showHidden: true })).not.toContain(
       'scrypt$',
     );

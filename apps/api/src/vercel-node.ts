@@ -1,5 +1,5 @@
 import { getRequestListener } from '@hono/node-server';
-import { errorForLog } from '@gymos/db';
+import { logApiError } from './log-api-error';
 import { GET } from './vercel';
 
 const describeDatabaseUrl = (raw: string | undefined): string => {
@@ -11,11 +11,11 @@ const describeDatabaseUrl = (raw: string | undefined): string => {
 export default getRequestListener(GET, {
   // A failed cold start (env, database, manifest) must show up in the function logs, not as a bare 500.
   errorHandler: (error) => {
-    console.error(
-      'API request failed',
-      describeDatabaseUrl(process.env.DATABASE_URL),
-      errorForLog(error),
-    );
+    logApiError(error, {
+      source: 'start',
+      status: 500,
+      note: describeDatabaseUrl(process.env.DATABASE_URL),
+    });
     return new Response('Internal Server Error', { status: 500 });
   },
 });
