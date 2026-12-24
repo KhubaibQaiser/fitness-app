@@ -86,6 +86,7 @@ vi.mock('../../api', async () => ({
   useGeneratePlan: () => m.generate,
   useDownloadDietPlanPdf: () => m.pdf,
   useEditPlan: () => m.patch,
+  useRegenerateMeal: () => ({ mutateAsync: vi.fn() }),
   useDiscardPlan: () => m.discard,
 }));
 vi.stubGlobal('document', {

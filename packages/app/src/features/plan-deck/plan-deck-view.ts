@@ -12,6 +12,7 @@ import { daysAgo, formatDate } from '../../lib/format/dates';
 
 export const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
+const MOST_OPTIONS = 3;
 const MEAL_NAME = {
   breakfast: 'Breakfast',
   lunch: 'Lunch',
@@ -46,6 +47,7 @@ export type PlanDeckSheetEdit = {
   mealSlot: PlanItem['mealSlot'];
   option: number;
   letter: string;
+  only: boolean;
   blocked: Readonly<Record<string, string>>;
 };
 
@@ -79,6 +81,7 @@ export type PlanDeckOption = {
   /** Its segment in the meal's option control (17.6): the name, and the problem it carries while hidden. */
   seg: { name: string; alert: 'over' | 'flag' | null };
   mark: { tone: Tone; text: string } | null;
+  rangeWords: string;
   label: string;
   /** The draft's changes in words, read by assistive tech through `aria-describedby`; null with none. */
   changes: string | null;
@@ -88,7 +91,16 @@ export type PlanDeckOption = {
 export type PlanDeckMeal = {
   key: string;
   name: string;
+  aimKcal: string | null;
   options: readonly PlanDeckOption[];
+  add: PlanDeckAdd | null;
+};
+
+export type PlanDeckAdd = {
+  key: string;
+  letter: string;
+  hint: string;
+  sheet: PlanDeckSheet & { edit: PlanDeckSheetEdit };
 };
 
 /** A row of "Versions and how they went" (5.6, v5 17.5): its dates now; its results wait on part 7. */
@@ -335,6 +347,7 @@ export const planDeckView = ({
           alert: mark === null || mark.tone === 'in' ? null : mark.tone === 'off' ? 'over' : 'flag',
         },
         mark,
+        rangeWords: state,
         changes: changeWords.length === 0 ? null : `${changeWords.join('. ')}.`,
         label: `${name}, option ${letter}: ${items.map(foodText).join(', ')}. ${figure} kilocalories, ${state}${changed === 0 || from === null ? '' : `. ${plural(changed, 'change')} from version ${from.version}`}`,
         sheet: {
@@ -373,13 +386,46 @@ export const planDeckView = ({
                 mealSlot: m.slot,
                 option: n,
                 letter,
+                only: optionNos.length < 2,
                 blocked,
               }
             : null,
         },
       };
     });
-    return { key: String(m.mealIndex), name, options };
+    const about = m.about === null ? null : thousands.format(m.about);
+    const aim =
+      about === null ? '' : `${name} should come to about ${about} kcal, give or take ${tol}%.`;
+    const next = Math.max(0, ...optionNos) + 1;
+    const letter = options.length < MOST_OPTIONS ? LETTERS[options.length] : undefined;
+    return {
+      key: String(m.mealIndex),
+      name,
+      aimKcal: about,
+      options,
+      add:
+        !editable || letter === undefined
+          ? null
+          : {
+              key: `${m.mealIndex}.${next}`,
+              letter,
+              hint: `${aim} Either way the option is checked against the client's allergies and rules.`.trim(),
+              sheet: {
+                title: `${name}, option ${letter}`,
+                hint: `Add foods and set the amounts. ${aim}`.trim(),
+                rows: [],
+                total: { tone: 'none', text: 'Not checked', kcal: 0 },
+                edit: {
+                  mealIndex: m.mealIndex,
+                  mealSlot: m.slot,
+                  option: next,
+                  letter,
+                  only: options.length === 0,
+                  blocked,
+                },
+              },
+            },
+    };
   });
 
   const inConflict = [...new Set(conflicts.map((c) => allergenWord(c.allergen)))];

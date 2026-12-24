@@ -24,6 +24,7 @@ export const GdSheet = ({
   open,
   onClose,
   title,
+  titleMark,
   hint,
   closeName,
   initialFocus,
@@ -84,6 +85,7 @@ export const GdSheet = ({
           ref={ref}
           role="dialog"
           aria-modal
+          aria-hidden={!open || undefined}
           aria-labelledby={s.titleId}
           {...(hint === undefined ? {} : { 'aria-describedby': s.hintId })}
           tabIndex={-1}
@@ -96,7 +98,15 @@ export const GdSheet = ({
             padding: phoneLayout ? phone.padding : desktop.padding,
           })}
         >
-          {closeName === undefined ? (
+          {titleMark !== undefined ? (
+            <RnView
+              nativeID={s.titleId}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+            >
+              <Text style={[s.text.title, { color: s.c.ink, flexShrink: 1 }]}>{title}</Text>
+              {titleMark}
+            </RnView>
+          ) : closeName === undefined ? (
             <Text nativeID={s.titleId} style={[s.text.title, { color: s.c.ink }]}>
               {title}
             </Text>

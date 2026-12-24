@@ -17,6 +17,7 @@ import { useAppRouter } from '../shell/use-app-router';
 import { useRoutePrefetch } from '../shell/use-route-prefetch';
 import { planMenuRows, type PlanMenuRow } from './plan-deck-draft';
 import type { PlanMenuPlace } from './plan-deck-menu';
+import { holdPlan } from './plan-deck-options';
 import {
   escapeGoesBack,
   generateHolds,
@@ -25,10 +26,12 @@ import {
   planDeckState,
   planDeckView,
   planSafety,
+  type PlanDeckAdd,
   type PlanDeckMeal,
 } from './plan-deck-view';
 import { usePlanDeckDraft } from './use-plan-deck-draft';
 import { usePlanDeckEdit } from './use-plan-deck-edit';
+import { usePlanDeckOptions } from './use-plan-deck-options';
 
 /** The strip takes the stuck look past this scroll (4: 56 rests, 57 pins). */
 const PIN_AT = 56;
@@ -38,6 +41,8 @@ const STAGE_MS = 900;
 const REASON_MIN = 5;
 const REASON_SHORT = 'Give a reason of at least 5 characters, so the audit log is useful.';
 const PDF_FAILED = "Couldn't prepare the PDF. Try again.";
+
+const NO_MEALS: readonly PlanDeckMeal[] = [];
 
 /** Another overlay (a sheet, the command palette) is open: its own Escape wins. */
 const overlayOpen = (): boolean =>
@@ -69,12 +74,13 @@ export const usePlanDeck = (clientId: string) => {
   const [stuck, setStuck] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [making, setMaking] = useState<(PlanDeckAdd & { planId: string | null }) | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [moreAt, setMoreAt] = useState<PlanMenuPlace>({ top: 0, end: 0 });
   // Each meal's chosen option and the side the last switch came from (17.6, 17.11): kept while the page is open.
-  const [chosen, setChosen] = useState<Readonly<Record<string, { key: string; slide: 'r' | 'l' }>>>(
-    {},
-  );
+  const [chosen, setChosen] = useState<
+    Readonly<Record<string, { key: string; slide: 'r' | 'l' | null }>>
+  >({});
   // A counter keys the live region, so the same words said twice are announced twice.
   const [said, setSaid] = useState({ text: '', n: 0 });
   const setSay = (text: string) => setSaid((p) => ({ text, n: p.n + 1 }));
@@ -93,7 +99,7 @@ export const usePlanDeck = (clientId: string) => {
     refetching: detail.isFetching || plan.isFetching || drift.isFetching || diff.isFetching,
   });
 
-  const state = planDeckState({
+  const next = planDeckState({
     detail,
     planId,
     plan,
@@ -102,6 +108,12 @@ export const usePlanDeck = (clientId: string) => {
     generating: holding,
     generateError: generate.error,
   });
+  const [held, setHeld] = useState<Extract<typeof next, { kind: 'plan' }> | null>(null);
+  const state = holdPlan(held, next, { planId, checking: drift.isFetching || diff.isFetching });
+  const shownNow = state.kind === 'plan' ? state : null;
+  useEffect(() => {
+    if (shownNow !== null) setHeld(shownNow);
+  }, [shownNow?.plan, shownNow?.drift, shownNow?.diff]);
   const view =
     state.kind === 'plan' && detail.data !== undefined
       ? planDeckView({
@@ -250,23 +262,49 @@ export const usePlanDeck = (clientId: string) => {
       : (meal.options[0]?.key ?? '');
   };
 
-  const shown = view?.meals.flatMap((m) => m.options).find((o) => o.key === sheet) ?? null;
+  const fresh = making !== null && making.key === sheet ? making : null;
+  const saved = view?.meals.flatMap((m) => m.options).find((o) => o.key === sheet)?.sheet ?? null;
+  const shown =
+    fresh === null ? saved : saved === null ? fresh.sheet : { ...saved, hint: fresh.sheet.hint };
 
-  const showSheet = (key: string) => {
+  const openSheet = (key: string) => {
     setSheet(key);
     setSheetOpen(true);
   };
+  const pickOption = (mealKey: string, key: string) =>
+    setChosen((c) => ({ ...c, [mealKey]: { key, slide: null } }));
   const edit = usePlanDeckEdit({
     clientId,
     planId,
-    optionKey: shown?.key ?? null,
-    sheet: shown?.sheet ?? null,
+    optionKey: shown === null ? null : sheet,
+    sheet: shown,
+    meal: view?.meals.find((m) => m.key === sheet?.split('.')[0]) ?? null,
     checking: drift.isFetching,
     say: setSay,
+    stale: fresh !== null && making?.planId !== planId,
     reload: retry,
     reopen: (key) => {
-      if (!overlayOpen()) showSheet(key);
+      if (!overlayOpen()) openSheet(key);
     },
+    edited: () => adding.edited(),
+    added: (key) => pickOption(key.split('.')[0] ?? '', key),
+  });
+  const adding = usePlanDeckOptions({
+    clientId,
+    planId,
+    meals: view?.meals ?? NO_MEALS,
+    page: scroller,
+    covered: overlayOpen,
+    say: setSay,
+    notify: edit.notify,
+    refetch: retry,
+    choose: pickOption,
+    bump: edit.bumpAt,
+    build: (add) => {
+      setMaking({ ...add, planId });
+      openSheet(add.key);
+    },
+    leave: () => setSheetOpen(false),
   });
   const sheetShown = sheetOpen && shown !== null;
   const notice = edit.notice === '' || sheetShown ? null : edit.notice;
@@ -312,15 +350,23 @@ export const usePlanDeck = (clientId: string) => {
       },
     },
     sheet: {
-      shown: shown?.sheet ?? null,
+      shown,
+      fresh: fresh !== null,
       open: sheetShown,
-      show: showSheet,
+      show: (key: string) => {
+        setMaking(null);
+        openSheet(key);
+      },
+      remove: () => {
+        if (sheet !== null) adding.remove.show(sheet);
+      },
       close: () => {
         setSheetOpen(false);
         edit.closed();
       },
     },
     edit,
+    adding,
     notice,
     onSay: setSay,
     more: {

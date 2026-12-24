@@ -480,13 +480,16 @@ export const usePublishPlan = (planId: string, clientId: string) => {
   });
 };
 
-export const useRegenerateMeal = (planId: string, clientId: string) => {
+export const useRegenerateMeal = (clientId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ day, mealIndex }: { day: number; mealIndex: number }) =>
+    networkMode: 'always',
+    scope: { id: `plan-edits:${clientId}` },
+    mutationFn: ({ planId, day, mealIndex }: { planId: string; day: number; mealIndex: number }) =>
       api.plans.regenerateMeal(planId, day, mealIndex),
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       const at = data.plan.id;
+      await queryClient.cancelQueries({ queryKey: qk.plan(at), exact: true });
       queryClient.setQueryData(qk.plan(at), data);
       void queryClient.invalidateQueries({ queryKey: qk.planDrift(at) });
       void queryClient.invalidateQueries({ queryKey: qk.planDiff(at) });

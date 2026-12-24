@@ -6,6 +6,7 @@ export type GdSheetProps = {
   onClose: () => void;
   /** Names the dialog. */
   title: string;
+  titleMark?: ReactNode;
   /** A close button beside the title (Tools' guides, 5.11): its accessible name. */
   closeName?: string | undefined;
   /** A line under the title that describes it. */

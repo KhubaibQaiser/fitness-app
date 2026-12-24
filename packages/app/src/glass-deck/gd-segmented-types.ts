@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { GdIconName, GdSegmentedVariant } from '@gymos/ui';
 
 export type GdSegmentedItem = {
@@ -14,6 +15,8 @@ export type GdSegmentedItem = {
   badge?: string | null;
   /** A 12 px `alert` after the label in `over` or `flag`: a problem the item holds while not shown (Plan 17.6). */
   alert?: 'over' | 'flag';
+  mark?: ReactNode;
+  waits?: boolean;
 };
 
 export type GdSegmentedProps = {

@@ -3,6 +3,7 @@
 import { Text, View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GdIcon } from '@gymos/ui';
+import { PlanDeckAddSheet } from './plan-deck-add-sheet';
 import { PlanDeckConfirm } from './plan-deck-confirm';
 import { PlanDeckGround } from './plan-deck-ground';
 import { PlanDeckLive } from './plan-deck-live';
@@ -89,13 +90,29 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
         onKeep={m.draft.discard.keep}
         onAct={m.draft.discard.act}
       />
+      <PlanDeckAddSheet c={m.adding.choice} />
       <PlanDeckOptionSheet
         sheet={m.sheet.shown}
+        fresh={m.sheet.fresh}
         open={m.sheet.open}
         edit={m.edit}
         say={m.say}
         onSay={m.onSay}
+        onRemove={m.sheet.remove}
         onClose={m.sheet.close}
+      />
+      <PlanDeckConfirm
+        open={m.adding.remove.open}
+        title={m.adding.remove.title}
+        line={m.adding.remove.line}
+        error={m.adding.remove.error}
+        busy={m.adding.remove.busy}
+        moved={m.adding.remove.moved}
+        keepLabel="Keep option"
+        actLabel="Remove option"
+        busyLabel="Removing…"
+        onKeep={m.adding.remove.keep}
+        onAct={() => void m.adding.remove.act()}
       />
       <PlanDeckLive say={m.say} />
     </PlanDeckGround>

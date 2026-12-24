@@ -123,8 +123,13 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
                   slide={m.options.slide(meal.key)}
                   onChoose={(key) => m.options.choose(meal, key)}
                   bump={m.edit.bump}
+                  work={m.adding.workOf(meal)}
                   failed={m.edit.failedIn(meal)}
                   onOpen={m.sheet.show}
+                  onAdd={() => m.adding.show(meal.key)}
+                  onAgain={() => m.adding.again(meal.key)}
+                  onSelf={() => m.adding.self(meal.key)}
+                  onUndo={() => void m.adding.undo()}
                 />
               ))}
             </View>

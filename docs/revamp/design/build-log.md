@@ -1202,6 +1202,13 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 5. **Brought up to main on 2026-12-18.** The page moved from `(coach)/(panel)` to `(coach)/(viewport)` (shell v2, O362), with the client gate in the page as the check-in has it (O365); the screen no longer reads the theme mode (ADR-0028 Decision 5.3: dark comes from `html.t_dark`); navigation goes through `useAppRouter`, so it carries its transition type (PR 508).
 6. **Rows to direction A (O401, 2026-12-18).** Each option is a card with one food per line and the amount in its own column; from 1024 the meals stack in one column and a meal's options sit side by side; the option sheet's food names wrap. A draft with a live version marks its changes on the food from `GET /v1/meal-plans/{id}/diff` and is not shown until that read answers. `rows-v1/` is in the PR; `design.md` 3.2, 5.4, 5.5 and 5.8 follow it.
 
+### 2026-12-23, Plan (S06) options: the same review fixes on PR 638 (web)
+
+1. **Adding, undoing and removing an option keep their plan.** If another draft takes over the page, or the option's foods change behind the question, nothing is sent and the dialog says why, with "Close".
+2. **No clear answer means no repeat, for now.** "Remove option" is sent by position, so a repeat could take the next option. The question then only closes, and Undo goes away. A lost "Add option" offers "Check again" in place of "Try again" and "Build it yourself". "Try again" comes back once the Idempotency-Key header is repaired (O502).
+3. **"New meal for this option" keeps "Try again"** after a lost answer, because a repeat still leaves one meal. It no longer says "Nothing was changed."
+4. **A plan changed elsewhere** no longer closes the sheet of an option being built by hand; the line shows in it.
+
 ### 2026-12-23, Plan (S06) editing: fixes from the review of PR 631 (web)
 
 1. **A late failure never replaces what is open.** The option's sheet opens again only when no sheet, menu or dialog is open. The option's card also says which option has a change that was not saved.
@@ -1229,6 +1236,17 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 3. **A blocked food names the real kind of allergy.** The server refuses severe and mild allergies and intolerances alike, so the line reads "a severe allergy", "a mild allergy" or "an intolerance". The file draws only the first.
 4. **Failed saves.** The food's row stays with "Not saved: the connection dropped." and "Try again" (17.7 B's line). A sheet closed before the failure opens again.
 5. **`GdSheet` has a new optional `pinnedFoot` (web).** The foods scroll and the buttons stay at the foot, as the file draws. Other sheets are unchanged; the native sheet ignores it.
+6. **Announcements while a sheet is open.** The page's live region is inert behind the sheet, so it can't speak. The option sheet carries its own (`PlanDeckLive`).
+
+### 2026-12-23, Plan (S06) part 6: adding and removing options (web)
+
+1. **While the planner builds.** The meal's other segments and every other meal's "Add option" are disabled: the server adds one option at a time and the letters depend on it. The file says nothing about either.
+2. **The new option appears once its range check has answered.** Until then the building row stays, so the page never shows an option without its energy or range, and never flashes the loading blocks.
+3. **A lost connection.** The line is 17.7's "Couldn't reach the server. Nothing was added." The plan is also read again, because the answer can be lost after the server did add it; then the option shows and the line goes.
+4. **"New meal for this option"** (5.8) builds in the sheet with the foods locked. New words: "Building a new meal…", "Nothing was changed."
+5. **"Fit the amounts" is not drawn.** It needs an API that does not exist yet.
+6. **A sheet with a dialog over it.** `useGdSheetFocus` read Escape and Tab for both, so Escape closed the two at once. A sheet that another one has made inert now leaves the keys alone. A sheet on its way out is `aria-hidden`, so the page behind it counts as open again and can take focus.
+7. **Shared kit, additive.** `GdSegmented` items take `mark` and `waits`; `GdSheet` takes `titleMark` (web), a chip beside the title.
 
 ### 2026-12-12, instant tab switches, part 3: prefetch of the dock routes
 

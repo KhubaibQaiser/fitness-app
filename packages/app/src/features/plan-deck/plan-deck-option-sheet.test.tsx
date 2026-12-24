@@ -12,16 +12,18 @@ vi.mock('tamagui', () => ({
   ),
   Text: ({ children }: Box) => <span>{children}</span>,
 }));
-vi.mock('@gymos/ui', () => ({ GdIcon: () => null }));
 vi.mock('../../glass-deck/gd-sheet', () => ({
   GdSheet: ({ children }: Box) => <dialog>{children}</dialog>,
 }));
-vi.mock('./plan-deck-food-row', () => ({ PlanDeckFoodRow: () => null }));
+vi.mock('./plan-deck-option-foods', () => ({ PlanDeckOptionFoods: () => null }));
+vi.mock('./plan-deck-option-links', () => ({ PlanDeckOptionLinks: () => null }));
 vi.mock('./plan-deck-food-search', () => ({ PlanDeckFoodSearch: () => null }));
-vi.mock('./plan-deck-adding-row', () => ({ PlanDeckAddingRow: () => null }));
-vi.mock('./plan-deck-count', () => ({ PlanDeckCount: () => null }));
 vi.mock('./use-plan-deck-option-sheet', () => ({
-  usePlanDeckOptionSheet: () => ({ body: { current: null }, done: { current: null } }),
+  usePlanDeckOptionSheet: () => ({
+    body: { current: null },
+    done: { current: null },
+    field: { current: null },
+  }),
 }));
 
 const { PlanDeckOptionSheet } = await import('./plan-deck-option-sheet');
@@ -36,10 +38,12 @@ it('what an edit says is announced inside the sheet: the page behind it is inert
         total: { tone: 'in', text: 'In range', kcal: 882 },
         edit: null,
       }}
+      fresh={false}
       open
       edit={{ pick: null, adding: null } as unknown as PlanDeckEditModel}
       say={{ text: 'Rice 110 g.', n: 1 }}
       onSay={() => undefined}
+      onRemove={() => undefined}
       onClose={() => undefined}
     />,
   );
