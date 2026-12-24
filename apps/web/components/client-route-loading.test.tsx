@@ -49,12 +49,12 @@ const LOADINGS: [string, Loading, string][] = [
   [
     'check-in',
     () => import('../app/(coach)/(viewport)/clients/[clientId]/check-in/loading'),
-    'gd-check',
+    'gd-checkin',
   ],
   [
     'check-ins/[checkInId]',
     () => import('../app/(coach)/(viewport)/clients/[clientId]/check-ins/[checkInId]/loading'),
-    'gd-check',
+    'gd-checkin',
   ],
 ];
 
@@ -114,7 +114,7 @@ describe('the saved check-in loading.tsx', () => {
   it('draws the sky alone in the server render, as a hard load does', async () => {
     const { default: Fallback } = await load();
     const html = renderToString(provide(<Fallback />));
-    expect(html).toContain('gd-check');
+    expect(html).toContain('gd-checkin');
     expect(html).not.toMatch(/class="[^"]*\bvd\b/);
   }, 60_000);
 
@@ -128,7 +128,9 @@ describe('the saved check-in loading.tsx', () => {
       root.render(provide(<Fallback />));
       await Promise.resolve();
     });
-    expect(host.querySelector('.gd-check .vd.sk')).not.toBeNull();
+    expect(host.querySelector('.gd-checkin .vd.sk')).not.toBeNull();
+    expect(ui.gdFormWebCss()).toContain('.gd-check{stroke-dasharray');
+    expect(host.querySelector('.gd-check')).toBeNull();
     act(() => root.unmount());
     host.remove();
   }, 60_000);

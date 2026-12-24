@@ -258,6 +258,7 @@ export type { GdWeighInChartProps } from './glass-deck/gd-weigh-in-chart';
 export type { GdWeighIn, GdChartScale } from './glass-deck/gd-chart-maths';
 export {
   gdChartModelMix,
+  gdPacedChartModel,
   type GdChartDate,
   type GdChartModel,
   type GdPct,
