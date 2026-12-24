@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { sql } from 'drizzle-orm';
 import { type AiConfig } from '@gymos/ai';
-import { schema as s } from '@gymos/db';
+import { errorForLog, schema as s } from '@gymos/db';
 import {
   createEmailSender,
   NoLiveAccountError,
@@ -23,7 +23,6 @@ import { issueAccessToken } from './auth/jwt';
 import { createAuthMiddleware } from './auth/middleware';
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
-import { errorForLog } from './error-log';
 import { type AppContext, type GymosVars } from './http';
 import { ProblemError, problemResponse, validationProblem } from './problems';
 import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
