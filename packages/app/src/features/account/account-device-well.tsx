@@ -55,7 +55,7 @@ export const AccountDeviceWell = ({ m }: { m: AccountDeviceModel }) => {
       {toast.sounds === null ? null : (
         <AccountSettingRow
           name="Sounds"
-          small="A soft tone when a save works or fails."
+          small="A soft tone with every notification."
           items={ON_OFF}
           value={toast.sounds}
           onChange={toast.setSounds}

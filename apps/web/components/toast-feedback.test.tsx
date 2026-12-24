@@ -188,6 +188,7 @@ describe('what a toast does besides showing (ADR-0030)', () => {
 
   it('plays the tone as Sounds goes on, then one per toast by its kind', async () => {
     const toast = await load();
+    expect(document.body.textContent).toContain('A soft tone with every notification.');
     await pick('Sounds', 'On');
     expect(tones).toEqual([660]);
     await show(() => toast.error('Failed.'));
