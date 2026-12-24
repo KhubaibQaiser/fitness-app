@@ -4,7 +4,7 @@ import { formatRestrictionLabel, macroEnergyShares } from '@gymos/core/nutrition
 import { daysAgo, formatDate } from '../../lib/format/dates';
 
 const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const LETTERS = ['A', 'B', 'C'] as const;
+const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
 const MEAL_NAME = {
   breakfast: 'Breakfast',
   lunch: 'Lunch',

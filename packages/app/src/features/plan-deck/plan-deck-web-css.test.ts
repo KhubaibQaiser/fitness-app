@@ -11,6 +11,14 @@ vi.mock('@gymos/ui', () => ({
 const { planDeckWebCss } = await import('./plan-deck-web-css');
 
 describe('the Plan web CSS', () => {
+  it('option tabs scroll sideways edge to edge in the card, with room for the 44 px touch size (17.6, B19)', () => {
+    const css = planDeckWebCss();
+    const rule = /\.gd-pl \.tabs\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toContain('overflow-x:auto;');
+    expect(rule).toContain('margin:-10px -16px;padding:10px 16px;');
+    expect(rule).toContain('max-width:calc(100% + 32px);');
+    expect(css).toContain('.gd-pl.rm .tabs{scroll-behavior:auto;}');
+  });
   it('reduced motion hides the outgoing stage word instead of leaving it on top (7.10)', () => {
     expect(planDeckWebCss()).toContain('.gd-pl.rm .roll .r-out{display:none;}');
   });
