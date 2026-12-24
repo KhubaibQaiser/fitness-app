@@ -3,14 +3,12 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import type { View } from 'react-native';
-import { useGlassDeckMode } from '@gymos/ui';
 import { publicConfigQueryOptions } from '../../../api';
 import { HumanCheckError } from './human-check-error';
 import { askTurnstile, type HumanAction, type HumanCheckSize } from './turnstile';
 
 export const useHumanCheck = (onNeeded: () => void) => {
   const queryClient = useQueryClient();
-  const theme = useGlassDeckMode();
   const slot = useRef<ComponentRef<typeof View>>(null);
   const asked = useRef<AbortController | null>(null);
   const [shown, setShown] = useState<HumanCheckSize | null>(null);
@@ -28,7 +26,6 @@ export const useHumanCheck = (onNeeded: () => void) => {
       host,
       siteKey: turnstileSiteKey,
       action,
-      theme,
       signal: current.signal,
       onShown: (size) => {
         if (asked.current !== current) return;

@@ -25,7 +25,6 @@ const start = async (width = 334, signal = new AbortController().signal) => {
     host,
     siteKey: 'site-key',
     action: 'signup',
-    theme: 'dark',
     onShown,
     signal,
   });
@@ -48,6 +47,7 @@ beforeEach(() => {
   remove.mockReset();
   onShown.mockReset();
   vi.stubGlobal('document', {
+    documentElement: { dataset: { theme: 'dark' } },
     createElement: () => {
       const script = { src: '', remove: vi.fn() };
       scripts.push(script);

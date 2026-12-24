@@ -53,14 +53,12 @@ export const askTurnstile = async ({
   host,
   siteKey,
   action,
-  theme,
   onShown,
   signal,
 }: {
   host: HTMLElement;
   siteKey: string;
   action: HumanAction;
-  theme: 'light' | 'dark';
   onShown: (size: HumanCheckSize | null) => void;
   signal: AbortSignal;
 }): Promise<string> => {
@@ -84,7 +82,7 @@ export const askTurnstile = async ({
           const widget = turnstile.render(host, {
             sitekey: siteKey,
             action,
-            theme,
+            theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
             size,
             appearance: 'interaction-only',
             retry: 'never',
