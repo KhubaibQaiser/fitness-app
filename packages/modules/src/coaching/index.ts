@@ -7,6 +7,7 @@ export * from './goals';
 export * from './intake-drafts';
 export { cleanNoteHtml, NOTE_BODY_MAX } from '../shared/clean-html';
 export * from './notes';
+export * from './plan-results';
 export * from './progress';
 export * from './roster';
 export * from './today';
