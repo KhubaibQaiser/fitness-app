@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-copy="${1:?usage: restore.sh <copy.dump.age> <private-key-file>}"
-key="${2:?usage: restore.sh <copy.dump.age> <private-key-file>}"
+usage='usage: restore.sh <copy.dump.age> <private-key-file> <sha256 from the run log>'
+copy="${1:?$usage}"
+key="${2:?$usage}"
+sha256="${3:?$usage}"
 : "${PGHOST:?}" "${PGUSER:?}" "${PGPASSWORD:?}" "${PGDATABASE:?}"
+
+if [[ "$(shasum -a 256 < "$copy" | cut -d ' ' -f 1)" != "$sha256" ]]; then
+  echo "$copy is not the file the backup run stored: its sha256 differs" >&2
+  exit 1
+fi
 
 tables=$(psql -XAt --set=ON_ERROR_STOP=1 --command="SELECT count(*) FROM pg_catalog.pg_class c
   JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace

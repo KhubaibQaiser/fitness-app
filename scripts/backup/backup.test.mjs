@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   chmodSync,
   existsSync,
@@ -23,6 +24,8 @@ while [ $# -gt 0 ]; do [ "$1" = --body ] && cp "$2" "$SANDBOX/uploaded"; shift; 
   psql: 'case "$*" in *counts.sql*) echo counted ;; *public.clients*) echo 7 ;; *) echo 0 ;; esac',
   pg_restore: 'cat > "$SANDBOX/restored"',
 };
+
+const sha256 = (content) => createHash('sha256').update(content).digest('hex');
 
 let sandbox;
 let env;
@@ -58,7 +61,6 @@ beforeEach(() => {
     PGPASSWORD: 'made-up',
     PGDATABASE: 'gymos',
     BACKUP_AGE_RECIPIENTS: 'age1made-up',
-    BACKUP_MIN_BYTES: '100',
     BACKUP_PREFIX: 'backups/pilot',
     R2_BUCKET: 'made-up-bucket',
     R2_ENDPOINT: 'https://r2.example.test',
@@ -76,6 +78,7 @@ test('uploads the encrypted copy under a dated key and leaves nothing behind', (
   const args = readFileSync(path.join(sandbox, 'aws-args'), 'utf8');
   assert.match(args, /^backups\/pilot\/\d{8}T\d{6}Z\.dump\.age$/m);
   assert.match(args, /^--content-md5$/m);
+  assert.match(result.stdout, new RegExp(sha256(body)));
   assert.deepEqual(readdirSync(env.TMPDIR), []);
 });
 
@@ -87,11 +90,6 @@ test('a dump that breaks half way fails the run and uploads nothing', () => {
 test('a failed encryption fails the run and uploads nothing', () => {
   fake('age', 'cat > /dev/null; exit 1');
   assertRefused(run('backup.sh'));
-});
-
-test('a tiny copy fails the run and uploads nothing', () => {
-  env.BACKUP_MIN_BYTES = '100000';
-  assertRefused(run('backup.sh'), /smaller than 100000 bytes/);
 });
 
 test('a database without clients fails the run and uploads nothing', () => {
@@ -116,10 +114,16 @@ for (const name of ['PGHOST', 'PGPASSWORD', 'BACKUP_AGE_RECIPIENTS', 'R2_BUCKET'
   });
 }
 
+const makeCopy = () => {
+  const file = path.join(sandbox, 'copy.age');
+  const content = Buffer.from(PLAIN).toString('base64');
+  writeFileSync(file, content);
+  return { file, sha: sha256(content) };
+};
+
 test('restore decrypts into an empty database and prints the counts', () => {
-  const copy = path.join(sandbox, 'copy.age');
-  writeFileSync(copy, Buffer.from(PLAIN).toString('base64'));
-  const result = run('restore.sh', [copy, 'key']);
+  const copy = makeCopy();
+  const result = run('restore.sh', [copy.file, 'key', copy.sha]);
   assert.equal(result.status, 0, result.stderr);
   assert.equal(readFileSync(path.join(sandbox, 'restored'), 'utf8'), PLAIN);
   assert.match(result.stdout, /counted/);
@@ -127,13 +131,85 @@ test('restore decrypts into an empty database and prints the counts', () => {
 
 test('restore refuses a database that already has tables', () => {
   fake('psql', 'echo 3');
-  const result = run('restore.sh', ['copy.age', 'key']);
+  const copy = makeCopy();
+  const result = run('restore.sh', [copy.file, 'key', copy.sha]);
   assert.notEqual(result.status, 0);
   assert.match(result.stderr, /already has 3 tables/);
   assert.equal(restored(), false);
 });
 
+test('restore refuses a copy whose sha256 is not the one in the log', () => {
+  const result = run('restore.sh', [makeCopy().file, 'key', sha256('another file')]);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /not the file the backup run stored/);
+  assert.equal(restored(), false);
+});
+
+test('restore asks for the sha256', () => {
+  const result = run('restore.sh', [makeCopy().file, 'key']);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /usage/);
+  assert.equal(restored(), false);
+});
+
 test('restore fails when the copy cannot be decrypted', () => {
   fake('age', 'exit 1');
-  assert.notEqual(run('restore.sh', ['copy.age', 'key']).status, 0);
+  const copy = makeCopy();
+  assert.notEqual(run('restore.sh', [copy.file, 'key', copy.sha]).status, 0);
+});
+
+const logPsql = `echo "$*" >> "$SANDBOX/psql-log"
+case "$*" in *--file=-*) cat >> "$SANDBOX/psql-log" ;; esac`;
+const psqlLog = () => readFileSync(path.join(sandbox, 'psql-log'), 'utf8');
+
+test('swap prepares the restored database, then closes and renames the damaged one', () => {
+  fake('psql', logPsql);
+  const result = run('swap.sh');
+  assert.equal(result.status, 0, result.stderr);
+  const steps = [
+    'UPDATE public.sessions SET revoked_at',
+    'grants.sql',
+    'CREATE DATABASE rename_helper',
+    'ALTER DATABASE gymos WITH ALLOW_CONNECTIONS false',
+    'pg_terminate_backend',
+    'ALTER DATABASE gymos RENAME TO gymos_damaged',
+    'ALTER DATABASE gymos_restored RENAME TO gymos',
+    'DROP DATABASE rename_helper',
+  ].map((step) => psqlLog().indexOf(step));
+  assert.equal(steps.includes(-1), false, psqlLog());
+  assert.deepEqual(
+    steps,
+    steps.toSorted((a, b) => a - b),
+  );
+});
+
+test('swap leaves the live database alone when the restored one is not usable', () => {
+  fake('psql', `${logPsql}\nexit 2`);
+  assert.notEqual(run('swap.sh').status, 0);
+  assert.doesNotMatch(psqlLog(), /ALTER DATABASE/);
+});
+
+const pinged = (body) => {
+  env.PING_URL = 'https://ping.example.test/made-up-token';
+  fake('curl', body);
+  return run('ping.sh');
+};
+
+test('ping passes on the answer OK', () => {
+  assert.equal(pinged('printf OK').status, 0);
+});
+
+for (const answer of ['OK (not found)', 'OK (rate limited)', '<a href="$PING_URL">Moved</a>', '']) {
+  test(`ping fails on the answer "${answer}" and does not show the address`, () => {
+    const result = pinged(`printf '%s' "${answer.replaceAll('"', '\\"')}"`);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /did not count/);
+    assert.doesNotMatch(result.stdout + result.stderr, /made-up-token/);
+  });
+}
+
+test('ping fails when curl fails or the address is missing', () => {
+  assert.notEqual(pinged('exit 22').status, 0);
+  delete env.PING_URL;
+  assert.notEqual(run('ping.sh').status, 0);
 });

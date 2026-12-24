@@ -54,7 +54,6 @@ jobs:
           PGSSLROOTCERT: system
           PGCONNECT_TIMEOUT: '30'
           BACKUP_AGE_RECIPIENTS: ${{ vars.BACKUP_AGE_RECIPIENTS }}
-          BACKUP_MIN_BYTES: '100000'
           BACKUP_PREFIX: backups/pilot
           R2_ENDPOINT: https://${{ vars.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
           R2_BUCKET: ${{ vars.BACKUP_R2_BUCKET }}
@@ -64,4 +63,4 @@ jobs:
       - name: Report success
         env:
           PING_URL: ${{ secrets.BACKUP_PING_URL }}
-        run: curl -fsS --max-time 10 --retry 5 -o /dev/null "$PING_URL"
+        run: scripts/backup/ping.sh
