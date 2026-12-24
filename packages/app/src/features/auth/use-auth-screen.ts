@@ -45,7 +45,8 @@ import {
   authRoutedDispatch,
 } from './auth-route';
 import { AUTH, authTop } from './auth-spec';
-import { createAuthStore, initialAuthState } from './auth-state';
+import { authFirstEmpty, createAuthStore, initialAuthState } from './auth-state';
+import { keepRememberedEmail, readRememberedEmail } from './remember-email/remembered-email';
 import { useAuthFit } from './use-auth-fit';
 import { useAuthFormElement } from './use-auth-form-element';
 import { useAuthHandoff } from './use-auth-handoff';
@@ -66,7 +67,9 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
   const load = useAuthLoad(look.reduced);
   const mounted = load.phase !== null;
   const { isUnconfirmed } = useLoginNotice(mounted);
-  const [store] = useState(() => createAuthStore(initialAuthState(route, isUnconfirmed)));
+  const [store] = useState(() =>
+    createAuthStore(initialAuthState(route, isUnconfirmed, readRememberedEmail())),
+  );
   const [prerendered] = useState(() => initialAuthState(route));
   const state = useSyncExternalStore(store.subscribe, store.get, () => prerendered);
   const { dispatch } = store;
@@ -125,7 +128,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
   useLayoutEffect(() => {
     if (!ready) return;
     authFormArrive(fit.form.current, reduced);
-    const first = AUTH_FIELDS[state.view][0];
+    const first = authFirstEmpty(state.view, state.values);
     if (authPointerFine() && first !== undefined) inputs.current[first]?.focus();
     // Only when the form first arrives.
   }, [ready]);
@@ -196,6 +199,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     guard: answers.take,
     pointerFine: authPointerFine,
     wait,
+    rememberEmail: keepRememberedEmail,
     clearSession: () => setSessionPresence(false),
     // Web: the session and Today's route begin with the answer, so Today loads while the check draws
     // (O200), and after the hold the panel is handed to it (7.9). Native: the session begins after the hold.
@@ -232,6 +236,13 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     const next = to === 'details' ? 'signup' : to;
     dispatch({ type: 'go', view: next, fine: authPointerFine(), keep: to === 'details' });
     ask(authBase(next));
+  };
+
+  const remember = (on: boolean) => dispatch({ type: 'remember', on });
+  const forgetEmail = () => {
+    if (store.get().phase !== 'idle') return;
+    keepRememberedEmail('');
+    dispatch({ type: 'forgetEmail' });
   };
 
   const shared = (field: AuthField) => ({
@@ -285,6 +296,8 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     waitingLabel: AUTH_BUTTON[state.view].waiting,
     submit,
     go,
+    remember,
+    forgetEmail,
     field,
     code,
   };
