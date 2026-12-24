@@ -17,6 +17,7 @@ import {
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
 import { dietaryPreviewResponse, planDriftResponse } from '../src/schemas';
+import { SIGNATURE_PNG } from './signature-png';
 
 /** Actions `can` refuses whatever the role, so a test can take away one grant at a time. */
 const denied = vi.hoisted(() => new Set<string>());
@@ -657,7 +658,7 @@ describe('a food rule code the server does not know', () => {
         sex: 'F',
         heightCm: 165,
         activityLevel: 1.55,
-        intake: { signaturePngBase64: 'A'.repeat(60), signedAt: new Date().toISOString() },
+        intake: { signaturePngBase64: SIGNATURE_PNG, signedAt: new Date().toISOString() },
       },
       vitals: { weightKg: 70 },
       goal: { preset: 'LOSE', rate: 'STANDARD', startWeightKg: 70, targetWeightKg: 65 },
