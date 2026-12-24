@@ -73,6 +73,7 @@ export const useSaveMealInstructions = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (text: string) => api.me.mealInstructions.put(text),
+    onMutate: () => queryClient.cancelQueries({ queryKey: qk.mealInstructions }),
     onSuccess: (data) => {
       queryClient.setQueryData(qk.mealInstructions, { instructions: data.instructions });
     },

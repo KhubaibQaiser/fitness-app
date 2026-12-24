@@ -229,6 +229,28 @@ describe('meal instructions with suspense (native route)', () => {
     expect(field().props.value).toBe('First and more');
   });
 
+  it('a read that started before a save and answers after it does not bring the old text back', async () => {
+    get.mockReset();
+    let answerRead: (value: { instructions: CoachMealInstructions }) => void = () => undefined;
+    get.mockReturnValue(new Promise((resolve) => (answerRead = resolve)));
+    put.mockResolvedValue(savedAnswer('New words'));
+    const client = newClient();
+    client.setQueryData(qk.mealInstructions, { instructions: saved(1, 'Old') }, { updatedAt: 0 });
+    await open(client);
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(1));
+
+    await fireEvent.changeText(field(), 'New words');
+    await fireEvent.press(saveButton());
+    await screen.findByText('Saved');
+    await act(() => answerRead({ instructions: saved(1, 'Old') }));
+    await settle();
+
+    expect(field().props.value).toBe('New words');
+    expect(client.getQueryData(qk.mealInstructions)).toMatchObject({
+      instructions: { version: 2, richText: 'New words' },
+    });
+  });
+
   const NOTICE = 'A newer saved version exists. Saving will replace it.';
   // React Native's Jest preset already mocks this and keeps earlier tests' calls.
   const announce = () => {
