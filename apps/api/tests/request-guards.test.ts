@@ -134,6 +134,15 @@ describe('the size of a request without sign-in', () => {
     },
   );
 
+  it('is checked before a null character is looked for', async () => {
+    const res = await app.request('/v1/auth/login', {
+      method: 'POST',
+      headers: JSON_TYPE,
+      body: JSON.stringify({ email: `\u0000${'x'.repeat(LIMIT)}` }),
+    });
+    expect(res.status).toBe(413);
+  });
+
   it('is decided from the stated length, before the body is read', async () => {
     const pull = vi.fn();
     const init = {

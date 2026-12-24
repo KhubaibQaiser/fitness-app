@@ -2,17 +2,31 @@ import { createHash } from 'node:crypto';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { and, eq, sql } from 'drizzle-orm';
 import { bodyLimit } from 'hono/body-limit';
+import { HTTPException } from 'hono/http-exception';
 import { type AiConfig } from '@gymos/ai';
 import { errorForLog, schema as s } from '@gymos/db';
-import { createEmailSender, resolvePrincipal, type Principal } from '@gymos/modules/identity';
+import {
+  createEmailSender,
+  NoLiveAccountError,
+  resolvePrincipal,
+  revokeAllSessionsForUser,
+  type Principal,
+} from '@gymos/modules/identity';
 import { getManifestForOrg } from '@gymos/modules/tenancy';
 import { type AppDeps } from './app-deps';
-import { setAccessCookie, setHintCookie, setRefreshCookie, wantsBodyTokens } from './auth-cookies';
+import {
+  clearAuthCookies,
+  setAccessCookie,
+  setHintCookie,
+  setRefreshCookie,
+  wantsBodyTokens,
+} from './auth-cookies';
 import { issueAccessToken } from './auth/jwt';
 import { createAuthMiddleware, PUBLIC_PATHS } from './auth/middleware';
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
 import { type AppContext, type GymosVars } from './http';
+import { refuseNullCharacters } from './null-characters';
 import { ProblemError, problemResponse, validationProblem } from './problems';
 import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
 import { asCoach, authorize, authorizeClient, requireCoachId } from './rbac-http';
@@ -113,7 +127,12 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     c.header('x-content-type-options', 'nosniff');
   });
 
-  app.onError((error, c) => {
+  app.onError(async (error, c) => {
+    if (error instanceof NoLiveAccountError) {
+      await revokeAllSessionsForUser(db, error.userId);
+      if (c.req.path === '/v1/auth/refresh') clearAuthCookies(c);
+      return problemResponse(c, 401, 'AUTH_REQUIRED', 'Session expired. Please sign in again');
+    }
     if (error instanceof ProblemError) {
       return problemResponse(
         c,
@@ -125,9 +144,17 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
         error.errors,
       );
     }
+    if (error instanceof HTTPException && error.status === 400) {
+      return problemResponse(c, 400, 'MALFORMED_BODY', 'The request body could not be read');
+    }
+    if (error instanceof HTTPException && error.status === 415) {
+      return problemResponse(c, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Send the request body as JSON');
+    }
     console.error(`[${c.get('requestId')}]`, errorForLog(error));
     return problemResponse(c, 500, 'INTERNAL', 'Something went wrong on our side');
   });
+
+  app.notFound((c) => problemResponse(c, 404, 'NOT_FOUND', 'Not found'));
 
   app.get('/health/live', (c) => c.json({ status: 'live' }));
 
@@ -206,12 +233,14 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     maxSize: PUBLIC_BODY_LIMIT_BYTES,
     onError: (c) => problemResponse(c, 413, 'BODY_TOO_LARGE', 'The request is too large'),
   });
-  for (const publicPath of PUBLIC_PATHS) app.use(publicPath, limitBody);
+  for (const publicPath of PUBLIC_PATHS) app.use(publicPath, limitBody, refuseNullCharacters);
 
   registerConfigRoutes(app, bind);
   registerAuthRoutes(app, bind);
 
   app.use('/v1/*', createAuthMiddleware(db, env));
+
+  app.use('/v1/*', refuseNullCharacters);
 
   registerPasswordRoutes(app, bind);
 
