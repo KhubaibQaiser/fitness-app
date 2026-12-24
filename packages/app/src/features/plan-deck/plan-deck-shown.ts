@@ -8,3 +8,5 @@ export const shownOption = (
   items
     .filter((i) => i.mealIndex === mealIndex && i.day === option)
     .map(({ id, foodId }) => ({ id, foodId }));
+
+export type OwnChange = (foods: ShownFood[]) => ShownFood[];

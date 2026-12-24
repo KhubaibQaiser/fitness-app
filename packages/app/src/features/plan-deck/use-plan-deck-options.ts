@@ -5,8 +5,8 @@ import type { PlanItem, ShownFood } from '@gymos/contracts';
 import { useEditPlan } from '../../api';
 import { draftSaveFailure, PLAN_MOVED, unanswered } from './plan-deck-draft';
 import { buildFailure, newestOption, optionCount, removeWords } from './plan-deck-options';
-import { shownOption } from './plan-deck-shown';
-import { isNetworkError, type PlanDeckMeal, type PlanDeckOption } from './plan-deck-view';
+import { shownOption, type OwnChange } from './plan-deck-shown';
+import { isNetworkError, type PlanDeckMeal } from './plan-deck-view';
 
 type Building = { planId: string; mealKey: string; letter: string; key: string | null };
 type Failed = { planId: string; mealKey: string; letter: string; line: string; lost: boolean };
@@ -26,7 +26,6 @@ const NOT_ASKED = {
   planId: '',
   mealKey: '',
   key: '',
-  foods: '',
   shown: [] as ShownFood[],
   title: '',
   line: '',
@@ -36,8 +35,7 @@ const NOT_ASKED = {
   moved: false,
 };
 
-const foodsOf = (o: PlanDeckOption | undefined): string =>
-  o?.sheet.rows.map((r) => r.id).join(' ') ?? '';
+const idsOf = (foods: readonly ShownFood[]): string => foods.map((f) => f.id).join(' ');
 
 const unsureRemove = (cause: unknown): string =>
   `${isNetworkError(cause) ? 'The connection dropped' : 'Something went wrong'}, so this may not be removed. Check the meal before you try again.`;
@@ -47,6 +45,7 @@ export const usePlanDeckOptions = ({
   planId,
   meals,
   items,
+  outdated,
   page,
   covered,
   say,
@@ -61,6 +60,7 @@ export const usePlanDeckOptions = ({
   planId: string | null;
   meals: readonly PlanDeckMeal[];
   items: readonly PlanItem[];
+  outdated: boolean;
   page: RefObject<HTMLElement | null>;
   covered: () => boolean;
   say: (text: string) => void;
@@ -193,7 +193,7 @@ export const usePlanDeckOptions = ({
         meal.add === null || building?.mealKey === meal.key || failedNow?.mealKey === meal.key
           ? null
           : meal.add.letter,
-      held: building !== null,
+      held: building !== null || outdated,
       building: building?.mealKey === meal.key ? building : null,
       failed:
         failedNow?.mealKey === meal.key && failedNow.letter === meal.add?.letter ? failedNow : null,
@@ -203,6 +203,7 @@ export const usePlanDeckOptions = ({
           : null,
     }),
     edited: () => setUndo(null),
+    confirmed: (own: OwnChange) => setAsk((a) => ({ ...a, shown: own(a.shown) })),
     hide: () => {
       focusAt.current = null;
       setChoice((c) => ({ ...c, open: false }));
@@ -211,7 +212,7 @@ export const usePlanDeckOptions = ({
       if (!ask.busy) setAsk((a) => ({ ...a, open: false }));
     },
     show: (mealKey: string) => {
-      if (building !== null) return;
+      if (building !== null || outdated) return;
       setUndo(null);
       notify('');
       setChoice({ open: true, mealKey });
@@ -280,7 +281,6 @@ export const usePlanDeckOptions = ({
           planId,
           mealKey: meal.key,
           key,
-          foods: foodsOf(option),
           shown: shownOption(items, edit),
           ...removeWords(meal, key),
         });
@@ -303,7 +303,7 @@ export const usePlanDeckOptions = ({
           meal === null ||
           option === null ||
           ask.planId !== planId ||
-          foodsOf(meal.options[at]) !== ask.foods
+          idsOf(shownOption(items, option)) !== idsOf(ask.shown)
         ) {
           setAsk((a) => ({ ...a, moved: true, error: PLAN_MOVED }));
           return;

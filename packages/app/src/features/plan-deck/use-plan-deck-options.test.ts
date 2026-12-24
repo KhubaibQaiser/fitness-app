@@ -67,14 +67,18 @@ const spies = {
 };
 let meal = lunch(2);
 let food = 'rice';
-const itemsNow = () =>
-  meal.options.map((o, i) => ({
+let extra: PlanItem[] = [];
+const itemsNow = () => [
+  ...(meal.options.map((o, i) => ({
     id: o.sheet.rows[0]?.id,
     foodId: food,
     mealIndex: 1,
     day: i + 1,
-  })) as unknown as PlanItem[];
+  })) as unknown as PlanItem[]),
+  ...extra,
+];
 let planId = 'p1';
+let outdated = false;
 const segment = { focus: vi.fn() };
 const page = { querySelector: vi.fn(() => segment) };
 const hook = () => {
@@ -84,6 +88,7 @@ const hook = () => {
       planId,
       meals: [meal],
       items: itemsNow(),
+      outdated,
       page: { current: page as unknown as HTMLElement },
       covered: () => false,
       ...spies,
@@ -109,7 +114,9 @@ beforeEach(() => {
   m.sent.length = 0;
   meal = lunch(2);
   food = 'rice';
+  extra = [];
   planId = 'p1';
+  outdated = false;
   segment.focus.mockClear();
   for (const spy of Object.values(spies)) spy.mockClear();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -277,6 +284,21 @@ describe('removing an option (17.8)', () => {
   it('sends the foods the option had when the question opened (KHU-103)', () => {
     hook().remove.show('1.2');
     food = 'egg';
+    void hook().remove.act();
+    expect(last().ops).toMatchObject([{ shown: [{ id: '2-1', foodId: 'rice' }] }]);
+  });
+  it('an open question counts the coach’s own swap once it is known to be saved', () => {
+    hook().remove.show('1.2');
+    food = 'egg';
+    hook().confirmed((foods) => foods.map((f) => ({ ...f, foodId: 'egg' })));
+    void hook().remove.act();
+    expect(last().ops).toMatchObject([{ shown: [{ id: '2-1', foodId: 'egg' }] }]);
+  });
+  it('an open question counts a food the coach removed, too', () => {
+    extra = [{ id: 'x', foodId: 'x', mealIndex: 1, day: 2 } as unknown as PlanItem];
+    hook().remove.show('1.2');
+    extra = [];
+    hook().confirmed((foods) => foods.filter((f) => f.id !== 'x'));
     void hook().remove.act();
     expect(last().ops).toMatchObject([{ shown: [{ id: '2-1', foodId: 'rice' }] }]);
   });

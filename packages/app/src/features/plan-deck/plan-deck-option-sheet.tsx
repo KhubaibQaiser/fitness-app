@@ -105,7 +105,7 @@ export const PlanDeckOptionSheet = ({
                 <button
                   type="button"
                   className="act danger"
-                  aria-disabled={edit.reshaping || undefined}
+                  aria-disabled={edit.waits || undefined}
                   onClick={onRemove}
                 >
                   Remove option

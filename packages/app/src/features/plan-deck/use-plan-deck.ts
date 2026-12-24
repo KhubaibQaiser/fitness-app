@@ -138,6 +138,7 @@ export const usePlanDeck = (clientId: string) => {
   const stale = stamp.page === null && next.kind === 'error' && state.kind === 'plan';
   const client = stamp.page?.detail ?? detail.data;
   const shownNow = state.kind === 'plan' ? state : null;
+  const outdated = shownNow !== null && shownNow.plan !== plan.data;
   useEffect(() => {
     if (shownNow !== null) setHeld(shownNow);
   }, [shownNow?.plan, shownNow?.drift, shownNow?.diff]);
@@ -327,18 +328,21 @@ export const usePlanDeck = (clientId: string) => {
     checking: drift.isFetching,
     say: setSay,
     stale: fresh !== null && making?.planId !== planId,
+    outdated,
     reload: retry,
     reopen: (key) => {
       if (!overlayOpen()) openSheet(key);
     },
     edited: () => adding.edited(),
+    confirmed: (own) => adding.confirmed(own),
     added: (key) => pickOption(key.split('.')[0] ?? '', key),
   });
   const adding = usePlanDeckOptions({
     clientId,
     planId,
     meals: view?.meals ?? NO_MEALS,
-    items: plan.data?.items ?? NO_ITEMS,
+    items: shownNow?.plan.items ?? NO_ITEMS,
+    outdated,
     page: scroller,
     covered: overlayOpen,
     say: setSay,
@@ -481,7 +485,7 @@ export const usePlanDeck = (clientId: string) => {
         openSheet(key);
       },
       remove: () => {
-        if (sheet !== null && !edit.reshaping) adding.remove.show(sheet);
+        if (sheet !== null && !edit.waits) adding.remove.show(sheet);
       },
       close: () => {
         setSheetOpen(false);

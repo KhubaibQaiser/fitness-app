@@ -364,6 +364,76 @@ describe('usePlanDeck: the option tabs (17.6)', () => {
   });
 });
 
+describe('usePlanDeck: an option acted on is the one on screen (KHU-103)', () => {
+  const option = (day: number, id: string) =>
+    ({ ...filled.items[0], id, day, foodId: `f-${id}` }) as PlanWithItems['items'][number];
+  const drift3 = driftOf(
+    [1, 2, 3].map((n) => ({ ...freshDrift.options[0], option: n })) as PlanDrift['options'],
+  );
+  const firstGone = planOf([option(1, 'b'), option(2, 'c')]);
+  const opened = (key: string) => {
+    m.plan = q(planOf([option(1, 'a'), option(2, 'b'), option(3, 'c')]));
+    m.drift = q(drift3);
+    hook();
+    commit();
+    hook().sheet.show(key);
+  };
+  const press = () => {
+    hook().edit.startAdd();
+    hook().edit.newMeal();
+    hook().sheet.remove();
+    return hook();
+  };
+  it('waits while the page still draws the plan from before', () => {
+    opened('0.2');
+    m.plan = q(firstGone);
+    m.drift = q(drift3, { isFetching: true });
+    const h = press();
+    expect(h.sheet.shown?.rows[0]?.id).toBe('b');
+    expect(h.edit).toMatchObject({ waits: true, pick: null, renew: null });
+    expect(h.adding.remove.open).toBe(false);
+    const meal = h.view?.meals[0];
+    if (meal === undefined) throw new Error('no meal');
+    expect(h.adding.workOf(meal).held).toBe(true);
+    h.adding.show(meal.key);
+    expect(hook().adding.choice.open).toBe(false);
+  });
+  it('works again once the new plan is drawn', () => {
+    opened('0.2');
+    m.plan = q(firstGone);
+    m.drift = q(drift3, { isFetching: true });
+    hook();
+    m.drift = q(drift3);
+    expect(hook().edit.waits).toBe(false);
+    hook().edit.startAdd();
+    expect(hook().edit.pick?.to.shown).toEqual([{ id: 'c', foodId: 'f-c' }]);
+  });
+  it('a range check that is late for the plan on screen holds nothing back', () => {
+    opened('0.2');
+    m.drift = q(drift3, { isFetching: true });
+    expect(hook().edit.waits).toBe(false);
+  });
+  it('an option being built by hand takes its next food meanwhile', () => {
+    m.plan = q(planOf([option(1, 'a')]));
+    m.drift = q(freshDrift);
+    hook();
+    commit();
+    hook().adding.show('0');
+    hook().adding.choice.self();
+    m.plan = q(planOf([option(1, 'a'), option(2, 'new')]));
+    m.drift = q(freshDrift, { isFetching: true });
+    m.patch.mutateAsync.mockReturnValue(new Promise(() => undefined));
+    expect(hook().sheet).toMatchObject({ fresh: true, open: true });
+    hook().edit.choose({ id: 'f9', name: 'egg', unit: filled.items[0]?.unit } as never);
+    expect(m.patch.mutateAsync).toHaveBeenCalledWith({
+      planId: 'p1',
+      ops: [
+        expect.objectContaining({ op: 'add', day: 2, shown: [{ id: 'new', foodId: 'f-new' }] }),
+      ],
+    });
+  });
+});
+
 describe('usePlanDeck: a new plan after a discarded draft', () => {
   it('starts with no name and no reason, so the safety gate asks again', () => {
     m.detail = q({ ...detail, plans: [] });

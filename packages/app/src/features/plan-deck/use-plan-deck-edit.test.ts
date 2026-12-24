@@ -68,6 +68,8 @@ const read = (next: PlanItem[]) => {
 };
 let checking = false;
 let stale = false;
+let outdated = false;
+const confirmed = vi.fn();
 const edited = vi.fn();
 const added = vi.fn();
 let optionKey = '1.2';
@@ -83,6 +85,8 @@ const hook = () => {
       sheet,
       checking,
       stale,
+      outdated,
+      confirmed,
       meal: { name: 'Lunch', aimKcal: '890' },
       edited,
       added,
@@ -111,10 +115,11 @@ beforeEach(() => {
   readAt = 1;
   checking = false;
   stale = false;
+  outdated = false;
   m.renewed.length = 0;
   optionKey = '1.2';
   planId = 'p1';
-  for (const spy of [say, reload, reopen, edited, added]) spy.mockClear();
+  for (const spy of [say, reload, reopen, edited, added, confirmed]) spy.mockClear();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 
@@ -339,6 +344,16 @@ describe('swap, remove and add', () => {
     retry?.();
     expect(sent(1).ops).toMatchObject([{ op: 'add', shown: [{ id: 'i1', foodId: 'f7' }] }]);
   });
+  it('an add sent again while the page draws an older plan names the foods it had', async () => {
+    hook().startAdd();
+    hook().choose(chicken);
+    sent(0).fail(refusal('RATE_LIMITED'));
+    await settled();
+    outdated = true;
+    read(itemsOf([rice], { foodId: 'f7' }));
+    hook().adding?.retry?.();
+    expect(sent(1).ops).toMatchObject([{ shown: [{ foodId: 'f-i1' }, { foodId: 'f-i2' }] }]);
+  });
   it('names only the foods of its own option', () => {
     items = [
       ...itemsOf([rice]),
@@ -440,6 +455,45 @@ describe('an edit with no clear answer (review of PR 646)', () => {
       expect(hook()).toMatchObject({ unsure: 0 });
     },
   );
+  const swapped = (rest = 'f-i2') =>
+    itemsOf([rice, dal]).map((i) => ({ ...i, foodId: i.id === 'i1' ? 'f9' : rest }));
+  const searchAfter = async (act: () => void, after: PlanItem[]) => {
+    act();
+    sent(0).fail(lost);
+    await settled();
+    hook().startAdd();
+    read(after);
+    hook().choose(chicken);
+    return sent(1).ops;
+  };
+  it('an open search counts the coach’s own swap once the plan holds it (KHU-103)', async () => {
+    expect(await searchAfter(swap, swapped())).toMatchObject([
+      {
+        op: 'add',
+        shown: [
+          { id: 'i1', foodId: 'f9' },
+          { id: 'i2', foodId: 'f-i2' },
+        ],
+      },
+    ]);
+    expect(confirmed).toHaveBeenCalledOnce();
+  });
+  it('so does a food the coach removed', async () => {
+    expect(await searchAfter(() => hook().remove(rice), itemsOf([dal]))).toMatchObject([
+      { shown: [{ id: 'i2', foodId: 'f-i2' }] },
+    ]);
+  });
+  it('a change made elsewhere at the same time is still not counted as seen', async () => {
+    expect(await searchAfter(swap, swapped('f7'))).toMatchObject([
+      { shown: [{ foodId: 'f9' }, { id: 'i2', foodId: 'f-i2' }] },
+    ]);
+  });
+  it('a swap the plan does not hold changes nothing in the open search', async () => {
+    expect(await searchAfter(swap, itemsOf([rice, dal], { foodId: 'f7' }))).toMatchObject([
+      { shown: [{ foodId: 'f-i1' }, { foodId: 'f-i2' }] },
+    ]);
+    expect(confirmed).not.toHaveBeenCalled();
+  });
   it('another draft holding no such food never counts as a removal that worked', async () => {
     hook().remove(rice);
     sent(0).fail(lost);

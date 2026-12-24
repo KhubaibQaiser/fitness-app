@@ -53,7 +53,7 @@ it('what an edit says is announced inside the sheet: the page behind it is inert
 it.each([
   [true, 'aria-disabled="true">Remove option</button>'],
   [false, '"act danger">Remove option</button>'],
-])('while another food change is being saved (%s), Remove option waits', (reshaping, button) => {
+])('while the option can not be changed (%s), Remove option waits', (waits, button) => {
   const row = { id: 'i1', name: 'Rice', kcal: 130, amount: 100, allergen: null };
   const unit = { name: 'g', grams: 1, step: 10, max: null, maxGrams: null };
   const html = renderToStaticMarkup(
@@ -67,7 +67,7 @@ it.each([
       }}
       fresh={false}
       open
-      edit={{ pick: null, adding: null, reshaping } as unknown as PlanDeckEditModel}
+      edit={{ pick: null, adding: null, waits } as unknown as PlanDeckEditModel}
       say={{ text: '', n: 0 }}
       onSay={() => undefined}
       onRemove={() => undefined}
