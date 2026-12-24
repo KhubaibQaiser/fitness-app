@@ -200,6 +200,8 @@ export const useTaskFormSave = <Body extends object, Answer>({
     send,
     succeed,
     stop: failed,
+    refuse: (shown: TaskFormAlertWords) => fail(shown, null),
+    unsureBody: () => unsure.current?.body ?? null,
     isHere: () => here.current,
   };
 };

@@ -295,7 +295,7 @@ describe('palette options', () => {
 });
 
 describe('fullViewport (a Glass Deck screen owns the viewport, ruling O210)', () => {
-  it('only Today, the Inbox, Clients, the intake, the client page, the check-in, vitals, the goal, the dietary profile, the plan, Tools and Account own it, so every old screen keeps its bars', () => {
+  it('only Today, the Inbox, Clients, the intake, the client page, the check-in, vitals, the goal, the dietary profile, the plan, Tools, the two guides and Account own it, so every old screen keeps its bars', () => {
     const own = [
       '/',
       '/notifications',
@@ -311,6 +311,8 @@ describe('fullViewport (a Glass Deck screen owns the viewport, ruling O210)', ()
       '/clients/[clientId]/dietary',
       '/clients/[clientId]/plan',
       '/tools',
+      '/tools/meals',
+      '/tools/targets',
       '/settings',
     ];
     expect(ROUTE_MAP.filter((entry) => entry.fullViewport).map((e) => e.pattern)).toEqual(own);

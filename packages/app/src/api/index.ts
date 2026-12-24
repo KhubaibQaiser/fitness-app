@@ -381,7 +381,13 @@ export const usePutDietaryHeld = (clientId: string) => {
     networkMode: 'always',
   });
   return {
-    filed: async () => (await api.dietary.get(clientId)).profile?.restrictions ?? [],
+    filed: async () => {
+      const { profile } = await api.dietary.get(clientId);
+      queryClient.setQueryData(clientDetailQueryOptions(clientId).queryKey, (now) =>
+        now === undefined ? now : { ...now, dietaryProfile: profile },
+      );
+      return profile ?? { version: 0, restrictions: [] };
+    },
     preview: (restrictions: Restriction[]) => api.dietary.preview(clientId, restrictions),
     save: mutateAsync,
     heldPlan: async () =>
