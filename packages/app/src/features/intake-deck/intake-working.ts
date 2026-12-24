@@ -1,5 +1,5 @@
 import { calorieFloor } from '@gymos/core/nutrition';
-import { formatWeight, type UnitPrefs } from '@gymos/core/units';
+import type { UnitPrefs } from '@gymos/core/units';
 import { ACTIVITY_LEVELS } from '../../lib/activity-levels';
 import { calendarDateOf, formatDateWithYear } from '../../lib/format/dates';
 import { formatWeeklyChange } from '../../lib/format/pace';
@@ -26,7 +26,6 @@ export type WorkingView = {
 };
 
 const kcal = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
-const oneDecimal = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 1 });
 const MINUS = '−';
 const NOT_COMPUTED = 'Not computed';
 export const NOT_TOWARD_TARGET = 'This pace does not move toward the target weight.';
@@ -213,7 +212,7 @@ export const buildWorking = (
         'Goal date',
         dated === null
           ? dateWait(NOT_TOWARD_TARGET)
-          : `${oneDecimal.format(formatWeight(Math.abs(moveKg), prefs.weight).value)} ${prefs.weight} ${
+          : `${formatBodyWeight(Math.abs(moveKg), prefs.weight)} ${
               moveKg < 0 ? 'to lose' : 'to gain'
             }, ${formatGoalEta(p.etaWeeks).toLowerCase()}`,
         dated === null ? null : formatDateWithYear(dated),

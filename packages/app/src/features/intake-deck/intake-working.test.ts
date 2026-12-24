@@ -61,7 +61,7 @@ describe('the working (design 5.5)', () => {
       ['Lose fat, standard', `0.37${NB}kg a week`, '−410 kcal'],
       ['Daily target', 'Safe minimum 1,200 kcal', '1,639 kcal'],
       ['Protein', 'Set by the goal and the weight', '172 g'],
-      ['Goal date', '10 kg to lose, about 6 months', '28 Jun 2027'],
+      ['Goal date', `10.0${NB}kg to lose, about 6 months`, '28 Jun 2027'],
     ]);
     expect(w.lines.map((l) => l.current)).toEqual([false, false, false, false, true, false, false]);
   });
