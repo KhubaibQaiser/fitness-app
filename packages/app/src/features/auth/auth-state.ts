@@ -108,15 +108,23 @@ const say = (s: AuthState, text: string) => ({ text, n: s.live.n + 1 });
 const shout = (s: AuthState, text: string) => ({ text, n: s.alert.n + 1 });
 const focus = (s: AuthState, target: AuthField | 'panel') => ({ target, n: s.focus.n + 1 });
 
+export const authFirstEmpty = (view: AuthView, values: AuthValues): AuthField | undefined =>
+  AUTH_FIELDS[view].find((f) => values[f] === '') ?? AUTH_FIELDS[view][0];
+
+const leavesRemembered = (s: AuthState, email: string): boolean =>
+  s.remembered !== '' &&
+  email.trim() !== s.remembered &&
+  (s.view !== 'signin' || s.values.email.trim() === s.remembered);
+
 /** The arriving content starts fresh; the email follows the coach, except into sign-up (7.6). */
 const arrive = (
   s: AuthState,
   view: AuthView,
   { fine, values, email = s.email }: { fine: boolean; values?: AuthValues; email?: string },
 ): AuthState => {
-  const fill = view === 'signin' && email === '' ? s.remembered : email;
+  const fill = view === 'signin' && email === '' && s.remember ? s.remembered : email;
   const next = values ?? { ...EMPTY, email: view === 'signup' ? '' : fill };
-  const first = AUTH_FIELDS[view].find((f) => next[f] === '') ?? AUTH_FIELDS[view][0] ?? 'panel';
+  const first = authFirstEmpty(view, next) ?? 'panel';
   return {
     ...s,
     view,
@@ -178,14 +186,24 @@ export const authReduce = (s: AuthState, a: AuthAction): AuthState => {
       if (s.phase === 'success') return s;
       // Withdraws this field's own error and nothing else: no focus move, no alert, no replay (7.7).
       const { [a.field]: _own, ...errors } = s.errors;
-      return { ...s, values: { ...s.values, [a.field]: a.value }, errors, retry: false };
+      const left = a.field === 'email' && leavesRemembered(s, a.value);
+      return {
+        ...s,
+        ...(left ? { remember: false, email: '' } : {}),
+        values: { ...s.values, [a.field]: a.value },
+        errors,
+        retry: false,
+      };
     }
     case 'remember':
       return s.phase === 'idle' ? { ...s, remember: a.on } : s;
     case 'forgetEmail': {
       if (s.phase !== 'idle') return s;
       return {
-        ...authReduce(s, { type: 'edit', field: 'email', value: '' }),
+        ...s,
+        values: { ...s.values, email: '', password: '' },
+        errors: {},
+        retry: false,
         email: '',
         remember: false,
         remembered: '',

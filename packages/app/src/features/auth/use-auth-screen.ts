@@ -45,7 +45,7 @@ import {
   authRoutedDispatch,
 } from './auth-route';
 import { AUTH, authTop } from './auth-spec';
-import { createAuthStore, initialAuthState } from './auth-state';
+import { authFirstEmpty, createAuthStore, initialAuthState } from './auth-state';
 import { keepRememberedEmail, readRememberedEmail } from './remember-email/remembered-email';
 import { useAuthFit } from './use-auth-fit';
 import { useAuthFormElement } from './use-auth-form-element';
@@ -128,7 +128,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
   useLayoutEffect(() => {
     if (!ready) return;
     authFormArrive(fit.form.current, reduced);
-    const first = AUTH_FIELDS[state.view][0];
+    const first = authFirstEmpty(state.view, state.values);
     if (authPointerFine() && first !== undefined) inputs.current[first]?.focus();
     // Only when the form first arrives.
   }, [ready]);

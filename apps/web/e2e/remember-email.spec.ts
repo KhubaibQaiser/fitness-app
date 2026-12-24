@@ -60,9 +60,12 @@ test('"Remember my email" keeps only the email, only after a sign-in that worked
   await expect(page.locator('#signin-email')).toHaveValue(EMAIL);
   await expect(page.locator('#signin-password')).toHaveValue('');
   await expect(box(page)).toBeChecked();
+  await expect(page.locator('#signin-password')).toBeFocused();
 
+  await page.locator('#signin-password').fill('correct-horse');
   await notYou(page).click();
   await expect(page.locator('#signin-email')).toHaveValue('');
+  await expect(page.locator('#signin-password')).toHaveValue('');
   await expect(page.locator('#signin-email')).toBeFocused();
   await expect(box(page)).not.toBeChecked();
   await expect(notYou(page)).toHaveCount(0);
@@ -76,6 +79,19 @@ test('a sign-in with the box unticked removes the remembered email', async ({ pa
   await page.reload();
   await expect(box(page)).toBeChecked();
   await box(page).press('Space');
+  await expect(box(page)).not.toBeChecked();
+  await signIn(page);
+  await page.waitForURL((u) => u.pathname !== '/login');
+  expect(await stored(page)).toEqual([]);
+});
+
+test('another email typed over the remembered one is not kept without a tick', async ({ page }) => {
+  await answerSignIn(page, true);
+  await page.goto('/login');
+  await page.evaluate((email) => localStorage.setItem('gymos.rememberedEmail', email), EMAIL);
+  await page.reload();
+  await expect(box(page)).toBeChecked();
+  await page.locator('#signin-email').fill('other@example.com');
   await expect(box(page)).not.toBeChecked();
   await signIn(page);
   await page.waitForURL((u) => u.pathname !== '/login');

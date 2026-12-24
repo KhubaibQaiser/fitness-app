@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { authFieldSpec } from '../auth-copy';
-import { authReduce, initialAuthState, type AuthAction, type AuthState } from '../auth-state';
+import {
+  authFirstEmpty,
+  authReduce,
+  initialAuthState,
+  type AuthAction,
+  type AuthState,
+} from '../auth-state';
 
 const EMAIL = 'coach@example.com';
 const run = (state: AuthState, ...actions: AuthAction[]) => actions.reduce(authReduce, state);
@@ -46,6 +52,47 @@ describe('"Remember my email" on the form (auth 5.10)', () => {
     );
     expect(away.remember).toBe(false);
   });
+  const edit = (value: string) => ({ type: 'edit', field: 'email', value }) as const;
+  const go = (view: 'signin' | 'forgot' | 'signup') => ({ type: 'go', view, fine: true }) as const;
+  it('a different email unticks the box, and the same one typed back does not tick it (O644)', () => {
+    const other = run(remembered, edit('b@example.com'));
+    expect(other).toMatchObject({ remember: false, remembered: EMAIL });
+    expect(run(other, edit(EMAIL)).remember).toBe(false);
+    expect(run(remembered, edit(` ${EMAIL} `)).remember).toBe(true);
+  });
+  it('a tick given to the new email stays while that email is corrected (O644)', () => {
+    const own = run(remembered, edit('b@exampl.com'), { type: 'remember', on: true });
+    expect(run(own, edit('b@example.com')).remember).toBe(true);
+  });
+  it('never unticks a first-time box while the email is typed', () => {
+    const first = run(initialAuthState('signin'), { type: 'remember', on: true }, edit('a'));
+    expect(first.remember).toBe(true);
+  });
+  it('an email changed on another form comes to sign in unticked (O644)', () => {
+    const forgot = initialAuthState('forgot', false, EMAIL);
+    expect(run(forgot, edit('b@example.com'), go('signin'))).toMatchObject({
+      remember: false,
+      values: { email: 'b@example.com' },
+    });
+  });
+  it('an email emptied by hand stays empty on every form', () => {
+    const emptied = run(remembered, go('forgot'), go('signin'), edit(''));
+    const away = run(emptied, go('forgot'));
+    expect(away.values.email).toBe('');
+    expect(run(away, go('signin')).values.email).toBe('');
+  });
+  it('the first empty field is the password when the email is filled in', () => {
+    expect(authFirstEmpty('signin', remembered.values)).toBe('password');
+    expect(authFirstEmpty('signin', initialAuthState('signin').values)).toBe('email');
+  });
+  it('"Not you?" empties the password too, and withdraws its error (O645)', () => {
+    const typed = run(remembered, { type: 'edit', field: 'password', value: 'correct-horse' });
+    const wrong = { ...typed, errors: { password: 'x' } };
+    expect(run(wrong, { type: 'forgetEmail' })).toMatchObject({
+      values: { email: '', password: '' },
+      errors: {},
+    });
+  });
   it('"Not you?" empties the field, unticks the box, focuses the field and says so', () => {
     const s = run(remembered, { type: 'forgetEmail' });
     expect(s).toMatchObject({
@@ -77,6 +124,7 @@ describe('"Remember my email" on the form (auth 5.10)', () => {
       run(
         s,
         { type: 'edit', field: 'email', value: ' new@example.com ' },
+        { type: 'remember', on: s.remember },
         { type: 'edit', field: 'password', value: 'correct-horse' },
         { type: 'submit' },
         { type: 'succeeded', from: 'signin' },
