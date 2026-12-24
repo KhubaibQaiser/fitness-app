@@ -37,6 +37,7 @@ type Mocks = {
     mutateAsync: ReturnType<typeof vi.fn>;
   };
   overlay: unknown;
+  saving: boolean;
   discard: {
     isPending: boolean;
     isSuccess: boolean;
@@ -65,6 +66,7 @@ const m = vi.hoisted((): Mocks => ({
   pdf: { isPending: false, mutate: vi.fn() },
   patch: { isPending: false, mutate: vi.fn(), mutateAsync: vi.fn() },
   overlay: null,
+  saving: false,
   discard: { isPending: false, isSuccess: false, mutate: vi.fn(), reset: vi.fn() },
   meals: { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() },
   listen: vi.fn(),
@@ -102,7 +104,7 @@ vi.mock('../../api', async () => ({
   useDownloadDietPlanPdf: () => m.pdf,
   useEditPlan: () => m.patch,
   usePublishPlan: () => ({ isPending: false, mutate: m.publish }),
-  usePlanSaving: () => false,
+  usePlanSaving: () => m.saving,
   useRegenerateMeal: () => ({ mutateAsync: vi.fn() }),
   useDiscardPlan: () => m.discard,
   useReplaceMeals: () => m.meals,
@@ -190,6 +192,8 @@ const freshDrift = driftOf([
 
 beforeEach(() => {
   resetRuntime();
+  m.saving = false;
+  Object.assign(document, { body: {}, activeElement: null });
   m.listen.mockClear();
   m.push.mockClear();
   m.diffFor.mockClear();
@@ -686,7 +690,11 @@ describe('usePlanDeck: renaming a draft (5.10)', () => {
 });
 
 describe('usePlanDeck: new meals for the whole draft (O497, 10.2 item 7)', () => {
-  const sent = { planId: 'p1', generationId: 'g1' };
+  const sent = {
+    planId: 'p1',
+    generationId: 'g1',
+    shown: [{ id: 'i1', foodId: 'f1', portionGrams: 50 }],
+  };
   const settle = (over: Partial<Mocks['meals']>) => {
     Object.assign(m.meals, { isPending: false, isSuccess: false, error: null }, over);
     m.meals.reset.mockImplementation(() =>
@@ -718,9 +726,80 @@ describe('usePlanDeck: new meals for the whole draft (O497, 10.2 item 7)', () =>
     busy.meals.act();
     expect(m.meals.mutate).toHaveBeenCalledTimes(1);
   });
+  it('sends the foods the question was asked about, not ones read since', () => {
+    m.plan = q({
+      ...filled,
+      items: filled.items.map((i) => ({ ...i, foodId: 'f2', portionGrams: 80 })),
+    });
+    hook().meals.act();
+    expect(m.meals.mutate).toHaveBeenCalledWith(sent);
+  });
+  it("waits for the coach's own edit, then sends what it saved", () => {
+    m.saving = true;
+    hook();
+    commit();
+    const waiting = hook();
+    expect(waiting.meals.waits).toBe(true);
+    waiting.meals.act();
+    expect(m.meals.mutate).not.toHaveBeenCalled();
+    m.saving = false;
+    m.plan = q({ ...filled, items: filled.items.map((i) => ({ ...i, portionGrams: 80 })) });
+    hook();
+    commit();
+    hook().meals.act();
+    expect(m.meals.mutate).toHaveBeenCalledWith({
+      ...sent,
+      shown: [{ id: 'i1', foodId: 'f1', portionGrams: 80 }],
+    });
+  });
+  it('says the draft is ready once the new meals are drawn', () => {
+    hook().meals.act();
+    m.drift = q(freshDrift, { isFetching: true });
+    m.plan = q({
+      ...filled,
+      plan: { ...filled.plan, generationId: 'g2' },
+      items: [...filled.items, ...filled.items.map((i) => ({ ...i, id: 'i2', day: 2 }))],
+    });
+    const checking = settle({ isSuccess: true });
+    commit();
+    expect(checking.say.text).toBe('');
+    expect(hook().say.text).toBe('');
+    m.drift = q(
+      driftOf([...freshDrift.options, ...freshDrift.options.map((o) => ({ ...o, option: 2 }))]),
+    );
+    hook();
+    commit();
+    hook();
+    commit();
+    expect(hook().say.text).toBe('The draft is ready to review.');
+  });
+  it.each([
+    ['the new meals are there', () => settle({ isSuccess: true })],
+    ['the draft is kept', () => hook().meals.keep()],
+  ])('gives the focus to the title after the safety gate, once %s', (_name, leave) => {
+    const focus = vi.fn();
+    hook().meals.act();
+    const error = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'x', 'PREGNANCY');
+    const gate = settle({ error });
+    commit();
+    gate.refs.scroller.current = {
+      querySelector: () => ({ focus }),
+      scrollTo: vi.fn(),
+      scrollTop: 0,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as unknown as HTMLElement;
+    Object.assign(document, { activeElement: document.body });
+    leave();
+    hook();
+    commit();
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
   it('the new meals arrive: every meal opens on option A and it is said once', () => {
     hook().meals.act();
-    const done = settle({ isSuccess: true });
+    settle({ isSuccess: true });
+    commit();
+    const done = hook();
     expect(done.state.kind).toBe('plan');
     expect(done.say.text).toBe('The draft is ready to review.');
     expect(m.meals.reset).toHaveBeenCalledTimes(1);
@@ -747,6 +826,8 @@ describe('usePlanDeck: new meals for the whole draft (O497, 10.2 item 7)', () =>
     expect(failed.notice).toBe('The connection dropped before the draft arrived. Try again.');
     expect((m.plan as Q<PlanWithItems>).refetch).toHaveBeenCalled();
     m.plan = q({ ...filled, plan: { ...filled.plan, generationId: 'g2' } });
+    hook();
+    commit();
     hook();
     commit();
     const done = hook();

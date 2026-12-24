@@ -132,6 +132,7 @@ describe('a saved edit', () => {
 
 describe('new meals for the whole draft', () => {
   const answer = { plan: { id: 'p1', generationId: 'g2' }, items: [], meals: [] };
+  const shown = [{ id: 'i1', foodId: 'f1', portionGrams: 50 }];
   const run = (response: Response) => {
     const fetched = vi.fn().mockResolvedValue(response);
     vi.stubGlobal('fetch', fetched);
@@ -143,7 +144,12 @@ describe('new meals for the whole draft', () => {
     return {
       client,
       fetched,
-      done: mutation.execute({ planId: 'p1', generationId: 'g1', reason: 'Cleared by a doctor' }),
+      done: mutation.execute({
+        planId: 'p1',
+        generationId: 'g1',
+        shown,
+        reason: 'Cleared by a doctor',
+      }),
     };
   };
   it('sends the plan on screen and the reason, shows the answer and reads its checks again', async () => {
@@ -153,6 +159,7 @@ describe('new meals for the whole draft', () => {
     expect(url).toContain('/v1/meal-plans/p1/regenerate');
     expect(JSON.parse(init.body)).toEqual({
       generationId: 'g1',
+      shown,
       override: { reason: 'Cleared by a doctor' },
     });
     expect(client.getQueryData(qk.plan('p1'))).toEqual(answer);

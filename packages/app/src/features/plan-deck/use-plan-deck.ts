@@ -119,9 +119,10 @@ export const usePlanDeck = (clientId: string) => {
     refetching: detail.isFetching || plan.isFetching || drift.isFetching || diff.isFetching,
   });
 
+  const [redrawn, setRedrawn] = useState(true);
   const newMeals = usePlanDeckNewMeals({
     clientId,
-    read: plan.data?.plan ?? null,
+    read: plan.data ?? null,
     notify: (text) => edit.notify(text),
     reload: () => retry(),
     replaced: () => {
@@ -130,7 +131,7 @@ export const usePlanDeck = (clientId: string) => {
       adding.replaced();
       setChosen({});
       setReason('');
-      setSay(DRAFT_READY);
+      setRedrawn(false);
     },
   });
 
@@ -164,6 +165,19 @@ export const usePlanDeck = (clientId: string) => {
   useEffect(() => {
     if (shownNow !== null) setHeld(shownNow);
   }, [shownNow?.plan, shownNow?.drift, shownNow?.diff]);
+  useEffect(() => {
+    if (redrawn || shownNow === null || outdated) return;
+    setRedrawn(true);
+    setSay(DRAFT_READY);
+  }, [redrawn, shownNow, outdated]);
+  const lastKind = useRef(state.kind);
+  useEffect(() => {
+    const was = lastKind.current;
+    lastKind.current = state.kind;
+    if (state.kind !== 'plan' || (was !== 'gate' && was !== 'generating')) return;
+    if (document.activeElement !== document.body) return;
+    scroller.current?.querySelector('h1')?.focus({ preventScroll: true });
+  }, [state.kind]);
   const view =
     state.kind === 'plan' && client !== undefined
       ? planDeckView({
@@ -572,7 +586,7 @@ export const usePlanDeck = (clientId: string) => {
         if (id === 'rename') draft.rename.show();
         else if (id === 'discard') draft.discard.show();
         else if (id === 'meals') {
-          if (shownPlan !== null) newMeals.show(shownPlan);
+          if (state.kind === 'plan') newMeals.show(state.plan);
         }
         // The old editor stays reachable until part 5 (owner, O404).
         else router.push(`/clients/${clientId}/plan/classic`);

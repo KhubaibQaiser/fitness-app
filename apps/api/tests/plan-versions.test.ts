@@ -1778,6 +1778,26 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
     ]);
   });
 
+  it('Given the draft holds other foods or amounts than the ones shown, When new meals are asked for, Then nothing is replaced', async () => {
+    const draft = await newDraft();
+    const shownOf = (plan: Plan) => ({
+      shown: plan.items.map(({ id, foodId, portionGrams }) => ({ id, foodId, portionGrams })),
+    });
+    const [item] = draft.items;
+    if (!item) throw new Error('no item');
+    await okJson(await edit(draft, [{ op: 'set-portion', itemId: item.id, portionGrams: 777 }]));
+    const resized = await read(draft.plan.id);
+    await expectRefused(await replace(draft, shownOf(draft)), 409, 'PLAN_CHANGED');
+    await okJson(await edit(draft, [{ op: 'remove-option', mealIndex: 1, option: 2 }]));
+    const edited = await read(draft.plan.id);
+    await expectRefused(await replace(draft, shownOf(resized)), 409, 'PLAN_CHANGED');
+    expect(await read(draft.plan.id)).toEqual(edited);
+    expect(await succeeded(draft)).toBe(1);
+
+    const replaced = planWithItems.parse(await okJson(await replace(draft, shownOf(edited))));
+    expect(await okJson(await replace(draft, shownOf(edited)))).toEqual(replaced);
+  });
+
   it('keeps what the draft was made from', async () => {
     const draft = await newDraft();
     const generationId = draft.plan.generationId ?? '';

@@ -49,6 +49,7 @@ const itemsOf = (rows: readonly { id: string; amount: number }[], over = {}) =>
   rows.map((r) => ({
     id: r.id,
     foodId: `f-${r.id}`,
+    foodName: r.id === 'i1' ? 'rice' : 'dal',
     portionGrams: r.amount,
     mealIndex: 1,
     day: 2,
@@ -652,6 +653,7 @@ describe('a new meal for the option (5.8)', () => {
 
 describe('fitting the amounts (17.7 B, O504)', () => {
   const fit = { op: 'fit-amounts', mealIndex: 1, option: 2 };
+  const outOfReach = new ApiError(422, 'FIT_FAILED', 'x', 'reason=TARGET_OUT_OF_REACH');
   it('sends the foods shown, waits, then says the new total and moves focus to Done', async () => {
     hook().fit();
     expect(sent(0).ops).toEqual([
@@ -699,13 +701,40 @@ describe('fitting the amounts (17.7 B, O504)', () => {
   });
   it('says why it could not, and that nothing changed; closing forgets it', async () => {
     hook().fit();
-    sent(0).fail(refusal('FIT_FAILED'));
+    sent(0).fail(outOfReach);
     await settled();
     expect(hook().fitting?.error).toBe(
       "These foods can't reach about 890 kcal for lunch inside the portion limits. Nothing was changed.",
     );
     expect(hook().refocus.current).toBe('fit');
     hook().closed();
+    expect(hook().fitting).toBeNull();
+  });
+  it('names the food that is in the option twice (O664)', async () => {
+    hook().fit();
+    sent(0).fail(new ApiError(422, 'FIT_FAILED', 'x', 'reason=DUPLICATE_FOOD, foodId=f-i1'));
+    await settled();
+    expect(hook().fitting?.error).toBe(
+      'Rice is in this option twice. Remove one, then fit the amounts. Nothing was changed.',
+    );
+  });
+  it.each([
+    ['an amount', () => hook().step(rice, 1)],
+    ['a removed food', () => hook().remove(dal)],
+    ['a new meal', () => hook().newMeal()],
+    [
+      'another food',
+      () => {
+        hook().startAdd();
+        hook().choose(chicken);
+      },
+    ],
+  ])('the line goes when another edit starts: %s', async (_name, change) => {
+    hook().fit();
+    sent(0).fail(outOfReach);
+    await settled();
+    expect(hook().fitting?.error).toEqual(expect.any(String));
+    change();
     expect(hook().fitting).toBeNull();
   });
   it('after a lost answer it reads the plan again and never says nothing changed', async () => {

@@ -123,12 +123,14 @@ const safetyGateReasons = (
   return reasons;
 };
 
+const RUNNING_MINUTES = 2;
+
 const quotaExceeded = async (
-  db: Db,
+  db: DbOrTx,
   manifest: TenantManifest,
   outletId: string,
 ): Promise<Extract<GenerateError, { code: 'QUOTA_EXCEEDED' }> | null> => {
-  // Monthly SUCCEEDED quota (UTC calendar month, all of the gym's outlets).
+  // Monthly quota (UTC calendar month, all of the gym's outlets).
   const monthStart = iso(DateTime.utc().startOf('month'));
   const ownOutlets = db
     .select({ id: s.outlets.id })
@@ -145,8 +147,17 @@ const quotaExceeded = async (
     .where(
       and(
         inArray(s.planGenerations.outletId, ownOutlets),
-        eq(s.planGenerations.status, 'SUCCEEDED'),
         gte(s.planGenerations.createdAt, monthStart),
+        or(
+          eq(s.planGenerations.status, 'SUCCEEDED'),
+          and(
+            eq(s.planGenerations.status, 'RUNNING'),
+            gte(
+              s.planGenerations.createdAt,
+              iso(DateTime.utc().minus({ minutes: RUNNING_MINUTES })),
+            ),
+          ),
+        ),
       ),
     );
   const used = quotaRow?.used ?? 0;
@@ -166,6 +177,35 @@ const generationConfig = (manifest: TenantManifest, ai: AiConfig, mealCount: 3 |
   promptVersion: ai.promptVersion ?? null,
   adapterVersion: ai.adapterVersion ?? null,
 });
+
+const startGeneration = (
+  db: Db,
+  manifest: TenantManifest,
+  row: Omit<typeof s.planGenerations.$inferInsert, 'status'>,
+) =>
+  db.transaction(async (tx) => {
+    await tx
+      .select({ id: s.organizations.id })
+      .from(s.organizations)
+      .where(
+        eq(
+          s.organizations.id,
+          tx
+            .select({ orgId: s.outlets.orgId })
+            .from(s.outlets)
+            .where(eq(s.outlets.id, row.outletId)),
+        ),
+      )
+      .for('no key update');
+    const overQuota = await quotaExceeded(tx, manifest, row.outletId);
+    if (overQuota) return err(overQuota);
+    const [generation] = await tx
+      .insert(s.planGenerations)
+      .values({ ...row, status: 'RUNNING' })
+      .returning();
+    if (!generation) throw new Error('generation insert failed');
+    return ok(generation);
+  });
 
 const failGeneration = async <E>(
   db: Db,
@@ -489,35 +529,32 @@ export const generatePlan = async (
 
   // 3. Layer 2 — hard-filtered candidates, then the deterministic solver.
   const started = Date.now();
-  const [generation] = await db
-    .insert(s.planGenerations)
-    .values({
-      clientId,
-      outletId: client.outletId,
-      coachId: principal.coachId,
-      kind: options.kind,
-      status: 'RUNNING',
-      inputs: {
-        sex: client.sex,
-        preset: goal.preset,
-        rate: goal.rate,
-        expectedWeeklyDeltaKg: goal.expectedWeeklyDeltaKg,
-        targets,
-        restrictionCodes: restrictions.map((r) => r.code),
-        ...(options.checkInId !== undefined ? { checkInId: options.checkInId } : {}),
-      },
-      config: {
-        ...generationConfig(manifest, options.ai, mealCount),
-        idempotencyKey: options.idempotencyKey ?? null,
-      },
-      ...(options.override
-        ? {
-            override: { byUserId: principal.userId, reason: options.override.reason, at: nowIso() },
-          }
-        : {}),
-    })
-    .returning();
-  if (!generation) throw new Error('generation insert failed');
+  const running = await startGeneration(db, manifest, {
+    clientId,
+    outletId: client.outletId,
+    coachId: principal.coachId,
+    kind: options.kind,
+    inputs: {
+      sex: client.sex,
+      preset: goal.preset,
+      rate: goal.rate,
+      expectedWeeklyDeltaKg: goal.expectedWeeklyDeltaKg,
+      targets,
+      restrictionCodes: restrictions.map((r) => r.code),
+      ...(options.checkInId !== undefined ? { checkInId: options.checkInId } : {}),
+    },
+    config: {
+      ...generationConfig(manifest, options.ai, mealCount),
+      idempotencyKey: options.idempotencyKey ?? null,
+    },
+    ...(options.override
+      ? {
+          override: { byUserId: principal.userId, reason: options.override.reason, at: nowIso() },
+        }
+      : {}),
+  });
+  if (!running.ok) return running;
+  const generation = running.value;
 
   const made = await makeMeals(db, principal, manifest, options.ai, {
     generationId: generation.id,
@@ -1138,6 +1175,7 @@ export const addOption = async (
 export type ReplaceMealsInput = {
   ai: AiConfig;
   expectedGenerationId: string | null;
+  shown?: readonly ShownPortion[];
   override?: { reason: string };
 };
 
@@ -1165,14 +1203,19 @@ export const replaceMeals = async (
   principal: { userId: string; coachId: string },
   manifest: TenantManifest,
   planId: string,
-  { ai, expectedGenerationId, override }: ReplaceMealsInput,
+  { ai, expectedGenerationId, shown, override }: ReplaceMealsInput,
 ): Promise<Result<PlanWithItems, ReplaceMealsError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
   const { plan } = existing;
   if (await alreadyReplaced(db, plan.generationId, expectedGenerationId)) return ok(existing);
   if (plan.status !== 'DRAFT') return err({ code: 'PLAN_NOT_EDITABLE', status: plan.status });
-  if (plan.generationId !== expectedGenerationId) return err({ code: 'PLAN_CHANGED' });
+  if (
+    plan.generationId !== expectedGenerationId ||
+    (shown !== undefined && !sameShownPlan(shown, existing.items))
+  ) {
+    return err({ code: 'PLAN_CHANGED' });
+  }
 
   const overQuota = await quotaExceeded(db, manifest, plan.outletId);
   if (overQuota) return err(overQuota);
@@ -1213,26 +1256,23 @@ export const replaceMeals = async (
   }
 
   const started = Date.now();
-  const [generation] = await db
-    .insert(s.planGenerations)
-    .values({
-      ...row,
-      status: 'RUNNING',
-      inputs: {
-        ...previous?.inputs,
-        targets: plan.targets,
-        restrictionCodes: restrictions.map((r) => r.code),
-      },
-      config: {
-        ...generationConfig(manifest, ai, mealCount),
-        replacesGenerationId: expectedGenerationId,
-      },
-      ...(override
-        ? { override: { byUserId: principal.userId, reason: override.reason, at: nowIso() } }
-        : {}),
-    })
-    .returning();
-  if (!generation) throw new Error('generation insert failed');
+  const running = await startGeneration(db, manifest, {
+    ...row,
+    inputs: {
+      ...previous?.inputs,
+      targets: plan.targets,
+      restrictionCodes: restrictions.map((r) => r.code),
+    },
+    config: {
+      ...generationConfig(manifest, ai, mealCount),
+      replacesGenerationId: expectedGenerationId,
+    },
+    ...(override
+      ? { override: { byUserId: principal.userId, reason: override.reason, at: nowIso() } }
+      : {}),
+  });
+  if (!running.ok) return running;
+  const generation = running.value;
 
   const made = await makeMeals(db, principal, manifest, ai, {
     generationId: generation.id,

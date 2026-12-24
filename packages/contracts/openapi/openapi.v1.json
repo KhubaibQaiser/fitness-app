@@ -6267,6 +6267,28 @@
                     "format": "uuid",
                     "description": "The `generationId` of the plan on screen. Once its meals are replaced, a repeat answers with the new ones; any other value answers 409 `PLAN_CHANGED`."
                   },
+                  "shown": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "foodId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "portionGrams": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["id", "foodId", "portionGrams"]
+                    },
+                    "maxItems": 1050,
+                    "description": "Every food of the draft on screen, in any order, with the amounts this API returned. When the draft holds anything else, nothing is replaced: 409 PLAN_CHANGED. Without it the draft is not compared."
+                  },
                   "override": {
                     "type": "object",
                     "properties": {
@@ -6316,7 +6338,7 @@
             }
           },
           "409": {
-            "description": "Problem details. PLAN_CHANGED: the meals were edited or replaced since they were read. FOOD_RULES_CHANGED: the client food rules were saved while the new meals were being made. Nothing is replaced.",
+            "description": "Problem details. PLAN_CHANGED: the meals were edited or replaced since they were read, or `shown` is not what the draft holds. FOOD_RULES_CHANGED: the client food rules were saved while the new meals were being made. Nothing is replaced.",
             "content": {
               "application/json": {
                 "schema": {

@@ -83,10 +83,6 @@ describe('buildFailure (17.7 A)', () => {
       line: "The allowed foods can't reach about 890 kcal for lunch inside the portion limits. Nothing was added.",
       lost: false,
     });
-    expect(buildFailure(new ApiError(422, 'FIT_FAILED', 'x'), lunch, words)).toMatchObject({
-      line: "These foods can't reach about 890 kcal for lunch inside the portion limits. Nothing was added.",
-      lost: false,
-    });
     expect(buildFailure(new TypeError('Failed to fetch'), lunch, words)).toMatchObject({
       line: 'The connection dropped, so it may be there.',
       lost: true,
@@ -97,6 +93,34 @@ describe('buildFailure (17.7 A)', () => {
     });
     expect(buildFailure(new ApiError(422, 'OPTION_LIMIT', 'x'), lunch, words)).toEqual({
       kind: 'moved',
+    });
+  });
+  it.each([
+    [
+      'TARGET_OUT_OF_REACH',
+      "These foods can't reach about 890 kcal for lunch inside the portion limits.",
+    ],
+    [
+      'NO_AMOUNTS_IN_RANGE',
+      "These foods can't reach about 890 kcal for lunch inside the portion limits.",
+    ],
+    [
+      'DUPLICATE_FOOD, foodId=f1',
+      'Rice is in this option twice. Remove one, then fit the amounts.',
+    ],
+    ['TOO_MANY_FOODS', 'This option has more than 8 foods. Remove some, then fit the amounts.'],
+    [
+      'SEARCH_LIMIT',
+      "Couldn't find amounts for these foods in time. Change an amount yourself or swap a food.",
+    ],
+    ['SOMETHING_NEW', 'Something went wrong.'],
+  ])('why the amounts could not be fitted: %s (O649, O664)', (reason, line) => {
+    const cause = new ApiError(422, 'FIT_FAILED', 'x', `reason=${reason}`);
+    const foods = [{ foodId: 'f1', foodName: 'rice' }];
+    expect(buildFailure(cause, lunch, { ...words, no: 'Nothing was changed.', foods })).toEqual({
+      kind: 'failed',
+      line: `${line} Nothing was changed.`,
+      lost: false,
     });
   });
   it.each([

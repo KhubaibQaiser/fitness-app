@@ -394,7 +394,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         ...problemDocs(403, 404, 429),
         409: {
           description:
-            'Problem details. PLAN_CHANGED: the meals were edited or replaced since they were read. FOOD_RULES_CHANGED: the client food rules were saved while the new meals were being made. Nothing is replaced.',
+            'Problem details. PLAN_CHANGED: the meals were edited or replaced since they were read, or `shown` is not what the draft holds. FOOD_RULES_CHANGED: the client food rules were saved while the new meals were being made. Nothing is replaced.',
           ...json(dto.problem),
         },
         422: {
@@ -412,11 +412,12 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         authorizeClient(c, 'plan.generate', existing.plan.clientId),
         authorizeClient(c, 'plan.edit', existing.plan.clientId),
       ]);
-      const { generationId, override } = c.req.valid('json');
+      const { generationId, shown, override } = c.req.valid('json');
       const tenant = await resolveTenantManifest(c.get('principal'));
       const result = await replaceMeals(db, asCoach(c.get('principal')), tenant, id, {
         ai: resolveAiConfig(tenant),
         expectedGenerationId: generationId,
+        ...(shown === undefined ? {} : { shown }),
         ...(override === undefined ? {} : { override }),
       });
       if (!result.ok) {

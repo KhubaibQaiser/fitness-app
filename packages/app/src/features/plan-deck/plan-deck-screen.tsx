@@ -99,7 +99,7 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
         title="Replace all the meals?"
         line="Your changes to this draft will be lost. The targets and the rules stay."
         error=""
-        busy={false}
+        busy={m.meals.waits}
         moved={false}
         keepLabel="Keep this draft"
         actLabel="Replace meals"
