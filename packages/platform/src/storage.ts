@@ -5,6 +5,7 @@
  */
 
 const memory = new Map<string, string>();
+const unsaved = new Set<string>();
 
 /** No-op on web — native hydrates AsyncStorage into the sync mirror. */
 export const hydrateStorage = (): Promise<void> => Promise.resolve();
@@ -23,7 +24,7 @@ const webStore = (): Storage | null => {
 export const storage = {
   getItem(key: string): string | null {
     const store = webStore();
-    if (store) {
+    if (store && !unsaved.has(key)) {
       try {
         return store.getItem(key);
       } catch {
@@ -38,12 +39,15 @@ export const storage = {
     if (!store) return;
     try {
       store.setItem(key, value);
+      unsaved.delete(key);
     } catch {
+      unsaved.add(key);
       // private mode — in-memory still works for the session
     }
   },
   removeItem(key: string): void {
     memory.delete(key);
+    unsaved.delete(key);
     const store = webStore();
     if (!store) return;
     try {

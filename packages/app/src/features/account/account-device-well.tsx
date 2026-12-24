@@ -52,14 +52,16 @@ export const AccountDeviceWell = ({ m }: { m: AccountDeviceModel }) => {
           size={size}
         />
       )}
-      <AccountSettingRow
-        name="Sounds"
-        small="A soft tone when a save works or fails."
-        items={ON_OFF}
-        value={toast.sounds}
-        onChange={toast.setSounds}
-        size={size}
-      />
+      {toast.sounds === null ? null : (
+        <AccountSettingRow
+          name="Sounds"
+          small="A soft tone when a save works or fails."
+          items={ON_OFF}
+          value={toast.sounds}
+          onChange={toast.setSounds}
+          size={size}
+        />
+      )}
     </GdWellSection>
   );
 };

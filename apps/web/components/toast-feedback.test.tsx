@@ -22,6 +22,8 @@ Object.assign(Element.prototype, {
 });
 
 let made = 0;
+let isBlocked = false;
+let engines: FakeAudio[] = [];
 let tones: number[] = [];
 class FakeAudio {
   state = 'suspended';
@@ -29,8 +31,14 @@ class FakeAudio {
   destination = {};
   constructor() {
     made += 1;
+    engines = [...engines, this];
+  }
+  suspend() {
+    this.state = 'suspended';
+    return Promise.resolve();
   }
   resume() {
+    if (isBlocked) return Promise.reject(new Error('blocked'));
     this.state = 'running';
     return Promise.resolve();
   }
@@ -117,6 +125,8 @@ describe('what a toast does besides showing (ADR-0030)', () => {
     localStorage.clear();
     vibrate.mockClear();
     made = 0;
+    isBlocked = false;
+    engines = [];
     tones = [];
     say = [];
     isCoarse = true;
@@ -195,6 +205,63 @@ describe('what a toast does besides showing (ADR-0030)', () => {
     expect(tones).toEqual([]);
     await show(() => toast.warning('Not saved yet.'));
     expect(tones).toEqual([330]);
+  });
+
+  it('stops the audio engine when Sounds goes off', async () => {
+    await load();
+    await pick('Sounds', 'On');
+    expect(engines.map((engine) => engine.state)).toEqual(['running']);
+    await pick('Sounds', 'Off');
+    expect(engines.map((engine) => engine.state)).toEqual(['suspended']);
+  });
+
+  it('offers no Sounds row and opens nothing where the browser has no Web Audio', async () => {
+    Reflect.deleteProperty(globalThis, 'AudioContext');
+    localStorage.setItem('gymos.toastSounds', '1');
+    const toast = await load();
+    expect(group('Sounds')).toBeNull();
+    act(() => document.body.click());
+    await show(() => toast.error('Failed.'));
+    expect(document.body.textContent).toContain('Failed.');
+    expect(vibrate).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports an audio engine that will not start, and shows the toast', async () => {
+    const report = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    isBlocked = true;
+    const toast = await load();
+    await pick('Sounds', 'On');
+    await show(() => toast.success('Saved.'));
+    expect(report.mock.calls.map(([words]) => String(words))).toContain(
+      'Toast sound: the audio engine did not start',
+    );
+    expect(tones).toEqual([]);
+    expect(document.body.textContent).toContain('Saved.');
+    report.mockRestore();
+  });
+
+  it('keeps the toast when vibrating throws, and reports it', async () => {
+    const report = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vibrate.mockImplementationOnce(() => {
+      throw new Error('no motor');
+    });
+    const toast = await load();
+    await show(() => toast.error('Failed.'));
+    expect(document.body.textContent).toContain('Failed.');
+    expect(report.mock.calls.map(([words]) => String(words))).toContain('Toast vibration failed');
+    report.mockRestore();
+  });
+
+  it('plays one tone for toasts that arrive together, the most serious one', async () => {
+    const toast = await load();
+    await pick('Sounds', 'On');
+    tones = [];
+    await show(() => {
+      toast.error('Failed.');
+      toast.success('Saved.');
+    });
+    expect(tones).toEqual([196]);
+    expect(vibrate).toHaveBeenCalledTimes(1);
   });
 
   it('shows no Vibration row where the browser or the device cannot buzz', async () => {

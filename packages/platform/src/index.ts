@@ -27,7 +27,13 @@ export {
   setSidebarCompact,
   useSidebarCompactPreference,
 } from './sidebar-compact-store';
-export { canVibrate, playToastTone, vibrateToast, wakeToastTone } from './toast-feedback';
+export {
+  canPlayTone,
+  canVibrate,
+  playToastTone,
+  vibrateToast,
+  wakeToastTone,
+} from './toast-feedback';
 export type { ToastFeedbackKind } from './toast-feedback';
 export {
   setToastSounds,

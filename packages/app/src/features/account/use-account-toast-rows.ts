@@ -1,4 +1,5 @@
 import {
+  canPlayTone,
   canVibrate,
   playToastTone,
   setToastSounds,
@@ -23,7 +24,7 @@ export const useAccountToastRows = (announce: (words: string) => void) => {
       if (on) vibrateToast();
       announce(`Vibration ${word(on)}.`);
     },
-    sounds: word(sounds),
+    sounds: canPlayTone() ? word(sounds) : null,
     setSounds: (id: string) => {
       const on = id === 'on';
       if (on === sounds) return;

@@ -284,7 +284,7 @@ A choice saves at once (`PATCH /v1/me { unitPrefs }`): the thumb moves, the stat
 | Appearance | System, Light, Dark | none                                      | the app's theme preference, on the device; the product's default is System                           |
 | Surfaces   | Glass, Solid        | "Solid turns the glass off."              | the existing "Solid bars" preference, on the device                                                  |
 | Vibration  | On, Off             | "A short buzz when something fails."      | on the device; starts On; web only, and only where the browser can vibrate and the pointer is coarse |
-| Sounds     | On, Off             | "A soft tone when a save works or fails." | on the device; starts Off; web only                                                                  |
+| Sounds     | On, Off             | "A soft tone when a save works or fails." | on the device; starts Off; web only, and only where the browser has Web Audio                        |
 
 All work while loading, on error and offline (no server). Appearance is the same setting the sign-in screens' round theme button flips (O252), so a choice there shows pressed here. "System" follows the device's own theme as it changes. A change is a cut (7.4); live region "Appearance: Dark.", "Surfaces: Solid.", "Vibration on." or "Sounds off.". Turning Vibration on buzzes once and turning Sounds on plays the saved tone once (shared 9.59). The file starts on Light for steady screenshots.
 
