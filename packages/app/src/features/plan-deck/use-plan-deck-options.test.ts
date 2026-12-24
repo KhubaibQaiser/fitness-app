@@ -67,6 +67,7 @@ const spies = {
 };
 let meal = lunch(2);
 let planId = 'p1';
+let outdated = false;
 const segment = { focus: vi.fn() };
 const page = { querySelector: vi.fn(() => segment) };
 const hook = () => {
@@ -75,6 +76,7 @@ const hook = () => {
       clientId: 'c1',
       planId,
       meals: [meal],
+      outdated,
       page: { current: page as unknown as HTMLElement },
       covered: () => false,
       ...spies,
@@ -100,6 +102,7 @@ beforeEach(() => {
   m.sent.length = 0;
   meal = lunch(2);
   planId = 'p1';
+  outdated = false;
   segment.focus.mockClear();
   for (const spy of Object.values(spies)) spy.mockClear();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -153,6 +156,23 @@ describe('the planner adds an option (17.7 A)', () => {
     expect(spies.say).toHaveBeenLastCalledWith('Option C removed. Lunch has 2 options.');
     expect(work().undo).toBeNull();
   });
+  it('leaving the page ends the offer to undo and an old failure', async () => {
+    planner();
+    last().ok(made(3));
+    await settled();
+    hook();
+    meal = lunch(3);
+    hook();
+    expect(work().undo).not.toBeNull();
+    hook().hide();
+    expect(work().undo).toBeNull();
+    meal = lunch(2);
+    planner();
+    last().fail(new ApiError(422, 'SOLVER_FAILED', 'x'));
+    await settled();
+    hook().hide();
+    expect(work().failed).toBeNull();
+  });
   it('a lost answer is said and the plan is read again, so an option that did land shows', async () => {
     planner();
     last().fail(new TypeError('Failed to fetch'));
@@ -199,6 +219,31 @@ describe('the planner adds an option (17.7 A)', () => {
     expect(work().undo).toMatchObject({ lost: true, busy: false });
     void hook().undo();
     expect(m.sent).toHaveLength(2);
+  });
+  it.each([
+    ['has not drawn the changed plan yet', () => (outdated = true)],
+    [
+      'shows another option in its place',
+      () => {
+        const other = lunch(3);
+        other.options.forEach((o) => o.sheet.rows.forEach((r) => (r.id = `new-${r.id}`)));
+        meal = other;
+      },
+    ],
+  ])('Undo sends nothing when the page %s, and says so', async (_, change) => {
+    planner();
+    last().ok(made(3));
+    await settled();
+    hook();
+    meal = lunch(3);
+    hook();
+    change();
+    void hook().undo();
+    expect(m.sent).toHaveLength(1);
+    expect(spies.notify).toHaveBeenLastCalledWith(
+      'This plan was changed somewhere else, so it was loaded again.',
+    );
+    expect(work().undo).toBeNull();
   });
   it('a build is let go when another draft takes over the page', () => {
     planner();
@@ -287,6 +332,7 @@ describe('removing an option (17.8)', () => {
   it.each([
     ['another draft took over the page', () => (planId = 'p2')],
     ['the options moved behind it', () => (meal = lunch(3))],
+    ['the changed plan is not drawn yet', () => (outdated = true)],
   ])('sends nothing when %s, and says so', (_, change) => {
     hook().remove.show('1.2');
     change();

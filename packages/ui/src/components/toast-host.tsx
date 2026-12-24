@@ -14,6 +14,7 @@ import {
   toastRightOffset,
   type ToastVariant,
 } from './toast-layout';
+import { ToastLive } from './toast/toast-live';
 import { ToastStack } from './toast/toast-stack';
 
 export type { ToastVariant };
@@ -66,6 +67,7 @@ export const ToastHost = ({ surface }: { surface: ToastSurface }) => {
       gap={TOAST_LOOK.stackGap}
       toastHeight={TOAST_LOOK.twoLineHeight}
     >
+      <ToastLive />
       <Toast.Viewport
         aria-live="off"
         alignItems="flex-end"

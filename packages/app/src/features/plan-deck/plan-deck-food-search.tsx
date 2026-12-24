@@ -7,6 +7,7 @@ import { usePlanDeckFoodSearch } from './use-plan-deck-food-search';
 
 export const PlanDeckFoodSearch = ({
   label,
+  clientId,
   blocked,
   onPick,
   onSay,
@@ -15,6 +16,7 @@ export const PlanDeckFoodSearch = ({
   children,
 }: {
   label: string;
+  clientId: string;
   blocked: Readonly<Record<string, string>>;
   onPick: (food: Food) => void;
   onSay: (text: string) => void;
@@ -22,7 +24,7 @@ export const PlanDeckFoodSearch = ({
   busy?: boolean;
   children?: ReactNode;
 }) => {
-  const s = usePlanDeckFoodSearch(blocked, fieldRef);
+  const s = usePlanDeckFoodSearch(clientId, blocked, fieldRef);
   return (
     <>
       <View className="q5">

@@ -1594,26 +1594,26 @@ The app's one toast, on web, iPhone and Android (ADR-0030). Source: `prototype-t
 - **Surface:** top glass `g3` (section 4), radius 24, `min-height: 48px`, padding `10px 20px 10px 16px`, 20 on the start side when there is no icon, gap 8.
 - **Width:** as wide as its words, up to `min(400px, 100% - 32px)`. One sentence is 500 15/20 `ink`, wraps to two lines, then ends in an ellipsis. A message in two parts: the first line 650 15/20 `ink`, the second 400 13/18 `ink-2`, at most three lines, then an ellipsis, the icon at the top.
 
-| Kind    | Icon                                                               | Ring                       | Role     |
+| Kind    | Icon                                                               | Ring                       | Said     |
 | ------- | ------------------------------------------------------------------ | -------------------------- | -------- |
-| Plain   | none                                                               | the glass's 1 px `edge`    | `status` |
-| Saved   | `check`, 18 px, stroke 2.4, `ink`                                  | the glass's 1 px `edge`    | `status` |
-| Warning | `caution`, 18 px, stroke 2.4, `base`, on a round 28 px `over` disc | `inset 0 0 0 1.5px` `over` | `status` |
-| Failed  | `alert`, 18 px, stroke 2.4, `base`, on a round 28 px `flag` disc   | `inset 0 0 0 1.5px` `flag` | `alert`  |
+| Plain   | none                                                               | the glass's 1 px `edge`    | politely |
+| Saved   | `check`, 18 px, stroke 2.4, `ink`                                  | the glass's 1 px `edge`    | politely |
+| Warning | `caution`, 18 px, stroke 2.4, `base`, on a round 28 px `over` disc | `inset 0 0 0 1.5px` `over` | politely |
+| Failed  | `alert`, 18 px, stroke 2.4, `base`, on a round 28 px `flag` disc   | `inset 0 0 0 1.5px` `flag` | at once  |
 
 - **Which kind (O610):** failed only when something surely didn't work ("wasn't saved", "wasn't created"). "Your session ended. Sign in again." (8 s) and a result nobody knows yet ("may be saved", "may already be added") are warnings.
 - **Two parts (O610):** a sentence too long for two lines on a phone is split, in the same words: what happened first, the next step second.
 - The disc's margins are `0 2px 0 -6px`, and 5 on top beside two parts (the check: 1 on top). The words stay `ink` in every kind.
 - **Button:** underlined words (1 px, 4 below), 650 14/20 `ink`, a 44 px target, padding `0 10px`, margins `-8px -10px -8px 4px`, centred in the height.
 - **Place:** 16 from the right; 100 above the safe area on the phone, 16 from the bottom on desktop. At most two, 8 apart, the newest at the bottom. A third waits until one is gone.
-- **Time:** 4 s, 6 s with a button. A mouse on it, keyboard focus in it, a press on its button, a drag or a hidden tab holds it, and it goes on with the time that was left. Escape closes the focused one. When a toast with keyboard focus leaves, focus goes to the other toast, else back to where it came from.
-- **Read aloud:** each toast is its own live region by its role; the stack round it is not one.
+- **Time:** 4 s, 6 s with a button. A mouse on it, keyboard focus in it, a press on its button, a drag or a hidden tab holds it, and it goes on with the time that was left. Escape closes the focused one and nothing under it. When a toast with keyboard focus leaves, focus goes to the other toast, else back to where it came from.
+- **Read aloud:** one hidden polite region is always there, empty until a saved, plain or warning toast shows; it gets that toast's words, and the toast itself has no role. A failed toast has `role="alert"` and is not in the region. So nothing is read twice.
 - **In:** from 16 px lower on the layout spring (492 ms), opacity over 240 ms. **Out:** the same way in 180 ms `cubic-bezier(.5,0,.9,.4)`. The other toast moves by the height plus 8 on the layout spring.
 - **The icon:** the check draws over 240 ms `out` after 120 ms. The disc grows from `scale(.4)` and opacity 0 on the control spring (390 ms) after 80 ms.
 - **Held:** `scale(1.02)` over 420 ms on the control spring's curve.
 - **Dragged sideways,** either way: it follows the pointer at opacity `max(.2, 1 - |dx| / 260)`. Past 72 px it flies off by its width plus 48 in 180 ms, else it springs back as when released.
 - **Reduced motion:** no slide, growth, lift, drag travel or drawing; opacity fades of 120 ms.
-- **React Native:** the same card, disc and check. The way in and out, the stack's move and the swipe (down, not sideways) are `@tamagui/toast`'s own, and there is no lift while held. The time is the app's own: a finger on the toast holds it, and a drag that springs back starts it again.
+- **React Native:** the same card, disc and check. The way in and out, the stack's move and the swipe (down, not sideways) are `@tamagui/toast`'s own, and there is no lift while held. The time is the app's own: a finger on the toast holds it, and so does the app in the background; it goes on with the time that was left. A drag (over 10 px) that springs back starts it again.
 
 ### 9.60 The search window
 
@@ -2051,5 +2051,5 @@ Values the prototype does not give. Each needs the owner's word or a designer's 
 53. The Goal part's Maintain sentence: "Maintain keeps calories at TDEE. Move the slider to set your own." is the Tools file's; the shipped pace control has no Maintain sentence (`lib/pace-control.ts`). Keep it (a new sentence) or show the shipped helper.
 54. Four icon names with new shapes on the check-in: `warn` (a triangle, where section 8's is auth's circle), `flag`, `scale` and `note` (a three-line note, where Today's is a speech bubble); the paths are in the check-in doc, open point 17. Which shape each name keeps, or whether the new shapes take new names, as open points 36 and 50.
 55. The action bar on a real phone (9.44): the `--kb` keyboard rule was only simulated, and the bar's place was checked only in Chromium; Safari and an embedded web view are the build's check (check-in doc 4.2).
-56. The sheet's width on desktop: the Plan file draws it 400 wide with padding 32 (Plan doc 5.8); 9.6 gives 372 (300 from 1024 to 1279).
+56. The sheet's width on desktop: ruled (O581), 372 (300 from 1024 to 1279), section 9.6. The Plan file draws 400.
 57. Two arrivals: the Plan file's blocks rise 14 px over 440 ms on the `out` curve, 45 ms apart (10.16); the client page's rise 12 px on the layout spring (10.11).

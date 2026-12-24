@@ -106,7 +106,9 @@ export const attachToastGrip = (grip: HTMLElement, on: GripHandlers): (() => voi
   grip.addEventListener(
     'keydown',
     (event) => {
-      if (event.key === 'Escape') on.onEscape();
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      on.onEscape();
     },
     { signal },
   );

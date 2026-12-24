@@ -75,7 +75,7 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
         <PlanDeckNote
           icon="alert"
           title="This client needs your override"
-          line="A plan is not built by itself for a client with a medical restriction. Your reason is kept in the audit log."
+          line={s.line}
           action={{ label: 'Override and generate', onPress: m.onOverride }}
         >
           <PlanDeckReasonField

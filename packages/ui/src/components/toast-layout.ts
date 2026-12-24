@@ -52,6 +52,7 @@ export const TOAST_MOTION = {
   badgeDelayMs: 80,
   badgeFrom: 0.4,
   heldScale: 1.02,
+  dragFrom: 10,
   flyPast: 72,
   flyGap: 48,
   dragFade: 260,

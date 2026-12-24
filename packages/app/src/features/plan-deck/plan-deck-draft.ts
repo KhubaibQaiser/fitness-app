@@ -1,6 +1,7 @@
 import { ApiError } from '@gymos/contracts';
 import type { PlanSummary } from '@gymos/contracts';
 import { pickPreferredPlanId } from '../../api/preferred-plan';
+import { FOOD_RULE_NOT_SAVED } from '../../lib/food-rule-words';
 import { isNetworkError } from './plan-deck-view';
 
 export type PlanMenuRow = {
@@ -106,6 +107,12 @@ export const itemSaveFailure = (error: unknown): ItemSaveFailure => {
     return {
       kind: 'failed',
       line: 'Not saved: this food holds an allergen the client must avoid.',
+      retry: false,
+    };
+  if (error instanceof ApiError && error.code === 'FOOD_RULE_CONFLICT')
+    return {
+      kind: 'failed',
+      line: FOOD_RULE_NOT_SAVED,
       retry: false,
     };
   return {

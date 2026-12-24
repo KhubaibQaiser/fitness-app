@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { View } from 'react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { AppState, View, type AppStateStatus } from 'react-native';
 import { TamaguiProvider } from 'tamagui';
 import { dismissToasts, tamaguiConfig, toast, ToastHost } from '@gymos/ui';
 
@@ -10,12 +10,35 @@ const pass = (ms: number) =>
     await jest.advanceTimersByTimeAsync(ms);
   });
 
+const isShown = (words: string) =>
+  screen.queryAllByTestId('gymos-toast').some((el) => within(el).queryByText(words) !== null);
+
+const at = (pageY: number) => ({ nativeEvent: { pageY } });
+
+const appState = (first: AppStateStatus = 'active') => {
+  Object.defineProperty(AppState, 'currentState', { value: first, configurable: true });
+  const listeners = new Set<(state: AppStateStatus) => void>();
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, listener) => {
+    listeners.add(listener);
+    return { remove: () => listeners.delete(listener) };
+  });
+  return {
+    turn: (state: AppStateStatus) =>
+      act(async () => {
+        for (const listener of listeners) listener(state);
+        await Promise.resolve();
+      }),
+  };
+};
+
 const open = () =>
   render(
     <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
       <ToastHost surface={Plain} />
     </TamaguiProvider>,
   );
+
+const noState = AppState.currentState;
 
 describe('a toast on the phone (shared 9.59)', () => {
   beforeEach(() => {
@@ -25,6 +48,8 @@ describe('a toast on the phone (shared 9.59)', () => {
     await act(() => dismissToasts());
     await pass(1000);
     jest.useRealTimers();
+    jest.restoreAllMocks();
+    Object.defineProperty(AppState, 'currentState', { value: noState, configurable: true });
   });
 
   it('leaves by itself, and lets a third one in', async () => {
@@ -34,15 +59,15 @@ describe('a toast on the phone (shared 9.59)', () => {
       toast('Two');
       toast('Three');
     });
-    expect(screen.queryByText('Three')).toBeNull();
+    expect(isShown('Three')).toBe(false);
     await pass(3900);
-    expect(screen.getByText('One')).toBeTruthy();
+    expect(isShown('One')).toBe(true);
     await pass(600);
-    expect(screen.getByText('Three')).toBeTruthy();
+    expect(isShown('Three')).toBe(true);
     await pass(1500);
-    expect(screen.queryByText('One')).toBeNull();
+    expect(isShown('One')).toBe(false);
     await pass(3500);
-    expect(screen.queryByText('Three')).toBeNull();
+    expect(isShown('Three')).toBe(false);
   });
 
   it('waits under a finger and goes on with the time that was left', async () => {
@@ -51,25 +76,74 @@ describe('a toast on the phone (shared 9.59)', () => {
       toast('Held', { label: 'Undo', onPress: () => undefined });
     });
     await pass(5900);
-    await fireEvent(screen.getByTestId('gymos-toast'), 'touchStart');
+    await fireEvent(screen.getByTestId('gymos-toast'), 'touchStart', at(700));
     await pass(3000);
-    expect(screen.getByText('Held')).toBeTruthy();
+    expect(isShown('Held')).toBe(true);
     await fireEvent(screen.getByTestId('gymos-toast'), 'touchEnd');
     await pass(500);
-    expect(screen.queryByText('Held')).toBeNull();
+    expect(isShown('Held')).toBe(false);
   });
 
-  it('starts its time again when a drag took the touch', async () => {
+  it('starts its time again when a drag springs back', async () => {
     await open();
     await act(() => {
       toast('Dragged');
     });
     await pass(3900);
-    await fireEvent(screen.getByTestId('gymos-toast'), 'touchStart');
-    await fireEvent(screen.getByTestId('gymos-toast'), 'touchCancel');
+    const card = screen.getByTestId('gymos-toast');
+    await fireEvent(card, 'touchStart', at(700));
+    await fireEvent(card, 'touchMove', at(730));
+    await fireEvent(card, 'touchMove', at(702));
+    await fireEvent(card, 'touchEnd', at(702));
     await pass(3900);
-    expect(screen.getByText('Dragged')).toBeTruthy();
+    expect(isShown('Dragged')).toBe(true);
     await pass(500);
-    expect(screen.queryByText('Dragged')).toBeNull();
+    expect(isShown('Dragged')).toBe(false);
+  });
+
+  it.each(['background', 'inactive'] as const)(
+    'keeps its time while the app is %s',
+    async (away) => {
+      const { turn } = appState();
+      await open();
+      await act(() => {
+        toast('While you were away');
+      });
+      await pass(3000);
+      await turn(away);
+      await pass(9000);
+      expect(isShown('While you were away')).toBe(true);
+      await turn('active');
+      await pass(900);
+      expect(isShown('While you were away')).toBe(true);
+      await pass(600);
+      expect(isShown('While you were away')).toBe(false);
+    },
+  );
+
+  it('does not start its time when it arrives while the app is away', async () => {
+    const { turn } = appState('background');
+    await open();
+    await act(() => {
+      toast('Late');
+    });
+    await pass(9000);
+    expect(isShown('Late')).toBe(true);
+    await turn('active');
+    await pass(4500);
+    expect(isShown('Late')).toBe(false);
+  });
+
+  it('says a saved toast in the one polite region, and a failure by its own role', async () => {
+    await open();
+    const region = screen.getByTestId('gymos-toast-live');
+    expect(region.props['aria-live']).toBe('polite');
+    await act(() => {
+      toast.success('Sara Ahmed added');
+      toast.error('Not saved');
+    });
+    expect(within(region).getByText('Sara Ahmed added')).toBeTruthy();
+    expect(within(region).queryByText('Not saved')).toBeNull();
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
   });
 });

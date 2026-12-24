@@ -18,7 +18,6 @@ export const PlanDeckReviewSheet = ({
   say: { text: string; n: number };
 }) => {
   const first = useRef<HTMLInputElement | null>(null);
-  const keep = useRef<HTMLButtonElement | null>(null);
   if (p.review === null) return null;
   const { blocked, rows, outside, publish, hint } = p.review;
   return (
@@ -27,7 +26,7 @@ export const PlanDeckReviewSheet = ({
       onClose={p.close}
       title="Review and publish"
       hint={hint}
-      initialFocus={blocked === null ? first : keep}
+      initialFocus={blocked === null ? first : p.keep}
     >
       <View className="gd-pls">
         <PlanDeckLive say={say} />
@@ -87,7 +86,7 @@ export const PlanDeckReviewSheet = ({
         </View>
         <View className="row2">
           <button
-            ref={keep}
+            ref={p.keep}
             type="button"
             data-focus="keep"
             className="act quiet"

@@ -164,17 +164,33 @@ describe('ToastHost (ADR-0030)', () => {
     expect(words()).toEqual([]);
   });
 
-  it('announces a failure at once and the other kinds politely', () => {
+  it('keeps one empty polite region, and puts the words of a saved, plain or warning toast in it', async () => {
+    root = mount(<ToastHost surface={GlassDeckSurface} />);
+    const region = document.querySelector('[aria-live="polite"]');
+    expect(region?.textContent).toBe('');
+    act(() => {
+      toast.success('Sara Ahmed added');
+      toast.warning({ title: 'Sara Ahmed may already be added.', detail: 'Check Clients.' });
+      toast('Third');
+    });
+    expect(document.querySelectorAll('[aria-live="polite"]')).toHaveLength(1);
+    expect(document.querySelector('[aria-live="polite"]')).toBe(region);
+    expect([...(region?.children ?? [])].map((el) => el.textContent)).toEqual([
+      'Sara Ahmed added',
+      'Sara Ahmed may already be added. Check Clients.',
+    ]);
+    expect(cards().map((el) => el.getAttribute('role'))).toEqual([null, null]);
+    await pass(4300);
+    expect(region?.textContent).toBe('Third');
+  });
+
+  it('says a failure at once by its own role, and not in the polite region too', () => {
     root = mount(<ToastHost surface={GlassDeckSurface} />);
     act(() => {
       toast.error('Not saved');
     });
     expect(card().getAttribute('role')).toBe('alert');
-    act(() => {
-      dismissToasts();
-      toast.warning('Check it');
-    });
-    expect(cards().map((el) => el.getAttribute('role'))).toContain('status');
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe('');
   });
 
   it.each([
@@ -244,14 +260,16 @@ describe('ToastHost (ADR-0030)', () => {
     expect(words()).toEqual(['Focused']);
   });
 
-  it('leaves on Escape', async () => {
+  it('leaves on Escape, and keeps the key from what is under it', async () => {
     root = mount(<ToastHost surface={GlassDeckSurface} />);
     act(() => {
       toast('Esc');
     });
+    const escape = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
     act(() => {
-      grip().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      grip().dispatchEvent(escape);
     });
+    expect(escape.defaultPrevented).toBe(true);
     await pass(10);
     expect(words()).toEqual([]);
   });
