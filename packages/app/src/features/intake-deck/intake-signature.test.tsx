@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { INTAKE_CONSENT_TEXT } from '@gymos/core';
 import { IntakeSignature } from './intake-signature';
+import { blankIntake } from './intake-values';
 import type { IntakeModel } from './use-intake-screen';
 
 vi.mock('../../glass-deck/gd-well-section', () => ({
@@ -14,7 +15,7 @@ vi.mock('./use-intake-signature', () => ({
 }));
 
 const model: Pick<IntakeModel, 'values' | 'errors' | 'target'> = {
-  values: { name: 'Adnan Demo' } as IntakeModel['values'],
+  values: { ...blankIntake('cm'), name: 'Adnan Demo' },
   errors: {},
   target: () => () => undefined,
 };
