@@ -5,9 +5,18 @@ import { PGlite } from '@electric-sql/pglite';
 import { and, count, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import { DateTime } from 'luxon';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as Nutrition from '@gymos/core/nutrition';
-import { nowIso, schema as s, seed, type Db, type SeedResult } from '@gymos/db';
+import {
+  isoDate,
+  nowIso,
+  parseDbTimestamp,
+  schema as s,
+  seed,
+  type Db,
+  type SeedResult,
+} from '@gymos/db';
 import {
   completeCheckIn,
   listCheckIns,
@@ -17,7 +26,7 @@ import {
 import { createClient } from './clients';
 import { createGoal } from './goals';
 import { getProgressSeries } from './progress';
-import { listVitals, recordVitals } from './vitals';
+import { latestWeightKg, listVitals, recordVitals } from './vitals';
 
 /** Every input the adaptive engine is given, so a test can assert on the weigh-ins it reads. */
 const engineInputs = vi.hoisted((): Nutrition.AdaptiveInput[] => []);
@@ -494,6 +503,106 @@ describe('adaptive engine data sufficiency', () => {
     expect(result.value.verdict.type, JSON.stringify(result.value.verdict)).not.toBe(
       'INSUFFICIENT_DATA',
     );
+  });
+});
+
+describe('the time of a weigh-in taken at a check-in', () => {
+  const principal = () => ({
+    userId: seeded.coachUserId,
+    coachId: seeded.coachId,
+    outletId: seeded.outletId,
+  });
+
+  const checkInDueIn = async (name: string, days: number) => {
+    const client = await createClient(db, principal(), {
+      name,
+      sex: 'M',
+      heightCm: 178,
+      activityLevel: 1.55,
+    });
+    const goal = await createGoal(db, principal(), client.id, {
+      preset: 'LOSE',
+      rate: 'CONSERVATIVE',
+      startWeightKg: 78,
+      targetWeightKg: 72,
+    });
+    if (!goal.ok) throw new Error(goal.error.code);
+    const scheduledFor = isoDate(DateTime.utc().plus({ days }));
+    await db
+      .update(s.checkIns)
+      .set({ scheduledFor })
+      .where(and(eq(s.checkIns.clientId, client.id), eq(s.checkIns.status, 'DUE')));
+    const result = await completeCheckIn(db, principal(), client.id, {
+      vitals: { weightKg: 77.2 },
+      adherenceRating: 4,
+    });
+    if (!result.ok) throw new Error(result.error.code);
+    return { clientId: client.id, scheduledFor, ...result.value };
+  };
+
+  const recordedAtOf = async (vitalsId: string | null) => {
+    if (vitalsId === null) throw new Error('check-in has no vitals row');
+    const [row] = await db.select().from(s.vitals).where(eq(s.vitals.id, vitalsId));
+    if (!row) throw new Error('vitals row missing');
+    return parseDbTimestamp(row.recordedAt);
+  };
+
+  const noonOf = (day: string) => DateTime.fromISO(`${day}T12:00:00Z`);
+
+  const edit = async (checkInId: string) => {
+    const result = await updateAndRerunCheckIn(db, principal(), checkInId, {
+      vitals: { weightKg: 77.3 },
+      adherenceRating: 4,
+    });
+    if (!result.ok) throw new Error(result.error.code);
+    return result.value.vitalsId;
+  };
+
+  it('is not in the future when the check-in is early, so a newer weight is the latest', async () => {
+    const { clientId, vitalsId } = await checkInDueIn('Early', 4);
+    expect((await recordedAtOf(vitalsId)) <= DateTime.utc()).toBe(true);
+    await recordVitals(db, principal(), clientId, { weightKg: 77 });
+    expect(await latestWeightKg(db, clientId)).toBe(77);
+  });
+
+  it('stays before a newer weight when the early check-in is edited', async () => {
+    const { clientId, checkInId } = await checkInDueIn('Early, edited', 4);
+    await recordVitals(db, principal(), clientId, { weightKg: 77 });
+    await edit(checkInId);
+    expect(await latestWeightKg(db, clientId)).toBe(77);
+  });
+
+  it('is corrected by an edit when it was stored in the future', async () => {
+    const { clientId, checkInId, scheduledFor } = await checkInDueIn('Stored ahead', 4);
+    await db
+      .update(s.vitals)
+      .set({ recordedAt: `${scheduledFor}T12:00:00Z` })
+      .where(eq(s.vitals.clientId, clientId));
+    await recordVitals(db, principal(), clientId, { weightKg: 77 });
+    expect(await latestWeightKg(db, clientId)).toBe(77.2);
+    await edit(checkInId);
+    expect(await latestWeightKg(db, clientId)).toBe(77);
+  });
+
+  it('is the due day when the check-in is late, also when it is edited', async () => {
+    const { checkInId, vitalsId, scheduledFor } = await checkInDueIn('Late', -10);
+    expect((await recordedAtOf(vitalsId)).toMillis()).toBe(noonOf(scheduledFor).toMillis());
+    const edited = await recordedAtOf(await edit(checkInId));
+    expect(edited.toMillis()).toBe(noonOf(scheduledFor).toMillis());
+  });
+
+  it('leaves the due day as the day the verdict is made for', async () => {
+    const { checkInId, scheduledFor } = await checkInDueIn('Verdict window', 4);
+    const dueDay = noonOf(scheduledFor).toMillis();
+    expect(engineInputs.at(-1)).toMatchObject({
+      now: dueDay,
+      weighIns: [{ t: dueDay, weightKg: 77.2 }],
+    });
+    await edit(checkInId);
+    expect(engineInputs.at(-1)).toMatchObject({
+      now: dueDay,
+      weighIns: [{ t: dueDay, weightKg: 77.3 }],
+    });
   });
 });
 

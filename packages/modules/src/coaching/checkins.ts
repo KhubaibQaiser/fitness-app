@@ -14,6 +14,7 @@ import {
   iso,
   isoDate,
   nowIso,
+  parseDbTimestamp,
   schema as s,
   type Db,
   type DbOrTx,
@@ -90,6 +91,9 @@ const DEFAULT_TARGETS: MacroTargets = {
 /** Check-in calendar day as a UTC instant (noon so the date is unambiguous). */
 const checkInAsOf = (scheduledFor: string): DateTime =>
   DateTime.fromISO(scheduledFor, { zone: 'utc' }).plus({ hours: 12 });
+
+const measuredAt = (scheduledFor: string, completedAt: DateTime): string =>
+  iso(DateTime.min(checkInAsOf(scheduledFor), completedAt));
 
 type VitalSample = {
   id: string;
@@ -278,7 +282,7 @@ export const completeCheckIn = async (
     const asOf = checkInAsOf(due.scheduledFor);
     const { id: vitalsId } = await recordVitals(tx, principal, clientId, {
       ...input.vitals,
-      recordedAt: input.vitals.recordedAt ?? iso(asOf),
+      recordedAt: input.vitals.recordedAt ?? measuredAt(due.scheduledFor, DateTime.utc()),
     });
 
     // 2. Assemble the adaptive-engine input.
@@ -432,6 +436,8 @@ export const updateAndRerunCheckIn = async (
 
     const asOf = checkInAsOf(checkIn.scheduledFor);
     const asOfMs = asOf.toMillis();
+    const completedAt =
+      checkIn.completedAt === null ? DateTime.utc() : parseDbTimestamp(checkIn.completedAt);
 
     // A reading the edit leaves out keeps the linked row's value, so a re-run never drops it.
     const [linked] = checkIn.vitalsId
@@ -445,7 +451,7 @@ export const updateAndRerunCheckIn = async (
         ]),
       ) as RecordVitalsInput),
       weightKg: input.vitals.weightKg,
-      recordedAt: input.vitals.recordedAt ?? iso(asOf),
+      recordedAt: input.vitals.recordedAt ?? measuredAt(checkIn.scheduledFor, completedAt),
     };
     // The new row replaces the linked one, which stays as it was. Linking in the same
     // transaction keeps the check-in on a row that nothing replaces.
