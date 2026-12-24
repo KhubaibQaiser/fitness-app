@@ -211,6 +211,48 @@ describe('the goal form (S09)', () => {
     expect(nav.back).toHaveBeenCalledOnce();
   });
 
+  it('warns about a low target as it is typed, and sends none under BMI 16', async () => {
+    await draw();
+    type('target', '45');
+    await pass(10);
+    expect(document.body.textContent).toContain('Target weight is in the underweight range');
+    type('target', '43.5');
+    await press('Save goal');
+    await pass(10);
+    expect(document.querySelector('p[role=alert]')?.textContent.replaceAll('\u00a0', ' ')).toBe(
+      'Enter 43.6 kg or more. Less is dangerously low for this height.',
+    );
+    expect(document.activeElement).toBe(input('target'));
+    expect(api.filed).not.toHaveBeenCalled();
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it('closes with a low target on file when nothing changed, and refuses it with a change', async () => {
+    api.goal = { ...GOAL, targetWeightKg: 40 };
+    await draw();
+    await press('Aggressive');
+    await press('Save goal');
+    await pass(300);
+    expect(document.querySelector('p[role=alert]')?.textContent).toContain('dangerously low');
+    expect(nav.back).not.toHaveBeenCalled();
+    await press('Standard');
+    await press('Save goal');
+    await pass(300);
+    expect(api.save).not.toHaveBeenCalled();
+    expect(nav.back).toHaveBeenCalledOnce();
+  });
+
+  it("says the server's reason when it refuses the target weight", async () => {
+    const reason = 'The target weight is dangerously low for this height';
+    api.save.mockRejectedValue(new ApiError(422, 'TARGET_WEIGHT_TOO_LOW', reason));
+    await draw();
+    type('target', '66');
+    await press('Save goal');
+    await pass(10);
+    expect(alertWords()).toContain(`${reason}.`);
+    expect(named('Save goal')).toBeDefined();
+  });
+
   it('saves the goal, then says so', async () => {
     await draw();
     type('target', '66');
@@ -236,6 +278,17 @@ describe('the goal form (S09)', () => {
     expect(input('target').value).toBe('78');
     await press('Save goal');
     expect(api.save.mock.calls[0]?.[0]).toMatchObject({ preset: 'MAINTAIN', rate: 'STANDARD' });
+  });
+
+  it('does not offer to hold a weight that it would refuse', async () => {
+    api.goal = { ...GOAL, startWeightKg: 40, targetWeightKg: null };
+    await draw();
+    await press('Maintain');
+    expect(document.body.textContent).not.toContain('Hold at');
+    await press('Change start weight');
+    type('start', '43.6');
+    await pass(10);
+    expect(document.body.textContent).toContain('Hold at 43.6\u00a0kg');
   });
 
   it('swaps the start weight row for a field that has the focus', async () => {
