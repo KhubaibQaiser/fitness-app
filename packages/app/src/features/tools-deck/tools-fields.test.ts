@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitPrefs } from '@gymos/core/units';
-import { toolsBadFields, toolsBody, toolsGroupError, type ToolsFieldValues } from './tools-fields';
+import {
+  toolsBadFields,
+  toolsBody,
+  toolsGroupError,
+  toolsInUnits,
+  toolsValues,
+  type ToolsFieldValues,
+} from './tools-fields';
 
 const METRIC: UnitPrefs = { weight: 'kg', height: 'cm', length: 'cm' };
 const IMPERIAL: UnitPrefs = { weight: 'lb', height: 'ft_in', length: 'in' };
@@ -108,5 +115,40 @@ describe('the group error line (shared 9.37, Tools 5.5)', () => {
 
   it('is empty when nothing is bad', () => {
     expect(toolsGroupError([], METRIC)).toBeUndefined();
+  });
+});
+
+describe('a unit changed on Account (B32)', () => {
+  it('starts at round numbers in the coach’s unit while nothing is typed', () => {
+    expect(toolsValues({}, METRIC)).toMatchObject({ weight: '75', heightCm: '175' });
+    expect(toolsValues({}, IMPERIAL)).toMatchObject({
+      weight: '165',
+      heightFt: '5',
+      heightIn: '9',
+    });
+    expect(toolsInUnits({}, METRIC, IMPERIAL)).toEqual({});
+  });
+
+  it('converts a typed weight and height, and leaves age and calories', () => {
+    const typed = { weight: '80', heightCm: '188', age: '41', kcal: '1900' };
+    const now = toolsInUnits(typed, METRIC, IMPERIAL);
+    expect(toolsValues(now, IMPERIAL)).toMatchObject({
+      weight: '176.4',
+      heightFt: '6',
+      heightIn: '2',
+      age: '41',
+      kcal: '1900',
+    });
+    expect(toolsValues(toolsInUnits(now, IMPERIAL, METRIC), METRIC)).toMatchObject(typed);
+  });
+
+  it('counts the default feet when only the inches were typed', () => {
+    const now = toolsInUnits({ heightIn: '11' }, IMPERIAL, METRIC);
+    expect(toolsValues(now, METRIC).heightCm).toBe('180.3');
+  });
+
+  it('keeps a cleared height empty', () => {
+    const now = toolsInUnits({ heightCm: '' }, METRIC, IMPERIAL);
+    expect(toolsValues(now, IMPERIAL)).toMatchObject({ heightFt: '', heightIn: '' });
   });
 });
