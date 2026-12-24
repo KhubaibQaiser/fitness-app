@@ -100,6 +100,7 @@ it('names a setting that only production needs', async () => {
       TENANT_MANIFEST_PATH: 'pilot.json',
       RESEND_API_KEY: 're_test',
       EMAIL_FROM: 'GymOS <mail@example.com>',
+      WEB_ORIGIN: 'https://web.example.com',
     }),
   );
   expect((await failedStart(error)).logged.settings).toEqual(['OTP_PEPPER']);

@@ -23,7 +23,7 @@ import {
   wantsBodyTokens,
 } from './auth-cookies';
 import { issueAccessToken } from './auth/jwt';
-import { createAuthMiddleware, PUBLIC_PATHS, refuseCrossSite } from './auth/middleware';
+import { createAuthMiddleware, createCrossSiteGuard, PUBLIC_PATHS } from './auth/middleware';
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
 import { type AppContext, type GymosVars } from './http';
@@ -260,6 +260,7 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
       onError: (c) => problemResponse(c, 413, 'BODY_TOO_LARGE', 'The request is too large'),
     });
   const limitPublicBody = limitBody(PUBLIC_BODY_LIMIT_BYTES);
+  const refuseCrossSite = createCrossSiteGuard(env);
   for (const publicPath of PUBLIC_PATHS) {
     app.use(publicPath, refuseCrossSite, limitPublicBody, refuseNullCharacters);
   }

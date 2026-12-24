@@ -17,15 +17,16 @@ export const readRefreshToken = (c: AppContext): string | undefined => {
   return undefined;
 };
 
+export const hasSessionCookie = (c: AppContext): boolean =>
+  getCookie(c, ACCESS_COOKIE_NAME) !== undefined || getCookie(c, REFRESH_COOKIE_NAME) !== undefined;
+
 /**
  * ADR-0029 Z1: tokens go in a response body only to native, a request that sent the body-transport
  * header and carried no session cookie (even an empty one). So a refresh token read from a cookie is
  * never echoed, and web never holds a token in JavaScript.
  */
 export const wantsBodyTokens = (c: AppContext): boolean =>
-  c.req.header(TOKEN_TRANSPORT_HEADER) === TOKEN_TRANSPORT_BODY &&
-  getCookie(c, ACCESS_COOKIE_NAME) === undefined &&
-  getCookie(c, REFRESH_COOKIE_NAME) === undefined;
+  c.req.header(TOKEN_TRANSPORT_HEADER) === TOKEN_TRANSPORT_BODY && !hasSessionCookie(c);
 
 /**
  * `Lax`, not `Strict`: WebKit drops `SameSite=Strict` cookies across browser
