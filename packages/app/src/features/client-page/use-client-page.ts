@@ -147,10 +147,10 @@ export const useClientPage = (
     detail.isError || (progress.isError && progress.data === undefined) || vitals.isError;
   const ready =
     detail.data !== undefined && progress.data !== undefined && vitals.data !== undefined;
-  const view = ready ? clientPageView(detail.data, progress.data) : null;
+  const units = unitPrefsFrom(me.data, config.data);
+  const view = ready ? clientPageView(detail.data, progress.data, units) : null;
   // The page's goal, plan and dietary controls and its menu go to panel routes: ready when the page draws (O400).
   useRoutePrefetch(ready ? clientPagePanelHrefs(clientId) : null);
-  const units = unitPrefsFrom(me.data, config.data);
   const facts =
     ready && view !== null
       ? clientPageFacts(detail.data, progress.data, vitals.data.items, units, view.steps.length > 0)
@@ -171,7 +171,7 @@ export const useClientPage = (
           steps: regions.step || motion.folding.step,
           figure: regions.fig || motion.folding.fig,
           plan: planBlock(detail.data, progress.data),
-          planGoal: planGoalRows(detail.data, progress.data.today),
+          planGoal: planGoalRows(detail.data, progress.data.today, units),
           planDiet: planDietGroups(detail.data),
           goalHref: `/clients/${clientId}/goal/new`,
           dietHref: `/clients/${clientId}/dietary`,

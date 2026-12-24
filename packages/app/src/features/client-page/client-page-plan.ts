@@ -1,7 +1,9 @@
 import type { ClientDetail, ProgressSeries } from '@gymos/contracts';
 import { formatRestrictionLabel, macroEnergyShares } from '@gymos/core/nutrition';
+import type { UnitPrefs } from '@gymos/core/units';
 import { ACTIVITY_LEVELS } from '../../lib/activity-levels';
 import { formatShortDate } from '../../lib/format/dates';
+import { weeklyText, weightText } from '../../lib/format/units';
 import { CLIENTS_GOAL } from '../clients/clients-copy';
 import { currentPlanOf, dateWords } from './client-page-view';
 
@@ -16,7 +18,6 @@ const RATE = {
   AGGRESSIVE: 'Aggressive',
 } as const;
 const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const kg = (n: number) => `${n.toFixed(1)} kg`;
 
 export type PlanBlock =
   | {
@@ -113,7 +114,7 @@ export const planBlock = (d: ClientDetail, s: ProgressSeries): PlanBlock => {
 };
 
 /** The Goal well's rows (5.9 side); null without a goal. */
-export const planGoalRows = (d: ClientDetail, today: string) => {
+export const planGoalRows = (d: ClientDetail, today: string, units: UnitPrefs) => {
   const g = d.goal;
   if (g === null) return null;
   const weekly = g.expectedWeeklyDeltaKg;
@@ -122,10 +123,15 @@ export const planGoalRows = (d: ClientDetail, today: string) => {
     { label: 'Objective', value: CLIENTS_GOAL[g.preset] },
     {
       label: 'Pace',
-      value: `${RATE[g.rate]}${weekly === 0 ? '' : `, ${Math.abs(weekly)} kg a week`}`,
+      value: `${RATE[g.rate]}${weekly === 0 ? '' : `, ${weeklyText(weekly, units)}`}`,
     },
-    { label: 'Start', value: `${kg(g.startWeightKg)}, ${formatShortDate(g.startDate, today)}` },
-    ...(g.targetWeightKg === null ? [] : [{ label: 'Target', value: kg(g.targetWeightKg) }]),
+    {
+      label: 'Start',
+      value: `${weightText(g.startWeightKg, units)}, ${formatShortDate(g.startDate, today)}`,
+    },
+    ...(g.targetWeightKg === null
+      ? []
+      : [{ label: 'Target', value: weightText(g.targetWeightKg, units) }]),
     ...(activity === undefined ? [] : [{ label: 'Activity', value: activity.label }]),
   ];
 };

@@ -6,7 +6,8 @@ import { fixtureAnswer } from './use-today-source';
 
 const NOW = new Date(2026, 11, 7, 9, 0);
 const dev = (name: string) => todayFixture(name, 'development', NOW);
-const parsed = (f: TodayFixture, step = 0) => parseTodayDeck(fixtureAnswer(f, step).data, NOW);
+const parsed = (f: TodayFixture, step = 0) =>
+  parseTodayDeck(fixtureAnswer(f, step).data, NOW, 'kg');
 
 describe("Today's dev fixtures fail closed", () => {
   it.each(['production', undefined, 'staging'])('throw in a %s build', (env) => {

@@ -2,10 +2,12 @@ import {
   cmToFeetInches,
   formatLength,
   formatWeight,
+  KG_PER_LB,
   type HeightUnit,
   type LengthUnit,
   type WeightUnit,
 } from '@gymos/core/units';
+import type { GdChartUnits } from '@gymos/ui';
 
 /**
  * Body measurements in the coach's units (`unit-prefs.ts`). Storage stays metric: each formatter takes
@@ -50,6 +52,16 @@ export const formatWeightChange = (kg: number, unit: WeightUnit): string => {
   const sign = shown.value < 0 ? MINUS : '+';
   return `${sign}${weightDecimals.format(Math.abs(shown.value))}${NBSP}${shown.unit}`;
 };
+
+export const weeklyText = (kg: number, units: { weight: WeightUnit }): string => {
+  const shown = formatWeight(Math.abs(kg), units.weight, 2);
+  return `${shown.value} ${shown.unit} a week`;
+};
+
+export const CHART_UNITS = {
+  kg: { label: 'kg', spoken: 'kilograms', perKg: 1 },
+  lb: { label: 'lb', spoken: 'pounds', perKg: 1 / KG_PER_LB },
+} as const satisfies Record<WeightUnit, GdChartUnits>;
 
 /** "175 cm", "5 ft 9 in" */
 export const formatHeight = (cm: number, unit: HeightUnit): string => {

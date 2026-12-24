@@ -16,6 +16,7 @@ import { actionHref, deckView } from './today-deck-queue';
 import { useDeckState } from './use-deck-state';
 import { useLoadPhase } from './use-load-phase';
 import { useTodaySource } from './use-today-source';
+import { useTodayUnit } from './use-today-unit';
 
 const NO_COUNTS = { all: 0, overdue: 0, draft: 0, flag: 0 } as const;
 
@@ -26,6 +27,7 @@ const NO_COUNTS = { all: 0, overdue: 0, draft: 0, flag: 0 } as const;
 export const useTodayDeck = () => {
   const router = useAppRouter();
   const today = useTodaySource();
+  const unit = useTodayUnit();
   const { width, height } = useWindowDimensions();
   const safeBottom = useSafeAreaInsets().bottom;
   const layout = deckLayout(width, height, safeBottom, useGdContentStart());
@@ -33,8 +35,8 @@ export const useTodayDeck = () => {
   const [attempt, setAttempt] = useState(0);
 
   const parsed = useMemo(
-    () => (today.data === undefined ? null : parseTodayDeck(today.data, new Date())),
-    [today.data],
+    () => (today.data === undefined ? null : parseTodayDeck(today.data, new Date(), unit)),
+    [today.data, unit],
   );
   useEffect(() => {
     if (parsed !== null && !parsed.ok)

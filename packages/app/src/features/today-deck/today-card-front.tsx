@@ -4,6 +4,7 @@ import { memo } from 'react';
 import { Text, View } from 'react-native';
 import { GdIcon, GdWeighInChart, type GdBreakpoint, type GlassDeckColors } from '@gymos/ui';
 import { gdText } from '../../glass-deck/gd-text';
+import { CHART_UNITS } from '../../lib/format/units';
 import { KIND_COPY } from './today-deck-copy';
 import type { DeckClient } from './today-deck-data';
 import type { shortCard } from './today-deck-layout';
@@ -128,7 +129,12 @@ export const TodayCardFront = memo(function TodayCardFront({
           </View>
         )}
         <View style={{ flex: 1, minHeight: 48, marginTop: 16 }}>
-          <GdWeighInChart weighIns={client.weights} kind={k.dot} drawn={drawn} />
+          <GdWeighInChart
+            weighIns={client.weights}
+            units={CHART_UNITS[client.unit]}
+            kind={k.dot}
+            drawn={drawn}
+          />
         </View>
         {short.noNote || client.lastNote === null ? null : (
           <Text numberOfLines={2} style={[gdText('caption', bp), { color: c.ink, marginTop: 12 }]}>
