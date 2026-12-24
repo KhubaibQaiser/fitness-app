@@ -642,6 +642,7 @@ export const api = {
     complete: (
       clientId: string,
       input: {
+        checkInId?: string;
         vitals?: Record<string, number | string | undefined>;
         adherenceRating?: 1 | 2 | 3 | 4 | 5;
         coachNotes?: string;
@@ -687,6 +688,8 @@ export const api = {
     /** Every version, newest first (F7.5). */
     list: (clientId: string) =>
       request<{ items: T.PlanVersion[] }>('GET', `/v1/clients/${clientId}/meal-plans`),
+    results: (clientId: string) =>
+      request<{ items: T.PlanResult[] }>('GET', `/v1/clients/${clientId}/meal-plans/results`),
     get: (planId: string) => request<T.PlanWithItems>('GET', `/v1/meal-plans/${planId}`),
     /** Each day of the version against its targets (F7.5). */
     drift: (planId: string) => request<T.PlanDrift>('GET', `/v1/meal-plans/${planId}/drift`),
