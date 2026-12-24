@@ -9,7 +9,10 @@
 5. Single route → reproduce locally against compose; fix forward with a test.
 
 Reports are limited per instance, so PostHog's count can be lower than the log's during a spike.
-The count starts again when the API restarts; PostHog's billing limit is the overall cap.
+
+A report with no `request_id` (a failed start, for example): search the log by route and time.
+
+`[PostHog] Error in beforeSend` in the log: the report could not be cleaned and was not sent.
 
 No report but errors in the log: look for `"event":"error_report_failed"` (PostHog could not be
 reached), and check that `POSTHOG_PROJECT_TOKEN` is set for the deployment. To switch reporting off,

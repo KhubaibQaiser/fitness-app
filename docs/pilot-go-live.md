@@ -23,7 +23,7 @@ the VM is disposable.
       of photo uploads to R2 creds is pilot-hardening).
 - [ ] Optional: **PostHog** (free, choose **EU** at sign-up) for API error reports
       ([ADR-0033](adr/0033-error-reports-to-posthog.md)): turn on **Discard client IP data** and turn the GeoIP step off (both before any web token is set),
-      add an hourly email alert on `$exception`, set a billing limit for error tracking, sign the data processing agreement, and set `POSTHOG_PROJECT_TOKEN` for the API.
+      add an hourly email alert on `$exception`, set a billing limit for error tracking if the plan allows it, sign the data processing agreement, and set `POSTHOG_PROJECT_TOKEN` for the API.
 - [ ] Optional: **UptimeRobot** (free, monitor
       `https://<host>/health/live` every 5 min — NOT /health/ready).
 

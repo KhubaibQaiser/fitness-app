@@ -304,6 +304,18 @@ describe('a failed job or start', () => {
     expectNoPlantedValue(await sentText());
   });
 
+  it('keeps the caller\u2019s own request id out of a failed job\u2019s report', async () => {
+    runNightly.mockResolvedValue([{ job: 'checkins-roll', ok: false, error: new TypeError(NAME) }]);
+    const chosen = randomUUID();
+    const res = await app.request('/internal/cron/nightly', {
+      headers: { authorization: `Bearer ${CRON_SECRET}`, 'x-request-id': chosen },
+    });
+    expect(res.headers.get('x-request-id')).toBe(chosen);
+    const [event] = await sentEvents();
+    expect(event?.properties.job).toBe('checkins-roll');
+    expect(await sentText()).not.toContain(chosen);
+  });
+
   it('sends one report for a failed start, from the token in the environment', async () => {
     vi.stubEnv('POSTHOG_PROJECT_TOKEN', PROJECT_TOKEN);
     vi.resetModules();
