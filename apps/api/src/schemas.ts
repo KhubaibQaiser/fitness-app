@@ -307,6 +307,7 @@ export const goalStatusBody = z.object({ status: z.enum(['ACHIEVED', 'ABANDONED'
 
 /** Rulings O9: today's weight and the week's adherence are always required. */
 export const completeCheckInBody = z.object({
+  checkInId: z.uuid().optional(),
   vitals: recordVitalsBody.required({ weightKg: true }),
   adherenceRating: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]),
   coachNotes: z.string().max(2000).optional(),
@@ -317,7 +318,7 @@ export const completeCheckInBody = z.object({
  * reading sent as `null` is cleared, and `coachNotes: null` clears the notes. Weight stays required.
  */
 const vitalsShape = recordVitalsBody.shape;
-export const updateCheckInBody = completeCheckInBody.extend({
+export const updateCheckInBody = completeCheckInBody.omit({ checkInId: true }).extend({
   vitals: recordVitalsBody
     .extend({
       bodyFatPct: vitalsShape.bodyFatPct.nullable(),

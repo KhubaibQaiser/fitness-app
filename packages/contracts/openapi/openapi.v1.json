@@ -4807,6 +4807,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "checkInId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
                   "vitals": {
                     "type": "object",
                     "properties": {
@@ -4943,6 +4947,16 @@
             }
           },
           "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Problem details",
             "content": {
               "application/json": {
