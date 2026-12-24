@@ -58,6 +58,20 @@ describe('Apply (design 5.16)', () => {
     );
   });
 
+  it("says the client's food rules changed and that the check-in is saved (O530)", () => {
+    expect(
+      applyFailure(
+        new ApiError(
+          409,
+          'FOOD_RULES_CHANGED',
+          "The client's food rules changed while the plan was being made. Try again",
+        ),
+      ),
+    ).toBe(
+      "The client's food rules changed while the plan was being made. The check-in is saved. Try again.",
+    );
+  });
+
   it('reads the diff as one row per change, with the options it happens in', () => {
     const e = (option: number, over: Partial<PlanDiffEntry> = {}): PlanDiffEntry => ({
       mealIndex: 1,

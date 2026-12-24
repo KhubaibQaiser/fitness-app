@@ -1,6 +1,6 @@
 'use client';
 
-import { View } from 'tamagui';
+import { Text, View } from 'tamagui';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { ClientPageProgressFigure } from './client-page-progress-figure';
 import { ClientPageProgressSkeleton } from './client-page-progress-skeleton';
@@ -53,7 +53,7 @@ export const ClientPageProgressSection = ({
         <View className="in metric">
           <span className="num">{p.metric.num}</span>
           <span className="unit">{p.metric.unit}</span>
-          <span className="cap">{p.metric.caption}</span>
+          <Text className="cap">{p.metric.caption}</Text>
         </View>
         <ClientPageProgressFigure p={p} desktop={desktop} />
         {p.legend.length === 0 ? null : (
@@ -74,11 +74,11 @@ export const ClientPageProgressSection = ({
           </View>
         )}
         {p.pace === null ? null : (
-          <p className="in pace">
+          <Text render="p" className="in pace">
             {p.pace.map((t, i) =>
               t.bold === true ? <b key={i}>{t.text}</b> : <span key={i}>{t.text}</span>,
             )}
-          </p>
+          </Text>
         )}
         {p.record.empty === null ? (
           <ClientPageRecordWell p={p} onGo={onGo} />

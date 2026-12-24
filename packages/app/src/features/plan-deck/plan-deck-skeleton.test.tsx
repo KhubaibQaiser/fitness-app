@@ -4,8 +4,16 @@ import { describe, expect, it, vi } from 'vitest';
 
 type Box = { className?: string; children?: ReactNode } & Record<string, unknown>;
 vi.mock('tamagui', () => ({
+  Text: ({
+    render: Tag = 'span',
+    className,
+    children,
+  }: {
+    render?: 'span' | 'p' | 'dt' | 'dd' | 'h1';
+    className?: string;
+    children?: ReactNode;
+  }) => <Tag className={className}>{children}</Tag>,
   View: ({ className, children }: Box) => <section className={className}>{children}</section>,
-  Text: ({ children }: Box) => <span>{children}</span>,
 }));
 vi.mock('@gymos/ui', () => ({
   GdIcon: () => <i />,
