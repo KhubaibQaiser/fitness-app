@@ -1,6 +1,6 @@
-import { and, eq, exists, inArray, isNull, lt, sql } from 'drizzle-orm';
+import { and, asc, eq, exists, inArray, isNull, lt, lte, min, sql } from 'drizzle-orm';
 import { DateTime } from 'luxon';
-import { isoDate, nowIso, schema as s, type Db } from '@gymos/db';
+import { isoDate, nowIso, schema as s, todayIsoDate, type Db, type Tx } from '@gymos/db';
 import { notify } from '../notifications';
 import { purgeStaleAiArtifacts } from '../nutrition';
 
@@ -13,7 +13,13 @@ type DueToday = { checkInId: string; clientId: string };
  * guarantees "at least one"), overdue check-ins escalate once at +3 days, and a
  * check-in due today is noticed once (Inbox design 10.2, O260).
  */
-export const rollCheckIns = async (db: Db, zone: string): Promise<void> => {
+export const rollCheckIns = (db: Db, zone: string): Promise<void> =>
+  db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('checkins-roll'))`);
+    await rollLocked(tx, zone);
+  });
+
+const rollLocked = async (db: Tx, zone: string): Promise<void> => {
   const activeGoals = await db
     .select({
       id: s.clientGoals.id,
@@ -65,7 +71,7 @@ export const rollCheckIns = async (db: Db, zone: string): Promise<void> => {
  * Sent once per check-in and recipient, so re-runs and new recipients are safe.
  */
 const notifyCheckIns = async (
-  db: Db,
+  db: Tx,
   type: 'CHECKIN_OVERDUE' | 'CHECKIN_DUE',
   overdue: (Overdue | DueToday)[],
 ): Promise<void> => {
@@ -182,32 +188,45 @@ const notifyCheckIns = async (
 
 /** Refresh the attention read model from current DUE/overdue state. */
 export const refreshAttention = async (db: Db, zone: string): Promise<void> => {
-  const dueRows = await db
+  const today = todayIsoDate(zone);
+  const now = nowIso();
+  const due = db
     .select({ clientId: s.checkIns.clientId, scheduledFor: s.checkIns.scheduledFor })
     .from(s.checkIns)
-    .where(eq(s.checkIns.status, 'DUE'));
+    .where(and(eq(s.checkIns.status, 'DUE'), lte(s.checkIns.scheduledFor, today)))
+    .for('share')
+    .as('due');
+  const overdue = sql`${min(due.scheduledFor)} < ${today}`;
+  const stored = s.clientAttention.reasons;
+  const kept = sql`jsonb_path_query_array(${stored}, '$[*] ? (@.code != "CHECKIN_DUE" && @.code != "CHECKIN_OVERDUE")')`;
 
-  const today = DateTime.now().setZone(zone);
-  for (const row of dueRows) {
-    const overdue = today.diff(DateTime.fromISO(row.scheduledFor), 'days').days >= 1;
-    const dueToday = today.toISODate() === row.scheduledFor;
-    if (!overdue && !dueToday) continue;
-    const reason = overdue
-      ? { code: 'CHECKIN_OVERDUE', weight: 80, since: nowIso() }
-      : { code: 'CHECKIN_DUE', weight: 60, since: nowIso() };
-    await db
-      .insert(s.clientAttention)
-      .values({
-        clientId: row.clientId,
-        score: reason.weight,
-        reasons: [reason],
-        computedAt: nowIso(),
-      })
-      .onConflictDoUpdate({
-        target: s.clientAttention.clientId,
-        set: { score: reason.weight, reasons: [reason], computedAt: nowIso() },
-      });
-  }
+  await db
+    .insert(s.clientAttention)
+    .select(
+      db
+        .select({
+          clientId: due.clientId,
+          score: sql<number>`case when ${overdue} then 80 else 60 end`.as('score'),
+          reasons: sql<
+            { code: string; weight: number; since: string }[]
+          >`jsonb_build_array(case when ${overdue}
+            then jsonb_build_object('code', 'CHECKIN_OVERDUE', 'weight', 80, 'since', ${now}::text)
+            else jsonb_build_object('code', 'CHECKIN_DUE', 'weight', 60, 'since', ${now}::text)
+          end)`.as('reasons'),
+          computedAt: sql<string>`${now}::timestamptz`.as('computed_at'),
+        })
+        .from(due)
+        .groupBy(due.clientId)
+        .orderBy(asc(due.clientId)),
+    )
+    .onConflictDoUpdate({
+      target: s.clientAttention.clientId,
+      set: {
+        score: sql`greatest(excluded.score, (select max((reason->>'weight')::int) from jsonb_array_elements(${kept}) as reason))`,
+        reasons: sql`${kept} || excluded.reasons`,
+        computedAt: sql`excluded.computed_at`,
+      },
+    });
 };
 
 /** Housekeeping: expired idempotency keys + AI retention. */
