@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CheckIn } from '@gymos/contracts';
+import { UNUSUAL_WEIGHT_SHARE } from '../../lib/vital-reading';
 import {
   checkInEditPayload,
   checkInEditValues,
@@ -9,7 +10,6 @@ import {
   checkInWeightLine,
   EMPTY_CHECK_IN_VALUES,
   holdsCheckIn,
-  UNUSUAL_WEIGHT_SHARE,
   type CheckInValues,
 } from './check-in-fields';
 

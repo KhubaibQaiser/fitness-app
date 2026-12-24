@@ -29,6 +29,7 @@ export const GD_ICON_SHAPES = {
   alert: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.300v.2"/>',
   /** Auth's `warn`: `alert` with the dot starting at 16.2 (the field error icon, 9.11). */
   warn: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.200v.100"/>',
+  caution: '<path d="M12 4.500l8.500 15h-17zM12 10v4.500M12 17v.2"/>',
   off: '<path d="M3 9.500a13 13 0 014.500-2.800M11 5.600a13 13 0 0110 3.900M6.500 13a8 8 0 013.600-2M14.500 11.400a8 8 0 013 1.600M12 17.500v.100M4.500 4.500l15 15"/>',
   /** The doc's `left`, renamed as `rightArrow` is. */
   leftArrow: '<path d="M19.500 12h-15M10.500 6l-6 6 6 6"/>',

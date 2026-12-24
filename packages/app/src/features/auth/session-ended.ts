@@ -26,7 +26,7 @@ const onAuthPath = (pathname: string): boolean =>
 const SESSION_ENDED_TOAST_MS = 8_000;
 
 export const showSessionEndedToast = (): void => {
-  toast.error(AUTH_SESSION_ENDED, undefined, SESSION_ENDED_TOAST_MS);
+  toast.warning(AUTH_SESSION_ENDED, undefined, SESSION_ENDED_TOAST_MS);
 };
 
 export const sessionEnded = (deps: SessionEndedDeps): void => {

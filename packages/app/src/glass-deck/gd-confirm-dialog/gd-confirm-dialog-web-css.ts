@@ -1,4 +1,4 @@
-import { cssBezier, GD_BEZIER, GD_MS, gdFontFace } from '@gymos/ui';
+import { cssBezier, GD_BEZIER, GD_BUTTON, GD_MS, gdFontFace } from '@gymos/ui';
 
 export const GD_CONFIRM_DIALOG_STYLE_HREF = 'gd-confirm-dialog';
 export const GD_CONFIRM_OUT_MS = 180;
@@ -18,8 +18,9 @@ export const gdConfirmDialogWebCss = (): string => {
     `${A}-b button{box-sizing:border-box;flex:1 1 0;min-width:0;height:48px;padding:0;border:0;border-radius:14px;color:inherit;font:500 15px/24px ${ui};white-space:nowrap;cursor:pointer;touch-action:manipulation;transition:transform ${GD_MS.release}ms ${cssBezier(GD_BEZIER.controlFallback)};}` +
     `${A}-b button:active{transform:scale(.96);transition:transform ${GD_MS.press}ms ease-out;}` +
     `${A}-b button:focus-visible{outline:2px solid var(--gd-focus);outline-offset:2px;}` +
-    `${A}-b .keep{padding:0 16px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
+    `${A}-b .keep{padding:0 16px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}${A}-b .keep[aria-disabled=true]{opacity:${GD_BUTTON.disabledOpacity};cursor:default;transform:none;}` +
     `${A}-b .drop{background:var(--gd-flag);color:var(--gd-base);font-weight:650;}` +
+    `${A}-b .gd-ask-go{background:var(--gd-lens);color:var(--gd-on-lens);font-weight:650;}` +
     `@media (prefers-reduced-motion:reduce){${A}${A},${A}${A}.on{transform:none;transition:opacity ${GD_MS.reduced}ms;}${A}-s${A}-s{transition-duration:${GD_MS.reduced}ms;}${A}-b button:active{transform:none;opacity:.8;}}`
   );
 };

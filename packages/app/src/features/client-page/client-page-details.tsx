@@ -2,6 +2,8 @@
 
 import { useId } from 'react';
 import { Text, View } from 'tamagui';
+import type { BirthDate } from '../client-birth-date/use-birth-date';
+import { ClientPageAgeEdit } from './client-page-age-edit';
 import type { DetailGroup } from './client-page-facts';
 
 /**
@@ -12,9 +14,11 @@ import type { DetailGroup } from './client-page-facts';
 export const ClientPageDetails = ({
   groups,
   delay,
+  birthDate,
 }: {
   groups: readonly DetailGroup[];
   delay: number | null;
+  birthDate: BirthDate;
 }) => {
   const id = useId();
   return groups.length === 0 ? null : (
@@ -36,7 +40,7 @@ export const ClientPageDetails = ({
               {g.rows.map((r) => (
                 <View key={r.label}>
                   <Text render="dt">{r.label}</Text>
-                  <Text render="dd">
+                  <Text render="dd" className={r.label === 'Age' ? 'ed' : ''}>
                     {r.spoken === undefined ? (
                       r.value
                     ) : (
@@ -48,6 +52,7 @@ export const ClientPageDetails = ({
                         <span className="sr">{r.spoken}</span>
                       </>
                     )}
+                    {r.label === 'Age' ? <ClientPageAgeEdit m={birthDate} /> : null}
                     {r.chip === undefined ? null : (
                       <i className={r.chip.dot === 'filled' ? 'chip' : 'chip off'}>
                         <i />
