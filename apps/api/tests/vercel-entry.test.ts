@@ -31,4 +31,15 @@ describe('Vercel entry (ADR-0016)', () => {
     // Neon's pooler is transaction-mode: prepared statements must be off, pool tiny.
     expect(createDb).toHaveBeenCalledWith(expect.any(String), 1, { prepare: false });
   });
+
+  it('marks a failure to build the app, so it is not read as a failed request', async () => {
+    vi.resetModules();
+    vi.stubEnv('JWT_ACCESS_SECRET', 'short');
+    const { GET } = await import('../src/vercel');
+    const { StartError } = await import('../src/start-error');
+    await expect(GET(new Request('https://api.example.test/health/live'))).rejects.toThrow(
+      StartError,
+    );
+    vi.unstubAllEnvs();
+  });
 });
