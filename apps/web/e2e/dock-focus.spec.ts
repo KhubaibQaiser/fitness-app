@@ -6,6 +6,7 @@ const byPath: Readonly<Record<string, object>> = {
   ...answers,
   '/v1/roster': {
     ...answers['/v1/roster'],
+    counts: { ...answers['/v1/roster'].counts, all: 24, attention: 24 },
     items: Array.from({ length: 24 }, (_, i) => ({
       ...client,
       id: `demo-${i}`,
@@ -61,7 +62,7 @@ const focused = (page: Page) =>
   });
 
 for (const [path, ready, stops] of [
-  ['/settings', 'Sign out of all devices', 15],
+  ['/settings', 'coach@pilot.local', 15],
   ['/clients', 'Demo client 8.', 20],
   ['/tools', 'Calorie target', 15],
   ['/notifications', 'Demo client 1', 15],
