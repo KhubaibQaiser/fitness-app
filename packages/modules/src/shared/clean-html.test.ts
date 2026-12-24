@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanNoteHtml, NOTE_BODY_MAX } from './note-body';
+import { cleanNoteHtml, NOTE_BODY_MAX } from './clean-html';
 
 describe('cleanNoteHtml', () => {
   it.each([
