@@ -4,10 +4,11 @@ import { Text, View, type ViewStyle } from 'react-native';
 import { View as Box } from 'tamagui';
 import { GD_MS } from '@gymos/ui';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
+import { GdOfflinePill } from '../../glass-deck/gd-offline-pill';
 import { IntakeDraftsSheet } from '../intake-deck/intake-drafts/intake-drafts-sheet';
 import { useIntakeDraftsSheet } from '../intake-deck/intake-drafts/use-intake-drafts-sheet';
 import { ClientsColumn } from './clients-column';
-import { CLIENTS_NOTE, CLIENTS_PICK } from './clients-copy';
+import { CLIENTS_NOTE, CLIENTS_PICK, CLIENTS_WORDS } from './clients-copy';
 import { CLIENTS_RING_CLASS } from './clients-web-css';
 import { useClientsScreen } from './use-clients-screen';
 
@@ -51,6 +52,17 @@ export const ClientsScreenBrowser = ({ openId }: { openId: string | null }) => {
         >
           <GdEmptyNote icon="users" title={CLIENTS_PICK.title} line={CLIENTS_PICK.line} />
         </View>
+      )}
+      {m.pane === null || !m.roster.offline ? null : (
+        <GdOfflinePill
+          words={CLIENTS_WORDS.offline}
+          style={{
+            position: 'absolute',
+            top: m.layout.top,
+            start: m.pane.start,
+            maxWidth: m.pane.width,
+          }}
+        />
       )}
       {note === null ? null : (
         // Centred in the content area, as every page's full-page note.

@@ -1,11 +1,12 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { YStack } from '@gymos/ui';
 import type { GdDockHref } from '../../glass-deck/gd-dock-items';
 import { GdShell } from '../../glass-deck/gd-shell';
 import { HANDOFF_FRAME_ATTR } from '../handoff/handoff-spec';
 import { ShellDock } from './shell-dock';
+import { ShellMainContext } from './shell-main-context';
 import { useShellReady } from './use-shell-ready';
 
 /**
@@ -22,6 +23,7 @@ export const ShellFrame = ({
   current?: GdDockHref;
 }) => {
   const ready = useShellReady();
+  const [main, setMain] = useState<string>();
   return (
     <YStack
       height="100dvh"
@@ -31,8 +33,13 @@ export const ShellFrame = ({
       zIndex={0}
       {...{ [HANDOFF_FRAME_ATTR]: '' }}
     >
+      {main === undefined ? null : (
+        <a href={`#${main}`} className="gymos-skip-link">
+          Skip to main content
+        </a>
+      )}
       <GdShell ready={ready} dock={(enters) => <ShellDock current={current} enters={enters} />}>
-        {children}
+        <ShellMainContext value={setMain}>{children}</ShellMainContext>
       </GdShell>
     </YStack>
   );

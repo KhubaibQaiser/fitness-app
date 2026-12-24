@@ -3,9 +3,10 @@
 import { ScrollView, View, type ViewStyle } from 'react-native';
 import { View as Box } from 'tamagui';
 import { GD_LIST, GD_MS, GD_OPEN_MOVE } from '@gymos/ui';
+import { GdOfflineFold } from '../../glass-deck/gd-offline-fold';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { ClientsChipNote } from './clients-chip-note';
-import { clientsEmptyNote } from './clients-copy';
+import { CLIENTS_WORDS, clientsEmptyNote } from './clients-copy';
 import { CLIENTS_COLUMN_ID } from './clients-ids';
 import { ClientsPlate } from './clients-plate';
 import { ClientsScrubber } from './clients-scrubber';
@@ -84,10 +85,17 @@ export const ClientsColumn = ({ m, bare }: { m: ClientsScreenModel; bare: boolea
       ) : (
         <GdScreenScroll
           {...scroll}
-          stickyHeaderIndices={bare ? [] : [1]}
+          stickyHeaderIndices={bare ? [] : [2]}
           keyboardShouldPersistTaps="handled"
         >
           <ClientsTitleRow m={m} />
+          <GdOfflineFold
+            offline={roster.offline}
+            words={CLIENTS_WORDS.offline}
+            gap={12}
+            reduced={m.reduced}
+            onHeight={m.onOfflineHeight}
+          />
           {bare ? null : <ClientsPlate m={m} />}
           {bare ? null : note === null ? (
             <View style={{ marginTop: GD_LIST.tray.gapBelowPlate }}>

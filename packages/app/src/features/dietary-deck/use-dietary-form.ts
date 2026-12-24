@@ -12,13 +12,17 @@ import { useTaskFormSave } from '../task-form/use-task-form-save';
 import {
   dietaryApplied,
   dietaryChanged,
+  dietaryLabel,
+  dietaryMayBeTakenOff,
   dietaryPutBack,
   dietaryRebased,
   dietaryToggled,
+  dietaryUnsaved,
   NO_EDITS,
   type DietaryEdits,
+  type DietaryTry,
 } from './dietary-edits';
-import { dietaryHoldWords, dietaryImpactBanner, isSameImpact } from './dietary-impact';
+import { andList, dietaryHoldWords, dietaryImpactBanner, isSameImpact } from './dietary-impact';
 
 const READY_FOCUS_MS = 60;
 const PREVIEW_PAUSE_MS = 250;
@@ -34,6 +38,15 @@ const DETAILS_CHANGED: TaskFormAlertWords = {
   sentence: 'The form shows the newest ones. Check them, then save again.',
   retry: false,
 };
+const detailsChanged = (unsaved: readonly Restriction[]): TaskFormAlertWords =>
+  unsaved.length === 0
+    ? DETAILS_CHANGED
+    : {
+        ...DETAILS_CHANGED,
+        sentence: `${andList.format(unsaved.map(dietaryLabel))} ${
+          unsaved.length === 1 ? "isn't" : "aren't"
+        } saved yet. Check the list, then save again.`,
+      };
 const SAVED = 'Dietary profile saved';
 const savedAndHeld = (plan: DietaryPreview['plan']) =>
   plan === null ? SAVED : `${SAVED}. Plan v${plan.version} now needs review.`;
@@ -88,7 +101,8 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
   const save = useTaskFormSave({
     operation: 'dietary.put',
     clientId,
-    request: request.save,
+    request: ({ restrictions, version }: DietaryTry) =>
+      request.save({ restrictions: [...restrictions], version }),
     refresh: request.refresh,
     words: {
       notSaved: "The dietary profile wasn't saved.",
@@ -119,16 +133,20 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
     const { version, restrictions: newest } = await request.filed();
     const tried = save.unsureBody();
     const isStillOut = tried !== null && tried.version === version;
-    const putBack =
-      tried === null || isStillOut ? [] : dietaryPutBack(newest, edits, tried.restrictions);
+    const hasMoved = tried !== null && !isStillOut;
+    const putBack = hasMoved ? dietaryPutBack(newest, edits, tried.restrictions) : [];
+    const mustCheck =
+      putBack.length > 0 ||
+      (hasMoved && dietaryMayBeTakenOff({ version, restrictions: newest }, edits, tried));
     const isNew = isStillOut || dietaryChanged(newest, edits);
     const next = dietaryApplied(newest, edits);
     return {
       next,
+      newest,
       version,
       isNew,
-      rebased: putBack.length === 0 ? null : dietaryRebased(newest, edits, putBack),
-      impact: putBack.length === 0 && (isNew || form.unsure) ? await request.preview(next) : null,
+      rebased: mustCheck ? dietaryRebased(newest, edits, putBack) : null,
+      impact: !mustCheck && (isNew || form.unsure) ? await request.preview(next) : null,
     };
   };
 
@@ -141,13 +159,13 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
       if (isOpen()) focusSave();
       return false;
     }
-    const { next, version, isNew, rebased, impact } = found;
+    const { next, newest, version, isNew, rebased, impact } = found;
     if (rebased !== null) {
       setSay('');
       if (!save.isHere()) return save.stop(new Error('left before a changed list was checked'));
       setEdits(rebased);
       request.refresh();
-      save.refuse(DETAILS_CHANGED);
+      save.refuse(detailsChanged(dietaryUnsaved(newest, rebased)));
       focusSave();
       return false;
     }
@@ -168,7 +186,7 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
     if (impact !== null && flags) held.current = impact.plan;
     const turn = { isRepeated: false };
     const saved = await save.send(
-      { restrictions: next, version },
+      { restrictions: next, version, madeFrom: newest },
       savedAndHeld(flags ? held.current : null),
       (error) => {
         if (!isChangedElsewhere(error)) return null;
