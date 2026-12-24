@@ -8,6 +8,7 @@ import {
   gdSideMoveCss,
   gdSpringCurve,
 } from '@gymos/ui';
+import { gdEdgeScrollWebCss } from '../../glass-deck/gd-screen-scroll-web-css';
 import { TOOLS_PANE_RADIUS } from './tools-pane';
 
 export const TOOLS_STYLE_HREF = 'gd-tools';
@@ -44,7 +45,8 @@ export const toolsWebCss = (): string => {
     `@media (min-width:1024px){${T} .gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) calc(${GD_SIDE_START} + 40px + min(960px,100vw - ${GD_SIDE_CLEAR})),transparent calc(${GD_SIDE_START} + 320px + min(960px,100vw - ${GD_SIDE_CLEAR})));}}` +
     // The column (3.1, 3.2); it scrolls in the shared GdScreenScroll.
     `${T} .app{position:relative;z-index:1;width:100%;height:100%;max-width:520px;margin:0 auto;}` +
-    `${T} .col{position:absolute;inset:calc(env(safe-area-inset-top,0px) + 12px) 16px 0;}` +
+    `${T} .col{position:absolute;inset:calc(env(safe-area-inset-top,0px) + 12px) 16px 0;--edge-t:0px;--edge-l:max(16px,calc((100vw - 488px)/2));--edge-r:var(--edge-l);}` +
+    gdEdgeScrollWebCss(`${T} .col`) +
     // The head starts 2 px down so the help button's −2 px overhang stays inside the scroller (owner, 2026-12-11).
     `${T} .head{display:flex;flex-direction:row;align-items:center;min-height:54px;padding:2px 0 12px;}` +
     `${T} .h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--gd-ink-sky);margin:0;}` +
@@ -62,7 +64,7 @@ export const toolsWebCss = (): string => {
     `${T} .pane{border-radius:${TOOLS_PANE_RADIUS}px;padding:12px;display:grid;gap:8px;}` +
     `${T} .pane>*{min-width:0;}` +
     // The results pane that pins (9.34).
-    `${T} .res{position:sticky;top:0;z-index:6;}` +
+    `${T} .res{position:sticky;top:var(--edge-t);z-index:6;}` +
     `${T} .res-in{border-radius:${TOOLS_PANE_RADIUS}px;padding:12px 8px 12px 20px;transition:box-shadow var(--t-move);}` +
     `${T} .res.stuck .res-in{--gd-shadow-now:0 1px 0 var(--gd-edge),0 16px 24px -20px var(--gd-lift-sh);}` +
     `${T} .rbk{position:absolute;inset:1px;border-radius:inherit;background:var(--gd-bar);opacity:0;transition:opacity var(--t-move);pointer-events:none;}` +
@@ -166,7 +168,7 @@ export const toolsWebCss = (): string => {
     // Desktop: the sidebar shell (3.2, 3.3).
     `@media (min-width:1024px){` +
     `${T} .app{max-width:none;}` +
-    `${T} .col{inset:24px 16px 0 ${GD_SIDE_START};}${gdSideMoveCss(`${T} .col`)}` +
+    `${T} .col{inset:0 16px 0 ${GD_SIDE_START};--edge-t:24px;--edge-l:${GD_SIDE_START};--edge-r:16px;}${gdSideMoveCss(`${T} .col`)}` +
     `${T} .head{display:grid;grid-template-columns:auto auto 1fr;align-items:center;align-content:start;column-gap:12px;padding:0;min-height:76px;}` +
     `${T} .h1{font-size:48px;line-height:52px;letter-spacing:-.03em;}` +
     `${T} .date{display:block;grid-column:1/-1;grid-row:2;font:400 16px/24px var(--f-ui);color:var(--gd-ink-sky);white-space:nowrap;}` +

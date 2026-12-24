@@ -21,7 +21,7 @@ export const intakeToDraft = (v: IntakeValues, prefs: UnitPrefs): IntakeDraftDat
   const medicalFlags = {
     ...(conditions.length === 0 ? {} : { conditions }),
     ...(v.clearance ? { physicianClearanceRequired: true } : {}),
-    ...(v.pregnant ? { pregnant: true } : {}),
+    ...(v.sex === 'F' ? { pregnant: v.pregnant } : {}),
   };
   const vitals: NonNullable<IntakeDraftData['vitals']> = weightKg === null ? {} : { weightKg };
   for (const [key] of INTAKE_MEASURES) {
