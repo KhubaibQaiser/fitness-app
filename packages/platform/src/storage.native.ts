@@ -15,6 +15,9 @@ export const hydrateStorage = async (): Promise<void> => {
 };
 
 export const storage = {
+  keys(): string[] {
+    return [...memory.keys()];
+  },
   getItem(key: string): string | null {
     return memory.get(key) ?? null;
   },
