@@ -662,7 +662,6 @@ Measured by the designer on real pixels (text hidden, the worst pixel behind eac
 | Pair                                                                                           | Lowest                                             | Note                                                                                                                       |
 | ---------------------------------------------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | The phone dock's labels when the dark primary rests or scrolls beneath it (finished page)      | 1.46:1 light, 1.67:1 dark; 2.13:1 dark ("Clients") | the dock's show-through; O286, judged by eye                                                                               |
-| Placeholder text in a field well ("e.g. 84.2", "Last 82", "Sleep, stress, travel, injuries…")  | 2.69:1 light; none under 4.5 in dark               | the shared `placeholder` token (O256), unchanged                                                                           |
 | The accordion's 12 px small line "Body fat, muscle mass, waist, hip, chest" at 1024x768, light | 4.23:1                                             | `ink-2` at 12 px on the well, at the one size where it sits just above the stuck bar; 4.5 or more elsewhere; open point 16 |
 
 The sidebar's labels read 7.26:1 at the lowest (light, 20:30), 8.13 to 9.79:1 elsewhere.
