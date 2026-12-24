@@ -68,6 +68,11 @@ describe('the confirm dialog (shared 9.54)', () => {
     expect(h).toContain('aria-busy="true" aria-disabled="true">Checking…</button>');
     expect(h).toContain('class="act quiet">Keep draft</button>');
   });
+  it('waiting on a failed read: the act stays off under the failure, and nothing says it is checking', () => {
+    const h = dialog({ waits: true, error: 'The connection dropped. Try again.' });
+    expect(h).toContain('role="alert">The connection dropped. Try again.</p>');
+    expect(h).toContain('aria-busy="false" aria-disabled="true">Discard draft</button>');
+  });
   it('a failure is an alert inside the dialog', () => {
     expect(dialog({ error: 'The connection dropped. Try again.' })).toContain(
       'role="alert">The connection dropped. Try again.</p>',

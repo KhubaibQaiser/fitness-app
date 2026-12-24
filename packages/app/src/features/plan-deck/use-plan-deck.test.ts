@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { ApiError } from '@gymos/contracts';
 import type { ClientDetail, PlanDrift, PlanWithItems } from '@gymos/contracts';
 import { commit, render, resetRuntime, unmount } from '../../glass-deck/fake-react-test-runtime';
+import { READ_FAILURE_LINE } from './plan-deck-view';
 
 type Q<T> = {
   data: T | undefined;
@@ -787,6 +788,44 @@ describe('usePlanDeck: new meals for the whole draft (O497, 10.2 item 7)', () =>
       ...sent,
       shown: ['i1', 'i2'].map((id) => ({ ...sent.shown[0], id })),
     });
+  });
+  it('sends the foods drawn since, when the question opened before they were drawn', () => {
+    hook().meals.keep();
+    const [own] = filled.items;
+    m.drift = q(freshDrift, { isFetching: true });
+    m.plan = q({ ...filled, items: [...filled.items, { ...own, id: 'i2', day: 2 }] });
+    draw();
+    hook().more.show(AT);
+    draw();
+    hook().more.onRow('meals');
+    draw();
+    expect(hook().meals.waits).toBe(true);
+    m.drift = q(
+      driftOf([...freshDrift.options, ...freshDrift.options.map((o) => ({ ...o, option: 2 }))]),
+    );
+    draw();
+    hook().meals.act();
+    expect(m.meals.mutate).toHaveBeenCalledWith({
+      ...sent,
+      shown: ['i1', 'i2'].map((id) => ({ ...sent.shown[0], id })),
+    });
+  });
+  it("shows the page's failure while the check after a save can't be read", () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(hook().meals).toMatchObject({ waits: false, error: '' });
+    const [own] = filled.items;
+    m.plan = q({ ...filled, items: [...filled.items, { ...own, id: 'i2', day: 2 }] });
+    m.drift = q(freshDrift, { isFetching: true });
+    draw();
+    expect(hook().meals).toMatchObject({ waits: true, error: '' });
+    m.drift = q(freshDrift, { isError: true, error: new TypeError('Failed to fetch') });
+    draw();
+    expect(hook()).toMatchObject({
+      stale: true,
+      meals: { waits: true, error: READ_FAILURE_LINE.again },
+    });
+    hook().meals.act();
+    expect(m.meals.mutate).not.toHaveBeenCalled();
   });
   it('says the draft is ready once the new meals are drawn', () => {
     hook().meals.act();

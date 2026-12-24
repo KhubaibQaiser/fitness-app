@@ -38,6 +38,7 @@ export const GdField = ({
   helper,
   error,
   password = false,
+  trailing,
   shakeTrigger = 0,
   inputRef,
   input,
@@ -65,7 +66,9 @@ export const GdField = ({
     paddingTop: field.inputPadding.top,
     paddingBottom: field.inputPadding.bottom,
     paddingStart: field.inputPadding.horizontal,
-    paddingEnd: password ? GD_FORM.reveal.inputPadEnd : field.inputPadding.horizontal,
+    paddingEnd: password
+      ? GD_FORM.reveal.inputPadEnd
+      : (trailing?.inputPadEnd ?? field.inputPadding.horizontal),
     color: f.c.ink,
     caretColor: f.c.ink,
     boxShadow: f.edge === undefined ? 'none' : gdErrorEdgeShadow(f.edge),
@@ -130,6 +133,7 @@ export const GdField = ({
             {...input}
           />
           {password ? <GdPasswordReveal shown={shown} onToggle={reveal} /> : null}
+          {trailing?.node}
         </View>
       </GdShake>
       {group === undefined ? (
