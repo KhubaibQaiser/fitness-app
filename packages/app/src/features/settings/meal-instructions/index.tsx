@@ -43,7 +43,7 @@ export const MealInstructionsScreen = () => {
     if (query.data === undefined) return;
     const version = query.data.instructions?.version ?? 0;
     if (loadedVersion === version) return;
-    setDraft(query.data.instructions?.richText ?? '');
+    setDraft(query.data.instructions?.plainText ?? '');
     setLoadedVersion(version);
   }, [query.data, loadedVersion]);
 

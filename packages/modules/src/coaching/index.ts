@@ -6,7 +6,7 @@ export * from './credentials';
 export * from './date-limits';
 export * from './goals';
 export * from './intake-drafts';
-export * from './note-body';
+export { cleanNoteHtml, NOTE_BODY_MAX } from '../shared/clean-html';
 export * from './notes';
 export * from './plan-results';
 export * from './progress';
