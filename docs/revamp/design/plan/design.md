@@ -11,7 +11,7 @@
 - **Shared parts:** colour (with `veil` and `bar`), sky, glass at the values that ship (4.2), type, spacing, radii, icons (section 8; this screen's own shapes are in 5.14), the segmented control and the dock (9.1, 9.3), buttons and press (9.2), the sheet (9.6), the empty note (9.7, in the flow as 9.27), skeletons (9.8), the round header button (9.21), the pinned bar (9.22, with this screen's differences in 5.1), the menu (9.25), the smaller page parts (9.27: well heading with an action, wells, the in-flow empty note, the client page's macro bar), the desktop shell (9.33), and the parts this screen adds: the amount stepper (9.52), the check row (9.53), the confirm dialog and the danger button (9.54), the change mark in a row (9.55) and the stage line (9.56); motion (10, with 10.16 for this screen), breakpoints and accessibility are in [`../shared/design.md`](../shared/design.md) ("shared" below). This file names them and adds only what is the Plan's.
 - **How values were found:** read from the file's CSS and JavaScript. "Measured" means read from the file's layout in headless Chromium (Playwright from `apps/web`) at the stated size, after the fonts had loaded (`document.fonts.check` true for Onest and Schibsted Grotesk), with no safe areas, with the file's reduced-motion switch on (`#rm=1`) so that the arrival had ended, on 2026-12-10 by the docs writer. "Designer's notes" means the v3 notes, or the v1 and v2 notes where v3 did not change them. "Computed" means worked out from the file's own CSS or script. "Shipped" means read from the code on `main` at 76a5cf49. Anything the file does not give says "not specified in the prototype" and is listed under [Open points](#16-open-points).
 - **Superseded:** the look of the S06 spec ([`../../screens/s06-plan.md`](../../screens/s06-plan.md)) for the editor and Review & publish, where it conflicts with this file: no seven-day week, no day chips and no "Day vs target" column; meals with one to three options; a draft always starts at three meals and one snack (no meals-per-day choice). The spec's routes, owned paths and budgets stay the record; the spec is updated in the same pull request as this doc.
-- **Glass.** The file opens with its tuner at the owner's values, opacity x0.50, blur x0.25, saturation x1.00 (O265), which are the app's own values (shared 4.2).
+- **Glass.** The file opens with its tuner at the owner's values, opacity x0.50, blur x0.25, saturation x1.00 (O265), which are the app's own values (shared 4.2) except top glass, which the app draws at its full strength (O549).
 - **Every nutrition number comes from the engine.** Meal shares, option totals, "in range" and the percentage off, the macro grams and every food's energy are worked out in `packages/core` and sent by the API. The prototype sums them in its own script from a demo food table, and refits portions after a snack change with a simple step search; **the build must not copy the prototype's maths.** No language model produces energy or macros, and a plan stays a draft until a coach publishes it (AGENTS.md, ADR-0001).
 - **Two kinds of owed work.** Much of what is drawn runs on the API today; some needs API or engine work with no database change (10.2); the parts the file marks "phase 2" wait on ADR-0024, which is only proposed (pull request 385), and are not specified here as buildable (11).
 
@@ -273,6 +273,31 @@ The sheet, opened from a version row.
 
 Measured at 390x844 (version 2): sheet 8, 24, 374 × 812; plot 32, 140, 326 × 140; bars 32, 472, 326 × 44 (each 60.4 wide); buttons 141.8 and 176.2 × 56 at y 698. At 1440x1000: sheet 1016, 24, 400 × 952.
 
+### 5.11.1 Weight progress in the version rows and the panel (O507, O516, O521)
+
+Approved 2026-12-23 from [`../early-progress/prototype.html`](../early-progress/prototype.html). It replaces the result line of 5.6 item 3 and the "Change a week" row and the plot of 5.11. The words are the check-in's (check-in doc 5.14.3): the same sentence builders, so the two screens cannot differ. Plan shows no verdict.
+
+- **The version row's line**, by step: "{1} week · not enough weigh-ins yet · adherence {4.0} of 5"; "{1} week · {0.8 kg down in 7 days} · adherence …"; "{2} weeks · losing about {0.5} kg a week, early estimate · …"; "{5} weeks · losing about {0.3} kg a week, planned {0.50} · …". Too early to tell: "…, too early to tell". Rapid loss: the line starts "rapid weight loss · ". One day only: "weigh-ins on one day only". A long gap: "no recent weigh-ins to compare". Holding: "holding steady" with no "planned".
+- **The panel's rows**, in order: "Goal" "{Weight loss}"; "Warning" "Rapid weight loss" in `flag` (only when flagged); "Change" "{1.1 kg down in 14 days}" (or "Shows from the second weigh-in", "Shows from a weigh-in on another day", "Shows from the next weigh-in"); "Pace" "Losing about {0.5} kg a week" (or "Shows from 3 weigh-ins over 13 days"); "Range" "Between {0.1} and {0.9}. Early estimate" (the last two words at step 2 only); when too early to tell, a row with no name: "Too early to tell from no change. Usually 5 or 6 weekly weigh-ins"; "Planned" "{0.50} kg a week down" or "Hold weight"; "Check-ins done".
+- **The plot is the shared chart** (shared 9.18, O521), not the file's own `.vplot`: 140 tall, the y axis with ticks and grid, the x axis with a tick per weigh-in and thinned dates, the area, baseline, line and end dot, and the planned pace as the chart's dashed line. The legend under it stays ("{84.9} to {83.8} kg", "the goal's pace"). Named "Weight over the last {n} weigh-ins, {first date} to {last date}: {x} to {y} kilograms, against the planned pace".
+- **Data.** Each version needs the engine's `progress` for its own window (pull request 640's route sends one weekly figure today). Not built until it does (open point 60).
+- **Not ruled yet.** O546 replaced the check-in's sentences for one weigh-in, weigh-ins close together and "too early to tell" (check-in 5.14.3). The short forms here still say "Usually 5 or 6 weekly weigh-ins", "Shows from the second weigh-in" and "weigh-ins on one day only", which have the same fault. They need the owner's word before this panel is built.
+
+### 5.11.2 A draft that breaks a food rule (approved O529)
+
+In the allergen pattern (5.5, 5.9, 5.10), for a draft that already holds a food which breaks the client's food rule (O501). Drawn in the same prototype ("Plan: a draft that breaks a food rule"). The words were agreed with the Plan builder and mirror the dietary form's.
+
+| Place                                   | Allergen today                                                                               | Food rule                                                                                                                                                                                                         |
+| --------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The option row's mark                   | the `alert` icon and "allergy"; read "contains an allergen"                                  | the `alert` icon and "food rule"; read "breaks a food rule"                                                                                                                                                       |
+| The line under the option on the page   | "Contains peanut. Replace it before you publish."                                            | "Chicken breast isn’t marked as vegan. Replace it before you publish."                                                                                                                                            |
+| Under the food in the option sheet      | "Contains peanut, a severe allergy for this client."                                         | "Chicken breast isn’t marked as vegan."                                                                                                                                                                           |
+| Review and publish, Publish not offered | "{1} option contains peanut. Replace it first; a plan with an allergen cannot be published." | "{1} option breaks a food rule. Chicken breast isn’t marked as vegan. Replace it first; a plan that breaks a food rule cannot be published." ("{2} options break …", "Replace them first" by the number of foods) |
+| "Kept out of this plan", Checked        | "Failed on {1} option"                                                                       | the same                                                                                                                                                                                                          |
+
+- One sentence per rule, foods grouped: "Egg and Milk aren’t marked as vegan. Beef mince has beef."; five or more: "A, B, C, and 2 more aren’t marked as vegan."; a food in two options is named once. Rules: halal, vegetarian, vegan ("isn’t marked as halal/vegetarian/vegan"), no beef, no pork, no alcohol ("has …").
+- An option with an allergen and a broken rule: the allergen comes first (the mark says "allergy"; the review sheet shows the allergen line, then the food rule line). Not drawn.
+
 ### 5.12 The confirm dialog
 
 Shared 9.54, for anything that removes:
@@ -493,7 +518,7 @@ From the requirements (designer's notes; requirements P1.x), none needing a migr
 3. **Same meals, resized** (P1.6, P1.7, P1.14): one route that makes a new draft from a version's items refitted to today's targets and re-checked against today's dietary profile, swapping a food only when resizing cannot reach the target. It serves "Start a new draft", "Use this plan again" and the draft from a check-in. Engine work in `packages/core` (a CODEOWNERS path: the owner reviews). The draft's source version ("from version {n}") can ride in `plan_generations.inputs` (JSON, no migration).
 4. **Snacks** (P1.12, P1.15): a draft starts at four meals (the generate body's `mealCount` fixed at 4); ops to add or remove a snack that change the draft's template and refit the other meals (engine work).
 5. **Plan name before generation** (P1.11): `title` in the generate body (or `set-title` right after).
-6. **Version results** (P1.8, P1.13, P1.16): per version, weeks live (`publishedAt` to the next version's), the weekly change of weight in that window, check-ins done and their adherence, worked out in the engine or the API, not on the device (the Tools ruling's rule, O318); a small addition to `listPlans` or a new read route. What "on pace" means for maintenance and recomposition, and which goal a past version is measured against (only the active goal is returned), are open points 4 and 22.
+6. **Version results** (P1.8, P1.13, P1.16): per version, weeks live (`publishedAt` to the next version's), the weekly change of weight in that window, check-ins done and their adherence, worked out in the engine or the API, not on the device (the Tools ruling's rule, O318); `GET /v1/clients/{clientId}/meal-plans/results`, one row per published version, newest first (O496). `goal` is the goal the version was made from, with its weekly change; `goal.estimated` is true when that change was not stored with the version and is worked out; `weeklyChangeKg` is null with under 4 weigh-ins or under 20 days (O507) between the first and the last, and the screen then says "Not enough weigh-ins yet". No verdict: the two figures stand side by side. A weigh-in on the day of a change counts for both versions; a check-in on that day belongs to the version it reports on, and one done before its day counts on the day it was done. Check-ins are counted against one a week.
 7. **New meals for the whole draft** (built, O497): `POST /v1/meal-plans/{id}/regenerate` with `{ generationId, override? }`, where `generationId` is the one of the plan on screen. It replaces the meals of the same draft in one step: the targets, the name and the number of meals stay, the client's rules are read as they are now, and each meal gets two options again. A failure keeps the old meals. A repeat answers with the meals the first one made. 409 `PLAN_CHANGED` when the draft was edited or replaced while the new meals were being made. 409 `FOOD_RULES_CHANGED` when the client's food rules were saved meanwhile; a new plan, a check-in's new plan and the one-meal route answer it too (O520, O530). The edit and one-meal routes answer it too when all the meals were replaced, or the food or option they name was changed or removed, while that request was running. They don't know which meals the screen shows, so a screen left open must reload after a replacement. 422 `PLAN_NOT_EDITABLE` for anything but a draft, 429 `QUOTA_EXCEEDED`, and 403 `BLOCKED_REQUIRES_OVERRIDE` when the client needs a reason, as a new plan does. The screen asks first: "Replace all the meals? Your changes to this draft will be lost. The targets and the rules stay." with "Keep this draft" and "Replace meals".
 
 ### 10.3 Where the file and the code disagree
@@ -565,7 +590,7 @@ The pane and its sticky strip: shared 9.22's (`ScrollView` with a sticky header,
 1. A shell page header above the pane on desktop (3.2): the file draws none.
 2. The pane's largest width under the wide-window rule (O283; shared open point 47).
 3. The draft-from-a-check-in sentence when the new targets are higher ("{N} kcal a day more than version {n−1}" is a proposed default).
-4. What "on pace" means for maintenance and recomposition, and the goal figure for recomposition (the file shows 0.0; weight alone says little about a recomposition, designer's v3 note).
+4. Closed (O496): no "on pace" label for any goal; the version shows its weekly change beside the goal's own figure.
 5. The swap list and "Add a food": their own design (the file opens stand-ins).
 6. The review sheet's allergen line for more than one option (plural not drawn).
 7. The rename field and the plan name field: the file's bordered field, or the field well of shared 9.11 (O200).
@@ -580,10 +605,10 @@ The pane and its sticky strip: shared 9.22's (`ScrollView` with a sticky header,
 16. Escape with nothing open: back to the client (as the button's key hint says) or nothing (as the file does).
 17. Arrow keys in the menu (`role="menu"`).
 18. Which version is open and whether a sheet is in the page address.
-19. Contrast of sheet text over the page's dark buttons at the shipping glass values (designer's v1 finding).
+19. Closed (O549): top glass keeps its full strength, so sheet text over the page's dark buttons reads above 4.5 (shared 12).
 20. Right to left and system text size.
 21. Closed (O490): one step per household unit, a rule in the API. Cup 0.25; tbsp, tsp, slice, bowl and glass 0.5; every other unit 1; grams 10.
-22. Which goal a past version's results use (only the active goal is returned).
+22. Closed (O496): a past version's results use the goal it was made from.
 23. Closed (O497): "New meals for the whole draft" replaces the meals of the open draft, after asking.
 24. The safety gate's "a physician note is added to the plan": drop the clause or add the note.
 25. The client page's Plan section still says "A 7-day draft"; align it with this screen.
@@ -609,6 +634,11 @@ The pane and its sticky strip: shared 9.22's (`ScrollView` with a sticky header,
 45. v5, **ruled O416 (the recommended answer)**: the option shown on arrival: A for every meal (proposed), or the last one viewed, remembered.
 46. v5, **ruled O416 (the recommended answer)**: the skeleton's head (O410): keep the draft's height (proposed; a live plan's meals move up on arrival, as the action row is gone), or match the live head and let drafts move down.
 47. v5, **ruled O416 (the recommended answer)**: the live option sheet's hint before part 8: name "Edit in the classic editor" (proposed), or say nothing about how to change it.
+
+**Added 2026-12-23 (5.11.1, 5.11.2):**
+
+60. Version results need the engine's `progress` per version; the route sends one weekly figure today.
+61. **Closed by O529:** the food rule words (5.11.2) are approved; the search says "Not marked vegan" and "Has beef", not "Not vegan" or "Contains beef".
 
 ## 17. Plan v5: option tabs, the PDF in More, the side column on desktop (O415, approved O416)
 
