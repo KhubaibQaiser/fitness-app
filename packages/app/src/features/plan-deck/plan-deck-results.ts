@@ -16,7 +16,8 @@ const weightWords = (
   if (tooEarlyToTell) return `${said}, too early to tell`;
   const planned = goal?.expectedWeeklyDeltaKg ?? 0;
   if (planned === 0 || words.length === 1) return said;
-  return `${said}, planned ${formatWeight(Math.abs(planned), unit, 2).value.toFixed(2)}`;
+  const against = planned < 0 === pace.kgPerWeek < 0 ? '' : planned < 0 ? ' down' : ' up';
+  return `${said}, planned ${formatWeight(Math.abs(planned), unit, 2).value.toFixed(2)}${against}`;
 };
 
 export const planResultWords = (result: PlanResult, unit: WeightUnit): string =>

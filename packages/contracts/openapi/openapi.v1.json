@@ -2017,7 +2017,7 @@
               }
             },
             "required": ["change", "pace"],
-            "description": "The weigh-ins in those dates, read as a check-in reads them."
+            "description": "Read from all the weigh-ins in those dates, however long the version was live."
           },
           "enoughData": {
             "type": "boolean",
