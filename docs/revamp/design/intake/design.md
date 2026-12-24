@@ -273,7 +273,7 @@ In the Goal summary, 8 under the rows. As built (O528), it is the shared weigh-i
 
 - **Caption row** (500 12/16 `ink-2`): "78 kg today" at the left, "68 kg by 28 Jun 2027" at the right.
 - **Past the recommended pace or under the floor:** today's dot is `flag`; the goal dot sits where its date falls between today and the Aggressive pace's date; the Aggressive pace's path is the shared dotted `ink-2` line to its own date. The caption row holds two lines at the left, "{target} kg by {date}" and "Aggressive pace: {date}", so it is 16 px taller.
-- **No date:** only today's dot on the axes, "78 kg today" in the caption row, and a line under the chart: "Maintain holds this weight: there is no goal date.", or "This pace does not move toward the target weight.", or "The path ahead draws once a goal and a target weight are set.", or the refusal's title when the calculation is refused (5.5)
+- **No date:** only today's dot on the axes, "78 kg today" in the caption row, and a line under the chart: "Maintain holds this weight: there is no goal date.", or "This pace does not move toward the target weight." (also when the target equals the weight), or "The path ahead draws once a goal and a target weight are set.", or the refusal's title when the calculation is refused (5.5)
 - It draws in as the shared chart does (520 ms on `out` after 120), and again when the path changes.
 - Named "The path ahead: 78 kg today to 68 kg by 28 Jun 2027" (or "78 kg today. No goal date yet").
 
