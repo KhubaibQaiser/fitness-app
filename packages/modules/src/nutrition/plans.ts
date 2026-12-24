@@ -17,6 +17,7 @@ import {
 import { DateTime } from 'luxon';
 import {
   narrate,
+  NARRATE_MAX_MS,
   narrativeOutputSchema,
   resolvePromptPack,
   type AiConfig,
@@ -121,7 +122,8 @@ const safetyGateReasons = (
   return reasons;
 };
 
-const RUNNING_MINUTES = 2;
+const REST_OF_RUN_MS = 60_000;
+const RUN_MAX_MS = NARRATE_MAX_MS + REST_OF_RUN_MS;
 
 const quotaExceeded = async (
   db: DbOrTx,
@@ -152,7 +154,7 @@ const quotaExceeded = async (
             eq(s.planGenerations.status, 'RUNNING'),
             gte(
               s.planGenerations.createdAt,
-              iso(DateTime.utc().minus({ minutes: RUNNING_MINUTES })),
+              iso(DateTime.utc().minus({ milliseconds: RUN_MAX_MS })),
             ),
           ),
         ),
