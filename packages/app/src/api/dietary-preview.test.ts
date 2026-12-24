@@ -14,3 +14,11 @@ describe('dietary preview query key', () => {
     expect(qk.dietaryPreview('c1', egg)).not.toEqual(qk.dietaryPreview('c1', []));
   });
 });
+
+describe('food search key', () => {
+  it("for a client it sits under the client's plans, so new dietary rules refresh it", () => {
+    expect(qk.foods('rice', 'c1').slice(0, 2)).toEqual(qk.plans('c1'));
+    expect(qk.foods('rice', 'c1')).not.toEqual(qk.foods('rice', 'c2'));
+    expect(qk.foods('rice')).toEqual(['foods', 'rice']);
+  });
+});

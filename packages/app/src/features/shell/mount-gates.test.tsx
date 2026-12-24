@@ -16,6 +16,7 @@ const GATED = [
   'features/tools-deck/use-tools-screen.ts',
   'features/account/use-account-screen.ts',
   'features/not-found/use-not-found-screen.ts',
+  'features/meal-instructions-deck/meal-instructions-screen.tsx',
   'features/shell/use-shell-ready.ts',
 ];
 

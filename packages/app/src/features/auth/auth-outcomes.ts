@@ -1,4 +1,4 @@
-import { ApiError } from '@gymos/contracts';
+import { ApiError, isTimeout } from '@gymos/contracts';
 import type { AuthField } from './auth-copy';
 
 export type AuthOp =
@@ -111,9 +111,10 @@ const RESENDS: readonly AuthOp[] = ['signupResend', 'resetResend'];
 const FETCH_FAILED =
   /^(Failed to fetch|Load failed|NetworkError when attempting to fetch|Network request failed|Network request timed out|network error$|The network connection was lost|The Internet connection appears to be offline)/;
 const noAnswer = (error: unknown): boolean =>
-  error instanceof Error &&
-  (error.message.startsWith('fetch failed: ') ||
-    (error instanceof TypeError && FETCH_FAILED.test(error.message)));
+  isTimeout(error) ||
+  (error instanceof Error &&
+    (error.message.startsWith('fetch failed: ') ||
+      (error instanceof TypeError && FETCH_FAILED.test(error.message))));
 
 /**
  * What the coach reads after a failed auth call (auth design.md 6, 10.2, 10.3), and a log line with the

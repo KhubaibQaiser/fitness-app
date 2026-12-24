@@ -11,7 +11,7 @@
 /** The API's limit on a note's body (`apps/api/src/schemas.ts`, `noteBody`), as stored. */
 export const NOTE_BODY_MAX = 4000;
 
-const KEEP = new Set(['p', 'br', 'b', 'strong', 'i', 'em', 'ul', 'ol', 'li', 'a']);
+const NOTE_TAGS = new Set(['p', 'br', 'b', 'strong', 'i', 'em', 'ul', 'ol', 'li', 'a']);
 // Elements whose contents are code or markup, not the coach's words.
 const RAW = new Set([
   'script',
@@ -50,7 +50,7 @@ const decodeNumeric = (raw: string): string =>
  * An `href` value as the browser would read it, or null when it holds a named reference this can't decode
  * exactly (so what is checked is always what is stored).
  */
-const decodeHref = (raw: string): string | null => {
+export const decodeReferences = (raw: string): string | null => {
   if (/&(?!#|(amp|quot|apos|lt|gt);)[a-z]/i.test(raw)) return null;
   return decodeNumeric(raw).replace(
     /&(amp|quot|apos|lt|gt);/gi,
@@ -112,13 +112,8 @@ const skipMarkup = (s: string, at: number): number => {
   return end + (s.startsWith('<!--', at) ? 3 : 1);
 };
 
-/**
- * The note as it may be stored, or null when it must be refused: empty after cleaning, a control character, a
- * link that is not http, https or mailto, or longer than `NOTE_BODY_MAX` once cleaned. Text with no tag at all is
- * stored as one paragraph, so every stored note reads as HTML.
- */
-export const cleanNoteHtml = (input: string): string | null => {
-  if (input.length > NOTE_BODY_MAX || CONTROL.test(input)) return null;
+export const cleanHtml = (input: string, keep: ReadonlySet<string>): string | null => {
+  if (CONTROL.test(input)) return null;
   let out = '';
   let text = '';
   const open: string[] = [];
@@ -154,7 +149,7 @@ export const cleanNoteHtml = (input: string): string | null => {
       i = close;
       continue;
     }
-    if (!KEEP.has(tag.name)) continue;
+    if (!keep.has(tag.name)) continue;
     if (tag.closing) {
       const at = open.lastIndexOf(tag.name);
       if (at === -1) continue;
@@ -167,7 +162,7 @@ export const cleanNoteHtml = (input: string): string | null => {
     }
     if (tag.name === 'a') {
       if (tag.href === undefined || open.includes('a')) continue;
-      const href = decodeHref(tag.href);
+      const href = decodeReferences(tag.href);
       if (href === null || !isSafeHref(href)) return null;
       out += `<a href="${href.replace(/&/g, '&amp;')}">`;
     } else out += `<${tag.name}>`;
@@ -176,6 +171,18 @@ export const cleanNoteHtml = (input: string): string | null => {
   flush();
   if (refused.length > 0) return null;
   while (open.length > 0) out += `</${open.pop() ?? ''}>`;
+  return out;
+};
+
+/**
+ * The note as it may be stored, or null when it must be refused: empty after cleaning, a control character, a
+ * link that is not http, https or mailto, or longer than `NOTE_BODY_MAX` once cleaned. Text with no tag at all is
+ * stored as one paragraph, so every stored note reads as HTML.
+ */
+export const cleanNoteHtml = (input: string): string | null => {
+  if (input.length > NOTE_BODY_MAX) return null;
+  const out = cleanHtml(input, NOTE_TAGS);
+  if (out === null) return null;
 
   const words = out.replace(/<[^>]*>/g, '').replace(/&(nbsp|#160|#xa0);/gi, ' ');
   if (words.trim() === '') return null;

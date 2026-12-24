@@ -3,6 +3,7 @@ import {
   keepPreviousData,
   queryOptions,
   useInfiniteQuery,
+  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,
@@ -12,6 +13,7 @@ import {
 } from '@tanstack/react-query';
 import {
   api,
+  ApiError,
   type ClientScope,
   type IntakeDraft,
   type IntakeDraftInput,
@@ -19,6 +21,7 @@ import {
   type OnboardClientInput,
   type OnboardClientResult,
   type PlanOp,
+  type PlanWithItems,
   type Restriction,
   type RosterQuery,
   type SignedClientIntake,
@@ -72,10 +75,21 @@ export const useMealInstructions = () => useQuery(mealInstructionsQueryOptions()
 
 export const useSaveMealInstructions = () => {
   const queryClient = useQueryClient();
+  const cancelReads = () => queryClient.cancelQueries({ queryKey: qk.mealInstructions });
   return useMutation({
     mutationFn: (text: string) => api.me.mealInstructions.put(text),
-    onSuccess: (data) => {
-      queryClient.setQueryData(qk.mealInstructions, { instructions: data.instructions });
+    onMutate: cancelReads,
+    onSuccess: async (data) => {
+      await cancelReads();
+      const { instructions } = data;
+      queryClient.setQueryData(mealInstructionsQueryOptions().queryKey, (held) =>
+        held?.instructions && held.instructions.version > instructions.version
+          ? held
+          : { instructions },
+      );
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: qk.mealInstructions });
     },
   });
 };
@@ -130,7 +144,7 @@ export const useCreateNote = (clientId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: string) => api.notes.create(clientId, body),
-    onSuccess: () => {
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: qk.notes(clientId) });
       void queryClient.invalidateQueries({ queryKey: qk.today() });
     },
@@ -205,15 +219,15 @@ export const useDietaryPreview = (clientId: string, restrictions: Restriction[] 
     enabled: restrictions !== null,
   });
 
-export const foodsQueryOptions = (q?: string) =>
+export const foodsQueryOptions = (q?: string, clientId?: string) =>
   queryOptions({
-    queryKey: qk.foods(q),
-    queryFn: () => api.foods.list(q),
+    queryKey: qk.foods(q, clientId),
+    queryFn: () => api.foods.list(q, clientId),
     staleTime: 300_000,
     placeholderData: keepPreviousData,
   });
 
-export const useFoods = (q?: string) => useQuery(foodsQueryOptions(q));
+export const useFoods = (q?: string, clientId?: string) => useQuery(foodsQueryOptions(q, clientId));
 
 export const notificationsQueryOptions = () =>
   queryOptions({ queryKey: qk.notifications, queryFn: api.notifications.list });
@@ -375,6 +389,10 @@ export const useCompleteCheckIn = (clientId: string) => {
     mutationFn: (input: Parameters<typeof api.checkIns.complete>[1]) =>
       api.checkIns.complete(clientId, input),
     onSuccess: () => invalidateClient(queryClient, clientId),
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409)
+        invalidateClient(queryClient, clientId);
+    },
   });
 };
 
@@ -395,13 +413,13 @@ export const useUpdateCheckIn = (clientId: string) => {
   });
 };
 
-export const useApplyAdjustment = (clientId: string) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (checkInId: string) => api.checkIns.apply(checkInId),
-    onSuccess: () => invalidateClient(queryClient, clientId),
-  });
-};
+export const applyAdjustmentOptions = (queryClient: QueryClient, clientId: string) => ({
+  mutationFn: (checkInId: string) => api.checkIns.apply(checkInId),
+  onSettled: () => invalidateClient(queryClient, clientId),
+});
+
+export const useApplyAdjustment = (clientId: string) =>
+  useMutation(applyAdjustmentOptions(useQueryClient(), clientId));
 
 export const useGeneratePlan = (clientId: string) => {
   const queryClient = useQueryClient();
@@ -428,24 +446,54 @@ export const useGeneratePlan = (clientId: string) => {
   });
 };
 
-export const usePatchPlan = (planId: string, clientId: string) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (ops: PlanOp[]) => api.plans.patch(planId, ops),
-    onSuccess: (data) => {
-      queryClient.setQueryData(qk.plan(planId), data);
-      void queryClient.invalidateQueries({ queryKey: qk.planDrift(planId) });
-      void queryClient.invalidateQueries({ queryKey: qk.planDiff(planId) });
-      invalidateClient(queryClient, clientId);
-    },
-  });
+const REFUSED_FOOD = new Set(['ALLERGEN_CONFLICT', 'FOOD_RULE_CONFLICT', 'FOOD_RULES_CHANGED']);
+
+const rereadRefusedFood = (queryClient: QueryClient, clientId: string) => (cause: Error) => {
+  if (!(cause instanceof ApiError) || !REFUSED_FOOD.has(cause.code)) return;
+  void queryClient.invalidateQueries({ queryKey: qk.allPlans });
+  invalidateClient(queryClient, clientId);
 };
 
-export const usePublishPlan = (planId: string, clientId: string) => {
+export const editPlanOptions = (queryClient: QueryClient, clientId: string) => ({
+  networkMode: 'always' as const,
+  scope: { id: `plan-edits:${clientId}` },
+  mutationFn: ({ planId, ops }: { planId: string; ops: PlanOp[] }) => api.plans.patch(planId, ops),
+  onSuccess: async (data: PlanWithItems) => {
+    const planId = data.plan.id;
+    await queryClient.cancelQueries({ queryKey: qk.plan(planId), exact: true });
+    queryClient.setQueryData(qk.plan(planId), data);
+    void queryClient.invalidateQueries({ queryKey: qk.planDrift(planId) });
+    void queryClient.invalidateQueries({ queryKey: qk.planDiff(planId) });
+    invalidateClient(queryClient, clientId);
+  },
+  onError: rereadRefusedFood(queryClient, clientId),
+});
+
+export const useEditPlan = (clientId: string) =>
+  useMutation(editPlanOptions(useQueryClient(), clientId));
+
+export const usePatchPlan = (planId: string, clientId: string) =>
+  useMutation({
+    ...editPlanOptions(useQueryClient(), clientId),
+    mutationFn: (ops: PlanOp[]) => api.plans.patch(planId, ops),
+  });
+
+export const usePlanSaving = (clientId: string) =>
+  useIsMutating({ predicate: (m) => m.options.scope?.id === `plan-edits:${clientId}` }) > 0;
+
+export const usePublishPlan = (clientId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: { reviewed: true; acknowledgeDrift?: boolean }) =>
-      api.plans.publish(planId, body),
+    networkMode: 'always',
+    scope: { id: `plan-edits:${clientId}` },
+    mutationFn: ({
+      planId,
+      ...body
+    }: {
+      planId: string;
+      reviewed: true;
+      acknowledgeDrift?: boolean;
+    }) => api.plans.publish(planId, body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: qk.allPlans });
       invalidateClient(queryClient, clientId);
@@ -453,31 +501,38 @@ export const usePublishPlan = (planId: string, clientId: string) => {
   });
 };
 
-export const useRegenerateMeal = (planId: string, clientId: string) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ day, mealIndex }: { day: number; mealIndex: number }) =>
-      api.plans.regenerateMeal(planId, day, mealIndex),
-    onSuccess: (data) => {
-      queryClient.setQueryData(qk.plan(planId), data);
-      void queryClient.invalidateQueries({ queryKey: qk.planDrift(planId) });
-      void queryClient.invalidateQueries({ queryKey: qk.planDiff(planId) });
-      invalidateClient(queryClient, clientId);
-    },
-  });
-};
+export const regenerateMealOptions = (queryClient: QueryClient, clientId: string) => ({
+  networkMode: 'always' as const,
+  scope: { id: `plan-edits:${clientId}` },
+  mutationFn: ({ planId, day, mealIndex }: { planId: string; day: number; mealIndex: number }) =>
+    api.plans.regenerateMeal(planId, day, mealIndex),
+  onSuccess: async (data: PlanWithItems) => {
+    const at = data.plan.id;
+    await queryClient.cancelQueries({ queryKey: qk.plan(at), exact: true });
+    queryClient.setQueryData(qk.plan(at), data);
+    void queryClient.invalidateQueries({ queryKey: qk.planDrift(at) });
+    void queryClient.invalidateQueries({ queryKey: qk.planDiff(at) });
+    invalidateClient(queryClient, clientId);
+  },
+  onError: rereadRefusedFood(queryClient, clientId),
+});
+
+export const useRegenerateMeal = (clientId: string) =>
+  useMutation(regenerateMealOptions(useQueryClient(), clientId));
 
 /** Discards a draft (F7.5); it leaves the version list, Today and the roster. */
-export const useDiscardPlan = (planId: string, clientId: string) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => api.plans.discard(planId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: qk.plan(planId) });
-      invalidateClient(queryClient, clientId);
-    },
-  });
-};
+export const discardPlanOptions = (queryClient: QueryClient, clientId: string) => ({
+  networkMode: 'always' as const,
+  scope: { id: `plan-edits:${clientId}` },
+  mutationFn: (planId: string) => api.plans.discard(planId),
+  onSuccess: (_answer: unknown, planId: string) => {
+    void queryClient.invalidateQueries({ queryKey: qk.plan(planId) });
+    invalidateClient(queryClient, clientId);
+  },
+});
+
+export const useDiscardPlan = (clientId: string) =>
+  useMutation(discardPlanOptions(useQueryClient(), clientId));
 
 export const useDownloadDietPlanPdf = (planId: string) =>
   useMutation({

@@ -93,8 +93,7 @@ export const createEmailSender = (config: ResendMailConfig): EmailSender => {
           }),
         });
         if (!response.ok) {
-          const detail = await response.text().catch(() => '');
-          throw new Error(`Resend send failed (${response.status}): ${detail}`);
+          throw new Error(`Resend send failed (${response.status})`);
         }
         return;
       }

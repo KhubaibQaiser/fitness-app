@@ -67,6 +67,13 @@ const cases: [string, { queryKey: readonly unknown[] }, readonly unknown[], stri
     '/v1/clients/c1/dietary-profile/preview',
   ],
   ['foods', app.foodsQueryOptions('rice'), qk.foods('rice'), 'GET', '/v1/foods?q=rice'],
+  [
+    'foods for a client',
+    app.foodsQueryOptions('rice', 'c1'),
+    qk.foods('rice', 'c1'),
+    'GET',
+    '/v1/foods?q=rice&clientId=c1',
+  ],
   ['notifications', app.notificationsQueryOptions(), qk.notifications, 'GET', '/v1/notifications'],
   [
     'unreadCount',

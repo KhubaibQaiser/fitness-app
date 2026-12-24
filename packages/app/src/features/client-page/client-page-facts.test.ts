@@ -137,7 +137,7 @@ describe('clientPageFacts: the details well at a glance (owner, 2026-12-11)', ()
       ['Waist', '84 → 81.5 cm −2.5'],
       ['Hip', '101.2 cm'],
       ['Left arm', '30 cm'],
-      ['Body fat', '26 → 24.1% −1.9'],
+      ['Body fat, estimated', 'about 36%'],
       // The old goal's check-in (rating 1) does not count: (5 + 4 + 4) / 3.
       ['Adherence', 'Most days, 4.3 of 5'],
       ['Check-ins', '3 of 4 done'],
@@ -178,6 +178,23 @@ describe('clientPageFacts: the details well at a glance (owner, 2026-12-11)', ()
     expect(all['Current weight']).toBe('183.2 lb');
     expect(all.Waist).toBe('33.1 → 32.1 in −1');
     expect(all.Height).toBe('5 ft 5 in');
+  });
+
+  it('no body fat row for a client who has a typed value but no estimate', () => {
+    const typed = [reading('2026-12-08', { waistCm: 81.5, bodyFatPct: 24.1 })];
+    const labels = (client: object, vitals = typed) =>
+      pairs(clientPageFacts(detail({}, client), series([]), vitals, METRIC, false)).map(
+        ([label]) => label,
+      );
+    expect(labels({})).toContain('Body fat, estimated');
+    expect(labels({ dob: '2007-01-01' })).not.toContain('Body fat, estimated');
+    expect(labels({ dob: null })).not.toContain('Body fat, estimated');
+    expect(labels({ medicalFlags: { pregnant: true } })).not.toContain('Body fat, estimated');
+    expect(labels({ heightCm: null })).not.toContain('Body fat, estimated');
+    expect(labels({}, [reading('2026-12-08', { bodyFatPct: 24.1 })])).not.toContain(
+      'Body fat, estimated',
+    );
+    expect(labels({ dob: null })).not.toContain('Body fat');
   });
 
   it('a new client with almost nothing: no empty rows, no measurements group', () => {
