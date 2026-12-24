@@ -252,6 +252,7 @@ export const checkInWebCss = (): string => {
     `${T} .side,${T} .more{display:none;}` +
     `${T} .fold{grid-template-rows:1fr;opacity:1;visibility:visible;padding-right:0;}` +
     `${T} .hrow{margin:-8px -8px 0 0;}` +
+    `${T} .row2.ask{margin-top:auto;padding-top:24px;}` +
     `${T} .vd{padding:20px;}` +
     `${T} .vt{font-size:28px;line-height:32px;}` +
     `${T} .s-row>.go{flex:1 1 220px;}` +

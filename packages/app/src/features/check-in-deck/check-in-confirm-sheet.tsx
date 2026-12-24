@@ -44,7 +44,13 @@ export const CheckInConfirmSheet = ({ m }: { m: CheckInModel }) => {
       )}
       <View className="row2 ask">
         <View ref={m.checkAgainBox as never}>
-          <GdButton kind="cancel" box={BOX} todayRow label="Check again" onPress={m.checkAgain} />
+          <GdButton
+            kind="cancel"
+            box={{ ...BOX, padX: 16 }}
+            todayRow
+            label="Check again"
+            onPress={m.checkAgain}
+          />
         </View>
         <View ref={m.confirmBox as never}>
           <GdButton
