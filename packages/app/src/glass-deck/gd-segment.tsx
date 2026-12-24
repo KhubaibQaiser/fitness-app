@@ -113,10 +113,10 @@ export const GdSegment = ({
         : active
           ? { 'aria-current': semantics === 'step' ? 'step' : 'page' }
           : {})}
-      {...(disabled || waits ? { 'aria-disabled': true } : {})}
+      disabled={disabled || waits}
       {...(names.ariaLabel === undefined ? {} : { 'aria-label': names.ariaLabel })}
       hitSlopY={spec.hitSlopY}
-      onPress={disabled || waits ? undefined : onPress}
+      onPress={onPress}
       onLayout={onLayout}
       // The content fills only a segment its track sizes; a content-sized one keeps its own size (#549).
       fill={equal || grow}

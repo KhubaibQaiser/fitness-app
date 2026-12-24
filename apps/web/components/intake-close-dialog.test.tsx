@@ -22,7 +22,7 @@ const draw = async (isAsking: boolean, name = 'Sara Ahmed', isSigned = false) =>
   await act(async () => {
     root.render(
       <TamaguiProvider config={config} defaultTheme="light">
-        <button type="button">Close new client</button>
+        <button type="button">Back</button>
         <IntakeCloseDialog leaving={leaving} name={name} step={2} isSigned={isSigned} />
       </TamaguiProvider>,
     );
@@ -72,7 +72,7 @@ describe('the close question dialog (design 5.18, shared 9.54)', () => {
   it('starts on Keep draft, holds the page behind it, and gives focus back on staying', async () => {
     await draw(false);
     expect(dialog()).toBeNull();
-    const opener = button('Close new client');
+    const opener = button('Back');
     opener?.focus();
     await draw(true);
     await vi.waitFor(() => expect(document.activeElement).toBe(button('Keep draft')));

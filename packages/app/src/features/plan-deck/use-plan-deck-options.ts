@@ -150,7 +150,7 @@ export const usePlanDeckOptions = ({
     setUndo(null);
     notify('');
     setBuilding({ planId, mealKey, letter, key: null });
-    say(`Building option ${letter} for ${meal.name}.`);
+    focusAt.current = `[data-meal="${mealKey}"] .bz5 .stage-l`;
     try {
       const made = await patch.mutateAsync({ planId, ops: [{ op: 'add-option', mealIndex }] });
       setBuilding({
@@ -169,6 +169,7 @@ export const usePlanDeckOptions = ({
       if (failure.kind === 'moved') {
         refetch();
         notify(PLAN_MOVED);
+        focusAt.current = `[data-meal="${mealKey}"] :is([aria-pressed="true"],.op)`;
         return;
       }
       setFailed({ planId, mealKey, letter, line: failure.line, lost: failure.lost });

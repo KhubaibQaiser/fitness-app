@@ -26,3 +26,7 @@ describe('the close question while it fades out (design 5.18, shared 9.54)', () 
     expect(/\.ask\.on\{[^}]*pointer-events:auto;/.test(css)).toBe(true);
   });
 });
+
+it('leaves the Back button before the title at every width (design 5.1, O626)', () => {
+  expect(intakeWebCss()).not.toMatch(/\.hb\{[^}]*order:/);
+});
