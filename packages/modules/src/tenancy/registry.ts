@@ -40,7 +40,7 @@ export const upsertTenantConfig = async (
   byOrgId.set(input.orgId, { manifest: parsed, at: Date.now() });
 };
 
-export const getManifestForOrg = async (db: Db, orgId: string): Promise<TenantManifest> => {
+export const getManifestForOrg = async (db: Db, orgId: string): Promise<TenantManifest | null> => {
   const cached = byOrgId.get(orgId);
   if (cached !== undefined && Date.now() - cached.at < CACHE_TTL_MS) {
     return cached.manifest;
@@ -50,9 +50,7 @@ export const getManifestForOrg = async (db: Db, orgId: string): Promise<TenantMa
     .from(s.tenantConfigs)
     .where(eq(s.tenantConfigs.orgId, orgId))
     .limit(1);
-  if (!row) {
-    throw new Error(`tenant config missing for org ${orgId} — seed the registry`);
-  }
+  if (!row) return null;
   const manifest = tenantManifestSchema.parse(row.manifest);
   byOrgId.set(orgId, { manifest, at: Date.now() });
   return manifest;

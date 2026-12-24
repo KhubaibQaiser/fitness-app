@@ -54,13 +54,8 @@ export type { AppDeps } from './app-deps';
 const PUBLIC_BODY_LIMIT_BYTES = 16 * 1024;
 
 export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverride }: AppDeps) => {
-  const resolveTenantManifest = async (principal: Principal) => {
-    try {
-      return await getManifestForOrg(db, principal.orgId);
-    } catch {
-      return bootstrapManifest;
-    }
-  };
+  const resolveTenantManifest = async (principal: Principal) =>
+    (await getManifestForOrg(db, principal.orgId)) ?? bootstrapManifest;
 
   const resolveAiConfig = (tenant: Awaited<ReturnType<typeof resolveTenantManifest>>): AiConfig => {
     const flags = tenant.aiConfig.featureFlags;
