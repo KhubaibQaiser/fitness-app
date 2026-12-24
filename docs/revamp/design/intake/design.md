@@ -43,7 +43,7 @@ Measured, step 2 with the demo client, light theme:
 | Part                         | x     | y   | w     | h   | Notes                                                                                                    |
 | ---------------------------- | ----- | --- | ----- | --- | -------------------------------------------------------------------------------------------------------- |
 | Head                         | 16    | 12  | 358   | 52  | flex, items centred, gap 8                                                                               |
-| Close button                 | 16    | 16  | 44    | 44  | first in the head                                                                                        |
+| Back button                  | 16    | 16  | 44    | 44  | first in the head (the `left` arrow; it was Close with the `x` until O626)                               |
 | Title "New client"           | 68    | 24  | 237.8 | 28  | 24/28 (shared 5), takes the free width                                                                   |
 | Save state                   | 313.8 | 16  | 60.3  | 44  | last in the head; width follows its words                                                                |
 | Line under the title         | 16    | 64  | 358   | 24  | "Step 2 of 5 · Body and activity"                                                                        |
@@ -67,23 +67,23 @@ Content starts at x 248 and stops at 1288 (largest width 1040); past it is open 
 
 Measured, step 2 with the demo client, light theme:
 
-| Part                         | x      | y   | w     | h   | Notes                                                                                 |
-| ---------------------------- | ------ | --- | ----- | --- | ------------------------------------------------------------------------------------- |
-| Head                         | 248    | 24  | 1040  | 52  | `max-width: 1040px`, gap 12                                                           |
-| Title                        | 248    | 24  | 231.8 | 52  | 48/52 (shared 9.33)                                                                   |
-| Save state                   | 1168.8 | 28  | 63.2  | 44  | pushed right (`margin-left: auto`), 14 px                                             |
-| Close button                 | 1244   | 28  | 44    | 44  | last (`order: 9`), right edge on the content's                                        |
-| Line under the title         | 248    | 76  | 1176  | 24  | empty on desktop: the step control says the step (5.3)                                |
-| Step control                 | 248    | 112 | 343   | 40  | 12 under the title's line; 323.2 wide at step 1, before any check mark (O463)         |
-| A step's button              | 336.9  | 115 | 63.1  | 36  | "Body", current; width by its word                                                    |
-| Form pane                    | 248    | 168 | 664   | 390 | 16 under the step control (2 px higher than the file drew before O463)                |
-| A field well in a row of two | 276    | 248 | 300   | 56  |                                                                                       |
-| The working (pane)           | 928    | 168 | 360   | 487 | `position: sticky; top: 0`, padding 24                                                |
-| The working's figure         | 952    | 211 | 312   | 44  | 40/44                                                                                 |
-| A line of the working        | 952    | 291 | 312   | 48  | a total's line 49                                                                     |
-| Action bar                   | 248    | 572 | 664   | 72  | 12 under the pane; sticky at the bottom (912 when the pane is taller than the window) |
-| Back                         | 256    | 580 | 90.7  | 56  |                                                                                       |
-| Continue                     | 604    | 580 | 300   | 56  | `flex: 0 1 300px`, pushed right                                                       |
+| Part                         | x               | y   | w     | h   | Notes                                                                                  |
+| ---------------------------- | --------------- | --- | ----- | --- | -------------------------------------------------------------------------------------- |
+| Head                         | 248             | 24  | 1040  | 52  | `max-width: 1040px`, gap 12                                                            |
+| Back button                  | 248             | 28  | 44    | 44  | first in the head, as on the phone (O626); it no longer has `order: 9`                 |
+| Title                        | 304             | 24  | 231.8 | 52  | 48/52 (shared 9.33); x measured in `back-button/prototype.html`, width not re-measured |
+| Save state                   | not re-measured | 28  | 63.2  | 44  | pushed right (`margin-left: auto`), 14 px; it stays at the right                       |
+| Line under the title         | 248             | 76  | 1176  | 24  | empty on desktop: the step control says the step (5.3)                                 |
+| Step control                 | 248             | 112 | 343   | 40  | 12 under the title's line; 323.2 wide at step 1, before any check mark (O463)          |
+| A step's button              | 336.9           | 115 | 63.1  | 36  | "Body", current; width by its word                                                     |
+| Form pane                    | 248             | 168 | 664   | 390 | 16 under the step control (2 px higher than the file drew before O463)                 |
+| A field well in a row of two | 276             | 248 | 300   | 56  |                                                                                        |
+| The working (pane)           | 928             | 168 | 360   | 487 | `position: sticky; top: 0`, padding 24                                                 |
+| The working's figure         | 952             | 211 | 312   | 44  | 40/44                                                                                  |
+| A line of the working        | 952             | 291 | 312   | 48  | a total's line 49                                                                      |
+| Action bar                   | 248             | 572 | 664   | 72  | 12 under the pane; sticky at the bottom (912 when the pane is taller than the window)  |
+| Back                         | 256             | 580 | 90.7  | 56  |                                                                                        |
+| Continue                     | 604             | 580 | 300   | 56  | `flex: 0 1 300px`, pushed right                                                        |
 
 Since O463 the step control is the shared control at 40 tall (it measured 42 in the file before), so every box under it sits 2 px higher than the rows below the step control in this table.
 
@@ -135,7 +135,7 @@ Each step's content is a grid with an 8 px gap of wells (shared 9.27: radius 16,
 
 ### 5.1 The head
 
-Shared head (check-in doc 5.1). The Close button is the round far-glass button of shared 9.41 with the 20 px `x`, named "Close new client". The title is "New client". On the phone the order is Close, title, save state; from 1024 it is title, save state, Close, with the save state pushed right and the head capped at 1040 wide (O441).
+Shared head (check-in doc 5.1). The Back button is the round far-glass button of shared 9.41 with the 20 px `left` arrow, named "Back". It does what Close did: the same leave, the same "Keep this draft?" question, with Escape and the browser's Back as before. Until O626 it was Close, with the `x`. The title is "New client". At every width the order is Back, title, save state, with the save state pushed right and the head capped at 1040 wide (O441). From 1024 the button no longer moves to the far right. So on desktop New client and the check-in differ: the check-in keeps its "← Clients" pill under the title, and New client does not take it (the owner was told).
 
 ### 5.2 The save state (new)
 
@@ -467,7 +467,7 @@ Durations and springs are shared 10.1 and 10.2: the control spring (stiffness 38
 ## 8. Interactions and keys
 
 - **Pointer and touch.** Everything is a press; there is no swipe between steps and no gesture of the intake's own. The slider drags (shared 9.35); the signature pad draws under a finger or the mouse (`touch-action: none`, so the page does not scroll under a stroke).
-- **Keyboard.** Tab order is the markup's order: the sidebar (from 1024), Close and the save state's Retry, the step control, the working (its fold button on the phone, then its lines), the form's fields top to bottom, then the action bar. The working comes before the form in the markup, which is the visual order on the phone; from 1024 it stands to the form's right but is still reached first, as the check-in's side pane is (the build keeps the markup's order). Close is drawn last in the head from 1024 but is first in the tab order; the build keeps that too. Enter in a text or date field is Continue. The choices are buttons (Enter or Space). The activity stops take the arrow keys, Home and End (shared 9.45). The slider takes arrows (the shipped step), Page Up and Down, Home and End (shared 9.42). The accordion's header takes Enter or Space. In the dialog and the sheet Tab cycles their buttons and Escape takes the way back. The signature pad is focusable but has no keyboard way to sign, a known limit (O445).
+- **Keyboard.** Tab order is the markup's order: the sidebar (from 1024), Back and the save state's Retry, the step control, the working (its fold button on the phone, then its lines), the form's fields top to bottom, then the action bar. The working comes before the form in the markup, which is the visual order on the phone; from 1024 it stands to the form's right but is still reached first, as the check-in's side pane is (the build keeps the markup's order). Back is drawn first in the head at every width and is first in the tab order (O626; until then Close was drawn last from 1024 and reached first). Enter in a text or date field is Continue. The choices are buttons (Enter or Space). The activity stops take the arrow keys, Home and End (shared 9.45). The slider takes arrows (the shipped step), Page Up and Down, Home and End (shared 9.42). The accordion's header takes Enter or Space. In the dialog and the sheet Tab cycles their buttons and Escape takes the way back. The signature pad is focusable but has no keyboard way to sign, a known limit (O445).
 - **First focus.** On a step change, the pane (so a screen reader starts at the step), or the error summary when one is shown; on a problem, the first failing control; in the dialog, "Keep draft"; in the sheet, its first row.
 - **The soft keyboard.** Shared 9.44's rule (the bar rides above it; fields scroll clear). The pinned working stays pinned and the dock is gone while the keyboard is open (O431, O409). A real-device check is a build test.
 - **Leaving with unsaved input.** A reload or a closed tab warns when the last save has not finished. The browser's own Back asks the close question of 5.18 (O448); the file does not draw this.
@@ -478,7 +478,7 @@ Durations and springs are shared 10.1 and 10.2: the control spring (stiffness 38
 | Element                      | Name                                                               | Role and state                                                                                                                                |
 | ---------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | The page                     | "New client" (the title)                                           | `main`, named by the title                                                                                                                    |
-| Close                        | "Close new client"                                                 | button                                                                                                                                        |
+| Back                         | "Back"                                                             | button                                                                                                                                        |
 | Save state                   | its words                                                          | `status`; "Retry" a button                                                                                                                    |
 | Step control                 | "Steps"                                                            | `navigation`; each button named by the step ("Body and activity, done"), `aria-pressed` on the current, `aria-disabled` on a step not reached |
 | The working                  | "The working"                                                      | a section; its fold's button "Show the working" / "Hide the working", `aria-expanded`                                                         |
@@ -577,6 +577,8 @@ Nothing needs a new table or column (O178).
 His answers to this doc's open points: O443 "Prototype it first (Recommended)" (the calendar panel, since approved); O444 "Chips + search sheet (Recommended)" (5.22); O445 "Known limit (Recommended)" (5.14); O446 "Back to Clients" (5.19); O447 "Safety banner (Recommended)" (5.10); O448 "Close question (Recommended)" (section 8); O449 "Draft id only (Recommended)" (section 8); O450 "As drawn (Recommended)" (5.5); O451 "No minimum time (Recommended)" (section 6, 7.1). On the calendar panel's own prototype (pull request 575): O452 "Approve, dim only (Recommended)", O453 "Old helper line", O454 "This month", O455 "Picking closes (Recommended)", O456 "Empty neighbour cells (Recommended)" (section 4, shared 9.58).
 
 Earlier rulings it rests on: O7 (drafts), O117 and O118 (the kit's calendar date field), O178 (only what the database backs), O200 (the Continue row is not on Today), O207 item 5 (date of birth in the first step), O281 to O283 (the desktop shell), O284 (the Goal part reused), O292 (one primary), O295 and O296 (the dock hidden, the bar's structure), O411 (no extra column).
+
+**Back, not Close (O626).** His words: "Instead of close button on New Client page show a back button in the header on left to the page header title with same functionality as close button". Asked which form: "A: round Back, both widths (Recommended)". Not taken: the "← Clients" pill under the title on desktop (the check-in's form). The drawing is point 5 of [`back-button/prototype.html`](back-button/prototype.html). [`prototype.html`](prototype.html) in this folder still draws the `x` on this one control and is out of date there; for this control the text wins.
 
 ## 13. Acceptance
 

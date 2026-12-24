@@ -3,6 +3,8 @@
 **The prototype wins.** [`prototype.html`](prototype.html) in this folder is the approved design, a byte-for-byte copy of the v2 file (sha256 `5b51d3442af96192599bfabd6d7f2b39df01c7fb6d9b0940c7b43fdf325a0552`; the same file is [`../../screens/account.html`](../../screens/account.html)). Where this text and the file disagree, the file wins.
 **The proto controls are not the design.** The dashed "proto" pill and its panel (theme, replay entrance, loading, error, offline, saving takes 3 s, the next save fails, long text, open the sign-out-all sheet, the three photo buttons, open the change-password form, the password answer, slow motion, reduced motion, reset, time of day) and the dashed "glass" pill (the glass tuner, which keeps its setting in the browser under `glass-tuning-account-v2`) only exist to judge the prototype. Build none of it. The stand-in screens (another dock item, "Meal naming instructions", the sign-in screen after signing out) with their "Back to Account" button, the made-up demo photo and the timed answers that stand in for the server (a save in 500 ms, a sign-out in 700 ms, an upload in 1300 ms, a password answer in 900 ms) are not the design either.
 
+**"Connected accounts" has its own file.** [`connected-accounts/prototype.html`](connected-accounts/prototype.html) is the approved design for the "Connected accounts" well, its sheets, and the Security row of a coach who signs in with Google only (O585, O586, section 12), a byte-for-byte copy. It is this folder's prototype with those parts added, and for those parts it wins over this text. Its proto controls are not the design. Two things in it are out of date: see 14.3.
+
 - **State:** approved 2026-12-09 by the owner: v1 "Looks good just need to add the ui ux for allowing users to upload their avatar photo" (O271), then v2 "Approve as drawn" (O278), with O273, O279 and O280.
 - **Shared parts:** colour (with `veil`), sky, glass at the values that ship (4.2), type, spacing, radii, icons, the segmented control (9.1), buttons and press (9.2), the dock and its count (9.3), the avatar token's initials rule (9.4), the week ring's track and arc (9.5), the sheet (9.6), the empty note (9.7) in the flow (9.27), the field well (9.11), the password reveal (9.12), the primary that waits and succeeds (9.14), the shake (9.15), the menu (9.25), the well heading and the page quiet button (9.27), the offline pill (9.29), and the parts Account adds: the photo button (9.30), the position step (9.31) and the link row in a well (9.32); motion (10, with 10.13 for the photo), breakpoints and accessibility are in [`../shared/design.md`](../shared/design.md) ("shared" below). This file names them and adds only what is Account's.
 - **How values were found:** read from the file's CSS and JavaScript. "Measured" means read from the file's layout in headless Chromium (Playwright from `apps/web`) at the stated size, after the fonts had loaded (`document.fonts.check` true for Onest and Schibsted Grotesk), with no safe areas, on 2026-12-09 by the docs writer, with the file's demo account ("Demo Coach") unless a figure is credited to the designer's notes. "Computed" means worked out from the file's own CSS or script. Anything the file does not give says "not specified in the prototype" and is listed under [Open points](#16-open-points).
@@ -295,7 +297,7 @@ One link row (shared 9.32): "Meal naming instructions", small line "How meals ar
 
 In this order:
 
-1. **"Change password"**, a link row (shared 9.32) with `aria-haspopup="dialog"`, small line "Other devices are signed out when it changes."; it opens the form (5.17). After a change its small line reads "Changed just now. Other devices were signed out." (faded in over 240 ms) until the screen is left (open point 6).
+1. **"Change password"**, a link row (shared 9.32) with `aria-haspopup="dialog"`, small line "Other devices are signed out when it changes."; it opens the form (5.17). After a change its small line reads "Changed just now. Other devices were signed out." (faded in over 240 ms) until the screen is left (open point 6). **For a coach who signs in with Google only (O585):** this row reads "Set a password" with the small line "You sign in with Google only." A press goes to Google first (ADR-0031, 4), then opens the set-password sheet (5.19b). After it succeeds the row reads "Change password" again.
 2. **"Sign out"**: the page quiet button (shared 9.27) at full width, 46 tall, radius 14, 15 px weight 500, 8 below the row. A press signs out at once (no question): its words roll to "Signing out…" and it sits at opacity .8 with `aria-busy="true"`; then the sign-in screen. If it fails its words roll back and an error line under it says "Couldn't sign out. Check your connection, then try again." **As built (pull request 411; pull request 412, O325):** item 1 was not built (O322); pull request 653 builds it on web. "Sign out" always ends the session on this device and goes to sign in, even when the server does not answer; then the sign-in screen says once "You're signed out on this device. We couldn't confirm it with the server, so the session may stay active until it expires.", so this button has no error line. On web a failed call marks the browser signed out (`gymos_hint=signed-out`, so sign in is served and nothing refreshes), and the next load with a network sends the sign-out again (ADR-0029 Z5).
 3. **Apart:** 12 below, a 1 px `rule` line, 4 padding, then **"Sign out of all devices"**: plain words, 15/20 weight 500 `flag`, centred, full width, min-height 44, radius 12, focus ring offset −2 px, `aria-haspopup="dialog"`; under it "Ends every session, on this device too." 12/16 `ink-2`, centred, 2 below. A press opens the confirming sheet (5.18). **As built (pull request 412, O325):** when the server cannot confirm "Sign out of all devices", the coach stays signed in, the tokens are kept, and the sheet shows "Couldn't sign out. Check your connection, then try again." with the control enabled for a retry; a 401 (the session already gone) signs out as a success.
 
@@ -337,6 +339,37 @@ The shared sheet (9.6), buttons stacked:
 - Focus goes to "Stay signed in" when it opens.
 
 Measured at 390x844: sheet 8, 572, 374 × 264; title 32, 596; hint 32, 628 (two lines); buttons 32, 692 and 32, 756, 326 × 56. At 1100x760 the title wraps to two lines.
+
+### 5.18a Connected accounts
+
+A new well between Security and "About and privacy", built from Account's own parts: the well and its heading with the saved word (5.10, as Units), the two-column line (5.11), the red text button with its small line (as "Sign out of all devices", 5.16), the confirm sheet and the one-field password sheet. Heading "Connected accounts"; its icon is not specified (open point 11).
+
+Three cases:
+
+1. **Not connected.** The line "Google" and "Not connected". 8 below it, the Google button (auth 5.9: 56 tall, radius 16, Google's colours, "Continue with Google"). While the browser goes to Google it is at opacity .6. On return the heading says "Connected" for 2.2 s.
+2. **Connected, the account has a password.** The line "Google" and the Google address as it was when linked. Then the red text button "Disconnect Google" with the small line "You will sign in with your email and password." It opens the confirm sheet (5.19a). On success the heading says "Disconnected".
+3. **Connected, Google only.** The line "Google" and the address, then "To disconnect Google, set a password first, under Security." (400 12/16 `ink-2`, 8 above it). No disconnect button. Security's row changes (5.16 item 1). After a password is set the heading says "Password set".
+
+Errors use Account's error line (7.5) under the Google line: "Google sign-in didn't finish. Try again." and, when the Google account belongs to someone else, "This Google account is connected to another GymOS account."
+
+Offline: Account's rule applies (controls that need the server at opacity .4). It was not drawn for this well.
+
+### 5.19a The disconnect sheet
+
+The shared sheet (9.6), buttons stacked, as the sign-out-all sheet (5.18):
+
+- Title "Disconnect Google?"; hint "You will sign in with your email and password. You can connect Google again at any time."
+- "Keep connected" (Cancel, first) and "Disconnect" (`a-go`), each full width. While it works "Disconnect" reads "Disconnecting…".
+- A failed disconnect: the sheet has the place for an error line under the hint. Its words are not written (open point 12).
+
+### 5.19b The set-password sheet
+
+The one-field form of the change-password sheet (5.17), for a coach with no password:
+
+- Title "Set a password"; hint "Google confirmed it is you. With a password you can also sign in with your email."
+- One field, "New password", helper "At least 8 characters"; too short: "Use at least 8 characters."
+- "Cancel" and "Set password" ("Saving…" while it works).
+- A failed save: the place for an error line is there. Its words are not written (open point 12).
 
 ### 5.19 About and privacy
 
@@ -478,7 +511,7 @@ Web `/settings` (the URL stays, named Account: S11 spec).
 
 ### 9.2 Announcements (polite)
 
-"Uploading your photo."; "Photo updated."; "Photo removed."; "Saved."; "Appearance: {choice}."; "Surfaces: {choice}."; "Changing your password."; "Password changed. Other devices were signed out."; "{N} problems." then the sentences; "Offline. Showing the last update."; "Back online."
+"Uploading your photo."; "Photo updated."; "Photo removed."; "Saved."; "Appearance: {choice}."; "Surfaces: {choice}."; "Changing your password."; "Password changed. Other devices were signed out."; "{N} problems." then the sentences; "Offline. Showing the last update."; "Back online." "Opening Google."; "Google connected."; "Google disconnected."; "Password set."
 
 ### 9.3 Focus order
 
@@ -557,6 +590,7 @@ Rule (O178): only what the database already holds; an API may change or be added
 - v2: "Approve as drawn" (O278): the photo button and menu, a position step with no zoom, JPEG, PNG or WebP up to 10 MB sent as 256 px, no question on remove, the photo nowhere else yet, "Take a photo" kept as a row that cannot run on the web, "Change password" in the "Security" well, no confirm field.
 - Other devices after a change: "Sign out the others, keep this one (Recommended)" (O279).
 - The red error sentence at 4.34:1: "Leave it, judge by eye" (O280). The glass contrast at his values: "Merge as is, judge by eye" (O272).
+- "Connected accounts" (O585, O586): its three cases and the new sentences, "Approve as drawn and listed (Recommended)". The control that connects Google: "Google's own button (Recommended)", so there is no plain "Connect Google" row. For a coach who signs in with Google only, Security's row reads "Set a password" and Connected accounts has no second row.
 
 Rulings this design also follows: O178, O182, O184, O200, O252 (the theme setting shared with the sign-in button), O265 (glass), O274 and O275 (the desktop shell, not applied yet; see the header).
 
@@ -586,6 +620,7 @@ The file wins:
 
 - "Sign out" has no words while the first load runs: the file sets them only when the account loads or fails (open point 3).
 - The photo's error line starts 12 px left of the photo on the phone and lines up with it on desktop (open point 2).
+- **In `connected-accounts/prototype.html`:** the Sounds row's small line reads "A soft tone when a save works or fails."; the words are "A soft tone with every notification." (O619, 5.14). The sentence "This browser can't vibrate." is in the file behind a proto switch; it was not approved, because the Vibration row is hidden where the browser can't vibrate (5.14). The mark on the Google button is a stand-in (auth 5.9).
 
 ## 15. React Native equivalents, in one place
 
@@ -605,6 +640,11 @@ For the owner or a designer. Each gives the prototype's current choice.
 8. **"Try again in a few minutes."** The sentence names no time; how long the new route's attempt limit lasts is set when the route is built and reviewed.
 9. **The soft keyboard over the password sheet** (shared open point 26) and a password manager's autofill and "save new password" offer on this form were not checked.
 10. **The desktop shell** (O274, O275) will replace the left dock and may move the column of 3.2 and 3.3.
+11. **The "Connected accounts" heading's icon** (5.18a). Not specified in the prototype.
+12. **The words for a failed disconnect and a failed set-password** (5.19a, 5.19b). Not written; they need the owner's word before the sheets are built.
+13. **Measured boxes for the Connected accounts well and its two sheets,** at 390 and 1440. Not measured.
+14. **Offline for the Connected accounts well.** Not drawn.
+15. **Not checked by anyone for these parts:** the app itself (it was not run); a real phone; Safari and Firefox; a screen reader's speech.
 
 **Not checked by anyone:** a real phone or tablet; Safari and Firefox; a screen reader's speech; safe areas; 200% zoom and system text size; the browser's own file picker (the checks fed made-up files through the same code path); a real photograph; the native side; contrast with the tuner off the owner's values and at solid surfaces.
 
