@@ -16,6 +16,9 @@ export const AUTH = {
   info: { gap: 8, padTop: 8, padX: 16, padBottom: 4, iconTop: 2 },
   link: { minHeight: 44, padX: 8, radius: 12, gap: 6, hoverMs: 140 },
   forgotRow: { marginY: -4, marginX: 4 },
+  rememberRow: { marginY: -4, marginStart: 8, marginEnd: 4 },
+  rememberCheck: { box: 24, radius: 8, edge: 1.5, dash: 22, gap: 10, minHeight: 44 },
+  forgetEmail: { end: 6, top: 6, inputPadEnd: 96 },
   footer: { minHeight: 48, top: 4, padEnd: 4, padStart: 16, padStartLink: 4, gap: 8 },
   skeleton: {
     well: { padY: 10, padX: 16, label: { width: 64, height: 12 } },

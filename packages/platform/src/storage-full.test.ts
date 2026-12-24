@@ -28,4 +28,11 @@ describe('storage when the browser has no room left', () => {
     storage.removeItem('k');
     expect(storage.getItem('k')).toBeNull();
   });
+
+  it('lists what the browser holds and what it could not take', () => {
+    vi.stubGlobal('localStorage', { held: 'x' });
+    storage.setItem('unsaved', 'y');
+    expect([...storage.keys()].sort()).toEqual(['held', 'unsaved']);
+    storage.removeItem('unsaved');
+  });
 });

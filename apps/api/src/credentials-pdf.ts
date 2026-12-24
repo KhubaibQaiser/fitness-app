@@ -1,137 +1,157 @@
 import PDFDocument from 'pdfkit';
-import type { CredentialsPdfData } from '@gymos/modules/coaching';
+import type { IntakeForm } from '@gymos/modules/coaching';
+import { consentFormSections } from './consent-form-rows';
 import { readSignature } from './signature';
 
-const dash = (value: string | number | null | undefined): string =>
-  value === null || value === undefined || value === '' ? '—' : String(value);
+const INK = '#111111';
+const MUTED = '#555555';
+const RULE = '#dddddd';
+const SIDE_FILL = '#f1f1ef';
+const PAPER = '#ffffff';
+const REGULAR = 'Helvetica';
+const BOLD = 'Helvetica-Bold';
 
-const fmtCm = (cm: number | null | undefined): string =>
-  cm === null || cm === undefined ? '—' : `${cm} cm`;
+const SIDE_WIDTH = 187.5;
+const SIDE_PAD = 21;
+const MARGINS = { top: 47, bottom: 57, left: 42, right: SIDE_WIDTH + 27 };
+const SIZE = { title: 20.25, side: 15, section: 11.25, body: 10.125, caption: 9, footer: 8.25 };
+const TITLE = { gap: 5.3, lineGap: -4, noteGap: 5 };
+const LABEL_WIDTH = 109.5;
+const ROW_PAD = 5.5;
+const SECTION_GAP = 18;
+const SECTION_TITLE_HEIGHT = 20;
+const RULE_WIDTH = 0.75;
+const CONSENT_TOP = 78;
+const CONSENT_LINE_GAP = 3;
+const SIGNATURE = { height: 54, line: 679, lineWidth: 1.1, inset: 5 };
+const SIGNED_BY = { caption: 13, name: 38, valueGap: 14, signedOnGap: 14 };
+const FOOTER_FROM_BOTTOM = 38;
 
-const fmtKg = (kg: number | null | undefined): string =>
-  kg === null || kg === undefined ? '—' : `${kg} kg`;
+type Doc = InstanceType<typeof PDFDocument>;
 
-/** Form-layout credentials PDF for a signed client intake. */
-export const renderCredentialsPdf = async (data: CredentialsPdfData): Promise<Buffer> => {
-  const signature = await readSignature(data.client.intake?.signaturePngBase64 ?? '');
+const paintSide = (doc: Doc): void => {
+  doc
+    .save()
+    .rect(doc.page.width - SIDE_WIDTH, 0, SIDE_WIDTH, doc.page.height)
+    .fill(SIDE_FILL)
+    .restore();
+};
+
+const drawRecord = (doc: Doc, { details, detailsAsOf }: IntakeForm): void => {
+  const { left, top } = MARGINS;
+  const right = doc.page.width - MARGINS.right;
+  const bottom = doc.page.height - MARGINS.bottom;
+  const valueX = left + LABEL_WIDTH;
+  const valueWidth = right - valueX;
+
+  doc.font(REGULAR).fontSize(SIZE.body).fillColor(MUTED).text(details.studio, left, top);
+  doc.y += TITLE.gap;
+  doc.font(BOLD).fontSize(SIZE.title).fillColor(INK);
+  doc.text('Client intake', { lineGap: TITLE.lineGap });
+  if (detailsAsOf !== null) {
+    doc.y += TITLE.noteGap;
+    doc.font(REGULAR).fontSize(SIZE.body).fillColor(MUTED).text(`Details as of ${detailsAsOf}`);
+  }
+
+  for (const { title, rows } of consentFormSections(details)) {
+    doc.y += SECTION_GAP;
+    rows.forEach(([label, value], index) => {
+      doc.font(BOLD).fontSize(SIZE.body);
+      const height = doc.heightOfString(value, { width: valueWidth }) + 2 * ROW_PAD;
+      const needed = height + (index === 0 ? SECTION_TITLE_HEIGHT : 0);
+      if (doc.y + needed > bottom && doc.y > top) doc.addPage();
+      if (index === 0) {
+        const titleY = doc.y;
+        doc.fontSize(SIZE.section).fillColor(INK).text(title, left, titleY);
+        doc.y = titleY + SECTION_TITLE_HEIGHT;
+      }
+      const y = doc.y + ROW_PAD;
+      doc.font(REGULAR).fontSize(SIZE.body).fillColor(MUTED).text(label, left, y);
+      doc.font(BOLD).fillColor(INK).text(value, valueX, y, { width: valueWidth });
+      doc.y += ROW_PAD;
+      doc.moveTo(left, doc.y).lineTo(right, doc.y).lineWidth(RULE_WIDTH).stroke(RULE);
+    });
+  }
+};
+
+const drawConsent = (doc: Doc, form: IntakeForm, signature: Buffer): void => {
+  const x = doc.page.width - SIDE_WIDTH + SIDE_PAD;
+  const width = SIDE_WIDTH - 2 * SIDE_PAD;
+  const signed = (caption: string, value: string, y: number) => {
+    doc.font(REGULAR).fontSize(SIZE.caption).fillColor(MUTED).text(caption, x, y, { width });
+    doc.font(BOLD).fontSize(SIZE.body).fillColor(INK);
+    doc.text(value, x, y + SIGNED_BY.valueGap, { width });
+  };
+  doc.font(BOLD).fontSize(SIZE.body);
+  const extraNameHeight =
+    doc.heightOfString(form.details.name, { width }) - doc.currentLineHeight(true);
+  const line = SIGNATURE.line - extraNameHeight;
+  const paperTop = line - SIGNATURE.height;
+
+  doc.font(BOLD).fontSize(SIZE.side).fillColor(INK).text('Consent', x, MARGINS.top, { width });
+  doc
+    .font(REGULAR)
+    .fontSize(SIZE.body)
+    .text(form.consentText, x, CONSENT_TOP, { width, lineGap: CONSENT_LINE_GAP });
+
+  doc.rect(x, paperTop, width, SIGNATURE.height).fill(PAPER);
+  doc.image(signature, x + SIGNATURE.inset, paperTop + SIGNATURE.inset, {
+    fit: [width - 2 * SIGNATURE.inset, SIGNATURE.height - 2 * SIGNATURE.inset],
+    valign: 'bottom',
+  });
+  doc
+    .moveTo(x, line)
+    .lineTo(x + width, line)
+    .lineWidth(SIGNATURE.lineWidth)
+    .stroke(INK);
+  doc.font(REGULAR).fontSize(SIZE.caption).fillColor(MUTED);
+  doc.text('Client signature', x, line + SIGNED_BY.caption, { width });
+  signed('Name', form.details.name, line + SIGNED_BY.name);
+  signed('Signed on', form.signedOn, doc.y + SIGNED_BY.signedOnGap);
+};
+
+const drawFooters = (doc: Doc, name: string): void => {
+  const { start, count } = doc.bufferedPageRange();
+  const { left } = MARGINS;
+  const width = doc.page.width - left - MARGINS.right;
+  for (let page = start; page < start + count; page += 1) {
+    doc.switchToPage(page);
+    doc.page.margins.bottom = 0;
+    const y = doc.page.height - FOOTER_FROM_BOTTOM;
+    const pages = `Page ${page + 1} of ${count}`;
+    doc.font(REGULAR).fontSize(SIZE.footer).fillColor(MUTED);
+    doc.text(`Client intake and consent, ${name}`, left, y, {
+      width: width - doc.widthOfString(pages) - SIDE_PAD,
+      height: SIZE.footer,
+      ellipsis: true,
+    });
+    doc.text(pages, left, y, { width, align: 'right' });
+  }
+};
+
+export const renderCredentialsPdf = async (form: IntakeForm): Promise<Buffer> => {
+  const signature = await readSignature(form.signaturePngBase64);
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', margin: 48 });
+    const doc = new PDFDocument({
+      size: 'A4',
+      margins: MARGINS,
+      bufferPages: true,
+      lang: 'en',
+      info: { Title: `Client intake and consent, ${form.details.name}` },
+    });
     const chunks: Buffer[] = [];
     doc.on('data', (chunk: Buffer) => chunks.push(chunk));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
+    doc.on('pageAdded', () => {
+      paintSide(doc);
+      doc.fillColor(INK);
+    });
 
-    const { client, latestVitals, latestWeightKg, goal } = data;
-    const generatedAt = new Date().toISOString();
-    const signedAt = client.intake?.signedAt ?? '—';
-    const left = doc.page.margins.left;
-    const labelW = 160;
-    const valueX = left + labelW;
-    const valueW = doc.page.width - doc.page.margins.right - valueX;
-
-    doc.fontSize(18).text('Client credentials', { align: 'left' });
-    doc.moveDown(0.25);
-    doc.fontSize(10).fillColor('#555555').text(`Generated ${generatedAt}`);
-    doc.fillColor('#000000');
-    doc.moveDown();
-
-    const section = (title: string) => {
-      doc.moveDown(0.5);
-      const y = doc.y;
-      doc.fontSize(12).fillColor('#111111').text(title, left, y);
-      doc
-        .moveTo(left, doc.y + 4)
-        .lineTo(doc.page.width - doc.page.margins.right, doc.y + 4)
-        .strokeColor('#cccccc')
-        .stroke();
-      doc.moveDown(0.7);
-      doc.fontSize(10).fillColor('#000000');
-    };
-
-    const row = (label: string, value: string) => {
-      const y = doc.y;
-      doc.text(label, left, y, { width: labelW });
-      doc.text(value, valueX, y, { width: valueW });
-      doc.moveDown(0.15);
-    };
-
-    section('Identity');
-    row('Full name', client.name);
-    row('Gender', client.sex === 'M' ? 'Male' : 'Female');
-    row('Date of birth', dash(client.dob));
-    row('Height', fmtCm(client.heightCm));
-    row('Activity level', dash(client.activityLevel));
-
-    section('Contact');
-    row('WhatsApp / phone', dash(client.phone));
-    row('Email', dash(client.email));
-
-    section('Body');
-    row('Weight', fmtKg(latestWeightKg));
-    row('Waist', fmtCm(latestVitals?.waistCm));
-    row('Chest', fmtCm(latestVitals?.chestCm));
-    row('Hip', fmtCm(latestVitals?.hipCm));
-    const limb = (
-      leftLabel: string,
-      rightLabel: string,
-      combinedLabel: string,
-      left: number | null | undefined,
-      right: number | null | undefined,
-      combined: number | null | undefined,
-    ) => {
-      if (left != null || right != null) {
-        row(leftLabel, fmtCm(left));
-        row(rightLabel, fmtCm(right));
-        return;
-      }
-      row(combinedLabel, fmtCm(combined));
-    };
-    limb(
-      'Arm left',
-      'Arm right',
-      'Arm',
-      latestVitals?.armLeftCm,
-      latestVitals?.armRightCm,
-      latestVitals?.armCm,
-    );
-    limb(
-      'Thigh left',
-      'Thigh right',
-      'Thigh',
-      latestVitals?.thighLeftCm,
-      latestVitals?.thighRightCm,
-      latestVitals?.thighCm,
-    );
-
-    section('Goal');
-    row('Preset', dash(goal?.preset));
-    row('Rate', dash(goal?.rate));
-    row('Start weight', fmtKg(goal?.startWeightKg ?? null));
-    row('Target weight', fmtKg(goal?.targetWeightKg ?? null));
-
-    section('Medical');
-    const flags = client.medicalFlags;
-    const conditions =
-      flags?.conditions !== undefined && flags.conditions.length > 0
-        ? flags.conditions.join(', ')
-        : '—';
-    row('Conditions', conditions);
-    row(
-      'Physician clearance',
-      flags?.physicianClearanceRequired === true
-        ? 'Required'
-        : flags?.physicianClearanceRequired === false
-          ? 'Not required'
-          : '—',
-    );
-    row('Pregnant', flags?.pregnant === true ? 'Yes' : 'No');
-
-    section('Client signature');
-    row('Signed at', signedAt);
-
-    doc.moveDown(0.4);
-    doc.image(signature, left, doc.y, { fit: [280, 100] });
-
+    paintSide(doc);
+    drawConsent(doc, form, signature);
+    drawRecord(doc, form);
+    drawFooters(doc, form.details.name);
     doc.end();
   });
 };
