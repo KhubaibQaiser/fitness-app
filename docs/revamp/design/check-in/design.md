@@ -334,11 +334,12 @@ Shared 9.14 on the bar's primary: the label rolls to "Analyzing…" (form) or "R
 
 The alert well (shared 9.50) at the end of the form pane, under "More, if you measured": a 16 px `warn`, the title in `flag` 500 and the sentence in `ink` 400 under it. The primary's label rolls to "Try again"; editing any field rolls it back to its own words. Focus goes to the primary; an alert region reads the title and the sentence. Nothing typed is lost.
 
-| Case                        | Title                                                        | Sentence                                                                                         |
-| --------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| The connection dropped      | "The check-in wasn't saved."                                 | "The connection dropped. Everything you entered is still here."                                  |
-| The server refused it (422) | "Check-in cannot be completed" (shipped, the server's title) | "There is no due check-in or active goal for this client. Everything you entered is still here." |
-| Offline when pressed        | "You're offline."                                            | "Nothing was lost. Try again when you are back online."                                          |
+| Case                        | Title                                                        | Sentence                                                                                                                                                           |
+| --------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The connection dropped      | "The check-in wasn't saved."                                 | "The connection dropped. Everything you entered is still here."                                                                                                    |
+| The server refused it (422) | "Check-in cannot be completed" (shipped, the server's title) | "There is no due check-in or active goal for this client. Everything you entered is still here."                                                                   |
+| Already completed (O543)    | "This check-in was already completed."                       | "Open it to see the verdict.", with "Open the check-in". Shown only when the saved one holds other numbers than those just entered; the same numbers show as saved |
+| Offline when pressed        | "You're offline."                                            | "Nothing was lost. Try again when you are back online."                                                                                                            |
 
 A refused re-run on Edit inputs: the server's title there is "Check-in cannot be updated" (shipped, `apps/api/src/routes/check-ins.ts:174`); the file shows the "completed" pair in both modes (open point 5). Measured: the alert 28, 661, 334 × 84 at 390 (after it scrolled clear of the bar); 260, 799, 560 × 64 at 1440.
 
