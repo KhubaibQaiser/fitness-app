@@ -286,6 +286,8 @@ Cancel, the close, the form's own Back button (phone), Escape and a tap on the s
 
 The alert well (9.50) is the last thing in the form, 8 above: radius 16, padding `12px 16px`, 14/20, `flag`, the 20 px `warn`. The toast is intake 5.16's: near glass, 48 tall, radius 24, 500 15/20, the 18 px `check`, 4 s. Phone: centred, 96 above the safe bottom (measured 91, 700, 208 × 48). Desktop: 32 from the foot, centred on the content column (measured 664, 920 at 1440). With an impact it has two lines (650 15/20 over 400 13/18 `ink-2`) and the `warn` icon.
 
+**A failed save after the coach has left** is a toast (O610, shared 9.59): red when it surely failed ("The goal wasn't saved."), amber when nobody knows yet ("The goal may not be saved."). The date of birth's has two parts: "The date of birth wasn't saved." over the reason, red, or "The date of birth may not be saved." over "The save wasn't confirmed.", amber.
+
 ### 5.16 The check-in's own Body measurements
 
 The check-in loses its "Body fat" field and gains the estimate row (O481). The section reads "Body measurements", small line "Muscle mass, waist, hip, chest", fields Muscle mass, Waist, Hip, Chest, then 5.6's row. Check-in 5.9 and 5.19 carry the change.
