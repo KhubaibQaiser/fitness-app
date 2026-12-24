@@ -9,7 +9,6 @@ import {
 } from './intake-numbers';
 import { INTAKE_MEASURES, type IntakeStep, type IntakeValues } from './intake-values';
 
-/** A field that can fail, named as the screen focuses it. */
 export type IntakeFieldId =
   | 'name'
   | 'sex'
@@ -28,7 +27,6 @@ export type IntakeFieldId =
 
 export type IntakeErrors = Partial<Record<IntakeFieldId, string>>;
 
-/** The height error in the client's height unit: the metric bounds turned inward to whole units (5.21). */
 const heightSentence = (unit: IntakeValues['heightUnit']): string =>
   unit === 'cm'
     ? 'Enter a height between 100 and 305 cm'

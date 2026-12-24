@@ -1,6 +1,5 @@
 'use client';
 
-/** The switch row (design 5.9): a `switch` button, its words, the track and the knob that moves 20 px. */
 export const IntakeSwitchRow = ({
   label,
   on,

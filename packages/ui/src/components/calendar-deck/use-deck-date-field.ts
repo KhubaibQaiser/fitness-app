@@ -34,17 +34,9 @@ const isOutside = (event: MouseEvent<HTMLDialogElement>) => {
 const noSubscription = () => () => undefined;
 const noClockOnServer = () => null;
 
-/** A Tab stop in the panel: in the tab order, not `aria-disabled`, and shown. */
 const isStop = (el: HTMLElement) =>
   el.tabIndex >= 0 && el.getAttribute('aria-disabled') !== 'true' && el.getClientRects().length > 0;
 
-/**
- * The web date field's panel (shared design.md 9.58): a `<dialog>` shown modal in the top layer, so the page behind
- * is inert and Escape asks it to close (MDN, `HTMLDialogElement.showModal()`); Tab wraps inside it (`trapTab`). Under 1024 it is
- * the sheet over the scrim; from 1024 a popover placed under the field (or above it) that follows the field while
- * the page scrolls, where a press outside closes it. It moves in once shown, moves out over 180 ms (120 ms fade under
- * reduced motion), then closes and gives focus back to the field. A pick closes it 260 ms later (O455).
- */
 export const useDeckDateField = ({
   value,
   onChange,
@@ -57,8 +49,6 @@ export const useDeckDateField = ({
   maxDate: string | undefined;
 }) => {
   const reduced = useReducedMotion();
-  // Today for the helper line's age, from the browser's clock only: the server render and hydration read none, so the
-  // age never comes from the server's clock or time zone (review N8). It appears in the commit after hydration.
   const today = useSyncExternalStore(noSubscription, todayIso, noClockOnServer);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [on, setOn] = useState(false);
@@ -93,7 +83,6 @@ export const useDeckDateField = ({
   };
   const open = () => {
     if (panel !== null) return;
-    // Today only on a press, after hydration: the static prerender never reads the clock (ADR-0028 W4).
     const today = todayIso();
     setPanel({
       layout: calendarDeckLayout(window.innerWidth),
@@ -144,7 +133,6 @@ export const useDeckDateField = ({
     fieldRef,
     dialogRef,
     expanded: panel !== null,
-    /** The helper line (O453), once a date is chosen and the browser's clock is known. */
     helper: value === '' || today === null ? null : dateInWordsWithAge(value, today),
     toggle: () => (panel === null ? open() : close()),
     onFieldKey: (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -153,19 +141,13 @@ export const useDeckDateField = ({
       open();
     },
     close,
-    /** Escape: the dialog's `cancel`; it moves out instead of closing at once. */
     onCancel: (event: { preventDefault: () => void }) => {
       event.preventDefault();
       close();
     },
-    /** The browser closed it anyway (a second Escape): tidy up. */
     onClosed: () => {
       if (panel !== null && !closing.current) finish();
     },
-    /**
-     * Tab wraps inside the panel, as the prototype's does (owner, 2026-12-20, "Wrap like prototype"): from the last
-     * stop to the first and back, skipping what is out of the tab order or `aria-disabled` (N2).
-     */
     onDialogKey: (event: KeyboardEvent<HTMLDialogElement>) => {
       if (event.key !== 'Tab') return;
       const to = trapTab(event.currentTarget, document.activeElement, event.shiftKey, isStop);

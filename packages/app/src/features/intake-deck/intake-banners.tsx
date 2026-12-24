@@ -5,10 +5,6 @@ import { IntakeIcon } from './intake-icon';
 import type { SafetyItem } from './intake-safety';
 import { useIntakeBannerHeight } from './use-intake-banner-height';
 
-/**
- * The safety banners (design 5.10): alert wells in the state's colour, one under another, 8 apart, in a `status`
- * region; each fades in and drops from −4 px, and the block's height runs old to new (7.7). Empty, it takes no room.
- */
 export const IntakeBanners = ({ items }: { items: readonly SafetyItem[] }) => {
   const ref = useIntakeBannerHeight(items.map((s) => s.key + s.title).join('|'));
   return (

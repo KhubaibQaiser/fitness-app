@@ -41,7 +41,6 @@ import { useIntakeLeave } from './use-intake-leave';
 import { useIntakeSave, type IntakeGone } from './use-intake-save';
 import type { IntakeVisit } from './use-intake-visit';
 
-/** Focus goes to the pane this long into a step change (design 7.2). */
 const FOCUS_MS = 200;
 
 const STEP_AFTER: Record<IntakeStep, IntakeStep> = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 5 };
@@ -54,7 +53,6 @@ const goneWords = (gone: Exclude<IntakeGone, { is: 'found' }>) => {
     : intakeMayBeAdded(gone.name);
 };
 
-/** What the screen focuses to show a failing field: an input, a choice's button or a wrapper holding one. */
 type Focusable = { focus: (options?: FocusOptions) => void };
 
 export const useIntakeScreen = (visit: IntakeVisit) => {
@@ -65,7 +63,6 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const reduced = useReducedMotion();
   const mounted = useInBrowser();
   const { width } = useWindowDimensions();
-  // The server has no window width: the first paint is the phone's words, then the real width's (React, hydrateRoot).
   const desktop = mounted && width >= 1024;
   const prefs = unitPrefsFrom(me.data, config.data);
   const defaultCountry = defaultCountryFrom(me.data, config.data);
@@ -83,7 +80,6 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const [direction, setDirection] = useState<1 | -1>(1);
   const [open, setOpen] = useState(false);
   const [say, setSay] = useState('');
-  // A draft from the address is read once: after that the form is ahead of the server.
   const [resumed, setResumed] = useState<string | null>(null);
   const resuming = visit.resumeId !== null && resumed === null;
   const stored = useIntakeDraft(resuming ? visit.resumeId : null);
@@ -104,7 +100,6 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const targets = useRef<Partial<Record<IntakeFieldId, Focusable | null>>>({});
   const focusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Today is read in the browser only: the static prerender refuses a clock read during render (ADR-0028 W4).
   const today = useMemo(() => (mounted ? new Date() : null), [mounted]);
   const calc = today === null ? null : buildIntakeCalc(values, prefs, config.data, today);
   const bodyOf = (v: IntakeValues, at: IntakeStep) => ({ step: at, data: intakeToDraft(v, prefs) });
@@ -120,7 +115,6 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     loading || failed ? null : bodyOf(blankIntake(prefs.height), 1),
     leaveGoneDraft,
   );
-  // The draft has arrived: its step and every field, unsigned (O438).
   if (resuming && isReady && !failed && !gone && stored.data !== undefined && !stored.isFetching) {
     const at = intakeStepOf(stored.data.step);
     const restored = intakeFromDraft(stored.data.data, prefs);
@@ -150,7 +144,6 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const working = buildWorking(values, calc, prefs);
   const safety = today === null ? [] : buildSafety(values, calc, today);
 
-  // The pinned working takes its fill once the page has scrolled 4 px (5.5, 7.12); the phone only.
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
     const node: unknown = scrollRef.current?.getScrollableNode();
@@ -160,7 +153,6 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     return () => node.removeEventListener('scroll', onScroll);
   }, [mounted, loading]);
 
-  // The phone dock steps away while the intake is open; the action bar takes its place (shared 9.44, O295).
   useEffect(() => {
     setGdDockHold({ away: true, guard: null });
     return releaseGdDockHold;
@@ -218,7 +210,6 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   );
 
   const edit = (patch: Partial<IntakeValues>, cleared: readonly IntakeFieldId[] = []) => {
-    // Nothing is pressable while a draft is on its way, by keyboard either (section 6).
     if (loading || isCreating) return;
     setDraft((was) => ({ ...(was ?? blankIntake(prefs.height)), ...patch }));
     if (cleared.some((id) => errors[id] !== undefined)) {
@@ -229,7 +220,6 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     }
   };
 
-  /** A choice, a switch or a chip saves when pressed; typing saves when its field is left (O437). */
   const choose = (patch: Partial<IntakeValues>, cleared: readonly IntakeFieldId[] = []) => {
     edit(patch, cleared);
     saving.save(bodyOf({ ...values, ...patch }, step));
@@ -308,7 +298,6 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
           line: `Check your connection, then try again.${noClient ? '' : ' The draft is safe.'}`,
         }
       : { title: 'Could not load the intake', line: 'Check your connection, then try again.' },
-    /** When the resumed draft was last saved, in words; null for a new intake (5.15). */
     resumedAt:
       resumed === null || today === null || visit.isWaiting
         ? null
@@ -343,7 +332,6 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     alert,
     scrollRef,
     paneRef,
-    // The food search sheet (5.22) is drawn at the screen root: the form panel's glass would box it.
     foodSheet,
     openFoodSheet: () => setFoodSheet(true),
     closeFoodSheet: () => {
@@ -354,7 +342,6 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     preferred,
     preferredIds: new Set(preferred.map((r) => r.code.replace(/^preferred:/, ''))),
     toggleFood,
-    /** Registers the control the screen focuses when this field fails (design section 6). */
     target: (id: IntakeFieldId) => (el: Focusable | null) => {
       targets.current[id] = el;
     },
@@ -369,7 +356,6 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     next,
     goBack: () => goTo(STEP_BEFORE[step]),
     goTo: (n: IntakeStep) => goTo(n),
-    /** Edit from the review: that step, with "Back to review" and no Back (5.12). */
     editStep: (n: IntakeStep) => {
       goTo(n, { keepBack: true });
       setBack(true);

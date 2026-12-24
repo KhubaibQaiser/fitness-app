@@ -1,6 +1,5 @@
 'use client';
 
-/** The intake's icons the shared set does not have, or not at these sizes (design 5.20): 24 × 24, `currentColor` strokes, round caps and joins, the file's paths. */
 const SHAPES = {
   chat: <path d="M4.5 19.5l1.2-4A7.5 7.5 0 1112 19.5a7.4 7.4 0 01-3.5-.9z" />,
   pulse: <path d="M3.5 12.5h4l2-5 3.5 10 2.5-5h5" />,

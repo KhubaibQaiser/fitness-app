@@ -18,12 +18,6 @@ const OUT = cssBezier(GD_BEZIER.out);
 const IN = 'cubic-bezier(.5,0,.9,.4)';
 const EDGE = 'inset 0 0 0 1px color-mix(in srgb,var(--gd-flag) 62%,transparent)';
 
-/**
- * Web: the intake's stylesheet (docs/revamp/design/intake/design.md 3 to 7), the approved file's rules scoped under
- * `.gd-intake`, reading only the `--gd-*` tokens. Glass, the field well, the accordion, the Goal part, the slider,
- * the sheet and the buttons are the shared parts with their own stylesheets; this file adds the layout and the
- * parts the intake introduced. Reduced motion (shared 10.6) is set on the root with `.rm`, from `useReducedMotion`.
- */
 export const intakeWebCss = (): string => {
   const T = '.gd-intake';
   return (
@@ -41,43 +35,33 @@ export const intakeWebCss = (): string => {
     `${T} [data-press]{transition:transform var(--t-rel) var(--sp-ui),opacity var(--t-move);-webkit-user-select:none;user-select:none;}` +
     `${T} [data-press]:active{transition-duration:80ms;transition-timing-function:ease-out;transform:scale(.96);}` +
     `${T} .i{display:block;flex:none;}` +
-    // The column (3.1); it scrolls in the shared GdScreenScroll, `wide` into the 16 px gutters (shared 9.43).
     `${T} .app{position:relative;z-index:1;width:100%;height:100%;max-width:520px;margin:0 auto;}` +
     `${T} .col{position:absolute;inset:calc(var(--safe-t) + 12px) 16px 0;}` +
-    // The head (5.1): Close, the title, the save state.
     `${T} .head{display:flex;flex-direction:row;align-items:center;gap:8px;min-height:52px;margin:0;}` +
     `${T} .h1{flex:1;min-width:0;margin:0;font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--gd-ink-sky);}` +
     `${T} .hb{flex:none;color:var(--gd-ink);}${T} .hb .gd-glass{box-shadow:none;}` +
     `${T} .savec{display:flex;align-items:center;gap:6px;min-height:44px;margin:0;font:500 13px/20px var(--f-ui);color:var(--gd-ink-sky);white-space:nowrap;}` +
-    // Empty it takes no room, and stays exposed so its first words are read (ARIA22, as `.ban`).
     `${T} .savec:empty{position:absolute;}` +
     `${T} .savec.bad{color:var(--gd-flag);}` +
     `${T} .savec button{min-height:44px;min-width:44px;padding:0 4px;font-weight:650;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;}` +
     `${T} .savec .dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:gd-intake-breathe .6s ease-in-out infinite alternate;}` +
-    // The line under the title (5.3).
     `${T} .who{display:flex;align-items:center;min-height:24px;margin:0 0 12px;font:400 14px/20px var(--f-ui);color:var(--gd-ink-sky);}` +
-    // The resumed note (5.15), the offline pill's look and opening (shared 9.29).
     `${T} .rsm{display:grid;grid-template-rows:0fr;font:400 16px/24px var(--f-ui);}` +
     `${T} .rsm.on{grid-template-rows:1fr;animation:gd-intake-open var(--t-lay) var(--sp-lay),gd-intake-in var(--t-move);}` +
     `${T} .rsm>span{display:block;min-height:0;overflow:hidden;}` +
     `${T} .rsmp{display:inline-flex;align-items:center;gap:6px;margin:0 0 12px;padding:2px 12px 2px 8px;border-radius:10px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-edge);font:400 13px/20px var(--f-ui);color:var(--gd-ink2);}` +
     `@keyframes gd-intake-open{from{grid-template-rows:0fr}}@keyframes gd-intake-in{from{opacity:0}}` +
-    // The choices and the step control are the shared section control (O463); the wrapper carries a choice's
-    // fine `flag` edge when it is required and left empty (5.6).
     `${T} .chw{display:block;border-radius:17px;transition:box-shadow var(--t-move);}` +
     `${T} .chw.bad{box-shadow:${EDGE};}` +
     `${T} .gd-well .hrow .chw.hu{flex:none;width:94px;margin:0 0 2px;}` +
     `${T} .steps{display:none;}` +
-    // The deck (3.1, 3.2): a flex column with the form and the bar as its own items under 1024; never a grid row.
     `${T} .deck{display:flex;flex-direction:column;gap:12px;}` +
     `${T} .lc{display:contents;}` +
     `${T} .deck>*,${T} .lc>*{min-width:0;}` +
     `${T} .main input,${T} .main textarea,${T} .adh button,${T} .ah{scroll-margin:24px 0 100px;}` +
-    // The entrance (7.1): the working, the form pane and the bar rise from 12 px on the layout spring, 40 ms apart.
     `@keyframes gd-intake-rise{from{opacity:0;transform:translateY(12px)}}` +
     `${T} .rise .res,${T} .rise .main,${T} .rise .bar{animation:gd-intake-rise var(--t-lay) var(--sp-lay) backwards;}` +
     `${T} .rise .main{animation-delay:40ms;}${T} .rise .bar{animation-delay:80ms;}` +
-    // The working (5.5): Tools' results pane, pinned and folded on the phone.
     `${T} .res{position:sticky;top:0;z-index:6;display:block;}${T} .res.open{position:relative;}` +
     `${T} .res-in{border-radius:28px;padding:12px 8px 12px 20px;}` +
     `${T} .res-in>*{position:relative;}` +
@@ -110,7 +94,6 @@ export const intakeWebCss = (): string => {
     `${T} .wr[aria-disabled=true]{cursor:default;}` +
     `${T} .wr:focus-visible{outline-offset:2px;border-radius:8px;}` +
     `@media (hover:hover){${T} .wr:not([aria-disabled=true]):hover{background:var(--gd-hover);}}` +
-    // The form pane's content (4): wells 8 apart; inside a well, fields 8 apart.
     `${T} .main{min-width:0;}` +
     `${T} .x,${T} .x2{display:grid;gap:8px;}${T} .x>*,${T} .x2>*{min-width:0;}` +
     `${T} .gd-well{transition:box-shadow var(--t-move);}` +
@@ -139,10 +122,8 @@ export const intakeWebCss = (): string => {
     `${T} .ends{display:flex;justify-content:space-between;gap:12px;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
     `${T} .acc{display:block;margin-top:6px;}` +
     `${T} .pad{display:block;padding:2px 0 14px;}${T} .pad .fg{margin-top:0;}` +
-    // The Goal part's intake values (5.8): the value line 14/20, 10 under the pace choice; the target weight 8 under the goal choice.
     `${T} .tw{display:block;margin-top:8px;}` +
     `${T} .gd-well .vl.pv{margin-top:10px;font-size:14px;}` +
-    // The multi-line well (shared 9.46), here 76 tall at least.
     `${T} .ta{position:relative;display:block;border-radius:16px;background:var(--gd-well);box-shadow:var(--wellbox);transition:background-color var(--t-fade) linear;}` +
     `${T} .ta:has(textarea:focus){background:var(--gd-field);outline:2px solid var(--gd-focus);outline-offset:-2px;}` +
     `${T} .ta .lb{position:absolute;left:16px;right:16px;top:8px;z-index:1;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);pointer-events:none;}` +
@@ -150,7 +131,6 @@ export const intakeWebCss = (): string => {
     `${T} .ta textarea{display:block;width:100%;min-height:76px;max-height:200px;padding:28px 16px 10px;border:0;border-radius:inherit;background:none;outline:0;resize:none;color:var(--gd-ink);caret-color:var(--gd-ink);font:400 16px/24px var(--f-ui);field-sizing:content;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:var(--gd-rule) transparent;}` +
     `${T} .ta textarea::placeholder{color:var(--gd-placeholder);}` +
     `${T} .ta+.hlp{padding:0 16px;}` +
-    // The switch row and the chip (5.9).
     `${T} .sws{display:block;}` +
     `${T} .swr{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:6px 0;text-align:left;border-top:1px solid var(--gd-rule);}` +
     `${T} .swr:first-child{border-top:0;}` +
@@ -169,7 +149,6 @@ export const intakeWebCss = (): string => {
     `${T} .chip:focus-visible{outline-offset:2px;}` +
     `${T} .chip.use{margin-top:8px;color:var(--gd-ink);font-weight:650;}` +
     `${T} .chip.add{color:var(--gd-ink);font-weight:650;}${T} .chip.add .i{width:16px;opacity:1;}` +
-    // The activity stops (shared 9.45).
     `${T} .adh{position:relative;display:block;height:44px;margin-top:2px;}` +
     `${T} .adh .rail{position:absolute;left:22px;right:22px;top:19px;height:6px;border-radius:3px;background:var(--gd-well);box-shadow:var(--wellbox),inset 0 0 0 1px var(--gd-rule);}` +
     `${T} .adh .fill{position:absolute;left:0;top:0;bottom:0;width:calc(var(--v,0)*100%);border-radius:3px;background:var(--gd-lens);transition:width var(--t-ui) var(--sp-ui),opacity var(--t-move);}` +
@@ -183,8 +162,6 @@ export const intakeWebCss = (): string => {
     `${T} .adh .knob::after{content:"";position:absolute;inset:11px;border-radius:50%;background:var(--gd-on-lens);}` +
     `${T} .adh.unset .knob{opacity:0;scale:.5;}${T} .adh.unset .fill{opacity:0;}` +
     `${T} .adh:has(button:active) .knob{scale:1.14;}` +
-    // The safety banners (5.10): alert wells in the state's colour that drop in (7.7); the safety lines under the
-    // working (5.5) rise in as a changed small line does.
     `${T} .ban{display:grid;gap:8px;overflow:hidden;}${T} .ban:empty{position:absolute;}` +
     `${T} .bn{display:flex;gap:8px;border-radius:16px;padding:12px 16px;background:var(--gd-well);box-shadow:var(--wellbox),inset 0 0 0 1px color-mix(in srgb,var(--c) 62%,transparent);font:400 14px/20px var(--f-ui);color:var(--gd-ink);text-wrap:pretty;animation:gd-intake-drop var(--t-move) ${OUT};}` +
     `${T} .bn .i{color:var(--c);margin-top:2px;}` +
@@ -193,7 +170,6 @@ export const intakeWebCss = (): string => {
     `${T} .kind{display:inline-flex;align-items:flex-start;gap:6px;font:650 14px/20px var(--f-ui);color:var(--c);animation:gd-intake-line var(--t-lay) var(--sp-lay);}` +
     `${T} .kind .i{margin-top:2px;}` +
     `@keyframes gd-intake-line{from{opacity:0;transform:translateY(6px)}}` +
-    // The review's rows (5.12).
     `${T} .kv{list-style:none;padding:0;margin:0;}` +
     `${T} .kv li{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:36px;padding:8px 0;font:400 14px/20px var(--f-ui);border-top:1px solid var(--gd-rule);}` +
     `${T} .kv li:first-child{border-top:0;}` +
@@ -210,28 +186,20 @@ export const intakeWebCss = (): string => {
     `${T} .sig .who-signs{position:absolute;left:24px;right:24px;bottom:16px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);pointer-events:none;}` +
     `${T} .sig.bad{box-shadow:${EDGE};}` +
     `${T} .sig:focus-visible{outline-offset:2px;}` +
-    // The path chart (5.13).
     `${T} .jcw{margin-top:8px;}` +
     `${T} .jcap{font:500 12px/16px var(--f-ui);color:var(--gd-ink2);font-variant-numeric:tabular-nums;}${T} .jcap>span{display:block;}` +
     `${T} .jnote{margin:4px 0 0;font:400 14px/20px var(--f-ui);color:var(--gd-ink2);text-wrap:pretty;}` +
-    // The in-flow note when the coach's settings did not load.
     `${T} .enote{padding-top:8px;}` +
-    // The action bar (shared 9.44): the dock's material where the dock sits, sticky inside the deck.
-    // Sticky inside the scroller's padding as in the file: 24 above the phone's foot, 16 from 1024 (3.1, 3.2).
     `${T} .bar{position:sticky;bottom:calc(var(--safe-b) + 24px);z-index:7;display:block;border-radius:26px;}` +
     `${T} .bar-in{display:flex;flex-direction:row;gap:8px;padding:8px;border-radius:26px;}` +
     `${T} .bar .a-go{display:flex;flex:1;min-width:0;}${T} .bar .a-qb{display:flex;flex:none;}${T} .bar .a-go>*{flex:1;min-width:0;}` +
-    // Loading (section 6): the real layout, its wells breathing (shared 9.8), nothing pressable.
     `@keyframes gd-intake-breathe{to{opacity:.35}}` +
     `${T} .loading .gd-well{color:transparent!important;background:var(--gd-field)!important;box-shadow:none!important;animation:gd-intake-breathe 1.3s ease-in-out infinite alternate;}` +
     `${T} .loading .gd-well>*{visibility:hidden;}` +
     `${T} .loading .res,${T} .loading .main,${T} .loading .bar{pointer-events:none;}` +
     `${T} .loading .more{opacity:0;}` +
-    // A draft on its way (14.2 item 5): the working says nothing about its answers yet, so its words breathe too.
     `${T} .held .hsb,${T} .held .wr b,${T} .held .wr small,${T} .held .wr em{color:transparent!important;border-radius:8px;background:var(--gd-field);animation:gd-intake-breathe 1.3s ease-in-out infinite alternate;}` +
-    // Under 360 (3.5).
     `@media (max-width:359px){${T} .chip{padding:0 10px;}${T} .res-in{padding-left:16px;}${T} .hn{font-size:24px;line-height:28px;}}` +
-    // Desktop: the sidebar shell (3.2, 3.3).
     `@media (min-width:1024px){` +
     `${T} .gd-veil{background:linear-gradient(90deg,var(--gd-veil) 0,var(--gd-veil) calc(${GD_SIDE_START} + 40px + min(1040px,100vw - ${GD_SIDE_CLEAR})),transparent calc(${GD_SIDE_START} + 320px + min(1040px,100vw - ${GD_SIDE_CLEAR})));}` +
     `${T} .app{max-width:none;}` +
@@ -258,7 +226,6 @@ export const intakeWebCss = (): string => {
     `${T} .bar .a-go{flex:0 1 300px;margin-left:auto;}` +
     `}` +
     `@media (min-width:1024px) and (max-width:1279px){${T} .deck{grid-template-columns:minmax(0,1fr) 320px;}}` +
-    // The phone dock leaves while the intake is open (shared 9.44, O295).
     `@media (max-width:1023px){` +
     `[data-gd-nav]{transition:transform 492ms ${linear('layout')},opacity 240ms,visibility 0s;}` +
     `[data-gd-nav][data-gd-away=on]{transform:translateY(calc(100% + 40px));opacity:0;visibility:hidden;transition:transform 180ms ${IN},opacity 180ms,visibility 0s 180ms;}` +
@@ -278,7 +245,6 @@ export const intakeWebCss = (): string => {
     `${T} .ask-b .drop{background:var(--gd-flag);color:var(--gd-base);font-weight:650;}` +
     `${T} .ask-b button[aria-busy=true]{opacity:.8;}` +
     `${T} .ask-b button[aria-disabled=true]{opacity:.45;cursor:default;transform:none;}` +
-    // The food search sheet (5.22), inside the shared sheet.
     `.gd-isheet{display:grid;gap:8px;margin-top:16px;}` +
     `.gd-isheet .fres{display:block;max-height:312px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--gd-rule) transparent;}` +
     `.gd-isheet .mi{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 12px;border:0;border-radius:16px;background:none;color:var(--gd-ink);cursor:pointer;text-align:left;font:500 16px/20px ${gdFontFace('ui', 500).fontFamily};}` +
@@ -287,7 +253,6 @@ export const intakeWebCss = (): string => {
     `.gd-isheet .mi[aria-pressed=true] .fa{color:var(--gd-ink2);font-weight:500;}` +
     `@media (hover:hover){.gd-isheet .mi:hover{background:var(--gd-hover);}}` +
     `.gd-isheet .jnote{display:block;padding:12px;font:400 14px/20px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-ink2);}` +
-    // Reduced motion (shared 10.6): fades and cuts only, nothing left hidden.
     `${T}.rm *,${T}.rm *::before,${T}.rm *::after{transition-property:opacity,background-color,color,visibility!important;transition-duration:120ms!important;transition-delay:0s!important;animation:none!important;}` +
     `${T}.rm [data-press]:active{transform:none;opacity:.8;}`
   );
