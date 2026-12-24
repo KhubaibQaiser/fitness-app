@@ -30,6 +30,7 @@ import { clientsInColumn } from '../clients/use-clients-keys';
 import { useAppRouter } from '../shell/use-app-router';
 import { useRoutePrefetch } from '../shell/use-route-prefetch';
 import { clientPageFacts } from './client-page-facts';
+import { pressMenuItem } from './client-page-menu-press';
 import { clientPageMove } from './client-page-move';
 import { planBlock, planDietGroups, planGoalRows } from './client-page-plan';
 import {
@@ -57,6 +58,7 @@ const PIN_ABOVE = 48;
 const KEEP_ABOVE = 44;
 const MENU_FOCUS_MS = 60;
 const PDF_PREPARING = 'Preparing the intake PDF.';
+const PDF_READY = 'The intake PDF is ready.';
 const PDF_FAILED = "Couldn't prepare the PDF. Try again.";
 /** Another overlay (the command palette, a sheet, a dialog) is open: its own Escape wins. */
 const overlayOpen = (): boolean =>
@@ -328,6 +330,25 @@ export const useClientPage = (
     setMenu(null);
     focusMore();
   };
+  const downloadPdf = (close: () => void) => {
+    const client = detail.data?.client;
+    if (client === undefined) return;
+    setSay(PDF_PREPARING);
+    pdf.mutate(undefined, {
+      onSuccess: (blob) => {
+        const safe = client.name
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 40);
+        if (menuShown.current) close();
+        downloadBlob(blob, `client-${safe || 'credentials'}-credentials.pdf`);
+        setSay(PDF_READY);
+      },
+      onError: () => setSay(PDF_FAILED),
+    });
+  };
   const runStep = () => {
     const front = view?.steps[0];
     if (shown === 'overview' && front?.href != null) router.push(front.href);
@@ -432,38 +453,23 @@ export const useClientPage = (
     refs: { root, scroller, name, content, back, more, menuEl },
     onSection: (id: string) => choose(id as ClientPageSection),
     onBack: goBack,
-    onMore: () => (menu === null ? openMenu() : closeMenu()),
+    onMore: () => {
+      if (!handover.handing) (menu === null ? openMenu : closeMenu)();
+    },
     onCloseMenu: closeMenu,
     go: (href: string) => router.push(href),
     onSay: setSay,
     /** "Log weigh-in": a link, so Next prefetches the route while it shows (O400). */
     logWeighInHref: `/clients/${clientId}/vitals/new`,
     onItem: (item: MenuItem) => {
-      if (item.disabled === true) return;
-      if (item.id === 'pdf') {
-        const client = detail.data?.client;
-        if (client === undefined) return;
-        setSay(PDF_PREPARING);
-        pdf.mutate(undefined, {
-          onSuccess: (blob) => {
-            const safe = client.name
-              .trim()
-              .toLowerCase()
-              .replace(/[^a-z0-9]+/g, '-')
-              .replace(/^-|-$/g, '')
-              .slice(0, 40);
-            if (menuShown.current) closeMenu();
-            downloadBlob(blob, `client-${safe || 'credentials'}-credentials.pdf`);
-          },
-          onError: () => setSay(PDF_FAILED),
-        });
-        return;
-      }
-      closeMenu();
-      if (item.id === 'note') handover.start();
-      else if (item.id === 'whatsapp' && item.href !== undefined)
-        window.open(item.href, '_blank', 'noopener');
-      else if (item.href !== undefined) router.push(item.href);
+      pressMenuItem(item, {
+        handing: handover.handing,
+        closeMenu,
+        addNote: handover.start,
+        downloadPdf,
+        openOutside: (href) => window.open(href, '_blank', 'noopener'),
+        go: (href) => router.push(href),
+      });
     },
   };
 };
