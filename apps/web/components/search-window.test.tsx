@@ -210,6 +210,35 @@ describe('the search window (shared design.md 9.60)', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('stays open when Escape closes a toast over it', async () => {
+    await draw(
+      <>
+        <palette.CommandPalette open onClose={onClose} />
+        <ui.ToastHost surface={({ children }) => <div>{children}</div>} />
+      </>,
+    );
+    const press = (el: HTMLElement) =>
+      act(async () => {
+        el.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+        );
+        await Promise.resolve();
+      });
+    await act(async () => {
+      ui.toast('Saved');
+      await Promise.resolve();
+    });
+    await press(need('[data-testid="gymos-toast"] [tabindex="0"]'));
+    expect(onClose).not.toHaveBeenCalled();
+    await press(field());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      ui.dismissToasts();
+      await Promise.resolve();
+    });
+    await wait(1000);
+  });
+
   it('closes on Escape from "Try again", which gives focus back to the field', async () => {
     mockRoster = { data: undefined, isPending: false, isError: true, refetch };
     await show(true);

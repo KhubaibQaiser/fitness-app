@@ -1627,7 +1627,7 @@ The window `⌘K` (`Ctrl K`), `/` and the search field open, from 744 px (ruling
 - **The lens:** one, under the chosen row and as large as it: radius 16, the lens fill (section 4), `inset 0 1px 0` `edge-lo` and a 1 px `edge` ring. It glides on the control spring (390 ms) when the arrows or the pointer choose another row, and the list scrolls to keep that row in view. When the rows change it is on the first one at once.
 - **Waiting:** three rows of a 28 px disc and a 160 by 12 bar, breathing (9.8). Their place is held at once and they show after 150 ms, over 240 ms.
 - **No match or a failure:** 400 15/22 `ink`, padding 12. "Try again" is 650 14/20, underlined, a 44 px target.
-- **Keys and reading:** Escape closes from anywhere in the window. Keys pressed while a word is still being composed (Urdu, Arabic or Chinese input, for example) belong to that word. "Try again" puts focus back in the field. "No clients match" is also said by a live region outside the list.
+- **Keys and reading:** Escape closes from anywhere in the window. On a toast over it, Escape closes the toast only. Keys pressed while a word is still being composed (Urdu, Arabic or Chinese input, for example) belong to that word. "Try again" puts focus back in the field. "No clients match" is also said by a live region outside the list.
 - **In:** from `translateY(-8px) scale(.98)` over 440 ms on the card curve, opacity over 240 ms. **Out:** the same way in 180 ms `cubic-bezier(.5,0,.9,.4)`; it takes no key or pointer while it leaves. The scrim fades over 240 ms both ways.
 - **Reduced motion:** opacity fades of 120 ms; the lens is on the next row at once.
 
