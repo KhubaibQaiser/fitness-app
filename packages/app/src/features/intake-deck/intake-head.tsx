@@ -8,7 +8,7 @@ import type { IntakeModel } from './use-intake-screen';
 export const IntakeHead = ({ m, titleId }: { m: IntakeModel; titleId: string }) => (
   <header className="head">
     <span className="hb">
-      <GdIconButton name="Back" seat={44} onPress={m.close}>
+      <GdIconButton name="Back to Clients" seat={44} onPress={m.close}>
         <GdIcon name="leftArrow" color="currentColor" />
       </GdIconButton>
     </span>

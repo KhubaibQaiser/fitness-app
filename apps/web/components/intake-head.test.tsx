@@ -27,7 +27,7 @@ it('starts with a round Back button that leaves the way Close did (design 5.1, O
     ),
   );
   const buttons = host.querySelectorAll('button');
-  expect([...buttons].map((b) => b.getAttribute('aria-label'))).toEqual(['Back']);
+  expect([...buttons].map((b) => b.getAttribute('aria-label'))).toEqual(['Back to Clients']);
   expect(host.querySelector('.head')?.firstElementChild?.contains(buttons[0] ?? null)).toBe(true);
   act(() => buttons[0]?.click());
   expect(close).toHaveBeenCalledOnce();
