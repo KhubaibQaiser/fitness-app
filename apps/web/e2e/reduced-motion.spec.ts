@@ -120,7 +120,7 @@ test.describe('reduced motion', () => {
   // A fixed "200 ms after load" lands in that arrival on a machine of the wrong speed (it failed in CI at
   // 7e15bdae and fails on 414d45cf too under 3x CPU throttling), so the check waits for the screen itself.
   const ARRIVED = {
-    '/login': (page: Page) => page.getByLabel('Email'),
+    '/login': (page: Page) => page.getByRole('textbox', { name: 'Email' }),
     '/login/missing': (page: Page) => page.getByText("This screen isn't on the roster"),
   } as const;
 
@@ -200,6 +200,7 @@ test.describe('normal motion', () => {
   test('the not-found content rises in and then rests fully visible', async ({ page }) => {
     await page.goto('/login/missing', { waitUntil: 'load' });
     await expect(page.getByText("This screen isn't on the roster")).toBeVisible();
+    await expect(page.locator('.brand-splash')).toBeHidden();
     await page.waitForTimeout(600);
     const state = await motionState(page);
     expect(state.atZero).toEqual([]);
