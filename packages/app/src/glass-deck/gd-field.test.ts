@@ -131,3 +131,13 @@ describe('GdField with a unit and a group error line (web, doc 9.36, 9.37)', () 
     expect(findAll(tree, 'Message')).toHaveLength(0);
   });
 });
+
+describe('GdField on web, filled in by the browser (doc 9.11)', () => {
+  it("rounds the input to the well, so the browser's autofill colour keeps the well's shape", async () => {
+    const { GdField } = await import('./gd-field');
+    fakeReact.useRef(null);
+    const tree = GdField(props());
+    const input = findAll(tree, 'TextInput')[0];
+    expect(input?.props.style).toMatchObject({ borderRadius: GD_FORM.field.radius });
+  });
+});
