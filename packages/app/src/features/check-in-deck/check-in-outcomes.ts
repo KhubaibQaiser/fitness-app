@@ -1,4 +1,5 @@
-import { ApiError, isUnanswered, type CheckIn, type PlanDiffEntry } from '@gymos/contracts';
+import { ApiError, type CheckIn, type PlanDiffEntry } from '@gymos/contracts';
+import { lostSaveCause } from '../../api/lost-save';
 
 /**
  * What the alert well says when a save fails (design.md 5.12). Nothing typed is lost in any case. `open` is a
@@ -7,12 +8,19 @@ import { ApiError, isUnanswered, type CheckIn, type PlanDiffEntry } from '@gymos
 export type CheckInFailure = { title: string; sentence: string; open?: string };
 
 const KEPT = 'Everything you entered is still here.';
+const MAY_BE_SAVED = 'The check-in may be saved.';
+const DRAFT_MAY_BE_READY = 'A new draft may be ready. Look at the plan before you try again.';
+
+const mayBeSaved = (shown: CheckInFailure | null): shown is CheckInFailure =>
+  shown !== null && (shown.open !== undefined || shown.sentence === MAY_BE_SAVED);
 
 export const saveFailure = (
   error: unknown,
   mode: 'form' | 'edit',
   offline: boolean,
+  shown: CheckInFailure | null = null,
 ): CheckInFailure => {
+  if (offline && mayBeSaved(shown)) return shown;
   if (offline)
     return {
       title: "You're offline.",
@@ -26,8 +34,9 @@ export const saveFailure = (
         mode === 'form' ? `There is no due check-in or active goal for this client. ${KEPT}` : KEPT,
     };
   }
-  if (isUnanswered(error))
-    return { title: "The server didn't answer.", sentence: 'The check-in may be saved.' };
+  const cause = lostSaveCause(error);
+  if (cause !== null) return { title: cause, sentence: MAY_BE_SAVED };
+  if (mayBeSaved(shown)) return shown;
   return { title: "The check-in wasn't saved.", sentence: `The server didn't save it. ${KEPT}` };
 };
 
@@ -57,9 +66,10 @@ export const settleApply = async <R>(
 };
 
 /** A failed Apply (5.16): the server's first sentence when it is the quota, else the shipped one. */
-export const applyFailure = (error: unknown): string => {
-  if (isUnanswered(error))
-    return "The server didn't answer. A new draft may be ready. Look at the plan before you try again.";
+export const applyFailure = (error: unknown, shown: string | null = null): string => {
+  const cause = lostSaveCause(error);
+  if (cause !== null) return `${cause} ${DRAFT_MAY_BE_READY}`;
+  if (shown?.endsWith(DRAFT_MAY_BE_READY) === true) return shown;
   if (error instanceof ApiError && error.code === 'FOOD_RULES_CHANGED') {
     return "The client's food rules changed while the plan was being made. The check-in is saved. Try again.";
   }

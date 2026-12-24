@@ -228,7 +228,12 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
       });
     }
     await next();
-    if (c.res.status < 500 && c.res.headers.get('content-type')?.includes('json') === true) {
+    const { status } = c.res;
+    if (
+      status < 500 &&
+      status !== 429 &&
+      c.res.headers.get('content-type')?.includes('json') === true
+    ) {
       const responseBody: unknown = await c.res
         .clone()
         .json()

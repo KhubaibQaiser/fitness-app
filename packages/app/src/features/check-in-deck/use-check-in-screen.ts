@@ -251,7 +251,7 @@ export const useCheckInScreen = ({
     }
     const isEdit = mode === 'edit';
     if (offline) {
-      form.setFailure(saveFailure(null, isEdit ? 'edit' : 'form', true));
+      form.setFailure(saveFailure(null, isEdit ? 'edit' : 'form', true, form.failure));
       setTimeout(() => primaryRef.current?.focus(), 0);
       return;
     }
@@ -268,7 +268,7 @@ export const useCheckInScreen = ({
         error,
       });
       form.setPhase('idle');
-      const f = saveFailure(error, isEdit ? 'edit' : 'form', false);
+      const f = saveFailure(error, isEdit ? 'edit' : 'form', false, form.failure);
       form.setFailure(f);
       setAlert(`${f.title} ${f.sentence}`);
       setTimeout(() => primaryRef.current?.focus(), 0);
@@ -384,7 +384,7 @@ export const useCheckInScreen = ({
         });
         setApplyPhase('idle');
         if (shownRef.current !== askedFor) return;
-        const words = applyFailure(error);
+        const words = applyFailure(error, applyError);
         setApplyError(words);
         setAlert(words);
       },

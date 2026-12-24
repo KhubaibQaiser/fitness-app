@@ -119,9 +119,23 @@ describe('what the sheet says when a note is not confirmed (O577)', () => {
     expect(noteFailureWords(null, false)).toBe(NOT_SAVED);
     expect(noteFailureWords(new Error('The editor gave no text'), false)).toBe(NOT_SAVED);
   });
-  it("a real error answer keeps today's words", () => {
-    expect(noteFailureWords(new ApiError(500, 'INTERNAL', 'x'), true)).toBe(NOT_SAVED);
-    expect(noteFailureWords(new ApiError(503, 'UNAVAILABLE', 'x'), true)).toBe(NOT_SAVED);
+  it.each([500, 503])('a %i: it may be saved (O587)', (status) => {
+    expect(noteFailureWords(new ApiError(status, 'INTERNAL', 'x'), true)).toBe(
+      'Something went wrong on the server. The note may be saved. Look at the notes before you save it again.',
+    );
+  });
+  it('the words stay when the next try is refused, offline or never sent (O587)', () => {
+    const lost = noteFailureWords(new TypeError('Failed to fetch'), true);
+    expect(noteFailureWords(new ApiError(401, 'AUTH_REQUIRED', 'x'), true, lost)).toBe(lost);
+    expect(noteFailureWords(new ApiError(429, 'TOO_MANY', 'x'), true, lost)).toBe(lost);
+    expect(noteFailureWords(null, false, lost)).toBe(lost);
+    expect(noteFailureWords(null, false, NOT_SAVED)).toBe(NOT_SAVED);
+    expect(noteFailureWords(new ApiError(422, 'NOTE_REFUSED', 'x'), true, lost)).toBe(
+      'Use only http, https or mailto links. Then save.',
+    );
+  });
+  it('a refusal keeps its words', () => {
+    expect(noteFailureWords(new ApiError(429, 'TOO_MANY', 'x'), true)).toBe(NOT_SAVED);
     expect(noteFailureWords(new ApiError(422, 'NOTE_REFUSED', 'x'), true)).toBe(
       'Use only http, https or mailto links. Then save.',
     );

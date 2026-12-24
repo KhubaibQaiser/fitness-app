@@ -175,13 +175,13 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
         return;
       }
       if (!onlineManager.isOnline()) {
-        setError(noteFailureWords(null, false));
+        setError(noteFailureWords(null, false, error));
         ed.focus();
         return;
       }
       const failed = (err: unknown, sent: boolean) => {
         console.error('[notes.create] failed', noteFailure(clientId, err));
-        setError(noteFailureWords(err, sent));
+        setError(noteFailureWords(err, sent, error));
         ed.focus();
       };
       ed.getHTML().then(
