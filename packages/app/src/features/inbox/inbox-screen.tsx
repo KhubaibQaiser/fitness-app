@@ -1,37 +1,20 @@
 'use client';
 
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import { GlassDeckSky } from '@gymos/ui';
-import { InboxColumn } from './inbox-column';
-import { InboxNote } from './inbox-note';
-import { useInboxScreen } from './use-inbox-screen';
-
-const HIDDEN = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  overflow: 'hidden',
-  opacity: 0,
-} as const;
+import { useInBrowser } from '../../components/use-in-browser';
+import { InboxScreenBrowser } from './inbox-screen-browser';
 
 /**
- * Glass Deck Inbox (docs/revamp/design/inbox/design.md), web: the veiled sky, the column and one polite live
- * region. The navigation is the shell's (`ShellFrame`), with the Inbox current and its count.
+ * Glass Deck Inbox (docs/revamp/design/inbox/design.md), web: the veiled sky and, once the browser is
+ * known, the column, its notes and one polite live region. The navigation is the shell's (`ShellFrame`), with the Inbox current and its count.
  */
 export const InboxScreen = () => {
-  const m = useInboxScreen();
+  const inBrowser = useInBrowser();
   return (
     <View style={{ flex: 1, minHeight: '100%' as never, overflow: 'hidden' }}>
       <GlassDeckSky veil="inbox" />
-      {m.mounted ? <InboxColumn m={m} /> : null}
-      {m.mounted && (m.note === 'clear' || m.note === 'error') ? (
-        <InboxNote m={m} note={m.note} box={m.noteBox} />
-      ) : null}
-      {m.mounted ? (
-        <View aria-live="polite" style={HIDDEN}>
-          <Text>{m.say}</Text>
-        </View>
-      ) : null}
+      {inBrowser ? <InboxScreenBrowser /> : null}
     </View>
   );
 };
