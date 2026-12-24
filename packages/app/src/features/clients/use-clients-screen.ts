@@ -188,8 +188,11 @@ export const useClientsScreen = (openId: string | null = null) => {
   const roster = useClientsRoster({ q, ...view }, raw);
   const [offlineHeight, setOfflineHeight] = useState(0);
   const layout = { ...base, offlineHeight: roster.offline && !desktop ? offlineHeight : 0 };
+  const wasOffline = useRef(roster.offline);
   useEffect(() => {
-    setSay(roster.offline ? CLIENTS_WORDS.offline : '');
+    if (wasOffline.current === roster.offline) return;
+    wasOffline.current = roster.offline;
+    setSay(roster.offline ? CLIENTS_WORDS.offline : CLIENTS_WORDS.online);
   }, [roster.offline]);
   const windowed = {
     start: Math.min(roster.count, raw.start),
