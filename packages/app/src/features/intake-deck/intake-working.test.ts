@@ -51,8 +51,16 @@ describe('the working (design 5.5)', () => {
     expect(view(sara()).headline.line).toMatch(/ around 28\u00a0Jun\u00a02027$/);
   });
 
+  it('keeps the time to the goal on one line', () => {
+    expect(view(sara()).lines.at(-1)?.small).toMatch(/, about 6\u00a0months$/);
+  });
+
   it("gives the demo client's figures, the shipped code's (design 17)", () => {
-    const w = view(sara());
+    const drawn = view(sara());
+    const w = {
+      ...drawn,
+      lines: drawn.lines.map((l) => ({ ...l, small: l.small.replace(`${NB}months`, ' months') })),
+    };
     expect({ ...w.headline, line: w.headline.line.replace(/\u00a0(?=Jun|2027)/g, ' ') }).toEqual({
       label: 'Daily target',
       figure: '1,639',

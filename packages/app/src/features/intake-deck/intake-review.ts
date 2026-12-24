@@ -31,7 +31,7 @@ export const buildReview = (
   const dob =
     v.dob === ''
       ? ''
-      : `${formatDateWithYear(v.dob).replaceAll(' ', NBSP)}${age === null ? '' : ` · ${age} yr`}`;
+      : `${formatDateWithYear(v.dob).replaceAll(' ', NBSP)}${age === null ? '' : ` · ${age}${NBSP}yr`}`;
   const measures = INTAKE_MEASURES.flatMap(([key, label]) => {
     const cm = intakeMeasureCm(v, key, prefs);
     return cm === null ? [] : [{ name: label, value: formatCircumference(cm, prefs.length) }];

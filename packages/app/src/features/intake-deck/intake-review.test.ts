@@ -39,7 +39,7 @@ describe('the review (design 5.12)', () => {
       [
         'Name: Sara Ahmed',
         'Sex: Female',
-        `Date of birth: 12${NB}Mar${NB}1994 · 32 yr`,
+        `Date of birth: 12${NB}Mar${NB}1994 · 32${NB}yr`,
         'WhatsApp: 0300 5550142',
       ],
       [`Height: 165${NB}cm`, `Weight: 78${NB}kg`, 'Activity: Light', `Waist: 91${NB}cm`],

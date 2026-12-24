@@ -552,7 +552,7 @@ describe('the option sheet (5.8)', () => {
     const s = view(plan('PUBLISHED')).meals[0]?.options[1]?.sheet;
     expect(s?.title).toBe('Breakfast, option B');
     expect(s?.hint).toBe(
-      'This meal should come to about 473 kcal, give or take 5%. A live plan cannot be edited. To change it, use Edit in the classic editor in the More menu.',
+      'This meal should come to about 473\u00a0kcal, give or take 5%. A live plan cannot be edited. To change it, use Edit in the classic editor in the More menu.',
     );
     expect(s?.rows).toEqual([
       { id: 'i3', name: 'Oats', kcal: 190, amount: 50, unit: G, allergen: null },
@@ -571,8 +571,9 @@ describe('the option sheet (5.8)', () => {
   });
   it('a draft keeps only the target sentence; under is "Under by"', () => {
     const s = view(plan('DRAFT')).meals[1]?.options[0]?.sheet;
-    expect(s?.hint).toBe('This meal should come to about 662 kcal, give or take 5%.');
+    expect(s?.hint).toBe('This meal should come to about 662\u00a0kcal, give or take 5%.');
     expect(s?.total).toEqual({ tone: 'off', text: 'Under by 12%', kcal: 683, fitTo: '662' });
+    expect(view(plan('DRAFT')).meals[0]?.add?.sheet.hint).toContain('about 473\u00a0kcal, give');
   });
 });
 
@@ -609,11 +610,23 @@ describe('Versions and their dates (5.6, v5 17.5)', () => {
         key: 'p3',
         name: 'Version 3',
         chip: { label: 'Live', tone: 'live' },
-        line: 'Since 6 Aug · 5 weeks',
+        line: 'Since 6\u00a0Aug · 5 weeks',
         draft: false,
       },
-      { key: 'p2', name: 'Version 2', chip: null, line: '2 Jul to 6 Aug · 5 weeks', draft: false },
-      { key: 'p1', name: 'Version 1', chip: null, line: '1 Jun to 2 Jul · 4 weeks', draft: false },
+      {
+        key: 'p2',
+        name: 'Version 2',
+        chip: null,
+        line: '2\u00a0Jul to 6\u00a0Aug · 5 weeks',
+        draft: false,
+      },
+      {
+        key: 'p1',
+        name: 'Version 1',
+        chip: null,
+        line: '1\u00a0Jun to 2\u00a0Jul · 4 weeks',
+        draft: false,
+      },
     ]);
   });
   it('a row goes on with how its version went, once that is read (5.11.1)', () => {
@@ -639,12 +652,12 @@ describe('Versions and their dates (5.6, v5 17.5)', () => {
       ]),
     }).versions;
     expect(rows?.map((r) => r.line)).toEqual([
-      'Since 6 Aug · 5 weeks',
-      '2 Jul to 6 Aug · 5 weeks · losing about 0.3 kg a week, planned 0.50 · adherence 4.0 of 5',
+      'Since 6\u00a0Aug · 5 weeks',
+      '2\u00a0Jul to 6\u00a0Aug · 5 weeks · losing about 0.3 kg a week, planned 0.50 · adherence 4.0 of 5',
     ]);
     expect(rows?.map((r) => r.hint)).toEqual([
       undefined,
-      '2 Jul to 6 Aug, 5 weeks at 1,890 kcal a day.',
+      '2\u00a0Jul to 6\u00a0Aug, 5 weeks at 1,890\u00a0kcal a day.',
     ]);
   });
   it('the live version opens on its dates to today (5.11)', () => {
@@ -658,7 +671,7 @@ describe('Versions and their dates (5.6, v5 17.5)', () => {
           ['p3', { from: '2026-08-07', to: null, words: 'not enough weigh-ins yet' }],
         ]),
       }).versions ?? [];
-    expect(live?.hint).toBe('7 Aug to today, 4 weeks at 1,890 kcal a day.');
+    expect(live?.hint).toBe('7\u00a0Aug to today, 4 weeks at 1,890\u00a0kcal a day.');
   });
   it("a row's dates are the result's own, in the gym's days", () => {
     const rows = planDeckView({
@@ -677,8 +690,8 @@ describe('Versions and their dates (5.6, v5 17.5)', () => {
       ]),
     }).versions;
     expect(rows?.map((r) => r.line)).toEqual([
-      'Since 7 Aug · 4 weeks · not enough weigh-ins yet',
-      '4 Jul to 7 Aug · 4 weeks · not enough weigh-ins yet',
+      'Since 7\u00a0Aug · 4 weeks · not enough weigh-ins yet',
+      '4\u00a0Jul to 7\u00a0Aug · 4 weeks · not enough weigh-ins yet',
     ]);
   });
   it('a live version 1 still shows, so its date is never lost; under a week counts days', () => {
@@ -691,7 +704,7 @@ describe('Versions and their dates (5.6, v5 17.5)', () => {
         key: 'p1',
         name: 'Version 1',
         chip: { label: 'Live', tone: 'live' },
-        line: 'Since 7 Sep · 3 days',
+        line: 'Since 7\u00a0Sep · 3 days',
         draft: false,
       },
     ]);
@@ -711,8 +724,8 @@ describe('Versions and their dates (5.6, v5 17.5)', () => {
       ],
     );
     expect(rows?.map((r) => [r.name, r.chip?.label ?? null, r.line, r.draft])).toEqual([
-      ['Version 4', 'Draft', 'From the 30 Jul check-in, not published yet', true],
-      ['Version 3', 'Live', 'Since 6 Aug · 5 weeks', false],
+      ['Version 4', 'Draft', 'From the 30\u00a0Jul check-in, not published yet', true],
+      ['Version 3', 'Live', 'Since 6\u00a0Aug · 5 weeks', false],
     ]);
   });
   it('a draft compared with a live version says "From version n" (17.5)', () => {
@@ -735,7 +748,7 @@ describe('Versions and their dates (5.6, v5 17.5)', () => {
       summary(3, 'NEEDS_REVIEW', '2026-08-06T09:00:00+05:00'),
     ]);
     expect(rows?.[0]?.chip).toEqual({ label: 'Needs review', tone: 'flag' });
-    expect(rows?.[0]?.line).toBe('Since 6 Aug · 5 weeks');
+    expect(rows?.[0]?.line).toBe('Since 6\u00a0Aug · 5 weeks');
   });
   it('nothing published yet: no Versions well', () => {
     expect(
