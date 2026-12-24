@@ -52,8 +52,10 @@ export const CheckInScreen = ({
         <View className="app">
           <View render="main" aria-labelledby={titleId} className="col">
             <GdScreenScroll ref={m.scrollRef} wide foot={m.formOpen ? 'bar' : 'dock'}>
-              <CheckInHead m={m} titleId={titleId} />
-              <CheckInWho m={m} />
+              <View className="hdr">
+                <CheckInHead m={m} titleId={titleId} />
+                <CheckInWho m={m} />
+              </View>
               <View role="status" className={m.offline && !failed ? 'offl on' : 'offl'}>
                 <View>
                   <View className="offl-in">
