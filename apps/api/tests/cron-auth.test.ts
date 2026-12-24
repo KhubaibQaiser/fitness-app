@@ -81,7 +81,9 @@ describe('GET /internal/cron/nightly', () => {
         { job: 'cleanup', ok: true },
       ],
     });
-    expect(log.mock.calls).toEqual([['Nightly job failed', 'checkins-roll', { errors }]]);
+    const [failed, ...rest] = errors;
+    const logged = [{ ...failed, query: 'update "check_ins" set "status" = $1' }, ...rest];
+    expect(log.mock.calls).toEqual([['Nightly job failed', 'checkins-roll', { errors: logged }]]);
     log.mockRestore();
   });
 });

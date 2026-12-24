@@ -173,6 +173,14 @@ describe('GdButton arrow: a trailing right arrow on a kind that has none of its 
     expect(words?.props.children).toBe('Open WhatsApp');
     expect((arrow?.props.children as El).props).toMatchObject({ name: 'rightArrow' });
   });
+  it("a form's primary draws no arrow when bare", async () => {
+    const form = { phase: 'idle', waitingLabel: 'Saving…' } as const;
+    const body = async (bare: boolean) =>
+      (await render({ kind: 'primary', label: 'Save vitals', form, bare, onPress: press })).props
+        .children as El;
+    expect((await body(true)).props.arrow).toBeNull();
+    expect((await body(false)).props.arrow).not.toBeNull();
+  });
   it('leaves every kind as it was without the prop', async () => {
     const quiet = await render({ kind: 'quiet', label: 'x', onPress: press });
     expect(kids(quiet).map((k) => k.type)).toEqual(['Text']);
