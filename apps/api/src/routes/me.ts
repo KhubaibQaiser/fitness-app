@@ -8,7 +8,7 @@ import {
 } from '@gymos/modules/identity';
 import { type TenantManifest } from '@gymos/modules/tenancy';
 import { clearAuthCookies } from '../auth-cookies';
-import { json, problemDocs, type GymosApp } from '../http';
+import { json, jsonBody, problemDocs, type GymosApp } from '../http';
 import { ProblemError } from '../problems';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
@@ -52,7 +52,7 @@ export const registerMeRoutes = (app: GymosApp, bind: RouteBind): void => {
       method: 'patch',
       path: '/v1/me',
       operationId: 'updateMe',
-      request: { body: json(dto.updateMeBody) },
+      request: { body: jsonBody(dto.updateMeBody) },
       responses: {
         200: { description: 'Updated principal prefs', ...json(dto.anyObject) },
         ...problemDocs(422),
