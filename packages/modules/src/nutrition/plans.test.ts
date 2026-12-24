@@ -5,7 +5,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { and, count, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { NARRATE_MAX_MS } from '@gymos/ai';
 import { schema as s, seed, type Db } from '@gymos/db';
 import { tenantManifestSchema } from '../tenancy';
@@ -547,6 +547,8 @@ describe('plan options', () => {
   });
 
   it('keeps the monthly limit for a new plan and for new meals', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-15T12:00:00Z'), toFake: ['Date'] });
+    onTestFinished(() => void vi.useRealTimers());
     const plan = await generate(3);
     const { id, clientId, generationId } = plan.plan;
     const [{ used } = { used: 0 }] = await db

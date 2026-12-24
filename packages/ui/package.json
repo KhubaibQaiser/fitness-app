@@ -8,6 +8,8 @@
     "./fonts": "./src/fonts/index.ts",
     "./fonts.css": "./src/fonts/fonts.web.css",
     "./glass-deck-colors": "./src/glass-deck/colors.ts",
+    "./glass-deck-sky": "./src/glass-deck/sky.tsx",
+    "./sky-maths": "./src/glass-deck/sky-maths.ts",
     "./tenant-brand": "./src/theme/tenant-brand.ts",
     "./tamagui-config": "./src/tamagui.config.ts",
     "./theme-style-flush": "./src/theme/theme-style-flush.tsx"
