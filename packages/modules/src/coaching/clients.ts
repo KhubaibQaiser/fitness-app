@@ -71,9 +71,14 @@ export const listClients = async (db: Db, opts: ListClientsOpts): Promise<Client
     .limit(opts.limit ?? 200);
   return rows
     .filter((r) => opts.scope.includes(r))
-    .map(({ outletId: _outletId, orgId: _orgId, userId: _userId, ...r }) => ({
-      ...r,
+    .map((r) => ({
+      id: r.id,
+      name: r.name,
+      status: r.status,
+      attentionScore: r.attentionScore,
       attentionReasons: r.attentionReasons ?? [],
+      latestWeightKg: opts.scope.allows('vitals.read', r) ? r.latestWeightKg : null,
+      goalPreset: opts.scope.allows('goal.read', r) ? r.goalPreset : null,
     }));
 };
 

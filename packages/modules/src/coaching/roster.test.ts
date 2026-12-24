@@ -173,6 +173,29 @@ describe('latest weight with a replaced reading', () => {
   });
 });
 
+describe('listClients for a role that may not read every field', () => {
+  it.each([
+    ['vitals.read', { latestWeightKg: null, goalPreset: 'LOSE' }],
+    ['goal.read', { latestWeightKg: 79, goalPreset: null }],
+    [undefined, { latestWeightKg: 79, goalPreset: 'LOSE' }],
+  ])('without %s', async (denied, expected) => {
+    const name = `Fields Without ${denied}`;
+    const clientId = await addDueClient(name, seeded.outletId, '2026-12-10');
+    await addReplacedLatestWeight(clientId);
+    const scope = resolveClientScope(await resolvePrincipal(db, seeded.coachUserId), 'all');
+    if (!scope.ok) throw new Error('scope refused');
+    const { allows } = scope.value;
+    const rows = await listClients(db, {
+      q: name,
+      scope: {
+        ...scope.value,
+        allows: (action, client) => action !== denied && allows(action, client),
+      },
+    });
+    expect(rows).toMatchObject([expected]);
+  });
+});
+
 describe('listRoster with a status code it does not know', () => {
   it.each(['status', 'name'] as const)(
     'sort=%s: throws instead of ranking or counting it as another status',

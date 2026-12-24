@@ -89,7 +89,7 @@ const onboardBody = (name: string, draftId?: string) => ({
     dob: '1990-01-01',
     heightCm: 178,
     activityLevel: 1.55,
-    intake: { signaturePngBase64: SIGNATURE, signedAt: '2026-12-20T09:00:00.000Z' },
+    intake: { signaturePngBase64: SIGNATURE, signedAt: new Date().toISOString() },
   },
   vitals: { weightKg: 84 },
   goal: { preset: 'LOSE', rate: 'STANDARD', startWeightKg: 84, targetWeightKg: 78 },
@@ -328,7 +328,7 @@ describe('a coach who joined a gym with its code (O566)', () => {
   it('signs a client of their own whose intake is unsigned', async () => {
     const res = await call(token.joined, 'POST', `/v1/clients/${own.created}/signature`, {
       signaturePngBase64: SIGNATURE,
-      signedAt: '2026-12-20T09:00:00.000Z',
+      signedAt: new Date().toISOString(),
     });
     expect(res.status, await res.clone().text()).toBe(200);
   });
@@ -442,6 +442,15 @@ describe('a coach who joined a gym with its code (O566)', () => {
     );
     const goalId = created.goal?.id ?? created.id;
     await ok(await call(token.joined, 'PATCH', `/v1/goals/${goalId}`, { status: 'ACHIEVED' }));
+  });
+
+  it('shows front desk the clients without weight or goal', async () => {
+    const { items } = await ok<{
+      items: { id: string; latestWeightKg: number | null; goalPreset: string | null }[];
+    }>(await call(token.desk, 'GET', '/v1/clients'));
+    expect(items.map((c) => c.id)).toContain(own.onboarded);
+    for (const item of items)
+      expect(item).toMatchObject({ latestWeightKg: null, goalPreset: null });
   });
 
   it('gives front desk no way to add a client', async () => {

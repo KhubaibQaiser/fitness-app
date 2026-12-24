@@ -63,7 +63,7 @@ const ENDPOINTS: { method: string; route: string; body?: unknown; ownStatus: num
     body: {
       signaturePngBase64:
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-      signedAt: '2026-11-20T09:00:00.000Z',
+      signedAt: new Date().toISOString(),
     },
     ownStatus: [200],
   },
