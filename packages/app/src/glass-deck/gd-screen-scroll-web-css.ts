@@ -17,7 +17,7 @@ export const gdEdgeScrollWebCss = (column: string): string => {
  * its clip (the clip edge is the padding box; O314). It never changes one of its own styles from a state
  * attribute: a style change on the scroller mid-scroll ends iOS momentum scrolling (B11), so pinned glass inside
  * it does not round it and rows may show square beside the glass's curved corners. Its content ends clear of the
- * phone's floating dock (`dock`: safe area + 96, 24 from 1024, and a focused control stops at safe area + 84), of a pinned action bar (`bar`: safe area + 12, 16 from 1024) or at its
+ * phone's floating dock (`dock`: safe area + 96, 24 from 1024), of a pinned action bar (`bar`: safe area + 12, 16 from 1024) or at its
  * last row (`none`). The `wide` scroller (check-in, 9.43) reaches 16 px into the gutters and pads its content back
  * by the same 16, so card shadows are not cut at the column's sides; it is square too. Doubled attribute
  * selectors outrank React Native Web's one-class atomic styles whatever order the sheets load in.
