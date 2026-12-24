@@ -66,8 +66,8 @@ pnpm db:migrate && pnpm db:seed
 Migration `0023_time_limits` sets three limits on the role that runs it: 5 seconds waiting for a
 lock, 20 seconds for a statement, 15 seconds for an idle transaction. A role setting is how
 [Neon's pooler](https://neon.com/docs/connect/connection-pooling) takes them, and it reaches a
-pooled connection when that connection is next opened. `pnpm db:migrate` switches the three off on
-its own connection, so it needs the direct URL (a host without `-pooler`).
+pooled connection when that connection is next opened. `pnpm db:migrate` asks for a connection
+without them, which the pooler refuses, so it needs the direct URL (a host without `-pooler`).
 
 The API must sign in as the role that migrates, or the limits don't reach it. To check, run this in
 the Neon SQL editor while the app is open; no secret is shown:
