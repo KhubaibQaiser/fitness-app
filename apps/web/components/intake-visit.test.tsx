@@ -1272,7 +1272,8 @@ describe('a draft request that gets no answer (O477)', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.spyOn(AbortSignal, 'timeout').mockImplementation((ms) => {
       const controller = new AbortController();
-      setTimeout(() => controller.abort(new DOMException('timed out', 'TimeoutError')), ms);
+      const timedOut = Object.assign(new Error('timed out'), { name: 'TimeoutError' });
+      setTimeout(() => controller.abort(timedOut), ms);
       return controller.signal;
     });
   });
