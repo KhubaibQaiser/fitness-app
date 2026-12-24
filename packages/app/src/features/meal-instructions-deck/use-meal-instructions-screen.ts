@@ -27,7 +27,7 @@ import type { MealDraft } from './use-meal-instructions-visit';
 const CHECK_MS = 1100;
 const CHECK_REDUCED_MS = 200;
 
-export type MealChip = 'saving' | 'failed' | 'dirty' | 'saved' | null;
+export type MealChip = 'saving' | 'failed' | 'unsure' | 'dirty' | 'saved' | null;
 type Shown = { version: number; html: string };
 type Saved = { changed: boolean; numbers: boolean };
 type Outcome =
@@ -136,10 +136,12 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
   const n = wordCount(field.words);
   const limit = limitWords(n);
 
-  const failed = (error: unknown) => {
+  const failed = (error: unknown, sent: boolean) => {
+    const next = saveFailure(error, { sent, before: failure });
     console.error('[meal-instructions.save] failed', saveFailureLog(error));
     setSaid('');
-    setOutcome({ kind: 'failed', failure: saveFailure(error) });
+    setOutcome({ kind: 'failed', failure: next });
+    return next;
   };
 
   const onSave = () => {
@@ -154,7 +156,7 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
       return;
     }
     if (!onlineManager.isOnline()) {
-      failed(new TypeError('offline'));
+      failed(new TypeError('offline'), false);
       return;
     }
     const sent = field.html;
@@ -178,14 +180,19 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
         setSaid('Saved.');
       },
       onError: (error) => {
-        if (!saveFailure(error).refused) setUnanswered((texts) => [...texts, sent]);
-        failed(error);
+        if (!failed(error, true).refused) setUnanswered((texts) => [...texts, sent]);
       },
     });
   };
 
   const settled = field.dirty ? 'dirty' : outcome.kind === 'saved' ? 'saved' : null;
-  const chip: MealChip = saving ? 'saving' : failure !== null ? 'failed' : settled;
+  const chip: MealChip = saving
+    ? 'saving'
+    : failure !== null
+      ? failure.unsure
+        ? 'unsure'
+        : 'failed'
+      : settled;
   const phase: GdGoPhase = saving ? 'waiting' : check ? 'success' : 'idle';
   return {
     mode,

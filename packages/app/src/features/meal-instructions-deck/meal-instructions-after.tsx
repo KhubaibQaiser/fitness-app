@@ -12,7 +12,7 @@ export const MealInstructionsAfter = ({ m }: { m: MealInstructionsModel }) => {
   const ref = useMealInstructionsReveal(failure !== null, reduced);
   const shows =
     failure !== null
-      ? failure.sentence
+      ? `${failure.title} ${failure.sentence}`
       : saved === null
         ? ''
         : `${String(saved.numbers)} ${String(saved.changed)}`;
@@ -20,11 +20,7 @@ export const MealInstructionsAfter = ({ m }: { m: MealInstructionsModel }) => {
     <View ref={ref} className={shows === '' ? 'after none' : 'after'}>
       <MealInstructionsSlot shows={shows} reduced={reduced}>
         {failure === null ? null : (
-          <MealInstructionsMessage
-            kind="alert"
-            role="alert"
-            title="The instructions weren’t saved."
-          >
+          <MealInstructionsMessage kind="alert" role="alert" title={failure.title}>
             {failure.sentence}
           </MealInstructionsMessage>
         )}

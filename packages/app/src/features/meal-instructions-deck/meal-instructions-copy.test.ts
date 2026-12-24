@@ -23,15 +23,70 @@ describe('the limit', () => {
 });
 
 describe('a failed save', () => {
+  const KEPT = 'Everything you wrote is still here.';
+  const NOT_SAVED = 'The instructions weren’t saved.';
+  const MAYBE_SAVED = 'The instructions may not be saved.';
+  const api = (status: number) => new ApiError(status, 'CODE', 'Title.');
+  const lost = saveFailure(new TypeError('Failed to fetch'), { sent: true, before: null });
+
   it('shows the server’s own words for a refused text', () => {
     const refused = new ApiError(422, 'INSTRUCTIONS_REFUSED', 'Take that out.');
-    expect(saveFailure(refused)).toEqual({ sentence: 'Take that out.', refused: true });
+    expect(saveFailure(refused, { sent: true, before: null })).toEqual({
+      title: NOT_SAVED,
+      sentence: 'Take that out.',
+      refused: true,
+      unsure: false,
+    });
   });
-  it('blames the connection only when no answer came', () => {
-    expect(saveFailure(new TypeError('Failed to fetch')).sentence).toContain('connection dropped');
-    const answered = saveFailure(new ApiError(500, 'INTERNAL', 'Internal error'));
-    expect(answered.sentence).not.toContain('connection');
-    expect(answered.refused).toBe(false);
+  it.each([
+    ['a lost connection', new TypeError('Failed to fetch')],
+    ['a time limit', new DOMException('Too late', 'TimeoutError')],
+    ['502', api(502)],
+    ['504', api(504)],
+  ])('may be saved when no answer came: %s', (_, error) => {
+    expect(saveFailure(error, { sent: true, before: null })).toEqual({
+      title: MAYBE_SAVED,
+      sentence: `The server didn’t answer. ${KEPT}`,
+      refused: false,
+      unsure: true,
+    });
+  });
+  it.each([500, 501, 503, 599])('may be saved after a server error: %d', (status) => {
+    expect(saveFailure(api(status), { sent: true, before: null })).toEqual({
+      title: MAYBE_SAVED,
+      sentence: `Something went wrong on the server. ${KEPT}`,
+      refused: false,
+      unsure: true,
+    });
+  });
+  it.each([400, 401, 403, 404, 408, 409, 429])('is not saved after a clear no: %d', (status) => {
+    expect(saveFailure(api(status), { sent: true, before: null })).toEqual({
+      title: NOT_SAVED,
+      sentence: `The server didn’t save them. ${KEPT}`,
+      refused: false,
+      unsure: false,
+    });
+  });
+  it('is not saved when it was pressed offline', () => {
+    expect(saveFailure(new TypeError('offline'), { sent: false, before: null })).toEqual({
+      title: NOT_SAVED,
+      sentence: `The connection dropped. ${KEPT}`,
+      refused: false,
+      unsure: false,
+    });
+  });
+  it('stays unsure when the next try says nothing about the lost one', () => {
+    for (const status of [401, 408, 429])
+      expect(saveFailure(api(status), { sent: true, before: lost })).toBe(lost);
+    expect(saveFailure(new TypeError('offline'), { sent: false, before: lost })).toBe(lost);
+  });
+  it('takes a clear no for the same text as the answer', () => {
+    for (const status of [400, 422])
+      expect(saveFailure(api(status), { sent: true, before: lost }).title).toBe(NOT_SAVED);
+  });
+  it('does not turn unsure after a try that was not lost', () => {
+    const before = saveFailure(api(429), { sent: true, before: null });
+    expect(saveFailure(api(401), { sent: true, before }).title).toBe(NOT_SAVED);
   });
 });
 

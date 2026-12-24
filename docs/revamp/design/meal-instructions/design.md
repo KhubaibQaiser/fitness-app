@@ -92,6 +92,7 @@ The page scrolls as one. The text area grows with its text from 200 to 360 tall,
 | Saving  | a breathing 6 px dot and "Saving…"                |
 | Saved   | the `check` icon and "Saved", until the next edit |
 | Failed  | the `warn` icon and "Not saved", in `flag`        |
+| Unclear | the `warn` icon and "Not confirmed", in `flag`    |
 
 ### 5.2 The pane and the well
 
@@ -124,7 +125,8 @@ All under the well, 8 above each, arriving on the layout spring:
 - **Saved, the wording changed** (`changed: true`): the note well (shared 9.50) with the `clock` icon: "Used from each client’s next generated plan. Plans already made keep their wording until you regenerate them, one client at a time."
 - **Saved, the wording did not change** (`changed: false`): the same well: "Nothing in the wording changed, so plans are named as before."
 - **The numbers warning** (`numericClaimWarning: true`), above that note: a banner in `flag` with `warn`: "Your instructions mention numbers" and "GymOS never lets the AI state calories or macros, so that line may be ignored, or meals may get plain names." It never blocks the save.
-- **Failed**: the alert well (shared 9.50), `role="alert"`: "The instructions weren’t saved." and "The connection dropped. Everything you wrote is still here."
+- **Failed**: the alert well (shared 9.50), `role="alert"`: "The instructions weren’t saved." and the reason. Offline when Save is pressed: "The connection dropped. Everything you wrote is still here." A 4xx: "The server didn’t save them. Everything you wrote is still here.", or the server’s own words for a refused text.
+- **Unclear** (O590), when the save may have arrived: the same well with "The instructions may not be saved." No answer, 502 or 504: "The server didn’t answer. Everything you wrote is still here." Any other 5xx: "Something went wrong on the server. Everything you wrote is still here." The words stay until a save works, the page finds the text saved, or the text changes, also when the next try gets 401, 408 or 429 or is pressed offline.
 - Any of them goes at the next edit.
 
 ### 5.7 The action bar
@@ -147,7 +149,7 @@ Back, Cancel, the dock or the sidebar, with unsaved text: the confirm dialog (sh
 | Save, nothing to save | A toast, "No changes to save" (O495); no request                                                                                                                                                                                                                                                            |
 | Saving                | The chip "Saving…"; the button's label rolls to "Saving…" and the band crosses (shared 9.14); the well is inert; Cancel is off (O532)                                                                                                                                                                       |
 | Saved                 | The chip "Saved"; the check draws on the button for 1,100 ms, then "Save" returns; the who line's version goes up by one; the notes of 5.6. **The page stays.**                                                                                                                                             |
-| Failed                | The chip "Not saved"; the alert of 5.6; the button's label rolls to "Try again" and takes focus; the text is kept; editing rolls the label back to "Save"                                                                                                                                                   |
+| Failed                | The chip "Not saved", or "Not confirmed" when it is unclear (O590); the alert of 5.6; the button's label rolls to "Try again" and takes focus; the text is kept; editing rolls the label back to "Save"                                                                                                     |
 | Newer version         | 5.5                                                                                                                                                                                                                                                                                                         |
 | At or over the limit  | 5.4                                                                                                                                                                                                                                                                                                         |
 | Offline               | Not specified (open point 5)                                                                                                                                                                                                                                                                                |

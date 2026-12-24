@@ -243,7 +243,7 @@ describe('the meal naming instructions', () => {
     });
     await settle();
     expect(page()).not.toContain('A newer saved version exists');
-    expect(page()).not.toContain('Not saved');
+    expect(page()).not.toContain('Not confirmed');
     expect(page()).not.toContain('Unsaved changes');
     expect(page()).toContain('Version 4');
     expect(page()).toContain('next generated plan');
@@ -339,14 +339,15 @@ describe('the meal naming instructions', () => {
     expect(document.activeElement?.hasAttribute('contenteditable')).toBe(true);
   });
 
-  it('keeps the text after a dropped connection and focuses Try again', async () => {
+  it('keeps the text after a lost answer and focuses Try again', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     server.put.mockRejectedValue(new TypeError('Failed to fetch'));
     await open();
     await type('<p>Kept.</p>');
     await press('Save');
-    expect(page()).toContain('Not saved');
-    expect(page()).toContain('The connection dropped. Everything you wrote is still here.');
+    expect(page()).toContain('Not confirmed');
+    expect(page()).toContain('The instructions may not be saved.');
+    expect(page()).toContain('The server didn’t answer. Everything you wrote is still here.');
     expect(document.activeElement).toBe(button('Try again'));
     await press('Try again');
     expect(server.put).toHaveBeenCalledTimes(2);
@@ -370,6 +371,51 @@ describe('the meal naming instructions', () => {
     await press('Save');
     expect(server.put).not.toHaveBeenCalled();
     expect(page()).toContain('The instructions weren’t saved.');
+    expect(page()).toContain('The connection dropped.');
+    expect(page()).toContain('Not saved');
+  });
+
+  it('stays unsure on tries that say nothing, until the text changes', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    server.put.mockRejectedValueOnce(new ApiError(503, 'UNAVAILABLE', 'Unavailable'));
+    await open();
+    await type('<p>Mine.</p>');
+    await press('Save');
+    const unsure = () => {
+      expect(page()).toContain('Not confirmed');
+      expect(page()).toContain('The instructions may not be saved.');
+      expect(page()).toContain('Something went wrong on the server.');
+      expect(page()).not.toContain('weren’t saved');
+    };
+    unsure();
+    server.put.mockRejectedValue(new ApiError(429, 'RATE_LIMITED', 'Slow down'));
+    await press('Try again');
+    expect(server.put).toHaveBeenCalledTimes(2);
+    unsure();
+    onlineManager.setOnline(false);
+    await press('Try again');
+    expect(server.put).toHaveBeenCalledTimes(2);
+    unsure();
+    onlineManager.setOnline(true);
+    await type('<p>Mine now.</p>');
+    expect(page()).toContain('Unsaved changes');
+    expect(page()).not.toContain('may not be saved');
+    await press('Save');
+    expect(page()).toContain('Not saved');
+    expect(page()).toContain('The instructions weren’t saved.');
+  });
+
+  it('turns to saved when the read after a lost answer finds the text', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    server.put.mockRejectedValue(new TypeError('Failed to fetch'));
+    await open();
+    await type('<p>Mine.</p>');
+    server.get.mockResolvedValue(saved(4, '<p>Mine.</p>'));
+    await press('Save');
+    expect(page()).toContain('Version 4');
+    expect(page()).toContain('next generated plan');
+    expect(page()).not.toContain('Not confirmed');
+    expect(page()).not.toContain('may not be saved');
   });
 
   it('never puts a newer saved version over unsaved text', async () => {
@@ -471,7 +517,7 @@ describe('the meal naming instructions', () => {
     expect(server.put).toHaveBeenLastCalledWith('<p>Mine.</p>');
   });
 
-  it('says a save failed before the next read has an answer', async () => {
+  it('says a save got no answer before the next read has an answer', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await open();
     const reads = server.get.mock.calls.length;
@@ -480,7 +526,7 @@ describe('the meal naming instructions', () => {
     server.put.mockRejectedValue(new TypeError('Failed to fetch'));
     await press('Save');
     expect(server.get).toHaveBeenCalledTimes(reads + 1);
-    expect(page()).toContain('Not saved');
+    expect(page()).toContain('Not confirmed');
     expect(button('Try again')).toBeDefined();
   });
 
@@ -590,7 +636,7 @@ describe('the meal naming instructions', () => {
       expect(hold.gdDockHeld(away)).toBe(true);
     });
     await settleWith(answer.fail);
-    expect(page()).toContain('Not saved');
+    expect(page()).toContain('Not confirmed');
     server.put.mockResolvedValue(saved(4, '<p>Mine.</p>'));
     await press('Try again');
     expect(page()).toContain('Version 4');

@@ -29,15 +29,37 @@ export const savedWords = (changed: boolean): string =>
     ? 'Used from each client’s next generated plan. Plans already made keep their wording until you regenerate them, one client at a time.'
     : 'Nothing in the wording changed, so plans are named as before.';
 
-export type SaveFailure = { sentence: string; refused: boolean };
+export type SaveFailure = { title: string; sentence: string; refused: boolean; unsure: boolean };
 
 const KEPT = 'Everything you wrote is still here.';
+const NO_ANSWER = [502, 504];
+const SAYS_NOTHING_ABOUT_AN_EARLIER_TRY = [401, 408, 429];
 
-export const saveFailure = (error: unknown): SaveFailure => {
-  if (!(error instanceof ApiError))
-    return { sentence: `The connection dropped. ${KEPT}`, refused: false };
-  if (error.status === 422) return { sentence: error.title, refused: true };
-  return { sentence: `The server didn’t save them. ${KEPT}`, refused: false };
+const notSaved = (sentence: string, refused = false): SaveFailure => ({
+  title: 'The instructions weren’t saved.',
+  sentence,
+  refused,
+  unsure: false,
+});
+const maybeSaved = (sentence: string): SaveFailure => ({
+  title: 'The instructions may not be saved.',
+  sentence,
+  refused: false,
+  unsure: true,
+});
+
+export const saveFailure = (
+  error: unknown,
+  { sent, before }: { sent: boolean; before: SaveFailure | null },
+): SaveFailure => {
+  const lost = before?.unsure === true ? before : null;
+  if (!sent) return lost ?? notSaved(`The connection dropped. ${KEPT}`);
+  if (!(error instanceof ApiError) || NO_ANSWER.includes(error.status))
+    return maybeSaved(`The server didn’t answer. ${KEPT}`);
+  if (error.status >= 500) return maybeSaved(`Something went wrong on the server. ${KEPT}`);
+  if (lost !== null && SAYS_NOTHING_ABOUT_AN_EARLIER_TRY.includes(error.status)) return lost;
+  if (error.status === 422) return notSaved(error.title, true);
+  return notSaved(`The server didn’t save them. ${KEPT}`);
 };
 
 export const saveFailureLog = (error: unknown) => {
