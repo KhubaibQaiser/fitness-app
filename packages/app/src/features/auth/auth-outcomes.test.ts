@@ -88,16 +88,17 @@ describe('sign in (doc 6 and 10.2)', () => {
       '"GymOS is having trouble. Try again in a minute."',
     );
   });
-  it.each([new TypeError('Failed to fetch'), new Error('fetch failed: offline')])(
-    'no answer is the off notice, and the button reads "Try again"',
-    (error) => {
-      expect(describeAuthFailure('signin', error)).toEqual({
-        kind: 'notice',
-        notice: { icon: 'off', text: "Can't reach GymOS. Check your connection." },
-        retry: true,
-      });
-    },
-  );
+  it.each([
+    new TypeError('Failed to fetch'),
+    new Error('fetch failed: offline'),
+    new DOMException('timed out', 'TimeoutError'),
+  ])('no answer is the off notice, and the button reads "Try again"', (error) => {
+    expect(describeAuthFailure('signin', error)).toEqual({
+      kind: 'notice',
+      notice: { icon: 'off', text: "Can't reach GymOS. Check your connection." },
+      retry: true,
+    });
+  });
   it('no answer on another form shows the same notice without the retry words (5.7)', () => {
     expect(describeAuthFailure('forgot', new TypeError('Network request failed'))).toMatchObject({
       kind: 'notice',

@@ -15,23 +15,15 @@ export { calendarDateYearsAgo, todayCalendarDate, toCalendarDate } from './calen
 
 type DateFieldProps = {
   label: string;
-  /** A calendar date, `YYYY-MM-DD`, or '' when empty. */
   value: string;
   onChange: (isoDate: string) => void;
   error?: string | null;
-  /** The date in words (F2's date formatter). */
   hint?: string | null;
   required?: boolean;
-  /** Latest allowed day; later days are unavailable, next month's included. */
   maxDate?: string;
-  /** Earliest allowed day; also where the year list starts (about 120 years back by default). */
   minDate?: string;
 };
 
-/**
- * The kit date field (owner ruling on F5b Q1): the same app-drawn calendar on web, iPhone and Android,
- * a popover under the field from 744 px and a bottom sheet below it. It replaces react-native-ui-datepicker.
- */
 export const DateField = ({
   label,
   value,

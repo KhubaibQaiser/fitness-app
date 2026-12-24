@@ -1,8 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-/** `/dev/calendar` is a development stand-in: a production build answers 404 there (review N6). */
-
-// The page alone: its fixture (the kit field) is covered by calendar-deck.test.tsx.
 vi.mock('../app/dev/calendar/calendar-fixture', () => ({ CalendarFixture: () => null }));
 
 const { default: Page } = await import('../app/dev/calendar/page');

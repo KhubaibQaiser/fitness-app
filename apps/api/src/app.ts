@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { sql } from 'drizzle-orm';
 import { type AiConfig } from '@gymos/ai';
-import { schema as s } from '@gymos/db';
+import { errorForLog, schema as s } from '@gymos/db';
 import { createEmailSender, resolvePrincipal, type Principal } from '@gymos/modules/identity';
 import { getManifestForOrg } from '@gymos/modules/tenancy';
 import { type AppDeps } from './app-deps';
@@ -11,7 +11,6 @@ import { issueAccessToken } from './auth/jwt';
 import { createAuthMiddleware } from './auth/middleware';
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
-import { errorForLog } from './error-log';
 import { type AppContext, type GymosVars } from './http';
 import { ProblemError, problemResponse, validationProblem } from './problems';
 import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
@@ -228,7 +227,12 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
       });
     }
     await next();
-    if (c.res.status < 500 && c.res.headers.get('content-type')?.includes('json') === true) {
+    const { status } = c.res;
+    if (
+      status < 500 &&
+      status !== 429 &&
+      c.res.headers.get('content-type')?.includes('json') === true
+    ) {
       const responseBody: unknown = await c.res
         .clone()
         .json()

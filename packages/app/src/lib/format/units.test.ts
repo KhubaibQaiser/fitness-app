@@ -1,7 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatAdherence, isAdherenceRating } from './adherence';
 import { CHECK_NUMBER_NOTE, formatPhone } from './phone';
-import { formatBodyWeight, formatCircumference, formatHeight, formatWeightChange } from './units';
+import {
+  formatBodyWeight,
+  formatCircumference,
+  formatHeight,
+  formatWeightChange,
+  weightText,
+} from './units';
 
 const NBSP = ' ';
 const MINUS = '−';
@@ -11,6 +17,11 @@ describe('units, from stored metric and the coach preference (bug 7)', () => {
     expect(formatBodyWeight(84.53, 'kg')).toBe(`84.5${NBSP}kg`);
     expect(formatBodyWeight(84.5, 'lb')).toBe(`186.3${NBSP}lb`);
     expect(formatBodyWeight(88, 'kg')).toBe(`88${NBSP}kg`);
+  });
+
+  it('keeps every decimal of a weight in a sentence', () => {
+    expect(weightText(88, { weight: 'kg' })).toBe('88.0 kg');
+    expect(weightText(0.5, { weight: 'lb' }, 2)).toBe('1.10 lb');
   });
 
   it('signs a change and never prints "−0.0" (bug 13)', () => {

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '@gymos/contracts';
 import { toast, type GdGoPhase } from '@gymos/ui';
 import type { TaskFormAlertWords } from './task-form-alert';
-import { isUnanswered } from './task-form-unanswered';
+import { mayBeSaved } from './task-form-unanswered';
 import type { TaskForm } from './use-task-form';
 
 const HOLD_MS = 700;
@@ -130,10 +130,7 @@ export const useTaskFormSave = <Body extends object, Answer>({
 
   const failed = (error: unknown) => {
     const open = unsure.current;
-    return fail(
-      open !== null && isUnanswered(error) ? unsureWords(null) : refusedWords(error),
-      open,
-    );
+    return fail(open !== null && mayBeSaved(error) ? unsureWords(null) : refusedWords(error), open);
   };
 
   const read = async <T extends object>(ask: () => Promise<T>): Promise<T | null> => {
@@ -181,7 +178,7 @@ export const useTaskFormSave = <Body extends object, Answer>({
       answer = await request(body);
     } catch (error) {
       console.error(`[${operation}] failed`, { operation, clientId, error });
-      if (!isUnanswered(error, wasOnline)) {
+      if (!mayBeSaved(error, wasOnline)) {
         if (sent.check !== null) mark(null);
         return failed(error);
       }
