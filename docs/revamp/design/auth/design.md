@@ -323,11 +323,11 @@ On sign in and on create account, in this order: the primary, the "or" line, the
 
 ### 5.10 "Remember my email" and "Not you?"
 
-**Approved 2026-12-24, not built yet (O624).**
+**Approved 2026-12-24 (O624). Built on the web (ADR-0031, R1); the phone app keeps "Forgot password?" alone.**
 
 - **The checkbox** is the check row (shared 9.53): a 24 px box, radius 8, the check drawn over 240 ms. It starts the row that holds "Forgot password?" (space between, `margin: -4px 4px -4px 8px`). Its words are 400 14/20 `ink`, one step under 9.53's 15/22, so the row fits one line at 390. Unticked at first (ADR-0031, 5).
 - **"Not you?"** is the quiet link (5.6) at the end of the email field: 6 from the right, 6 from the top, 44 tall. The field's value stops 96 from the right while it shows. It shows only while an email is remembered, fading over 140 ms. A press empties the field, unticks the box and puts focus in the field.
-- **No height is added:** the panel is 412 with and without a remembered email (measured).
+- **No height is added:** the panel is 412 with and without a remembered email (measured). Until the Google button is built it is 316, also the same with and without.
 
 ### 5.11 The locked field
 

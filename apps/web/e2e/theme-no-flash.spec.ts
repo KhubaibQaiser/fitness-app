@@ -299,7 +299,7 @@ for (const route of ROUTES) {
           // Signed in for real: a Glass Deck element that survives hydration needs the screens' own data, and a
           // stubbed `me` leaves Today in its error state with none.
           await page.goto('/login');
-          await page.getByLabel('Email').fill('coach@pilot.local');
+          await page.getByRole('textbox', { name: 'Email' }).fill('coach@pilot.local');
           await page
             .getByPlaceholder('Your password')
             .fill(process.env.PILOT_COACH_PASSWORD as string);

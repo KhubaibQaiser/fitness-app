@@ -1,6 +1,7 @@
 import type { GdGoPhase } from '@gymos/ui';
 import {
   AUTH_BUTTON,
+  AUTH_EMAIL_FORGOTTEN,
   AUTH_FIELDS,
   AUTH_NEW_CODE,
   AUTH_SENTENCE,
@@ -30,6 +31,8 @@ export type AuthState = {
   retry: boolean;
   /** The address that follows the coach between contents and fills the info line (7.6). */
   email: string;
+  remember: boolean;
+  remembered: string;
   /** The sign-up details as sent, for "Edit details" and a duplicate found at confirm. */
   details: AuthValues | null;
   shake: Once<{ field: AuthField | null }>;
@@ -45,6 +48,8 @@ export type AuthState = {
 
 export type AuthAction =
   | { type: 'edit'; field: AuthField; value: string }
+  | { type: 'remember'; on: boolean }
+  | { type: 'forgetEmail' }
   | { type: 'submit' }
   /** `from` on an answer is the content the request was made from: an answer for another content is dropped. */
   | { type: 'failed'; outcome: AuthOutcome; from: AuthView }
@@ -71,17 +76,23 @@ export type AuthAction =
 const EMPTY: AuthValues = { name: '', email: '', phone: '', password: '', joinCode: '', code: '' };
 
 /** `unconfirmedSignOut`: sign in opens with the notice that the server's session may not have ended. */
-export const initialAuthState = (view: AuthView, unconfirmedSignOut = false): AuthState => {
+export const initialAuthState = (
+  view: AuthView,
+  unconfirmedSignOut = false,
+  remembered = '',
+): AuthState => {
   const said = unconfirmedSignOut && view === 'signin';
   return {
     view,
     direction: 1,
-    values: EMPTY,
+    values: view === 'signin' ? { ...EMPTY, email: remembered } : EMPTY,
     errors: {},
     notice: said ? { icon: 'warn', text: AUTH_SIGNED_OUT_UNCONFIRMED } : null,
     phase: 'idle',
     retry: false,
     email: '',
+    remember: remembered !== '',
+    remembered,
     details: null,
     shake: { field: null, n: 0 },
     resending: false,
@@ -103,7 +114,8 @@ const arrive = (
   view: AuthView,
   { fine, values, email = s.email }: { fine: boolean; values?: AuthValues; email?: string },
 ): AuthState => {
-  const next = values ?? { ...EMPTY, email: view === 'signup' ? '' : email };
+  const fill = view === 'signin' && email === '' ? s.remembered : email;
+  const next = values ?? { ...EMPTY, email: view === 'signup' ? '' : fill };
   const first = AUTH_FIELDS[view].find((f) => next[f] === '') ?? AUTH_FIELDS[view][0] ?? 'panel';
   return {
     ...s,
@@ -168,6 +180,19 @@ export const authReduce = (s: AuthState, a: AuthAction): AuthState => {
       const { [a.field]: _own, ...errors } = s.errors;
       return { ...s, values: { ...s.values, [a.field]: a.value }, errors, retry: false };
     }
+    case 'remember':
+      return s.phase === 'idle' ? { ...s, remember: a.on } : s;
+    case 'forgetEmail': {
+      if (s.phase !== 'idle') return s;
+      return {
+        ...authReduce(s, { type: 'edit', field: 'email', value: '' }),
+        email: '',
+        remember: false,
+        remembered: '',
+        focus: focus(s, 'email'),
+        live: say(s, AUTH_EMAIL_FORGOTTEN),
+      };
+    }
     case 'submit': {
       if (s.phase !== 'idle') return s;
       const errors = authValidate(s.view, s.values);
@@ -225,8 +250,10 @@ export const authReduce = (s: AuthState, a: AuthAction): AuthState => {
       // On a code step the one-time code is already spent, so the form cannot be sent again: on to sign in,
       // the email carried, as after a reset that cannot sign in. On sign in the form opens again as it is.
       const next = s.view === 'signin' ? s : arrive(s, 'signin', { fine: a.fine });
+      const answered = s.view === 'signin' && s.phase === 'success';
       return {
         ...next,
+        ...(answered ? { remembered: s.remember ? s.values.email.trim() : '' } : {}),
         phase: 'idle',
         resending: false,
         retry: false,
