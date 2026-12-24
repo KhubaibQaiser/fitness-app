@@ -6,9 +6,9 @@ const TITLES: Readonly<Record<string, string>> = {
   '/notifications': 'Inbox',
   '/clients': 'Clients',
   '/clients/new': 'New client',
-  '/clients/c-1': 'Overview',
-  '/clients/c-1/progress': 'Progress',
-  '/clients/c-1/meal-plan': 'Meal plan',
+  '/clients/c-1': 'Client',
+  '/clients/c-1/progress': 'Client',
+  '/clients/c-1/meal-plan': 'Client',
   '/clients/c-1/check-in': 'Check-in',
   '/clients/c-1/check-ins/k-1': 'Check-in',
   '/clients/c-1/vitals/new': 'Weigh-in and vitals',
@@ -57,7 +57,16 @@ test('the title follows a move inside the app and never carries the client', asy
   await expect(page).toHaveTitle('Clients | GymOS Coach');
   await page.getByRole('button', { name: client.name }).first().click();
   await expect(page.getByRole('heading', { level: 1, name: client.name })).toBeVisible();
-  await expect(page).toHaveTitle('Overview | GymOS Coach');
+  await expect(page).toHaveTitle('Client | GymOS Coach');
+  const sections = page.getByRole('group', { name: 'Sections of this client' });
+  for (const [section, path] of [
+    ['Progress', 'progress'],
+    ['Plan', 'meal-plan'],
+  ] as const) {
+    await sections.getByRole('button', { name: section, exact: true }).click();
+    await page.waitForURL(`**/clients/*/${path}`);
+    await expect(page).toHaveTitle('Client | GymOS Coach');
+  }
   await page.goBack();
   await expect(page).toHaveTitle('Clients | GymOS Coach');
 });
