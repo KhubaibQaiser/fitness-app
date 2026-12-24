@@ -44,7 +44,7 @@ export const buildOnboardPayload = (
       medicalFlags: {
         physicianClearanceRequired: draft.physicianClearanceRequired,
         ...(conditions.length > 0 ? { conditions } : {}),
-        ...(draft.sex === 'F' && draft.pregnant ? { pregnant: true } : {}),
+        ...(draft.sex === 'F' ? { pregnant: draft.pregnant } : {}),
       },
       intake: {
         signaturePngBase64: draft.signaturePngBase64,
