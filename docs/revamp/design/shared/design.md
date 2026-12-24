@@ -2034,5 +2034,5 @@ Values the prototype does not give. Each needs the owner's word or a designer's 
 53. The Goal part's Maintain sentence: "Maintain keeps calories at TDEE. Move the slider to set your own." is the Tools file's; the shipped pace control has no Maintain sentence (`lib/pace-control.ts`). Keep it (a new sentence) or show the shipped helper.
 54. Four icon names with new shapes on the check-in: `warn` (a triangle, where section 8's is auth's circle), `flag`, `scale` and `note` (a three-line note, where Today's is a speech bubble); the paths are in the check-in doc, open point 17. Which shape each name keeps, or whether the new shapes take new names, as open points 36 and 50.
 55. The action bar on a real phone (9.44): the `--kb` keyboard rule was only simulated, and the bar's place was checked only in Chromium; Safari and an embedded web view are the build's check (check-in doc 4.2).
-56. The sheet's width on desktop: the Plan file draws it 400 wide with padding 32 (Plan doc 5.8); 9.6 gives 372 (300 from 1024 to 1279).
+56. The sheet's width on desktop: ruled (O581), 372 (300 from 1024 to 1279), section 9.6. The Plan file draws 400.
 57. Two arrivals: the Plan file's blocks rise 14 px over 440 ms on the `out` curve, 45 ms apart (10.16); the client page's rise 12 px on the layout spring (10.11).

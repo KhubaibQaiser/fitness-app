@@ -34,7 +34,14 @@ const reviewOf = (over: Partial<PlanReview> = {}): PlanReview => ({
 });
 const planOf = (status = 'DRAFT') =>
   ({ plan: { id: 'p2', status }, items: [] }) as unknown as PlanWithItems;
-const spies = { notify: vi.fn(), say: vi.fn(), reload: vi.fn(), landed: vi.fn() };
+const spies = {
+  refused: vi.fn(),
+  sending: vi.fn(),
+  notify: vi.fn(),
+  say: vi.fn(),
+  reload: vi.fn(),
+  landed: vi.fn(),
+};
 let review: PlanReview | null = reviewOf();
 let plan = planOf();
 let planId = 'p2';
@@ -169,6 +176,19 @@ describe('publishing (5.9, 7.7)', () => {
     expect(hook().open).toBe(false);
     expect(spies.notify).toHaveBeenLastCalledWith(expect.stringContaining('somewhere else'));
   });
+  it.each([
+    [new ApiError(422, 'FOOD_RULE_CONFLICT', 'x'), 1],
+    [new ApiError(422, 'PLAN_NOT_PUBLISHABLE', 'x'), 1],
+    [new ApiError(500, 'INTERNAL', 'x'), 0],
+    [new TypeError('Failed to fetch'), 0],
+  ])('tells the page of a refusal, not of an unclear answer: %s (O580)', (cause, times) => {
+    hook().show();
+    hook().tickReviewed(true);
+    hook().act();
+    last().on.onError(cause);
+    expect(spies.refused).toHaveBeenCalledTimes(times);
+    if (times === 1) expect(spies.refused).toHaveBeenCalledWith('p2');
+  });
   it('two presses before the page draws again send one publish', () => {
     hook().show();
     hook().tickReviewed(true);
@@ -258,5 +278,27 @@ describe('publishing (5.9, 7.7)', () => {
     hook().close();
     expect(m.sent).toHaveLength(1);
     expect(hook().open).toBe(true);
+  });
+  it('a food rule that takes Publish away is said, and "Keep editing" has the focus (685-1)', () => {
+    const focus = vi.fn();
+    const seen = () => {
+      const model = hook();
+      Object.assign(model.keep, { current: { focus } });
+      return model;
+    };
+    seen().show();
+    seen();
+    review = reviewOf({ blocked: '1 option breaks a food rule.' });
+    seen();
+    seen();
+    expect(spies.say).toHaveBeenCalledExactlyOnceWith('1 option breaks a food rule.');
+    expect(focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+  });
+  it('a sheet that opens on a blocked plan keeps its own first focus and says nothing twice', () => {
+    review = reviewOf({ blocked: '1 option contains peanut.' });
+    hook().show();
+    hook();
+    hook();
+    expect(spies.say).not.toHaveBeenCalled();
   });
 });

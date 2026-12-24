@@ -32,7 +32,10 @@ export const qk = {
   /** Under the plan's key, so invalidating the plan also refreshes its drift and diff. */
   planDrift: (planId: string) => ['plan', planId, 'drift'] as const,
   planDiff: (planId: string) => ['plan', planId, 'diff'] as const,
-  foods: (q?: string) => ['foods', q ?? ''] as const,
+  foods: (q?: string, clientId?: string) =>
+    clientId === undefined
+      ? (['foods', q ?? ''] as const)
+      : (['plans', clientId, 'foods', q ?? ''] as const),
   notifications: ['notifications'] as const,
   unread: ['notifications', 'unread'] as const,
   /** Per scope; with no scope (the server's default) the key is also the prefix for every scope. */

@@ -56,6 +56,7 @@ export const PlanDeckOptionSheet = ({
           <PlanDeckFoodSearch
             key="pick"
             label={picking.kind === 'add' ? 'Add a food' : `Swap ${picking.row.name}`}
+            clientId={edit.clientId}
             blocked={s.edit.blocked}
             onPick={edit.choose}
             onSay={onSay}
@@ -64,6 +65,7 @@ export const PlanDeckOptionSheet = ({
           <PlanDeckFoodSearch
             key="build"
             label="Add a food"
+            clientId={edit.clientId}
             blocked={s.edit.blocked}
             fieldRef={field}
             busy={edit.reshaping}
@@ -100,7 +102,12 @@ export const PlanDeckOptionSheet = ({
           ) : (
             <>
               {s.edit === null || s.edit.only || s.rows.length === 0 ? null : (
-                <button type="button" className="act danger" onClick={onRemove}>
+                <button
+                  type="button"
+                  className="act danger"
+                  aria-disabled={edit.waits || undefined}
+                  onClick={onRemove}
+                >
                   Remove option
                 </button>
               )}
