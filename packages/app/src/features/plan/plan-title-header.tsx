@@ -111,6 +111,8 @@ export const PlanTitleHeader = ({
         ) : (
           <XStack gap="2-5" alignItems="center" minWidth={0} flexWrap="wrap">
             <Body
+              role="heading"
+              aria-level={1}
               fontFamily="heading"
               fontWeight="700"
               fontSize={20}

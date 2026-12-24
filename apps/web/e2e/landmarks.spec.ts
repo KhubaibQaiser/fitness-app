@@ -1,0 +1,43 @@
+import { expect, test, type Page } from '@playwright/test';
+import answers from './fixtures/client-with-plan.json' with { type: 'json' };
+
+const byPath: Readonly<Record<string, object>> = answers;
+
+const signIn = async (page: Page) => {
+  const now = Math.floor(Date.now() / 1000);
+  await page
+    .context()
+    .addCookies([
+      { name: 'gymos_hint', value: `${now + 900}.${now + 86_400}`, url: 'http://127.0.0.1:3000' },
+    ]);
+  await page.route('**/v1/**', (route) => {
+    const json = byPath[new URL(route.request().url()).pathname];
+    return json === undefined
+      ? route.fulfill({ status: 404, json: { error: 'not in this test' } })
+      : route.fulfill({ json });
+  });
+};
+
+for (const path of ['/login', '/signup', '/forgot-password'])
+  test(`${path} has one main region and one level 1 heading (#678)`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    await expect(page.getByRole('main')).toHaveCount(1);
+  });
+
+for (const path of ['/clients/new', '/settings/meal-planner', '/notifications', '/tools'])
+  test(`${path} has one main region, and Tab reaches the skip link first (#678)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signIn(page);
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    await expect(page.getByRole('main')).toHaveCount(1);
+    const skip = page.getByRole('link', { name: 'Skip to main content' });
+    await page.keyboard.press('Tab');
+    await expect(skip).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('main')).toBeFocused();
+  });
