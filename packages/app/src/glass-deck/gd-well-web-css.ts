@@ -10,7 +10,7 @@ export const GD_WELL_STYLE_HREF = 'gd-well';
  * 1024 (Tools 5.4).
  */
 export const gdWellWebCss = (): string => {
-  const W = '.gd-well';
+  const W = ':where(section).gd-well';
   return (
     `${W}{display:block;border-radius:16px;padding:12px 16px;background:var(--gd-well);box-shadow:inset 0 2px 4px -1px var(--gd-well-sh),inset 0 -1px 0 var(--gd-well-lo),0 1px 0 var(--gd-well-lip);min-width:0;}` +
     `${W} .wh{display:flex;flex-direction:row;align-items:center;gap:6px;min-height:20px;margin:0 0 4px;font:500 12px/16px ${UI};color:var(--gd-ink2);}` +
