@@ -2,7 +2,7 @@
 
 import { useRef } from 'react';
 import { Pressable, Text } from 'react-native';
-import { gdTextProps } from '../../glass-deck/gd-text-props';
+import { GD_UNDERLINE, gdTextProps } from '../../glass-deck/gd-text-props';
 import { gdTextStyle } from '../../glass-deck/text-style';
 import { useGdColors } from '../../glass-deck/use-gd-colors';
 import { TOAST_LOOK } from '../toast-layout';
@@ -32,7 +32,7 @@ export const ToastButton = ({ label, onPress }: { label: string; onPress: () => 
         marginEnd: action.marginEnd,
       }}
     >
-      <Text {...words} style={[words.style, { textDecorationLine: 'underline' }]}>
+      <Text {...words} style={[words.style, GD_UNDERLINE]}>
         {label}
       </Text>
     </Pressable>
