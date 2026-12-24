@@ -32,6 +32,10 @@ export const planReview = ({
   if (plan.status !== 'DRAFT' && plan.status !== 'NEEDS_REVIEW') return null;
   const waiting = plan.status === 'NEEDS_REVIEW';
   const live = detail.plans.find((p) => p.status === 'PUBLISHED' && p.id !== plan.id) ?? null;
+  const older = detail.plans
+    .filter((p) => p.status === 'DRAFT' && p.version < plan.version)
+    .map((p) => String(p.version))
+    .reverse();
   const { conflicts, solvedWith } = drift.allergens;
   const bad = new Set(conflicts.map((c) => `${c.mealIndex}.${c.day}`)).size;
   const kinds = [...new Set(conflicts.map((c) => allergenWord(c.allergen)))];
@@ -44,7 +48,7 @@ export const planReview = ({
       live !== null || waiting
         ? 'It replaces the version the client has now.'
         : 'It becomes the plan the client follows.'
-    }`,
+    }${older.length === 0 ? '' : ` Draft ${older.length === 1 ? 'version' : 'versions'} ${both.format(older)} will be closed.`}`,
     blocked:
       bad === 0
         ? null

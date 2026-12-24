@@ -13,6 +13,7 @@ const review = (
     status?: string;
     checkIn?: object | null;
     live?: number;
+    drafts?: number[];
     options?: Option[];
     solvedWith?: string[] | null;
     conflicts?: { mealIndex: number; day: number; allergen: string }[];
@@ -26,6 +27,7 @@ const review = (
       plans: [
         { id: 'p2', version: 2, status: over.status ?? 'DRAFT' },
         ...(over.live === undefined ? [] : [{ id: 'p1', version: over.live, status: 'PUBLISHED' }]),
+        ...(over.drafts ?? []).map((version) => ({ id: `d${version}`, version, status: 'DRAFT' })),
       ],
     } as unknown as ClientDetail,
     plan: {
@@ -67,6 +69,15 @@ describe('planReview (5.9)', () => {
     const r = review({ live: 1 });
     expect(r?.hint).toBe('Version 2 for Demo client. It replaces the version the client has now.');
     expect(r?.published).toBe('Version 2 published. Version 1 replaced.');
+  });
+  it.each([
+    [[1], ' Draft version 1 will be closed.'],
+    [[1, 0], ' Draft versions 0 and 1 will be closed.'],
+    [[3], ''],
+  ])('names the older drafts that publishing closes: %s (O508)', (drafts, line) => {
+    expect(review({ drafts })?.hint).toBe(
+      `Version 2 for Demo client. It becomes the plan the client follows.${line}`,
+    );
   });
   it('options outside the range need their own box, counted', () => {
     expect(review({ options: [IN, OFF] })?.outside).toBe('Publish with 1 option outside the range');

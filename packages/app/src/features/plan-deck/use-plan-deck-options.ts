@@ -198,6 +198,13 @@ export const usePlanDeckOptions = ({
           : null,
     }),
     edited: () => setUndo(null),
+    hide: () => {
+      focusAt.current = null;
+      setChoice((c) => ({ ...c, open: false }));
+      setFailed(null);
+      setUndo(null);
+      if (!ask.busy) setAsk((a) => ({ ...a, open: false }));
+    },
     show: (mealKey: string) => {
       if (building !== null) return;
       setUndo(null);

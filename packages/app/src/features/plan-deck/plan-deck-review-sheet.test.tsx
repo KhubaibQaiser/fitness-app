@@ -42,6 +42,7 @@ const html = (review: Partial<PlanReview>, over: Partial<PlanDeckPublishModel> =
         busy: false,
         show: () => undefined,
         close: () => undefined,
+        hide: vi.fn(),
         tickOutside: () => undefined,
         tickReviewed: () => undefined,
         act: () => undefined,

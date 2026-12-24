@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { ApiError } from '@gymos/contracts';
 import type { ClientDetail, PlanDrift, PlanWithItems } from '@gymos/contracts';
-import { commit, render, resetRuntime } from '../../glass-deck/fake-react-test-runtime';
+import { commit, render, resetRuntime, unmount } from '../../glass-deck/fake-react-test-runtime';
 
 type Q<T> = {
   data: T | undefined;
@@ -46,6 +46,8 @@ type Mocks = {
   listen: ReturnType<typeof vi.fn>;
   push: ReturnType<typeof vi.fn>;
   diffFor: Mock<(id: string | null) => void>;
+  planFor: Mock<(id: string | null) => void>;
+  publish: ReturnType<typeof vi.fn>;
   prefetch: Mock<(href: string | null) => void>;
 };
 const m = vi.hoisted((): Mocks => ({
@@ -60,6 +62,8 @@ const m = vi.hoisted((): Mocks => ({
   listen: vi.fn(),
   push: vi.fn(),
   diffFor: vi.fn(),
+  planFor: vi.fn(),
+  publish: vi.fn(),
   prefetch: vi.fn(),
 }));
 
@@ -71,7 +75,10 @@ vi.mock('@gymos/ui', () => ({ useReducedMotion: () => false }));
 vi.mock('../../api', async () => ({
   pickPreferredPlanId: (await import('../../api/preferred-plan')).pickPreferredPlanId,
   useClientDetail: () => m.detail,
-  usePlan: () => m.plan,
+  usePlan: (id: string | null) => {
+    m.planFor(id);
+    return m.plan;
+  },
   usePlanDrift: () => m.drift,
   usePlanDiff: (id: string | null) => {
     m.diffFor(id);
@@ -86,7 +93,7 @@ vi.mock('../../api', async () => ({
   useGeneratePlan: () => m.generate,
   useDownloadDietPlanPdf: () => m.pdf,
   useEditPlan: () => m.patch,
-  usePublishPlan: () => ({ isPending: false, mutate: vi.fn() }),
+  usePublishPlan: () => ({ isPending: false, mutate: m.publish }),
   usePlanSaving: () => false,
   useRegenerateMeal: () => ({ mutateAsync: vi.fn() }),
   useDiscardPlan: () => m.discard,
@@ -709,5 +716,108 @@ describe('usePlanDeck: reading the plan again (Review K, 638-1 and 646-2)', () =
     expect(show()).toMatchObject({ state: { kind: 'plan' }, stale: true, publish: { open: true } });
     read(2);
     expect(show()).toMatchObject({ stale: false, publish: { open: true } });
+  });
+});
+
+describe('usePlanDeck: publishing the older of two drafts (O508)', () => {
+  const plans = (...rows: [string, string][]) => {
+    m.detail = q({
+      ...detail,
+      plans: rows.map(([id, status]) => ({
+        id,
+        status,
+        version: 1,
+        title: null,
+        createdAt: '2026-12-11T09:00:00+05:00',
+        publishedAt: '2026-12-11T09:00:00+05:00',
+      })),
+    });
+  };
+  const show = () => {
+    const model = hook();
+    commit();
+    return model;
+  };
+  const publishP1 = () => {
+    m.plan = q(filled);
+    m.drift = q(freshDrift);
+    plans(['p1', 'DRAFT']);
+    show().publish.show();
+    show().publish.tickOutside(true);
+    show().publish.tickReviewed(true);
+    show().publish.act();
+    expect(m.publish).toHaveBeenCalled();
+  };
+  it('the page stays on the plan just published, not on the newer draft', () => {
+    publishP1();
+    plans(['p2', 'DRAFT'], ['p1', 'PUBLISHED']);
+    show();
+    expect(m.planFor).toHaveBeenLastCalledWith('p1');
+  });
+  it('a plan that was not published, or needs a review, is no reason to stay', () => {
+    publishP1();
+    plans(['p2', 'DRAFT'], ['p1', 'DRAFT']);
+    show();
+    expect(m.planFor).toHaveBeenLastCalledWith('p2');
+    plans(['p3', 'NEEDS_REVIEW'], ['p1', 'SUPERSEDED']);
+    show();
+    expect(m.planFor).toHaveBeenLastCalledWith('p3');
+  });
+  it('coming back to the page shows the newer draft (662-B1): Next hides a page, it does not remove it', () => {
+    publishP1();
+    plans(['p2', 'DRAFT'], ['p1', 'PUBLISHED']);
+    show();
+    expect(m.planFor).toHaveBeenLastCalledWith('p1');
+    unmount();
+    show();
+    expect(m.planFor).toHaveBeenLastCalledWith('p2');
+  });
+});
+
+describe('usePlanDeck: what a hidden page keeps (662-B1)', () => {
+  const show = () => {
+    const model = hook();
+    commit();
+    return model;
+  };
+  beforeEach(() => {
+    m.detail = q(detail);
+    m.plan = q(filled);
+    m.drift = q(freshDrift);
+  });
+  it('comes back with the menu, the sheets and their ticks closed, and option A', () => {
+    show().more.show({ top: 0, end: 0 });
+    show().sheet.show('0.1');
+    show().publish.show();
+    show().publish.tickReviewed(true);
+    show().draft.discard.show();
+    expect(show()).toMatchObject({
+      more: { open: true },
+      sheet: { open: true },
+      publish: { open: true },
+      draft: { discard: { open: true } },
+    });
+    unmount();
+    expect(show()).toMatchObject({
+      more: { open: false },
+      sheet: { open: false },
+      publish: { open: false },
+      draft: { discard: { open: false } },
+      covered: false,
+    });
+  });
+  it('says an old line no more', () => {
+    show().edit.notify('The plan changed.');
+    expect(show().notice).toBe('The plan changed.');
+    unmount();
+    expect(show().notice).toBeNull();
+  });
+  it('keeps the name the coach is typing', () => {
+    show().planName.set('Cut');
+    show().draft.rename.show();
+    show().draft.rename.set('Lean');
+    unmount();
+    expect(show().planName.value).toBe('Cut');
+    expect(show().draft.rename).toMatchObject({ open: true, value: 'Lean' });
   });
 });
