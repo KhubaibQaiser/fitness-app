@@ -28,7 +28,7 @@ const css = (style: Record<string, unknown>) => style as unknown as ViewStyle;
  * Reduced motion: no band, the label takes the middle at once, the words crossfade. Native: `.native.tsx`.
  */
 export const GdGoBody = ({ label, form, textStyle, color, arrow }: GdGoBodyProps) => {
-  const g = useGdGo(label, form);
+  const g = useGdGo(label, form, arrow !== null);
   const shift = g.reduced
     ? `opacity ${GD_MS.reduced}ms linear`
     : `transform ${go.labelMs}ms ${gdSpringEasing('control')}, opacity ${go.labelOutMs}ms linear`;
@@ -48,14 +48,16 @@ export const GdGoBody = ({ label, form, textStyle, color, arrow }: GdGoBodyProps
           <GdRoll value={g.words} />
         </Text>
       </RnView>
-      <RnView
-        style={css({
-          opacity: g.state.arrow ? 1 : 0,
-          transition: `opacity ${g.reduced ? GD_MS.reduced : go.arrowFadeMs}ms linear`,
-        })}
-      >
-        {arrow}
-      </RnView>
+      {arrow === null ? null : (
+        <RnView
+          style={css({
+            opacity: g.state.arrow ? 1 : 0,
+            transition: `opacity ${g.reduced ? GD_MS.reduced : go.arrowFadeMs}ms linear`,
+          })}
+        >
+          {arrow}
+        </RnView>
+      )}
       <RnView
         pointerEvents="none"
         style={{

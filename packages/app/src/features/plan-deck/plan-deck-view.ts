@@ -1,10 +1,21 @@
-import { ApiError } from '@gymos/contracts';
-import type { ClientDetail, PlanDiff, PlanDrift, PlanItem, PlanWithItems } from '@gymos/contracts';
+import { ApiError, isTimeout } from '@gymos/contracts';
+import type {
+  ClientDetail,
+  PlanDiff,
+  PlanDrift,
+  PlanItem,
+  PlanWithItems,
+  Restriction,
+} from '@gymos/contracts';
 import { formatRestrictionLabel, macroEnergyShares } from '@gymos/core/nutrition';
+import { foodRuleSentences } from '../../lib/food-rule-words';
 import { daysAgo, formatDate } from '../../lib/format/dates';
+import { amountText } from './plan-deck-amount';
+import { RULE_MARK, RULE_STATE, ruleSub } from './plan-deck-rules';
 
-const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const LETTERS = ['A', 'B', 'C'] as const;
+export const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
+const MOST_OPTIONS = 3;
 const MEAL_NAME = {
   breakfast: 'Breakfast',
   lunch: 'Lunch',
@@ -17,27 +28,40 @@ const MINUS = '−';
 export const signedPct = (n: number): string =>
   `${n > 0 ? '+' : n < 0 ? MINUS : ''}${Math.abs(Math.round(n))}%`;
 
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+export const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const andList = (words: readonly string[]) =>
   words.length <= 1
     ? (words[0] ?? '')
     : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1] ?? ''}`;
-const allergenWord = (code: string) => formatRestrictionLabel(code).toLowerCase();
+export const allergenWord = (code: string) => formatRestrictionLabel(code).toLowerCase();
 
 type Tone = 'in' | 'off' | 'allergy';
+
+export type PlanDeckSheetRow = {
+  id: string;
+  name: string;
+  kcal: number;
+  amount: number;
+  unit: PlanItem['unit'];
+  allergen: string | null;
+};
+
+export type PlanDeckSheetEdit = {
+  mealIndex: number;
+  mealSlot: PlanItem['mealSlot'];
+  option: number;
+  letter: string;
+  only: boolean;
+  blocked: Readonly<Record<string, string>>;
+};
 
 export type PlanDeckSheet = {
   title: string;
   hint: string | null;
-  rows: readonly {
-    id: string;
-    name: string;
-    kcal: string;
-    amount: string;
-    allergen: string | null;
-  }[];
+  rows: readonly PlanDeckSheetRow[];
   /** `none`: the option has no range check, so the total claims neither in nor out of range. */
-  total: { tone: Tone | 'none'; text: string; kcal: string };
+  total: { tone: Tone | 'none'; text: string; kcal: number };
+  edit: PlanDeckSheetEdit | null;
 };
 
 /** A food on its own line (direction A, O401): the amount, the name, and its change from the live version. */
@@ -61,6 +85,7 @@ export type PlanDeckOption = {
   /** Its segment in the meal's option control (17.6): the name, and the problem it carries while hidden. */
   seg: { name: string; alert: 'over' | 'flag' | null };
   mark: { tone: Tone; text: string } | null;
+  rangeWords: string;
   label: string;
   /** The draft's changes in words, read by assistive tech through `aria-describedby`; null with none. */
   changes: string | null;
@@ -70,7 +95,16 @@ export type PlanDeckOption = {
 export type PlanDeckMeal = {
   key: string;
   name: string;
+  aimKcal: string | null;
   options: readonly PlanDeckOption[];
+  add: PlanDeckAdd | null;
+};
+
+export type PlanDeckAdd = {
+  key: string;
+  letter: string;
+  hint: string;
+  sheet: PlanDeckSheet & { edit: PlanDeckSheetEdit };
 };
 
 /** A row of "Versions and how they went" (5.6, v5 17.5): its dates now; its results wait on part 7. */
@@ -151,9 +185,12 @@ const versionRows = (
   });
 };
 
-const grams = (g: number) => `${g} g`;
-const foodText = (i: PlanItem) => `${grams(i.portionGrams)} ${i.foodName}`;
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const amountBefore = (c: PlanDiff['entries'][number]): string | null =>
+  c.unit === undefined || c.fromAmount === undefined
+    ? null
+    : amountText(c.foodName, c.fromAmount, c.unit);
+const foodText = (i: PlanItem) => `${amountText(i.foodName, i.amount, i.unit)} ${i.foodName}`;
+export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The meals in order: the plan's pattern from the API, else the meals its items hold. */
 const mealsOf = (p: PlanWithItems) =>
@@ -177,6 +214,26 @@ export const planSafety = (detail: ClientDetail): string | null => {
  * The Plan screen's words and figures (docs/revamp/design/plan/design.md 5.1 to 5.8) for one version, its
  * drift and the client. Every energy and percentage is the API's (the engine's); this only formats them.
  */
+const ALLERGEN_KINDS: Partial<Record<Restriction['type'], string>> = {
+  ALLERGY_SEVERE: 'a severe allergy',
+  ALLERGY_MILD: 'a mild allergy',
+  INTOLERANCE: 'an intolerance',
+};
+
+export const blockedAllergens = (
+  checkedAgainst: readonly string[],
+  restrictions: readonly Restriction[],
+): Record<string, string> =>
+  Object.fromEntries(
+    checkedAgainst.map((code) => {
+      const kinds = restrictions
+        .filter((r) => r.code === `allergen:${code}`)
+        .map((r) => ALLERGEN_KINDS[r.type]);
+      const kind = Object.values(ALLERGEN_KINDS).find((k) => kinds.includes(k));
+      return [code, `${allergenWord(code)}, ${kind ?? 'restricted'} for this client`];
+    }),
+  );
+
 export const planDeckView = ({
   detail,
   plan: p,
@@ -195,6 +252,7 @@ export const planDeckView = ({
   const t = p.plan.targets;
   const e = macroEnergyShares(t);
   const live = p.plan.status === 'PUBLISHED';
+  const editable = p.plan.status === 'DRAFT' || p.plan.status === 'NEEDS_REVIEW';
   const restrictions = detail.dietaryProfile?.restrictions ?? [];
   const severe = restrictions.filter((r) => r.type === 'ALLERGY_SEVERE');
   const mild = restrictions.filter((r) => r.type === 'ALLERGY_MILD' || r.type === 'INTOLERANCE');
@@ -202,7 +260,10 @@ export const planDeckView = ({
     ['RELIGIOUS', 'ETHICAL', 'MEDICAL', 'DISLIKE'].includes(r.type),
   );
   const conflicts = drift.allergens.conflicts;
-  const failedOptions = new Set(conflicts.map((c) => `${c.mealIndex}.${c.day}`)).size;
+  const blocked = blockedAllergens(drift.allergens.checkedAgainst, restrictions);
+  const failedOptions = new Set(
+    [...conflicts, ...drift.ruleConflicts].map((c) => `${c.mealIndex}.${c.day}`),
+  ).size;
   const tol = drift.kcalTolerancePct;
   const from = p.plan.status === 'DRAFT' && diff !== null ? diff.live : null;
   const changes = from === null || diff === null ? [] : diff.entries;
@@ -220,6 +281,7 @@ export const planDeckView = ({
       const letter = LETTERS[at] ?? String(n);
       const bad = conflicts.filter((c) => c.mealIndex === m.mealIndex && c.day === n);
       const allergen = bad[0] === undefined ? null : allergenWord(bad[0].allergen);
+      const broken = drift.ruleConflicts.filter((c) => c.mealIndex === m.mealIndex && c.day === n);
       const kcal = thousands.format(d.kcal);
       const target = d.aboutKcal === null ? null : thousands.format(d.aboutKcal);
       const figure = target === null ? kcal : `${kcal} of about ${target}`;
@@ -229,24 +291,28 @@ export const planDeckView = ({
       const mark =
         allergen !== null
           ? { tone: 'allergy' as const, text: 'allergy' }
-          : d.inRange
-            ? { tone: 'in' as const, text: 'in range' }
-            : macrosOff
-              ? { tone: 'off' as const, text: 'macros off' }
-              : d.offPct !== null
-                ? { tone: 'off' as const, text: signedPct(d.offPct) }
-                : null;
+          : broken.length > 0
+            ? { tone: 'allergy' as const, text: RULE_MARK }
+            : d.inRange
+              ? { tone: 'in' as const, text: 'in range' }
+              : macrosOff
+                ? { tone: 'off' as const, text: 'macros off' }
+                : d.offPct !== null
+                  ? { tone: 'off' as const, text: signedPct(d.offPct) }
+                  : null;
       // `offPct` is null when the plan has no generation to check against: say so, never "out of range" (ADR-0001).
       const state =
         allergen !== null
           ? 'contains an allergen'
-          : d.inRange
-            ? 'in range'
-            : d.offPct === null
-              ? 'not checked against its range'
-              : macrosOff
-                ? 'calories in range, macros out of range'
-                : 'out of range';
+          : broken.length > 0
+            ? RULE_STATE
+            : d.inRange
+              ? 'in range'
+              : d.offPct === null
+                ? 'not checked against its range'
+                : macrosOff
+                  ? 'calories in range, macros out of range'
+                  : 'out of range';
       const optionChanges = changes.filter((c) => c.mealIndex === m.mealIndex && c.option === n);
       const changeOf = (i: PlanItem): PlanDeckFood['change'] => {
         // The server keys an entry on meal, slot, option and food: match slot and food, and skip a food held twice
@@ -258,11 +324,12 @@ export const planDeckView = ({
         const c = optionChanges.find(same);
         if (c === undefined) return null;
         if (c.kind === 'added') return { kind: 'new' };
-        return c.fromGrams === undefined ? null : { kind: 'was', was: grams(c.fromGrams) };
+        const was = amountBefore(c);
+        return was === null ? null : { kind: 'was', was };
       };
       const foods = items.map((i) => ({
         key: i.id,
-        amount: grams(i.portionGrams),
+        amount: amountText(i.foodName, i.amount, i.unit),
         name: capital(i.foodName),
         change: changeOf(i),
       }));
@@ -270,7 +337,7 @@ export const planDeckView = ({
         .filter((c) => c.kind === 'removed')
         .map((c) => ({
           key: c.foodId,
-          amount: c.fromGrams === undefined ? '' : grams(c.fromGrams),
+          amount: amountBefore(c) ?? '',
           name: capital(c.foodName),
         }));
       const changeWords = [
@@ -287,7 +354,12 @@ export const planDeckView = ({
         letter,
         foods,
         removed,
-        sub: allergen === null ? null : `Contains ${allergen}. Replace it before you publish.`,
+        sub:
+          allergen !== null
+            ? `Contains ${allergen}. Replace it before you publish.`
+            : broken.length > 0
+              ? ruleSub(broken)
+              : null,
         kcal,
         target,
         seg: {
@@ -295,6 +367,7 @@ export const planDeckView = ({
           alert: mark === null || mark.tone === 'in' ? null : mark.tone === 'off' ? 'over' : 'flag',
         },
         mark,
+        rangeWords: state,
         changes: changeWords.length === 0 ? null : `${changeWords.join('. ')}.`,
         label: `${name}, option ${letter}: ${items.map(foodText).join(', ')}. ${figure} kilocalories, ${state}${changed === 0 || from === null ? '' : `. ${plural(changed, 'change')} from version ${from.version}`}`,
         sheet: {
@@ -304,33 +377,77 @@ export const planDeckView = ({
               ? null
               : `This meal should come to about ${thousands.format(m.about)} kcal, give or take ${tol}%.${live ? ' A live plan cannot be edited. To change it, use Edit in the classic editor in the More menu.' : ''}`,
           rows: items.map((i) => {
-            const hit = bad.find((c) => c.itemId === i.id);
+            const hit = bad.find((c) => c.itemId === i.id && c.foodId === i.foodId);
+            const breaks = broken.filter((c) => c.itemId === i.id && c.foodId === i.foodId);
             return {
               id: i.id,
               name: capital(i.foodName),
-              kcal: `${thousands.format(i.macros.kcal)} kcal`,
-              amount: grams(i.portionGrams),
+              kcal: i.macros.kcal,
+              amount: i.amount,
+              unit: i.unit,
               allergen:
                 hit === undefined
-                  ? null
-                  : `Contains ${allergenWord(hit.allergen)}, a severe allergy for this client.`,
+                  ? (foodRuleSentences(breaks)[0] ?? null)
+                  : `Contains ${blocked[hit.allergen] ?? allergenWord(hit.allergen)}.`,
             };
           }),
           total: d.inRange
-            ? { tone: 'in', text: 'In range', kcal }
+            ? { tone: 'in', text: 'In range', kcal: d.kcal }
             : d.offPct === null
-              ? { tone: 'none', text: 'Not checked', kcal }
+              ? { tone: 'none', text: 'Not checked', kcal: d.kcal }
               : macrosOff
-                ? { tone: 'off', text: 'Macros out of range', kcal }
+                ? { tone: 'off', text: 'Macros out of range', kcal: d.kcal }
                 : {
                     tone: 'off',
                     text: `${d.offPct > 0 ? 'Over' : 'Under'} by ${Math.abs(Math.round(d.offPct))}%`,
-                    kcal,
+                    kcal: d.kcal,
                   },
+          edit: editable
+            ? {
+                mealIndex: m.mealIndex,
+                mealSlot: m.slot,
+                option: n,
+                letter,
+                only: optionNos.length < 2,
+                blocked,
+              }
+            : null,
         },
       };
     });
-    return { key: String(m.mealIndex), name, options };
+    const about = m.about === null ? null : thousands.format(m.about);
+    const aim =
+      about === null ? '' : `${name} should come to about ${about} kcal, give or take ${tol}%.`;
+    const next = Math.max(0, ...optionNos) + 1;
+    const letter = options.length < MOST_OPTIONS ? LETTERS[options.length] : undefined;
+    return {
+      key: String(m.mealIndex),
+      name,
+      aimKcal: about,
+      options,
+      add:
+        !editable || letter === undefined
+          ? null
+          : {
+              key: `${m.mealIndex}.${next}`,
+              letter,
+              hint: `${aim} Either way the option is checked against the client's allergies and rules.`.trim(),
+              sheet: {
+                title: `${name}, option ${letter}`,
+                hint: `Add foods and set the amounts. ${aim}`.trim(),
+                rows: [],
+                total: { tone: 'none', text: 'Not checked', kcal: 0 },
+                edit: {
+                  mealIndex: m.mealIndex,
+                  mealSlot: m.slot,
+                  option: next,
+                  letter,
+                  only: options.length === 0,
+                  blocked,
+                },
+              },
+            },
+    };
   });
 
   const inConflict = [...new Set(conflicts.map((c) => allergenWord(c.allergen)))];
@@ -364,7 +481,6 @@ export const planDeckView = ({
     fibreG: t.fiberG,
     barName: `Share of the day's energy: protein ${e.protein.pct} percent, carbohydrate ${e.carbs.pct} percent, fat ${e.fat.pct} percent`,
     line,
-    pdf: live,
     light:
       p.plan.status === 'NEEDS_REVIEW'
         ? ('flag' as const)
@@ -409,7 +525,7 @@ export const planDeckView = ({
 
 /** What a generate request answered, as the state it puts the page in (6; O346 item 10). */
 export type GenerateOutcome =
-  | { kind: 'gate' }
+  | { kind: 'gate'; line: string }
   | { kind: 'failed' }
   | { kind: 'nogoal' }
   | { kind: 'refused'; line: string; retry: boolean };
@@ -430,8 +546,22 @@ const missingOf = (detail: string | undefined): string[] => {
   }
 };
 
-/** A request the browser could not send or finish (fetch rejects with a TypeError). */
-export const isNetworkError = (error: unknown): boolean => error instanceof TypeError;
+const GATE_REASONS = [
+  ['UNDER_16', 'under 16'],
+  ['MEDICAL_RESTRICTION', 'with a medical restriction'],
+  ['PREGNANCY', 'who is pregnant'],
+] as const;
+
+const gateLine = (detail = ''): string => {
+  const codes = detail.split(', ');
+  const why = GATE_REASONS.filter(([code]) => codes.includes(code)).map(([, words]) => words);
+  const who = why.length === 0 ? 'this client' : `a client ${why.join(' ')}`;
+  return `A plan is not built by itself for ${who}. Your reason is kept in the audit log.`;
+};
+
+/** A request the browser could not send or finish (fetch rejects with a TypeError), or one past its time limit. */
+export const isNetworkError = (error: unknown): boolean =>
+  error instanceof TypeError || isTimeout(error);
 
 export const generateOutcome = (error: unknown): GenerateOutcome => {
   if (!(error instanceof ApiError))
@@ -446,7 +576,7 @@ export const generateOutcome = (error: unknown): GenerateOutcome => {
     };
   switch (error.code) {
     case 'BLOCKED_REQUIRES_OVERRIDE':
-      return { kind: 'gate' };
+      return { kind: 'gate', line: gateLine(error.detail) };
     case 'SOLVER_FAILED':
       return { kind: 'failed' };
     case 'NO_ACTIVE_GOAL':
@@ -471,7 +601,8 @@ export const generateOutcome = (error: unknown): GenerateOutcome => {
 type Read<T> = { data: T | undefined; isError: boolean; error?: unknown; isFetching?: boolean };
 
 /** Why a read failed, for the error note's line (6, Error) and the log. */
-export type ReadFailure = 'offline' | 'missing' | 'denied' | 'server' | 'mismatch' | 'bug';
+export type ReadFailure =
+  'offline' | 'missing' | 'denied' | 'server' | 'mismatch' | 'bug' | 'again';
 
 const failureOf = (error: unknown): ReadFailure =>
   error instanceof ApiError
@@ -491,6 +622,7 @@ export const READ_FAILURE_LINE: Readonly<Record<ReadFailure, string>> = {
   server: 'The server could not send the plan. Nothing was changed. Try again in a moment.',
   mismatch: "The plan and its checks didn't match. Nothing was changed. Try again.",
   bug: 'Something went wrong on this screen. Nothing was changed. Try again.',
+  again: "The plan and its checks couldn't be read again. Saved changes are kept. Try again.",
 };
 
 /** Whether the drift answers for exactly this version and every option its items hold. */
@@ -527,11 +659,16 @@ export const planDeckState = (s: {
   generating: boolean;
   generateError: unknown;
 }): PlanDeckState => {
-  const fail = (q: Read<unknown>) => ({
-    kind: 'error' as const,
-    failure: failureOf(q.error),
-    cause: q.error,
-  });
+  const fail = (q: Read<unknown>) => {
+    const failure = failureOf(q.error);
+    const gone = failure === 'missing' || failure === 'denied';
+    return {
+      kind: 'error' as const,
+      failure:
+        s.planId === null || s.plan.data === undefined || gone ? failure : ('again' as const),
+      cause: q.error,
+    };
+  };
   if (s.detail.isError) return fail(s.detail);
   if (s.detail.data === undefined) return { kind: 'loading' };
   // A generate is out or its new draft is still being read: never a stale plan or "No plan" in between.

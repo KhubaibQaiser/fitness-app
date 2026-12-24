@@ -3,7 +3,7 @@ import { type Context } from 'hono';
 /** One failing field of a validation problem (RFC 9457 section 3, an extension member). */
 export type ProblemFieldError = { pointer: string; detail: string };
 
-type ProblemStatus = 400 | 401 | 403 | 404 | 409 | 410 | 415 | 422 | 429 | 500 | 503;
+type ProblemStatus = 400 | 401 | 403 | 404 | 409 | 410 | 413 | 415 | 422 | 429 | 500 | 503;
 
 /**
  * RFC 9457-shaped error. Handlers THROW this; the app-level onError maps it

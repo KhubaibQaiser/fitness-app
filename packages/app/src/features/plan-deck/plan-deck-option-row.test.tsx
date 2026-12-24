@@ -17,13 +17,15 @@ const option = (over: Partial<PlanDeckOption> = {}): PlanDeckOption => ({
   target: '473',
   seg: { name: 'Option A, in range', alert: null },
   mark: { tone: 'in', text: 'in range' },
+  rangeWords: 'in range',
   label: 'Breakfast, option A: 100 g eggs. 1,404 of about 473 kilocalories, in range',
   changes: null,
   sheet: {
     title: 'Breakfast, option A',
     hint: null,
     rows: [],
-    total: { tone: 'in', text: 'In range', kcal: '1,404' },
+    total: { tone: 'in', text: 'In range', kcal: 1404 },
+    edit: null,
   },
   ...over,
 });
