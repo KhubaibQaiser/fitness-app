@@ -58,7 +58,7 @@ Measured at 390x844, the default state ("Demo Coach", no photo, phone not set):
 
 | Part                      | x     | y    | Width   | Height | Notes                                                                     |
 | ------------------------- | ----- | ---- | ------- | ------ | ------------------------------------------------------------------------- |
-| Column                    | 16    | 12   | 358     | 832    | content 1403 tall; on web the scroller spans 0 to 390 (section 4)         |
+| Column                    | 16    | 12   | 358     | 832    | content 1403 tall; on web the scroller starts at 0, 0 (section 4)         |
 | Head                      | 16    | 12   | 358     | 52     | `min-height: 52px`, `padding-bottom: 12px`                                |
 | Title "Account"           | 16    | 18   | 94.1    | 28     | 24/28 display 650, `−.02em`, `ink-sky`                                    |
 | Pane                      | 16    | 64   | 358     | 1255   | straight under the head                                                   |
@@ -108,7 +108,7 @@ Measured at 1440x1000:
 
 | Part                     | x                     | y               | Width                | Height  | Notes                                                                                                                          |
 | ------------------------ | --------------------- | --------------- | -------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Column                   | 144                   | 24              | 680                  | 976     | content 1331 tall; on web the scroller spans 0 to 1440 (section 4)                                                             |
+| Column                   | 144                   | 24              | 680                  | 976     | content 1331 tall; on web the scroller starts at 0, 0 (section 4)                                                              |
 | Head                     | 144                   | 24              | 680                  | 64      |                                                                                                                                |
 | Title                    | 144                   | 38              | 125.5                | 36      | 32/36                                                                                                                          |
 | Pane                     | 144                   | 100             | 680                  | 1231    | 12 below the head                                                                                                              |
@@ -149,7 +149,7 @@ Back to front: sky (0, with the veil and grain inside it); the app (1): the colu
 ## 4. Scrolling
 
 - The whole column scrolls; the title scrolls away; nothing pins.
-- **Web (owner, 2026-12-24):** the scroller reaches both edges of the screen and pads its content back by the same amount, so the pane's shadow fades out instead of stopping at a line beside the pane. The content stays where it was. The native screen is not changed.
+- **Web (owner, 2026-12-24):** the scroller reaches the top and both side edges of the screen and pads its content back by the same amounts (12 under the safe area, 24 on desktop, at the top), so the pane's shadow is not cut in a line beside the pane or across the top. At rest the content stays where it was; scrolled, it runs up to the top edge of the screen. The native screen is not changed.
 - The bottom stays clear of the dock: the scroller's bottom padding is `safe-b + 96px` on the phone, 24 on desktop.
 - The pane is never windowed: it holds at most six wells.
 
