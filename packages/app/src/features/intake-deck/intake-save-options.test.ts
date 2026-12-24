@@ -199,7 +199,7 @@ describe('a draft that was saved, but whose answer was lost', () => {
 
   const visit = (drafts: IntakeDraft[]) => {
     const sent: string[] = [];
-    const server = { posts: [502, 409], list: 200 };
+    const server = { posts: [502, 409], list: 200, gone: '' };
     vi.stubGlobal('fetch', (url: string, init: { method?: string }) => {
       const method = init.method ?? 'GET';
       sent.push(`${method} ${url}`);
@@ -212,8 +212,12 @@ describe('a draft that was saved, but whose answer was lost', () => {
       if (method === 'DELETE') return Promise.resolve(new Response(null, { status: 204 }));
       if (url === '/v1/intake-drafts')
         return Promise.resolve(Response.json({ items: drafts }, { status: server.list }));
-      const found = drafts.find((d) => url.endsWith(d.id));
-      return Promise.resolve(Response.json(found ?? {}, { status: found ? 200 : 404 }));
+      const found = drafts.find((d) => url.endsWith(d.id) && d.id !== server.gone);
+      return Promise.resolve(
+        Response.json(found ?? { status: 404, code: 'NOT_FOUND', title: 'x' }, {
+          status: found ? 200 : 404,
+        }),
+      );
     });
     configureApiClient({ baseUrl: '', getAccessToken: () => null });
     const queryClient = new QueryClient();
@@ -248,6 +252,14 @@ describe('a draft that was saved, but whose answer was lost', () => {
       'GET /v1/intake-drafts/d4',
       'PUT /v1/intake-drafts/d4',
     ]);
+  });
+
+  it('is found behind one that was deleted meanwhile', async () => {
+    const { draft, save, server } = visit([draftOf('d3'), draftOf('d4')]);
+    await expect(save(NAMED)).rejects.toMatchObject({ status: 502 });
+    server.gone = 'd3';
+    await save(NAMED);
+    expect(draft.id).toBe('d4');
   });
 
   it('is found and deleted when the coach discards it', async () => {

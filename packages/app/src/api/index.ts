@@ -362,8 +362,12 @@ export const findSavedDraft = async (
   const { items } = await api.intakeDrafts.list(signal);
   for (const item of items) {
     if (item.step !== step || (item.clientName ?? '') !== name) continue;
-    const draft = await api.intakeDrafts.get(item.id, signal);
-    if (hashKey([draft.data]) === hashKey([data])) return draft;
+    try {
+      const draft = await api.intakeDrafts.get(item.id, signal);
+      if (hashKey([draft.data]) === hashKey([data])) return draft;
+    } catch (error) {
+      if (!(error instanceof ApiError && error.code === 'NOT_FOUND')) throw error;
+    }
   }
   return null;
 };

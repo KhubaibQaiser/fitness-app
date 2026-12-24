@@ -43,6 +43,7 @@ const doneRow = (id: string, over: Record<string, unknown>): Row => ({
 let rows: Row[] = [];
 let sent: Record<string, unknown>[] = [];
 let lists = 0;
+let listFails = false;
 let answers: (() => Response)[] = [];
 let held: Promise<void> | undefined;
 let asked: string[] = [];
@@ -73,6 +74,7 @@ const server = (url: string, init?: RequestInit) => {
   }
   if (url.endsWith('/v1/clients/c1/check-ins')) {
     lists += 1;
+    if (listFails) return problem(500, 'INTERNAL', 'x')();
     return json({ items: rows });
   }
   if (url.endsWith('/v1/check-ins/due')) return json({ items: [] });
@@ -127,6 +129,7 @@ beforeEach(async () => {
   rows = [dueRow('week-1', '2026-12-21')];
   sent = [];
   answers = [];
+  listFails = false;
   held = undefined;
   asked = [];
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -230,42 +233,99 @@ describe('the check-in form and the check-in it completes (O543)', () => {
   });
 });
 
-describe('a check-in saved while none was due on screen', () => {
+describe('a check-in sent while none was due on screen', () => {
   const saved = problem(409, 'ALREADY_SAVED', 'This was already saved');
-  const saveTwice = async () => {
-    rows = [];
+  const MAY_BE_SAVED = {
+    title: 'Something went wrong on the server.',
+    sentence: 'The check-in may be saved.',
+  };
+  const week0 = doneRow('week-0', {
+    scheduledFor: '2026-12-14',
+    completedAt: '2026-12-14T09:00:00Z',
+  });
+  const week1 = (over = {}) =>
+    doneRow('week-1', { completedAt: '2026-12-21T09:00:00Z', weightKg: 84.2, ...over });
+  const week2 = dueRow('week-2', '2026-12-28');
+  const ids = () => sent.map((b) => b.checkInId);
+  const press = async () => {
+    save();
+    await until(() => expect(screen.form.phase).toBe('idle'));
+  };
+
+  beforeEach(async () => {
+    rows = [week0];
     await readAgain();
     await until(() => expect(screen.around.due).toBeNull());
     fillIn();
     answers = [lost, saved];
-    save();
-    await failed();
-  };
+    await press();
+    expect(ids()).toEqual([undefined]);
+  });
 
-  it('opens the one it completed', async () => {
-    await saveTwice();
-    rows = [
-      doneRow('week-0', { scheduledFor: '2026-12-14', completedAt: '2026-12-14T09:00:00Z' }),
-      doneRow('week-1', { completedAt: '2026-12-21T09:00:00Z' }),
-      dueRow('week-2', '2026-12-28'),
-    ];
+  it('opens the one it completed on the next press, and sends nothing more', async () => {
+    rows = [week0, week1(), week2];
     save();
     await until(() => expect(screen.mode).toBe('done'));
     expect(screen.row?.id).toBe('week-1');
-    expect(sent.map((b) => b.checkInId)).toEqual([undefined, undefined]);
+    expect(ids()).toEqual([undefined]);
   });
 
-  it('says that it may be saved when the newest one holds something else', async () => {
-    await saveTwice();
-    rows = [doneRow('week-1', { weightKg: 90, completedAt: '2026-12-21T09:00:00Z' })];
-    save();
-    await until(() => expect(screen.form.phase).toBe('idle'));
-    expect(sent).toHaveLength(2);
-    expect(screen.form.failure).toEqual({
-      title: 'Something went wrong on the server.',
-      sentence: 'The check-in may be saved.',
-    });
+  it('is not taken for the week before, which holds the same', async () => {
+    await press();
+    expect(ids()).toEqual([undefined, undefined]);
     expect(screen.mode).toBe('form');
+    expect(screen.form.failure).toEqual(MAY_BE_SAVED);
+  });
+
+  it('is sent again as it was when the list now shows another one due', async () => {
+    rows = [week1({ weightKg: 90 }), week2];
+    await readAgain();
+    await until(() => expect(screen.around.due?.id).toBe('week-2'));
+    await press();
+    expect(ids()).toEqual([undefined, undefined]);
+    expect(screen.form.failure).toEqual(MAY_BE_SAVED);
+  });
+
+  it('is not sent a third time when the newest one holds something else', async () => {
+    rows = [week1({ weightKg: 90 }), week2];
+    await press();
+    await press();
+    expect(ids()).toEqual([undefined, undefined]);
+    expect(screen.form.failure).toEqual(MAY_BE_SAVED);
+    expect(screen.mode).toBe('form');
+
+    rows = [week1(), week2];
+    save();
+    await until(() => expect(screen.mode).toBe('done'));
+    expect(ids()).toHaveLength(2);
+  });
+
+  it('is not sent again while the check-ins do not load', async () => {
+    listFails = true;
+    await press();
+    await press();
+    expect(ids()).toEqual([undefined]);
+    expect(screen.form.failure?.sentence).toBe('The check-in may be saved.');
+  });
+
+  it('is still the same save after an answer was changed and put back', async () => {
+    rows = [week1(), week2];
+    await readAgain();
+    act(() => screen.form.edit('weight', '84.3'));
+    act(() => screen.form.edit('weight', '84.2'));
+    save();
+    await until(() => expect(screen.mode).toBe('done'));
+    expect(ids()).toEqual([undefined]);
+  });
+
+  it('is forgotten when the form is discarded', async () => {
+    rows = [week1(), week2];
+    act(() => screen.discard());
+    await until(() => expect(screen.around.due?.id).toBe('week-2'));
+    fillIn();
+    answers = [completed];
+    await press();
+    expect(ids()).toEqual([undefined, 'week-2']);
   });
 });
 
