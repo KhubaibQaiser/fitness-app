@@ -363,6 +363,28 @@ export const GD_TYPE_ROLES = {
     tracking: same(-0.02),
     growth: 'reading',
   },
+  smallInitials: {
+    face: 'display',
+    weight: 650,
+    metric: same(m1(11)),
+    tracking: same(0.02),
+    growth: 'control',
+  },
+  toastText: {
+    face: 'ui',
+    weight: 500,
+    weightAlt: 650,
+    metric: same(m(15, 20)),
+    tracking: same(0),
+    growth: 'reading',
+  },
+  toastDetail: {
+    face: 'ui',
+    weight: 400,
+    metric: same(m(13, 18)),
+    tracking: same(0),
+    growth: 'reading',
+  },
 } as const satisfies Record<string, GdRoleSpec>;
 
 export type GdTypeRole = keyof typeof GD_TYPE_ROLES;

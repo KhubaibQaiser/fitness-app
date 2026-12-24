@@ -32,7 +32,7 @@ it('asks for an empty intake from "New client" in the palette (O522)', () => {
   Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
   const seen: { palette?: ReturnType<typeof useCommandPalette>; asked: number } = { asked: 0 };
   const Palette = () => {
-    seen.palette = useCommandPalette(() => undefined);
+    seen.palette = useCommandPalette(true, () => undefined);
     seen.asked = useNewIntakeAsked();
     return null;
   };

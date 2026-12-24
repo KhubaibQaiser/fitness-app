@@ -12,6 +12,7 @@ export type GdSheetProps = {
   closeName?: string | undefined;
   /** A line under the title that describes it. */
   hint?: string | undefined;
+  wide?: boolean;
   /** The first field, which takes focus 60 ms after opening. */
   initialFocus?: RefObject<{ focus: () => void } | null>;
   /** Where focus goes on close when the control that opened the sheet has left the page (the screen's primary control). */

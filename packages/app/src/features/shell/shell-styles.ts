@@ -118,8 +118,6 @@ export const SHELL_CSS = [
   '.gymos-skip-link{position:absolute;inset-inline-start:10px;top:-200px;z-index:1000;display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--borderControlStrong);border-radius:8px;background:var(--bgRaised);box-shadow:0 24px 48px rgba(0,0,0,0.24);color:var(--fgPrimary);font-weight:600;text-decoration:none}',
   '.gymos-skip-link:focus{top:10px}',
   '.gymos-skip-link:focus-visible{outline:2px solid var(--focusRing);outline-offset:2px}',
-  // The palette's field sits flush with the dialog's clipped top edge, so its ring goes inside (N9).
-  '.gymos-palette-input:focus-visible{outline:2px solid var(--focusRing);outline-offset:-2px}',
   '[dir="rtl"]{--gymos-vt-dir:-1}',
   '::view-transition{pointer-events:none}',
   '@keyframes gymos-vt-out{to{opacity:0}}',

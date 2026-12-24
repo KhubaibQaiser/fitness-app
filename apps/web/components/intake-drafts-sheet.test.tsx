@@ -187,9 +187,10 @@ describe('the Continue row on Clients (design 5.19)', () => {
     await press('Sara Ahmed');
     await closed();
     expect(push).not.toHaveBeenCalled();
-    expect(warn.mock.calls[0]?.[0]).toBe(
-      'This draft is no longer here. It was discarded, or it is more than 30 days old.',
-    );
+    expect(warn.mock.calls[0]?.[0]).toEqual({
+      title: 'This draft is no longer here.',
+      detail: 'It was discarded, or it is more than 30 days old.',
+    });
     expect(document.activeElement).toBe(button('New client'));
     await press('New client');
     expect(document.querySelectorAll('.dr')).toHaveLength(1);
