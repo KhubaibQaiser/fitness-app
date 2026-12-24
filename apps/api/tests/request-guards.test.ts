@@ -33,6 +33,11 @@ let db: Db;
 let first = '';
 let second = '';
 
+const lineOf = (calls: unknown[][]): unknown => {
+  expect(calls).toHaveLength(1);
+  return JSON.parse(String(calls[0]?.[0]));
+};
+
 const signIn = async (email: string): Promise<string> => {
   const res = await app.request('/v1/auth/login', {
     method: 'POST',
@@ -96,17 +101,86 @@ describe('the log of a failed query', () => {
     await db.execute(
       sql`create trigger refuse before insert on clients for each row execute function refuse_client()`,
     );
+    await db.execute(sql`
+      create function refuse_client_session() returns trigger language plpgsql as
+      $$ begin raise exception 'refused'; end $$
+    `);
     const sent = { name: 'Zubaida Testwala', sex: 'F', email: 'zubaida@example.com' };
     const res = await createClient(first, sent);
     await db.execute(sql`drop trigger refuse on clients`);
 
     expect(res.status).toBe(500);
+    expect(lineOf(lines.mock.calls)).toMatchObject({
+      source: 'request',
+      requestId: res.headers.get('x-request-id'),
+      method: 'POST',
+      route: '/v1/clients',
+      status: 500,
+      errors: [
+        {
+          name: 'DrizzleQueryError',
+          query: expect.stringContaining('insert into "clients"') as string,
+        },
+        { code: 'P0001' },
+      ],
+    });
     const logged = inspect(lines.mock.calls, { depth: Infinity, showHidden: true });
     expect(logged).toContain(res.headers.get('x-request-id'));
     expect(logged).toContain('P0001');
-    expect(logged).toContain('insert into "clients"');
     expect(logged).not.toContain(sent.name);
     expect(logged).not.toContain(sent.email);
+  });
+
+  it('names the route by its pattern, not by the id in the address', async () => {
+    const created = await createClient(first, { name: 'Zubaida Testwala', sex: 'F' });
+    const { id } = (await created.json()) as { id: string };
+    const lines = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await db.execute(
+      sql`create trigger refuse before update on clients for each row execute function refuse_client()`,
+    );
+    const res = await app.request(`/v1/clients/${id}`, {
+      method: 'PATCH',
+      headers: { ...JSON_TYPE, authorization: `Bearer ${first}` },
+      body: JSON.stringify({ name: 'Zubaida Testwala' }),
+    });
+    await db.execute(sql`drop trigger refuse on clients`);
+
+    expect(res.status).toBe(500);
+    expect(lineOf(lines.mock.calls)).toMatchObject({
+      method: 'PATCH',
+      route: '/v1/clients/:clientId',
+    });
+    expect(JSON.stringify(lines.mock.calls)).not.toContain(id);
+  });
+
+  it('names the route of an endpoint registered before the sign-in check', async () => {
+    const lines = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await db.execute(
+      sql`create trigger refuse before insert on sessions for each row execute function refuse_client_session()`,
+    );
+    const res = await app.request('/v1/auth/login', {
+      method: 'POST',
+      headers: JSON_TYPE,
+      body: JSON.stringify({ email: 'coach@pilot.local', password: PASSWORD }),
+    });
+    await db.execute(sql`drop trigger refuse on sessions`);
+
+    expect(res.status).toBe(500);
+    expect(lineOf(lines.mock.calls)).toMatchObject({ route: '/v1/auth/login' });
+  });
+
+  it.each([
+    ['/v1/me', '/v1/me'],
+    [`/v1/clients/${randomUUID()}`, '/v1/clients/:clientId'],
+    ['/v1/nothing-here', '/v1/*'],
+  ])('names the route when the sign-in lookup fails on %s', async (address, route) => {
+    const lines = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await db.execute(sql`alter table sessions rename to sessions_gone`);
+    const res = await app.request(address, { headers: { authorization: `Bearer ${first}` } });
+    await db.execute(sql`alter table sessions_gone rename to sessions`);
+
+    expect(res.status).toBe(500);
+    expect(lineOf(lines.mock.calls)).toMatchObject({ method: 'GET', route, status: 500 });
   });
 });
 
