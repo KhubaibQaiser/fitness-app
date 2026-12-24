@@ -21,7 +21,7 @@ import {
 import { hasMedicalFlags } from '@gymos/db/schema';
 import { notify } from '../notifications';
 import { writeAudit } from '../shared/audit';
-import { notBeforeLatestOn, zoneForClient } from './date-limits';
+import { measuredAtForClient, zoneForClient } from './date-limits';
 import { outletDayOf } from './outlet-day';
 import { recordVitals, type RecordVitalsInput } from './vitals';
 
@@ -233,6 +233,16 @@ type Completed = {
   vitalsId: string;
 };
 
+const nextDueId = async (tx: Tx, clientId: string): Promise<string | undefined> => {
+  const [next] = await tx
+    .select({ id: s.checkIns.id })
+    .from(s.checkIns)
+    .where(and(eq(s.checkIns.clientId, clientId), eq(s.checkIns.status, 'DUE')))
+    .orderBy(s.checkIns.scheduledFor)
+    .limit(1);
+  return next?.id;
+};
+
 export const completeCheckIn = async (
   db: Db,
   principal: { userId: string; coachId: string; outletId: string },
@@ -243,44 +253,41 @@ export const completeCheckIn = async (
     const [client] = await tx.select().from(s.clients).where(eq(s.clients.id, clientId)).limit(1);
     if (!client) return err({ code: 'CLIENT_NOT_FOUND' });
 
-    const [due] = await tx
-      .select()
-      .from(s.checkIns)
-      .where(
-        and(
-          eq(s.checkIns.clientId, clientId),
-          input.checkInId === undefined
-            ? eq(s.checkIns.status, 'DUE')
-            : eq(s.checkIns.id, input.checkInId),
-        ),
-      )
-      .orderBy(s.checkIns.scheduledFor)
-      .limit(1)
-      .for('update');
-    if (!due) return err({ code: input.checkInId === undefined ? 'NO_DUE_CHECKIN' : 'NOT_FOUND' });
-    if (due.status === 'COMPLETED') return err({ code: 'CHECKIN_ALREADY_COMPLETED' });
-    if (due.status !== 'DUE') return err({ code: 'NO_DUE_CHECKIN' });
+    const checkInId = input.checkInId ?? (await nextDueId(tx, clientId));
+    if (checkInId === undefined) return err({ code: 'NO_DUE_CHECKIN' });
 
     const [goal] = await tx
       .select()
       .from(s.clientGoals)
-      .where(and(eq(s.clientGoals.id, due.goalId), eq(s.clientGoals.status, 'ACTIVE')))
-      .limit(1);
-    if (!goal) return err({ code: 'NO_ACTIVE_GOAL' });
+      .where(and(eq(s.clientGoals.clientId, clientId), eq(s.clientGoals.status, 'ACTIVE')))
+      .limit(1)
+      .for('no key update');
+
+    const [due] = await tx
+      .select()
+      .from(s.checkIns)
+      .where(and(eq(s.checkIns.clientId, clientId), eq(s.checkIns.id, checkInId)))
+      .limit(1)
+      .for('update');
+    if (!due) return err({ code: 'NOT_FOUND' });
+    if (due.status === 'COMPLETED' && input.checkInId !== undefined)
+      return err({ code: 'CHECKIN_ALREADY_COMPLETED' });
+    if (due.status !== 'DUE') return err({ code: 'NO_DUE_CHECKIN' });
+
+    if (goal?.id !== due.goalId) return err({ code: 'NO_ACTIVE_GOAL' });
 
     // 1. Record the new vitals so they join the analysis window.
-    // Stamp at the check-in date, not wall-clock now — catch-up submissions
+    // Stamp a late one at the check-in date, not wall-clock now — catch-up submissions
     // would otherwise collapse onto one day and fail minSpanDays.
     const asOf = checkInAsOf(due.scheduledFor);
-    const zone = await zoneForClient(tx, clientId);
     const { id: vitalsId } = await recordVitals(tx, principal, clientId, {
       ...input.vitals,
       recordedAt:
-        input.vitals.recordedAt ??
-        (await notBeforeLatestOn(tx, clientId, { day: due.scheduledFor, zone }, asOf)),
+        input.vitals.recordedAt ?? (await measuredAtForClient(tx, clientId, due.scheduledFor)),
     });
 
     // 2. Assemble the adaptive-engine input.
+    const zone = await zoneForClient(tx, clientId);
     const history = await loadVitalSamples(tx, clientId);
     const completedCheckIns = [
       ...(await loadCompletedCheckIns(tx, clientId)),
@@ -439,7 +446,6 @@ export const updateAndRerunCheckIn = async (
       : [];
     const sameWeight =
       linked?.weightKg === Number(input.vitals.weightKg.toFixed(2)) ? linked : undefined;
-    const zone = await zoneForClient(tx, clientId);
     const vitals = {
       ...(Object.fromEntries(
         READINGS.map((key) => [
@@ -451,7 +457,7 @@ export const updateAndRerunCheckIn = async (
       recordedAt:
         input.vitals.recordedAt ??
         sameWeight?.recordedAt ??
-        (await notBeforeLatestOn(tx, clientId, { day: checkIn.scheduledFor, zone }, asOf)),
+        (await measuredAtForClient(tx, clientId, checkIn.scheduledFor)),
     };
     // The new row replaces the linked one, which stays as it was. Linking in the same
     // transaction keeps the check-in on a row that nothing replaces.
@@ -466,6 +472,7 @@ export const updateAndRerunCheckIn = async (
     await tx.update(s.checkIns).set({ vitalsId: row.id }).where(eq(s.checkIns.id, checkIn.id));
     const vitalsId = row.id;
 
+    const zone = await zoneForClient(tx, clientId);
     const history = await loadVitalSamples(tx, clientId);
     const completed = (await loadCompletedCheckIns(tx, clientId)).map((row) =>
       row.scheduledFor === checkIn.scheduledFor

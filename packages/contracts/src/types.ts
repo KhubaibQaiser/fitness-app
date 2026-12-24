@@ -575,7 +575,7 @@ export type ProgressEvent = ProgressCheckIn | ProgressVitals | ProgressPlanPubli
 
 /**
  * GET /v1/clients/{clientId}/progress (F7.4). Dates are YYYY-MM-DD in the client's outlet.
- * Events come oldest first; on one day, plan publishes, then vitals, then check-ins.
+ * Events come oldest first; on one day, plan publishes, then readings as measured and saved, then check-ins without one.
  */
 export type ProgressSeries = {
   /** Today in the client's outlet, for the Today rule and overdue check-ins. */

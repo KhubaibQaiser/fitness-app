@@ -1094,7 +1094,7 @@ export const progressResponse = z
     }),
     goal: progressGoal.nullable().openapi({ description: 'The active goal; null without one.' }),
     events: z.array(progressEventSchema).openapi({
-      description: `Oldest first; on one day, plan publishes, then vitals, then check-ins. Reads the newest ${PROGRESS_LIMIT} check-ins and the newest ${PROGRESS_LIMIT} vitals entries, and every plan version.`,
+      description: `Oldest first; on one day, plan publishes, then readings in the order they were measured and saved (a check-in stands where its own reading does), then check-ins without one. Reads the newest ${PROGRESS_LIMIT} check-ins and the newest ${PROGRESS_LIMIT} vitals entries, and every plan version.`,
     }),
   })
   .openapi('ProgressSeries', {

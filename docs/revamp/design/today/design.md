@@ -587,8 +587,8 @@ Keys are ignored while the sheet is open, on another screen, in a text field, or
 
 **Focus order** (the markup's order; nothing sets `tabindex`):
 
-- Phone: the four filter tabs; the tokens in the row's order, then "+N" (hidden and done tokens are skipped); the top card's turn button (the back's when turned), or, with nobody up, the empty note's "Show all N" or the hero's "Open Clients"; Skip; the primary; the four dock items. The week group and the cards themselves are not focusable.
-- Desktop: the four filter tabs; the rail rows in order (done rows are disabled and skipped); the empty note's or the hero's button when shown; Skip; the primary; the four dock items. The detail pane holds no control. The dock comes last in the order though it stands on the left edge. In the sidebar shell the sidebar comes first instead (2.5, O281).
+- Phone: the four filter tabs; the tokens in the row's order, then "+N" (hidden and done tokens are skipped); the top card's turn button (the back's when turned), or, with nobody up, the empty note's "Show all N" or the hero's "Open Clients"; Skip and the primary, only with a client up; the four dock items. The week group and the cards themselves are not focusable.
+- Desktop: the four filter tabs; the rail rows in order (done rows are disabled and skipped); the empty note's or the hero's button when shown; Skip and the primary, only with a client up; the four dock items. The detail pane holds no control. The dock comes last in the order though it stands on the left edge. In the sidebar shell the sidebar comes first instead (2.5, O281).
 - The sheet: its fields, Cancel, the primary; the screen behind is `inert`.
 
 ## 7. Accessibility names and announcements

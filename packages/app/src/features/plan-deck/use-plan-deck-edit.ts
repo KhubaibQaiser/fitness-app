@@ -37,7 +37,7 @@ type Target = {
 type Picking = { to: Target } & (
   { kind: 'add'; known: ReadonlySet<string> } | { kind: 'swap'; row: PlanDeckSheetRow }
 );
-type Renew = { planId: string; optionKey: string; error: string | null };
+type Renew = { planId: string; optionKey: string; error: string | null; lost: boolean };
 type Adding = {
   to: Target;
   foodId: string;
@@ -399,7 +399,8 @@ export const usePlanDeckEdit = ({
     refocus.current = 'new';
     edited();
     setNotice('');
-    setRenew({ planId: to.planId, optionKey: to.key, error: null });
+    const wasLost = renewing?.optionKey === to.key && renewing.lost;
+    setRenew({ planId: to.planId, optionKey: to.key, error: null, lost: false });
     try {
       await regenerate.mutateAsync({
         planId: to.planId,
@@ -416,9 +417,15 @@ export const usePlanDeckEdit = ({
       const failure = buildFailure(cause, meal, {
         no: 'Nothing was changed.',
         unsure: 'the meal may have changed. Check it before you try again.',
+        wasLost,
       });
       if (failure.kind === 'moved') return;
-      setRenew({ planId: to.planId, optionKey: to.key, error: failure.line });
+      setRenew({
+        planId: to.planId,
+        optionKey: to.key,
+        error: failure.line,
+        lost: failure.lost,
+      });
       if (failure.lost) reload();
     } finally {
       reshaping.current = false;

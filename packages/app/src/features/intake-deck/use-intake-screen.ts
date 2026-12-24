@@ -20,14 +20,16 @@ import { onGdPanelSettled } from '../../glass-deck/gd-panel-settled';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { formatRelativeTime } from '../../lib/format/dates';
 import { defaultCountryFrom, unitPrefsFrom } from '../../lib/unit-prefs';
+import { useUnitsChange } from '../../lib/use-units-change';
 import { useAppRouter } from '../shell/use-app-router';
-import { intakeFromDraft, intakeToDraft } from './intake-draft-data';
+import { intakeFromDraft, intakeInUnits, intakeToDraft } from './intake-draft-data';
 import { buildIntakeCalc } from './intake-preview';
 import { buildSafety } from './intake-safety';
 import { isDraftGone } from './intake-save-options';
 import {
   validateIntakeStep,
   withNameTooLong,
+  withoutMeasured,
   type IntakeErrors,
   type IntakeFieldId,
 } from './intake-validate';
@@ -84,12 +86,16 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     (me.data === undefined && me.isError) || (config.data === undefined && config.isError);
 
   const [draft, setDraft] = useState<IntakeValues | null>(null);
+  const [errors, setErrors] = useState<IntakeErrors>({});
+  useUnitsChange(isReady ? prefs : null, (from, to) => {
+    if (draft !== null) setDraft(intakeInUnits(draft, from, to));
+    setErrors(withoutMeasured);
+  });
   const isHidden = me.data === undefined || visit.isWaiting;
-  const values = isHidden || draft === null ? blankIntake(prefs.height) : draft;
+  const values = isHidden || draft === null ? blankIntake() : draft;
   const [step, setStep] = useState<IntakeStep>(1);
   const [reached, setReached] = useState<IntakeStep>(1);
   const [back, setBack] = useState(false);
-  const [errors, setErrors] = useState<IntakeErrors>({});
   const [direction, setDirection] = useState<1 | -1>(1);
   const [open, setOpen] = useState(false);
   const [say, setSay] = useState('');
@@ -125,7 +131,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const saving = useIntakeSave(
     visit,
     loading || failed ? null : bodyOf(values, step),
-    loading || failed ? null : bodyOf(blankIntake(prefs.height), 1),
+    loading || failed ? null : bodyOf(blankIntake(), 1),
     leaveGoneDraft,
   );
   if (
@@ -233,7 +239,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
 
   const edit = (patch: Partial<IntakeValues>, cleared: readonly IntakeFieldId[] = []) => {
     if (loading || isCreating) return;
-    setDraft((was) => ({ ...(was ?? blankIntake(prefs.height)), ...patch }));
+    setDraft((was) => ({ ...(was ?? blankIntake()), ...patch }));
     if (cleared.some((id) => errors[id] !== undefined)) {
       setErrors((was) => {
         const left = Object.entries(was).filter(([id]) => !cleared.some((c) => c === id));
