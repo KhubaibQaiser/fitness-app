@@ -173,13 +173,19 @@ Phase 0 is allowed to end the plan: if workspace TypeScript will not bundle, pdf
 timeout cannot be met, record it in ADR-0016 and fall back to Render plus an external scheduler calling the
 same cron route.
 
+## The bundle
+
+The API and its workspace packages are bundled into one file by `apps/api/scripts/bundle.mjs`, because the workspace
+packages ship TypeScript source, which Vercel's zero-config functions cannot run. The script uses the esbuild that
+`tsx` brings in; it is not declared as a dependency of its own, so a `tsx` upgrade can change its version.
+
+pdfkit reads its standard fonts and one Unicode table from disk, so both are copied next to that file ([pdfkit,
+Bundling for Node](https://github.com/foliojs/pdfkit/blob/v0.21.0/README.md#bundling-for-node)). Do not swap in
+pdfkit's browser build: until 2026-12-24 it was used, and it never finished an intake PDF with a signature.
+
 ## Open items
 
 - Deployment is CI-only (`.github/workflows/infra-paas.yml`, R2 state): no local `tofu apply`, no dashboard secrets.
-- The API and its workspace packages are bundled into one file by `apps/api/scripts/bundle.mjs`. pdfkit reads its
-  standard fonts and one Unicode table from disk, so both are copied next to that file ([pdfkit, Bundling for
-  Node](https://github.com/foliojs/pdfkit/blob/v0.21.0/README.md#bundling-for-node)). Do not swap in pdfkit's
-  browser build: until 2026-12-24 it was used, and it never finished an intake PDF with a signature.
 - The manifest is copied into `apps/api/tenants/` by the project build command and bundled with
   `includeFiles: tenants/**` (the provider cannot set "files outside the Root Directory"). The first deploy must
   confirm where the file lands relative to `TENANT_MANIFEST_PATH` (`tenants/pilot.json`) and that extensionless
