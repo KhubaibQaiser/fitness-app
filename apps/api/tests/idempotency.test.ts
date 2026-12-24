@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
@@ -312,6 +312,13 @@ describe('every write route', () => {
     );
   });
 
+  it('has a path of its own when it takes a key, because a key is compared by path and body', () => {
+    const paths = Object.keys(KEYED).map((route) =>
+      route.replace(/^\S+ /, '').replaceAll(/:\w+/g, ':'),
+    );
+    expect(paths.filter((route, i) => paths.indexOf(route) !== i)).toEqual([]);
+  });
+
   it.each(Object.entries(KEYED))('%s runs once for one key', async (_route, make) => {
     const request = await make(await newClient());
     const key = randomUUID();
@@ -482,6 +489,43 @@ describe('what a request with a key gets', () => {
     expect(again.headers.get('x-idempotent-replay')).toBe('true');
     expect(again.headers.get('content-type')).toBe('application/problem+json');
     expect(await again.json()).toEqual(await first.json());
+  });
+
+  it.each([
+    ['POST', (id: string) => vitals(id)],
+    [
+      'PUT',
+      (id: string): Sent => ({
+        method: 'PUT',
+        url: `/v1/clients/${id}/goal`,
+        body: { ...goal, preset: 'LOSE', activityLevel: 1.375 },
+      }),
+    ],
+  ])('sends again a %s answer stored before this version', async (_method, make) => {
+    const clientId = await newClient();
+    const sent = make(clientId);
+    const key = randomUUID();
+    const [user] = await db.select().from(s.users).where(eq(s.users.email, 'coach-a@pilot.local'));
+    const [outlet] = await db.select().from(s.outlets).where(eq(s.outlets.id, seeded.outletId));
+    if (!user || !outlet) throw new Error('coach not found');
+    await db.insert(s.idempotencyKeys).values({
+      orgId: outlet.orgId,
+      userId: user.id,
+      key,
+      requestHash: createHash('sha256')
+        .update(`${sent.url}:${JSON.stringify(sent.body)}`)
+        .digest('hex'),
+      responseStatus: 200,
+      responseBody: { stored: 'before' },
+      expiresAt: sql`now() + interval '24 hours'`,
+    });
+    const before = await vitalsOf(clientId);
+
+    const again = await send(sent, key);
+    expect(again.status).toBe(200);
+    expect(again.headers.get('x-idempotent-replay')).toBe('true');
+    expect(await again.json()).toEqual({ stored: 'before' });
+    expect(await vitalsOf(clientId)).toBe(before);
   });
 
   it('forgets a key after its 24 hours', async () => {

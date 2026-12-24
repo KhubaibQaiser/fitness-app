@@ -62,7 +62,7 @@ export const createIdempotent =
 
     const { orgId, userId } = c.get('principal');
     const requestHash = createHash('sha256')
-      .update(`${c.req.method}:${c.req.path}:${await c.req.text()}`)
+      .update(`${c.req.path}:${await c.req.text()}`)
       .digest('hex');
     const claimId = randomUUID();
     const ofCaller = and(eq(t.orgId, orgId), eq(t.userId, userId), eq(t.key, key));
