@@ -611,3 +611,103 @@ describe('GET /v1/meal-plans/{id}/drift with food rules', () => {
     expect(drift.ruleConflicts).toMatchObject([{ foodName: egg.name, rule: 'vegan' }]);
   });
 });
+
+describe('a food rule code the server does not know', () => {
+  const UNKNOWN = [
+    ['ALLERGY_SEVERE', 'allergen:peanuts'],
+    ['ALLERGY_MILD', 'milk'],
+    ['INTOLERANCE', 'allergen:Milk'],
+    ['RELIGIOUS', 'religious:pescatarian'],
+    ['DISLIKE', 'dislike:okra'],
+    ['PREFERRED', 'preferred:rice'],
+  ] as const;
+  const STORED = [
+    { type: 'ALLERGY_SEVERE' as const, code: 'allergen:peanuts', note: 'from a call' },
+  ];
+
+  const store = (clientId: string, restrictions: Parameters<typeof writeDietaryProfileTx>[3]) =>
+    writeDietaryProfileTx(
+      db,
+      { userId: seeded.coachUserId, outletId: seeded.outletId },
+      clientId,
+      restrictions,
+    );
+
+  const expectRefused = async (res: Response, pointer: string, code: string) => {
+    expect(res.status).toBe(422);
+    const problem = await problemOf(res);
+    expect(problem).toMatchObject({ code: 'VALIDATION_FAILED', errors: [{ pointer }] });
+    expect(problem.detail).toContain(code);
+  };
+
+  it.each(UNKNOWN)('is refused in a save and a preview, and named: %s %s', async (type, code) => {
+    const clientId = await addClient('Unknown code client', seeded.outletId, seeded.coachId);
+    const before = await snapshot(clientId);
+    const body = [...EGG, { type, code }];
+    await expectRefused(await save(clientId, body), '#/restrictions/1/code', code);
+    await expectRefused(await preview(tokenCoach, clientId, body), '#/restrictions/1/code', code);
+    expect(await snapshot(clientId)).toBe(before);
+  });
+
+  it('is refused when a client is onboarded', async () => {
+    const before = await db.select({ n: count() }).from(s.clients);
+    const res = await send(tokenCoach, 'POST', '/v1/clients/onboard', {
+      client: {
+        name: 'Onboard unknown code',
+        sex: 'F',
+        heightCm: 165,
+        activityLevel: 1.55,
+        intake: { signaturePngBase64: 'A'.repeat(60), signedAt: new Date().toISOString() },
+      },
+      vitals: { weightKg: 70 },
+      goal: { preset: 'LOSE', rate: 'STANDARD', startWeightKg: 70, targetWeightKg: 65 },
+      dietary: [...EGG, { type: 'ALLERGY_SEVERE', code: 'allergen:peanuts' }],
+    });
+    await expectRefused(res, '#/dietary/1/code', 'allergen:peanuts');
+    expect(await db.select({ n: count() }).from(s.clients)).toEqual(before);
+  });
+
+  it('accepts every known kind of code', async () => {
+    const clientId = await addClient('Known codes client', seeded.outletId, seeded.coachId);
+    await okJson(
+      await save(clientId, [
+        ...EGG,
+        ...VEGAN,
+        { type: 'DISLIKE', code: `dislike:${egg.id}` },
+        { type: 'PREFERRED', code: `preferred:${plain.id}` },
+        { type: 'MEDICAL', code: 'medical:low-sodium' },
+        { type: 'ETHICAL', code: 'ethical:cruelty-free' },
+      ]),
+    );
+  });
+
+  it('still saves when the client already has it, and keeps it', async () => {
+    const clientId = await addClient('Stored code client', seeded.outletId, seeded.coachId);
+    await store(clientId, STORED);
+    await okJson(await preview(tokenCoach, clientId, [...STORED, ...EGG]));
+    const saved = (await okJson(await save(clientId, [...STORED, ...EGG]))) as {
+      profile: { restrictions: { code: string }[] };
+    };
+    expect(saved.profile.restrictions.map((r) => r.code)).toEqual([
+      'allergen:peanuts',
+      'allergen:egg',
+    ]);
+    await expectRefused(
+      await save(clientId, [...STORED, { type: 'ALLERGY_SEVERE', code: 'allergen:eggs' }]),
+      '#/restrictions/1/code',
+      'allergen:eggs',
+    );
+  });
+
+  it('is new again once the client no longer has it, and under another type', async () => {
+    const clientId = await addClient('Removed code client', seeded.outletId, seeded.coachId);
+    await store(clientId, STORED);
+    await expectRefused(
+      await save(clientId, [{ type: 'INTOLERANCE', code: 'allergen:peanuts' }]),
+      '#/restrictions/0/code',
+      'allergen:peanuts',
+    );
+    await okJson(await save(clientId, []));
+    await expectRefused(await save(clientId, STORED), '#/restrictions/0/code', 'allergen:peanuts');
+  });
+});

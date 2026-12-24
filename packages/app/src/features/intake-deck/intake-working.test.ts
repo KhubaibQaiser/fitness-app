@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { UnitPrefs } from '@gymos/core/units';
 import { buildIntakeCalc } from './intake-preview';
 import { blankIntake, type IntakeValues } from './intake-values';
-import { buildWorking } from './intake-working';
+import { buildWorking, paceHint } from './intake-working';
 
 const METRIC: UnitPrefs = { weight: 'kg', height: 'cm', length: 'cm' };
 const TODAY = new Date('2026-12-20T09:00:00Z');
@@ -89,11 +89,25 @@ describe('the working (design 5.5)', () => {
     });
   });
 
-  it('names what is missing, not the goal and target already given, while no figure is worked', () => {
-    expect(view(sara({ heightCm: '' })).lines[6]?.small).toBe(
-      'Needs sex, date of birth, height and weight',
-    );
-    expect(view(sara({ activity: null })).lines[6]?.small).toBe('Needs an activity level');
+  it.each<[string, Partial<IntakeValues>, string]>([
+    ['the height', { heightCm: '' }, 'Needs height'],
+    ['a height out of range', { heightCm: '20' }, 'Needs height'],
+    ['two answers', { dob: '', weight: '' }, 'Needs date of birth and weight'],
+    ['three answers', { sex: null, dob: '', weight: '' }, 'Needs sex, date of birth and weight'],
+    ['only the activity', { activity: null }, 'Needs an activity level'],
+    ['a body answer and the activity', { weight: '', activity: null }, 'Needs weight'],
+  ])('names what is really missing at rest and for the goal date: %s (O595)', (_, over, needs) => {
+    const w = view(sara(over));
+    expect(w.lines[0]?.small).toBe(needs);
+    expect(w.lines[6]?.small).toBe(needs);
+  });
+
+  it('points a chosen goal at the figures above while a body answer is missing (O595)', () => {
+    expect(view(sara({ heightCm: '' })).lines[3]).toMatchObject({
+      name: 'Lose fat',
+      small: 'Needs the figures above',
+    });
+    expect(view(sara({ heightCm: '', goal: null })).lines[3]?.small).toBe('Needs a goal');
   });
 
   it('says why there is no figure for a client under 1 year', () => {
@@ -104,7 +118,21 @@ describe('the working (design 5.5)', () => {
       line: 'No figure under 1 year of age.',
     });
     expect(w.lines[0]?.small).toBe('No figure under 1 year of age');
+    expect(w.lines[3]?.small).toBe('Needs the figures above');
     expect(w.lines[6]?.small).toBe('No figure under 1 year of age');
+  });
+
+  it.each<[string, Partial<IntakeValues>, string]>([
+    ['a client under 1 year', { dob: '2026-03-12' }, 'No figure under 1 year of age'],
+    [
+      'a missing answer',
+      { weight: '' },
+      'Enter height, weight and activity to set a calorie target.',
+    ],
+    ['no goal', { goal: null }, 'Choose a goal to set its pace.'],
+  ])('says at the slider why it waits: %s (O595)', (_, over, hint) => {
+    const v = sara(over);
+    expect(paceHint(v, buildIntakeCalc(v, METRIC, undefined, TODAY), TODAY)).toBe(hint);
   });
 
   it('says Maintain has no date and no weekly change', () => {
