@@ -61,9 +61,11 @@ export const CheckInScreen = ({
                   <View className="offl-in">
                     <GdOfflinePill
                       words={
-                        finished
-                          ? 'Offline. This check-in may be out of date.'
-                          : 'Offline. Fill it in now; the verdict needs a connection.'
+                        loading
+                          ? "Offline. The check-in loads when you're back online."
+                          : finished
+                            ? 'Offline. This check-in may be out of date.'
+                            : 'Offline. Fill it in now; the verdict needs a connection.'
                       }
                     />
                   </View>
