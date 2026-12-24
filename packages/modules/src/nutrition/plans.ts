@@ -1372,7 +1372,6 @@ export type PublishError =
 export type OptionDrift = {
   mealIndex: number;
   mealSlot: PlanMeal['mealSlot'];
-  /** The option's number, 1 to 3. */
   option: number;
   /** The meal's share × the plan's kcal; null without a generation. */
   aboutKcal: number | null;
@@ -1634,7 +1633,6 @@ type MeasuredItem = typeof s.mealPlanItems.$inferSelect & { unit: PortionUnit; a
 
 export type PlanDiffEntry = {
   mealIndex: number;
-  /** The option's number, 1 to 3. */
   option: number;
   slot: string;
   foodId: string;
