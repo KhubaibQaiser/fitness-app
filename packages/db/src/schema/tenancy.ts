@@ -12,7 +12,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { type ClientIntake } from '@gymos/core';
 import { type UnitPrefs } from '@gymos/core/units';
-import { clientStatusEnum, coachTierEnum, roleEnum, sexEnum } from './enums';
+import { clientStatusEnum, coachTierEnum, identityProviderEnum, roleEnum, sexEnum } from './enums';
 import { createdAt, deletedAt, id, tstz, updatedAt } from './helpers';
 
 export const organizations = pgTable(
@@ -71,6 +71,26 @@ export const users = pgTable(
     deletedAt: deletedAt(),
   },
   (t) => [uniqueIndex('users_phone_active_uq').on(t.phone).where(isNull(t.deletedAt))],
+);
+
+export const userIdentities = pgTable(
+  'user_identities',
+  {
+    id: id(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    provider: identityProviderEnum('provider').notNull(),
+    issuer: text('issuer').notNull(),
+    subject: text('subject').notNull(),
+    emailAtLink: text('email_at_link').notNull(),
+    createdAt: createdAt(),
+    lastUsedAt: tstz('last_used_at').notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('user_identities_issuer_subject_uq').on(t.issuer, t.subject),
+    uniqueIndex('user_identities_user_provider_uq').on(t.userId, t.provider),
+  ],
 );
 
 /**
