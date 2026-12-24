@@ -397,6 +397,21 @@ describe('the confirmation before a save (5.11.1)', () => {
     expect(screen.form.phase).toBe('idle');
   });
 
+  it('refuses a weight with two decimals: no question, focus on the field, nothing sent', async () => {
+    const focus = vi.fn();
+    fillIn();
+    screen.form.target('weight')({ focus });
+    act(() => screen.form.edit('weight', '82.55'));
+    pressPrimary();
+    expect(screen.isConfirming).toBe(false);
+    expect(screen.form.errors.weight).toBe('Enter a weight with one decimal at most');
+    await until(() => expect(focus).toHaveBeenCalled());
+    expect(sent).toHaveLength(0);
+    act(() => screen.form.edit('weight', '82.5'));
+    pressPrimary();
+    expect(screen.isConfirming).toBe(true);
+  });
+
   it('is gone, for good, when the check-in being corrected no longer loads', async () => {
     await doneWeekOne();
     act(() => screen.startEdit());
@@ -498,92 +513,171 @@ describe('the confirmation before a save (5.11.1)', () => {
     });
 
     describe('in its first half second', () => {
-      let ahead = 0;
+      let clock = 0;
       const after = (ms: number) => {
-        ahead = ms;
+        clock = opened + ms;
       };
-      const click = (el: Element | null | undefined) =>
-        act(() => {
-          el?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
-        });
-      const key = (el: Element | undefined, init: KeyboardEventInit) => {
-        const e = new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+      let opened = 0;
+      const fire = (el: Element | null | undefined, e: Event, at = clock) => {
+        Object.defineProperty(e, 'timeStamp', { value: at });
         act(() => {
           el?.dispatchEvent(e);
         });
         return e;
       };
+      const all = { bubbles: true, cancelable: true };
+      const click = (el: Element | null | undefined, detail = 0, at = clock) =>
+        fire(el, new MouseEvent('click', { ...all, detail }), at);
+      const down = (el: Element | null | undefined, isPrimary = true, at = clock) =>
+        fire(el, Object.assign(new Event('pointerdown', all), { isPrimary }), at);
+      const key = (el: Element | undefined, init: KeyboardEventInit) =>
+        fire(el, new KeyboardEvent('keydown', { ...all, ...init }));
       const scrim = () =>
         document.querySelector('[role=alertdialog]')?.parentElement?.previousElementSibling;
-      const ask = (weightTyped = '84.2') => {
+      const primary = () => buttons()[1];
+      const ask = (typed = '84.2') => {
         drawn();
         fillIn();
-        act(() => screen.form.edit('weight', weightTyped));
+        act(() => screen.form.edit('weight', typed));
         pressPrimary();
         expect(screen.isConfirming).toBe(true);
       };
-
-      beforeEach(() => {
-        ahead = 0;
-        const start = performance.now();
-        vi.spyOn(performance, 'now').mockImplementation(() => start + ahead);
-      });
-
-      it.each([80, 400])('does not save %i ms after it opened', (ms) => {
-        ask();
-        after(ms);
-        click(buttons()[1]);
+      const isNotSaved = () => {
         expect(screen.isConfirming).toBe(true);
         expect(screen.form.phase).toBe('idle');
         expect(sent).toHaveLength(0);
-      });
-
-      it('saves 600 ms after it opened', async () => {
-        ask();
-        after(600);
-        answers = [failure];
-        click(buttons()[1]);
+      };
+      const isSaved = async () => {
         expect(screen.isConfirming).toBe(false);
         await until(() => expect(sent).toHaveLength(1));
+      };
+
+      beforeEach(() => {
+        opened = performance.now();
+        clock = opened;
+        vi.spyOn(performance, 'now').mockImplementation(() => clock);
+        answers = [failure];
+      });
+
+      it.each([80, 400])('does not save by a tap %i ms after it opened', (ms) => {
+        ask();
+        after(ms);
+        down(primary());
+        click(primary(), 1);
+        isNotSaved();
+      });
+
+      it('saves by a tap 700 ms after it opened', async () => {
+        ask();
+        after(700);
+        down(primary());
+        click(primary(), 1);
+        await isSaved();
+      });
+
+      it('goes by when the finger went down, not up', async () => {
+        ask();
+        after(420);
+        down(primary());
+        after(560);
+        click(primary(), 1);
+        isNotSaved();
+        after(700);
+        down(primary());
+        click(primary(), 1);
+        await isSaved();
+      });
+
+      it('goes by the first finger when a second one lands on the button', () => {
+        ask();
+        after(420);
+        down(primary());
+        after(520);
+        down(primary(), false);
+        after(560);
+        click(primary(), 1);
+        isNotSaved();
+      });
+
+      it('does not save by a tap that a busy page delivers late', () => {
+        ask();
+        after(270);
+        const tapped = clock;
+        after(1000);
+        down(primary(), true, tapped);
+        click(primary(), 1, tapped + 40);
+        isNotSaved();
+      });
+
+      it.each([
+        ['Space', ' ', 200, 900],
+        ['Enter', 'Enter', 200, 200],
+      ])('does not save by %s that went down in it', (_, held, from, to) => {
+        ask();
+        after(from);
+        key(primary(), { key: held });
+        after(to);
+        click(primary());
+        isNotSaved();
+      });
+
+      it('takes a click with no press before it, as a screen reader sends, by its own time', async () => {
+        ask();
+        after(300);
+        click(primary());
+        isNotSaved();
+        down(primary());
+        key(primary(), { key: ' ' });
+        fire(primary(), new FocusEvent('focusout', all));
+        after(700);
+        click(primary());
+        await isSaved();
       });
 
       it('waits again each time it opens', () => {
         ask();
-        after(600);
         act(() => screen.closeConfirm());
+        after(5000);
+        opened = clock;
         pressPrimary();
-        after(680);
-        click(buttons()[1]);
-        expect(screen.isConfirming).toBe(true);
+        after(80);
+        down(primary());
+        click(primary(), 1);
+        isNotSaved();
       });
 
       it('does not save an unusual weight either', async () => {
         await lastWeek();
         ask('48.2');
-        after(250);
-        click(buttons()[1]);
-        expect(screen.isConfirming).toBe(true);
-        expect(sent).toHaveLength(0);
+        after(420);
+        down(primary());
+        after(560);
+        click(primary(), 1);
+        isNotSaved();
       });
 
       it('does not close by a press outside, and does afterwards', () => {
         ask();
-        after(80);
-        click(scrim());
-        expect(screen.isConfirming).toBe(true);
-        after(600);
-        click(scrim());
+        after(420);
+        down(scrim());
+        after(560);
+        click(scrim(), 1);
+        isNotSaved();
+        after(700);
+        down(scrim());
+        click(scrim(), 1);
         expect(screen.isConfirming).toBe(false);
       });
 
       it('lets "Check again" and Escape work at once', () => {
         ask();
         after(80);
-        click(buttons()[0]);
+        down(buttons()[0]);
+        click(buttons()[0], 1);
         expect(screen.isConfirming).toBe(false);
         pressPrimary();
         after(160);
-        key(buttons()[1], { key: 'Escape' });
+        key(primary(), { key: 'Escape' });
         expect(screen.isConfirming).toBe(false);
       });
 
@@ -596,17 +690,21 @@ describe('the confirmation before a save (5.11.1)', () => {
         }));
         ask();
         after(400);
-        click(buttons()[1]);
-        expect(screen.isConfirming).toBe(true);
+        down(primary());
+        click(primary(), 1);
+        isNotSaved();
       });
 
-      it('never takes a held key as a press, nor touches keys outside', () => {
+      it('never takes the repeats of a held key, nor touches keys outside', () => {
         ask();
         after(5000);
         for (const held of ['Enter', ' '])
-          expect(key(buttons()[1], { key: held, repeat: true }).defaultPrevented).toBe(true);
-        expect(key(buttons()[1], { key: 'Enter' }).defaultPrevented).toBe(false);
-        expect(key(document.body, { key: 'Enter', repeat: true }).defaultPrevented).toBe(false);
+          expect(key(primary(), { key: held, repeat: true }).defaultPrevented).toBe(true);
+        expect(key(primary(), { key: 'Enter' }).defaultPrevented).toBe(false);
+        expect(
+          fire(document.body, new KeyboardEvent('keydown', { ...all, key: 'Enter', repeat: true }))
+            .defaultPrevented,
+        ).toBe(false);
       });
     });
   });

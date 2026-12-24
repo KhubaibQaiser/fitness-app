@@ -12,7 +12,7 @@ const BOX = { height: 52, radius: 16, type: { size: 15, line: 24 } };
 
 export const CheckInConfirmSheet = ({ m }: { m: CheckInModel }) => {
   const noteId = useId();
-  const isPaused = useGdSheetPause(m.isConfirming);
+  useGdSheetPause(m.saveBox, m.isConfirming);
   if (m.confirmWords === null) return null;
   const { title, lead, tail, note, primary } = m.confirmWords;
   return (
@@ -64,9 +64,7 @@ export const CheckInConfirmSheet = ({ m }: { m: CheckInModel }) => {
             bare
             box={{ ...BOX, padX: 12 }}
             label={primary}
-            onPress={() => {
-              if (!isPaused()) m.confirm();
-            }}
+            onPress={m.confirm}
           />
         </View>
       </View>

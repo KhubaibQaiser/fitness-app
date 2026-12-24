@@ -1,7 +1,8 @@
 'use client';
 
+import { useRef } from 'react';
 import { View as RnView, Text, type ViewStyle } from 'react-native';
-import { View } from 'tamagui';
+import { View, type TamaguiElement } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { cssBezier, GD_SHEET, GdIcon } from '@gymos/ui';
 import { GdPressable } from './gd-pressable';
@@ -47,7 +48,8 @@ export const GdSheet = ({
     ...(returnFocus === undefined ? {} : { returnFocus }),
   });
   useGdSheetHeldKey(ref, open && isQuestion);
-  const isPaused = useGdSheetPause(open);
+  const scrimRef = useRef<TamaguiElement | null>(null);
+  useGdSheetPause(scrimRef, open && isQuestion);
   if (!s.mounted) return null;
   const phoneLayout = s.layout === 'phone';
   const size = wide ? desktop.wide : desktop;
@@ -79,9 +81,8 @@ export const GdSheet = ({
     <View ref={hostRef} style={gdWebStyle({ display: 'contents' })}>
       <View
         aria-hidden
-        onPress={() => {
-          if (!isQuestion || !isPaused()) onClose();
-        }}
+        ref={scrimRef}
+        onPress={onClose}
         style={gdWebStyle({
           position: 'fixed',
           inset: 0,

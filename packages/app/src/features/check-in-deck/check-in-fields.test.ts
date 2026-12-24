@@ -6,6 +6,7 @@ import {
   checkInEditValues,
   checkInPayload,
   checkInProblems,
+  checkInShownValue,
   checkInWaistCm,
   checkInWeightLine,
   EMPTY_CHECK_IN_VALUES,
@@ -37,6 +38,31 @@ describe('check-in field problems (design 5.6, 5.7, 5.9)', () => {
     expect(checkInProblems(values({ weight: 'abc', adherence: 4 }), KG).errors.weight).toBe(
       'Enter a valid weight',
     );
+  });
+
+  it.each([
+    ['82', KG, undefined],
+    ['82.', KG, undefined],
+    ['82,5', KG, undefined],
+    ['82.50', KG, undefined],
+    ['82.55', KG, 'Enter a weight with one decimal at most'],
+    ['82,55', KG, 'Enter a weight with one decimal at most'],
+    ['82.501', KG, 'Enter a weight with one decimal at most'],
+    ['400.55', KG, 'Enter a weight between 20 and 400 kg'],
+    ['0.05', KG, 'Enter a weight between 20 and 400 kg'],
+    ['181.9', LB, undefined],
+    ['181.95', LB, 'Enter a weight with one decimal at most'],
+  ])('takes one decimal at most in the unit typed (%s)', (weight, units, problem) => {
+    const p = checkInProblems(values({ weight, adherence: 4 }), units);
+    expect(p.errors.weight).toBe(problem);
+    expect(p.first).toBe(problem === undefined ? null : 'weight');
+  });
+
+  it('opens a weight saved with two decimals as one it takes', () => {
+    for (const units of [KG, LB]) {
+      const v = values({ weight: checkInShownValue(82.55, 'weight', units), adherence: 4 });
+      expect(checkInProblems(v, units).alert).toBe('');
+    }
   });
 
   it("keeps the weight inside the API's range, converted and rounded inward in lb", () => {

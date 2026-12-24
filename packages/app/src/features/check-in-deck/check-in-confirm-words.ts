@@ -30,10 +30,8 @@ export const checkInConfirmWords = ({
   primary: string;
 } => {
   const typed = parseReading(weight);
-  const shown =
-    Number(typed.toFixed(1)) === typed
-      ? formatBodyWeight(vitalToMetric(typed, CHECK_IN_FIELDS.weight, units), units.weight)
-      : `${typed}\u00a0${units.weight}`;
+  const kg = vitalToMetric(typed, CHECK_IN_FIELDS.weight, units);
+  const shown = formatBodyWeight(kg, units.weight);
   const isSame = saved != null && typed === Number(checkInShownValue(saved, 'weight', units));
   const was = saved == null ? null : isSame ? shown : formatBodyWeight(saved, units.weight);
   const line = checkInWeightLine(weight, ref, units);

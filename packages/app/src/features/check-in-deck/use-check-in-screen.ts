@@ -188,6 +188,7 @@ export const useCheckInScreen = ({
   const keepRef = useRef<Focusable | null>(null);
   const checkAgainRef = useRef<Focusable | null>(null);
   const confirmRef = useRef<Focusable | null>(null);
+  const saveBox = useRef<HTMLElement | null>(null);
   // GdButton keeps its element to itself: the box around it finds the button to focus.
   const boxFocus = (target: { current: Focusable | null }) => (el: HTMLElement | null) => {
     target.current =
@@ -653,7 +654,11 @@ export const useCheckInScreen = ({
     checkAgainRef,
     checkAgainBox: boxFocus(checkAgainRef),
     confirmRef,
-    confirmBox: boxFocus(confirmRef),
+    saveBox,
+    confirmBox: (el: HTMLElement | null) => {
+      saveBox.current = el;
+      boxFocus(confirmRef)(el);
+    },
     startEdit,
     endEdit,
     leaveDone: () => ask(leave.done),

@@ -55,6 +55,7 @@ describe('vitalsProblems', () => {
   it.each([
     ['weight', '0', 'Enter a valid weight'],
     ['weight', '401', 'Enter a weight between 20 and 400 kg'],
+    ['weight', '82.55', 'Enter a weight with one decimal at most'],
     ['waist', 'abc', 'Enter a number'],
     ['waist', '29', 'Enter 30 to 220 cm'],
     ['armL', '91', 'Enter 10 to 90 cm'],

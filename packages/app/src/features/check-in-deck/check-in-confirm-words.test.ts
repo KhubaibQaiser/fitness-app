@@ -59,7 +59,7 @@ describe('what the confirmation says (5.11.1)', () => {
       title: 'Save 38.1 kg for Sana?',
       lead: null,
       tail: USES,
-      note: '[−45 kg] since Mon 30 Nov. That is more than 5% away from the last weight.',
+      note: '[−45.0 kg] since Mon 30 Nov. That is more than 5% away from the last weight.',
     });
   });
 
@@ -84,19 +84,16 @@ describe('what the confirmation says (5.11.1)', () => {
   it('Edit inputs, an unusual weight only when it changed', () => {
     expect(words('38.1', { saved: 82.5 })).toMatchObject({
       lead: 'It was [82.5 kg].',
-      note: '[−45 kg] since Mon 30 Nov. That is more than 5% away from the last weight.',
+      note: '[−45.0 kg] since Mon 30 Nov. That is more than 5% away from the last weight.',
     });
     expect(words('38.1', { saved: 38.1 }).note).toBeNull();
   });
 
-  it('names the weight that is sent, with every decimal typed', () => {
-    expect(words('82.55').title).toBe('Save 82.55 kg for Sana?');
-    expect(words('82,55').title).toBe('Save 82.55 kg for Sana?');
-    expect(words('181.95', { units: LB }).title).toBe('Save 181.95 lb for Sana?');
-    expect(words('82.54', { saved: 82.5 })).toMatchObject({
-      title: 'Save 82.54 kg for Sana?',
-      lead: 'It was [82.5 kg].',
-    });
+  it('names the weight with one decimal', () => {
+    for (const typed of ['82', '82.', '82,0', '82.00'])
+      expect(words(typed).title).toBe('Save 82.0 kg for Sana?');
+    expect(words('82,50').title).toBe('Save 82.5 kg for Sana?');
+    expect(words('182', { units: LB }).title).toBe('Save 182.0 lb for Sana?');
   });
 
   it('Edit inputs, left as it opened, whatever is stored behind it', () => {
