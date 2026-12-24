@@ -135,9 +135,9 @@ Each step's content is a grid with an 8 px gap of wells (shared 9.27: radius 16,
 
 ### 5.1 The head
 
-**The Back button: Approved 2026-12-24, not built yet (O626).**
+**The Back button: Approved 2026-12-24 (O626).**
 
-Shared head (check-in doc 5.1). The Back button is the round far-glass button of shared 9.41 with the 20 px `left` arrow, named "Back". It does what Close did: the same leave, the same "Keep this draft?" question, with Escape and the browser's Back as before. Until O626 it was Close, with the `x`. The title is "New client". At every width the order is Back, title, save state, with the save state pushed right and the head capped at 1040 wide (O441). From 1024 the button no longer moves to the far right. So on desktop New client and the check-in differ: the check-in keeps its "← Clients" pill under the title, and New client does not take it (the owner was told).
+Shared head (check-in doc 5.1). The Back button is the round far-glass button of shared 9.41 with the 20 px `left` arrow, named "Back to Clients" (O631), because from step 2 the action bar has a "Back" too, which goes to the previous step. It does what Close did: the same leave, the same "Keep this draft?" question, with Escape and the browser's Back as before. Until O626 it was Close, with the `x`. The title is "New client". At every width the order is Back, title, save state, with the save state pushed right and the head capped at 1040 wide (O441). From 1024 the button no longer moves to the far right. So on desktop New client and the check-in differ: the check-in keeps its "← Clients" pill under the title, and New client does not take it (the owner was told).
 
 ### 5.2 The save state (new)
 
@@ -482,7 +482,7 @@ Durations and springs are shared 10.1 and 10.2: the control spring (stiffness 38
 | Element                      | Name                                                               | Role and state                                                                                                                                |
 | ---------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | The page                     | "New client" (the title)                                           | `main`, named by the title                                                                                                                    |
-| Back                         | "Back"                                                             | button                                                                                                                                        |
+| Back, in the head            | "Back to Clients" (O631); the action bar's is "Back"               | button                                                                                                                                        |
 | Save state                   | its words                                                          | `status`; "Retry" a button                                                                                                                    |
 | Step control                 | "Steps"                                                            | `navigation`; each button named by the step ("Body and activity, done"), `aria-pressed` on the current, `aria-disabled` on a step not reached |
 | The working                  | "The working"                                                      | a section; its fold's button "Show the working" / "Hide the working", `aria-expanded`                                                         |
