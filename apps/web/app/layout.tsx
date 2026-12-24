@@ -4,6 +4,7 @@ import { AppProviders } from '@gymos/app/provider';
 import { brandBootstrapScript, themeBootstrapScript } from '@gymos/platform';
 import { GLASS_DECK_COLORS } from '@gymos/ui/glass-deck-colors';
 import { AuthLayer } from '../components/auth-layer';
+import { BrandSplash } from '../components/brand-splash';
 import { NextTamaguiProvider } from '../components/next-tamagui-provider';
 import { TenantBrandSync } from '../components/tenant-brand-sync';
 import './globals.css';
@@ -42,6 +43,7 @@ const RootLayout = ({ children }: { children: ReactNode }) => (
     </head>
     {/* The app inherits the theme's text colour, as it did from the theme element the provider no longer draws. */}
     <body style={{ margin: 0, WebkitFontSmoothing: 'antialiased', color: 'var(--color)' }}>
+      <BrandSplash />
       <NextTamaguiProvider>
         <AppProviders>
           {children}

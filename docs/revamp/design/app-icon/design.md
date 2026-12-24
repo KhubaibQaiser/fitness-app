@@ -1,6 +1,6 @@
 # App icon and splash: Glass Deck design
 
-**The prototype wins.** [`prototype.html`](prototype.html) in this folder is the approved design, a byte-for-byte copy. Where this text and the file disagree, the file wins.
+**The prototype wins.** [`prototype.html`](prototype.html) in this folder is the approved design, a byte-for-byte copy. Where this text and the file disagree, the file wins, with one exception the owner ruled: **the splash's sky** is the app's own sky for the hour, not the file's two fixed pools (O646, section 4.1).
 
 **Which part of the file is the design.** The file draws two options. The approved one is the second, headed "A2. Teal mat". The first, "A1. Clear glass mat", was not chosen: build none of it. The page's own header, the "Replay splash motion" and "Dark page" buttons, the phone frames, the "Today's icon" row and the note at the bottom only exist to judge the file. The "Today's icon" row looks for a picture named `icon-1024.png` beside the file; it is the old icon (`apps/mobile/assets/icon.png`) and is not part of the design.
 
@@ -88,7 +88,7 @@ All colours are read from the file. "Dark" is the Coach icon and the dark theme'
 | Warm pool | `#ffb347`, centre 110, 80, radius 360, strength .3 at the centre to 0 | the same, strength .6  |
 | Cool pool | `#35c9b5`, centre 440, 470, radius 360, strength .45 to 0             | the same, strength .55 |
 
-On the splash the two pools are the app's own sky pools (shared, the sky), not these icon values.
+On the splash the sky is the app's own (shared design.md section 3): its two pools at the hour's place and colour, its vignette and its grain, not these icon values. The file draws two fixed pools there instead; the owner chose the app's sky (O646, "A: the app's sky"), so the screen behind has the same sky when the splash goes. As built, the place and colour are those of the half hour nearest the clock.
 
 ### 4.2 The open mat
 
@@ -227,17 +227,17 @@ The ruling is O623 in [`../../rulings.md`](../../rulings.md).
 ## 11. Open points
 
 1. **The Android entry:** one file marked for cropping, or a second drawing with more room round the objects. Not specified.
-2. **Safe areas on the splash.** Not specified.
-3. **The splash before its fonts load.** Not specified.
-4. **A splash that ends before its motion.** Not specified.
-5. **System text size on the splash's two words.** Not specified.
-6. **What a screen reader hears during the splash.** Not specified.
+2. **Safe areas on the splash.** Answered (O646): none added, the column is centred.
+3. **The splash before its fonts load.** Answered (O646): the two words may show in a fallback font for a moment, as other text does.
+4. **A splash that ends before its motion.** Answered (O646): it goes at once and the motion is cut; the page is never held.
+5. **System text size on the splash's two words.** Answered (O646): fixed sizes, as the file draws them.
+6. **What a screen reader hears during the splash.** Answered (O646): the scene is hidden, the two words are plain text, nothing is announced.
 7. **The manifest's one `background_color`:** the light floor or the dark. Not specified.
 8. **The small icon on a light browser tab.** The file draws only the dark-sky small icon. Whether a light one is wanted is not specified.
 
 ## 12. Acceptance
 
-The built icon and splash match the file's second option at every size in 3.3, shown beside it in light and dark, and the owner approves those screenshots. The splash plays section 6 once, and shows the settled frame under reduced motion.
+The built icon and splash match the file's second option at every size in 3.3 (the splash's sky excepted, section 4.1), shown beside it in light and dark, and the owner approves those screenshots. The splash plays section 6 once, and shows the settled frame under reduced motion.
 
 ## 13. Truth check
 
