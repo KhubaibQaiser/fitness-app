@@ -67,6 +67,7 @@ export const ToastHost = ({ surface }: { surface: ToastSurface }) => {
       toastHeight={TOAST_LOOK.twoLineHeight}
     >
       <Toast.Viewport
+        aria-live="off"
         alignItems="flex-end"
         // The stock viewport is a fixed 356px slab. On web, cap it and let the card shrink inside.
         // Desktop web only: a fixed corner pad. Native, and a narrow web window, keep `bottom: safe`
