@@ -74,9 +74,32 @@ for (const [label, width, height] of [
 for (const [width, height] of [
   [390, 844],
   [390, 664],
+  [1280, 720],
   [1440, 900],
 ] as const)
   test(`Today does not scroll at ${width} x ${height}`, async ({ page }) => {
     await openToday(page, width, height);
     expect(await scrollRoom(page)).toBe(0);
   });
+
+test('a finger on the card scrolls a short window and does not skip the client', async ({
+  browser,
+}) => {
+  const page = await browser.newPage({ hasTouch: true, isMobile: true });
+  await openToday(page, 844, 390);
+  const client = await page.context().newCDPSession(page);
+  await client.send('Input.synthesizeScrollGesture', {
+    x: 422,
+    y: 280,
+    yDistance: -200,
+    gestureSourceType: 'touch',
+  });
+  await expect
+    .poll(() => page.locator('[data-gd-scroll]').evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(100);
+  await expect(
+    page.getByTestId('today-block-deck').getByText(NAME, { exact: true }).last(),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Review check-in' })).toBeVisible();
+  await page.close();
+});

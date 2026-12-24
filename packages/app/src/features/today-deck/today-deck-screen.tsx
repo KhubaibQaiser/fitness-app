@@ -32,9 +32,8 @@ export const TodayDeckScreen = () => {
         <GdScreenScroll
           foot="none"
           contentContainerStyle={{
-            flexGrow: 1,
+            height: scrolls ? minHeight : '100%',
             overflow: 'hidden',
-            ...(scrolls ? { minHeight } : {}),
           }}
         >
           {phone ? <TodayPhone m={m} date={m.date} /> : <TodayDesktop m={m} date={m.date} />}

@@ -106,7 +106,7 @@ export const TodayCard = (p: TodayCardProps) => {
           FILL,
           webStyle({
             transformOrigin: p.turning ? '50% 50%' : '50% 80%',
-            touchAction: 'none',
+            touchAction: layout.minHeight > layout.height ? 'pan-y' : 'none',
             transformStyle: p.turning ? 'preserve-3d' : 'flat',
           }),
           tr('card', reduced),

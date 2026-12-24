@@ -316,7 +316,7 @@ Dates read as day and short month ("18 Aug").
 | 340 px        | Last note hidden; name 24/28; figure row 8 below; figure 40/40 |
 | 260 px        | Reason hidden                                                  |
 
-**A window too short for the card** (web, issue 700: 200% zoom, a phone in landscape). When the window leaves the card under 261 px, the card is 340 tall and the whole screen scrolls to it, so the name, the reading, the reason and the chart are never cut. The dock and the sidebar stay where they are. A cleared day and an error note do not scroll. Every taller window is drawn as measured here.
+**A window too short for the card** (web, issue 700: 200% zoom, a phone in landscape). When the window leaves the card under 261 px, the card is 340 tall and the whole screen scrolls to it, so the name, the reading, the reason and the chart are never cut. The dock and the sidebar stay where they are. While it scrolls, a finger moving up or down on the card scrolls the screen, so Skip is by its button; the swipe to act stays. A cleared day and an error note do not scroll. Every taller window is drawn as measured here.
 
 **Drag stamps** (3.9) and the **done stamp and sweep** (5.6) are layers of the card.
 
