@@ -1655,7 +1655,7 @@ React Native: `useReducedMotion()`.
 
 ### 10.7 Haptics
 
-The prototype cannot express haptics. **Ruled (O200):** five moments, nothing else. The done moment (the stamp lands): the system "success" pattern. The ring settling as the hero on a cleared day: one light tap. A wrong password or code (with the shake): the system "error" pattern. A form succeeding (the check draws in the button): "success". The scrubber: one selection tick each time the bubble's word changes (proposed default, O200; no approved file draws it). None for the turn, skip, a filter change or opening a client. Haptics follow the phone's own setting; nothing on the web. Open check: whether the app already has Expo's haptics module was not verified; if not, adding it is a dependency for the owner to approve.
+The prototype cannot express haptics. **Ruled (O200):** five moments, nothing else. The done moment (the stamp lands): the system "success" pattern. The ring settling as the hero on a cleared day: one light tap. A wrong password or code (with the shake): the system "error" pattern. A form succeeding (the check draws in the button): "success". The scrubber: one selection tick each time the bubble's word changes (proposed default, O200; no approved file draws it). None for the turn, skip, a filter change or opening a client. Haptics follow the phone's own setting; nothing on the web except the web toast (ADR-0030 amendment). Open check: whether the app already has Expo's haptics module was not verified; if not, adding it is a dependency for the owner to approve.
 
 ### 10.8 Form motion
 
