@@ -26,6 +26,31 @@ export const todayAtOutlet = (db: DbOrTx, outletId: string): Promise<string> =>
 export const todayForClient = (db: Db, clientId: string): Promise<string> =>
   todayAt(db, eq(s.clients.id, clientId));
 
+export const notBeforeLatestOn = async (
+  db: DbOrTx,
+  clientId: string,
+  { day, zone }: { day: string; zone: string },
+  moment: DateTime,
+): Promise<string> => {
+  const start = DateTime.fromISO(day, { zone });
+  const [latest] = await db
+    .select({ recordedAt: s.vitals.recordedAt })
+    .from(s.vitals)
+    .where(
+      and(
+        eq(s.vitals.clientId, clientId),
+        gte(s.vitals.recordedAt, iso(start.toUTC())),
+        lt(s.vitals.recordedAt, iso(start.plus({ days: 1 }).startOf('day').toUTC())),
+        s.vitalsNotReplaced(s.vitals.id),
+      ),
+    )
+    .orderBy(desc(s.vitals.recordedAt))
+    .limit(1);
+  return latest && dbTimestampToMillis(latest.recordedAt) >= moment.toMillis()
+    ? latest.recordedAt
+    : iso(moment.toUTC());
+};
+
 export const measuredAtForClient = async (
   db: Db,
   clientId: string,
@@ -34,24 +59,8 @@ export const measuredAtForClient = async (
   const zone = await zoneForClient(db, clientId);
   const now = DateTime.utc();
   if (recordedOn === outletToday(now)(zone)) return iso(now);
-  const day = DateTime.fromISO(recordedOn, { zone });
-  const noon = day.set({ hour: 12 });
-  const [latest] = await db
-    .select({ recordedAt: s.vitals.recordedAt })
-    .from(s.vitals)
-    .where(
-      and(
-        eq(s.vitals.clientId, clientId),
-        gte(s.vitals.recordedAt, iso(day.toUTC())),
-        lt(s.vitals.recordedAt, iso(day.plus({ days: 1 }).toUTC())),
-        s.vitalsNotReplaced(s.vitals.id),
-      ),
-    )
-    .orderBy(desc(s.vitals.recordedAt))
-    .limit(1);
-  return latest && dbTimestampToMillis(latest.recordedAt) >= noon.toMillis()
-    ? latest.recordedAt
-    : iso(noon.toUTC());
+  const noon = DateTime.fromISO(recordedOn, { zone }).set({ hour: 12 });
+  return notBeforeLatestOn(db, clientId, { day: recordedOn, zone }, noon);
 };
 
 export const isBirthDateInRange = (dob: string, today: string): boolean =>
