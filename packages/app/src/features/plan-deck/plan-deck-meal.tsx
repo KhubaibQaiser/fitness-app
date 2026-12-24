@@ -8,6 +8,7 @@ import { PlanDeckBuildFailed } from './plan-deck-build-failed';
 import { PlanDeckBuilding } from './plan-deck-building';
 import { PlanDeckNotSaved } from './plan-deck-not-saved';
 import { PlanDeckOptionRow } from './plan-deck-option-row';
+import { PlanDeckOptionTabs } from './plan-deck-option-tabs';
 import type { PlanDeckMeal as Meal } from './plan-deck-view';
 import type { PlanDeckMealWork } from './use-plan-deck-options';
 
@@ -69,6 +70,7 @@ export const PlanDeckMeal = ({
           },
         ]),
   ];
+  const shown = work.building === null ? o.key : BUILDING;
   return (
     <section className="meal" aria-label={m.name} data-meal={m.key}>
       <View className="m-h in">
@@ -78,16 +80,18 @@ export const PlanDeckMeal = ({
         {segments.length < 2 && work.add === null ? null : (
           <View className="sw5">
             {segments.length < 2 ? null : (
-              <GdSegmented
-                variant="range"
-                label={`${m.name} options`}
-                buttonPadX={18}
-                gap={4}
-                buttonMinWidth={44}
-                value={work.building === null ? o.key : BUILDING}
-                onChange={onChoose}
-                items={segments}
-              />
+              <PlanDeckOptionTabs chosen={shown}>
+                <GdSegmented
+                  variant="range"
+                  label={`${m.name} options`}
+                  buttonPadX={18}
+                  gap={4}
+                  buttonMinWidth={44}
+                  value={shown}
+                  onChange={onChoose}
+                  items={segments}
+                />
+              </PlanDeckOptionTabs>
             )}
             {work.add === null ? null : (
               <button
