@@ -47,6 +47,16 @@ export const withNameTooLong = (errors: IntakeErrors, v: IntakeValues): IntakeEr
   return name === undefined ? errors : { ...errors, name };
 };
 
+const MEASURED: readonly string[] = [
+  'height',
+  'weight',
+  'targetWeight',
+  ...INTAKE_MEASURES.map(([key]) => key),
+];
+
+export const withoutMeasured = (errors: IntakeErrors): IntakeErrors =>
+  Object.fromEntries(Object.entries(errors).filter(([id]) => !MEASURED.includes(id)));
+
 const heightProblem = (v: IntakeValues, prefs: UnitPrefs): string | undefined => {
   const { bad } = checkedIntakeHeight(v, prefs);
   if (bad.length === 0) return undefined;

@@ -606,7 +606,7 @@ The built screen is compared with the file at 390x844 and 1440x1000, in light an
 ### 14.2 Prototype defects not to copy
 
 1. The calorie slider moves in 50 kcal steps; the shipped control's step stands (10 kcal by the arrows, shared 9.42).
-2. Weight and measurements are in kg and cm only; the build uses the coach's units.
+2. Weight and measurements are in kg and cm only, and the file has a height unit switch; the build uses the coach's units for all of them and has no switch (O638).
 3. The preferred foods' search results are ten fixed names; the build uses the food search in the sheet of 5.22; the file's ten foods are stand-ins.
 4. The date of birth is the browser's own date field in the file. The build uses the kit's `DateField` (O117, O118), as the shipped step already does, with the field, panel and helper line of shared 9.58 (O452 to O456). The file draws the helper line under its browser field so the step's height is right.
 5. While a draft loads, the file draws the working's lines as the empty state's ("Needs …"). That claims missing answers for a draft that has them: in the build the working's figure and lines breathe as placeholders with their values hidden (shared 9.8).

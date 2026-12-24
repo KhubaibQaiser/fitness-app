@@ -52,6 +52,20 @@ export const toolsInUnits = (typed: ToolsTyped, from: UnitPrefs, to: UnitPrefs):
     : { ...next, heightFt: height.ft, heightIn: height.inches };
 };
 
+const HEIGHT_IDS: Record<UnitPrefs['height'], readonly ToolsFieldId[]> = {
+  cm: ['heightCm'],
+  ft_in: ['heightFt', 'heightIn'],
+};
+
+export const toolsMarksIn = (
+  marked: readonly ToolsFieldId[],
+  from: UnitPrefs,
+  to: UnitPrefs,
+): readonly ToolsFieldId[] =>
+  marked.some((id) => HEIGHT_IDS[from.height].includes(id))
+    ? [...marked, ...HEIGHT_IDS[to.height]]
+    : marked;
+
 const num = (raw: string): number => (raw.trim() === '' ? Number.NaN : Number(raw));
 const within = (n: number, r: { min: number; max: number }) => n >= r.min && n <= r.max;
 const inRange = (n: number, r: { min: number; max: number }) =>

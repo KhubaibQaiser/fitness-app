@@ -15,6 +15,7 @@ import {
   toolsBadFields,
   toolsGroupError,
   toolsInUnits,
+  toolsMarksIn,
   toolsValues,
   type ToolsFieldId,
   type ToolsTyped,
@@ -63,7 +64,7 @@ export const useToolsScreen = () => {
   useUnitsChange(loading || failed ? null : units, (from, to) => {
     const now = toolsInUnits(typed, from, to);
     setTyped(now);
-    setMarked((m) => toolsBadFields(toolsValues(now, to), to, m));
+    setMarked((m) => toolsBadFields(toolsValues(now, to), to, toolsMarksIn(m, from, to)));
   });
 
   const setValue = (id: ToolsFieldId, next: string) => {

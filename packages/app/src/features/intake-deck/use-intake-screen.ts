@@ -29,6 +29,7 @@ import { isDraftGone } from './intake-save-options';
 import {
   validateIntakeStep,
   withNameTooLong,
+  withoutMeasured,
   type IntakeErrors,
   type IntakeFieldId,
 } from './intake-validate';
@@ -85,16 +86,16 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     (me.data === undefined && me.isError) || (config.data === undefined && config.isError);
 
   const [draft, setDraft] = useState<IntakeValues | null>(null);
+  const [errors, setErrors] = useState<IntakeErrors>({});
   useUnitsChange(isReady ? prefs : null, (from, to) => {
     if (draft !== null) setDraft(intakeInUnits(draft, from, to));
-    setErrors({});
+    setErrors(withoutMeasured);
   });
   const isHidden = me.data === undefined || visit.isWaiting;
   const values = isHidden || draft === null ? blankIntake() : draft;
   const [step, setStep] = useState<IntakeStep>(1);
   const [reached, setReached] = useState<IntakeStep>(1);
   const [back, setBack] = useState(false);
-  const [errors, setErrors] = useState<IntakeErrors>({});
   const [direction, setDirection] = useState<1 | -1>(1);
   const [open, setOpen] = useState(false);
   const [say, setSay] = useState('');
