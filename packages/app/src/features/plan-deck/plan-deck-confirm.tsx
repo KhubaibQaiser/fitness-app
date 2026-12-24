@@ -11,6 +11,7 @@ export const PlanDeckConfirm = ({
   line,
   error,
   busy,
+  waits = false,
   moved,
   keepLabel,
   actLabel,
@@ -23,6 +24,7 @@ export const PlanDeckConfirm = ({
   line: string;
   error: string;
   busy: boolean;
+  waits?: boolean;
   moved: boolean;
   keepLabel: string;
   actLabel: string;
@@ -68,10 +70,11 @@ export const PlanDeckConfirm = ({
             <button
               type="button"
               className={moved ? 'act quiet' : 'act a-no'}
-              aria-busy={busy}
+              aria-busy={busy || waits}
+              aria-disabled={waits || undefined}
               onClick={onAct}
             >
-              {moved ? 'Close' : busy ? busyLabel : actLabel}
+              {moved ? 'Close' : busy ? busyLabel : waits ? 'Checking…' : actLabel}
             </button>
           </View>
         </View>

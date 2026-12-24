@@ -695,6 +695,12 @@ describe('usePlanDeck: new meals for the whole draft (O497, 10.2 item 7)', () =>
     generationId: 'g1',
     shown: [{ id: 'i1', foodId: 'f1', portionGrams: 50 }],
   };
+  const draw = () => {
+    for (let i = 0; i < 3; i += 1) {
+      hook();
+      commit();
+    }
+  };
   const settle = (over: Partial<Mocks['meals']>) => {
     Object.assign(m.meals, { isPending: false, isSuccess: false, error: null }, over);
     m.meals.reset.mockImplementation(() =>
@@ -708,6 +714,7 @@ describe('usePlanDeck: new meals for the whole draft (O497, 10.2 item 7)', () =>
     m.plan = q(filled);
     m.drift = q(freshDrift);
     hook().more.show(AT);
+    draw();
     hook().more.onRow('meals');
   });
   it('asks first: keeping the draft sends nothing', () => {
@@ -732,6 +739,9 @@ describe('usePlanDeck: new meals for the whole draft (O497, 10.2 item 7)', () =>
       items: filled.items.map((i) => ({ ...i, foodId: 'f2', portionGrams: 80 })),
     });
     hook().meals.act();
+    expect(m.meals.mutate).not.toHaveBeenCalled();
+    draw();
+    hook().meals.act();
     expect(m.meals.mutate).toHaveBeenCalledWith(sent);
   });
   it("waits for the coach's own edit, then sends what it saved", () => {
@@ -744,12 +754,38 @@ describe('usePlanDeck: new meals for the whole draft (O497, 10.2 item 7)', () =>
     expect(m.meals.mutate).not.toHaveBeenCalled();
     m.saving = false;
     m.plan = q({ ...filled, items: filled.items.map((i) => ({ ...i, portionGrams: 80 })) });
-    hook();
-    commit();
+    draw();
     hook().meals.act();
     expect(m.meals.mutate).toHaveBeenCalledWith({
       ...sent,
       shown: [{ id: 'i1', foodId: 'f1', portionGrams: 80 }],
+    });
+  });
+  it('waits until what the server sent back is drawn, then sends what the coach can see', () => {
+    m.saving = true;
+    hook();
+    commit();
+    hook();
+    m.saving = false;
+    const [own] = filled.items;
+    const both = [...filled.items, { ...own, id: 'i2', day: 2 }];
+    m.drift = q(freshDrift, { isFetching: true });
+    m.plan = q({ ...filled, items: both });
+    hook();
+    commit();
+    const behind = hook();
+    expect(behind.meals.waits).toBe(true);
+    behind.meals.act();
+    expect(m.meals.mutate).not.toHaveBeenCalled();
+    m.drift = q(
+      driftOf([...freshDrift.options, ...freshDrift.options.map((o) => ({ ...o, option: 2 }))]),
+    );
+    draw();
+    expect(hook().meals.waits).toBe(false);
+    hook().meals.act();
+    expect(m.meals.mutate).toHaveBeenCalledWith({
+      ...sent,
+      shown: ['i1', 'i2'].map((id) => ({ ...sent.shown[0], id })),
     });
   });
   it('says the draft is ready once the new meals are drawn', () => {
