@@ -3,10 +3,10 @@
 import { View as RnView, Text } from 'react-native';
 import { View } from 'tamagui';
 import { GdIcon, gdTextProps, gdTextStyle } from '@gymos/ui';
-import { PaletteAvatar } from './command-palette/palette-avatar';
-import { PALETTE_LOOK } from './command-palette/palette-look';
-import { usePaletteLook } from './command-palette/use-palette-look';
-import type { PaletteOption as Option } from './palette-options';
+import type { PaletteOption as Option } from '../palette-options';
+import { PaletteAvatar } from './palette-avatar';
+import { PALETTE_LOOK } from './palette-look';
+import { usePaletteLook } from './use-palette-look';
 
 const { height, padStart, padEnd, gap, radius, mark } = PALETTE_LOOK.row;
 

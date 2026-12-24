@@ -4,6 +4,7 @@ import type { TamaguiElement } from 'tamagui';
 import { createDismissTimer } from '../../motion/dismiss-timer';
 import { useReducedMotion } from '../../motion/use-reduced-motion';
 import { toastDuration, toastVariant, type ToastVariant } from '../toast-layout';
+import { noteToastFocus, passToastFocus } from './toast-focus-web';
 import { attachToastGrip } from './toast-grip-web';
 import { arriveToast, leaveToast, settleToast, toastLift } from './toast-motion-web';
 
@@ -25,6 +26,7 @@ export const useToastItem = (
   const goWith = (move: () => Promise<void>) => {
     if (isLeaving.current) return;
     isLeaving.current = true;
+    if (frameRef.current instanceof HTMLElement) passToastFocus(frameRef.current);
     timer.current?.cancel();
     void move().then(() => live.current.onGone());
   };
@@ -57,8 +59,10 @@ export const useToastItem = (
   }, []);
 
   useEffect(() => {
-    if (!(gripRef.current instanceof HTMLElement)) return undefined;
+    const frame = frameRef.current;
+    if (!(frame instanceof HTMLElement && gripRef.current instanceof HTMLElement)) return undefined;
     return attachToastGrip(gripRef.current, {
+      onFocusFrom: (from) => noteToastFocus(frame, from),
       isReduced: () => live.current.reduced,
       onHold: () => timer.current?.pause(),
       onRelease: () => {

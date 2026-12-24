@@ -3,12 +3,13 @@ import { gdSpringEasing } from '../../glass-deck/gd-spring-curve';
 import { TOAST_MOTION, toastDragOpacity, toastFlyTo } from '../toast-layout';
 import { flyToast } from './toast-motion-web';
 
-type Hold = 'mouse' | 'focus' | 'drag';
+type Hold = 'mouse' | 'focus' | 'drag' | 'press' | 'hidden';
 
 type GripHandlers = {
   isReduced: () => boolean;
   onHold: () => void;
   onRelease: () => void;
+  onFocusFrom: (from: EventTarget | null) => void;
   onFly: (move: () => Promise<void>) => void;
   onEscape: () => void;
 };
@@ -25,7 +26,7 @@ export const attachToastGrip = (grip: HTMLElement, on: GripHandlers): (() => voi
   const rest = () => {
     if (drag !== null) return;
     const reduced = on.isReduced();
-    const isLifted = holds.size > 0 && !reduced;
+    const isLifted = holds.size > (holds.has('hidden') ? 1 : 0) && !reduced;
     grip.style.transition = gdPressTransition(false, reduced, gdSpringEasing('control'));
     grip.style.transform = isLifted ? `scale(${TOAST_MOTION.heldScale})` : '';
     grip.style.opacity = '';
@@ -63,7 +64,11 @@ export const attachToastGrip = (grip: HTMLElement, on: GripHandlers): (() => voi
   grip.addEventListener(
     'pointerdown',
     (event) => {
-      if (event.button !== 0 || drag !== null || isButton(event.target)) return;
+      if (event.button !== 0 || drag !== null) return;
+      if (isButton(event.target)) {
+        hold('press');
+        return;
+      }
       drag = { pointerId: event.pointerId, x0: event.clientX, dx: 0 };
       grip.setPointerCapture(event.pointerId);
       hold('drag');
@@ -92,6 +97,7 @@ export const attachToastGrip = (grip: HTMLElement, on: GripHandlers): (() => voi
   grip.addEventListener(
     'focusin',
     (event) => {
+      on.onFocusFrom(event.relatedTarget);
       if (event.target instanceof Element && event.target.matches(':focus-visible')) hold('focus');
     },
     { signal },
@@ -104,5 +110,15 @@ export const attachToastGrip = (grip: HTMLElement, on: GripHandlers): (() => voi
     },
     { signal },
   );
+  const page = grip.ownerDocument;
+  const endPress = () => release('press');
+  page.addEventListener('pointerup', endPress, { capture: true, signal });
+  page.addEventListener('pointercancel', endPress, { capture: true, signal });
+  const followTab = () => {
+    if (page.visibilityState === 'hidden') hold('hidden');
+    else release('hidden');
+  };
+  page.addEventListener('visibilitychange', followTab, { signal });
+  if (page.visibilityState === 'hidden') hold('hidden');
   return () => listeners.abort();
 };

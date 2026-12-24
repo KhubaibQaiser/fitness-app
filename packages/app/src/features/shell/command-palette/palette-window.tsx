@@ -5,6 +5,7 @@ import { GlassDeckSurface } from '@gymos/platform';
 import { gdWebStyle } from '../../../glass-deck/gd-web-style';
 import { useCommandPalette } from '../use-command-palette';
 import { PaletteField } from './palette-field';
+import { PaletteLive } from './palette-live';
 import { PALETTE_LOOK, paletteFade, paletteMove } from './palette-look';
 import { PaletteResults } from './palette-results';
 import { usePaletteLook } from './use-palette-look';
@@ -58,6 +59,7 @@ export const PaletteWindow = ({
         <View id={p.dialogId} role="dialog" aria-modal aria-label={NAME} {...{ inert: !open }}>
           <PaletteField name={NAME} p={p} />
           <PaletteResults p={p} />
+          <PaletteLive words={p.noMatch} />
         </View>
       </GlassDeckSurface>
     </>
