@@ -3,8 +3,8 @@
 import { View } from 'tamagui';
 
 export const PlanDeckBuilding = ({ letter, about }: { letter: string; about: string | null }) => (
-  <View className="bz5" aria-busy>
-    <p className="stage-l" role="status">
+  <View className="bz5">
+    <p className="stage-l" tabIndex={-1}>
       <i className="dot" />
       <span>
         {`Building option ${letter}: allowed foods, fitted to ${about === null ? 'the meal' : `about ${about} kcal`}`}
