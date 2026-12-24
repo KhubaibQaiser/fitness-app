@@ -14,7 +14,9 @@ have leaked data and broken horizontal API scale.
 ## Decision
 
 1. **Application-level scoping is primary** — `listClients` / `nextDueCheckIns`
-   filter by `orgWide` → org, else `outletIds`, else `assignedClientIds`.
+   filter by the caller's role grants through `resolveClientScope`, as Today and
+   the roster do: org-wide, their outlets, or only the clients assigned to them
+   (updated by ruling O566, 2026-12-24).
 2. **Denormalize `outlet_id`** onto `check_ins`, `client_goals`, `coach_notes`,
    `client_dietary_profiles`, `plan_generations` (backfilled from `clients`).
 3. **Postgres RLS policies** on tenant tables, driven by session GUCs

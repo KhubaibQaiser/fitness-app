@@ -24,6 +24,11 @@ vi.mock('../../glass-deck/gd-segmented', () => ({
   ),
 }));
 vi.mock('@gymos/ui', () => ({ GdIcon: () => null }));
+vi.mock('./plan-deck-option-tabs', () => ({
+  PlanDeckOptionTabs: ({ chosen, children }: { chosen: string; children: ReactNode }) => (
+    <aside data-chosen={chosen}>{children}</aside>
+  ),
+}));
 vi.mock('./plan-deck-option-row', () => ({
   PlanDeckOptionRow: ({ o, slide }: { o: PlanDeckOption; slide: string | null }) => (
     <button data-option={o.key} data-slide={slide ?? ''} />
@@ -107,5 +112,8 @@ describe('a meal shows one option at a time (v5 17.6, O415 to O417)', () => {
   it("three options: a hidden option's problem shows on its segment", () => {
     const p = props(html(meal(3, [null, 'over', 'flag'])));
     expect(p.items.map((i) => i.alert ?? null)).toEqual([null, 'over', 'flag']);
+  });
+  it('the control sits in the scroller, which follows the chosen option (B19)', () => {
+    expect(html(meal(2), '0.2')).toMatch(/<aside data-chosen="0.2"><nav [^>]*><\/nav><\/aside>/);
   });
 });

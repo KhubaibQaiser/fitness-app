@@ -4,6 +4,7 @@ import { View } from 'tamagui';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { PlanDeckNotSaved } from './plan-deck-not-saved';
 import { PlanDeckOptionRow } from './plan-deck-option-row';
+import { PlanDeckOptionTabs } from './plan-deck-option-tabs';
 import type { PlanDeckMeal as Meal } from './plan-deck-view';
 
 /**
@@ -39,21 +40,23 @@ export const PlanDeckMeal = ({
       <View className="well flat">
         {m.options.length < 2 ? null : (
           <View className="sw5">
-            <GdSegmented
-              variant="range"
-              label={`${m.name} options`}
-              buttonPadX={18}
-              gap={4}
-              buttonMinWidth={44}
-              value={o.key}
-              onChange={onChoose}
-              items={m.options.map((x) => ({
-                id: x.key,
-                label: x.letter,
-                name: x.seg.name,
-                ...(x.seg.alert === null ? {} : { alert: x.seg.alert }),
-              }))}
-            />
+            <PlanDeckOptionTabs chosen={o.key}>
+              <GdSegmented
+                variant="range"
+                label={`${m.name} options`}
+                buttonPadX={18}
+                gap={4}
+                buttonMinWidth={44}
+                value={o.key}
+                onChange={onChoose}
+                items={m.options.map((x) => ({
+                  id: x.key,
+                  label: x.letter,
+                  name: x.seg.name,
+                  ...(x.seg.alert === null ? {} : { alert: x.seg.alert }),
+                }))}
+              />
+            </PlanDeckOptionTabs>
           </View>
         )}
         {/* Keyed on the option, so a switch restarts the slide (17.11: a second switch restarts it). */}
