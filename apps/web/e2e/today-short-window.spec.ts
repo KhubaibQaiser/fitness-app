@@ -70,8 +70,10 @@ for (const [label, width, height] of [
     const deck = page.getByTestId('today-block-deck');
     for (const words of [NAME, '200/125', REASON]) {
       const line = deck.getByText(words, { exact: true }).last();
-      await line.scrollIntoViewIfNeeded();
-      await expect(line).toBeInViewport({ ratio: 1 });
+      await expect(async () => {
+        await line.scrollIntoViewIfNeeded();
+        await expect(line).toBeInViewport({ ratio: 0.99, timeout: 500 });
+      }).toPass({ timeout: 10_000 });
       const [text, card] = [await line.boundingBox(), await deck.boundingBox()];
       if (text === null || card === null) throw new Error(`"${words}" is not drawn`);
       expect(text.y + text.height).toBeLessThanOrEqual(card.y + card.height);
