@@ -10,7 +10,7 @@ const IMPERIAL: UnitPrefs = { weight: 'lb', height: 'ft_in', length: 'in' };
 const TODAY = new Date('2026-12-24T09:00:00Z');
 
 const sara = (over: Partial<IntakeValues> = {}): IntakeValues => ({
-  ...blankIntake('cm'),
+  ...blankIntake(),
   name: 'Sara Ahmed',
   sex: 'F',
   dob: '1994-03-12',
@@ -25,15 +25,13 @@ const sara = (over: Partial<IntakeValues> = {}): IntakeValues => ({
 
 describe('validateIntakeStep (design section 6)', () => {
   it('asks for every required answer of step 1 in field order, with the approved sentences', () => {
-    expect(validateIntakeStep(1, blankIntake('cm'), METRIC, 'PK', TODAY)).toEqual({
+    expect(validateIntakeStep(1, blankIntake(), METRIC, 'PK', TODAY)).toEqual({
       name: "Enter the client's name",
       sex: 'Choose a sex',
       dob: 'Enter a date of birth',
       phone: 'Enter a WhatsApp number',
     });
-    expect(Object.keys(validateIntakeStep(1, blankIntake('cm'), METRIC, 'PK', TODAY))[0]).toBe(
-      'name',
-    );
+    expect(Object.keys(validateIntakeStep(1, blankIntake(), METRIC, 'PK', TODAY))[0]).toBe('name');
   });
 
   it.each(['?', ' - ', '🙂'])(
@@ -74,7 +72,7 @@ describe('validateIntakeStep (design section 6)', () => {
   });
 
   it('requires height, weight and activity in step 2, with no preset activity', () => {
-    expect(validateIntakeStep(2, blankIntake('cm'), METRIC, 'PK', TODAY)).toEqual({
+    expect(validateIntakeStep(2, blankIntake(), METRIC, 'PK', TODAY)).toEqual({
       height: 'Enter a height between 100 and 305 cm',
       weight: 'Enter a weight between 20 and 400 kg',
       activity: 'Choose an activity level',
@@ -84,20 +82,27 @@ describe('validateIntakeStep (design section 6)', () => {
     });
   });
 
-  it("words the bounds in the client's height unit and the coach's weight unit (5.21)", () => {
-    expect(validateIntakeStep(2, blankIntake('ft_in'), IMPERIAL, 'PK', TODAY)).toMatchObject({
-      height: 'Enter a height between 3 ft 4 in and 10 ft',
+  it("words the bounds in the coach's units (5.21)", () => {
+    expect(validateIntakeStep(2, blankIntake(), IMPERIAL, 'PK', TODAY)).toMatchObject({
+      height: 'Enter a height between 3 ft 4 in and 8 ft 11.9 in',
       weight: 'Enter a weight between 45 and 881 lb',
     });
     expect(
       validateIntakeStep(
         2,
-        sara({ heightUnit: 'ft_in', heightFt: '5', heightIn: '5', weight: '172' }),
+        sara({ heightFt: '5', heightIn: '5', weight: '172' }),
         IMPERIAL,
         'PK',
         TODAY,
       ),
     ).toEqual({});
+  });
+
+  it('refuses 14 inches and says how far inches go', () => {
+    const typed = sara({ heightFt: '5', heightIn: '14', weight: '172' });
+    expect(validateIntakeStep(2, typed, IMPERIAL, 'PK', TODAY)).toEqual({
+      height: 'Inches go from 0 to 11.9.',
+    });
   });
 
   it('requires a goal and a target weight in step 3', () => {
@@ -108,7 +113,7 @@ describe('validateIntakeStep (design section 6)', () => {
       targetWeight: 'Enter a target weight',
     });
     expect(validateIntakeStep(3, sara(), METRIC, 'PK', TODAY)).toEqual({});
-    expect(validateIntakeStep(4, blankIntake('cm'), METRIC, 'PK', TODAY)).toEqual({});
+    expect(validateIntakeStep(4, blankIntake(), METRIC, 'PK', TODAY)).toEqual({});
   });
 });
 
@@ -143,8 +148,10 @@ describe('a target weight under BMI 16 (O594, O599)', () => {
   });
 
   it('is refused in pounds, and the weight it names is taken', () => {
-    expect(target({ targetWeight: '96' }, IMPERIAL)).toBe(`Enter 96.1 lb or more. ${LOW}`);
-    expect(target({ targetWeight: '96.1' }, IMPERIAL)).toBeUndefined();
+    expect(target({ targetWeight: '96' }, { ...METRIC, weight: 'lb' })).toBe(
+      `Enter 96.1 lb or more. ${LOW}`,
+    );
+    expect(target({ targetWeight: '96.1' }, { ...METRIC, weight: 'lb' })).toBeUndefined();
   });
 
   it('starts on the 19th birthday', () => {

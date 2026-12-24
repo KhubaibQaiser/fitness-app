@@ -21,7 +21,7 @@ export const buildReview = (
   prefs: UnitPrefs,
   today: Date,
 ): ReviewWell[] => {
-  const heightCm = intakeHeightCm(v);
+  const heightCm = intakeHeightCm(v, prefs);
   const weightKg = intakeWeightKg(v, prefs);
   const targetKg = intakeTargetKg(v, prefs);
   const level = ACTIVITY_LEVELS.find((a) => a.value === v.activity);
@@ -59,7 +59,7 @@ export const buildReview = (
       step: 2,
       title: 'Body and activity',
       rows: [
-        { name: 'Height', value: heightCm === null ? '' : formatHeight(heightCm, v.heightUnit) },
+        { name: 'Height', value: heightCm === null ? '' : formatHeight(heightCm, prefs.height) },
         {
           name: 'Weight',
           value: weightKg === null ? '' : formatBodyWeight(weightKg, prefs.weight),
