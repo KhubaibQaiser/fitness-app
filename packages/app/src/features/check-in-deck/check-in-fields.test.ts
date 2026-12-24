@@ -188,7 +188,7 @@ describe('the edit payload sends only what changed (fix round 1)', () => {
   const initial = checkInEditValues(ROW, KG);
 
   it('leaves out untouched readings and notes, and always sends the weight', () => {
-    expect(checkInEditPayload(initial, KG, initial)).toEqual({
+    expect(checkInEditPayload(initial, KG, initial, 84)).toEqual({
       vitals: { weightKg: 84 },
       adherenceRating: 4,
     });
@@ -199,6 +199,7 @@ describe('the edit payload sends only what changed (fix round 1)', () => {
       { ...initial, sys: '', dia: '', rhr: '66', notes: ' ' },
       KG,
       initial,
+      84,
     );
     expect(body).toEqual({
       vitals: { weightKg: 84, bpSystolic: null, bpDiastolic: null, restingHr: 66 },
@@ -207,8 +208,26 @@ describe('the edit payload sends only what changed (fix round 1)', () => {
     });
   });
 
+  it.each([
+    [77.23, KG, '77.2'],
+    [77.25, KG, '77.3'],
+    [77.23, LB, '170.3'],
+    [77.5, LB, '170.9'],
+  ])('sends an untouched weight as it is stored: %d kg in %o', (weightKg, units, shown) => {
+    const opened = checkInEditValues({ ...ROW, weightKg }, units);
+    expect(opened.weight).toBe(shown);
+    const body = checkInEditPayload({ ...opened, notes: 'New note' }, units, opened, weightKg);
+    expect(body).toEqual({ vitals: { weightKg }, adherenceRating: 4, coachNotes: 'New note' });
+  });
+
+  it('sends a changed weight as typed', () => {
+    const opened = checkInEditValues({ ...ROW, weightKg: 77.23 }, LB);
+    const body = checkInEditPayload({ ...opened, weight: '170.4' }, LB, opened, 77.23);
+    expect(body.vitals.weightKg).toBeCloseTo(77.292, 2);
+  });
+
   it('sends nothing for a field that was empty and still is', () => {
-    expect(checkInEditPayload({ ...initial, hip: '  ' }, KG, initial).vitals).toEqual({
+    expect(checkInEditPayload({ ...initial, hip: '  ' }, KG, initial, 84).vitals).toEqual({
       weightKg: 84,
     });
   });
@@ -228,7 +247,7 @@ describe('checkInWaistCm, for the body fat estimate', () => {
 describe('a body fat typed before the estimate (O481)', () => {
   it('stays stored when the check-in is edited', () => {
     const initial = values({ weight: '84', fat: '27.4', adherence: 4 });
-    expect(checkInEditPayload({ ...initial, weight: '83' }, KG, initial).vitals).toEqual({
+    expect(checkInEditPayload({ ...initial, weight: '83' }, KG, initial, 84).vitals).toEqual({
       weightKg: 83,
     });
   });
