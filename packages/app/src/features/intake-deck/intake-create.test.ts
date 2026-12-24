@@ -249,6 +249,19 @@ describe('a client that was not created (design section 6)', () => {
     });
   });
 
+  it('says the client may be added, then that the draft is too large, after a lost try', () => {
+    const size = 'This draft is too large to save. Shorten the longest answers and try again.';
+    const tooLarge = new ApiError(422, 'DRAFT_TOO_LARGE', size);
+    expect(createFailure(tooLarge, { name: 'Sara Ahmed', cause: SERVER_ERROR })).toEqual({
+      title: SERVER_ERROR,
+      line: `Sara Ahmed may already be added. ${size}`,
+    });
+    expect(createFailure(tooLarge, null)).toEqual({
+      title: "The client wasn't created.",
+      line: size,
+    });
+  });
+
   it('finds what a step skipped by the step control left unanswered', () => {
     expect(intakeProblems(intake, METRIC, 'PK')).toEqual({});
     const found = intakeProblems({ ...intake, weight: '', goal: null }, METRIC, 'PK');

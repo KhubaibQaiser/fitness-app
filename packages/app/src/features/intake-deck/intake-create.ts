@@ -159,7 +159,12 @@ const STILL_HERE = 'Everything you entered is still here.';
 
 export const createFailure = (error: unknown, unsure: IntakeUnsure | null): IntakeCreateFailure => {
   if (error instanceof ApiError && error.code === 'DRAFT_TOO_LARGE')
-    return { title: NOT_CREATED, line: error.title };
+    return unsure === null
+      ? { title: NOT_CREATED, line: error.title }
+      : {
+          title: unsure.cause,
+          line: `${intakeCalled(unsure.name)} may already be added. ${error.title}`,
+        };
   if (unsure !== null)
     return {
       title: lostSaveCause(error) ?? unsure.cause,
