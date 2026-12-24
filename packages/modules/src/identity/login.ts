@@ -1,5 +1,6 @@
 import { and, eq, exists, isNull } from 'drizzle-orm';
 import { schema as s, type Db } from '@gymos/db';
+import { findGymToOpen } from './open-gym';
 import { hashPassword, verifyPassword } from './password';
 import { createSession, type CreatedSession, type SessionMeta } from './sessions';
 import { lockUser } from './user-lock';
@@ -75,7 +76,9 @@ export const loginWithPassword = async (
     if (locked?.passwordHash !== user.passwordHash) {
       return { ok: false, error: { reason: 'INVALID_CREDENTIALS' } };
     }
-    const session = await createSession(tx, user.id, meta);
+    const orgId = await findGymToOpen(tx, user.id);
+    if (orgId === undefined) return { ok: false, error: { reason: 'INVALID_CREDENTIALS' } };
+    const session = await createSession(tx, user.id, orgId, meta);
     return { ok: true, value: { userId: user.id, session } };
   });
 };

@@ -1,8 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { DateTime } from 'luxon';
 import { dbTimestampToMillis, newId, nowIso, schema as s, type Db, type DbOrTx } from '@gymos/db';
+import { findGymToOpen, sessionGymIsLive } from './open-gym';
 import { endLiveSessions, lockUser } from './user-lock';
 
 /** A session family ends this many days after sign-in, however often it refreshes (ADR-0029). */
@@ -29,6 +30,7 @@ export type CreatedSession = {
   /** Raw refresh token — return once to the client; never log or store plaintext. */
   refreshToken: string;
   expiresAt: string;
+  orgId: string;
 };
 
 const hashRefreshToken = (raw: string): string =>
@@ -66,6 +68,7 @@ const sessionEndMillis = (row: {
 export const createSession = async (
   db: DbOrTx,
   userId: string,
+  orgId: string,
   meta: SessionMeta = {},
   family?: { familyId: string; familyCreatedAt: string },
 ): Promise<CreatedSession> => {
@@ -84,6 +87,7 @@ export const createSession = async (
       id: sessionId,
       familyId: family?.familyId ?? sessionId,
       userId,
+      orgId,
       refreshTokenHash: hashRefreshToken(refreshToken),
       expiresAt,
       userAgent: meta.userAgent ?? null,
@@ -93,7 +97,7 @@ export const createSession = async (
     .returning({ id: s.sessions.id });
   if (!row) throw new Error('session insert failed');
 
-  return { sessionId: row.id, refreshToken, expiresAt };
+  return { sessionId: row.id, refreshToken, expiresAt, orgId };
 };
 
 export type RotateOutcome =
@@ -144,6 +148,8 @@ export const rotateSessionByToken = async (
         sessionId: s.sessions.id,
         familyId: s.sessions.familyId,
         userId: s.sessions.userId,
+        orgId: s.sessions.orgId,
+        gymIsLive: sql<boolean>`${sessionGymIsLive(tx)}`,
         expiresAt: s.sessions.expiresAt,
         revokedAt: s.sessions.revokedAt,
         createdAt: s.sessions.createdAt,
@@ -158,6 +164,11 @@ export const rotateSessionByToken = async (
     if (sessionEndMillis(row) <= Date.now()) return { kind: 'invalid' };
 
     if (row.revokedAt === null) {
+      const orgId = row.gymIsLive ? row.orgId : await findGymToOpen(tx, row.userId);
+      if (orgId == null) {
+        await endLiveSessions(tx, row.userId);
+        return { kind: 'invalid' };
+      }
       const updated = await tx
         .update(s.sessions)
         .set({ revokedAt: now })
@@ -169,7 +180,7 @@ export const rotateSessionByToken = async (
         return { kind: 'reuse-grace', userId: row.userId };
       }
 
-      const session = await createSession(tx, row.userId, meta, {
+      const session = await createSession(tx, row.userId, orgId, meta, {
         familyId: row.familyId,
         familyCreatedAt: row.familyCreatedAt,
       });

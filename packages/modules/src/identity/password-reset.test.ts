@@ -22,6 +22,7 @@ const COACH_PASSWORD = 'pilot-coach-test-password';
 
 let db: Db;
 let coachUserId: string;
+let orgId: string;
 
 beforeAll(async () => {
   const client = new PGlite();
@@ -30,6 +31,7 @@ beforeAll(async () => {
   db = pglite as unknown as Db;
   const seeded = await seed(db, { coachPasswordHash: await hashPassword(COACH_PASSWORD) });
   coachUserId = seeded.coachUserId;
+  orgId = seeded.orgId;
 });
 
 describe('password reset', () => {
@@ -41,7 +43,7 @@ describe('password reset', () => {
 
   it('resets password and revokes sessions', async () => {
     const mail = createMemoryEmailSender();
-    await createSession(db, coachUserId);
+    await createSession(db, coachUserId, orgId);
     await requestPasswordReset(db, { pepper, mail }, 'coach@pilot.local');
     expect(mail.sent).toHaveLength(1);
     const sentCode = mail.sent[0]?.code;

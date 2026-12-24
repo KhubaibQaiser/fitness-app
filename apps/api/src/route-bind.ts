@@ -1,7 +1,7 @@
 import { type AiConfig } from '@gymos/ai';
 import { type Action } from '@gymos/core/rbac';
 import { type Db } from '@gymos/db';
-import { type Principal } from '@gymos/modules/identity';
+import { type CreatedSession, type Principal } from '@gymos/modules/identity';
 import { type TenantManifest } from '@gymos/modules/tenancy';
 import { type AppDeps } from './app-deps';
 import { type ClientIp } from './client-ip';
@@ -27,7 +27,7 @@ export type RouteBind = {
   readonly respondWithTokens: (
     c: AppContext,
     userId: string,
-    session: { sessionId: string; refreshToken: string; expiresAt: string },
+    session: CreatedSession,
   ) => Promise<Response>;
   readonly clientIp: ClientIp;
   readonly loginLimiter: RateLimiter;

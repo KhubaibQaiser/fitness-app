@@ -11,6 +11,7 @@ import {
   NoLiveAccountError,
   resolvePrincipal,
   revokeAllSessionsForUser,
+  type CreatedSession,
   type Principal,
 } from '@gymos/modules/identity';
 import { getManifestForOrg } from '@gymos/modules/tenancy';
@@ -181,12 +182,8 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     }
   });
 
-  const respondWithTokens = async (
-    c: AppContext,
-    userId: string,
-    session: { sessionId: string; refreshToken: string; expiresAt: string },
-  ) => {
-    const principal = await resolvePrincipal(db, userId);
+  const respondWithTokens = async (c: AppContext, userId: string, session: CreatedSession) => {
+    const principal = await resolvePrincipal(db, userId, session.orgId);
     const tenant = await resolveTenantManifest(principal);
     const now = Date.now();
     const { token, expiresIn } = await issueAccessToken(

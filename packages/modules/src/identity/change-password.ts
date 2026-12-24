@@ -35,7 +35,13 @@ const findLiveFamily = async (tx: Tx, sessionId: string, userId: string) => {
 
 export const changePassword = async (
   db: Db,
-  input: { userId: string; sessionId: string; currentPassword: string; newPassword: string },
+  input: {
+    userId: string;
+    orgId: string;
+    sessionId: string;
+    currentPassword: string;
+    newPassword: string;
+  },
   meta: SessionMeta = {},
 ): Promise<ChangePasswordResult> => {
   const [user] = await db
@@ -59,7 +65,7 @@ export const changePassword = async (
     }
     await tx.update(s.users).set({ passwordHash }).where(eq(s.users.id, input.userId));
     const sessionsEnded = await endLiveSessions(tx, input.userId);
-    const session = await createSession(tx, input.userId, meta, family);
+    const session = await createSession(tx, input.userId, input.orgId, meta, family);
     return { ok: true, value: { session, sessionsEnded } };
   });
 };

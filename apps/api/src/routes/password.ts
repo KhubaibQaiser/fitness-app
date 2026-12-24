@@ -36,7 +36,7 @@ export const registerPasswordRoutes = (app: GymosApp, bind: RouteBind): void => 
     const parsed = dto.changePasswordBody.safeParse(await readJson(c));
     if (!parsed.success) throw validationProblem(parsed.error.issues);
 
-    const { userId } = c.get('principal');
+    const { userId, orgId } = c.get('principal');
     const limiterKey = `password-change:account:${userId}`;
     const attempt = await loginAccountLimiter.attempt(limiterKey);
     if (!attempt.ok) {
@@ -53,7 +53,7 @@ export const registerPasswordRoutes = (app: GymosApp, bind: RouteBind): void => 
 
     const result = await changePassword(
       db,
-      { userId, sessionId: c.get('sessionId'), ...parsed.data },
+      { userId, orgId, sessionId: c.get('sessionId'), ...parsed.data },
       { userAgent: c.req.header('user-agent'), ip: clientIp(c) ?? undefined },
     );
     if (!result.ok) {

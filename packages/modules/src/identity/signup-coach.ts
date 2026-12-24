@@ -279,11 +279,13 @@ export const confirmCoachSignup = async (
         .returning({ id: s.users.id });
       if (!user) throw new Error('user insert failed');
 
+      let orgId: string;
       if (payload.joinCode !== undefined) {
         const joined = await resolveJoinOrg(tx, payload.joinCode);
         if (joined === null) {
           throw new CoachSignupAbort({ reason: 'INVALID_JOIN_CODE' });
         }
+        orgId = joined.orgId;
 
         await tx.insert(s.memberships).values({
           userId: user.id,
@@ -310,6 +312,7 @@ export const confirmCoachSignup = async (
           .values({ name: orgName, joinCode })
           .returning({ id: s.organizations.id });
         if (!org) throw new Error('org insert failed');
+        orgId = org.id;
 
         const timezone = payload.timezone ?? 'Asia/Karachi';
         const [outlet] = await tx
@@ -332,7 +335,7 @@ export const confirmCoachSignup = async (
         await tx.insert(s.coaches).values({ userId: user.id });
       }
 
-      const session = await createSession(tx, user.id, meta);
+      const session = await createSession(tx, user.id, orgId, meta);
       return { userId: user.id, session };
     });
 

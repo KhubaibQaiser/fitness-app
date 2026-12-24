@@ -31,6 +31,7 @@ const NEW_PASSWORD = 'session-steps-new-password';
 
 let db: Db;
 let userId: string;
+let orgId: string;
 const statements: string[] = [];
 
 beforeAll(async () => {
@@ -40,7 +41,7 @@ beforeAll(async () => {
   });
   await migrate(pglite, { migrationsFolder });
   db = pglite as unknown as Db;
-  userId = (await seed(db)).coachUserId;
+  ({ coachUserId: userId, orgId } = await seed(db));
   await db.execute(sql`
     create function refuse_write() returns trigger language plpgsql as
     $$ begin raise exception 'write refused'; end $$
@@ -83,7 +84,7 @@ describe('session steps take turns on the user row', () => {
     ['a sign-in', async () => loginWithPassword(db, EMAIL, PASSWORD)],
     ['a password reset', async (_token: string, code: string) => resetTo(NEW_PASSWORD, code)],
   ])('%s locks the user before it changes a session', async (_label, run) => {
-    const { refreshToken } = await createSession(db, userId);
+    const { refreshToken } = await createSession(db, userId, orgId);
     const code = await resetCode();
     statements.length = 0;
     await run(refreshToken, code);
@@ -98,7 +99,7 @@ describe('session steps take turns on the user row', () => {
 
 describe('session steps are saved together or not at all', () => {
   it('a renewal that cannot save the new session keeps the current one', async () => {
-    const { sessionId, refreshToken } = await createSession(db, userId);
+    const { sessionId, refreshToken } = await createSession(db, userId, orgId);
     await db.execute(
       sql`create trigger refuse before insert on sessions for each row execute function refuse_write()`,
     );
@@ -107,7 +108,7 @@ describe('session steps are saved together or not at all', () => {
   });
 
   it('a reset that cannot end the sessions keeps the current password', async () => {
-    await createSession(db, userId);
+    await createSession(db, userId, orgId);
     const code = await resetCode();
     await db.execute(
       sql`create trigger refuse before update on sessions for each row execute function refuse_write()`,
@@ -137,12 +138,30 @@ describe('sign-in and a password reset at the same time', () => {
 
 describe('an account that was removed', () => {
   it('cannot renew a session', async () => {
-    const { refreshToken } = await createSession(db, userId);
+    const { refreshToken } = await createSession(db, userId, orgId);
     await db
       .update(s.users)
       .set({ deletedAt: sql`now()` })
       .where(eq(s.users.id, userId));
     await expect(rotateSessionByToken(db, refreshToken)).resolves.toEqual({ kind: 'invalid' });
     await db.update(s.users).set({ deletedAt: null }).where(eq(s.users.id, userId));
+  });
+});
+
+describe('the gym of a session', () => {
+  it('takes no extra statement to keep at a renewal', async () => {
+    const { refreshToken } = await createSession(db, userId, orgId);
+    statements.length = 0;
+    await expect(rotateSessionByToken(db, refreshToken)).resolves.toMatchObject({
+      kind: 'rotated',
+      session: { orgId },
+    });
+    expect(statements.map((q) => q.split(' ')[0])).toEqual([
+      'select',
+      'select',
+      'select',
+      'update',
+      'insert',
+    ]);
   });
 });

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -178,5 +178,153 @@ describe('a sign-in works in one gym at a time (ADR-0029 T8a)', () => {
     expect(me).toMatchObject({ orgName: 'Only Gym', roles: ['COACH'] });
     expect(await (await call(accessToken, '/v1/me')).json()).toEqual(me);
     expect(await statuses(accessToken, clientIds)).toEqual([200]);
+  });
+});
+
+type SignedIn = { accessToken: string; refreshToken: string; me: { orgName: string } };
+
+const signIn = async (email: string): Promise<SignedIn> => {
+  const res = await login(email);
+  expect(res.status).toBe(200);
+  return (await res.json()) as SignedIn;
+};
+
+const refresh = (refreshToken: string) =>
+  app.request('/v1/auth/refresh', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY },
+    body: JSON.stringify({ refreshToken }),
+  });
+
+const refreshed = async (device: SignedIn): Promise<SignedIn> => {
+  const res = await refresh(device.refreshToken);
+  expect(res.status).toBe(200);
+  return (await res.json()) as SignedIn;
+};
+
+const sessionOf = async ({ accessToken }: SignedIn) => {
+  const claims = await verifyAccessToken(accessToken, JWT_SECRET);
+  if (claims === null) throw new Error('unreadable token');
+  const [row] = await db.select().from(s.sessions).where(eq(s.sessions.id, claims.sid));
+  if (!row) throw new Error('no session row');
+  return row;
+};
+
+const moveTo = async (device: SignedIn, orgId: string | null) => {
+  const { id } = await sessionOf(device);
+  await db.update(s.sessions).set({ orgId }).where(eq(s.sessions.id, id));
+};
+
+const endMembership = (userId: string, gym: Gym) =>
+  db
+    .update(s.memberships)
+    .set({ revokedAt: nowIso() })
+    .where(and(eq(s.memberships.userId, userId), eq(s.memberships.orgId, gym.orgId)));
+
+const deleteGym = (gym: Gym) =>
+  db.update(s.organizations).set({ deletedAt: nowIso() }).where(eq(s.organizations.id, gym.orgId));
+
+const twoGyms = async () => {
+  const first = await addGym(`First ${randomUUID()}`);
+  const second = await addGym(`Second ${randomUUID()}`);
+  return { first, second, ...(await addCoach([first, second])) };
+};
+
+describe('the last gym used opens at sign-in (ADR-0029)', () => {
+  it('opens the first gym joined at the first sign-in, and records it', async () => {
+    const { first, email } = await twoGyms();
+    const device = await signIn(email);
+    expect(device.me.orgName).toBe(first.name);
+    expect((await sessionOf(device)).orgId).toBe(first.orgId);
+  });
+
+  it('keeps each device in its own gym when it refreshes', async () => {
+    const { first, second, email } = await twoGyms();
+    const phone = await signIn(email);
+    const laptop = await signIn(email);
+    await moveTo(laptop, second.orgId);
+
+    const laptopNext = await refreshed(laptop);
+    const phoneNext = await refreshed(phone);
+    expect(laptopNext.me.orgName).toBe(second.name);
+    expect((await sessionOf(laptopNext)).orgId).toBe(second.orgId);
+    expect(phoneNext.me.orgName).toBe(first.name);
+    expect((await refreshed(laptopNext)).me.orgName).toBe(second.name);
+  });
+
+  it('opens the gym of the newest session, also after a sign-out', async () => {
+    const { first, second, email } = await twoGyms();
+    const device = await refreshed(await signIn(email));
+    await moveTo(device, second.orgId);
+    const out = await app.request('/v1/auth/logout', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ refreshToken: device.refreshToken }),
+    });
+    expect(out.status).toBe(200);
+
+    const back = await signIn(email);
+    expect(back.me.orgName).toBe(second.name);
+    await moveTo(back, first.orgId);
+    expect((await signIn(email)).me.orgName).toBe(first.name);
+  });
+
+  it.each([
+    ['an ended membership', (userId: string, gym: Gym) => endMembership(userId, gym)],
+    ['a deleted gym', (_userId: string, gym: Gym) => deleteGym(gym)],
+  ])('falls back to the first gym joined after %s', async (_label, end) => {
+    const { first, second, userId, email } = await twoGyms();
+    const device = await signIn(email);
+    await moveTo(device, second.orgId);
+    await end(userId, second);
+
+    const next = await refreshed(device);
+    expect(next.me.orgName).toBe(first.name);
+    expect((await sessionOf(next)).orgId).toBe(first.orgId);
+    expect((await signIn(email)).me.orgName).toBe(first.name);
+  });
+
+  it('answers 401 and ends the sessions when no gym is left at a refresh', async () => {
+    const { first, second, userId, email } = await twoGyms();
+    const device = await signIn(email);
+    await signIn(email);
+    await endMembership(userId, first);
+    await endMembership(userId, second);
+
+    const res = await refresh(device.refreshToken);
+    expect(res.status).toBe(401);
+    expect(await res.json()).toMatchObject({ code: 'AUTH_REQUIRED' });
+    expect(res.headers.getSetCookie().join()).toMatch(/gymos_refresh=;.*Max-Age=0/i);
+    const live = and(eq(s.sessions.userId, userId), isNull(s.sessions.revokedAt));
+    expect(await db.$count(s.sessions, live)).toBe(0);
+  });
+
+  it('fills in a session stored without a gym at its next refresh', async () => {
+    const { first, email } = await twoGyms();
+    const device = await signIn(email);
+    await moveTo(device, null);
+    const next = await refreshed(device);
+    expect(next.me.orgName).toBe(first.name);
+    expect((await sessionOf(next)).orgId).toBe(first.orgId);
+  });
+
+  it('keeps the gym when the password changes', async () => {
+    const { second, email } = await twoGyms();
+    const device = await signIn(email);
+    await moveTo(device, second.orgId);
+    const inSecond = await refreshed(device);
+    const res = await app.request('/v1/auth/password/change', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${inSecond.accessToken}`,
+        'content-type': 'application/json',
+        [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY,
+      },
+      body: JSON.stringify({ currentPassword: PASSWORD, newPassword: randomUUID() }),
+    });
+    expect(res.status).toBe(200);
+    const changed = (await res.json()) as SignedIn;
+    expect(changed.me.orgName).toBe(second.name);
+    expect((await sessionOf(changed)).orgId).toBe(second.orgId);
   });
 });

@@ -35,7 +35,7 @@ const NEXT = randomUUID();
 const native = { [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY };
 
 type Tokens = { accessToken: string; refreshToken: string };
-type Coach = { id: string; email: string };
+type Coach = { id: string; email: string; orgId: string };
 
 let db: Db;
 let app: App;
@@ -101,7 +101,7 @@ const addCoach = async (name: string): Promise<Coach> => {
     .insert(s.memberships)
     .values({ userId: user.id, role: 'COACH', orgId: org.id, outletId: outlet.id });
   await db.insert(s.coaches).values({ userId: user.id });
-  return { id: user.id, email };
+  return { id: user.id, email, orgId: org.id };
 };
 
 beforeAll(async () => {
@@ -359,10 +359,15 @@ describe('POST /v1/auth/password/change', () => {
 });
 
 describe('changePassword and this device', () => {
-  const input = () => ({ userId: coach.id, currentPassword: CURRENT, newPassword: NEXT });
+  const input = () => ({
+    userId: coach.id,
+    orgId: coach.orgId,
+    currentPassword: CURRENT,
+    newPassword: NEXT,
+  });
 
   it('carries on when this device renewed its session a moment earlier', async () => {
-    const mine = await createSession(db, coach.id);
+    const mine = await createSession(db, coach.id, coach.orgId);
     await rotateSessionByToken(db, mine.refreshToken);
     const result = await changePassword(db, { ...input(), sessionId: mine.sessionId });
     expect(result.ok).toBe(true);
@@ -370,10 +375,11 @@ describe('changePassword and this device', () => {
   });
 
   it.each([
-    ['ended', () => coach.id],
-    ['belongs to another user', () => other.id],
+    ['ended', () => coach],
+    ['belongs to another user', () => other],
   ])('opens no session and changes nothing when the session %s', async (label, owner) => {
-    const mine = await createSession(db, owner());
+    const { id, orgId } = owner();
+    const mine = await createSession(db, id, orgId);
     if (label === 'ended') await revokeAllSessionsForUser(db, coach.id);
     await expect(changePassword(db, { ...input(), sessionId: mine.sessionId })).resolves.toEqual({
       ok: false,

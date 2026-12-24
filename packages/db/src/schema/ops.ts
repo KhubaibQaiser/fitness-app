@@ -13,7 +13,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { notificationPriorityEnum, notificationTypeEnum, otpPurposeEnum } from './enums';
 import { createdAt, id, tstz } from './helpers';
-import { clients, users } from './tenancy';
+import { clients, organizations, users } from './tenancy';
 
 export const notifications = pgTable(
   'notifications',
@@ -134,6 +134,7 @@ export const sessions = pgTable(
     userId: uuid('user_id')
       .notNull()
       .references(() => users.id),
+    orgId: uuid('org_id').references(() => organizations.id),
     refreshTokenHash: text('refresh_token_hash').notNull(),
     expiresAt: tstz('expires_at').notNull(),
     revokedAt: tstz('revoked_at'),
@@ -144,6 +145,7 @@ export const sessions = pgTable(
   },
   (t) => [
     index('sessions_user_idx').on(t.userId),
+    index('sessions_org_idx').on(t.orgId),
     uniqueIndex('sessions_refresh_hash_uq').on(t.refreshTokenHash),
     index('sessions_expires_idx').on(t.expiresAt),
     index('sessions_family_idx').on(t.familyId),
