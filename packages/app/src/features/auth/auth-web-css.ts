@@ -1,5 +1,6 @@
 import { cssBezier, GD_BEZIER, GD_MS, gdVar } from '@gymos/ui';
 import { AUTH } from './auth-spec';
+import { rememberEmailCss } from './remember-email/remember-email-css';
 
 export const AUTH_STYLE_HREF = 'gd-auth';
 
@@ -22,4 +23,5 @@ export const authWebCss = (): string =>
   // A link's icon fades to its hover colour with the words, over the same 140 ms `linear` (5.6).
   `.gd-auth-ico svg,.gd-auth-ico svg *{transition:stroke ${AUTH.link.hoverMs}ms linear;}` +
   `@media (prefers-reduced-motion:reduce){.gd-auth-ico svg,.gd-auth-ico svg *{transition:none;}}` +
+  rememberEmailCss() +
   focus();

@@ -8,6 +8,7 @@ import {
   gdSideMoveCss,
   gdSpringCurve,
 } from '@gymos/ui';
+import { gdEdgeScrollWebCss } from '../../glass-deck/gd-screen-scroll-web-css';
 
 export const ACCOUNT_STYLE_HREF = 'gd-account';
 
@@ -37,8 +38,7 @@ export const accountWebCss = (): string => {
     // The column (3.1); it scrolls in the shared GdScreenScroll, never rounded (O314).
     `${T} .app{position:relative;z-index:1;width:100%;height:100%;max-width:520px;margin:0 auto;}` +
     `${T} .col{position:absolute;inset:0 16px;--edge-t:calc(env(safe-area-inset-top,0px) + 12px);--edge-l:max(16px,calc((100vw - 488px)/2));--edge-r:var(--edge-l);}` +
-    `${T} .col [data-gd-scroll][data-gd-scroll]{margin-left:calc(-1*var(--edge-l));margin-right:calc(-1*var(--edge-r));}` +
-    `${T} .col [data-gd-scroll][data-gd-scroll]>*{padding-top:var(--edge-t);padding-left:var(--edge-l);padding-right:var(--edge-r);}` +
+    gdEdgeScrollWebCss(`${T} .col`) +
     `${T} .head{display:flex;flex-direction:row;align-items:center;min-height:52px;padding:0 0 12px;}` +
     `${T} .h1{font:650 24px/28px var(--f-display);letter-spacing:-.02em;color:var(--gd-ink-sky);margin:0;}` +
     // The offline pill folds in under the head (5.2, state 7).

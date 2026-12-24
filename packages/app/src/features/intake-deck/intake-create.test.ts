@@ -130,6 +130,13 @@ describe('what the intake creates (design 10.1)', () => {
     });
   });
 
+  it('sends "not pregnant" for a female client, and nothing for a male one', () => {
+    const flags = (sex: 'F' | 'M') =>
+      intakeToCreate({ ...intake, sex }, METRIC, 'PK', SIGNED, 'd1').client.medicalFlags;
+    expect(flags('F')).toEqual({ physicianClearanceRequired: false, pregnant: false });
+    expect(flags('M')).toEqual({ physicianClearanceRequired: false });
+  });
+
   it("signs the height in the coach's unit", () => {
     const v: IntakeValues = {
       ...intake,
