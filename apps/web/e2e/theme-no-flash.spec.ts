@@ -113,10 +113,10 @@ const isHydrated = (page: Page) =>
 /** What paints first: the `<html>` theme, the body, the sky's floor and pools, and the text colour the app inherits. */
 const paint = (page: Page) =>
   page.evaluate(() => {
-    const sky = document.querySelector('.gd-sky');
+    const sky = document.querySelector('.gd-sky:not(.brand-splash *)');
     if (sky === null) throw new Error('no sky on the page');
     const root = document.documentElement;
-    const pools = [...document.querySelectorAll('.gd-pool')].map((pool) => {
+    const pools = [...document.querySelectorAll('.gd-pool:not(.brand-splash *)')].map((pool) => {
       const style = getComputedStyle(pool);
       return {
         color: style.getPropertyValue('--gd-pool-c').trim(),
@@ -299,7 +299,7 @@ for (const route of ROUTES) {
           // Signed in for real: a Glass Deck element that survives hydration needs the screens' own data, and a
           // stubbed `me` leaves Today in its error state with none.
           await page.goto('/login');
-          await page.getByLabel('Email').fill('coach@pilot.local');
+          await page.getByRole('textbox', { name: 'Email' }).fill('coach@pilot.local');
           await page
             .getByPlaceholder('Your password')
             .fill(process.env.PILOT_COACH_PASSWORD as string);
