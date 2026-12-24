@@ -29,7 +29,9 @@ vi.mock('./plan-deck-note', () => ({ PlanDeckNote: () => <p>note</p> }));
 vi.mock('./plan-deck-reason-field', () => ({}));
 vi.mock('./plan-deck-side', () => ({}));
 vi.mock('./plan-deck-stage-line', () => ({}));
-vi.mock('./plan-deck-more-sheet', () => ({ PlanDeckMoreSheet: () => null }));
+vi.mock('./plan-deck-menu', () => ({ PlanDeckMenu: () => null }));
+vi.mock('./plan-deck-rename-sheet', () => ({ PlanDeckRenameSheet: () => null }));
+vi.mock('./plan-deck-confirm', () => ({ PlanDeckConfirm: () => null }));
 vi.mock('./plan-deck-option-sheet', () => ({ PlanDeckOptionSheet: () => null }));
 
 const model = vi.hoisted(() => ({ kind: 'loading' }));
@@ -51,8 +53,9 @@ vi.mock('./use-plan-deck', () => ({
       open: false,
       show: () => undefined,
       close: () => undefined,
-      onClassic: () => undefined,
+      onRow: () => undefined,
     },
+    draft: { rename: {}, discard: {} },
     sheet: { shown: null, open: false, close: () => undefined },
     onBack: () => undefined,
     stage: 0,

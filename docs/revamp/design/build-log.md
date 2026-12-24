@@ -1202,6 +1202,17 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 5. **Brought up to main on 2026-12-18.** The page moved from `(coach)/(panel)` to `(coach)/(viewport)` (shell v2, O362), with the client gate in the page as the check-in has it (O365); the screen no longer reads the theme mode (ADR-0028 Decision 5.3: dark comes from `html.t_dark`); navigation goes through `useAppRouter`, so it carries its transition type (PR 508).
 6. **Rows to direction A (O401, 2026-12-18).** Each option is a card with one food per line and the amount in its own column; from 1024 the meals stack in one column and a meal's options sit side by side; the option sheet's food names wrap. A draft with a live version marks its changes on the food from `GET /v1/meal-plans/{id}/diff` and is not shown until that read answers. `rows-v1/` is in the PR; `design.md` 3.2, 5.4, 5.5 and 5.8 follow it.
 
+### 2026-12-23, Plan (S06) part 5: the draft's More menu, rename and discard (web)
+
+1. **Menu.** The More sheet is now shared 9.25's menu, placed by plan 5.7. A draft and a needs-review plan have Rename, "Edit in the classic editor" and Discard; a live plan has the PDF and the classic editor. "New meals for the whole draft" is not drawn: no API does it yet. The classic editor row stays until everything it does exists here (O404).
+2. **Discard names what stays.** "Version {n} stays live." only when a version is live; else "The client has no plan until you generate a new draft."
+3. **Failed saves (open point 11).** The sheet or dialog stays open with what was typed and one line: "The connection dropped. Try again." or "Something went wrong. Try again." A plan changed elsewhere is loaded again, with "This plan was changed somewhere else, so it was loaded again." These words are the build's.
+4. **No connection.** The rename and discard requests run with React Query's `networkMode: 'always'`. The default pauses a mutation while the browser is offline, so the screen would stay busy with no message.
+5. **The open sheet or dialog keeps its plan (review of PR 629).** A newer draft can take over the page while "Discard draft version 3?" is open. The request goes to the draft the dialog names.
+6. **A plan changed elsewhere is said on screen.** The sheet or dialog stays open with the line and one "Close" button.
+7. **Discard with no live version and an older draft:** "Draft version {n} stays. This draft's changes are lost."
+8. **A read that fails when the plan was already shown** no longer says "Nothing was changed.", because a save may have gone through: "The plan and its checks couldn't be read again. Saved changes are kept. Try again."
+
 ### 2026-12-12, instant tab switches, part 3: prefetch of the dock routes
 
 1. **What.** The coach shell (`useDockPrefetch`, `apps/web/app/(coach)/`) calls `router.prefetch` for the five dock routes and again on every route change, and again when Next says a prefetch went stale (`onInvalidate`). The dock sends a tap through `router.push`, not a link, so nothing prefetched before.

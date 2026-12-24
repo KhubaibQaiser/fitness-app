@@ -1,4 +1,5 @@
 import { cssBezier, GD_BEZIER, GD_MS, gdFontFace } from '@gymos/ui';
+import { planDeckEditCss } from './plan-deck-edit-css';
 
 export const PLAN_DECK_STYLE_HREF = 'gd-plan-deck';
 
@@ -167,10 +168,6 @@ export const planDeckWebCss = (): string => {
     `.gd-pls{display:flex;flex-direction:column;flex:1 1 auto;}` +
     `.gd-pls *{box-sizing:border-box;}.gd-pls ul{margin:0;padding:0;list-style:none;}.gd-pls p{margin:0;}` +
     `.gd-pls .sh-b{margin-top:16px;}` +
-    `.gd-pls .mi{all:unset;box-sizing:border-box;cursor:pointer;width:100%;min-height:48px;display:flex;flex-direction:row;align-items:center;gap:12px;padding:6px 16px;border-radius:24px;font:500 16px/20px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-ink);-webkit-tap-highlight-color:transparent;}` +
-    `.gd-pls .mi small{display:block;font:400 12px/16px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-ink2);}` +
-    `.gd-pls .mi[aria-busy=true]{opacity:.6;cursor:default;}` +
-    `.gd-pls .mi:hover{background:var(--gd-field);}.gd-pls .mi:focus-visible{outline:2px solid var(--gd-focus);outline-offset:-2px;}` +
     `.gd-pls .it li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--gd-rule);}` +
     `.gd-pls .it li:first-child{border-top:0;}` +
     `.gd-pls .it b{font:500 15px/20px ${gdFontFace('ui', 400).fontFamily};min-width:0;text-wrap:pretty;}` +
@@ -213,6 +210,7 @@ export const planDeckWebCss = (): string => {
     `${T} .pg>.r-side{grid-column:2;grid-row:1/span 3;margin-top:16px;}` +
     `${T} .pg>.full{grid-column:1/-1;}` +
     `}` +
-    `@media (min-width:1280px){${T} .pg{grid-template-columns:minmax(0,1fr) 360px;}}`
+    `@media (min-width:1280px){${T} .pg{grid-template-columns:minmax(0,1fr) 360px;}}` +
+    planDeckEditCss()
   );
 };

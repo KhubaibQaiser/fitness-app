@@ -3,10 +3,12 @@
 import { Text, View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GdIcon } from '@gymos/ui';
+import { PlanDeckConfirm } from './plan-deck-confirm';
 import { PlanDeckGround } from './plan-deck-ground';
-import { PlanDeckMoreSheet } from './plan-deck-more-sheet';
+import { PlanDeckMenu } from './plan-deck-menu';
 import { PlanDeckOptionSheet } from './plan-deck-option-sheet';
 import { PlanDeckPage } from './plan-deck-page';
+import { PlanDeckRenameSheet } from './plan-deck-rename-sheet';
 import { PlanDeckStrip } from './plan-deck-strip';
 import { usePlanDeck } from './use-plan-deck';
 
@@ -64,11 +66,27 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
           </View>
         </View>
       </GlassDeckSurface>
-      <PlanDeckMoreSheet
+      <PlanDeckMenu
         open={m.more.open}
+        at={m.more.at}
+        rows={m.more.rows}
+        pdf={{ busy: m.pdfBusy, error: m.pdfError }}
+        onRow={m.more.onRow}
         onClose={m.more.close}
-        onClassic={m.more.onClassic}
-        pdf={m.view?.pdf === true ? { busy: m.pdfBusy, error: m.pdfError, onPress: m.onPdf } : null}
+      />
+      <PlanDeckRenameSheet r={m.draft.rename} />
+      <PlanDeckConfirm
+        open={m.draft.discard.open}
+        title={m.draft.discard.title}
+        line={m.draft.discard.line}
+        error={m.draft.discard.error}
+        busy={m.draft.discard.busy}
+        moved={m.draft.discard.moved}
+        keepLabel="Keep draft"
+        actLabel="Discard draft"
+        busyLabel="Discarding…"
+        onKeep={m.draft.discard.keep}
+        onAct={m.draft.discard.act}
       />
       <PlanDeckOptionSheet sheet={m.sheet.shown} open={m.sheet.open} onClose={m.sheet.close} />
       <View aria-live="polite" className="sr">

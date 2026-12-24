@@ -15,6 +15,8 @@ import {
 } from '../../api';
 import { useAppRouter } from '../shell/use-app-router';
 import { useRoutePrefetch } from '../shell/use-route-prefetch';
+import { planMenuRows, type PlanMenuRow } from './plan-deck-draft';
+import type { PlanMenuPlace } from './plan-deck-menu';
 import {
   escapeGoesBack,
   generateHolds,
@@ -25,6 +27,7 @@ import {
   planSafety,
   type PlanDeckMeal,
 } from './plan-deck-view';
+import { usePlanDeckDraft } from './use-plan-deck-draft';
 
 /** The strip takes the stuck look past this scroll (4: 56 rests, 57 pins). */
 const PIN_AT = 56;
@@ -37,7 +40,9 @@ const PDF_FAILED = "Couldn't prepare the PDF. Try again.";
 
 /** Another overlay (a sheet, the command palette) is open: its own Escape wins. */
 const overlayOpen = (): boolean =>
-  document.querySelector('[role=dialog][aria-modal]:not([aria-hidden=true])') !== null;
+  document.querySelector(
+    ':is([role=dialog][aria-modal],[role=alertdialog][aria-modal],[role=menu]):not([aria-hidden=true])',
+  ) !== null;
 
 /**
  * The Plan screen's model (docs/revamp/design/plan/design.md 4 to 9), read only: the client, the preferred version
@@ -64,6 +69,7 @@ export const usePlanDeck = (clientId: string) => {
   const [sheet, setSheet] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [moreAt, setMoreAt] = useState<PlanMenuPlace>({ top: 0, end: 0 });
   // Each meal's chosen option and the side the last switch came from (17.6, 17.11): kept while the page is open.
   const [chosen, setChosen] = useState<Readonly<Record<string, { key: string; slide: 'r' | 'l' }>>>(
     {},
@@ -105,7 +111,7 @@ export const usePlanDeck = (clientId: string) => {
         })
       : null;
 
-  // The More sheet's one row goes to the classic editor, a panel route: ready when the sheet draws (finding 7, O400).
+  // More's classic editor row opens a panel route: ready when the menu draws (finding 7, O400).
   useRoutePrefetch(moreOpen ? `/clients/${clientId}/plan/classic` : null);
 
   const back = () => router.push(`/clients/${clientId}/meal-plan`);
@@ -225,6 +231,16 @@ export const usePlanDeck = (clientId: string) => {
     }
   };
 
+  const shownPlan = state.kind === 'plan' ? state.plan.plan : null;
+  const draft = usePlanDeckDraft({
+    clientId,
+    plan: shownPlan,
+    plans: detail.data?.plans ?? [],
+    refetching: detail.isFetching,
+    say: setSay,
+    reload: retry,
+  });
+
   const chosenOf = (meal: PlanDeckMeal): string => {
     const c = chosen[meal.key]?.key;
     // A for every meal on arrival (O416, open point 45); a key the plan no longer holds falls back to A too.
@@ -283,14 +299,26 @@ export const usePlanDeck = (clientId: string) => {
     },
     more: {
       open: moreOpen,
-      show: () => setMoreOpen(true),
+      at: moreAt,
+      rows: planMenuRows(shownPlan?.status ?? null),
+      show: (at: PlanMenuPlace) => {
+        setMoreAt(at);
+        setMoreOpen(true);
+      },
       close: () => setMoreOpen(false),
-      // The old editor stays reachable until part 5 (owner, O404).
-      onClassic: () => {
+      onRow: (id: PlanMenuRow['id']) => {
+        if (id === 'pdf') {
+          onPdf();
+          return;
+        }
         setMoreOpen(false);
-        router.push(`/clients/${clientId}/plan/classic`);
+        if (id === 'rename') draft.rename.show();
+        else if (id === 'discard') draft.discard.show();
+        // The old editor stays reachable until part 5 (owner, O404).
+        else router.push(`/clients/${clientId}/plan/classic`);
       },
     },
+    draft,
     refs: { scroller },
     onBack: back,
     onGenerate: () => run(),
@@ -300,7 +328,6 @@ export const usePlanDeck = (clientId: string) => {
       run();
     },
     generatePending: holding,
-    onPdf,
     pdfBusy: pdf.isPending,
     retry,
     go: (href: string) => router.push(href),

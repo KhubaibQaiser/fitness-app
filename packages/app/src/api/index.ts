@@ -20,6 +20,7 @@ import {
   type OnboardClientInput,
   type OnboardClientResult,
   type PlanOp,
+  type PlanWithItems,
   type Restriction,
   type RosterQuery,
   type SignedClientIntake,
@@ -444,18 +445,28 @@ export const useGeneratePlan = (clientId: string) => {
   });
 };
 
-export const usePatchPlan = (planId: string, clientId: string) => {
-  const queryClient = useQueryClient();
-  return useMutation({
+export const editPlanOptions = (queryClient: QueryClient, clientId: string) => ({
+  networkMode: 'always' as const,
+  scope: { id: `plan-edits:${clientId}` },
+  mutationFn: ({ planId, ops }: { planId: string; ops: PlanOp[] }) => api.plans.patch(planId, ops),
+  onSuccess: async (data: PlanWithItems) => {
+    const planId = data.plan.id;
+    await queryClient.cancelQueries({ queryKey: qk.plan(planId), exact: true });
+    queryClient.setQueryData(qk.plan(planId), data);
+    void queryClient.invalidateQueries({ queryKey: qk.planDrift(planId) });
+    void queryClient.invalidateQueries({ queryKey: qk.planDiff(planId) });
+    invalidateClient(queryClient, clientId);
+  },
+});
+
+export const useEditPlan = (clientId: string) =>
+  useMutation(editPlanOptions(useQueryClient(), clientId));
+
+export const usePatchPlan = (planId: string, clientId: string) =>
+  useMutation({
+    ...editPlanOptions(useQueryClient(), clientId),
     mutationFn: (ops: PlanOp[]) => api.plans.patch(planId, ops),
-    onSuccess: (data) => {
-      queryClient.setQueryData(qk.plan(planId), data);
-      void queryClient.invalidateQueries({ queryKey: qk.planDrift(planId) });
-      void queryClient.invalidateQueries({ queryKey: qk.planDiff(planId) });
-      invalidateClient(queryClient, clientId);
-    },
   });
-};
 
 export const usePublishPlan = (planId: string, clientId: string) => {
   const queryClient = useQueryClient();
@@ -484,16 +495,18 @@ export const useRegenerateMeal = (planId: string, clientId: string) => {
 };
 
 /** Discards a draft (F7.5); it leaves the version list, Today and the roster. */
-export const useDiscardPlan = (planId: string, clientId: string) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => api.plans.discard(planId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: qk.plan(planId) });
-      invalidateClient(queryClient, clientId);
-    },
-  });
-};
+export const discardPlanOptions = (queryClient: QueryClient, clientId: string) => ({
+  networkMode: 'always' as const,
+  scope: { id: `plan-edits:${clientId}` },
+  mutationFn: (planId: string) => api.plans.discard(planId),
+  onSuccess: (_answer: unknown, planId: string) => {
+    void queryClient.invalidateQueries({ queryKey: qk.plan(planId) });
+    invalidateClient(queryClient, clientId);
+  },
+});
+
+export const useDiscardPlan = (clientId: string) =>
+  useMutation(discardPlanOptions(useQueryClient(), clientId));
 
 export const useDownloadDietPlanPdf = (planId: string) =>
   useMutation({

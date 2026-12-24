@@ -364,7 +364,6 @@ export const planDeckView = ({
     fibreG: t.fiberG,
     barName: `Share of the day's energy: protein ${e.protein.pct} percent, carbohydrate ${e.carbs.pct} percent, fat ${e.fat.pct} percent`,
     line,
-    pdf: live,
     light:
       p.plan.status === 'NEEDS_REVIEW'
         ? ('flag' as const)
@@ -472,7 +471,8 @@ export const generateOutcome = (error: unknown): GenerateOutcome => {
 type Read<T> = { data: T | undefined; isError: boolean; error?: unknown; isFetching?: boolean };
 
 /** Why a read failed, for the error note's line (6, Error) and the log. */
-export type ReadFailure = 'offline' | 'missing' | 'denied' | 'server' | 'mismatch' | 'bug';
+export type ReadFailure =
+  'offline' | 'missing' | 'denied' | 'server' | 'mismatch' | 'bug' | 'again';
 
 const failureOf = (error: unknown): ReadFailure =>
   error instanceof ApiError
@@ -492,6 +492,7 @@ export const READ_FAILURE_LINE: Readonly<Record<ReadFailure, string>> = {
   server: 'The server could not send the plan. Nothing was changed. Try again in a moment.',
   mismatch: "The plan and its checks didn't match. Nothing was changed. Try again.",
   bug: 'Something went wrong on this screen. Nothing was changed. Try again.',
+  again: "The plan and its checks couldn't be read again. Saved changes are kept. Try again.",
 };
 
 /** Whether the drift answers for exactly this version and every option its items hold. */
@@ -528,11 +529,16 @@ export const planDeckState = (s: {
   generating: boolean;
   generateError: unknown;
 }): PlanDeckState => {
-  const fail = (q: Read<unknown>) => ({
-    kind: 'error' as const,
-    failure: failureOf(q.error),
-    cause: q.error,
-  });
+  const fail = (q: Read<unknown>) => {
+    const failure = failureOf(q.error);
+    const gone = failure === 'missing' || failure === 'denied';
+    return {
+      kind: 'error' as const,
+      failure:
+        s.planId === null || s.plan.data === undefined || gone ? failure : ('again' as const),
+      cause: q.error,
+    };
+  };
   if (s.detail.isError) return fail(s.detail);
   if (s.detail.data === undefined) return { kind: 'loading' };
   // A generate is out or its new draft is still being read: never a stale plan or "No plan" in between.
