@@ -39,3 +39,11 @@ describe('the check-in head on the phone (5.1, 5.2)', () => {
     expect(css).toMatch(/\.pn\{grid-column:3;grid-row:1 \/ span 2;/);
   });
 });
+
+describe("the check-in's graph (shared 9.18)", () => {
+  it('leaves room at the sides for a five-character axis label in the block that clips', () => {
+    expect(checkInWebCss()).toMatch(
+      /\.fold>\*\{min-height:0;margin-inline:-4px;padding-inline:4px;overflow:hidden;\}/,
+    );
+  });
+});
