@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import answers from './fixtures/client-with-plan.json' with { type: 'json' };
 
+const CLIENT = '01a2a408-fb28-709e-a4cb-e02dca5c0557';
+const CLASSIC = `/clients/${CLIENT}/plan/classic`;
 const byPath: Readonly<Record<string, object>> = answers;
 
 const signIn = async (page: Page) => {
@@ -25,7 +27,13 @@ for (const path of ['/login', '/signup', '/forgot-password'])
     await expect(page.getByRole('main')).toHaveCount(1);
   });
 
-for (const path of ['/clients/new', '/settings/meal-planner', '/notifications', '/tools'])
+for (const path of [
+  '/clients/new',
+  `/clients/${CLIENT}/check-in`,
+  '/settings/meal-planner',
+  '/notifications',
+  '/tools',
+])
   test(`${path} has one main region, and Tab reaches the skip link first (#678)`, async ({
     page,
   }) => {
@@ -41,3 +49,37 @@ for (const path of ['/clients/new', '/settings/meal-planner', '/notifications', 
     await page.keyboard.press('Enter');
     await expect(page.getByRole('main')).toBeFocused();
   });
+
+const classicHeading = (page: Page, name: string) =>
+  expect(page.getByRole('main').getByRole('heading', { level: 1, name, exact: true })).toHaveCount(
+    1,
+  );
+
+test('the classic plan editor has a level 1 heading, also while its name is edited', async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto(CLASSIC);
+  await classicHeading(page, 'Plan v1');
+  await page.getByRole('button', { name: 'Rename plan' }).click();
+  await expect(page.getByRole('button', { name: 'Save plan name' })).toBeVisible();
+  await classicHeading(page, 'Plan v1');
+});
+
+test('the classic plan editor has a level 1 heading while it loads', async ({ page }) => {
+  await signIn(page);
+  await page.route(`**/v1/clients/${CLIENT}`, () => undefined);
+  await page.goto(CLASSIC);
+  await expect(page.getByRole('status', { name: 'Loading meal plan' })).toBeVisible();
+  await classicHeading(page, 'Meal plan');
+});
+
+test('the classic plan editor has a level 1 heading after a failed load', async ({ page }) => {
+  await signIn(page);
+  await page.route(`**/v1/clients/${CLIENT}`, (route) => route.fulfill({ status: 500, json: {} }));
+  await page.goto(CLASSIC);
+  await expect(page.getByRole('main').getByRole('button', { name: 'Try again' })).toBeVisible({
+    timeout: 20_000,
+  });
+  await classicHeading(page, 'Meal plan');
+});
