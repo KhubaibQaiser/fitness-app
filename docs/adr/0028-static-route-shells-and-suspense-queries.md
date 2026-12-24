@@ -1,14 +1,14 @@
 # ADR-0028: Coach routes are static shells, and their data loads in the browser through suspense queries
 
 - **Status**: Accepted (owner, 2026-12-13)
-- **Date**: 2026-12-12 (revised 2026-12-13, 2026-12-14; a revision proposed 2026-12-22, not accepted)
+- **Date**: 2026-12-12 (revised 2026-12-13, 2026-12-14; revised 2026-12-22, accepted 2026-12-24)
 - **Relates to**: supersedes most of ADR-0027; changes how ADR-0019's theme mode reaches first paint; keeps ADR-0016 and ADR-0025; keeps ADR-0002's token model, whose web transport and lifetimes change in [ADR-0029](0029-security-and-tenancy-hardening.md) (proposed; the link resolves once both ADRs merge); changes ruling O312 (amended by O357) and O69 (amended by O360), and keeps O107, O131, O147, O200, O225 and O235 (all in "What this overrides and why"). ADR-0018 (UI revamp program), rulings O349 and O350 to O361 in `docs/revamp/rulings.md`.
 
-## Proposed revision 2026-12-22 (not accepted; awaiting the owner)
+## Revision 2026-12-22 (accepted by the owner, 2026-12-24)
 
-**Status of this section: proposed.** The rest of this ADR stays as accepted until the owner accepts this revision. It takes up the "Revisit when" trigger "the native app moves to suspense".
+**Status of this section: accepted.** The rest of this ADR stays as it was. It takes up the "Revisit when" trigger "the native app moves to suspense".
 
-**What it proposes.** One structure for a data screen on both web and native: the shared screen in `packages/app` wraps its own reader in an error boundary and a `<Suspense>`, and the reader calls `useSuspenseQuery`.
+**What it decides.** One structure for a data screen on both web and native: the shared screen in `packages/app` wraps its own reader in an error boundary and a `<Suspense>`, and the reader calls `useSuspenseQuery`.
 
 ```text
 QueryErrorResetBoundary
@@ -18,7 +18,7 @@ QueryErrorResetBoundary
         the reader     useSuspenseQuery(xQueryOptions()), no pending or error branch
 ```
 
-**What it would change in Decision 3.**
+**What it changes in Decision 3.**
 
 - "Native keeps its screens, stacks and `useQuery`" becomes: a shared screen converted to this structure reads with `useSuspenseQuery` on native too. Screens not yet converted keep `useQuery`.
 - The first-load skeleton and error of a converted screen may live in the shared screen (its own `<Suspense>` and boundary), not only in the route's `loading.tsx` and `error.tsx`. A route keeps `loading.tsx` where it has one.
