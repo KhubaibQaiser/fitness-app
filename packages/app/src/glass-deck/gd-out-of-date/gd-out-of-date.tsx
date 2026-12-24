@@ -6,26 +6,44 @@ import { useGdSheetPresence } from '../use-gd-sheet-presence';
 import { GD_OUT_OF_DATE_STYLE_HREF, gdOutOfDateCss } from './gd-out-of-date-css';
 import type { OutOfDate } from './use-out-of-date';
 
-export const GdOutOfDate = ({ isShown, isTrying, onTry }: OutOfDate) => {
+export const GdOutOfDate = ({
+  isShown,
+  isTrying,
+  onTry,
+  hasTitleRow = true,
+}: OutOfDate & { hasTitleRow?: boolean }) => {
   const { mounted, shown } = useGdSheetPresence(isShown, GD_MS.move);
+  const press = () => {
+    if (!isTrying) onTry();
+  };
+  const disc = <GdStatusDisc mark={GD_UNSURE} size={20} use="outOfDate" />;
   return (
-    <View role="status" className="gd-ood">
+    <View role="status" className={hasTitleRow ? 'gd-ood' : 'gd-ood bare'}>
       <style href={GD_OUT_OF_DATE_STYLE_HREF} precedence="default">
         {gdOutOfDateCss()}
       </style>
       {mounted ? (
         <span className={shown ? 'm on' : 'm'}>
-          <GdStatusDisc mark={GD_UNSURE} size={20} use="outOfDate" />
-          <span>Out of date</span>
+          <span className="one">
+            {disc}
+            <span>Out of date</span>
+            <button
+              type="button"
+              className="try"
+              aria-disabled={isTrying || undefined}
+              onClick={press}
+            >
+              {isTrying ? 'Trying…' : 'Try again'}
+            </button>
+          </span>
           <button
             type="button"
-            className="try"
+            className="dot"
+            aria-label={isTrying ? 'Trying…' : 'Out of date. Try again'}
             aria-disabled={isTrying || undefined}
-            onClick={() => {
-              if (!isTrying) onTry();
-            }}
+            onClick={press}
           >
-            {isTrying ? 'Trying…' : 'Try again'}
+            {disc}
           </button>
         </span>
       ) : null}
