@@ -18,11 +18,6 @@ const LIFESTYLE = DIETARY_RELIGIOUS.map((r) => ({
   type: 'RELIGIOUS' as const,
 }));
 
-/**
- * Step 4, Diet (design 4): severe allergies and lifestyle as chips with the dietary codes; preferred foods as
- * pressed chips with "Add a food", which opens the food search sheet (5.22). Each food is `preferred:<id>` with its
- * name in `note` (ADR-0015 D6, as the shipped step).
- */
 export const IntakeStepDiet = ({ m }: { m: IntakeModel }) => {
   const list = m.values.dietary;
   const has = (code: string) => list.some((r) => r.code === code);

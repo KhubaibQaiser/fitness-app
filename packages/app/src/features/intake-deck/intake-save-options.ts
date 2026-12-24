@@ -64,7 +64,6 @@ export const intakeSavedDraft = (id: string | null): IntakeSavedDraft => ({
 const isDraftMissing = (error: unknown): boolean =>
   error instanceof ApiError && error.status === 404 && error.code === 'NOT_FOUND';
 
-/** The draft is not there: discarded, past its 30 days, another coach's, or an address that names none. */
 export const isDraftGone = (error: unknown): boolean =>
   isDraftMissing(error) || (error instanceof ApiError && error.code === 'VALIDATION_FAILED');
 
@@ -80,12 +79,6 @@ const endDraft = async (draft: IntakeSavedDraft, signal: AbortSignal) => {
 
 const wasAnswered = (error: unknown): boolean => error instanceof ApiError && error.status < 500;
 
-/**
- * The intake's autosave over the shared draft mutation. One `scope` puts the saves in a queue, so they never
- * overlap or land out of order (TanStack Query 5, "Mutation Scopes"); each reads the draft's id when it runs, so a
- * save made during the create updates the draft it made. `networkMode: 'always'`: offline it fails at once, with a
- * Retry on screen, instead of waiting unseen for a connection ("Network Mode").
- */
 export const intakeSaveOptions = (
   queryClient: QueryClient,
   draft: IntakeSavedDraft,

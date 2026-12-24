@@ -6,17 +6,14 @@ import { useMe } from '../../api';
 
 export type IntakeHold = 'nothing' | 'saving' | 'unsaved';
 
-/** One stay on the intake: a new one starts empty, or from the draft the address named when it began. */
 export type IntakeVisit = {
   coachId: string | null;
   resumeId: string | null;
   isWaiting: boolean;
   isRefused: boolean;
-  /** The draft of this visit has an id now: the address carries it (O449), so a reload resumes it. */
   onSaved: (draftId: string, onScreen: boolean) => void;
   onHold: (hold: IntakeHold) => void;
   onEnding: (isEnding: boolean) => void;
-  /** The coach left with everything saved: the next visit starts afresh. */
   onLeft: () => void;
 };
 
@@ -48,11 +45,6 @@ const showInAddress = (draftId: string | undefined) => {
   );
 };
 
-/**
- * Which intake is on screen, from `?draft=` (O449). Next keeps a page mounted when it is left (`<Activity>`,
- * "Preserving UI state"), so the visit is ended here and not by an unmount. The drafts this visit owns are
- * remembered: putting its own id in the address is not a new visit, another draft's id is.
- */
 export const useIntakeVisit = (): IntakeVisit & { key: number } => {
   const asked = useSearchParams<{ draft: string }>()?.get('draft') ?? null;
   const coachId = useMe().data?.userId ?? null;

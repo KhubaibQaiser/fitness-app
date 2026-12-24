@@ -49,7 +49,6 @@ export const IntakeStepReview = ({ m }: { m: IntakeModel }) => (
               </ul>
               {w.step === 3 ? <IntakeChart m={m} /> : null}
             </GdWellSection>
-            {/* The safety banners between Goal and Diet (design 4, 5.10). */}
             {w.step === 3 ? <IntakeBanners items={m.safety} /> : null}
           </Fragment>
         ))}

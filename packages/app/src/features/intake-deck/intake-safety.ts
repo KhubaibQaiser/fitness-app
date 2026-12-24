@@ -17,10 +17,6 @@ const kcal = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
 const NO_PLAN =
   'The planner will not generate a meal plan for this client. Use clinical judgment. GymOS is not medical advice.';
 
-/**
- * Whether the date of birth makes the client under 16 (design 5.10, O447): a real calendar day, not after today,
- * less than 16 years back. It does not need an age the working can use: a client of a few months is under 16 too.
- */
 export const isUnder16 = (dob: string, today: Date): boolean => {
   const born = calendarDateOf(dob.trim());
   if (born === null) return false;
@@ -29,7 +25,6 @@ export const isUnder16 = (dob: string, today: Date): boolean => {
   return born.getTime() <= day && day < sixteen;
 };
 
-/** The under-16 banner (5.10), which step 1 also shows as soon as the date is given (O447). */
 export const UNDER_16: SafetyItem = {
   key: 'u16',
   tone: 'flag',
@@ -38,11 +33,6 @@ export const UNDER_16: SafetyItem = {
   sentence: NO_PLAN,
 };
 
-/**
- * The safety states in order (design 5.10): a refusal of the calculation, which hides the next three; below the
- * floor; beyond the recommended pace; a pace limited by the shipped clamps; under 16; pregnancy; the medical gate.
- * The words of the first four are the shipped preview's and pace control's.
- */
 export const buildSafety = (
   v: IntakeValues,
   calc: IntakeCalc | null,

@@ -2,7 +2,6 @@
 
 import { IntakeIcon } from './intake-icon';
 
-/** The resumed note (design 5.15): the offline pill's look, open for as long as the resumed draft is on screen. */
 export const IntakeResumedNote = ({ saved }: { saved: string | null }) => (
   <span role="status" className={saved === null ? 'rsm' : 'rsm on'}>
     {saved === null ? null : (

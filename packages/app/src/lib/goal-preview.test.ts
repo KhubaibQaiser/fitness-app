@@ -16,7 +16,6 @@ const legacyConfig = {
   },
 } as PublicConfig;
 
-/** A body with a real age always has a preview; a test that gets none fails here. */
 const previewOf = (input: Parameters<typeof buildGoalPreview>[0]) => {
   const preview = buildGoalPreview(input);
   if (preview === null) throw new Error('expected a preview for a body with a real age');

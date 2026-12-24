@@ -5,10 +5,6 @@ import { IntakeIcon } from './intake-icon';
 import { IntakeSaveState } from './intake-save-state';
 import type { IntakeModel } from './use-intake-screen';
 
-/**
- * The head (design 5.1): on the phone Close, the title, the save state; from 1024 the title, the save state pushed
- * right, Close last (drawn last, first in the tab order, section 8).
- */
 export const IntakeHead = ({ m, titleId }: { m: IntakeModel; titleId: string }) => (
   <header className="head">
     <span className="hb">
