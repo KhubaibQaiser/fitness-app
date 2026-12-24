@@ -17,7 +17,7 @@ import {
 } from '@gymos/modules/nutrition';
 import { json, problemDocs, type GymosApp } from '../http';
 import { foodRulesChanged, ProblemError, validationProblem } from '../problems';
-import { notFound } from '../rbac-http';
+import { allClientsScope, authorizeList, notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
 
@@ -51,15 +51,8 @@ const checkInBodyHook = (
 };
 
 export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
-  const {
-    db,
-    authorize,
-    authorizeClient,
-    asCoach,
-    requireCoachId,
-    resolveTenantManifest,
-    resolveAiConfig,
-  } = bind;
+  const { db, authorizeClient, asCoach, requireCoachId, resolveTenantManifest, resolveAiConfig } =
+    bind;
   app.openapi(
     createRoute({
       method: 'get',
@@ -70,12 +63,9 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       },
     }),
     async (c) => {
-      authorize(c, 'checkin.read', { orgId: c.get('principal').orgId });
+      authorizeList(c, 'checkin.read');
       return c.json({
-        items: await nextDueCheckIns(db, {
-          scope: c.get('principal').actor.scope,
-          orgId: c.get('principal').orgId,
-        }),
+        items: await nextDueCheckIns(db, { scope: allClientsScope(c.get('principal')) }),
       });
     },
   );
@@ -103,7 +93,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       request: { params: dto.clientIdParam, body: checkInBody },
       responses: {
         200: { description: 'Adaptive-engine verdict', ...json(dto.anyObject) },
-        ...problemDocs(404, 422),
+        ...problemDocs(404, 409, 422),
       },
     }),
     async (c) => {
@@ -118,6 +108,12 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       if (!result.ok) {
         if (result.error.code === 'CLIENT_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
+        }
+        if (result.error.code === 'NOT_FOUND') {
+          throw new ProblemError(404, 'NOT_FOUND', 'Check-in not found');
+        }
+        if (result.error.code === 'CHECKIN_ALREADY_COMPLETED') {
+          throw new ProblemError(409, result.error.code, 'This check-in was already completed');
         }
         throw new ProblemError(422, result.error.code, 'Check-in cannot be completed');
       }
