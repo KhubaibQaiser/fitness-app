@@ -374,10 +374,10 @@ const planConflicts = async (db: Db, planId: string) => {
  */
 export const getTodayQueue = async (
   db: Db,
-  opts: { scope: ClientScope; coachId: string | null; now?: DateTime },
+  opts: { scope: ClientScope; coachId: string | null; orgId: string; now?: DateTime },
 ): Promise<TodayQueue> => {
   const now = opts.now ?? DateTime.utc();
-  const { scope, coachId } = opts;
+  const { scope, coachId, orgId } = opts;
   const activitySince = now.minus({ days: ACTIVITY_DAYS });
   const scopedIds = db.select({ id: s.clients.id }).from(s.clients).where(scope.where);
 
@@ -456,7 +456,7 @@ export const getTodayQueue = async (
           inArray(s.mealPlans.status, ['DRAFT', 'NEEDS_REVIEW']),
         ),
       ),
-    coachId === null ? [] : listIntakeDrafts(db, coachId, now),
+    coachId === null ? [] : listIntakeDrafts(db, { coachId, orgId }, now),
     db
       .select({ clientId: s.checkIns.clientId, scheduledFor: s.checkIns.scheduledFor })
       .from(s.checkIns)
