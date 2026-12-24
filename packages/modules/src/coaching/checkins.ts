@@ -277,8 +277,8 @@ export const completeCheckIn = async (
     if (!goal) return err({ code: 'NO_ACTIVE_GOAL' });
 
     // 1. Record the new vitals so they join the analysis window.
-    // Stamp at the check-in date, not wall-clock now — catch-up submissions
-    // would otherwise collapse onto one day and fail minSpanDays.
+    // A late check-in is stamped at its due day, not wall-clock now — catch-up submissions
+    // would otherwise collapse onto one day.
     const asOf = checkInAsOf(due.scheduledFor);
     const { id: vitalsId } = await recordVitals(tx, principal, clientId, {
       ...input.vitals,
