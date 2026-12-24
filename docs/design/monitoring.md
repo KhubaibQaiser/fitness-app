@@ -1,0 +1,54 @@
+# Monitoring
+
+Only the API's error reports are built: the web app's error reports, the crash page and the six
+counts described here are not built yet.
+
+GymOS reports errors and counts a few actions in PostHog Cloud EU. Sending needs a project token;
+with no token, nothing is sent. The decision record is ADR-0033.
+
+## What is sent
+
+| From    | Built   | When                                            | Holds                                                                                                                                                     |
+| ------- | ------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API     | yes     | a request, a nightly job or a start fails       | error type, places in the code with their source lines, route pattern, method, status, job name, database error code and names, a request id the API made |
+| Web app | not yet | an error in the browser, or the whole app fails | error type, places in the code, route pattern, browser and system name and version                                                                        |
+| Web app | not yet | one of six actions succeeds                     | the action's name                                                                                                                                         |
+
+Every report is built from a short list of fields. Error messages, names, contact details, health
+data, ids of clients, coaches and gyms, page addresses with their query, form contents, headers and
+cookies are not part of it. In a web app route, every part that holds a digit becomes `:id`.
+
+In the browser nothing is stored: no cookie and no storage entry. There is no recording, no
+autocapture and no page-view tracking, and no code or settings are loaded from PostHog.
+
+## Counted actions
+
+| Name                    | Counted when              |
+| ----------------------- | ------------------------- |
+| `client_intake_started` | the new-client form opens |
+| `client_intake_saved`   | a new client is saved     |
+| `meal_plan_generated`   | a plan is made            |
+| `meal_plan_published`   | a plan is published       |
+| `check_in_saved`        | a check-in is saved       |
+| `plan_pdf_downloaded`   | a plan PDF is downloaded  |
+
+They count actions, not people, in the web app.
+
+## Setting it up
+
+1. In PostHog (EU): turn "Discard client IP data" on and the GeoIP step off; turn session
+   recording, autocapture and heatmaps off; set a billing limit if the plan allows; sign the data
+   processing agreement.
+2. Set `POSTHOG_PROJECT_TOKEN` for the API and `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` for the web app,
+   then deploy. The web value is built into the bundle.
+3. Add an hourly alert on the number of `$exception` events, above 0, sent by email.
+
+## Switching off
+
+Remove the variable and deploy again. The API one stops server reports. The web one stops browser
+reports and counts.
+
+## Later
+
+Grafana, fed through OpenTelemetry, is planned for server health and speed. It needs its own design
+and approval.

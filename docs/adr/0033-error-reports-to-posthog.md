@@ -1,7 +1,8 @@
-# ADR-0033: Error reports go to PostHog Cloud EU
+# ADR-0033: Error reports and action counts go to PostHog Cloud EU
 
 - **Status**: Accepted (owner, 2026-12-24, O686)
 - **Date**: 2026-12-24
+- **Amendment**: the web app counts six actions (decisions 9 to 11), accepted by Khubaib, 2026-12-24 (O717).
 
 ## Context
 
@@ -37,6 +38,16 @@ leave GymOS.
    is set in PostHog if the plan allows it.
 8. With a token, a failed start is reported on Vercel and on the VM. The VM waits a few seconds for
    the send, then exits.
+9. The web app counts six actions: opening the new-client form, saving a new client, making a plan,
+   publishing a plan, saving a check-in and downloading a plan PDF. A count is sent only when the
+   action succeeds. It holds the action's name and the technical fields needed to deliver it (project
+   token, a random id that lasts until the page is reloaded, and the settings that stop a person
+   profile and location lookup). It holds no name, id, value or address. It uses the same cleaning
+   function and the same browser settings as error reports.
+10. The Account screen of the web app says that errors are reported and actions are counted, in the
+    same release as the data it describes.
+11. Grafana with OpenTelemetry is a later step for server health and speed. This record does not
+    approve it; it needs its own record before anything is sent there.
 
 For the web app, when it is built: the browser stores nothing for PostHog; no recording, autocapture,
 page views, profiles, remote settings or remote code; it talks to PostHog directly, with no proxy path,
@@ -52,6 +63,10 @@ which would forward session cookies. Session recording needs a new ADR.
 - A report is lost if PostHog is slow or down; the log line stays.
 - Revisit if the free plan's limits are reached, or if the places in the code prove too thin without
   messages.
+- The owner sees which of the six actions are used, not by whom.
+- One more sentence on the Account screen.
 
 Alternatives: Sentry (an email for each new error, but a second tool once events come); logs only;
-Vercel Pro with a log drain (a monthly price, and only safe with clean logs).
+Vercel Pro with a log drain (a monthly price, and only safe with clean logs). For the counts: no
+counting (no view of use); autocapture and page views (much more data, from screens that show client
+records).
