@@ -23,6 +23,7 @@ vi.mock('../../glass-deck/gd-segmented', () => ({
     />
   ),
 }));
+vi.mock('@gymos/ui', () => ({ GdIcon: () => null }));
 vi.mock('./plan-deck-option-tabs', () => ({
   PlanDeckOptionTabs: ({ chosen, children }: { chosen: string; children: ReactNode }) => (
     <aside data-chosen={chosen}>{children}</aside>
@@ -47,12 +48,18 @@ const meal = (n: number, alerts: ('over' | 'flag' | null)[] = []): Meal => ({
   name: 'Breakfast',
   options: Array.from({ length: n }, (_, i) => option(i + 1, alerts[i] ?? null)),
 });
-const html = (m: Meal, chosen = '0.1', slide: 'r' | 'l' | null = null) =>
+const html = (
+  m: Meal,
+  chosen = '0.1',
+  slide: 'r' | 'l' | null = null,
+  failed: string | null = null,
+) =>
   renderToStaticMarkup(
     <PlanDeckMeal
       m={m}
       chosen={chosen}
       slide={slide}
+      failed={failed}
       onChoose={() => undefined}
       onOpen={() => undefined}
     />,
@@ -72,6 +79,11 @@ const props = (h: string) => {
 };
 
 describe('a meal shows one option at a time (v5 17.6, O415 to O417)', () => {
+  it('a save that failed is named under the option, as an alert', () => {
+    expect(html(meal(2), '0.1', null, 'Option B. Not saved.')).toMatch(
+      /role="alert"><span>Option B\. Not saved\.<\/span>/,
+    );
+  });
   it('one option: no control, its option shown, the title is the name alone', () => {
     const h = html(meal(1));
     expect(h).not.toContain('data-props');

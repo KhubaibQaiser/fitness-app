@@ -28,6 +28,7 @@ import {
   type PlanDeckMeal,
 } from './plan-deck-view';
 import { usePlanDeckDraft } from './use-plan-deck-draft';
+import { usePlanDeckEdit } from './use-plan-deck-edit';
 
 /** The strip takes the stuck look past this scroll (4: 56 rests, 57 pins). */
 const PIN_AT = 56;
@@ -251,6 +252,28 @@ export const usePlanDeck = (clientId: string) => {
 
   const shown = view?.meals.flatMap((m) => m.options).find((o) => o.key === sheet) ?? null;
 
+  const showSheet = (key: string) => {
+    setSheet(key);
+    setSheetOpen(true);
+  };
+  const edit = usePlanDeckEdit({
+    clientId,
+    planId,
+    optionKey: shown?.key ?? null,
+    sheet: shown?.sheet ?? null,
+    checking: drift.isFetching,
+    say: setSay,
+    reload: retry,
+    reopen: (key) => {
+      if (!overlayOpen()) showSheet(key);
+    },
+  });
+  const sheetShown = sheetOpen && shown !== null;
+  const notice = edit.notice === '' || sheetShown ? null : edit.notice;
+  useEffect(() => {
+    if (notice !== null) scroller.current?.scrollTo({ top: 0 });
+  }, [notice]);
+
   return {
     state,
     view,
@@ -290,13 +313,16 @@ export const usePlanDeck = (clientId: string) => {
     },
     sheet: {
       shown: shown?.sheet ?? null,
-      open: sheetOpen && shown !== null,
-      show: (key: string) => {
-        setSheet(key);
-        setSheetOpen(true);
+      open: sheetShown,
+      show: showSheet,
+      close: () => {
+        setSheetOpen(false);
+        edit.closed();
       },
-      close: () => setSheetOpen(false),
     },
+    edit,
+    notice,
+    onSay: setSay,
     more: {
       open: moreOpen,
       at: moreAt,

@@ -5,6 +5,7 @@ import { GlassDeckSurface } from '@gymos/platform';
 import { GdIcon } from '@gymos/ui';
 import { PlanDeckConfirm } from './plan-deck-confirm';
 import { PlanDeckGround } from './plan-deck-ground';
+import { PlanDeckLive } from './plan-deck-live';
 import { PlanDeckMenu } from './plan-deck-menu';
 import { PlanDeckOptionSheet } from './plan-deck-option-sheet';
 import { PlanDeckPage } from './plan-deck-page';
@@ -88,10 +89,15 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
         onKeep={m.draft.discard.keep}
         onAct={m.draft.discard.act}
       />
-      <PlanDeckOptionSheet sheet={m.sheet.shown} open={m.sheet.open} onClose={m.sheet.close} />
-      <View aria-live="polite" className="sr">
-        <Text key={m.say.n}>{m.say.text}</Text>
-      </View>
+      <PlanDeckOptionSheet
+        sheet={m.sheet.shown}
+        open={m.sheet.open}
+        edit={m.edit}
+        say={m.say}
+        onSay={m.onSay}
+        onClose={m.sheet.close}
+      />
+      <PlanDeckLive say={m.say} />
     </PlanDeckGround>
   );
 };

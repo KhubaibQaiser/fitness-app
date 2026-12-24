@@ -1,9 +1,16 @@
 import { ApiError, isTimeout } from '@gymos/contracts';
-import type { ClientDetail, PlanDiff, PlanDrift, PlanItem, PlanWithItems } from '@gymos/contracts';
+import type {
+  ClientDetail,
+  PlanDiff,
+  PlanDrift,
+  PlanItem,
+  PlanWithItems,
+  Restriction,
+} from '@gymos/contracts';
 import { formatRestrictionLabel, macroEnergyShares } from '@gymos/core/nutrition';
 import { daysAgo, formatDate } from '../../lib/format/dates';
 
-const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+export const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
 const MEAL_NAME = {
   breakfast: 'Breakfast',
@@ -22,22 +29,33 @@ const andList = (words: readonly string[]) =>
   words.length <= 1
     ? (words[0] ?? '')
     : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1] ?? ''}`;
-const allergenWord = (code: string) => formatRestrictionLabel(code).toLowerCase();
+export const allergenWord = (code: string) => formatRestrictionLabel(code).toLowerCase();
 
 type Tone = 'in' | 'off' | 'allergy';
+
+export type PlanDeckSheetRow = {
+  id: string;
+  name: string;
+  kcal: number;
+  grams: number;
+  allergen: string | null;
+};
+
+export type PlanDeckSheetEdit = {
+  mealIndex: number;
+  mealSlot: PlanItem['mealSlot'];
+  option: number;
+  letter: string;
+  blocked: Readonly<Record<string, string>>;
+};
 
 export type PlanDeckSheet = {
   title: string;
   hint: string | null;
-  rows: readonly {
-    id: string;
-    name: string;
-    kcal: string;
-    amount: string;
-    allergen: string | null;
-  }[];
+  rows: readonly PlanDeckSheetRow[];
   /** `none`: the option has no range check, so the total claims neither in nor out of range. */
-  total: { tone: Tone | 'none'; text: string; kcal: string };
+  total: { tone: Tone | 'none'; text: string; kcal: number };
+  edit: PlanDeckSheetEdit | null;
 };
 
 /** A food on its own line (direction A, O401): the amount, the name, and its change from the live version. */
@@ -151,9 +169,9 @@ const versionRows = (
   });
 };
 
-const grams = (g: number) => `${g} g`;
+export const grams = (g: number) => `${g} g`;
 const foodText = (i: PlanItem) => `${grams(i.portionGrams)} ${i.foodName}`;
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The meals in order: the plan's pattern from the API, else the meals its items hold. */
 const mealsOf = (p: PlanWithItems) =>
@@ -177,6 +195,26 @@ export const planSafety = (detail: ClientDetail): string | null => {
  * The Plan screen's words and figures (docs/revamp/design/plan/design.md 5.1 to 5.8) for one version, its
  * drift and the client. Every energy and percentage is the API's (the engine's); this only formats them.
  */
+const ALLERGEN_KINDS: Partial<Record<Restriction['type'], string>> = {
+  ALLERGY_SEVERE: 'a severe allergy',
+  ALLERGY_MILD: 'a mild allergy',
+  INTOLERANCE: 'an intolerance',
+};
+
+export const blockedAllergens = (
+  checkedAgainst: readonly string[],
+  restrictions: readonly Restriction[],
+): Record<string, string> =>
+  Object.fromEntries(
+    checkedAgainst.map((code) => {
+      const kinds = restrictions
+        .filter((r) => r.code === `allergen:${code}`)
+        .map((r) => ALLERGEN_KINDS[r.type]);
+      const kind = Object.values(ALLERGEN_KINDS).find((k) => kinds.includes(k));
+      return [code, `${allergenWord(code)}, ${kind ?? 'restricted'} for this client`];
+    }),
+  );
+
 export const planDeckView = ({
   detail,
   plan: p,
@@ -195,6 +233,7 @@ export const planDeckView = ({
   const t = p.plan.targets;
   const e = macroEnergyShares(t);
   const live = p.plan.status === 'PUBLISHED';
+  const editable = p.plan.status === 'DRAFT' || p.plan.status === 'NEEDS_REVIEW';
   const restrictions = detail.dietaryProfile?.restrictions ?? [];
   const severe = restrictions.filter((r) => r.type === 'ALLERGY_SEVERE');
   const mild = restrictions.filter((r) => r.type === 'ALLERGY_MILD' || r.type === 'INTOLERANCE');
@@ -202,6 +241,7 @@ export const planDeckView = ({
     ['RELIGIOUS', 'ETHICAL', 'MEDICAL', 'DISLIKE'].includes(r.type),
   );
   const conflicts = drift.allergens.conflicts;
+  const blocked = blockedAllergens(drift.allergens.checkedAgainst, restrictions);
   const failedOptions = new Set(conflicts.map((c) => `${c.mealIndex}.${c.day}`)).size;
   const tol = drift.kcalTolerancePct;
   const from = p.plan.status === 'DRAFT' && diff !== null ? diff.live : null;
@@ -304,29 +344,38 @@ export const planDeckView = ({
               ? null
               : `This meal should come to about ${thousands.format(m.about)} kcal, give or take ${tol}%.${live ? ' A live plan cannot be edited. To change it, use Edit in the classic editor in the More menu.' : ''}`,
           rows: items.map((i) => {
-            const hit = bad.find((c) => c.itemId === i.id);
+            const hit = bad.find((c) => c.itemId === i.id && c.foodId === i.foodId);
             return {
               id: i.id,
               name: capital(i.foodName),
-              kcal: `${thousands.format(i.macros.kcal)} kcal`,
-              amount: grams(i.portionGrams),
+              kcal: i.macros.kcal,
+              grams: i.portionGrams,
               allergen:
                 hit === undefined
                   ? null
-                  : `Contains ${allergenWord(hit.allergen)}, a severe allergy for this client.`,
+                  : `Contains ${blocked[hit.allergen] ?? allergenWord(hit.allergen)}.`,
             };
           }),
           total: d.inRange
-            ? { tone: 'in', text: 'In range', kcal }
+            ? { tone: 'in', text: 'In range', kcal: d.kcal }
             : d.offPct === null
-              ? { tone: 'none', text: 'Not checked', kcal }
+              ? { tone: 'none', text: 'Not checked', kcal: d.kcal }
               : macrosOff
-                ? { tone: 'off', text: 'Macros out of range', kcal }
+                ? { tone: 'off', text: 'Macros out of range', kcal: d.kcal }
                 : {
                     tone: 'off',
                     text: `${d.offPct > 0 ? 'Over' : 'Under'} by ${Math.abs(Math.round(d.offPct))}%`,
-                    kcal,
+                    kcal: d.kcal,
                   },
+          edit: editable
+            ? {
+                mealIndex: m.mealIndex,
+                mealSlot: m.slot,
+                option: n,
+                letter,
+                blocked,
+              }
+            : null,
         },
       };
     });

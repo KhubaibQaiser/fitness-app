@@ -2,6 +2,7 @@
 
 import { View } from 'tamagui';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
+import { PlanDeckNotSaved } from './plan-deck-not-saved';
 import { PlanDeckOptionRow } from './plan-deck-option-row';
 import { PlanDeckOptionTabs } from './plan-deck-option-tabs';
 import type { PlanDeckMeal as Meal } from './plan-deck-view';
@@ -15,6 +16,8 @@ export const PlanDeckMeal = ({
   m,
   chosen,
   slide,
+  bump = null,
+  failed = null,
   onChoose,
   onOpen,
 }: {
@@ -22,6 +25,8 @@ export const PlanDeckMeal = ({
   /** The chosen option's key: A until the coach switches (O416, open point 45). */
   chosen: string;
   slide: 'r' | 'l' | null;
+  bump?: { optionKey: string; n: number } | null;
+  failed?: string | null;
   onChoose: (key: string) => void;
   onOpen: (key: string) => void;
 }) => {
@@ -55,7 +60,14 @@ export const PlanDeckMeal = ({
           </View>
         )}
         {/* Keyed on the option, so a switch restarts the slide (17.11: a second switch restarts it). */}
-        <PlanDeckOptionRow key={o.key} o={o} slide={slide} onOpen={onOpen} />
+        <PlanDeckOptionRow
+          key={o.key}
+          o={o}
+          slide={slide}
+          bump={bump?.optionKey === o.key ? bump.n : 0}
+          onOpen={onOpen}
+        />
+        {failed === null ? null : <PlanDeckNotSaved line={failed} onRetry={null} />}
       </View>
     </section>
   );

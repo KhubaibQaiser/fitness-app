@@ -118,7 +118,7 @@ const drift = (conflicts: PlanDrift['allergens']['conflicts'] = []): PlanDrift =
     opt(2, 1, 94, 0, true),
   ],
   optionsInRange: 2,
-  allergens: { solvedWith: [], checkedAgainst: [], conflicts },
+  allergens: { solvedWith: [], checkedAgainst: conflicts.map((c) => c.allergen), conflicts },
   ruleConflicts: [],
 });
 
@@ -177,13 +177,14 @@ describe('planDeckView head (5.3, v5 17.3)', () => {
       drift([
         {
           itemId: 'i5',
-          foodId: 'f',
+          foodId: 'f-peanut butter',
           foodName: 'peanut butter',
           day: 1,
           mealIndex: 2,
           allergen: 'peanut',
         },
       ]),
+      [restriction('ALLERGY_SEVERE', 'allergen:peanut')],
     );
     expect(v.chip).toEqual({ label: 'Needs review', tone: 'flag' });
     expect(v.light).toBe('flag');
@@ -260,13 +261,14 @@ describe('planDeckView meals and options (5.4, 5.5, v5 17.6)', () => {
       drift([
         {
           itemId: 'i5',
-          foodId: 'f',
+          foodId: 'f-peanut butter',
           foodName: 'peanut butter',
           day: 1,
           mealIndex: 2,
           allergen: 'peanut',
         },
       ]),
+      [restriction('ALLERGY_SEVERE', 'allergen:peanut')],
     );
     const snack = v.meals[2]?.options[0];
     expect(snack?.mark).toEqual({ tone: 'allergy', text: 'allergy' });
@@ -385,7 +387,7 @@ describe('calories in range, a macro off (owner O404, 2b): no percentage', () =>
     expect(a?.label).toContain(
       '1,404 of about 473 kilocalories, calories in range, macros out of range',
     );
-    expect(a?.sheet.total).toEqual({ tone: 'off', text: 'Macros out of range', kcal: '1,404' });
+    expect(a?.sheet.total).toEqual({ tone: 'off', text: 'Macros out of range', kcal: 1404 });
     expect(v.meals[0]?.options[1]?.mark).toEqual({ tone: 'off', text: 'macros off' });
   });
   it('calories outside the tolerance still show their signed percentage', () => {
@@ -412,7 +414,7 @@ describe('an option with no range check (ADR-0001: no invented figure)', () => {
     expect(o?.label).toContain('1,404 of about 473 kilocalories, not checked against its range');
     expect(o?.seg).toEqual({ name: 'Option A, not checked against its range', alert: null });
     expect(o?.label).not.toContain('out of range');
-    expect(o?.sheet.total).toEqual({ tone: 'none', text: 'Not checked', kcal: '1,404' });
+    expect(o?.sheet.total).toEqual({ tone: 'none', text: 'Not checked', kcal: 1404 });
   });
 });
 
@@ -461,22 +463,21 @@ describe('the changes read aloud (design 9.1)', () => {
   });
 });
 
-describe('the option sheet (5.8, read-only)', () => {
+describe('the option sheet (5.8)', () => {
   it('live: the meal target hint says a live plan cannot be edited; rows show the amount as text', () => {
     const s = view(plan('PUBLISHED')).meals[0]?.options[1]?.sheet;
     expect(s?.title).toBe('Breakfast, option B');
     expect(s?.hint).toBe(
       'This meal should come to about 473 kcal, give or take 5%. A live plan cannot be edited. To change it, use Edit in the classic editor in the More menu.',
     );
-    expect(s?.rows).toEqual([
-      { id: 'i3', name: 'Oats', kcal: '190 kcal', amount: '50 g', allergen: null },
-    ]);
-    expect(s?.total).toEqual({ tone: 'off', text: 'Over by 7%', kcal: '1,190' });
+    expect(s?.rows).toEqual([{ id: 'i3', name: 'Oats', kcal: 190, grams: 50, allergen: null }]);
+    expect(s?.total).toEqual({ tone: 'off', text: 'Over by 7%', kcal: 1190 });
+    expect(s?.edit).toBeNull();
   });
   it('a draft keeps only the target sentence; under is "Under by"', () => {
     const s = view(plan('DRAFT')).meals[1]?.options[0]?.sheet;
     expect(s?.hint).toBe('This meal should come to about 662 kcal, give or take 5%.');
-    expect(s?.total).toEqual({ tone: 'off', text: 'Under by 12%', kcal: '683' });
+    expect(s?.total).toEqual({ tone: 'off', text: 'Under by 12%', kcal: 683 });
   });
 });
 

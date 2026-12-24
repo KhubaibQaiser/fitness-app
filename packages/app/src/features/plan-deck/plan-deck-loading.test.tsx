@@ -57,6 +57,7 @@ vi.mock('./use-plan-deck', () => ({
     },
     draft: { rename: {}, discard: {} },
     sheet: { shown: null, open: false, close: () => undefined },
+    edit: {},
     onBack: () => undefined,
     stage: 0,
   }),

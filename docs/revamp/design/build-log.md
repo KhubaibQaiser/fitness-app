@@ -1202,6 +1202,15 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 5. **Brought up to main on 2026-12-18.** The page moved from `(coach)/(panel)` to `(coach)/(viewport)` (shell v2, O362), with the client gate in the page as the check-in has it (O365); the screen no longer reads the theme mode (ADR-0028 Decision 5.3: dark comes from `html.t_dark`); navigation goes through `useAppRouter`, so it carries its transition type (PR 508).
 6. **Rows to direction A (O401, 2026-12-18).** Each option is a card with one food per line and the amount in its own column; from 1024 the meals stack in one column and a meal's options sit side by side; the option sheet's food names wrap. A draft with a live version marks its changes on the food from `GET /v1/meal-plans/{id}/diff` and is not shown until that read answers. `rows-v1/` is in the PR; `design.md` 3.2, 5.4, 5.5 and 5.8 follow it.
 
+### 2026-12-23, Plan (S06) editing: fixes from the review of PR 631 (web)
+
+1. **A late failure never replaces what is open.** The option's sheet opens again only when no sheet, menu or dialog is open. The option's card also says which option has a change that was not saved.
+2. **The search keeps its option.** The food goes to the option and the plan the search was opened for.
+3. **An added food with no clear answer has no "Try again".** Sending it again could add it twice, and reading the plan can't prove the first request is over. The plan is read again; the line goes once the food is there. "Try again" comes back when the API can recognise a repeat.
+4. **A plan changed elsewhere** is said in the open sheet, above the buttons, or under the version line when no sheet is open.
+5. **Remove drops a waiting amount**, so the server is never asked to change a food that is gone.
+6. **The total dims** while its range check is out, because the foods above it are already new.
+
 ### 2026-12-23, Plan (S06) part 5: the draft's More menu, rename and discard (web)
 
 1. **Menu.** The More sheet is now shared 9.25's menu, placed by plan 5.7. A draft and a needs-review plan have Rename, "Edit in the classic editor" and Discard; a live plan has the PDF and the classic editor. "New meals for the whole draft" is not drawn: no API does it yet. The classic editor row stays until everything it does exists here (O404).
@@ -1212,6 +1221,14 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 6. **A plan changed elsewhere is said on screen.** The sheet or dialog stays open with the line and one "Close" button.
 7. **Discard with no live version and an older draft:** "Draft version {n} stays. This draft's changes are lost."
 8. **A read that fails when the plan was already shown** no longer says "Nothing was changed.", because a save may have gone through: "The plan and its checks couldn't be read again. Saved changes are kept. Try again."
+
+### 2026-12-23, Plan (S06) part 5: editing an option in its sheet (web)
+
+1. **Amounts.** A press moves the grams at once. One request runs at a time per food; presses made meanwhile go out as one request with the last amount. Energy, total and range stay the server's. Household units and their steps wait for the API.
+2. **Swap and "Add a food" (open point 5).** Neither flow is drawn, so both use 17.7 B's search field and rows inside the same sheet, with "Back".
+3. **A blocked food names the real kind of allergy.** The server refuses severe and mild allergies and intolerances alike, so the line reads "a severe allergy", "a mild allergy" or "an intolerance". The file draws only the first.
+4. **Failed saves.** The food's row stays with "Not saved: the connection dropped." and "Try again" (17.7 B's line). A sheet closed before the failure opens again.
+5. **`GdSheet` has a new optional `pinnedFoot` (web).** The foods scroll and the buttons stay at the foot, as the file draws. Other sheets are unchanged; the native sheet ignores it.
 
 ### 2026-12-12, instant tab switches, part 3: prefetch of the dock routes
 
