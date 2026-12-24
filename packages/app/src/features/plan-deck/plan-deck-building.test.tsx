@@ -3,7 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 
 vi.mock('tamagui', () => ({
-  View: ({ children }: { children?: ReactNode }) => <section>{children}</section>,
+  View: (p: { 'aria-busy'?: boolean; children?: ReactNode }) => (
+    <section aria-busy={p['aria-busy']}>{p.children}</section>
+  ),
 }));
 
 const { PlanDeckBuilding } = await import('./plan-deck-building');
@@ -13,5 +15,5 @@ it('the building line can take the focus, and is no live region, so it is read o
   expect(drawn).toMatch(
     /<p class="stage-l" tabindex="-1">.*Building option C: allowed foods, fitted to about 890 kcal/,
   );
-  expect(drawn).not.toMatch(/role="status"|aria-live/);
+  expect(drawn).not.toMatch(/role="status"|aria-live|aria-busy/);
 });

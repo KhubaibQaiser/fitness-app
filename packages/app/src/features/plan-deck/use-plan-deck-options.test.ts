@@ -277,6 +277,10 @@ describe('the planner adds an option (17.7 A)', () => {
       'This plan was changed somewhere else, so it was loaded again.',
     );
     expect(work()).toMatchObject({ failed: null, building: null, add: 'C' });
+    expect(page.querySelector).toHaveBeenLastCalledWith(
+      '[data-meal="1"] :is([aria-pressed="true"],.op)',
+    );
+    expect(segment.focus).toHaveBeenCalledOnce();
   });
   it('building it yourself opens the empty option and saves nothing', () => {
     hook().show('1');

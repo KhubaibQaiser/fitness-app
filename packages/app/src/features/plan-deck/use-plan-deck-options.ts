@@ -162,6 +162,7 @@ export const usePlanDeckOptions = ({
       if (failure.kind === 'moved') {
         refetch();
         notify(PLAN_MOVED);
+        focusAt.current = `[data-meal="${mealKey}"] :is([aria-pressed="true"],.op)`;
         return;
       }
       setFailed({ planId, mealKey, letter, line: failure.line, lost: failure.lost });
