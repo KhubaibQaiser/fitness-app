@@ -7,7 +7,7 @@ import {
   updateIntakeDraft,
   type IntakeDraftError,
 } from '@gymos/modules/coaching';
-import { json, problemDocs, type AppContext, type GymosApp } from '../http';
+import { json, jsonBody, problemDocs, type AppContext, type GymosApp } from '../http';
 import { ProblemError } from '../problems';
 import { notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
@@ -56,7 +56,7 @@ export const registerIntakeDraftRoutes = (app: GymosApp, bind: RouteBind): void 
       method: 'post',
       path: '/v1/intake-drafts',
       operationId: 'createIntakeDraft',
-      request: { body: json(dto.intakeDraftBody) },
+      request: { body: jsonBody(dto.intakeDraftBody) },
       responses: {
         201: { description: 'The saved draft', ...json(dto.intakeDraftResponse) },
         ...problemDocs(403, 404, 422),
@@ -91,7 +91,7 @@ export const registerIntakeDraftRoutes = (app: GymosApp, bind: RouteBind): void 
       method: 'put',
       path: '/v1/intake-drafts/{draftId}',
       operationId: 'updateIntakeDraft',
-      request: { params: dto.draftIdParam, body: json(dto.intakeDraftBody) },
+      request: { params: dto.draftIdParam, body: jsonBody(dto.intakeDraftBody) },
       responses: {
         200: {
           description: 'The autosave: step and fields replaced, last write wins',

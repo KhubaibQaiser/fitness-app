@@ -8,6 +8,7 @@ export * from './goals';
 export * from './intake-drafts';
 export * from './note-body';
 export * from './notes';
+export * from './plan-results';
 export * from './progress';
 export * from './roster';
 export * from './today';
