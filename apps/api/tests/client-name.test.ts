@@ -14,6 +14,7 @@ import {
   tenantManifestSchema,
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
+import { SIGNATURE_PNG } from './signature-png';
 
 const PASSWORD = 'client-name-test-password';
 const NAMELESS = ['?', '   ', '- . -', '🙂'];
@@ -47,7 +48,7 @@ const onboard = (name: string) =>
       heightCm: 165,
       activityLevel: 1.375,
       intake: {
-        signaturePngBase64: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQ',
+        signaturePngBase64: SIGNATURE_PNG,
         signedAt: new Date().toISOString(),
       },
     },

@@ -45,6 +45,7 @@ import {
   clientPagePanelHrefs,
   clientPageView,
   escapeGoesBack,
+  pdfFailure,
   type MenuItem,
 } from './client-page-view';
 import { useClientPageMenuHandover } from './use-client-page-menu-handover';
@@ -61,7 +62,6 @@ const KEEP_ABOVE = 44;
 const MENU_FOCUS_MS = 60;
 const PDF_PREPARING = 'Preparing the intake PDF.';
 const PDF_READY = 'The intake PDF is ready.';
-const PDF_FAILED = "Couldn't prepare the PDF. Try again.";
 /** Another overlay (the command palette, a sheet, a dialog) is open: its own Escape wins. */
 const overlayOpen = (): boolean =>
   document.querySelector('[role=dialog][aria-modal]:not([aria-hidden=true])') !== null;
@@ -180,7 +180,10 @@ export const useClientPage = (
   const items: MenuItem[] =
     detail.data === undefined
       ? []
-      : clientPageMenu(detail.data, { pending: pdf.isPending, failed: pdf.isError });
+      : clientPageMenu(detail.data, {
+          pending: pdf.isPending,
+          failed: pdf.isError ? pdfFailure(pdf.error) : null,
+        });
 
   // The arrival (7.1 step 6): focus on Back without scrolling, and the client and state said once.
   const arrived = useRef(false);
@@ -370,7 +373,7 @@ export const useClientPage = (
         downloadBlob(blob, `client-${safe || 'credentials'}-credentials.pdf`);
         setSay(PDF_READY);
       },
-      onError: () => setSay(PDF_FAILED),
+      onError: (error) => setSay(pdfFailure(error)),
     });
   };
   const runStep = () => {

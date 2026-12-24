@@ -1,4 +1,5 @@
 import type { Restriction } from '@gymos/contracts';
+import { formatRestrictionLabel } from '@gymos/core/nutrition';
 
 export type DietaryEdits = { add: readonly Restriction[]; drop: readonly string[] };
 
@@ -37,11 +38,33 @@ export const dietaryPutBack = (
   tried: readonly Restriction[],
 ): string[] => edits.drop.filter((code) => has(newest, code) && !has(tried, code));
 
+type DietaryList = { version: number; restrictions: readonly Restriction[] };
+export type DietaryTry = DietaryList & { madeFrom: readonly Restriction[] };
+
+export const dietaryUnsaved = (
+  newest: readonly Restriction[],
+  edits: DietaryEdits,
+): Restriction[] => edits.add.filter((r) => !has(newest, r.code));
+
+export const dietaryMayBeTakenOff = (
+  newest: DietaryList,
+  edits: DietaryEdits,
+  tried: DietaryTry,
+): boolean => {
+  const isOnlyOthersSave = newest.version === tried.version + 1;
+  return dietaryUnsaved(newest.restrictions, edits).some(
+    ({ code }) => has(tried.restrictions, code) && (!isOnlyOthersSave || has(tried.madeFrom, code)),
+  );
+};
+
 export const dietaryRebased = (
   newest: readonly Restriction[],
   edits: DietaryEdits,
   putBack: readonly string[],
 ): DietaryEdits => ({
-  add: edits.add.filter((r) => !has(newest, r.code)),
+  add: dietaryUnsaved(newest, edits),
   drop: edits.drop.filter((code) => has(newest, code) && !putBack.includes(code)),
 });
+
+export const dietaryLabel = ({ code, note }: Restriction): string =>
+  note ?? formatRestrictionLabel(code);

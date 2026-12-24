@@ -137,6 +137,7 @@ export const createGoalTx = async (
     .where(and(eq(s.checkIns.clientId, client.id), eq(s.checkIns.status, 'DUE')));
 
   const weekday = input.checkinWeekday ?? 1;
+  const today = await todayAtOutlet(db, client.outletId);
   const [created] = await db
     .insert(s.clientGoals)
     .values({
@@ -144,7 +145,7 @@ export const createGoalTx = async (
       outletId: client.outletId,
       preset: input.preset,
       rate: input.rate,
-      startDate: isoDate(DateTime.utc()),
+      startDate: today,
       startWeightKg: input.startWeightKg,
       targetWeightKg: input.targetWeightKg ?? null,
       targetDate: input.targetDate ?? null,
@@ -158,8 +159,7 @@ export const createGoalTx = async (
     .returning();
   if (!created) throw new Error('goal insert failed');
 
-  const now = DateTime.utc();
-  let next = now.plus({ days: 1 });
+  let next = DateTime.fromISO(today, { zone: 'utc' }).plus({ days: 1 });
   while (next.weekday % 7 !== weekday) {
     next = next.plus({ days: 1 });
   }
