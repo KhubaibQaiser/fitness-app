@@ -24,8 +24,6 @@ const TITLES: Readonly<Record<string, string>> = {
   '/login': 'Sign in',
   '/signup': 'Create coach account',
   '/forgot-password': 'Reset your password',
-  '/no/such/page': "This screen isn't on the roster",
-  '/login/nope': "This screen isn't on the roster",
 };
 
 test.describe('each page names itself in the browser (#701)', () => {
@@ -63,3 +61,15 @@ test('the title follows a move inside the app and never carries the client', asy
   await page.goBack();
   await expect(page).toHaveTitle('Clients | GymOS Coach');
 });
+
+for (const path of ['/no/such/page', '/login/nope'])
+  test(`${path} is named by the not-found screen (#701)`, async ({ page, context }) => {
+    const now = Math.floor(Date.now() / 1000);
+    const hint = { name: 'gymos_hint', value: `${now + 900}.${now + 86_400}` };
+    await context.addCookies([{ ...hint, url: 'http://127.0.0.1:3000' }]);
+    await page.goto(path);
+    await expect(page).toHaveTitle("This screen isn't on the roster | GymOS Coach");
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+      "This screen isn't on the roster",
+    );
+  });
