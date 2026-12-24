@@ -5,9 +5,15 @@ import { and, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER, type ClientIntake } from '@gymos/core';
+import {
+  INTAKE_CONSENT_TEXT,
+  TOKEN_TRANSPORT_BODY,
+  TOKEN_TRANSPORT_HEADER,
+  type ClientIntake,
+} from '@gymos/core';
 import type * as Rbac from '@gymos/core/rbac';
 import { schema as s, seed, type Db, type SeedResult } from '@gymos/db';
+import { getIntakeForm } from '@gymos/modules/coaching';
 import { hashPassword, resetPrincipalCache } from '@gymos/modules/identity';
 import {
   resetManifestCache,
@@ -189,6 +195,7 @@ describe('POST /v1/clients/{clientId}/signature', () => {
       },
       vitals: { weightKg: 70 },
       goal: { preset: 'LOSE', rate: 'STANDARD', startWeightKg: 70, targetWeightKg: 64 },
+      dietary: [{ type: 'ALLERGY_SEVERE', code: 'allergen:peanut' }],
     });
     expect(onboarded.status, await onboarded.clone().text()).toBe(200);
     const { client } = (await onboarded.json()) as { client: { id: string } };
@@ -197,7 +204,17 @@ describe('POST /v1/clients/{clientId}/signature', () => {
     expect(
       (await sign(tokenCoach, clientId, { ...SIGNED, heightDisplayUnit: 'ft_in' })).status,
     ).toBe(200);
-    expect(await intakeOf(clientId)).toEqual(await intakeOf(client.id));
+    const { details: signedDetails, ...signedLater } = (await intakeOf(clientId)) ?? {};
+    const { details, ...signedAtOnboarding } = (await intakeOf(client.id)) ?? {};
+    expect(signedLater).toEqual(signedAtOnboarding);
+    expect(signedLater.consentText).toBe(INTAKE_CONSENT_TEXT);
+    expect(signedDetails?.name).toBe('Signature client');
+    expect(details).toMatchObject({
+      name: 'Onboarded',
+      weightKg: 70,
+      goal: { preset: 'LOSE', targetWeightKg: 64 },
+      restrictions: [{ type: 'ALLERGY_SEVERE', code: 'allergen:peanut' }],
+    });
 
     const audit = await db
       .select({ actorRole: s.auditLog.actorRole, after: s.auditLog.after })
@@ -209,13 +226,13 @@ describe('POST /v1/clients/{clientId}/signature', () => {
   it('keeps the other intake fields', async () => {
     const clientId = await addClient(seeded.coachId, { heightDisplayUnit: 'ft_in' });
     expect((await sign(tokenCoach, clientId)).status).toBe(200);
-    expect(await intakeOf(clientId)).toEqual({ heightDisplayUnit: 'ft_in', ...SIGNED });
+    expect(await intakeOf(clientId)).toMatchObject({ heightDisplayUnit: 'ft_in', ...SIGNED });
   });
 
   it('signs an intake that has a date but no image, as the hub counts it unsigned', async () => {
     const clientId = await addClient(seeded.coachId, { signedAt: '2026-08-06T09:00:00.000Z' });
     expect((await sign(tokenCoach, clientId)).status).toBe(200);
-    expect(await intakeOf(clientId)).toEqual(SIGNED);
+    expect(await intakeOf(clientId)).toMatchObject(SIGNED);
   });
 
   it('answers 409 for a signed client and keeps its signature', async () => {
@@ -303,5 +320,50 @@ describe('POST /v1/clients/{clientId}/signature', () => {
     expect(res.status).toBe(403);
     expect(await problemOf(res)).toMatchObject({ code: 'COACH_REQUIRED' });
     expect(await intakeOf(clientId)).toBeNull();
+  });
+});
+
+describe('the signed details (owner, 2026-12-24)', () => {
+  const patch = (clientId: string, body: unknown) =>
+    app.request(`/v1/clients/${clientId}`, {
+      method: 'PATCH',
+      headers: { authorization: `Bearer ${tokenCoach}`, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+  it('keep what was signed when the client is edited afterwards', async () => {
+    const clientId = await addClient();
+    expect((await sign(tokenCoach, clientId)).status).toBe(200);
+    expect((await patch(clientId, { name: 'New name' })).status).toBe(200);
+    const form = await getIntakeForm(db, clientId);
+    if (!form.ok) throw new Error(form.error.code);
+    expect(form.value.details.name).toBe('Signature client');
+    expect(form.value.detailsAsOf).toBeNull();
+    expect(form.value.consentText).toBe(INTAKE_CONSENT_TEXT);
+  });
+
+  it('are the latest ones, and say so, for a client who signed before they were kept', async () => {
+    const clientId = await addClient(seeded.coachId, {
+      signaturePngBase64: SIGNATURE,
+      signedAt: '2026-08-01T10:00:00Z',
+    });
+    const form = await getIntakeForm(db, clientId);
+    if (!form.ok) throw new Error(form.error.code);
+    expect(form.value.details.name).toBe('Signature client');
+    expect(form.value.detailsAsOf).toMatch(/^\d{1,2} [A-Z][a-z]{2} \d{4}$/);
+    expect(form.value.signedOn).toBe('1 Aug 2026, 15:00');
+  });
+
+  it('cannot be replaced or removed through a client edit', async () => {
+    const clientId = await addClient();
+    expect((await sign(tokenCoach, clientId)).status).toBe(200);
+    const before = await intakeOf(clientId);
+    const res = await patch(clientId, { name: 'Changed', intake: {} });
+    expect(res.status).toBe(409);
+    expect((await problemOf(res)).code).toBe('ALREADY_SIGNED');
+    expect(await intakeOf(clientId)).toEqual(before);
+    expect((await patch(await addClient(), { intake: { heightDisplayUnit: 'cm' } })).status).toBe(
+      200,
+    );
   });
 });

@@ -8,6 +8,27 @@ import { bundleForNode } from '../scripts/bundle.mjs';
 
 const SIGNATURE =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+const FORM = {
+  details: {
+    studio: 'Test studio',
+    name: 'Test client',
+    sex: 'F',
+    dob: '1994-03-14',
+    phone: null,
+    email: null,
+    heightCm: 165,
+    activityLevel: 1.55,
+    medicalFlags: null,
+    weightKg: 80,
+    measurements: {},
+    goal: null,
+    restrictions: [],
+  },
+  consentText: 'Test consent.',
+  signaturePngBase64: SIGNATURE,
+  signedOn: '1 Aug 2026, 15:00',
+  detailsAsOf: null,
+};
 const RENDER_TIMEOUT_MS = 10_000;
 
 const src = path.resolve(import.meta.dirname, '../src');
@@ -33,19 +54,34 @@ afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
 describe('the PDFs, rendered by plain Node from a deployed-style bundle', () => {
   it('finishes a signed intake, with the signature in it', async () => {
-    const pdf = await renderInNode('credentials-pdf', 'renderCredentialsPdf', {
-      client: {
-        name: 'Test client',
-        intake: { signedAt: '2026-12-24T09:00:00Z', signaturePngBase64: SIGNATURE },
-      },
-      latestVitals: null,
-      latestWeightKg: 80,
-      goal: null,
-    });
+    const pdf = await renderInNode('credentials-pdf', 'renderCredentialsPdf', FORM);
     expect(pdf).toMatch(/^%PDF-/);
     expect(pdf).toContain('/Subtype /Image');
     expect(pdf.trimEnd()).toMatch(/%%EOF$/);
   }, 20_000);
+
+  it('says so when the saved signature picture is damaged, and still finishes', async () => {
+    const damaged = Buffer.from(SIGNATURE.slice(SIGNATURE.indexOf(',') + 1), 'base64');
+    damaged.fill(0, 41, 49);
+    const pdf = await renderInNode('credentials-pdf', 'renderCredentialsPdf', {
+      ...FORM,
+      signaturePngBase64: damaged.toString('base64'),
+    });
+    expect(pdf).not.toContain('/Subtype /Image');
+    expect(pdf.trimEnd()).toMatch(/%%EOF$/);
+  }, 20_000);
+
+  it('runs on to a second page when the answers are long, and stays on one when they are not', async () => {
+    const pages = (pdf: string) => pdf.match(/\/Type \/Page\b/g)?.length;
+    const long = { conditions: Array.from({ length: 90 }, (_, n) => `Long condition ${n}`) };
+    const render = (details: object) =>
+      renderInNode('credentials-pdf', 'renderCredentialsPdf', {
+        ...FORM,
+        details: { ...FORM.details, ...details },
+      });
+    expect(pages(await render({}))).toBe(1);
+    expect(pages(await render({ medicalFlags: long }))).toBe(2);
+  }, 30_000);
 
   it('finishes a meal plan', async () => {
     const pdf = await renderInNode('diet-plan-pdf', 'renderDietPlanPdf', {
