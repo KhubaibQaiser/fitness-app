@@ -3,7 +3,6 @@ import type { GoalPreset, GoalRate } from '@gymos/core/nutrition';
 import type { HeightUnit } from '@gymos/core/units';
 import type { ActivityLevelValue } from '../../lib/activity-levels';
 
-/** The seven measurement fields of step 2 (design 4), in order, with their words. */
 export const INTAKE_MEASURES = [
   ['waistCm', 'Waist'],
   ['chestCm', 'Chest'],
@@ -16,10 +15,6 @@ export const INTAKE_MEASURES = [
 
 export type IntakeMeasureKey = (typeof INTAKE_MEASURES)[number][0];
 
-/**
- * What the coach has entered (design 4, 10.1). Numbers stay as typed, in the units shown: height in the client's
- * height unit, weight and measurements in the coach's. Sex, activity and goal start with nothing chosen (rule 3).
- */
 export type IntakeValues = {
   name: string;
   sex: 'F' | 'M' | null;
@@ -42,7 +37,6 @@ export type IntakeValues = {
   dietary: Restriction[];
 } & Record<IntakeMeasureKey, string>;
 
-/** A new intake: nothing entered, nothing chosen; the height unit is the coach's and the pace Standard (5.6). */
 export const blankIntake = (heightUnit: HeightUnit): IntakeValues => ({
   name: '',
   sex: null,
@@ -72,7 +66,9 @@ export const blankIntake = (heightUnit: HeightUnit): IntakeValues => ({
   dietary: [],
 });
 
-/** The five steps (rule 1): their full names, and the step control's short words (5.3). */
+export const isIntakeEntered = (values: IntakeValues): boolean =>
+  JSON.stringify(values) !== JSON.stringify(blankIntake(values.heightUnit));
+
 export const INTAKE_STEPS = [
   { name: 'Client', short: 'Client' },
   { name: 'Body and activity', short: 'Body' },
@@ -83,6 +79,14 @@ export const INTAKE_STEPS = [
 
 export type IntakeStep = 1 | 2 | 3 | 4 | 5;
 
+const STEP_NUMBERS = [1, 2, 3, 4, 5] as const satisfies readonly IntakeStep[];
+
+export const intakeStepOf = (n: number): IntakeStep => {
+  const step = STEP_NUMBERS.find((s) => s === n);
+  if (step === undefined) throw new Error(`Not an intake step: ${n}`);
+  return step;
+};
+
 const NAMES: Record<IntakeStep, string> = {
   1: 'Client',
   2: 'Body and activity',
@@ -92,3 +96,11 @@ const NAMES: Record<IntakeStep, string> = {
 };
 
 export const intakeStepName = (step: IntakeStep): string => NAMES[step];
+
+export const intakeCalled = (name: string): string => name.trim() || 'This intake';
+
+export const INTAKE_DRAFT_GONE =
+  'This draft is no longer here. It was discarded, or it is more than 30 days old.';
+export const INTAKE_WARNING_MS = 8_000;
+export const intakeMayBeAdded = (name: string) =>
+  `${intakeCalled(name)} may already be added. Check Clients before you start again.`;

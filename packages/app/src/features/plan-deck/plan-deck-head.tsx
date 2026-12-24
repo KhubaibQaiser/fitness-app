@@ -2,6 +2,8 @@
 
 import { Text, View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
+import { PlanDeckNotSaved } from './plan-deck-not-saved';
+import { READ_FAILURE_LINE } from './plan-deck-view';
 import type { PlanDeckView } from './plan-deck-view';
 
 /** The macro bar's and its key's shades: `ink` at 85, 45 and 20% (shared 9.27). */
@@ -14,10 +16,22 @@ const CHIP_CLASS = { live: 'chip', flag: 'chip flg', draft: 'chip off' } as cons
  * name), the day's energy, the macro bar and its key, and the draft or review line. No dates (they are in Versions)
  * and no PDF (it is in More). Every figure is the API's.
  */
-export const PlanDeckHead = ({ v }: { v: PlanDeckView }) => (
+export const PlanDeckHead = ({
+  v,
+  review = null,
+  notice = null,
+  onReread = null,
+}: {
+  v: PlanDeckView;
+  review?: { label: string; onPress: () => void } | null;
+  notice?: string | null;
+  onReread?: (() => void) | null;
+}) => (
   <>
     <View className="pl-h">
-      <Text render="h1">{v.heading}</Text>
+      <Text render="h1" tabIndex={-1}>
+        {v.heading}
+      </Text>
       <i className={CHIP_CLASS[v.chip.tone]}>
         <i />
         {v.chip.label}
@@ -54,6 +68,23 @@ export const PlanDeckHead = ({ v }: { v: PlanDeckView }) => (
       <Text render="p" className="pl-w">
         {v.line.text}
       </Text>
+    )}
+    {notice === null ? null : (
+      <View className="pl-w al" role="alert">
+        <GdIcon name="alert" use="kind" color="currentColor" />
+        <span>{notice}</span>
+      </View>
+    )}
+    {onReread === null ? null : (
+      <PlanDeckNotSaved line={READ_FAILURE_LINE.again} onRetry={onReread} />
+    )}
+    {review === null ? null : (
+      <View className="pl-a">
+        <button type="button" className="act a-go" aria-haspopup="dialog" onClick={review.onPress}>
+          {review.label}
+          <GdIcon name="rightArrow" use="default" color="currentColor" />
+        </button>
+      </View>
     )}
   </>
 );

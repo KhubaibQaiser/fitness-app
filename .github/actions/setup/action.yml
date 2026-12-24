@@ -5,6 +5,9 @@ inputs:
   install:
     description: Run `pnpm install --frozen-lockfile` (false for jobs that only need pnpm itself).
     default: 'true'
+  cache:
+    description: Package manager whose store setup-node caches (empty for jobs that never create the store).
+    default: pnpm
 
 runs:
   using: composite
@@ -14,7 +17,7 @@ runs:
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version-file: .nvmrc
-        cache: pnpm
+        cache: ${{ inputs.cache }}
     - name: Install (frozen lockfile)
       if: ${{ inputs.install == 'true' }}
       shell: bash

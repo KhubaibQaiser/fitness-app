@@ -4,14 +4,14 @@ import { lostSaveCause } from '../../api/lost-save';
 /**
  * A coach's note as stored (the owner's ruling, 2026-12-11): HTML written by the react-native-enriched-html
  * editor and cleaned by the API to bold, italic, both lists, line breaks and http, https or mailto links
- * (`cleanNoteHtml` in `packages/modules/src/coaching/note-body.ts`, the trust boundary). A note with none of those
+ * (`cleanNoteHtml` in `packages/modules/src/shared/clean-html.ts`, the trust boundary). A note with none of those
  * tags is an older plain note and is shown as its text.
  */
 
 /** The API's limit on a note's body as stored (`apps/api/src/schemas.ts`, `noteBody`). */
 export const NOTE_MAX = 4000;
 
-// The same rule as the API's `isSafeHref` (`packages/modules/src/coaching/note-body.ts`), which app can't import.
+// The same rule as the API's `isSafeHref` (`packages/modules/src/shared/clean-html.ts`), which app can't import.
 const CONTROL = /[\u0000-\u001f\u007f-\u009f‪-‮⁦-⁩]/;
 
 /** A link address a reader may open: one token, parsed by `new URL()`, scheme http, https or mailto. */

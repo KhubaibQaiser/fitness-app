@@ -473,3 +473,47 @@ describe('sign-out without a GET (ADR-0029 Z5)', () => {
     expect(refreshes()).toBe(0);
   });
 });
+
+describe('a call with a time limit while the session refresh stalls (O477)', () => {
+  const draft = { step: 1, data: {} };
+  const stalledRefresh = () => {
+    let finish: () => void = () => undefined;
+    const paths: string[] = [];
+    let isFresh = false;
+    let refreshSignal: AbortSignal | null | undefined;
+    globalThis.fetch = vi.fn(async (url: string | URL, init?: RequestInit) => {
+      paths.push(String(url));
+      if (String(url).endsWith('/v1/auth/refresh')) {
+        refreshSignal = init?.signal;
+        await new Promise<void>((resolve) => {
+          finish = resolve;
+        });
+        isFresh = true;
+        return jsonResponse({}, 200);
+      }
+      return isFresh ? jsonResponse({ count: 3 }, 200) : unauthorized();
+    }) as unknown as typeof fetch;
+    return { paths, finish: () => finish(), refreshSignal: () => refreshSignal };
+  };
+
+  it.each([
+    ['before the call, its token expired', -10],
+    ['after a 401', 900],
+  ])('stops waiting %s, and every other caller still gets the refresh', async (_when, accessIn) => {
+    vi.stubGlobal('navigator', {});
+    browser(hint(nowSec() + accessIn));
+    const { api } = await loadTab();
+    const { paths, finish, refreshSignal } = stalledRefresh();
+    const limit = new AbortController();
+    const save = api.intakeDrafts.update('d1', draft, limit.signal);
+    const gaveUp = expect(save).rejects.toMatchObject({ name: 'TimeoutError' });
+    const other = api.notifications.unreadCount();
+    await vi.waitFor(() => expect(paths).toContain('/v1/auth/refresh'));
+    limit.abort(new DOMException('timed out', 'TimeoutError'));
+    await gaveUp;
+    expect(refreshSignal()?.aborted).toBe(false);
+    finish();
+    await expect(other).resolves.toEqual({ count: 3 });
+    expect(paths.filter((p) => p.endsWith('/v1/auth/refresh'))).toHaveLength(1);
+  });
+});

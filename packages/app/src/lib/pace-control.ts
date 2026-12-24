@@ -50,7 +50,6 @@ export type PaceControlView = {
   expectedWeeklyDeltaKg: number;
 };
 
-/** The helper for a target the coach set by hand (shared 9.42): one source for the Goal part's words. */
 export const customTargetHelper = (suggestedKcal: number): string =>
   `Custom target · suggested is ${kcalNumber.format(suggestedKcal)} kcal.`;
 

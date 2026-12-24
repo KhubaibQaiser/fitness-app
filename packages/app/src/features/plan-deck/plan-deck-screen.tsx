@@ -3,10 +3,16 @@
 import { Text, View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GdIcon } from '@gymos/ui';
+import { PlanDeckAddSheet } from './plan-deck-add-sheet';
+import { PlanDeckConfirm } from './plan-deck-confirm';
 import { PlanDeckGround } from './plan-deck-ground';
-import { PlanDeckMoreSheet } from './plan-deck-more-sheet';
+import { PlanDeckLive } from './plan-deck-live';
+import { PlanDeckMenu } from './plan-deck-menu';
 import { PlanDeckOptionSheet } from './plan-deck-option-sheet';
 import { PlanDeckPage } from './plan-deck-page';
+import { PlanDeckRenameSheet } from './plan-deck-rename-sheet';
+import { PlanDeckReviewSheet } from './plan-deck-review-sheet';
+import { PlanDeckStamp } from './plan-deck-stamp';
 import { PlanDeckStrip } from './plan-deck-strip';
 import { usePlanDeck } from './use-plan-deck';
 
@@ -33,8 +39,8 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
   const m = usePlanDeck(clientId);
   const light = m.state.kind === 'plan' ? (m.view?.light ?? 'clear') : LIGHT[m.state.kind];
   return (
-    <PlanDeckGround reduced={m.reduced} light={light}>
-      <GlassDeckSurface depth="mid" radius={28} className="pane">
+    <PlanDeckGround reduced={m.reduced} light={light} covered={m.covered}>
+      <GlassDeckSurface depth="mid" radius={28} className={m.stamped ? 'pane done' : 'pane'}>
         <View
           ref={m.refs.scroller as never}
           className={m.stuck ? 'c-in stuck' : 'c-in'}
@@ -63,17 +69,56 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
             <PlanDeckPage m={m} />
           </View>
         </View>
+        <PlanDeckStamp />
       </GlassDeckSurface>
-      <PlanDeckMoreSheet
+      <PlanDeckMenu
         open={m.more.open}
+        at={m.more.at}
+        rows={m.more.rows}
+        pdf={{ busy: m.pdfBusy, error: m.pdfError }}
+        onRow={m.more.onRow}
         onClose={m.more.close}
-        onClassic={m.more.onClassic}
-        pdf={m.view?.pdf === true ? { busy: m.pdfBusy, error: m.pdfError, onPress: m.onPdf } : null}
       />
-      <PlanDeckOptionSheet sheet={m.sheet.shown} open={m.sheet.open} onClose={m.sheet.close} />
-      <View aria-live="polite" className="sr">
-        <Text key={m.say.n}>{m.say.text}</Text>
-      </View>
+      <PlanDeckRenameSheet r={m.draft.rename} />
+      <PlanDeckConfirm
+        open={m.draft.discard.open}
+        title={m.draft.discard.title}
+        line={m.draft.discard.line}
+        error={m.draft.discard.error}
+        busy={m.draft.discard.busy}
+        moved={m.draft.discard.moved}
+        keepLabel="Keep draft"
+        actLabel="Discard draft"
+        busyLabel="Discarding…"
+        onKeep={m.draft.discard.keep}
+        onAct={m.draft.discard.act}
+      />
+      <PlanDeckAddSheet c={m.adding.choice} />
+      <PlanDeckOptionSheet
+        sheet={m.sheet.shown}
+        fresh={m.sheet.fresh}
+        open={m.sheet.open}
+        edit={m.edit}
+        say={m.say}
+        onSay={m.onSay}
+        onRemove={m.sheet.remove}
+        onClose={m.sheet.close}
+      />
+      <PlanDeckConfirm
+        open={m.adding.remove.open}
+        title={m.adding.remove.title}
+        line={m.adding.remove.line}
+        error={m.adding.remove.error}
+        busy={m.adding.remove.busy}
+        moved={m.adding.remove.moved}
+        keepLabel="Keep option"
+        actLabel="Remove option"
+        busyLabel="Removing…"
+        onKeep={m.adding.remove.keep}
+        onAct={() => void m.adding.remove.act()}
+      />
+      <PlanDeckReviewSheet p={m.publish} say={m.say} />
+      <PlanDeckLive say={m.say} />
     </PlanDeckGround>
   );
 };

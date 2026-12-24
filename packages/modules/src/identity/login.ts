@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, exists, isNull } from 'drizzle-orm';
 import { schema as s, type Db } from '@gymos/db';
 import { hashPassword, verifyPassword } from './password';
 import { createSession, type CreatedSession, type SessionMeta } from './sessions';
@@ -37,7 +37,18 @@ export const loginWithPassword = async (
       passwordHash: s.users.passwordHash,
     })
     .from(s.users)
-    .where(and(eq(s.users.email, normalized), isNull(s.users.deletedAt)))
+    .where(
+      and(
+        eq(s.users.email, normalized),
+        isNull(s.users.deletedAt),
+        exists(
+          db
+            .select({ id: s.memberships.id })
+            .from(s.memberships)
+            .where(and(eq(s.memberships.userId, s.users.id), isNull(s.memberships.revokedAt))),
+        ),
+      ),
+    )
     .limit(1);
 
   const dummyHash = await DUMMY_HASH_PROMISE;

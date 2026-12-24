@@ -3,10 +3,6 @@ import { cmToFtIn } from '../../lib/height-units';
 import { intakeHeightCm } from './intake-numbers';
 import type { IntakeValues } from './intake-values';
 
-/**
- * Switching the height unit converts a height already entered (design 4): to whole centimetres, or to feet and
- * inches from the nearest inch.
- */
 export const switchHeightUnit = (v: IntakeValues, unit: HeightUnit): Partial<IntakeValues> => {
   const cm = intakeHeightCm(v);
   if (cm === null) return { heightUnit: unit };

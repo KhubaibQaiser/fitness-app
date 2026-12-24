@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createSignatureController, type CanvasLike } from './signature-controller';
+import type { SignatureLook, Stroke } from './signature-strokes';
 
 /** A canvas that records what was drawn, standing in for the browser's. */
 const fakeCanvas = (png = 'data:image/png;base64,QUJD') => {
@@ -16,6 +17,7 @@ const fakeCanvas = (png = 'data:image/png;base64,QUJD') => {
     beginPath: () => undefined,
     moveTo: () => undefined,
     lineTo: () => undefined,
+    quadraticCurveTo: () => calls.push('curve'),
     stroke: () => calls.push('stroke'),
   };
   const canvas: CanvasLike = {
@@ -29,7 +31,7 @@ const fakeCanvas = (png = 'data:image/png;base64,QUJD') => {
   return { canvas, calls, ctx };
 };
 
-const setup = () => {
+const setup = (more: { strokes?: Stroke[]; look?: SignatureLook } = {}) => {
   const screen = fakeCanvas();
   const paper = fakeCanvas('data:image/png;base64,UE5H');
   const onChange = vi.fn();
@@ -41,6 +43,7 @@ const setup = () => {
     ratio: () => 2,
     onChange,
     onSigned,
+    ...more,
   });
   return { pad, screen, paper, onChange, onSigned };
 };
@@ -78,6 +81,32 @@ describe('web signature pad drawing (F5b, review B10 and non-blocking 6)', () =>
     onChange.mockClear();
     pad.clear();
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('smooths the strokes on screen when asked, and never in the stored PNG', () => {
+    const look = { inkVar: '--gd-ink', width: 2.2, isSmooth: true };
+    const { pad, screen, paper } = setup({ look });
+    pad.down({ x: 1, y: 1 });
+    pad.move({ x: 5, y: 5 });
+    pad.move({ x: 9, y: 2 });
+    pad.up();
+    expect(screen.calls).toContain('curve');
+    expect(screen.ctx.lineWidth).toBe(2.2);
+    expect(paper.calls).not.toContain('curve');
+    expect(paper.ctx.lineWidth).toBe(2.5);
+  });
+
+  it('draws strokes its owner kept, so a pad that comes back still shows the signature', () => {
+    const strokes: Stroke[] = [];
+    const first = setup({ strokes });
+    first.pad.down({ x: 1, y: 1 });
+    first.pad.up();
+    const back = setup({ strokes });
+    back.pad.paint();
+    expect(back.screen.calls).toContain('stroke');
+    back.pad.clear();
+    expect(strokes).toEqual([]);
+    expect(back.onChange).toHaveBeenLastCalledWith(null);
   });
 
   it('ignores moves and ends without a press', () => {
