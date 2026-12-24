@@ -66,15 +66,15 @@ export const PlanDeckVersionSheet = ({ v }: { v: PlanDeckVersionModel }) => {
               </li>
             ))}
           </ul>
-          {s.ratings.length === 0 ? null : (
+          {s.adherence.bars.length === 0 ? null : (
             <>
-              <p className="sh-h">Adherence at each check-in, out of 5</p>
+              <p className="sh-h">{s.adherence.heading}</p>
               <View
                 className="adh"
                 role="img"
-                aria-label={`Adherence by check-in: ${s.ratings.join(', ')} out of 5`}
+                aria-label={`Adherence by check-in: ${s.adherence.bars.join(', ')} out of 5`}
               >
-                {s.ratings.map((rating, i) => (
+                {s.adherence.bars.map((rating, i) => (
                   <span key={i}>
                     <i style={{ height: rating * 6 }} />
                     {rating}

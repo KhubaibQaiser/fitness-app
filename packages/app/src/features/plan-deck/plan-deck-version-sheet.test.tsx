@@ -46,7 +46,7 @@ const draw = (shown: Partial<Shown> = {}, over: Partial<PlanDeckVersionModel> = 
           chart: { model: null, legend: '84.9 to 83.4 kg', weighIns: [] },
           planned: true,
           facts: [{ label: 'Warning', value: 'Rapid weight loss', flag: true }],
-          ratings: [3, 2],
+          adherence: { heading: 'Adherence at each check-in, out of 5', bars: [3, 2] },
           meals: [{ key: '0', label: 'Lunch', lines: ['A: 100 g rice', 'B: 2 roti'] }],
           ...shown,
         },
@@ -63,6 +63,7 @@ it('shows the title, the plot, the legend, the rows, the bars and the foods', ()
   );
   expect(h).toContain('84.9 to 83.4 kg</span><span><i class="l2"></i>the goal&#x27;s pace</span>');
   expect(h).toContain('<li><span>Warning</span><b class="flg">Rapid weight loss</b></li>');
+  expect(h).toContain('<p class="sh-h">Adherence at each check-in, out of 5</p>');
   expect(h).toContain('role="img" aria-label="Adherence by check-in: 3, 2 out of 5"');
   expect(h).toContain('<i style="height:18px"></i>3</span>');
   expect(h).toContain('<span>Lunch</span><b><span>A: 100 g rice</span><span>B: 2 roti</span></b>');
@@ -74,7 +75,7 @@ it('has one button, Close: there is no route yet to use a plan again', () => {
 it('leaves out the legend, the planned pace and the bars when there is nothing to show', () => {
   const h = draw({
     planned: false,
-    ratings: [],
+    adherence: { heading: 'Adherence at each check-in, out of 5', bars: [] },
     chart: { model: null, legend: null, weighIns: [] },
   });
   expect(h).not.toContain('class="lg"');

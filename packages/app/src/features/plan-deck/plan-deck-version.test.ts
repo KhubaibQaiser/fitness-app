@@ -1,10 +1,25 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { PlanItem, PlanResult, PlanWithItems } from '@gymos/contracts';
-import { versionChart, versionFacts, versionMeals } from './plan-deck-version';
+import { versionAdherence, versionChart, versionFacts, versionMeals } from './plan-deck-version';
 
 vi.mock('@gymos/ui', async () => await import('../../../../ui/src/glass-deck/gd-chart-model'));
 
 const NOW = new Date('2026-09-10T09:00:00');
+
+describe('versionAdherence (O677)', () => {
+  const ratings = (n: number) => Array.from({ length: n }, (_, i) => (i % 5) + 1);
+  it('shows every rating up to 12, and the newest 12 of more, and says so', () => {
+    expect(versionAdherence(ratings(12))).toEqual({
+      heading: 'Adherence at each check-in, out of 5',
+      bars: ratings(12),
+    });
+    expect(versionAdherence(ratings(13))).toEqual({
+      heading: 'Adherence at the last 12 check-ins, out of 5',
+      bars: ratings(13).slice(1),
+    });
+  });
+});
+
 const pace = (kgPerWeek: number) => ({
   kgPerWeek,
   lowKgPerWeek: kgPerWeek - 0.2,

@@ -100,6 +100,16 @@ export const versionChart = (
   };
 };
 
+const MOST_BARS = 12;
+
+export const versionAdherence = (ratings: PlanResult['ratings']) => ({
+  heading:
+    ratings.length > MOST_BARS
+      ? `Adherence at the last ${MOST_BARS} check-ins, out of 5`
+      : 'Adherence at each check-in, out of 5',
+  bars: ratings.slice(-MOST_BARS),
+});
+
 export type PlanDeckVersionMeal = { key: string; label: string; lines: string[] };
 
 export const versionMeals = (plan: PlanWithItems): PlanDeckVersionMeal[] =>

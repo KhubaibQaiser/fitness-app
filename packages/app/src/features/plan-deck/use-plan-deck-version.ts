@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useMe, usePlan, usePlanResults, usePublicConfig } from '../../api';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
-import { versionChart, versionFacts, versionMeals } from './plan-deck-version';
+import { versionAdherence, versionChart, versionFacts, versionMeals } from './plan-deck-version';
 import { failureOf, READ_FAILURE_LINE, type PlanDeckVersionRow } from './plan-deck-view';
 
 export const usePlanDeckVersion = (
@@ -32,7 +32,7 @@ export const usePlanDeckVersion = (
           chart: versionChart(result, weight),
           planned: result.goal !== null,
           facts: versionFacts(result, weight),
-          ratings: result.ratings,
+          adherence: versionAdherence(result.ratings),
           meals: plan.data === undefined ? null : versionMeals(plan.data),
         };
 
