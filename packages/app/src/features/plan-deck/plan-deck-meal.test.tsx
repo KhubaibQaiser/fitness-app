@@ -198,6 +198,7 @@ describe('adding an option to a draft (17.7)', () => {
       key: '0.2',
       letter: 'B',
       before: '0.1',
+      foods: 'i2',
       busy: false,
       error: '',
     };
@@ -219,6 +220,7 @@ describe('adding an option to a draft (17.7)', () => {
       key: '0.2',
       letter: 'B',
       before: '0.1',
+      foods: 'i2',
       busy: false,
       error: 'Why.',
       lost: true,

@@ -14,6 +14,11 @@ describe('the Plan web CSS', () => {
   it('a field’s placeholder is fainter than its label (O256)', () => {
     expect(planDeckWebCss()).toMatch(/\.ta::placeholder\{color:var\(--gd-placeholder\);\}/);
   });
+  it('Add a food and New meal look like Add option while they wait; the building words stay readable', () => {
+    const css = planDeckWebCss();
+    expect(css).toContain('.gd-pl .add5[aria-disabled=true]{opacity:.45;cursor:default;}');
+    expect(css).toContain(' .lnk[aria-disabled=true]:not([aria-busy=true]){opacity:.45;}');
+  });
   it('the main button fades while a sheet covers it, as on the client page (Review K, 631-2)', () => {
     const css = planDeckWebCss();
     expect(css).toContain('.gd-pl .pl-a{transition:opacity var(--t-move),visibility 0s;}');
