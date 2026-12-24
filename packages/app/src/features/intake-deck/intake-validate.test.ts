@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitPrefs } from '@gymos/core/units';
-import { validateIntakeStep } from './intake-validate';
+import { validateIntakeStep, withNameTooLong } from './intake-validate';
 import { blankIntake, type IntakeValues } from './intake-values';
 
 const METRIC: UnitPrefs = { weight: 'kg', height: 'cm', length: 'cm' };
@@ -29,6 +29,33 @@ describe('validateIntakeStep (design section 6)', () => {
       phone: 'Enter a WhatsApp number',
     });
     expect(Object.keys(validateIntakeStep(1, blankIntake('cm'), METRIC, 'PK'))[0]).toBe('name');
+  });
+
+  it.each(['?', ' - ', '🙂'])(
+    'refuses the name "%s", which has no letter or number (O558)',
+    (name) => {
+      expect(validateIntakeStep(1, sara({ name }), METRIC, 'PK')).toEqual({
+        name: 'Enter a name with at least one letter or number.',
+      });
+    },
+  );
+
+  it.each(['عائشہ خان', '王小明', '007'])('takes the name "%s"', (name) => {
+    expect(validateIntakeStep(1, sara({ name }), METRIC, 'PK')).toEqual({});
+  });
+
+  it("refuses a name longer than the server's 120 characters, spaces around it aside", () => {
+    expect(validateIntakeStep(1, sara({ name: 'a'.repeat(121) }), METRIC, 'PK')).toEqual({
+      name: 'Enter a name of 120 characters or fewer',
+    });
+    expect(validateIntakeStep(1, sara({ name: ` ${'a'.repeat(120)} ` }), METRIC, 'PK')).toEqual({});
+  });
+
+  it('says a name is too long while it is typed, before Continue: its draft cannot be saved', () => {
+    expect(withNameTooLong({}, sara({ name: 'a'.repeat(121) }))).toEqual({
+      name: 'Enter a name of 120 characters or fewer',
+    });
+    expect(withNameTooLong({ sex: 'Choose a sex' }, sara())).toEqual({ sex: 'Choose a sex' });
   });
 
   it('checks the phone with resolvePhoneE164 and the email when given', () => {

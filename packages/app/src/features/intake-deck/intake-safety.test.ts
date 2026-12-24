@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { UnitPrefs } from '@gymos/core/units';
 import { buildIntakeCalc } from './intake-preview';
 import { buildSafety, isUnder16 } from './intake-safety';
@@ -20,6 +20,19 @@ const sara = (over: Partial<IntakeValues> = {}): IntakeValues => ({
 });
 const titles = (v: IntakeValues) =>
   buildSafety(v, buildIntakeCalc(v, METRIC, undefined, TODAY), TODAY).map((s) => s.title);
+
+const initialTz = process.env.TZ;
+afterEach(() => {
+  if (initialTz === undefined) delete process.env.TZ;
+  else process.env.TZ = initialTz;
+});
+
+it("ends under 16 on the birthday of the device's calendar, not the UTC day (#610)", () => {
+  process.env.TZ = 'Asia/Karachi';
+  const afterMidnight = new Date('2026-12-20T20:00:00Z');
+  expect(isUnder16('2010-12-21', afterMidnight)).toBe(false);
+  expect(isUnder16('2010-12-22', afterMidnight)).toBe(true);
+});
 
 describe('the safety banners and lines (design 5.10)', () => {
   it('shows nothing for the demo client', () => {

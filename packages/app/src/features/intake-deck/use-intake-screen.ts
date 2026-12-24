@@ -14,7 +14,12 @@ import { intakeFromDraft, intakeToDraft } from './intake-draft-data';
 import { buildIntakeCalc } from './intake-preview';
 import { buildSafety } from './intake-safety';
 import { isDraftGone } from './intake-save-options';
-import { validateIntakeStep, type IntakeErrors, type IntakeFieldId } from './intake-validate';
+import {
+  validateIntakeStep,
+  withNameTooLong,
+  type IntakeErrors,
+  type IntakeFieldId,
+} from './intake-validate';
 import {
   blankIntake,
   intakeStepName,
@@ -105,7 +110,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     toldGone.current = true;
     leaveGoneDraft(true);
   }, [gone]);
-  const working = buildWorking(values, calc, prefs);
+  const working = buildWorking(values, calc, prefs, today);
   const safety = today === null ? [] : buildSafety(values, calc, today);
 
   const [stuck, setStuck] = useState(false);
@@ -221,7 +226,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     values,
     edit,
     choose,
-    errors,
+    errors: withNameTooLong(errors, values),
     step,
     reached,
     back,
