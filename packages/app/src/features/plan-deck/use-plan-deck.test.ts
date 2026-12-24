@@ -43,6 +43,13 @@ type Mocks = {
     mutate: ReturnType<typeof vi.fn>;
     reset: ReturnType<typeof vi.fn>;
   };
+  meals: {
+    isPending: boolean;
+    isSuccess: boolean;
+    error: unknown;
+    mutate: ReturnType<typeof vi.fn>;
+    reset: ReturnType<typeof vi.fn>;
+  };
   listen: ReturnType<typeof vi.fn>;
   push: ReturnType<typeof vi.fn>;
   diffFor: Mock<(id: string | null) => void>;
@@ -59,6 +66,7 @@ const m = vi.hoisted((): Mocks => ({
   patch: { isPending: false, mutate: vi.fn(), mutateAsync: vi.fn() },
   overlay: null,
   discard: { isPending: false, isSuccess: false, mutate: vi.fn(), reset: vi.fn() },
+  meals: { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() },
   listen: vi.fn(),
   push: vi.fn(),
   diffFor: vi.fn(),
@@ -97,6 +105,7 @@ vi.mock('../../api', async () => ({
   usePlanSaving: () => false,
   useRegenerateMeal: () => ({ mutateAsync: vi.fn() }),
   useDiscardPlan: () => m.discard,
+  useReplaceMeals: () => m.meals,
 }));
 vi.mock('./use-plan-deck-results', () => ({ usePlanDeckResults: () => new Map() }));
 vi.stubGlobal('document', {
@@ -117,6 +126,7 @@ const planOf = (items: PlanWithItems['items']): PlanWithItems =>
   ({
     plan: {
       id: 'p1',
+      generationId: 'g1',
       version: 1,
       title: null,
       status: 'DRAFT',
@@ -188,6 +198,7 @@ beforeEach(() => {
   m.patch = { isPending: false, mutate: vi.fn(), mutateAsync: vi.fn() };
   m.overlay = null;
   m.discard = { isPending: false, isSuccess: false, mutate: vi.fn(), reset: vi.fn() };
+  m.meals = { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() };
 });
 
 const AT = { top: 70, end: 32 };
@@ -668,6 +679,104 @@ describe('usePlanDeck: renaming a draft (5.10)', () => {
     showNewerDraft();
     hook().draft.rename.save();
     expect(m.patch.mutate.mock.calls[0]?.[0]).toMatchObject({ planId: 'p1' });
+  });
+});
+
+describe('usePlanDeck: new meals for the whole draft (O497, 10.2 item 7)', () => {
+  const sent = { planId: 'p1', generationId: 'g1' };
+  const settle = (over: Partial<Mocks['meals']>) => {
+    Object.assign(m.meals, { isPending: false, isSuccess: false, error: null }, over);
+    m.meals.reset.mockImplementation(() =>
+      Object.assign(m.meals, { isSuccess: false, error: null }),
+    );
+    hook();
+    commit();
+    return hook();
+  };
+  beforeEach(() => {
+    m.plan = q(filled);
+    m.drift = q(freshDrift);
+    hook().more.show(AT);
+    hook().more.onRow('meals');
+  });
+  it('asks first: keeping the draft sends nothing', () => {
+    expect(hook()).toMatchObject({ covered: true, more: { open: false }, meals: { open: true } });
+    hook().meals.keep();
+    expect(hook().meals.open).toBe(false);
+    expect(m.meals.mutate).not.toHaveBeenCalled();
+  });
+  it('sends the plan on screen once, and the page shows the stage line until it is there', () => {
+    hook().meals.act();
+    expect(m.meals.mutate).toHaveBeenCalledWith(sent);
+    m.meals.isPending = true;
+    const busy = hook();
+    expect(busy).toMatchObject({ state: { kind: 'generating' }, busy: true });
+    expect(busy.meals.open).toBe(false);
+    busy.meals.act();
+    expect(m.meals.mutate).toHaveBeenCalledTimes(1);
+  });
+  it('the new meals arrive: every meal opens on option A and it is said once', () => {
+    hook().meals.act();
+    const done = settle({ isSuccess: true });
+    expect(done.state.kind).toBe('plan');
+    expect(done.say.text).toBe('The draft is ready to review.');
+    expect(m.meals.reset).toHaveBeenCalledTimes(1);
+  });
+  it('a failure keeps the old meals, with its line in the head and in the log', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const error = new ApiError(422, 'SOLVER_FAILED', 'x');
+    hook().meals.act();
+    const failed = settle({ error });
+    expect(failed.state.kind).toBe('plan');
+    expect(failed.notice).toContain("The allowed foods cannot reach this goal's targets");
+    expect(log).toHaveBeenCalledWith('[plan.replace-meals] failed', {
+      clientId: 'c1',
+      planId: 'p1',
+      cause: error,
+    });
+    expect((m.plan as Q<PlanWithItems>).refetch).not.toHaveBeenCalled();
+    log.mockRestore();
+  });
+  it('a lost answer reads the plan again; meals that did arrive count as done', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    hook().meals.act();
+    const failed = settle({ error: new TypeError('Failed to fetch') });
+    expect(failed.notice).toBe('The connection dropped before the draft arrived. Try again.');
+    expect((m.plan as Q<PlanWithItems>).refetch).toHaveBeenCalled();
+    m.plan = q({ ...filled, plan: { ...filled.plan, generationId: 'g2' } });
+    hook();
+    commit();
+    const done = hook();
+    expect(done.notice).toBeNull();
+    expect(done.say.text).toBe('The draft is ready to review.');
+    log.mockRestore();
+  });
+  it('meals somebody else replaced are read again, and the page says so', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    hook().meals.act();
+    settle({ error: new ApiError(409, 'PLAN_CHANGED', 'x') });
+    expect((m.plan as Q<PlanWithItems>).refetch).toHaveBeenCalled();
+    m.plan = q({ ...filled, plan: { ...filled.plan, generationId: 'g2' } });
+    hook();
+    commit();
+    expect(hook().notice).toBe('This plan was changed somewhere else, so it was loaded again.');
+    log.mockRestore();
+  });
+  it('the safety gate asks for a reason and sends it with the same plan; the draft can be kept', () => {
+    hook().meals.act();
+    const error = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'x', 'PREGNANCY');
+    const gate = settle({ error });
+    expect(gate.state.kind).toBe('gate');
+    gate.onOverride();
+    expect(m.meals.mutate).toHaveBeenCalledTimes(1);
+    hook().gate.set('Cleared by a doctor');
+    hook().onOverride();
+    expect(m.meals.mutate).toHaveBeenLastCalledWith({ ...sent, reason: 'Cleared by a doctor' });
+    expect(m.generate.mutate).not.toHaveBeenCalled();
+    hook().meals.keep();
+    const kept = hook();
+    expect(kept.state.kind).toBe('plan');
+    expect(kept.gate.value).toBe('');
   });
 });
 

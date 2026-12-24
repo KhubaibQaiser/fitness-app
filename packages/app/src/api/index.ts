@@ -707,6 +707,38 @@ export const regenerateMealOptions = (queryClient: QueryClient, clientId: string
 export const useRegenerateMeal = (clientId: string) =>
   useMutation(regenerateMealOptions(useQueryClient(), clientId));
 
+export const replaceMealsOptions = (queryClient: QueryClient, clientId: string) => ({
+  networkMode: 'always' as const,
+  scope: { id: `plan-edits:${clientId}` },
+  mutationFn: ({
+    planId,
+    generationId,
+    reason,
+  }: {
+    planId: string;
+    generationId: string | null;
+    reason?: string;
+  }) =>
+    api.plans.replaceMeals(planId, {
+      generationId,
+      ...(reason === undefined ? {} : { override: { reason } }),
+    }),
+  onSuccess: async (data: PlanWithItems) => {
+    const at = data.plan.id;
+    await queryClient.cancelQueries({ queryKey: qk.plan(at), exact: true });
+    queryClient.setQueryData(qk.plan(at), data);
+    invalidateClient(queryClient, clientId);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: qk.planDrift(at) }),
+      queryClient.invalidateQueries({ queryKey: qk.planDiff(at) }),
+    ]);
+  },
+  onError: rereadRefusedFood(queryClient, clientId),
+});
+
+export const useReplaceMeals = (clientId: string) =>
+  useMutation(replaceMealsOptions(useQueryClient(), clientId));
+
 /** Discards a draft (F7.5); it leaves the version list, Today and the roster. */
 export const discardPlanOptions = (queryClient: QueryClient, clientId: string) => ({
   networkMode: 'always' as const,

@@ -5,6 +5,7 @@ import {
   discardWords,
   draftSaveFailure,
   itemSaveFailure,
+  newMealsFailure,
   planMenuRows,
   renameWords,
 } from './plan-deck-draft';
@@ -14,9 +15,15 @@ const version = (n: number, status: PlanSummary['status']) =>
   ({ id: `p${n}`, version: n, status }) as PlanSummary;
 
 describe('the More menu rows (design 5.7, 17.4; O404 keeps the classic editor)', () => {
-  it('a draft: rename, the classic editor, discard in red; no PDF', () => {
+  it('a draft: rename, new meals, the classic editor, discard in red; no PDF', () => {
     expect(planMenuRows('DRAFT')).toEqual([
       { id: 'rename', icon: 'edit', label: 'Rename the plan' },
+      {
+        id: 'meals',
+        icon: 'swap',
+        label: 'New meals for the whole draft',
+        small: 'Keeps the targets and the rules',
+      },
       { id: 'classic', icon: 'edit', label: 'Edit in the classic editor' },
       { id: 'discard', icon: 'x', label: 'Discard this draft', danger: true },
     ]);
@@ -97,6 +104,51 @@ describe('a food that breaks a dietary rule, refused by the server (O501)', () =
       kind: 'failed',
       line: "Not saved: this food breaks one of the client's food rules.",
       retry: false,
+    });
+  });
+});
+
+describe('new meals that could not be made (10.2 item 7): the old ones stay', () => {
+  it.each([
+    [409, 'PLAN_CHANGED'],
+    [422, 'PLAN_NOT_EDITABLE'],
+    [404, 'NOT_FOUND'],
+  ])('%s %s: the plan moved on, so it is read again', (status, code) => {
+    expect(newMealsFailure(new ApiError(status, code, 'x'))).toEqual({
+      kind: 'failed',
+      line: 'This plan was changed somewhere else, so it was loaded again.',
+      reread: true,
+    });
+  });
+  it('the safety gate asks for a reason', () => {
+    expect(
+      newMealsFailure(new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'x', 'PREGNANCY')),
+    ).toEqual({
+      kind: 'gate',
+      line: 'A plan is not built by itself for a client who is pregnant. Your reason is kept in the audit log.',
+    });
+  });
+  it('foods that cannot reach the targets say so, with nothing about the goal, which this draft does not follow', () => {
+    expect(newMealsFailure(new ApiError(422, 'SOLVER_FAILED', 'x'))).toEqual({
+      kind: 'failed',
+      line: "The allowed foods cannot reach this goal's targets inside the portion limits. Try again for a different mix.",
+      reread: false,
+    });
+  });
+  it('a refusal says its title; a lost answer has the plan read again, as the meals may be there', () => {
+    expect(
+      newMealsFailure(
+        new ApiError(429, 'QUOTA_EXCEEDED', 'Monthly plan generation quota exceeded'),
+      ),
+    ).toEqual({
+      kind: 'failed',
+      line: 'Monthly plan generation quota exceeded.',
+      reread: false,
+    });
+    expect(newMealsFailure(new TypeError('Failed to fetch'))).toEqual({
+      kind: 'failed',
+      line: 'The connection dropped before the draft arrived. Try again.',
+      reread: true,
     });
   });
 });

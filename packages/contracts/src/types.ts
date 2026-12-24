@@ -413,6 +413,7 @@ export type PlanItem = {
 /** A version as the versions list and the plan reads send it (F7.5). */
 export type PlanVersion = PlanSummary & {
   clientId: string;
+  generationId: string | null;
   /** ISO 8601 with 'T' and an offset, as publishedAt here. */
   createdAt: string;
   /** Meals per day, from the version's generation; null without one. */

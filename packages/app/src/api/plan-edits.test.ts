@@ -1,7 +1,13 @@
 import { onlineManager, QueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { configureApiClient } from '@gymos/contracts';
-import { discardPlanOptions, editPlanOptions, qk, regenerateMealOptions } from './index';
+import {
+  discardPlanOptions,
+  editPlanOptions,
+  qk,
+  regenerateMealOptions,
+  replaceMealsOptions,
+} from './index';
 
 afterEach(() => {
   onlineManager.setOnline(true);
@@ -121,5 +127,42 @@ describe('a saved edit', () => {
     answer(before);
     await read;
     expect(client.getQueryData(qk.plan('p1'))).toEqual(saved);
+  });
+});
+
+describe('new meals for the whole draft', () => {
+  const answer = { plan: { id: 'p1', generationId: 'g2' }, items: [], meals: [] };
+  const run = (response: Response) => {
+    const fetched = vi.fn().mockResolvedValue(response);
+    vi.stubGlobal('fetch', fetched);
+    configureApiClient({ baseUrl: '', getAccessToken: () => null });
+    const client = new QueryClient();
+    for (const key of [qk.plan('p1'), qk.planDrift('p1'), qk.planDiff('p1'), qk.clientDetail('c1')])
+      client.setQueryData(key, {});
+    const mutation = client.getMutationCache().build(client, replaceMealsOptions(client, 'c1'));
+    return {
+      client,
+      fetched,
+      done: mutation.execute({ planId: 'p1', generationId: 'g1', reason: 'Cleared by a doctor' }),
+    };
+  };
+  it('sends the plan on screen and the reason, shows the answer and reads its checks again', async () => {
+    const { client, fetched, done } = run(Response.json(answer));
+    await done;
+    const [url, init] = fetched.mock.calls[0] as [string, { body: string }];
+    expect(url).toContain('/v1/meal-plans/p1/regenerate');
+    expect(JSON.parse(init.body)).toEqual({
+      generationId: 'g1',
+      override: { reason: 'Cleared by a doctor' },
+    });
+    expect(client.getQueryData(qk.plan('p1'))).toEqual(answer);
+    for (const key of [qk.planDrift('p1'), qk.planDiff('p1'), qk.clientDetail('c1')])
+      expect(client.getQueryState(key)?.isInvalidated).toBe(true);
+  });
+  it('a refusal keeps the meals that are there', async () => {
+    const { client, done } = run(Response.json({ code: 'SOLVER_FAILED' }, { status: 422 }));
+    await expect(done).rejects.toMatchObject({ code: 'SOLVER_FAILED' });
+    expect(client.getQueryData(qk.plan('p1'))).toEqual({});
+    expect(client.getQueryState(qk.plan('p1'))?.isInvalidated).toBe(false);
   });
 });

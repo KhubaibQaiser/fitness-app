@@ -210,6 +210,11 @@ export const usePlanDeckOptions = ({
           : null,
     }),
     edited: () => setUndo(null),
+    replaced: () => {
+      setBuilding(null);
+      setFailed(null);
+      setUndo(null);
+    },
     confirmed: (own: OwnChange) => setAsk((a) => ({ ...a, shown: own(a.shown) })),
     hide: () => {
       focusAt.current = null;

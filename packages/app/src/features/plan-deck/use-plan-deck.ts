@@ -38,6 +38,7 @@ import {
 } from './plan-deck-view';
 import { usePlanDeckDraft } from './use-plan-deck-draft';
 import { usePlanDeckEdit } from './use-plan-deck-edit';
+import { usePlanDeckNewMeals } from './use-plan-deck-new-meals';
 import { usePlanDeckNotPublished } from './use-plan-deck-not-published';
 import { usePlanDeckOptions } from './use-plan-deck-options';
 import { usePlanDeckPublish } from './use-plan-deck-publish';
@@ -51,6 +52,7 @@ export const PLAN_STAGES = ['Checking restrictions', 'Fitting portions', 'Naming
 const STAGE_MS = 900;
 const REASON_MIN = 5;
 const REASON_SHORT = 'Give a reason of at least 5 characters, so the audit log is useful.';
+const DRAFT_READY = 'The draft is ready to review.';
 const PDF_FAILED = "Couldn't prepare the PDF. Try again.";
 
 const NO_MEALS: readonly PlanDeckMeal[] = [];
@@ -116,13 +118,28 @@ export const usePlanDeck = (clientId: string) => {
     refetching: detail.isFetching || plan.isFetching || drift.isFetching || diff.isFetching,
   });
 
+  const newMeals = usePlanDeckNewMeals({
+    clientId,
+    read: plan.data?.plan ?? null,
+    notify: (text) => edit.notify(text),
+    reload: () => retry(),
+    replaced: () => {
+      edit.clear();
+      edit.notify('');
+      adding.replaced();
+      setChosen({});
+      setReason('');
+      setSay(DRAFT_READY);
+    },
+  });
+
   const next = planDeckState({
     detail,
     planId,
     plan,
     drift,
     diff,
-    generating: holding,
+    generating: holding || newMeals.busy,
     generateError: generate.error,
   });
   const [held, setHeld] = useState<Extract<typeof next, { kind: 'plan' }> | null>(null);
@@ -135,8 +152,10 @@ export const usePlanDeck = (clientId: string) => {
     },
   });
   const state =
-    stamp.page?.state ??
-    holdPlan(held, next, { planId, checking: drift.isFetching || diff.isFetching });
+    newMeals.gate === null
+      ? (stamp.page?.state ??
+        holdPlan(held, next, { planId, checking: drift.isFetching || diff.isFetching }))
+      : { kind: 'gate' as const, line: newMeals.gate };
   const stale = stamp.page === null && next.kind === 'error' && state.kind === 'plan';
   const client = stamp.page?.detail ?? detail.data;
   const shownNow = state.kind === 'plan' ? state : null;
@@ -175,7 +194,7 @@ export const usePlanDeck = (clientId: string) => {
       // The server answered with a draft that the client's plans do not list: the screen falls back to "No plan"
       // with Generate, and the mismatch is logged rather than held forever.
       console.error('[plan.generate] answered, but the client lists no plan', { clientId });
-    else setSay('The draft is ready to review.');
+    else setSay(DRAFT_READY);
   }, [generate, holding, state.kind, planId, clientId]);
 
   // No failure goes unseen (owner's error rule): a failed read, and a generate failure that is not the server's
@@ -197,13 +216,14 @@ export const usePlanDeck = (clientId: string) => {
     });
   }, [generate.error, clientId]);
 
+  const awaiting = generate.isPending || newMeals.busy;
   // The stage line rolls while the request runs (7.8; O346: it ends when the server answers).
   useEffect(() => {
-    if (!generate.isPending) return;
+    if (!awaiting) return;
     setStage(0);
     const t = setInterval(() => setStage((s) => Math.min(s + 1, PLAN_STAGES.length - 1)), STAGE_MS);
     return () => clearInterval(t);
-  }, [generate.isPending]);
+  }, [awaiting]);
 
   // The pinned strip (4); the scroller is a new node on each state, so this follows the state.
   useEffect(() => {
@@ -254,6 +274,10 @@ export const usePlanDeck = (clientId: string) => {
       return;
     }
     setReasonError('');
+    if (newMeals.gate !== null) {
+      newMeals.act(r);
+      return;
+    }
     override.current = r;
     run();
   };
@@ -395,6 +419,13 @@ export const usePlanDeck = (clientId: string) => {
     if (notice !== null) scroller.current?.scrollTo({ top: 0 });
   }, [notice]);
 
+  const keepMeals = () => {
+    newMeals.keep();
+    if (newMeals.gate === null) return;
+    setReason('');
+    setReasonError('');
+  };
+
   const leave = () => {
     setSent(null);
     setChosen({});
@@ -406,6 +437,7 @@ export const usePlanDeck = (clientId: string) => {
     adding.hide();
     publish.hide();
     draft.discard.keep();
+    keepMeals();
   };
   const leaveRef = useRef(leave);
   useEffect(() => {
@@ -432,6 +464,7 @@ export const usePlanDeck = (clientId: string) => {
       publish.open ||
       draft.rename.open ||
       draft.discard.open ||
+      newMeals.open ||
       adding.choice.open ||
       adding.remove.open,
     view:
@@ -518,11 +551,15 @@ export const usePlanDeck = (clientId: string) => {
         setMoreOpen(false);
         if (id === 'rename') draft.rename.show();
         else if (id === 'discard') draft.discard.show();
+        else if (id === 'meals') {
+          if (shownPlan !== null) newMeals.show(shownPlan);
+        }
         // The old editor stays reachable until part 5 (owner, O404).
         else router.push(`/clients/${clientId}/plan/classic`);
       },
     },
     draft,
+    meals: { ...newMeals, keep: keepMeals, act: () => newMeals.act() },
     refs: { scroller },
     onBack: back,
     onGenerate: () => run(),
