@@ -4,6 +4,16 @@
  * an optional optimization (ADR-0003); revisit when tamagui ships Turbopack support.
  */
 
+const TURNSTILE = 'https://challenges.cloudflare.com';
+const CONTENT_RULES = [
+  `script-src 'self' 'unsafe-inline' ${TURNSTILE}`,
+  `frame-src ${TURNSTILE}`,
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Standalone layout is for Docker/VM (`apps/web/Dockerfile`). Vercel sets
@@ -73,9 +83,12 @@ const nextConfig = {
         source: '/:path*',
         headers: [
           { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+          { key: 'Content-Security-Policy-Report-Only', value: CONTENT_RULES },
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
         ],
       },
     ];
