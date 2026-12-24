@@ -150,6 +150,30 @@ describe('saving the intake draft', () => {
     expect(keys).toEqual([first?.idempotencyKey, first?.idempotencyKey, null]);
   });
 
+  it.each([408, 429])(
+    'a create with no answer keeps its key when the next try is turned away with %i',
+    async (status) => {
+      const { sent, answer } = heldFetch();
+      const { save, draft } = saver(null);
+      const lost = expect(save(1)).rejects.toMatchObject({ status: 502 });
+      await answer(0, 502);
+      await lost;
+      const first = draft.unanswered;
+      const turnedAway = expect(save(1)).rejects.toMatchObject({ status });
+      await answer(1, status);
+      await turnedAway;
+      expect(draft.unanswered).toBe(first);
+      const again = save(1);
+      await answer(2, 201);
+      await again;
+      expect(sent).toEqual(Array(3).fill('POST /v1/intake-drafts step 1'));
+      const keys = vi
+        .mocked(fetch)
+        .mock.calls.map(([, init]) => new Headers(init?.headers).get('idempotency-key'));
+      expect(keys).toEqual(Array(3).fill(first?.idempotencyKey));
+    },
+  );
+
   it('tries at once when offline, so the coach sees "Not saved" and not an endless "Saving"', () => {
     const options = intakeSaveOptions(new QueryClient(), intakeSavedDraft(null), 's', () => true);
     expect(options.networkMode).toBe('always');

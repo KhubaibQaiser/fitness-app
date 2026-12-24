@@ -80,7 +80,10 @@ const endDraft = async (draft: IntakeSavedDraft, signal: AbortSignal) => {
   draft.gone = true;
 };
 
-const wasAnswered = (error: unknown): boolean => error instanceof ApiError && error.status < 500;
+const NOT_HANDLED = [401, 408, 429];
+
+const wasRefused = (error: unknown): boolean =>
+  error instanceof ApiError && error.status < 500 && !NOT_HANDLED.includes(error.status);
 
 export const intakeSaveOptions = (
   queryClient: QueryClient,
@@ -108,7 +111,7 @@ export const intakeSaveOptions = (
       draft.unanswered = null;
       return { made, isLatest: JSON.stringify(input) === JSON.stringify(latest) };
     } catch (error) {
-      if (wasAnswered(error)) draft.unanswered = null;
+      if (wasRefused(error)) draft.unanswered = null;
       throw error;
     }
   };
@@ -179,11 +182,6 @@ export const intakeDiscardOptions = (
     },
   };
 };
-
-const NOT_HANDLED = [401, 408, 429];
-
-const wasRefused = (error: unknown): boolean =>
-  error instanceof ApiError && error.status < 500 && !NOT_HANDLED.includes(error.status);
 
 const NO_ANSWER = "The server didn't answer.";
 
