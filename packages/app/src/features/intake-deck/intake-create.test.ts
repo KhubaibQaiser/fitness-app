@@ -263,8 +263,13 @@ describe('a client that was not created (design section 6)', () => {
   });
 
   it('finds what a step skipped by the step control left unanswered', () => {
-    expect(intakeProblems(intake, METRIC, 'PK')).toEqual({});
-    const found = intakeProblems({ ...intake, weight: '', goal: null }, METRIC, 'PK');
+    expect(intakeProblems(intake, METRIC, 'PK', new Date('2026-12-24T09:00:00Z'))).toEqual({});
+    const found = intakeProblems(
+      { ...intake, weight: '', goal: null },
+      METRIC,
+      'PK',
+      new Date('2026-12-24T09:00:00Z'),
+    );
     expect(summarise(found)).toEqual({
       step: 2,
       first: 'weight',

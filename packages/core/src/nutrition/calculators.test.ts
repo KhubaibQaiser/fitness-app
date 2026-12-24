@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { feetInchesToCm, lbToKg } from '../units/convert';
 import {
@@ -8,6 +9,7 @@ import {
   macroEnergyShares,
   macroPreset,
   macroSplit,
+  targetWeightFloors,
 } from './calculators';
 
 describe('bmiOf', () => {
@@ -42,6 +44,61 @@ describe('bmiCategory: the WHO adult cuts at 18.5, 25 and 30', () => {
     [30, 'Obese'],
   ] as const)('%s is %s', (bmi, category) => {
     expect(bmiCategory(bmi)).toBe(category);
+  });
+});
+
+describe('targetWeightFloors: BMI 16 and 18.5 for the height, from age 19', () => {
+  const TODAY = '2026-12-24';
+  const BORN = '1994-03-12';
+
+  it.each([
+    [165, 43.56, 50.37],
+    [200, 64, 74],
+    [167, 44.63, 51.6],
+  ])('at %s cm refuses under %s kg and warns under %s kg', (heightCm, refusedUnder, lowUnder) => {
+    expect(targetWeightFloors(heightCm, BORN, TODAY)).toEqual({
+      refusedUnderKg: refusedUnder,
+      underweightUnderKg: lowUnder,
+    });
+  });
+
+  it('is never under the BMI it stands for, and at most 0.01 kg over it', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1000, max: 3050 }), (tenths) => {
+        const heightCm = tenths / 10;
+        const floors = targetWeightFloors(heightCm, BORN, TODAY);
+        for (const [kg, bmi] of [
+          [floors?.refusedUnderKg ?? 0, 16],
+          [floors?.underweightUnderKg ?? 0, 18.5],
+        ] as const) {
+          expect(bmiOf(kg, heightCm)).toBeGreaterThan(bmi - 1e-9);
+          expect(bmiOf(kg - 0.01, heightCm)).toBeLessThan(bmi);
+        }
+      }),
+    );
+  });
+
+  it('takes a height as it is stored, to 0.1 cm', () => {
+    expect(targetWeightFloors(165.1 + 0.04, BORN, TODAY)).toEqual(
+      targetWeightFloors(165.1, BORN, TODAY),
+    );
+  });
+
+  it.each([
+    ['the day before turning 19', '2007-12-25', false],
+    ['the 19th birthday', '2007-12-24', true],
+  ])('starts at 19: %s', (_label, dob, applies) => {
+    expect(targetWeightFloors(165, dob, TODAY) !== null).toBe(applies);
+  });
+
+  it('starts on 1 March for someone born on 29 February', () => {
+    expect(targetWeightFloors(165, '2004-02-29', '2023-02-28')).toBeNull();
+    expect(targetWeightFloors(165, '2004-02-29', '2023-03-01')).not.toBeNull();
+  });
+
+  it('has no floor without a height or a date of birth', () => {
+    expect(targetWeightFloors(null, BORN, TODAY)).toBeNull();
+    expect(targetWeightFloors(165, null, TODAY)).toBeNull();
   });
 });
 

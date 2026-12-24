@@ -1,5 +1,8 @@
+import type { UnitPrefs } from '@gymos/core/units';
 import { calendarDateOf, deviceDayOf } from '../../lib/format/dates';
+import { lowTargetWarning } from '../../lib/low-target-weight';
 import { parseConditions } from '../client-onboarding/validate-step';
+import { intakeTargetFloors, intakeTargetKg } from './intake-numbers';
 import type { IntakeCalc } from './intake-preview';
 import type { IntakeValues } from './intake-values';
 
@@ -37,6 +40,7 @@ export const buildSafety = (
   v: IntakeValues,
   calc: IntakeCalc | null,
   today: Date,
+  prefs: UnitPrefs,
 ): SafetyItem[] => {
   const items: SafetyItem[] = [];
   const p = calc?.preview;
@@ -78,6 +82,8 @@ export const buildSafety = (
       });
     }
   }
+  const floors = intakeTargetFloors(v, prefs, today);
+  items.push(...lowTargetWarning(intakeTargetKg(v, prefs), floors, prefs.weight));
   if (isUnder16(v.dob, today)) items.push(UNDER_16);
   if (v.sex === 'F' && v.pregnant) {
     items.push({

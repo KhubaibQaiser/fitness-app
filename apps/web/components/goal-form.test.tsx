@@ -209,6 +209,33 @@ describe('the goal form (S09)', () => {
     expect(nav.back).toHaveBeenCalledOnce();
   });
 
+  it('warns about a low target as it is typed, and sends none under BMI 16', async () => {
+    await draw();
+    type('target', '45');
+    await pass(10);
+    expect(document.body.textContent).toContain('Target weight is in the underweight range');
+    type('target', '43.5');
+    await press('Save goal');
+    await pass(10);
+    expect(document.querySelector('p[role=alert]')?.textContent.replaceAll('\u00a0', ' ')).toBe(
+      'Enter 43.6 kg or more. Less is dangerously low for this height.',
+    );
+    expect(document.activeElement).toBe(input('target'));
+    expect(api.filed).not.toHaveBeenCalled();
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it("says the server's reason when it refuses the target weight", async () => {
+    const reason = 'The target weight is dangerously low for this height';
+    api.save.mockRejectedValue(new ApiError(422, 'TARGET_WEIGHT_TOO_LOW', reason));
+    await draw();
+    type('target', '66');
+    await press('Save goal');
+    await pass(10);
+    expect(alertWords()).toContain(`${reason}.`);
+    expect(named('Save goal')).toBeDefined();
+  });
+
   it('saves the goal, then says so', async () => {
     await draw();
     type('target', '66');

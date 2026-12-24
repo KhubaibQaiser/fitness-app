@@ -35,6 +35,7 @@ export const useIntakeCreate = ({
   values,
   prefs,
   defaultCountry,
+  today,
   refusal,
   onStart,
   onProblems,
@@ -46,6 +47,7 @@ export const useIntakeCreate = ({
   values: IntakeValues;
   prefs: UnitPrefs;
   defaultCountry: string;
+  today: Date | null;
   refusal: string | null;
   onStart: () => void;
   onProblems: (errors: IntakeErrors, summary: IntakeSummary) => void;
@@ -135,7 +137,7 @@ export const useIntakeCreate = ({
     create: () => {
       setFailure(null);
       setSummary(null);
-      if (showProblems(intakeProblems(values, prefs, defaultCountry))) return;
+      if (showProblems(intakeProblems(values, prefs, defaultCountry, today))) return;
       if (signature === null) {
         onUnsigned(isStale ? SIGN_AGAIN : "The client's signature is needed");
         return;

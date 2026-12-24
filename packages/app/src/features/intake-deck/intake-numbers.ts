@@ -1,4 +1,6 @@
+import { targetWeightFloors, type TargetWeightFloors } from '@gymos/core/nutrition';
 import { kgToLb, type UnitPrefs } from '@gymos/core/units';
+import { calendarDateOf, deviceDayOf } from '../../lib/format/dates';
 import { resolveHeightCmInput } from '../../lib/height-units';
 import { resolveLengthCm, resolveWeightKg } from '../client-onboarding/validate-step';
 import type { IntakeMeasureKey, IntakeValues } from './intake-values';
@@ -20,6 +22,19 @@ export const intakeBody = (v: IntakeValues, prefs: UnitPrefs) => {
 
 export const intakeTargetKg = (v: IntakeValues, prefs: UnitPrefs): number | null =>
   resolveWeightKg(v.targetWeight, prefs);
+
+export const intakeTargetFloors = (
+  v: IntakeValues,
+  prefs: UnitPrefs,
+  today: Date,
+): TargetWeightFloors | null => {
+  const dob = v.dob.trim();
+  return targetWeightFloors(
+    intakeBody(v, prefs).heightCm,
+    calendarDateOf(dob) === null ? null : dob,
+    deviceDayOf(today).toISOString().slice(0, 10),
+  );
+};
 
 export const intakeMeasureCm = (
   v: IntakeValues,

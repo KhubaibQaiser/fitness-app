@@ -81,10 +81,11 @@ export const intakeProblems = (
   v: IntakeValues,
   prefs: UnitPrefs,
   defaultCountry: string,
+  today: Date | null,
 ): IntakeErrors => ({
-  ...validateIntakeStep(1, v, prefs, defaultCountry),
-  ...validateIntakeStep(2, v, prefs, defaultCountry),
-  ...validateIntakeStep(3, v, prefs, defaultCountry),
+  ...validateIntakeStep(1, v, prefs, defaultCountry, today),
+  ...validateIntakeStep(2, v, prefs, defaultCountry, today),
+  ...validateIntakeStep(3, v, prefs, defaultCountry, today),
 });
 
 export const NUMBER_REFUSED = 'This number was not accepted. Check it and try again.';

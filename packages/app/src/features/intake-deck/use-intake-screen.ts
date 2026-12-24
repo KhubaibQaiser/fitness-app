@@ -160,7 +160,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     );
   }, [gone, madeClient.isFetching, madeClient.isSuccess]);
   const working = buildWorking(values, calc, prefs, today);
-  const safety = today === null ? [] : buildSafety(values, calc, today);
+  const safety = today === null ? [] : buildSafety(values, calc, today, prefs);
 
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
@@ -190,6 +190,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     values,
     prefs,
     defaultCountry,
+    today,
     refusal: calc?.preview.safetyIssue?.title ?? null,
     onStart: () => {
       setAlert('');
@@ -285,12 +286,12 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
 
   const next = () => {
     if (loading || isCreating) return;
-    const found = validateIntakeStep(step, values, prefs, defaultCountry);
+    const found = validateIntakeStep(step, values, prefs, defaultCountry, today);
     const ids = Object.keys(found).filter((k): k is IntakeFieldId => k in found);
     if (ids.length > 0) {
       creation.forget();
       setErrors(found);
-      const sentences = ids.map((id) => found[id]).join('. ');
+      const sentences = ids.map((id) => found[id]?.replace(/\.$/, '')).join('. ');
       setAlert(`${ids.length > 1 ? `${ids.length} problems. ` : ''}${sentences}.`);
       const first = ids[0];
       if (first !== undefined) targets.current[first]?.focus();

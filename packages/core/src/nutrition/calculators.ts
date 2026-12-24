@@ -3,8 +3,12 @@ import { KCAL_PER_G } from './layer1';
 /** The WHO adult categories, as the Tools BMI calculator has always cut them. */
 export type BmiCategory = 'Underweight' | 'Normal' | 'Overweight' | 'Obese';
 
+const UNDERWEIGHT_BMI = 18.5;
+const LOWEST_TARGET_BMI = 16;
+const TARGET_FLOORS_FROM_AGE = 19;
+
 export const bmiCategory = (bmi: number): BmiCategory => {
-  if (bmi < 18.5) return 'Underweight';
+  if (bmi < UNDERWEIGHT_BMI) return 'Underweight';
   if (bmi < 25) return 'Normal';
   if (bmi < 30) return 'Overweight';
   return 'Obese';
@@ -16,6 +20,28 @@ export const bmiOf = (weightKg: number | null, heightCm: number | null): number 
   const heightM = heightCm / 100;
   const bmi = weightKg / (heightM * heightM);
   return Number.isFinite(bmi) ? bmi : null;
+};
+
+const kgAtBmi = (bmi: number, heightCm: number): number => {
+  const tenths = Math.round(heightCm * 10);
+  return Math.ceil((bmi * tenths * tenths) / 10_000) / 100;
+};
+
+export type TargetWeightFloors = { refusedUnderKg: number; underweightUnderKg: number };
+
+export const targetWeightFloors = (
+  heightCm: number | null,
+  dob: string | null,
+  today: string,
+): TargetWeightFloors | null => {
+  if (heightCm === null || dob === null) return null;
+  const from = `${Number(dob.slice(0, 4)) + TARGET_FLOORS_FROM_AGE}${dob.slice(4)}`;
+  return today < from
+    ? null
+    : {
+        refusedUnderKg: kgAtBmi(LOWEST_TARGET_BMI, heightCm),
+        underweightUnderKg: kgAtBmi(UNDERWEIGHT_BMI, heightCm),
+      };
 };
 
 export type MacroPreset = {
