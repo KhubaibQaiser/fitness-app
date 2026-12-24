@@ -3,8 +3,9 @@ import { OpenAPIHono } from '@hono/zod-openapi';
 import { and, eq, sql } from 'drizzle-orm';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
+import { matchedRoutes, routePath } from 'hono/route';
 import { type AiConfig } from '@gymos/ai';
-import { errorForLog, schema as s } from '@gymos/db';
+import { schema as s } from '@gymos/db';
 import {
   createEmailSender,
   NoLiveAccountError,
@@ -26,6 +27,7 @@ import { createAuthMiddleware, PUBLIC_PATHS } from './auth/middleware';
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
 import { type AppContext, type GymosVars } from './http';
+import { logApiError } from './log-api-error';
 import { refuseNullCharacters } from './null-characters';
 import { isDatabaseTimeout, ProblemError, problemResponse, validationProblem } from './problems';
 import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
@@ -150,11 +152,20 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     if (error instanceof HTTPException && error.status === 415) {
       return problemResponse(c, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Send the request body as JSON');
     }
-    console.error(`[${c.get('requestId')}]`, errorForLog(error));
-    if (isDatabaseTimeout(error)) {
-      return problemResponse(c, 503, 'DATABASE_TIMEOUT', 'This took too long. Try again');
-    }
-    return problemResponse(c, 500, 'INTERNAL', 'Something went wrong on our side');
+    const response = isDatabaseTimeout(error)
+      ? problemResponse(c, 503, 'DATABASE_TIMEOUT', 'This took too long. Try again')
+      : problemResponse(c, 500, 'INTERNAL', 'Something went wrong on our side');
+    const handlerRoute = matchedRoutes(c)
+      .slice(c.req.routeIndex)
+      .find((route) => !route.path.includes('*'))?.path;
+    logApiError(error, {
+      source: 'request',
+      requestId: c.get('requestId'),
+      method: c.req.method,
+      route: handlerRoute ?? routePath(c),
+      status: response.status,
+    });
+    return response;
   });
 
   app.notFound((c) => problemResponse(c, 404, 'NOT_FOUND', 'Not found'));

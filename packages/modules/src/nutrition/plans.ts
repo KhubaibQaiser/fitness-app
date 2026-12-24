@@ -69,6 +69,7 @@ import {
   sameOption,
   type PlanOp,
 } from './plan-ops';
+import { sameShownOption, sameShownPlan, type ShownFood, type ShownPortion } from './plan-shown';
 import { amountIn, portionUnitOf, type PortionUnit } from './portion-units';
 
 export type { PlanOp } from './plan-ops';
@@ -922,6 +923,7 @@ export const regenerateMeal = async (
   /** The option's number (1 to 3), stored in the items' `day`. */
   day: number,
   mealIndex: number,
+  shown?: readonly ShownFood[],
 ): Promise<Result<PlanWithItems, RegenerateMealError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
@@ -930,6 +932,10 @@ export const regenerateMeal = async (
   }
 
   const dayItems = existing.items.filter((i) => i.day === day);
+  const optionItems = dayItems.filter((i) => i.mealIndex === mealIndex);
+  if (shown !== undefined && !sameShownOption(shown, optionItems)) {
+    return err({ code: 'PLAN_CHANGED' });
+  }
   // The generation's pattern, not the day's: a day missing a meal would pick the wrong template.
   // Any meal of the pattern can be regenerated, an empty one included.
   const { mealCount } = existing.plan;
@@ -1282,6 +1288,7 @@ export const replaceMeals = async (
 export type PublishOptions = {
   reviewed: boolean;
   acknowledgeDrift?: boolean;
+  shown?: readonly ShownPortion[];
 };
 
 /**
@@ -1327,6 +1334,7 @@ export const planRestrictionCheck = async (
 export type PublishError =
   | { code: 'PLAN_NOT_FOUND' }
   | { code: 'PLAN_NOT_PUBLISHABLE'; status: string }
+  | { code: 'PLAN_CHANGED' }
   | { code: 'PLAN_EMPTY' }
   | { code: 'REVIEW_REQUIRED' }
   | { code: 'ALLERGEN_CONFLICT'; conflicts: RestrictionConflict[] }
@@ -1488,6 +1496,9 @@ export const publishPlan = async (
       const { plan, items } = withItems;
       if (plan.status !== 'DRAFT' && plan.status !== 'NEEDS_REVIEW') {
         return err({ code: 'PLAN_NOT_PUBLISHABLE', status: plan.status });
+      }
+      if (options.shown !== undefined && !sameShownPlan(options.shown, items)) {
+        return err({ code: 'PLAN_CHANGED' });
       }
       // A plan with no items at all can't be published, even with the drift acknowledgement.
       if (items.length === 0) return err({ code: 'PLAN_EMPTY' });

@@ -69,6 +69,7 @@ const read = (next: PlanItem[]) => {
 let checking = false;
 let stale = false;
 let outdated = false;
+const confirmed = vi.fn();
 const edited = vi.fn();
 const added = vi.fn();
 let optionKey = '1.2';
@@ -85,6 +86,7 @@ const hook = () => {
       checking,
       stale,
       outdated,
+      confirmed,
       meal: { name: 'Lunch', aimKcal: '890' },
       edited,
       added,
@@ -117,7 +119,7 @@ beforeEach(() => {
   m.renewed.length = 0;
   optionKey = '1.2';
   planId = 'p1';
-  for (const spy of [say, reload, reopen, edited, added]) spy.mockClear();
+  for (const spy of [say, reload, reopen, edited, added, confirmed]) spy.mockClear();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 
@@ -292,6 +294,10 @@ describe('swap, remove and add', () => {
         mealSlot: 'lunch',
         foodId: 'f9',
         portionGrams: 120,
+        shown: [
+          { id: 'i1', foodId: 'f-i1' },
+          { id: 'i2', foodId: 'f-i2' },
+        ],
       },
     ]);
     sent(0).ok();
@@ -314,6 +320,50 @@ describe('swap, remove and add', () => {
     sent(1).ok();
     await settled();
     expect(hook().adding).toBeNull();
+  });
+  it('sends the foods the option had when the search was opened (KHU-103)', () => {
+    hook().startAdd();
+    read(itemsOf([rice]));
+    hook().choose(chicken);
+    expect(sent(0).ops).toMatchObject([
+      {
+        shown: [
+          { id: 'i1', foodId: 'f-i1' },
+          { id: 'i2', foodId: 'f-i2' },
+        ],
+      },
+    ]);
+  });
+  it('an add sent again names the foods the option has by then', async () => {
+    hook().startAdd();
+    hook().choose(chicken);
+    sent(0).fail(refusal('RATE_LIMITED'));
+    await settled();
+    const { retry } = hook().adding ?? {};
+    read(itemsOf([rice], { foodId: 'f7' }));
+    retry?.();
+    expect(sent(1).ops).toMatchObject([{ op: 'add', shown: [{ id: 'i1', foodId: 'f7' }] }]);
+  });
+  it('the first food of an option built by hand, sent again while an older plan is drawn, still names an empty option', async () => {
+    sheet = sheetOf([]);
+    items = [];
+    hook().choose(chicken);
+    sent(0).fail(refusal('RATE_LIMITED'));
+    await settled();
+    outdated = true;
+    read(itemsOf([rice]));
+    hook().adding?.retry?.();
+    expect(sent(1).ops).toMatchObject([{ op: 'add', shown: [] }]);
+  });
+  it('names only the foods of its own option', () => {
+    items = [
+      ...itemsOf([rice]),
+      ...itemsOf([dal], { day: 1 }),
+      ...itemsOf([{ id: 'i4', amount: 10 }], { mealIndex: 0 }),
+    ];
+    hook().startAdd();
+    hook().choose(chicken);
+    expect(sent(0).ops).toMatchObject([{ shown: [{ id: 'i1', foodId: 'f-i1' }] }]);
   });
   it.each([lost, new ApiError(500, 'INTERNAL', 'x')])(
     'an add with no clear answer (%s) is never sent again: the plan is read, and the row goes once the food is there',
@@ -406,6 +456,45 @@ describe('an edit with no clear answer (review of PR 646)', () => {
       expect(hook()).toMatchObject({ unsure: 0 });
     },
   );
+  const swapped = (rest = 'f-i2') =>
+    itemsOf([rice, dal]).map((i) => ({ ...i, foodId: i.id === 'i1' ? 'f9' : rest }));
+  const searchAfter = async (act: () => void, after: PlanItem[]) => {
+    act();
+    sent(0).fail(lost);
+    await settled();
+    hook().startAdd();
+    read(after);
+    hook().choose(chicken);
+    return sent(1).ops;
+  };
+  it('an open search counts the coach’s own swap once the plan holds it (KHU-103)', async () => {
+    expect(await searchAfter(swap, swapped())).toMatchObject([
+      {
+        op: 'add',
+        shown: [
+          { id: 'i1', foodId: 'f9' },
+          { id: 'i2', foodId: 'f-i2' },
+        ],
+      },
+    ]);
+    expect(confirmed).toHaveBeenCalledOnce();
+  });
+  it('so does a food the coach removed', async () => {
+    expect(await searchAfter(() => hook().remove(rice), itemsOf([dal]))).toMatchObject([
+      { shown: [{ id: 'i2', foodId: 'f-i2' }] },
+    ]);
+  });
+  it('a change made elsewhere at the same time is still not counted as seen', async () => {
+    expect(await searchAfter(swap, swapped('f7'))).toMatchObject([
+      { shown: [{ foodId: 'f9' }, { id: 'i2', foodId: 'f-i2' }] },
+    ]);
+  });
+  it('a swap the plan does not hold changes nothing in the open search', async () => {
+    expect(await searchAfter(swap, itemsOf([rice, dal], { foodId: 'f7' }))).toMatchObject([
+      { shown: [{ foodId: 'f-i1' }, { foodId: 'f-i2' }] },
+    ]);
+    expect(confirmed).not.toHaveBeenCalled();
+  });
   it('another draft holding no such food never counts as a removal that worked', async () => {
     hook().remove(rice);
     sent(0).fail(lost);
@@ -441,8 +530,9 @@ describe('an edit with no clear answer (review of PR 646)', () => {
 describe('a new option built by hand (17.7 B)', () => {
   it('a food picked with no pick open is added, and the page is told which option it made', async () => {
     sheet = sheetOf([]);
+    items = [];
     hook().choose(chicken);
-    expect(sent(0).ops).toMatchObject([{ op: 'add', day: 2, mealIndex: 1 }]);
+    expect(sent(0).ops).toMatchObject([{ op: 'add', day: 2, mealIndex: 1, shown: [] }]);
     expect(edited).toHaveBeenCalled();
     checking = true;
     sent(0).ok();
@@ -471,7 +561,15 @@ describe('a new meal for the option (5.8)', () => {
   };
   it('locks the foods while it builds, then bumps the option', async () => {
     hook().newMeal();
-    expect(renewed().at).toEqual({ planId: 'p1', day: 2, mealIndex: 1 });
+    expect(renewed().at).toEqual({
+      planId: 'p1',
+      day: 2,
+      mealIndex: 1,
+      shown: [
+        { id: 'i1', foodId: 'f-i1' },
+        { id: 'i2', foodId: 'f-i2' },
+      ],
+    });
     expect(hook().reshaping).toBe(true);
     hook().remove(dal);
     expect(m.sent).toHaveLength(0);
@@ -529,6 +627,17 @@ describe('a new meal for the option (5.8)', () => {
     renewed().fail(refusal('SOLVER_FAILED'));
     await settled();
     expect(reopen).toHaveBeenCalledExactlyOnceWith('1.2');
+  });
+  it('never says nothing changed when the try after a lost answer is turned away', async () => {
+    hook().newMeal();
+    renewed().fail(lost);
+    await settled();
+    hook().newMeal();
+    renewed().fail(refusal('RATE_LIMITED'));
+    await settled();
+    expect(hook().renew?.error).toBe(
+      'Something went wrong, so the meal may have changed. Check it before you try again.',
+    );
   });
   it('with no clear answer it never says nothing changed, and reads the plan again', async () => {
     hook().newMeal();

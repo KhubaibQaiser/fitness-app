@@ -81,6 +81,24 @@ describe('a new meal the server refused', () => {
   });
 });
 
+describe('a new meal', () => {
+  it.each([
+    ['sends the foods on screen', { shown: [{ id: 'i1', foodId: 'f1' }] }],
+    ['compares nothing for a page that sends none', {}],
+  ])('%s', async (_name, body) => {
+    const fetched = vi.fn().mockResolvedValue(Response.json({ plan: { id: 'p1' }, items: [] }));
+    vi.stubGlobal('fetch', fetched);
+    configureApiClient({ baseUrl: '', getAccessToken: () => null });
+    const client = new QueryClient();
+    await client
+      .getMutationCache()
+      .build(client, regenerateMealOptions(client, 'c1'))
+      .execute({ planId: 'p1', day: 1, mealIndex: 0, ...body });
+    const init = fetched.mock.calls[0]?.[1] as RequestInit;
+    expect(JSON.parse(init.body as string)).toEqual(body);
+  });
+});
+
 describe('a saved edit', () => {
   it('is kept under the plan it was sent to, over a read that began before it', async () => {
     const saved = { plan: { id: 'p1', title: 'Cut' }, items: [] };

@@ -838,6 +838,8 @@ export type Problem = {
   requestId?: string;
 };
 
+export type ShownFood = { id: string; foodId: string };
+
 export type PlanOp =
   | { op: 'set-portion'; itemId: string; portionGrams: number }
   | { op: 'swap'; itemId: string; foodId: string }
@@ -849,6 +851,7 @@ export type PlanOp =
       mealSlot: 'breakfast' | 'lunch' | 'dinner' | 'snack';
       foodId: string;
       portionGrams: number;
+      shown?: ShownFood[];
     }
   | {
       op: 'override-macros';
@@ -861,9 +864,10 @@ export type PlanOp =
   /** The solver fills the next option of the meal; the only op of its request; at most 3 options. */
   | { op: 'add-option'; mealIndex: number }
   /** The later options move up; refused for the meal's last one. */
-  | { op: 'remove-option'; mealIndex: number; option: number };
+  | { op: 'remove-option'; mealIndex: number; option: number; shown?: ShownFood[] };
 
 export type PublishPlanBody = {
   reviewed: true;
   acknowledgeDrift?: boolean;
+  shown?: (ShownFood & { portionGrams: number })[];
 };

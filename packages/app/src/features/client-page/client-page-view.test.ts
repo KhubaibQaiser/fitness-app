@@ -245,7 +245,7 @@ describe('clientPageMenu (5.11)', () => {
     const rows = clientPageMenu(detail({}, { intake: null }), { pending: false, failed: false });
     expect(rows.map((r) => r.label)).toEqual([
       'Log check-in',
-      'Log weigh-in and vitals',
+      'Weigh-in and vitals',
       'Edit goal',
       'Edit dietary profile',
       'View plan',
@@ -263,6 +263,22 @@ describe('clientPageMenu (5.11)', () => {
     });
     expect(rows.map((r) => r.id)).not.toContain('whatsapp');
     expect(rows[2]?.label).toBe('Set goal');
+  });
+  it('the PDF row is busy while the file is prepared, and can be tried again when it failed', () => {
+    const intake = { signedAt: '2026-12-24T09:00:00Z', signaturePngBase64: 'x' };
+    const row = (pdf: { pending: boolean; failed: boolean }) =>
+      clientPageMenu(detail({}, { intake }), pdf).at(-1);
+    expect(row({ pending: true, failed: false })).toEqual({
+      id: 'pdf',
+      label: 'Preparing intake PDF…',
+      icon: 'dl',
+      disabled: true,
+      busy: true,
+    });
+    expect(row({ pending: false, failed: true })).toMatchObject({
+      label: 'Download intake PDF',
+      small: "Couldn't prepare the PDF. Try again.",
+    });
   });
 });
 

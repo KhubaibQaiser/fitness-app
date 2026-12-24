@@ -3,13 +3,19 @@ import { clientsDeckHold, clientsDeckRoute } from './clients-deck-route';
 
 describe('the roster beside an open client page (client page design.md 3.2)', () => {
   it('is the roster on /clients, with no client open', () => {
-    expect(clientsDeckRoute('/clients')).toEqual({ deck: true, openId: null, section: 'overview' });
+    expect(clientsDeckRoute('/clients')).toEqual({
+      deck: true,
+      openId: null,
+      section: 'overview',
+      form: null,
+    });
   });
   it('holds the open client on its page and its sections', () => {
     expect(clientsDeckRoute('/clients/c1')).toEqual({
       deck: true,
       openId: 'c1',
       section: 'overview',
+      form: null,
     });
     for (const [segment, section] of [
       ['progress', 'progress'],
@@ -19,15 +25,25 @@ describe('the roster beside an open client page (client page design.md 3.2)', ()
         deck: true,
         openId: 'c1',
         section,
+        form: null,
       });
+  });
+  it.each([
+    ['vitals', 'vitals/new'],
+    ['goal', 'goal/new'],
+    ['dietary', 'dietary'],
+  ])('keeps the client page under the %s form (S09)', (form, path) => {
+    expect(clientsDeckRoute(`/clients/c1/${path}`)).toEqual({
+      deck: true,
+      openId: 'c1',
+      section: 'overview',
+      form,
+    });
   });
   it('leaves the intake and the editors their whole viewport', () => {
     for (const path of [
       '/clients/new',
-      '/clients/c1/goal/new',
-      '/clients/c1/vitals/new',
       '/clients/c1/check-in',
-      '/clients/c1/dietary',
       '/clients/c1/plan',
       '/clients/c1/plan/classic',
       '/clients/c1/check-ins/k1',
@@ -35,7 +51,12 @@ describe('the roster beside an open client page (client page design.md 3.2)', ()
       '/clients/c1/journey',
       '/clients/c1/history',
     ])
-      expect(clientsDeckRoute(path)).toEqual({ deck: false, openId: null, section: 'overview' });
+      expect(clientsDeckRoute(path)).toEqual({
+        deck: false,
+        openId: null,
+        section: 'overview',
+        form: null,
+      });
   });
 });
 

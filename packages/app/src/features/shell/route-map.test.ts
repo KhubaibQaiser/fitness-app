@@ -7,7 +7,15 @@ import { navTransition, navTransitionTypes } from './nav-transition';
 import { paletteOptions } from './palette-options';
 import { activeNavHref, PRIMARY_NAV } from './primary-nav';
 import { getAppRouteChromePolicy, ownsViewport } from './route-chrome-policy';
-import { breadcrumbs, matchRoute, parentHref, ROUTE_MAP, routePath, routeTitle } from './route-map';
+import {
+  breadcrumbs,
+  matchRoute,
+  oneHrefPerRoute,
+  parentHref,
+  ROUTE_MAP,
+  routePath,
+  routeTitle,
+} from './route-map';
 import { BAR_MEDIA, locksPortrait, webShellNav } from './shell-layout';
 
 // The kit's barrel pulls react-native, which vitest can't parse; these are O8's width edges as it exports them.
@@ -295,16 +303,20 @@ describe('palette options', () => {
 });
 
 describe('fullViewport (a Glass Deck screen owns the viewport, ruling O210)', () => {
-  it('only Today, the Inbox, Clients, the client page, the check-in, the plan, Tools, the two guides, Account and the meal naming editor own it, so every old screen keeps its bars', () => {
+  it('only Today, the Inbox, Clients, the intake, the client page, the check-in, vitals, the goal, the dietary profile, the plan, Tools, the two guides, Account and the meal naming editor own it, so every old screen keeps its bars', () => {
     const own = [
       '/',
       '/notifications',
       '/clients',
+      '/clients/new',
       '/clients/[clientId]',
       '/clients/[clientId]/progress',
       '/clients/[clientId]/meal-plan',
       '/clients/[clientId]/check-in',
       '/clients/[clientId]/check-ins/[checkInId]',
+      '/clients/[clientId]/vitals/new',
+      '/clients/[clientId]/goal/new',
+      '/clients/[clientId]/dietary',
       '/clients/[clientId]/plan',
       '/tools',
       '/tools/meals',
@@ -333,5 +345,22 @@ describe('fullViewport (a Glass Deck screen owns the viewport, ruling O210)', ()
     expect(ownsViewport(today)).toBe(true);
     expect(ownsViewport(redirect)).toBe(false);
     expect(ownsViewport(undefined)).toBe(false);
+  });
+});
+
+describe('one address per route, for prefetching (B27)', () => {
+  it('keeps the first address of each route, because every client shares the route shell', () => {
+    expect(
+      oneHrefPerRoute([
+        '/clients/c1',
+        '/clients/c2',
+        '/clients/c2/check-in',
+        '/clients/c3/check-in',
+        '/clients/new',
+      ]),
+    ).toEqual(['/clients/c1', '/clients/c2/check-in', '/clients/new']);
+  });
+  it('leaves out an address the app has no route for', () => {
+    expect(oneHrefPerRoute(['/nowhere/c1', '/clients/c1'])).toEqual(['/clients/c1']);
   });
 });

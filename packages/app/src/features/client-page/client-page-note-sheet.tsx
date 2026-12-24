@@ -28,6 +28,7 @@ export const ClientPageNoteSheet = ({ s, name }: { s: NoteSheetModel; name: stri
   return (
     <GdSheet
       open={s.open}
+      dimmed={s.dimmed}
       onClose={s.close}
       title="Add note"
       hint={`For ${name}. It is saved with today's date.`}

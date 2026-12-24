@@ -16,6 +16,7 @@ export const GlassSurfaceBase = ({
   look,
   tint,
   radius,
+  ring,
   behind,
   children,
   style,
@@ -42,7 +43,7 @@ export const GlassSurfaceBase = ({
         pointerEvents="none"
         style={[
           StyleSheet.absoluteFill,
-          { borderRadius: radius, boxShadow: [insetRing(spec.edge)] },
+          { borderRadius: radius, boxShadow: [insetRing(ring?.color ?? spec.edge, ring?.width)] },
         ]}
       />
     </View>

@@ -47,6 +47,7 @@
     "./features/home": "./src/features/home/index.tsx",
     "./features/roster": "./src/features/roster/index.tsx",
     "./features/client-onboarding": "./src/features/client-onboarding/index.tsx",
+    "./features/intake-deck/intake-screen": "./src/features/intake-deck/intake-screen.tsx",
     "./features/client-detail": "./src/features/client-detail/index.tsx",
     "./features/vitals-entry": "./src/features/vitals-entry/index.tsx",
     "./features/goal-form": "./src/features/goal-form/index.tsx",

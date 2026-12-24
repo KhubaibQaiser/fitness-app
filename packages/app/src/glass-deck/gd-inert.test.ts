@@ -5,8 +5,12 @@ import { gdInertClaim } from './gd-inert';
 class Node {
   inert = false;
   children: Node[] = [];
+  live = false;
   constructor(public parent: Node | null = null) {
     parent?.children.push(this);
+  }
+  matches(selector: string) {
+    return selector === '[aria-live]' && this.live;
   }
   get parentElement() {
     return this.parent;
@@ -40,6 +44,14 @@ describe('everything behind the sheet is inert while it is open (9.6, 12; Client
       false,
       false,
     ]);
+  });
+  it('leaves a live region beside the page alone, so it can still speak', () => {
+    const live = host(body);
+    live.live = true;
+    const release = gdInertClaim(asEl(host(body)), asEl(body));
+    expect([appRoot.inert, live.inert]).toEqual([true, false]);
+    release();
+    expect([appRoot.inert, live.inert]).toEqual([false, false]);
   });
   it('restores them on release', () => {
     const sheet = host(body);

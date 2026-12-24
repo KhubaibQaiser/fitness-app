@@ -30,7 +30,7 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
   { pattern: '/notifications', label: 'Inbox', tab: '/', task: false, fullViewport: true },
   // Glass Deck Clients (S03). Web only for now: the native layout keeps its tab bar until the native screen lands.
   { pattern: '/clients', label: 'Clients', tab: '/clients', task: false, fullViewport: true },
-  { pattern: '/clients/new', label: 'New client', tab: '/clients', task: true },
+  { pattern: '/clients/new', label: 'New client', tab: '/clients', task: true, fullViewport: true },
   // Glass Deck client page (S04), its three sections (O402); journey and history are gone (O406). Web only for now.
   { pattern: '/clients/[clientId]', label: null, tab: '/clients', task: false, fullViewport: true },
   {
@@ -77,9 +77,27 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
     task: true,
     fullViewport: true,
   },
-  { pattern: '/clients/[clientId]/vitals/new', label: 'Vitals', tab: '/clients', task: true },
-  { pattern: '/clients/[clientId]/goal/new', label: 'Goal', tab: '/clients', task: true },
-  { pattern: '/clients/[clientId]/dietary', label: 'Dietary profile', tab: '/clients', task: true },
+  {
+    pattern: '/clients/[clientId]/vitals/new',
+    label: 'Weigh-in and vitals',
+    tab: '/clients',
+    task: true,
+    fullViewport: true,
+  },
+  {
+    pattern: '/clients/[clientId]/goal/new',
+    label: 'Goal',
+    tab: '/clients',
+    task: true,
+    fullViewport: true,
+  },
+  {
+    pattern: '/clients/[clientId]/dietary',
+    label: 'Dietary profile',
+    tab: '/clients',
+    task: true,
+    fullViewport: true,
+  },
   // Glass Deck Plan (S06). Web only for now: native keeps the old editor, and as a task its tab bar stays hidden.
   {
     pattern: '/clients/[clientId]/plan',
@@ -142,6 +160,15 @@ export const matchRoute = (pathname: string): RouteEntry | undefined =>
   ROUTE_MAP.find(
     (entry) => !(ROUTES_ON_WEB && entry.nativeOnly === true) && matches(entry.pattern, pathname),
   );
+
+export const oneHrefPerRoute = (hrefs: readonly string[]): string[] => {
+  const byRoute = new Map<RouteEntry, string>();
+  for (const href of hrefs) {
+    const route = matchRoute(href);
+    if (route !== undefined && !byRoute.has(route)) byRoute.set(route, href);
+  }
+  return [...byRoute.values()];
+};
 
 export type Crumb = { href: string; label: string | null };
 
