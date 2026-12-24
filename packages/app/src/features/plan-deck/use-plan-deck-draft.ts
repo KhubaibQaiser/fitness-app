@@ -24,6 +24,7 @@ type Rename = {
   error: string;
   failure: GdFailure | null;
   moved: boolean;
+  mayHaveChanged: boolean;
 };
 const NO_RENAME: Rename = {
   open: false,
@@ -34,6 +35,7 @@ const NO_RENAME: Rename = {
   error: '',
   failure: null,
   moved: false,
+  mayHaveChanged: false,
 };
 const NO_ASK = { open: false, planId: '', title: '', line: '', error: '', moved: false };
 
@@ -94,14 +96,16 @@ export const usePlanDeckDraft = ({
         });
       },
       close: () => {
-        if (!patch.isPending) setRename((r) => ({ ...r, open: false }));
+        if (patch.isPending) return;
+        setRename((r) => ({ ...r, open: false }));
+        if (rename.mayHaveChanged) reload();
       },
       set: (value: string) => setRename((r) => ({ ...r, value, error: '', failure: null })),
       save: () => {
         if (patch.isPending) return;
         const { planId } = rename;
         const title = rename.value.trim();
-        if (rename.moved || title === rename.was) {
+        if (rename.moved || (title === rename.was && !rename.mayHaveChanged)) {
           setRename((r) => ({ ...r, open: false }));
           return;
         }
@@ -121,6 +125,7 @@ export const usePlanDeckDraft = ({
                   ? { ...r, ...failure, failure: null }
                   : {
                       ...r,
+                      mayHaveChanged: r.mayHaveChanged || isUnsure,
                       failure: {
                         words: isUnsure ? RENAME_UNSURE : failure.error,
                         isUnsure,

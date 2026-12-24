@@ -113,6 +113,7 @@ describe('the failure line in the plan name sheet (shared 9.61)', () => {
     error: '',
     failure: null,
     moved: false,
+    mayHaveChanged: false,
     saving: false,
     show: () => undefined,
     close: () => undefined,

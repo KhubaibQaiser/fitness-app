@@ -104,12 +104,30 @@ export const createFailedSaves = (open: (href: string) => void) => {
     });
   };
 
+  const succeeded = ({ mutationId: sentAs }: Save, variables: unknown) => {
+    const save = running.get(sentAs)?.save;
+    if (save === undefined) return;
+    const key = keyOf(save);
+    for (const [id, older] of running)
+      if (id < sentAs && keyOf(older.save) === key)
+        older.isOvertaken ||= covers(save, variables, older.mutation.state.variables);
+    const failure = failures.get(key);
+    if (failure === undefined) return;
+    failure.runs = failure.runs.filter(
+      (r) => r.sentAs > sentAs || !covers(save, variables, r.variables),
+    );
+    if (failure.runs.length === 0 && !failure.isTrying) forget(key, failure);
+  };
+
   const mutationCache = new MutationCache({
     onError: (error, variables, _result, mutation, { client }) => {
+      if (isAlreadySaved(error)) {
+        succeeded(mutation, variables);
+        return;
+      }
       const sentAs = mutation.mutationId;
       const sent = running.get(sentAs);
-      if (sent === undefined || sent.isOvertaken) return;
-      if (isAlreadySaved(error) || hasSessionEnded(error)) return;
+      if (sent === undefined || sent.isOvertaken || hasSessionEnded(error)) return;
       const { save } = sent;
       const isForm = save.place !== undefined;
       if (isForm && sent.observers.size > 0) return;
@@ -133,21 +151,7 @@ export const createFailedSaves = (open: (href: string) => void) => {
       failures.set(key, failure);
       if (!failure.isTrying) show(key, failure);
     },
-    onSuccess: (_data, variables, _result, mutation) => {
-      const sentAs = mutation.mutationId;
-      const save = running.get(sentAs)?.save;
-      if (save === undefined) return;
-      const key = keyOf(save);
-      for (const [id, older] of running)
-        if (id < sentAs && keyOf(older.save) === key)
-          older.isOvertaken ||= covers(save, variables, older.mutation.state.variables);
-      const failure = failures.get(key);
-      if (failure === undefined) return;
-      failure.runs = failure.runs.filter(
-        (r) => r.sentAs > sentAs || !covers(save, variables, r.variables),
-      );
-      if (failure.runs.length === 0 && !failure.isTrying) forget(key, failure);
-    },
+    onSuccess: (_data, variables, _result, mutation) => succeeded(mutation, variables),
   });
 
   mutationCache.subscribe((event) => {
@@ -157,6 +161,9 @@ export const createFailedSaves = (open: (href: string) => void) => {
     if (event.type === 'added') {
       const save = failedSaveOf(mutation.meta);
       if (save === undefined) return;
+      if (save.place !== undefined)
+        for (const older of running.values())
+          if (keyOf(older.save) === keyOf(save)) older.isOvertaken = true;
       running.set(id, {
         mutation,
         options: mutation.options,
