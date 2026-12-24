@@ -1,8 +1,3 @@
-/**
- * The calendar's icons (shared design.md 9.58 and its prototype's symbols), drawn inline: 24 box, no fill, the
- * stroke in `currentColor`; size and stroke width come from the stylesheet's `.i` rules. Hidden from assistive
- * technology: every icon-only control carries its own name.
- */
 export const CAL_ICON_PATHS = {
   calendar:
     'M5 6.5h14a.5.5 0 01.5.5v12a.5.5 0 01-.5.5H5a.5.5 0 01-.5-.5V7a.5.5 0 01.5-.5zM4.5 10.5h15M8.5 4v4M15.5 4v4',

@@ -32,9 +32,7 @@ export type GdSegmentProps = {
   badge?: string | null;
   /** A 12 px `alert` after the label in that tone (Plan 17.6). */
   alert?: 'over' | 'flag';
-  /** Not reachable yet: dimmed to .45, `aria-disabled`, and a press does nothing. */
   disabled?: boolean;
-  /** A finished step: the 14 px check before the label. */
   done?: boolean;
   dim: boolean;
   /** Pushed to the foot of a column (`margin-top: auto`): the sidebar's Account (9.33). */

@@ -14,21 +14,13 @@ import { validateIntakeStep, type IntakeErrors, type IntakeFieldId } from './int
 import { blankIntake, intakeStepName, type IntakeStep, type IntakeValues } from './intake-values';
 import { buildWorking } from './intake-working';
 
-/** Focus goes to the pane this long into a step change (design 7.2). */
 const FOCUS_MS = 200;
 
 const STEP_AFTER: Record<IntakeStep, IntakeStep> = { 1: 2, 2: 3, 3: 4, 4: 5, 5: 5 };
 const STEP_BEFORE: Record<IntakeStep, IntakeStep> = { 1: 1, 2: 1, 3: 2, 4: 3, 5: 4 };
 
-/** What the screen focuses to show a failing field: an input, a choice's button or a wrapper holding one. */
 type Focusable = { focus: (options?: FocusOptions) => void };
 
-/**
- * The intake's model (docs/revamp/design/intake/design.md): the coach's answers, the step on screen and the
- * furthest reached, each step's problems, the working from the shipped preview, and every action: Continue,
- * Back, a step chosen in the control or the working, Edit from the review and back to it, and the words the
- * live and alert regions say. Drafts, the close question, the signature and create arrive in later pull requests.
- */
 export const useIntakeScreen = () => {
   const router = useAppRouter();
   const me = useMe();
@@ -60,12 +52,10 @@ export const useIntakeScreen = () => {
   const targets = useRef<Partial<Record<IntakeFieldId, Focusable | null>>>({});
   const focusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Today is read in the browser only: the static prerender refuses a clock read during render (ADR-0028 W4).
   const today = useMemo(() => (mounted ? new Date() : null), [mounted]);
   const calc = today === null ? null : buildIntakeCalc(values, prefs, config.data, today);
   const working = buildWorking(values, calc, prefs);
 
-  // The pinned working takes its fill once the page has scrolled 4 px (5.5, 7.12); the phone only.
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
     const node: unknown = scrollRef.current?.getScrollableNode();
@@ -75,7 +65,6 @@ export const useIntakeScreen = () => {
     return () => node.removeEventListener('scroll', onScroll);
   }, [mounted, loading]);
 
-  // The phone dock steps away while the intake is open; the action bar takes its place (shared 9.44, O295).
   useEffect(() => {
     setGdDockHold({ away: true, guard: null });
     return releaseGdDockHold;
@@ -117,7 +106,6 @@ export const useIntakeScreen = () => {
     setSay(`Step ${next} of 5, ${intakeStepName(next)}`);
     scrollRef.current?.scrollTo({ y: 0, animated: !reduced });
     if (focusTimer.current !== null) clearTimeout(focusTimer.current);
-    // The pane takes focus without moving the page, which has scrolled to its top (7.2).
     focusTimer.current = setTimeout(
       () => {
         const pane: unknown = paneRef.current;
@@ -174,7 +162,6 @@ export const useIntakeScreen = () => {
     alert,
     scrollRef,
     paneRef,
-    // The food search sheet (5.22) is drawn at the screen root: the form panel's glass would box it.
     foodSheet,
     openFoodSheet: () => setFoodSheet(true),
     closeFoodSheet: () => {
@@ -185,14 +172,12 @@ export const useIntakeScreen = () => {
     preferred,
     preferredIds: new Set(preferred.map((r) => r.code.replace(/^preferred:/, ''))),
     toggleFood,
-    /** Registers the control the screen focuses when this field fails (design section 6). */
     target: (id: IntakeFieldId) => (el: Focusable | null) => {
       targets.current[id] = el;
     },
     next,
     goBack: () => goTo(STEP_BEFORE[step]),
     goTo: (n: IntakeStep) => goTo(n),
-    /** Edit from the review: that step, with "Back to review" and no Back (5.12). */
     editStep: (n: IntakeStep) => {
       goTo(n, { keepBack: true });
       setBack(true);

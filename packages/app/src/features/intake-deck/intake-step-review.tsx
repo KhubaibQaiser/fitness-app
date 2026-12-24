@@ -14,10 +14,6 @@ const ICONS: Record<IntakeStep, GdIconName> = {
   5: 'edit',
 };
 
-/**
- * Step 5, Review and sign (design 4, 5.12): the four summary wells, each with Edit. The path chart, the safety
- * banners and the signature arrive in their own pull requests.
- */
 export const IntakeStepReview = ({ m }: { m: IntakeModel }) => (
   <>
     {m.today === null

@@ -17,10 +17,6 @@ const UNITS = [
   { id: 'ft_in', label: 'ft, in' },
 ] as const;
 
-/**
- * Step 2, Body and activity (design 4): the height in the client's own unit (switch in the heading row), the
- * weight in the coach's unit, the measurements in an accordion, then Activity.
- */
 export const IntakeStepBody = ({ m }: { m: IntakeModel }) => {
   const v = m.values;
   const heightLine = useId();
