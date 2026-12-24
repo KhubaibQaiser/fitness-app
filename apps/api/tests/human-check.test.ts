@@ -188,7 +188,12 @@ it('asks for nothing where the check is off', async () => {
 
 describe('createHumanCheck', () => {
   const fetcher = vi.fn<typeof fetch>();
-  const human = createHumanCheck({ secret: 'the-secret', live: true, fetcher });
+  const human = createHumanCheck({
+    secret: 'the-secret',
+    live: true,
+    webOrigin: 'https://web.gymos.test',
+    fetcher,
+  });
   const says = (body: object, status = 200) =>
     fetcher.mockResolvedValueOnce(Response.json(body, { status }));
   beforeEach(() => {
@@ -198,7 +203,7 @@ describe('createHumanCheck', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('asks Cloudflare with the secret and the token', async () => {
-    says({ success: true, action: 'signup' });
+    says({ success: true, action: 'signup', hostname: 'web.gymos.test' });
     expect(await human('tok', 'signup')).toBe('passed');
     const [url, init] = fetcher.mock.calls[0] ?? [];
     expect(url).toBe('https://challenges.cloudflare.com/turnstile/v0/siteverify');
@@ -207,7 +212,7 @@ describe('createHumanCheck', () => {
   });
 
   it('refuses a token made for another form, a used one and a wrong one', async () => {
-    says({ success: true, action: 'forgot' });
+    says({ success: true, action: 'forgot', hostname: 'web.gymos.test' });
     expect(await human('tok', 'signup')).toBe('refused');
     says({ success: false, 'error-codes': ['timeout-or-duplicate'] });
     expect(await human('tok', 'signup')).toBe('refused');
@@ -215,10 +220,21 @@ describe('createHumanCheck', () => {
     expect(await human('tok', 'signup')).toBe('refused');
   });
 
-  it('refuses a live token that names no form; the local test keys never name one', async () => {
-    says({ success: true });
+  it('refuses a live token from another site, and one where our own address is not known', async () => {
+    says({ success: true, action: 'signup', hostname: 'other.example' });
     expect(await human('tok', 'signup')).toBe('refused');
-    says({ success: true });
+    expect(vi.mocked(console.error).mock.calls[0]?.[1]).toMatchObject({
+      hostname: 'other.example',
+    });
+    says({ success: true, action: 'signup' });
+    const unset = createHumanCheck({ secret: 'the-secret', live: true, fetcher });
+    expect(await unset('tok', 'signup')).toBe('refused');
+  });
+
+  it('refuses a live token that names no form; the local test keys never name one', async () => {
+    says({ success: true, hostname: 'web.gymos.test' });
+    expect(await human('tok', 'signup')).toBe('refused');
+    says({ success: true, hostname: 'example.com' });
     const local = createHumanCheck({ secret: 'the-secret', live: false, fetcher });
     expect(await local('tok', 'signup')).toBe('passed');
   });

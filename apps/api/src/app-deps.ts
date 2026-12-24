@@ -28,6 +28,7 @@ export type AppDeps = {
         | 'VERCEL'
         | 'TURNSTILE_SITE_KEY'
         | 'TURNSTILE_SECRET_KEY'
+        | 'WEB_ORIGIN'
       >
     >;
   /** Test seam — inject a memory mailer. */

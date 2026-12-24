@@ -30,6 +30,12 @@ const settingsSchema = z.object({
    */
   PILOT_COACH_PASSWORD: z.string().min(12).optional(),
   TENANT_MANIFEST_PATH: z.string().min(1),
+  WEB_ORIGIN: z
+    .url({ protocol: /^https?$/, abort: true })
+    .refine((value) => new URL(value).origin === value, {
+      error: 'use only the address, with no slash at the end: https://app.example.com',
+    })
+    .optional(),
   /** Bearer secret for /internal/cron/*; when unset the cron route returns 404. */
   CRON_SECRET: z.preprocess(
     (v) => (v === '' ? undefined : v),
@@ -62,6 +68,9 @@ const envSchema = settingsSchema.superRefine((env, ctx) => {
     }
     if (env.RESEND_API_KEY === undefined) {
       refuse('RESEND_API_KEY', 'RESEND_API_KEY is required when NODE_ENV=production');
+    }
+    if (env.WEB_ORIGIN === undefined) {
+      refuse('WEB_ORIGIN', 'WEB_ORIGIN is required when NODE_ENV=production');
     }
   }
   const checksHumans =

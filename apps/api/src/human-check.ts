@@ -15,6 +15,7 @@ const TOKEN_ERRORS: ReadonlySet<string> = new Set([
 const answerSchema = z.object({
   success: z.boolean(),
   action: z.string().optional(),
+  hostname: z.string().optional(),
   'error-codes': z.array(z.string()).default([]),
 });
 
@@ -22,20 +23,22 @@ export const createHumanCheck =
   ({
     secret,
     live,
+    webOrigin,
     fetcher = fetch,
   }: {
     secret: string;
     live: boolean;
+    webOrigin?: string | undefined;
     fetcher?: typeof fetch;
   }): HumanCheck =>
   async (token, action) => {
-    const unavailable = (detail: object): HumanVerdict => {
+    const logged = (verdict: HumanVerdict, detail: object): HumanVerdict => {
       console.error('[auth.humanCheck] failed', {
         operation: 'auth.humanCheck',
         action,
         ...detail,
       });
-      return 'unavailable';
+      return verdict;
     };
     try {
       const response = await fetcher(SITEVERIFY_URL, {
@@ -46,14 +49,18 @@ export const createHumanCheck =
       });
       const answer = answerSchema.parse(await response.json());
       if (answer.success) {
-        const testKey = !live && answer.action === undefined;
-        return testKey || answer.action === action ? 'passed' : 'refused';
+        const { hostname } = answer;
+        if (!live)
+          return answer.action === undefined || answer.action === action ? 'passed' : 'refused';
+        if (webOrigin === undefined || hostname !== new URL(webOrigin).hostname)
+          return logged('refused', { hostname });
+        return answer.action === action ? 'passed' : 'refused';
       }
       const codes = answer['error-codes'];
       return codes.length > 0 && codes.every((code) => TOKEN_ERRORS.has(code))
         ? 'refused'
-        : unavailable({ codes });
+        : logged('unavailable', { codes });
     } catch (cause) {
-      return unavailable({ cause: nameAndCode(cause) });
+      return logged('unavailable', { cause: nameAndCode(cause) });
     }
   };

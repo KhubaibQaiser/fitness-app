@@ -28,7 +28,11 @@ const pilot = tenantManifestSchema.parse(
     readFileSync(path.resolve(import.meta.dirname, '../../../infra/tenants/pilot.json'), 'utf8'),
   ),
 );
-const env = { JWT_ACCESS_SECRET: 'a-test-jwt-access-secret-that-is-long-enough' } as const;
+const WEB_ORIGIN = 'https://web.gymos.test';
+const env = {
+  JWT_ACCESS_SECRET: 'a-test-jwt-access-secret-that-is-long-enough',
+  WEB_ORIGIN,
+} as const;
 const PASSWORD = randomUUID();
 const EMAIL = 'coach-1@demo-z6.local';
 
@@ -263,6 +267,104 @@ describe('/v1 auth middleware (ADR-0029 Z6)', () => {
       const res = await gate.request('/v1/probe', { method: 'POST', headers });
       expect(res.status).toBe(200);
     }
+  });
+
+  it.each([
+    ['another site', { origin: 'https://evil.example' }, 403],
+    ['an opaque origin', { origin: 'null' }, 403],
+    ['our site', { origin: WEB_ORIGIN }, 200],
+    ['a cookie with no origin', {}, 403],
+  ])('without the same-site mark, a cookie request from %s', async (_name, headers, status) => {
+    const { accessToken } = await login();
+    const res = await gate.request('/v1/probe', {
+      method: 'POST',
+      headers: { ...headers, cookie: `gymos_access=${accessToken}` },
+    });
+    expect(res.status).toBe(status);
+  });
+
+  it('without the same-site mark, refuses another origin even with a Bearer token', async () => {
+    const { accessToken } = await login();
+    await expectProblem(
+      await gate.request('/v1/probe', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${accessToken}`, origin: 'https://evil.example' },
+      }),
+      403,
+      'CROSS_SITE_BLOCKED',
+      'Cross-site requests are not allowed',
+    );
+  });
+
+  it.each(['login', 'refresh', 'logout', 'password/forgot', 'signup/coach/start'])(
+    'refuses another origin on /v1/auth/%s',
+    async (route) => {
+      await expectProblem(
+        await app.request(`/v1/auth/${route}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', origin: 'https://evil.example' },
+          body: '{}',
+        }),
+        403,
+        'CROSS_SITE_BLOCKED',
+        'Cross-site requests are not allowed',
+      );
+    },
+  );
+
+  it('signs in a phone, which sends no cookie, no origin and no same-site mark', async () => {
+    expect((await login()).accessToken).not.toBe('');
+  });
+
+  it('refuses a renewal by cookie that names no origin', async () => {
+    const { refreshToken } = await login();
+    const res = await app.request('/v1/auth/refresh', {
+      method: 'POST',
+      headers: { cookie: `gymos_refresh=${refreshToken}` },
+    });
+    expect(res.status).toBe(403);
+  });
+
+  it.each([
+    ['a form', 'application/x-www-form-urlencoded', 415],
+    ['plain text', 'text/plain', 415],
+    ['JSON with a charset', 'application/json; charset=utf-8', 200],
+  ])('takes only JSON bodies: %s', async (_name, type, status) => {
+    const { accessToken } = await login();
+    const headers = { 'content-type': type };
+    const signedIn = await gate.request('/v1/probe', {
+      method: 'POST',
+      headers: { ...headers, authorization: `Bearer ${accessToken}` },
+      body: '{}',
+    });
+    expect(signedIn.status).toBe(status);
+    const signIn = await app.request('/v1/auth/login', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ email: EMAIL, password: PASSWORD }),
+    });
+    expect(signIn.status).toBe(status);
+  });
+
+  it.each([{}, { 'content-length': '0' }, { 'transfer-encoding': 'chunked' }])(
+    'takes a save with no body however a proxy frames it: %o',
+    async (framing) => {
+      const { accessToken } = await login();
+      const res = await gate.request('/v1/probe', {
+        method: 'POST',
+        headers: { ...framing, authorization: `Bearer ${accessToken}` },
+      });
+      expect(res.status).toBe(200);
+    },
+  );
+
+  it('refuses a body that names no type', async () => {
+    const res = await app.request('/v1/auth/login', {
+      method: 'POST',
+      headers: { 'content-length': '2' },
+      body: new Uint8Array([123, 125]),
+    });
+    expect(res.status).toBe(415);
   });
 
   it('sets the principal from a valid Bearer token or the access cookie', async () => {
@@ -514,7 +616,7 @@ describe('body tokens only for native (ADR-0029 Z1)', () => {
     const signedIn = await post('/v1/auth/login', {}, { email: EMAIL, password: PASSWORD });
     const refreshed = await post(
       '/v1/auth/refresh',
-      { cookie: cookiePair(signedIn, 'gymos_refresh') },
+      { cookie: cookiePair(signedIn, 'gymos_refresh'), 'sec-fetch-site': 'same-origin' },
       {},
     );
     await expectNoBodyTokens(refreshed);
@@ -523,7 +625,11 @@ describe('body tokens only for native (ADR-0029 Z1)', () => {
   it('a refresh token read from a cookie is never echoed, even with the header', async () => {
     const signedIn = await post('/v1/auth/login', {}, { email: EMAIL, password: PASSWORD });
     const cookie = cookiePair(signedIn, 'gymos_refresh');
-    const refreshed = await post('/v1/auth/refresh', { ...native, cookie }, {});
+    const refreshed = await post(
+      '/v1/auth/refresh',
+      { ...native, cookie, 'sec-fetch-site': 'same-origin' },
+      {},
+    );
     const text = await refreshed.clone().text();
     expect(text).not.toContain(cookie.split('=')[1]);
     await expectNoBodyTokens(refreshed);
@@ -533,7 +639,11 @@ describe('body tokens only for native (ADR-0029 Z1)', () => {
     const signedIn = await post('/v1/auth/login', {}, { email: EMAIL, password: PASSWORD });
     const cookie = cookiePair(signedIn, 'gymos_access');
     await expectNoBodyTokens(
-      await post('/v1/auth/login', { ...native, cookie }, { email: EMAIL, password: PASSWORD }),
+      await post(
+        '/v1/auth/login',
+        { ...native, cookie, 'sec-fetch-site': 'same-origin' },
+        { email: EMAIL, password: PASSWORD },
+      ),
     );
   });
 

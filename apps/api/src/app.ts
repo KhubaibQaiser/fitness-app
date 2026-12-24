@@ -23,7 +23,7 @@ import {
   wantsBodyTokens,
 } from './auth-cookies';
 import { issueAccessToken } from './auth/jwt';
-import { createAuthMiddleware, PUBLIC_PATHS, refuseCrossSite } from './auth/middleware';
+import { createAuthMiddleware, createCrossSiteGuard, PUBLIC_PATHS } from './auth/middleware';
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
 import { type AppContext, type GymosVars } from './http';
@@ -103,6 +103,7 @@ export const buildApp = ({
       : createHumanCheck({
           secret: env.TURNSTILE_SECRET_KEY,
           live: env.NODE_ENV === 'production',
+          webOrigin: env.WEB_ORIGIN,
         }));
   // Callers with no trusted IP share this cap per route instead of a per-IP bucket.
   const unattributedLimiter = createDbRateLimiter(db, 60, 60_000);
@@ -278,6 +279,7 @@ export const buildApp = ({
       onError: (c) => problemResponse(c, 413, 'BODY_TOO_LARGE', 'The request is too large'),
     });
   const limitPublicBody = limitBody(PUBLIC_BODY_LIMIT_BYTES);
+  const refuseCrossSite = createCrossSiteGuard(env);
   for (const publicPath of PUBLIC_PATHS) {
     app.use(publicPath, refuseCrossSite, limitPublicBody, refuseNullCharacters);
   }

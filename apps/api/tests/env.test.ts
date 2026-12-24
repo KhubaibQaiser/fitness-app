@@ -15,6 +15,7 @@ const productionOk = {
   TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
   TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
   EMAIL_FROM: 'GymOS <onboarding@khubaibqaiesr.com>',
+  WEB_ORIGIN: 'https://web.gymos.test',
 };
 
 describe('loadEnv production mail config', () => {
@@ -50,6 +51,7 @@ describe('loadEnv names the setting that is wrong', () => {
     'EMAIL_FROM',
     'TURNSTILE_SITE_KEY',
     'TURNSTILE_SECRET_KEY',
+    'WEB_ORIGIN',
   ])('%s', (name) => {
     expect(() => loadEnv({ ...productionOk, [name]: undefined })).toThrow(
       expect.objectContaining({
@@ -63,6 +65,19 @@ it('takes both Turnstile keys or neither outside production', () => {
   expect(loadEnv(base).TURNSTILE_SECRET_KEY).toBeUndefined();
   expect(() => loadEnv({ ...base, TURNSTILE_SITE_KEY: 'k' })).toThrow(/TURNSTILE_SECRET_KEY/);
   expect(() => loadEnv({ ...base, TURNSTILE_SECRET_KEY: 'k' })).toThrow(/TURNSTILE_SITE_KEY/);
+});
+
+describe('WEB_ORIGIN', () => {
+  it.each(['web.gymos.test', 'https://web.gymos.test/', 'https://web.gymos.test/login'])(
+    'refuses %s, which is not a bare address',
+    (value) => {
+      expect(() => loadEnv({ ...productionOk, WEB_ORIGIN: value })).toThrow(/WEB_ORIGIN/);
+    },
+  );
+
+  it('may be left out locally', () => {
+    expect(loadEnv(base).WEB_ORIGIN).toBeUndefined();
+  });
 });
 
 describe('resolveEmailFrom', () => {

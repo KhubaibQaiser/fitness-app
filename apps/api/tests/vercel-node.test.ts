@@ -102,6 +102,7 @@ it('names a setting that only production needs', async () => {
       TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
       TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
       EMAIL_FROM: 'GymOS <mail@example.com>',
+      WEB_ORIGIN: 'https://web.example.com',
     }),
   );
   expect((await failedStart(error)).logged.settings).toEqual(['OTP_PEPPER']);
