@@ -35,8 +35,12 @@ const fake = (name, body) => {
   writeFileSync(file, `#!/usr/bin/env bash\nset -eu\n${body}\n`);
   chmodSync(file, 0o755);
 };
-const run = (script, args = []) =>
-  spawnSync('bash', [path.join(import.meta.dirname, script), ...args], { env, encoding: 'utf8' });
+const run = (script, args = [], input = '') =>
+  spawnSync('bash', [path.join(import.meta.dirname, script), ...args], {
+    env,
+    input,
+    encoding: 'utf8',
+  });
 const uploaded = () => existsSync(path.join(sandbox, 'uploaded'));
 const restored = () => existsSync(path.join(sandbox, 'restored'));
 
@@ -159,14 +163,20 @@ test('restore fails when the copy cannot be decrypted', () => {
 });
 
 const logPsql = `echo "$*" >> "$SANDBOX/psql-log"
-case "$*" in *--file=-*) cat >> "$SANDBOX/psql-log" ;; esac`;
-const psqlLog = () => readFileSync(path.join(sandbox, 'psql-log'), 'utf8');
+case "$*" in *--file=-*) cat >> "$SANDBOX/psql-log" ;; *pg_database*) echo 0 ;; esac`;
+const psqlLog = () => {
+  const file = path.join(sandbox, 'psql-log');
+  return existsSync(file) ? readFileSync(file, 'utf8') : '';
+};
+const swap = (typed = env.PGHOST) => run('swap.sh', [], `${typed}\n`);
 
 test('swap prepares the restored database, then closes and renames the damaged one', () => {
   fake('psql', logPsql);
-  const result = run('swap.sh');
+  const result = swap();
   assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /ep-made-up\.example\.test/);
   const steps = [
+    'pg_database',
     'UPDATE public.sessions SET revoked_at',
     'grants.sql',
     'CREATE DATABASE rename_helper',
@@ -185,8 +195,33 @@ test('swap prepares the restored database, then closes and renames the damaged o
 
 test('swap leaves the live database alone when the restored one is not usable', () => {
   fake('psql', `${logPsql}\nexit 2`);
-  assert.notEqual(run('swap.sh').status, 0);
+  assert.notEqual(swap().status, 0);
   assert.doesNotMatch(psqlLog(), /ALTER DATABASE/);
+});
+
+test('swap changes nothing when gymos_damaged already exists', () => {
+  fake('psql', logPsql.replace('echo 0', 'echo 1'));
+  const result = swap();
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /gymos_damaged already exists/);
+  assert.doesNotMatch(psqlLog(), /UPDATE|ALTER|CREATE|DROP/);
+});
+
+for (const typed of ['ep-other.example.test', '']) {
+  test(`swap does nothing when "${typed}" is typed instead of the host`, () => {
+    fake('psql', logPsql);
+    assert.notEqual(swap(typed).status, 0);
+    assert.equal(psqlLog(), '');
+  });
+}
+
+test('swap refuses a pooled address', () => {
+  fake('psql', logPsql);
+  env.PGHOST = 'ep-made-up-pooler.example.test';
+  const result = swap();
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /pooled/);
+  assert.equal(psqlLog(), '');
 });
 
 const pinged = (body) => {
