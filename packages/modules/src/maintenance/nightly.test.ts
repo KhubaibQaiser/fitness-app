@@ -64,7 +64,7 @@ describe('runNightly', () => {
       'cleanup',
       'intake-drafts-cleanup',
     ]);
-    expect(results.some((r) => !r.ok)).toBe(true);
+    expect(results.find((r) => !r.ok)?.error).toEqual(new Error('db down'));
   });
 
   it('deletes intake drafts last saved over 30 days ago and keeps the rest', async () => {
