@@ -105,11 +105,12 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
 
   useEffect(() => {
     if (!newer || theirs || !field.ready) return;
-    if (dirty) {
-      field.accept(own ?? stored);
-    } else field.fill(stored);
-    setUnanswered([]);
-    if (dirty && own === html) {
+    const found = unanswered.some((lost) => isSameText(lost.text, stored));
+    const keeps = dirty || found;
+    if (keeps) field.accept(own ?? stored);
+    else field.fill(stored);
+    if (found) setUnanswered((texts) => texts.filter((lost) => !isSameText(lost.text, stored)));
+    if (keeps && own === html) {
       setOutcome({ kind: 'saved', saved: { changed: true, numbers: false } });
       setSaid('Saved.');
     }

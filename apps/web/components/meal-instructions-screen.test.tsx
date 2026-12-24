@@ -498,21 +498,90 @@ describe('the meal naming instructions', () => {
     expect(server.put).toHaveBeenCalledTimes(2);
   });
 
-  it('has nothing to save once a newer version replaced the lost text', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    server.put.mockRejectedValue(new ApiError(500, 'INTERNAL', 'Internal error'));
-    await open();
-    await type('<p>Mine.</p>');
-    await press('Save');
-    await type('<p>Warm tone.</p>');
+  const lose = () =>
+    server.put.mockRejectedValueOnce(new ApiError(500, 'INTERNAL', 'Internal error'));
+  const read = async (version: number, html: string) => {
+    server.get.mockResolvedValue(saved(version, html));
     await act(async () => {
-      client.setQueryData(api.qk.mealInstructions, saved(4, '<p>Theirs.</p>'));
+      client.setQueryData(api.qk.mealInstructions, saved(version, html));
       await Promise.resolve();
     });
     await settle();
-    expect(page()).toContain('Version 4');
+  };
+
+  it('keeps the coach’s choice when a read brings an earlier lost text', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await open();
+    await type('<p>Mine.</p>');
+    lose();
     await press('Save');
-    expect(server.put).toHaveBeenCalledTimes(1);
+    await type('<p>Warm tone.</p>');
+    lose();
+    await press('Save');
+    await read(4, '<p>Mine.</p>');
+    expect(page()).toContain('Version 4');
+    expect(page()).toContain('The instructions may not be saved.');
+    expect(page()).not.toContain('A newer saved version exists');
+    server.put.mockResolvedValue(saved(5, '<p>Warm tone.</p>'));
+    await press('Try again');
+    expect(server.put).toHaveBeenLastCalledWith('<p>Warm tone.</p>');
+    expect(page()).toContain('Version 5');
+  });
+
+  it('turns to saved when the last saved text was sent again and is found', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await open();
+    await type('<p>Mine.</p>');
+    lose();
+    await press('Save');
+    await type('<p>Warm tone.</p>');
+    lose();
+    await press('Save');
+    await read(5, '<p>Warm tone.</p>');
+    expect(page()).toContain('Version 5');
+    expect(page()).toContain('next generated plan');
+    expect(page()).not.toContain('Not confirmed');
+  });
+
+  it('stays unsure about a lost text when another lost one is found', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await open();
+    await type('<p>One.</p>');
+    lose();
+    await press('Save');
+    await type('<p>Two.</p>');
+    lose();
+    await press('Save');
+    await read(4, '<p>One.</p>');
+    server.put.mockRejectedValue(new ApiError(429, 'RATE_LIMITED', 'Slow down'));
+    await press('Try again');
+    expect(server.put).toHaveBeenLastCalledWith('<p>Two.</p>');
+    expect(page()).toContain('The instructions may not be saved.');
+    expect(page()).not.toContain('weren’t saved');
+  });
+
+  it('stays unsure about a lost text after another device saved', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await open();
+    await type('<p>Mine.</p>');
+    lose();
+    await press('Save');
+    await type('<p>Warm tone.</p>');
+    await read(4, '<p>Theirs.</p>');
+    expect(page()).toContain('Version 4');
+    await type('<p>Mine.</p>');
+    server.put.mockRejectedValue(new ApiError(429, 'RATE_LIMITED', 'Slow down'));
+    await press('Save');
+    expect(page()).toContain('The instructions may not be saved.');
+    expect(page()).not.toContain('weren’t saved');
+  });
+
+  it('says nothing about a save when the same text comes with a newer version', async () => {
+    await open();
+    await read(4, '<p>Warm tone.</p>');
+    expect(page()).toContain('Version 4');
+    expect(page()).not.toContain('next generated plan');
+    expect(page()).not.toContain('Unsaved changes');
   });
 
   it('turns to saved when the read after a lost answer finds the text', async () => {

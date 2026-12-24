@@ -33,7 +33,7 @@ export type SaveFailure = { title: string; sentence: string; refused: boolean; u
 
 const KEPT = 'Everything you wrote is still here.';
 const NO_ANSWER = [502, 504];
-const SAYS_NOTHING_ABOUT_AN_EARLIER_TRY = [401, 408, 429];
+const SAYS_NOTHING_ABOUT_AN_EARLIER_TRY = [401, 403, 408, 429];
 
 const notSaved = (sentence: string, refused = false): SaveFailure => ({
   title: 'The instructions weren’t saved.',

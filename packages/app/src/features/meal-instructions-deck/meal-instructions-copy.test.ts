@@ -77,7 +77,7 @@ describe('a failed save', () => {
     });
   });
   it('stays unsure when the next try says nothing about the lost one', () => {
-    for (const status of [401, 408, 429])
+    for (const status of [401, 403, 408, 429])
       expect(saveFailure(api(status), { sent: true, before: lost })).toBe(lost);
     expect(saveFailure(new TypeError('offline'), { sent: false, before: lost })).toBe(lost);
   });
