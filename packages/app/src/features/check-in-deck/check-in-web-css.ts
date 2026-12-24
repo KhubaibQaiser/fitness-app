@@ -208,6 +208,7 @@ export const checkInWebCss = (): string => {
     // The leave sheet's buttons (5.22): side by side, 24 under the hint.
     `${T} .row2{display:flex;flex-direction:row;gap:8px;margin-top:24px;}` +
     `${T} .row2>*{flex:1 1 0;min-width:0;}` +
+    `${T} .row2.ask>:first-child{flex:none;}${T} .note.ask{margin-top:16px;}${T} .ask b{font-weight:650;}` +
     // Loading (state 1): every block breathes in its own box (shared 9.8).
     `@keyframes gd-check-breathe{to{opacity:.35}}` +
     `${T} .loading .sk{color:transparent!important;border-radius:8px;background:var(--gd-field)!important;box-shadow:none!important;animation:gd-check-breathe 1.3s ease-in-out infinite alternate;}` +

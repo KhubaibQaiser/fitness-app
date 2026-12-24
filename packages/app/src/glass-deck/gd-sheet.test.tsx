@@ -57,6 +57,25 @@ describe('GdSheet, web', () => {
     expect(html(true)).toContain('role="dialog" aria-modal="true">');
     expect(html(false)).toContain('role="dialog" aria-modal="true" aria-hidden="true">');
   });
+  it('a question is an alert dialog, described by its hint', () => {
+    const asked = renderToStaticMarkup(
+      <GdSheet
+        open
+        isQuestion
+        onClose={() => undefined}
+        title="Save?"
+        hint={
+          <>
+            It was <b>82.5 kg</b>.
+          </>
+        }
+      >
+        buttons
+      </GdSheet>,
+    );
+    expect(asked).toContain('role="alertdialog" aria-modal="true"');
+    expect(asked).toContain('It was <b>82.5 kg</b>.');
+  });
   it('a mark beside the title is part of its name', () => {
     expect(html(true, <i>New</i>)).toContain(
       '<section id="t"><span>Lunch, option C</span><i>New</i></section>',

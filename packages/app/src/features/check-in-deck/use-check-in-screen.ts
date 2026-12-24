@@ -47,7 +47,14 @@ import { useAppRouter } from '../shell/use-app-router';
 import { useWebPathname } from '../shell/use-web-pathname';
 import { isRefusal } from '../task-form/task-form-unanswered';
 import { checkInAddressed } from './check-in-address';
-import { checkInAround, goalPaceFor, newestCompleted, publishedPlan } from './check-in-context';
+import { checkInConfirmWords } from './check-in-confirm-words';
+import {
+  checkInAround,
+  goalPaceFor,
+  newestCompleted,
+  publishedPlan,
+  weightBefore,
+} from './check-in-context';
 import {
   checkInEditPayload,
   checkInEditValues,
@@ -140,6 +147,10 @@ export const useCheckInScreen = ({
   const [applied, setApplied] = useState<ApplyResult | null>(null);
   const [applyPhase, setApplyPhase] = useState<'idle' | 'waiting' | 'success'>('idle');
   const [applyError, setApplyError] = useState<string | null>(null);
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [confirmWords, setConfirmWords] = useState<ReturnType<typeof checkInConfirmWords> | null>(
+    null,
+  );
   const [visit, setVisit] = useState(0);
   const visitRef = useRef(0);
   const addressed = checkInAddressed(useWebPathname('useCheckInScreen'), clientId);
@@ -155,6 +166,7 @@ export const useCheckInScreen = ({
     setDirection(1);
     setOpen(false);
     setSheet(null);
+    setIsConfirming(false);
     setSay('');
     setAlert('');
     visitRef.current += 1;
@@ -170,6 +182,8 @@ export const useCheckInScreen = ({
   const isRetrying = useRef(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const keepRef = useRef<{ focus: () => void } | null>(null);
+  const checkAgainRef = useRef<{ focus: () => void } | null>(null);
+  const confirmRef = useRef<{ focus: () => void } | null>(null);
   // GdButton keeps its element to itself: the box around it finds the button to focus.
   const boxFocus =
     (target: { current: { focus: () => void } | null }) => (el: HTMLElement | null) => {
@@ -315,6 +329,30 @@ export const useCheckInScreen = ({
       setAlert(p.alert);
       return;
     }
+    if (form.failure !== null) {
+      send();
+      return;
+    }
+    primaryRef.current?.focus();
+    setConfirmWords(
+      checkInConfirmWords({
+        weight: form.values.weight,
+        ref: weightBefore(around.before, goal),
+        saved: mode === 'edit' ? (row?.weightKg ?? null) : undefined,
+        units,
+        first,
+      }),
+    );
+    setIsConfirming(true);
+  };
+
+  const confirm = () => {
+    if (!isConfirming) return;
+    setIsConfirming(false);
+    send();
+  };
+
+  const send = () => {
     const isEdit = mode === 'edit';
     const savedIn = visitRef.current;
     const isSameVisit = () => visitRef.current === savedIn;
@@ -464,15 +502,15 @@ export const useCheckInScreen = ({
     if (body !== null && savedId !== null)
       update.mutate({ checkInId: savedId, input: body }, { onSuccess: onAnswer, onError });
     else if (newBody !== null) {
-      const send = () => {
+      const sendNew = () => {
         if (!isSameVisit()) return;
         complete.mutate(
           { ...newBody, ...(dueId === undefined ? {} : { checkInId: dueId }) },
           { onSuccess: onAnswer, onError },
         );
       };
-      if (looksFirst) showNewest(newBody, lastTry.failure, lastTry.isSaved ? undefined : send);
-      else send();
+      if (looksFirst) showNewest(newBody, lastTry.failure, lastTry.isSaved ? undefined : sendNew);
+      else sendNew();
     } else throw new Error('checkIn.save: an edit with no check-in on screen');
   };
 
@@ -592,6 +630,18 @@ export const useCheckInScreen = ({
     announce: setSay,
     phone: detail.data?.client.phone ?? null,
     save,
+    isConfirming,
+    confirmWords,
+    confirm,
+    closeConfirm: () => setIsConfirming(false),
+    checkAgain: () => {
+      setIsConfirming(false);
+      form.checkWeight();
+    },
+    checkAgainRef,
+    checkAgainBox: boxFocus(checkAgainRef),
+    confirmRef,
+    confirmBox: boxFocus(confirmRef),
     startEdit,
     endEdit,
     leaveDone: () => ask(leave.done),

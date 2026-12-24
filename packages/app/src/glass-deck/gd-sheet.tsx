@@ -27,6 +27,7 @@ export const GdSheet = ({
   title,
   titleMark,
   hint,
+  isQuestion = false,
   wide = false,
   closeName,
   initialFocus,
@@ -86,7 +87,7 @@ export const GdSheet = ({
       <GlassDeckSurface depth="near" radius={GD_SHEET.radius} style={glass}>
         <View
           ref={ref}
-          role="dialog"
+          role={isQuestion ? 'alertdialog' : 'dialog'}
           aria-modal
           aria-hidden={!open || undefined}
           aria-labelledby={s.titleId}

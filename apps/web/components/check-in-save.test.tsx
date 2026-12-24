@@ -130,7 +130,11 @@ const until = (check: () => void) =>
     },
     { timeout: 3000 },
   );
-const save = () => act(() => screen.save());
+const pressPrimary = () => act(() => screen.save());
+const save = () => {
+  pressPrimary();
+  if (screen.isConfirming) act(() => screen.confirm());
+};
 const failed = () => until(() => expect(screen.form.failure).not.toBeNull());
 
 beforeEach(async () => {
@@ -240,6 +244,152 @@ describe('the check-in form and the check-in it completes (O543)', () => {
     save();
     await until(() => expect(sent).toHaveLength(2));
     expect(sent.map((b) => b.checkInId)).toEqual(['week-1', 'week-9']);
+  });
+});
+
+describe('the confirmation before a save (5.11.1)', () => {
+  const failure = problem(500, 'INTERNAL', 'Something went wrong on our side');
+  const primary = { focus: vi.fn() };
+  const weight = { focus: vi.fn(), select: vi.fn(), scrollIntoView: vi.fn() };
+  const doneWeekOne = async () => {
+    fillIn();
+    answers = [() => json({ checkInId: 'week-1', verdict: VERDICT })];
+    rows = [doneRow('week-1', {})];
+    save();
+    await until(() => expect(screen.mode).toBe('done'));
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    screen.primaryRef.current = primary;
+    screen.form.target('weight')(weight);
+  });
+
+  it('asks before anything is sent, and sends once confirmed', async () => {
+    fillIn();
+    pressPrimary();
+    expect(screen.isConfirming).toBe(true);
+    expect(screen.form.phase).toBe('idle');
+    expect(primary.focus).toHaveBeenCalled();
+    expect(sent).toHaveLength(0);
+    answers = [failure];
+    act(() => screen.confirm());
+    expect(screen.isConfirming).toBe(false);
+    expect(screen.form.phase).toBe('waiting');
+    await failed();
+    expect(sent).toHaveLength(1);
+  });
+
+  it('sends once when the button is pressed twice', async () => {
+    fillIn();
+    pressPrimary();
+    answers = [failure];
+    act(() => {
+      screen.confirm();
+    });
+    act(() => screen.confirm());
+    await failed();
+    act(() => screen.confirm());
+    expect(sent).toHaveLength(1);
+  });
+
+  it('shows a problem in the form first, with no question', () => {
+    act(() => screen.form.edit('weight', '84.2'));
+    pressPrimary();
+    expect(screen.isConfirming).toBe(false);
+    expect(screen.form.adherenceError).toBeDefined();
+  });
+
+  it('closes with nothing sent or lost', () => {
+    fillIn();
+    pressPrimary();
+    act(() => screen.closeConfirm());
+    expect(screen.isConfirming).toBe(false);
+    expect(weight.focus).not.toHaveBeenCalled();
+    expect(screen.form.values).toMatchObject({ weight: '84.2', adherence: 4 });
+    expect(sent).toHaveLength(0);
+  });
+
+  it('"Check again" goes to the weight with its text selected', async () => {
+    fillIn();
+    pressPrimary();
+    act(() => screen.checkAgain());
+    expect(screen.isConfirming).toBe(false);
+    await until(() => expect(weight.select).toHaveBeenCalled());
+    expect(weight.focus).toHaveBeenCalled();
+    expect(weight.scrollIntoView).toHaveBeenCalledWith(
+      expect.objectContaining({ block: 'center' }),
+    );
+    expect(sent).toHaveLength(0);
+  });
+
+  it('"Try again" sends the same answers without asking', async () => {
+    fillIn();
+    answers = [failure, failure];
+    save();
+    await failed();
+    pressPrimary();
+    expect(screen.isConfirming).toBe(false);
+    expect(screen.form.phase).toBe('waiting');
+    await until(() => expect(sent).toHaveLength(2));
+  });
+
+  it('asks again once an answer changed after a failed save', async () => {
+    fillIn();
+    answers = [failure];
+    save();
+    await failed();
+    act(() => screen.form.edit('notes', 'Slept badly'));
+    pressPrimary();
+    expect(screen.isConfirming).toBe(true);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('comes before the offline message', () => {
+    act(() => onlineManager.setOnline(false));
+    fillIn();
+    pressPrimary();
+    expect(screen.isConfirming).toBe(true);
+    expect(screen.form.failure).toBeNull();
+    act(() => screen.confirm());
+    expect(screen.form.failure?.title).toBe("You're offline.");
+    act(() => onlineManager.setOnline(true));
+  });
+
+  it('comes before the look-up, which does not ask again', async () => {
+    rows = [];
+    await readAgain();
+    await until(() => expect(screen.around.due).toBeNull());
+    fillIn();
+    answers = [lost];
+    save();
+    await failed();
+    rows = [doneRow('week-1', { completedAt: '2026-12-21T09:00:00Z' })];
+    const reads = lists;
+    pressPrimary();
+    expect(screen.isConfirming).toBe(false);
+    await until(() => expect(screen.mode).toBe('done'));
+    expect(lists).toBeGreaterThan(reads);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('asks on Edit inputs too, also when nothing but the notes changed', async () => {
+    await doneWeekOne();
+    act(() => screen.startEdit());
+    act(() => screen.form.edit('notes', 'Slept badly'));
+    pressPrimary();
+    expect(screen.isConfirming).toBe(true);
+    expect(screen.form.phase).toBe('idle');
+  });
+
+  it('is gone when another check-in is opened', async () => {
+    await doneWeekOne();
+    act(() => screen.startEdit());
+    pressPrimary();
+    window.history.pushState(null, '', FORM);
+    page('visible');
+    await until(() => expect(screen.mode).toBe('form'));
+    expect(screen.isConfirming).toBe(false);
   });
 });
 
