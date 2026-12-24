@@ -429,7 +429,7 @@ describe('the stored answer of a repeated save', () => {
   it('still refuses the same key with another body', async () => {
     const key = randomUUID();
     await createClient(first, { name: 'One', sex: 'F' }, key);
-    expect((await createClient(first, { name: 'Two', sex: 'F' }, key)).status).toBe(409);
+    expect((await createClient(first, { name: 'Two', sex: 'F' }, key)).status).toBe(422);
   });
 
   it('is not looked for on a route without sign-in', async () => {

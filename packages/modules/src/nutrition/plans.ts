@@ -38,7 +38,15 @@ import {
   type SolvedDay,
   type SolverError,
 } from '@gymos/core/nutrition';
-import { iso, nowIso, schema as s, toStrictIso, type Db, type DbOrTx } from '@gymos/db';
+import {
+  iso,
+  nowIso,
+  schema as s,
+  toStrictIso,
+  type Db,
+  type DbOrTx,
+  type MarkSaved,
+} from '@gymos/db';
 import { notify } from '../notifications';
 import { writeAudit } from '../shared/audit';
 import { weeklyDeltaKgFromManifest, type TenantManifest } from '../tenancy';
@@ -104,6 +112,7 @@ export type GenerateOptions = {
   ai: AiConfig;
   /** Client-supplied key; same key+client SUCCEEDED within 24h returns that plan. */
   idempotencyKey?: string;
+  markSaved?: MarkSaved | undefined;
 };
 
 /** Safety gates run in code, before anything else (spec §11). */
@@ -588,6 +597,15 @@ export const generatePlan = async (
         payload: { previousVersion: version - 1, generationId: generation.id },
       });
     }
+    if (options.checkInId !== undefined) {
+      await tx.insert(s.aiFeedbackEvents).values({
+        planId: plan.id,
+        coachId: principal.coachId,
+        kind: 'ADJUSTMENT_ACCEPTED',
+        payload: { checkInId: options.checkInId },
+      });
+    }
+    await options.markSaved?.(tx);
 
     return plan.id;
   });
@@ -814,6 +832,7 @@ export const patchPlan = async (
   planId: string,
   ops: PlanOp[],
   solver?: PatchSolver,
+  markSaved?: MarkSaved,
 ): Promise<Result<PlanWithItems, PatchError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
@@ -825,7 +844,15 @@ export const patchPlan = async (
   if (adding !== undefined) {
     if (ops.length !== 1) return err({ code: 'ADD_OPTION_NOT_ALONE' });
     if (solver === undefined) throw new Error('patchPlan: add-option needs the solver context');
-    return addOption(db, principal, solver.manifest, solver.ai, planId, adding.mealIndex);
+    return addOption(
+      db,
+      principal,
+      solver.manifest,
+      solver.ai,
+      planId,
+      adding.mealIndex,
+      markSaved,
+    );
   }
 
   for (const op of ops) {
@@ -846,7 +873,7 @@ export const patchPlan = async (
   }
 
   try {
-    await applyPlanOps(db, principal, planId, existing, ops);
+    await applyPlanOps(db, principal, planId, existing, ops, markSaved);
   } catch (error) {
     if (error instanceof PatchFoodMissing) {
       return err({ code: 'FOOD_NOT_FOUND', foodId: error.foodId });
@@ -924,6 +951,7 @@ export const regenerateMeal = async (
   day: number,
   mealIndex: number,
   shown?: readonly ShownFood[],
+  markSaved?: MarkSaved,
 ): Promise<Result<PlanWithItems, RegenerateMealError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
@@ -1084,6 +1112,7 @@ export const regenerateMeal = async (
       resourceId: planId,
       after: { day, mealIndex, mealSlot: solved.value.slot },
     });
+    await markSaved?.(tx);
     return null;
   });
   if (refusal) return err(refusal);
@@ -1106,6 +1135,7 @@ export const addOption = async (
   ai: AiConfig,
   planId: string,
   mealIndex: number,
+  markSaved?: MarkSaved,
 ): Promise<Result<PlanWithItems, AddOptionError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
@@ -1115,13 +1145,14 @@ export const addOption = async (
   const next =
     Math.max(0, ...existing.items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day)) + 1;
   if (next > MAX_OPTIONS) return err({ code: 'OPTION_LIMIT', mealIndex });
-  return regenerateMeal(db, principal, manifest, ai, planId, next, mealIndex);
+  return regenerateMeal(db, principal, manifest, ai, planId, next, mealIndex, undefined, markSaved);
 };
 
 export type ReplaceMealsInput = {
   ai: AiConfig;
   expectedGenerationId: string | null;
   override?: { reason: string };
+  markSaved?: MarkSaved | undefined;
 };
 
 export type ReplaceMealsError =
@@ -1148,7 +1179,7 @@ export const replaceMeals = async (
   principal: { userId: string; coachId: string },
   manifest: TenantManifest,
   planId: string,
-  { ai, expectedGenerationId, override }: ReplaceMealsInput,
+  { ai, expectedGenerationId, override, markSaved }: ReplaceMealsInput,
 ): Promise<Result<PlanWithItems, ReplaceMealsError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
@@ -1273,6 +1304,7 @@ export const replaceMeals = async (
       });
       const updated = await getPlanWithItems(tx, planId);
       if (!updated) throw new Error(`replaceMeals: plan ${planId} missing after write`);
+      await markSaved?.(tx);
       return ok(updated);
     },
   );
@@ -1289,6 +1321,7 @@ export type PublishOptions = {
   reviewed: boolean;
   acknowledgeDrift?: boolean;
   shown?: readonly ShownPortion[];
+  markSaved?: MarkSaved | undefined;
 };
 
 /**
@@ -1598,6 +1631,7 @@ export const publishPlan = async (
           closedDrafts,
         },
       });
+      await options.markSaved?.(tx);
       return ok(row);
     },
   );

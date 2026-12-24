@@ -6,6 +6,7 @@ import { type TenantManifest } from '@gymos/modules/tenancy';
 import { type AppDeps } from './app-deps';
 import { type ClientIp } from './client-ip';
 import { type AppContext } from './http';
+import { type Idempotent } from './idempotency';
 import { type AccountLimiter } from './rate-limit';
 import { type asCoach, type authorize, type requireCoachId } from './rbac-http';
 
@@ -24,6 +25,7 @@ export type RouteBind = {
   readonly authorizeClient: (c: AppContext, action: Action, clientId: string) => Promise<void>;
   readonly asCoach: typeof asCoach;
   readonly requireCoachId: typeof requireCoachId;
+  readonly idempotent: Idempotent;
   readonly respondWithTokens: (
     c: AppContext,
     userId: string,

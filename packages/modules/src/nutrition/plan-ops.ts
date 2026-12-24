@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { and, eq, sql } from 'drizzle-orm';
 import { assertNoRestrictedFoods, portionMacros, type ReligiousCode } from '@gymos/core/nutrition';
-import { schema as s, type Db, type DbOrTx } from '@gymos/db';
+import { schema as s, type Db, type DbOrTx, type MarkSaved } from '@gymos/db';
 import {
   brokenFoodRule,
   getActiveProfile,
@@ -476,6 +476,7 @@ export const applyPlanOps = async (
   planId: string,
   existing: { plan: { generationId: string | null }; items: readonly PlanItemRow[] },
   ops: PlanOp[],
+  markSaved?: MarkSaved,
 ): Promise<void> => {
   await db.transaction(async (tx) => {
     const plan = await lockPlan(tx, planId);
@@ -503,5 +504,6 @@ export const applyPlanOps = async (
       kind: 'EDIT',
       payload: { ops: ops.map((o) => o.op) },
     });
+    await markSaved?.(tx);
   });
 };

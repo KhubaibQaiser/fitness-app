@@ -7,7 +7,7 @@ import {
   type Result,
   type SignedClientIntake,
 } from '@gymos/core';
-import { nowIso, schema as s, type Db, type DbOrTx } from '@gymos/db';
+import { nowIso, schema as s, type Db, type DbOrTx, type MarkSaved } from '@gymos/db';
 import { writeDietaryProfileTx, type RestrictionInput } from '../nutrition/dietary';
 import { writeAudit } from '../shared/audit';
 import { type TenantManifest } from '../tenancy';
@@ -108,6 +108,7 @@ export const createClient = async (
   db: Db,
   principal: { userId: string; coachId: string; outletId: string },
   input: CreateClientInput,
+  markSaved?: MarkSaved,
 ) => {
   return db.transaction(async (tx) => {
     const [client] = await tx
@@ -146,6 +147,7 @@ export const createClient = async (
       resourceId: client.id,
       after: { name: client.name },
     });
+    await markSaved?.(tx);
     return client;
   });
 };
@@ -225,6 +227,7 @@ export const onboardClient = async (
   principal: { userId: string; coachId: string; orgId: string; outletId: string },
   input: OnboardClientInput,
   manifest?: TenantManifest,
+  markSaved?: MarkSaved,
 ): Promise<Result<OnboardClientResult, OnboardError>> => {
   try {
     return await db.transaction(async (tx) => {
@@ -299,6 +302,7 @@ export const onboardClient = async (
       await writeDietaryProfileTx(tx, principal, client.id, input.dietary ?? []);
 
       const signed = await signIntake(tx, client.id, null, input.client.intake);
+      await markSaved?.(tx);
       return ok({ client: signed, vitals, goal: goalResult.value });
     });
   } catch (caught) {

@@ -1,5 +1,5 @@
 import { and, desc, eq } from 'drizzle-orm';
-import { nowIso, schema as s, toStrictIso, type DbOrTx } from '@gymos/db';
+import { nowIso, schema as s, toStrictIso, type Db, type DbOrTx, type MarkSaved } from '@gymos/db';
 import { outletDayOf } from './outlet-day';
 
 export type RecordVitalsInput = {
@@ -78,6 +78,19 @@ export const recordVitals = async (
   if (!row) throw new Error('vitals insert failed');
   return row;
 };
+
+export const saveVitals = async (
+  db: Db,
+  principal: { userId: string; outletId: string },
+  clientId: string,
+  input: RecordVitalsInput,
+  markSaved?: MarkSaved,
+) =>
+  db.transaction(async (tx) => {
+    const row = await recordVitals(tx, principal, clientId, input);
+    await markSaved?.(tx);
+    return row;
+  });
 
 export const latestWeightKg = async (db: DbOrTx, clientId: string): Promise<number | null> => {
   const rows = await db

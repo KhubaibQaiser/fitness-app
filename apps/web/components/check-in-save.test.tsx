@@ -47,6 +47,7 @@ const CLIENT = '/clients/c1';
 let rows: Row[] = [];
 let sent: Record<string, unknown>[] = [];
 let lists = 0;
+let listFails = false;
 let answers: (() => Response | Promise<Response>)[] = [];
 let held: Promise<void> | undefined;
 let asked: string[] = [];
@@ -82,6 +83,7 @@ const server = (url: string, init?: RequestInit) => {
   }
   if (url.endsWith('/v1/clients/c1/check-ins')) {
     lists += 1;
+    if (listFails) return problem(500, 'INTERNAL', 'x')();
     return json({ items: rows });
   }
   if (url.endsWith('/v1/check-ins/due')) return json({ items: [] });
@@ -137,6 +139,7 @@ beforeEach(async () => {
   rows = [dueRow('week-1', '2026-12-21')];
   sent = [];
   answers = [];
+  listFails = false;
   held = undefined;
   asked = [];
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -237,6 +240,152 @@ describe('the check-in form and the check-in it completes (O543)', () => {
     save();
     await until(() => expect(sent).toHaveLength(2));
     expect(sent.map((b) => b.checkInId)).toEqual(['week-1', 'week-9']);
+  });
+});
+
+describe('a check-in sent while none was due on screen', () => {
+  const saved = problem(409, 'ALREADY_SAVED', 'This was already saved');
+  const MAY_BE_SAVED = {
+    title: 'Something went wrong on the server.',
+    sentence: 'The check-in may be saved.',
+  };
+  const COMPLETED = {
+    title: 'This check-in was already completed.',
+    sentence: 'Open it to see the verdict.',
+    open: 'week-1',
+  };
+  const week0 = doneRow('week-0', {
+    scheduledFor: '2026-12-14',
+    completedAt: '2026-12-14T09:00:00Z',
+  });
+  const week1 = (over = {}) =>
+    doneRow('week-1', { completedAt: '2026-12-21T09:00:00Z', weightKg: 84.2, ...over });
+  const week2 = dueRow('week-2', '2026-12-28');
+  const ids = () => sent.map((b) => b.checkInId);
+  const press = async () => {
+    save();
+    await until(() => expect(screen.form.phase).toBe('idle'));
+  };
+
+  beforeEach(async () => {
+    rows = [week0];
+    await readAgain();
+    await until(() => expect(screen.around.due).toBeNull());
+    fillIn();
+    answers = [lost, saved];
+    await press();
+    expect(ids()).toEqual([undefined]);
+  });
+
+  it('opens the one it completed on the next press, and sends nothing more', async () => {
+    rows = [week0, week1(), week2];
+    save();
+    await until(() => expect(screen.mode).toBe('done'));
+    expect(screen.row?.id).toBe('week-1');
+    expect(ids()).toEqual([undefined]);
+  });
+
+  it('is not taken for the week before, which holds the same', async () => {
+    await press();
+    expect(ids()).toEqual([undefined, undefined]);
+    expect(screen.mode).toBe('form');
+    expect(screen.form.failure).toEqual(MAY_BE_SAVED);
+  });
+
+  it('is sent again as it was when nothing newer is completed', async () => {
+    rows = [week0, dueRow('week-1', '2026-12-21')];
+    await readAgain();
+    await until(() => expect(screen.around.due?.id).toBe('week-1'));
+    await press();
+    expect(ids()).toEqual([undefined, undefined]);
+    expect(screen.form.failure).toEqual(MAY_BE_SAVED);
+  });
+
+  it('offers the newer one that holds something else, and sends nothing more', async () => {
+    rows = [week0, week1({ weightKg: 90 }), week2];
+    await readAgain();
+    await until(() => expect(screen.around.due?.id).toBe('week-2'));
+    await press();
+    await press();
+    expect(ids()).toEqual([undefined]);
+    expect(screen.form.failure).toEqual(COMPLETED);
+    expect(screen.mode).toBe('form');
+
+    rows = [week0, week1(), week2];
+    save();
+    await until(() => expect(screen.mode).toBe('done'));
+    expect(ids()).toHaveLength(1);
+  });
+
+  it.each([true, false])(
+    'offers the one it completed after an answer changed (list read again: %s)',
+    async (isReadAgain) => {
+      rows = [week0, week1(), week2];
+      if (isReadAgain) {
+        await readAgain();
+        await until(() => expect(screen.around.due?.id).toBe('week-2'));
+      }
+      act(() => screen.form.edit('weight', '84.5'));
+      await press();
+      await press();
+      expect(ids()).toEqual([undefined]);
+      expect(screen.form.failure).toEqual(COMPLETED);
+      expect(screen.form.values.weight).toBe('84.5');
+    },
+  );
+
+  it('sends changed answers when nothing newer is completed, and keeps looking first', async () => {
+    rows = [week0];
+    answers = [lost];
+    act(() => screen.form.edit('weight', '84.5'));
+    await press();
+    expect(sent.map((b) => (b.vitals as { weightKg: number }).weightKg)).toEqual([84.2, 84.5]);
+
+    rows = [week0, week1(), week2];
+    await press();
+    expect(ids()).toHaveLength(2);
+    expect(screen.form.failure).toEqual(COMPLETED);
+  });
+
+  it('is not sent again while the check-ins do not load', async () => {
+    listFails = true;
+    await press();
+    await press();
+    expect(ids()).toEqual([undefined]);
+    expect(screen.form.failure?.sentence).toBe('The check-in may be saved.');
+  });
+
+  it('is still the same save after an answer was changed and put back', async () => {
+    rows = [week1(), week2];
+    await readAgain();
+    act(() => screen.form.edit('weight', '84.3'));
+    act(() => screen.form.edit('weight', '84.2'));
+    save();
+    await until(() => expect(screen.mode).toBe('done'));
+    expect(ids()).toEqual([undefined]);
+  });
+
+  it('is not sent again when another check-in was opened during the look-up', async () => {
+    const reads = lists;
+    save();
+    window.history.pushState(null, '', '/clients/c1/check-ins/week-0');
+    page('visible');
+    await until(() => expect(lists).toBeGreaterThan(reads));
+    await until(() => expect(screen.mode).toBe('done'));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(ids()).toEqual([undefined]);
+    expect(screen.row?.id).toBe('week-0');
+    expect(screen.alert).toBe('');
+  });
+
+  it('is forgotten when the form is discarded', async () => {
+    rows = [week1(), week2];
+    act(() => screen.discard());
+    await until(() => expect(screen.around.due?.id).toBe('week-2'));
+    fillIn();
+    answers = [completed];
+    await press();
+    expect(ids()).toEqual([undefined, 'week-2']);
   });
 });
 
