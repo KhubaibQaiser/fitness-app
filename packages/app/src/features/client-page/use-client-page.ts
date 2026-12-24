@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { downloadBlob } from '@gymos/platform';
-import { GD_COMPACT_MIN_PX, GD_MS, useReducedMotion } from '@gymos/ui';
+import { GD_COMPACT_MIN_PX, GD_MS, gdSpringCurve, useReducedMotion } from '@gymos/ui';
 import {
   useClientDetail,
   useClientNotes,
@@ -15,6 +15,7 @@ import {
 } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
+import { useBirthDate } from '../client-birth-date/use-birth-date';
 import { clientsLanded, clientsMark, clientsMarked } from '../clients/clients-kept';
 import { CLIENTS_STAGE } from '../clients/clients-motion';
 import {
@@ -49,6 +50,7 @@ import {
 import { useClientPageMenuHandover } from './use-client-page-menu-handover';
 import { useClientPageNoteSheet } from './use-client-page-note-sheet';
 import { useClientPageSectionMotion } from './use-client-page-section-motion';
+import { useClientPageUncovered } from './use-client-page-uncovered';
 
 const ORDER = CLIENT_PAGE_SECTIONS.map((s) => s.id);
 
@@ -96,6 +98,7 @@ export const useClientPage = (
   initial: ClientPageSection,
   gone = false,
   onGone: () => void = () => undefined,
+  covered = false,
 ) => {
   const router = useAppRouter();
   const reduced = useReducedMotion();
@@ -184,7 +187,7 @@ export const useClientPage = (
   useEffect(() => {
     if (view === null || arrived.current || detail.data === undefined) return;
     arrived.current = true;
-    if (!switched) back.current?.focus({ preventScroll: true });
+    if (!switched && !covered) back.current?.focus({ preventScroll: true });
     setSay(`${detail.data.client.name}. ${view.state.label}.`);
   });
 
@@ -209,6 +212,16 @@ export const useClientPage = (
     if (desktop || reduced || row === null || el === null) return;
     clientPageMove(el, scroller.current, row, 'open').catch(leftFirst);
   }, []);
+  const wasCovered = useRef(covered);
+  useLayoutEffect(() => {
+    if (wasCovered.current && !covered && !desktop && !reduced)
+      pane()?.animate([{ opacity: 0, transform: 'translateY(12px)' }, {}], {
+        duration: gdSpringCurve('layout').durationMs,
+        easing: `linear(${gdSpringCurve('layout').points.join(',')})`,
+      });
+    wasCovered.current = covered;
+  }, [covered]);
+  useClientPageUncovered(covered, back);
   // Leaving for another client: the content fades and the glass starts its dip (7.4).
   useEffect(() => {
     if (leaving && !reduced) dip(root.current?.querySelector('.card2'), 0);
@@ -330,6 +343,17 @@ export const useClientPage = (
     setMenu(null);
     focusMore();
   };
+  const frontButton = () =>
+    root.current?.querySelector<HTMLElement>('.step.front [role=button]') ?? null;
+  const birthDate = useBirthDate({
+    clientId,
+    onFile: detail.data?.client.dob ?? null,
+    goalHref: detail.data?.goal == null ? null : `/clients/${clientId}/goal/new`,
+    onGo: (href) => router.push(href),
+    onAdded: () => {
+      setTimeout(() => (frontButton() ?? more.current)?.focus({ preventScroll: true }), 0);
+    },
+  });
   const downloadPdf = (close: () => void) => {
     const client = detail.data?.client;
     if (client === undefined) return;
@@ -351,6 +375,7 @@ export const useClientPage = (
   };
   const runStep = () => {
     const front = view?.steps[0];
+    if (shown === 'overview' && front?.id === 'dob') frontButton()?.click();
     if (shown === 'overview' && front?.href != null) router.push(front.href);
   };
 
@@ -367,7 +392,9 @@ export const useClientPage = (
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Focus in the roster beside the page (desktop): the list's keys win, the page's are ignored (8.2).
-      if (e.defaultPrevented || gone || clientsInColumn(e.target)) return;
+      if (e.defaultPrevented || gone || covered || birthDate.asking || clientsInColumn(e.target))
+        return;
+      if (e.target instanceof Element && e.target.closest('dialog') !== null) return;
       if (handover.handing) {
         if (e.key === 'Escape') e.preventDefault();
         return;
@@ -406,7 +433,9 @@ export const useClientPage = (
       else if (byArrow !== undefined) choose(byArrow);
       else if (e.key === 'Enter') {
         const t = e.target as HTMLElement | null;
-        if (t?.closest('[role=button],[role=link],a,button') == null) runStep();
+        if (t?.closest('[role=button],[role=link],a,button') != null) return;
+        e.preventDefault();
+        runStep();
       }
     };
     document.addEventListener('keydown', onKey);
@@ -415,6 +444,7 @@ export const useClientPage = (
 
   return {
     clientId,
+    birthDate,
     reduced,
     desktop,
     hydrated,
