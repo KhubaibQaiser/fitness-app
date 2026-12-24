@@ -5,6 +5,7 @@ import { GlassDeckSurface } from '@gymos/platform';
 import { GD_GLASS_STYLE_HREF, GdIcon, GlassDeckSky, glassDeckWebCss } from '@gymos/ui';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
+import { BirthDateConfirm } from '../client-birth-date/birth-date-confirm';
 import { ClientPageDetails } from './client-page-details';
 import { ClientPageFigure } from './client-page-figure';
 import { ClientPageMenu } from './client-page-menu';
@@ -35,14 +36,16 @@ export const ClientPageScreen = ({
   section,
   gone,
   onGone,
+  covered = false,
 }: {
   clientId: string;
   section: ClientPageSection;
   /** The address left this page; the deck holds it for its move back to the row (phone). */
   gone: boolean;
   onGone: () => void;
+  covered?: boolean;
 }) => {
-  const m = useClientPage(clientId, section, gone, onGone);
+  const m = useClientPage(clientId, section, gone, onGone, covered);
   const v = m.view;
   const d = m.data;
   const overview = m.shown === 'overview';
@@ -50,7 +53,7 @@ export const ClientPageScreen = ({
   return (
     <View
       ref={m.refs.root as never}
-      className={`gd-cp${m.reduced ? ' rm' : ''}${m.switched ? ' sw' : ''}${m.closing ? ' cl' : ''}${m.figStuck ? ' qstuck' : ''}`}
+      className={`gd-cp${m.reduced ? ' rm' : ''}${m.switched ? ' sw' : ''}${m.closing ? ' cl' : ''}${covered ? ' cov' : ''}${m.figStuck ? ' qstuck' : ''}`}
     >
       <style href={GD_GLASS_STYLE_HREF} precedence="default">
         {glassDeckWebCss()}
@@ -123,6 +126,7 @@ export const ClientPageScreen = ({
                         calmNext={v.calmNext}
                         deal
                         desktop={m.desktop}
+                        birthDate={m.birthDate}
                         onGo={m.go}
                       />
                     </section>
@@ -143,6 +147,7 @@ export const ClientPageScreen = ({
                     <View className="r-main">
                       <ClientPageDetails
                         groups={m.facts}
+                        birthDate={m.birthDate}
                         delay={m.entrance ? WELL_RISE_MS : null}
                       />
                       <ClientPageNotes notes={m.notes} today={s.series.today} onAdd={m.note.show} />
@@ -207,6 +212,7 @@ export const ClientPageScreen = ({
           <ClientPageNoteSheet s={m.note} name={d.client.name} />
         </View>
       )}
+      <BirthDateConfirm m={m.birthDate} />
       <Text aria-live="polite" className="sr">
         {m.say}
       </Text>

@@ -72,6 +72,7 @@ export {
   calendarDateYearsAgo,
   todayCalendarDate,
   toCalendarDate,
+  type DateFieldTrigger,
 } from './components/date-field';
 export { trapTab } from './components/focus-trap';
 export { IosSwitch } from './components/ios-switch';
