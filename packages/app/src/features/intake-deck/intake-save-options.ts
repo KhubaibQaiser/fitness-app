@@ -13,7 +13,7 @@ import {
   onboardClientOptions,
   saveIntakeDraftOptions,
 } from '../../api';
-import { isAlreadySaved, isKeyUsed, lostSaveCause } from '../../api/lost-save';
+import { isAlreadySaved, lostSaveCause } from '../../api/lost-save';
 import type { IntakeUnsure } from './intake-create';
 
 export type IntakeCreated = { clientId: string };
@@ -240,7 +240,7 @@ export const intakeCreateOptions = (
       const isTimedOut = error instanceof ApiError && error.status === 408;
       const cause = isTimedOut ? NO_ANSWER : lostSaveCause(error);
       if (cause !== null) attempt.lostCause = cause;
-      if (isKeyUsed(error)) attempt.idempotencyKey = uuid();
+      if (wasRefused(error)) attempt.idempotencyKey = uuid();
       const isDraftUsed = error instanceof ApiError && error.code === 'DRAFT_GONE';
       if (isDraftUsed || isAlreadySaved(error)) await endDraft(draft, intakeDraftTimeout());
       else if (attempt.lostCause === null && wasRefused(error)) draft.attempt = null;

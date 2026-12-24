@@ -1720,6 +1720,33 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     },
   );
 
+  it('makes the client with a new key once a refusal after a dropped create goes away', async () => {
+    await filled();
+    server.answer = onlyCreate('drop');
+    await press(() => shown.next());
+    server.answer = onlyCreate(404);
+    await press(() => shown.next());
+    expect(shown.creation.failure).toEqual(MAY_BE_ADDED);
+    const refused = server.sent.at(-1)?.key;
+    server.answer = (r) => (r.path === '/v1/clients/onboard' && r.key === refused ? 404 : 200);
+    await press(() => shown.next());
+    await arrive();
+    expect(address()).toBe('/clients/d1');
+    expect(server.clients).toHaveLength(1);
+  });
+
+  it('opens the one client a lost reply made when its key only gets a stored refusal', async () => {
+    await lostCreate();
+    server.answer = onlyCreate(404);
+    await press(() => shown.next());
+    const refused = server.sent.at(-1)?.key;
+    server.answer = (r) => (r.path === '/v1/clients/onboard' && r.key === refused ? 404 : 200);
+    await press(() => shown.next());
+    await arrive();
+    expect(address()).toBe('/clients/d1');
+    expect(server.clients).toHaveLength(1);
+  });
+
   it('opens the client when the server says it was already saved', async () => {
     await lostCreate();
     server.answer = onlyCreate('already saved');

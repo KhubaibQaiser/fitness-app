@@ -1132,6 +1132,19 @@ describe('contracts client — the same save again (O544)', () => {
     },
   );
 
+  it.each([31, 120, 9_999_999, 1e12])(
+    'waits 30 seconds when it was told to wait %d',
+    async (told) => {
+      answers = [stillRunning(told)];
+      const saved = weigh();
+      await vi.advanceTimersByTimeAsync(29_900);
+      expect(keys).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(keys).toHaveLength(2);
+      expect(await saved).toBe('answered');
+    },
+  );
+
   it('stops asking at the time limit as a save with no answer, and keeps the key', async () => {
     const limit = new AbortController();
     vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(limit.signal);

@@ -6,7 +6,7 @@ export const DRAFT_MAY_BE_READY =
 export const isAlreadySaved = (error: unknown): boolean =>
   error instanceof ApiError && error.code === 'ALREADY_SAVED';
 
-export const isKeyUsed = (error: unknown): boolean =>
+const isKeyUsed = (error: unknown): boolean =>
   error instanceof ApiError && error.code === 'IDEMPOTENCY_CONFLICT';
 
 export const hasFirstTryArrived = (error: unknown): boolean =>

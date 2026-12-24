@@ -478,13 +478,16 @@ const attempt = async (
 };
 
 const STILL_RUNNING_WAIT_SECONDS = 2;
+const LONGEST_WAIT_SECONDS = 30;
 
 const secondsStillRunning = async (response: Response): Promise<number | null> => {
   if (response.status !== 409) return null;
   const problem = await parseProblem(response.clone());
   if (problem?.code !== 'IDEMPOTENCY_IN_PROGRESS') return null;
   const told: unknown = problem.retryAfterSeconds;
-  return typeof told === 'number' && told >= 1 ? told : STILL_RUNNING_WAIT_SECONDS;
+  return typeof told === 'number' && told >= 1
+    ? Math.min(told, LONGEST_WAIT_SECONDS)
+    : STILL_RUNNING_WAIT_SECONDS;
 };
 
 const send = async (
