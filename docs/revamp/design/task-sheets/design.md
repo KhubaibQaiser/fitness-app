@@ -235,7 +235,7 @@ A well with the `pulse` icon, "Activity". The five stops (9.45) with the value a
 A well with the `target` icon, "Goal" and the required mark. The Goal part (9.42), in this order:
 
 1. **Goal choice**: Lose fat, Recomp, Maintain, Gain; 40 tall. A new goal has none chosen.
-2. **Target weight**, required, unit in the label row, 8 above. Under Maintain with none typed, the chip "Hold at {78 kg}" (intake 5.11) fills it.
+2. **Target weight**, required, unit in the label row, 8 above. Under Maintain with none typed, the chip "Hold at {78 kg}" (intake 5.11) fills it; it does not show for a weight under BMI 16.
 3. **Start weight**, a setting row 60 tall, 8 above, no top line: "Start weight" over "Latest reading, {28 Nov}" or "From intake"; the weight in 650 16/20; the text button "Change", which swaps the row for a required field. The figures follow the start weight.
 4. **"Pace"** label, then Gentle, Standard, Aggressive; 40 tall. Under Maintain none is pressed and the group is at .4.
 5. **Value line**, 14/20, 10 above: "Standard · 0.38 kg a week · 1,639 kcal a day"; Maintain, "Maintain · {n} kcal a day"; moved by the slider, "Custom · …". The weekly figure is in the coach's unit (the file keeps kg; 14.3).
@@ -259,7 +259,7 @@ They sit inside the Goal well, 8 under the helper and 8 apart. Each shows on its
 
 A save with no date of birth answers with the alert well "A goal needs a date of birth", "Add {first name}'s date of birth, then set the goal." A save the server refuses (`NUTRITION_REFUSAL`): "Calories cannot support the minimum macros", "The safe calorie target cannot fit minimum protein and fat. Choose a gentler pace.", and the button keeps "Save goal".
 
-**Low target weight (O594, O599, O636).** The rule, the rounding and the server's refusal are intake 5.10's. Under BMI 16 only the refusal under the field shows, not the banner. A goal already saved stays as it is; the rule applies when it is saved again, so a low target on file is refused then too, whatever else changed. If the server refuses the target (`TARGET_WEIGHT_TOO_LOW`): "The goal wasn't saved.", "The target weight is dangerously low for this height.", and the button keeps "Save goal".
+**Low target weight (O594, O599, O636).** The rule, the rounding and the server's refusal are intake 5.10's. Under BMI 16 only the refusal under the field shows, not the banner. A goal already saved stays as it is; the rule applies when it is saved again, so a low target on file is refused then too, whatever else changed. With nothing changed, Save closes the form as always (section 6). If the server refuses the target (`TARGET_WEIGHT_TOO_LOW`): "The goal wasn't saved.", "The target weight is dangerously low for this height.", and the button keeps "Save goal".
 
 ### 5.11 Dietary profile: the three wells
 
