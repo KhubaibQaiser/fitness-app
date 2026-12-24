@@ -663,40 +663,39 @@ describe('an account that lost its last membership, or was deleted', () => {
   const sessionsOf = (id: string) =>
     db.select().from(schema.sessions).where(eq(schema.sessions.userId, id));
 
-  const expectSignedOut = async (res: Response, id: string) => {
-    const cookies = res.headers.getSetCookie();
-    for (const name of ['gymos_access', 'gymos_refresh', SESSION_HINT_COOKIE]) {
-      expect(cookies.find((line) => line.startsWith(`${name}=`))).toMatch(/Max-Age=0/i);
-    }
+  const expectEnded = async (res: Response, id: string) => {
     await expectProblem(res, 401, 'AUTH_REQUIRED', 'Session expired. Please sign in again');
     const sessions = await sessionsOf(id);
     expect(sessions.length).toBeGreaterThan(0);
     expect(sessions.filter((row) => row.revokedAt === null)).toEqual([]);
   };
 
-  it.each(endings)('is signed out by its next request when %s', async (_, end) => {
+  it.each(endings)('ends its sessions, not the cookies, on a request when %s', async (_, end) => {
     const coach = await addCoach();
     const { accessToken } = (await (await signIn(coach.email)).json()) as Tokens;
     await signIn(coach.email);
     await end(coach.id);
-    await expectSignedOut(
-      await app.request('/v1/me', { headers: { authorization: `Bearer ${accessToken}` } }),
-      coach.id,
-    );
+    const res = await app.request('/v1/me', {
+      headers: { cookie: `gymos_access=${accessToken}` },
+    });
+    expect(res.headers.getSetCookie()).toEqual([]);
+    await expectEnded(res, coach.id);
   });
 
   it.each(endings)('is signed out by a refresh when %s', async (_, end) => {
     const coach = await addCoach();
     const { refreshToken } = (await (await signIn(coach.email)).json()) as Tokens;
     await end(coach.id);
-    await expectSignedOut(
-      await app.request('/v1/auth/refresh', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ refreshToken }),
-      }),
-      coach.id,
-    );
+    const res = await app.request('/v1/auth/refresh', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    });
+    const cookies = res.headers.getSetCookie();
+    for (const name of ['gymos_access', 'gymos_refresh', SESSION_HINT_COOKIE]) {
+      expect(cookies.find((line) => line.startsWith(`${name}=`))).toMatch(/Max-Age=0/i);
+    }
+    await expectEnded(res, coach.id);
   });
 
   it.each(endings)('cannot sign in, and gets no session, when %s', async (_, end) => {

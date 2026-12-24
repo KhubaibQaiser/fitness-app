@@ -126,7 +126,7 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
   app.onError(async (error, c) => {
     if (error instanceof NoLiveAccountError) {
       await revokeAllSessionsForUser(db, error.userId);
-      clearAuthCookies(c);
+      if (c.req.path === '/v1/auth/refresh') clearAuthCookies(c);
       return problemResponse(c, 401, 'AUTH_REQUIRED', 'Session expired. Please sign in again');
     }
     if (error instanceof ProblemError) {
