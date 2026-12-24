@@ -634,6 +634,52 @@ describe('evaluateProgress — too early to tell', () => {
       },
     );
 
+    it('leaves out a rating given one day after the calories and the weigh-ins began', () => {
+      const verdict = evaluateProgress(
+        baseInput({
+          goal: slowLoss,
+          weighIns: [{ t: since(29), weightKg: 80 }, ...weeklyWeights(80, 80.2, 80, 80.1, 80.15)],
+          adherenceRatings: rated(4, 4, 4, 4, 1),
+          kcalUnchangedSince: since(29),
+        }),
+      );
+      expect(verdict.progress.change?.weighIns).toBe(6);
+      expect(verdict.reasonData).toMatchObject([{ code: 'PLATEAU', meanAdherence: 4 }]);
+    });
+
+    it('leaves out a rating one day after the first weigh-in without a calorie change', () => {
+      const verdict = evaluateProgress(
+        baseInput({
+          goal: goal('LOSE', -0.5),
+          weighIns: daily(80, 0, 29),
+          adherenceRatings: rated(4, 4, 4, 1, 1),
+        }),
+      );
+      expect(verdict.reasonData).toMatchObject([{ code: 'PLATEAU', meanAdherence: 4 }]);
+    });
+
+    it.each([
+      ['counts a rating exactly 3.5 days', 0, 3],
+      ['leaves out a rating a minute less than 3.5 days', 1, 4],
+    ])('%s after the first weigh-in', (_, minutes, meanAdherence) => {
+      const verdict = evaluateProgress(
+        baseInput({
+          goal: goal('LOSE', -0.5),
+          weighIns: weekly(80, 0, 4),
+          adherenceRatings: [
+            { t: NOW, rating: 4 },
+            { t: since(7), rating: 4 },
+            { t: since(17.5) - (minutes * DAY) / 1440, rating: 1 },
+          ],
+        }),
+      );
+      expect(verdict).toMatchObject(
+        meanAdherence === 3
+          ? { type: 'ADHERENCE_FOCUS', meanAdherence }
+          : { reasonData: [{ code: 'PLATEAU', meanAdherence }] },
+      );
+    });
+
     it.each([
       ['one rating', 2, { type: 'ADHERENCE_FOCUS', meanAdherence: 2 }],
       ['no rating', undefined, { type: 'ADJUST_TARGETS' }],
@@ -887,7 +933,7 @@ const REASON_CASES: {
     input: baseInput({ weighIns: daily(80, -0.1, 3) }),
     before: {
       type: 'INSUFFICIENT_DATA',
-      confidence: 0.42,
+      confidence: 0.33,
       reasons: ['need ≥4 weigh-ins over ≥20 days; have 3 over 2'],
     },
     reasonData: [

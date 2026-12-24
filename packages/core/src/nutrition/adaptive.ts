@@ -22,6 +22,7 @@ export const ADAPTIVE = {
   paceMinWeighIns: 3,
   paceMinSpanDays: 13,
   changeMinSpanDays: 1,
+  ratingMinDaysAfterFirstWeighIn: 3.5,
   dailySwingFractionOfBw: 0.005,
   nextDaySwingCorrelation: 0.4,
   rangeZ: 1.64,
@@ -351,7 +352,10 @@ const lookBackFrom = (input: AdaptiveInput, start: number): LookBack => {
     weighIns,
     adherenceRatings: input.adherenceRatings
       .filter(
-        (r) => inWindow(r) && (firstWeighIn === undefined || r.t - firstWeighIn.t >= MS_PER_DAY),
+        (r) =>
+          inWindow(r) &&
+          (firstWeighIn === undefined ||
+            r.t - firstWeighIn.t >= ADAPTIVE.ratingMinDaysAfterFirstWeighIn * MS_PER_DAY),
       )
       .map((r) => r.rating),
   };

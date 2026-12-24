@@ -152,7 +152,7 @@ describe('How targets work', () => {
     });
     expect(progress.pace?.kgPerWeek).toBe(-0.82);
     expect(words('safety')).toContain(
-      `Weekly check-ins draw a straight line through the last ${ADAPTIVE.windowDays / 7} weeks of weigh-ins and compare it with the expected rate.`,
+      `Weekly check-ins draw a straight line through the last ${ADAPTIVE.windowDays / 7} to ${ADAPTIVE.longWindowDays / 7} weeks of weigh-ins and compare it with the expected rate.`,
     );
   });
 
