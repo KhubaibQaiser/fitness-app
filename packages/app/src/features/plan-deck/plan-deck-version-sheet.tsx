@@ -27,15 +27,17 @@ export const PlanDeckVersionSheet = ({ v }: { v: PlanDeckVersionModel }) => {
       <View className="gd-pls">
         <View className="sh-b ver">
           <p className="sh-h">{`Weight, ${s.unit}`}</p>
-          <GdWeighInChart
-            weighIns={s.chart.weighIns}
-            kind="ink"
-            plotHeight={PLOT_HEIGHT}
-            drawn={v.open}
-            latest={false}
-            model={s.chart.model}
-            caption={null}
-          />
+          <View className="plot">
+            <GdWeighInChart
+              weighIns={s.chart.weighIns}
+              kind="ink"
+              plotHeight={PLOT_HEIGHT}
+              drawn={v.open}
+              latest={false}
+              model={s.chart.model}
+              caption={null}
+            />
+          </View>
           {s.chart.legend === null ? null : (
             <View className="lg">
               <span>

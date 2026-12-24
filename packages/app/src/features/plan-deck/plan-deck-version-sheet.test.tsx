@@ -54,7 +54,9 @@ const draw = (shown: Partial<Shown> = {}, over: Partial<PlanDeckVersionModel> = 
 it('shows the title, the plot, the legend, the rows, the bars and the foods', () => {
   const h = draw();
   expect(h).toContain('<h2>Version 3<i class="chip"><i></i>Live</i></h2>');
-  expect(h).toContain('Weight, kg</p><figure data-plot="140"></figure>');
+  expect(h).toContain(
+    'Weight, kg</p><section class="plot"><figure data-plot="140"></figure></section>',
+  );
   expect(h).toContain('84.9 to 83.4 kg</span><span><i class="l2"></i>the goal&#x27;s pace</span>');
   expect(h).toContain('<li><span>Warning</span><b class="flg">Rapid weight loss</b></li>');
   expect(h).toContain('role="img" aria-label="Adherence by check-in: 3, 2 out of 5"');

@@ -130,9 +130,9 @@ export const planDeckWebCss = (): string => {
     `${T} .vr{display:flex;flex-direction:column;justify-content:center;padding:10px 0;min-height:60px;font:400 14px/20px var(--f-ui);}` +
     `${T} .vr b{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:500;}${T} .vr span{color:var(--gd-ink2);}` +
     `${T} button.vr{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-content:center;align-items:center;text-align:start;border-radius:10px;}${T} button.vr:focus-visible{outline-offset:2px;}` +
-    `${T} button.vr>span{grid-column:1;}${T} button.vr>svg{grid-column:2;grid-row:1/span 2;color:var(--gd-ink2);}` +
+    `${T} button.vr>span{grid-column:1;}${T} button.vr>[aria-hidden]{grid-column:2;grid-row:1/span 2;color:var(--gd-ink2);}` +
     `@media (hover:hover){${T} button.vr:hover b{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--gd-rule);}}` +
-    `${T} .ver .sh-h{margin-top:20px;}${T} .ver>.sh-h:first-child{margin-top:0;}${T} .ver .kv{margin-top:12px;}${T} .ver .ate{margin-top:0;}${T} .ver .kv .flg{color:var(--gd-flag);}` +
+    `${T} .ver>*{flex:none;}${T} .ver .sh-h{margin-top:20px;}${T} .ver>.sh-h:first-child{margin-top:0;}${T} .ver .kv{margin-top:12px;}${T} .ver .ate{margin-top:0;}${T} .ver .kv .flg{color:var(--gd-flag);}` +
     `${T} .ate li{align-items:flex-start;}${T} .ate b>span{display:block;}${T} .ver .skel{margin-top:8px;}${T} .ver .skel i{height:36px;}${T} .ver .skel i+i{margin-top:8px;}` +
     `${T} .lg{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);}${T} .lg span{display:flex;flex-direction:row;align-items:center;gap:6px;}` +
     `${T} .lg i{width:18px;height:0;border-top:1.75px solid var(--gd-ink);}${T} .lg .l2{border-top:1.25px dashed var(--gd-ink2);}` +
