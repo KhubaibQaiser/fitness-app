@@ -12,6 +12,7 @@ import { issueAccessToken } from './auth/jwt';
 import { createAuthMiddleware, PUBLIC_PATHS } from './auth/middleware';
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
+import { errorForLog } from './error-log';
 import { type AppContext, type GymosVars } from './http';
 import { refuseNullCharacters } from './null-characters';
 import { ProblemError, problemResponse, validationProblem } from './problems';
@@ -28,6 +29,7 @@ import { registerCronRoutes } from './routes/cron';
 import { registerIntakeDraftRoutes } from './routes/intake-drafts';
 import { meResponse, registerMeRoutes } from './routes/me';
 import { registerNotificationRoutes } from './routes/notifications';
+import { registerPasswordRoutes } from './routes/password';
 import { registerPlanRoutes } from './routes/plans';
 import { registerProgressRoutes } from './routes/progress';
 import { registerTodayRoutes } from './routes/today';
@@ -129,7 +131,7 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     if (error instanceof HTTPException && error.status === 415) {
       return problemResponse(c, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Send the request body as JSON');
     }
-    console.error(`[${c.get('requestId')}]`, error);
+    console.error(`[${c.get('requestId')}]`, errorForLog(error));
     return problemResponse(c, 500, 'INTERNAL', 'Something went wrong on our side');
   });
 
@@ -216,6 +218,8 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
   app.use('/v1/*', createAuthMiddleware(db, env));
 
   app.use('/v1/*', refuseNullCharacters);
+
+  registerPasswordRoutes(app, bind);
 
   app.use('/v1/*', async (c: AppContext, next) => {
     if (c.req.method !== 'POST' && c.req.method !== 'PUT') return next();

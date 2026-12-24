@@ -2,7 +2,6 @@ import { getCookie } from 'hono/cookie';
 import { type Db } from '@gymos/db';
 import { isSessionActive, resolvePrincipal } from '@gymos/modules/identity';
 import { type AppDeps } from '../app-deps';
-import { clearAuthCookies } from '../auth-cookies';
 import { type AppContext } from '../http';
 import { problemResponse } from '../problems';
 import { ACCESS_COOKIE_NAME } from './constants';
@@ -23,7 +22,7 @@ export const PUBLIC_PATHS = new Set([
 
 /**
  * The `/v1/*` auth gate, in this order: access token (Bearer first, then the cookie), JWT check,
- * live-session check (clears the auth cookies when the session is gone), `Sec-Fetch-Site` check on
+ * live-session check, `Sec-Fetch-Site` check on
  * every method but GET, then the principal on the context.
  */
 export const createAuthMiddleware =
@@ -53,7 +52,6 @@ export const createAuthMiddleware =
       userId: claims.sub,
     });
     if (!sessionLive) {
-      clearAuthCookies(c);
       return problemResponse(c, 401, 'AUTH_REQUIRED', 'Session expired. Please sign in again');
     }
 
@@ -66,5 +64,6 @@ export const createAuthMiddleware =
 
     const principal = await resolvePrincipal(db, claims.sub);
     c.set('principal', principal);
+    c.set('sessionId', claims.sid);
     return next();
   };

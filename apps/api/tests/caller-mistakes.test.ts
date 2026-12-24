@@ -186,6 +186,18 @@ describe('a null character', () => {
     },
   );
 
+  it('is refused on the password change route', async () => {
+    const problem = await expectProblem(
+      await send('POST', '/v1/auth/password/change', {
+        headers: JSON_TYPE,
+        body: JSON.stringify({ currentPassword: 'old\u0000', newPassword: 'a-new-long-password' }),
+      }),
+      422,
+      'VALIDATION_FAILED',
+    );
+    expect(problem.errors).toEqual([expect.objectContaining({ pointer: '#/currentPassword' })]);
+  });
+
   it('is refused before sign-in too', async () => {
     await expectProblem(
       await app.request('/v1/auth/signup/coach/start', {
