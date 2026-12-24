@@ -1,9 +1,9 @@
 import { eq, type SQL } from 'drizzle-orm';
 import { DateTime, type DurationLike } from 'luxon';
-import { isoDate, schema as s, type Db, type DbOrTx } from '@gymos/db';
+import { iso, isoDate, schema as s, type Db, type DbOrTx } from '@gymos/db';
 import { outletToday } from './outlet-day';
 
-const todayAt = async (db: DbOrTx, outlet: SQL): Promise<string> => {
+const zoneAt = async (db: DbOrTx, outlet: SQL): Promise<string> => {
   const [row] = await db
     .select({ timezone: s.outlets.timezone })
     .from(s.outlets)
@@ -11,8 +11,11 @@ const todayAt = async (db: DbOrTx, outlet: SQL): Promise<string> => {
     .where(outlet)
     .limit(1);
   if (!row) throw new Error('outlet not found');
-  return outletToday(DateTime.utc())(row.timezone);
+  return row.timezone;
 };
+
+const todayAt = async (db: DbOrTx, outlet: SQL): Promise<string> =>
+  outletToday(DateTime.utc())(await zoneAt(db, outlet));
 
 export const todayAtOutlet = (db: DbOrTx, outletId: string): Promise<string> =>
   todayAt(db, eq(s.outlets.id, outletId));
@@ -20,11 +23,25 @@ export const todayAtOutlet = (db: DbOrTx, outletId: string): Promise<string> =>
 export const todayForClient = (db: Db, clientId: string): Promise<string> =>
   todayAt(db, eq(s.clients.id, clientId));
 
+export const measuredAtForClient = async (
+  db: Db,
+  clientId: string,
+  recordedOn: string,
+): Promise<string> => {
+  const zone = await zoneAt(db, eq(s.clients.id, clientId));
+  const now = DateTime.utc();
+  if (recordedOn === outletToday(now)(zone)) return iso(now);
+  return iso(DateTime.fromISO(recordedOn, { zone }).set({ hour: 12 }).toUTC());
+};
+
 export const isBirthDateInRange = (dob: string, today: string): boolean =>
   dob <= today && dob >= isoDate(DateTime.fromISO(today).minus({ years: 120 }));
 
 export const isTargetDateInRange = (targetDate: string, today: string): boolean =>
   targetDate > today && targetDate <= isoDate(DateTime.fromISO(today).plus({ years: 5 }));
+
+export const isMeasuredOnInRange = (recordedOn: string, today: string): boolean =>
+  recordedOn <= today && recordedOn >= isoDate(DateTime.fromISO(today).minus({ years: 10 }));
 
 const isBetween = (instant: string, back: DurationLike, ahead: DurationLike): boolean => {
   const at = DateTime.fromISO(instant);

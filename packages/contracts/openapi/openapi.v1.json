@@ -4175,6 +4175,11 @@
                   "notes": {
                     "type": "string",
                     "maxLength": 2000
+                  },
+                  "recordedOn": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "The day of the reading at the client's outlet, today or earlier. Send it instead of recordedAt when only the day is known."
                   }
                 }
               }

@@ -292,10 +292,22 @@ export const recordVitalsBody = z.object({
   notes: z.string().max(2000).optional(),
 });
 
-export const newVitalsBody = recordVitalsBody.refine(
-  ({ recordedAt: _, ...readings }) => Object.values(readings).some((value) => value !== undefined),
-  'Enter at least one reading or a note',
-);
+export const newVitalsBody = recordVitalsBody
+  .extend({
+    recordedOn: z.iso.date().optional().openapi({
+      description:
+        "The day of the reading at the client's outlet, today or earlier. Send it instead of recordedAt when only the day is known.",
+    }),
+  })
+  .refine(
+    ({ recordedAt: _at, recordedOn: _on, ...readings }) =>
+      Object.values(readings).some((value) => value !== undefined),
+    'Enter at least one reading or a note',
+  )
+  .refine(({ recordedAt, recordedOn }) => recordedAt === undefined || recordedOn === undefined, {
+    path: ['recordedOn'],
+    error: 'Send recordedOn or recordedAt, not both',
+  });
 
 export const previewDietaryBody = z.object({
   restrictions: z.array(restrictionSchema).max(50),
