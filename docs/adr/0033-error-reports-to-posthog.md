@@ -12,12 +12,15 @@ leave GymOS.
 
 1. The API sends server errors to PostHog Cloud EU, on the free plan. The web app follows in a later
    change. The owner is told by email, checked hourly.
-2. An event is built from a short list of fields. Error messages, addresses, request data, IP
-   addresses and query text are never sent, and the code puts no id of a client or coach into a
-   report. One shared function (`cleanException` in `@gymos/core`) does this, and tests check the
-   bytes that leave. A request id is sent only when the API made it. Codes, database names and error
-   names come from the code and the database, not from personal data; the check limits their shape,
-   not their meaning.
+2. An event is built from a short list of fields. Error messages, web addresses, request data and
+   query text are never sent, and the code puts no id of a client or coach into a report. One shared
+   function (`cleanException` in `@gymos/core`) does this, and tests check the bytes that leave. A
+   request id is sent only when the API made it. Codes, database names and error names come from the
+   code and the database, not from personal data; the check limits their shape, not their meaning.
+   The API sends no coach's or client's IP address. A web report goes from the browser, so PostHog's
+   server receives the coach's IP address with it; "Discard client IP data" must be on and the GeoIP
+   step off before the web token is set, so the address is not stored with the report
+   ([PostHog](https://posthog.com/docs/privacy/data-collection#ip-data-capture)).
 3. One reporting function calls a list of targets: the log line first, then PostHog. Another target is
    one more entry.
 4. The API sends after it has answered (`waitUntil` from `@vercel/functions`), with a time limit and
