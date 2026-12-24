@@ -9,10 +9,6 @@ import { GdSheet } from '../../glass-deck/gd-sheet';
 import { IntakeIcon } from './intake-icon';
 import { useIntakeFoodSheet } from './use-intake-food-sheet';
 
-/**
- * The food search sheet (design 5.22, O444): the shipped food search (`GET /v1/foods`, as `PlanFoodPicker`), each
- * row a toggle that adds or removes the food at once; the sheet stays open until Done, Escape or the scrim.
- */
 export const IntakeFoodSheet = ({
   open,
   chosen,

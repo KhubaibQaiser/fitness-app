@@ -1,26 +1,22 @@
 import { calorieFloor } from '@gymos/core/nutrition';
 import { formatWeight, type UnitPrefs } from '@gymos/core/units';
 import { ACTIVITY_LEVELS } from '../../lib/activity-levels';
-import { formatDateWithYear } from '../../lib/format/dates';
+import { calendarDateOf, formatDateWithYear } from '../../lib/format/dates';
 import { formatWeeklyChange } from '../../lib/format/pace';
 import { formatBodyWeight, formatHeight } from '../../lib/format/units';
 import { GOAL_PRESET_OPTIONS } from '../../lib/goal-options';
-import { formatGoalEta } from '../../lib/goal-preview';
+import { ageYearsFromDob, formatGoalEta } from '../../lib/goal-preview';
+import { intakeBody, intakeTargetKg } from './intake-numbers';
 import type { IntakeCalc } from './intake-preview';
 import type { IntakeStep, IntakeValues } from './intake-values';
 
 export type WorkingLine = {
-  /** The step that sets it: the line is a way back there once that step was reached (5.5, O441). */
   step: IntakeStep;
   name: string;
   small: string;
-  /** Null: no figure yet, drawn as an en dash. */
   figure: string | null;
-  /** Lines 3 and 5 (the stronger rule above). */
   total: boolean;
-  /** The current total, at weight 650. */
   current: boolean;
-  /** A target under the safe minimum: the figure in `flag`. */
   low: boolean;
 };
 
@@ -33,12 +29,47 @@ const kcal = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
 const oneDecimal = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 1 });
 const MINUS = '−';
 const NOT_COMPUTED = 'Not computed';
+export const NOT_TOWARD_TARGET = 'This pace does not move toward the target weight.';
+const UNDER_ONE = 'No figure under 1 year of age';
+const ACTIVITY_NEEDS = 'Needs an activity level';
+
+const isUnderOne = (v: IntakeValues, today: Date | null): boolean =>
+  today !== null && calendarDateOf(v.dob.trim()) !== null && ageYearsFromDob(v.dob, today) === null;
+
+const missingBody = (v: IntakeValues, prefs: UnitPrefs): string[] => {
+  const { heightCm, weightKg } = intakeBody(v, prefs);
+  return [
+    v.sex === null ? 'sex' : '',
+    calendarDateOf(v.dob.trim()) === null ? 'date of birth' : '',
+    heightCm === null ? 'height' : '',
+    weightKg === null ? 'weight' : '',
+  ].filter((name) => name !== '');
+};
+
+const listed = (names: readonly string[]): string =>
+  [names.slice(0, -1).join(', '), ...names.slice(-1)].filter((part) => part !== '').join(' and ');
+
+export const paceHint = (
+  v: IntakeValues,
+  calc: IntakeCalc | null,
+  prefs: UnitPrefs,
+  today: Date | null,
+): string => {
+  if (calc !== null) return 'Choose a goal to set its pace.';
+  if (isUnderOne(v, today)) return UNDER_ONE;
+  const missing = [...missingBody(v, prefs), ...(v.activity === null ? ['activity'] : [])];
+  return `Enter ${listed(missing)} to set a calorie target.`;
+};
+
+const bodyNeeds = (v: IntakeValues, prefs: UnitPrefs): string => {
+  const missing = missingBody(v, prefs);
+  return missing.length === 0 ? ACTIVITY_NEEDS : `Needs ${listed(missing)}`;
+};
 
 const kcalText = (n: number) => `${kcal.format(n)} kcal`;
 const signedKcal = (n: number) =>
   n === 0 ? '0 kcal' : `${n < 0 ? MINUS : '+'}${kcal.format(Math.abs(n))} kcal`;
 
-/** "0.37 kg a week" from the shipped "−0.37 kg/wk"; "No change a week" for none (5.5, 5.21). */
 export const weeklyWords = (kgPerWeek: number, unit: UnitPrefs['weight']): string => {
   const shown = formatWeeklyChange(kgPerWeek, unit);
   return shown.startsWith('0')
@@ -62,40 +93,44 @@ const line = (
   low: look.low === true,
 });
 
-/**
- * The working (design 5.5): the headline and the seven lines, worded from the shipped preview's figures. The device
- * only takes differences of those figures and turns weights into the coach's unit. When the shipped code refuses
- * the calculation no target, protein or date is shown from the fallback figures the preview still carries.
- */
 export const buildWorking = (
   v: IntakeValues,
   calc: IntakeCalc | null,
   prefs: UnitPrefs,
+  today: Date | null,
 ): WorkingView => {
   const level = ACTIVITY_LEVELS.find((a) => a.value === v.activity);
   const goal = GOAL_PRESET_OPTIONS.find((g) => g.value === v.goal);
-  const activitySmall =
-    level === undefined ? 'Needs an activity level' : `${level.label}: × ${level.value}`;
+  const activitySmall = level === undefined ? ACTIVITY_NEEDS : `${level.label}: × ${level.value}`;
   const goalName = goal?.label ?? 'Goal and pace';
-  const dateWait =
-    v.goal === 'MAINTAIN' ? 'Maintain has no date' : 'Needs a goal and a target weight';
+  const dateWait = (given: string) => {
+    if (v.goal === 'MAINTAIN') return 'Maintain has no date';
+    const hasTarget = intakeTargetKg(v, prefs) !== null;
+    if (v.goal === null) return hasTarget ? 'Needs a goal' : 'Needs a goal and a target weight';
+    return hasTarget ? given : 'Needs a target weight';
+  };
   if (calc === null) {
+    const isTooYoung = isUnderOne(v, today);
+    const needs = isTooYoung ? UNDER_ONE : bodyNeeds(v, prefs);
     return {
-      headline: { label: null, figure: null, line: 'The working fills in as the answers arrive.' },
+      headline: {
+        label: null,
+        figure: null,
+        line: isTooYoung ? `${UNDER_ONE}.` : 'The working fills in as the answers arrive.',
+      },
       lines: [
-        line(1, 'At rest', 'Needs sex, date of birth, height and weight', null),
+        line(1, 'At rest', needs, null),
         line(2, 'Activity', activitySmall, null),
         line(2, 'To hold this weight', 'What the body burns in a day', null, { total: true }),
-        line(3, goalName, 'Needs a goal', null),
+        line(3, goalName, v.goal === null ? 'Needs a goal' : 'Needs the figures above', null),
         line(3, 'Daily target', 'What to eat in a day', null, { total: true }),
         line(3, 'Protein', 'Set by the goal and the weight', null),
-        line(3, 'Goal date', dateWait, null),
+        line(3, 'Goal date', dateWait(needs), null),
       ],
     };
   }
   const p = calc.preview;
   const issue = p.safetyIssue;
-  // A target only with its protein: without one (only when refused today) the working holds the TDEE.
   const protein = issue === null ? p.proteinG : null;
   const pace = calc.pace;
   const weightText = formatBodyWeight(calc.weightKg, prefs.weight);
@@ -132,12 +167,12 @@ export const buildWorking = (
         line(3, goalName, why ?? 'Needs a goal', null),
         line(3, 'Daily target', why ?? 'What to eat in a day', null, { total: true }),
         line(3, 'Protein', why ?? 'Set by the goal and the weight', null),
-        line(3, 'Goal date', why ?? dateWait, null),
+        line(3, 'Goal date', why ?? dateWait(NOT_TOWARD_TARGET), null),
       ],
     };
   }
   const target = calc.targetKg;
-  const dated = p.estimatedTargetDate !== null && target !== null ? p.estimatedTargetDate : null;
+  const dated = calc.goalDate;
   const moveKg = target === null ? 0 : target - calc.weightKg;
   const floor = v.sex === null ? null : calorieFloor(v.sex);
   return {
@@ -177,7 +212,7 @@ export const buildWorking = (
         3,
         'Goal date',
         dated === null
-          ? dateWait
+          ? dateWait(NOT_TOWARD_TARGET)
           : `${oneDecimal.format(formatWeight(Math.abs(moveKg), prefs.weight).value)} ${prefs.weight} ${
               moveKg < 0 ? 'to lose' : 'to gain'
             }, ${formatGoalEta(p.etaWeeks).toLowerCase()}`,

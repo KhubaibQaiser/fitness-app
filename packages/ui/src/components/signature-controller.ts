@@ -4,6 +4,7 @@ import {
   EXPORT_PAPER,
   hasInk,
   type Point,
+  type SignatureLook,
   type Stroke,
 } from './signature-strokes';
 
@@ -39,8 +40,10 @@ export const createSignatureController = (env: {
   ratio: () => number;
   onChange: (pngBase64: string | null) => void;
   onSigned: (signed: boolean) => void;
+  strokes?: Stroke[] | undefined;
+  look?: SignatureLook | undefined;
 }) => {
-  let strokes: Stroke[] = [];
+  const strokes = env.strokes ?? [];
   let drawing = false;
 
   const paint = () => {
@@ -52,7 +55,7 @@ export const createSignatureController = (env: {
     canvas.height = Math.floor(canvas.clientHeight * ratio);
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
-    drawStrokes(ctx, strokes, env.ink(canvas));
+    drawStrokes(ctx, strokes, env.ink(canvas), env.look);
   };
 
   const exportPng = (canvas: CanvasLike): string => {
@@ -88,7 +91,7 @@ export const createSignatureController = (env: {
     },
     clear: () => {
       if (!hasInk(strokes)) return;
-      strokes = [];
+      strokes.length = 0;
       paint();
       env.onSigned(false);
       env.onChange(null);
