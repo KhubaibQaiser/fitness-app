@@ -325,7 +325,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       operationId: 'regenerateMeal',
       request: {
         params: dto.regenerateMealParam,
-        body: { ...json(dto.regenerateMealBody), required: false },
+        body: { ...json(dto.regenerateMealBody), required: true },
       },
       responses: {
         200: { description: 'Plan with the regenerated meal', ...json(dto.anyObject) },
