@@ -328,10 +328,10 @@ describe('fullViewport (a Glass Deck screen owns the viewport, ruling O210)', ()
   });
   it('a route that opts in owns it; one that does not, or an unknown path, does not', () => {
     const today = ROUTE_MAP.find((e) => e.pattern === '/');
-    const editor = ROUTE_MAP.find((e) => e.pattern === '/tools/targets');
-    if (today === undefined || editor === undefined) throw new Error('no routes');
+    const redirect = ROUTE_MAP.find((e) => e.pattern === '/settings/nutrition');
+    if (today === undefined || redirect === undefined) throw new Error('no routes');
     expect(ownsViewport(today)).toBe(true);
-    expect(ownsViewport(editor)).toBe(false);
+    expect(ownsViewport(redirect)).toBe(false);
     expect(ownsViewport(undefined)).toBe(false);
   });
 });
