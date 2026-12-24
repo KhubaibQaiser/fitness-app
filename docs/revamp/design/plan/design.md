@@ -179,6 +179,7 @@ All text-inset (40 on the phone, 280 at 1440).
    - a draft: "The client cannot see this version until you publish.";
    - a draft from a check-in: "{120} kcal a day less than version {n−1}. The same meals with {5} portions resized and {1} food removed, marked below. Version {n−1} stays live until you publish." (the sentence for more energy is not drawn, open point 3);
    - needs review, in `over` weight 500 with a 16 px `alert` (stroke 2.2, 4 down), gap 8: "The dietary profile changed: {peanut} was added as a severe allergy. The plan is blocked until you review it.";
+   - after a refused publish, while another version shows: that version's own sentence, then "Version {42} wasn't published. It is still saved as a draft." (O580); announced; gone once the coach opens that draft or publishes something, or when the draft no longer exists;
    - live: no line.
    - v5 (O415, approved O416): no caption; the dates move as 17.3 says.
 7. Actions (`.pl-a`), 16 below, flex, gap 8; buttons 46 tall, radius 14, 15 px (56, 16, 16 px from 1024, each at most 280 wide):
@@ -232,7 +233,7 @@ Shared 9.25, three rows: "Rename the plan" (`edit`); "New meals for the whole dr
 
 ### 5.8 The option sheet
 
-Shared 9.6's sheet. On desktop the file draws it 400 wide (shared 9.6 says 372; both values, shared open point 56), padding 32, full height, its buttons pinned to the bottom (`.row2.end{margin-top: auto; padding-top: 24px}`).
+Shared 9.6's sheet. On desktop it is 372 wide, as shared 9.6 says (O581: "Keep 372"); the file draws 400, so its measured widths below don't apply. Padding 32, full height, its buttons pinned to the bottom (`.row2.end{margin-top: auto; padding-top: 24px}`).
 
 - Title "{Breakfast}, option {A}" (24/28 display 650). Hint (14/20 `ink-2`): "This meal should come to about {640} kcal, give or take {5}%." On a live plan it adds " A live plan cannot be edited. Start a new draft to change it."
 - Body (scrolls), one row per food (`.it li`): a two-column grid, gap `4px 12px`, padding `10px 0`, a `rule` line above every row but the first. Name (15/20 500, first letter capital, wrapping to a second line when it is long, `text-wrap: pretty`, no ellipsis; O401) and its energy, right-aligned, 14/20 500 tabular, "{144} kcal".

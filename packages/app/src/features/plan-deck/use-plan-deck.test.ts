@@ -763,6 +763,23 @@ describe('usePlanDeck: publishing the older of two drafts (O508)', () => {
     show();
     expect(m.planFor).toHaveBeenLastCalledWith('p3');
   });
+  it('after a refusal, the live plan the page moves to also says what happened to the draft (O580)', () => {
+    publishP1();
+    const { onError } = m.publish.mock.calls.at(-1)?.[1] as Callbacks;
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    onError(new ApiError(422, 'FOOD_RULE_CONFLICT', 'x'));
+    plans(['p2', 'NEEDS_REVIEW'], ['p1', 'DRAFT']);
+    m.plan = q({
+      ...filled,
+      plan: { ...filled.plan, id: 'p2', version: 2, status: 'NEEDS_REVIEW' },
+    });
+    m.drift = q({ ...freshDrift, planId: 'p2' });
+    show();
+    expect(show().view?.line).toEqual({
+      warn: true,
+      text: "The dietary profile changed. The plan is blocked until you review it. Version 1 wasn't published. It is still saved as a draft.",
+    });
+  });
   it('coming back to the page shows the newer draft (662-B1): Next hides a page, it does not remove it', () => {
     publishP1();
     plans(['p2', 'DRAFT'], ['p1', 'PUBLISHED']);

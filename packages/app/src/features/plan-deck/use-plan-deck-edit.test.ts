@@ -6,7 +6,7 @@ import {
   type PlanOp,
   type PortionUnit,
 } from '@gymos/contracts';
-import { commit, render, resetRuntime } from '../../glass-deck/fake-react-test-runtime';
+import { commit, render, resetRuntime, unmount } from '../../glass-deck/fake-react-test-runtime';
 import type { PlanDeckMeal, PlanDeckSheet } from './plan-deck-view';
 
 type Sent = { planId: string; ops: PlanOp[]; ok: () => void; fail: (cause: unknown) => void };
@@ -490,6 +490,42 @@ describe('a new meal for the option (5.8)', () => {
     );
     hook().closed();
     expect(hook().renew).toBeNull();
+  });
+  it('a failure stays with its own plan: a newer draft never shows it (662-1)', async () => {
+    const meal = { name: 'Lunch', options: [{ key: '1.2', letter: 'B', sheet }], add: null };
+    const failedIn = () => hook().failedIn(meal as unknown as PlanDeckMeal);
+    hook().newMeal();
+    planId = 'p2';
+    hook();
+    renewed().fail(refusal('SOLVER_FAILED'));
+    await settled();
+    expect(hook().renew).toBeNull();
+    expect(failedIn()).toBeNull();
+    expect(reopen).not.toHaveBeenCalled();
+    planId = 'p1';
+    expect(hook().renew?.error).toContain('Nothing was changed.');
+    expect(failedIn()).toContain('Nothing was changed.');
+  });
+  it('a failed food stays with its own plan too', async () => {
+    hook().choose(chicken);
+    planId = 'p2';
+    sent(0).fail(refusal('RATE_LIMITED'));
+    await settled();
+    expect(hook().adding).toBeNull();
+    planId = 'p1';
+    expect(hook().adding?.error).toEqual(expect.any(String));
+  });
+  it('a failure after the page was left opens no sheet, also when the coach is back (662-1)', async () => {
+    hook().newMeal();
+    unmount();
+    hook();
+    renewed().fail(refusal('SOLVER_FAILED'));
+    await settled();
+    expect(reopen).not.toHaveBeenCalled();
+    hook().newMeal();
+    renewed().fail(refusal('SOLVER_FAILED'));
+    await settled();
+    expect(reopen).toHaveBeenCalledExactlyOnceWith('1.2');
   });
   it('with no clear answer it never says nothing changed, and reads the plan again', async () => {
     hook().newMeal();

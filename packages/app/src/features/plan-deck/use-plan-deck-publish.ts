@@ -27,6 +27,7 @@ export const usePlanDeckPublish = ({
   notify,
   reload,
   landed,
+  refused,
   sending: onSend,
 }: {
   clientId: string;
@@ -43,6 +44,7 @@ export const usePlanDeckPublish = ({
   notify: (text: string) => void;
   reload: () => void;
   landed: () => void;
+  refused: (planId: string) => void;
   sending: (planId: string) => void;
 }) => {
   const publish = usePublishPlan(clientId);
@@ -152,6 +154,7 @@ export const usePlanDeckPublish = ({
             sending.current = false;
             lost.current = unanswered(cause) ? { id: planId, words: review.published } : null;
             console.error('[plan.publish] failed', { clientId, planId, cause });
+            if (!unanswered(cause)) refused(planId);
             const failure = publishFailure(cause);
             if (failure.kind === 'moved') {
               moved();
