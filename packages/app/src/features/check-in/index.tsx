@@ -22,10 +22,12 @@ import {
   YStack,
 } from '@gymos/ui';
 import { useApplyAdjustment, useCompleteCheckIn } from '../../api';
+import { ALREADY_COMPLETED, isAlreadyCompleted } from '../check-in-deck/check-in-outcomes';
 import { AppScreen } from '../shell/app-screen';
 import { useAppRouter } from '../shell/use-app-router';
 import { adherenceBarTone, adherencePctToRating } from './adherence';
 import { useCheckInDone } from './use-check-in-done';
+import { useCheckInTarget } from './use-check-in-target';
 import { VERDICT_COPY } from './verdict-copy';
 
 const VERDICT_ICON_BG = {
@@ -59,6 +61,10 @@ export const CheckInScreen = ({ clientId }: { clientId: string }) => {
   const [weight, setWeight] = useState('');
   const [adherencePct, setAdherencePct] = useState('');
   const [notes, setNotes] = useState('');
+  const target = useCheckInTarget(
+    clientId,
+    [weight, adherencePct, notes].some((t) => t !== ''),
+  );
   const [weightError, setWeightError] = useState<string | null>(null);
   const [result, setResult] = useState<{ checkInId: string; verdict: Verdict } | null>(null);
 
@@ -71,17 +77,22 @@ export const CheckInScreen = ({ clientId }: { clientId: string }) => {
       return;
     }
     setWeightError(null);
-    if (complete.isPending) return;
+    if (complete.isPending || !target.ready) return;
+    const checkInId = target.due?.id;
     const hasPct = adherencePct.trim() !== '' && Number.isFinite(Number(adherencePct));
     complete.mutate(
       {
+        ...(checkInId === undefined ? {} : { checkInId }),
         ...(weight !== '' ? { vitals: { weightKg: Number(weight) } } : {}),
         ...(hasPct ? { adherenceRating: adherencePctToRating(Number(adherencePct)) } : {}),
         ...(notes.trim() !== '' ? { coachNotes: notes.trim() } : {}),
       },
-      { onSuccess: (data) => setResult({ checkInId: data.checkInId, verdict: data.verdict }) },
+      {
+        onSuccess: (data) => setResult({ checkInId: data.checkInId, verdict: data.verdict }),
+        onError: target.refused,
+      },
     );
-  }, [adherencePct, complete, notes, weight]);
+  }, [adherencePct, complete, notes, target, weight]);
 
   const chain = useFocusChain(['weight', 'adherence', 'notes'], {
     onSubmit: submit,
@@ -188,7 +199,7 @@ export const CheckInScreen = ({ clientId }: { clientId: string }) => {
           <OutlineButton flex={1} onPress={goBack}>
             Cancel
           </OutlineButton>
-          <PrimaryButton flex={1} disabled={complete.isPending} onPress={submit}>
+          <PrimaryButton flex={1} disabled={complete.isPending || !target.ready} onPress={submit}>
             {complete.isPending ? 'Analyzing…' : 'Submit'}
           </PrimaryButton>
         </StickyFormFooter>
@@ -249,7 +260,7 @@ export const CheckInScreen = ({ clientId }: { clientId: string }) => {
 
         {complete.isError ? (
           <Body color="danger" role="alert">
-            {complete.error.message}
+            {isAlreadyCompleted(complete.error) ? ALREADY_COMPLETED : complete.error.message}
           </Body>
         ) : null}
       </Card>

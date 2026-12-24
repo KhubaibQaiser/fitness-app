@@ -28,6 +28,7 @@ vi.mock('../../../packages/app/src/api', () => {
     useMe: answered,
     usePublicConfig: answered,
     useUpdateCheckIn: idle,
+    useVitals: answered,
   };
 });
 

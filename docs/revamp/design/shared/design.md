@@ -636,7 +636,7 @@ Introduced by auth. A text field is one of the recessed wells (section 4) with i
 | Placeholder | `placeholder` (`ink-2` at 60%, O256)                                                                                                                                                                                                                                                           |
 | Autofill    | The browser keeps its own autofill colour (Khubaib, 2026-12-24). The input carries the well's radius, 16, so the colour fills the well's shape and no square corner shows. This wins over the auth prototype, which still holds the colour off                                                 |
 
-**Focus** (on `:focus`, so a tap shows it too, not only the keyboard): the well's fill changes from `well` to `field` over 240 ms; a 2 px `focus` ring cuts in, drawn inside at −2 px; the label turns to `ink` over 140 ms.
+**Focus** (on `:focus`, so a tap shows it too, not only the keyboard): the well's fill changes from `well` to `field` over 240 ms; a 2 px `focus` ring cuts in, drawn inside at −2 px; the label turns to `ink` over 140 ms. On the web the ring and the error's edge are drawn on the input, not on the well under it, so the browser's autofill colour does not cover them (B20, Khubaib, 2026-12-24).
 
 **Required marking** (the owner's rule for every form in the product): a required field carries a red asterisk right after its label: the character `*`, 3 px after the label text, in `flag`, weight 600, not italic. An optional field carries nothing: no asterisk and no "optional" word. The asterisk is hidden from assistive technology (`aria-hidden`); the input itself says it is required (`aria-required="true"`). In his words: "for form fields that are required use red esterick \* instead of required label", then "just the required fields should get the esterick no need to show optional labels in optional fields thats understood by convention."
 
@@ -1601,6 +1601,8 @@ The app's one toast, on web, iPhone and Android (ADR-0030). Source: `prototype-t
 | Warning | `caution`, 18 px, stroke 2.4, `base`, on a round 28 px `over` disc | `inset 0 0 0 1.5px` `over` | `status` |
 | Failed  | `alert`, 18 px, stroke 2.4, `base`, on a round 28 px `flag` disc   | `inset 0 0 0 1.5px` `flag` | `alert`  |
 
+- **Which kind (O610):** failed only when something surely didn't work ("wasn't saved", "wasn't created"). "Your session ended. Sign in again." (8 s) and a result nobody knows yet ("may be saved", "may already be added") are warnings.
+- **Two parts (O610):** a sentence too long for two lines on a phone is split, in the same words: what happened first, the next step second.
 - The disc's margins are `0 2px 0 -6px`, and 5 on top beside two parts (the check: 1 on top). The words stay `ink` in every kind.
 - **Button:** underlined words (1 px, 4 below), 650 14/20 `ink`, a 44 px target, padding `0 10px`, margins `-8px -10px -8px 4px`, centred in the height.
 - **Place:** 16 from the right; 100 above the safe area on the phone, 16 from the bottom on desktop. At most two, 8 apart, the newest at the bottom. A third waits until one is gone.
