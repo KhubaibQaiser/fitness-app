@@ -10,7 +10,16 @@ import { useInBrowser } from '../../components/use-in-browser';
 import { weeklyDeltaKgFromPublicConfig } from '../../lib/goal-pace';
 import type { MacroPresetId } from '../../lib/macro-split';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
-import { toolsBadFields, toolsGroupError, type ToolsFieldId } from './tools-fields';
+import { useUnitsChange } from '../../lib/use-units-change';
+import {
+  toolsBadFields,
+  toolsGroupError,
+  toolsInUnits,
+  toolsMarksIn,
+  toolsValues,
+  type ToolsFieldId,
+  type ToolsTyped,
+} from './tools-fields';
 import { toolsBmiView, toolsMacroView, toolsSay, toolsTdeeView } from './tools-results';
 
 export type ToolsCalc = 'tdee' | 'bmi' | 'macros';
@@ -41,16 +50,8 @@ export const useToolsScreen = () => {
   // The server knows neither the window nor the theme: the screen draws after hydration on a hard load, and on the first commit of a client navigation.
   const mounted = useInBrowser();
   const [calc, setCalc] = useState<ToolsCalc>('tdee');
-  // The weight starts in the coach's unit (75 kg or 165 lb), once the units are known.
-  const [weight, setWeight] = useState<string | null>(null);
-  const [text, setText] = useState({
-    age: '30',
-    heightCm: '175',
-    heightFt: '5',
-    heightIn: '9',
-    kcal: '2200',
-  });
-  const values = { ...text, weight: weight ?? (units.weight === 'kg' ? '75' : '165') };
+  const [typed, setTyped] = useState<ToolsTyped>({});
+  const values = toolsValues(typed, units);
   const [sex, setSex] = useState<Sex>('M');
   const [activity, setActivity] = useState<ActivityLevel>(1.55);
   const [preset, setPresetState] = useState<GoalPreset>('LOSE');
@@ -60,9 +61,14 @@ export const useToolsScreen = () => {
   const [marked, setMarked] = useState<readonly ToolsFieldId[]>([]);
   const [open, setOpen] = useState(false);
 
+  useUnitsChange(loading || failed ? null : units, (from, to) => {
+    const now = toolsInUnits(typed, from, to);
+    setTyped(now);
+    setMarked((m) => toolsBadFields(toolsValues(now, to), to, toolsMarksIn(m, from, to)));
+  });
+
   const setValue = (id: ToolsFieldId, next: string) => {
-    if (id === 'weight') setWeight(next);
-    else setText((t) => ({ ...t, [id]: next }));
+    setTyped((t) => ({ ...t, [id]: next }));
     // Marked fields are checked again on each keystroke (shared 9.37); feet and inches check each other.
     const nextValues = { ...values, [id]: next };
     setMarked((m) => toolsBadFields(nextValues, units, m));

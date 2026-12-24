@@ -237,6 +237,16 @@ type Completed = {
   vitalsId: string;
 };
 
+const nextDueId = async (tx: Tx, clientId: string): Promise<string | undefined> => {
+  const [next] = await tx
+    .select({ id: s.checkIns.id })
+    .from(s.checkIns)
+    .where(and(eq(s.checkIns.clientId, clientId), eq(s.checkIns.status, 'DUE')))
+    .orderBy(s.checkIns.scheduledFor)
+    .limit(1);
+  return next?.id;
+};
+
 export const completeCheckIn = async (
   db: Db,
   principal: { userId: string; coachId: string; outletId: string },
@@ -247,30 +257,28 @@ export const completeCheckIn = async (
     const [client] = await tx.select().from(s.clients).where(eq(s.clients.id, clientId)).limit(1);
     if (!client) return err({ code: 'CLIENT_NOT_FOUND' });
 
-    const [due] = await tx
-      .select()
-      .from(s.checkIns)
-      .where(
-        and(
-          eq(s.checkIns.clientId, clientId),
-          input.checkInId === undefined
-            ? eq(s.checkIns.status, 'DUE')
-            : eq(s.checkIns.id, input.checkInId),
-        ),
-      )
-      .orderBy(s.checkIns.scheduledFor)
-      .limit(1)
-      .for('update');
-    if (!due) return err({ code: input.checkInId === undefined ? 'NO_DUE_CHECKIN' : 'NOT_FOUND' });
-    if (due.status === 'COMPLETED') return err({ code: 'CHECKIN_ALREADY_COMPLETED' });
-    if (due.status !== 'DUE') return err({ code: 'NO_DUE_CHECKIN' });
+    const checkInId = input.checkInId ?? (await nextDueId(tx, clientId));
+    if (checkInId === undefined) return err({ code: 'NO_DUE_CHECKIN' });
 
     const [goal] = await tx
       .select()
       .from(s.clientGoals)
-      .where(and(eq(s.clientGoals.id, due.goalId), eq(s.clientGoals.status, 'ACTIVE')))
-      .limit(1);
-    if (!goal) return err({ code: 'NO_ACTIVE_GOAL' });
+      .where(and(eq(s.clientGoals.clientId, clientId), eq(s.clientGoals.status, 'ACTIVE')))
+      .limit(1)
+      .for('no key update');
+
+    const [due] = await tx
+      .select()
+      .from(s.checkIns)
+      .where(and(eq(s.checkIns.clientId, clientId), eq(s.checkIns.id, checkInId)))
+      .limit(1)
+      .for('update');
+    if (!due) return err({ code: 'NOT_FOUND' });
+    if (due.status === 'COMPLETED' && input.checkInId !== undefined)
+      return err({ code: 'CHECKIN_ALREADY_COMPLETED' });
+    if (due.status !== 'DUE') return err({ code: 'NO_DUE_CHECKIN' });
+
+    if (goal?.id !== due.goalId) return err({ code: 'NO_ACTIVE_GOAL' });
 
     // 1. Record the new vitals so they join the analysis window.
     // Stamp at the check-in date, not wall-clock now — catch-up submissions

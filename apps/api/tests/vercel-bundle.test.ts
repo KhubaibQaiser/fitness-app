@@ -17,5 +17,7 @@ describe('Vercel bundle (ADR-0016)', () => {
       execFileSync('node', ['--input-type=module', '--eval', script], { encoding: 'utf8' }),
     ).toBe('function');
     expect(existsSync(path.join(fn, 'standard-fonts/Helvetica.cjs'))).toBe(true);
+    const native = `node_modules/@img/sharp-${process.platform}-${process.arch}`;
+    expect(existsSync(path.join(fn, native))).toBe(true);
   }, 60_000);
 });

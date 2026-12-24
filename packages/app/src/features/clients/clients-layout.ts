@@ -19,6 +19,7 @@ export type ClientsLayout = {
   height: number;
   /** The title row, its 12 px bottom padding on the phone included. */
   titleHeight: number;
+  offlineHeight: number;
   /** Under the list: clear of the dock on the phone. */
   padBottom: number;
   /** Waiting rows while the first page loads (state 1). */
@@ -50,6 +51,7 @@ export const clientsLayout = (
       width: frame - 2 * GUTTER,
       height: Math.max(0, windowHeight - top),
       titleHeight: 52,
+      offlineHeight: 0,
       padBottom: safeBottom + 96,
       loadingRows: 9,
     };
@@ -63,6 +65,7 @@ export const clientsLayout = (
     height: Math.max(0, windowHeight - GD_SHELL.pad.top),
     // The page header's block (9.33): the 48/52 title at its top, as Today's.
     titleHeight: GD_SHELL.headerHeight,
+    offlineHeight: 0,
     padBottom: GD_SHELL.pad.bottom,
     loadingRows: 12,
   };
@@ -75,7 +78,9 @@ export const clientsLayout = (
 export const clientsTitleHeight = (l: ClientsLayout, button: boolean): number =>
   l.list === 'phone' && !button ? 48 : l.titleHeight;
 
-const headHeight = (l: ClientsLayout): number => l.titleHeight + gdPlateHeight();
+const plateTop = (l: ClientsLayout): number => l.titleHeight + l.offlineHeight;
+
+const headHeight = (l: ClientsLayout): number => plateTop(l) + gdPlateHeight();
 
 /** Where the tray starts below the column's top: under the head and the shared gap below the plate (B12). */
 const trayStart = (l: ClientsLayout): number => headHeight(l) + GD_LIST.tray.gapBelowPlate;
@@ -106,7 +111,7 @@ export const clientsTrayTop = (l: ClientsLayout): number =>
 
 /** Where a new result set starts: the tray's top on desktop; on the phone the title scrolled away, the plate still pinned. */
 export const clientsResetTop = (l: ClientsLayout): number =>
-  l.list === 'desktop' ? 0 : l.titleHeight;
+  l.list === 'desktop' ? 0 : plateTop(l);
 
 /** Where the first row starts in the scroller. */
 export const clientsListTop = (l: ClientsLayout): number => clientsTrayTop(l) + GD_LIST.tray.padY;
