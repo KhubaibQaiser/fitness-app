@@ -354,6 +354,20 @@ describe('a coach who joined a gym with its code (O566)', () => {
     }
   });
 
+  it('makes new meals in a draft and discards it', async () => {
+    const generate = () =>
+      call(token.joined, 'POST', `/v1/clients/${own.onboarded}/meal-plans/generate`, {});
+    const draft = await ok<{ plan: { id: string; generationId: string } }>(await generate());
+    const at = `/v1/meal-plans/${draft.plan.id}`;
+    const meal = await call(token.joined, 'POST', `${at}/days/1/meals/0/regenerate`);
+    expect([200, 422], await meal.clone().text()).toContain(meal.status);
+    const stale = await call(token.joined, 'POST', `${at}/regenerate`, {
+      generationId: crypto.randomUUID(),
+    });
+    expect(stale.status, await stale.clone().text()).toBe(409);
+    expect((await call(token.joined, 'DELETE', at)).status).toBe(204);
+  });
+
   it('gets and reads only their own notices', async () => {
     const [creator] = await db
       .select({ id: s.users.id })
@@ -417,6 +431,17 @@ describe('a coach who joined a gym with its code (O566)', () => {
     );
     const due = await (await call(token.creator, 'GET', '/v1/check-ins')).text();
     for (const id of [own.onboarded, hidden.creator, hidden.peer]) expect(due).toContain(id);
+  });
+
+  it('changes the goal of their own client', async () => {
+    const at = `/v1/clients/${own.onboarded}`;
+    const goal = { preset: 'LOSE', rate: 'STANDARD', startWeightKg: 84, targetWeightKg: 77 };
+    await ok(await call(token.joined, 'PUT', `${at}/goal`, { activityLevel: 1.55, ...goal }));
+    const created = await ok<{ goal?: { id: string }; id?: string }>(
+      await call(token.joined, 'POST', `${at}/goals`, goal),
+    );
+    const goalId = created.goal?.id ?? created.id;
+    await ok(await call(token.joined, 'PATCH', `/v1/goals/${goalId}`, { status: 'ACHIEVED' }));
   });
 
   it('gives front desk no way to add a client', async () => {
