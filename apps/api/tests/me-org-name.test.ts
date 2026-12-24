@@ -262,14 +262,45 @@ describe("the gym's settings on GET /v1/me", () => {
     expect(logged).toEqual([]);
   });
 
-  it('answers 500 and logs it when the stored settings are not valid', async () => {
+  it('says once which gym uses the default settings', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fresh = buildApp({
+      db,
+      manifest: bootstrap,
+      env: {
+        JWT_ACCESS_SECRET: 'a-test-jwt-access-secret-that-is-long-enough',
+        AI_MODE: 'fallback',
+      },
+    });
+    for (const key of ['a', 'b', 'b'] as const) {
+      const res = await fresh.request('/v1/me', {
+        headers: { authorization: `Bearer ${token[key]}` },
+      });
+      expect(res.status).toBe(200);
+    }
+    expect(warn.mock.calls.map(([line]) => JSON.parse(String(line)) as unknown)).toEqual([
+      { level: 'warn', event: 'default_settings_used', orgId: orgId.b },
+    ]);
+  });
+
+  it('answers 500 and logs which settings of which gym are not valid, never their values', async () => {
     const own = eq(schema.tenantConfigs.orgId, orgId.a);
-    await db
-      .update(schema.tenantConfigs)
-      .set({ manifest: { version: 1 } })
-      .where(own);
+    const wrong = {
+      ...manifestA,
+      currency: 'planted-currency',
+      branding: { ...manifestA.branding, colors: { primary: 'planted-colour', accent: '#112233' } },
+      extra: 'planted-extra',
+    };
+    await db.update(schema.tenantConfigs).set({ manifest: wrong }).where(own);
     try {
-      await refused(await readMe('a'), 'ZodError');
+      await refused(await readMe('a'), 'InvalidTenantConfigError');
+      expect(JSON.parse(logged[0] ?? '')).toMatchObject({
+        errors: [
+          { orgId: orgId.a, settings: ['branding.colors.primary', 'currency', 'extra'] },
+          { name: 'ZodError' },
+        ],
+      });
+      expect(logged[0]).not.toContain('planted');
     } finally {
       await db.update(schema.tenantConfigs).set({ manifest: manifestA }).where(own);
     }

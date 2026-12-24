@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { eq } from 'drizzle-orm';
+import { type z } from 'zod';
 import { schema as s, type Db, type DbOrTx } from '@gymos/db';
 import { tenantManifestSchema, type TenantManifest } from './manifest';
 
@@ -16,6 +17,29 @@ const CACHE_TTL_MS = 60_000;
 /** Test seam — clears the short TTL cache between cases. */
 export const resetRegistryCache = (): void => {
   byOrgId.clear();
+};
+
+export class InvalidTenantConfigError extends Error {
+  override readonly name = 'InvalidTenantConfigError';
+  readonly settings: string[];
+
+  constructor(
+    readonly orgId: string,
+    cause: z.ZodError,
+  ) {
+    super('The stored settings of this organization are not valid', { cause });
+    this.settings = cause.issues
+      .flatMap(({ path, ...issue }) =>
+        issue.code === 'unrecognized_keys' ? issue.keys.map((key) => [...path, key]) : [path],
+      )
+      .map((path) => path.join('.'));
+  }
+}
+
+const parseStoredManifest = (orgId: string, stored: unknown): TenantManifest => {
+  const parsed = tenantManifestSchema.safeParse(stored);
+  if (!parsed.success) throw new InvalidTenantConfigError(orgId, parsed.error);
+  return parsed.data;
 };
 
 export const upsertTenantConfig = async (
@@ -51,7 +75,7 @@ export const getManifestForOrg = async (db: Db, orgId: string): Promise<TenantMa
     .where(eq(s.tenantConfigs.orgId, orgId))
     .limit(1);
   if (!row) return null;
-  const manifest = tenantManifestSchema.parse(row.manifest);
+  const manifest = parseStoredManifest(orgId, row.manifest);
   byOrgId.set(orgId, { manifest, at: Date.now() });
   return manifest;
 };
@@ -63,7 +87,7 @@ export const getManifestBySlug = async (db: Db, slug: string): Promise<TenantMan
     .where(eq(s.tenantConfigs.slug, slug))
     .limit(1);
   if (!row) return null;
-  const manifest = tenantManifestSchema.parse(row.manifest);
+  const manifest = parseStoredManifest(row.orgId, row.manifest);
   byOrgId.set(row.orgId, { manifest, at: Date.now() });
   return manifest;
 };
