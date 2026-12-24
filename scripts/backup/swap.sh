@@ -24,7 +24,7 @@ else
   echo 'This makes gymos_restored the live database.'
 fi
 typed=''
-read -r -p 'Type the host from the Neon Console page of the branch you mean: ' typed || true
+read -r -p "Check that Neon's Connect window shows the branch you mean, then type the host from it: " typed || true
 if [[ "$typed" != "$PGHOST" ]]; then
   stop "PGHOST is $PGHOST, not the host you typed"
 fi
@@ -66,7 +66,11 @@ if [[ "$direction" == forward ]]; then
   is_open gymos_restored || stop 'There is no usable gymos_restored: find your case in the table of step 5'
   if ! exists gymos; then
     exists gymos_damaged || stop 'There is no gymos'
-    in_helper <<< 'ALTER DATABASE gymos_restored RENAME TO gymos;'
+    in_helper <<'SQL'
+SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+  WHERE datname = 'gymos_restored' AND usename IS NOT NULL;
+ALTER DATABASE gymos_restored RENAME TO gymos;
+SQL
   else
     ! exists gymos_damaged || stop 'gymos_damaged already exists: give it a dated name first, see the runbook'
     sql --dbname=gymos_restored --single-transaction \

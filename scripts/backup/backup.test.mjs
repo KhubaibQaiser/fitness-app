@@ -220,7 +220,12 @@ for (const state of [
 test('swap finishes a swap that stopped between the renames', () => {
   const result = swap([RESTORED, DAMAGED, HELPER]);
   assert.equal(result.status, 0, result.stderr);
-  assertInOrder(['ALTER DATABASE gymos_restored RENAME TO gymos', 'DROP DATABASE rename_helper']);
+  assertInOrder([
+    'pg_terminate_backend',
+    "datname = 'gymos_restored'",
+    'ALTER DATABASE gymos_restored RENAME TO gymos',
+    'DROP DATABASE rename_helper',
+  ]);
   assert.doesNotMatch(psqlLog(), /ALLOW_CONNECTIONS|RENAME TO gymos_damaged/);
 });
 
