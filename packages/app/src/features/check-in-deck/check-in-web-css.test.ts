@@ -15,6 +15,20 @@ const { checkInWebCss } = await import('./check-in-web-css');
 
 describe('the check-in head on the phone (5.1, 5.2)', () => {
   const css = checkInWebCss();
+  const at = css.indexOf('.hdr{display:grid');
+  const query = css.slice(
+    css.lastIndexOf('@media', at),
+    css.indexOf('{', css.lastIndexOf('@media', at)),
+  );
+
+  it('lays the grid out on the phone only', () => {
+    expect(at).toBeGreaterThan(-1);
+    expect(query).toBe('@media (max-width:1023px)');
+  });
+
+  it('breaks a long unbroken name instead of running it under the buttons', () => {
+    expect(css).toMatch(/\.who \.nm\{[^}]*min-width:0;overflow-wrap:anywhere;/);
+  });
 
   it('puts the who line under the title, beside the back button', () => {
     expect(css).toContain('.hdr{display:grid;grid-template-columns:44px minmax(0,1fr);');

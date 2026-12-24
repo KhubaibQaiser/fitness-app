@@ -49,7 +49,7 @@ export const checkInWebCss = (): string => {
     `${T} .bkn{font:500 15px/20px var(--f-ui);color:var(--gd-ink);}` +
     // The who line (5.2).
     `${T} .who{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 8px;min-height:20px;margin:0 0 12px;font:400 14px/20px var(--f-ui);color:var(--gd-ink-sky);}` +
-    `${T} .who .nm{font-weight:650;}` +
+    `${T} .who .nm{font-weight:650;min-width:0;overflow-wrap:anywhere;}` +
     `${T} .kind{display:inline-flex;flex-direction:row;align-items:center;gap:6px;font-weight:650;color:var(--c);}` +
     `${T} .kind .ic{display:flex;}` +
     `${T} .pop{animation:gd-check-pop var(--t-rel) var(--sp-ui);}` +
