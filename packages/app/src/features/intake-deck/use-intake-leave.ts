@@ -2,7 +2,7 @@
 
 import { onlineManager } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { ApiError } from '@gymos/contracts';
+import { isUnanswered } from '@gymos/contracts';
 import { toast } from '@gymos/ui';
 import { setGdDockHold } from '../../glass-deck/gd-dock-hold';
 import { mayBeSaved } from '../task-form/task-form-unanswered';
@@ -115,7 +115,7 @@ export const useIntakeLeave = ({
       saving.discard((error, onScreen) => {
         if (onScreen) close();
         if (error !== null) {
-          if (!(error instanceof ApiError) && mayBeSaved(error, wasOnline))
+          if (isUnanswered(error) && mayBeSaved(error, wasOnline))
             toast.warning(NOT_ANSWERED, undefined, INTAKE_WARNING_MS);
           else toast.error(NOT_DISCARDED);
           return;

@@ -1138,10 +1138,14 @@ describe('the close question (design 5.18)', () => {
     },
   );
 
-  it('warns when the connection dropped during a Discard, then saves again', async () => {
+  it.each([
+    ['the connection dropped', 'drop'],
+    ['a 502', 502],
+    ['a 504', 504],
+  ] as const)('warns when a Discard got no answer, then saves again: %s', async (_why, reply) => {
     server.drafts.set('d1', draftOf('d1', 'Sara'));
     await open('/clients/new?draft=d1');
-    server.answer = (r) => (r.method === 'DELETE' ? 'drop' : 200);
+    server.answer = (r) => (r.method === 'DELETE' ? reply : 200);
     await askToLeave();
     await discard();
     expect(address()).toBe('/clients/new?draft=d1');

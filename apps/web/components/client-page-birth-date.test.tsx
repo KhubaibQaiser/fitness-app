@@ -353,6 +353,19 @@ describe('correcting a date of birth from the Age row (O519)', () => {
       expect(api.reread).not.toHaveBeenCalled();
     });
 
+    it('still says it may not be saved when the coach tries that date again offline', async () => {
+      api.save.mockRejectedValueOnce(lost());
+      draw('1990-12-24');
+      await choose(AGE, '20');
+      await pressIn('Save');
+      expect(question()?.textContent).toContain(MAYBE);
+      api.savedFirst.mockRejectedValueOnce(lost());
+      onlineManager.setOnline(false);
+      await pressIn('Try again');
+      onlineManager.setOnline(true);
+      expect(question()?.textContent).toContain(MAYBE);
+    });
+
     it('still says it may not be saved when an earlier try of that date got no answer', async () => {
       api.save.mockRejectedValueOnce(lost());
       draw('1990-12-24');
