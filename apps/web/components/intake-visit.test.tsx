@@ -418,9 +418,10 @@ describe('one visit of the intake', () => {
     await open('/clients/new?draft=gone');
     expect(address()).toBe('/clients');
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn.mock.calls[0]?.[0]).toBe(
-      'This draft is no longer here. It was discarded, or it is more than 30 days old.',
-    );
+    expect(warn.mock.calls[0]?.[0]).toEqual({
+      title: 'This draft is no longer here.',
+      detail: 'It was discarded, or it is more than 30 days old.',
+    });
     await visit('/clients/new');
     expect(address()).toBe('/clients/new');
     expect(shown.loading).toBe(false);
@@ -1330,9 +1331,15 @@ describe('a draft request that gets no answer (O477)', () => {
     await askToLeave();
     await discard();
     await wait(30_000);
-    expect(refused.mock.calls).toEqual([
+    expect(refused).not.toHaveBeenCalled();
+    expect(warn.mock.calls).toEqual([
       [
-        'The server did not answer, so the draft may not be discarded. Check your connection, then try again.',
+        {
+          title: 'The server did not answer, so the draft may not be discarded.',
+          detail: 'Check your connection, then try again.',
+        },
+        undefined,
+        8000,
       ],
     ]);
     expect(shown.leaving.isAsking).toBe(false);
@@ -1359,7 +1366,10 @@ describe('a draft request that gets no answer (O477)', () => {
     await keep();
     expect(methods()).toEqual(['DELETE', 'PUT']);
     expect(done).not.toHaveBeenCalled();
-    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls.map((c: unknown[]) => c[0])).toMatchObject([
+      { title: 'The server did not answer, so the draft may not be discarded.' },
+      { title: 'This draft is no longer here.' },
+    ]);
     expect(address()).toBe('/clients');
   });
 
@@ -1387,7 +1397,7 @@ describe('a draft request that gets no answer (O477)', () => {
     await askToLeave();
     await discard();
     await wait(30_000);
-    expect(refused).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledTimes(1);
     expect(shown.leaving.isAsking).toBe(false);
   });
 
@@ -1405,7 +1415,10 @@ describe('a draft request that gets no answer (O477)', () => {
     expect(server.drafts.size).toBe(0);
     expect(methods()).toEqual(['DELETE', 'PUT']);
     expect(address()).toBe('/clients');
-    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls.map((c: unknown[]) => c[0])).toMatchObject([
+      { title: 'The server did not answer, so the draft may not be discarded.' },
+      { title: 'This draft is no longer here.' },
+    ]);
   });
 
   it('stops loading a draft after 30 seconds, once, and can try again', async () => {
@@ -1663,7 +1676,10 @@ describe('create (design 5.14, section 6, 7.16)', () => {
   };
   const warned = () => warn.mock.calls.map((c: unknown[]) => c[0]);
   const CHECK_THEM = 'Sara Ahmed was already added. Check their answers.';
-  const MAY_BE = 'Sara Ahmed may already be added. Check Clients before you start again.';
+  const MAY_BE = {
+    title: 'Sara Ahmed may already be added.',
+    detail: 'Check Clients before you start again.',
+  };
 
   it('opens the client a lost reply made, and asks to check their answers (O492, O522)', async () => {
     await lostCreate();
@@ -2007,7 +2023,10 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     expect(server.clients).toHaveLength(0);
     expect(address()).toBe('/clients');
     expect(warned()).toEqual([
-      'This draft is no longer here. It was discarded, or it is more than 30 days old.',
+      {
+        title: 'This draft is no longer here.',
+        detail: 'It was discarded, or it is more than 30 days old.',
+      },
     ]);
   });
 

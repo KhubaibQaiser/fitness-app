@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GymOS icon and splash, v9 (option A, three fixes)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400..700&family=Schibsted+Grotesk:wght@500..800&display=swap">
+<style>
+:root{
+  --base:#e4eceb;--ink:#0c1f23;--ink-2:#34494c;--rule:rgba(12,31,35,.13);--card:rgba(255,255,255,.62);--edge:rgba(12,31,35,.07);
+  --lens:#0c1f23;--on-lens:#f2f7f6;--thumb:rgba(255,255,255,.75);
+  --f-ui:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --f-display:"Schibsted Grotesk","Onest",system-ui,sans-serif;
+  --out:cubic-bezier(.16,1,.3,1);--sp:cubic-bezier(.3,1.3,.55,1);
+}
+[data-theme=dark]{color-scheme:dark;--base:#0a2329;--ink:#f4f8f7;--ink-2:#cad8d7;--rule:rgba(255,255,255,.16);--card:rgba(4,24,28,.66);--edge:rgba(255,255,255,.1);--lens:#f4f8f7;--on-lens:#061417;--thumb:rgba(255,255,255,.13)}
+*,*::before,*::after{box-sizing:border-box;margin:0}
+body{background:var(--base);color:var(--ink);font:400 16px/24px var(--f-ui);-webkit-font-smoothing:antialiased;padding:24px 16px 64px}
+::selection{background:var(--lens);color:var(--on-lens)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+main{max-width:1180px;margin:0 auto}
+h1{font:650 28px/32px var(--f-display);letter-spacing:-.02em;text-wrap:balance}
+h2{font:650 22px/28px var(--f-display);letter-spacing:-.02em}
+h3{font:600 14px/20px var(--f-ui);color:var(--ink-2)}
+p{max-width:70ch;color:var(--ink-2)}
+header{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+.bar{display:flex;gap:8px;flex-wrap:wrap}
+button{font:600 14px/20px var(--f-ui);color:var(--ink);background:var(--thumb);border:0;box-shadow:inset 0 0 0 1px var(--edge);border-radius:22px;min-height:44px;padding:0 18px;cursor:pointer}
+button.go{background:var(--lens);color:var(--on-lens)}
+button:active{transform:scale(.97)}
+section{margin-top:40px;padding-top:24px;border-top:1px solid var(--rule)}
+.why{margin-top:4px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;margin-top:20px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
+.sizes{display:flex;flex-wrap:wrap;gap:20px 24px;align-items:flex-end;margin-top:12px}
+.sizes figure{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+figcaption{font:400 13px/18px var(--f-ui);color:var(--ink-2)}
+.tile{display:block;overflow:hidden;flex:none}
+.tile svg,.tile img{display:block;width:100%;height:100%}
+.sq{border-radius:0}.ios{border-radius:22.37%}.circ{border-radius:50%}.fav{border-radius:22%}
+.safe{position:relative}
+.safe::after{content:"";position:absolute;inset:10%;border-radius:50%;border:1px dashed rgba(255,255,255,.7);pointer-events:none}
+.tabs{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.tab{display:flex;align-items:center;gap:8px;width:240px;max-width:100%;height:36px;padding:0 12px;border-radius:10px 10px 0 0;font:400 13px/18px system-ui,sans-serif}
+.tab.l{background:#fff;color:#1f1f1f;box-shadow:0 0 0 1px #d8dcdc}.tab.d{background:#35363a;color:#e8eaed}
+.tab .tile{width:16px;height:16px}
+.phones{display:flex;gap:20px;flex-wrap:wrap}
+.phone{width:195px;height:422px;border-radius:28px;overflow:hidden;position:relative;box-shadow:0 0 0 1px var(--rule),0 18px 40px -18px rgba(16,48,56,.4);flex:none}
+.screen{position:absolute;inset:0;width:390px;height:844px;transform:scale(.5);transform-origin:0 0;overflow:hidden;display:grid;place-items:center}
+.screen.l{background:#e4eceb;color:#0c1f23;--pa:.8;--lm:65%}
+.screen.d{background:#0a2329;color:#fff;--pa:.5;--lm:100%}
+.pool{position:absolute;width:1000px;height:1000px;border-radius:50%;opacity:var(--pa);background:radial-gradient(closest-side,color-mix(in srgb,var(--pc) var(--lm),white),transparent)}
+.pool.sun{--pc:#ffb347;left:-560px;top:-520px}.pool.cool{--pc:#35c9b5;right:-600px;bottom:-560px}
+.lock{position:relative;display:flex;flex-direction:column;align-items:center;gap:20px;transform:translateY(-24px)}
+.lock svg{width:104px;height:104px;display:block;overflow:visible}
+.wm{font:650 28px/32px var(--f-display);letter-spacing:-.02em}
+.old{background:#0e4c90 url(current-icon-512.png) center/280px no-repeat}
+/* the one moment: each mark builds itself once, then holds */
+.play .a-c{animation:rise 520ms var(--sp) both}
+.play .a-c2{animation-delay:90ms}.play .a-c3{animation-delay:180ms}.play .a-p{animation:fade 260ms linear 300ms both}
+@keyframes rise{from{opacity:0;transform:translateY(46px)}}
+@keyframes fade{from{opacity:0}}
+.play .b-r{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 760ms var(--out) 60ms forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.play .b-l{animation:lens 420ms var(--sp) 520ms both}
+@keyframes lens{from{opacity:0;transform:translateX(40px)}}
+.c-bar,.c-pl{transform-box:fill-box;transform-origin:center}
+.play .c-bar{animation:barx 380ms var(--out) both}
+.play .c-pl{animation:plate 460ms var(--sp) both}
+.play .c-pl.i{animation-delay:200ms}.play .c-pl.o{animation-delay:300ms}
+@keyframes barx{from{transform:scaleX(.1);opacity:0}}
+@keyframes plate{from{transform:scaleY(.3);opacity:0}}
+.play .wm{animation:wm 420ms var(--out) 420ms both}
+@keyframes wm{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.play *{animation:none!important;stroke-dashoffset:0!important}}
+.note{margin-top:28px;padding:16px 20px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--edge)}
+.note ul{padding-left:20px;color:var(--ink-2)}
+.note li+li{margin-top:4px}
+
+.pic{background-image:url(icon-1024.png);background-repeat:no-repeat;background-size:100%;display:block;flex:none;overflow:hidden}
+.pic.two{background-size:222.6%;background-position:42.5% 78%}
+.pic.one{background-size:269.5%;background-position:43% 93%}
+.row{display:flex;flex-wrap:wrap;gap:20px 24px;align-items:flex-end;margin-top:12px}
+.row figure{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;margin-top:20px}
+@media(min-width:900px){.cols{grid-template-columns:1fr 1fr}}
+.tab .pic{width:16px;height:16px;border-radius:22%}
+.screen.nd{background:#0c4b90;color:#f3e7cc}.screen.nl{background:#e6d7b9;color:#0c3f7c}
+.screen.od{background:#0e4c90 url(icon-1024.png) center/280px no-repeat}
+.lock .art{width:176px;height:176px;border-radius:22.37%;box-shadow:0 2px 2px rgba(4,24,52,.18),0 26px 44px -18px rgba(4,24,52,.55)}
+.screen.nl .lock .art{box-shadow:0 2px 2px rgba(60,40,10,.14),0 26px 44px -18px rgba(60,40,10,.42)}
+.lock{gap:22px}
+.play .art{animation:art 620ms var(--sp) both}
+@keyframes art{from{opacity:0;transform:translateY(22px) scale(.9) rotate(-4deg)}}
+.play .wm{animation:wm 420ms var(--out) 320ms both}.sub{font:500 15px/20px var(--f-ui);margin-top:-16px;opacity:.78}.play .sub{animation:wm 420ms var(--out) 420ms both}
+@media(prefers-reduced-motion:reduce){.play *{animation:none!important}}
+
+.lock .art{display:block;overflow:hidden}.lock .art svg{display:block;width:100%;height:100%}
+.pair{display:grid;grid-template-columns:minmax(0,1fr);gap:28px;margin-top:20px}
+@media(min-width:900px){.pair{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+
+.lock .scene{width:230px;height:230px;display:block}.lock .scene svg{display:block;width:100%;height:100%;overflow:visible}
+.lock{gap:8px}.lock .wm{margin-top:10px}.lock .sub{margin-top:-4px}
+.play .ob{animation:drop 560ms var(--sp) both;animation-delay:calc(var(--n)*120ms + 120ms);transform-box:fill-box;transform-origin:center}
+.play .sheet{animation:fade 420ms linear both}
+@keyframes drop{from{opacity:0;transform:translateY(-34px) scale(.9)}}
+.play .wm{animation:wm 420ms var(--out) 760ms both}.play .sub{animation:wm 420ms var(--out) 860ms both}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div>
+    <h1>GymOS icon and splash: option A, with the three fixes</h1>
+    <p class="why">Tinted glass, tumbled, as you chose. Three things changed: the rolled mat is now a real roll (spiral end, two straps, the loose edge), the surface under the items is an open yoga mat (both ends in view, ribbed, with thickness), and no item sits on another. Nothing here is built.</p>
+  </div>
+  <div class="bar">
+    <button class="go" id="replay" type="button">Replay splash motion</button>
+    <button id="theme" type="button" aria-pressed="false">Dark page</button>
+  </div>
+</header>
+<section><h2>Today's icon, for comparison</h2><div class="row"><figure><span class="pic" style="width:160px;height:160px;border-radius:22.37%"></span><figcaption>Today</figcaption></figure><figure><span class="pic" style="width:48px;height:48px;border-radius:22%"></span><figcaption>48</figcaption></figure><figure><span class="pic" style="width:16px;height:16px;border-radius:22%"></span><figcaption>16</figcaption></figure></div></section>
+<div id="out"></div>
+<div class="note">
+  <h3>What to know</h3>
+  <ul>
+    <li>At tab sizes four objects cannot be read, so the small icon keeps two ideas: a dumbbell for training across the ring for tracking. It is not dumbbells alone.</li>
+    <li>The splash is the app's own sky with the items landing on a sheet of glass, one after another, once. Reduced motion shows them settled. When it ends the sky is already the app's sky.</li>
+    <li>The dashed circle is the safe zone a phone launcher may crop to.</li>
+  </ul>
+</div>
+</main>
+<script>
+/* paints: d = dark sky tile (Coach, dark theme), l = light sky tile (Client, light theme) */
+const PAINT={
+ tint:{d:{mat:['#ffe1a6','#f0a437'],matD:'#b9741b',bottle:['#bff3ea','#2fb8a6'],cap:'#061417',db:['#ffffff','#cfe3e0'],dbD:'rgba(255,255,255,.55)',phone:['#13343b','#061417'],screen:'#04181c',ring:'#3fd98a',track:'rgba(255,255,255,.16)',b1:'#ffb347',b2:'#35c9b5',strap:'#0a2329',edge:'rgba(255,255,255,.55)',sh:'#00161a',sheet:'rgba(255,255,255,.12)',sheetE:'rgba(255,255,255,.4)',matEdge:'rgba(0,14,17,.45)',rib:'rgba(255,255,255,.13)'},
+       l:{mat:['#ffd68a','#e8962a'],matD:'#b06c14',bottle:['#8fe6d8','#17a493'],cap:'#0c1f23',db:['#ffffff','#dfeceb'],dbD:'rgba(12,31,35,.38)',phone:['#1c3d44','#0c1f23'],screen:'#061a1e',ring:'#3fd98a',track:'rgba(255,255,255,.16)',b1:'#ffb347',b2:'#35c9b5',strap:'#0c1f23',edge:'rgba(255,255,255,.9)',sh:'#103038',sheet:'rgba(255,255,255,.6)',sheetE:'rgba(255,255,255,.98)',matEdge:'rgba(16,48,56,.22)',rib:'rgba(12,31,35,.10)'}},
+ teal:null,
+ frost:{d:{mat:['#ffffff','#c4dedb'],matD:'rgba(10,35,41,.5)',bottle:['#ffffff','#c4dedb'],cap:'#e9f3f2',db:['#ffffff','#c4dedb'],dbD:'rgba(255,255,255,.55)',phone:['#ffffff','#c4dedb'],screen:'#0a2329',ring:'#3fd98a',track:'rgba(255,255,255,.16)',b1:'#f4f8f7',b2:'#f4f8f7',strap:'rgba(10,35,41,.6)',edge:'rgba(255,255,255,.6)',sh:'#00161a',sheet:'rgba(255,255,255,.10)',sheetE:'rgba(255,255,255,.34)'},
+        l:{mat:['#2c5059','#0c1f23'],matD:'rgba(255,255,255,.4)',bottle:['#2c5059','#0c1f23'],cap:'#0c1f23',db:['#2c5059','#0c1f23'],dbD:'rgba(12,31,35,.5)',phone:['#2c5059','#0c1f23'],screen:'#e4eceb',ring:'#0a8f55',track:'rgba(12,31,35,.14)',b1:'#0c1f23',b2:'#0c1f23',strap:'rgba(255,255,255,.55)',edge:'rgba(255,255,255,.3)',sh:'#103038',sheet:'rgba(255,255,255,.55)',sheetE:'rgba(255,255,255,.98)'}}
+};
+const G=(id,[a,b])=>`<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const SPIRAL=(()=>{let d='';for(let k=0;k<=130;k++){const a=k/130*Math.PI*2*3.2,r=5+k/130*45;d+=(k?'L':'M')+(Math.cos(a)*r).toFixed(1)+' '+(Math.sin(a)*r*.46).toFixed(1)}return d})();
+const mat=(p,i,t)=>`<g transform="${t}"><path d="M-54 -104A54 24 0 0 1 54 -104V104A54 25 0 0 1 -54 104Z" fill="url(#m${i})" stroke="${p.edge}" stroke-width="2"/><path d="M-38 -112V92" stroke="#fff" stroke-opacity=".3" stroke-width="12" stroke-linecap="round" fill="none"/><path d="M30 -116V96" stroke="${p.matD}" stroke-opacity=".55" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M-55 -58Q0 -44 55 -58V-44Q0 -30 -55 -44Z" fill="${p.strap}"/><path d="M-55 34Q0 48 55 34V48Q0 62 -55 48Z" fill="${p.strap}"/><rect x="-9" y="-50" width="18" height="12" rx="3" fill="${p.edge}"/><rect x="-9" y="42" width="18" height="12" rx="3" fill="${p.edge}"/><ellipse cx="0" cy="104" rx="54" ry="25" fill="url(#m${i})" stroke="${p.matD}" stroke-width="3"/><path transform="translate(0 104)" d="${SPIRAL}" fill="none" stroke="${p.matD}" stroke-width="4.5" stroke-linecap="round"/></g>`;
+const bottle=(p,i,t)=>`<g transform="${t}"><path d="M-13 -96a13 16 0 0 1 26 0" fill="none" stroke="${p.cap}" stroke-width="8" stroke-linecap="round"/><rect x="-21" y="-98" width="42" height="28" rx="8" fill="${p.cap}"/><path d="M-34 94Q-34 104 -24 104H24Q34 104 34 94V-18Q34 -44 17 -54V-72H-17V-54Q-34 -44 -34 -18Z" fill="url(#b${i})" stroke="${p.edge}" stroke-width="2"/><path d="M-22 -22V78" stroke="#fff" stroke-opacity=".4" stroke-width="10" stroke-linecap="round" fill="none"/></g>`;
+const db=(p,i,t)=>`<g transform="${t}"><rect x="-64" y="-9" width="128" height="18" rx="6" fill="${p.dbD}"/><rect x="-96" y="-40" width="46" height="80" rx="14" fill="url(#w${i})" stroke="${p.edge}" stroke-width="2"/><rect x="50" y="-40" width="46" height="80" rx="14" fill="url(#w${i})" stroke="${p.edge}" stroke-width="2"/><rect x="-54" y="-28" width="12" height="56" rx="5" fill="url(#w${i})"/><rect x="42" y="-28" width="12" height="56" rx="5" fill="url(#w${i})"/></g>`;
+const phone=(p,i,t)=>`<g transform="${t}"><rect x="-50" y="-86" width="100" height="172" rx="22" fill="url(#d${i})" stroke="${p.edge}" stroke-width="2"/><rect x="-41" y="-76" width="82" height="152" rx="14" fill="${p.screen}"/><circle cx="0" cy="-30" r="23" fill="none" stroke="${p.track}" stroke-width="11"/><circle cx="0" cy="-30" r="23" fill="none" stroke="${p.ring}" stroke-width="11" stroke-linecap="round" stroke-dasharray="104 145" transform="rotate(-90 0 -30)"/>${[[-30,16,p.b1],[-17,28,p.b2],[-4,20,p.b1],[9,36,p.b2],[22,46,p.b1]].map(([x,h,c])=>`<rect x="${x}" y="${56-h}" width="8" height="${h}" rx="2.5" fill="${c}"/>`).join('')}</g>`;
+const RIBS=(()=>{let d='';for(let x=62;x<=450;x+=17)d+=`M${x} 164V344`;return d})();
+const openMat=(p)=>`<g class="sheet" transform="rotate(-41 256 256)"><rect x="42" y="159" width="436" height="204" rx="26" fill="${p.matEdge}"/><rect x="38" y="152" width="436" height="204" rx="26" fill="${p.sheet}" stroke="${p.sheetE}" stroke-width="2"/><path d="${RIBS}" stroke="${p.rib}" stroke-width="2" fill="none"/><rect x="48" y="162" width="416" height="184" rx="18" fill="none" stroke="${p.rib}" stroke-width="2"/></g>`;
+const LAY={tumble:{obs:[['mat','translate(116 222) rotate(30) scale(.96)'],['bottle','translate(326 146) rotate(20) scale(.88)'],['db','translate(226 334) rotate(-32) scale(.86)'],['db','translate(248 424) rotate(-22) scale(.86)'],['phone','translate(408 362) rotate(18) scale(.92)']]}};
+const FN={mat,bottle,db,phone};
+let n=0;
+const sky=(i,dark)=>`<defs><radialGradient id="p${i}" cx="110" cy="80" r="360" gradientUnits="userSpaceOnUse"><stop stop-color="#ffb347" stop-opacity="${dark?.3:.6}"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient><radialGradient id="q${i}" cx="440" cy="470" r="360" gradientUnits="userSpaceOnUse"><stop stop-color="#35c9b5" stop-opacity="${dark?.45:.55}"/><stop offset="1" stop-color="#35c9b5" stop-opacity="0"/></radialGradient></defs><rect width="512" height="512" fill="${dark?'#0a2329':'#e4eceb'}"/><rect width="512" height="512" fill="url(#p${i})"/><rect width="512" height="512" fill="url(#q${i})"/>`;
+const defs=(i,p)=>`<defs>${G('m'+i,p.mat)}${G('b'+i,p.bottle)}${G('w'+i,p.db)}${G('d'+i,p.phone)}<filter id="li${i}" filterUnits="userSpaceOnUse" x="-60" y="-60" width="632" height="632" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="4" result="b"/><feSpecularLighting in="b" surfaceScale="6" specularConstant=".7" specularExponent="26" lighting-color="#fff" result="s"><feDistantLight azimuth="235" elevation="58"/></feSpecularLighting><feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/><feComposite in="SourceGraphic" in2="s2" operator="arithmetic" k1="0" k2="1" k3=".45" k4="0" result="lit"/><feGaussianBlur in="SourceAlpha" stdDeviation="10" result="sb"/><feOffset in="sb" dx="6" dy="14" result="so"/><feFlood flood-color="${p.sh}" flood-opacity=".5"/><feComposite in2="so" operator="in" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="lit"/></feMerge></filter></defs>`;
+const scene=(lay,i,p)=>`${defs(i,p)}${openMat(p)}${LAY[lay].obs.map(([k,t],j)=>`<g filter="url(#li${i})"><g class="ob" style="--n:${j}">${FN[k](p,i,t)}</g></g>`).join('')}`;
+const full=(lay,pk,dark)=>{const i=++n,p=PAINT[pk][dark?'d':'l'];return `<svg viewBox="0 0 512 512" role="img" aria-label="GymOS icon">${sky(i,dark)}${scene(lay,i,p)}</svg>`};
+const small=(pk,dark)=>{const i=++n,p=PAINT[pk][dark?'d':'l'];return `<svg viewBox="0 0 512 512" role="img" aria-label="GymOS small icon">${sky(i,dark)}${defs(i,p)}<circle cx="256" cy="256" r="150" fill="none" stroke="${p.track}" stroke-width="54"/><circle cx="256" cy="256" r="150" fill="none" stroke="${p.ring}" stroke-width="54" stroke-linecap="round" stroke-dasharray="660 943" transform="rotate(-90 256 256)"/><g filter="url(#li${i})">${db(p,i,'translate(256 256) rotate(-32) scale(2.05)')}</g></svg>`};
+const fig=(cls,px,inner,cap)=>`<figure><span class="tile ${cls}" style="width:${px}px;height:${px}px">${inner}</span><figcaption>${cap}</figcaption></figure>`;
+const splash=(lay,pk,dark)=>{const i=++n,p=PAINT[pk][dark?'d':'l'];return `<div class="phone"><div class="screen play ${dark?'d':'l'}"><i class="pool sun"></i><i class="pool cool"></i><div class="lock"><span class="scene"><svg viewBox="0 0 512 512" aria-hidden="true">${scene(lay,i,p)}</svg></span><div class="wm">GymOS</div><div class="sub">Coach</div></div></div></div>`};
+PAINT.teal={d:{...PAINT.tint.d,sheet:'rgba(53,201,181,.26)',sheetE:'rgba(160,240,228,.5)',rib:'rgba(190,250,240,.16)',bottle:['#ffffff','#cfe3e0'],cap:'#35c9b5'},l:{...PAINT.tint.l,sheet:'rgba(23,164,147,.26)',sheetE:'rgba(255,255,255,.95)',rib:'rgba(8,80,72,.16)',bottle:['#ffffff','#dfeceb'],cap:'#0f8f80'}};
+const OPTS=[
+ {name:'A1. Clear glass mat',why:'The open mat is clear frosted glass, ribbed, with a darker edge for its thickness. The rolled mat is amber, the bottle teal. This is option A with only the three fixes.',lay:'tumble',pk:'tint'},
+ {name:'A2. Teal mat',why:'The same, but the open mat is teal glass, so it reads as a mat at once. The bottle becomes clear glass with a teal cap, so it does not vanish against it.',lay:'tumble',pk:'teal'}
+];
+document.getElementById('out').innerHTML=OPTS.map(o=>`<section><h2>${o.name}</h2><p class="why">${o.why}</p><div class="pair"><div><h3>Icon</h3><div class="sizes">${fig('sq',170,full(o.lay,o.pk,1),'512 source')}${fig('ios',110,full(o.lay,o.pk,1),'Coach, dark sky')}${fig('ios',110,full(o.lay,o.pk,0),'Client, light sky')}${fig('circ safe',110,full(o.lay,o.pk,1),'Android circle')}${fig('fav',48,small(o.pk,1),'48')}${fig('fav',32,small(o.pk,1),'32')}${fig('fav',16,small(o.pk,1),'16')}</div><div class="tabs"><div class="tab l"><span class="tile fav">${small(o.pk,1)}</span>GymOS Coach</div><div class="tab d"><span class="tile fav">${small(o.pk,1)}</span>GymOS Coach</div></div></div><div><h3>Splash, dark and light theme</h3><div class="phones" style="margin-top:12px">${splash(o.lay,o.pk,1)}${splash(o.lay,o.pk,0)}</div></div></div></section>`).join('');
+document.getElementById('replay').addEventListener('click',()=>{document.querySelectorAll('.screen.play').forEach(s=>{s.classList.remove('play');void s.offsetWidth;s.classList.add('play')})});
+const tb=document.getElementById('theme');
+tb.addEventListener('click',()=>{const d=document.documentElement.dataset.theme==='dark';document.documentElement.dataset.theme=d?'light':'dark';tb.setAttribute('aria-pressed',String(!d))});
+</script>
+</body>
+</html>

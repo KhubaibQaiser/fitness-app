@@ -15,8 +15,9 @@ export const DrawPath = ({
   strokeLinecap = 'round',
   strokeLinejoin = 'round',
   animate = true,
+  timing,
 }: DrawPathProps) => {
-  const { length, animatedProps } = useDrawPath(d, animate);
+  const { length, animatedProps } = useDrawPath(d, animate, timing);
   return (
     <AnimatedPath
       d={d}

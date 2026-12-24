@@ -28,6 +28,7 @@ import {
   type ShownFood,
   type SignedClientIntake,
 } from '@gymos/contracts';
+import { ageYearsFromDob } from '../lib/goal-preview';
 import { markNotices, unmarkNotices } from './notification-marks';
 import type { PulseSnapshot } from './pulse';
 import { qk } from './query-keys';
@@ -433,12 +434,48 @@ export const useRecordVitals = (clientId: string) => {
   });
 };
 
+export const useRecordVitalsHeld = (clientId: string) => {
+  const queryClient = useQueryClient();
+  const { mutateAsync } = useMutation({
+    mutationFn: (input: Record<string, number | string>) => api.vitals.record(clientId, input),
+    networkMode: 'always',
+  });
+  return {
+    record: mutateAsync,
+    onFile: async () => (await api.vitals.list(clientId)).items,
+    refresh: () => invalidateClient(queryClient, clientId),
+  };
+};
+
 export const usePutDietary = (clientId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (restrictions: Restriction[]) => api.dietary.put(clientId, restrictions),
     onSuccess: () => invalidateClient(queryClient, clientId),
   });
+};
+
+export const usePutDietaryHeld = (clientId: string) => {
+  const queryClient = useQueryClient();
+  const { mutateAsync } = useMutation({
+    mutationFn: ({ restrictions, version }: { restrictions: Restriction[]; version: number }) =>
+      api.dietary.put(clientId, restrictions, version),
+    networkMode: 'always',
+  });
+  return {
+    filed: async () => {
+      const { profile } = await api.dietary.get(clientId);
+      queryClient.setQueryData(clientDetailQueryOptions(clientId).queryKey, (now) =>
+        now === undefined ? now : { ...now, dietaryProfile: profile },
+      );
+      return profile ?? { version: 0, restrictions: [] };
+    },
+    preview: (restrictions: Restriction[]) => api.dietary.preview(clientId, restrictions),
+    save: mutateAsync,
+    heldPlan: async () =>
+      (await api.clients.detail(clientId)).plans.find((p) => p.status === 'NEEDS_REVIEW') ?? null,
+    refresh: () => invalidateClient(queryClient, clientId),
+  };
 };
 
 export const useSaveActiveGoal = (clientId: string) => {
@@ -448,6 +485,65 @@ export const useSaveActiveGoal = (clientId: string) => {
       api.goals.saveActive(clientId, input),
     onSuccess: () => invalidateClient(queryClient, clientId),
   });
+};
+
+export const useSaveActiveGoalHeld = (clientId: string) => {
+  const queryClient = useQueryClient();
+  const { mutateAsync } = useMutation({
+    mutationFn: (input: Parameters<typeof api.goals.saveActive>[1]) =>
+      api.goals.saveActive(clientId, input),
+    networkMode: 'always',
+  });
+  return {
+    filed: async () => {
+      const detail = await api.clients.detail(clientId);
+      queryClient.setQueryData(qk.clientDetail(clientId), detail);
+      return detail;
+    },
+    save: mutateAsync,
+    refresh: () => invalidateClient(queryClient, clientId),
+  };
+};
+
+export type BirthDateChange = { picked: string; from: string | null };
+
+export const saveBirthDate = async (clientId: string, { picked, from }: BirthDateChange) => {
+  const { client } = await api.clients.detail(clientId);
+  const now = ageYearsFromDob(client.dob) === null ? null : client.dob;
+  if (now !== null && now !== from) return { dob: now, isPicked: now === picked };
+  await api.clients.update(clientId, { dob: picked });
+  return { dob: picked, isPicked: true };
+};
+
+export const showBirthDate = (queryClient: QueryClient, clientId: string, dob: string) => {
+  queryClient.setQueryData(clientDetailQueryOptions(clientId).queryKey, (now) =>
+    now === undefined ? now : { ...now, client: { ...now.client, dob } },
+  );
+  invalidateClient(queryClient, clientId);
+};
+
+export const useSaveBirthDateHeld = (clientId: string) => {
+  const queryClient = useQueryClient();
+  const { mutateAsync } = useMutation({
+    mutationFn: (change: BirthDateChange) => saveBirthDate(clientId, change),
+    networkMode: 'always',
+  });
+  const refresh = () => invalidateClient(queryClient, clientId);
+  return {
+    save: mutateAsync,
+    show: (dob: string) => showBirthDate(queryClient, clientId, dob),
+    refresh,
+    reread: async () => {
+      try {
+        return (await api.clients.detail(clientId)).client.dob;
+      } catch (error) {
+        console.error('[client.birthDate] check failed', { clientId, error });
+        return null;
+      } finally {
+        refresh();
+      }
+    },
+  };
 };
 
 export const useCompleteCheckIn = (clientId: string) => {
