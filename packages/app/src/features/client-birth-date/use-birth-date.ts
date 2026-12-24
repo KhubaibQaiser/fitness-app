@@ -45,7 +45,7 @@ export const useBirthDate = ({
   onGo: (href: string) => void;
 }) => {
   const inBrowser = useInBrowser();
-  const { save: request, show, refresh, reread } = useSaveBirthDateHeld(clientId);
+  const { savedFirst, save: request, show, refresh, reread } = useSaveBirthDateHeld(clientId);
   const filed = onFile !== null && ageOn(onFile, todayCalendarDate()) !== null ? onFile : null;
   const [picked, setPicked] = useState('');
   const [from, setFrom] = useState<string | null>(null);
@@ -54,6 +54,7 @@ export const useBirthDate = ({
   const [failure, setFailure] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const wasMissing = useRef(false);
+  const unsureOf = useRef<string | null>(null);
   const here = useRef(true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
@@ -84,11 +85,12 @@ export const useBirthDate = ({
     if (wasMissing.current && filed !== null) onAdded();
   };
   const finish = (saved: { dob: string; isPicked: boolean }) => {
+    unsureOf.current = null;
     show(saved.dob);
     const today = todayCalendarDate();
     if (!saved.isPicked) {
       if (!here.current) {
-        toast.error(`${NOT_SAVED} ${savedFirstWords(saved.dob, today)}`);
+        toast.error({ title: NOT_SAVED, detail: savedFirstWords(saved.dob, today) });
         return;
       }
       setFrom(saved.dob);
@@ -107,12 +109,12 @@ export const useBirthDate = ({
     close();
     if (wasMissing.current) onAdded();
   };
-  const fail = (words: string) => {
+  const fail = (title: typeof NOT_SAVED | typeof MAYBE_SAVED, detail: string) => {
     if (!here.current) {
-      toast.error(words);
+      toast[title === MAYBE_SAVED ? 'warning' : 'error']({ title, detail });
       return;
     }
-    setFailure(words);
+    setFailure(`${title} ${detail}`);
     setAsking(true);
   };
 
@@ -120,18 +122,25 @@ export const useBirthDate = ({
     if (saving) return;
     setSaving(true);
     setFailure(null);
-    const change = { picked, from };
     const wasOnline = onlineManager.isOnline();
+    let isSent = false;
     try {
-      finish(await request(change));
+      const first = await savedFirst({ picked, from });
+      isSent = first === null;
+      finish(first ?? (await request(picked)));
     } catch (error) {
       console.error('[client.birthDate] failed', { clientId, error });
-      if (!mayBeSaved(error, wasOnline)) {
-        fail(`${NOT_SAVED} ${refusalWords(error)}`);
+      const isTriedBefore = unsureOf.current === picked;
+      const isOpen = isSent ? mayBeSaved(error, isTriedBefore || wasOnline) : isTriedBefore;
+      if (!isOpen) {
+        fail(NOT_SAVED, refusalWords(error));
         return;
       }
       if ((await reread()) === picked) finish({ dob: picked, isPicked: true });
-      else fail(`${MAYBE_SAVED} The save wasn't confirmed.`);
+      else {
+        unsureOf.current = picked;
+        fail(MAYBE_SAVED, "The save wasn't confirmed.");
+      }
     } finally {
       setSaving(false);
     }

@@ -507,10 +507,13 @@ export const useSaveActiveGoalHeld = (clientId: string) => {
 
 export type BirthDateChange = { picked: string; from: string | null };
 
-export const saveBirthDate = async (clientId: string, { picked, from }: BirthDateChange) => {
+export const birthDateSavedFirst = async (clientId: string, { picked, from }: BirthDateChange) => {
   const { client } = await api.clients.detail(clientId);
   const now = ageYearsFromDob(client.dob) === null ? null : client.dob;
-  if (now !== null && now !== from) return { dob: now, isPicked: now === picked };
+  return now === null || now === from ? null : { dob: now, isPicked: now === picked };
+};
+
+export const saveBirthDate = async (clientId: string, picked: string) => {
   await api.clients.update(clientId, { dob: picked });
   return { dob: picked, isPicked: true };
 };
@@ -525,11 +528,12 @@ export const showBirthDate = (queryClient: QueryClient, clientId: string, dob: s
 export const useSaveBirthDateHeld = (clientId: string) => {
   const queryClient = useQueryClient();
   const { mutateAsync } = useMutation({
-    mutationFn: (change: BirthDateChange) => saveBirthDate(clientId, change),
+    mutationFn: (picked: string) => saveBirthDate(clientId, picked),
     networkMode: 'always',
   });
   const refresh = () => invalidateClient(queryClient, clientId);
   return {
+    savedFirst: (change: BirthDateChange) => birthDateSavedFirst(clientId, change),
     save: mutateAsync,
     show: (dob: string) => showBirthDate(queryClient, clientId, dob),
     refresh,

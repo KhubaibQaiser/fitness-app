@@ -135,9 +135,9 @@ Each step's content is a grid with an 8 px gap of wells (shared 9.27: radius 16,
 
 ### 5.1 The head
 
-**The Back button: Approved 2026-12-24, not built yet (O626).**
+**The Back button: Approved 2026-12-24 (O626).**
 
-Shared head (check-in doc 5.1). The Back button is the round far-glass button of shared 9.41 with the 20 px `left` arrow, named "Back". It does what Close did: the same leave, the same "Keep this draft?" question, with Escape and the browser's Back as before. Until O626 it was Close, with the `x`. The title is "New client". At every width the order is Back, title, save state, with the save state pushed right and the head capped at 1040 wide (O441). From 1024 the button no longer moves to the far right. So on desktop New client and the check-in differ: the check-in keeps its "← Clients" pill under the title, and New client does not take it (the owner was told).
+Shared head (check-in doc 5.1). The Back button is the round far-glass button of shared 9.41 with the 20 px `left` arrow, named "Back to Clients" (O631), because from step 2 the action bar has a "Back" too, which goes to the previous step. It does what Close did: the same leave, the same "Keep this draft?" question, with Escape and the browser's Back as before. Until O626 it was Close, with the `x`. The title is "New client". At every width the order is Back, title, save state, with the save state pushed right and the head capped at 1040 wide (O441). From 1024 the button no longer moves to the far right. So on desktop New client and the check-in differ: the check-in keeps its "← Clients" pill under the title, and New client does not take it (the owner was told).
 
 ### 5.2 The save state (new)
 
@@ -149,7 +149,7 @@ Where a draft's save stands, in the head. `role="status"`.
 - **Not saved:** the text in `flag`: the 16 px `warn`, "Not saved", then a "Retry" button (650, underlined 1 px with 4 px offset, 44 tall, padding `0 4px`). The alert region says "The draft was not saved. Everything you entered is still here."
 - **Before the first save:** empty; it takes no room.
 - When it saves (O437): on every step change, and when a field is left (`change`); a choice, a switch, a chip or an activity stop saves when pressed. Typing alone does not save.
-- **No answer (O477).** A draft create, update, discard and load each give up 30 seconds after they were asked for, the wait behind another save or for a session refresh included. So does the client's create, 30 seconds after it is sent; it is then a create with no answer (section 6). A save then shows "Not saved" with the typing kept, and Retry sends a first save again with its idempotency key. A load shows "Could not load this draft" with "Try again", without trying again by itself. A discard shows a warning toast for 8 s in two parts (O610), "The server did not answer, so the draft may not be discarded." / "Check your connection, then try again.", and stays on the form; if the server did delete the draft, the next save finds it gone (5.19) and no new draft is made.
+- **No answer (O477).** A draft create, update, discard and load each give up 30 seconds after they were asked for, the wait behind another save or for a session refresh included. So does the client's create, 30 seconds after it is sent; it is then a create with no answer (section 6). A save then shows "Not saved" with the typing kept, and Retry sends a first save again with its idempotency key. A load shows "Could not load this draft" with "Try again", without trying again by itself. A discard that got no answer (also a 502, a 504 or a connection that dropped after it was sent) shows a warning toast for 8 s in two parts (O610), "The server did not answer, so the draft may not be discarded." / "Check your connection, then try again.", and stays on the form; if the server did delete the draft, the next save finds it gone (5.19) and no new draft is made.
 
 ### 5.3 The step control (new) and the line under the title
 
@@ -282,6 +282,7 @@ In the Goal summary, 8 under the rows. As built (O528), it is the shared weigh-i
 
 ### 5.14 The signature pad (new)
 
+- **The consent sentence (owner, 2026-12-24; not in the prototype):** above the pad, 8 between them: "The signature confirms the intake details and acknowledges that targets are estimates reviewed at every check-in." (400 14/20 `ink`, `text-wrap: pretty`; three lines at 390, two at 1440). It is the one constant `INTAKE_CONSENT_TEXT`, and the pad is described by it.
 - Box: 160 tall, radius 16, `field` fill, `inset 0 0 0 1px rule`, clipped, a crosshair cursor, `touch-action: none`.
 - A dashed 1 px `rule` line 44 above the bottom, 24 in from each side; under it at the left, "{first name} signs here" (400 12/16 `ink-2`, 16 above the pad's bottom; "the client signs here" before a name).
 - The stroke: 2.2 px, round caps and joins, `ink`, smoothed through the midpoints of the points it passes. It redraws in the theme's `ink` when the theme changes.
@@ -482,7 +483,7 @@ Durations and springs are shared 10.1 and 10.2: the control spring (stiffness 38
 | Element                      | Name                                                               | Role and state                                                                                                                                |
 | ---------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | The page                     | "New client" (the title)                                           | `main`, named by the title                                                                                                                    |
-| Back                         | "Back"                                                             | button                                                                                                                                        |
+| Back, in the head            | "Back to Clients" (O631); the action bar's is "Back"               | button                                                                                                                                        |
 | Save state                   | its words                                                          | `status`; "Retry" a button                                                                                                                    |
 | Step control                 | "Steps"                                                            | `navigation`; each button named by the step ("Body and activity, done"), `aria-pressed` on the current, `aria-disabled` on a step not reached |
 | The working                  | "The working"                                                      | a section; its fold's button "Show the working" / "Hide the working", `aria-expanded`                                                         |
@@ -496,7 +497,7 @@ Durations and springs are shared 10.1 and 10.2: the control spring (stiffness 38
 | Banners                      | their words                                                        | inside a `status` region                                                                                                                      |
 | Edit                         | "Edit client" and the others                                       | button                                                                                                                                        |
 | Path chart                   | 5.13's sentence                                                    | `img`                                                                                                                                         |
-| Signature pad                | "Signature pad. The client signs here with a finger or the mouse." | `img`, described by its error                                                                                                                 |
+| Signature pad                | "Signature pad. The client signs here with a finger or the mouse." | `img`, described by the consent sentence and its error                                                                                        |
 | Error summary                | its words                                                          | `alert`, focusable                                                                                                                            |
 | Dialog, sheet                | their titles                                                       | `alertdialog` and `dialog`, modal                                                                                                             |
 | Toast, resumed note          | their words                                                        | `status`                                                                                                                                      |

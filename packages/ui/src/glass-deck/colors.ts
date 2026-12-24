@@ -64,7 +64,7 @@ export const GLASS_DECK_COLORS: PerMode<GlassDeckColors> = {
     vig: 'rgba(228,236,235,.5)',
     ink: '#0c1f23',
     ink2: '#34494c',
-    placeholder: 'rgba(52,73,76,.86)',
+    placeholder: 'rgba(52,73,76,.88)',
     inkSky: '#0c1f23',
     flag: '#a12f18',
     over: '#774600',
