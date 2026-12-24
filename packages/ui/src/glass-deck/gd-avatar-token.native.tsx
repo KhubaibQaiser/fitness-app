@@ -30,6 +30,7 @@ export const GdAvatarToken = ({
   const c = GLASS_DECK_COLORS[mode];
   const d = GD_TOKEN[size];
   const l = gdTokenLook(state, quiet);
+  const initials = gdInitials(name);
   const m = useGdTokenMotion(state, badge !== undefined, pop);
   return (
     <Animated.View
@@ -60,9 +61,11 @@ export const GdAvatarToken = ({
         />
       </Animated.View>
       <Animated.View style={[fill, { alignItems: 'center', justifyContent: 'center' }, m.initials]}>
-        <Text {...gdTextProps(gdTextStyle('tokenInitials', 'phone'), c.ink)}>
-          {gdInitials(name)}
-        </Text>
+        {initials === null ? (
+          <GdIcon name="user" color={c.ink} />
+        ) : (
+          <Text {...gdTextProps(gdTextStyle('tokenInitials', 'phone'), c.ink)}>{initials}</Text>
+        )}
       </Animated.View>
       <Animated.View style={[fill, { alignItems: 'center', justifyContent: 'center' }, m.check]}>
         {l.showCheck ? (

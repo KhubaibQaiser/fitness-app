@@ -1,6 +1,6 @@
 'use client';
 
-import { View } from 'tamagui';
+import { Text, View } from 'tamagui';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { ClientPageRecordRow } from './client-page-record-row';
 import { RECORD_FILTERS, type ClientPageProgressModel } from './use-client-page-progress';
@@ -19,7 +19,7 @@ export const ClientPageRecordWell = ({
 }) => (
   <>
     <View className="in qlh">
-      <p>{p.record.count}</p>
+      <Text render="p">{p.record.count}</Text>
       <View className="qflt">
         <GdSegmented
           variant="section"

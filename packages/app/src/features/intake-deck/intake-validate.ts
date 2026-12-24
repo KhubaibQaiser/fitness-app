@@ -27,6 +27,23 @@ export type IntakeFieldId =
 
 export type IntakeErrors = Partial<Record<IntakeFieldId, string>>;
 
+const NAME_MAX = 120;
+
+const nameTooLong = (name: string): string | undefined =>
+  name.trim().length > NAME_MAX ? `Enter a name of ${NAME_MAX} characters or fewer` : undefined;
+
+const nameProblem = (name: string): string | undefined => {
+  const typed = name.trim();
+  if (typed === '') return "Enter the client's name";
+  if (!/[\p{L}\p{N}]/u.test(typed)) return 'Enter a name with at least one letter or number.';
+  return nameTooLong(typed);
+};
+
+export const withNameTooLong = (errors: IntakeErrors, v: IntakeValues): IntakeErrors => {
+  const name = nameTooLong(v.name);
+  return name === undefined ? errors : { ...errors, name };
+};
+
 const heightSentence = (unit: IntakeValues['heightUnit']): string =>
   unit === 'cm'
     ? 'Enter a height between 100 and 305 cm'
@@ -40,7 +57,8 @@ export const validateIntakeStep = (
 ): IntakeErrors => {
   const e: IntakeErrors = {};
   if (step === 1) {
-    if (v.name.trim() === '') e.name = "Enter the client's name";
+    const name = nameProblem(v.name);
+    if (name !== undefined) e.name = name;
     if (v.sex === null) e.sex = 'Choose a sex';
     if (v.dob.trim() === '') e.dob = 'Enter a date of birth';
     if (v.phone.trim() === '') e.phone = 'Enter a WhatsApp number';

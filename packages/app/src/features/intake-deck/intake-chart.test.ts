@@ -59,6 +59,13 @@ describe('the path chart (design 5.13)', () => {
     expect(view).toMatchObject({ kind: 'ink', note: null });
   });
 
+  it('has no goal date when the target equals the weight: the pace moves away from it', () => {
+    const { view } = chart({ targetWeight: '78' });
+    expect(view.note).toBe('This pace does not move toward the target weight.');
+    expect(view.end).toBeNull();
+    expect(view.model.journey).toBe(0);
+  });
+
   it('turns a gain over: today at the foot, the goal at the top', () => {
     const { view } = chart({ goal: 'GAIN', targetWeight: '82' });
     expect(view.model.dot).toEqual([0, 92]);
@@ -120,6 +127,7 @@ describe('the path chart (design 5.13)', () => {
     const { calc } = chart({});
     const refused = {
       ...calc,
+      goalDate: null,
       preview: {
         ...calc.preview,
         safetyIssue: { code: 'MACROS_INFEASIBLE' as const, title: 'Refused', detail: '' },
@@ -136,15 +144,5 @@ describe('the path chart (design 5.13)', () => {
     expect(view.start.map(plain)).toEqual(['172 lb today']);
     expect(view.model.scale.lo).toBeCloseTo(150);
     expect(view.model.scale.high).toBeCloseTo(172);
-  });
-
-  it('a target already met draws level, with no division by a zero span', () => {
-    const { view } = chart({ targetWeight: '78' });
-    expect(view.model).toMatchObject({
-      scale: { lo: 77, span: 2 },
-      dot: [0, 50],
-      goalDot: [100, 50],
-      goalOpacity: 0,
-    });
   });
 });

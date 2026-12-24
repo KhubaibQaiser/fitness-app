@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { useWindowDimensions, type ScrollView, type View } from 'react-native';
 import type { Food } from '@gymos/contracts';
-import { toast, useReducedMotion } from '@gymos/ui';
+import { toast, useReducedMotion, type SignatureStroke } from '@gymos/ui';
 import {
   refreshOnboarded,
   useDraftClient,
@@ -22,7 +22,12 @@ import { intakeFromDraft, intakeToDraft } from './intake-draft-data';
 import { buildIntakeCalc } from './intake-preview';
 import { buildSafety } from './intake-safety';
 import { isDraftGone } from './intake-save-options';
-import { validateIntakeStep, type IntakeErrors, type IntakeFieldId } from './intake-validate';
+import {
+  validateIntakeStep,
+  withNameTooLong,
+  type IntakeErrors,
+  type IntakeFieldId,
+} from './intake-validate';
 import {
   blankIntake,
   INTAKE_DRAFT_GONE,
@@ -36,7 +41,7 @@ import {
   type IntakeValues,
 } from './intake-values';
 import { buildWorking } from './intake-working';
-import { useIntakeCreate } from './use-intake-create';
+import { SIGN_AGAIN, useIntakeCreate } from './use-intake-create';
 import { useIntakeLeave } from './use-intake-leave';
 import { useIntakeSave, type IntakeGone } from './use-intake-save';
 import type { IntakeVisit } from './use-intake-visit';
@@ -115,9 +120,17 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     loading || failed ? null : bodyOf(blankIntake(prefs.height), 1),
     leaveGoneDraft,
   );
-  if (resuming && isReady && !failed && !gone && stored.data !== undefined && !stored.isFetching) {
+  if (
+    resuming &&
+    isReady &&
+    today !== null &&
+    !failed &&
+    !gone &&
+    stored.data !== undefined &&
+    !stored.isFetching
+  ) {
     const at = intakeStepOf(stored.data.step);
-    const restored = intakeFromDraft(stored.data.data, prefs);
+    const restored = intakeFromDraft(stored.data.data, prefs, today);
     setResumed(stored.data.updatedAt);
     setDraft(restored);
     setStep(at);
@@ -141,7 +154,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
       client === null ? { is: 'gone' } : { is: 'found', clientId: client.id, name: client.name },
     );
   }, [gone, madeClient.isFetching, madeClient.isSuccess]);
-  const working = buildWorking(values, calc, prefs);
+  const working = buildWorking(values, calc, prefs, today);
   const safety = today === null ? [] : buildSafety(values, calc, today);
 
   const [stuck, setStuck] = useState(false);
@@ -184,7 +197,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     },
     onUnsigned: (sentence) => {
       setErrors({ signature: sentence });
-      setAlert(`${sentence}.`);
+      setAlert(`${sentence.replace(/\.$/, '')}.`);
       targets.current.signature?.focus({ preventScroll: true });
       showFoot();
     },
@@ -255,7 +268,9 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     setReached((r) => (next > r ? next : r));
     setErrors(opts.errors ?? {});
     if (opts.keepBack !== true) setBack(false);
-    setSay(`Step ${next} of 5, ${intakeStepName(next)}`);
+    const isSigningAgain = next === 5 && creation.isStale;
+    setSay(`Step ${next} of 5, ${intakeStepName(next)}${isSigningAgain ? `. ${SIGN_AGAIN}` : ''}`);
+    if (isSigningAgain) showFoot();
     scrollRef.current?.scrollTo({ y: 0, animated: !reduced });
     focusLater(() => {
       const pane: unknown = (isRefused ? noticeRef.current : null) ?? paneRef.current;
@@ -316,7 +331,10 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     values,
     edit,
     choose,
-    errors,
+    errors: withNameTooLong(
+      creation.isStale ? { ...errors, signature: SIGN_AGAIN } : errors,
+      values,
+    ),
     step: visit.isWaiting ? 1 : step,
     reached: visit.isWaiting ? 1 : reached,
     back: back && !visit.isWaiting,
@@ -349,8 +367,8 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     isCreating,
     noticeRef,
     goRef,
-    signPad: (png: string | null) => {
-      creation.sign(png);
+    signPad: (png: string | null, strokes: SignatureStroke[] = []) => {
+      creation.sign(png, strokes);
       if (png !== null) setErrors({});
     },
     next,
