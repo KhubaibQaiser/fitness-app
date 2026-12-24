@@ -227,6 +227,9 @@ const endMembership = (userId: string, gym: Gym) =>
 const deleteGym = (gym: Gym) =>
   db.update(s.organizations).set({ deletedAt: nowIso() }).where(eq(s.organizations.id, gym.orgId));
 
+const closeBranch = (gym: Gym) =>
+  db.update(s.outlets).set({ deletedAt: nowIso() }).where(eq(s.outlets.id, gym.outletId));
+
 const post = (url: string, body: unknown, token?: string) =>
   app.request(url, {
     method: 'POST',
@@ -282,19 +285,68 @@ describe('the last gym used opens at sign-in (ADR-0029)', () => {
     expect((await signIn(email)).me.orgName).toBe(first.name);
   });
 
-  it.each([
-    ['an ended membership', (userId: string, gym: Gym) => endMembership(userId, gym)],
-    ['a deleted gym', (_userId: string, gym: Gym) => deleteGym(gym)],
-  ])('falls back to the first gym joined after %s', async (_label, end) => {
-    const { first, second, userId, email } = await twoGyms();
+  describe.each([
+    ['a membership ends', (userId: string, gym: Gym) => endMembership(userId, gym)],
+    ['a gym is deleted', (_userId: string, gym: Gym) => deleteGym(gym)],
+  ])('when %s', (_label, end) => {
+    const phoneAndLaptop = async () => {
+      const { first, second, userId, email } = await twoGyms();
+      const phone = await signIn(email);
+      const signedIn = await signIn(email);
+      await moveTo(signedIn, second.orgId);
+      const laptop = await refreshed(signedIn);
+      await end(userId, second);
+      return { first, email, phone, laptop };
+    };
+
+    const expectSignedOut = async (res: Response) => {
+      expect(res.status).toBe(401);
+      expect(await res.json()).toMatchObject({ code: 'AUTH_REQUIRED' });
+    };
+
+    const expectStillIn = async (device: SignedIn, gym: Gym) => {
+      expect((await call(device.accessToken, '/v1/me')).status).toBe(200);
+      const next = await refreshed(device);
+      expect(next.me.orgName).toBe(gym.name);
+      expect((await sessionOf(next)).orgId).toBe(gym.orgId);
+    };
+
+    it('signs out only the device in that gym at a refresh', async () => {
+      const { first, email, phone, laptop } = await phoneAndLaptop();
+      const res = await refresh(laptop.refreshToken);
+      expect(res.headers.getSetCookie().join()).toMatch(/gymos_refresh=;.*Max-Age=0/i);
+      await expectSignedOut(res);
+      await expectSignedOut(await refresh(laptop.refreshToken));
+
+      await expectStillIn(phone, first);
+      expect((await signIn(email)).me.orgName).toBe(first.name);
+    });
+
+    it('signs out only the device in that gym at a request', async () => {
+      const { first, email, phone, laptop } = await phoneAndLaptop();
+      await expectSignedOut(await call(laptop.accessToken, '/v1/me'));
+      expect((await sessionOf(laptop)).revokedAt).not.toBeNull();
+      await expectSignedOut(await refresh(laptop.refreshToken));
+
+      await expectStillIn(phone, first);
+      expect((await signIn(email)).me.orgName).toBe(first.name);
+    });
+  });
+
+  it('opens and keeps a gym that works through its assigned clients', async () => {
+    const { second, userId, email } = await twoGyms();
+    await db
+      .update(s.memberships)
+      .set({ role: 'ORG_ADMIN', outletId: null })
+      .where(eq(s.memberships.userId, userId));
     const device = await signIn(email);
     await moveTo(device, second.orgId);
-    await end(userId, second);
+    await closeBranch(second);
 
     const next = await refreshed(device);
-    expect(next.me.orgName).toBe(first.name);
-    expect((await sessionOf(next)).orgId).toBe(first.orgId);
-    expect((await signIn(email)).me.orgName).toBe(first.name);
+    expect(next.me.orgName).toBe(second.name);
+    expect((await call(next.accessToken, '/v1/me')).status).toBe(200);
+    expect((await signIn(email)).me.orgName).toBe(second.name);
   });
 
   it('opens the gym used before it when the last of three gyms has ended', async () => {
@@ -308,11 +360,10 @@ describe('the last gym used opens at sign-in (ADR-0029)', () => {
     await moveTo(device, third.orgId);
     await endMembership(userId, third);
 
-    expect((await refreshed(device)).me.orgName).toBe(second.name);
     expect((await signIn(email)).me.orgName).toBe(second.name);
   });
 
-  it('opens a gym with an open branch before one without', async () => {
+  it('opens a gym that has no branch last', async () => {
     const { first, second, userId, email } = await twoGyms();
     await db
       .update(s.memberships)
@@ -324,13 +375,9 @@ describe('the last gym used opens at sign-in (ADR-0029)', () => {
       .where(inArray(s.coachAssignments.outletId, [first.outletId, second.outletId]));
     const device = await signIn(email);
     await moveTo(device, second.orgId);
-    await db
-      .update(s.outlets)
-      .set({ deletedAt: nowIso() })
-      .where(eq(s.outlets.id, second.outletId));
+    await closeBranch(second);
 
     expect((await signIn(email)).me.orgName).toBe(first.name);
-    expect((await refreshed(device)).me.orgName).toBe(first.name);
   });
 
   it('answers 401 and ends the sessions when no gym is left at a refresh', async () => {

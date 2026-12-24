@@ -63,7 +63,10 @@ Phase 2 section 11 also holds the flow as a sequence diagram; the rules above an
 
 - **Cookie prefixes**: `__Host-gymos_access` (`Secure`, `Path=/`, no `Domain`); the refresh cookie becomes `__Secure-gymos_refresh` with `Path=/v1/auth`, once nothing outside `/v1/auth` reads it (today `apps/web/proxy.ts` does; ADR-0028 W2 removes that). `SameSite=Lax` stays (the WebKit reason in `apps/api/src/auth-cookies.ts` holds).
 - **Tenant switcher**: the access token already carries `orgId`; the principal uses it (T8a). A switch endpoint checks the membership and re-issues the tokens for the chosen organisation and outlet; query keys start with the tenant and user, and a switch clears the other tenant's queries (T8b).
-- **Which gym opens at sign-in** (Khubaib, 2026-12-24: "Last gym used"): the gym of the user's newest session, or the first gym joined when no session names a gym they still belong to. `sessions.org_id` keeps it; a refresh and a password change keep the session's own gym, so one device never moves another. A gym with an open branch comes before one without. Old session rows hold this memory, also after a sign-out: a clean-up of `sessions` must keep each user's newest row per gym.
+- **Which gym opens at sign-in** (Khubaib, 2026-12-24: "Last gym used"): the gym of the user's newest session, or the first gym joined when no session names a gym they still belong to. `sessions.org_id` keeps it.
+- **At sign-in only** (Khubaib, 2026-12-24: "Open the other gym"): A gym that can't open because it has no branch comes last.
+- **Each device keeps its own gym** (Khubaib, 2026-12-24: "Sign in again"): a refresh and a password change keep the session's own gym, so one device never moves another. When that gym ends (the membership ends or the gym is deleted), only that session ends: the device signs in again, and the others stay signed in. With no gym left, or when the account is removed, every session ends.
+- **Clean-up of old sessions**: old session rows hold the last gym used, also after a sign-out: a clean-up of `sessions` must keep each user's newest row per gym.
 
 ### 3. What stays
 

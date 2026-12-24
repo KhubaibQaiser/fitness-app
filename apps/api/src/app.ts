@@ -8,9 +8,9 @@ import { type AiConfig } from '@gymos/ai';
 import { schema as s } from '@gymos/db';
 import {
   createEmailSender,
+  endSessionWithoutAccess,
   NoLiveAccountError,
   resolvePrincipal,
-  revokeAllSessionsForUser,
   type CreatedSession,
   type Principal,
 } from '@gymos/modules/identity';
@@ -132,7 +132,10 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
 
   app.onError(async (error, c) => {
     if (error instanceof NoLiveAccountError) {
-      await revokeAllSessionsForUser(db, error.userId);
+      await endSessionWithoutAccess(db, {
+        userId: error.userId,
+        sessionId: c.get('sessionId'),
+      });
       if (c.req.path === '/v1/auth/refresh') clearAuthCookies(c);
       return problemResponse(c, 401, 'AUTH_REQUIRED', 'Session expired. Please sign in again');
     }
@@ -183,6 +186,7 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
   });
 
   const respondWithTokens = async (c: AppContext, userId: string, session: CreatedSession) => {
+    c.set('sessionId', session.sessionId);
     const principal = await resolvePrincipal(db, userId, session.orgId);
     const tenant = await resolveTenantManifest(principal);
     const now = Date.now();

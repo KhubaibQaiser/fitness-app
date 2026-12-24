@@ -2,7 +2,15 @@ import { createHash, randomBytes } from 'node:crypto';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { DateTime } from 'luxon';
-import { dbTimestampToMillis, newId, nowIso, schema as s, type Db, type DbOrTx } from '@gymos/db';
+import {
+  dbTimestampToMillis,
+  newId,
+  nowIso,
+  schema as s,
+  type Db,
+  type DbOrTx,
+  type Tx,
+} from '@gymos/db';
 import { findGymToOpen, sessionGymIsLive } from './open-gym';
 import { endLiveSessions, lockUser } from './user-lock';
 
@@ -164,9 +172,10 @@ export const rotateSessionByToken = async (
     if (sessionEndMillis(row) <= Date.now()) return { kind: 'invalid' };
 
     if (row.revokedAt === null) {
-      const orgId = row.gymIsLive ? row.orgId : await findGymToOpen(tx, row.userId);
+      const ownGym = row.gymIsLive ? row.orgId : undefined;
+      const orgId = row.orgId === null ? await findGymToOpen(tx, row.userId) : ownGym;
       if (orgId == null) {
-        await endLiveSessions(tx, row.userId);
+        await endSessionInEndedGym(tx, row.userId, row.sessionId);
         return { kind: 'invalid' };
       }
       const updated = await tx
@@ -205,12 +214,26 @@ export const rotateSessionByToken = async (
   });
 };
 
-export const revokeSession = async (db: Db, sessionId: string): Promise<void> => {
+export const revokeSession = async (db: DbOrTx, sessionId: string): Promise<void> => {
   await db
     .update(s.sessions)
     .set({ revokedAt: nowIso() })
     .where(and(eq(s.sessions.id, sessionId), isNull(s.sessions.revokedAt)));
 };
+
+const endSessionInEndedGym = async (tx: Tx, userId: string, sessionId: string): Promise<void> => {
+  if ((await findGymToOpen(tx, userId)) === undefined) await endLiveSessions(tx, userId);
+  else await revokeSession(tx, sessionId);
+};
+
+export const endSessionWithoutAccess = async (
+  db: Db,
+  input: { userId: string; sessionId: string },
+): Promise<void> =>
+  db.transaction(async (tx) => {
+    if ((await lockUser(tx, input.userId)) === undefined) await endLiveSessions(tx, input.userId);
+    else await endSessionInEndedGym(tx, input.userId, input.sessionId);
+  });
 
 /**
  * Current-device logout: look up the presented refresh token, then revoke every
