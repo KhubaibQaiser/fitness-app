@@ -48,7 +48,7 @@ export const registerIntakeDraftRoutes = (app: GymosApp, bind: RouteBind): void 
         ...problemDocs(403, 404),
       },
     }),
-    async (c) => c.json({ items: await listIntakeDrafts(db, coach(c).coachId) }, 200),
+    async (c) => c.json({ items: await listIntakeDrafts(db, coach(c)) }, 200),
   );
 
   app.openapi(
@@ -83,7 +83,7 @@ export const registerIntakeDraftRoutes = (app: GymosApp, bind: RouteBind): void 
       },
     }),
     async (c) => {
-      const draft = await getIntakeDraft(db, coach(c).coachId, c.req.valid('param').draftId);
+      const draft = await getIntakeDraft(db, coach(c), c.req.valid('param').draftId);
       if (draft === null) throw notFound();
       return c.json(draft, 200);
     },
@@ -106,7 +106,7 @@ export const registerIntakeDraftRoutes = (app: GymosApp, bind: RouteBind): void 
     async (c) => {
       const result = await updateIntakeDraft(
         db,
-        coach(c).coachId,
+        coach(c),
         c.req.valid('param').draftId,
         c.req.valid('json'),
       );
@@ -126,7 +126,7 @@ export const registerIntakeDraftRoutes = (app: GymosApp, bind: RouteBind): void 
       },
     }),
     async (c) => {
-      if (!(await discardIntakeDraft(db, coach(c).coachId, c.req.valid('param').draftId))) {
+      if (!(await discardIntakeDraft(db, coach(c), c.req.valid('param').draftId))) {
         throw notFound();
       }
       return c.body(null, 204);

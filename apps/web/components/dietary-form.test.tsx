@@ -79,6 +79,7 @@ const { ApiError } = await import('@gymos/contracts');
 
 const PEANUT: Restriction = { type: 'ALLERGY_SEVERE', code: 'allergen:peanut' };
 const MILK: Restriction = { type: 'ALLERGY_SEVERE', code: 'allergen:milk' };
+const FISH: Restriction = { type: 'ALLERGY_SEVERE', code: 'allergen:fish' };
 const OKRA: Restriction = { type: 'DISLIKE', code: 'food:okra' };
 const CLEAR = {
   planFlagged: false,
@@ -411,6 +412,9 @@ describe('the dietary form (S09)', () => {
   const CHANGED_WORDS =
     'The details changed since you opened this form.The form shows the newest ones. Check them, then save again.';
 
+  const notSavedWords = (names: string) =>
+    `The details changed since you opened this form.${names} saved yet. Check the list, then save again.`;
+
   describe.each<[string, Restriction, string]>([
     ['severe allergy', { type: 'ALLERGY_SEVERE', code: 'allergen:fish' }, 'Fish'],
     ['mild allergy', { type: 'ALLERGY_MILD', code: 'allergen:fish', note: 'raw only' }, 'Fish'],
@@ -439,7 +443,7 @@ describe('the dietary form (S09)', () => {
         await pass(1000);
         expect(api.save).toHaveBeenCalledOnce();
         expect(toasts.success).not.toHaveBeenCalled();
-        expect(alertWords()).toBe(CHANGED_WORDS);
+        expect(alertWords()).toBe(isStored ? CHANGED_WORDS : notSavedWords("Milk isn't"));
         expect(isOn()).toBe(true);
         expect(button('Milk')?.getAttribute('aria-pressed')).toBe('true');
         expect(document.activeElement).toBe(button('Save profile'));
@@ -493,6 +497,107 @@ describe('the dietary form (S09)', () => {
     });
   });
 
+  describe.each<[string, Restriction, string]>([
+    ['severe allergy', MILK, 'Milk'],
+    ['food rule', { type: 'RELIGIOUS', code: 'religious:halal' }, 'Halal'],
+  ])('a %s this coach added, with no answer and a newer list without it', (_kind, entry, name) => {
+    const isOn = () => button(name)?.getAttribute('aria-pressed') === 'true';
+    const addAndLose = async () => {
+      await draw();
+      await press(name);
+      await lose();
+    };
+    const theySave = (version: number, list: Restriction[]) => {
+      api.version = version;
+      api.filed.mockResolvedValue(list);
+    };
+    const tryAgain = async () => {
+      await press('Try again');
+      await pass(1000);
+    };
+    const isKeptAndNamed = (requests: number) => {
+      expect(api.save).toHaveBeenCalledTimes(requests);
+      expect(toasts.success).not.toHaveBeenCalled();
+      expect(alertWords()).toBe(notSavedWords(`${name} isn't`));
+      expect(isOn()).toBe(true);
+      expect(document.activeElement).toBe(button('Save profile'));
+    };
+    const saveSends = async (version: number, list: string[]) => {
+      const call = api.save.mock.calls.length;
+      await press('Save profile');
+      await pass(1000);
+      expect(api.save).toHaveBeenCalledTimes(call + 1);
+      expect(codes(call)).toEqual([...list].sort());
+      expect(api.save.mock.calls[call]?.[1]).toBe(version);
+      expect(toasts.success).toHaveBeenCalledOnce();
+      expect(nav.back).toHaveBeenCalledOnce();
+    };
+
+    it.each([
+      ['others saved twice and nobody removed it', [PEANUT, OKRA, FISH], ['allergen:fish']],
+      ['another coach removed it', [PEANUT, OKRA], []],
+    ] as const)(
+      'stays, is named, and is sent by "Save profile" when %s',
+      async (_n, list, more) => {
+        await addAndLose();
+        theySave(4, [...list]);
+        await tryAgain();
+        isKeptAndNamed(1);
+        await saveSends(4, [entry.code, 'allergen:peanut', 'food:okra', ...more]);
+      },
+    );
+
+    it('is sent too when it was removed after a second lost save', async () => {
+      await addAndLose();
+      theySave(3, [PEANUT, OKRA, entry]);
+      await press('Egg');
+      api.save.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      await press('Save profile');
+      await pass(1000);
+      theySave(4, [PEANUT, OKRA]);
+      await tryAgain();
+      expect(api.save).toHaveBeenCalledTimes(2);
+      expect(toasts.success).not.toHaveBeenCalled();
+      expect(alertWords()).toBe(notSavedWords(`${name} and Egg aren't`));
+      expect(isOn()).toBe(true);
+      await saveSends(4, [entry.code, 'allergen:egg', 'allergen:peanut', 'food:okra']);
+    });
+
+    it('is left off when the coach unticks it after the alert', async () => {
+      await addAndLose();
+      theySave(4, [PEANUT, OKRA]);
+      await tryAgain();
+      await press(name);
+      expect(isOn()).toBe(false);
+      await press('Save profile');
+      await pass(1000);
+      expect(api.save).toHaveBeenCalledOnce();
+      expect(nav.back).toHaveBeenCalledOnce();
+    });
+
+    it('is asked about before the form closes after the alert', async () => {
+      await addAndLose();
+      theySave(4, [PEANUT, OKRA]);
+      await tryAgain();
+      await press('Cancel');
+      expect(question()).toContain('dietary profile will not be saved.');
+      expect(nav.back).not.toHaveBeenCalled();
+    });
+  });
+
+  it.each([
+    [['Milk', 'Egg'], 'Milk and Egg'],
+    [['Milk', 'Egg', 'Tree Nut'], 'Milk, Egg and Tree Nut'],
+  ])('names every entry of the coach that is not saved: %s', async (added, names) => {
+    await draw();
+    for (const name of added) await press(name);
+    await lose();
+    api.version = 4;
+    await press('Try again');
+    await pass(1000);
+    expect(alertWords()).toBe(notSavedWords(`${names} aren't`));
+  });
+
   it('asks about an allergy put back after a lost save, also when a later try was refused', async () => {
     await draw();
     await press('Peanut');
@@ -507,7 +612,7 @@ describe('the dietary form (S09)', () => {
     await press('Save profile');
     await pass(1000);
     expect(api.save).toHaveBeenCalledTimes(2);
-    expect(alertWords()).toBe(CHANGED_WORDS);
+    expect(alertWords()).toBe(notSavedWords("Milk isn't"));
     expect(button('Peanut')?.getAttribute('aria-pressed')).toBe('true');
   });
 

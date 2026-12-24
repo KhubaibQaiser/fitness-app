@@ -6,5 +6,9 @@ import { useAuthLayer } from './use-auth-layer';
 /** The auth screen when the pathname calls for it (see `AuthLayer`), else nothing. */
 export const AuthLayerScreen = () => {
   const layer = useAuthLayer();
-  return layer.route === null ? null : <AuthScreen route={layer.route} onRoute={layer.onRoute} />;
+  return layer.route === null ? null : (
+    <div role={layer.landmark}>
+      <AuthScreen route={layer.route} onRoute={layer.onRoute} />
+    </div>
+  );
 };
