@@ -76,12 +76,12 @@ describe('the shell structure of each route pattern', () => {
     [
       '/tools/meals',
       '/tools',
-      'old',
+      'deck',
       true,
       'How meals are planned',
       ['Tools', 'How meals are planned'],
     ],
-    ['/tools/targets', '/tools', 'old', true, 'How targets work', ['Tools', 'How targets work']],
+    ['/tools/targets', '/tools', 'deck', true, 'How targets work', ['Tools', 'How targets work']],
     ['/settings', '/settings', 'deck', true, 'Account', []],
     [
       '/settings/meal-planner',
