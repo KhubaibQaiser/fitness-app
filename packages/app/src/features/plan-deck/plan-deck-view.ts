@@ -4,6 +4,7 @@ import type {
   PlanDiff,
   PlanDrift,
   PlanItem,
+  PlanResult,
   PlanWithItems,
   Restriction,
 } from '@gymos/contracts';
@@ -128,11 +129,13 @@ const CHIP = {
   ARCHIVED: { label: 'Archived', tone: 'draft' },
 } as const;
 
-const NOT_READ: ReadonlyMap<string, string> = new Map();
+export type PlanDeckWent = Pick<PlanResult, 'from' | 'to'> & { words: string };
+
+const NOT_READ: ReadonlyMap<string, PlanDeckWent> = new Map();
 
 /** "3 days", "5 weeks": whole weeks once a week has passed. */
-const span = (from: string, to: Date): string => {
-  const d = Math.max(0, daysAgo(from, to));
+const span = (from: string, to: string | null, now: Date): string => {
+  const d = Math.max(0, daysAgo(from, now) - (to === null ? 0 : daysAgo(to, now)));
   return d < 7 ? plural(d, 'day') : plural(Math.floor(d / 7), 'week');
 };
 
@@ -147,7 +150,7 @@ const versionRows = (
   now: Date,
   /** The live version the shown draft is compared with (its diff); null when there is none or no diff. */
   liveVersion: number | null,
-  went: ReadonlyMap<string, string>,
+  went: ReadonlyMap<string, PlanDeckWent>,
 ): PlanDeckVersionRow[] | null => {
   if (!plans.some((v) => v.publishedAt !== null)) return null;
   const newest = [...plans].sort((a, b) => b.version - a.version);
@@ -171,20 +174,23 @@ const versionRows = (
       ];
     }
     if (v.publishedAt === null) return [];
-    const end =
-      [...newest.slice(0, i)].reverse().find((n) => n.publishedAt !== null)?.publishedAt ?? null;
-    const current = v.status === 'PUBLISHED' || v.status === 'NEEDS_REVIEW';
-    const dates =
-      current || end === null
-        ? `Since ${formatDate(v.publishedAt)} · ${span(v.publishedAt, now)}`
-        : `${formatDate(v.publishedAt)} to ${formatDate(end)} · ${span(v.publishedAt, new Date(end))}`;
     const how = went.get(v.id);
+    const current = v.status === 'PUBLISHED' || v.status === 'NEEDS_REVIEW';
+    const next = [...newest.slice(0, i)].reverse().find((n) => n.publishedAt !== null);
+    const { from, to } = how ?? {
+      from: v.publishedAt,
+      to: current ? null : (next?.publishedAt ?? null),
+    };
+    const dates =
+      to === null
+        ? `Since ${formatDate(from)} · ${span(from, null, now)}`
+        : `${formatDate(from)} to ${formatDate(to)} · ${span(from, to, now)}`;
     return [
       {
         key: v.id,
         name,
         chip: v.status === 'PUBLISHED' || v.status === 'NEEDS_REVIEW' ? CHIP[v.status] : null,
-        line: how === undefined ? dates : `${dates} · ${how}`,
+        line: how === undefined ? dates : `${dates} · ${how.words}`,
         draft: false,
       },
     ];
@@ -255,7 +261,7 @@ export const planDeckView = ({
   diff?: PlanDiff | null;
   /** Today, for the versions' spans; a test pins it. */
   now?: Date;
-  went?: ReadonlyMap<string, string>;
+  went?: ReadonlyMap<string, PlanDeckWent>;
 }) => {
   const t = p.plan.targets;
   const e = macroEnergyShares(t);

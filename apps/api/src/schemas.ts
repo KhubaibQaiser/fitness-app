@@ -375,10 +375,20 @@ export const generateBody = z.object({
   idempotencyKey: z.string().min(8).max(128).optional(),
 });
 
+const shownFood = z.object({ id: z.uuid(), foodId: z.uuid() });
+const shownPlan = z
+  .array(shownFood.extend({ portionGrams: z.number() }))
+  .max(1050)
+  .optional();
+
 export const replaceMealsBody = z.object({
   generationId: z.uuid().nullable().openapi({
     description:
       'The `generationId` of the plan on screen. Once its meals are replaced, a repeat answers with the new ones; any other value answers 409 `PLAN_CHANGED`.',
+  }),
+  shown: shownPlan.openapi({
+    description:
+      'Every food of the draft on screen, in any order, with the amounts this API returned. When the draft holds anything else, nothing is replaced: 409 PLAN_CHANGED. Without it the draft is not compared.',
   }),
   override: z.object({ reason: z.string().min(5).max(500) }).optional(),
 });
@@ -386,7 +396,6 @@ export const replaceMealsBody = z.object({
 /** Option n of a meal is stored in the item's `day`: a new plan stops at three, an older one can hold seven. */
 const optionNumber = z.number().int().min(1).max(7);
 
-const shownFood = z.object({ id: z.uuid(), foodId: z.uuid() });
 const shownOption = z.array(shownFood).max(50).optional().openapi({
   description:
     "The option's foods on screen, in any order; empty for an option that does not exist yet. When they are not the option's foods any more, nothing is saved: 409 PLAN_CHANGED. Without it the option is not compared.",
@@ -465,14 +474,10 @@ export const patchPlanBody = z.object({ ops: z.array(planOpSchema).min(1).max(50
 export const publishBody = z.object({
   reviewed: z.literal(true),
   acknowledgeDrift: z.boolean().optional(),
-  shown: z
-    .array(shownFood.extend({ portionGrams: z.number() }))
-    .max(1050)
-    .optional()
-    .openapi({
-      description:
-        'Every food of the plan the coach reviewed, in any order, with the amounts this API returned. When the plan holds anything else, it is not published: 409 PLAN_CHANGED. Without it the plan is not compared.',
-    }),
+  shown: shownPlan.openapi({
+    description:
+      'Every food of the plan the coach reviewed, in any order, with the amounts this API returned. When the plan holds anything else, it is not published: 409 PLAN_CHANGED. Without it the plan is not compared.',
+  }),
 });
 
 export const putMealInstructionsBody = z.object({

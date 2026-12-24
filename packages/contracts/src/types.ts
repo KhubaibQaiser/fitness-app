@@ -845,6 +845,7 @@ export type Problem = {
 };
 
 export type ShownFood = { id: string; foodId: string };
+export type ShownPortion = ShownFood & { portionGrams: number };
 
 export type PlanOp =
   | { op: 'set-portion'; itemId: string; portionGrams: number }
@@ -875,5 +876,5 @@ export type PlanOp =
 export type PublishPlanBody = {
   reviewed: true;
   acknowledgeDrift?: boolean;
-  shown?: (ShownFood & { portionGrams: number })[];
+  shown?: ShownPortion[];
 };
