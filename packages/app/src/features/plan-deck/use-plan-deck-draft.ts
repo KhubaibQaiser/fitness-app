@@ -1,10 +1,18 @@
 'use client';
 
+import { onlineManager } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import type { ClientDetail, PlanVersion } from '@gymos/contracts';
 import { useDiscardPlan, useEditPlan } from '../../api';
 import type { GdFailure } from '../../glass-deck/gd-failure-line/gd-failure-line-types';
-import { discardWords, draftSaveFailure, PLAN_MOVED, renameWords } from './plan-deck-draft';
+import { mayBeSaved } from '../task-form/task-form-unanswered';
+import {
+  discardWords,
+  draftSaveFailure,
+  PLAN_MOVED,
+  RENAME_UNSURE,
+  renameWords,
+} from './plan-deck-draft';
 import { generateHolds } from './plan-deck-view';
 
 type Rename = {
@@ -97,6 +105,7 @@ export const usePlanDeckDraft = ({
           setRename((r) => ({ ...r, open: false }));
           return;
         }
+        const canHaveArrived = rename.failure?.isUnsure === true || onlineManager.isOnline();
         patch.mutate(
           { planId, ops: [{ op: 'set-title', title }] },
           {
@@ -106,14 +115,15 @@ export const usePlanDeckDraft = ({
             },
             onError: (cause) => {
               const failure = failed('rename', planId, cause);
+              const isUnsure = mayBeSaved(cause, canHaveArrived);
               setRename((r) =>
                 failure.moved
                   ? { ...r, ...failure, failure: null }
                   : {
                       ...r,
                       failure: {
-                        words: failure.error,
-                        isUnsure: false,
+                        words: isUnsure ? RENAME_UNSURE : failure.error,
+                        isUnsure,
                         attempt: (r.failure?.attempt ?? 0) + 1,
                       },
                     },

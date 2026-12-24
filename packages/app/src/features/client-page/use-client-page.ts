@@ -6,7 +6,6 @@ import { downloadBlob } from '@gymos/platform';
 import { GD_COMPACT_MIN_PX, GD_MS, gdSpringCurve, useReducedMotion } from '@gymos/ui';
 import {
   useClientDetail,
-  useClientNotes,
   useClientProgress,
   useDownloadCredentialsPdf,
   useMe,
@@ -14,7 +13,6 @@ import {
   useVitals,
 } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
-import { useOutOfDate } from '../../glass-deck/gd-out-of-date/use-out-of-date';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { useBirthDate } from '../client-birth-date/use-birth-date';
 import { clientsLanded, clientsMark, clientsMarked } from '../clients/clients-kept';
@@ -51,6 +49,7 @@ import {
 } from './client-page-view';
 import { useClientPageMenuHandover } from './use-client-page-menu-handover';
 import { useClientPageNoteSheet } from './use-client-page-note-sheet';
+import { useClientPageNotes } from './use-client-page-notes';
 import { useClientPageSectionMotion } from './use-client-page-section-motion';
 import { useClientPageUncovered } from './use-client-page-uncovered';
 
@@ -111,8 +110,7 @@ export const useClientPage = (
   const me = useMe();
   const config = usePublicConfig();
   // Overview's notes well (5.7); the page does not wait for it.
-  const notes = useClientNotes(clientId);
-  const notesOutOfDate = useOutOfDate(notes);
+  const notes = useClientPageNotes(clientId);
   const pdf = useDownloadCredentialsPdf(clientId);
 
   // False on the server and during hydration, so markup that reads `desktop` matches before it switches.
@@ -478,13 +476,7 @@ export const useClientPage = (
     items,
     menu,
     menuHanding: handover.handing,
-    notes: {
-      items: notes.data?.items ?? [],
-      pending: notes.isPending,
-      failed: notes.isLoadingError,
-      retry: () => void notes.refetch(),
-      outOfDate: notesOutOfDate,
-    },
+    notes,
     note,
     refs: { root, scroller, name, content, back, more, menuEl },
     onSection: (id: string) => choose(id as ClientPageSection),

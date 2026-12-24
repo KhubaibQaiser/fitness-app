@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { onlineManager } from '@tanstack/react-query';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { ApiError } from '@gymos/contracts';
 import type { ClientDetail, PlanDrift, PlanWithItems } from '@gymos/contracts';
 import { commit, render, resetRuntime, unmount } from '../../glass-deck/fake-react-test-runtime';
@@ -613,6 +614,7 @@ const showNewerDraft = () => {
 };
 
 describe('usePlanDeck: renaming a draft (5.10)', () => {
+  afterEach(() => onlineManager.setOnline(true));
   beforeEach(() => {
     m.plan = q(filled);
     m.drift = q(freshDrift);
@@ -650,6 +652,7 @@ describe('usePlanDeck: renaming a draft (5.10)', () => {
   });
   it('a dropped connection keeps the sheet and the typed name, says so and logs it', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    onlineManager.setOnline(false);
     hook().draft.rename.set('Cut');
     hook().draft.rename.save();
     callbacks(m.patch.mutate).onError(lost);
@@ -670,6 +673,38 @@ describe('usePlanDeck: renaming a draft (5.10)', () => {
       planId: 'p1',
       cause: lost,
     });
+    log.mockRestore();
+  });
+  it('an answer nobody got says the name may not be saved, and stays unsure until one comes', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const unsure = {
+      words: "The name may not be saved. The save wasn't confirmed.",
+      isUnsure: true,
+    };
+    const fail = (call: number, cause: unknown) => {
+      hook().draft.rename.save();
+      callbacks(m.patch.mutate, call).onError(cause);
+      return hook().draft.rename.failure;
+    };
+    hook().draft.rename.set('Cut');
+    expect(fail(0, lost)).toMatchObject({ ...unsure, attempt: 1 });
+    expect(fail(1, new ApiError(500, 'INTERNAL', 'x'))).toMatchObject({ ...unsure, attempt: 2 });
+    onlineManager.setOnline(false);
+    expect(fail(2, lost)).toMatchObject({ ...unsure, attempt: 3 });
+    onlineManager.setOnline(true);
+    expect(fail(3, new ApiError(403, 'FORBIDDEN', 'x'))).toMatchObject({
+      words: 'Something went wrong. Try again.',
+      isUnsure: false,
+    });
+    log.mockRestore();
+  });
+  it('a save that was out when the connection went is unsure', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    hook().draft.rename.set('Cut');
+    hook().draft.rename.save();
+    onlineManager.setOnline(false);
+    callbacks(m.patch.mutate).onError(lost);
+    expect(hook().draft.rename.failure).toMatchObject({ isUnsure: true });
     log.mockRestore();
   });
   it('a plan published somewhere else is read again, and the sheet stays to say so (17.7)', () => {

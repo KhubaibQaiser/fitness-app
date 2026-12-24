@@ -6,7 +6,7 @@ export const gdOutOfDateCss = (): string => {
   const M = '.gd-ood';
   const ui = gdFontFace('ui', 400).fontFamily;
   return (
-    `${M}{display:flex;flex:none;margin-inline-start:auto;}` +
+    `${M}{display:flex;flex:none;margin-inline-start:auto;outline:none;}` +
     `${M} .m{display:inline-flex;align-items:center;gap:6px;font:500 13px/20px ${ui};color:var(--gd-ink);white-space:nowrap;opacity:0;transition:opacity ${GD_MS.move}ms;}` +
     `${M} .m.on{opacity:1;}` +
     `${M} :where(button){all:unset;}` +

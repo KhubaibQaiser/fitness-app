@@ -4,12 +4,14 @@ import { View } from 'tamagui';
 import { GD_MS, GD_UNSURE, GdStatusDisc } from '@gymos/ui';
 import { useGdSheetPresence } from '../use-gd-sheet-presence';
 import { GD_OUT_OF_DATE_STYLE_HREF, gdOutOfDateCss } from './gd-out-of-date-css';
+import { useFocusInPart } from './use-focus-in-part';
 import type { OutOfDate } from './use-out-of-date';
 
 export const GdOutOfDate = ({ isShown, isTrying, onTry }: OutOfDate) => {
   const { mounted, shown } = useGdSheetPresence(isShown, GD_MS.move);
+  const place = useFocusInPart(isShown);
   return (
-    <View role="status" className="gd-ood">
+    <View ref={place} role="status" tabIndex={-1} className="gd-ood">
       <style href={GD_OUT_OF_DATE_STYLE_HREF} precedence="default">
         {gdOutOfDateCss()}
       </style>
