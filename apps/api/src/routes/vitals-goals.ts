@@ -74,7 +74,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'vitals.write', clientId);
       const coach = asCoach(c.get('principal'));
-      return idempotent(c, async (markSaved) => {
+      const saved = await idempotent(c, async (markSaved) => {
         const { recordedOn, ...vitals } = c.req.valid('json');
         await requireDatesInRange({ recordedOn: { path: ['recordedOn'], value: recordedOn } }, () =>
           todayForClient(db, clientId),
@@ -85,8 +85,9 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
             ? {}
             : { recordedAt: await measuredAtForClient(db, clientId, recordedOn) }),
         };
-        return c.json(await saveVitals(db, coach, clientId, input, markSaved), 200);
+        return saveVitals(db, coach, clientId, input, markSaved);
       });
+      return c.json(saved, 200);
     },
   );
 
@@ -188,7 +189,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'goal.manage', clientId);
       const coach = asCoach(c.get('principal'));
-      return idempotent(c, async (markSaved) => {
+      const saved = await idempotent(c, async (markSaved) => {
         const tenant = await resolveTenantManifest(c.get('principal'));
         const result = await saveActiveGoal(
           db,
@@ -211,8 +212,9 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
             JSON.stringify(result.error),
           );
         }
-        return c.json(result.value, 200);
+        return result.value;
       });
+      return c.json(saved, 200);
     },
   );
 
@@ -246,7 +248,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'goal.manage', clientId);
       const coach = asCoach(c.get('principal'));
-      return idempotent(c, async (markSaved) => {
+      const saved = await idempotent(c, async (markSaved) => {
         const body = c.req.valid('json');
         await requireDatesInRange(
           { targetDate: { path: ['targetDate'], value: body.targetDate } },
@@ -267,8 +269,9 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
             JSON.stringify(result.error),
           );
         }
-        return c.json(result.value, 200);
+        return result.value;
       });
+      return c.json(saved, 200);
     },
   );
 
