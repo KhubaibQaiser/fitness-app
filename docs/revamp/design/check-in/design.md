@@ -59,16 +59,16 @@ One column that scrolls. The head and the summary scroll away; on the form the a
 .deck    flex column, gap 12: the summary pane → [.lc: display contents] the form pane → the action bar
 ```
 
-Measured at 390x844, the empty form:
+Measured at 390x844, the empty form. The head was laid out again on 2026-12-24 (5.1), so everything from the summary pane down sits 28 higher than this table says; the action bar is stuck and stays:
 
 | Part                         | x     | y   | Width | Height | Notes                                                                                                  |
 | ---------------------------- | ----- | --- | ----- | ------ | ------------------------------------------------------------------------------------------------------ |
 | Scroller                     | 0     | 12  | 390   | 832    | 16 px wider than the column on each side (9.43); content 944 tall                                      |
 | Column                       | 16    | 12  | 358   | 832    |                                                                                                        |
-| Head                         | 16    | 12  | 358   | 52     | flex, items centred, gap 8                                                                             |
-| Back button                  | 16    | 16  | 44    | 44     | round, 5.1                                                                                             |
-| Title "Check-in"             | 68    | 24  | 306   | 28     | 24/28 display 650, `−.02em` (shared screen title)                                                      |
-| Who line                     | 16    | 64  | 358   | 20     | 5.2; 12 below it                                                                                       |
+| Head                         | 16    | 12  | 358   | 44     | with the who line, a grid, gap 8 (5.1)                                                                 |
+| Back button                  | 16    | 12  | 44    | 44     | round, 5.1                                                                                             |
+| Title "Check-in"             | 68    | 12  | 306   | 26     | 24/26 display 650, `−.02em`                                                                            |
+| Who line                     | 68    | 36  | 306   | 20     | 5.2; 12 below it                                                                                       |
 | Summary pane                 | 16    | 96  | 358   | 97     | 5.3; the hero 36, 109, 282 × 72; the number 36, 127 (32 tall)                                          |
 | Goal and Plan                | 219.5 | 123 | 98.5  | 44     | beside the hero; hidden under 360                                                                      |
 | Opener                       | 322   | 123 | 44    | 44     | "Show the trend, notes and targets"                                                                    |
@@ -210,13 +210,14 @@ A soft keyboard covers the bottom of the window without resizing it (iOS, Androi
 
 ### 5.1 The head: the way back, the title, earlier and later
 
+- **Phone, the arrangement (owner, 2026-12-24, option A):** a grid of three columns, 44, the rest, and the earlier and later pair when it shows, 8 apart. The round back button spans both rows, the title is on the first row (24/26) and the who line (5.2) is under it, so the name lines up with the title. The form starts 28 higher than in the prototype. A long name wraps under the title, never under a button.
 - **Phone:** the round back button first (44 × 44, round, far glass with the `g1` tint and no blur, edge or shadow: the help button's look, shared 9.41; the 20 px `left` arrow in `ink`), named "Back to {client's name}". Then the title "Check-in" (shared screen title, `flex: 1`). Then, on the finished check-in only, a group "Other check-ins" with two round buttons of the same look holding `prev` and `next` (gap 4).
 - **Desktop:** the title (48/52, shared 9.33), then the earlier and later pair 12 after it (`margin-top: 4px`). The way back is the back pill on the who line (5.2, shared 9.51), so the title stays at 248, 24 (designer's v1 choice 14).
 - **Earlier and later:** named "Earlier check-in, {date}" and "Later check-in, {date}". At the end of the list a button is `aria-disabled="true"` at opacity .4 with a default cursor, named "No later check-in" (the file names the earliest one "Earlier check-ins are not in this prototype", which is the prototype's limit, not words for the build; open point 12). A press shows that check-in in place (7.6).
 
 ### 5.2 The who line
 
-Under the head (phone, 12 above the deck) or under the title (desktop): flex, wrapping, items centred, gap `0 8px` (`0 12px` desktop), min-height 20 (44 desktop), 14/20 `ink-sky` (16/24 desktop). On the phone it starts with the client's name (650), then the state. On desktop the name is in the back pill (9.51), which starts the line, and the bold name is hidden.
+Under the title, beside the back button (phone, 12 above the deck) or under the title (desktop): flex, wrapping, items centred, gap `0 8px` (`0 12px` desktop), min-height 20 (44 desktop), 14/20 `ink-sky` (16/24 desktop). On the phone it starts with the client's name (650), then the state. On desktop the name is in the back pill (9.51), which starts the line, and the bold name is hidden.
 
 | When                  | What shows                                                                                         |
 | --------------------- | -------------------------------------------------------------------------------------------------- |
