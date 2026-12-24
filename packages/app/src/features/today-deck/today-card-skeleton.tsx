@@ -8,13 +8,13 @@ import { gdText } from '../../glass-deck/gd-text';
 import { tr } from './today-motion-style';
 import { TodaySkeletonBack } from './today-skeleton-back';
 
-/** `backs`: draw the two cards behind the front (phone layout only, O235); the desktop keeps one card. */
+/** `backs`: how many cards to draw behind the front (O235); the desktop keeps one card. */
 export type TodayCardSkeletonProps = {
   bp: GdBreakpoint;
   pad: number;
   fading: boolean;
   reduced: boolean;
-  backs: boolean;
+  backs: 0 | 1 | 2;
 };
 
 const FILL = { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 } as const;
@@ -26,8 +26,8 @@ const FILL = { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 } as co
  */
 export const TodayCardSkeleton = ({ bp, pad, fading, reduced, backs }: TodayCardSkeletonProps) => (
   <View aria-hidden style={[{ ...FILL, opacity: fading ? 0 : 1 }, tr('fade', reduced)]}>
-    {backs ? <TodaySkeletonBack depth={2} pad={pad} /> : null}
-    {backs ? <TodaySkeletonBack depth={1} pad={pad} /> : null}
+    {backs > 1 ? <TodaySkeletonBack depth={2} pad={pad} /> : null}
+    {backs > 0 ? <TodaySkeletonBack depth={1} pad={pad} /> : null}
     <View testID="today-skeleton-card-0" style={FILL}>
       <GlassDeckSurface
         depth="far"

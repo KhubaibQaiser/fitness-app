@@ -33,6 +33,16 @@ describe('the shared screen scroller: square at all times', () => {
     expect(pad).toContain(`padding-left:${G}px;padding-right:${G}px;`);
   });
 
+  it('scrolls a focused button clear of the dock on a screen with no foot of its own (WCAG 2.4.11, C43)', () => {
+    const css = gdScreenScrollWebCss();
+    expect(css).toContain(
+      '[data-gd-scroll=none]{scroll-padding-bottom:calc(env(safe-area-inset-bottom,0px) + 84px);}',
+    );
+    expect(css).toMatch(
+      /@media \(min-width:1024px\)\{[^@]*\[data-gd-scroll=none\]\{scroll-padding-bottom:0;\}/,
+    );
+  });
+
   it('hides its bar, keeps its overscroll and clears the dock on the phone, 24 from 1024', () => {
     const css = gdScreenScrollWebCss();
     expect(css).toContain('overscroll-behavior:contain;scrollbar-width:none;');
