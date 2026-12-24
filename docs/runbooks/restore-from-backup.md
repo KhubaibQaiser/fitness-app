@@ -12,7 +12,7 @@ Changes made after the chosen moment are lost, and records deleted after it come
 **Two rules, or OpenTofu deletes the whole Neon project:**
 
 - Never edit the `branch` block of `neon_project.pilot` in `infra/paas/neon.tf`.
-- No infra apply while a database named `gymos_damaged…` exists on `main`, whatever its ending. OpenTofu takes the oldest database for the project's own. Leave `PAAS_IAC_AUTO_APPLY` unset. After deleting it, run a plan, and apply only if it says that nothing is destroyed or replaced.
+- No infra apply while a database named `gymos_damaged…` exists on `main`, whatever its ending. OpenTofu takes the oldest database for the project's own. Leave `PAAS_IAC_AUTO_APPLY` unset. How to delete them and run a plan: last step of "Open the app again".
 
 ## First: keep new work out
 
@@ -42,7 +42,7 @@ A **drill** follows the same steps on a separate Neon branch: create a branch of
 
 ### 1. Connect
 
-Take the host from the Neon Console with "Connection pooling" off. Run this from the repo root, in bash or zsh. The password is typed at a hidden prompt, so it stays out of the shell history:
+Take the host from the Neon Console: the project → the branch → Connect, with "Connection pooling" off. Run this from the repo root, in bash or zsh. At the last line nothing appears: type the password and press Enter. It stays out of the shell history:
 
 ```bash
 export PATH="$(brew --prefix postgresql@17)/bin:$PATH"
@@ -53,7 +53,7 @@ read -rs PGPASSWORD && export PGPASSWORD
 
 ### 2. Get the copy and its sha256
 
-- The file: Cloudflare dashboard → R2 → the backup bucket → `backups/pilot/` → newest file from before the damage → Download.
+- The file: Cloudflare dashboard → R2 → the backup bucket → `backups/pilot/` → newest file from before the damage → Download. The time in the name is UTC.
 - The sha256: GitHub → Actions → "Database backup (nightly)" → the run that stored that file. The log prints the file name and its `sha256`.
 
 A file that no run lists was not made by the workflow. Don't restore it.
@@ -85,37 +85,42 @@ In a drill, `clients`, `vitals`, `check_ins`, `meal_plans` and `users` must matc
 scripts/backup/swap.sh
 ```
 
-It shows the host and asks you to type it. Then it ends all sessions in the restored database, closes `gymos`, and renames `gymos` to `gymos_damaged` and `gymos_restored` to `gymos`. The API, the migrate job and the nightly copy keep their address.
+It asks you to type the host. Type it from the Neon Console page of the branch you mean, not from your own terminal. Then it ends all sessions in the restored database, closes `gymos`, and renames `gymos` to `gymos_damaged` and `gymos_restored` to `gymos`. The API, the migrate job and the nightly copy keep their address.
 
-If it stops, list the databases. If the first command cannot connect, use the second:
+**Swapped by mistake, or want to give up a swap that stopped?** This puts the old database back. Work entered since the swap is lost to the app, but stays in `gymos_restored`:
 
 ```bash
-psql -X -d gymos_restored -c 'SELECT datname, datallowconn FROM pg_database'
+scripts/backup/swap.sh back
+```
+
+If a damaged database with a date in its name exists, it changes nothing and lists the names. Run it again with the right one after `back`. Plain `gymos_damaged` is from the latest swap.
+
+**If either command stops, run the same command again.** It looks at the names first and goes on from there. If it refuses, list the databases. One of these three connects:
+
+```bash
 psql -X -d gymos -c 'SELECT datname, datallowconn FROM pg_database'
+psql -X -d gymos_restored -c 'SELECT datname, datallowconn FROM pg_database'
+psql -X -d rename_helper -c 'SELECT datname, datallowconn FROM pg_database'
 ```
 
-| `gymos` | `gymos_restored` | `gymos_damaged` | Do                                                                                                                                                           |
-| ------- | ---------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| yes     | yes              | no              | Run the script again                                                                                                                                         |
-| yes     | yes              | yes             | Nothing was changed. `psql -X -c 'ALTER DATABASE gymos_damaged RENAME TO gymos_damaged_<date>'`, then run the script again. Never delete it during a restore |
-| no      | yes              | yes             | `psql -X -d rename_helper -c 'ALTER DATABASE gymos_restored RENAME TO gymos'`                                                                                |
-| yes     | no               | yes             | The swap is done. `psql -X -c 'DROP DATABASE IF EXISTS rename_helper'`                                                                                       |
+`datallowconn = f` means closed: nobody can connect to that database, the app included.
 
-If it says `permission denied to terminate process` or `being accessed by other users`, a session is still open. Wait a minute and run it again. If that does not help, look for a prepared transaction with `SELECT gid, database FROM pg_prepared_xacts`. The app makes none.
+| `gymos`      | `gymos_restored` | `gymos_damaged` | Do                                                                                                                                                       |
+| ------------ | ---------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| open         | no               | no              | Nothing was restored. Go to step 3                                                                                                                       |
+| open         | open             | no              | Not swapped. Run `swap.sh`, or leave it as it is                                                                                                         |
+| open         | open             | yes             | Not swapped. Rename the older damaged one with the command below, then run `swap.sh` again                                                               |
+| open         | no               | yes             | The swap is done. `psql -X -c 'DROP DATABASE IF EXISTS rename_helper'`                                                                                   |
+| open         | closed           | any             | The old database is back. `psql -X -c 'DROP DATABASE IF EXISTS rename_helper'`. To swap again, delete `gymos_restored` and start at step 3               |
+| closed or no | any              | any             | It stopped halfway, and the app is down. `swap.sh back` puts the old database back. If `gymos_restored` is open, `swap.sh` goes on with the swap instead |
 
-**Swapped by mistake?** Go back to the old database. Work entered since the swap is lost:
+The date has no hyphens. For a second one on the same day, add a letter (`gymos_damaged_20261224b`). Never delete a damaged database during a restore:
 
 ```bash
-psql -X -c 'DROP DATABASE IF EXISTS rename_helper' -c 'CREATE DATABASE rename_helper'
-psql -X -d rename_helper -v ON_ERROR_STOP=1 <<'SQL'
-ALTER DATABASE gymos WITH ALLOW_CONNECTIONS false;
-SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'gymos' AND usename IS NOT NULL;
-ALTER DATABASE gymos RENAME TO gymos_restored;
-ALTER DATABASE gymos_damaged RENAME TO gymos;
-ALTER DATABASE gymos WITH ALLOW_CONNECTIONS true;
-SQL
-psql -X -c 'DROP DATABASE rename_helper'
+psql -X -c 'ALTER DATABASE gymos_damaged RENAME TO gymos_damaged_20261224'
 ```
+
+If it says `permission denied to terminate process` or `being accessed by other users`, a session is still open. Wait a minute and run the same command again. If that does not help, look for a prepared transaction (the app makes none): `psql -X -d rename_helper -c 'SELECT gid, database FROM pg_prepared_xacts'`.
 
 ### 6. Finish
 
@@ -128,7 +133,16 @@ psql -X -c 'DROP DATABASE rename_helper'
 2. Vercel dashboard → the API project → Settings → General → Resume Project.
 3. Sign in and open a client. Every coach must sign in again, and a password changed after the restored moment is the old one again.
 4. Make a new copy: `gh workflow run db-backup.yml`.
-5. After a swap, keep `gymos_damaged` until nobody needs it. To look inside, run `psql -X -c 'ALTER DATABASE gymos_damaged WITH ALLOW_CONNECTIONS true'`. It counts towards Neon's storage limit, and it blocks infra applies (see the top). Deleting it is final.
+5. After a swap, keep `gymos_damaged` until nobody needs it. To look inside, run `psql -X -c 'ALTER DATABASE gymos_damaged WITH ALLOW_CONNECTIONS true'`. It counts towards Neon's storage limit, and it blocks infra applies (see the top).
+6. When nobody needs it, delete it. This is final, so read the name twice. Every `gymos_damaged…` must go before an infra apply:
+
+   ```bash
+   psql -X -c 'DROP DATABASE gymos_damaged'
+   psql -X -c "SELECT datname FROM pg_database WHERE datname LIKE 'gymos%'"
+   gh workflow run infra-paas.yml
+   ```
+
+   The last line makes a plan and applies nothing. Apply only if it says that nothing is destroyed or replaced.
 
 ## The Neon project or account is gone
 

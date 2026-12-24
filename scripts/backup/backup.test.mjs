@@ -162,67 +162,168 @@ test('restore fails when the copy cannot be decrypted', () => {
   assert.notEqual(run('restore.sh', [copy.file, 'key', copy.sha]).status, 0);
 });
 
-const logPsql = `echo "$*" >> "$SANDBOX/psql-log"
-case "$*" in *--file=-*) cat >> "$SANDBOX/psql-log" ;; *pg_database*) echo 0 ;; esac`;
+const logPsql = `case "$*" in *pg_database*) cat "$SANDBOX/state"; exit ;; esac
+echo "$*" >> "$SANDBOX/psql-log"
+case "$*" in *--file=-*) cat >> "$SANDBOX/psql-log" ;; esac`;
 const psqlLog = () => {
   const file = path.join(sandbox, 'psql-log');
   return existsSync(file) ? readFileSync(file, 'utf8') : '';
 };
-const swap = (typed = env.PGHOST) => run('swap.sh', [], `${typed}\n`);
-
-test('swap prepares the restored database, then closes and renames the damaged one', () => {
+const swap = (state, args = [], typed = env.PGHOST) => {
+  writeFileSync(path.join(sandbox, 'state'), state.map((line) => `${line}\n`).join(''));
   fake('psql', logPsql);
-  const result = swap();
-  assert.equal(result.status, 0, result.stderr);
-  assert.match(result.stdout, /ep-made-up\.example\.test/);
-  const steps = [
-    'pg_database',
-    'UPDATE public.sessions SET revoked_at',
-    'grants.sql',
-    'CREATE DATABASE rename_helper',
-    'ALTER DATABASE gymos WITH ALLOW_CONNECTIONS false',
-    'pg_terminate_backend',
-    'ALTER DATABASE gymos RENAME TO gymos_damaged',
-    'ALTER DATABASE gymos_restored RENAME TO gymos',
-    'DROP DATABASE rename_helper',
-  ].map((step) => psqlLog().indexOf(step));
-  assert.equal(steps.includes(-1), false, psqlLog());
+  return run('swap.sh', args, `${typed}\n`);
+};
+const assertInOrder = (steps) => {
+  const found = steps.map((step) => psqlLog().indexOf(step));
+  assert.equal(found.includes(-1), false, psqlLog());
   assert.deepEqual(
-    steps,
-    steps.toSorted((a, b) => a - b),
+    found,
+    found.toSorted((a, b) => a - b),
   );
-});
-
-test('swap leaves the live database alone when the restored one is not usable', () => {
-  fake('psql', `${logPsql}\nexit 2`);
-  assert.notEqual(swap().status, 0);
-  assert.doesNotMatch(psqlLog(), /ALTER DATABASE/);
-});
-
-test('swap changes nothing when gymos_damaged already exists', () => {
-  fake('psql', logPsql.replace('echo 0', 'echo 1'));
-  const result = swap();
+};
+const assertNothingChanged = (result, message) => {
   assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /gymos_damaged already exists/);
-  assert.doesNotMatch(psqlLog(), /UPDATE|ALTER|CREATE|DROP/);
-});
+  assert.match(result.stderr, message);
+  assert.equal(psqlLog(), '');
+};
 
-for (const typed of ['ep-other.example.test', '']) {
-  test(`swap does nothing when "${typed}" is typed instead of the host`, () => {
-    fake('psql', logPsql);
-    assert.notEqual(swap(typed).status, 0);
-    assert.equal(psqlLog(), '');
+const LIVE = 'gymos true';
+const CLOSED = 'gymos false';
+const RESTORED = 'gymos_restored true';
+const UNDONE = 'gymos_restored false';
+const DAMAGED = 'gymos_damaged false';
+const DATED = 'gymos_damaged_20261224 false';
+const HELPER = 'rename_helper true';
+
+for (const state of [
+  [LIVE, RESTORED],
+  [LIVE, RESTORED, DATED],
+  [CLOSED, RESTORED, HELPER],
+]) {
+  test(`swap prepares, closes and renames from: ${state.join(', ')}`, () => {
+    const result = swap(state);
+    assert.equal(result.status, 0, result.stderr);
+    assertInOrder([
+      'UPDATE public.sessions SET revoked_at',
+      'grants.sql',
+      'ALTER DATABASE gymos WITH ALLOW_CONNECTIONS false',
+      'pg_terminate_backend',
+      'ALTER DATABASE gymos RENAME TO gymos_damaged',
+      'ALTER DATABASE gymos_restored RENAME TO gymos',
+      'DROP DATABASE rename_helper',
+    ]);
+    assert.equal(psqlLog().includes('CREATE DATABASE'), !state.includes(HELPER));
   });
 }
 
-test('swap refuses a pooled address', () => {
-  fake('psql', logPsql);
-  env.PGHOST = 'ep-made-up-pooler.example.test';
-  const result = swap();
-  assert.notEqual(result.status, 0);
-  assert.match(result.stderr, /pooled/);
-  assert.equal(psqlLog(), '');
+test('swap finishes a swap that stopped between the renames', () => {
+  const result = swap([RESTORED, DAMAGED, HELPER]);
+  assert.equal(result.status, 0, result.stderr);
+  assertInOrder(['ALTER DATABASE gymos_restored RENAME TO gymos', 'DROP DATABASE rename_helper']);
+  assert.doesNotMatch(psqlLog(), /ALLOW_CONNECTIONS|RENAME TO gymos_damaged/);
 });
+
+for (const [state, message] of [
+  [[LIVE, RESTORED, DAMAGED], /dated name/],
+  [[LIVE], /no usable gymos_restored/],
+  [[LIVE, DAMAGED], /no usable gymos_restored/],
+  [[LIVE, UNDONE], /no usable gymos_restored/],
+  [[UNDONE, 'gymos_damaged true', HELPER], /no usable gymos_restored/],
+  [[RESTORED], /no gymos/],
+]) {
+  test(`swap changes nothing from: ${state.join(', ')}`, () => {
+    assertNothingChanged(swap(state), message);
+  });
+}
+
+test('swap leaves the live database alone when the restored one is empty', () => {
+  writeFileSync(path.join(sandbox, 'state'), `${LIVE}\n${RESTORED}\n`);
+  fake('psql', `${logPsql}\nexit 3`);
+  assert.notEqual(run('swap.sh', [], `${env.PGHOST}\n`).status, 0);
+  assert.doesNotMatch(psqlLog(), /ALTER DATABASE/);
+});
+
+for (const [state, args, name] of [
+  [[LIVE, DAMAGED], ['back'], 'gymos_damaged'],
+  [[LIVE, DATED], ['back', 'gymos_damaged_20261224'], 'gymos_damaged_20261224'],
+  [[LIVE, DAMAGED, DATED], ['back', 'gymos_damaged_20261224'], 'gymos_damaged_20261224'],
+  [[CLOSED, DAMAGED, HELPER], ['back'], 'gymos_damaged'],
+]) {
+  test(`swap ${args.join(' ')} returns to ${name} from: ${state.join(', ')}`, () => {
+    const result = swap(state, args);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(psqlLog(), new RegExp(`--set=old=${name}( |$)`, 'm'));
+    assert.match(psqlLog(), /--set=live=true/);
+    assertInOrder([
+      'ALTER DATABASE :"old" WITH ALLOW_CONNECTIONS false',
+      'ALTER DATABASE gymos WITH ALLOW_CONNECTIONS false',
+      'pg_terminate_backend',
+      'ALTER DATABASE gymos RENAME TO gymos_restored',
+      'ALTER DATABASE :"old" RENAME TO gymos',
+      'ALTER DATABASE gymos WITH ALLOW_CONNECTIONS true',
+      'DROP DATABASE rename_helper',
+    ]);
+  });
+}
+
+for (const state of [
+  [UNDONE, DAMAGED, HELPER],
+  [RESTORED, DAMAGED, HELPER],
+]) {
+  test(`swap back leaves the missing gymos out from: ${state.join(', ')}`, () => {
+    const result = swap(state, ['back']);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(psqlLog(), /--set=live=false/);
+  });
+}
+
+test('swap back only reopens gymos when a swap stopped before the renames', () => {
+  const result = swap([CLOSED, RESTORED, HELPER], ['back']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(psqlLog(), /ALTER DATABASE gymos WITH ALLOW_CONNECTIONS true/);
+  assert.doesNotMatch(psqlLog(), /RENAME|ALLOW_CONNECTIONS false/);
+});
+
+test('swap back reopens gymos when it stopped just before reopening it', () => {
+  const result = swap([CLOSED, UNDONE, HELPER], ['back']);
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(psqlLog(), /ALTER DATABASE gymos WITH ALLOW_CONNECTIONS true/);
+  assert.doesNotMatch(psqlLog(), /RENAME|ALLOW_CONNECTIONS false/);
+});
+
+for (const [state, args, message] of [
+  [[LIVE, UNDONE], ['back'], /no swap to undo/],
+  [[LIVE, UNDONE, DATED], ['back'], /no swap to undo/],
+  [[LIVE, RESTORED], ['back'], /no swap to undo/],
+  [[LIVE], ['back'], /no swap to undo/],
+  [[LIVE, DAMAGED, DATED], ['back'], /gymos_damaged\ngymos_damaged_20261224\n[^]*name the one/],
+  [[LIVE, DATED], ['back'], /gymos_damaged_20261224\n[^]*name the one/],
+  [[LIVE, DAMAGED], ['back', 'gymos_damaged_20250101'], /no database gymos_damaged_20250101/],
+  [[LIVE, DAMAGED], ['back', 'gymos'], /no database gymos/],
+  [[LIVE, DAMAGED], ['bakc'], /usage/],
+]) {
+  test(`swap ${args.join(' ')} changes nothing from: ${state.join(', ')}`, () => {
+    assertNothingChanged(swap(state, args), message);
+  });
+}
+
+for (const args of [[], ['back']]) {
+  const command = ['swap', ...args].join(' ');
+
+  for (const typed of ['ep-other.example.test', '']) {
+    test(`${command} does nothing when "${typed}" is typed instead of the host`, () => {
+      assertNothingChanged(swap([LIVE, RESTORED, DAMAGED], args, typed), /not the host/);
+    });
+  }
+
+  for (const host of ['ep-made-up-pooler.example.test', 'EP-MADE-UP-POOLER.example.test']) {
+    test(`${command} refuses the pooled address ${host}`, () => {
+      env.PGHOST = host;
+      assertNothingChanged(swap([LIVE, RESTORED], args), /pooled/);
+    });
+  }
+}
 
 const pinged = (body) => {
   env.PING_URL = 'https://ping.example.test/made-up-token';
