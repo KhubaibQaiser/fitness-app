@@ -47,6 +47,13 @@ const openToday = async (page: Page, width: number, height: number) => {
   await expect(page.getByRole('button', { name: 'Review check-in' })).toBeVisible();
 };
 
+const roomAboveDock = async (page: Page, name: string) => {
+  const button = await page.getByRole('button', { name }).boundingBox();
+  const dock = await page.getByRole('navigation', { name: 'Main' }).boundingBox();
+  if (button === null || dock === null) throw new Error(`"${name}" or the dock is not drawn`);
+  return dock.y - button.y - button.height;
+};
+
 const scrollRoom = (page: Page) =>
   page.locator('[data-gd-scroll]').evaluate((el) => el.scrollHeight - el.clientHeight);
 
@@ -70,6 +77,36 @@ for (const [label, width, height] of [
       expect(text.y + text.height).toBeLessThanOrEqual(card.y + card.height);
     }
   });
+
+for (const [width, height] of [
+  [390, 662],
+  [390, 640],
+  [375, 629],
+] as const) {
+  test(`the keyboard brings Skip and the main button clear of the dock at ${width} x ${height}`, async ({
+    page,
+  }) => {
+    await openToday(page, width, height);
+    for (const name of ['Skip', 'Review check-in']) {
+      const button = page.getByRole('button', { name });
+      for (let stop = 0; stop < 20; stop += 1) {
+        await page.keyboard.press('Tab');
+        if (await button.evaluate((el) => el === document.activeElement)) break;
+      }
+      await expect(button).toBeFocused();
+      await expect.poll(() => roomAboveDock(page, name)).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  test(`scrolling brings the main button clear of the dock at ${width} x ${height}`, async ({
+    page,
+  }) => {
+    await openToday(page, width, height);
+    await page.mouse.move(width / 2, height / 2);
+    await page.mouse.wheel(0, 400);
+    await expect.poll(() => roomAboveDock(page, 'Review check-in')).toBeGreaterThanOrEqual(0);
+  });
+}
 
 for (const [width, height] of [
   [390, 844],
