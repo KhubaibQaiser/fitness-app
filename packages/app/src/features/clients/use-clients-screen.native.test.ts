@@ -5,9 +5,11 @@ const mocks = vi.hoisted(() => {
   const state: {
     query: { q: string; show: string; sort: string } | null;
     push: ReturnType<typeof vi.fn>;
+    offline: boolean;
   } = {
     query: null,
     push: vi.fn(),
+    offline: false,
   };
   return state;
 });
@@ -67,6 +69,7 @@ vi.mock('./use-clients-roster', () => ({
       loading: false,
       failed: false,
       stale: false,
+      offline: mocks.offline,
       counts: { all: 1, attention: 0, new: 1, onTrack: 0 },
       count: 1,
       pages: new Map([[0, [ROW]]]),
@@ -81,6 +84,7 @@ beforeEach(() => {
   resetRuntime();
   vi.useFakeTimers();
   mocks.query = null;
+  mocks.offline = false;
   mocks.push.mockReset();
 });
 afterEach(() => {
@@ -115,6 +119,18 @@ describe('the Clients model on native (design.md 8.3: screen state, no address, 
     expect(m.show).toBe('attention');
     expect(m.sort).toBe('name');
     expect(mocks.query).toEqual({ q: '', show: 'attention', sort: 'name' });
+  });
+
+  it('says when the connection goes and when it is back (shared 9.29)', async () => {
+    const frame = await mount();
+    frame();
+    expect(frame().say).toBe('');
+    mocks.offline = true;
+    frame();
+    expect(frame().say).toBe('Offline. Showing the last update.');
+    mocks.offline = false;
+    frame();
+    expect(frame().say).toBe('Back online.');
   });
 
   it('opens a client by the router, and the fallback for a route that never lands needs no history', async () => {

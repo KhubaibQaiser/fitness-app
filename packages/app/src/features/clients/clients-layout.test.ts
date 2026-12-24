@@ -171,3 +171,12 @@ describe('the gap between the plate and the tray (B12, shared 9.16: the tray tok
     );
   });
 });
+
+describe('the offline line above the plate, on the phone', () => {
+  it('moves the list and the place a new result set starts down by its height', () => {
+    const l = clientsLayout(390, 844, 0, 0);
+    const offline = { ...l, offlineHeight: 36 };
+    expect(clientsListTop(offline)).toBe(clientsListTop(l) + 36);
+    expect(clientsResetTop(offline)).toBe(clientsResetTop(l) + 36);
+  });
+});
