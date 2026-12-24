@@ -13,6 +13,7 @@ import {
   resetManifestCache,
   resetRegistryCache,
   tenantManifestSchema,
+  upsertTenantConfig,
 } from '@gymos/modules/tenancy';
 import { functionConfig } from '../scripts/vercel-output.mjs';
 import { buildApp, type App } from '../src/app';
@@ -117,8 +118,8 @@ const newClient = async () =>
   (await made<{ client: { id: string } }>(onboard(`Client ${randomUUID()}`))).client.id;
 
 type Plan = {
-  plan: { id: string; generationId: string };
-  items: { id: string; foodId: string; day: number; mealIndex: number }[];
+  plan: { id: string; clientId: string; generationId: string };
+  items: { id: string; foodId: string; portionGrams: number; day: number; mealIndex: number }[];
 };
 
 const newPlan = (clientId: string) =>
@@ -716,5 +717,98 @@ describe('any other save that went through, but whose answer was not stored', ()
     const request = { method, url: `/v1/clients/${clientId}/${address}`, body };
     expect((await send(request, key)).status).toBe(422);
     expect(await rowOf(key)).toMatchObject({ savedAt: null, responseStatus: 422 });
+  });
+});
+
+describe('the plan edits of the new Plan page, sent twice with one key', () => {
+  const shownOf = ({ items }: Plan) =>
+    items.map(({ id, foodId, portionGrams }) => ({ id, foodId, portionGrams }));
+  const optionOf = ({ items }: Plan) => items.filter((i) => i.day === 1 && i.mealIndex === 0);
+  const newMeals = (plan: Plan): Sent => ({
+    method: 'POST',
+    url: `/v1/meal-plans/${plan.plan.id}/regenerate`,
+    body: { generationId: plan.plan.generationId, shown: shownOf(plan) },
+  });
+  const edit = ({ plan }: Plan, op: object): Sent => ({
+    method: 'PATCH',
+    url: `/v1/meal-plans/${plan.id}`,
+    body: { ops: [op] },
+  });
+  const itemsOf = (planId: string) =>
+    db
+      .select()
+      .from(s.mealPlanItems)
+      .where(eq(s.mealPlanItems.planId, planId))
+      .orderBy(s.mealPlanItems.id);
+
+  it.each<[string, (plan: Plan) => Sent]>([
+    ['fitted amounts', (plan) => edit(plan, { op: 'fit-amounts', mealIndex: 0, option: 1 })],
+    ['a new option', (plan) => edit(plan, { op: 'add-option', mealIndex: 0 })],
+    [
+      'one new meal',
+      (plan) => ({
+        method: 'POST',
+        url: `/v1/meal-plans/${plan.plan.id}/days/1/meals/0/regenerate`,
+        body: { shown: optionOf(plan).map(({ id, foodId }) => ({ id, foodId })) },
+      }),
+    ],
+    ['new meals', newMeals],
+    [
+      'a new plan',
+      (plan) => ({
+        method: 'POST',
+        url: `/v1/clients/${plan.plan.clientId}/meal-plans/generate`,
+        body: {},
+      }),
+    ],
+  ])('saves %s once and gives the same answer', async (_what, make) => {
+    const plan = await newPlan(await newClient());
+    const request = make(plan);
+    const key = randomUUID();
+    const before = await written();
+    const first = await send(request, key);
+    expect(first.status).toBe(200);
+    const after = await written();
+    expect(after).not.toEqual(before);
+    const items = await itemsOf(plan.plan.id);
+
+    const again = await send(request, key);
+    expect(again.status).toBe(200);
+    expect(again.headers.get('x-idempotent-replay')).toBe('true');
+    expect(await again.json()).toEqual(await first.json());
+    expect(await written()).toEqual(after);
+    expect(await itemsOf(plan.plan.id)).toEqual(items);
+  });
+
+  it('keeps the answer for a changed draft under its key, and a new key saves', async () => {
+    const plan = await newPlan(await newClient());
+    const stale = newMeals(plan);
+    await made(addFood(plan));
+    const key = randomUUID();
+    await expectProblem(await send(stale, key), 409, 'PLAN_CHANGED');
+    const now = await made<Plan>({ method: 'GET', url: `/v1/meal-plans/${plan.plan.id}` });
+
+    const again = await send(stale, key);
+    expect(again.status).toBe(409);
+    expect(again.headers.get('x-idempotent-replay')).toBe('true');
+    expect((await send(newMeals(now), randomUUID())).status).toBe(200);
+  });
+
+  it('runs again with the same key once the month has room', async () => {
+    const plan = await newPlan(await newClient());
+    const [tenant] = await db.select().from(s.tenantConfigs);
+    if (!tenant) throw new Error('no tenant config');
+    const setLimit = (monthlyGenerationQuota: number) =>
+      upsertTenantConfig(db, {
+        orgId: tenant.orgId,
+        slug: tenant.slug,
+        manifest: { ...manifest, aiConfig: { ...manifest.aiConfig, monthlyGenerationQuota } },
+      });
+    const key = randomUUID();
+    await setLimit(1);
+    await expectProblem(await send(newMeals(plan), key), 429, 'QUOTA_EXCEEDED');
+    expect(await rowOf(key)).toBeUndefined();
+    await setLimit(manifest.aiConfig.monthlyGenerationQuota);
+    expect((await send(newMeals(plan), key)).status).toBe(200);
   });
 });
