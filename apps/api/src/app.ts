@@ -28,6 +28,7 @@ import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
 import { type AppContext, type GymosVars } from './http';
 import { logApiError } from './log-api-error';
+import { noStoreByDefault } from './no-store';
 import { refuseNullCharacters } from './null-characters';
 import { ProblemError, problemResponse, validationProblem } from './problems';
 import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
@@ -128,6 +129,8 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     c.header('x-request-id', c.get('requestId'));
     c.header('x-content-type-options', 'nosniff');
   });
+
+  app.use('/v1/*', noStoreByDefault);
 
   app.onError(async (error, c) => {
     if (error instanceof NoLiveAccountError) {
