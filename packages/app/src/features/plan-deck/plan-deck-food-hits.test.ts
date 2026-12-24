@@ -15,7 +15,7 @@ describe('the food results (17.7)', () => {
     expect(hits).toHaveLength(6);
     expect(hits[0]).toMatchObject({
       name: 'Rice 0',
-      energy: '1,130 kcal per 100 g',
+      energy: '1,130 kcal per 100\u00a0g',
       blocked: null,
     });
   });

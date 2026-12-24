@@ -27,13 +27,21 @@ const result = (over: Partial<PlanResult> = {}): PlanResult => ({
   ...over,
 });
 const words = (over: Partial<PlanResult> = {}, unit: 'kg' | 'lb' = 'kg') =>
-  planResultWords(result(over), unit, new Date('2026-09-10T09:00:00'));
+  planResultWords(result(over), unit, new Date('2026-09-10T09:00:00')).replaceAll('\u00a0', ' ');
 const early = (changeKg: number): Partial<PlanResult> => ({
   progress: { change: { changeKg, days: 7, weighIns: 2 }, pace: null },
   enoughData: false,
 });
 
 describe('how a plan version went (design 5.11.1, O496)', () => {
+  it('keeps each weight, pace and date on one line', () => {
+    const line = (over: Partial<PlanResult>, unit: 'kg' | 'lb') =>
+      planResultWords(result(over), unit, new Date('2026-09-10T09:00:00'));
+    expect(line({}, 'kg')).toContain('losing about 0.3\u00a0kg a week');
+    expect(line(early(-0.8), 'lb')).toContain('1.8\u00a0lb down in 7 days');
+    const weighIns = [{ date: '2026-07-14', weightKg: 84 }];
+    expect(line({ weighIns }, 'kg')).toContain('last weigh-in 14\u00a0Jul');
+  });
   it('the pace beside the pace its own goal planned, then adherence', () => {
     expect(words()).toBe('losing about 0.3 kg a week, planned 0.50 · adherence 4.0 of 5');
   });

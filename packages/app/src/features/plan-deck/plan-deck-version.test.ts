@@ -52,6 +52,12 @@ const facts = (over: Partial<PlanResult> = {}, unit: 'kg' | 'lb' = 'kg') =>
   versionFacts(result(over), unit).map((f) => [f.label, f.value.replaceAll('\u00a0', ' ')]);
 
 describe("the version panel's rows (5.11.1)", () => {
+  it('keeps each weight and pace on one line with its unit', () => {
+    const values = versionFacts(result(), 'kg').map((f) => f.value);
+    expect(values).toContain('1.5\u00a0kg down in 35 days');
+    expect(values).toContain('Losing about 0.3\u00a0kg a week');
+    expect(values).toContain('0.50\u00a0kg a week down');
+  });
   it('goal, change, pace, range, planned and check-ins, in that order', () => {
     expect(facts()).toEqual([
       ['Goal', 'Weight loss'],
@@ -128,7 +134,7 @@ describe("the version panel's plot (5.11.1, shared 9.18)", () => {
       'Weight over the last 3 weigh-ins, 2 Jul to 6 Aug: 84.9 to 83.4 kilograms, against the planned pace',
     );
     expect(chart?.model?.pace).toBeDefined();
-    expect(chart?.legend).toBe('84.9 to 83.4 kg');
+    expect(chart?.legend).toBe('84.9 to 83.4\u00a0kg');
   });
   it('a version without a goal has no planned pace', () => {
     const chart = versionChart(result({ goal: null }), 'lb', NOW);
@@ -168,8 +174,8 @@ describe('what the client ate (5.11)', () => {
       ],
     } as unknown as PlanWithItems;
     expect(versionMeals(plan)).toEqual([
-      { key: '0', label: 'Breakfast', lines: ['A: 100 g Oats, 100 g Milk'] },
-      { key: '1', label: 'Lunch', lines: ['A: 100 g Rice', 'B: 100 g Lentils'] },
+      { key: '0', label: 'Breakfast', lines: ['A: 100\u00a0g Oats, 100\u00a0g Milk'] },
+      { key: '1', label: 'Lunch', lines: ['A: 100\u00a0g Rice', 'B: 100\u00a0g Lentils'] },
     ]);
   });
 });

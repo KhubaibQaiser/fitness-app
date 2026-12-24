@@ -2,7 +2,7 @@ import type { PlanResult, PlanWithItems, WeightUnit } from '@gymos/contracts';
 import { ADAPTIVE } from '@gymos/core/nutrition';
 import { formatWeight } from '@gymos/core/units';
 import type { GdChartModel, GdWeighIn } from '@gymos/ui';
-import { formatDate } from '../../lib/format/dates';
+import { formatDate, NBSP } from '../../lib/format/dates';
 import { checkInChart } from '../check-in-deck/check-in-chart';
 import { changeWords, paceWords, plannedWords } from '../check-in-deck/weight-progress-words';
 import { capital, foodText, LETTERS, MEAL_NAME, mealsOf } from './plan-deck-view';
@@ -95,7 +95,7 @@ export const versionChart = (
       ...drawn,
       name: `Weight over the last ${weighIns.length} weigh-ins, ${formatDate(first.date)} to ${formatDate(last.date)}: ${from} to ${to} ${SPOKEN[unit]}${goal === null ? '' : ', against the planned pace'}`,
     },
-    legend: `${from} to ${to} ${unit}`,
+    legend: `${from} to ${to}${NBSP}${unit}`,
     weighIns: [],
   };
 };
