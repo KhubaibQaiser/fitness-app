@@ -11,7 +11,8 @@ CREATE TABLE "user_identities" (
 	"email_at_link" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"last_used_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "user_identities_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action
+	CONSTRAINT "user_identities_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action,
+	CONSTRAINT "user_identities_google_issuer" CHECK ("provider" <> 'google' OR "issuer" = 'https://accounts.google.com')
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX "user_identities_issuer_subject_uq" ON "user_identities" USING btree ("issuer","subject");

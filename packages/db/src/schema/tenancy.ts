@@ -1,5 +1,6 @@
-import { isNull } from 'drizzle-orm';
+import { isNull, sql } from 'drizzle-orm';
 import {
+  check,
   index,
   integer,
   jsonb,
@@ -90,6 +91,10 @@ export const userIdentities = pgTable(
   (t) => [
     uniqueIndex('user_identities_issuer_subject_uq').on(t.issuer, t.subject),
     uniqueIndex('user_identities_user_provider_uq').on(t.userId, t.provider),
+    check(
+      'user_identities_google_issuer',
+      sql`${t.provider} <> 'google' OR ${t.issuer} = 'https://accounts.google.com'`,
+    ),
   ],
 );
 

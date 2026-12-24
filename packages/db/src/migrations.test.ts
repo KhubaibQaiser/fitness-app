@@ -331,6 +331,18 @@ describe('migration 0024 (user_identities)', () => {
     });
   });
 
+  it('stores the issuer of a Google identity in one spelling', async () => {
+    const { client, link } = await migrated();
+    await link(USER, '1');
+    await expect(
+      client.query(
+        `insert into user_identities (id, user_id, provider, issuer, subject, email_at_link)
+         values (gen_random_uuid(), $1, 'google', 'accounts.google.com', '1', 'other@example.com')`,
+        [OTHER_USER],
+      ),
+    ).rejects.toMatchObject({ code: '23514', constraint: 'user_identities_google_issuer' });
+  });
+
   it('refuses an unknown user, an unknown provider and the delete of a linked user', async () => {
     const { client, link } = await migrated();
     await expect(link('00000000-0000-7000-8000-00000000000c', '1')).rejects.toMatchObject({
