@@ -55,7 +55,7 @@ export const versionFacts = (
           {
             label: 'Planned',
             value: capital(
-              plannedWords(goal.expectedWeeklyDeltaKg, unit).replace(/^Planned: /, ''),
+              `${goal.estimated && goal.expectedWeeklyDeltaKg !== 0 ? 'about ' : ''}${plannedWords(goal.expectedWeeklyDeltaKg, unit).replace(/^Planned: /, '')}`,
             ),
           },
         ]),
@@ -73,15 +73,16 @@ export const versionChart = (
   { weighIns, goal }: PlanResult,
   unit: WeightUnit,
   now: Date = new Date(),
-): PlanDeckVersionChart => {
+): PlanDeckVersionChart | null => {
+  const first = weighIns[0];
+  const last = weighIns.at(-1);
+  if (weighIns.length > 1 && first?.date === last?.date) return null;
   const drawn = checkInChart(
     weighIns.map((w) => ({ date: w.date, kg: w.weightKg })),
     goal?.expectedWeeklyDeltaKg ?? null,
     unit,
     now,
   );
-  const first = weighIns[0];
-  const last = weighIns.at(-1);
   if (drawn === null || first === undefined || last === undefined)
     return {
       model: null,

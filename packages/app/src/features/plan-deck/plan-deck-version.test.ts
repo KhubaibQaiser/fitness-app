@@ -74,6 +74,19 @@ describe("the version panel's rows (5.11.1)", () => {
       flag: true,
     });
   });
+  it('a pace worked out later is planned "about" (O665)', () => {
+    const goal = {
+      preset: 'LOSE',
+      rate: 'STANDARD',
+      expectedWeeklyDeltaKg: -0.45,
+      estimated: true,
+    } as const;
+    expect(facts({ goal })).toContainEqual(['Planned', 'About 0.45 kg a week down']);
+    expect(facts({ goal: { ...goal, expectedWeeklyDeltaKg: 0 } })).toContainEqual([
+      'Planned',
+      'Hold weight',
+    ]);
+  });
   it('a held weight, a version without a goal, and pounds', () => {
     const goal = {
       preset: 'MAINTAIN',
@@ -95,17 +108,21 @@ describe("the version panel's rows (5.11.1)", () => {
 
 describe("the version panel's plot (5.11.1, shared 9.18)", () => {
   it('is named with its dates, weights and the planned pace', () => {
-    const { model, legend } = versionChart(result(), 'kg', NOW);
-    expect(model?.name).toBe(
+    const chart = versionChart(result(), 'kg', NOW);
+    expect(chart?.model?.name).toBe(
       'Weight over the last 3 weigh-ins, 2 Jul to 6 Aug: 84.9 to 83.4 kilograms, against the planned pace',
     );
-    expect(model?.pace).toBeDefined();
-    expect(legend).toBe('84.9 to 83.4 kg');
+    expect(chart?.model?.pace).toBeDefined();
+    expect(chart?.legend).toBe('84.9 to 83.4 kg');
   });
   it('a version without a goal has no planned pace', () => {
-    const { model } = versionChart(result({ goal: null }), 'lb', NOW);
-    expect(model?.name).toMatch(/187\.2 to 183\.9 pounds$/);
-    expect(model?.pace).toBeUndefined();
+    const chart = versionChart(result({ goal: null }), 'lb', NOW);
+    expect(chart?.model?.name).toMatch(/187\.2 to 183\.9 pounds$/);
+    expect(chart?.model?.pace).toBeUndefined();
+  });
+  it('weigh-ins on one day only are not drawn', () => {
+    const oneDay = [84.9, 84.5].map((weightKg) => ({ date: '2026-07-02', weightKg }));
+    expect(versionChart(result({ weighIns: oneDay }), 'kg', NOW)).toBeNull();
   });
   it('under two weigh-ins there is no plot and no legend', () => {
     const one = versionChart(result({ weighIns: result().weighIns.slice(0, 1) }), 'kg', NOW);

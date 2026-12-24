@@ -10,6 +10,7 @@ export const usePlanDeckVersion = (
 ) => {
   const [id, setId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [waited, setWaited] = useState(false);
   const { weight } = unitPrefsFrom(useMe().data, usePublicConfig().data);
   const result = usePlanResults(clientId).data?.items.find((r) => r.planId === id);
   const row = rows?.find((r) => r.key === id);
@@ -35,13 +36,26 @@ export const usePlanDeckVersion = (
           meals: plan.data === undefined ? null : versionMeals(plan.data),
         };
 
+  const mealsError =
+    plan.data === undefined && plan.error !== null
+      ? READ_FAILURE_LINE[failureOf(plan.error)]
+      : null;
+  const isOpen = open && shown !== null;
+  const loading = isOpen && shown.meals === null && mealsError === null;
+
+  useEffect(() => {
+    if (loading) setWaited(true);
+    else if (!isOpen) setWaited(false);
+  }, [loading, isOpen]);
+
+  const arrived = isOpen && shown.meals !== null;
+  const spoken = loading ? 'Loading foods.' : arrived ? 'Foods loaded.' : '';
+
   return {
     shown,
-    open: open && shown !== null,
-    mealsError:
-      plan.data === undefined && plan.error !== null
-        ? READ_FAILURE_LINE[failureOf(plan.error)]
-        : null,
+    open: isOpen,
+    say: { text: waited ? spoken : '', n: 0 },
+    mealsError,
     onRetry: () => void plan.refetch(),
     show: (key: string) => {
       setId(key);

@@ -5,6 +5,7 @@ import { View } from 'tamagui';
 import { GdWeighInChart } from '@gymos/ui';
 import { GdSheet } from '../../glass-deck/gd-sheet';
 import { PlanDeckChip } from './plan-deck-chip';
+import { PlanDeckLive } from './plan-deck-live';
 import { PlanDeckVersionMeals } from './plan-deck-version-meals';
 import type { PlanDeckVersionModel } from './use-plan-deck-version';
 
@@ -25,20 +26,25 @@ export const PlanDeckVersionSheet = ({ v }: { v: PlanDeckVersionModel }) => {
       pinnedFoot
     >
       <View className="gd-pls">
+        <PlanDeckLive say={v.say} />
         <View className="sh-b ver">
-          <p className="sh-h">{`Weight, ${s.unit}`}</p>
-          <View className="plot">
-            <GdWeighInChart
-              weighIns={s.chart.weighIns}
-              kind="ink"
-              plotHeight={PLOT_HEIGHT}
-              drawn={v.open}
-              latest={false}
-              model={s.chart.model}
-              caption={null}
-            />
-          </View>
-          {s.chart.legend === null ? null : (
+          {s.chart === null ? null : (
+            <>
+              <p className="sh-h">{`Weight, ${s.unit}`}</p>
+              <View className="plot">
+                <GdWeighInChart
+                  weighIns={s.chart.weighIns}
+                  kind="ink"
+                  plotHeight={PLOT_HEIGHT}
+                  drawn={v.open}
+                  latest={false}
+                  model={s.chart.model}
+                  caption={null}
+                />
+              </View>
+            </>
+          )}
+          {s.chart?.legend == null ? null : (
             <View className="lg">
               <span>
                 <i />

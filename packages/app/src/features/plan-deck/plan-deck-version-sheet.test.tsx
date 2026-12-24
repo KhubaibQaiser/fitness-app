@@ -4,7 +4,10 @@ import { expect, it, vi } from 'vitest';
 import type { PlanDeckVersionModel } from './use-plan-deck-version';
 
 type Box = { children?: ReactNode } & Record<string, unknown>;
-vi.mock('tamagui', () => ({ View: (p: Box) => <section {...p} /> }));
+vi.mock('tamagui', () => ({
+  Text: (p: Box) => <span {...p} />,
+  View: (p: Box) => <section {...p} />,
+}));
 vi.mock('@gymos/ui', () => ({
   GdIcon: ({ name }: { name: string }) => <i data-icon={name} />,
   GdWeighInChart: ({ plotHeight }: { plotHeight: number }) => <figure data-plot={plotHeight} />,
@@ -31,6 +34,7 @@ const draw = (shown: Partial<Shown> = {}, over: Partial<PlanDeckVersionModel> = 
       v={{
         open: true,
         mealsError: null,
+        say: { text: 'Loading foods.', n: 1 },
         onRetry: () => undefined,
         show: () => undefined,
         close: () => undefined,
@@ -76,10 +80,14 @@ it('leaves out the legend, the planned pace and the bars when there is nothing t
   expect(h).not.toContain('class="lg"');
   expect(h).not.toContain('Adherence');
   expect(draw({ planned: false })).not.toContain('the goal&#x27;s pace');
+  expect(draw({ chart: null })).not.toContain('Weight, kg');
+  expect(draw({ chart: null })).not.toContain('class="plot"');
 });
 it('the foods wait as blocks, and a failed read says so with "Try again"', () => {
   expect(draw({ meals: null })).toContain('<section class="skel" aria-hidden="true">');
   const failed = draw({ meals: null }, { mealsError: 'The connection dropped.' });
   expect(failed).toMatch(/role="alert".*The connection dropped\..*Try again/);
   expect(failed).not.toContain('class="skel"');
+  expect(draw()).toContain('aria-live="polite" class="sr"');
+  expect(draw()).toContain('Loading foods.');
 });
