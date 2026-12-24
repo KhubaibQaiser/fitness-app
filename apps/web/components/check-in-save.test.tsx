@@ -1,0 +1,393 @@
+// @vitest-environment jsdom
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, Activity } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('react-native', () => vi.importActual('react-native-web'));
+vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
+vi.mock('solito/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock('../../../packages/app/src/features/check-in/use-check-in-done', () => ({
+  useCheckInDone: () => ({ done: vi.fn(), cancel: vi.fn() }),
+}));
+
+const { useCheckInScreen } =
+  await import('../../../packages/app/src/features/check-in-deck/use-check-in-screen');
+
+const VERDICT = { type: 'HOLD', confidence: 0.9, reasons: ['On pace'] };
+type Row = Record<string, unknown> & { id: string; status: string };
+const dueRow = (id: string, scheduledFor: string): Row => ({
+  id,
+  clientId: 'c1',
+  goalId: 'g1',
+  scheduledFor,
+  completedAt: null,
+  vitalsId: null,
+  adherenceRating: null,
+  coachNotes: null,
+  engineOutput: null,
+  status: 'DUE',
+});
+const doneRow = (id: string, over: Record<string, unknown>): Row => ({
+  ...dueRow(id, '2026-12-21'),
+  status: 'COMPLETED',
+  adherenceRating: 4,
+  engineOutput: VERDICT,
+  weightKg: 84.2,
+  ...over,
+});
+
+let rows: Row[] = [];
+let sent: Record<string, unknown>[] = [];
+let lists = 0;
+let answers: (() => Response)[] = [];
+let held: Promise<void> | undefined;
+let asked: string[] = [];
+let root: Root | undefined;
+let queryClient: QueryClient;
+let screen: ReturnType<typeof useCheckInScreen>;
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': status < 400 ? 'application/json' : 'application/problem+json' },
+  });
+const problem = (status: number, code: string, title: string) => () =>
+  json({ type: 'about:blank', status, code, title }, status);
+const completed = problem(409, 'CHECKIN_ALREADY_COMPLETED', 'This check-in was already completed');
+const lost = (): Response => {
+  throw new TypeError('Failed to fetch');
+};
+
+const server = (url: string, init?: RequestInit) => {
+  if (init?.method === 'POST' && url.endsWith('/v1/clients/c1/check-ins')) {
+    sent.push(
+      JSON.parse(typeof init.body === 'string' ? init.body : '') as Record<string, unknown>,
+    );
+    const answer = answers.shift();
+    if (answer === undefined) throw new Error('no answer left');
+    return answer();
+  }
+  if (url.endsWith('/v1/clients/c1/check-ins')) {
+    lists += 1;
+    return json({ items: rows });
+  }
+  if (url.endsWith('/v1/check-ins/due')) return json({ items: [] });
+  if (url.endsWith('/v1/clients/c1/vitals')) return json({ items: [] });
+  const one = rows.find((r) => url.endsWith(`/v1/check-ins/${r.id}`));
+  if (one !== undefined) return json(one);
+  if (url.endsWith('/v1/clients/c1'))
+    return json({ client: { id: 'c1', name: 'Test Client' }, goal: null, plans: [] });
+  return json({});
+};
+
+const CheckIn = () => {
+  screen = useCheckInScreen({ clientId: 'c1', checkInId: null });
+  return null;
+};
+const page = (mode: 'visible' | 'hidden') => {
+  act(() =>
+    root?.render(
+      <QueryClientProvider client={queryClient}>
+        <Activity mode={mode}>
+          <CheckIn />
+        </Activity>
+      </QueryClientProvider>,
+    ),
+  );
+};
+const fillIn = () => {
+  act(() => screen.form.edit('weight', '84.2'));
+  act(() => screen.form.edit('adherence', 4));
+};
+const readAgain = async () => {
+  const reads = lists;
+  await act(() => queryClient.invalidateQueries());
+  await until(() => expect(lists).toBeGreaterThan(reads));
+};
+const someoneElseCompletes = () => {
+  rows = [doneRow('week-1', { weightKg: 90 }), dueRow('week-2', '2026-12-28')];
+};
+const until = (check: () => void) =>
+  vi.waitFor(
+    async () => {
+      await act(() => new Promise((resolve) => setTimeout(resolve, 5)));
+      check();
+    },
+    { timeout: 3000 },
+  );
+const save = () => act(() => screen.save());
+const failed = () => until(() => expect(screen.form.failure).not.toBeNull());
+
+beforeEach(async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  rows = [dueRow('week-1', '2026-12-21')];
+  sent = [];
+  answers = [];
+  held = undefined;
+  asked = [];
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+    Promise.resolve().then(async () => {
+      asked.push(url);
+      if (url.endsWith('/v1/check-ins/week-1')) await held;
+      return server(url, init);
+    }),
+  );
+  queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: 15_000 } },
+  });
+  root = createRoot(document.createElement('div'));
+  page('visible');
+  await until(() => expect(screen.mode).toBe('form'));
+});
+
+afterEach(() => {
+  act(() => root?.unmount());
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('the check-in form and the check-in it completes (O543)', () => {
+  beforeEach(fillIn);
+
+  it('names the check-in it shows', async () => {
+    answers = [completed];
+    save();
+    await failed();
+    expect(sent[0]).toEqual({
+      vitals: { weightKg: 84.2 },
+      adherenceRating: 4,
+      checkInId: 'week-1',
+    });
+  });
+
+  it('after a lost answer, tries the same check-in again and shows it as saved', async () => {
+    answers = [lost, completed];
+    save();
+    await failed();
+    rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
+    await readAgain();
+    expect(screen.around.due?.id).toBe('week-1');
+
+    save();
+    await until(() => expect(screen.mode).toBe('done'));
+    expect(sent.map((b) => b.checkInId)).toEqual(['week-1', 'week-1']);
+    expect(screen.row?.id).toBe('week-1');
+  });
+
+  it.each([
+    ['another weight', { weightKg: 84.3 }],
+    ['another adherence', { adherenceRating: 3 }],
+    ['a reading this form left out', { restingHr: 61 }],
+    ['other notes', { coachNotes: 'Slept badly' }],
+  ])('says it was already completed when it holds %s', async (_name, over) => {
+    answers = [completed];
+    rows = [doneRow('week-1', over), dueRow('week-2', '2026-12-28')];
+    save();
+    await failed();
+    expect(screen.form.failure).toEqual({
+      title: 'This check-in was already completed.',
+      sentence: 'Open it to see the verdict.',
+      open: 'week-1',
+    });
+    expect(screen.mode).toBe('form');
+    expect(screen.form.values.weight).toBe('84.2');
+  });
+
+  it('takes the one now due after the server refused the first', async () => {
+    answers = [problem(422, 'NO_DUE_CHECKIN', 'No check-in is due'), completed];
+    rows = [dueRow('week-9', '2026-12-28')];
+    save();
+    await failed();
+    await until(() => expect(screen.around.due?.id).toBe('week-9'));
+    save();
+    await until(() => expect(sent).toHaveLength(2));
+    expect(sent.map((b) => b.checkInId)).toEqual(['week-1', 'week-9']);
+  });
+});
+
+describe('a save that may have landed, then a refusal (O587)', () => {
+  const MAY_BE_SAVED = {
+    title: 'Something went wrong on the server.',
+    sentence: 'The check-in may be saved.',
+  };
+  const setOnline = (online: boolean) => act(() => onlineManager.setOnline(online));
+
+  beforeEach(async () => {
+    fillIn();
+    answers = [
+      problem(500, 'INTERNAL', 'Something went wrong on our side'),
+      problem(422, 'NO_DUE_CHECKIN', 'No check-in is due'),
+    ];
+    save();
+    await until(() => expect(screen.form.failure).toEqual(MAY_BE_SAVED));
+    save();
+    await until(() => expect(screen.form.failure?.title).toBe('No check-in is due'));
+  });
+  afterEach(() => setOnline(true));
+
+  it('still says that it may be saved after a 429', async () => {
+    answers = [problem(429, 'RATE_LIMITED', 'Too many requests')];
+    save();
+    await until(() => expect(screen.form.failure).toEqual(MAY_BE_SAVED));
+  });
+
+  it('still says that it may be saved when pressed offline', () => {
+    setOnline(false);
+    save();
+    expect(screen.form.failure).toEqual(MAY_BE_SAVED);
+    expect(sent).toHaveLength(2);
+  });
+
+  it('forgets it once an answer in the form changes', () => {
+    act(() => screen.form.edit('weight', '83.9'));
+    setOnline(false);
+    save();
+    expect(screen.form.failure?.title).toBe("You're offline.");
+  });
+});
+
+describe('the check-in a draft belongs to (O543)', () => {
+  const saysAlreadyCompleted = async () => {
+    answers = [completed];
+    save();
+    await failed();
+    expect(sent.map((b) => b.checkInId)).toEqual(['week-1']);
+    expect(screen.form.failure?.title).toBe('This check-in was already completed.');
+    expect(screen.mode).toBe('form');
+  };
+
+  it('stays the one shown at the first edit when someone else completes it meanwhile', async () => {
+    act(() => screen.form.edit('weight', '84.2'));
+    someoneElseCompletes();
+    await readAgain();
+    expect(screen.around.due).toMatchObject({ id: 'week-1', scheduledFor: '2026-12-21' });
+    expect(screen.around.weighIns).toEqual([]);
+    act(() => screen.form.edit('adherence', 4));
+    await saysAlreadyCompleted();
+  });
+
+  it('stays the same after leaving the page and coming back', async () => {
+    fillIn();
+    page('hidden');
+    someoneElseCompletes();
+    page('visible');
+    await readAgain();
+    expect(screen.form.values.weight).toBe('84.2');
+    expect(screen.around.due?.id).toBe('week-1');
+    await saysAlreadyCompleted();
+  });
+
+  it('is the newest one while nothing is typed', async () => {
+    someoneElseCompletes();
+    await readAgain();
+    await until(() => expect(screen.around.due?.id).toBe('week-2'));
+    fillIn();
+    answers = [completed];
+    save();
+    await failed();
+    expect(sent[0]?.checkInId).toBe('week-2');
+  });
+
+  it('is the newest one again once the form is emptied', async () => {
+    act(() => screen.form.edit('weight', '84.2'));
+    someoneElseCompletes();
+    await readAgain();
+    expect(screen.around.due?.id).toBe('week-1');
+    act(() => screen.form.edit('weight', ''));
+    expect(screen.around.due?.id).toBe('week-2');
+  });
+});
+
+describe('"Discard check-in"', () => {
+  const discardAndComeBack = () => {
+    act(() => {
+      screen.leaveDone();
+    });
+    expect(screen.sheet).not.toBeNull();
+    act(() => screen.discard());
+    page('hidden');
+    page('visible');
+  };
+
+  it('empties the form, which is then for the check-in now due', async () => {
+    fillIn();
+    act(() => screen.form.edit('notes', 'Slept badly'));
+    someoneElseCompletes();
+    await readAgain();
+    expect(screen.around.due?.id).toBe('week-1');
+    discardAndComeBack();
+    expect(screen.form.values).toMatchObject({ weight: '', adherence: null, notes: '' });
+    expect(screen.dirty).toBe(false);
+    expect(screen.around.due?.id).toBe('week-2');
+  });
+
+  it('after a lost answer, lets a new weight go to the check-in now due', async () => {
+    fillIn();
+    answers = [lost, completed];
+    rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
+    save();
+    await failed();
+    expect(screen.around.due?.id).toBe('week-1');
+    discardAndComeBack();
+    expect(screen.form.failure).toBeNull();
+    expect(screen.alert).toBe('');
+    await until(() => expect(screen.around.due?.id).toBe('week-2'));
+    act(() => screen.form.edit('weight', '83.9'));
+    act(() => screen.form.edit('adherence', 3));
+    save();
+    await until(() => expect(sent).toHaveLength(2));
+    expect(sent[1]).toMatchObject({ checkInId: 'week-2', vitals: { weightKg: 83.9 } });
+  });
+
+  it('puts the saved answers back in Edit inputs', async () => {
+    rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
+    act(() => screen.openSaved('week-1'));
+    await until(() => expect(screen.mode).toBe('done'));
+    act(() => screen.startEdit());
+    expect(screen.form.values.weight).toBe('84.2');
+    act(() => screen.form.edit('weight', '90'));
+    discardAndComeBack();
+    expect(screen.form.values.weight).toBe('84.2');
+    expect(screen.dirty).toBe(false);
+  });
+});
+
+describe('leaving the check-in screen', () => {
+  const leaveAndWait = () => {
+    const find = vi.spyOn(document, 'getElementById');
+    act(() => root?.unmount());
+    return async () => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(find).not.toHaveBeenCalledWith('check-in-alert');
+    };
+  };
+
+  beforeEach(fillIn);
+
+  it('drops what a failed save still had to do', async () => {
+    answers = [completed];
+    save();
+    await failed();
+    const stayedQuiet = leaveAndWait();
+    await stayedQuiet();
+  });
+
+  it('plans nothing for an answer that arrives afterwards', async () => {
+    let release: () => void = vi.fn();
+    held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    rows = [doneRow('week-1', { weightKg: 90 }), dueRow('week-2', '2026-12-28')];
+    answers = [completed];
+    save();
+    await until(() => expect(asked.some((url) => url.endsWith('/v1/check-ins/week-1'))).toBe(true));
+    const stayedQuiet = leaveAndWait();
+    release();
+    await stayedQuiet();
+  });
+});

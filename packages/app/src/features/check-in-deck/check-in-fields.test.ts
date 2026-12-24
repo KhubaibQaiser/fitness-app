@@ -5,8 +5,10 @@ import {
   checkInEditValues,
   checkInPayload,
   checkInProblems,
+  checkInWaistCm,
   checkInWeightLine,
   EMPTY_CHECK_IN_VALUES,
+  holdsCheckIn,
   UNUSUAL_WEIGHT_SHARE,
   type CheckInValues,
 } from './check-in-fields';
@@ -209,5 +211,49 @@ describe('the edit payload sends only what changed (fix round 1)', () => {
     expect(checkInEditPayload({ ...initial, hip: '  ' }, KG, initial).vitals).toEqual({
       weightKg: 84,
     });
+  });
+});
+
+describe('checkInWaistCm, for the body fat estimate', () => {
+  it('reads a waist in the coach unit, only inside the accepted range', () => {
+    expect(checkInWaistCm('86,5', KG)).toBe(86.5);
+    expect(checkInWaistCm('34', LB)).toBeCloseTo(86.36, 2);
+    expect(checkInWaistCm('', KG)).toBeNull();
+    expect(checkInWaistCm('8', KG)).toBeNull();
+    expect(checkInWaistCm('221', KG)).toBeNull();
+    expect(checkInWaistCm('86cm', KG)).toBeNull();
+  });
+});
+
+describe('a body fat typed before the estimate (O481)', () => {
+  it('stays stored when the check-in is edited', () => {
+    const initial = values({ weight: '84', fat: '27.4', adherence: 4 });
+    expect(checkInEditPayload({ ...initial, weight: '83' }, KG, initial).vitals).toEqual({
+      weightKg: 83,
+    });
+  });
+});
+
+describe('whether a saved check-in holds what was sent (O543)', () => {
+  it('knows its own numbers as the database rounds them, in either unit', () => {
+    const typed = values({ weight: '185.3', muscle: '77.7', waist: '35.4', adherence: 4 });
+    const sent = checkInPayload(typed, LB);
+    const stored = {
+      ...ROW,
+      weightKg: 84.05,
+      restingHr: null,
+      bpSystolic: null,
+      bpDiastolic: null,
+      bodyFatPct: null,
+      muscleMassKg: 35.24,
+      waistCm: 89.9,
+      chestCm: null,
+      coachNotes: null,
+    };
+    expect(holdsCheckIn(stored, sent)).toBe(true);
+    expect(holdsCheckIn({ ...stored, weightKg: 84.06 }, sent)).toBe(false);
+    expect(holdsCheckIn({ ...stored, waistCm: 90 }, sent)).toBe(false);
+    expect(holdsCheckIn({ ...stored, bodyFatPct: 18.4 }, sent)).toBe(false);
+    expect(holdsCheckIn({ ...stored, muscleMassKg: null }, sent)).toBe(false);
   });
 });

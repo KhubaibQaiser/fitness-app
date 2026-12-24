@@ -1,6 +1,6 @@
 # S09: weigh-in and vitals, goal and dietary forms
 
-**Approved 2026-12-23: [`prototype.html`](prototype.html)**, direction B after three rounds: on desktop the form opens in a panel on the right, 480 wide (372 from 1024 to 1279), over the client page; on a phone it is a full page. It is a byte-for-byte copy of `b/prototype.html`. The three directions first drawn are kept below for the record. The `design.md` is not written yet.
+**Approved 2026-12-23: [`prototype.html`](prototype.html)**, direction B after three rounds: on desktop the form opens in a panel on the right, 480 wide (372 from 1024 to 1279), over the client page; on a phone it is a full page. It is a byte-for-byte copy of `b/prototype.html`. The three directions first drawn are kept below for the record. The design is [`design.md`](design.md).
 
 ## The three directions first drawn
 
