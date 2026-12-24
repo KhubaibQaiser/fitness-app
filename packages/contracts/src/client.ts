@@ -123,7 +123,32 @@ const storeTokens = async (data: T.AuthTokens): Promise<void> => {
   if (data.refreshToken) await config.setRefreshToken?.(data.refreshToken);
 };
 
+const SAVE_KEY_LIFE_MS = 3_600_000;
+let unanswered: { save: string; key: string; since: number } | null = null;
+
+const saveOf = (method: string, path: string, body: unknown): string => {
+  const hint = currentSessionHint();
+  return JSON.stringify([hint?.kind === 'session' ? hint.sessionExp : null, method, path, body]);
+};
+
+const saveKeyFor = (save: string): string => {
+  const now = Date.now();
+  if (unanswered?.save !== save || now - unanswered.since >= SAVE_KEY_LIFE_MS)
+    unanswered = { save, key: uuid(), since: now };
+  return unanswered.key;
+};
+
+const SAYS_NOTHING_ABOUT_THE_FIRST_TRY = [401, 408, 429];
+
+const mayStillBeSaved = (status: number): boolean =>
+  status >= 500 || SAYS_NOTHING_ABOUT_THE_FIRST_TRY.includes(status);
+
+const answered = (key: string | undefined): void => {
+  if (unanswered?.key === key) unanswered = null;
+};
+
 const clearTokens = async (): Promise<void> => {
+  unanswered = null;
   if (!isNative()) return;
   await config.setAccessToken?.(null);
   await config.setRefreshToken?.(null);
@@ -133,12 +158,54 @@ type RequestOptions = {
   idempotent?: boolean;
   skipAuth?: boolean;
   _retried?: boolean;
+  idempotencyKey?: string;
   headers?: Record<string, string>;
-  signal?: AbortSignal;
+  signal?: AbortSignal | undefined;
+  limitMs?: number;
+};
+
+const REQUEST_LIMIT_MS = 30_000;
+const PAST_SERVER_LIMIT_MS = 65_000;
+
+export const requestSignal = ({
+  signal,
+  limitMs = REQUEST_LIMIT_MS,
+}: RequestOptions): AbortSignal => {
+  const limit = AbortSignal.timeout(limitMs);
+  return signal === undefined ? limit : AbortSignal.any([signal, limit]);
+};
+
+export const isTimeout = (error: unknown): boolean =>
+  error instanceof Error && error.name === 'TimeoutError';
+
+const NO_ANSWER_FROM_THE_SERVER = [502, 504];
+
+export const isUnanswered = (error: unknown): boolean =>
+  !(error instanceof ApiError) || NO_ANSWER_FROM_THE_SERVER.includes(error.status);
+
+const waitWhile = async <T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> => {
+  if (signal === undefined) return work;
+  let stop = (): void => undefined;
+  const over = new Promise<never>((_resolve, reject) => {
+    stop = () => {
+      const reason: unknown = signal.reason;
+      reject(reason instanceof Error ? reason : new Error('The call was ended', { cause: reason }));
+    };
+    if (signal.aborted) stop();
+    else signal.addEventListener('abort', stop, { once: true });
+  });
+  try {
+    return await Promise.race([work, over]);
+  } finally {
+    signal.removeEventListener('abort', stop);
+  }
 };
 
 const parseProblem = async (response: Response): Promise<T.Problem | null> =>
-  (await response.json().catch(() => null)) as T.Problem | null;
+  (await response.json().catch((error: unknown) => {
+    if (isTimeout(error)) throw error;
+    return null;
+  })) as T.Problem | null;
 
 /** `errors` as the API sends it, or undefined when it is not an array of `{ pointer, detail }` strings. */
 const fieldErrorsOf = (value: unknown): { pointer: string; detail: string }[] | undefined =>
@@ -212,7 +279,7 @@ const isSignedOut = (): boolean => {
   return false;
 };
 
-const requestRefresh = async (): Promise<Response> => {
+const requestRefresh = async (signal: AbortSignal): Promise<Response> => {
   const headers: Record<string, string> = {
     'content-type': 'application/json',
     ...platformHeaders(),
@@ -228,17 +295,19 @@ const requestRefresh = async (): Promise<Response> => {
     credentials: fetchCredentials(),
     headers,
     body: JSON.stringify(body),
+    signal,
   });
 };
 
 const performRefresh = async (): Promise<boolean> => {
-  let response = await requestRefresh();
+  const signal = requestSignal({ limitMs: PAST_SERVER_LIMIT_MS });
+  let response = await requestRefresh(signal);
   let problem = response.ok ? null : await parseProblem(response);
   if (problem?.code === 'REFRESH_RACE') {
     // Another tab or process rotated the token first. Its new token is stored by now or shortly,
     // so refresh once more with that one instead of failing the caller's request.
     await new Promise((resolve) => setTimeout(resolve, REFRESH_RACE_RETRY_MS));
-    response = await requestRefresh();
+    response = await requestRefresh(signal);
     problem = response.ok ? null : await parseProblem(response);
   }
   if (!response.ok) {
@@ -301,7 +370,7 @@ export const ensureFreshSession = (): Promise<boolean> => {
   inFlightRefresh ??= refreshAfterSessionChange().finally(() => {
     inFlightRefresh = null;
   });
-  return inFlightRefresh;
+  return waitWhile(inFlightRefresh, requestSignal({}));
 };
 
 /** The `accessExp` the proactive timer was last set for; a new one starts a new timer. */
@@ -363,24 +432,26 @@ const accessExpired = (): boolean => {
   );
 };
 
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
 /** One authenticated call, refreshing at most once. The caller reads the status. */
-const send = async (
-  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+const attempt = async (
+  method: Method,
   path: string,
-  body?: unknown,
-  options: RequestOptions = {},
+  body: unknown,
+  options: RequestOptions,
 ): Promise<Response> => {
   const authed = options.skipAuth !== true;
   // A refresh before the call counts as its one refresh.
   const refreshedFirst = authed && options._retried !== true && accessExpired();
-  if (refreshedFirst) await ensureFreshSession();
+  if (refreshedFirst) await waitWhile(ensureFreshSession(), options.signal);
 
   const headers: Record<string, string> = {
     ...options.headers,
     ...platformHeaders(),
   };
   if (body !== undefined) headers['content-type'] = 'application/json';
-  if (options.idempotent === true) headers['idempotency-key'] = uuid();
+  if (options.idempotencyKey !== undefined) headers['idempotency-key'] = options.idempotencyKey;
 
   if (authed) {
     const token = await bearerToken();
@@ -397,10 +468,20 @@ const send = async (
   scheduleProactiveRefresh();
 
   if (response.status === 401 && authed && options._retried !== true && !refreshedFirst) {
-    const refreshed = await ensureFreshSession();
-    if (refreshed) return send(method, path, body, { ...options, _retried: true });
+    const refreshed = await waitWhile(ensureFreshSession(), options.signal);
+    if (refreshed) return attempt(method, path, body, { ...options, _retried: true });
   }
   return response;
+};
+
+const send = (
+  method: Method,
+  path: string,
+  body?: unknown,
+  options: RequestOptions = {},
+): Promise<Response> => {
+  if (method !== 'GET' && options.idempotencyKey === undefined) unanswered = null;
+  return attempt(method, path, body, { ...options, signal: requestSignal(options) });
 };
 
 const request = async <TResponse>(
@@ -409,9 +490,18 @@ const request = async <TResponse>(
   body?: unknown,
   options: RequestOptions = {},
 ): Promise<TResponse> => {
-  const response = await send(method, path, body, options);
-  if (!response.ok) await throwApiError(response);
-  return (await response.json()) as TResponse;
+  const keyed =
+    options.idempotent === true
+      ? { ...options, idempotencyKey: saveKeyFor(saveOf(method, path, body)) }
+      : options;
+  const response = await send(method, path, body, keyed);
+  if (!response.ok) {
+    if (!mayStillBeSaved(response.status)) answered(keyed.idempotencyKey);
+    await throwApiError(response);
+  }
+  const answer = (await response.json()) as TResponse;
+  answered(keyed.idempotencyKey);
+  return answer;
 };
 
 const requestBlob = async (path: string): Promise<Blob> => {
@@ -465,6 +555,7 @@ export const retryPendingSignOut = (): Promise<void> => {
 /** A new sign-in on this device: refreshing is allowed again and the session's tokens are kept. */
 const signedIn = async (data: T.AuthTokens): Promise<T.AuthTokens> => {
   signedOutUnder = null;
+  unanswered = null;
   await storeTokens(data);
   scheduleProactiveRefresh();
   return data;
@@ -668,7 +759,7 @@ export const api = {
     list: (clientId: string) =>
       request<{ items: T.Goal[] }>('GET', `/v1/clients/${clientId}/goals`),
     saveActive: (clientId: string, input: T.SaveActiveGoalInput) =>
-      request<T.Goal>('PUT', `/v1/clients/${clientId}/goal`, input, { idempotent: true }),
+      request<T.Goal>('PUT', `/v1/clients/${clientId}/goal`, input),
     create: (
       clientId: string,
       input: {
@@ -733,6 +824,7 @@ export const api = {
     apply: (checkInId: string) =>
       request<T.ApplyResult>('POST', `/v1/check-ins/${checkInId}/apply`, undefined, {
         idempotent: true,
+        limitMs: PAST_SERVER_LIMIT_MS,
       }),
   },
 
@@ -771,10 +863,15 @@ export const api = {
         'POST',
         `/v1/clients/${clientId}/meal-plans/generate`,
         body ?? {},
-        { idempotent: true },
+        { idempotent: true, limitMs: PAST_SERVER_LIMIT_MS },
       ),
     patch: (planId: string, ops: T.PlanOp[]) =>
-      request<T.PlanWithItems>('PATCH', `/v1/meal-plans/${planId}`, { ops }),
+      request<T.PlanWithItems>(
+        'PATCH',
+        `/v1/meal-plans/${planId}`,
+        { ops },
+        ops.some(({ op }) => op === 'add-option') ? { limitMs: PAST_SERVER_LIMIT_MS } : {},
+      ),
     publish: (planId: string, body: T.PublishPlanBody) =>
       request<T.PlanSummary>('POST', `/v1/meal-plans/${planId}/publish`, body, {
         idempotent: true,
@@ -784,7 +881,7 @@ export const api = {
         'POST',
         `/v1/meal-plans/${planId}/days/${day}/meals/${mealIndex}/regenerate`,
         {},
-        { idempotent: true },
+        { idempotent: true, limitMs: PAST_SERVER_LIMIT_MS },
       ),
     replaceMeals: (
       planId: string,
@@ -792,6 +889,7 @@ export const api = {
     ) =>
       request<T.PlanWithItems>('POST', `/v1/meal-plans/${planId}/regenerate`, body, {
         idempotent: true,
+        limitMs: PAST_SERVER_LIMIT_MS,
       }),
     dietPlanPdf: (planId: string): Promise<Blob> =>
       requestBlob(`/v1/meal-plans/${planId}/diet-plan.pdf`),
