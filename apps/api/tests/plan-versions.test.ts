@@ -1547,6 +1547,35 @@ describe('plan options through the API', () => {
     expect(optionsOf((await read(planId)).items, 1)).toEqual([1, 2]);
   });
 
+  it("fits an option's amounts to its meal's share, and says why when it can not", async () => {
+    const option = (items: ReturnType<typeof planWithItems.parse>['items']) =>
+      items.filter((i) => i.mealIndex === 1 && i.day === 1);
+    const before = option((await read(planId)).items);
+    const fit = { op: 'fit-amounts', mealIndex: 1, option: 1 };
+    const shown = before.map((i) => ({ id: i.id, foodId: i.foodId }));
+    const fitted = planWithItems.parse(
+      await okJson(await patch(tokenCoach, planId, [{ ...fit, shown }])),
+    );
+    expect(option(fitted.items).map((i) => i.id)).toEqual(before.map((i) => i.id));
+    expect((await patch(tokenCoach, planId, [{ ...fit, shown: [] }])).status).toBe(409);
+    const [first] = before;
+    if (!first) throw new Error('no item');
+    const twice = await patch(tokenCoach, planId, [
+      {
+        op: 'add',
+        day: 1,
+        mealIndex: 1,
+        mealSlot: 'lunch',
+        foodId: first.foodId,
+        portionGrams: 50,
+      },
+      fit,
+    ]);
+    expect(twice.status).toBe(422);
+    expect(await twice.json()).toMatchObject({ code: 'FIT_FAILED' });
+    expect(option((await read(planId)).items)).toHaveLength(before.length);
+  });
+
   it('refuses to regenerate an option past the next one, leaving no gap', async () => {
     // Meal 2 (snack) holds options 1 and 2 here; remove option 2, then option 3 would leave a gap.
     await patch(tokenCoach, planId, [{ op: 'remove-option', mealIndex: 2, option: 2 }]);
@@ -1563,6 +1592,7 @@ describe('plan options through the API', () => {
       { op: 'add', day: 8, mealIndex: 0, mealSlot: 'breakfast', foodId, portionGrams: 50 },
       { op: 'apply-day-to-week', day: 4 },
       { op: 'remove-option', mealIndex: 0, option: 8 },
+      { op: 'fit-amounts', mealIndex: 0, option: 8 },
       { op: 'add-option', mealIndex: 9 },
     ]) {
       expect((await patch(tokenCoach, planId, [op])).status, JSON.stringify(op)).toBe(422);
@@ -1575,11 +1605,12 @@ describe('plan options through the API', () => {
     expect(await held.json()).toMatchObject({ code: 'OPTION_NOT_FOUND' });
   });
 
-  it("answers another coach's and another organization's plan 404 to add-option and remove-option, as a missing one", async () => {
+  it("answers another coach's and another organization's plan 404 to every option edit, as a missing one", async () => {
     const missing = crypto.randomUUID();
     for (const ops of [
       [{ op: 'add-option', mealIndex: 0 }],
       [{ op: 'remove-option', mealIndex: 0, option: 1 }],
+      [{ op: 'fit-amounts', mealIndex: 0, option: 1 }],
     ]) {
       for (const token of [tokenOtherCoach, tokenOtherOrg]) {
         const res = await patch(token, planId, ops);

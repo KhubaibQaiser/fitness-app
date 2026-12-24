@@ -458,6 +458,17 @@ export const planOpSchema = z.discriminatedUnion('op', [
       description:
         "Removes an option; the later ones move up. Refused with LAST_OPTION when it is the meal's only one, and OPTION_NOT_FOUND when the meal has none with that number.",
     }),
+  z
+    .object({
+      op: z.literal('fit-amounts'),
+      mealIndex: z.number().int().min(0).max(4),
+      option: optionNumber,
+      shown: shownOption,
+    })
+    .openapi({
+      description:
+        "Changes the amounts of the option's foods, in half units, so its calories come within the tolerance of the meal's share; protein, fat and carbs get as close as they can. The foods stay. Refused with OPTION_NOT_FOUND when the meal has no such option, and FIT_FAILED when no amounts reach the share (detail says why).",
+    }),
 ]);
 
 export const patchPlanBody = z.object({ ops: z.array(planOpSchema).min(1).max(50) });

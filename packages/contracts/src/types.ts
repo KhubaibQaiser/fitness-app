@@ -870,7 +870,8 @@ export type PlanOp =
   /** The solver fills the next option of the meal; the only op of its request; at most 3 options. */
   | { op: 'add-option'; mealIndex: number }
   /** The later options move up; refused for the meal's last one. */
-  | { op: 'remove-option'; mealIndex: number; option: number; shown?: ShownFood[] };
+  | { op: 'remove-option'; mealIndex: number; option: number; shown?: ShownFood[] }
+  | { op: 'fit-amounts'; mealIndex: number; option: number; shown?: ShownFood[] };
 
 export type PublishPlanBody = {
   reviewed: true;

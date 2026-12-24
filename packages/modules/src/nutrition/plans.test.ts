@@ -8,6 +8,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { schema as s, seed, type Db } from '@gymos/db';
 import { tenantManifestSchema } from '../tenancy';
+import { gramsMacros } from './plan-ops';
 import {
   diffPlanItems,
   generatePlan,
@@ -709,6 +710,98 @@ describe('plan options', () => {
       { manifest: manifest(), ai },
     );
     expect(result).toEqual({ ok: false, error: { code: 'ADD_OPTION_NOT_ALONE' } });
+  });
+
+  describe('fit-amounts', () => {
+    const lunchOf = (items: { mealIndex: number; day: number }[], day: number) =>
+      items.filter((i) => i.mealIndex === 1 && i.day === day);
+    const kcalOf = (items: { macros: { kcal: number } }[]) =>
+      items.reduce((total, i) => total + i.macros.kcal, 0);
+
+    it("moves the option's amounts to its meal's share, and nothing else", async () => {
+      const { plan, items } = await generate(3);
+      const solver = { manifest: manifest(), ai };
+      const lunch = items.filter((i) => i.mealIndex === 1 && i.day === 1);
+      const halved = await patchPlan(
+        db,
+        principal(),
+        plan.id,
+        lunch.map((i) => ({
+          op: 'set-portion' as const,
+          itemId: i.id,
+          portionGrams: i.unit.grams / 2,
+        })),
+      );
+      if (!halved.ok) throw new Error(JSON.stringify(halved.error));
+      const before = planDrift(halved.value.plan, halved.value.items, manifest().aiConfig);
+      expect(before.options.find((o) => o.mealIndex === 1 && o.option === 1)?.inRange).toBe(false);
+
+      const fitted = await patchPlan(
+        db,
+        principal(),
+        plan.id,
+        [{ op: 'fit-amounts', mealIndex: 1, option: 1 }],
+        solver,
+      );
+      if (!fitted.ok) throw new Error(JSON.stringify(fitted.error));
+      const now = fitted.value.items.filter((i) => i.mealIndex === 1 && i.day === 1);
+      const about = fitted.value.meals[1]?.aboutKcal ?? 0;
+      expect(Math.abs(kcalOf(now) - about) / about).toBeLessThanOrEqual(0.051);
+      expect(now.map((i) => [i.id, i.foodId])).toEqual(lunch.map((i) => [i.id, i.foodId]));
+      for (const i of now) {
+        const [food] = await db.select().from(s.foods).where(eq(s.foods.id, i.foodId));
+        if (!food) throw new Error('food missing');
+        expect(i.macros).toEqual(gramsMacros(food.per100g, i.portionGrams));
+      }
+      const rest = (all: typeof items) => all.filter((i) => !(i.mealIndex === 1 && i.day === 1));
+      expect(rest(fitted.value.items)).toEqual(rest(items));
+      expect(fitted.value.plan.targets).toEqual(plan.targets);
+    });
+
+    it('says why the amounts can not be fitted, and keeps them', async () => {
+      const { plan, items } = await generate(3);
+      const solver = { manifest: manifest(), ai };
+      const lunch = items.filter((i) => i.mealIndex === 1 && i.day === 1);
+      const [olive] = await db.select().from(s.foods).where(eq(s.foods.name, 'Olive oil'));
+      if (!olive) throw new Error('no olive oil');
+      const [first, ...others] = lunch;
+      if (!first) throw new Error('no lunch');
+      await patchPlan(db, principal(), plan.id, [
+        ...others.map((i) => ({ op: 'remove' as const, itemId: i.id })),
+        { op: 'swap', itemId: first.id, foodId: olive.id },
+      ]);
+      const held = lunchOf((await getPlanWithItems(db, plan.id))?.items ?? [], 1);
+      const refused = await patchPlan(
+        db,
+        principal(),
+        plan.id,
+        [{ op: 'fit-amounts', mealIndex: 1, option: 1 }],
+        solver,
+      );
+      expect(refused).toMatchObject({
+        ok: false,
+        error: { code: 'FIT_FAILED', error: { code: 'TARGET_OUT_OF_REACH' } },
+      });
+      expect(lunchOf((await getPlanWithItems(db, plan.id))?.items ?? [], 1)).toEqual(held);
+    });
+
+    it('refuses an option the meal does not have, and foods that are not the ones shown', async () => {
+      const { plan } = await generate(3);
+      const solver = { manifest: manifest(), ai };
+      const fit = (option: number, shown?: { id: string; foodId: string }[]) =>
+        patchPlan(
+          db,
+          principal(),
+          plan.id,
+          [{ op: 'fit-amounts', mealIndex: 1, option, shown }],
+          solver,
+        );
+      expect(await fit(3)).toEqual({
+        ok: false,
+        error: { code: 'OPTION_NOT_FOUND', mealIndex: 1, option: 3 },
+      });
+      expect(await fit(1, [])).toEqual({ ok: false, error: { code: 'PLAN_CHANGED' } });
+    });
   });
 
   it('remove-option drops the option, moves later ones up, and refuses the last one', async () => {

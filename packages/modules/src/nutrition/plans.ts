@@ -34,6 +34,7 @@ import {
   type GoalPreset,
   type MacroTargets,
   type NutritionRefusal,
+  type RefitError,
   type ReligiousCode,
   type SolvedDay,
   type SolverError,
@@ -61,6 +62,7 @@ import {
   MAX_OPTIONS,
   normalizePlanTitle,
   PatchAllergenConflict,
+  PatchFitRefused,
   PatchFoodMissing,
   PatchFoodRuleConflict,
   PatchOptionRefused,
@@ -807,6 +809,7 @@ export type PatchError =
   | { code: 'LAST_OPTION'; mealIndex: number; option: number }
   | { code: 'OPTION_GAP'; mealIndex: number; option: number }
   | { code: 'ADD_OPTION_NOT_ALONE' }
+  | { code: 'FIT_FAILED'; error: RefitError }
   | { code: 'PLAN_CHANGED' }
   | { code: 'FOOD_RULES_CHANGED' }
   | { code: 'MEAL_NOT_FOUND'; day: number; mealIndex: number }
@@ -860,7 +863,7 @@ export const patchPlan = async (
   }
 
   try {
-    await applyPlanOps(db, principal, planId, existing, ops);
+    await applyPlanOps(db, principal, planId, existing, ops, solver?.manifest.aiConfig);
   } catch (error) {
     if (error instanceof PatchFoodMissing) {
       return err({ code: 'FOOD_NOT_FOUND', foodId: error.foodId });
@@ -874,6 +877,7 @@ export const patchPlan = async (
     if (error instanceof PatchOptionRefused) {
       return err({ code: error.code, mealIndex: error.mealIndex, option: error.option });
     }
+    if (error instanceof PatchFitRefused) return err({ code: 'FIT_FAILED', error: error.refusal });
     if (error instanceof PlanChanged) return err({ code: 'PLAN_CHANGED' });
     if (error instanceof PatchPlanNotEditable) {
       return err({ code: 'PLAN_NOT_EDITABLE', status: error.status });

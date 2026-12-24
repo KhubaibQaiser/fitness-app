@@ -1,6 +1,15 @@
 import { isDeepStrictEqual } from 'node:util';
 import { and, eq, sql } from 'drizzle-orm';
-import { assertNoRestrictedFoods, portionMacros, type ReligiousCode } from '@gymos/core/nutrition';
+import {
+  assertNoRestrictedFoods,
+  MEAL_TEMPLATES,
+  mealTargets,
+  portionMacros,
+  refitMeal,
+  type RefitError,
+  type ReligiousCode,
+  type Tolerances,
+} from '@gymos/core/nutrition';
 import { schema as s, type Db, type DbOrTx } from '@gymos/db';
 import {
   brokenFoodRule,
@@ -8,7 +17,7 @@ import {
   restrictedAllergenCodes,
   type DietaryProfile,
 } from './dietary';
-import { foodsById, unitsForFoods } from './foods';
+import { foodGroupOf, foodsById, unitsForFoods } from './foods';
 import { sameShownOption, type ShownFood } from './plan-shown';
 import { portionForKcal, portionUnitOf } from './portion-units';
 
@@ -43,6 +52,12 @@ export type PlanOp =
       mealIndex: number;
       option: number;
       shown?: readonly ShownFood[] | undefined;
+    }
+  | {
+      op: 'fit-amounts';
+      mealIndex: number;
+      option: number;
+      shown?: readonly ShownFood[] | undefined;
     };
 
 export type PlanItemRow = typeof s.mealPlanItems.$inferSelect & { foodName?: string };
@@ -61,6 +76,12 @@ export class PatchOptionRefused extends Error {
     readonly option: number,
   ) {
     super(`${code}: meal ${mealIndex}, option ${option}`);
+  }
+}
+
+export class PatchFitRefused extends Error {
+  constructor(readonly refusal: RefitError) {
+    super(`the amounts can't be fitted: ${refusal.code}`);
   }
 }
 
@@ -167,6 +188,8 @@ export const clonesForApplyDayToWeek = (
   return clones;
 };
 
+type PlanPattern = { mealCount: 3 | 4 | 5 | null; targets: s.PlanTargets };
+
 type ApplyCtx = {
   readonly tx: DbOrTx;
   readonly planId: string;
@@ -174,6 +197,8 @@ type ApplyCtx = {
   readonly generationId: string | null;
   readonly working: { items: PlanItemRow[] };
   readonly restrictions: DietaryProfile['restrictions'];
+  readonly pattern: PlanPattern;
+  readonly tolerances: Tolerances | undefined;
 };
 
 /** A coach can't put into a plan by hand what generation would exclude (ADR-0001, rulings O16, O501). */
@@ -334,6 +359,59 @@ const applyRemoveOption = async (
     .map((i) => (i.mealIndex === op.mealIndex && i.day > op.option ? { ...i, day: i.day - 1 } : i));
 };
 
+const applyFitAmounts = async (
+  ctx: ApplyCtx,
+  op: Extract<PlanOp, { op: 'fit-amounts' }>,
+): Promise<void> => {
+  const { mealCount, targets } = ctx.pattern;
+  if (ctx.tolerances === undefined) throw new Error('fit-amounts needs the tolerances');
+  assertOptionShown(ctx, op.mealIndex, op.option, op.shown);
+  const held = await ctx.tx
+    .select()
+    .from(s.mealPlanItems)
+    .where(
+      and(
+        eq(s.mealPlanItems.planId, ctx.planId),
+        eq(s.mealPlanItems.mealIndex, op.mealIndex),
+        eq(s.mealPlanItems.day, op.option),
+      ),
+    );
+  const template = mealCount === null ? [] : MEAL_TEMPLATES[mealCount];
+  const meal = template[op.mealIndex];
+  const target = mealTargets(template, targets)[op.mealIndex];
+  if (held.length === 0 || meal === undefined || target === undefined) {
+    throw new PatchOptionRefused('OPTION_NOT_FOUND', op.mealIndex, op.option);
+  }
+  const ids = held.map((i) => i.foodId);
+  const [foods, units] = await Promise.all([foodsById(ctx.tx, ids), unitsForFoods(ctx.tx, ids)]);
+  const given = ids.map((id) => {
+    const food = foods.get(id);
+    if (food === undefined) throw new PatchFoodMissing(id);
+    const { maxUnits, foodGroup, ...rest } = food;
+    return {
+      ...rest,
+      id,
+      foodGroup: foodGroupOf(foodGroup),
+      servingUnits: units.get(id) ?? [],
+      allowedSlots: [],
+      ...(maxUnits === null ? {} : { maxUnits }),
+    };
+  });
+  const fitted = refitMeal(meal.slot, given, target, ctx.tolerances);
+  if (!fitted.ok) throw new PatchFitRefused(fitted.error);
+  for (const { foodId, portionGrams, macros } of fitted.value.items) {
+    const item = held.find((i) => i.foodId === foodId);
+    if (item === undefined) throw new Error(`fit-amounts: food ${foodId} is not in the option`);
+    await ctx.tx
+      .update(s.mealPlanItems)
+      .set({ portionGrams, macros, macrosSource: 'food_db' })
+      .where(eq(s.mealPlanItems.id, item.id));
+    ctx.working.items = ctx.working.items.map((i) =>
+      i.id === item.id ? { ...i, portionGrams, macros, macrosSource: 'food_db' } : i,
+    );
+  }
+};
+
 const applySetTitle = async (
   ctx: ApplyCtx,
   op: Extract<PlanOp, { op: 'set-title' }>,
@@ -391,6 +469,8 @@ export const applyPlanOp = async (ctx: ApplyCtx, op: PlanOp): Promise<void> => {
       return applyAdd(ctx, op);
     case 'remove-option':
       return applyRemoveOption(ctx, op);
+    case 'fit-amounts':
+      return applyFitAmounts(ctx, op);
     case 'add-option':
       // Needs the solver and a model call, which can't run inside this transaction (patchPlan).
       throw new Error('add-option is applied by addOption, not in a batch');
@@ -459,6 +539,7 @@ const samePart = (
     case 'add':
       return sameOptionNumbers(before, now, op.mealIndex);
     case 'remove-option':
+    case 'fit-amounts':
       return sameOption(before, now, op.mealIndex, op.option);
     case 'set-title':
     case 'add-option':
@@ -475,8 +556,12 @@ export const applyPlanOps = async (
   db: Db,
   principal: { userId: string; coachId: string },
   planId: string,
-  existing: { plan: { generationId: string | null }; items: readonly PlanItemRow[] },
+  existing: {
+    plan: { generationId: string | null } & PlanPattern;
+    items: readonly PlanItemRow[];
+  },
   ops: PlanOp[],
+  tolerances?: Tolerances,
 ): Promise<void> => {
   await db.transaction(async (tx) => {
     const plan = await lockPlan(tx, planId);
@@ -493,6 +578,8 @@ export const applyPlanOps = async (
       generationId: plan.generationId,
       working: { items },
       restrictions: profile?.restrictions ?? [],
+      pattern: existing.plan,
+      tolerances,
     };
     for (const op of ops) {
       await applyPlanOp(ctx, op);
