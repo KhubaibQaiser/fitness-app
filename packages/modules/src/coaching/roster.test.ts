@@ -166,12 +166,9 @@ describe('latest weight with a replaced reading', () => {
     const clientId = await addDueClient('List Replaced Weight', seeded.outletId, '2026-12-10');
     await addReplacedLatestWeight(clientId);
 
-    const principal = await resolvePrincipal(db, seeded.coachUserId);
-    const rows = await listClients(db, {
-      q: 'List Replaced Weight',
-      scope: principal.actor.scope,
-      orgId: principal.orgId,
-    });
+    const scope = resolveClientScope(await resolvePrincipal(db, seeded.coachUserId), 'all');
+    if (!scope.ok) throw new Error('scope refused');
+    const rows = await listClients(db, { q: 'List Replaced Weight', scope: scope.value });
     expect(rows.map((row) => row.latestWeightKg)).toEqual([79]);
   });
 });

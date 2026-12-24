@@ -42,7 +42,7 @@ let seeded: SeedResult;
 let tokenA = '';
 /**
  * Another coach in the same outlet, who is also an org-wide admin there: onboarding's gate
- * (client.manage) lets them in, so only the owning-coach filter keeps the seeded coach's drafts away.
+ * (client.create) lets them in, so only the owning-coach filter keeps the seeded coach's drafts away.
  */
 let tokenB = '';
 /** A coach who is the admin of another org. */

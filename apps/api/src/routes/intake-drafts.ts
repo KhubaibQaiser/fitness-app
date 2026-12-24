@@ -9,7 +9,7 @@ import {
 } from '@gymos/modules/coaching';
 import { json, problemDocs, type AppContext, type GymosApp } from '../http';
 import { ProblemError } from '../problems';
-import { notFound } from '../rbac-http';
+import { authorizeCreateClient, notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
 
@@ -31,10 +31,10 @@ const fail = (error: IntakeDraftError): never => {
  * itself, so another coach's draft answers 404 exactly as a missing or expired one does.
  */
 export const registerIntakeDraftRoutes = (app: GymosApp, bind: RouteBind): void => {
-  const { db, authorize, asCoach } = bind;
-  /** Onboarding's gate: client.manage, then a coach profile (403 COACH_REQUIRED without one). */
+  const { db, asCoach } = bind;
+  /** Onboarding's gate: client.create, then a coach profile (403 COACH_REQUIRED without one). */
   const coach = (c: AppContext) => {
-    authorize(c, 'client.manage', { orgId: c.get('principal').orgId });
+    authorizeCreateClient(c);
     return asCoach(c.get('principal'));
   };
 

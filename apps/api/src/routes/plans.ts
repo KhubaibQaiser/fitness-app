@@ -22,7 +22,7 @@ import {
 import { dietPlanFilename, renderDietPlanPdf } from '../diet-plan-pdf';
 import { json, problemDocs, type GymosApp } from '../http';
 import { foodRulesChanged, planChanged, ProblemError } from '../problems';
-import { notFound } from '../rbac-http';
+import { authorizeList, notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
 
@@ -57,7 +57,7 @@ const FOOD_RULE_TITLES: Record<ReligiousCode, string> = {
 };
 
 export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
-  const { db, authorize, authorizeClient, asCoach, resolveTenantManifest, resolveAiConfig } = bind;
+  const { db, authorizeClient, asCoach, resolveTenantManifest, resolveAiConfig } = bind;
   app.openapi(
     createRoute({
       method: 'get',
@@ -78,7 +78,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       },
     }),
     async (c) => {
-      authorize(c, 'foods.read', { orgId: c.get('principal').orgId });
+      authorizeList(c, 'foods.read');
       const { q, group, clientId } = c.req.valid('query');
       if (clientId !== undefined) await authorizeClient(c, 'dietary.read', clientId);
       const profile = clientId === undefined ? null : await getActiveProfile(db, clientId);
