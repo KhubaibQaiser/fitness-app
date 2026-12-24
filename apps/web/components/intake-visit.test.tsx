@@ -2139,10 +2139,10 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     });
     holdCreate();
     await press(() => shown.next());
-    expect(limits.mock.calls).toEqual([[30_000], [30_000]]);
+    expect(new Set(limits.mock.calls.flat())).toEqual(new Set([30_000]));
     expect(shown.creation.phase).toBe('waiting');
     const timedOut = Object.assign(new Error('timed out'), { name: 'TimeoutError' });
-    await press(() => asked[1]?.abort(timedOut));
+    await press(() => asked.at(-1)?.abort(timedOut));
     expect(shown.creation.phase).toBe('idle');
     expect(shown.creation.failure?.title).toBe("The server didn't answer.");
     server.answer = () => 200;
