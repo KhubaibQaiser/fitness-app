@@ -59,7 +59,7 @@ export type GdButtonProps = {
   box?: { height: number; radius: number; padX?: number; type?: { size: number; line: number } };
   /** An icon in place of the primary's trailing arrow (the check-in's "Done" carries `check`, 5.14). */
   end?: GdIconName;
-  /** A primary without its trailing arrow (the client page's "Save note", 5.12). Not with `form`. */
+  /** A primary without its trailing arrow (the client page's "Save note", 5.12; the task forms' "Save vitals"). */
   bare?: boolean;
 };
 
@@ -133,7 +133,13 @@ export const GdButton = ({
         {ringed ? <GdButtonRing /> : null}
       </>
     ) : (
-      <GdGoBody label={label} form={form} textStyle={text} color={color} arrow={arrow} />
+      <GdGoBody
+        label={label}
+        form={form}
+        textStyle={text}
+        color={color}
+        arrow={bare ? null : arrow}
+      />
     );
   const row: ViewStyle = {
     // A form primary keeps its own height: `flex: 1`'s zero basis beat it in a column of unset height.

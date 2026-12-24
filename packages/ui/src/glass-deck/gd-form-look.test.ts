@@ -46,3 +46,13 @@ describe('the form stylesheet (web motion)', () => {
     expect(gdFormWebCss()).toContain('transition-property:background-color,box-shadow!important');
   });
 });
+
+describe('a field input over an autofill colour (9.11, B20)', () => {
+  it('eases only its error edge, so the focus ring cuts in, reduced motion included', () => {
+    const css = gdFormWebCss();
+    expect(css).toMatch(/\.gd-field-ease input\{transition:box-shadow \d+ms [^}]*\}/);
+    expect(css).toMatch(
+      /\.gd-rm\.gd-field-ease input\{[^}]*transition-property:box-shadow!important\}/,
+    );
+  });
+});

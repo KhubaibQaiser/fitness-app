@@ -53,7 +53,7 @@ describe('errorForLog', () => {
     expect(errorForLog(error)).toEqual({ errors: [{ name: 'Error', code: 'ENOENT' }] });
   });
 
-  it('names the table, rule and routine of a database error, and never its values', () => {
+  it('names the query, table, rule and routine of a database error, and never its values', () => {
     const cause = Object.assign(driverError(), {
       table_name: 'users',
       constraint_name: 'users_email_unique',
@@ -62,7 +62,7 @@ describe('errorForLog', () => {
     });
     expect(errorForLog(new DrizzleQueryError('select $1', ['x'], cause))).toEqual({
       errors: [
-        { name: 'DrizzleQueryError' },
+        { name: 'DrizzleQueryError', query: 'select $1' },
         {
           name: 'Error',
           code: '23505',
