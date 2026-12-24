@@ -4,7 +4,7 @@ import { onboardFailureWords } from './onboard-failure-words';
 
 describe('what the last step says when the client was not saved', () => {
   it("shows the field's own text when the server names one", () => {
-    const detail = 'signedAt: Must be at most 24 hours ahead and at most 1 year ago';
+    const detail = 'client.intake.signedAt: Must be at most 24 hours ahead and at most 1 year ago';
     const error = new ApiError(
       422,
       'VALIDATION_FAILED',
@@ -12,7 +12,12 @@ describe('what the last step says when the client was not saved', () => {
       detail,
       undefined,
       undefined,
-      [{ pointer: '#/signedAt', detail: 'Must be at most 24 hours ahead and at most 1 year ago' }],
+      [
+        {
+          pointer: '#/client/intake/signedAt',
+          detail: 'Must be at most 24 hours ahead and at most 1 year ago',
+        },
+      ],
     );
     expect(onboardFailureWords(error)).toBe(detail);
   });
