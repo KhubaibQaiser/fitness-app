@@ -895,7 +895,63 @@ describe('contracts client — a server that never answers', () => {
     await expectLimit(api.dietary.put(id, []), 30_000);
     const refresh = sent.find((call) => call.url.endsWith('/v1/auth/refresh'));
     expect(refresh).toBeDefined();
-    expect(refresh?.signal).toBeUndefined();
+    expect(refresh?.signal?.aborted).toBe(false);
+  });
+
+  it('ends a refresh that never answers after 65 seconds, so the next try starts a new one', async () => {
+    vi.stubGlobal('navigator', {});
+    const refreshes = () => sent.filter((call) => call.url.endsWith('/v1/auth/refresh')).length;
+    const onAuthFailure = vi.fn();
+    configureApiClient({ onAuthFailure });
+    let answers = false;
+    serve((url, signal) => {
+      if (url.endsWith('/v1/auth/refresh'))
+        return answers ? Promise.resolve(jsonResponse({}, 200)) : neverAnswers(signal);
+      return Promise.resolve(
+        refreshes() > 1
+          ? jsonResponse({ items: [] }, 200)
+          : jsonResponse({ code: 'AUTH_REQUIRED', title: 'Expired' }, 401),
+      );
+    });
+    await expectLimit(ensureFreshSession(), 30_000);
+    await vi.advanceTimersByTimeAsync(10_000);
+    const second = outcomeOf(ensureFreshSession());
+    await vi.advanceTimersByTimeAsync(24_999);
+    expect(second.state).toBe('waiting');
+    expect(refreshes()).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(second.state).toBe('failed');
+    expect(isTimeout(second.error)).toBe(true);
+    expect(onAuthFailure).not.toHaveBeenCalled();
+    answers = true;
+    await expect(ensureFreshSession()).resolves.toBe(true);
+    expect(refreshes()).toBe(2);
+  });
+
+  it('leaves no listener on the signal once the refresh has answered', async () => {
+    vi.stubGlobal('navigator', {});
+    const added = vi.spyOn(AbortSignal.prototype, 'addEventListener');
+    const removed = vi.spyOn(AbortSignal.prototype, 'removeEventListener');
+    serve(() => Promise.resolve(jsonResponse({}, 200)));
+    await ensureFreshSession();
+    expect(added).toHaveBeenCalledTimes(1);
+    expect(removed.mock.calls[0]?.[1]).toBe(added.mock.calls[0]?.[1]);
+  });
+
+  it.each([422, 500])('ends an error answer (%i) that stops halfway as no answer', async (code) => {
+    serve((_url, signal) =>
+      Promise.resolve({
+        ok: false,
+        status: code,
+        json: () => neverAnswers(signal),
+      } as unknown as Response),
+    );
+    await expectLimit(api.notes.list(id), 30_000);
+  });
+
+  it('still reports the status of an error answer that is not JSON', async () => {
+    serve(() => Promise.resolve(new Response('<html>', { status: 502 })));
+    await expect(api.notes.list(id)).rejects.toMatchObject({ status: 502, code: 'UNKNOWN' });
   });
 
   it('leaves an answered save alone', async () => {
@@ -983,6 +1039,8 @@ describe('contracts client — the same save again (O544)', () => {
     ['a gateway answered 502', status(502)],
     ['a gateway answered 503', status(503)],
     ['a gateway answered 504', status(504)],
+    ['the server stopped waiting', status(408)],
+    ['there were too many requests', status(429)],
     ['the function crashed (500)', status(500)],
   ])('sends the same key again after %s', async (_name, answer) => {
     answers = [answer, answer];
@@ -990,6 +1048,16 @@ describe('contracts client — the same save again (O544)', () => {
     expect(await weigh()).toBe('failed');
     expect(await weigh()).toBe('answered');
     expect(keys[0]).toBeTruthy();
+    expect(new Set(keys).size).toBe(1);
+  });
+
+  it('sends the same key again after a 401 that a refresh did not solve', async () => {
+    vi.stubGlobal('navigator', {});
+    answers = [lost, status(401), status(401)];
+    expect(await weigh()).toBe('failed');
+    expect(await weigh()).toBe('failed');
+    expect(await weigh()).toBe('answered');
+    expect(keys).toHaveLength(4);
     expect(new Set(keys).size).toBe(1);
   });
 

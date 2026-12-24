@@ -138,6 +138,11 @@ const saveKeyFor = (save: string): string => {
   return unanswered.key;
 };
 
+const SAYS_NOTHING_ABOUT_THE_FIRST_TRY = [401, 408, 429];
+
+const mayStillBeSaved = (status: number): boolean =>
+  status >= 500 || SAYS_NOTHING_ABOUT_THE_FIRST_TRY.includes(status);
+
 const answered = (key: string | undefined): void => {
   if (unanswered?.key === key) unanswered = null;
 };
@@ -160,7 +165,7 @@ type RequestOptions = {
 };
 
 const REQUEST_LIMIT_MS = 30_000;
-const PLAN_LIMIT_MS = 65_000;
+const PAST_SERVER_LIMIT_MS = 65_000;
 
 export const requestSignal = ({
   signal,
@@ -173,18 +178,29 @@ export const requestSignal = ({
 export const isTimeout = (error: unknown): boolean =>
   error instanceof Error && error.name === 'TimeoutError';
 
-const waitWhile = <T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> => {
+const waitWhile = async <T>(work: Promise<T>, signal: AbortSignal | undefined): Promise<T> => {
   if (signal === undefined) return work;
+  let stop = (): void => undefined;
   const over = new Promise<never>((_resolve, reject) => {
-    const stop = () => reject(signal.reason as Error);
+    stop = () => {
+      const reason: unknown = signal.reason;
+      reject(reason instanceof Error ? reason : new Error('The call was ended', { cause: reason }));
+    };
     if (signal.aborted) stop();
     else signal.addEventListener('abort', stop, { once: true });
   });
-  return Promise.race([work, over]);
+  try {
+    return await Promise.race([work, over]);
+  } finally {
+    signal.removeEventListener('abort', stop);
+  }
 };
 
 const parseProblem = async (response: Response): Promise<T.Problem | null> =>
-  (await response.json().catch(() => null)) as T.Problem | null;
+  (await response.json().catch((error: unknown) => {
+    if (isTimeout(error)) throw error;
+    return null;
+  })) as T.Problem | null;
 
 /** `errors` as the API sends it, or undefined when it is not an array of `{ pointer, detail }` strings. */
 const fieldErrorsOf = (value: unknown): { pointer: string; detail: string }[] | undefined =>
@@ -258,7 +274,7 @@ const isSignedOut = (): boolean => {
   return false;
 };
 
-const requestRefresh = async (): Promise<Response> => {
+const requestRefresh = async (signal: AbortSignal): Promise<Response> => {
   const headers: Record<string, string> = {
     'content-type': 'application/json',
     ...platformHeaders(),
@@ -274,17 +290,19 @@ const requestRefresh = async (): Promise<Response> => {
     credentials: fetchCredentials(),
     headers,
     body: JSON.stringify(body),
+    signal,
   });
 };
 
 const performRefresh = async (): Promise<boolean> => {
-  let response = await requestRefresh();
+  const signal = requestSignal({ limitMs: PAST_SERVER_LIMIT_MS });
+  let response = await requestRefresh(signal);
   let problem = response.ok ? null : await parseProblem(response);
   if (problem?.code === 'REFRESH_RACE') {
     // Another tab or process rotated the token first. Its new token is stored by now or shortly,
     // so refresh once more with that one instead of failing the caller's request.
     await new Promise((resolve) => setTimeout(resolve, REFRESH_RACE_RETRY_MS));
-    response = await requestRefresh();
+    response = await requestRefresh(signal);
     problem = response.ok ? null : await parseProblem(response);
   }
   if (!response.ok) {
@@ -468,7 +486,7 @@ const request = async <TResponse>(
       : options;
   const response = await send(method, path, body, keyed);
   if (!response.ok) {
-    if (response.status < 500) answered(keyed.idempotencyKey);
+    if (!mayStillBeSaved(response.status)) answered(keyed.idempotencyKey);
     await throwApiError(response);
   }
   const answer = (await response.json()) as TResponse;
@@ -740,7 +758,7 @@ export const api = {
     apply: (checkInId: string) =>
       request<T.ApplyResult>('POST', `/v1/check-ins/${checkInId}/apply`, undefined, {
         idempotent: true,
-        limitMs: PLAN_LIMIT_MS,
+        limitMs: PAST_SERVER_LIMIT_MS,
       }),
   },
 
@@ -777,14 +795,14 @@ export const api = {
         'POST',
         `/v1/clients/${clientId}/meal-plans/generate`,
         body ?? {},
-        { idempotent: true, limitMs: PLAN_LIMIT_MS },
+        { idempotent: true, limitMs: PAST_SERVER_LIMIT_MS },
       ),
     patch: (planId: string, ops: T.PlanOp[]) =>
       request<T.PlanWithItems>(
         'PATCH',
         `/v1/meal-plans/${planId}`,
         { ops },
-        ops.some(({ op }) => op === 'add-option') ? { limitMs: PLAN_LIMIT_MS } : {},
+        ops.some(({ op }) => op === 'add-option') ? { limitMs: PAST_SERVER_LIMIT_MS } : {},
       ),
     publish: (planId: string, body: T.PublishPlanBody) =>
       request<T.PlanSummary>('POST', `/v1/meal-plans/${planId}/publish`, body, {
@@ -795,7 +813,7 @@ export const api = {
         'POST',
         `/v1/meal-plans/${planId}/days/${day}/meals/${mealIndex}/regenerate`,
         {},
-        { idempotent: true, limitMs: PLAN_LIMIT_MS },
+        { idempotent: true, limitMs: PAST_SERVER_LIMIT_MS },
       ),
     replaceMeals: (
       planId: string,
@@ -803,7 +821,7 @@ export const api = {
     ) =>
       request<T.PlanWithItems>('POST', `/v1/meal-plans/${planId}/regenerate`, body, {
         idempotent: true,
-        limitMs: PLAN_LIMIT_MS,
+        limitMs: PAST_SERVER_LIMIT_MS,
       }),
     dietPlanPdf: (planId: string): Promise<Blob> =>
       requestBlob(`/v1/meal-plans/${planId}/diet-plan.pdf`),
