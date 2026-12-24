@@ -113,7 +113,7 @@ beforeAll(async () => {
 });
 
 describe('a sign-in works in one gym at a time (ADR-0029 T8a)', () => {
-  it("answers with the token's gym on every route, and after saving preferences", async () => {
+  it("answers with the token's gym, and after saving preferences", async () => {
     const first = await addGym('First Gym');
     const second = await addGym('Second Gym');
     const { email, clientIds } = await addCoach([first, second]);

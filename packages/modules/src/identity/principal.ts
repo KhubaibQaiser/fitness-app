@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 import { type Actor } from '@gymos/core/rbac';
 import { type UnitPrefs } from '@gymos/core/units';
 import { schema as s, type Db } from '@gymos/db';
@@ -75,7 +75,8 @@ export const resolvePrincipal = async (
         isNull(s.memberships.revokedAt),
         isNull(s.organizations.deletedAt),
       ),
-    );
+    )
+    .orderBy(asc(s.memberships.createdAt), asc(s.memberships.id));
   const first = liveMemberships[0];
   // An inner join: a membership whose organization row is missing comes back as no row, and fails here.
   if (!first) {
@@ -105,7 +106,8 @@ export const resolvePrincipal = async (
               eq(s.outlets.orgId, first.orgId),
               isNull(s.coachAssignments.unassignedAt),
             ),
-          );
+          )
+          .orderBy(asc(s.coachAssignments.assignedAt), asc(s.coachAssignments.id));
 
   const outletIds = [
     ...new Set(
@@ -123,6 +125,7 @@ export const resolvePrincipal = async (
       .select({ id: s.outlets.id })
       .from(s.outlets)
       .where(and(eq(s.outlets.orgId, first.orgId), isNull(s.outlets.deletedAt)))
+      .orderBy(asc(s.outlets.createdAt), asc(s.outlets.id))
       .limit(1);
     if (!fallback) throw new Error(`no outlet for org ${first.orgId}`);
     outletId = fallback.id;

@@ -5,7 +5,7 @@ import { and, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { nowIso, schema as s, type Db } from '@gymos/db';
+import { newId, nowIso, schema as s, type Db } from '@gymos/db';
 import { loginWithPassword } from './login';
 import { hashPassword } from './password';
 import { NoLiveAccountError, resolvePrincipal } from './principal';
@@ -209,6 +209,79 @@ describe('resolvePrincipal for one organization', () => {
     expect([...principal.actor.roles].sort()).toEqual(own.roles);
     expect(principal.actor.scope.outletIds).toEqual([own.outletId]);
     expect(principal.actor.scope.assignedClientIds).toEqual([own.client]);
+  });
+
+  it('opens the organization joined first, then the lower membership id', async () => {
+    const early = '2026-01-01T00:00:00Z';
+    const late = '2026-02-01T00:00:00Z';
+    const [low, high] = [newId(), newId()].sort();
+    const inAdmin = { orgId: org.admin, outletId: outlet.admin };
+    const inCoach = { orgId: org.coach, outletId: outlet.coach };
+    for (const { email, rows, opens } of [
+      {
+        email: 'older-last@order.local',
+        rows: [
+          { ...inAdmin, createdAt: late },
+          { ...inCoach, createdAt: early },
+        ],
+        opens: org.coach,
+      },
+      {
+        email: 'same-time@order.local',
+        rows: [
+          { ...inAdmin, createdAt: early, id: high },
+          { ...inCoach, createdAt: early, id: low },
+        ],
+        opens: org.coach,
+      },
+    ]) {
+      const userId = await addUser(email, []);
+      for (const row of rows) {
+        await db.insert(s.memberships).values({ userId, role: 'COACH', ...row });
+      }
+      expect((await resolvePrincipal(db, userId)).orgId, email).toBe(opens);
+    }
+  });
+
+  it('picks the oldest outlet: by membership, then by assignment, then in the organization', async () => {
+    const gym = await addOrg('Many Outlets Org');
+    const addOutlet = async (createdAt: string) => {
+      const [row] = await db
+        .insert(s.outlets)
+        .values({ orgId: gym.orgId, name: 'Extra Branch', timezone: 'Asia/Karachi', createdAt })
+        .returning();
+      if (!row) throw new Error('outlet insert failed');
+      return row.id;
+    };
+    const newer = await addOutlet('2026-02-01T00:00:00Z');
+    const oldest = await addOutlet('2026-01-01T00:00:00Z');
+
+    const member = await addUser('member@outlets.local', []);
+    for (const [outletId, createdAt] of [
+      [oldest, '2026-04-01T00:00:00Z'],
+      [newer, '2026-03-01T00:00:00Z'],
+    ] as const) {
+      await db
+        .insert(s.memberships)
+        .values({ userId: member, role: 'COACH', orgId: gym.orgId, outletId, createdAt });
+    }
+    expect((await resolvePrincipal(db, member)).outletId).toBe(newer);
+
+    const admin = await addUser('admin@outlets.local', [{ role: 'ORG_ADMIN', orgId: gym.orgId }]);
+    expect((await resolvePrincipal(db, admin)).outletId).toBe(oldest);
+
+    const coachId = await addCoach(admin);
+    for (const [outletId, assignedAt] of [
+      [oldest, '2026-04-01T00:00:00Z'],
+      [newer, '2026-03-01T00:00:00Z'],
+    ] as const) {
+      const clientId = await addAssignedClient(coachId, outletId);
+      await db
+        .update(s.coachAssignments)
+        .set({ assignedAt })
+        .where(eq(s.coachAssignments.clientId, clientId));
+    }
+    expect((await resolvePrincipal(db, admin)).outletId).toBe(newer);
   });
 
   it('leaves out an organization whose membership has ended', async () => {
