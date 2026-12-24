@@ -12,10 +12,12 @@ A signed form never changes. The answers and the consent words are copied into `
 - Given a signed client, when a coach edits their name, weight or goal, then the form still shows what was signed.
 - Given a client who signed before details were kept, when the form is made, then it shows the latest details and says "Details as of" with today's date in the client's outlet.
 - Given a signed client, when `PATCH /v1/clients/{clientId}` carries `intake`, then it answers 409 `ALREADY_SIGNED` and changes nothing, the other fields included.
+- Given a create or an edit whose `intake` carries a signature, then it answers 422. Only onboarding and `POST /v1/clients/{clientId}/signature` store one.
 - Given a client with no signature, when the form is asked for, then it answers 422 `SIGNATURE_MISSING`.
 - Given a saved signature picture that cannot be read, when the form is made, then it says so in the signature's place and still finishes.
 - Given an answer that was never recorded, then the form says "Not given", "None recorded" or "Not recorded", never "No".
 - Allergies and intolerances are listed under Health declaration. Dislikes and preferences are not.
+- Each measurement is the last value recorded before signing, even when a later weigh-in left it out.
 - The signing time is in the client's outlet timezone.
 - Given long answers, then the record runs on to a second page and the consent and signature stay on the first.
 

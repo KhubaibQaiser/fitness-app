@@ -15,7 +15,7 @@ const SIDE_WIDTH = 187.5;
 const SIDE_PAD = 21;
 const MARGINS = { top: 47, bottom: 57, left: 42, right: SIDE_WIDTH + 27 };
 const SIZE = { title: 20.25, side: 15, section: 11.25, body: 10.125, caption: 9, footer: 8.25 };
-const TITLE = { top: 64, lineGap: -4, noteGap: 5 };
+const TITLE = { gap: 5.3, lineGap: -4, noteGap: 5 };
 const LABEL_WIDTH = 109.5;
 const ROW_PAD = 5.5;
 const SECTION_GAP = 18;
@@ -58,11 +58,9 @@ const drawRecord = (doc: Doc, { details, detailsAsOf }: IntakeForm): void => {
   const valueWidth = right - valueX;
 
   doc.font(REGULAR).fontSize(SIZE.body).fillColor(MUTED).text(details.studio, left, top);
-  doc
-    .font(BOLD)
-    .fontSize(SIZE.title)
-    .fillColor(INK)
-    .text('Client intake', left, TITLE.top, { lineGap: TITLE.lineGap });
+  doc.y += TITLE.gap;
+  doc.font(BOLD).fontSize(SIZE.title).fillColor(INK);
+  doc.text('Client intake', { lineGap: TITLE.lineGap });
   if (detailsAsOf !== null) {
     doc.y += TITLE.noteGap;
     doc.font(REGULAR).fontSize(SIZE.body).fillColor(MUTED).text(`Details as of ${detailsAsOf}`);
@@ -167,7 +165,10 @@ export const renderCredentialsPdf = (form: IntakeForm): Promise<Buffer> =>
     doc.on('data', (chunk: Buffer) => chunks.push(chunk));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
-    doc.on('pageAdded', () => paintSide(doc));
+    doc.on('pageAdded', () => {
+      paintSide(doc);
+      doc.fillColor(INK);
+    });
 
     paintSide(doc);
     drawConsent(doc, form);

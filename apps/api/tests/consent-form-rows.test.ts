@@ -58,9 +58,15 @@ describe('the consent form rows', () => {
     expect(rowsOf(DETAILS, 'Health declaration')).toEqual({
       Conditions: 'Asthma, Knee pain',
       'Physician clearance': 'Required',
-      Pregnant: 'No',
+      Pregnant: 'Not recorded',
       Allergies: 'Peanut (severe), Milk (intolerance)',
     });
+  });
+  it('says no to pregnancy only when that was the answer', () => {
+    const answered = (pregnant: boolean) =>
+      rowsOf({ ...DETAILS, medicalFlags: { pregnant } }, 'Health declaration').Pregnant;
+    expect(answered(false)).toBe('No');
+    expect(answered(true)).toBe('Yes');
   });
   it('never presents a missing answer as a no, and asks a man nothing about pregnancy', () => {
     expect(

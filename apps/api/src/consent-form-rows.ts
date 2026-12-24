@@ -85,9 +85,9 @@ const clearance = (required: boolean | undefined): string => {
   return required ? 'Required' : 'Not required';
 };
 
-const pregnancy = (flags: IntakeDetails['medicalFlags']): string => {
-  if (flags === null) return NOT_RECORDED;
-  return flags.pregnant === true ? 'Yes' : 'No';
+const pregnancy = (pregnant: boolean | undefined): string => {
+  if (pregnant === undefined) return NOT_RECORDED;
+  return pregnant ? 'Yes' : 'No';
 };
 
 const healthRows = ({ medicalFlags: flags, sex, restrictions }: IntakeDetails): Row[] => {
@@ -98,7 +98,7 @@ const healthRows = ({ medicalFlags: flags, sex, restrictions }: IntakeDetails): 
   return [
     ['Conditions', list(flags?.conditions ?? [])],
     ['Physician clearance', clearance(flags?.physicianClearanceRequired)],
-    ...(sex === 'F' ? [['Pregnant', pregnancy(flags)] as const] : []),
+    ...(sex === 'F' ? [['Pregnant', pregnancy(flags?.pregnant)] as const] : []),
     ['Allergies', list(allergies)],
   ];
 };

@@ -20,6 +20,8 @@ import { recordVitals, type RecordVitalsInput } from './vitals';
 
 export type { ClientIntake, SignedClientIntake };
 
+type UnsignedClientIntake = Pick<ClientIntake, 'heightDisplayUnit'>;
+
 export type ClientListItem = {
   id: string;
   name: string;
@@ -99,7 +101,7 @@ export type CreateClientInput = {
   heightCm?: number | undefined;
   activityLevel?: number | undefined;
   medicalFlags?: MedicalFlags | undefined;
-  intake?: ClientIntake | undefined;
+  intake?: UnsignedClientIntake | undefined;
 };
 
 export const createClient = async (
@@ -332,7 +334,7 @@ export type UpdateClientInput = {
   heightCm?: number | undefined;
   activityLevel?: number | undefined;
   medicalFlags?: MedicalFlags | undefined;
-  intake?: ClientIntake | undefined;
+  intake?: UnsignedClientIntake | undefined;
   status?: 'active' | 'archived' | undefined;
 };
 

@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { inflateSync } from 'node:zlib';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bundleForNode } from '../scripts/bundle.mjs';
 
@@ -82,6 +83,24 @@ describe('the PDFs, rendered by plain Node from a deployed-style bundle', () => 
     expect(pages(await render({}))).toBe(1);
     expect(pages(await render({ medicalFlags: long }))).toBe(2);
   }, 30_000);
+
+  it('keeps the ink dark when one answer is longer than a page', async () => {
+    const pdf = await renderInNode('credentials-pdf', 'renderCredentialsPdf', {
+      ...FORM,
+      details: { ...FORM.details, medicalFlags: { conditions: ['Long condition '.repeat(700)] } },
+    });
+    const pages = [...pdf.matchAll(/stream\n([\s\S]*?)\nendstream/g)]
+      .map(([, body = '']) => Buffer.from(body, 'latin1'))
+      .filter((body) => body[0] === 0x78)
+      .map((body) => inflateSync(body).toString('latin1'))
+      .filter((page) => page.includes('BT'));
+    expect(pages.length).toBeGreaterThan(2);
+    for (const page of pages) {
+      const inks = [...page.matchAll(/^(\S+) \S+ \S+ scn$|^BT$/gm)].map((match) => match[1]);
+      const firstText = inks.indexOf(undefined);
+      expect(Number(inks[firstText - 1])).toBeLessThan(0.5);
+    }
+  }, 20_000);
 
   it('finishes a meal plan', async () => {
     const pdf = await renderInNode('diet-plan-pdf', 'renderDietPlanPdf', {

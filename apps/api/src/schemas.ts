@@ -37,8 +37,13 @@ const clientIntakeObject = z.object({
 /** Required e-sign payload (onboarding). */
 export const signedClientIntakeSchema = clientIntakeObject.openapi('SignedClientIntake');
 
-/** Soft persisted shape — all fields optional. */
-export const clientIntakeSchema = clientIntakeObject.partial().openapi('ClientIntake');
+export const unsignedClientIntakeSchema = clientIntakeObject
+  .pick({ heightDisplayUnit: true })
+  .strict()
+  .openapi('UnsignedClientIntake', {
+    description:
+      'Intake fields that need no signature. A signature is stored only by onboarding or `POST /v1/clients/{clientId}/signature`, which keep the signed answers with it.',
+  });
 
 /** A signature collected after onboarding (F7.7): the client it signed, and when. */
 export const clientSignature = z
@@ -69,7 +74,7 @@ export const createClientBody = z.object({
       physicianClearanceRequired: z.boolean().optional(),
     })
     .optional(),
-  intake: clientIntakeSchema.optional(),
+  intake: unsignedClientIntakeSchema.optional(),
 });
 
 export const updateClientBody = createClientBody

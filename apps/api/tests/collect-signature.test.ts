@@ -354,6 +354,30 @@ describe('the signed details (owner, 2026-12-24)', () => {
     expect(form.value.signedOn).toBe('1 Aug 2026, 15:00');
   });
 
+  it('hold the last value of each measurement, not only those of the last weigh-in', async () => {
+    const clientId = await addClient();
+    const vitals = (body: unknown) => post(tokenCoach, `/v1/clients/${clientId}/vitals`, body);
+    expect((await vitals({ weightKg: 72.4, waistCm: 84 })).status).toBe(200);
+    expect((await vitals({ weightKg: 71.9 })).status).toBe(200);
+    expect((await sign(tokenCoach, clientId)).status).toBe(200);
+    expect((await intakeOf(clientId))?.details).toMatchObject({
+      weightKg: 71.9,
+      measurements: { waistCm: 84 },
+    });
+  });
+
+  it('cannot be skipped by putting a signature in a create or an edit', async () => {
+    const created = await post(tokenCoach, '/v1/clients', {
+      name: 'Back door',
+      sex: 'F',
+      intake: SIGNED,
+    });
+    expect(created.status).toBe(422);
+    const clientId = await addClient();
+    expect((await patch(clientId, { intake: SIGNED })).status).toBe(422);
+    expect(await intakeOf(clientId)).toBeNull();
+  });
+
   it('cannot be replaced or removed through a client edit', async () => {
     const clientId = await addClient();
     expect((await sign(tokenCoach, clientId)).status).toBe(200);

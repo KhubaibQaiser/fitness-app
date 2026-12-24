@@ -34,7 +34,7 @@ export const readIntakeDetails = async (db: DbOrTx, clientId: string): Promise<I
     .innerJoin(s.organizations, eq(s.organizations.id, s.outlets.orgId))
     .where(eq(s.clients.id, clientId));
   if (!row) throw new Error(`client missing: ${clientId}`);
-  const [latest] = await listVitals(db, clientId, 1);
+  const vitals = await listVitals(db, clientId);
   const weightKg = await latestWeightKg(db, clientId);
   const goal = await getActiveGoal(db, clientId);
   const profile = await getActiveProfile(db, clientId);
@@ -42,8 +42,8 @@ export const readIntakeDetails = async (db: DbOrTx, clientId: string): Promise<I
   const { client, studio } = row;
   const measurements: IntakeDetails['measurements'] = {};
   for (const key of INTAKE_MEASUREMENTS) {
-    const cm = latest?.[key] ?? null;
-    if (cm !== null) measurements[key] = cm;
+    const cm = vitals.find((row) => row[key] !== null)?.[key];
+    if (cm != null) measurements[key] = cm;
   }
   return {
     studio,
