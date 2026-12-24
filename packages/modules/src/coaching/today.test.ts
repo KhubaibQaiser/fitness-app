@@ -870,9 +870,12 @@ describe('the data each card carries (Today 8.2)', () => {
     expect(item?.weights.map((w) => w.at)).toEqual(
       [...(item?.weights ?? [])].map((w) => w.at).sort(),
     );
-    expect(item?.weights.at(-1)).toEqual({ kg: 78.9, at: '2026-11-09T07:00:00.000Z' });
-    expect(item?.weights.at(-1)).toEqual(item?.lastWeight);
-    expect(item?.weights[0]).toEqual({ kg: 88, at: '2026-09-09T07:00:00.000Z' });
+    expect(item?.weights.at(-1)).toEqual({ ...item?.lastWeight, recordedOn: '2026-11-09' });
+    expect(item?.weights[0]).toEqual({
+      kg: 88,
+      at: '2026-09-09T07:00:00.000Z',
+      recordedOn: '2026-09-09',
+    });
   });
 
   it('carries the newest three notes, deleted ones left out, and only the client own', async () => {

@@ -639,8 +639,11 @@ export type TodayItem = {
   clientName: string;
   /** Latest weigh-in (`at` is ISO 8601 with an offset); null when none or no vitals.read. */
   lastWeight: { kg: number; at: string } | null;
-  /** The newest 8 weigh-ins, oldest first; empty when none or no vitals.read. */
-  weights: { kg: number; at: string }[];
+  /**
+   * The newest 8 weigh-ins, oldest first; empty when none or no vitals.read. `recordedOn` is the day
+   * (YYYY-MM-DD) in the client's outlet; an API or a saved answer from before it has none.
+   */
+  weights: { kg: number; at: string; recordedOn?: string }[];
   /** The newest 3 coach notes, newest first; empty without notes.read. */
   notes: { id: string; body: string; createdAt: string }[];
   /** The published plan; null when there is none or no plan.read. */

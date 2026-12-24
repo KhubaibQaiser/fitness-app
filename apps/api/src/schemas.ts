@@ -835,11 +835,11 @@ export const todayItemSchema = z
       description: 'The latest weigh-in; null when there is none or the role may not read vitals.',
     }),
     weights: z
-      .array(z.object({ kg: z.number(), at: isoInstant }))
+      .array(z.object({ kg: z.number(), at: isoInstant, recordedOn: z.iso.date() }))
       .max(8)
       .openapi({
         description:
-          'The newest 8 weigh-ins, oldest first (the last is lastWeight); empty when none or the role may not read vitals.',
+          "The newest 8 weigh-ins, oldest first (the last is lastWeight), each with its day in the client's outlet; empty when none or the role may not read vitals.",
       }),
     notes: z
       .array(z.object({ id: z.uuid(), body: z.string(), createdAt: isoInstant }))
