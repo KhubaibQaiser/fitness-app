@@ -126,10 +126,13 @@ const storeTokens = async (data: T.AuthTokens): Promise<void> => {
 const SAVE_KEY_LIFE_MS = 3_600_000;
 let unanswered: { save: string; key: string; since: number } | null = null;
 
-const saveOf = (method: string, path: string, body: unknown): string => {
+const sessionOf = (): number | null => {
   const hint = currentSessionHint();
-  return JSON.stringify([hint?.kind === 'session' ? hint.sessionExp : null, method, path, body]);
+  return hint?.kind === 'session' ? hint.sessionExp : null;
 };
+
+const saveOf = (method: string, path: string, body: unknown): string =>
+  JSON.stringify([sessionOf(), method, path, body]);
 
 const saveKeyFor = (save: string): string => {
   const now = Date.now();
@@ -140,7 +143,7 @@ const saveKeyFor = (save: string): string => {
 
 const SAYS_NOTHING_ABOUT_THE_FIRST_TRY = [401, 408, 429];
 
-const mayStillBeSaved = (status: number): boolean =>
+export const mayStillBeSaved = (status: number): boolean =>
   status >= 500 || SAYS_NOTHING_ABOUT_THE_FIRST_TRY.includes(status);
 
 const answered = (key: string | undefined): void => {
@@ -474,14 +477,32 @@ const attempt = async (
   return response;
 };
 
-const send = (
+const STILL_RUNNING_WAIT_SECONDS = 2;
+
+const secondsStillRunning = async (response: Response): Promise<number | null> => {
+  if (response.status !== 409) return null;
+  const problem = await parseProblem(response.clone());
+  if (problem?.code !== 'IDEMPOTENCY_IN_PROGRESS') return null;
+  return problem.retryAfterSeconds ?? STILL_RUNNING_WAIT_SECONDS;
+};
+
+const send = async (
   method: Method,
   path: string,
   body?: unknown,
   options: RequestOptions = {},
 ): Promise<Response> => {
   if (method !== 'GET' && options.idempotencyKey === undefined) unanswered = null;
-  return attempt(method, path, body, { ...options, signal: requestSignal(options) });
+  const signal = requestSignal(options);
+  const session = sessionOf();
+  for (;;) {
+    const response = await attempt(method, path, body, { ...options, signal });
+    const seconds = await secondsStillRunning(response);
+    if (seconds === null) return response;
+    await waitWhile(new Promise((resolve) => setTimeout(resolve, seconds * 1000)), signal);
+    if (sessionOf() !== session)
+      throw new Error(`${method} ${path} not sent again: the session changed`);
+  }
 };
 
 const request = async <TResponse>(

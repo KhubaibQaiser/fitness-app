@@ -1096,6 +1096,75 @@ describe('contracts client — the same save again (O544)', () => {
     expect(keys[2]).not.toBe(keys[0]);
   });
 
+  const stillRunning =
+    (retryAfterSeconds: number): Answer =>
+    () =>
+      Promise.resolve(
+        jsonResponse({ code: 'IDEMPOTENCY_IN_PROGRESS', title: 'x', retryAfterSeconds }, 409),
+      );
+
+  it('asks again with the same key while the first request still runs, after the wait it was told', async () => {
+    answers = [lost, stillRunning(2), stillRunning(3)];
+    expect(await weigh()).toBe('failed');
+    const again = weigh();
+    await vi.advanceTimersByTimeAsync(1_900);
+    expect(keys).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(keys).toHaveLength(3);
+    await vi.advanceTimersByTimeAsync(2_800);
+    expect(keys).toHaveLength(3);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(await again).toBe('answered');
+    expect(keys).toHaveLength(4);
+    expect(new Set(keys).size).toBe(1);
+  });
+
+  it('stops asking at the time limit as a save with no answer, and keeps the key', async () => {
+    const limit = new AbortController();
+    vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(limit.signal);
+    answers = [stillRunning(2)];
+    const failed = api.vitals.record('c1', { weightKg: 80 }).catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(1_000);
+    limit.abort(new DOMException('timed out', 'TimeoutError'));
+    expect(isUnanswered(await failed)).toBe(true);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(keys).toHaveLength(1);
+    expect(await weigh()).toBe('answered');
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it("asks again with the caller's own key too", async () => {
+    answers = [stillRunning(2)];
+    const made = api.intakeDrafts.create({ step: 1, data: {} }, 'own-key');
+    await vi.advanceTimersByTimeAsync(2_000);
+    await made;
+    expect(keys).toEqual(['own-key', 'own-key']);
+  });
+
+  it('does not send the save again for another session that signed in meanwhile', async () => {
+    hint(1);
+    answers = [stillRunning(2)];
+    const first = weigh();
+    await vi.advanceTimersByTimeAsync(1_000);
+    hint(2);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(await first).toBe('failed');
+    expect(keys).toHaveLength(1);
+  });
+
+  it.each([
+    ['already saved', 409, 'ALREADY_SAVED'],
+    ["its key was used for another request, in today's API", 409, 'IDEMPOTENCY_CONFLICT'],
+    ['its key was used for another request', 422, 'IDEMPOTENCY_CONFLICT'],
+  ])('is told at once that it was %s, and takes a new key', async (_name, code, problem) => {
+    answers = [lost, () => Promise.resolve(jsonResponse({ code: problem, title: 'x' }, code))];
+    await weigh();
+    expect(await weigh()).toBe('failed');
+    await weigh();
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
   it('takes a new key for another body or another path', async () => {
     answers = [lost, lost, lost];
     await weigh(80);
