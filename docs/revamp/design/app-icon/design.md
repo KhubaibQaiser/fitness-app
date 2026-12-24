@@ -1,13 +1,13 @@
 # App icon and splash: Glass Deck design
 
-**The prototype wins.** [`prototype.html`](prototype.html) in this folder is the approved design, a byte-for-byte copy. Where this text and the file disagree, the file wins.
+**The prototype wins.** [`prototype.html`](prototype.html) in this folder is the approved design, a byte-for-byte copy. Where this text and the file disagree, the file wins, with one exception the owner ruled: **the splash's sky** is the app's own sky for the hour, not the file's two fixed pools (O646, section 4.1).
 
 **Which part of the file is the design.** The file draws two options. The approved one is the second, headed "A2. Teal mat". The first, "A1. Clear glass mat", was not chosen: build none of it. The page's own header, the "Replay splash motion" and "Dark page" buttons, the phone frames, the "Today's icon" row and the note at the bottom only exist to judge the file. The "Today's icon" row looks for a picture named `icon-1024.png` beside the file; it is the old icon (`apps/mobile/assets/icon.png`) and is not part of the design.
 
 - **State:** approved 2026-12-24 (O623). His words are in section 10.
 - **Shared parts:** the sky, its two light pools, the ink colours, the wordmark's type and the motion curves are Glass Deck's, in [`../shared/design.md`](../shared/design.md). This doc states only what the icon and splash add.
 - **How values were found.** "Read" means read from the file's JavaScript and CSS. "Measured" would mean read from a browser's layout: nothing here is measured, because the icon is one drawing in a 512 by 512 box and every position is in the file. "Proposed default" marks a value the file does not give. "Not specified" marks a gap, listed under [Open points](#11-open-points).
-- **What exists in code today, and must keep working:** the four icon files (`apps/web/app/icon.png`, `apps/web/app/apple-icon.png`, `apps/web/public/icon-192.png`, `apps/web/public/icon-512.png`), the manifest (`apps/web/app/manifest.ts`), and the first-visit splash (`apps/web/app/globals.css`, the `html[data-brand-pending] body::after` rule: ADR-0028 W4b, ruling O360). The splash's rule for when it shows and when it ends does not change. Only what it draws changes.
+- **What exists in code today, and must keep working:** the four icon files (`apps/web/app/icon.png`, `apps/web/app/apple-icon.png`, `apps/web/public/icon-192.png`, `apps/web/public/icon-512.png`), the manifest (`apps/web/app/manifest.ts`), and the splash (`apps/web/components/brand-splash.tsx` and the `.brand-splash` rules in `apps/web/app/globals.css`: ADR-0028 W4b, ruling O360). The splash's rule for when it shows and when it ends does not change. Only what it draws changes. In practice the splash is a cover for a rare wait, an app page opened signed in with no stored brand, not something a normal first sign-in shows; the owner kept it so (O675, "Only on a real wait (Recommended)").
 - **Web only.** The phone app's icon and splash (`apps/mobile`) are not part of this design.
 
 ## 1. Purpose
@@ -74,7 +74,7 @@ The whole screen is the sky (section 4.1) in the app's current theme. One centre
 | "GymOS"   | one line  | 0         | display 650 28/32, −.02em, 10 above it                                                   |
 | "Coach"   | one line  | n/a       | ui 500 15/20, 78% strength, 4 px pulled up toward the wordmark                           |
 
-There is no breakpoint: the column is the same at every width, centred. Nothing scrolls. Safe areas are not specified (open point 2).
+There is no breakpoint: the column is the same at every width, centred. Nothing scrolls. No safe-area inset is added (O646).
 
 ## 4. Parts
 
@@ -88,7 +88,7 @@ All colours are read from the file. "Dark" is the Coach icon and the dark theme'
 | Warm pool | `#ffb347`, centre 110, 80, radius 360, strength .3 at the centre to 0 | the same, strength .6  |
 | Cool pool | `#35c9b5`, centre 440, 470, radius 360, strength .45 to 0             | the same, strength .55 |
 
-On the splash the two pools are the app's own sky pools (shared, the sky), not these icon values.
+On the splash the sky is the app's own (shared design.md section 3): its two pools at the hour's place and colour, its vignette and its grain, not these icon values. The file draws two fixed pools there instead; the owner chose the app's sky (O646, "A: the app's sky"), so the screen behind has the same sky when the splash goes. As built, the place and colour are those of the half hour nearest the clock.
 
 ### 4.2 The open mat
 
@@ -166,11 +166,11 @@ A builder exporting image files copies the look, not the filter: the exported PN
 
 The icon has no states.
 
-The splash has two looks, one per theme, and these words: "GymOS" and "Coach". Loading, empty, error, offline and long text do not apply: the splash is itself the waiting state, and the rule that ends it is unchanged (O360). What the splash shows if the fonts have not loaded is not specified (open point 3).
+The splash has two looks, one per theme, and these words: "GymOS" and "Coach". Loading, empty, error, offline and long text do not apply: the splash is itself the waiting state, and the rule that ends it is unchanged (O360). If the fonts have not loaded, the words show in a fallback font until they do (O646).
 
 ## 6. Motion
 
-One moment, on the first-visit splash only. Read from the file.
+One moment, on the splash only, which shows on a real wait and not on a normal first sign-in (O675, "Only on a real wait (Recommended)"). Read from the file.
 
 | Step | What moves                 | From                              | To        | Duration | Curve                        | Starts at                                                                |
 | ---- | -------------------------- | --------------------------------- | --------- | -------- | ---------------------------- | ------------------------------------------------------------------------ |
@@ -180,21 +180,21 @@ One moment, on the first-visit splash only. Read from the file.
 | 4    | "Coach"                    | opacity 0, 8 px lower             | its place | 420 ms   | the same                     | 860 ms                                                                   |
 
 - It plays once and holds. It does not loop.
-- **Interrupted:** if the splash ends before the motion does, the splash goes as it does today; whether it should wait for the motion is not specified (open point 4).
+- **Interrupted:** if the splash ends before the motion does, the splash goes at once; it never waits for the motion (O646).
 - **Reduced motion:** nothing moves; everything is in place at once.
 - **Haptics and sound:** none.
-- **Page-to-page:** when the splash ends, the screen behind it already has the same sky. No hand-off motion is drawn.
+- **Page-to-page:** no hand-off motion is drawn. The splash's sky is the app's sky for the hour, but the two can differ as it ends: on a screen that draws its own shade over the sky (Clients, Inbox), or when the 2 second cap ends it before the app's code has run.
 - **Installed web app:** Android draws its launch screen itself from the icon, the name and one colour, and iPhone shows a still picture. Neither can play this motion. The still is the settled frame.
 
 ## 7. Behaviour
 
-No gestures, no keys, no focus: the splash takes no input. Right-to-left: the column is centred and does not mirror; the icon does not mirror. System text size: the two words are fixed sizes in the file; whether they scale is not specified (open point 5).
+No gestures, no keys, no focus: the splash takes no input. Right-to-left: the column is centred and does not mirror; the icon does not mirror. System text size: the two words are fixed sizes in the file; they stay fixed (O646).
 
-| Part                    | Name        | Role                                             | Note                                                                  |
-| ----------------------- | ----------- | ------------------------------------------------ | --------------------------------------------------------------------- |
-| Icon files              | n/a         | n/a                                              | the system names the app from the manifest                            |
-| The scene on the splash | none        | hidden from assistive technology (`aria-hidden`) | decoration                                                            |
-| "GymOS", "Coach"        | their words | text                                             | whether the splash announces anything is not specified (open point 6) |
+| Part                    | Name        | Role                                             | Note                                       |
+| ----------------------- | ----------- | ------------------------------------------------ | ------------------------------------------ |
+| Icon files              | n/a         | n/a                                              | the system names the app from the manifest |
+| The scene on the splash | none        | hidden from assistive technology (`aria-hidden`) | decoration                                 |
+| "GymOS", "Coach"        | their words | text                                             | nothing is announced (O646)                |
 
 Contrast: not measured. The two words are white on `#0a2329` and `#0c1f23` on `#e4eceb`, over the sky's light pools.
 
@@ -227,17 +227,17 @@ The ruling is O623 in [`../../rulings.md`](../../rulings.md).
 ## 11. Open points
 
 1. **The Android entry:** one file marked for cropping, or a second drawing with more room round the objects. Not specified.
-2. **Safe areas on the splash.** Not specified.
-3. **The splash before its fonts load.** Not specified.
-4. **A splash that ends before its motion.** Not specified.
-5. **System text size on the splash's two words.** Not specified.
-6. **What a screen reader hears during the splash.** Not specified.
+2. **Safe areas on the splash.** Answered (O646): none added, the column is centred.
+3. **The splash before its fonts load.** Answered (O646): the two words may show in a fallback font for a moment, as other text does.
+4. **A splash that ends before its motion.** Answered (O646): it goes at once and the motion is cut; the page is never held.
+5. **System text size on the splash's two words.** Answered (O646): fixed sizes, as the file draws them.
+6. **What a screen reader hears during the splash.** Answered (O646): the scene is hidden, the two words are plain text, nothing is announced.
 7. **The manifest's one `background_color`:** the light floor or the dark. Not specified.
 8. **The small icon on a light browser tab.** The file draws only the dark-sky small icon. Whether a light one is wanted is not specified.
 
 ## 12. Acceptance
 
-The built icon and splash match the file's second option at every size in 3.3, shown beside it in light and dark, and the owner approves those screenshots. The splash plays section 6 once, and shows the settled frame under reduced motion.
+The built icon and splash match the file's second option at every size in 3.3 (the splash's sky excepted, section 4.1), shown beside it in light and dark, and the owner approves those screenshots. The splash plays section 6 once, and shows the settled frame under reduced motion.
 
 ## 13. Truth check
 

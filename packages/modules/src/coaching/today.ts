@@ -58,7 +58,6 @@ export const TODAY_WEIGHTS_MAX = 8;
 export const TODAY_NOTES_MAX = 3;
 
 export type TodayWeight = { kg: number; at: string };
-/** `recordedOn` is the weigh-in's day (YYYY-MM-DD) in the client's outlet. */
 export type TodayWeighIn = TodayWeight & { recordedOn: string };
 export type TodayNote = { id: string; body: string; createdAt: string };
 

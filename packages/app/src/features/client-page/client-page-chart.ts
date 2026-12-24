@@ -129,7 +129,7 @@ export const clientPageChart = (s: ProgressSeries, range: ChartRange): GdChartMo
     goalDot: dot,
     journey: 0,
     dates,
-    name: `${pts.length} weigh-ins from ${words(a.d)} to ${words(z.d, true)}: ${kg(a.w)} to ${kg(z.w)}, lowest ${kg(dataLo)}, highest ${kg(dataHi)}.${target === null || g === null ? '' : ` The goal is ${kg(target)}.`}`,
+    name: `${pts.length} weigh-ins from ${words(a.d)} to ${words(z.d, true)}: ${kg(weightAt(a.d))} to ${kg(z.w)}, lowest ${kg(dataLo)}, highest ${kg(dataHi)}.${target === null || g === null ? '' : ` The goal is ${kg(target)}.`}`,
   };
 };
 

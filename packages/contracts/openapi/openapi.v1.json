@@ -414,23 +414,16 @@
         "required": ["all", "attention", "redFlag", "overdue", "new", "onTrack"],
         "description": "Rows per status chip for the scope and the search, whatever the status filter. attention is every row that needs the coach plus a check-in due today; onTrack is the rest that is not new. redFlag equals Today's redFlags for the same scope."
       },
-      "ClientIntake": {
+      "UnsignedClientIntake": {
         "type": "object",
         "properties": {
-          "signaturePngBase64": {
-            "type": "string",
-            "minLength": 40,
-            "maxLength": 2000000
-          },
-          "signedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
           "heightDisplayUnit": {
             "type": "string",
             "enum": ["cm", "ft_in"]
           }
-        }
+        },
+        "additionalProperties": false,
+        "description": "Intake fields that need no signature. A signature is stored only by onboarding or `POST /v1/clients/{clientId}/signature`, which keep the signed answers with it."
       },
       "SignedClientIntake": {
         "type": "object",
@@ -2951,7 +2944,7 @@
                     }
                   },
                   "intake": {
-                    "$ref": "#/components/schemas/ClientIntake"
+                    "$ref": "#/components/schemas/UnsignedClientIntake"
                   }
                 },
                 "required": ["name", "sex"]
@@ -3558,7 +3551,7 @@
                     }
                   },
                   "intake": {
-                    "$ref": "#/components/schemas/ClientIntake"
+                    "$ref": "#/components/schemas/UnsignedClientIntake"
                   },
                   "status": {
                     "type": "string",
@@ -3582,6 +3575,16 @@
             }
           },
           "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Problem details",
             "content": {
               "application/json": {
