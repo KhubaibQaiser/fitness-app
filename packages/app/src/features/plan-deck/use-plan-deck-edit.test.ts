@@ -574,6 +574,28 @@ describe('a food for an option that moved to another number', () => {
     expect(m.sent).toHaveLength(1);
     expect(hook()).toMatchObject({ adding: null, notice: moved });
   });
+  it("the coach's own new meal takes a food that failed before it with it, and blames nobody", async () => {
+    hook().startAdd();
+    hook().choose(chicken);
+    sent(0).fail(refusal('RATE_LIMITED'));
+    await settled();
+    expect(hook().adding?.retry).toBeTypeOf('function');
+    hook().newMeal();
+    m.renewed[0]?.ok();
+    await settled();
+    sheet = sheetOf(others);
+    expect(hook()).toMatchObject({ adding: null, notice: '', unsaved: 0 });
+  });
+  it('a new meal that fails keeps the food that failed before it', async () => {
+    hook().startAdd();
+    hook().choose(chicken);
+    sent(0).fail(refusal('RATE_LIMITED'));
+    await settled();
+    hook().newMeal();
+    m.renewed[0]?.fail(refusal('SOLVER_FAILED'));
+    await settled();
+    expect(hook().adding?.retry).toBeTypeOf('function');
+  });
   it('the coach changing the same option meanwhile holds nothing back', () => {
     hook().startAdd();
     sheet = sheetOf([dal]);

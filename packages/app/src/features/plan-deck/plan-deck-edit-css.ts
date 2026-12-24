@@ -38,7 +38,7 @@ export const planDeckEditCss = (): string => {
     `${T} .it .ctl{display:contents;}` +
     `${T} .it li[aria-busy=true] .tools{opacity:.45;}` +
     `${T} .tools{display:flex;flex-direction:row;gap:16px;}` +
-    `${T} .lnk[aria-disabled=true]{cursor:default;}${T} .lnk[aria-disabled=true]:not([aria-busy=true]){opacity:.45;}` +
+    `${T} .lnk[aria-disabled=true]{cursor:default;}${T} .sh-links .lnk[aria-disabled=true]:not([aria-busy=true]){opacity:.45;}` +
     `${T} .stp{display:inline-flex;flex-direction:row;align-items:center;border-radius:14px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
     `${T} .stp button{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;color:var(--gd-ink);transition:transform ${GD_MS.release}ms ${cssBezier(GD_BEZIER.controlFallback)};}` +
     `${T} .stp button:not([aria-disabled=true]):active{transform:scale(.96);transition-duration:${GD_MS.press}ms;transition-timing-function:ease-out;}` +

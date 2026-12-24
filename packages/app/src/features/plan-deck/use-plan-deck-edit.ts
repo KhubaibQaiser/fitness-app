@@ -379,6 +379,7 @@ export const usePlanDeckEdit = ({
         mealIndex: to.edit.mealIndex,
       });
       setRenew(null);
+      setAdds((a) => without(a, to.key));
       setBump((b) => ({ optionKey: to.key, n: (b?.n ?? 0) + 1 }));
       setTold({ optionKey: to.key, text: `New meal for option ${to.edit.letter}.` });
     } catch (cause) {
