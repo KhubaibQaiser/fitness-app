@@ -5,6 +5,15 @@ import { PlanDeckMoreSheet } from './plan-deck-more-sheet';
 import { PlanDeckStrip } from './plan-deck-strip';
 
 vi.mock('tamagui', () => ({
+  Text: ({
+    render: Tag = 'span',
+    className,
+    children,
+  }: {
+    render?: 'span' | 'p' | 'dt' | 'dd' | 'h1';
+    className?: string;
+    children?: ReactNode;
+  }) => <Tag className={className}>{children}</Tag>,
   View: ({ className, children }: { className?: string; children?: ReactNode }) => (
     <section className={className}>{children}</section>
   ),

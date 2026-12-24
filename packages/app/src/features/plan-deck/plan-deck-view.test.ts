@@ -46,6 +46,8 @@ const item = (
   foodName,
   foodId: `f-${foodName}`,
   portionGrams: grams,
+  unit: { name: 'g', grams: 1, step: 10, max: null, maxGrams: null },
+  amount: grams,
   macros: { kcal, proteinG: 1, fatG: 1, carbsG: 1 },
   macrosSource: 'food_db',
   prepNotes: null,
@@ -116,6 +118,7 @@ const drift = (conflicts: PlanDrift['allergens']['conflicts'] = []): PlanDrift =
   ],
   optionsInRange: 2,
   allergens: { solvedWith: [], checkedAgainst: [], conflicts },
+  ruleConflicts: [],
 });
 
 const view = (p: PlanWithItems, d = drift(), r: Restriction[] = [], diff: PlanDiff | null = null) =>

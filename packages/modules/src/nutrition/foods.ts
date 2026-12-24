@@ -1,12 +1,18 @@
-import { and, arrayOverlaps, desc, eq, ilike, inArray, lte, not, sql } from 'drizzle-orm';
-import { type CandidateFood, type FoodGroup, type MealSlot } from '@gymos/core/nutrition';
+import { and, arrayOverlaps, asc, desc, eq, ilike, inArray, lte, not, sql } from 'drizzle-orm';
+import {
+  type CandidateFood,
+  type FoodGroup,
+  type MealSlot,
+  type ReligiousCode,
+} from '@gymos/core/nutrition';
 import { schema as s, type Db, type DbOrTx } from '@gymos/db';
 import { type TenantManifest } from '../tenancy';
-import { restrictedAllergenCodes, type RestrictionInput } from './dietary';
+import { brokenFoodRule, restrictedAllergenCodes, type RestrictionInput } from './dietary';
+import { portionUnitOf, type PortionUnit } from './portion-units';
 
 export type ServingUnit = { name: string; grams: number };
 
-const unitsForFoods = async (
+export const unitsForFoods = async (
   db: DbOrTx,
   foodIds: readonly string[],
 ): Promise<Map<string, ServingUnit[]>> => {
@@ -18,7 +24,8 @@ const unitsForFoods = async (
       grams: s.foodServingUnits.grams,
     })
     .from(s.foodServingUnits)
-    .where(inArray(s.foodServingUnits.foodId, [...foodIds]));
+    .where(inArray(s.foodServingUnits.foodId, [...foodIds]))
+    .orderBy(asc(s.foodServingUnits.id));
   const map = new Map<string, ServingUnit[]>();
   for (const row of rows) {
     const list = map.get(row.foodId) ?? [];
@@ -36,11 +43,18 @@ export type FoodListItem = {
   per100g: s.Per100g;
   allergenTags: string[];
   servingUnits: ServingUnit[];
+  unit: PortionUnit;
+  brokenRule?: ReligiousCode | null;
 };
 
 export const listFoods = async (
   db: Db,
-  opts: { q?: string; group?: string; limit?: number },
+  opts: {
+    q?: string;
+    group?: string;
+    limit?: number;
+    restrictions?: readonly { code: string }[];
+  },
 ): Promise<FoodListItem[]> => {
   const rows = await db
     .select({
@@ -50,6 +64,8 @@ export const listFoods = async (
       foodGroup: s.foods.foodGroup,
       per100g: s.foods.per100g,
       allergenTags: s.foods.allergenTags,
+      maxUnits: s.foods.maxUnits,
+      dietaryFlags: s.foods.dietaryFlags,
     })
     .from(s.foods)
     .where(
@@ -64,7 +80,18 @@ export const listFoods = async (
     db,
     rows.map((r) => r.id),
   );
-  return rows.map((r) => ({ ...r, servingUnits: units.get(r.id) ?? [] }));
+  const { restrictions } = opts;
+  return rows.map(({ maxUnits, dietaryFlags, ...food }) => {
+    const servingUnits = units.get(food.id) ?? [];
+    return {
+      ...food,
+      servingUnits,
+      unit: portionUnitOf(servingUnits[0], maxUnits),
+      ...(restrictions === undefined
+        ? {}
+        : { brokenRule: brokenFoodRule({ dietaryFlags }, restrictions) }),
+    };
+  });
 };
 
 /**
@@ -248,7 +275,16 @@ export const candidatesForRestrictions = async (
 
 export const foodsById = async (db: DbOrTx, ids: readonly string[]) => {
   if (ids.length === 0) {
-    return new Map<string, { allergenTags: string[]; per100g: s.Per100g; name: string }>();
+    return new Map<
+      string,
+      {
+        allergenTags: string[];
+        per100g: s.Per100g;
+        name: string;
+        dietaryFlags: s.DietaryFlags;
+        maxUnits: number | null;
+      }
+    >();
   }
   const rows = await db
     .select({
@@ -256,10 +292,10 @@ export const foodsById = async (db: DbOrTx, ids: readonly string[]) => {
       name: s.foods.name,
       allergenTags: s.foods.allergenTags,
       per100g: s.foods.per100g,
+      dietaryFlags: s.foods.dietaryFlags,
+      maxUnits: s.foods.maxUnits,
     })
     .from(s.foods)
     .where(inArray(s.foods.id, [...ids]));
-  return new Map(
-    rows.map((r) => [r.id, { allergenTags: r.allergenTags, per100g: r.per100g, name: r.name }]),
-  );
+  return new Map(rows.map(({ id, ...food }) => [id, food]));
 };

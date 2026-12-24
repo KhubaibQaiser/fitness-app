@@ -30,4 +30,16 @@ describe('client onboarding steps', () => {
       targetWeightKg: 'Target weight is required',
     });
   });
+
+  it.each(['?', ' - ', '🙂'])('refuses the name "%s", which has no letter or digit', (name) => {
+    expect(validateStep('identity', { ...INITIAL_DRAFT, name }, DEFAULT_UNIT_PREFS, 'PK')).toEqual({
+      name: 'Enter a name with at least one letter or number.',
+    });
+  });
+
+  it.each(['عائشہ خان', 'محمد', '王小明', '007'])('takes the name "%s"', (name) => {
+    expect(validateStep('identity', { ...INITIAL_DRAFT, name }, DEFAULT_UNIT_PREFS, 'PK')).toEqual(
+      {},
+    );
+  });
 });
