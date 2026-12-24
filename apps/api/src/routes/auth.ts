@@ -1,12 +1,12 @@
 import {
   confirmCoachSignup,
+  liveSessionUserId,
   loginWithPassword,
   requestPasswordReset,
   resendCoachSignupOtp,
   resetPasswordWithOtp,
   revokeSessionByRefreshToken,
   rotateSessionByToken,
-  sessionUserId,
   startCoachSignup,
 } from '@gymos/modules/identity';
 import { clearAuthCookies, readRefreshToken } from '../auth-cookies';
@@ -88,12 +88,15 @@ export const registerAuthRoutes = (app: GymosApp, bind: RouteBind): void => {
       clearAuthCookies(c);
       return problemResponse(c, 401, 'AUTH_REQUIRED', 'Missing refresh token');
     }
-    const userId = await sessionUserId(db, refreshToken);
+    const arrivedAt = Date.now();
+    const userId = await liveSessionUserId(db, refreshToken);
     const account = userId === undefined ? undefined : await readAccount(userId);
-    const outcome = await rotateSessionByToken(db, refreshToken, {
-      userAgent: c.req.header('user-agent'),
-      ip: clientIp(c) ?? undefined,
-    });
+    const outcome = await rotateSessionByToken(
+      db,
+      refreshToken,
+      { userAgent: c.req.header('user-agent'), ip: clientIp(c) ?? undefined },
+      arrivedAt,
+    );
 
     switch (outcome.kind) {
       case 'rotated':

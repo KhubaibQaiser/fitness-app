@@ -96,13 +96,27 @@ export const createSession = async (
   return { sessionId: row.id, refreshToken, expiresAt };
 };
 
-export const sessionUserId = async (db: Db, refreshToken: string): Promise<string | undefined> => {
+export const liveSessionUserId = async (
+  db: Db,
+  refreshToken: string,
+): Promise<string | undefined> => {
   const [session] = await db
-    .select({ userId: s.sessions.userId })
+    .select({
+      userId: s.sessions.userId,
+      expiresAt: s.sessions.expiresAt,
+      createdAt: s.sessions.createdAt,
+      familyCreatedAt: familyRoot.createdAt,
+    })
     .from(s.sessions)
-    .where(eq(s.sessions.refreshTokenHash, hashRefreshToken(refreshToken)))
+    .innerJoin(familyRoot, eq(familyRoot.id, s.sessions.familyId))
+    .where(
+      and(
+        eq(s.sessions.refreshTokenHash, hashRefreshToken(refreshToken)),
+        isNull(s.sessions.revokedAt),
+      ),
+    )
     .limit(1);
-  return session?.userId;
+  return session && sessionEndMillis(session) > Date.now() ? session.userId : undefined;
 };
 
 export type RotateOutcome =
@@ -132,14 +146,19 @@ export const rotateSessionByToken = async (
   db: Db,
   refreshToken: string,
   meta: SessionMeta = {},
+  arrivedAt = Date.now(),
 ): Promise<RotateOutcome> => {
   const hash = hashRefreshToken(refreshToken);
-  const ownerId = await sessionUserId(db, refreshToken);
-  if (ownerId === undefined) return { kind: 'invalid' };
+  const [owner] = await db
+    .select({ userId: s.sessions.userId })
+    .from(s.sessions)
+    .where(eq(s.sessions.refreshTokenHash, hash))
+    .limit(1);
+  if (!owner) return { kind: 'invalid' };
 
   return db.transaction(async (tx): Promise<RotateOutcome> => {
-    if ((await lockUser(tx, ownerId)) === undefined) {
-      await endLiveSessions(tx, ownerId);
+    if ((await lockUser(tx, owner.userId)) === undefined) {
+      await endLiveSessions(tx, owner.userId);
       return { kind: 'invalid' };
     }
     const now = nowIso();
@@ -181,7 +200,7 @@ export const rotateSessionByToken = async (
       return { kind: 'rotated', userId: row.userId, session };
     }
 
-    const revokedMsAgo = Date.now() - dbTimestampToMillis(row.revokedAt);
+    const revokedMsAgo = arrivedAt - dbTimestampToMillis(row.revokedAt);
     if (revokedMsAgo <= REFRESH_REUSE_GRACE_MS) {
       const [live] = await tx
         .select({ id: s.sessions.id })
