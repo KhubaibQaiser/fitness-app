@@ -24,7 +24,7 @@ export const CheckInHead = ({ m, titleId }: { m: CheckInModel; titleId: string }
           <GdIcon name="leftArrow" color="currentColor" />
         </GdIconButton>
       </View>
-      <Text render="h1" id={titleId} className="h1">
+      <Text render="h1" id={titleId} className="h1" tabIndex={-1} ref={m.headRef as never}>
         Check-in
       </Text>
       {finished ? (

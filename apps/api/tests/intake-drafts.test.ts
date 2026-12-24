@@ -42,7 +42,7 @@ let seeded: SeedResult;
 let tokenA = '';
 /**
  * Another coach in the same outlet, who is also an org-wide admin there: onboarding's gate
- * (client.manage) lets them in, so only the owning-coach filter keeps the seeded coach's drafts away.
+ * (client.create) lets them in, so only the owning-coach filter keeps the seeded coach's drafts away.
  */
 let tokenB = '';
 /** A coach who is the admin of another org. */
@@ -134,7 +134,7 @@ const onboardBody = (name: string, draftId?: string) => ({
     sex: 'F',
     heightCm: 165,
     activityLevel: 1.375,
-    intake: { signaturePngBase64: SIGNATURE, signedAt: '2026-11-30T09:00:00.000Z' },
+    intake: { signaturePngBase64: SIGNATURE, signedAt: new Date().toISOString() },
   },
   vitals: { weightKg: 70 },
   goal: { preset: 'LOSE', rate: 'STANDARD', startWeightKg: 70, targetWeightKg: 64 },

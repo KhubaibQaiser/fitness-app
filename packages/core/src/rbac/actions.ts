@@ -2,6 +2,7 @@
 export const ACTIONS = [
   'client.list',
   'client.read',
+  'client.create',
   'client.manage',
   'notes.read',
   'notes.write',
