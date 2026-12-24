@@ -14,7 +14,7 @@ export type ApiErrorFields = {
 const MAX_ERRORS = 10;
 const MAX_QUERY_LENGTH = 2000;
 
-const stackFrames = (error: unknown): string[] | undefined => {
+export const stackFrames = (error: unknown): string[] | undefined => {
   if (!(error instanceof Error) || error.stack === undefined) return undefined;
   const messageStart = error.stack.indexOf(error.message);
   if (messageStart === -1) return undefined;
