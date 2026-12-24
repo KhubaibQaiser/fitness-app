@@ -61,3 +61,7 @@ jobs:
           AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
         run: scripts/backup/backup.sh
+      - name: Report success
+        env:
+          PING_URL: ${{ secrets.BACKUP_PING_URL }}
+        run: curl -fsS --max-time 10 --retry 5 -o /dev/null "$PING_URL"

@@ -68,15 +68,17 @@ This part has not been rehearsed.
 
 ## When the nightly run fails
 
-Open the failed run. A failed run stores nothing, and the older copies stay.
+Open the failed run. If the step "Dump, encrypt, store" failed, nothing was stored, and the older copies stay. If only "Report success" failed, the copy is stored.
 
-| Message                             | Meaning                                                  |
-| ----------------------------------- | -------------------------------------------------------- |
-| `The clients table is empty`        | The database lost its data, or the role lost `BYPASSRLS` |
-| `The copy is smaller than … bytes`  | Same suspicion. The older copies are untouched           |
-| `permission denied`                 | A new schema needs the grants in the setup below         |
-| `server version mismatch`           | Neon was upgraded: raise `PG_MAJOR` in the workflow      |
-| `PGHOST: parameter null or not set` | A secret is missing in the `database-backup` environment |
+| Message                                 | Meaning                                                                                    |
+| --------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `The clients table is empty`            | The database lost its data, or the role lost `BYPASSRLS`                                   |
+| `The copy is smaller than … bytes`      | Same suspicion. The older copies are untouched                                             |
+| `permission denied`                     | A new schema needs the grants in the setup below                                           |
+| `server version mismatch`               | Neon was upgraded: raise `PG_MAJOR` in the workflow                                        |
+| `PGHOST: parameter null or not set`     | A secret is missing in the `database-backup` environment                                   |
+| `curl: …` in "Report success"           | The ping did not arrive: Healthchecks.io is down, or `BACKUP_PING_URL` is missing or wrong |
+| Healthchecks.io mail, but no failed run | GitHub skipped or disabled the schedule                                                    |
 
 Then start it again: `gh workflow run db-backup.yml`. GitHub turns off scheduled workflows in a public repository after 60 days without activity: `gh workflow enable db-backup.yml`.
 
@@ -144,7 +146,13 @@ Do this before the workflow reaches `main`, or the first night fails.
    pbpaste | gh secret set BACKUP_PGHOST --env database-backup
    ```
 
-7. After the merge, run `gh workflow run db-backup.yml`, check that the file is in the bucket, and do the first drill.
+7. **Alarm for a missing copy**. Create a free [Healthchecks.io](https://healthchecks.io) account and a check with a period of 1 day and a grace time of 6 hours, which mails you. A successful run pings it, with no data. Copy its ping URL. It is a secret, because anyone who has it can fake a success:
+
+   ```bash
+   pbpaste | gh secret set BACKUP_PING_URL --env database-backup
+   ```
+
+8. After the merge, run `gh workflow run db-backup.yml`, check that the file is in the bucket and that the check on Healthchecks.io is green, and do the first drill.
 
 ## Drill log
 

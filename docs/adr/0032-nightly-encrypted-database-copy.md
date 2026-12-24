@@ -16,6 +16,7 @@ Neon Free can go back 6 hours at most. The runbook promised a nightly dump that 
 - **Secrets**: in a GitHub environment that only `main` can use.
 - **Storage**: its own private bucket and its own key. A lifecycle rule removes copies after 30 days. A bucket lock stops the upload key from deleting or replacing them earlier.
 - **Refusals**: the run fails, and stores nothing, when any part of the pipe fails, when `clients` is empty, or when the copy is under 100,000 bytes. An empty database with today's tables makes about 96,000.
+- **Alarm**: GitHub can delay or drop scheduled runs. A successful run pings Healthchecks.io, which mails the owner when no ping arrives in time (owner, 2026-12-24). The ping carries no data, and its address is a secret.
 
 ## Consequences
 
@@ -23,6 +24,5 @@ Neon Free can go back 6 hours at most. The runbook promised a nightly dump that 
 - If the private key is lost, every copy is useless.
 - The copy proves nothing until the owner has done a restore drill.
 - A partial loss of data does not fail the run. The older copies are the protection.
-- A run that never starts raises no alarm. GitHub can delay or drop scheduled runs. Noticing that needs a check outside GitHub, which is open for the owner to decide.
 - Raise `PG_MAJOR` when Neon's major version changes, and `AGE_VERSION` with its checksum by hand: Dependabot does not see either.
 - Revisit when the first paying gym arrives: add a paid Neon plan's longer history window.
