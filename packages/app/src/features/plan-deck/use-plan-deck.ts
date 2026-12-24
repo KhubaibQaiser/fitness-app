@@ -33,6 +33,7 @@ import {
   planDeckState,
   planDeckView,
   planSafety,
+  READ_FAILURE_LINE,
   type PlanDeckAdd,
   type PlanDeckMeal,
 } from './plan-deck-view';
@@ -577,7 +578,12 @@ export const usePlanDeck = (clientId: string) => {
       },
     },
     draft,
-    meals: { ...newMeals, keep: keepMeals, act: () => newMeals.act() },
+    meals: {
+      ...newMeals,
+      error: stale && newMeals.waits ? READ_FAILURE_LINE.again : '',
+      keep: keepMeals,
+      act: () => newMeals.act(),
+    },
     refs: { scroller },
     onBack: back,
     onGenerate: () => run(),
