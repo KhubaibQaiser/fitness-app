@@ -90,7 +90,7 @@ export const initialAuthState = (
     notice: said ? { icon: 'warn', text: AUTH_SIGNED_OUT_UNCONFIRMED } : null,
     phase: 'idle',
     retry: false,
-    email: '',
+    email: remembered,
     remember: remembered !== '',
     remembered,
     details: null,
@@ -114,9 +114,7 @@ export const authFirstEmpty = (view: AuthView, values: AuthValues): AuthField | 
 const leavesRemembered = (s: AuthState, email: string): boolean =>
   s.remembered !== '' &&
   email.trim() !== s.remembered &&
-  (s.view === 'signin'
-    ? s.values.email.trim() === s.remembered
-    : s.email === '' || s.email === s.remembered);
+  (s.view === 'signin' ? s.values.email.trim() : s.email) === s.remembered;
 
 /** The arriving content starts fresh; the email follows the coach, except into sign-up (7.6). */
 const arrive = (
@@ -124,8 +122,7 @@ const arrive = (
   view: AuthView,
   { fine, values, email = s.email }: { fine: boolean; values?: AuthValues; email?: string },
 ): AuthState => {
-  const fill = view === 'signin' && email === '' && s.remember ? s.remembered : email;
-  const next = values ?? { ...EMPTY, email: view === 'signup' ? '' : fill };
+  const next = values ?? { ...EMPTY, email: view === 'signup' ? '' : email };
   const first = authFirstEmpty(view, next) ?? 'panel';
   return {
     ...s,
@@ -191,7 +188,8 @@ export const authReduce = (s: AuthState, a: AuthAction): AuthState => {
       const left = a.field === 'email' && leavesRemembered(s, a.value);
       return {
         ...s,
-        ...(left ? { remember: false, email: '' } : {}),
+        ...(left ? { remember: false } : {}),
+        ...(left || (a.field === 'email' && a.value.trim() === '') ? { email: '' } : {}),
         values: { ...s.values, [a.field]: a.value },
         errors,
         retry: false,

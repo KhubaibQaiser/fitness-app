@@ -86,6 +86,17 @@ describe('"Remember my email" on the form (auth 5.10)', () => {
     expect(away.values.email).toBe('');
     expect(run(away, go('signin')).values.email).toBe('');
   });
+  it.each([true, false])('a new email emptied on another form stays empty, ticked %s', (on) => {
+    const other = run(remembered, edit('b@example.com'), { type: 'remember', on });
+    const back = run(other, go('forgot'), edit(''), go('signin'));
+    expect(back).toMatchObject({ remember: on, values: { email: '' } });
+  });
+  it('a ticked new email emptied on sign in brings no remembered email back', () => {
+    const own = run(remembered, edit('b@example.com'), { type: 'remember', on: true });
+    const away = run(own, edit(''), go('forgot'));
+    expect(away.values.email).toBe('');
+    expect(run(away, go('signin'))).toMatchObject({ remember: true, values: { email: '' } });
+  });
   it('the first empty field is the password when the email is filled in', () => {
     expect(authFirstEmpty('signin', remembered.values)).toBe('password');
     expect(authFirstEmpty('signin', initialAuthState('signin').values)).toBe('email');
