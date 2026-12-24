@@ -11,6 +11,13 @@ vi.mock('@gymos/ui', () => ({
 const { planDeckWebCss } = await import('./plan-deck-web-css');
 
 describe('the Plan web CSS', () => {
+  it('the main button fades while a sheet covers it, as on the client page (Review K, 631-2)', () => {
+    const css = planDeckWebCss();
+    expect(css).toContain('.gd-pl .pl-a{transition:opacity var(--t-move),visibility 0s;}');
+    expect(css).toContain(
+      '.gd-pl.cov .pl-a{opacity:0;visibility:hidden;transition:opacity var(--t-move),visibility 0s var(--t-move);}',
+    );
+  });
   it('option tabs scroll sideways edge to edge in the card, with room for the 44 px touch size (17.6, B19)', () => {
     const css = planDeckWebCss();
     const rule = /\.gd-pl \.tabs\{([^}]*)\}/.exec(css)?.[1] ?? '';

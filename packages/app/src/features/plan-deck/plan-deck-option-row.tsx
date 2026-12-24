@@ -15,10 +15,12 @@ const TONE = { in: '', off: ' ov', allergy: ' bad' } as const;
 export const PlanDeckOptionRow = ({
   o,
   slide,
+  bump = 0,
   onOpen,
 }: {
   o: PlanDeckOption;
   slide: 'r' | 'l' | null;
+  bump?: number;
   onOpen: (key: string) => void;
 }) => {
   const changesId = `${useId()}-ch`;
@@ -26,7 +28,7 @@ export const PlanDeckOptionRow = ({
     <>
       <button
         type="button"
-        className={`op${o.mark === null ? '' : TONE[o.mark.tone]}${slide === null ? '' : ` in-${slide}`}`}
+        className={`op${o.mark === null ? '' : TONE[o.mark.tone]}${slide === null ? '' : ` in-${slide}`}${bump === 0 ? '' : ` bump-${bump % 2}`}`}
         aria-label={o.label}
         aria-describedby={o.changes === null ? undefined : changesId}
         aria-haspopup="dialog"

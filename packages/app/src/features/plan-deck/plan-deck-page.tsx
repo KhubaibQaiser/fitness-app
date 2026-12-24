@@ -111,7 +111,16 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
       return (
         <>
           <View className="hd in" style={n(0)}>
-            <PlanDeckHead v={v} />
+            <PlanDeckHead
+              v={v}
+              notice={m.notice}
+              onReread={m.stale ? m.retry : null}
+              review={
+                m.publish.review === null
+                  ? null
+                  : { label: m.publish.review.label, onPress: m.publish.show }
+              }
+            />
           </View>
           <View className="r-main" style={n(1)}>
             <View className="meals">
@@ -122,7 +131,14 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
                   chosen={m.options.chosen(meal)}
                   slide={m.options.slide(meal.key)}
                   onChoose={(key) => m.options.choose(meal, key)}
+                  bump={m.edit.bump}
+                  work={m.adding.workOf(meal)}
+                  failed={m.edit.failedIn(meal)}
                   onOpen={m.sheet.show}
+                  onAdd={() => m.adding.show(meal.key)}
+                  onAgain={() => m.adding.again(meal.key)}
+                  onSelf={() => m.adding.self(meal.key)}
+                  onUndo={() => void m.adding.undo()}
                 />
               ))}
             </View>
