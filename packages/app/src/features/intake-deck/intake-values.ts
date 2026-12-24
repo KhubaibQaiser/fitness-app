@@ -99,8 +99,12 @@ export const intakeStepName = (step: IntakeStep): string => NAMES[step];
 
 export const intakeCalled = (name: string): string => name.trim() || 'This intake';
 
-export const INTAKE_DRAFT_GONE =
-  'This draft is no longer here. It was discarded, or it is more than 30 days old.';
+export const INTAKE_DRAFT_GONE = {
+  title: 'This draft is no longer here.',
+  detail: 'It was discarded, or it is more than 30 days old.',
+};
 export const INTAKE_WARNING_MS = 8_000;
-export const intakeMayBeAdded = (name: string) =>
-  `${intakeCalled(name)} may already be added. Check Clients before you start again.`;
+export const intakeMayBeAdded = (name: string) => ({
+  title: `${intakeCalled(name)} may already be added.`,
+  detail: 'Check Clients before you start again.',
+});
