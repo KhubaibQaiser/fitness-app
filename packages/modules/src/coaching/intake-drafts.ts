@@ -32,7 +32,6 @@ const t = s.intakeDrafts;
 
 type DraftOwner = { coachId: string; orgId: string };
 
-/** Every read, update and delete goes through this: the owning coach, and not yet expired. */
 const liveFor = ({ coachId, orgId }: DraftOwner, now: DateTime) =>
   and(
     eq(t.coachId, coachId),

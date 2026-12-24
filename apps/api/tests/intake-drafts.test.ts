@@ -477,6 +477,20 @@ describe('a draft belongs to the gym it was started in', () => {
     expect((await onboard(tokenHere, onboardBody('Finished here', draft.id))).status).toBe(200);
     expect(await clientsNamed('Finished here')).toEqual([{ id: draft.id }]);
   });
+
+  it('answers a repeated request from that gym only', async () => {
+    const draft = await create(tokenHere, 'Repeated here');
+    const body = onboardBody('Repeated here', draft.id);
+    const key = randomUUID();
+    const made = await onboard(tokenHere, body, key);
+    expect(made.status).toBe(200);
+
+    await expectDraftGone(await onboard(tokenThere, body, key));
+    const replay = await onboard(tokenHere, body, key);
+    expect(replay.headers.get('x-idempotent-replay')).toBe('true');
+    expect(await replay.json()).toEqual(await made.json());
+    expect(await clientsNamed('Repeated here')).toEqual([{ id: draft.id }]);
+  });
 });
 
 describe('onboarding with draftId (O491)', () => {
