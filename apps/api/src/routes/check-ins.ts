@@ -210,6 +210,9 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       const publishedSummary = plans.find((plan) => plan.status === 'PUBLISHED');
       const beforePlan = publishedSummary ? await getPlanWithItems(db, publishedSummary.id) : null;
 
+      const liveSummary = publishedSummary ?? plans.find((plan) => plan.status === 'NEEDS_REVIEW');
+      const mealCount = liveSummary?.mealCount;
+
       const tenant = await resolveTenantManifest(c.get('principal'));
       const generated = await generatePlan(
         db,
@@ -221,6 +224,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
           targetsOverride: verdict.newTargets as dto.MacroTargets,
           checkInId: checkIn.id,
           ai: resolveAiConfig(tenant),
+          ...(mealCount ? { mealCount } : {}),
         },
       );
       if (!generated.ok) {

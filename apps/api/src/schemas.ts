@@ -7,6 +7,7 @@ import {
   ROSTER_SORTS,
   ROSTER_STATUS_FILTERS,
 } from '@gymos/modules/coaching';
+import { MAX_PORTION_GRAMS } from '@gymos/modules/nutrition';
 import { CURRENCY_CODES, LOCALE_CODES } from '@gymos/modules/tenancy';
 
 /** Request/response DTOs — the OpenAPI contract source. */
@@ -39,8 +40,15 @@ export const clientSignature = z
   .object({ clientId: z.uuid(), signedAt: z.string() })
   .openapi('ClientSignature');
 
+const clientName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120)
+  .refine((name) => /[\p{L}\p{N}]/u.test(name), 'Enter a name with at least one letter or number.');
+
 export const createClientBody = z.object({
-  name: z.string().min(1).max(120),
+  name: clientName,
   sex: z.enum(['F', 'M']),
   dob: z.iso.date().optional(),
   phone: z.string().max(32).optional(),
@@ -94,7 +102,7 @@ export const restrictionSchema = z.object({
 
 export const onboardClientBody = z.object({
   client: z.object({
-    name: z.string().min(1).max(120),
+    name: clientName,
     sex: z.enum(['F', 'M']),
     dob: z.iso.date().optional(),
     phone: z.string().max(32).optional(),
@@ -357,9 +365,12 @@ export const planOpSchema = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('set-portion'),
     itemId: z.uuid(),
-    portionGrams: z.number().min(1).max(3000),
+    portionGrams: z.number().min(1).max(MAX_PORTION_GRAMS),
   }),
-  z.object({ op: z.literal('swap'), itemId: z.uuid(), foodId: z.uuid() }),
+  z.object({ op: z.literal('swap'), itemId: z.uuid(), foodId: z.uuid() }).openapi({
+    description:
+      "The new food starts at the whole number of steps of its unit with the calories closest to the old item's, at least one step and never over the unit's max.",
+  }),
   z.object({ op: z.literal('remove'), itemId: z.uuid() }),
   z.object({
     op: z.literal('add'),
@@ -367,7 +378,7 @@ export const planOpSchema = z.discriminatedUnion('op', [
     mealIndex: z.number().int().min(0).max(6),
     mealSlot: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
     foodId: z.uuid(),
-    portionGrams: z.number().min(1).max(3000),
+    portionGrams: z.number().min(1).max(MAX_PORTION_GRAMS),
   }),
   z.object({
     op: z.literal('override-macros'),
@@ -468,6 +479,16 @@ export const resetPasswordBody = z.object({
   code: z.string().regex(/^\d{6}$/),
   newPassword: z.string().min(8).max(200),
 });
+
+export const changePasswordBody = z
+  .object({
+    currentPassword: z.string().min(1).max(200),
+    newPassword: resetPasswordBody.shape.newPassword,
+  })
+  .refine((body) => body.newPassword !== body.currentPassword, {
+    path: ['newPassword'],
+    error: 'Choose a password different from the current one',
+  });
 
 const unitPrefsSchema = z.object({
   weight: z.enum(['kg', 'lb']),
@@ -1107,6 +1128,54 @@ export const planVersionList = z
   .openapi('PlanVersionList', {
     description: 'Every version, newest first.',
   });
+
+export const planResult = z
+  .object({
+    planId: z.uuid(),
+    version: z.number().int(),
+    from: z.iso.date().openapi({
+      description: "The day the version was last published, in the client's outlet.",
+    }),
+    to: z.iso.date().nullable().openapi({
+      description: 'The day the next version was published; null for the latest one.',
+    }),
+    weeks: z
+      .number()
+      .int()
+      .openapi({ description: 'Whole weeks from `from` to `to`, or to today.' }),
+    weeklyChangeKg: z.number().nullable().openapi({
+      description:
+        'Weight change a week in those dates, from the straight line through the weigh-ins. Null with under 4 weigh-ins or under 20 days between the first and the last.',
+    }),
+    goal: z
+      .object({
+        preset: z.enum(GOAL_PRESETS),
+        rate: z.enum(GOAL_RATES),
+        expectedWeeklyDeltaKg: z.number().openapi({
+          description:
+            'Stored with the version; worked out from its goal type, speed and calories for one made before it was stored.',
+        }),
+        estimated: z.boolean().openapi({
+          description:
+            'True when `expectedWeeklyDeltaKg` was not stored with the version and is worked out; it can then be far from the real goal.',
+        }),
+      })
+      .nullable()
+      .openapi({
+        description: 'The goal the version was made from; null when it was made without one.',
+      }),
+    checkIns: z.object({ done: z.number().int(), expected: z.number().int() }).openapi({
+      description: 'Completed check-ins, of one a week.',
+    }),
+    adherence: z.number().nullable().openapi({
+      description: 'Mean adherence of those check-ins, 1 to 5; null without a rating.',
+    }),
+  })
+  .openapi('PlanResult');
+
+export const planResultList = z
+  .object({ items: z.array(planResult) })
+  .openapi('PlanResultList', { description: 'Published versions only, newest first.' });
 
 export const planWithItems = z
   .object({

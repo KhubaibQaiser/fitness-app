@@ -17,6 +17,8 @@ const STEP_BY_UNIT = new Map([
   ['glass', 0.5],
 ]);
 
+export const MAX_PORTION_GRAMS = 3000;
+const ENERGY_FREE_KCAL_PER_100G = 4;
 const GRAM_STEP = 10;
 const MAX_UNIT_WITHOUT_SERVING_GRAMS = 100;
 
@@ -45,4 +47,15 @@ export const amountIn = (unit: PortionUnit, portionGrams: number): number => {
   const amount = portionGrams / unit.grams;
   const nearestHalf = Math.round(amount * 2) / 2;
   return round(nearestHalf * unit.grams, 1) === portionGrams ? nearestHalf : round(amount, 2);
+};
+
+export const portionForKcal = (unit: PortionUnit, kcalPer100g: number, kcal: number): number => {
+  const stepGrams = unit.grams * unit.step;
+  const closest =
+    kcalPer100g <= ENERGY_FREE_KCAL_PER_100G
+      ? 1
+      : Math.max(1, Math.round((kcal * 100) / (kcalPer100g * stepGrams)));
+  const steps = Math.max(1, Math.min(closest, Math.floor(MAX_PORTION_GRAMS / stepGrams)));
+  const grams = Math.min(steps * unit.step, unit.max ?? Infinity) * unit.grams;
+  return round(Math.min(grams, MAX_PORTION_GRAMS), 1);
 };

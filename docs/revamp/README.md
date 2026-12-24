@@ -36,6 +36,8 @@ Nutrition safety rules do not change: numbers come only from Layers 1–2, publi
 
 ## 4. Phases and dependency graph
 
+Order since 2026-12-24 (O547): finish the web app until it is production ready, stop and report to the owner, then a code health round (code quality, folder structure and file names by the Outerkit rules). Mobile work waits for the owner's word, also where the graph or a task below shows it earlier.
+
 ```mermaid
 flowchart LR
   subgraph P0[Phase 0: docs]
