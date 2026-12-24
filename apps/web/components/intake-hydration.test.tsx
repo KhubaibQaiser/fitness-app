@@ -19,13 +19,18 @@ vi.mock('@gymos/ui', () => ({
   GD_GLASS_STYLE_HREF: 'glass',
   GlassDeckSky: () => null,
   glassDeckWebCss: () => '',
+  glassWebCss: () => '',
   useReducedMotion: () => true,
+  GD_SHELL: { pad: { end: 16 } },
 }));
 vi.mock('solito/navigation', () => ({
   useRouter: () => ({ push: () => undefined, replace: () => undefined, back: () => undefined }),
   useSearchParams: () => new URLSearchParams(),
 }));
 
+vi.mock('../../../packages/app/src/glass-deck/use-gd-sidebar-compact', () => ({
+  useGdContentStart: () => 248,
+}));
 vi.mock('../../../packages/app/src/glass-deck/gd-empty-note', () => ({ GdEmptyNote: () => null }));
 vi.mock('../../../packages/app/src/glass-deck/gd-form-panel', () => ({ GdFormPanel: () => null }));
 vi.mock('../../../packages/app/src/glass-deck/gd-screen-scroll', () => ({
@@ -52,6 +57,9 @@ vi.mock('../../../packages/app/src/features/intake-deck/intake-web-css', () => (
 }));
 vi.mock('../../../packages/app/src/features/intake-deck/intake-bar', () => ({
   IntakeBar: () => null,
+}));
+vi.mock('../../../packages/app/src/features/intake-deck/intake-close-dialog', () => ({
+  IntakeCloseDialog: () => null,
 }));
 vi.mock('../../../packages/app/src/features/intake-deck/intake-head', () => ({
   IntakeHead: () => null,
