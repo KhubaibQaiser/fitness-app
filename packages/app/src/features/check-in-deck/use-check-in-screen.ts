@@ -15,6 +15,7 @@ import { api, type ApplyResult, type CheckIn, type Verdict } from '@gymos/contra
 import { useSafeAreaInsets } from '@gymos/platform';
 import { todayCalendarDate, useReducedMotion } from '@gymos/ui';
 import {
+  clientCheckInsQueryOptions,
   qk,
   useApplyAdjustment,
   useCheckIn,
@@ -42,7 +43,7 @@ import { useCheckInDone } from '../check-in/use-check-in-done';
 import { useCheckInTarget } from '../check-in/use-check-in-target';
 import { hasSignedOutHere } from '../shell/session-presence';
 import { useAppRouter } from '../shell/use-app-router';
-import { checkInAround, goalPaceFor, publishedPlan } from './check-in-context';
+import { checkInAround, goalPaceFor, newestCompleted, publishedPlan } from './check-in-context';
 import {
   checkInEditPayload,
   checkInEditValues,
@@ -320,10 +321,15 @@ export const useCheckInScreen = ({
       });
       const isDone = isAlreadyCompleted(error) || isAlreadySaved(error);
       if (dueId !== undefined && newBody !== null && isDone) {
-        showCompleted(dueId, newBody);
+        showCompleted(dueId, newBody, alreadyCompletedFailure(dueId));
         return;
       }
-      fail(saveFailure(error, isEdit ? 'edit' : 'form', false, form.unclear));
+      const failure = saveFailure(error, isEdit ? 'edit' : 'form', false, form.unclear);
+      if (newBody !== null && isAlreadySaved(error)) {
+        showNewest(newBody, failure);
+        return;
+      }
+      fail(failure);
       if (!isEdit) target.refused(error);
     };
     const onAnswer = (data: { checkInId: string; verdict: Verdict }) => {
@@ -363,7 +369,24 @@ export const useCheckInScreen = ({
         },
       );
     };
-    const showCompleted = (id: string, typed: CheckInBody) => {
+    const showNewest = (typed: CheckInBody, otherwise: CheckInFailure) => {
+      queryClient.query({ ...clientCheckInsQueryOptions(clientId), staleTime: 0 }).then(
+        ({ items }) => {
+          const newest = newestCompleted(items);
+          if (newest === null) fail(otherwise);
+          else showCompleted(newest.id, typed, otherwise);
+        },
+        (error: unknown) => {
+          console.error('[checkIn.save] already saved, but the check-ins did not load', {
+            operation: 'checkIn.list',
+            clientId,
+            error,
+          });
+          fail(otherwise);
+        },
+      );
+    };
+    const showCompleted = (id: string, typed: CheckInBody, otherwise: CheckInFailure) => {
       queryClient
         .query({ queryKey: qk.checkIn(id), queryFn: () => api.checkIns.get(id), staleTime: 0 })
         .then(
@@ -371,7 +394,7 @@ export const useCheckInScreen = ({
             const was = parseStoredVerdict(done.engineOutput);
             if (was.ok && was.verdict !== null && holdsCheckIn(done, typed))
               onAnswer({ checkInId: id, verdict: was.verdict });
-            else fail(alreadyCompletedFailure(id));
+            else fail(otherwise);
           },
           (error: unknown) => {
             console.error('[checkIn.save] already completed, but the check-in did not load', {
@@ -379,7 +402,7 @@ export const useCheckInScreen = ({
               checkInId: id,
               error,
             });
-            fail(alreadyCompletedFailure(id));
+            fail(otherwise);
           },
         );
     };

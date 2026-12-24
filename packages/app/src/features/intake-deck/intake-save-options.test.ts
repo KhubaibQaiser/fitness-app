@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { configureApiClient, type IntakeDraftInput } from '@gymos/contracts';
-import { intakeSavedDraft, intakeSaveOptions } from './intake-save-options';
+import { configureApiClient, type IntakeDraft, type IntakeDraftInput } from '@gymos/contracts';
+import { intakeDiscardOptions, intakeSavedDraft, intakeSaveOptions } from './intake-save-options';
 
 const heldFetch = () => {
   const sent: string[] = [];
@@ -177,5 +177,109 @@ describe('saving the intake draft', () => {
   it('tries at once when offline, so the coach sees "Not saved" and not an endless "Saving"', () => {
     const options = intakeSaveOptions(new QueryClient(), intakeSavedDraft(null), 's', () => true);
     expect(options.networkMode).toBe('always');
+  });
+});
+
+describe('a draft that was saved, but whose answer was lost', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const NAMED: IntakeDraftInput = {
+    step: 1,
+    data: { client: { name: 'Sara', sex: 'F' }, vitals: { weightKg: 70 } },
+  };
+  const draftOf = (id: string, over: Partial<IntakeDraft> = {}): IntakeDraft => ({
+    id,
+    clientName: 'Sara',
+    step: 1,
+    updatedAt: '2026-12-24T09:00:00.000Z',
+    expiresAt: '2027-01-23T09:00:00.000Z',
+    data: { vitals: { weightKg: 70 }, client: { sex: 'F', name: 'Sara' } },
+    ...over,
+  });
+
+  const visit = (drafts: IntakeDraft[]) => {
+    const sent: string[] = [];
+    const server = { posts: [502, 409], list: 200 };
+    vi.stubGlobal('fetch', (url: string, init: { method?: string }) => {
+      const method = init.method ?? 'GET';
+      sent.push(`${method} ${url}`);
+      if (method === 'POST') {
+        const status = server.posts.shift() ?? 201;
+        const body =
+          status === 409 ? { status, code: 'ALREADY_SAVED', title: 'x' } : draftOf('new');
+        return Promise.resolve(Response.json(body, { status }));
+      }
+      if (method === 'DELETE') return Promise.resolve(new Response(null, { status: 204 }));
+      if (url === '/v1/intake-drafts')
+        return Promise.resolve(Response.json({ items: drafts }, { status: server.list }));
+      const found = drafts.find((d) => url.endsWith(d.id));
+      return Promise.resolve(Response.json(found ?? {}, { status: found ? 200 : 404 }));
+    });
+    configureApiClient({ baseUrl: '', getAccessToken: () => null });
+    const queryClient = new QueryClient();
+    const draft = intakeSavedDraft(null);
+    const { signal } = new AbortController();
+    const save = intakeSaveOptions(queryClient, draft, 'intake-1', () => true);
+    const discard = intakeDiscardOptions(queryClient, draft, 'intake-1', () => true);
+    return {
+      sent,
+      server,
+      draft,
+      save: (input: IntakeDraftInput) => save.mutationFn({ input, signal }),
+      discard: () => discard.mutationFn({ signal }),
+    };
+  };
+
+  it('is found by what it holds, and the next save goes into it', async () => {
+    const { sent, draft, save } = visit([
+      draftOf('d1', { data: { client: { name: 'Sara', sex: 'M' } } }),
+      draftOf('d2', { step: 2 }),
+      draftOf('d3', { clientName: 'Ali' }),
+      draftOf('d4'),
+    ]);
+    await expect(save(NAMED)).rejects.toMatchObject({ status: 502 });
+    await save({ ...NAMED, step: 2 });
+    expect(draft).toMatchObject({ id: 'd4', unanswered: null });
+    expect(sent).toEqual([
+      'POST /v1/intake-drafts',
+      'POST /v1/intake-drafts',
+      'GET /v1/intake-drafts',
+      'GET /v1/intake-drafts/d1',
+      'GET /v1/intake-drafts/d4',
+      'PUT /v1/intake-drafts/d4',
+    ]);
+  });
+
+  it('is found and deleted when the coach discards it', async () => {
+    const { sent, save, discard } = visit([draftOf('d4')]);
+    await expect(save(NAMED)).rejects.toMatchObject({ status: 502 });
+    await discard();
+    expect(sent.at(-1)).toBe('DELETE /v1/intake-drafts/d4');
+  });
+
+  it('keeps its key while the list of drafts does not load', async () => {
+    const { server, draft, save } = visit([draftOf('d4')]);
+    await expect(save(NAMED)).rejects.toMatchObject({ status: 502 });
+    const { unanswered } = draft;
+    server.list = 500;
+    await expect(save(NAMED)).rejects.toMatchObject({ status: 500 });
+    expect(unanswered).not.toBeNull();
+    expect(draft.unanswered).toBe(unanswered);
+  });
+
+  it('is made again by the next save when it was deleted meanwhile', async () => {
+    const { draft, save } = visit([]);
+    await expect(save(NAMED)).rejects.toMatchObject({ status: 502 });
+    await expect(save(NAMED)).rejects.toMatchObject({ code: 'ALREADY_SAVED' });
+    await save(NAMED);
+    expect(draft.id).toBe('new');
+  });
+
+  it('needs no delete when it was deleted meanwhile', async () => {
+    const { sent, draft, save, discard } = visit([]);
+    await expect(save(NAMED)).rejects.toMatchObject({ status: 502 });
+    await discard();
+    expect(draft.unanswered).toBeNull();
+    expect(sent.at(-1)).toBe('GET /v1/intake-drafts');
   });
 });

@@ -230,6 +230,45 @@ describe('the check-in form and the check-in it completes (O543)', () => {
   });
 });
 
+describe('a check-in saved while none was due on screen', () => {
+  const saved = problem(409, 'ALREADY_SAVED', 'This was already saved');
+  const saveTwice = async () => {
+    rows = [];
+    await readAgain();
+    await until(() => expect(screen.around.due).toBeNull());
+    fillIn();
+    answers = [lost, saved];
+    save();
+    await failed();
+  };
+
+  it('opens the one it completed', async () => {
+    await saveTwice();
+    rows = [
+      doneRow('week-0', { scheduledFor: '2026-12-14', completedAt: '2026-12-14T09:00:00Z' }),
+      doneRow('week-1', { completedAt: '2026-12-21T09:00:00Z' }),
+      dueRow('week-2', '2026-12-28'),
+    ];
+    save();
+    await until(() => expect(screen.mode).toBe('done'));
+    expect(screen.row?.id).toBe('week-1');
+    expect(sent.map((b) => b.checkInId)).toEqual([undefined, undefined]);
+  });
+
+  it('says that it may be saved when the newest one holds something else', async () => {
+    await saveTwice();
+    rows = [doneRow('week-1', { weightKg: 90, completedAt: '2026-12-21T09:00:00Z' })];
+    save();
+    await until(() => expect(screen.form.phase).toBe('idle'));
+    expect(sent).toHaveLength(2);
+    expect(screen.form.failure).toEqual({
+      title: 'Something went wrong on the server.',
+      sentence: 'The check-in may be saved.',
+    });
+    expect(screen.mode).toBe('form');
+  });
+});
+
 describe('a save that may have landed, then a refusal (O587)', () => {
   const MAY_BE_SAVED = {
     title: 'Something went wrong on the server.',

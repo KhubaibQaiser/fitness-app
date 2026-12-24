@@ -1,4 +1,5 @@
 import {
+  hashKey,
   infiniteQueryOptions,
   keepPreviousData,
   queryOptions,
@@ -336,7 +337,7 @@ export const useCollectSignature = (clientId: string) =>
 export const intakeDraftsQueryOptions = () =>
   queryOptions({
     queryKey: qk.intakeDrafts,
-    queryFn: api.intakeDrafts.list,
+    queryFn: () => api.intakeDrafts.list(),
     networkMode: 'always',
     refetchOnReconnect: true,
   });
@@ -352,6 +353,20 @@ export const intakeDraftQueryOptions = (draftId: string) =>
     queryFn: () => api.intakeDrafts.get(draftId, intakeDraftTimeout()),
     networkMode: 'always',
   });
+
+export const findSavedDraft = async (
+  { step, data }: IntakeDraftInput,
+  signal: AbortSignal,
+): Promise<IntakeDraft | null> => {
+  const name = data.client?.name?.trim() ?? '';
+  const { items } = await api.intakeDrafts.list(signal);
+  for (const item of items) {
+    if (item.step !== step || (item.clientName ?? '') !== name) continue;
+    const draft = await api.intakeDrafts.get(item.id, signal);
+    if (hashKey([draft.data]) === hashKey([data])) return draft;
+  }
+  return null;
+};
 
 /** One draft with its fields, to resume it; idle while `draftId` is null. */
 export const useIntakeDraft = (draftId: string | null) =>
