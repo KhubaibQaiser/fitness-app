@@ -119,13 +119,18 @@ describe('useClientsRoster without a connection (O200)', () => {
     expect(await ask()).toMatchObject({ loading: true, failed: false, offline: false });
   });
 
-  it.each([
-    ['the connection is lost', false, 'idle'],
-    ['a read is paused', true, 'paused'],
-  ] as const)('keeps the rows and says so when %s', async (_name, online, fetchStatus) => {
-    mocks.online = online;
-    mocks.first = { ...loaded, fetchStatus };
-    expect(await ask()).toMatchObject({ failed: false, offline: true, count: 12 });
+  it.each(['idle', 'paused'] as const)(
+    'keeps the rows and says so when the connection is lost (the read is %s)',
+    async (fetchStatus) => {
+      mocks.online = false;
+      mocks.first = { ...loaded, fetchStatus };
+      expect(await ask()).toMatchObject({ failed: false, offline: true, count: 12 });
+    },
+  );
+
+  it('says nothing about the connection when a refused read waits for the tab to be in front', async () => {
+    mocks.first = { ...loaded, fetchStatus: 'paused' };
+    expect(await ask()).toMatchObject({ failed: false, offline: false, count: 12 });
   });
 
   it('says nothing about the connection when the server refused a later read', async () => {

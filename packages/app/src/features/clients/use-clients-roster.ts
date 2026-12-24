@@ -40,8 +40,7 @@ export const useClientsRoster = (
   };
   const first = useQuery(clientsPageOptions(base, 0));
   const online = useSyncExternalStore(subscribeOnline, isOnline, onServer);
-  const paused = first.fetchStatus === 'paused';
-  const missing = first.data === undefined && (first.isError || paused);
+  const missing = first.data === undefined && (first.isError || first.fetchStatus === 'paused');
   const counts = first.data?.counts ?? null;
   // The chip whose answer is on screen: the old rows all stay until the new answer lands (7.3).
   const shownShow = useRef(show);
@@ -86,7 +85,7 @@ export const useClientsRoster = (
   return {
     loading: first.data === undefined && !missing,
     failed: missing,
-    offline: first.data !== undefined && (!online || paused),
+    offline: first.data !== undefined && !online,
     /** The rows and counts shown belong to the previous search, chip or order. */
     stale,
     counts,
