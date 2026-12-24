@@ -2,12 +2,12 @@ import { and, eq, isNotNull } from 'drizzle-orm';
 import { DateTime } from 'luxon';
 import { z } from 'zod';
 import {
-  ADAPTIVE,
   GOAL_PRESETS,
   GOAL_RATES,
   goalDeltaFraction,
+  readProgress,
   weeklyDeltaKgFromKcal,
-  weeklySlope,
+  type ProgressReading,
   type WeighIn,
 } from '@gymos/core/nutrition';
 import { schema as s, type Db } from '@gymos/db';
@@ -27,7 +27,7 @@ export type PlanGoal = Pick<z.infer<typeof generationGoal>, 'preset' | 'rate'> &
   estimated: boolean;
 };
 
-export type PlanResult = {
+export type PlanResult = ProgressReading & {
   planId: string;
   version: number;
   from: string;
@@ -57,23 +57,11 @@ export const planGoalOf = (
   };
 };
 
-const weeklyChangeOf = (weights: readonly { date: string; weightKg: number }[]): number | null => {
-  const first = weights.at(0);
-  const last = weights.at(-1);
-  if (
-    first === undefined ||
-    last === undefined ||
-    weights.length < ADAPTIVE.minWeighIns ||
-    daysBetween(first.date, last.date) < ADAPTIVE.minSpanDays
-  ) {
-    return null;
-  }
-  const weighIns = weights.map(({ date, weightKg }): WeighIn => ({
+const weighInsOf = (weights: readonly { date: string; weightKg: number }[]): WeighIn[] =>
+  weights.map(({ date, weightKg }) => ({
     t: DateTime.fromISO(date, { zone: 'utc' }).toMillis(),
     weightKg,
   }));
-  return Number(weeklySlope(weighIns).toFixed(2));
-};
 
 const checkInDay = ({ date, completedAt }: ProgressCheckIn, zone: string): string => {
   if (completedAt === null) return date;
@@ -112,14 +100,20 @@ export const planResults = (
       const ratings = checkIns.flatMap((c) =>
         c.adherenceRating === null ? [] : [c.adherenceRating],
       );
+      const goal = goals.get(plan.id) ?? null;
+      const reading = readProgress(
+        weighInsOf(weights.filter((w) => w.date >= from && beforeEnd(w.date))),
+        goal?.expectedWeeklyDeltaKg ?? null,
+      );
       return {
         planId: plan.id,
         version: plan.version,
         from,
         to,
         weeks,
-        weeklyChangeKg: weeklyChangeOf(weights.filter((w) => w.date >= from && beforeEnd(w.date))),
-        goal: goals.get(plan.id) ?? null,
+        weeklyChangeKg: reading.enoughData ? (reading.progress.pace?.kgPerWeek ?? null) : null,
+        ...reading,
+        goal,
         checkIns: { done: checkIns.length, expected: Math.max(weeks, checkIns.length) },
         adherence:
           ratings.length === 0

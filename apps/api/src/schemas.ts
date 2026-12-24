@@ -1192,6 +1192,32 @@ export const planResult = z
       description:
         'Weight change a week in those dates, from the straight line through the weigh-ins. Null with under 4 weigh-ins or under 20 days between the first and the last.',
     }),
+    progress: z
+      .object({
+        change: z
+          .object({ changeKg: z.number(), days: z.number(), weighIns: z.number().int() })
+          .nullable()
+          .openapi({ description: 'First to last weigh-in; null under a day apart.' }),
+        pace: z
+          .object({
+            kgPerWeek: z.number(),
+            lowKgPerWeek: z.number(),
+            highKgPerWeek: z.number(),
+            marginKgPerWeek: z.number(),
+          })
+          .nullable()
+          .openapi({ description: 'Null with under 3 weigh-ins or under 13 days.' }),
+      })
+      .openapi({ description: 'The weigh-ins in those dates, read as a check-in reads them.' }),
+    enoughData: z.boolean().openapi({
+      description: 'True from 4 weigh-ins over 20 days; before that the pace is an early estimate.',
+    }),
+    tooEarlyToTell: z.boolean().openapi({
+      description: "True when the pace can't be told from no change yet.",
+    }),
+    rapidLoss: z.boolean().openapi({
+      description: 'True when the pace is a loss of over 1.5% of body weight a week.',
+    }),
     goal: z
       .object({
         preset: z.enum(GOAL_PRESETS),

@@ -145,6 +145,32 @@ describe('planResults', () => {
     expect(resultsOf(events, '2026-07-30')[0]?.weeklyChangeKg).toBe(expected);
   });
 
+  it("reads each version's own weigh-ins, and against its own goal", () => {
+    const events = [
+      published(1, '2026-07-01'),
+      ...[80, 79.9, 79.8, 79.7].map((kg, week) => weighIn(day('2026-07-01', week * 7), kg)),
+      published(2, '2026-07-22'),
+      ...[79.9, 80.1].map((kg, week) => weighIn(day('2026-07-29', week * 7), kg)),
+    ];
+    const steep = { ...LOSE, expectedWeeklyDeltaKg: -0.3 };
+    const [second, first] = resultsOf(events, '2026-08-06', [
+      ['plan-1', steep],
+      ['plan-2', GAIN],
+    ]);
+    expect(first).toMatchObject({
+      progress: { change: { changeKg: -0.3, days: 21, weighIns: 4 }, pace: { kgPerWeek: -0.1 } },
+      enoughData: true,
+      tooEarlyToTell: true,
+    });
+    expect(second).toMatchObject({
+      progress: { change: { changeKg: 0.4, days: 14, weighIns: 3 } },
+      enoughData: false,
+      tooEarlyToTell: false,
+      weeklyChangeKg: null,
+    });
+    expect(second?.progress.pace?.kgPerWeek).toBe(0.2);
+  });
+
   it('counts a weigh-in on the day of a change for both versions, and one outside for neither', () => {
     const events = [
       weighIn('2026-06-20', 200),

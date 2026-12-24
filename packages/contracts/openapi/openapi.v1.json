@@ -1977,6 +1977,60 @@
             "type": ["number", "null"],
             "description": "Weight change a week in those dates, from the straight line through the weigh-ins. Null with under 4 weigh-ins or under 20 days between the first and the last."
           },
+          "progress": {
+            "type": "object",
+            "properties": {
+              "change": {
+                "type": ["object", "null"],
+                "properties": {
+                  "changeKg": {
+                    "type": "number"
+                  },
+                  "days": {
+                    "type": "number"
+                  },
+                  "weighIns": {
+                    "type": "integer"
+                  }
+                },
+                "required": ["changeKg", "days", "weighIns"],
+                "description": "First to last weigh-in; null under a day apart."
+              },
+              "pace": {
+                "type": ["object", "null"],
+                "properties": {
+                  "kgPerWeek": {
+                    "type": "number"
+                  },
+                  "lowKgPerWeek": {
+                    "type": "number"
+                  },
+                  "highKgPerWeek": {
+                    "type": "number"
+                  },
+                  "marginKgPerWeek": {
+                    "type": "number"
+                  }
+                },
+                "required": ["kgPerWeek", "lowKgPerWeek", "highKgPerWeek", "marginKgPerWeek"],
+                "description": "Null with under 3 weigh-ins or under 13 days."
+              }
+            },
+            "required": ["change", "pace"],
+            "description": "The weigh-ins in those dates, read as a check-in reads them."
+          },
+          "enoughData": {
+            "type": "boolean",
+            "description": "True from 4 weigh-ins over 20 days; before that the pace is an early estimate."
+          },
+          "tooEarlyToTell": {
+            "type": "boolean",
+            "description": "True when the pace can't be told from no change yet."
+          },
+          "rapidLoss": {
+            "type": "boolean",
+            "description": "True when the pace is a loss of over 1.5% of body weight a week."
+          },
           "goal": {
             "type": ["object", "null"],
             "properties": {
@@ -2025,6 +2079,10 @@
           "to",
           "weeks",
           "weeklyChangeKg",
+          "progress",
+          "enoughData",
+          "tooEarlyToTell",
+          "rapidLoss",
           "goal",
           "checkIns",
           "adherence"

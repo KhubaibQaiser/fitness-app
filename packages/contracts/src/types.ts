@@ -6,7 +6,12 @@
  */
 
 import { type ClientIntake, type SignedClientIntake } from '@gymos/core';
-import { type ReligiousCode, type VerdictReason, type WeightProgress } from '@gymos/core/nutrition';
+import {
+  type ProgressReading,
+  type ReligiousCode,
+  type VerdictReason,
+  type WeightProgress,
+} from '@gymos/core/nutrition';
 
 export type { ClientIntake, SignedClientIntake, VerdictReason, WeightProgress };
 
@@ -416,7 +421,7 @@ export type PlanVersion = PlanSummary & {
   checkIn: { id: string; scheduledFor: string } | null;
 };
 
-export type PlanResult = {
+export type PlanResult = ProgressReading & {
   planId: string;
   version: number;
   from: string;

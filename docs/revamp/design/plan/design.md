@@ -281,7 +281,7 @@ Approved 2026-12-23 from [`../early-progress/prototype.html`](../early-progress/
 - **The version row's line**, by step: "{1} week · not enough weigh-ins yet · adherence {4.0} of 5"; "{1} week · {0.8 kg down in 7 days} · adherence …"; "{2} weeks · losing about {0.5} kg a week, early estimate · …"; "{5} weeks · losing about {0.3} kg a week, planned {0.50} · …". Too early to tell: "…, too early to tell". Rapid loss: the line starts "rapid weight loss · ". One day only: "weigh-ins on one day only". A long gap: "no recent weigh-ins to compare". Holding: "holding steady" with no "planned".
 - **The panel's rows**, in order: "Goal" "{Weight loss}"; "Warning" "Rapid weight loss" in `flag` (only when flagged); "Change" "{1.1 kg down in 14 days}" (or "Shows from the second weigh-in", "Shows from a weigh-in on another day", "Shows from the next weigh-in"); "Pace" "Losing about {0.5} kg a week" (or "Shows from 3 weigh-ins over 13 days"); "Range" "Between {0.1} and {0.9}. Early estimate" (the last two words at step 2 only); when too early to tell, a row with no name: "Too early to tell from no change. Usually 5 or 6 weekly weigh-ins"; "Planned" "{0.50} kg a week down" or "Hold weight"; "Check-ins done".
 - **The plot is the shared chart** (shared 9.18, O521), not the file's own `.vplot`: 140 tall, the y axis with ticks and grid, the x axis with a tick per weigh-in and thinned dates, the area, baseline, line and end dot, and the planned pace as the chart's dashed line. The legend under it stays ("{84.9} to {83.8} kg", "the goal's pace"). Named "Weight over the last {n} weigh-ins, {first date} to {last date}: {x} to {y} kilograms, against the planned pace".
-- **Data.** Each version needs the engine's `progress` for its own window (pull request 640's route sends one weekly figure today). Not built until it does (open point 60).
+- **Data.** The results route sends the engine's reading of each version's own weigh-ins: `progress` (the change and the pace), `enoughData` (false: the pace is an early estimate), `tooEarlyToTell` and `rapidLoss`.
 - **Not ruled yet.** O546 replaced the check-in's sentences for one weigh-in, weigh-ins close together and "too early to tell" (check-in 5.14.3). The short forms here still say "Usually 5 or 6 weekly weigh-ins", "Shows from the second weigh-in" and "weigh-ins on one day only", which have the same fault. They need the owner's word before this panel is built.
 
 ### 5.11.2 A draft that breaks a food rule (approved O529)
@@ -638,7 +638,7 @@ The pane and its sticky strip: shared 9.22's (`ScrollView` with a sticky header,
 
 **Added 2026-12-23 (5.11.1, 5.11.2):**
 
-60. Version results need the engine's `progress` per version; the route sends one weekly figure today.
+60. **Closed:** the results route sends the engine's `progress` per version.
 61. **Closed by O529:** the food rule words (5.11.2) are approved; the search says "Not marked vegan" and "Has beef", not "Not vegan" or "Contains beef".
 
 ## 17. Plan v5: option tabs, the PDF in More, the side column on desktop (O415, approved O416)

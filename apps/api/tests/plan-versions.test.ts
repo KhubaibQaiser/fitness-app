@@ -448,6 +448,18 @@ describe('GET /v1/clients/{clientId}/meal-plans/results', () => {
       to: '2026-07-29',
       weeks: 4,
       weeklyChangeKg: -0.5,
+      progress: {
+        change: { changeKg: -1.5, days: 21, weighIns: 4 },
+        pace: {
+          kgPerWeek: -0.5,
+          lowKgPerWeek: -0.79,
+          highKgPerWeek: -0.21,
+          marginKgPerWeek: 0.29,
+        },
+      },
+      enoughData: true,
+      tooEarlyToTell: false,
+      rapidLoss: false,
       goal: { preset: 'LOSE', rate: 'STANDARD', expectedWeeklyDeltaKg: -0.5, estimated: false },
       checkIns: { done: 4, expected: 4 },
       adherence: 4.3,
