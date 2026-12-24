@@ -911,6 +911,81 @@ describe('the meal naming instructions', () => {
     await press('Save');
   };
 
+  const asked = () => document.querySelector('[role=alertdialog]')?.textContent;
+
+  it('asks to leave before a save is confirmed, by Cancel and by the dock', async () => {
+    await loseMine();
+    await press('Cancel');
+    expect(asked()).toContain("Leave before it's confirmed?");
+    expect(asked()).toContain('The instructions may not be saved.');
+    expect(asked()).not.toContain('Discard');
+    expect(nav.replace).not.toHaveBeenCalled();
+    await press('Stay here');
+    expect(page()).toContain('Not confirmed');
+    const away = vi.fn();
+    act(() => {
+      expect(hold.gdDockHeld(away)).toBe(true);
+    });
+    await settle();
+    await press('Leave');
+    expect(away).toHaveBeenCalledOnce();
+  });
+
+  it('asks to discard an edit that follows a lost save', async () => {
+    await loseMine();
+    await type('<p>Mine. More.</p>');
+    await press('Cancel');
+    expect(asked()).toContain('Discard changes?');
+    await press('Keep editing');
+    await type('<p>Mine.</p>');
+    await press('Cancel');
+    expect(asked()).toContain("Leave before it's confirmed?");
+  });
+
+  it('asks to discard new text on a return visit after a lost save', async () => {
+    await loseMine();
+    await press('Cancel');
+    await press('Leave');
+    await comeBack();
+    await type('<p>Other.</p>');
+    await press('Cancel');
+    expect(asked()).toContain('Discard changes?');
+  });
+
+  it('asks to discard new text after another text was saved', async () => {
+    await loseMine();
+    await type('<p>Other.</p>');
+    server.put.mockResolvedValue(saved(4, '<p>Other.</p>'));
+    server.get.mockResolvedValue(saved(4, '<p>Other.</p>'));
+    await press('Save');
+    await type('<p>Third.</p>');
+    await press('Cancel');
+    expect(asked()).toContain('Discard changes?');
+  });
+
+  it('asks to discard after a save that was clearly refused', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await open();
+    await refuseMine();
+    await press('Cancel');
+    expect(asked()).toContain('Discard changes?');
+    expect(asked()).toContain('Your changes to the instructions will not be saved.');
+  });
+
+  it('takes the question away when a read finds the text while it asks', async () => {
+    await loseMine();
+    await press('Cancel');
+    expect(asked()).toContain("Leave before it's confirmed?");
+    await read(4, '<p>Mine.</p>');
+    await settle();
+    expect(page()).not.toContain('Discard changes?');
+    await vi.waitFor(() => expect(asked()).toBeUndefined(), 3000);
+    expect(nav.replace).not.toHaveBeenCalled();
+    await type('<p>Other.</p>');
+    await settle();
+    expect(asked()).toBeUndefined();
+  });
+
   it('stays unsure about a lost text after a return visit', async () => {
     await loseMine();
     await comeBack();
@@ -942,10 +1017,10 @@ describe('the meal naming instructions', () => {
     expect(server.put).toHaveBeenLastCalledWith('<p>Warm tone.</p>');
   });
 
-  it('stays unsure about a lost text after Discard', async () => {
+  it('stays unsure about a lost text after Leave', async () => {
     await loseMine();
     await press('Cancel');
-    await press('Discard');
+    await press('Leave');
     await comeBack();
     expect(page()).not.toContain('Unsaved changes');
     await refuseMine();
@@ -953,10 +1028,10 @@ describe('the meal naming instructions', () => {
     expect(page()).not.toContain('weren’t saved');
   });
 
-  it('shows a lost text that is found after Discard as the saved one', async () => {
+  it('shows a lost text that is found after Leave as the saved one', async () => {
     await loseMine();
     await press('Cancel');
-    await press('Discard');
+    await press('Leave');
     await comeBack();
     await read(4, '<p>Mine.</p>');
     expect(page()).toContain('Version 4');
@@ -1008,10 +1083,10 @@ describe('the meal naming instructions', () => {
     expect(server.put).toHaveBeenLastCalledWith('<p>Other.</p>');
   });
 
-  it('keeps a text saved after Discard when a lost one arrives after it', async () => {
+  it('keeps a text saved after Leave when a lost one arrives after it', async () => {
     await loseMine();
     await press('Cancel');
-    await press('Discard');
+    await press('Leave');
     await comeBack();
     server.put.mockResolvedValue(saved(4, '<p>Warm tone.</p>'));
     server.get.mockResolvedValue(saved(4, '<p>Warm tone.</p>'));
