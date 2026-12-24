@@ -45,6 +45,8 @@ export const readIntakeDetails = async (db: DbOrTx, clientId: string): Promise<I
     const cm = vitals.find((row) => row[key] !== null)?.[key];
     if (cm != null) measurements[key] = cm;
   }
+  if (measurements.armLeftCm ?? measurements.armRightCm) delete measurements.armCm;
+  if (measurements.thighLeftCm ?? measurements.thighRightCm) delete measurements.thighCm;
   return {
     studio,
     name: client.name,

@@ -17,7 +17,7 @@ A signed form never changes. The answers and the consent words are copied into `
 - Given a saved signature picture that cannot be read, when the form is made, then it says so in the signature's place and still finishes.
 - Given an answer that was never recorded, then the form says "Not given", "None recorded" or "Not recorded", never "No".
 - Allergies and intolerances are listed under Health declaration. Dislikes and preferences are not.
-- Each measurement is the last value recorded before signing, even when a later weigh-in left it out.
+- Each measurement is the last value recorded before signing, even when a later weigh-in left it out. Left and right values replace a single arm or thigh value.
 - The signing time is in the client's outlet timezone.
 - Given long answers, then the record runs on to a second page and the consent and signature stay on the first.
 

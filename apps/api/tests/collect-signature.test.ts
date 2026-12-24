@@ -357,12 +357,18 @@ describe('the signed details (owner, 2026-12-24)', () => {
   it('hold the last value of each measurement, not only those of the last weigh-in', async () => {
     const clientId = await addClient();
     const vitals = (body: unknown) => post(tokenCoach, `/v1/clients/${clientId}/vitals`, body);
-    expect((await vitals({ weightKg: 72.4, waistCm: 84 })).status).toBe(200);
-    expect((await vitals({ weightKg: 71.9 })).status).toBe(200);
+    expect((await vitals({ weightKg: 72.4, waistCm: 84, armCm: 31, thighCm: 56 })).status).toBe(
+      200,
+    );
+    expect((await vitals({ weightKg: 71.9, armLeftCm: 30, armRightCm: 30.5 })).status).toBe(200);
     expect((await sign(tokenCoach, clientId)).status).toBe(200);
-    expect((await intakeOf(clientId))?.details).toMatchObject({
-      weightKg: 71.9,
-      measurements: { waistCm: 84 },
+    const details = (await intakeOf(clientId))?.details;
+    expect(details?.weightKg).toBe(71.9);
+    expect(details?.measurements).toEqual({
+      waistCm: 84,
+      armLeftCm: 30,
+      armRightCm: 30.5,
+      thighCm: 56,
     });
   });
 
