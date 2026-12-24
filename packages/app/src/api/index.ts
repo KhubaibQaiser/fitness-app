@@ -85,6 +85,9 @@ export const useSaveMealInstructions = () => {
           : { instructions },
       );
     },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: qk.mealInstructions });
+    },
   });
 };
 

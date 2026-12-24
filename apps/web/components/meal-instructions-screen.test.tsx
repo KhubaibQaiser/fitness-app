@@ -387,6 +387,7 @@ describe('the meal naming instructions', () => {
     expect(page()).not.toContain('A newer saved version exists');
   });
 
+  const noMoreReads = () => server.get.mockReturnValue(new Promise(() => undefined));
   const holdRead = () => {
     const held = { arrive: (_: object) => undefined as unknown };
     server.get.mockReturnValueOnce(new Promise((done) => (held.arrive = done)));
@@ -405,6 +406,7 @@ describe('the meal naming instructions', () => {
 
   it('keeps the saved text when a read from before the save arrives after it', async () => {
     await open();
+    noMoreReads();
     const held = holdRead();
     await type('<p>Mine.</p>');
     server.put.mockResolvedValue(saved(4, '<p>Mine.</p>'));
@@ -418,6 +420,7 @@ describe('the meal naming instructions', () => {
     let answer: (value: object) => void = () => undefined;
     server.put.mockReturnValue(new Promise((done) => (answer = done)));
     await open();
+    noMoreReads();
     await type('<p>Mine.</p>');
     await press('Save');
     const held = holdRead();
@@ -432,6 +435,7 @@ describe('the meal naming instructions', () => {
     let answer: (value: object) => void = () => undefined;
     server.put.mockReturnValue(new Promise((done) => (answer = done)));
     await open();
+    noMoreReads();
     await type('<p>Mine.</p>');
     await press('Save');
     await arrive(holdRead(), saved(5, '<p>Theirs.</p>'));
@@ -451,6 +455,48 @@ describe('the meal naming instructions', () => {
     await arrive(held, saved(3, '<p>Warm tone.</p>'));
     expect(page()).toContain('Unsaved changes');
     expect(page()).not.toContain('next generated plan');
+  });
+
+  it('shows a newer version after a failed save that stopped a read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await open();
+    holdRead();
+    await type('<p>Mine.</p>');
+    server.get.mockResolvedValue(saved(4, '<p>Theirs.</p>'));
+    server.put.mockRejectedValueOnce(new ApiError(500, 'INTERNAL', 'Something went wrong.'));
+    await press('Save');
+    expect(page()).toContain('A newer saved version exists');
+    server.put.mockResolvedValue(saved(5, '<p>Mine.</p>'));
+    await press('Try again');
+    expect(server.put).toHaveBeenLastCalledWith('<p>Mine.</p>');
+  });
+
+  it('says a save failed before the next read has an answer', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await open();
+    const reads = server.get.mock.calls.length;
+    await type('<p>Mine.</p>');
+    noMoreReads();
+    server.put.mockRejectedValue(new TypeError('Failed to fetch'));
+    await press('Save');
+    expect(server.get).toHaveBeenCalledTimes(reads + 1);
+    expect(page()).toContain('Not saved');
+    expect(button('Try again')).toBeDefined();
+  });
+
+  it('stays saved while it reads again, then shows a newer version', async () => {
+    await open();
+    await type('<p>Mine.</p>');
+    const next = { arrive: (_: object) => undefined as unknown };
+    server.get.mockReturnValue(new Promise((done) => (next.arrive = done)));
+    server.put.mockResolvedValue(saved(4, '<p>Mine.</p>'));
+    await press('Save');
+    expect(page()).toContain('Version 4');
+    expect(page()).toContain('next generated plan');
+    expect(page()).not.toContain('Unsaved changes');
+    await arrive(next, saved(5, '<p>Theirs.</p>'));
+    expect(page()).toContain('Version 5');
+    expect(page()).not.toContain('Unsaved changes');
   });
 
   it('takes no version older than the one on the page', async () => {
