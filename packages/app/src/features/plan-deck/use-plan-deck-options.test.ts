@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, type PlanOp } from '@gymos/contracts';
+import { ApiError, type PlanItem, type PlanOp } from '@gymos/contracts';
 import { commit, render, resetRuntime } from '../../glass-deck/fake-react-test-runtime';
 import type { PlanDeckMeal } from './plan-deck-view';
 
@@ -66,6 +66,17 @@ const spies = {
   leave: vi.fn(),
 };
 let meal = lunch(2);
+let food = 'rice';
+let extra: PlanItem[] = [];
+const itemsNow = () => [
+  ...(meal.options.map((o, i) => ({
+    id: o.sheet.rows[0]?.id,
+    foodId: food,
+    mealIndex: 1,
+    day: i + 1,
+  })) as unknown as PlanItem[]),
+  ...extra,
+];
 let planId = 'p1';
 let outdated = false;
 const segment = { focus: vi.fn() };
@@ -76,6 +87,7 @@ const hook = () => {
       clientId: 'c1',
       planId,
       meals: [meal],
+      items: itemsNow(),
       outdated,
       page: { current: page as unknown as HTMLElement },
       covered: () => false,
@@ -101,6 +113,8 @@ beforeEach(() => {
   resetRuntime();
   m.sent.length = 0;
   meal = lunch(2);
+  food = 'rice';
+  extra = [];
   planId = 'p1';
   outdated = false;
   segment.focus.mockClear();
@@ -162,7 +176,9 @@ describe('the planner adds an option (17.7 A)', () => {
     meal = lunch(3);
     hook();
     void hook().undo();
-    expect(last().ops).toEqual([{ op: 'remove-option', mealIndex: 1, option: 3 }]);
+    expect(last().ops).toEqual([
+      { op: 'remove-option', mealIndex: 1, option: 3, shown: [{ id: '3-2', foodId: 'rice' }] },
+    ]);
     last().fail(new ApiError(429, 'RATE_LIMITED', 'x'));
     await settled();
     expect(work().undo?.error).toBe('Something went wrong. Try again.');
@@ -262,6 +278,22 @@ describe('the planner adds an option (17.7 A)', () => {
     );
     expect(work().undo).toBeNull();
   });
+  it('Undo goes through when only the order of its foods changed', async () => {
+    const [first, second] = ['x', 'y'].map(
+      (id) => ({ id, foodId: id, mealIndex: 1, day: 3 }) as unknown as PlanItem,
+    );
+    if (!first || !second) throw new Error('no foods');
+    planner();
+    last().ok(made(3));
+    await settled();
+    hook();
+    meal = lunch(3);
+    extra = [first, second];
+    hook();
+    extra = [second, first];
+    void hook().undo();
+    expect(last().ops).toMatchObject([{ op: 'remove-option', option: 3 }]);
+  });
   it('a build is let go when another draft takes over the page', () => {
     planner();
     planId = 'p2';
@@ -297,7 +329,9 @@ describe('removing an option (17.8)', () => {
     expect(hook().remove).toMatchObject({ open: true, title: 'Remove Lunch option B?' });
     expect(m.sent).toHaveLength(0);
     void hook().remove.act();
-    expect(last().ops).toEqual([{ op: 'remove-option', mealIndex: 1, option: 2 }]);
+    expect(last().ops).toEqual([
+      { op: 'remove-option', mealIndex: 1, option: 2, shown: [{ id: '3-1', foodId: 'rice' }] },
+    ]);
     last().ok();
     await settled();
     expect(spies.choose).toHaveBeenCalledWith('1', '1.2');
@@ -308,6 +342,38 @@ describe('removing an option (17.8)', () => {
     );
     expect(segment.focus).toHaveBeenCalledOnce();
     expect(hook().remove.open).toBe(false);
+  });
+  it('sends the foods the option had when the question opened (KHU-103)', () => {
+    hook().remove.show('1.2');
+    food = 'egg';
+    void hook().remove.act();
+    expect(last().ops).toMatchObject([{ shown: [{ id: '2-1', foodId: 'rice' }] }]);
+  });
+  it('an open question counts the coach’s own swap once it is known to be saved', () => {
+    hook().remove.show('1.2');
+    food = 'egg';
+    hook().confirmed((foods) => foods.map((f) => ({ ...f, foodId: 'egg' })));
+    void hook().remove.act();
+    expect(last().ops).toMatchObject([{ shown: [{ id: '2-1', foodId: 'egg' }] }]);
+  });
+  it('an open question counts a food the coach removed, too', () => {
+    extra = [{ id: 'x', foodId: 'x', mealIndex: 1, day: 2 } as unknown as PlanItem];
+    hook().remove.show('1.2');
+    extra = [];
+    hook().confirmed((foods) => foods.filter((f) => f.id !== 'x'));
+    void hook().remove.act();
+    expect(last().ops).toMatchObject([{ shown: [{ id: '2-1', foodId: 'rice' }] }]);
+  });
+  it('an open question goes through when only the order of the foods changed', () => {
+    const [first, second] = ['x', 'y'].map(
+      (id) => ({ id, foodId: id, mealIndex: 1, day: 2 }) as unknown as PlanItem,
+    );
+    if (!first || !second) throw new Error('no foods');
+    extra = [first, second];
+    hook().remove.show('1.2');
+    extra = [second, first];
+    void hook().remove.act();
+    expect(last().ops).toMatchObject([{ op: 'remove-option', option: 2 }]);
   });
   it('the last one removed chooses the one before it', async () => {
     hook().remove.show('1.2');
