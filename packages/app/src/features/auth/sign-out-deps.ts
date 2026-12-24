@@ -6,7 +6,7 @@ import { broadcastSignOut } from './sign-out-channel';
 import { noteUnconfirmedSignOut } from './sign-out-notice';
 
 /**
- * What a sign-out clears on this device: the account's own keys and the session presence (which clears the
+ * What a sign-out clears on this device: the account's own keys, the kept counts and the session presence (which clears the
  * query cache). Nothing else: the stored tenant brand and the theme are the device's, and survive it.
  */
 export const deviceSignOutDeps = (
@@ -14,7 +14,7 @@ export const deviceSignOutDeps = (
   navigate: SignOutDeps['navigate'],
 ): SignOutDeps => ({
   clearLocal: () => {
-    if (userId !== undefined) clearAccountStorage(userId);
+    clearAccountStorage(userId);
     setSessionPresence(false);
   },
   markSignedOut,

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CLIENTS_COUNTS_KEY } from '../clients/clients-kept';
 import { accountKey, clearAccountStorage } from './account-storage';
 import { pushRecent, readRecentClients, rememberClient } from './recent-clients';
 
@@ -45,6 +46,24 @@ describe('per-account storage', () => {
     clearAccountStorage('coach-a');
     expect(readRecentClients('coach-a')).toEqual([]);
     expect(readRecentClients('coach-b')).toEqual([ben]);
+  });
+
+  it.each(['coach-a', undefined])('clears the kept counts at sign-out (user: %s)', (userId) => {
+    values.set(CLIENTS_COUNTS_KEY, '{"all":4,"attention":1,"new":1,"onTrack":2}');
+    clearAccountStorage(userId);
+    expect(values.has(CLIENTS_COUNTS_KEY)).toBe(false);
+  });
+
+  it('leaves the remembered email and the other device keys at sign-out', () => {
+    values.set('gymos.rememberedEmail', 'coach@example.com');
+    values.set('gymos.device.example', 'kept');
+    rememberClient('coach-a', ana);
+    values.set(CLIENTS_COUNTS_KEY, '{"all":4,"attention":1,"new":1,"onTrack":2}');
+    clearAccountStorage('coach-a');
+    expect([...values]).toEqual([
+      ['gymos.rememberedEmail', 'coach@example.com'],
+      ['gymos.device.example', 'kept'],
+    ]);
   });
 
   it('fails loudly on a damaged list', () => {
