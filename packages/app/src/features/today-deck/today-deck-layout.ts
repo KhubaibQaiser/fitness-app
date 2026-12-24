@@ -22,6 +22,8 @@ export const STACK = {
 export const depthTransform = (d: number): string =>
   `translateY(${-STACK.peek * d}px) scale(${1 - STACK.shrink * d})`;
 
+export const deckInset = (cardsBehind: number) => STACK.peek * cardsBehind + 8;
+
 /** The width bands a turned card does not survive a move between (2.5): under 1024, the two panes to 1167, three panes. */
 export type DeckBand = 'phone' | 'two' | 'three';
 
@@ -47,6 +49,7 @@ export type DeckLayout = {
   /** Desktop: where the deck starts below the stage's top; the card's height (`--ch`). */
   top: number;
   ch: number;
+  cardsBehind: 0 | 1 | 2;
   minHeight: number;
   /** The card's width; on desktop the stage is the card's own column, so they are one number. */
   cardWidth: number;
@@ -67,9 +70,17 @@ const THREE_PANES_MIN = 1168;
 const CARD_MAX = 440;
 const DETAIL_MAX = 400;
 const CARD_KEEPS_REASON = 261;
+const CARD_KEEPS_GRAPH = 288;
 const CARD_SCROLLED = 340;
-const PHONE_ROW = { header: 56, tabs: 44, tokens: 68, peeks: 80, foot: 8, actions: 62, dock: 84 };
+const PHONE_ROW = { header: 56, tabs: 44, tokens: 68, foot: 8, actions: 62, dock: 84 };
 const PHONE_ROWS = Object.values(PHONE_ROW).reduce((sum, row) => sum + row, 0);
+
+const phoneStack = (room: number) => {
+  const cardsBehind = ([2, 1, 0] as const).find((n) => room - deckInset(n) >= CARD_KEEPS_GRAPH);
+  return cardsBehind === undefined
+    ? { cardsBehind: 2 as const, stage: deckInset(2) + CARD_SCROLLED }
+    : { cardsBehind, stage: room };
+};
 
 const cardHeight = (room: number) => (room < CARD_KEEPS_REASON ? CARD_SCROLLED : room);
 
@@ -82,6 +93,7 @@ export const deckLayout = (
   const bp = gdBreakpoint(windowWidth);
   if (bp === 'phone') {
     const width = Math.min(windowWidth, PHONE_MAX);
+    const { cardsBehind, stage } = phoneStack(windowHeight - PHONE_ROWS - safeBottom);
     return {
       bp,
       phone: true,
@@ -94,9 +106,10 @@ export const deckLayout = (
       pad: { top: 0, end: 0, bottom: safeBottom + 84, start: 0 },
       cols: { start: 0, end: 0, gap: 0 },
       ring: 44,
-      top: STACK.peek * 2 + 8,
+      top: deckInset(cardsBehind),
       ch: 0,
-      minHeight: PHONE_ROWS + safeBottom + cardHeight(windowHeight - PHONE_ROWS - safeBottom),
+      cardsBehind,
+      minHeight: PHONE_ROWS + safeBottom + stage,
       cardWidth: width - 32,
       stageWidth: width,
       cardPad: 24,
@@ -141,6 +154,7 @@ export const deckLayout = (
     ring: twoPanes ? 52 : windowWidth < GD_SHELL.wideMinPx ? 88 : 120,
     top,
     ch: Math.min(620, room),
+    cardsBehind: 2,
     minHeight: rows + room,
     cardWidth,
     stageWidth: cardWidth,

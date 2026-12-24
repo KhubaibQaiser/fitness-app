@@ -95,11 +95,34 @@ describe('deckLayout in the sidebar shell (design.md 2.5)', () => {
 });
 
 describe('a window too short for the card (#700)', () => {
-  it('phone: under a 261 card the screen asks for a 340 card and scrolls', () => {
+  it('phone: the graph shrinks, then the cards behind go one by one, then the screen scrolls', () => {
+    const at = (height: number, safe = 0) => {
+      const l = deckLayout(390, height, safe);
+      const card = l.minHeight - 168 - l.top - 8 - 62 - 84 - safe;
+      return [l.cardsBehind, card, l.minHeight > height];
+    };
+    expect(at(690)).toEqual([2, 288, false]);
+    expect(at(689)).toEqual([1, 323, false]);
+    expect(at(654)).toEqual([1, 288, false]);
+    expect(at(653)).toEqual([0, 323, false]);
+    expect(at(618)).toEqual([0, 288, false]);
+    expect(at(617)).toEqual([2, 340, true]);
+    expect(at(652, 34)).toEqual([0, 288, false]);
+    expect(at(651, 34)).toEqual([2, 340, true]);
+  });
+
+  it('phone: when it scrolls, the buttons open below the dock and not behind it', () => {
+    for (const safe of [0, 34])
+      for (let height = 300; height < 618 + safe; height += 1) {
+        const buttonTop = 168 + deckLayout(390, height, safe).top + 340 + 8 + 8;
+        expect(buttonTop).toBeGreaterThanOrEqual(height - safe - 12 - 1);
+      }
+  });
+
+  it('phone: under 618 and the safe area the screen asks for a 340 card and scrolls', () => {
     expect(deckLayout(720, 450, 0).minHeight).toBe(402 + 340);
     expect(deckLayout(844, 390, 21).minHeight).toBe(402 + 21 + 340);
     expect(deckLayout(375, 553, 0).minHeight).toBe(402 + 340);
-    expect(deckLayout(390, 662, 0).minHeight).toBe(402 + 340);
   });
 
   it('desktop: the card is 340 tall and the screen scrolls to it', () => {
@@ -110,7 +133,8 @@ describe('a window too short for the card (#700)', () => {
   it('never asks for more than the window while the card keeps its reason', () => {
     for (const [w, h, safe] of [
       [390, 844, 34],
-      [390, 663, 0],
+      [390, 618, 0],
+      [375, 629, 0],
       [375, 667, 0],
       [1024, 768, 0],
       [1280, 545, 0],

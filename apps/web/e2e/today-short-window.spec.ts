@@ -81,9 +81,9 @@ for (const [label, width, height] of [
   });
 
 for (const [width, height] of [
-  [390, 662],
-  [390, 640],
-  [375, 629],
+  [390, 617],
+  [390, 600],
+  [375, 553],
 ] as const) {
   test(`the keyboard brings Skip and the main button clear of the dock at ${width} x ${height}`, async ({
     page,
@@ -111,8 +111,34 @@ for (const [width, height] of [
 }
 
 for (const [width, height] of [
-  [390, 844],
   [390, 664],
+  [390, 662],
+  [393, 659],
+  [375, 647],
+  [390, 640],
+  [360, 640],
+  [375, 629],
+  [390, 618],
+] as const)
+  test(`Today opens with the whole card and its buttons above the dock at ${width} x ${height}`, async ({
+    page,
+  }) => {
+    await openToday(page, width, height);
+    expect(await scrollRoom(page)).toBe(0);
+    for (const name of ['Skip', 'Review check-in'])
+      expect(await roomAboveDock(page, name)).toBeGreaterThanOrEqual(0);
+    const deck = page.getByTestId('today-block-deck');
+    const card = await deck.boundingBox();
+    if (card === null) throw new Error('the card is not drawn');
+    for (const words of [NAME, '200/125', REASON, '4 Dec']) {
+      const text = await deck.getByText(words, { exact: true }).last().boundingBox();
+      if (text === null) throw new Error(`"${words}" is not drawn`);
+      expect(text.y + text.height).toBeLessThanOrEqual(card.y + card.height);
+    }
+  });
+
+for (const [width, height] of [
+  [390, 844],
   [1280, 720],
   [1440, 900],
 ] as const)

@@ -93,7 +93,7 @@ export const TodayStage = ({ m }: { m: TodayScreenModel }) => {
               pad={layout.cardPad}
               fading={m.skeletonFading}
               reduced={reduced}
-              backs={layout.turns}
+              backs={layout.turns ? layout.cardsBehind : 0}
             />
           ) : null}
           {m.deck === null ? null : (

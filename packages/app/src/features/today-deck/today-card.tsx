@@ -54,7 +54,13 @@ const FILL = {
 export const TodayCard = (p: TodayCardProps) => {
   const { client, depth, layout, reduced } = p;
   const front = depth === 0 && !p.gone;
-  const card = useTodayCard(p.cardKey, p.registry, { depth, gone: p.gone, deal: p.deal, reduced });
+  const card = useTodayCard(p.cardKey, p.registry, {
+    depth,
+    cardsBehind: layout.cardsBehind,
+    gone: p.gone,
+    deal: p.deal,
+    reduced,
+  });
   const { c } = card;
   const fade = tr('fade', reduced);
   const dim = { opacity: p.stamped ? 0.25 : 1 };
@@ -78,7 +84,7 @@ export const TodayCard = (p: TodayCardProps) => {
     <View
       ref={card.refs.card}
       aria-hidden={!front}
-      pointerEvents={depth > 2 || p.gone ? 'none' : 'auto'}
+      pointerEvents={depth > layout.cardsBehind || p.gone ? 'none' : 'auto'}
       style={[
         FILL,
         webStyle({
