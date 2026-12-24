@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { IntakeDeck } from './intake-deck';
 
 vi.mock('tamagui', () => ({
@@ -12,7 +12,11 @@ vi.mock('@gymos/ui', () => ({
   GlassDeckSky: () => null,
   glassDeckWebCss: () => '',
 }));
-vi.mock('../../glass-deck/gd-empty-note', () => ({ GdEmptyNote: () => null }));
+vi.mock('../../glass-deck/gd-empty-note', () => ({
+  GdEmptyNote: ({ title, action }: { title: string; action: { label: string } }) => (
+    <aside data-note="">{`${title} ${action.label}`}</aside>
+  ),
+}));
 vi.mock('../../glass-deck/gd-form-panel', () => ({
   GdFormPanel: ({ children }: { children: ReactNode }) => (
     <article data-panel="">{children}</article>
@@ -24,9 +28,9 @@ vi.mock('../../glass-deck/gd-screen-scroll', () => ({
 vi.mock('../../glass-deck/gd-well-section', () => ({
   GdWellSection: ({ children }: { children: ReactNode }) => <section>{children}</section>,
 }));
-vi.mock('./intake-bar', () => ({ IntakeBar: () => null }));
+vi.mock('./intake-bar', () => ({ IntakeBar: () => <footer /> }));
 vi.mock('./intake-close-dialog', () => ({ IntakeCloseDialog: () => null }));
-vi.mock('./intake-head', () => ({ IntakeHead: () => null }));
+vi.mock('./intake-head', () => ({ IntakeHead: () => <header /> }));
 vi.mock('./intake-resumed-note', () => ({ IntakeResumedNote: () => null }));
 vi.mock('./intake-icon', () => ({ IntakeIcon: () => null }));
 vi.mock('./intake-step-body', () => ({ IntakeStepBody: () => null }));
@@ -37,8 +41,11 @@ vi.mock('./intake-step-review', () => ({ IntakeStepReview: () => null }));
 vi.mock('./intake-web-css', () => ({ INTAKE_STYLE_HREF: 'intake', intakeWebCss: () => '' }));
 vi.mock('./intake-working-pane', () => ({ IntakeWorkingPane: () => null }));
 vi.mock('./intake-food-sheet', () => ({ IntakeFoodSheet: () => <aside data-food-sheet="" /> }));
+const page = vi.hoisted(() => ({ failed: false }));
 vi.mock('./use-intake-screen', () => ({
   useIntakeScreen: () => ({
+    failed: page.failed,
+    failure: { title: 'Could not load this draft', line: 'Check your connection.' },
     step: 4,
     preferred: [],
     preferredIds: new Set(),
@@ -47,22 +54,46 @@ vi.mock('./use-intake-screen', () => ({
   }),
 }));
 
+const html = () =>
+  renderToStaticMarkup(
+    <IntakeDeck
+      visit={{
+        coachId: null,
+        resumeId: null,
+        isWaiting: false,
+        refused: null,
+        onSaved: () => undefined,
+        onHold: () => undefined,
+        onEnding: () => undefined,
+        onLeft: () => undefined,
+      }}
+    />,
+  );
+
+describe('a page that cannot load (design 6, O552)', () => {
+  afterEach(() => {
+    page.failed = false;
+  });
+
+  it('shows the note with no form panel and no bar, and keeps the head', () => {
+    page.failed = true;
+    const h = html();
+    expect(h).toContain('Could not load this draft Try again');
+    expect(h).toContain('<header>');
+    expect(h).not.toContain('data-panel');
+    expect(h).not.toContain('<footer>');
+    expect(h).not.toContain('Step 4 of 5');
+  });
+
+  it('shows no note while the page works', () => {
+    expect(html()).not.toContain('data-note');
+    expect(html()).toContain('Step 4 of 5');
+  });
+});
+
 describe('the food search sheet (design 5.22)', () => {
   it('renders at the screen root, outside the glass form panel', () => {
-    const h = renderToStaticMarkup(
-      <IntakeDeck
-        visit={{
-          coachId: null,
-          resumeId: null,
-          isWaiting: false,
-          refused: null,
-          onSaved: () => undefined,
-          onHold: () => undefined,
-          onEnding: () => undefined,
-          onLeft: () => undefined,
-        }}
-      />,
-    );
+    const h = html();
     const [panel] = /<article data-panel="">.*<\/article>/.exec(h) ?? [''];
     expect(panel).toContain('Add a food');
     expect(panel).not.toContain('data-food-sheet');

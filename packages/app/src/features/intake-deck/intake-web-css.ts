@@ -189,7 +189,7 @@ export const intakeWebCss = (): string => {
     `${T} .jcw{margin-top:8px;}` +
     `${T} .jcap{font:500 12px/16px var(--f-ui);color:var(--gd-ink2);font-variant-numeric:tabular-nums;}${T} .jcap>span{display:block;}` +
     `${T} .jnote{margin:4px 0 0;font:400 14px/20px var(--f-ui);color:var(--gd-ink2);text-wrap:pretty;}` +
-    `${T} .enote{padding-top:8px;}` +
+    `${T} .page-note{z-index:2;pointer-events:none;}${T} .page-note [role=button]{pointer-events:auto;}` +
     `${T} .bar{position:sticky;bottom:calc(var(--safe-b) + 24px);z-index:7;display:block;border-radius:26px;}` +
     `${T} .bar-in{display:flex;flex-direction:row;gap:8px;padding:8px;border-radius:26px;}` +
     `${T} .bar .a-go{display:flex;flex:1;min-width:0;}${T} .bar .a-qb{display:flex;flex:none;}${T} .bar .a-go>*{flex:1;min-width:0;}` +

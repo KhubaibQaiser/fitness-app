@@ -51,34 +51,27 @@ export const IntakeDeck = ({ visit }: { visit: IntakeVisit }) => {
           <GdScreenScroll ref={m.scrollRef} wide foot="bar">
             <IntakeHead m={m} titleId={titleId} />
             <Text render="p" className="who">
-              {m.desktop || m.resuming ? '' : `Step ${m.step} of 5 · ${intakeStepName(m.step)}`}
+              {m.desktop || m.resuming || m.failed
+                ? ''
+                : `Step ${m.step} of 5 · ${intakeStepName(m.step)}`}
             </Text>
             <IntakeResumedNote saved={m.resumedAt} />
             {m.desktop && !m.failed ? <IntakeStepControl m={m} /> : null}
-            <View
-              className={busy ? (m.resuming ? 'deck loading held' : 'deck loading') : 'deck rise'}
-              aria-busy={busy}
-            >
-              {m.failed ? null : <IntakeWorkingPane m={m} />}
-              <View className="lc">
-                <View className="main">
-                  <GdFormPanel
-                    contentKey={m.failed ? 'failed' : `step-${m.step}`}
-                    direction={m.direction}
-                    labelledBy={titleId}
-                    ready={!busy}
-                    panelRef={m.paneRef}
-                  >
-                    {m.failed ? (
-                      <View role="alert" className="enote">
-                        <GdEmptyNote
-                          icon="alert"
-                          title={m.failure.title}
-                          line={m.failure.line}
-                          action={{ label: 'Try again', onPress: m.retry }}
-                        />
-                      </View>
-                    ) : (
+            {m.failed ? null : (
+              <View
+                className={busy ? (m.resuming ? 'deck loading held' : 'deck loading') : 'deck rise'}
+                aria-busy={busy}
+              >
+                <IntakeWorkingPane m={m} />
+                <View className="lc">
+                  <View className="main">
+                    <GdFormPanel
+                      contentKey={`step-${m.step}`}
+                      direction={m.direction}
+                      labelledBy={titleId}
+                      ready={!busy}
+                      panelRef={m.paneRef}
+                    >
                       <View
                         className="x"
                         onBlur={m.leaveField}
@@ -102,15 +95,25 @@ export const IntakeDeck = ({ visit }: { visit: IntakeVisit }) => {
                           </View>
                         ) : null}
                       </View>
-                    )}
-                  </GdFormPanel>
+                    </GdFormPanel>
+                  </View>
+                  <IntakeBar m={m} />
                 </View>
-                {m.failed ? null : <IntakeBar m={m} />}
               </View>
-            </View>
+            )}
           </GdScreenScroll>
         </View>
       </View>
+      {m.failed ? (
+        <View role="alert" className="page-note" style={m.noteBox}>
+          <GdEmptyNote
+            icon="alert"
+            title={m.failure.title}
+            line={m.failure.line}
+            action={{ label: 'Try again', onPress: m.retry }}
+          />
+        </View>
+      ) : null}
       {m.step === 4 ? (
         <IntakeFoodSheet
           open={m.foodSheet}

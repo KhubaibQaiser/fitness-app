@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { useWindowDimensions, type ScrollView, type View } from 'react-native';
 import type { Food } from '@gymos/contracts';
+import { useSafeAreaInsets } from '@gymos/platform';
 import { toast, useReducedMotion, type SignatureStroke } from '@gymos/ui';
 import {
   refreshOnboarded,
@@ -14,7 +15,9 @@ import {
 } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
 import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
+import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
 import { onGdPanelSettled } from '../../glass-deck/gd-panel-settled';
+import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { formatRelativeTime } from '../../lib/format/dates';
 import { defaultCountryFrom, unitPrefsFrom } from '../../lib/unit-prefs';
 import { useAppRouter } from '../shell/use-app-router';
@@ -69,6 +72,8 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const mounted = useInBrowser();
   const { width } = useWindowDimensions();
   const desktop = mounted && width >= 1024;
+  const insets = useSafeAreaInsets();
+  const contentStart = useGdContentStart();
   const prefs = unitPrefsFrom(me.data, config.data);
   const defaultCountry = defaultCountryFrom(me.data, config.data);
   const isReady = me.data !== undefined && config.data !== undefined;
@@ -307,6 +312,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     loading,
     resuming: resuming || visit.isWaiting,
     failed,
+    noteBox: gdPageNoteBox(desktop ? contentStart : null, insets.bottom),
     failure: noDraft
       ? {
           title: 'Could not load this draft',

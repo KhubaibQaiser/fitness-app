@@ -23,10 +23,14 @@ vi.mock('@gymos/ui', () => ({
   useReducedMotion: () => true,
   glassWebCss: () => '',
   toast: { warning: warn, success: done, error: refused },
+  GD_SHELL: { pad: { end: 16 } },
 }));
 vi.mock('@gymos/platform', async (original) => ({
   ...(await original<object>()),
   GlassDeckSurface: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+}));
+vi.mock('../../../packages/app/src/glass-deck/use-gd-sidebar-compact', () => ({
+  useGdContentStart: () => 248,
 }));
 vi.mock('../../../packages/app/src/glass-deck/gd-button', () => ({
   GdButton: ({ label, disabled }: { label: string; disabled?: boolean }) => (
