@@ -21,6 +21,7 @@ vi.mock('@gymos/platform', () => ({
     getItem: (key: string) => storageValues.get(key) ?? null,
     setItem: (key: string, value: string) => void storageValues.set(key, value),
     removeItem: (key: string) => void storageValues.delete(key),
+    keys: () => [...storageValues.keys()],
   },
 }));
 
@@ -267,5 +268,27 @@ describe('a failed refresh', () => {
     tabA.channel.broadcastSignOut();
     expect(ended).not.toHaveBeenCalled();
     expect(toast.warning).not.toHaveBeenCalled();
+  });
+});
+
+describe('what a session end leaves in the browser', () => {
+  const left = () => {
+    storageValues.set('gymos.clients.counts.v1', '{}');
+    storageValues.set('gymos.palette.recentClients:https://api.test:coach-a', '[]');
+    storageValues.set('gymos.rememberedEmail', 'coach@example.com');
+  };
+
+  it('a failed refresh leaves the remembered email only', async () => {
+    const { session } = await load();
+    left();
+    session.onWebAuthFailure();
+    expect([...storageValues.keys()]).toEqual(['gymos.rememberedEmail']);
+  });
+
+  it('an end in another tab leaves the remembered email only', async () => {
+    const { session } = await load();
+    left();
+    session.sessionEndedElsewhere(vi.fn());
+    expect([...storageValues.keys()]).toEqual(['gymos.rememberedEmail']);
   });
 });

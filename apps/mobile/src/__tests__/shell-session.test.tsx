@@ -8,7 +8,7 @@ import type * as WebAfterSessionChange from '../../../../packages/app/src/featur
 /**
  * F6 fix round 1: what happens on this device around a session change. Web moves to the new session's
  * page and native leaves it to the root guard (device bug D); the recent clients are
- * kept per account, and sign-out clears that account's (B4).
+ * kept per account, and the end of a session clears them all (B4).
  */
 
 jest.mock('@react-native-async-storage/async-storage', () =>
@@ -30,6 +30,7 @@ jest.mock('@gymos/platform', () => ({
     removeItem: (key: string) => {
       mockValues.delete(key);
     },
+    keys: () => [...mockValues.keys()],
   },
 }));
 
@@ -70,7 +71,7 @@ describe('after a session change (bug D)', () => {
 });
 
 describe('sign-out (B4)', () => {
-  it("clears the signed-out account's recent clients, and only theirs", async () => {
+  it("clears every account's recent clients on this device", async () => {
     mockValues.set(recentKey('coach-a'), '[]');
     mockValues.set(recentKey('coach-b'), '[]');
     // No garbage-collection timer: the default 5-minute one kept Jest alive after the last test.
@@ -86,6 +87,6 @@ describe('sign-out (B4)', () => {
 
     expect(mockLogout).toHaveBeenCalled();
     expect(mockValues.has(recentKey('coach-a'))).toBe(false);
-    expect(mockValues.get(recentKey('coach-b'))).toBe('[]');
+    expect(mockValues.has(recentKey('coach-b'))).toBe(false);
   });
 });
