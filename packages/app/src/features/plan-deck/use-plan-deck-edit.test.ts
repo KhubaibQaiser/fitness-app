@@ -83,6 +83,7 @@ const hook = () => {
       sheet,
       checking,
       stale,
+      outdated: false,
       meal: { name: 'Lunch', aimKcal: '890' },
       edited,
       added,

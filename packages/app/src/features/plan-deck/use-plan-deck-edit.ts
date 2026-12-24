@@ -65,6 +65,7 @@ export const usePlanDeckEdit = ({
   meal,
   checking,
   stale,
+  outdated,
   say,
   reload,
   reopen,
@@ -80,6 +81,7 @@ export const usePlanDeckEdit = ({
   meal: Pick<PlanDeckMeal, 'name' | 'aimKcal'> | null;
   checking: boolean;
   stale: boolean;
+  outdated: boolean;
   say: (text: string) => void;
   reload: () => void;
   reopen: (optionKey: string) => void;
@@ -391,12 +393,14 @@ export const usePlanDeckEdit = ({
     (renew !== null && renew.error === null) ||
     Object.values(adds).some((a) => !a.saved && a.error === null) ||
     Object.values(saves).some((s) => s.kind !== 'amount' && s.error === null);
+  const waits = reshapingNow || outdated;
 
   return {
     pick,
     bump,
     refocus,
     reshaping: reshapingNow,
+    waits,
     unsaved: failures.filter((unsure) => !unsure).length,
     unsure: failures.filter((unsure) => unsure).length,
     clientId,
@@ -408,7 +412,7 @@ export const usePlanDeckEdit = ({
       own === undefined || arrived || (own.saved && (sheet?.rows.length ?? 0) > 0) ? null : own,
     renew: renewing?.optionKey === optionKey ? renewing : null,
     newMeal: () => {
-      if (target !== null && !reshapingNow) void newMeal(target);
+      if (target !== null && !waits) void newMeal(target);
     },
     bumpAt: (key: string) => setBump((b) => ({ optionKey: key, n: (b?.n ?? 0) + 1 })),
     failedIn: (meal: PlanDeckMeal): string | null => {
@@ -450,7 +454,7 @@ export const usePlanDeckEdit = ({
       );
     },
     startAdd: () => {
-      if (!reshapingNow && target !== null) setPick({ kind: 'add', to: target });
+      if (!waits && target !== null) setPick({ kind: 'add', to: target });
     },
     startSwap: (row: PlanDeckSheetRow) => {
       if (!reshapingNow && target !== null) setPick({ kind: 'swap', row, to: target });

@@ -43,6 +43,7 @@ export const usePlanDeckOptions = ({
   clientId,
   planId,
   meals,
+  outdated,
   page,
   covered,
   say,
@@ -56,6 +57,7 @@ export const usePlanDeckOptions = ({
   clientId: string;
   planId: string | null;
   meals: readonly PlanDeckMeal[];
+  outdated: boolean;
   page: RefObject<HTMLElement | null>;
   covered: () => boolean;
   say: (text: string) => void;
@@ -188,7 +190,7 @@ export const usePlanDeckOptions = ({
         meal.add === null || building?.mealKey === meal.key || failedNow?.mealKey === meal.key
           ? null
           : meal.add.letter,
-      held: building !== null,
+      held: building !== null || outdated,
       building: building?.mealKey === meal.key ? building : null,
       failed:
         failedNow?.mealKey === meal.key && failedNow.letter === meal.add?.letter ? failedNow : null,
@@ -206,7 +208,7 @@ export const usePlanDeckOptions = ({
       if (!ask.busy) setAsk((a) => ({ ...a, open: false }));
     },
     show: (mealKey: string) => {
-      if (building !== null) return;
+      if (building !== null || outdated) return;
       setUndo(null);
       notify('');
       setChoice({ open: true, mealKey });

@@ -75,6 +75,7 @@ const hook = () => {
       clientId: 'c1',
       planId,
       meals: [meal],
+      outdated: false,
       page: { current: page as unknown as HTMLElement },
       covered: () => false,
       ...spies,

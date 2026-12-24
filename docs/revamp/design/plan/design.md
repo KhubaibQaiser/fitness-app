@@ -242,7 +242,7 @@ Shared 9.6's sheet. On desktop it is 372 wide, as shared 9.6 says (O581: "Keep 3
   - At the food's largest amount, a line across both columns, 12/16 500 `over`: "Most for one meal: {2 cup}." An allergen line in `flag`: "Contains {peanut}, a severe allergy for this client."
 - Total (`.tot`), 12 below, a `rule` line on top with 12 padding: at the left 13/20 `ink-2` with a 12 px icon, `check` "In range", or `alert` "Over by {7}%" / "Under by {7}%" in `over` 500; at the right "{683} kcal" (24/28 display 650, tabular).
 - Links, 12 below, wrapping, gap `8px 20px`: "Add a food" (`plus`) and "New meal for this option" (`swap`). "Add a food" and "Swap" open their own flows, which are not designed (open point 5).
-- Buttons: on a draft with more than one option, "Remove option" (the danger button, shared 9.54; it opens the confirm, 5.12) and the primary "Done"; on a live plan a quiet "Done". Focus starts on "Done".
+- Buttons: on a draft with more than one option, "Remove option" (the danger button, shared 9.54; it opens the confirm, 5.12) and the primary "Done"; on a live plan a quiet "Done". Focus starts on "Done". "Remove option", "Add a food", "New meal for this option" and the page's "Add option" wait while the page still draws the options from before a change (the range check is being read again), so they never act on another option.
 
 Measured at 390x844 (Lunch A on a draft): sheet 8, 172, 374 × 664; food rows 88 or 89 tall; stepper 32, 318, 229.2 × 44 (its buttons 44 × 44, the amount 76 wide); total 32, 651, 326 × 41; buttons 159 × 56 each at y 756. At 1440x1000: sheet 1016, 24, 400 × 952; stepper 239.2 wide; buttons 164 × 56 at y 888.
 
