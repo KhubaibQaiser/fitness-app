@@ -56,6 +56,22 @@ describe('parseStoredVerdict', () => {
     expect(result.issues.join('\n')).toMatch(/^reasons: /m);
   });
 
+  it('accepts the weight progress the engine stores, and rejects a broken one', () => {
+    const pace = { kgPerWeek: -0.5, lowKgPerWeek: -0.9, highKgPerWeek: -0.1, marginKgPerWeek: 0.4 };
+    const change = { changeKg: -1.1, days: 14, weighIns: 3 };
+    for (const progress of [
+      { change: null, pace: null },
+      { change, pace: null },
+      { change, pace },
+    ])
+      expect(parseStoredVerdict({ ...hold, progress }).ok).toBe(true);
+    for (const progress of [null, {}, { change, pace: {} }, { change: { days: 3 }, pace: null }])
+      expect(parseStoredVerdict({ ...hold, progress })).toEqual({
+        ok: false,
+        issues: ['progress: invalid'],
+      });
+  });
+
   it.each(['type', 'confidence', 'reasons'])('rejects a verdict missing %s', (key) => {
     const result = parseStoredVerdict(without(key, hold));
     expect(result).toMatchObject({ ok: false, issues: [expect.stringMatching(`^${key}: `)] });

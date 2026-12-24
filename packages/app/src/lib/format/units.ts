@@ -34,6 +34,11 @@ export const formatBodyWeight = (kg: number, unit: WeightUnit): string => {
   return `${oneDecimal.format(shown.value)}${NBSP}${shown.unit}`;
 };
 
+export const weightText = (kg: number, units: { weight: WeightUnit }, dp = 1): string => {
+  const w = formatWeight(kg, units.weight, dp);
+  return `${w.value.toFixed(dp)} ${w.unit}`;
+};
+
 /** "−1.2 kg", "+0.4 kg", and "0 kg" when it rounds to nothing (never "−0.0", bug 13). */
 export const formatWeightChange = (kg: number, unit: WeightUnit): string => {
   const shown = formatWeight(finite(kg, 'Weight change'), known(unit, ['kg', 'lb']));
