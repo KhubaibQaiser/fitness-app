@@ -61,6 +61,9 @@ const goneWords = (gone: Exclude<IntakeGone, { is: 'found' }>) => {
     : intakeMayBeAdded(gone.name);
 };
 
+const fieldsIn = (errors: IntakeErrors) =>
+  Object.keys(errors).filter((k): k is IntakeFieldId => k in errors);
+
 type Focusable = { focus: (options?: FocusOptions) => void };
 
 export const useIntakeScreen = (visit: IntakeVisit) => {
@@ -160,7 +163,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     );
   }, [gone, madeClient.isFetching, madeClient.isSuccess]);
   const working = buildWorking(values, calc, prefs, today);
-  const safety = today === null ? [] : buildSafety(values, calc, today);
+  const safety = today === null ? [] : buildSafety(values, calc, today, prefs);
 
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
@@ -190,6 +193,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     values,
     prefs,
     defaultCountry,
+    today,
     refusal: calc?.preview.safetyIssue?.title ?? null,
     onStart: () => {
       setAlert('');
@@ -278,20 +282,30 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     if (isSigningAgain) showFoot();
     scrollRef.current?.scrollTo({ y: 0, animated: !reduced });
     focusLater(() => {
-      const pane: unknown = (isRefused ? noticeRef.current : null) ?? paneRef.current;
+      const field = fieldsIn(opts.errors ?? {})[0];
+      const refused = noticeRef.current ?? (field === undefined ? null : targets.current[field]);
+      const pane: unknown = (isRefused ? refused : null) ?? paneRef.current;
       if (pane instanceof HTMLElement) pane.focus({ preventScroll: true });
     });
   };
 
   const next = () => {
     if (loading || isCreating) return;
-    const found = validateIntakeStep(step, values, prefs, defaultCountry);
-    const ids = Object.keys(found).filter((k): k is IntakeFieldId => k in found);
+    const problemsAt = (at: IntakeStep) =>
+      validateIntakeStep(at, values, prefs, defaultCountry, today);
+    const here = problemsAt(step);
+    const isHere = fieldsIn(here).length > 0;
+    const found = isHere || !back ? here : problemsAt(3);
+    const ids = fieldsIn(found);
     if (ids.length > 0) {
       creation.forget();
-      setErrors(found);
-      const sentences = ids.map((id) => found[id]).join('. ');
+      const sentences = ids.map((id) => found[id]?.replace(/\.$/, '')).join('. ');
       setAlert(`${ids.length > 1 ? `${ids.length} problems. ` : ''}${sentences}.`);
+      if (!isHere) {
+        goTo(3, { errors: found, keepBack: true });
+        return;
+      }
+      setErrors(found);
       const first = ids[0];
       if (first !== undefined) targets.current[first]?.focus();
       return;

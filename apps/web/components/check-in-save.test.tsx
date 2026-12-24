@@ -198,6 +198,26 @@ describe('the check-in form and the check-in it completes (O543)', () => {
     expect(screen.form.values.weight).toBe('84.2');
   });
 
+  it('shows the check-in as saved when the server says it already was', async () => {
+    answers = [lost, problem(409, 'ALREADY_SAVED', 'This was already saved')];
+    save();
+    await failed();
+    rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
+    save();
+    await until(() => expect(screen.mode).toBe('done'));
+    expect(screen.row?.id).toBe('week-1');
+  });
+
+  it('may be saved when its key was used before', async () => {
+    answers = [problem(422, 'IDEMPOTENCY_CONFLICT', 'This key was already used')];
+    save();
+    await failed();
+    expect(screen.form.failure).toEqual({
+      title: 'Something went wrong on the server.',
+      sentence: 'The check-in may be saved.',
+    });
+  });
+
   it('takes the one now due after the server refused the first', async () => {
     answers = [problem(422, 'NO_DUE_CHECKIN', 'No check-in is due'), completed];
     rows = [dueRow('week-9', '2026-12-28')];

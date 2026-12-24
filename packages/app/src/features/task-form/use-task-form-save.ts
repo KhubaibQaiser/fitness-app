@@ -4,8 +4,9 @@ import { onlineManager } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '@gymos/contracts';
 import { toast, type GdGoPhase } from '@gymos/ui';
+import { isAlreadySaved } from '../../api/lost-save';
 import type { TaskFormAlertWords } from './task-form-alert';
-import { mayBeSaved } from './task-form-unanswered';
+import { isRefusal, mayBeSaved } from './task-form-unanswered';
 import type { TaskForm } from './use-task-form';
 
 const HOLD_MS = 700;
@@ -68,16 +69,14 @@ export const useTaskFormSave = <Body extends object, Answer>({
     };
   }, []);
 
-  const refusedWords = (error: unknown): TaskFormAlertWords => {
-    const answered = error instanceof ApiError;
-    return (
-      (answered ? refusal?.(error) : null) ?? {
-        title: words.notSaved,
-        sentence: `${answered ? words.serverRefused : 'The connection dropped.'} ${KEPT}`,
-        retry: true,
-      }
-    );
-  };
+  const ownWords = (error: unknown): TaskFormAlertWords | null =>
+    error instanceof ApiError ? (refusal?.(error) ?? null) : null;
+  const refusedWords = (error: unknown): TaskFormAlertWords =>
+    ownWords(error) ?? {
+      title: words.notSaved,
+      sentence: `${error instanceof ApiError ? words.serverRefused : 'The connection dropped.'} ${KEPT}`,
+      retry: true,
+    };
   const unsureWords = (found: Found | null): TaskFormAlertWords => ({
     title: words.maybeSaved,
     sentence: `The save wasn't confirmed${
@@ -100,7 +99,8 @@ export const useTaskFormSave = <Body extends object, Answer>({
   const fail = (shown: TaskFormAlertWords, open: Sent<Body> | null) => {
     if (open !== null) refresh();
     if (!here.current) {
-      toast.error(open === null ? words.notSaved : words.maybeSaved);
+      if (open === null) toast.error(words.notSaved);
+      else toast.warning(words.maybeSaved);
       return false;
     }
     mark(open);
@@ -130,7 +130,9 @@ export const useTaskFormSave = <Body extends object, Answer>({
 
   const failed = (error: unknown) => {
     const open = unsure.current;
-    return fail(open !== null && mayBeSaved(error) ? unsureWords(null) : refusedWords(error), open);
+    if (open === null) return fail(refusedWords(error), null);
+    const own = ownWords(error) ?? unsureWords(null);
+    return fail(own.title === words.notSaved ? { ...own, title: words.maybeSaved } : own, open);
   };
 
   const read = async <T extends object>(ask: () => Promise<T>): Promise<T | null> => {
@@ -184,8 +186,9 @@ export const useTaskFormSave = <Body extends object, Answer>({
       console.error(`[${operation}] failed`, { operation, clientId, error });
       const retried = again?.(error) ?? null;
       if (retried !== null) return retried;
+      if (isAlreadySaved(error)) return succeed(said);
       if (!mayBeSaved(error, wasOnline)) {
-        if (sent.check !== null) mark(null);
+        if (sent.check !== null && isRefusal(error)) mark(null);
         return failed(error);
       }
       if (sent.check === null) return fail(unsureWords(null), sent);

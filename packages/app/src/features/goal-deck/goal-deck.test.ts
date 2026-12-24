@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { ClientDetail } from '@gymos/contracts';
+import { targetWeightFloors } from '@gymos/core/nutrition';
+import type { VitalUnits } from '../../lib/vital-reading';
 import { goalFigures } from './goal-deck-figures';
-import { goalFileBanners, goalPaceBanners } from './goal-deck-safety';
+import { goalFileBanners, goalPaceBanners, goalTargetBanners } from './goal-deck-safety';
 import {
   goalChanged,
   goalPayload,
@@ -84,11 +86,50 @@ describe('what the goal form opens with', () => {
 describe('the problems', () => {
   it('lists each in the order of the form, in the unit shown', () => {
     const start = goalStart(detail({ goal: null }), undefined, LB);
-    const p = goalProblems({ ...start.values, start: '2' }, start, LB);
+    const p = goalProblems({ ...start.values, start: '2' }, start, LB, null);
     expect(p.first).toBe('goal');
     expect(p.alert).toBe(
       '3 problems. Choose a goal. Enter a target weight between 45 and 881 lb. Enter a start weight between 45 and 881 lb.',
     );
+  });
+});
+
+describe('a low target weight (O594, O599)', () => {
+  const floors = targetWeightFloors(165, '1994-03-12', '2026-12-24');
+  const start = goalStart(detail(), undefined, KG);
+  const problem = (target: string, from = start, units: VitalUnits = KG) =>
+    goalProblems({ ...values(), target }, from, units, floors);
+
+  it('is refused under BMI 16, by the weight the coach can enter', () => {
+    const p = problem('43.5');
+    expect(p.first).toBe('target');
+    expect(p.errors.target?.replaceAll('\u00a0', ' ')).toBe(
+      'Enter 43.6 kg or more. Less is dangerously low for this height.',
+    );
+    expect(p.alert).toBe(p.errors.target);
+    expect(problem('43.6').errors).toEqual({});
+    expect(problem('96', start, LB).errors.target).toContain('96.1');
+    expect(problem('96.1', start, LB).errors).toEqual({});
+  });
+
+  it('is refused when the low target was on file and something else changed', () => {
+    const old = goalStart(detail({ goal: { ...goal, targetWeightKg: 40 } }), undefined, KG);
+    expect(goalProblems({ ...old.values, rate: 'AGGRESSIVE' }, old, KG, floors).first).toBe(
+      'target',
+    );
+  });
+
+  it('warns from BMI 16 up to 18.5', () => {
+    const said = (kg: number | null) =>
+      goalTargetBanners(kg, floors, KG).map((b) => [b.title, b.sentence.replaceAll('\u00a0', ' ')]);
+    expect(said(45)).toEqual([
+      [
+        'Target weight is in the underweight range',
+        'Under 50.4 kg counts as underweight at this height. Use clinical judgment.',
+      ],
+    ]);
+    for (const kg of [null, 43.5, 50.4]) expect(said(kg)).toEqual([]);
+    expect(goalTargetBanners(30, null, KG)).toEqual([]);
   });
 });
 

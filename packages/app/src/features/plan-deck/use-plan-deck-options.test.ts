@@ -131,8 +131,25 @@ describe('the planner adds an option (17.7 A)', () => {
     hook().again('1');
     expect(m.sent).toHaveLength(1);
   });
+  it('moves the focus to the building line, which is what a screen reader then reads', async () => {
+    planner();
+    hook();
+    expect(page.querySelector).toHaveBeenLastCalledWith('[data-meal="1"] .bz5 .stage-l');
+    expect(segment.focus).toHaveBeenCalledOnce();
+    expect(spies.say).not.toHaveBeenCalled();
+    last().fail(new ApiError(422, 'SOLVER_FAILED', 'x'));
+    await settled();
+    hook();
+    expect(page.querySelector).toHaveBeenLastCalledWith('[data-meal="1"] .fail5 button');
+    hook().again('1');
+    hook();
+    expect(page.querySelector).toHaveBeenLastCalledWith('[data-meal="1"] .bz5 .stage-l');
+    expect(segment.focus).toHaveBeenCalledTimes(3);
+  });
   it('shows it only once its range check has answered, then offers Undo', async () => {
     planner();
+    hook();
+    segment.focus.mockClear();
     last().ok(made(3));
     await settled();
     hook();
@@ -292,6 +309,10 @@ describe('the planner adds an option (17.7 A)', () => {
       'This plan was changed somewhere else, so it was loaded again.',
     );
     expect(work()).toMatchObject({ failed: null, building: null, add: 'C' });
+    expect(page.querySelector).toHaveBeenLastCalledWith(
+      '[data-meal="1"] :is([aria-pressed="true"],.op)',
+    );
+    expect(segment.focus).toHaveBeenCalledOnce();
   });
   it('building it yourself opens the empty option and saves nothing', () => {
     hook().show('1');

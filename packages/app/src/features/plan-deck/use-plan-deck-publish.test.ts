@@ -190,6 +190,7 @@ describe('publishing (5.9, 7.7)', () => {
     [new ApiError(422, 'FOOD_RULE_CONFLICT', 'x'), 1],
     [new ApiError(422, 'PLAN_NOT_PUBLISHABLE', 'x'), 1],
     [new ApiError(500, 'INTERNAL', 'x'), 0],
+    [new ApiError(409, 'ALREADY_SAVED', 'x'), 0],
     [new TypeError('Failed to fetch'), 0],
   ])('tells the page of a refusal, not of an unclear answer: %s (O580)', (cause, times) => {
     hook().show();

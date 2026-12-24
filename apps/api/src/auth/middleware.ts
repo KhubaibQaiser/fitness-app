@@ -62,7 +62,7 @@ export const createAuthMiddleware =
       }
     }
 
-    const principal = await resolvePrincipal(db, claims.sub);
+    const principal = await resolvePrincipal(db, claims.sub, claims.orgId);
     c.set('principal', principal);
     c.set('sessionId', claims.sid);
     return next();

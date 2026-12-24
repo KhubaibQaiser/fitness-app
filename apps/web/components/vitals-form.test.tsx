@@ -11,7 +11,7 @@ const api = vi.hoisted(() => ({
   refresh: vi.fn(),
   detail: {},
 }));
-const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const toasts = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn() }));
 const width = vi.hoisted(() => ({ now: 1440 }));
 
 vi.hoisted(() => {
@@ -86,6 +86,7 @@ vi.mock('../../../packages/app/src/api', () => {
 const { TamaguiProvider } = await import('tamagui');
 const { config } = await import('@gymos/ui/tamagui-config');
 const { VitalsForm } = await import('../../../packages/app/src/features/vitals-form/vitals-form');
+const { ApiError } = await import('@gymos/contracts');
 
 let root: Root;
 let host: HTMLElement;
@@ -276,6 +277,27 @@ describe('the weigh-in and vitals form (S09)', () => {
     expect(toasts.success).toHaveBeenCalledOnce();
     expect(nav.back).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ['fails', false, 'error', "The vitals weren't saved."],
+    ['is not known', true, 'warning', 'The vitals may not be saved.'],
+  ] as const)(
+    'says so in its own tone when the save %s after the coach has left (O610)',
+    async (_name, online, tone, words) => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      onlineManager.setOnline(online);
+      let lose = (_error: unknown): void => undefined;
+      api.record.mockReturnValue(new Promise((_answer, reject) => (lose = reject)));
+      await draw();
+      type('weight', '77.4');
+      await press('Save vitals');
+      act(() => root.render(null));
+      lose(new TypeError('Failed to fetch'));
+      await pass(100);
+      expect(toasts[tone].mock.calls).toEqual([[words]]);
+      expect(toasts[tone === 'error' ? 'warning' : 'error']).not.toHaveBeenCalled();
+    },
+  );
 });
 
 describe('a save with no clear answer', () => {
@@ -363,6 +385,31 @@ describe('a save with no clear answer', () => {
     act(() => root.render(null));
     expect(nav.back).toHaveBeenCalledOnce();
     expect(api.refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it('is saved when the server says it already was, also when the history cannot be read', async () => {
+    api.onFile.mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    api.record.mockRejectedValue(new ApiError(409, 'ALREADY_SAVED', 'x'));
+    await draw();
+    type('weight', '77.4');
+    await press('Save vitals');
+    await pass(1000);
+    expect(alertWords()).toBeUndefined();
+    expect(toasts.success).toHaveBeenCalledOnce();
+    expect(nav.back).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['its key was used before', 422, 'IDEMPOTENCY_CONFLICT'],
+    ['there were too many requests', 429, 'RATE_LIMITED'],
+  ])('still may be saved when the next try is told that %s', async (_name, status, code) => {
+    await lose();
+    api.record.mockRejectedValue(new ApiError(status, code, 'x'));
+    await press('Try again');
+    await pass(100);
+    expect(api.record).toHaveBeenCalledTimes(2);
+    expect(alertWords()).toContain('The vitals may not be saved.');
   });
 
   it('says the first try was saved when the values changed since', async () => {

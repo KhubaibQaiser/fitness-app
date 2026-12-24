@@ -1,8 +1,11 @@
 import type { UnitPrefs } from '@gymos/core/units';
+import { HEIGHT_ENDS, INCHES_SENTENCE } from '../../lib/height-schema';
+import { lowTargetProblem } from '../../lib/low-target-weight';
 import { isEmail, resolvePhoneE164 } from '../client-onboarding/validate-step';
 import {
-  intakeHeightCm,
+  checkedIntakeHeight,
   intakeMeasureCm,
+  intakeTargetFloors,
   intakeTargetKg,
   intakeWeightKg,
   weightBounds,
@@ -44,16 +47,20 @@ export const withNameTooLong = (errors: IntakeErrors, v: IntakeValues): IntakeEr
   return name === undefined ? errors : { ...errors, name };
 };
 
-const heightSentence = (unit: IntakeValues['heightUnit']): string =>
-  unit === 'cm'
-    ? 'Enter a height between 100 and 305 cm'
-    : 'Enter a height between 3 ft 4 in and 10 ft';
+const heightProblem = (v: IntakeValues): string | undefined => {
+  const { bad } = checkedIntakeHeight(v);
+  if (bad.length === 0) return undefined;
+  if (bad.length === 1 && bad[0] === 'inches') return INCHES_SENTENCE;
+  const { from, to } = HEIGHT_ENDS[v.heightUnit];
+  return `Enter a height between ${from} and ${to}`;
+};
 
 export const validateIntakeStep = (
   step: IntakeStep,
   v: IntakeValues,
   prefs: UnitPrefs,
   defaultCountry: string,
+  today: Date | null,
 ): IntakeErrors => {
   const e: IntakeErrors = {};
   if (step === 1) {
@@ -67,8 +74,8 @@ export const validateIntakeStep = (
     if (v.email.trim() !== '' && !isEmail(v.email)) e.email = 'Enter a valid email';
   }
   if (step === 2) {
-    const cm = intakeHeightCm(v);
-    if (cm === null || cm < 100 || cm > 305) e.height = heightSentence(v.heightUnit);
+    const height = heightProblem(v);
+    if (height !== undefined) e.height = height;
     const kg = intakeWeightKg(v, prefs);
     if (kg === null || kg < 20 || kg > 400) {
       const b = weightBounds(prefs.weight);
@@ -85,6 +92,10 @@ export const validateIntakeStep = (
     if (v.goal === null) e.goal = 'Choose a goal';
     const kg = intakeTargetKg(v, prefs);
     if (kg === null || kg < 20 || kg > 400) e.targetWeight = 'Enter a target weight';
+    else if (today !== null) {
+      const low = lowTargetProblem(kg, intakeTargetFloors(v, prefs, today), prefs.weight);
+      if (low !== undefined) e.targetWeight = low;
+    }
   }
   return e;
 };

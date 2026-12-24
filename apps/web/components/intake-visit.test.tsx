@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, Activity, StrictMode, useSyncExternalStore, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -113,6 +113,8 @@ const server = {
     | 'save then 500'
     | 'other 404'
     | 'refuse phone'
+    | 'already saved'
+    | 'key used'
     | Promise<number | 'refuse phone' | 'lose reply'> => 200,
   replies: new Map<string, IntakeDraft>(),
   clients: [] as { id: string; key: string | null; body: OnboardClientInput }[],
@@ -141,6 +143,13 @@ const onboard = async (key: string | null, body: OnboardClientInput, signal?: Ab
         title: 'x',
         errors: [{ pointer: '#/client/phone', detail: 'x' }],
       },
+      { status: 422 },
+    );
+  if (answer === 'already saved')
+    return Response.json({ status: 409, code: 'ALREADY_SAVED', title: 'x' }, { status: 409 });
+  if (answer === 'key used')
+    return Response.json(
+      { status: 422, code: 'IDEMPOTENCY_CONFLICT', title: 'x' },
       { status: 422 },
     );
   if (typeof answer === 'number' && answer >= 400) return problem(answer);
@@ -1118,14 +1127,48 @@ describe('the close question (design 5.18)', () => {
     expect(address()).toBe('/clients');
   });
 
-  it('stays and says so when the draft was not discarded, then saves again', async () => {
+  it.each([
+    ['the server refused it', 500, true],
+    ['the browser was offline', 'drop', false],
+  ] as const)(
+    'stays and says so when the draft was not discarded: %s',
+    async (_why, reply, online) => {
+      server.drafts.set('d1', draftOf('d1', 'Sara'));
+      await open('/clients/new?draft=d1');
+      server.answer = (r) => (r.method === 'DELETE' ? reply : 200);
+      await askToLeave();
+      onlineManager.setOnline(online);
+      await discard();
+      onlineManager.setOnline(true);
+      expect(refused.mock.calls).toEqual([
+        ['The draft was not discarded. Check your connection, then try again.'],
+      ]);
+      expect(warn).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ['the connection dropped', 'drop'],
+    ['a 502', 502],
+    ['a 504', 504],
+  ] as const)('warns when a Discard got no answer, then saves again: %s', async (_why, reply) => {
     server.drafts.set('d1', draftOf('d1', 'Sara'));
     await open('/clients/new?draft=d1');
-    server.answer = (r) => (r.method === 'DELETE' ? 'drop' : 200);
+    server.answer = (r) => (r.method === 'DELETE' ? reply : 200);
     await askToLeave();
     await discard();
     expect(address()).toBe('/clients/new?draft=d1');
-    expect(refused).toHaveBeenCalledTimes(1);
+    expect(refused).not.toHaveBeenCalled();
+    expect(warn.mock.calls).toEqual([
+      [
+        {
+          title: 'The server did not answer, so the draft may not be discarded.',
+          detail: 'Check your connection, then try again.',
+        },
+        undefined,
+        8000,
+      ],
+    ]);
     expect(done).not.toHaveBeenCalled();
     expect(shown.leaving.isAsking).toBe(false);
     await type('Sara Ahmed');
@@ -1558,6 +1601,32 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     expect(paths()).not.toContain('POST /v1/clients/onboard');
   });
 
+  it.each([
+    ['height', 2, { heightCm: '210' }],
+    ['date of birth', 1, { dob: '1994-03-12' }],
+  ] as const)(
+    'opens Goal before the review when a new %s makes the target too low',
+    async (_, step, change) => {
+      await filled();
+      if (step === 1) {
+        await press(() => shown.edit({ dob: '2010-03-12', targetWeight: '40' }));
+        await press(() => shown.signPad(PNG));
+      }
+      await press(() => shown.editStep(step));
+      await press(() => shown.edit(change));
+      await press(() => shown.next());
+      expect(shown.step).toBe(3);
+      expect(shown.back).toBe(true);
+      expect(shown.errors.targetWeight).toContain('Less is dangerously low for this height.');
+      expect(shown.alert).toContain('Less is dangerously low for this height.');
+      expect(shown.creation.summary).toBeNull();
+      await press(() => shown.edit({ targetWeight: '75' }, ['targetWeight']));
+      await press(() => shown.next());
+      expect(shown.step).toBe(5);
+      expect(shown.back).toBe(false);
+    },
+  );
+
   it('makes one client however often it is pressed', async () => {
     await filled();
     const answer = holdCreate();
@@ -1627,21 +1696,85 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     expect(server.clients).toHaveLength(1);
   });
 
-  it('still says the client may be added when the try after a lost reply is turned away', async () => {
-    for (const [first, second, said] of [
-      ['lose reply', 500, AFTER_SERVER_ERROR],
-      ['lose reply', 429, MAY_BE_ADDED],
-      ['save then 500', 429, AFTER_SERVER_ERROR],
-    ] as const) {
+  it.each([
+    ['lose reply', 500, AFTER_SERVER_ERROR],
+    ['lose reply', 429, MAY_BE_ADDED],
+    ['lose reply', 403, MAY_BE_ADDED],
+    ['lose reply', 404, MAY_BE_ADDED],
+    ['save then 500', 429, AFTER_SERVER_ERROR],
+    ['save then 500', 403, AFTER_SERVER_ERROR],
+  ] as const)(
+    'still says the client may be added when the try after "%s" gets a %i',
+    async (first, second, said) => {
       await filled();
       server.answer = onlyCreate(first);
       await press(() => shown.next());
       server.answer = onlyCreate(second);
       await press(() => shown.next());
       expect(shown.creation.failure).toEqual(said);
-      act(() => root?.unmount());
-      server.clients = [];
-    }
+      server.answer = () => 200;
+      await press(() => shown.next());
+      await arrive();
+      expect(address()).toBe('/clients/d1');
+      expect(server.clients).toHaveLength(1);
+    },
+  );
+
+  it('makes the client with a new key once a refusal after a dropped create goes away', async () => {
+    await filled();
+    server.answer = onlyCreate('drop');
+    await press(() => shown.next());
+    server.answer = onlyCreate(404);
+    await press(() => shown.next());
+    expect(shown.creation.failure).toEqual(MAY_BE_ADDED);
+    const refused = server.sent.at(-1)?.key;
+    server.answer = (r) => (r.path === '/v1/clients/onboard' && r.key === refused ? 404 : 200);
+    await press(() => shown.next());
+    await arrive();
+    expect(address()).toBe('/clients/d1');
+    expect(server.clients).toHaveLength(1);
+  });
+
+  it('opens the one client a lost reply made when its key only gets a stored refusal', async () => {
+    await lostCreate();
+    server.answer = onlyCreate(404);
+    await press(() => shown.next());
+    const refused = server.sent.at(-1)?.key;
+    server.answer = (r) => (r.path === '/v1/clients/onboard' && r.key === refused ? 404 : 200);
+    await press(() => shown.next());
+    await arrive();
+    expect(address()).toBe('/clients/d1');
+    expect(server.clients).toHaveLength(1);
+  });
+
+  it('opens the client when the server says it was already saved', async () => {
+    await lostCreate();
+    server.answer = onlyCreate('already saved');
+    await press(() => shown.next());
+    expect(address()).toBe('/clients/d1');
+    expect(done.mock.calls).toEqual([['Sara Ahmed added']]);
+    expect(server.clients).toHaveLength(1);
+  });
+
+  it('says the client may be added when it was already saved but cannot be asked for', async () => {
+    await filled();
+    server.answer = (r) =>
+      r.path === '/v1/clients/onboard' ? 'already saved' : r.path === '/v1/clients/d1' ? 500 : 200;
+    await press(() => shown.next());
+    expect(shown.creation.failure).toEqual(AFTER_SERVER_ERROR);
+  });
+
+  it('says the client may be added when its key was used before, then finds it with a new key', async () => {
+    await lostCreate();
+    server.answer = onlyCreate('key used');
+    await press(() => shown.next());
+    expect(shown.creation.failure).toEqual(AFTER_SERVER_ERROR);
+    server.answer = () => 200;
+    await press(() => shown.next());
+    const creates = server.sent.filter((r) => r.path === '/v1/clients/onboard');
+    expect(creates[2]?.key).not.toBe(creates[1]?.key);
+    expect(address()).toBe('/clients/d1');
+    expect(server.clients).toHaveLength(1);
   });
 
   it('says the client was not created when the only try was turned away before it ran', async () => {

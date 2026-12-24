@@ -56,7 +56,7 @@ export type GdButtonProps = {
    * A box the screen sizes itself (the check-in's action bar: 48 or 56 tall, radius 18): its height, radius and
    * side padding. A form primary with a box fills its own container and takes no extra space above it.
    */
-  box?: { height: number; radius: number; padX?: number; type?: { size: number; line: number } };
+  box?: { height?: number; radius: number; padX?: number; type?: { size: number; line: number } };
   /** An icon in place of the primary's trailing arrow (the check-in's "Done" carries `check`, 5.14). */
   end?: GdIconName;
   /** A primary without its trailing arrow (the client page's "Save note", 5.12; the task forms' "Save vitals"). */
@@ -170,7 +170,11 @@ export const GdButton = ({
       onHoverIn={() => setHover(true)}
       onHoverOut={() => setHover(false)}
       style={{
-        ...(look.heightIsMin ? { minHeight: look.height } : { height: look.height }),
+        ...(look.height === undefined
+          ? {}
+          : look.heightIsMin
+            ? { minHeight: look.height }
+            : { height: look.height }),
         borderRadius: look.radius,
         ...(disabled ? { opacity: GD_BUTTON.disabledOpacity } : {}),
         ...(form === undefined

@@ -24,7 +24,7 @@ import { getActiveProfile, listPlans } from '@gymos/modules/nutrition';
 import { credentialsFilename, renderCredentialsPdf } from '../credentials-pdf';
 import { requireDatesInRange } from '../date-limits';
 import { json, jsonBody, problemDocs, type GymosApp } from '../http';
-import { ProblemError } from '../problems';
+import { ProblemError, targetWeightTooLow } from '../problems';
 import { allClientsScope, authorizeCreateClient, authorizeList, notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
@@ -182,6 +182,8 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
             if (result.error.code === 'DRAFT_GONE') {
               throw new ProblemError(409, 'DRAFT_GONE', 'This draft is no longer available');
             }
+            if (result.error.code === 'TARGET_WEIGHT_TOO_LOW')
+              throw targetWeightTooLow(['goal', 'targetWeightKg']);
             throw new ProblemError(
               422,
               result.error.code,

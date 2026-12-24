@@ -10,13 +10,14 @@ const api = vi.hoisted(() => ({
   save: vi.fn(),
   refresh: vi.fn(),
   saveBirthDate: vi.fn(),
+  birthDateSavedFirst: vi.fn(),
   rereadBirthDate: vi.fn(),
   redraw: vi.fn(),
   client: {},
   goal: null as object | null,
   detail: {},
 }));
-const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const toasts = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn() }));
 const width = vi.hoisted(() => ({ now: 1440 }));
 
 vi.hoisted(() => {
@@ -73,6 +74,7 @@ vi.mock('../../../packages/app/src/api', () => {
     useSaveActiveGoalHeld: () => ({ filed: api.filed, save: api.save, refresh: api.refresh }),
     useSaveBirthDateHeld: () => ({
       save: api.saveBirthDate,
+      savedFirst: api.birthDateSavedFirst,
       reread: api.rereadBirthDate,
       refresh: api.refresh,
       show: (dob: string) => {
@@ -209,6 +211,48 @@ describe('the goal form (S09)', () => {
     expect(nav.back).toHaveBeenCalledOnce();
   });
 
+  it('warns about a low target as it is typed, and sends none under BMI 16', async () => {
+    await draw();
+    type('target', '45');
+    await pass(10);
+    expect(document.body.textContent).toContain('Target weight is in the underweight range');
+    type('target', '43.5');
+    await press('Save goal');
+    await pass(10);
+    expect(document.querySelector('p[role=alert]')?.textContent.replaceAll('\u00a0', ' ')).toBe(
+      'Enter 43.6 kg or more. Less is dangerously low for this height.',
+    );
+    expect(document.activeElement).toBe(input('target'));
+    expect(api.filed).not.toHaveBeenCalled();
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it('closes with a low target on file when nothing changed, and refuses it with a change', async () => {
+    api.goal = { ...GOAL, targetWeightKg: 40 };
+    await draw();
+    await press('Aggressive');
+    await press('Save goal');
+    await pass(300);
+    expect(document.querySelector('p[role=alert]')?.textContent).toContain('dangerously low');
+    expect(nav.back).not.toHaveBeenCalled();
+    await press('Standard');
+    await press('Save goal');
+    await pass(300);
+    expect(api.save).not.toHaveBeenCalled();
+    expect(nav.back).toHaveBeenCalledOnce();
+  });
+
+  it("says the server's reason when it refuses the target weight", async () => {
+    const reason = 'The target weight is dangerously low for this height';
+    api.save.mockRejectedValue(new ApiError(422, 'TARGET_WEIGHT_TOO_LOW', reason));
+    await draw();
+    type('target', '66');
+    await press('Save goal');
+    await pass(10);
+    expect(alertWords()).toContain(`${reason}.`);
+    expect(named('Save goal')).toBeDefined();
+  });
+
   it('saves the goal, then says so', async () => {
     await draw();
     type('target', '66');
@@ -234,6 +278,17 @@ describe('the goal form (S09)', () => {
     expect(input('target').value).toBe('78');
     await press('Save goal');
     expect(api.save.mock.calls[0]?.[0]).toMatchObject({ preset: 'MAINTAIN', rate: 'STANDARD' });
+  });
+
+  it('does not offer to hold a weight that it would refuse', async () => {
+    api.goal = { ...GOAL, startWeightKg: 40, targetWeightKg: null };
+    await draw();
+    await press('Maintain');
+    expect(document.body.textContent).not.toContain('Hold at');
+    await press('Change start weight');
+    type('start', '43.6');
+    await pass(10);
+    expect(document.body.textContent).toContain('Hold at 43.6\u00a0kg');
   });
 
   it('swaps the start weight row for a field that has the focus', async () => {
@@ -306,11 +361,12 @@ describe('adding a date of birth from the goal form (O503)', () => {
       this.open = false;
     };
     api.client = { dob: null };
+    api.birthDateSavedFirst.mockResolvedValue(null);
     api.redraw.mockImplementation(() => root.render(tree()));
   });
 
   it('asks with the age before it saves, keeps everything typed, then shows the figures', async () => {
-    api.saveBirthDate.mockImplementation(({ picked }: { picked: string }) =>
+    api.saveBirthDate.mockImplementation((picked: string) =>
       Promise.resolve({ dob: picked, isPicked: true }),
     );
     await draw();
@@ -321,7 +377,7 @@ describe('adding a date of birth from the goal form (O503)', () => {
     expect(api.saveBirthDate).not.toHaveBeenCalled();
     await press('Save');
     await pass(500);
-    expect(api.saveBirthDate).toHaveBeenCalledExactlyOnceWith({ picked: '1996-12-10', from: null });
+    expect(api.saveBirthDate).toHaveBeenCalledExactlyOnceWith('1996-12-10');
     expect(question()).toBeNull();
     expect(link()).toBeNull();
     expect(alertWords()).toBeUndefined();
@@ -342,7 +398,7 @@ describe('adding a date of birth from the goal form (O503)', () => {
   });
 
   it('says so when another tab already added one, and keeps that one on Cancel', async () => {
-    api.saveBirthDate.mockResolvedValue({ dob: '1990-01-02', isPicked: false });
+    api.birthDateSavedFirst.mockResolvedValue({ dob: '1990-01-02', isPicked: false });
     await draw();
     await choose('10');
     await press('Save');
@@ -461,6 +517,37 @@ describe('a goal that is not the one the form opened on', () => {
     expect(api.save).toHaveBeenCalledOnce();
   });
 
+  it.each([401, 403, 404, 408, 409, 429])(
+    'may still be saved when the try after a lost answer gets a %i',
+    async (status) => {
+      await lose();
+      api.save.mockRejectedValueOnce(new ApiError(status, 'X', 'x'));
+      await press('Try again');
+      await pass(400);
+      expect(api.save).toHaveBeenCalledTimes(2);
+      expect(alertWords()).toContain('The goal may not be saved.');
+    },
+  );
+
+  it('may still be saved when the check before the next try is refused', async () => {
+    await lose();
+    api.filed.mockRejectedValueOnce(new ApiError(403, 'FORBIDDEN', 'No'));
+    await press('Try again');
+    await pass(400);
+    expect(api.save).toHaveBeenCalledOnce();
+    expect(alertWords()).toContain('The goal may not be saved.');
+  });
+
+  it('may still be saved when the next try asks for the client profile', async () => {
+    await lose();
+    api.save.mockRejectedValueOnce(new ApiError(422, 'CLIENT_PROFILE_INCOMPLETE', 'x'));
+    await press('Try again');
+    await pass(400);
+    expect(alertWords()).toBe(
+      'The goal may not be saved.Complete the client profile first (height and activity).',
+    );
+  });
+
   it('sends the old values again when the coach puts them back after a lost answer', async () => {
     await lose();
     api.goal = { ...GOAL, rate: 'AGGRESSIVE' };
@@ -526,7 +613,7 @@ describe('a goal that is not the one the form opened on', () => {
     api.save.mockRejectedValueOnce(new ApiError(403, 'FORBIDDEN', 'No'));
     await press('Try again');
     await pass(400);
-    expect(alertWords()).toContain("The server didn't save it.");
+    expect(alertWords()).toContain('The goal may not be saved.');
     await press('Standard');
     await press('Save goal');
     await pass(900);
@@ -551,6 +638,22 @@ describe('a goal that is not the one the form opened on', () => {
       activityLevel: 1.725,
       targetWeightKg: 66,
     });
+  });
+
+  it('says the goal was not saved when the coach left before a goal from another tab was read', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let answer = (_detail: object): void => undefined;
+    api.filed.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
+    await draw();
+    type('target', '66');
+    await press('Save goal');
+    act(() => root.render(null));
+    api.goal = { ...GOAL, preset: 'GAIN', targetWeightKg: 84 };
+    answer(onFile());
+    await pass(100);
+    expect(api.save).not.toHaveBeenCalled();
+    expect(toasts.error.mock.calls).toEqual([["The goal wasn't saved."]]);
+    expect(toasts.warning).not.toHaveBeenCalled();
   });
 
   it('sends nothing when the newest goal cannot be read', async () => {

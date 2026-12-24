@@ -628,6 +628,17 @@ describe('a new meal for the option (5.8)', () => {
     await settled();
     expect(reopen).toHaveBeenCalledExactlyOnceWith('1.2');
   });
+  it('never says nothing changed when the try after a lost answer is turned away', async () => {
+    hook().newMeal();
+    renewed().fail(lost);
+    await settled();
+    hook().newMeal();
+    renewed().fail(refusal('RATE_LIMITED'));
+    await settled();
+    expect(hook().renew?.error).toBe(
+      'Something went wrong, so the meal may have changed. Check it before you try again.',
+    );
+  });
   it('with no clear answer it never says nothing changed, and reads the plan again', async () => {
     hook().newMeal();
     renewed().fail(lost);

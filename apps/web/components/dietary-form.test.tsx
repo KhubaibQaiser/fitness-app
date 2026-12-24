@@ -15,7 +15,7 @@ const api = vi.hoisted(() => ({
   profile: null as object | null,
   drift: undefined as object | undefined,
 }));
-const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const toasts = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn() }));
 
 vi.hoisted(() => {
   vi.stubGlobal('matchMedia', () => ({
@@ -502,7 +502,7 @@ describe('the dietary form (S09)', () => {
     api.save.mockRejectedValueOnce(new ApiError(403, 'FORBIDDEN', 'No'));
     await press('Milk');
     await press('Save profile');
-    expect(alertWords()).toContain("The server didn't save it.");
+    expect(alertWords()).toContain('The dietary profile may not be saved.');
     await press('Peanut');
     await press('Save profile');
     await pass(1000);
@@ -556,7 +556,7 @@ describe('the dietary form (S09)', () => {
     await lose();
     api.save.mockRejectedValueOnce(new ApiError(403, 'FORBIDDEN', 'No'));
     await press('Try again');
-    expect(alertWords()).toContain("The server didn't save it.");
+    expect(alertWords()).toContain('The dietary profile may not be saved.');
     api.version = 3;
     api.filed.mockResolvedValue([OKRA]);
     await press('Peanut');

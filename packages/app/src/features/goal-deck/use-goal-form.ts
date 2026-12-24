@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { ApiError, SaveActiveGoalInput } from '@gymos/contracts';
+import { targetWeightFloors } from '@gymos/core/nutrition';
 import { todayCalendarDate, type GdGoPhase } from '@gymos/ui';
 import {
   useClientDetail,
@@ -11,6 +12,7 @@ import {
   useVitals,
 } from '../../api';
 import { ageYearsFromDob } from '../../lib/goal-preview';
+import { lowTargetProblem } from '../../lib/low-target-weight';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { useBirthDate } from '../client-birth-date/use-birth-date';
 import type { TaskFormAlertWords } from '../task-form/task-form-alert';
@@ -19,7 +21,7 @@ import { useTaskForm } from '../task-form/use-task-form';
 import { useTaskFormSave } from '../task-form/use-task-form-save';
 import { lastReadings } from '../vitals-form/vitals-form-fields';
 import { goalFigures } from './goal-deck-figures';
-import { goalFileBanners, goalPaceBanners } from './goal-deck-safety';
+import { goalFileBanners, goalPaceBanners, goalTargetBanners } from './goal-deck-safety';
 import {
   goalAsTry,
   goalChanged,
@@ -69,6 +71,8 @@ const refusalWords = (error: ApiError): TaskFormAlertWords | null => {
         'The safe calorie target cannot fit minimum protein and fat. Choose a gentler pace.',
       retry: false,
     };
+  if (error.code === 'TARGET_WEIGHT_TOO_LOW')
+    return { title: "The goal wasn't saved.", sentence: `${error.title}.`, retry: false };
   if (error.code === 'CLIENT_PROFILE_INCOMPLETE')
     return {
       title: "The goal wasn't saved.",
@@ -112,7 +116,15 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
   const startKg = goalWeightKg(values.start, start.filed.start, units);
   const targetKg = goalWeightKg(values.target, start.filed.target, units);
   const noAge = ready && ageYearsFromDob(client?.dob) === null;
+  const floors = noAge
+    ? null
+    : targetWeightFloors(client?.heightCm ?? null, client?.dob ?? null, today);
   const figures = goalFigures(client, values, startKg, targetKg, config.data);
+  const mayHold =
+    values.preset === 'MAINTAIN' &&
+    values.target.trim() === '' &&
+    startKg !== null &&
+    lowTargetProblem(startKg, floors, units.weight) === undefined;
 
   const form = useTaskForm({
     clientId,
@@ -178,6 +190,7 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
     if (!form.unsure) tries.current = [];
     const known = [goalAsTry(start), ...tries.current];
     if (!known.some((one) => isSameGoal(goalAsTry(newest), one))) {
+      if (!save.isHere()) return save.stop(new Error('left before a changed goal was checked'));
       setOpened(newest);
       setPhase('idle');
       save.setFailure(CHANGED_ELSEWHERE);
@@ -189,7 +202,12 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
 
   const submit = async () => {
     if (phase !== 'idle') return;
-    const problems = goalProblems(values, start, units);
+    const outdated =
+      goal?.targetKcal != null &&
+      figures.preview !== null &&
+      figures.preview.targetKcal !== goal.targetKcal;
+    const nothingToSave = !changed && !form.unsure && !outdated;
+    const problems = goalProblems(values, start, units, nothingToSave ? null : floors);
     setErrors(problems.errors);
     setAlert(problems.alert);
     if (problems.first !== null) {
@@ -207,11 +225,7 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
       setAlert(`${words.title}. ${words.sentence}`);
       return;
     }
-    const outdated =
-      goal?.targetKcal != null &&
-      figures.preview !== null &&
-      figures.preview.targetKcal !== goal.targetKcal;
-    if (!changed && !form.unsure && !outdated) {
+    if (nothingToSave) {
       form.leave(() => undefined);
       return;
     }
@@ -235,6 +249,7 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
     errors,
     figures,
     startKg,
+    holdKg: mayHold ? startKg : null,
     ready,
     say,
     alert,
@@ -251,7 +266,10 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
         : leaveUnsent(`The changes to ${first}'s goal will not be saved.`),
     birthDate,
     fileBanners: ready ? goalFileBanners(client?.medicalFlags ?? null, noAge, first) : [],
-    paceBanners: goalPaceBanners(figures.preview, figures.pace?.sexFloorKcal),
+    paceBanners: [
+      ...goalPaceBanners(figures.preview, figures.pace?.sexFloorKcal),
+      ...goalTargetBanners(targetKg, floors, units),
+    ],
     startField: startOpen || (ready && start.filed.start === null),
     startSource: startWeightSource(
       startKg,

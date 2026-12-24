@@ -29,6 +29,7 @@ import {
   type SignedClientIntake,
 } from '@gymos/contracts';
 import { ageYearsFromDob } from '../lib/goal-preview';
+import { hasFirstTryArrived } from './lost-save';
 import { markNotices, unmarkNotices } from './notification-marks';
 import type { PulseSnapshot } from './pulse';
 import { qk } from './query-keys';
@@ -507,10 +508,13 @@ export const useSaveActiveGoalHeld = (clientId: string) => {
 
 export type BirthDateChange = { picked: string; from: string | null };
 
-export const saveBirthDate = async (clientId: string, { picked, from }: BirthDateChange) => {
+export const birthDateSavedFirst = async (clientId: string, { picked, from }: BirthDateChange) => {
   const { client } = await api.clients.detail(clientId);
   const now = ageYearsFromDob(client.dob) === null ? null : client.dob;
-  if (now !== null && now !== from) return { dob: now, isPicked: now === picked };
+  return now === null || now === from ? null : { dob: now, isPicked: now === picked };
+};
+
+export const saveBirthDate = async (clientId: string, picked: string) => {
   await api.clients.update(clientId, { dob: picked });
   return { dob: picked, isPicked: true };
 };
@@ -525,11 +529,12 @@ export const showBirthDate = (queryClient: QueryClient, clientId: string, dob: s
 export const useSaveBirthDateHeld = (clientId: string) => {
   const queryClient = useQueryClient();
   const { mutateAsync } = useMutation({
-    mutationFn: (change: BirthDateChange) => saveBirthDate(clientId, change),
+    mutationFn: (picked: string) => saveBirthDate(clientId, picked),
     networkMode: 'always',
   });
   const refresh = () => invalidateClient(queryClient, clientId);
   return {
+    savedFirst: (change: BirthDateChange) => birthDateSavedFirst(clientId, change),
     save: mutateAsync,
     show: (dob: string) => showBirthDate(queryClient, clientId, dob),
     refresh,
@@ -584,30 +589,41 @@ export const applyAdjustmentOptions = (queryClient: QueryClient, clientId: strin
 export const useApplyAdjustment = (clientId: string) =>
   useMutation(applyAdjustmentOptions(useQueryClient(), clientId));
 
-export const useGeneratePlan = (clientId: string) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (input?: {
-      reason?: string;
-      mealCount?: 3 | 4 | 5;
-      title?: string;
-      idempotencyKey?: string;
-    }) =>
-      api.plans.generate(clientId, {
-        ...(input?.reason !== undefined ? { override: { reason: input.reason } } : {}),
-        ...(input?.mealCount !== undefined ? { mealCount: input.mealCount } : {}),
-        ...(input?.title !== undefined ? { title: input.title } : {}),
-        ...(input?.idempotencyKey !== undefined ? { idempotencyKey: input.idempotencyKey } : {}),
-      }),
-    // Returned, so the mutation stays pending until the client and the new draft have been read again.
-    onSuccess: (data) => {
-      invalidateClient(queryClient, clientId);
-      // An empty draft is filled in place, so its cached plan is stale (O17); the key prefix covers its drift and
-      // diff, and `invalidateClient` above covers the client detail.
-      return queryClient.invalidateQueries({ queryKey: qk.plan(data.plan.id) });
-    },
-  });
-};
+export const generatePlanOptions = (queryClient: QueryClient, clientId: string) => ({
+  mutationFn: (input?: {
+    reason?: string;
+    mealCount?: 3 | 4 | 5;
+    title?: string;
+    idempotencyKey?: string;
+  }) =>
+    api.plans.generate(clientId, {
+      ...(input?.reason !== undefined ? { override: { reason: input.reason } } : {}),
+      ...(input?.mealCount !== undefined ? { mealCount: input.mealCount } : {}),
+      ...(input?.title !== undefined ? { title: input.title } : {}),
+      ...(input?.idempotencyKey !== undefined ? { idempotencyKey: input.idempotencyKey } : {}),
+    }),
+  // Returned, so the mutation stays pending until the client and the new draft have been read again.
+  onSuccess: (data: PlanWithItems) => {
+    invalidateClient(queryClient, clientId);
+    // An empty draft is filled in place, so its cached plan is stale (O17); the key prefix covers its drift and
+    // diff, and `invalidateClient` above covers the client detail.
+    return queryClient.invalidateQueries({ queryKey: qk.plan(data.plan.id) });
+  },
+  onError: async (error: Error) => {
+    if (!hasFirstTryArrived(error)) return;
+    invalidateClient(queryClient, clientId);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: qk.allPlans }),
+      queryClient.invalidateQueries(
+        { queryKey: qk.clientDetail(clientId) },
+        { cancelRefetch: false },
+      ),
+    ]);
+  },
+});
+
+export const useGeneratePlan = (clientId: string) =>
+  useMutation(generatePlanOptions(useQueryClient(), clientId));
 
 const REFUSED_FOOD = new Set(['ALLERGEN_CONFLICT', 'FOOD_RULE_CONFLICT', 'FOOD_RULES_CHANGED']);
 

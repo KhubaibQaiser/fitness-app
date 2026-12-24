@@ -205,6 +205,25 @@ describe('a client that was not created (design section 6)', () => {
     expect(summarise(refused ?? {})?.step).toBe(3);
   });
 
+  it("gives the server's reason for a target weight that is too low", () => {
+    const reason = 'The target weight is dangerously low for this height';
+    const error = new ApiError(
+      422,
+      'TARGET_WEIGHT_TOO_LOW',
+      reason,
+      undefined,
+      undefined,
+      undefined,
+      [{ pointer: '#/goal/targetWeightKg', detail: reason }],
+    );
+    const refused = refusedFields(error, null);
+    expect(refused).toEqual({ targetWeight: `${reason}.` });
+    expect(summarise(refused ?? {})).toMatchObject({
+      step: 3,
+      lines: ['Target weight: the target weight is dangerously low for this height.'],
+    });
+  });
+
   it('claims no field when it does not know one, or when the server failed', () => {
     expect(refusedFields(refusal('#/other'), null)).toBeNull();
     expect(refusedFields(new ApiError(500, 'INTERNAL', 'x'), null)).toBeNull();
@@ -263,8 +282,13 @@ describe('a client that was not created (design section 6)', () => {
   });
 
   it('finds what a step skipped by the step control left unanswered', () => {
-    expect(intakeProblems(intake, METRIC, 'PK')).toEqual({});
-    const found = intakeProblems({ ...intake, weight: '', goal: null }, METRIC, 'PK');
+    expect(intakeProblems(intake, METRIC, 'PK', new Date('2026-12-24T09:00:00Z'))).toEqual({});
+    const found = intakeProblems(
+      { ...intake, weight: '', goal: null },
+      METRIC,
+      'PK',
+      new Date('2026-12-24T09:00:00Z'),
+    );
     expect(summarise(found)).toEqual({
       step: 2,
       first: 'weight',
