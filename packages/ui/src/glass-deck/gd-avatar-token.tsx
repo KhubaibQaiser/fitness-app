@@ -51,6 +51,7 @@ export const GdAvatarToken = ({
   const rm = reduced ? ' gd-rm' : '';
   const d = GD_TOKEN[size];
   const l = gdTokenLook(state, quiet);
+  const initials = gdInitials(name);
   const ref = useGdTokenPop(pop, reduced);
   return (
     <View
@@ -93,9 +94,11 @@ export const GdAvatarToken = ({
           opacity: l.showInitials ? 1 : 0,
         }}
       >
-        <Text {...gdTextProps(gdTextStyle('tokenInitials', 'phone'), c.ink)}>
-          {gdInitials(name)}
-        </Text>
+        {initials === null ? (
+          <GdIcon name="user" color={c.ink} />
+        ) : (
+          <Text {...gdTextProps(gdTextStyle('tokenInitials', 'phone'), c.ink)}>{initials}</Text>
+        )}
       </View>
       <View
         className={`gd-icon-in${rm}`}
