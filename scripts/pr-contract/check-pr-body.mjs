@@ -13,7 +13,7 @@ const TEST_NAMES = /\.(test|spec)\.tsx?$/;
 const NOT_READ_BY_HAND =
   /^(pnpm-lock\.yaml|packages\/contracts\/openapi\/.*\.json|packages\/db\/migrations\/meta\/.*|docs\/.*\.html)$/;
 const RENDERED_PICTURE =
-  /!\[.*?\]\(https:\/\/[^)\s]+|<img\b[^>]*\bsrc=["']https:\/\/|https:\/\/github\.com\/user-attachments\/assets\//i;
+  /!\[(?:[^[\]]|\[[^\]]*\])*\]\(https:\/\/[^)\s]+|<img\b[^>]*\bsrc=["']https:\/\/|https:\/\/github\.com\/user-attachments\/assets\//i;
 
 const section = (text, heading) => {
   const lines = text.split(/\r?\n/);
@@ -28,6 +28,7 @@ const section = (text, heading) => {
 const aboveTheFold = (text) => {
   let depth = 0;
   return text
+    .replace(/`[^`\n]*`/g, (code) => code.replace(/[<>]/g, ''))
     .split(/(<\/?details\b[^>]*>)/i)
     .filter((piece) => {
       if (/^<details\b/i.test(piece)) depth += 1;
@@ -77,9 +78,9 @@ export const largeChangeWarning = (files) => {
 
 const descriptionProblems = (text, files) => {
   const visible = aboveTheFold(text);
-  const problems = REQUIRED_PARTS.filter((part) => countWords(section(visible, part)) === 0).map(
-    (part) => `Fill in "## ${part}", above the fold.`,
-  );
+  const problems = REQUIRED_PARTS.filter(
+    (part) => !/[\p{L}\p{N}]/u.test(section(visible, part).replace(/<[^>]+>/g, '')),
+  ).map((part) => `Fill in "## ${part}", above the fold.`);
 
   const pictures = section(visible, 'Pictures');
   if (

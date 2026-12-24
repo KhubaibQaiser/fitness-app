@@ -172,6 +172,25 @@ test('the parts a person decides from cannot sit inside the fold', () => {
   assert.equal(checkPrBody(folded).length, 3);
 });
 
+test('tags written as code are words, and a link alone is an answer', () => {
+  for (const words of [
+    'The `<details>` fold.',
+    '`<GdSheet>`',
+    'https://github.com/o/r/pull/1/files',
+  ]) {
+    const body = filled.replace('The hand-over in `use-menu.ts`.', words);
+    assert.deepEqual(checkPrBody(body), []);
+  }
+});
+
+test('a link beside a relative picture does not make it render', () => {
+  const words = '![Phone](docs/pr/a.png) from [the run](https://example.com)';
+  assert.match(
+    checkPrBody(write(filled, 'Pictures', words), { files: SCREEN })[0],
+    /"## Pictures"/,
+  );
+});
+
 test('the fold is not counted when it is open, nested or never closed', () => {
   const log = `<details>\n<summary>Log</summary>\n\n${'word '.repeat(300)}\n\n</details>`;
   const nested = write(filled, 'Tests', `${log}\n\n${'word '.repeat(300)}`);
