@@ -1,6 +1,6 @@
 # ADR-0032: Nightly encrypted database copy on R2
 
-- **Status**: Proposed
+- **Status**: Accepted (owner, 2026-12-24)
 - **Date**: 2026-12-24
 - **Relates to**: [ADR-0016](0016-vercel-api-hosting-and-cron-worker.md), [ADR-0029](0029-security-and-tenancy-hardening.md) (row-level security, scale path). Runbook: [restore-from-backup](../runbooks/restore-from-backup.md). Issue 695.
 
@@ -22,7 +22,7 @@ Neon Free can go back 6 hours at most. The runbook promised a nightly dump that 
 
 ## Consequences
 
-- After a swap, no infra apply until the damaged database is deleted from `main` and a plan destroys and replaces nothing. The OpenTofu provider takes the oldest database on the branch for the project's own, and another name there means a new project.
+- After a swap, no infra apply until the damaged database is deleted from `main` and a plan destroys and replaces nothing. The OpenTofu provider takes the oldest database on the branch for the project's own, and another name there means a new project. `prevent_destroy` makes OpenTofu refuse that plan, which also blocks every other infra change until the damaged database is gone.
 - Up to a day of work can be lost. Copies survive the loss of the Neon account.
 - Encryption protects the stored copies, not the login that makes them. That login can read the whole live database, so whoever obtained it could too. It cannot write, only jobs on `main` can use it, and a password reset in Neon ends it.
 - If the private key is lost, every copy is useless.

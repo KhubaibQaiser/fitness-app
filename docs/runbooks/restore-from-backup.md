@@ -9,7 +9,7 @@ Two ways back. Pick by how old the damage is.
 
 Changes made after the chosen moment are lost, and records deleted after it come back.
 
-**Two rules, or OpenTofu deletes the whole Neon project:**
+**Two rules. Break one, and OpenTofu plans to replace the whole Neon project.** `prevent_destroy` makes it refuse that plan, but then no other infra change goes through either, until this is put right:
 
 - Never edit the `branch` block of `neon_project.pilot` in `infra/paas/neon.tf`.
 - No infra apply while a database named `gymos_damaged…` or `gymos_restored…` exists on `main`, whatever its ending. OpenTofu takes the oldest database for the project's own. Leave `PAAS_IAC_AUTO_APPLY` unset. How to delete them and run a plan: last step of "Open the app again".
@@ -38,7 +38,7 @@ This puts the whole `main` branch back in place, with every database on it. The 
 
 You need the private key file, and on macOS `brew install age postgresql@17`. The tools must not be older: these keys need age 1.3 or later, and an older `pg_restore` may not read a version 17 copy.
 
-A **drill** follows the same steps on a separate Neon branch: create a branch of `main` named `restore-drill` and use its host everywhere. Don't pause the API project for a drill. **Check `echo $PGHOST` before each step: the drill must not run on `main`.**
+A **drill** follows the same steps on a separate Neon branch: create a branch of `main` named `restore-drill` and use its host everywhere. The Neon Console [deletes a new branch after 1 day by default](https://neon.com/docs/manage/branches): turn that off when you create it, or finish within a day. Don't pause the API project for a drill. **Check `echo $PGHOST` before each step: the drill must not run on `main`.**
 
 ### 1. Connect
 
