@@ -55,6 +55,16 @@ describe('the shared screen scroller: square at all times', () => {
     );
   });
 
+  it('stops a focused control above the dock, and at the edge from 1024 (WCAG 2.4.11, C43)', () => {
+    const css = gdScreenScrollWebCss();
+    expect(css).toContain(
+      '[data-gd-scroll=dock]{scroll-padding-bottom:calc(env(safe-area-inset-bottom,0px) + 84px);}',
+    );
+    expect(css).toMatch(
+      /@media \(min-width:1024px\)\{[^@]*\[data-gd-scroll=dock\]\{scroll-padding-bottom:0;\}/,
+    );
+  });
+
   it('takes no style and forwards only the props it names, so nothing can round it', () => {
     const source = readFileSync(new URL('./gd-screen-scroll.tsx', import.meta.url), 'utf8');
     expect(source).not.toMatch(/\|\s*'style'/);

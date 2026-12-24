@@ -8,8 +8,6 @@ import { InboxSeat } from './inbox-seat';
 import { useInboxRow } from './use-inbox-row';
 import { inboxRowDomId, type InboxScreenModel } from './use-inbox-screen';
 
-// Web: a row scrolled into view by focus stays clear of the plate and the dock (design.md 4).
-const SCROLL_MARGIN = { scrollMarginTop: 64, scrollMarginBottom: 104 } as unknown as ViewStyle;
 // The row fades out at the tray's edge while pulled (shared 9.28).
 const PULLED = {
   maskImage: 'linear-gradient(90deg, transparent, #000 20px)',
@@ -67,7 +65,6 @@ export const InboxRow = ({
           accessibilityRole="button"
           accessibilityLabel={n.label}
           onPress={() => m.onOpen(n)}
-          style={SCROLL_MARGIN}
           {...pressableProps}
         >
           <View
