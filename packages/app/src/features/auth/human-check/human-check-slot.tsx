@@ -13,6 +13,7 @@ export const HumanCheckSlot = ({ check }: { check: HumanCheckController }) => (
         ? { position: 'absolute', start: 0, end: 0, height: 0, overflow: 'hidden' }
         : {
             ...spec[check.shown],
+            marginVertical: spec.marginY,
             alignSelf: 'center',
             borderRadius: spec.radius,
             overflow: 'hidden',

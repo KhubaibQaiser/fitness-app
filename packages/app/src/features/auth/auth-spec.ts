@@ -16,6 +16,7 @@ export const AUTH = {
   humanCheck: {
     label: "Check that you're a person",
     radius: 16,
+    marginY: 8,
     flexible: { width: '100%', height: 65 },
     compact: { width: 150, height: 140 },
   },
