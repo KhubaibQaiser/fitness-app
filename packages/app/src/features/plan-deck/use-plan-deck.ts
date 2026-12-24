@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ApiError,
   uuid,
@@ -38,6 +38,7 @@ import {
 } from './plan-deck-view';
 import { usePlanDeckDraft } from './use-plan-deck-draft';
 import { usePlanDeckEdit } from './use-plan-deck-edit';
+import { usePlanDeckNotPublished } from './use-plan-deck-not-published';
 import { usePlanDeckOptions } from './use-plan-deck-options';
 import { usePlanDeckPublish } from './use-plan-deck-publish';
 import { usePlanDeckStamp } from './use-plan-deck-stamp';
@@ -70,7 +71,10 @@ export const usePlanDeck = (clientId: string) => {
   const router = useAppRouter();
   const reduced = useReducedMotion();
   const detail = useClientDetail(clientId);
-  const planId = pickPreferredPlanId(detail.data?.plans ?? []);
+  const [sent, setSent] = useState<string | null>(null);
+  const plans = detail.data?.plans ?? [];
+  const planId =
+    plans.find((p) => p.id === sent && p.status === 'PUBLISHED')?.id ?? pickPreferredPlanId(plans);
   const plan = usePlan(planId);
   const drift = usePlanDrift(planId);
   // A draft's changes from the live version, marked in its rows (5.5; direction A, O401).
@@ -134,6 +138,7 @@ export const usePlanDeck = (clientId: string) => {
   const stale = stamp.page === null && next.kind === 'error' && state.kind === 'plan';
   const client = stamp.page?.detail ?? detail.data;
   const shownNow = state.kind === 'plan' ? state : null;
+  const outdated = shownNow !== null && shownNow.plan !== plan.data;
   useEffect(() => {
     if (shownNow !== null) setHeld(shownNow);
   }, [shownNow?.plan, shownNow?.drift, shownNow?.diff]);
@@ -155,16 +160,20 @@ export const usePlanDeck = (clientId: string) => {
   // Once the new draft has been read again, the finished request is let go, so a later background refetch never
   // brings the generating look back.
   useEffect(() => {
-    if (!generate.isSuccess || holding) return;
+    const arrived = generate.isSuccess || (generate.error !== null && state.kind === 'plan');
+    if (!arrived || holding) return;
     generate.reset();
     // That request is done: the next generate is a new one.
     attempt.current = null;
+    override.current = undefined;
+    setName('');
+    setReason('');
     if (planId === null)
       // The server answered with a draft that the client's plans do not list: the screen falls back to "No plan"
       // with Generate, and the mismatch is logged rather than held forever.
       console.error('[plan.generate] answered, but the client lists no plan', { clientId });
     else setSay('The draft is ready to review.');
-  }, [generate, holding, planId, clientId]);
+  }, [generate, holding, state.kind, planId, clientId]);
 
   // No failure goes unseen (owner's error rule): a failed read, and a generate failure that is not the server's
   // answer, are logged with what they were for. No names or other personal data.
@@ -283,6 +292,12 @@ export const usePlanDeck = (clientId: string) => {
     reload: retry,
   });
 
+  const notPublished = usePlanDeckNotPublished({
+    shownId: shownPlan?.id ?? null,
+    plans: detail.data?.plans ?? NO_PLANS,
+    say: setSay,
+  });
+
   const chosenOf = (meal: PlanDeckMeal): string => {
     const c = chosen[meal.key]?.key;
     // A for every meal on arrival (O416, open point 45); a key the plan no longer holds falls back to A too.
@@ -313,6 +328,7 @@ export const usePlanDeck = (clientId: string) => {
     checking: drift.isFetching,
     say: setSay,
     stale: fresh !== null && making?.planId !== planId,
+    outdated,
     reload: retry,
     reopen: (key) => {
       if (!overlayOpen()) openSheet(key);
@@ -324,6 +340,7 @@ export const usePlanDeck = (clientId: string) => {
     clientId,
     planId,
     meals: view?.meals ?? NO_MEALS,
+    outdated,
     page: scroller,
     covered: overlayOpen,
     say: setSay,
@@ -359,7 +376,10 @@ export const usePlanDeck = (clientId: string) => {
     say: setSay,
     notify: edit.notify,
     reload: retry,
+    sending: setSent,
+    refused: notPublished.refused,
     landed: () => {
+      notPublished.published();
       edit.clear();
       if (state.kind === 'plan' && client !== undefined) stamp.hold({ state, detail: client });
     },
@@ -369,6 +389,24 @@ export const usePlanDeck = (clientId: string) => {
   useEffect(() => {
     if (notice !== null) scroller.current?.scrollTo({ top: 0 });
   }, [notice]);
+
+  const leave = () => {
+    setSent(null);
+    setChosen({});
+    setSheetOpen(false);
+    setMoreOpen(false);
+    setPdfFailed(false);
+    stamp.drop();
+    edit.closed();
+    adding.hide();
+    publish.hide();
+    draft.discard.keep();
+  };
+  const leaveRef = useRef(leave);
+  useEffect(() => {
+    leaveRef.current = leave;
+  });
+  useLayoutEffect(() => () => leaveRef.current(), []);
 
   const wasStale = useRef(false);
   useEffect(() => {
@@ -391,7 +429,17 @@ export const usePlanDeck = (clientId: string) => {
       draft.discard.open ||
       adding.choice.open ||
       adding.remove.open,
-    view,
+    view:
+      view === null || notPublished.line === null
+        ? view
+        : {
+            ...view,
+            line: {
+              warn: view.line?.warn ?? false,
+              text:
+                view.line === null ? notPublished.line : `${view.line.text} ${notPublished.line}`,
+            },
+          },
     name: detail.data?.client.name ?? null,
     // Hidden while loading and on error (5.2).
     safety:
@@ -435,7 +483,7 @@ export const usePlanDeck = (clientId: string) => {
         openSheet(key);
       },
       remove: () => {
-        if (sheet !== null) adding.remove.show(sheet);
+        if (sheet !== null && !edit.waits) adding.remove.show(sheet);
       },
       close: () => {
         setSheetOpen(false);

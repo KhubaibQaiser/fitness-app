@@ -10,5 +10,4 @@ export type ToastItemProps = {
   onGone: () => void;
 };
 
-export const toastRole = (item: ToastT): 'alert' | 'status' =>
-  item.type === 'error' ? 'alert' : 'status';
+export const isFailedToast = (item: ToastT): boolean => item.type === 'error';

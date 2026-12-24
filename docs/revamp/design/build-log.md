@@ -1202,6 +1202,24 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 5. **Brought up to main on 2026-12-18.** The page moved from `(coach)/(panel)` to `(coach)/(viewport)` (shell v2, O362), with the client gate in the page as the check-in has it (O365); the screen no longer reads the theme mode (ADR-0028 Decision 5.3: dark comes from `html.t_dark`); navigation goes through `useAppRouter`, so it carries its transition type (PR 508).
 6. **Rows to direction A (O401, 2026-12-18).** Each option is a card with one food per line and the amount in its own column; from 1024 the meals stack in one column and a meal's options sit side by side; the option sheet's food names wrap. A draft with a live version marks its changes on the food from `GET /v1/meal-plans/{id}/diff` and is not shown until that read answers. `rows-v1/` is in the PR; `design.md` 3.2, 5.4, 5.5 and 5.8 follow it.
 
+### 2026-12-23, Plan (S06): foods that break a dietary rule (web)
+
+1. **A food that breaks one of the client's rules** (O501) stays in the food search, dimmed, and can't be picked, like an allergen. It says "Not marked halal", "Not marked vegetarian", "Not marked vegan", "Has beef", "Has pork" or "Has alcohol" (O529). When a food also holds an allergen, the allergen is named.
+2. **If the server still refuses one**, the row says "Not saved: this food breaks one of the client's food rules." with no "Try again".
+3. **Not built, because nothing is drawn:** a draft that already holds such a food. The server refuses to publish it, and the plan's checks don't say which food it is.
+
+### 2026-12-23, Plan (S06): older drafts close on publish (web)
+
+1. The review sheet's first line ends with "Draft version 29 will be closed." (O508). It names only drafts with a lower version than the one being published, from the plan list the page already has. It goes live after the server closes them.
+2. **After a publish the page stays on that plan**, also when a newer draft is still open. The newer draft shows the next time the page opens.
+
+### 2026-12-23, Plan (S06): a new plan after a discarded draft (web)
+
+1. The plan name and the safety reason were built in part 2 and match v5. Once a draft is made, both fields are emptied: a coach who discards that draft and generates again is asked for the reason again, and the audit log never gets a reason given for another plan.
+2. **A field's placeholder is `placeholder`** (O256), not `ink-2`: the plan name, the safety reason and the food search.
+3. **The override screen names the cause** the server returns (O509): a client under 16, a client who is pregnant, or a client with a medical restriction. Several are joined in the order age, medical restriction, pregnancy.
+4. **A lost answer whose draft still arrives** is let go like a normal one: the name, the reason and the request are cleared and the page says the draft is ready, so nothing old comes back after a discard.
+
 ### 2026-12-23, Plan (S06) part 4: household amounts (web)
 
 1. **Every amount reads in the food's own unit** (O490): "1½ cups", "½ tbsp", "3 servings". Quarters are drawn as ¼, ½ and ¾, as in the file. An amount between quarters, such as one typed in grams, shows its two decimals: "2.53 cups".
@@ -1255,6 +1273,13 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 5. **"Fit the amounts" is not drawn.** It needs an API that does not exist yet.
 6. **A sheet with a dialog over it.** `useGdSheetFocus` read Escape and Tab for both, so Escape closed the two at once. A sheet that another one has made inert now leaves the keys alone. A sheet on its way out is `aria-hidden`, so the page behind it counts as open again and can take focus.
 7. **Shared kit, additive.** `GdSegmented` items take `mark` and `waits`; `GdSheet` takes `titleMark` (web), a chip beside the title.
+
+### 2026-12-23, Plan (S06): a draft with a food that breaks a food rule (web)
+
+1. **It follows the allergen's pattern**: a row mark "food rule", a line under the option, a line under the food in its sheet, "Replace" instead of "Swap", and no Publish in the review sheet. The look and the words are approved (O529). What a food breaks is said by `packages/app/src/lib/food-rule-words.ts`; the lines around it are in `plan-deck-rules.ts`.
+2. **The review sheet names each food**, one sentence for each rule, a food in two options once, and "and 2 more" from five foods, as the dietary form does.
+3. **An option with both** an allergen and a broken rule shows the allergen first. The review sheet says both.
+4. **A refused food is read again**: after a refusal the food search, the checks and the client refresh, so the food then shows why it can't be picked.
 
 ### 2026-12-23, Plan (S06) review and publish: fixes from the stack review on PR 646 (web)
 

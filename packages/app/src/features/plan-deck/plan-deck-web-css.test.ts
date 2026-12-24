@@ -11,6 +11,16 @@ vi.mock('@gymos/ui', () => ({
 const { planDeckWebCss } = await import('./plan-deck-web-css');
 
 describe('the Plan web CSS', () => {
+  it('a field’s placeholder is fainter than its label (O256)', () => {
+    expect(planDeckWebCss()).toMatch(/\.ta::placeholder\{color:var\(--gd-placeholder\);\}/);
+  });
+  it('Add a food and New meal look like Add option while they wait; the building words stay readable', () => {
+    const css = planDeckWebCss();
+    expect(css).toContain('.gd-pl .add5[aria-disabled=true]{opacity:.45;cursor:default;}');
+    expect(css).toContain(
+      '.gd-pl .sh-links .lnk[aria-disabled=true]:not([aria-busy=true]){opacity:.45;}',
+    );
+  });
   it('the main button fades while a sheet covers it, as on the client page (Review K, 631-2)', () => {
     const css = planDeckWebCss();
     expect(css).toContain('.gd-pl .pl-a{transition:opacity var(--t-move),visibility 0s;}');
@@ -60,6 +70,11 @@ describe('the Plan web CSS', () => {
     expect(css).toContain('.gd-pl.rm .op.in-r,.gd-pl.rm .op.in-l{animation:none;}');
     const mq = css.slice(css.indexOf('@media (prefers-reduced-motion:reduce)'));
     expect(mq.slice(0, mq.indexOf('}}') + 2)).toContain('.gd-pl .op.in-r,.gd-pl .op.in-l');
+  });
+  it('the root clips and never scrolls, so focus in a sheet on its way in cannot move the page', () => {
+    expect(planDeckWebCss()).toMatch(
+      /^\.gd-pl\.gd-pl\{[^}]*position:absolute;inset:0;overflow:clip;/,
+    );
   });
   it('the option sheet lets a food name wrap instead of cutting it (O401)', () => {
     const css = planDeckWebCss();

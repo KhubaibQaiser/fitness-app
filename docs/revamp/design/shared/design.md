@@ -1594,20 +1594,20 @@ The app's one toast, on web, iPhone and Android (ADR-0030). Source: `prototype-t
 - **Surface:** top glass `g3` (section 4), radius 24, `min-height: 48px`, padding `10px 20px 10px 16px`, 20 on the start side when there is no icon, gap 8.
 - **Width:** as wide as its words, up to `min(400px, 100% - 32px)`. One sentence is 500 15/20 `ink`, wraps to two lines, then ends in an ellipsis. A message in two parts: the first line 650 15/20 `ink`, the second 400 13/18 `ink-2`, at most three lines, then an ellipsis, the icon at the top.
 
-| Kind    | Icon                                                               | Ring                       | Role     |
+| Kind    | Icon                                                               | Ring                       | Said     |
 | ------- | ------------------------------------------------------------------ | -------------------------- | -------- |
-| Plain   | none                                                               | the glass's 1 px `edge`    | `status` |
-| Saved   | `check`, 18 px, stroke 2.4, `ink`                                  | the glass's 1 px `edge`    | `status` |
-| Warning | `caution`, 18 px, stroke 2.4, `base`, on a round 28 px `over` disc | `inset 0 0 0 1.5px` `over` | `status` |
-| Failed  | `alert`, 18 px, stroke 2.4, `base`, on a round 28 px `flag` disc   | `inset 0 0 0 1.5px` `flag` | `alert`  |
+| Plain   | none                                                               | the glass's 1 px `edge`    | politely |
+| Saved   | `check`, 18 px, stroke 2.4, `ink`                                  | the glass's 1 px `edge`    | politely |
+| Warning | `caution`, 18 px, stroke 2.4, `base`, on a round 28 px `over` disc | `inset 0 0 0 1.5px` `over` | politely |
+| Failed  | `alert`, 18 px, stroke 2.4, `base`, on a round 28 px `flag` disc   | `inset 0 0 0 1.5px` `flag` | at once  |
 
 - **Which kind (O610):** failed only when something surely didn't work ("wasn't saved", "wasn't created"). "Your session ended. Sign in again." (8 s) and a result nobody knows yet ("may be saved", "may already be added") are warnings.
 - **Two parts (O610):** a sentence too long for two lines on a phone is split, in the same words: what happened first, the next step second.
 - The disc's margins are `0 2px 0 -6px`, and 5 on top beside two parts (the check: 1 on top). The words stay `ink` in every kind.
 - **Button:** underlined words (1 px, 4 below), 650 14/20 `ink`, a 44 px target, padding `0 10px`, margins `-8px -10px -8px 4px`, centred in the height.
 - **Place:** 16 from the right; 100 above the safe area on the phone, 16 from the bottom on desktop. At most two, 8 apart, the newest at the bottom. A third waits until one is gone.
-- **Time:** 4 s, 6 s with a button. A mouse on it, keyboard focus in it, a press on its button, a drag or a hidden tab holds it, and it goes on with the time that was left. Escape closes the focused one. When a toast with keyboard focus leaves, focus goes to the other toast, else back to where it came from.
-- **Read aloud:** each toast is its own live region by its role; the stack round it is not one.
+- **Time:** 4 s, 6 s with a button. A mouse on it, keyboard focus in it, a press on its button, a drag or a hidden tab holds it, and it goes on with the time that was left. Escape closes the focused one and nothing under it. When a toast with keyboard focus leaves, focus goes to the other toast, else back to where it came from.
+- **Read aloud:** one hidden polite region is always there, empty until a saved, plain or warning toast shows; it gets that toast's words, and the toast itself has no role. A failed toast has `role="alert"` and is not in the region. So nothing is read twice.
 - **In:** from 16 px lower on the layout spring (492 ms), opacity over 240 ms. **Out:** the same way in 180 ms `cubic-bezier(.5,0,.9,.4)`. The other toast moves by the height plus 8 on the layout spring.
 - **The icon:** the check draws over 240 ms `out` after 120 ms. The disc grows from `scale(.4)` and opacity 0 on the control spring (390 ms) after 80 ms.
 - **Held:** `scale(1.02)` over 420 ms on the control spring's curve.
@@ -1616,7 +1616,7 @@ The app's one toast, on web, iPhone and Android (ADR-0030). Source: `prototype-t
 - **Vibration (web):** a failed toast vibrates once as it takes its place, `navigator.vibrate([12, 60, 12])`, where the browser has the call and the pointer is coarse. A switch in Account (5.14), on at first. It works in Chrome on Android. Safari, so every iPhone browser, and Firefox have no such call, and a phone on silent or Do Not Disturb may not vibrate.
 - **Sound (web):** off until the coach turns on Sounds in Account (5.14). Then every toast has a tone, plain ones too (O612). A sine tone of 0.12 s as a toast takes its place: 196 Hz for failed, 330 Hz for a warning, 660 Hz for saved and plain; its level goes from .0001 to .05 in 12 ms and back by 110 ms. Browsers let a page make sound only after a press, so a toast that comes before the first click or key after a load is silent, and its tone is not played later. Toasts that arrive together play one tone, the most serious kind's. Turning Sounds off stops the audio engine.
 - **React Native:** no vibration and no tone from a toast; the app's own haptics are unchanged (10.7).
-- **React Native:** the same card, disc and check. The way in and out, the stack's move and the swipe (down, not sideways) are `@tamagui/toast`'s own, and there is no lift while held. The time is the app's own: a finger on the toast holds it, and a drag that springs back starts it again.
+- **React Native:** the same card, disc and check. The way in and out, the stack's move and the swipe (down, not sideways) are `@tamagui/toast`'s own, and there is no lift while held. The time is the app's own: a finger on the toast holds it, and so does the app in the background; it goes on with the time that was left. A drag (over 10 px) that springs back starts it again.
 
 ### 9.60 The search window
 
@@ -1630,7 +1630,7 @@ The window `⌘K` (`Ctrl K`), `/` and the search field open, from 744 px (ruling
 - **The lens:** one, under the chosen row and as large as it: radius 16, the lens fill (section 4), `inset 0 1px 0` `edge-lo` and a 1 px `edge` ring. It glides on the control spring (390 ms) when the arrows or the pointer choose another row, and the list scrolls to keep that row in view. When the rows change it is on the first one at once.
 - **Waiting:** three rows of a 28 px disc and a 160 by 12 bar, breathing (9.8). Their place is held at once and they show after 150 ms, over 240 ms.
 - **No match or a failure:** 400 15/22 `ink`, padding 12. "Try again" is 650 14/20, underlined, a 44 px target.
-- **Keys and reading:** Escape closes from anywhere in the window. Keys pressed while a word is still being composed (Urdu, Arabic or Chinese input, for example) belong to that word. "Try again" puts focus back in the field. "No clients match" is also said by a live region outside the list.
+- **Keys and reading:** Escape closes from anywhere in the window. On a toast over it, Escape closes the toast only. Keys pressed while a word is still being composed (Urdu, Arabic or Chinese input, for example) belong to that word. "Try again" puts focus back in the field. "No clients match" is also said by a live region outside the list.
 - **In:** from `translateY(-8px) scale(.98)` over 440 ms on the card curve, opacity over 240 ms. **Out:** the same way in 180 ms `cubic-bezier(.5,0,.9,.4)`; it takes no key or pointer while it leaves. The scrim fades over 240 ms both ways.
 - **Reduced motion:** opacity fades of 120 ms; the lens is on the next row at once.
 
@@ -2054,5 +2054,5 @@ Values the prototype does not give. Each needs the owner's word or a designer's 
 53. The Goal part's Maintain sentence: "Maintain keeps calories at TDEE. Move the slider to set your own." is the Tools file's; the shipped pace control has no Maintain sentence (`lib/pace-control.ts`). Keep it (a new sentence) or show the shipped helper.
 54. Four icon names with new shapes on the check-in: `warn` (a triangle, where section 8's is auth's circle), `flag`, `scale` and `note` (a three-line note, where Today's is a speech bubble); the paths are in the check-in doc, open point 17. Which shape each name keeps, or whether the new shapes take new names, as open points 36 and 50.
 55. The action bar on a real phone (9.44): the `--kb` keyboard rule was only simulated, and the bar's place was checked only in Chromium; Safari and an embedded web view are the build's check (check-in doc 4.2).
-56. The sheet's width on desktop: the Plan file draws it 400 wide with padding 32 (Plan doc 5.8); 9.6 gives 372 (300 from 1024 to 1279).
+56. The sheet's width on desktop: ruled (O581), 372 (300 from 1024 to 1279), section 9.6. The Plan file draws 400.
 57. Two arrivals: the Plan file's blocks rise 14 px over 440 ms on the `out` curve, 45 ms apart (10.16); the client page's rise 12 px on the layout spring (10.11).

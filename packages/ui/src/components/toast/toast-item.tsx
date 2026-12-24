@@ -3,7 +3,7 @@
 import { View } from 'tamagui';
 import { ToastCard } from '../toast-card';
 import { TOAST_LOOK } from '../toast-layout';
-import { toastRole, type ToastItemProps } from './toast-item-props';
+import { isFailedToast, type ToastItemProps } from './toast-item-props';
 import { useToastItem } from './use-toast-item';
 
 export const ToastItem = ({ item, surface, onArrive, onGone }: ToastItemProps) => {
@@ -12,7 +12,7 @@ export const ToastItem = ({ item, surface, onArrive, onGone }: ToastItemProps) =
     <View
       ref={frameRef}
       testID="gymos-toast"
-      role={toastRole(item)}
+      {...(isFailedToast(item) ? { role: 'alert' } : {})}
       maxWidth="100%"
       pointerEvents="auto"
     >

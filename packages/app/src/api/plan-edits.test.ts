@@ -1,7 +1,7 @@
 import { onlineManager, QueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { configureApiClient } from '@gymos/contracts';
-import { discardPlanOptions, editPlanOptions, qk } from './index';
+import { discardPlanOptions, editPlanOptions, qk, regenerateMealOptions } from './index';
 
 afterEach(() => {
   onlineManager.setOnline(true);
@@ -28,6 +28,56 @@ describe('plan edits with no connection fail at once, so the screen can say so',
     const { lost, client } = offline();
     const mutation = client.getMutationCache().build(client, discardPlanOptions(client, 'c1'));
     await expect(mutation.execute('p1')).rejects.toBe(lost);
+  });
+});
+
+describe('a refused food', () => {
+  const after = async (code: string) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({ code }, { status: 422 })));
+    configureApiClient({ baseUrl: '', getAccessToken: () => null });
+    const client = new QueryClient();
+    const keys = [qk.foods('egg', 'c1'), qk.planDrift('p1'), qk.clientDetail('c1')];
+    for (const key of keys) client.setQueryData(key, {});
+    await expect(
+      client
+        .getMutationCache()
+        .build(client, editPlanOptions(client, 'c1'))
+        .execute({ planId: 'p1', ops: [{ op: 'remove', itemId: 'i1' }] }),
+    ).rejects.toMatchObject({ code });
+    return keys.map((key) => client.getQueryState(key)?.isInvalidated);
+  };
+  it.each(['FOOD_RULE_CONFLICT', 'ALLERGEN_CONFLICT', 'FOOD_RULES_CHANGED'])(
+    '%s: the search, the checks and the client are read again, so the food shows its reason',
+    async (code) => {
+      expect(await after(code)).toEqual([true, true, true]);
+    },
+  );
+  it('another refusal reads nothing again', async () => {
+    expect(await after('OPTION_GAP')).toEqual([false, false, false]);
+  });
+});
+
+describe('a new meal the server refused', () => {
+  it('reads the plans and the client again when the food rules changed meanwhile', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          Response.json({ code: 'FOOD_RULES_CHANGED', title: 'x', status: 409 }, { status: 409 }),
+        ),
+    );
+    configureApiClient({ baseUrl: '', getAccessToken: () => null });
+    const client = new QueryClient();
+    const keys = [qk.plan('p1'), qk.clientDetail('c1')];
+    for (const key of keys) client.setQueryData(key, {});
+    await expect(
+      client
+        .getMutationCache()
+        .build(client, regenerateMealOptions(client, 'c1'))
+        .execute({ planId: 'p1', day: 1, mealIndex: 0 }),
+    ).rejects.toMatchObject({ code: 'FOOD_RULES_CHANGED' });
+    expect(keys.map((key) => client.getQueryState(key)?.isInvalidated)).toEqual([true, true]);
   });
 });
 

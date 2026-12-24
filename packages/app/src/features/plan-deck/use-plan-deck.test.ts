@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { ApiError } from '@gymos/contracts';
 import type { ClientDetail, PlanDrift, PlanWithItems } from '@gymos/contracts';
-import { commit, render, resetRuntime } from '../../glass-deck/fake-react-test-runtime';
+import { commit, render, resetRuntime, unmount } from '../../glass-deck/fake-react-test-runtime';
 
 type Q<T> = {
   data: T | undefined;
@@ -46,6 +46,8 @@ type Mocks = {
   listen: ReturnType<typeof vi.fn>;
   push: ReturnType<typeof vi.fn>;
   diffFor: Mock<(id: string | null) => void>;
+  planFor: Mock<(id: string | null) => void>;
+  publish: ReturnType<typeof vi.fn>;
   prefetch: Mock<(href: string | null) => void>;
 };
 const m = vi.hoisted((): Mocks => ({
@@ -60,6 +62,8 @@ const m = vi.hoisted((): Mocks => ({
   listen: vi.fn(),
   push: vi.fn(),
   diffFor: vi.fn(),
+  planFor: vi.fn(),
+  publish: vi.fn(),
   prefetch: vi.fn(),
 }));
 
@@ -71,7 +75,10 @@ vi.mock('@gymos/ui', () => ({ useReducedMotion: () => false }));
 vi.mock('../../api', async () => ({
   pickPreferredPlanId: (await import('../../api/preferred-plan')).pickPreferredPlanId,
   useClientDetail: () => m.detail,
-  usePlan: () => m.plan,
+  usePlan: (id: string | null) => {
+    m.planFor(id);
+    return m.plan;
+  },
   usePlanDrift: () => m.drift,
   usePlanDiff: (id: string | null) => {
     m.diffFor(id);
@@ -86,7 +93,7 @@ vi.mock('../../api', async () => ({
   useGeneratePlan: () => m.generate,
   useDownloadDietPlanPdf: () => m.pdf,
   useEditPlan: () => m.patch,
-  usePublishPlan: () => ({ isPending: false, mutate: vi.fn() }),
+  usePublishPlan: () => ({ isPending: false, mutate: m.publish }),
   usePlanSaving: () => false,
   useRegenerateMeal: () => ({ mutateAsync: vi.fn() }),
   useDiscardPlan: () => m.discard,
@@ -357,6 +364,116 @@ describe('usePlanDeck: the option tabs (17.6)', () => {
   });
 });
 
+describe('usePlanDeck: an option acted on is the one on screen', () => {
+  const option = (day: number, id: string) =>
+    ({ ...filled.items[0], id, day, foodId: `f-${id}` }) as PlanWithItems['items'][number];
+  const drift3 = driftOf(
+    [1, 2, 3].map((n) => ({ ...freshDrift.options[0], option: n })) as PlanDrift['options'],
+  );
+  const firstGone = planOf([option(1, 'b'), option(2, 'c')]);
+  const opened = (key: string) => {
+    m.plan = q(planOf([option(1, 'a'), option(2, 'b'), option(3, 'c')]));
+    m.drift = q(drift3);
+    hook();
+    commit();
+    hook().sheet.show(key);
+  };
+  const press = () => {
+    hook().edit.startAdd();
+    hook().edit.newMeal();
+    hook().sheet.remove();
+    return hook();
+  };
+  it('waits while the page still draws the plan from before', () => {
+    opened('0.2');
+    m.plan = q(firstGone);
+    m.drift = q(drift3, { isFetching: true });
+    const h = press();
+    expect(h.sheet.shown?.rows[0]?.id).toBe('b');
+    expect(h.edit).toMatchObject({ waits: true, pick: null, renew: null });
+    expect(h.adding.remove.open).toBe(false);
+    const meal = h.view?.meals[0];
+    if (meal === undefined) throw new Error('no meal');
+    expect(h.adding.workOf(meal).held).toBe(true);
+    h.adding.show(meal.key);
+    expect(hook().adding.choice.open).toBe(false);
+  });
+  it('a question or a search that was already open sends nothing', () => {
+    opened('0.2');
+    m.patch.mutateAsync.mockClear();
+    hook().sheet.remove();
+    hook().edit.startAdd();
+    m.plan = q(firstGone);
+    m.drift = q(drift3, { isFetching: true });
+    hook();
+    commit();
+    expect(hook().adding.remove.open).toBe(true);
+    void hook().adding.remove.act();
+    hook().edit.choose({ id: 'f9', name: 'egg', unit: filled.items[0]?.unit } as never);
+    expect(m.patch.mutateAsync).not.toHaveBeenCalled();
+    const moved = 'This plan was changed somewhere else, so it was loaded again.';
+    expect(hook().adding.remove).toMatchObject({ open: true, moved: true, error: moved });
+    expect(hook().edit.notice).toBe(moved);
+  });
+  it('works again once the new plan is drawn', () => {
+    opened('0.2');
+    m.plan = q(firstGone);
+    m.drift = q(drift3, { isFetching: true });
+    hook();
+    m.drift = q(drift3);
+    expect(hook().edit.waits).toBe(false);
+    hook().edit.startAdd();
+    expect(hook().sheet.shown?.rows[0]?.id).toBe('c');
+    expect(hook().edit.pick?.kind).toBe('add');
+  });
+  it('a range check that is late for the plan on screen holds nothing back', () => {
+    opened('0.2');
+    m.drift = q(drift3, { isFetching: true });
+    expect(hook().edit.waits).toBe(false);
+  });
+  it('an option being built by hand takes its next food meanwhile', () => {
+    m.plan = q(planOf([option(1, 'a')]));
+    m.drift = q(freshDrift);
+    hook();
+    commit();
+    hook().adding.show('0');
+    hook().adding.choice.self();
+    m.plan = q(planOf([option(1, 'a'), option(2, 'new')]));
+    m.drift = q(freshDrift, { isFetching: true });
+    m.patch.mutateAsync.mockReturnValue(new Promise(() => undefined));
+    expect(hook().sheet).toMatchObject({ fresh: true, open: true });
+    hook().edit.choose({ id: 'f9', name: 'egg', unit: filled.items[0]?.unit } as never);
+    expect(m.patch.mutateAsync).toHaveBeenCalledWith({
+      planId: 'p1',
+      ops: [expect.objectContaining({ op: 'add', day: 2 })],
+    });
+  });
+});
+
+describe('usePlanDeck: a new plan after a discarded draft', () => {
+  it('starts with no name and no reason, so the safety gate asks again', () => {
+    m.detail = q({ ...detail, plans: [] });
+    hook().planName.set('Ramadan plan');
+    m.generate.error = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'Safety gate');
+    hook().gate.set('Cleared by a physician letter');
+    hook().onOverride();
+    m.generate.error = null;
+    m.generate.isSuccess = true;
+    m.detail = q(detail);
+    m.plan = q(filled);
+    m.drift = q(freshDrift);
+    hook();
+    commit();
+    m.generate.isSuccess = false;
+    m.detail = q({ ...detail, plans: [] });
+    const again = hook();
+    expect(again.planName.value).toBe('');
+    expect(again.gate.value).toBe('');
+    again.onGenerate();
+    expect(Object.keys(m.generate.mutate.mock.lastCall?.[0] as object)).toEqual(['idempotencyKey']);
+  });
+});
+
 describe('usePlanDeck: a retried generate never makes a second draft (owner, PR 440)', () => {
   beforeEach(() => {
     m.detail = q({ ...detail, plans: [] });
@@ -397,6 +514,26 @@ describe('usePlanDeck: a retried generate never makes a second draft (owner, PR 
     m.detail = q({ ...detail, plans: [] });
     hook().onGenerate();
     expect(keyOf(1)).not.toBe(keyOf(0));
+  });
+  it('a lost answer whose draft arrived is let go too: name, reason, key and error (Review K, 648-1)', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    hook().planName.set('Ramadan plan');
+    hook().gate.set('Cleared by a physician letter');
+    hook().onOverride();
+    m.generate.error = new TypeError('Failed to fetch');
+    m.detail = q(detail);
+    m.plan = q(filled);
+    m.drift = q(freshDrift);
+    hook();
+    commit();
+    expect(m.generate.reset).toHaveBeenCalled();
+    expect(hook().say.text).toBe('The draft is ready to review.');
+    m.generate.error = null;
+    m.detail = q({ ...detail, plans: [] });
+    expect(hook()).toMatchObject({ planName: { value: '' }, gate: { value: '' } });
+    hook().onGenerate();
+    expect(keyOf(1)).not.toBe(keyOf(0));
+    expect(m.generate.mutate.mock.calls[1]?.[0]).not.toHaveProperty('reason');
   });
 });
 
@@ -665,5 +802,125 @@ describe('usePlanDeck: reading the plan again (Review K, 638-1 and 646-2)', () =
     expect(show()).toMatchObject({ state: { kind: 'plan' }, stale: true, publish: { open: true } });
     read(2);
     expect(show()).toMatchObject({ stale: false, publish: { open: true } });
+  });
+});
+
+describe('usePlanDeck: publishing the older of two drafts (O508)', () => {
+  const plans = (...rows: [string, string][]) => {
+    m.detail = q({
+      ...detail,
+      plans: rows.map(([id, status]) => ({
+        id,
+        status,
+        version: 1,
+        title: null,
+        createdAt: '2026-12-11T09:00:00+05:00',
+        publishedAt: '2026-12-11T09:00:00+05:00',
+      })),
+    });
+  };
+  const show = () => {
+    const model = hook();
+    commit();
+    return model;
+  };
+  const publishP1 = () => {
+    m.plan = q(filled);
+    m.drift = q(freshDrift);
+    plans(['p1', 'DRAFT']);
+    show().publish.show();
+    show().publish.tickOutside(true);
+    show().publish.tickReviewed(true);
+    show().publish.act();
+    expect(m.publish).toHaveBeenCalled();
+  };
+  it('the page stays on the plan just published, not on the newer draft', () => {
+    publishP1();
+    plans(['p2', 'DRAFT'], ['p1', 'PUBLISHED']);
+    show();
+    expect(m.planFor).toHaveBeenLastCalledWith('p1');
+  });
+  it('a plan that was not published, or needs a review, is no reason to stay', () => {
+    publishP1();
+    plans(['p2', 'DRAFT'], ['p1', 'DRAFT']);
+    show();
+    expect(m.planFor).toHaveBeenLastCalledWith('p2');
+    plans(['p3', 'NEEDS_REVIEW'], ['p1', 'SUPERSEDED']);
+    show();
+    expect(m.planFor).toHaveBeenLastCalledWith('p3');
+  });
+  it('after a refusal, the live plan the page moves to also says what happened to the draft (O580)', () => {
+    publishP1();
+    const { onError } = m.publish.mock.calls.at(-1)?.[1] as Callbacks;
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    onError(new ApiError(422, 'FOOD_RULE_CONFLICT', 'x'));
+    plans(['p2', 'NEEDS_REVIEW'], ['p1', 'DRAFT']);
+    m.plan = q({
+      ...filled,
+      plan: { ...filled.plan, id: 'p2', version: 2, status: 'NEEDS_REVIEW' },
+    });
+    m.drift = q({ ...freshDrift, planId: 'p2' });
+    show();
+    expect(show().view?.line).toEqual({
+      warn: true,
+      text: "The dietary profile changed. The plan is blocked until you review it. Version 1 wasn't published. It is still saved as a draft.",
+    });
+  });
+  it('coming back to the page shows the newer draft (662-B1): Next hides a page, it does not remove it', () => {
+    publishP1();
+    plans(['p2', 'DRAFT'], ['p1', 'PUBLISHED']);
+    show();
+    expect(m.planFor).toHaveBeenLastCalledWith('p1');
+    unmount();
+    show();
+    expect(m.planFor).toHaveBeenLastCalledWith('p2');
+  });
+});
+
+describe('usePlanDeck: what a hidden page keeps (662-B1)', () => {
+  const show = () => {
+    const model = hook();
+    commit();
+    return model;
+  };
+  beforeEach(() => {
+    m.detail = q(detail);
+    m.plan = q(filled);
+    m.drift = q(freshDrift);
+  });
+  it('comes back with the menu, the sheets and their ticks closed, and option A', () => {
+    show().more.show({ top: 0, end: 0 });
+    show().sheet.show('0.1');
+    show().publish.show();
+    show().publish.tickReviewed(true);
+    show().draft.discard.show();
+    expect(show()).toMatchObject({
+      more: { open: true },
+      sheet: { open: true },
+      publish: { open: true },
+      draft: { discard: { open: true } },
+    });
+    unmount();
+    expect(show()).toMatchObject({
+      more: { open: false },
+      sheet: { open: false },
+      publish: { open: false },
+      draft: { discard: { open: false } },
+      covered: false,
+    });
+  });
+  it('says an old line no more', () => {
+    show().edit.notify('The plan changed.');
+    expect(show().notice).toBe('The plan changed.');
+    unmount();
+    expect(show().notice).toBeNull();
+  });
+  it('keeps the name the coach is typing', () => {
+    show().planName.set('Cut');
+    show().draft.rename.show();
+    show().draft.rename.set('Lean');
+    unmount();
+    expect(show().planName.value).toBe('Cut');
+    expect(show().draft.rename).toMatchObject({ open: true, value: 'Lean' });
   });
 });
