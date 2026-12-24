@@ -3,6 +3,7 @@
 import { onlineManager, useQueryClient } from '@tanstack/react-query';
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -42,12 +43,15 @@ import { useCheckInDone } from '../check-in/use-check-in-done';
 import { useCheckInTarget } from '../check-in/use-check-in-target';
 import { hasSignedOutHere } from '../shell/session-presence';
 import { useAppRouter } from '../shell/use-app-router';
+import { useWebPathname } from '../shell/use-web-pathname';
+import { checkInAddressed } from './check-in-address';
 import { checkInAround, goalPaceFor, publishedPlan } from './check-in-context';
 import {
   checkInEditPayload,
   checkInEditValues,
   checkInPayload,
   checkInWaistCm,
+  EMPTY_CHECK_IN_VALUES,
   holdsCheckIn,
   type CheckInBody,
   type CheckInFieldId,
@@ -134,6 +138,27 @@ export const useCheckInScreen = ({
   const [applied, setApplied] = useState<ApplyResult | null>(null);
   const [applyPhase, setApplyPhase] = useState<'idle' | 'waiting' | 'success'>('idle');
   const [applyError, setApplyError] = useState<string | null>(null);
+  const [visit, setVisit] = useState(0);
+  const addressed = checkInAddressed(useWebPathname('useCheckInScreen'), clientId);
+  const begin = (id: string | null) => {
+    shownRef.current = id;
+    setSavedId(id);
+    form.reset(EMPTY_CHECK_IN_VALUES);
+    setSent(null);
+    setApplied(null);
+    setApplyPhase('idle');
+    setApplyError(null);
+    setEditing(false);
+    setDirection(1);
+    setOpen(false);
+    setSheet(null);
+    setSay('');
+    setAlert('');
+    setVisit((n) => n + 1);
+  };
+  useLayoutEffect(() => {
+    if (addressed !== undefined && addressed !== shownRef.current) begin(addressed);
+  }, [addressed]);
   const titleRef = useRef<{ focus: () => void } | null>(null);
   const primaryRef = useRef<{ focus: () => void } | null>(null);
   const headRef = useRef<{ focus: () => void } | null>(null);
@@ -331,7 +356,7 @@ export const useCheckInScreen = ({
       const id = data.checkInId;
       // The address becomes the finished check-in's, so a reload keeps it (S07 bug 23); `from` stays.
       const moveAddress = () => {
-        if (!isEdit)
+        if (!isEdit && checkInAddressed(window.location.pathname, clientId) === null)
           window.history.replaceState(
             null,
             '',
@@ -466,6 +491,7 @@ export const useCheckInScreen = ({
     offline,
     mode,
     clientId,
+    visit,
     name,
     first,
     units,

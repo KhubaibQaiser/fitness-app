@@ -8,6 +8,7 @@ vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 vi.mock('solito/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => window.location.pathname,
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock('../../../packages/app/src/features/check-in/use-check-in-done', () => ({
@@ -39,6 +40,9 @@ const doneRow = (id: string, over: Record<string, unknown>): Row => ({
   weightKg: 84.2,
   ...over,
 });
+
+const FORM = '/clients/c1/check-in';
+const CLIENT = '/clients/c1';
 
 let rows: Row[] = [];
 let sent: Record<string, unknown>[] = [];
@@ -124,6 +128,7 @@ const failed = () => until(() => expect(screen.form.failure).not.toBeNull());
 
 beforeEach(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  window.history.replaceState(null, '', FORM);
   rows = [dueRow('week-1', '2026-12-21')];
   sent = [];
   answers = [];
@@ -409,5 +414,58 @@ describe('leaving the check-in screen', () => {
     const stayedQuiet = leaveAndWait();
     release();
     await stayedQuiet();
+  });
+});
+
+describe('opening the check-in form again in the same tab', () => {
+  const goTo = (path: string, mode: 'visible' | 'hidden') => {
+    window.history.pushState(null, '', path);
+    page(mode);
+  };
+  const done = () => until(() => expect(screen.mode).toBe('done'));
+  const answered = () => until(() => expect(asked).toContain('/v1/check-ins/week-1'));
+  const saveWeekOne = () => {
+    fillIn();
+    answers = [() => json({ checkInId: 'week-1', verdict: VERDICT })];
+    rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
+    save();
+  };
+
+  it('shows an empty form for the check-in now due after a saved one', async () => {
+    saveWeekOne();
+    await done();
+    expect(window.location.pathname).toBe('/clients/c1/check-ins/week-1');
+    goTo(CLIENT, 'hidden');
+    goTo(FORM, 'visible');
+    expect(screen.mode).toBe('form');
+    expect(screen.form.values).toMatchObject({ weight: '', adherence: null });
+    expect(screen.form.phase).toBe('idle');
+    await until(() => expect(screen.around.due?.id).toBe('week-2'));
+    expect(screen.say).toBe('');
+  });
+
+  it('shows the finished check-in again when its own address comes back', async () => {
+    saveWeekOne();
+    await done();
+    goTo(CLIENT, 'hidden');
+    goTo('/clients/c1/check-ins/week-1', 'visible');
+    expect(screen.mode).toBe('done');
+    goTo(FORM, 'visible');
+    expect(screen.mode).toBe('form');
+    goTo('/clients/c1/check-ins/week-1', 'visible');
+    await done();
+    expect(screen.row?.id).toBe('week-1');
+  });
+
+  it('leaves the address alone, and starts afresh, when left before the verdict shows', async () => {
+    saveWeekOne();
+    await answered();
+    goTo(CLIENT, 'hidden');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+    expect(window.location.pathname).toBe(CLIENT);
+    goTo(FORM, 'visible');
+    expect(screen.mode).toBe('form');
+    expect(screen.form.values.weight).toBe('');
+    expect(screen.form.phase).toBe('idle');
   });
 });

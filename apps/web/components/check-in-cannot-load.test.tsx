@@ -6,6 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import type * as UiKit from '@gymos/ui';
 import type * as ScreenModule from '../../../packages/app/src/features/check-in-deck/check-in-screen';
 
+const route = vi.hoisted(() => ({ path: '' }));
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 vi.mock('react-native-ui-datepicker', () => ({
@@ -14,7 +15,7 @@ vi.mock('react-native-ui-datepicker', () => ({
 }));
 vi.mock('solito/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
-  usePathname: () => '/clients/c1/check-in',
+  usePathname: () => route.path,
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -85,6 +86,7 @@ beforeEach(() => {
   });
 });
 const draw = (checkInId: string | null = null) => {
+  route.path = checkInId === null ? '/clients/c1/check-in' : `/clients/c1/check-ins/${checkInId}`;
   const host = document.createElement('div');
   document.body.replaceChildren(host);
   root = createRoot(host);
