@@ -3,6 +3,7 @@ import answers from './fixtures/client-with-plan.json' with { type: 'json' };
 
 const CLIENT = '01a2a408-fb28-709e-a4cb-e02dca5c0557';
 const CLASSIC = `/clients/${CLIENT}/plan/classic`;
+const PLAN_PATH = '/v1/meal-plans/01a2a40f-9a17-7e03-b59e-499dd4d1505a';
 const byPath: Readonly<Record<string, object>> = answers;
 
 const signIn = async (page: Page) => {
@@ -59,6 +60,12 @@ test('the classic plan editor has a level 1 heading, also while its name is edit
   page,
 }) => {
   await signIn(page);
+  await page.route('**/v1/meal-plans/*', (route) => {
+    const answer = answers[PLAN_PATH];
+    return route.fulfill({
+      json: { ...answer, plan: { ...answer.plan, status: 'DRAFT' } },
+    });
+  });
   await page.goto(CLASSIC);
   await classicHeading(page, 'Plan v1');
   await page.getByRole('button', { name: 'Rename plan' }).click();
@@ -76,7 +83,13 @@ test('the classic plan editor has a level 1 heading while it loads', async ({ pa
 
 test('the classic plan editor has a level 1 heading after a failed load', async ({ page }) => {
   await signIn(page);
-  await page.route(`**/v1/clients/${CLIENT}`, (route) => route.fulfill({ status: 500, json: {} }));
+  await page.route(`**/v1/clients/${CLIENT}`, (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: 'application/problem+json',
+      json: { status: 500, code: 'INTERNAL', title: 'Server error' },
+    }),
+  );
   await page.goto(CLASSIC);
   await expect(page.getByRole('main').getByRole('button', { name: 'Try again' })).toBeVisible({
     timeout: 20_000,
