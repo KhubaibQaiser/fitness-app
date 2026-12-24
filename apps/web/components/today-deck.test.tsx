@@ -353,6 +353,22 @@ describe('Glass Deck Today', () => {
     expect(skip?.getAttribute('aria-keyshortcuts')).toBe('ArrowUp');
   });
 
+  it.each([
+    ['the window scrolls', 720, 450, 2],
+    ['one client is left', 390, 844, 1],
+  ])('Skip names no key while the key does not skip: %s', (_, width, height, clients) => {
+    vi.useFakeTimers();
+    Object.assign(dims, { width, height });
+    api.today = query(today([71, 72].slice(0, clients).map((n) => overdue(n, 80 - n))));
+    const host = mount();
+    tick(1000);
+    const skip = host.querySelector(
+      '[aria-label="Skip: send this client to the back of the queue"]',
+    );
+    expect(skip).not.toBeNull();
+    expect(skip?.hasAttribute('aria-keyshortcuts')).toBe(false);
+  });
+
   it('a skip redraws only the card fronts that change: none behind, each changed one once', () => {
     vi.useFakeTimers();
     // Ids of their own: the deck remembers a skip by client id beyond this test.

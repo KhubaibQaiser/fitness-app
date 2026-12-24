@@ -75,6 +75,7 @@ export const useTodayScreen = () => {
   return {
     ...m,
     scrolls,
+    keySkips: !scrolls && m.queue.length > 1,
     look,
     c,
     mounted,
