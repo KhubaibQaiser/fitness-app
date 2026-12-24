@@ -75,6 +75,11 @@ describe('"Remember my email" on the form (auth 5.10)', () => {
       values: { email: 'b@example.com' },
     });
   });
+  it('a tick given to the new email stays while that email is corrected on another form', () => {
+    const own = run(remembered, edit('b@exampl.com'), { type: 'remember', on: true });
+    const back = run(own, go('forgot'), edit('b@example.co'), edit('b@example.com'), go('signin'));
+    expect(back).toMatchObject({ remember: true, values: { email: 'b@example.com' } });
+  });
   it('an email emptied by hand stays empty on every form', () => {
     const emptied = run(remembered, go('forgot'), go('signin'), edit(''));
     const away = run(emptied, go('forgot'));

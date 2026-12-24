@@ -97,3 +97,21 @@ test('another email typed over the remembered one is not kept without a tick', a
   await page.waitForURL((u) => u.pathname !== '/login');
   expect(await stored(page)).toEqual([]);
 });
+
+test('a tick for the new email stays when it is corrected on "Forgot password"', async ({
+  page,
+}) => {
+  await answerSignIn(page, true);
+  await page.goto('/login');
+  await page.evaluate((email) => localStorage.setItem('gymos.rememberedEmail', email), EMAIL);
+  await page.reload();
+  await page.locator('#signin-email').fill('other@exampl.com');
+  await page.getByText('Remember my email').click();
+  await expect(box(page)).toBeChecked();
+  await page.getByRole('button', { name: 'Forgot password?' }).click();
+  await expect(page.locator('#forgot-email')).toHaveValue('other@exampl.com');
+  await page.locator('#forgot-email').fill('other@example.com');
+  await page.getByRole('button', { name: 'Back to sign in' }).click();
+  await expect(page.locator('#signin-email')).toHaveValue('other@example.com');
+  await expect(box(page)).toBeChecked();
+});

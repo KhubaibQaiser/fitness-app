@@ -114,7 +114,9 @@ export const authFirstEmpty = (view: AuthView, values: AuthValues): AuthField | 
 const leavesRemembered = (s: AuthState, email: string): boolean =>
   s.remembered !== '' &&
   email.trim() !== s.remembered &&
-  (s.view !== 'signin' || s.values.email.trim() === s.remembered);
+  (s.view === 'signin'
+    ? s.values.email.trim() === s.remembered
+    : s.email === '' || s.email === s.remembered);
 
 /** The arriving content starts fresh; the email follows the coach, except into sign-up (7.6). */
 const arrive = (
