@@ -1,0 +1,143 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { PlanItem, PlanResult, PlanWithItems } from '@gymos/contracts';
+import { versionChart, versionFacts, versionMeals } from './plan-deck-version';
+
+vi.mock('@gymos/ui', async () => await import('../../../../ui/src/glass-deck/gd-chart-model'));
+
+const NOW = new Date('2026-09-10T09:00:00');
+const pace = (kgPerWeek: number) => ({
+  kgPerWeek,
+  lowKgPerWeek: kgPerWeek - 0.2,
+  highKgPerWeek: kgPerWeek + 0.2,
+  marginKgPerWeek: 0.2,
+});
+const result = (over: Partial<PlanResult> = {}): PlanResult => ({
+  planId: 'p2',
+  version: 2,
+  from: '2026-07-02',
+  to: '2026-08-06',
+  weeks: 5,
+  weeklyChangeKg: -0.3,
+  progress: { change: { changeKg: -1.5, days: 35, weighIns: 3 }, pace: pace(-0.3) },
+  enoughData: true,
+  tooEarlyToTell: false,
+  rapidLoss: false,
+  goal: { preset: 'LOSE', rate: 'STANDARD', expectedWeeklyDeltaKg: -0.5, estimated: false },
+  checkIns: { done: 5, expected: 5 },
+  adherence: 3,
+  weighIns: [
+    { date: '2026-07-02', weightKg: 84.9 },
+    { date: '2026-07-20', weightKg: 84.1 },
+    { date: '2026-08-06', weightKg: 83.4 },
+  ],
+  ratings: [3, 2, 4],
+  ...over,
+});
+const facts = (over: Partial<PlanResult> = {}, unit: 'kg' | 'lb' = 'kg') =>
+  versionFacts(result(over), unit).map((f) => [f.label, f.value.replaceAll('\u00a0', ' ')]);
+
+describe("the version panel's rows (5.11.1)", () => {
+  it('goal, change, pace, range, planned and check-ins, in that order', () => {
+    expect(facts()).toEqual([
+      ['Goal', 'Weight loss'],
+      ['Change', '1.5 kg down in 35 days'],
+      ['Pace', 'Losing about 0.3 kg a week'],
+      ['Range', 'Between 0.1 and 0.5'],
+      ['Planned', '0.50 kg a week down'],
+      ['Check-ins done', '5 of 5'],
+    ]);
+  });
+  it('nothing to compare yet (O647)', () => {
+    expect(facts({ progress: { change: null, pace: null }, enoughData: false })).toEqual([
+      ['Goal', 'Weight loss'],
+      ['Change', 'Not enough weigh-ins yet'],
+      ['Pace', 'Shows from 3 weigh-ins over 13 days'],
+      ['Planned', '0.50 kg a week down'],
+      ['Check-ins done', '5 of 5'],
+    ]);
+  });
+  it('an early pace says so in its range', () => {
+    expect(facts({ enoughData: false, tooEarlyToTell: true })).toContainEqual([
+      'Range',
+      'Between 0.1 and 0.5. Early estimate',
+    ]);
+  });
+  it('too early to tell is a row with no name (O647)', () => {
+    const line = 'Too early to tell from no change. Weighing in more often makes it clear sooner.';
+    expect(facts({ tooEarlyToTell: true })[4]).toEqual(['', line]);
+    expect(facts({ enoughData: false, tooEarlyToTell: true }).flat()).not.toContain(line);
+  });
+  it('a rapid loss is flagged after the goal', () => {
+    expect(versionFacts(result({ rapidLoss: true }), 'kg')[1]).toEqual({
+      label: 'Warning',
+      value: 'Rapid weight loss',
+      flag: true,
+    });
+  });
+  it('a held weight, a version without a goal, and pounds', () => {
+    const goal = {
+      preset: 'MAINTAIN',
+      rate: 'STANDARD',
+      expectedWeeklyDeltaKg: 0,
+      estimated: false,
+    } as const;
+    expect(facts({ goal })).toContainEqual(['Planned', 'Hold weight']);
+    expect(facts({ goal })[0]).toEqual(['Goal', 'Maintenance']);
+    expect(facts({ goal: null }).map(([label]) => label)).toEqual([
+      'Change',
+      'Pace',
+      'Range',
+      'Check-ins done',
+    ]);
+    expect(facts({}, 'lb')[1]).toEqual(['Change', '3.3 lb down in 35 days']);
+  });
+});
+
+describe("the version panel's plot (5.11.1, shared 9.18)", () => {
+  it('is named with its dates, weights and the planned pace', () => {
+    const { model, legend } = versionChart(result(), 'kg', NOW);
+    expect(model?.name).toBe(
+      'Weight over the last 3 weigh-ins, 2 Jul to 6 Aug: 84.9 to 83.4 kilograms, against the planned pace',
+    );
+    expect(model?.pace).toBeDefined();
+    expect(legend).toBe('84.9 to 83.4 kg');
+  });
+  it('a version without a goal has no planned pace', () => {
+    const { model } = versionChart(result({ goal: null }), 'lb', NOW);
+    expect(model?.name).toMatch(/187\.2 to 183\.9 pounds$/);
+    expect(model?.pace).toBeUndefined();
+  });
+  it('under two weigh-ins there is no plot and no legend', () => {
+    const one = versionChart(result({ weighIns: result().weighIns.slice(0, 1) }), 'kg', NOW);
+    expect(one).toEqual({ model: null, legend: null, weighIns: [{ kg: 84.9, date: '2 Jul' }] });
+  });
+});
+
+describe('what the client ate (5.11)', () => {
+  const item = (mealIndex: number, day: number, position: number, foodName: string) =>
+    ({
+      id: `${mealIndex}${day}${position}`,
+      mealIndex,
+      mealSlot: mealIndex === 0 ? 'breakfast' : 'lunch',
+      day,
+      position,
+      foodName,
+      amount: 100,
+      unit: { name: 'g' },
+    }) as unknown as PlanItem;
+  it('one row per meal, one line per option, letters in order over a gap', () => {
+    const plan = {
+      meals: [],
+      items: [
+        item(1, 3, 0, 'Lentils'),
+        item(0, 1, 1, 'Milk'),
+        item(0, 1, 0, 'Oats'),
+        item(1, 1, 0, 'Rice'),
+      ],
+    } as unknown as PlanWithItems;
+    expect(versionMeals(plan)).toEqual([
+      { key: '0', label: 'Breakfast', lines: ['A: 100 g Oats, 100 g Milk'] },
+      { key: '1', label: 'Lunch', lines: ['A: 100 g Rice', 'B: 100 g Lentils'] },
+    ]);
+  });
+});

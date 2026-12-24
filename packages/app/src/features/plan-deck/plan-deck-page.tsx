@@ -151,6 +151,7 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
               rows={v.keptOut}
               versions={v.versions}
               onEdit={() => m.go(m.hrefs.diet)}
+              onVersion={m.version.show}
             />
           </aside>
         </>

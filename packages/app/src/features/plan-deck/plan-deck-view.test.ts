@@ -631,6 +631,21 @@ describe('Versions and their dates (5.6, v5 17.5)', () => {
       'Since 6 Aug · 5 weeks',
       '2 Jul to 6 Aug · 5 weeks · losing about 0.3 kg a week, planned 0.50 · adherence 4.0 of 5',
     ]);
+    expect(rows?.map((r) => r.hint)).toEqual([
+      undefined,
+      '2 Jul to 6 Aug, 5 weeks at 1,890 kcal a day.',
+    ]);
+  });
+  it('the live version opens on its dates to today (5.11)', () => {
+    const [live] =
+      planDeckView({
+        detail: detail({ plans: [summary(3, 'PUBLISHED', '2026-08-06T09:00:00+05:00')] }),
+        plan: plan('PUBLISHED'),
+        drift: drift(),
+        now: NOW,
+        went: new Map([['p3', 'not enough weigh-ins yet']]),
+      }).versions ?? [];
+    expect(live?.hint).toBe('6 Aug to today, 5 weeks at 1,890 kcal a day.');
   });
   it('a live version 1 still shows, so its date is never lost; under a week counts days', () => {
     expect(

@@ -15,9 +15,9 @@ import { amountText } from './plan-deck-amount';
 import { RULE_MARK, RULE_STATE, ruleSub } from './plan-deck-rules';
 
 export const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
+export const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
 export const MOST_OPTIONS = 3;
-const MEAL_NAME = {
+export const MEAL_NAME = {
   breakfast: 'Breakfast',
   lunch: 'Lunch',
   dinner: 'Dinner',
@@ -116,6 +116,7 @@ export type PlanDeckVersionRow = {
   line: string;
   /** The open draft, first and disabled. */
   draft: boolean;
+  hint?: string;
 };
 
 export type PlanDeckView = ReturnType<typeof planDeckView>;
@@ -179,6 +180,10 @@ const versionRows = (
         ? `Since ${formatDate(v.publishedAt)} · ${span(v.publishedAt, now)}`
         : `${formatDate(v.publishedAt)} to ${formatDate(end)} · ${span(v.publishedAt, new Date(end))}`;
     const how = went.get(v.id);
+    const lived =
+      current || end === null
+        ? `${formatDate(v.publishedAt)} to today, ${span(v.publishedAt, now)}`
+        : `${formatDate(v.publishedAt)} to ${formatDate(end)}, ${span(v.publishedAt, new Date(end))}`;
     return [
       {
         key: v.id,
@@ -186,6 +191,9 @@ const versionRows = (
         chip: v.status === 'PUBLISHED' || v.status === 'NEEDS_REVIEW' ? CHIP[v.status] : null,
         line: how === undefined ? dates : `${dates} · ${how}`,
         draft: false,
+        ...(how === undefined
+          ? {}
+          : { hint: `${lived} at ${thousands.format(v.targets.kcal)} kcal a day.` }),
       },
     ];
   });
@@ -195,11 +203,12 @@ const amountBefore = (c: PlanDiff['entries'][number]): string | null =>
   c.unit === undefined || c.fromAmount === undefined
     ? null
     : amountText(c.foodName, c.fromAmount, c.unit);
-const foodText = (i: PlanItem) => `${amountText(i.foodName, i.amount, i.unit)} ${i.foodName}`;
+export const foodText = (i: PlanItem) =>
+  `${amountText(i.foodName, i.amount, i.unit)} ${i.foodName}`;
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The meals in order: the plan's pattern from the API, else the meals its items hold. */
-const mealsOf = (p: PlanWithItems) =>
+export const mealsOf = (p: PlanWithItems) =>
   p.meals.length > 0
     ? p.meals.map((m) => ({ mealIndex: m.mealIndex, slot: m.mealSlot, about: m.aboutKcal }))
     : [...new Map(p.items.map((i) => [i.mealIndex, i.mealSlot] as const))]
@@ -619,7 +628,7 @@ type Read<T> = { data: T | undefined; isError: boolean; error?: unknown; isFetch
 export type ReadFailure =
   'offline' | 'missing' | 'denied' | 'server' | 'mismatch' | 'bug' | 'again';
 
-const failureOf = (error: unknown): ReadFailure =>
+export const failureOf = (error: unknown): ReadFailure =>
   error instanceof ApiError
     ? error.status === 404
       ? 'missing'

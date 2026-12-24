@@ -44,6 +44,7 @@ import { usePlanDeckOptions } from './use-plan-deck-options';
 import { usePlanDeckPublish } from './use-plan-deck-publish';
 import { usePlanDeckResults } from './use-plan-deck-results';
 import { usePlanDeckStamp } from './use-plan-deck-stamp';
+import { usePlanDeckVersion } from './use-plan-deck-version';
 
 /** The strip takes the stuck look past this scroll (4: 56 rests, 57 pins). */
 const PIN_AT = 56;
@@ -173,6 +174,8 @@ export const usePlanDeck = (clientId: string) => {
           went,
         })
       : null;
+
+  const version = usePlanDeckVersion(clientId, view?.versions ?? null);
 
   // More's classic editor row opens a panel route: ready when the menu draws (finding 7, O400).
   useRoutePrefetch(moreOpen ? `/clients/${clientId}/plan/classic` : null);
@@ -433,6 +436,7 @@ export const usePlanDeck = (clientId: string) => {
     notPublished.forget();
     setChosen({});
     setSheetOpen(false);
+    version.close();
     setMoreOpen(false);
     setPdfFailed(false);
     stamp.drop();
@@ -475,6 +479,7 @@ export const usePlanDeck = (clientId: string) => {
     stale,
     covered:
       sheetShown ||
+      version.open ||
       publish.open ||
       draft.rename.open ||
       draft.discard.open ||
@@ -543,6 +548,7 @@ export const usePlanDeck = (clientId: string) => {
       },
     },
     edit,
+    version,
     adding,
     publish,
     stamped: stamp.page !== null,

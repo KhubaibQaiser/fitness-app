@@ -108,6 +108,9 @@ vi.mock('../../api', async () => ({
   useReplaceMeals: () => m.meals,
 }));
 vi.mock('./use-plan-deck-results', () => ({ usePlanDeckResults: () => new Map() }));
+vi.mock('./use-plan-deck-version', () => ({
+  usePlanDeckVersion: () => ({ shown: null, open: false, show: vi.fn(), close: vi.fn() }),
+}));
 vi.stubGlobal('document', {
   addEventListener: m.listen,
   removeEventListener: vi.fn(),
