@@ -26,6 +26,7 @@ import {
   type Restriction,
   type RosterQuery,
   type ShownFood,
+  type ShownPortion,
   type SignedClientIntake,
 } from '@gymos/contracts';
 import { ageYearsFromDob } from '../lib/goal-preview';
@@ -713,14 +714,17 @@ export const replaceMealsOptions = (queryClient: QueryClient, clientId: string) 
   mutationFn: ({
     planId,
     generationId,
+    shown,
     reason,
   }: {
     planId: string;
     generationId: string | null;
+    shown: ShownPortion[];
     reason?: string;
   }) =>
     api.plans.replaceMeals(planId, {
       generationId,
+      shown,
       ...(reason === undefined ? {} : { override: { reason } }),
     }),
   onSuccess: async (data: PlanWithItems) => {

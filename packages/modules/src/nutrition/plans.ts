@@ -1171,6 +1171,7 @@ export const addOption = async (
 export type ReplaceMealsInput = {
   ai: AiConfig;
   expectedGenerationId: string | null;
+  shown?: readonly ShownPortion[];
   override?: { reason: string };
 };
 
@@ -1198,14 +1199,19 @@ export const replaceMeals = async (
   principal: { userId: string; coachId: string },
   manifest: TenantManifest,
   planId: string,
-  { ai, expectedGenerationId, override }: ReplaceMealsInput,
+  { ai, expectedGenerationId, shown, override }: ReplaceMealsInput,
 ): Promise<Result<PlanWithItems, ReplaceMealsError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
   const { plan } = existing;
   if (await alreadyReplaced(db, plan.generationId, expectedGenerationId)) return ok(existing);
   if (plan.status !== 'DRAFT') return err({ code: 'PLAN_NOT_EDITABLE', status: plan.status });
-  if (plan.generationId !== expectedGenerationId) return err({ code: 'PLAN_CHANGED' });
+  if (
+    plan.generationId !== expectedGenerationId ||
+    (shown !== undefined && !sameShownPlan(shown, existing.items))
+  ) {
+    return err({ code: 'PLAN_CHANGED' });
+  }
 
   const overQuota = await quotaExceeded(db, manifest, plan.outletId);
   if (overQuota) return err(overQuota);
