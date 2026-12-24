@@ -931,11 +931,36 @@ describe('the meal naming instructions', () => {
     expect(away).toHaveBeenCalledOnce();
   });
 
-  it('still asks so after an edit that follows a lost save', async () => {
+  it('asks to discard an edit that follows a lost save', async () => {
     await loseMine();
     await type('<p>Mine. More.</p>');
     await press('Cancel');
+    expect(asked()).toContain('Discard changes?');
+    await press('Keep editing');
+    await type('<p>Mine.</p>');
+    await press('Cancel');
     expect(asked()).toContain("Leave before it's confirmed?");
+  });
+
+  it('asks to discard new text on a return visit after a lost save', async () => {
+    await loseMine();
+    await press('Cancel');
+    await press('Leave');
+    await comeBack();
+    await type('<p>Other.</p>');
+    await press('Cancel');
+    expect(asked()).toContain('Discard changes?');
+  });
+
+  it('asks to discard new text after another text was saved', async () => {
+    await loseMine();
+    await type('<p>Other.</p>');
+    server.put.mockResolvedValue(saved(4, '<p>Other.</p>'));
+    server.get.mockResolvedValue(saved(4, '<p>Other.</p>'));
+    await press('Save');
+    await type('<p>Third.</p>');
+    await press('Cancel');
+    expect(asked()).toContain('Discard changes?');
   });
 
   it('asks to discard after a save that was clearly refused', async () => {

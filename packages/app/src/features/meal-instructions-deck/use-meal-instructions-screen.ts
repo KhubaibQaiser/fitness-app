@@ -90,7 +90,7 @@ export const useMealInstructionsScreen = ({ kept, latest }: MealVisit) => {
   const saving = outcome.kind === 'saving';
   const leave = useMealInstructionsLeave({
     dirty: field.dirty,
-    unsure: unanswered.length > 0,
+    unsure: unanswered.some((lost) => isSameText(lost.text, field.html)),
     saving,
     failed: outcome.kind === 'failed',
     onDiscard: () => {
