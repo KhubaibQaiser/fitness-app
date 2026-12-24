@@ -34,7 +34,7 @@ export const useIntakeScreen = () => {
   const reduced = useReducedMotion();
   const mounted = useInBrowser();
   const { width } = useWindowDimensions();
-  const desktop = width >= 1024;
+  const desktop = mounted && width >= 1024;
   const prefs = unitPrefsFrom(me.data, config.data);
   const defaultCountry = defaultCountryFrom(me.data, config.data);
   const loading = me.isPending || config.isPending;
