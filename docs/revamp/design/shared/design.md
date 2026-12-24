@@ -1725,7 +1725,12 @@ A part of a screen whose refresh failed while its content is shown, after the ap
 - It leaves when that part's read works, by a press or by the app's own repeat. Nothing else changes on screen.
 - Motion (read): opacity over 240 ms both ways; the disc grows from `scale(.4)` and opacity 0 on the control spring (390 ms) after 80 ms. Reduced motion: no growth; the fade stays.
 - Measured, the same at 390x844 and 1440x900: 164.2 × 20; "Try again" 57.9 × 20, its target 73.9 × 44.
-- A part too narrow for the mark beside its title: not specified (open point 60).
+- A part too narrow for the mark beside its title (owner, 2026-12-25: "Steps down by width"; "Tries again at once"). The form is picked from the part's inner width, read from layout, in this order. Source: [`request-fails/prototype-narrow.html`](request-fails/prototype-narrow.html); its parts are stand-ins.
+  - Beside the title, when the title, 8 and the mark (164.2) fit: as above.
+  - Under the title, when they do not and the inner width is at least 164.2: the same mark on its own line, 4 under the title (the title row wraps, row gap 8), from the left edge. Measured: the part grows 28.
+  - On two lines, when the inner width is 96.3 to 164.1: the disc and "Out of date" on the first line, "Try again" under the words (a grid, columns 20 and auto, column gap 6, no row gap). Measured: 149 × 40 in a 173 part; the part grows 48.
+  - The disc alone, when the part is narrower still or has no title row: the 20 px disc is the button, with a 44 × 44 target (12 beyond it on every side). With a title row it sits at the end of the title's line. With no title row it sits on the part's top right corner, 6 outside the part on both edges. Named "Out of date. Try again". A press repeats that part's read at once; while it repeats the disc is at opacity .5, `aria-disabled`, named "Trying…".
+  - The mark comes and goes as above in every form. The part's height change is not animated in the file (proposed default: the layout spring, 492 ms, as the offline pill's fold).
 - React Native: not drawn.
 
 #### No connection
@@ -1747,18 +1752,19 @@ One fact about the whole app, shown once (owner, 2026-12-25, "Quiet first").
 
 #### Accessibility
 
-| Part                     | Name                        | Role and state                                            | Target |
-| ------------------------ | --------------------------- | --------------------------------------------------------- | ------ |
-| Dialog failure line      | its sentence                | proposed default `role="alert"`; the dialog's description | n/a    |
-| Dialog act button        | "Try again"                 | `aria-busy` while it waits                                | 48     |
-| Sheet failure line       | its sentence                | `role="alert"`                                            | n/a    |
-| Sheet main button        | "Try again"                 | `aria-busy` while it waits                                | 56     |
-| Toast that stays, failed | its words                   | `role="alert"`                                            | n/a    |
-| Its button               | "Try again", "Open {place}" | `aria-disabled` and "Trying…" while it repeats            | 44     |
-| Its close button         | "Close"                     | button                                                    | 44     |
-| Mark on a part           | "Out of date"               | `role="status"`                                           | n/a    |
-| Its button               | "Try again"                 | `aria-disabled` and "Trying…" while it repeats            | 44     |
-| Offline pill             | its words                   | `role="status"` (9.29)                                    | n/a    |
+| Part                     | Name                        | Role and state                                                             | Target |
+| ------------------------ | --------------------------- | -------------------------------------------------------------------------- | ------ |
+| Dialog failure line      | its sentence                | proposed default `role="alert"`; the dialog's description                  | n/a    |
+| Dialog act button        | "Try again"                 | `aria-busy` while it waits                                                 | 48     |
+| Sheet failure line       | its sentence                | `role="alert"`                                                             | n/a    |
+| Sheet main button        | "Try again"                 | `aria-busy` while it waits                                                 | 56     |
+| Toast that stays, failed | its words                   | `role="alert"`                                                             | n/a    |
+| Its button               | "Try again", "Open {place}" | `aria-disabled` and "Trying…" while it repeats                             | 44     |
+| Its close button         | "Close"                     | button                                                                     | 44     |
+| Mark on a part           | "Out of date"               | `role="status"`                                                            | n/a    |
+| Its button               | "Try again"                 | `aria-disabled` and "Trying…" while it repeats                             | 44     |
+| The disc alone           | "Out of date. Try again"    | `button` inside the `role="status"` mark; `aria-disabled` while it repeats | 44     |
+| Offline pill             | its words                   | `role="status"` (9.29)                                                     | n/a    |
 
 Contrast of the marks and words is 9.59's, 9.54's and 9.29's; no new colour is used. Not measured again here.
 
@@ -2192,5 +2198,5 @@ Values the prototype does not give. Each needs the owner's word or a designer's 
 57. Two arrivals: the Plan file's blocks rise 14 px over 440 ms on the `out` curve, 45 ms apart (10.16); the client page's rise 12 px on the layout spring (10.11).
 58. A failure line in a dialog, read aloud (9.61): the file sets no role. Proposed default: the line is the dialog's description and `role="alert"`.
 59. The toast that stays, when "Try again" fails again (9.61): not drawn. Proposed default: the button reads "Try again" again and the words do not change.
-60. The mark on a part (9.61) where the part's header is too narrow for it beside the title: not drawn.
+60. The mark on a narrow part (9.61): ruled 2026-12-25 (steps down by width; the disc alone tries again at once).
 61. A saved or plain toast with a button (9.59's 6 s): whether any is left once failures stay (9.61), and whether it keeps its timer.
