@@ -125,7 +125,7 @@ export const planDeckWebCss = (): string => {
     `${T} .vs{margin:0;padding:0;list-style:none;}${T} .vs li+li{border-top:1px solid var(--gd-rule);}` +
     `${T} .vr{display:flex;flex-direction:column;justify-content:center;padding:10px 0;min-height:60px;font:400 14px/20px var(--f-ui);}` +
     `${T} .vr b{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:500;}${T} .vr span{color:var(--gd-ink2);}` +
-    `${T} .gd-well .hrow{display:flex;flex-direction:row;align-items:center;gap:12px;margin-bottom:4px;}${T} .gd-well .hrow .wh{margin:0;}${T} .gd-well .hrow .lnk{margin-inline-start:auto;}` +
+    `${T} .gd-well .hrow{display:flex;flex-direction:row;align-items:center;gap:12px;margin-bottom:8px;}${T} .gd-well .hrow .wh{margin:0;}` +
     // The in-flow notes (6, shared 9.27's `.mt`) and their fields (5.10's bordered field, O346 item 7).
     `${T} .mt{display:flex;flex-direction:column;align-items:center;text-align:center;padding:32px 16px 24px;}` +
     `${T} .mt h1{font:650 22px/28px var(--f-display);letter-spacing:-.02em;max-width:100%;overflow-wrap:anywhere;text-wrap:balance;color:var(--gd-ink);}` +

@@ -11,6 +11,9 @@ vi.mock('@gymos/ui', () => ({
 const { planDeckWebCss } = await import('./plan-deck-web-css');
 
 describe('the Plan web CSS', () => {
+  it('leaves 8 under a well heading that has an action (9.27, B17)', () => {
+    expect(planDeckWebCss()).toMatch(/\.gd-well \.hrow\{[^}]*margin-bottom:8px;\}/);
+  });
   it('reduced motion hides the outgoing stage word instead of leaving it on top (7.10)', () => {
     expect(planDeckWebCss()).toContain('.gd-pl.rm .roll .r-out{display:none;}');
   });
