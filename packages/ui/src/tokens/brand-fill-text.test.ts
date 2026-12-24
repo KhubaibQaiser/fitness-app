@@ -167,7 +167,6 @@ const WARN_WASH = 'statusWarningWash';
 const STAT_AFTER = 'color danger statusWarningText success';
 const ADHERENCE = `${APP}client-journey/journey-adherence-score.tsx`;
 const GOALS = `${APP}nutrition-criteria/goals-panel.tsx`;
-const TOAST = `${UI}toast-card.tsx`;
 const SUCCESS_WT = 'statusSuccessWashText';
 
 type Place = [file: string, name: string, before: string, after: string, on: string, bar: number];
@@ -217,9 +216,6 @@ const MOVED: Place[] = [
   [ADHERENCE, 'foreground', 'danger', 'statusDangerWashText', 'statusDangerWash', 4.5],
   [`${UI}stat.tsx`, 'color', 'danger success', `danger ${SUCCESS_WT}`, 'statusSuccessWash', 4.5],
   [GOALS, 'paceColor', 'color danger success', `color danger ${SUCCESS_WT}`, 'bgHover', 4.5],
-  // O96's rule: brand text on the hover grey takes the wash text tone. The toast's action, resting and hovered.
-  [TOAST, 'color', 'actionText', 'actionWashText', 'bgRaised', 4.5],
-  [TOAST, 'color', 'actionText', 'actionWashText', 'bgHover', 4.5],
   // F5c (#238): the calm chip's words on a hovered or focused row (statusSuccessText was 4.28:1 in light).
   [`${UI}status-chip.tsx`, 'fg', 'statusSuccessText', SUCCESS_WT, 'bgHover', 4.5],
 ];

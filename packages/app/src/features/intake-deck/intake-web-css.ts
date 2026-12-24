@@ -247,6 +247,7 @@ export const intakeWebCss = (): string => {
     `${T} .ask-b button[aria-busy=true]{opacity:.8;}` +
     `${T} .ask-b button[aria-disabled=true]{opacity:.45;cursor:default;transform:none;}` +
     `.gd-isheet{display:grid;gap:8px;margin-top:16px;}` +
+    `.gd-isheet.foot{flex:1;grid-template-rows:auto 1fr auto;}.gd-isheet.foot>:last-child{margin-top:16px;}` +
     `.gd-isheet .fres{display:block;max-height:312px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--gd-rule) transparent;}` +
     `.gd-isheet .mi{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 12px;border:0;border-radius:16px;background:none;color:var(--gd-ink);cursor:pointer;text-align:left;font:500 16px/20px ${gdFontFace('ui', 500).fontFamily};}` +
     `.gd-isheet .mi .fn{flex:1;min-width:0;}` +

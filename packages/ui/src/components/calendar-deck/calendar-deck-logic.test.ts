@@ -83,13 +83,20 @@ describe('the Glass Deck calendar (shared design 9.58)', () => {
 
   it('places the popover 8 under the field, or 8 above when it does not fit with 16 to spare', () => {
     const field = { top: 200, bottom: 256, x: 120, width: 664 };
-    expect(calendarDeckPlace(field, 366, 1000, false)).toEqual({ top: 264, x: 120, above: false });
-    expect(calendarDeckPlace({ ...field, top: 600, bottom: 656 }, 366, 1000, false)).toEqual({
+    expect(calendarDeckPlace(field, 366, 1000, false, 1440)).toEqual({
+      top: 264,
+      x: 120,
+      above: false,
+    });
+    expect(calendarDeckPlace({ ...field, top: 600, bottom: 656 }, 366, 1000, false, 1440)).toEqual({
       top: 226,
       x: 120,
       above: true,
     });
-    expect(calendarDeckPlace(field, 366, 1000, true).x).toBe(444);
+    expect(calendarDeckPlace(field, 366, 1000, true, 1440).x).toBe(444);
+    const link = { ...field, x: 1239, width: 127 };
+    expect(calendarDeckPlace(link, 366, 1000, false, 1440).x).toBe(1084);
+    expect(calendarDeckPlace({ ...link, x: 40 }, 366, 1000, true, 1440).x).toBe(16);
   });
 
   it('is a sheet under 1024 and a popover from there', () => {

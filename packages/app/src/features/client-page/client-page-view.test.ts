@@ -245,7 +245,7 @@ describe('clientPageMenu (5.11)', () => {
     const rows = clientPageMenu(detail({}, { intake: null }), { pending: false, failed: false });
     expect(rows.map((r) => r.label)).toEqual([
       'Log check-in',
-      'Log weigh-in and vitals',
+      'Weigh-in and vitals',
       'Edit goal',
       'Edit dietary profile',
       'View plan',

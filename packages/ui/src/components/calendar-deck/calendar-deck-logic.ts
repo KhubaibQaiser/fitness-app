@@ -133,11 +133,18 @@ export const calendarDeckPlace = (
   panelHeight: number,
   viewportHeight: number,
   rtl: boolean,
+  viewportWidth: number,
 ): { top: number; x: number; above: boolean } => {
   const above = field.bottom + GAP + panelHeight > viewportHeight - SPARE;
   return {
     top: above ? Math.max(SPARE, field.top - GAP - panelHeight) : field.bottom + GAP,
-    x: rtl ? field.x + field.width - POP_WIDTH : field.x,
+    x: Math.max(
+      SPARE,
+      Math.min(
+        rtl ? field.x + field.width - POP_WIDTH : field.x,
+        viewportWidth - SPARE - POP_WIDTH,
+      ),
+    ),
     above,
   };
 };
