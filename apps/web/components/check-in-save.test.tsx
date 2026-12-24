@@ -51,6 +51,7 @@ const CLIENT = '/clients/c1';
 
 let rows: Row[] = [];
 let sent: Record<string, unknown>[] = [];
+let edits: unknown[] = [];
 let lists = 0;
 let listFails = false;
 let answers: (() => Response | Promise<Response>)[] = [];
@@ -84,6 +85,7 @@ const server = (url: string, init?: RequestInit) => {
     return answer();
   }
   if (init?.method === 'PATCH') {
+    edits.push(JSON.parse(typeof init.body === 'string' ? init.body : ''));
     const answer = answers.shift();
     if (answer === undefined) throw new Error('no answer left');
     return answer();
@@ -152,6 +154,7 @@ beforeEach(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   window.history.replaceState(null, '', FORM);
   rows = [dueRow('week-1', '2026-12-21')];
+  edits = [];
   sent = [];
   answers = [];
   listFails = false;
@@ -395,6 +398,23 @@ describe('the confirmation before a save (5.11.1)', () => {
     pressPrimary();
     expect(screen.isConfirming).toBe(true);
     expect(screen.form.phase).toBe('idle');
+  });
+
+  it('sends the weight the form opened with, as stored, when only the notes changed', async () => {
+    await doneWeekOne();
+    rows = [doneRow('week-1', { weightKg: 82.54 })];
+    await readAgain();
+    act(() => screen.startEdit());
+    expect(screen.form.values.weight).toBe('82.5');
+    rows = [doneRow('week-1', { weightKg: 90 })];
+    await readAgain();
+    act(() => screen.form.edit('notes', 'Slept badly'));
+    answers = [failure];
+    save();
+    await failed();
+    expect(edits).toEqual([
+      { vitals: { weightKg: 82.54 }, adherenceRating: 4, coachNotes: 'Slept badly' },
+    ]);
   });
 
   it('refuses a weight with two decimals: no question, focus on the field, nothing sent', async () => {

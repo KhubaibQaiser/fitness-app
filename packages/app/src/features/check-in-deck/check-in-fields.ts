@@ -282,6 +282,7 @@ export const checkInEditPayload = (
   v: CheckInValues,
   units: CheckInUnits,
   initial: CheckInValues,
+  storedKg: number | null,
 ): CheckInEditBody => {
   const full = checkInPayload(v, units);
   const vitals: Record<string, number | null> = {};
@@ -291,6 +292,8 @@ export const checkInEditPayload = (
     const key = CHECK_IN_FIELDS[id].key;
     vitals[key] = full.vitals[key] ?? null;
   }
+  const isSameWeight = parseReading(v.weight) === parseReading(initial.weight);
+  if (isSameWeight && storedKg !== null) vitals[CHECK_IN_FIELDS.weight.key] = storedKg;
   const body = { vitals, adherenceRating: full.adherenceRating };
   const notes = v.notes.trim();
   if (notes === initial.notes.trim()) return body;

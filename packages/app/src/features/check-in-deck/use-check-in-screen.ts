@@ -189,6 +189,7 @@ export const useCheckInScreen = ({
   const checkAgainRef = useRef<Focusable | null>(null);
   const confirmRef = useRef<Focusable | null>(null);
   const saveBox = useRef<HTMLElement | null>(null);
+  const openedKg = useRef<number | null>(null);
   // GdButton keeps its element to itself: the box around it finds the button to focus.
   const boxFocus = (target: { current: Focusable | null }) => (el: HTMLElement | null) => {
     target.current =
@@ -374,7 +375,9 @@ export const useCheckInScreen = ({
       return;
     }
     // Edit inputs sends only what changed; the server keeps every reading left out (fix round 1).
-    const body = isEdit ? checkInEditPayload(form.values, units, form.initial) : null;
+    const body = isEdit
+      ? checkInEditPayload(form.values, units, form.initial, openedKg.current)
+      : null;
     const newBody = isEdit ? null : checkInPayload(form.values, units);
     const typed = JSON.stringify(newBody);
     const lastTry = newBody === null ? null : form.lastTry.current;
@@ -532,6 +535,7 @@ export const useCheckInScreen = ({
     if (row === undefined || applying) return;
     // Every reading from the stored check-in, so a reload pre-fills the same as right after a save.
     form.reset(checkInEditValues(row, units));
+    openedKg.current = row.weightKg ?? null;
     setDirection(-1);
     setEditing(true);
   };
