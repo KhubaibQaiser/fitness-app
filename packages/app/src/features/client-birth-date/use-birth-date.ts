@@ -88,7 +88,7 @@ export const useBirthDate = ({
     const today = todayCalendarDate();
     if (!saved.isPicked) {
       if (!here.current) {
-        toast.error(`${NOT_SAVED} ${savedFirstWords(saved.dob, today)}`);
+        toast.error({ title: NOT_SAVED, detail: savedFirstWords(saved.dob, today) });
         return;
       }
       setFrom(saved.dob);
@@ -107,12 +107,12 @@ export const useBirthDate = ({
     close();
     if (wasMissing.current) onAdded();
   };
-  const fail = (words: string) => {
+  const fail = (title: typeof NOT_SAVED | typeof MAYBE_SAVED, detail: string) => {
     if (!here.current) {
-      toast.error(words);
+      toast[title === MAYBE_SAVED ? 'warning' : 'error']({ title, detail });
       return;
     }
-    setFailure(words);
+    setFailure(`${title} ${detail}`);
     setAsking(true);
   };
 
@@ -127,11 +127,11 @@ export const useBirthDate = ({
     } catch (error) {
       console.error('[client.birthDate] failed', { clientId, error });
       if (!mayBeSaved(error, wasOnline)) {
-        fail(`${NOT_SAVED} ${refusalWords(error)}`);
+        fail(NOT_SAVED, refusalWords(error));
         return;
       }
       if ((await reread()) === picked) finish({ dob: picked, isPicked: true });
-      else fail(`${MAYBE_SAVED} The save wasn't confirmed.`);
+      else fail(MAYBE_SAVED, "The save wasn't confirmed.");
     } finally {
       setSaving(false);
     }
