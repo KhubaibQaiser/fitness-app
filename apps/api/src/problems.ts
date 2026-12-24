@@ -95,8 +95,4 @@ export const foodRulesChanged = (): ProblemError =>
   );
 
 export const planChanged = (): ProblemError =>
-  new ProblemError(
-    409,
-    'PLAN_CHANGED',
-    "The meals or the client's food rules changed while this was open",
-  );
+  new ProblemError(409, 'PLAN_CHANGED', 'This plan was changed somewhere else');
