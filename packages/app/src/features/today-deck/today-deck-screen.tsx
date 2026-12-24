@@ -2,6 +2,7 @@
 
 import { Text, View } from 'react-native';
 import { GlassDeckSky } from '@gymos/ui';
+import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { TodayDesktop } from './today-desktop';
 import { TodayPhone } from './today-phone';
 import { useTodayScreen } from './use-today-screen';
@@ -21,15 +22,23 @@ const HIDDEN = {
  */
 export const TodayDeckScreen = () => {
   const m = useTodayScreen();
+  const { height, minHeight, phone } = m.layout;
+  const hero = m.mode === 'cleared' && m.ring.at === 'hero';
+  const scrolls = !hero && !m.failed && minHeight > height;
   return (
     <View style={{ flex: 1, minHeight: '100%' as never, overflow: 'hidden' }}>
       <GlassDeckSky />
       {m.mounted ? (
-        m.layout.phone ? (
-          <TodayPhone m={m} date={m.date} />
-        ) : (
-          <TodayDesktop m={m} date={m.date} />
-        )
+        <GdScreenScroll
+          foot="none"
+          contentContainerStyle={{
+            flexGrow: 1,
+            overflow: 'hidden',
+            ...(scrolls ? { minHeight } : {}),
+          }}
+        >
+          {phone ? <TodayPhone m={m} date={m.date} /> : <TodayDesktop m={m} date={m.date} />}
+        </GdScreenScroll>
       ) : null}
       {m.mounted ? (
         <View aria-live="polite" style={HIDDEN}>

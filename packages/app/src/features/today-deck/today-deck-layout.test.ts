@@ -94,6 +94,36 @@ describe('deckLayout in the sidebar shell (design.md 2.5)', () => {
   });
 });
 
+describe('a window too short for the card (#700)', () => {
+  it('phone: under a 261 card the screen asks for a 340 card and scrolls', () => {
+    expect(deckLayout(720, 450, 0).minHeight).toBe(402 + 340);
+    expect(deckLayout(844, 390, 21).minHeight).toBe(402 + 21 + 340);
+    expect(deckLayout(375, 553, 0).minHeight).toBe(402 + 340);
+    expect(deckLayout(390, 662, 0).minHeight).toBe(402 + 340);
+  });
+
+  it('desktop: the card is 340 tall and the screen scrolls to it', () => {
+    expect(deckLayout(1280, 500, 0)).toMatchObject({ ch: 340, minHeight: 156 + 128 + 340 });
+    expect(deckLayout(1024, 544, 0)).toMatchObject({ ch: 340, minHeight: 156 + 128 + 340 });
+  });
+
+  it('never asks for more than the window while the card keeps its reason', () => {
+    for (const [w, h, safe] of [
+      [390, 844, 34],
+      [390, 663, 0],
+      [375, 667, 0],
+      [1024, 768, 0],
+      [1280, 545, 0],
+      [1440, 900, 0],
+      [2560, 1300, 0],
+    ] as const)
+      expect(deckLayout(w, h, safe).minHeight).toBe(h);
+    expect(deckLayout(1280, 545, 0).ch).toBe(261);
+    expect(shortCard(261).noReason).toBe(false);
+    expect(shortCard(340)).toMatchObject({ noNote: true, noReason: false });
+  });
+});
+
 describe('the stack', () => {
   it('each step back is 36 px up and 5.5% smaller', () => {
     expect(depthTransform(2)).toBe('translateY(-72px) scale(0.89)');

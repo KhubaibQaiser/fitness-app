@@ -1,0 +1,82 @@
+import { expect, test, type Page } from '@playwright/test';
+import answers from './fixtures/client-with-plan.json' with { type: 'json' };
+
+const NAME = 'Demo client one';
+const REASON = 'Very high blood pressure at the 22 Dec check-in. Nobody has reviewed it yet.';
+
+const flagged = {
+  clientId: 'demo-1',
+  clientName: NAME,
+  weights: [84.2, 84, 83.9, 83.6].map((kg, i) => ({ kg, at: `2026-12-0${i + 1}` })),
+  notes: [],
+  livePlan: null,
+  reason: { kind: 'RED_FLAG', since: '2026-12-22' },
+  detail: {
+    kind: 'RED_FLAG',
+    checkInId: 'k-1',
+    scheduledFor: '2026-12-22',
+    flags: ['BP_CRISIS'],
+    reading: { flag: 'BP_CRISIS', systolic: 200, diastolic: 125 },
+    moreFlags: 0,
+  },
+};
+const byPath: Readonly<Record<string, object>> = {
+  ...answers,
+  '/v1/today': {
+    groups: { redFlags: [flagged], plansBlocked: [], overdue: [], dueToday: [], drafts: [] },
+    nextDueOn: null,
+    week: { done: 3, total: 9 },
+  },
+};
+
+const openToday = async (page: Page, width: number, height: number) => {
+  const now = Math.floor(Date.now() / 1000);
+  await page.setViewportSize({ width, height });
+  await page
+    .context()
+    .addCookies([
+      { name: 'gymos_hint', value: `${now + 900}.${now + 86_400}`, url: 'http://127.0.0.1:3000' },
+    ]);
+  await page.route('**/v1/**', (route) => {
+    const json = byPath[new URL(route.request().url()).pathname];
+    return json === undefined
+      ? route.fulfill({ status: 404, json: { error: 'not in this test' } })
+      : route.fulfill({ json });
+  });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Review check-in' })).toBeVisible();
+};
+
+const scrollRoom = (page: Page) =>
+  page.locator('[data-gd-scroll]').evaluate((el) => el.scrollHeight - el.clientHeight);
+
+for (const [label, width, height] of [
+  ['200% zoom of 1440 x 900', 720, 450],
+  ['a phone in landscape', 844, 390],
+  ['a small phone', 375, 553],
+  ['a short desktop window', 1280, 500],
+] as const)
+  test(`the red flag card keeps the name, the reading and the reason: ${label} (#700)`, async ({
+    page,
+  }) => {
+    await openToday(page, width, height);
+    const deck = page.getByTestId('today-block-deck');
+    for (const words of [NAME, '200/125', REASON]) {
+      const line = deck.getByText(words, { exact: true }).last();
+      await line.scrollIntoViewIfNeeded();
+      await expect(line).toBeInViewport({ ratio: 1 });
+      const [text, card] = [await line.boundingBox(), await deck.boundingBox()];
+      if (text === null || card === null) throw new Error(`"${words}" is not drawn`);
+      expect(text.y + text.height).toBeLessThanOrEqual(card.y + card.height);
+    }
+  });
+
+for (const [width, height] of [
+  [390, 844],
+  [390, 664],
+  [1440, 900],
+] as const)
+  test(`Today does not scroll at ${width} x ${height}`, async ({ page }) => {
+    await openToday(page, width, height);
+    expect(await scrollRoom(page)).toBe(0);
+  });

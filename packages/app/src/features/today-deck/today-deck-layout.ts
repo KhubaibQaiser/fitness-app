@@ -47,6 +47,7 @@ export type DeckLayout = {
   /** Desktop: where the deck starts below the stage's top; the card's height (`--ch`). */
   top: number;
   ch: number;
+  minHeight: number;
   /** The card's width; on desktop the stage is the card's own column, so they are one number. */
   cardWidth: number;
   stageWidth: number;
@@ -65,6 +66,12 @@ const PHONE_MAX = 520;
 const THREE_PANES_MIN = 1168;
 const CARD_MAX = 440;
 const DETAIL_MAX = 400;
+const CARD_KEEPS_REASON = 261;
+const CARD_SCROLLED = 340;
+const PHONE_ROW = { header: 56, tabs: 44, tokens: 68, peeks: 80, foot: 8, actions: 62, dock: 84 };
+const PHONE_ROWS = Object.values(PHONE_ROW).reduce((sum, row) => sum + row, 0);
+
+const cardHeight = (room: number) => (room < CARD_KEEPS_REASON ? CARD_SCROLLED : room);
 
 export const deckLayout = (
   windowWidth: number,
@@ -89,6 +96,7 @@ export const deckLayout = (
       ring: 44,
       top: STACK.peek * 2 + 8,
       ch: 0,
+      minHeight: PHONE_ROWS + safeBottom + cardHeight(windowHeight - PHONE_ROWS - safeBottom),
       cardWidth: width - 32,
       stageWidth: width,
       cardPad: 24,
@@ -117,6 +125,8 @@ export const deckLayout = (
     ? 0
     : Math.min(DETAIL_MAX, windowWidth - pad.start - pad.end - queue - cardWidth - 2 * gap);
   const compact = cardWidth < CARD_MAX;
+  const rows = top + 128;
+  const room = cardHeight(windowHeight - rows);
   return {
     bp: compact ? 'compact' : 'desktop',
     phone: false,
@@ -130,7 +140,8 @@ export const deckLayout = (
     cols: { start: queue, end: detail, gap },
     ring: twoPanes ? 52 : windowWidth < GD_SHELL.wideMinPx ? 88 : 120,
     top,
-    ch: Math.min(620, windowHeight - top - 128),
+    ch: Math.min(620, room),
+    minHeight: rows + room,
     cardWidth,
     stageWidth: cardWidth,
     cardPad: compact ? 24 : 32,
