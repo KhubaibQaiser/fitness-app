@@ -3,7 +3,7 @@ import { OpenAPIHono } from '@hono/zod-openapi';
 import { and, eq, sql } from 'drizzle-orm';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
-import { routePath } from 'hono/route';
+import { matchedRoutes, routePath } from 'hono/route';
 import { type AiConfig } from '@gymos/ai';
 import { schema as s } from '@gymos/db';
 import {
@@ -152,14 +152,18 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     if (error instanceof HTTPException && error.status === 415) {
       return problemResponse(c, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Send the request body as JSON');
     }
+    const response = problemResponse(c, 500, 'INTERNAL', 'Something went wrong on our side');
+    const handlerRoute = matchedRoutes(c)
+      .slice(c.req.routeIndex)
+      .find((route) => !route.path.includes('*'))?.path;
     logApiError(error, {
       source: 'request',
       requestId: c.get('requestId'),
       method: c.req.method,
-      route: routePath(c),
-      status: 500,
+      route: handlerRoute ?? routePath(c),
+      status: response.status,
     });
-    return problemResponse(c, 500, 'INTERNAL', 'Something went wrong on our side');
+    return response;
   });
 
   app.notFound((c) => problemResponse(c, 404, 'NOT_FOUND', 'Not found'));

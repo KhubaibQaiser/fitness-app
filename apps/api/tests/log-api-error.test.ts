@@ -45,6 +45,32 @@ describe('logApiError', () => {
     expect(errors[0]?.stack[0]).toMatch(/^at .*log-api-error\.test\.ts:\d+:\d+/);
   });
 
+  it('still writes its fields when the error cannot be read', () => {
+    const error = Object.defineProperty(new Error(HOSTILE), 'cause', {
+      get: () => {
+        throw new Error(HOSTILE);
+      },
+    });
+    const fields: ApiErrorFields = { source: 'request', requestId: 'abc', status: 500 };
+    expect(JSON.parse(lineFor(error, fields))).toEqual({
+      level: 'error',
+      event: 'api_error',
+      ...fields,
+      errors: [{ name: 'unreadable' }],
+    });
+  });
+
+  it('keeps at most 10 errors of a chain and 2,000 characters of a query', () => {
+    let error: Error = new DrizzleQueryError('x'.repeat(5000), []);
+    for (let i = 0; i < 20; i += 1) error = new Error('outer', { cause: error });
+    const deep = JSON.parse(lineFor(error)) as { errors: unknown[] };
+    expect(deep.errors).toHaveLength(10);
+    const long = JSON.parse(lineFor(new DrizzleQueryError('x'.repeat(5000), []))) as {
+      errors: { query: string }[];
+    };
+    expect(long.errors[0]?.query).toBe('x'.repeat(2000));
+  });
+
   it.each([
     ['its message', () => new Error(HOSTILE)],
     ['its cause', () => new Error('start', { cause: new SyntaxError(HOSTILE) })],

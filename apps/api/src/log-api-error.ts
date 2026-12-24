@@ -1,14 +1,18 @@
 import { errorChain, withQueryAndSchemaNames } from '@gymos/db';
 
 export type ApiErrorFields = {
-  source: 'request' | 'cron' | 'start';
+  source: 'request' | 'cron' | 'start' | 'outside_app';
   requestId?: string;
   method?: string;
   route?: string;
   status?: number;
   job?: string;
   note?: string;
+  settings?: (PropertyKey | undefined)[];
 };
+
+const MAX_ERRORS = 10;
+const MAX_QUERY_LENGTH = 2000;
 
 const stackFrames = (error: unknown): string[] | undefined => {
   if (!(error instanceof Error) || error.stack === undefined) return undefined;
@@ -21,10 +25,23 @@ const stackFrames = (error: unknown): string[] | undefined => {
     .map((line) => line.trim());
 };
 
-export const logApiError = (error: unknown, fields: ApiErrorFields): void => {
-  const errors = errorChain(error).map((inChain) => ({
-    ...withQueryAndSchemaNames(inChain),
-    stack: stackFrames(inChain),
-  }));
+const describeError = (error: unknown) => {
+  const described = withQueryAndSchemaNames(error);
+  return {
+    ...described,
+    ...('query' in described ? { query: described.query.slice(0, MAX_QUERY_LENGTH) } : {}),
+    stack: stackFrames(error),
+  };
+};
+
+const writeLine = (fields: ApiErrorFields, errors: object[]): void => {
   console.error(JSON.stringify({ level: 'error', event: 'api_error', ...fields, errors }));
+};
+
+export const logApiError = (error: unknown, fields: ApiErrorFields): void => {
+  try {
+    writeLine(fields, errorChain(error).slice(0, MAX_ERRORS).map(describeError));
+  } catch {
+    writeLine(fields, [{ name: 'unreadable' }]);
+  }
 };

@@ -168,6 +168,20 @@ describe('the log of a failed query', () => {
     expect(res.status).toBe(500);
     expect(lineOf(lines.mock.calls)).toMatchObject({ route: '/v1/auth/login' });
   });
+
+  it.each([
+    ['/v1/me', '/v1/me'],
+    [`/v1/clients/${randomUUID()}`, '/v1/clients/:clientId'],
+    ['/v1/nothing-here', '/v1/*'],
+  ])('names the route when the sign-in lookup fails on %s', async (address, route) => {
+    const lines = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await db.execute(sql`alter table sessions rename to sessions_gone`);
+    const res = await app.request(address, { headers: { authorization: `Bearer ${first}` } });
+    await db.execute(sql`alter table sessions_gone rename to sessions`);
+
+    expect(res.status).toBe(500);
+    expect(lineOf(lines.mock.calls)).toMatchObject({ method: 'GET', route, status: 500 });
+  });
 });
 
 describe('the size of a request without sign-in', () => {
