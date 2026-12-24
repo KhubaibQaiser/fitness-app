@@ -85,10 +85,19 @@ export const accountWebCss = (): string => {
     `@media (hover:hover){${T} .lr:hover{background:var(--gd-hover);}}` +
     // "Sign out", the page quiet button (5.16, shared 9.27); then, apart, "Sign out of all devices".
     `${T} .qb{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;width:100%;height:46px;margin-top:4px;border:0;border-radius:14px;font:500 15px/20px var(--f-ui);color:var(--gd-ink);background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);cursor:pointer;transition:transform var(--t-rel) var(--sp-ui),opacity var(--t-move);}` +
+    `${T} .lr+.qb{margin-top:8px;}` +
     `${T} .qb[aria-busy=true]{opacity:.8;}` +
     `${T} .dz{margin-top:12px;padding-top:4px;border-top:1px solid var(--gd-rule);}` +
     `${T} .dzb{position:relative;display:block;width:100%;min-height:44px;border:0;border-radius:12px;background:none;font:500 15px/20px var(--f-ui);color:var(--gd-flag);cursor:pointer;transition:transform var(--t-rel) var(--sp-ui);}` +
     `${T} .dz small{display:block;text-align:center;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);padding-bottom:2px;}` +
+    `${T} .pwm{display:block;padding:4px 16px 0;overflow:hidden;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
+    `${T} .pwm:empty{display:none;}` +
+    `${T} .pwm.bad{display:flex;flex-direction:row;gap:6px;font:500 14px/20px var(--f-ui);color:var(--gd-flag);}` +
+    `${T} .pwm .ic{flex:none;height:16px;margin-top:2px;}` +
+    `${T} .pwn{display:none;}${T} .pwn.on{display:flex;}${T} .pwn-in{overflow:hidden;}` +
+    `${T} .pwb{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:8px;}` +
+    `${T} .pws{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}` +
+    `${T} .gd-auth-go [role=button]:focus-visible{outline-color:var(--gd-on-lens);outline-offset:-4px;}` +
     // About and privacy (5.19).
     `${T} .about p{margin:0;font:400 14px/20px var(--f-ui);padding:8px 0 4px;border-top:1px solid var(--gd-rule);text-wrap:pretty;color:var(--gd-ink);}` +
     `${T} .about p+p{border:0;padding-top:0;font-size:12px;line-height:16px;color:var(--gd-ink2);}` +
