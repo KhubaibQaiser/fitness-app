@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, sql } from 'drizzle-orm';
 import { DateTime } from 'luxon';
 import { err, ok, type Result } from '@gymos/core';
 import {
@@ -7,10 +7,10 @@ import {
   type GoalRate,
   type NutritionRefusal,
 } from '@gymos/core/nutrition';
-import { type ScopeSet } from '@gymos/core/rbac';
 import { isoDate, schema as s, type Db, type DbOrTx } from '@gymos/db';
 import { writeAudit } from '../shared/audit';
 import { weeklyDeltaKgFromManifest, type TenantManifest } from '../tenancy';
+import { type ClientScope } from './client-scope';
 
 /** Used when DOB is omitted during onboarding — Mifflin still needs an age. */
 export const DEFAULT_AGE_YEARS = 30;
@@ -341,22 +341,8 @@ export const goalProgressPct = (
   return Math.max(0, Math.min(100, Math.round((done / total) * 1000) / 10));
 };
 
-export const nextDueCheckIns = async (
-  db: Db,
-  opts: { limit?: number; scope: ScopeSet; orgId: string },
-) => {
-  const conditions = [eq(s.checkIns.status, 'DUE')];
-  if (opts.scope.orgWide) {
-    conditions.push(eq(s.outlets.orgId, opts.orgId));
-  } else if (opts.scope.outletIds.length > 0) {
-    conditions.push(inArray(s.checkIns.outletId, [...opts.scope.outletIds]));
-  } else if (opts.scope.assignedClientIds.length > 0) {
-    conditions.push(inArray(s.checkIns.clientId, [...opts.scope.assignedClientIds]));
-  } else {
-    conditions.push(sql`false`);
-  }
-
-  return db
+export const nextDueCheckIns = async (db: Db, opts: { limit?: number; scope: ClientScope }) => {
+  const rows = await db
     .select({
       id: s.checkIns.id,
       clientId: s.checkIns.clientId,
@@ -365,11 +351,18 @@ export const nextDueCheckIns = async (
       scheduledFor: s.checkIns.scheduledFor,
       status: s.checkIns.status,
       overdueDays: sql<number>`greatest(0, (current_date - ${s.checkIns.scheduledFor}::date))::int`,
+      client: { outletId: s.clients.outletId, orgId: s.outlets.orgId, userId: s.clients.userId },
     })
     .from(s.checkIns)
     .innerJoin(s.clients, eq(s.clients.id, s.checkIns.clientId))
-    .innerJoin(s.outlets, eq(s.outlets.id, s.checkIns.outletId))
-    .where(and(...conditions))
+    .innerJoin(s.outlets, eq(s.outlets.id, s.clients.outletId))
+    .where(and(eq(s.checkIns.status, 'DUE'), opts.scope.where))
     .orderBy(s.checkIns.scheduledFor)
     .limit(opts.limit ?? 50);
+  return rows
+    .filter((r) => {
+      const client = { id: r.clientId, ...r.client };
+      return opts.scope.includes(client) && opts.scope.allows('checkin.read', client);
+    })
+    .map(({ client: _client, ...checkIn }) => checkIn);
 };
