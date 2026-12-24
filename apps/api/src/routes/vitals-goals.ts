@@ -14,7 +14,7 @@ import {
   previewProfile,
   putProfile,
 } from '@gymos/modules/nutrition';
-import { json, problemDocs, type GymosApp } from '../http';
+import { json, jsonBody, problemDocs, type GymosApp } from '../http';
 import { ProblemError, unknownFoodRuleCode, validationProblem } from '../problems';
 import { notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
@@ -56,7 +56,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       method: 'post',
       path: '/v1/clients/{clientId}/vitals',
       operationId: 'recordVitals',
-      request: { params: dto.clientIdParam, body: json(dto.recordVitalsBody) },
+      request: { params: dto.clientIdParam, body: jsonBody(dto.newVitalsBody) },
       responses: {
         200: { description: 'Recorded vitals', ...json(dto.anyObject) },
         ...problemDocs(422),
@@ -92,7 +92,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       method: 'put',
       path: '/v1/clients/{clientId}/dietary-profile',
       operationId: 'putDietaryProfile',
-      request: { params: dto.clientIdParam, body: json(dto.putDietaryBody) },
+      request: { params: dto.clientIdParam, body: jsonBody(dto.putDietaryBody) },
       responses: {
         200: {
           description: 'New profile version + immediate plan re-validation result',
@@ -131,7 +131,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       method: 'post',
       path: '/v1/clients/{clientId}/dietary-profile/preview',
       operationId: 'previewDietaryProfile',
-      request: { params: dto.clientIdParam, body: json(dto.previewDietaryBody) },
+      request: { params: dto.clientIdParam, body: jsonBody(dto.previewDietaryBody) },
       responses: {
         200: {
           description: 'What saving this body would flag, without writing anything',
@@ -159,7 +159,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       method: 'put',
       path: '/v1/clients/{clientId}/goal',
       operationId: 'saveActiveGoal',
-      request: { params: dto.clientIdParam, body: json(dto.saveActiveGoalBody) },
+      request: { params: dto.clientIdParam, body: jsonBody(dto.saveActiveGoalBody) },
       responses: {
         200: { description: 'Saved active goal with Layer-1 targets', ...json(dto.anyObject) },
         ...problemDocs(404, 422),
@@ -211,7 +211,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       method: 'post',
       path: '/v1/clients/{clientId}/goals',
       operationId: 'createGoal',
-      request: { params: dto.clientIdParam, body: json(dto.createGoalBody) },
+      request: { params: dto.clientIdParam, body: jsonBody(dto.createGoalBody) },
       responses: {
         200: { description: 'Created goal with Layer-1 targets', ...json(dto.anyObject) },
         ...problemDocs(404, 422),
@@ -248,7 +248,7 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
       method: 'patch',
       path: '/v1/goals/{id}',
       operationId: 'setGoalStatus',
-      request: { params: dto.idParam, body: json(dto.goalStatusBody) },
+      request: { params: dto.idParam, body: jsonBody(dto.goalStatusBody) },
       responses: {
         200: { description: 'Updated goal', ...json(dto.anyObject) },
         ...problemDocs(404),

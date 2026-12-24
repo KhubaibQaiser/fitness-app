@@ -17,7 +17,7 @@ export const CheckInSky = ({
   reduced?: boolean;
   children?: ReactNode;
 }) => (
-  <View className={reduced ? 'gd-check rm' : 'gd-check'}>
+  <View className={reduced ? 'gd-checkin rm' : 'gd-checkin'}>
     <style href={GD_GLASS_STYLE_HREF} precedence="default">
       {glassDeckWebCss()}
     </style>

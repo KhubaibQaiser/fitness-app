@@ -44,6 +44,7 @@ export type GdFieldProps = {
     | 'returnKeyType'
     | 'textContentType'
     | 'onSubmitEditing'
+    | 'onKeyPress'
   >;
 };
 
