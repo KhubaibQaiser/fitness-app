@@ -551,6 +551,25 @@ describe('the meal naming instructions', () => {
     expect(page()).toContain('Version 5');
   });
 
+  it('keeps the text of a failed save when another device saves, also when it is the last saved text', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await open();
+    await type('<p>Mine.</p>');
+    lose();
+    await press('Save');
+    await type('<p>Warm tone.</p>');
+    lose();
+    await press('Save');
+    await read(4, '<p>Theirs.</p>');
+    expect(page()).toContain('A newer saved version exists');
+    expect(page()).toContain('The instructions may not be saved.');
+    server.put.mockResolvedValue(saved(5, '<p>Warm tone.</p>'));
+    await press('Try again');
+    expect(server.put).toHaveBeenLastCalledWith('<p>Warm tone.</p>');
+    expect(page()).toContain('Version 5');
+    expect(page()).not.toContain('A newer saved version exists');
+  });
+
   it('turns to saved when the last saved text was sent again and is found', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await open();
