@@ -1,8 +1,11 @@
 'use client';
 
+import { onlineManager } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
+import { ApiError } from '@gymos/contracts';
 import { toast } from '@gymos/ui';
 import { setGdDockHold } from '../../glass-deck/gd-dock-hold';
+import { mayBeSaved } from '../task-form/task-form-unanswered';
 import { INTAKE_WARNING_MS } from './intake-values';
 import type { useIntakeSave } from './use-intake-save';
 
@@ -108,10 +111,11 @@ export const useIntakeLeave = ({
     discard: () => {
       if (busy !== null) return;
       setBusy('discard');
+      const wasOnline = onlineManager.isOnline();
       saving.discard((error, onScreen) => {
         if (onScreen) close();
         if (error !== null) {
-          if (error.name === 'TimeoutError')
+          if (!(error instanceof ApiError) && mayBeSaved(error, wasOnline))
             toast.warning(NOT_ANSWERED, undefined, INTAKE_WARNING_MS);
           else toast.error(NOT_DISCARDED);
           return;
