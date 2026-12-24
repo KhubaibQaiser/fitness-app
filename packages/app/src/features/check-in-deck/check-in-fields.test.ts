@@ -81,7 +81,7 @@ describe('the weight helper line (5.6)', () => {
   it(`warns past ${UNUSUAL_WEIGHT_SHARE * 100}% of the last weight, and not at it`, () => {
     expect(checkInWeightLine('87.2', last, KG).kind).toBe('change');
     expect(checkInWeightLine('87.3', last, KG)).toEqual({ kind: 'odd', figure: '+4.2\u00a0kg' });
-    expect(checkInWeightLine('38.1', last, KG)).toEqual({ kind: 'odd', figure: '−45\u00a0kg' });
+    expect(checkInWeightLine('38.1', last, KG)).toEqual({ kind: 'odd', figure: '−45.0\u00a0kg' });
   });
 
   it("works in the coach's unit", () => {
