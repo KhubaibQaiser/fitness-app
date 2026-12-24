@@ -7,7 +7,15 @@ import { navTransition, navTransitionTypes } from './nav-transition';
 import { paletteOptions } from './palette-options';
 import { activeNavHref, PRIMARY_NAV } from './primary-nav';
 import { getAppRouteChromePolicy, ownsViewport } from './route-chrome-policy';
-import { breadcrumbs, matchRoute, parentHref, ROUTE_MAP, routePath, routeTitle } from './route-map';
+import {
+  breadcrumbs,
+  matchRoute,
+  oneHrefPerRoute,
+  parentHref,
+  ROUTE_MAP,
+  routePath,
+  routeTitle,
+} from './route-map';
 import { BAR_MEDIA, locksPortrait, webShellNav } from './shell-layout';
 
 // The kit's barrel pulls react-native, which vitest can't parse; these are O8's width edges as it exports them.
@@ -337,5 +345,22 @@ describe('fullViewport (a Glass Deck screen owns the viewport, ruling O210)', ()
     expect(ownsViewport(today)).toBe(true);
     expect(ownsViewport(redirect)).toBe(false);
     expect(ownsViewport(undefined)).toBe(false);
+  });
+});
+
+describe('one address per route, for prefetching (B27)', () => {
+  it('keeps the first address of each route, because every client shares the route shell', () => {
+    expect(
+      oneHrefPerRoute([
+        '/clients/c1',
+        '/clients/c2',
+        '/clients/c2/check-in',
+        '/clients/c3/check-in',
+        '/clients/new',
+      ]),
+    ).toEqual(['/clients/c1', '/clients/c2/check-in', '/clients/new']);
+  });
+  it('leaves out an address the app has no route for', () => {
+    expect(oneHrefPerRoute(['/nowhere/c1', '/clients/c1'])).toEqual(['/clients/c1']);
   });
 });

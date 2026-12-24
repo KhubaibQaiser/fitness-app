@@ -55,20 +55,20 @@ One column that scrolls. The head and the summary scroll away; on the form the a
 #scroll  position:absolute; inset: 0 -16px var(--kb, 0px); padding-inline: 16px; border-radius: 44px 44px 0 0;
          overflow: hidden auto; no scroll bar; overscroll-behavior: contain                     (9.43)
          padding-bottom: safe-b + 12px on the form, safe-b + 96px on the finished check-in
-  head (back, title, earlier and later; min-height 52) → who line → offline pill (folds) → the deck
+  head and who line in one grid (back beside the title and the who line, earlier and later at the end; 5.1) → offline pill (folds) → the deck
 .deck    flex column, gap 12: the summary pane → [.lc: display contents] the form pane → the action bar
 ```
 
-Measured at 390x844, the empty form:
+Measured at 390x844, the empty form. The head was laid out again on 2026-12-24 (5.1), so everything from the summary pane down sits 28 higher than this table says; the action bar is stuck and stays:
 
 | Part                         | x     | y   | Width | Height | Notes                                                                                                  |
 | ---------------------------- | ----- | --- | ----- | ------ | ------------------------------------------------------------------------------------------------------ |
 | Scroller                     | 0     | 12  | 390   | 832    | 16 px wider than the column on each side (9.43); content 944 tall                                      |
 | Column                       | 16    | 12  | 358   | 832    |                                                                                                        |
-| Head                         | 16    | 12  | 358   | 52     | flex, items centred, gap 8                                                                             |
-| Back button                  | 16    | 16  | 44    | 44     | round, 5.1                                                                                             |
-| Title "Check-in"             | 68    | 24  | 306   | 28     | 24/28 display 650, `−.02em` (shared screen title)                                                      |
-| Who line                     | 16    | 64  | 358   | 20     | 5.2; 12 below it                                                                                       |
+| Head                         | 16    | 12  | 358   | 44     | with the who line, a grid, gap 8 (5.1)                                                                 |
+| Back button                  | 16    | 12  | 44    | 44     | round, 5.1                                                                                             |
+| Title "Check-in"             | 68    | 12  | 306   | 26     | 24/26 display 650, `−.02em`                                                                            |
+| Who line                     | 68    | 36  | 306   | 20     | 5.2; 12 below it                                                                                       |
 | Summary pane                 | 16    | 96  | 358   | 97     | 5.3; the hero 36, 109, 282 × 72; the number 36, 127 (32 tall)                                          |
 | Goal and Plan                | 219.5 | 123 | 98.5  | 44     | beside the hero; hidden under 360                                                                      |
 | Opener                       | 322   | 123 | 44    | 44     | "Show the trend, notes and targets"                                                                    |
@@ -82,7 +82,7 @@ Measured at 390x844, the empty form:
 
 Every well is 12 in from the pane (x 28 to 362) and its text 16 in from the well (x 44 to 346).
 
-**The finished check-in** (measured 390x844, ADJUST_TARGETS): the head gains the earlier and later buttons (282, 16 and 330, 16, each 44 × 44; the title shrinks to 206 wide); the form pane holds the strip 28, 217, 334 × 44; the plate 28, 269, 334 × 482 (title 44, 285, 302 × 56; reason y 349, 48 tall; pace bars 44, 411, 302 × 48; action row 44, 619, 302 × 116, the two buttons stacked 302 × 46 at y 635 and 689); the line "Next check-in…" 28, 759, 334 × 48; "What was entered" from y 821 ("Edit inputs" 265.7, 821, 88.3 × 44); content 1,195 tall; the dock back at 16, 768, 358 × 64. On track (HOLD): plate 334 × 178, one button 302 × 46 at y 385.
+**The finished check-in** (measured 390x844, ADJUST_TARGETS): the head gains the earlier and later buttons (282, 12 and 330, 12, each 44 × 44; the title and the who line shrink to 206 wide). Everything below was measured before the head of 2026-12-24 (5.1) and now sits 28 higher, except the dock; the form pane holds the strip 28, 217, 334 × 44; the plate 28, 269, 334 × 482 (title 44, 285, 302 × 56; reason y 349, 48 tall; pace bars 44, 411, 302 × 48; action row 44, 619, 302 × 116, the two buttons stacked 302 × 46 at y 635 and 689); the line "Next check-in…" 28, 759, 334 × 48; "What was entered" from y 821 ("Edit inputs" 265.7, 821, 88.3 × 44); content 1,195 tall; the dock back at 16, 768, 358 × 64. On track (HOLD): plate 334 × 178, one button 302 × 46 at y 385.
 
 ### 3.2 Desktop, designed at 1440x1000: the sidebar shell
 
@@ -128,6 +128,7 @@ The phone layout, centred at 520 wide (shared 11), with the dock hidden on the f
 ### 3.5 Under 375, under 360 and at 320
 
 - **Under 360** (`max-width: 359px`): the summary pane's left padding 16; Goal and Plan beside the hero are hidden (they are in the fold); the hero's number 24/28; the verdict title 20/26; the bar's Cancel padding `0 14px`.
+- **The head of 2026-12-24 (5.1) at these widths:** with a long due line ("Due Mon 17 Aug, 129 days overdue") the who line takes two rows at 375 and 360 (40 tall, the summary pane at y 88) and three at 320 (60 tall, the pane at y 108). When it fits on one row the pane is at y 68. The y values in the next three lines were measured before that head; the widths, heights and the stuck bar are unchanged.
 - **Measured at 375x667:** summary pane 16, 96, 343 × 97; form pane 16, 205, 343 wide; action bar stuck at 16, 579, 343 × 64 ("Get verdict" 120.3, 587, 230.7 × 48).
 - **Measured at 360x640:** the hero's label wraps, the summary pane is 109 tall; the form pane starts at y 217; action bar 16, 552, 328 × 64 ("Get verdict" 215.7 wide).
 - **Measured at 320x640:** the who line wraps to two lines (40 tall); summary pane 16, 116, 288 × 97; action bar 16, 552, 288 × 64 (Cancel 76.3, "Get verdict" 187.7 wide).
@@ -210,13 +211,14 @@ A soft keyboard covers the bottom of the window without resizing it (iOS, Androi
 
 ### 5.1 The head: the way back, the title, earlier and later
 
-- **Phone:** the round back button first (44 × 44, round, far glass with the `g1` tint and no blur, edge or shadow: the help button's look, shared 9.41; the 20 px `left` arrow in `ink`), named "Back to {client's name}". Then the title "Check-in" (shared screen title, `flex: 1`). Then, on the finished check-in only, a group "Other check-ins" with two round buttons of the same look holding `prev` and `next` (gap 4).
+- **Phone, the arrangement (owner, 2026-12-24, option A):** a grid of three columns, 44, the rest, and the earlier and later pair when it shows, 8 apart. The round back button spans both rows, the title is on the first row (24/26) and the who line (5.2) is under it, so the name lines up with the title. The form starts 28 higher than in the prototype. A long name wraps under the title, never under a button; one long word breaks (`overflow-wrap: anywhere`).
+- **Phone:** the round back button first (44 × 44, round, far glass with the `g1` tint and no blur, edge or shadow: the help button's look, shared 9.41; the 20 px `left` arrow in `ink`), named "Back to {client's name}". Then the title "Check-in" (24/26, in the second column). Then, on the finished check-in only, a group "Other check-ins" with two round buttons of the same look holding `prev` and `next` (gap 4).
 - **Desktop:** the title (48/52, shared 9.33), then the earlier and later pair 12 after it (`margin-top: 4px`). The way back is the back pill on the who line (5.2, shared 9.51), so the title stays at 248, 24 (designer's v1 choice 14).
 - **Earlier and later:** named "Earlier check-in, {date}" and "Later check-in, {date}". At the end of the list a button is `aria-disabled="true"` at opacity .4 with a default cursor, named "No later check-in" (the file names the earliest one "Earlier check-ins are not in this prototype", which is the prototype's limit, not words for the build; open point 12). A press shows that check-in in place (7.6).
 
 ### 5.2 The who line
 
-Under the head (phone, 12 above the deck) or under the title (desktop): flex, wrapping, items centred, gap `0 8px` (`0 12px` desktop), min-height 20 (44 desktop), 14/20 `ink-sky` (16/24 desktop). On the phone it starts with the client's name (650), then the state. On desktop the name is in the back pill (9.51), which starts the line, and the bold name is hidden.
+Under the title, beside the back button (phone, 12 above the deck) or under the title (desktop): flex, wrapping, items centred, gap `0 8px` (`0 12px` desktop), min-height 20 (44 desktop), 14/20 `ink-sky` (16/24 desktop). On the phone it starts with the client's name (650), then the state. On desktop the name is in the back pill (9.51), which starts the line, and the bold name is hidden.
 
 | When                  | What shows                                                                                         |
 | --------------------- | -------------------------------------------------------------------------------------------------- |
