@@ -555,7 +555,7 @@ describe('the option sheet (5.8)', () => {
     expect(s?.rows).toEqual([
       { id: 'i3', name: 'Oats', kcal: 190, amount: 50, unit: G, allergen: null },
     ]);
-    expect(s?.total).toEqual({ tone: 'off', text: 'Over by 7%', kcal: 1190 });
+    expect(s?.total).toEqual({ tone: 'off', text: 'Over by 7%', kcal: 1190, fitTo: '473' });
     expect(s?.edit).toBeNull();
   });
   it('a food with a household unit reads in it, on the card, in its label and in the sheet', () => {
@@ -570,7 +570,7 @@ describe('the option sheet (5.8)', () => {
   it('a draft keeps only the target sentence; under is "Under by"', () => {
     const s = view(plan('DRAFT')).meals[1]?.options[0]?.sheet;
     expect(s?.hint).toBe('This meal should come to about 662 kcal, give or take 5%.');
-    expect(s?.total).toEqual({ tone: 'off', text: 'Under by 12%', kcal: 683 });
+    expect(s?.total).toEqual({ tone: 'off', text: 'Under by 12%', kcal: 683, fitTo: '662' });
   });
 });
 

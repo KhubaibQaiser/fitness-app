@@ -61,7 +61,7 @@ export type PlanDeckSheet = {
   hint: string | null;
   rows: readonly PlanDeckSheetRow[];
   /** `none`: the option has no range check, so the total claims neither in nor out of range. */
-  total: { tone: Tone | 'none'; text: string; kcal: number };
+  total: { tone: Tone | 'none'; text: string; kcal: number; fitTo?: string };
   edit: PlanDeckSheetEdit | null;
 };
 
@@ -409,6 +409,7 @@ export const planDeckView = ({
                     tone: 'off',
                     text: `${d.offPct > 0 ? 'Over' : 'Under'} by ${Math.abs(Math.round(d.offPct))}%`,
                     kcal: d.kcal,
+                    ...(m.about === null ? {} : { fitTo: thousands.format(m.about) }),
                   },
           edit: editable
             ? {

@@ -64,7 +64,7 @@ export const buildFailure = (
   if (draftSaveFailure(error).kind === 'moved') return { kind: 'moved' };
   if (error instanceof ApiError && error.code === 'FOOD_RULES_CHANGED')
     return { kind: 'failed', line: FOOD_RULES_CHANGED, lost: false };
-  if (error instanceof ApiError && error.code === 'SOLVER_FAILED')
+  if (error instanceof ApiError && ['SOLVER_FAILED', 'FIT_FAILED'].includes(error.code))
     return {
       kind: 'failed',
       line: `The allowed foods can't reach ${meal.aimKcal === null ? 'the target' : `about ${meal.aimKcal} kcal`} for ${meal.name.toLowerCase()} inside the portion limits. ${no}`,

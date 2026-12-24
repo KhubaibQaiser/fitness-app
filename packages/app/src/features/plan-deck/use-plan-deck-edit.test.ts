@@ -650,6 +650,82 @@ describe('a new meal for the option (5.8)', () => {
   });
 });
 
+describe('fitting the amounts (17.7 B, O504)', () => {
+  const fit = { op: 'fit-amounts', mealIndex: 1, option: 2 };
+  it('sends the foods shown, waits, then says the new total and moves focus to Done', async () => {
+    hook().fit();
+    expect(sent(0).ops).toEqual([
+      {
+        ...fit,
+        shown: [
+          { id: 'i1', foodId: 'f-i1' },
+          { id: 'i2', foodId: 'f-i2' },
+        ],
+      },
+    ]);
+    expect(hook()).toMatchObject({ reshaping: true, fitting: { error: null } });
+    hook().fit();
+    hook().remove(dal);
+    expect(m.sent).toHaveLength(1);
+    sent(0).ok();
+    await settled();
+    hook();
+    expect(hook()).toMatchObject({ reshaping: false, fitting: null });
+    expect(hook().refocus.current).toBe('done');
+    expect(say).toHaveBeenCalledExactlyOnceWith(
+      'Amounts fitted. Option total 1,220 kilocalories, in range.',
+    );
+  });
+  it('waits for an amount that is still being saved', async () => {
+    hook().step(rice, 1);
+    expect(hook().fitWaits).toBe(true);
+    hook().fit();
+    expect(m.sent).toHaveLength(1);
+    sent(0).ok();
+    await settled();
+    hook().fit();
+    expect(sent(1).ops[0]).toMatchObject(fit);
+  });
+  it('an amount that was not saved gives way to the fitted one', async () => {
+    hook().step(rice, 1);
+    sent(0).fail(refusal('RATE_LIMITED'));
+    await settled();
+    expect(hook().amountOf(rice)).toBe(110);
+    hook().fit();
+    sent(1).ok();
+    await settled();
+    expect(hook().amountOf(rice)).toBe(100);
+    expect(hook().saveOf(rice)).toBeNull();
+  });
+  it('says why it could not, and that nothing changed; closing forgets it', async () => {
+    hook().fit();
+    sent(0).fail(refusal('FIT_FAILED'));
+    await settled();
+    expect(hook().fitting?.error).toBe(
+      "The allowed foods can't reach about 890 kcal for lunch inside the portion limits. Nothing was changed.",
+    );
+    expect(hook().refocus.current).toBe('fit');
+    hook().closed();
+    expect(hook().fitting).toBeNull();
+  });
+  it('after a lost answer it reads the plan again and never says nothing changed', async () => {
+    hook().fit();
+    sent(0).fail(lost);
+    await settled();
+    expect(reload).toHaveBeenCalledOnce();
+    expect(hook().fitting?.error).toBe(
+      'The connection dropped, so the meal may have changed. Check it before you try again.',
+    );
+  });
+  it('a plan changed somewhere else is loaded again', async () => {
+    hook().fit();
+    sent(0).fail(refusal('PLAN_CHANGED'));
+    await settled();
+    expect(reload).toHaveBeenCalledOnce();
+    expect(hook().fitting).toBeNull();
+  });
+});
+
 describe('a food for an option that moved to another number', () => {
   const others = [
     { ...rice, id: 'x1' },

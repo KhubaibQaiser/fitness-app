@@ -65,6 +65,7 @@ export const planDeckEditCss = (): string => {
     `${T} .fail5{display:flex;flex-direction:row;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid var(--gd-rule);font:400 14px/20px ${ui};color:var(--gd-ink);}` +
     `${T} .fail5>:first-child{flex:none;margin-top:2px;color:var(--gd-flag);}${T} .fail5>:last-child{flex:1;min-width:0;line-height:20px;}${T} .fail5 b{display:block;font:650 14px/20px ${ui};color:var(--gd-ink);}` +
     `${T} .fail5 p{display:block;font:400 14px/20px ${ui};margin-top:2px;color:var(--gd-ink2);text-wrap:pretty;}` +
+    `${T} .fit5{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-top:8px;}${T} .fit5 .lnk{min-height:44px;}${T} .fit5 .lnk[aria-disabled=true]:not([aria-busy=true]){opacity:.45;}` +
     `${T} .fail5 .acts{display:flex;flex-direction:row;flex-wrap:wrap;gap:0 20px;margin-top:4px;}${T} .fail5 .lnk,${T} .undo5 .lnk{min-height:44px;}` +
     `${T} .undo5{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 8px;padding-top:4px;font:400 13px/20px ${ui};color:var(--gd-ink2);}` +
     `${T} .pick5{display:flex;flex-direction:column;gap:8px;}` +
