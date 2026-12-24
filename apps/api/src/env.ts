@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { emailFromError } from '@gymos/modules/identity';
 
-const envSchema = z.object({
+const settingsSchema = z.object({
   DATABASE_URL: z.string().min(1),
   /**
    * HS256 secret for short-lived access JWTs (≥32 bytes).
@@ -44,30 +44,31 @@ const envSchema = z.object({
   VERCEL: z.string().optional(),
 });
 
-export type Env = z.infer<typeof envSchema>;
+export type Env = z.infer<typeof settingsSchema>;
 
 const willSendViaResend = (env: Pick<Env, 'NODE_ENV' | 'RESEND_API_KEY'>): boolean =>
   env.NODE_ENV === 'production' ||
   (env.RESEND_API_KEY !== undefined && env.RESEND_API_KEY.length > 0);
 
-export const loadEnv = (source: Record<string, string | undefined>): Env => {
-  const parsed = envSchema.parse(source);
-  if (parsed.NODE_ENV === 'production') {
-    if (parsed.OTP_PEPPER === undefined) {
-      throw new Error('OTP_PEPPER is required when NODE_ENV=production');
+const envSchema = settingsSchema.superRefine((env, ctx) => {
+  const refuse = (setting: keyof Env, message: string): void => {
+    ctx.addIssue({ code: 'custom', path: [setting], message });
+  };
+  if (env.NODE_ENV === 'production') {
+    if (env.OTP_PEPPER === undefined) {
+      refuse('OTP_PEPPER', 'OTP_PEPPER is required when NODE_ENV=production');
     }
-    if (parsed.RESEND_API_KEY === undefined) {
-      throw new Error('RESEND_API_KEY is required when NODE_ENV=production');
-    }
-  }
-  if (willSendViaResend(parsed)) {
-    const fromError = emailFromError(parsed.EMAIL_FROM);
-    if (fromError !== undefined) {
-      throw new Error(fromError);
+    if (env.RESEND_API_KEY === undefined) {
+      refuse('RESEND_API_KEY', 'RESEND_API_KEY is required when NODE_ENV=production');
     }
   }
-  return parsed;
-};
+  if (willSendViaResend(env)) {
+    const fromError = emailFromError(env.EMAIL_FROM);
+    if (fromError !== undefined) refuse('EMAIL_FROM', fromError);
+  }
+});
+
+export const loadEnv = (source: Record<string, string | undefined>): Env => envSchema.parse(source);
 
 /**
  * Resolve the Resend From address. Required (and must not be resend.dev)
