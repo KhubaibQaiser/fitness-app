@@ -3,10 +3,22 @@ import { OpenAPIHono } from '@hono/zod-openapi';
 import { sql } from 'drizzle-orm';
 import { type AiConfig } from '@gymos/ai';
 import { errorForLog, schema as s } from '@gymos/db';
-import { createEmailSender, resolvePrincipal, type Principal } from '@gymos/modules/identity';
+import {
+  createEmailSender,
+  NoLiveAccountError,
+  resolvePrincipal,
+  revokeAllSessionsForUser,
+  type Principal,
+} from '@gymos/modules/identity';
 import { getManifestForOrg } from '@gymos/modules/tenancy';
 import { type AppDeps } from './app-deps';
-import { setAccessCookie, setHintCookie, setRefreshCookie, wantsBodyTokens } from './auth-cookies';
+import {
+  clearAuthCookies,
+  setAccessCookie,
+  setHintCookie,
+  setRefreshCookie,
+  wantsBodyTokens,
+} from './auth-cookies';
 import { issueAccessToken } from './auth/jwt';
 import { createAuthMiddleware } from './auth/middleware';
 import { createClientIpResolver } from './client-ip';
@@ -110,7 +122,12 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     c.header('x-content-type-options', 'nosniff');
   });
 
-  app.onError((error, c) => {
+  app.onError(async (error, c) => {
+    if (error instanceof NoLiveAccountError) {
+      await revokeAllSessionsForUser(db, error.userId);
+      if (c.req.path === '/v1/auth/refresh') clearAuthCookies(c);
+      return problemResponse(c, 401, 'AUTH_REQUIRED', 'Session expired. Please sign in again');
+    }
     if (error instanceof ProblemError) {
       return problemResponse(
         c,
