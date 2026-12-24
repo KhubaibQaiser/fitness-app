@@ -1,13 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bundleForNode } from '../scripts/bundle.mjs';
 
-const SIGNATURE =
-  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+const SIGNATURE = `data:image/png;base64,${readFileSync(path.join(import.meta.dirname, 'signature-drawn.txt'), 'utf8')}`;
 const RENDER_TIMEOUT_MS = 10_000;
 
 const src = path.resolve(import.meta.dirname, '../src');
@@ -43,7 +42,7 @@ describe('the PDFs, rendered by plain Node from a deployed-style bundle', () => 
       goal: null,
     });
     expect(pdf).toMatch(/^%PDF-/);
-    expect(pdf).toContain('/Subtype /Image');
+    expect(pdf).toMatch(/\/Subtype \/Image[\s\S]*\/Width 320\s+\/Height 180/);
     expect(pdf.trimEnd()).toMatch(/%%EOF$/);
   }, 20_000);
 
