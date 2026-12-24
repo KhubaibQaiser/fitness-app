@@ -40,8 +40,15 @@ export const clientSignature = z
   .object({ clientId: z.uuid(), signedAt: z.string() })
   .openapi('ClientSignature');
 
+const clientName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120)
+  .refine((name) => /[\p{L}\p{N}]/u.test(name), 'Enter a name with at least one letter or number.');
+
 export const createClientBody = z.object({
-  name: z.string().min(1).max(120),
+  name: clientName,
   sex: z.enum(['F', 'M']),
   dob: z.iso.date().optional(),
   phone: z.string().max(32).optional(),
@@ -95,7 +102,7 @@ export const restrictionSchema = z.object({
 
 export const onboardClientBody = z.object({
   client: z.object({
-    name: z.string().min(1).max(120),
+    name: clientName,
     sex: z.enum(['F', 'M']),
     dob: z.iso.date().optional(),
     phone: z.string().max(32).optional(),
@@ -471,6 +478,16 @@ export const resetPasswordBody = z.object({
   code: z.string().regex(/^\d{6}$/),
   newPassword: z.string().min(8).max(200),
 });
+
+export const changePasswordBody = z
+  .object({
+    currentPassword: z.string().min(1).max(200),
+    newPassword: resetPasswordBody.shape.newPassword,
+  })
+  .refine((body) => body.newPassword !== body.currentPassword, {
+    path: ['newPassword'],
+    error: 'Choose a password different from the current one',
+  });
 
 const unitPrefsSchema = z.object({
   weight: z.enum(['kg', 'lb']),

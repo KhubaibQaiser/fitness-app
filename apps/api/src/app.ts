@@ -11,6 +11,7 @@ import { issueAccessToken } from './auth/jwt';
 import { createAuthMiddleware } from './auth/middleware';
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
+import { errorForLog } from './error-log';
 import { type AppContext, type GymosVars } from './http';
 import { isDatabaseTimeout, ProblemError, problemResponse, validationProblem } from './problems';
 import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
@@ -26,6 +27,7 @@ import { registerCronRoutes } from './routes/cron';
 import { registerIntakeDraftRoutes } from './routes/intake-drafts';
 import { meResponse, registerMeRoutes } from './routes/me';
 import { registerNotificationRoutes } from './routes/notifications';
+import { registerPasswordRoutes } from './routes/password';
 import { registerPlanRoutes } from './routes/plans';
 import { registerProgressRoutes } from './routes/progress';
 import { registerTodayRoutes } from './routes/today';
@@ -121,7 +123,7 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
         error.errors,
       );
     }
-    console.error(`[${c.get('requestId')}]`, error);
+    console.error(`[${c.get('requestId')}]`, errorForLog(error));
     if (isDatabaseTimeout(error)) {
       return problemResponse(c, 503, 'DATABASE_TIMEOUT', 'This took too long. Try again');
     }
@@ -205,6 +207,8 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
   registerAuthRoutes(app, bind);
 
   app.use('/v1/*', createAuthMiddleware(db, env));
+
+  registerPasswordRoutes(app, bind);
 
   app.use('/v1/*', async (c: AppContext, next) => {
     if (c.req.method !== 'POST' && c.req.method !== 'PUT') return next();

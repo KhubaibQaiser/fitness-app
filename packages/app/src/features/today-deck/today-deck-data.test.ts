@@ -148,7 +148,7 @@ describe('parseTodayDeck', () => {
     expect(parseTodayDeck(badWeight, NOW).ok).toBe(false);
   });
 
-  it('takes a name of digits ("007"), as the avatar does, but not one with no letter or digit', () => {
+  it('takes a saved name of any shape, so one client never stops Today from opening', () => {
     const named = (name: string) => {
       const data = today();
       const first = data.groups.redFlags[0];
@@ -157,7 +157,7 @@ describe('parseTodayDeck', () => {
       return parseTodayDeck(data, NOW).ok;
     };
     expect(named('007')).toBe(true);
-    expect(named('- . -')).toBe(false);
+    expect(named('?')).toBe(true);
   });
 });
 
