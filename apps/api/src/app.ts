@@ -53,7 +53,13 @@ export type { AppDeps } from './app-deps';
 
 const PUBLIC_BODY_LIMIT_BYTES = 16 * 1024;
 
-export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverride }: AppDeps) => {
+export const buildApp = ({
+  db,
+  manifest: bootstrapManifest,
+  env,
+  mail: mailOverride,
+  reportError = logApiError,
+}: AppDeps) => {
   const resolveTenantManifest = async (principal: Principal) => {
     try {
       return await getManifestForOrg(db, principal.orgId);
@@ -156,7 +162,7 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     const handlerRoute = matchedRoutes(c)
       .slice(c.req.routeIndex)
       .find((route) => !route.path.includes('*'))?.path;
-    logApiError(error, {
+    reportError(error, {
       source: 'request',
       requestId: c.get('requestId'),
       method: c.req.method,
@@ -239,6 +245,7 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     otpDeps,
     signupDeps,
     resetDeps,
+    reportError,
   };
 
   const limitBody = bodyLimit({

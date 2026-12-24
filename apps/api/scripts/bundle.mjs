@@ -23,6 +23,7 @@ export const bundleForNode = async (entry, outfile) => {
     platform: 'node',
     format: 'esm',
     target: 'node22',
+    keepNames: true,
     banner: {
       js: "import { createRequire as __cr } from 'node:module';const require = __cr(import.meta.url);",
     },

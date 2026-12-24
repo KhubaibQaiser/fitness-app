@@ -1,7 +1,7 @@
 import { getRequestListener, RequestError } from '@hono/node-server';
 import { ZodError } from 'zod';
-import { logApiError } from './log-api-error';
 import { problemWithoutContext } from './problems';
+import { reportError } from './report-error';
 import { StartError } from './start-error';
 import { GET } from './vercel';
 
@@ -23,14 +23,14 @@ export default getRequestListener(GET, {
     }
     const response = new Response('Internal Server Error', { status: 500 });
     if (error instanceof StartError) {
-      logApiError(error.cause, {
+      reportError(error.cause, {
         source: 'start',
         status: response.status,
         note: describeDatabaseUrl(process.env.DATABASE_URL),
         ...(error.cause instanceof ZodError ? { settings: settingNames(error.cause) } : {}),
       });
     } else {
-      logApiError(error, { source: 'outside_app', status: response.status });
+      reportError(error, { source: 'outside_app', status: response.status });
     }
     return response;
   },

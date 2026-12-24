@@ -21,7 +21,10 @@ the VM is disposable.
       Copy the pooled connection string (app) and direct string (migrations).
 - [ ] **Cloudflare R2** — bucket `gymos-media-prod` (media + nightly dumps; wiring
       of photo uploads to R2 creds is pilot-hardening).
-- [ ] Optional: **Sentry** (free) and **UptimeRobot** (free, monitor
+- [ ] Optional: **PostHog** (free, choose **EU** at sign-up) for API error reports
+      ([ADR-0033](adr/0033-error-reports-to-posthog.md)): discard IP data, turn the GeoIP step off,
+      add an hourly email alert on `$exception`, and set `POSTHOG_PROJECT_TOKEN` for the API.
+- [ ] Optional: **UptimeRobot** (free, monitor
       `https://<host>/health/live` every 5 min — NOT /health/ready).
 
 ## 2. GitHub configuration
