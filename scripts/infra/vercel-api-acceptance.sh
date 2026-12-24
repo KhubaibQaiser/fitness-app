@@ -13,7 +13,7 @@ slow=20 # seconds; Vercel Hobby functions are limited to 60s, so flag anything t
 # call <name> <want-status> <method> <path> [json]  -> response in $body
 call() {
   local name=$1 want=$2 method=$3 path=$4 json=${5-} out code secs
-  local args=(-sS -o "$body" -w '%{http_code} %{time_total}' -X "$method" -b "$jar" -c "$jar" "$base$path")
+  local args=(-sS -o "$body" -w '%{http_code} %{time_total}' -X "$method" -b "$jar" -c "$jar" -H 'sec-fetch-site: same-origin' "$base$path")
   [ -z "$json" ] || args+=(-H 'content-type: application/json' -d "$json")
   out=$(curl "${args[@]}")
   code=${out% *}; secs=${out#* }

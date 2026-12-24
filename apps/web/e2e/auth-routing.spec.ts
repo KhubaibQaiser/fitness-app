@@ -343,7 +343,9 @@ test('signed in through the real API: /login lands on /, and after sign-out / la
   await expect.poll(() => paintedPaths(page)).toContain('/');
   expect(await paintedPaths(page)).toEqual(['/']);
 
-  const res = await page.request.post('/v1/auth/logout');
+  const res = await page.request.post('/v1/auth/logout', {
+    headers: { 'sec-fetch-site': 'same-origin' },
+  });
   expect(res.ok()).toBe(true);
   await page.goto('/clients');
   await page.waitForURL((u) => u.pathname === '/login');

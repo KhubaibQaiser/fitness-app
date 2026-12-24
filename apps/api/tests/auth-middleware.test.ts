@@ -346,6 +346,18 @@ describe('/v1 auth middleware (ADR-0029 Z6)', () => {
     expect(signIn.status).toBe(status);
   });
 
+  it.each([{}, { 'content-length': '0' }, { 'transfer-encoding': 'chunked' }])(
+    'takes a save with no body however a proxy frames it: %o',
+    async (framing) => {
+      const { accessToken } = await login();
+      const res = await gate.request('/v1/probe', {
+        method: 'POST',
+        headers: { ...framing, authorization: `Bearer ${accessToken}` },
+      });
+      expect(res.status).toBe(200);
+    },
+  );
+
   it('refuses a body that names no type', async () => {
     const res = await app.request('/v1/auth/login', {
       method: 'POST',

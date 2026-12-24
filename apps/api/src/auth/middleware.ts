@@ -34,10 +34,7 @@ const isCrossSite = (c: AppContext, webOrigin: WebOrigin): boolean => {
 const hasBodyOtherThanJson = (c: AppContext): boolean => {
   const type = c.req.header('content-type');
   if (type !== undefined) return type.split(';')[0]?.trim().toLowerCase() !== 'application/json';
-  return (
-    Number(c.req.header('content-length') ?? 0) > 0 ||
-    c.req.header('transfer-encoding') !== undefined
-  );
+  return Number(c.req.header('content-length') ?? 0) > 0;
 };
 
 const unsafeRequestProblem = (c: AppContext, webOrigin: WebOrigin): Response | undefined => {
