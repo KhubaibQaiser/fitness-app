@@ -1579,7 +1579,15 @@ describe('plan options through the API', () => {
       fit,
     ]);
     expect(twice.status).toBe(422);
-    expect(await twice.json()).toMatchObject({ code: 'FIT_FAILED' });
+    expect(await twice.json()).toMatchObject({
+      code: 'FIT_FAILED',
+      detail: `reason=DUPLICATE_FOOD, foodId=${first.foodId}`,
+    });
+    const two = await patch(tokenCoach, planId, [fit, { ...fit, mealIndex: 0 }]);
+    expect(two.status).toBe(422);
+    expect(await two.json()).toMatchObject({
+      errors: [{ detail: 'One request fits one option.' }],
+    });
     expect(option((await read(planId)).items)).toHaveLength(before.length);
   });
 
