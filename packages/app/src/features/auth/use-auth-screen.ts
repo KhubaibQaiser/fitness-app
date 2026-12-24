@@ -23,6 +23,7 @@ import { setSessionPresence } from '../shell/session-presence';
 import { useAfterSessionChange } from '../shell/use-after-session-change';
 import {
   AUTH_BUTTON,
+  AUTH_CHECK_NEEDED,
   AUTH_FIELDS,
   AUTH_RESET_DONE,
   AUTH_RETRY,
@@ -46,6 +47,7 @@ import {
 } from './auth-route';
 import { AUTH, authTop } from './auth-spec';
 import { authFirstEmpty, createAuthStore, initialAuthState } from './auth-state';
+import { useHumanCheck } from './human-check/use-human-check';
 import { keepRememberedEmail, readRememberedEmail } from './remember-email/remembered-email';
 import { useAuthFit } from './use-auth-fit';
 import { useAuthFormElement } from './use-auth-form-element';
@@ -174,6 +176,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     // On a change of content only (7.6).
   }, [state.view]);
 
+  const humanCheck = useHumanCheck(() => dispatch({ type: 'say', text: AUTH_CHECK_NEEDED }));
   const resendBusy = useRef(false);
   const beginSession = (tokens: AuthTokens) =>
     authBeginSession(tokens, {
@@ -192,6 +195,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
   });
   const flow: AuthFlowDeps = {
     api,
+    human: humanCheck.ask,
     state: store.get,
     dispatch: authRoutedDispatch(dispatch, ask),
     busy,
@@ -287,6 +291,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     ready,
     settled,
     fit,
+    humanCheck,
     scroller,
     dealt,
     panel,

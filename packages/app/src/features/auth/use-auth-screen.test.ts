@@ -46,6 +46,9 @@ vi.mock('./use-auth-load', () => ({ useAuthLoad: () => ({ phase: 'form', leaving
 vi.mock('./use-auth-fit', () => ({
   useAuthFit: () => ({ form: { current: null }, brand: { current: null } }),
 }));
+vi.mock('./human-check/use-human-check', () => ({
+  useHumanCheck: () => ({ shown: null, ask: () => Promise.resolve(undefined) }),
+}));
 vi.mock('./use-auth-form-element', () => ({ useAuthFormElement: vi.fn() }));
 vi.mock('./use-auth-handoff', () => ({ useAuthHandoff: () => ({ callOff: vi.fn() }) }));
 vi.mock('./auth-flow', async (original) => {

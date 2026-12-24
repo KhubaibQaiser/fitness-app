@@ -1,21 +1,23 @@
-import type { AuthTokens, SignupCoachStartInput } from '@gymos/contracts';
+import { ApiError, type AuthTokens, type SignupCoachStartInput } from '@gymos/contracts';
 import { authValidate, type AuthView } from './auth-copy';
 import { describeAuthFailure, type AuthOp } from './auth-outcomes';
 import { AUTH } from './auth-spec';
 import type { AuthAction, AuthState } from './auth-state';
+import type { HumanAction } from './human-check/turnstile';
 
 /** The calls the screen makes (auth design.md 10.1), as the API client gives them. */
 export type AuthApi = {
-  login: (email: string, password: string) => Promise<AuthTokens>;
+  login: (email: string, password: string, humanToken?: string) => Promise<AuthTokens>;
   signupCoachStart: (input: SignupCoachStartInput) => Promise<unknown>;
   signupCoachConfirm: (email: string, code: string) => Promise<AuthTokens>;
   signupCoachResend: (email: string) => Promise<unknown>;
-  forgotPassword: (email: string) => Promise<unknown>;
+  forgotPassword: (email: string, humanToken?: string) => Promise<unknown>;
   resetPassword: (email: string, code: string, newPassword: string) => Promise<unknown>;
 };
 
 export type AuthFlowDeps = {
   api: AuthApi;
+  human: (action: HumanAction) => Promise<string | undefined>;
   /**
    * The screen's state as it is now, every dispatch applied. Not a render's copy: native batches keystrokes,
    * so a press can arrive before the render that shows them, and that copy would send stale values (#562).
@@ -56,6 +58,15 @@ const OP: Record<AuthView, AuthOp> = {
 /** The calls that answer with a session, so a failure may have left a stale hint behind. */
 const SIGNS_IN: readonly AuthView[] = ['signin', 'code'];
 
+const signIn = async (d: AuthFlowDeps, email: string, password: string): Promise<AuthTokens> => {
+  try {
+    return await d.api.login(email, password);
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.code !== 'HUMAN_CHECK_REQUIRED') throw error;
+    return await d.api.login(email, password, await d.human('signin'));
+  }
+};
+
 /**
  * Submit (auth design.md 7.4, 7.5, 7.8). Every field is checked first and no call is made with problems. The
  * address used after the call is the one that was sent. Success: the check draws, then after 400 ms (700 ms
@@ -74,25 +85,27 @@ export const authSubmit = async (d: AuthFlowDeps): Promise<void> => {
   // Only the API's answers are inside the `try`: a fault of the app is not shown as a failed call.
   let next = false;
   try {
-    if (from === 'signin') tokens = await d.api.login(email, values.password);
+    if (from === 'signin') tokens = await signIn(d, email, values.password);
     else if (from === 'signup') {
       const joinCode = values.joinCode.trim();
+      const humanToken = await d.human('signup');
       await d.api.signupCoachStart({
         name: values.name.trim(),
         email,
         phone: values.phone.trim(),
         password: values.password,
         ...(joinCode.length > 0 ? { joinCode } : {}),
+        ...(humanToken === undefined ? {} : { humanToken }),
       });
       next = true;
     } else if (from === 'code') tokens = await d.api.signupCoachConfirm(state.email, values.code);
     else if (from === 'forgot') {
-      await d.api.forgotPassword(email);
+      await d.api.forgotPassword(email, await d.human('forgot'));
       next = true;
     } else {
       await d.api.resetPassword(state.email, values.code, values.password);
       try {
-        tokens = await d.api.login(state.email, values.password);
+        tokens = await signIn(d, state.email, values.password);
       } catch (error) {
         // The password is changed and the code is spent: the reset form can do nothing more. Logged as a sign-in failure.
         describeAuthFailure('signin', error);
@@ -159,7 +172,7 @@ export const authResend = async (d: AuthFlowDeps): Promise<void> => {
   try {
     await (from === 'code'
       ? d.api.signupCoachResend(state.email)
-      : d.api.forgotPassword(state.email));
+      : d.api.forgotPassword(state.email, await d.human('forgot')));
   } catch (error) {
     const outcome = describeAuthFailure(from === 'code' ? 'signupResend' : 'resetResend', error);
     if (still()) d.dispatch({ type: 'failed', outcome, from });
