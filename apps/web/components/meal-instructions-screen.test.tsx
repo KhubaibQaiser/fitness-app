@@ -375,6 +375,49 @@ describe('the meal naming instructions', () => {
     expect(page()).toContain('Not saved');
   });
 
+  it('knows its own save of a cleared field after a lost answer', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    server.put.mockRejectedValue(new TypeError('Failed to fetch'));
+    await open();
+    await type('<br>');
+    server.get.mockResolvedValue(saved(4, ''));
+    await press('Save');
+    expect(server.put).toHaveBeenCalledWith('<br>');
+    expect(page()).toContain('Version 4');
+    expect(page()).not.toContain('A newer saved version exists');
+    expect(page()).not.toContain('Not confirmed');
+    expect(page()).not.toContain('Unsaved changes');
+    expect(page()).toContain('next generated plan');
+  });
+
+  it('knows its own save of a cleared field when more was typed since', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    server.put.mockRejectedValue(new TypeError('Failed to fetch'));
+    await open();
+    await type('<br>');
+    await press('Save');
+    await type('<p>New.</p>');
+    await act(async () => {
+      client.setQueryData(api.qk.mealInstructions, saved(4, ''));
+      await Promise.resolve();
+    });
+    await settle();
+    expect(page()).toContain('Version 4');
+    expect(page()).not.toContain('A newer saved version exists');
+    expect(page()).toContain('Unsaved changes');
+  });
+
+  it('still says when someone else cleared the text', async () => {
+    await open();
+    await type('<p>Mine.</p>');
+    await act(async () => {
+      client.setQueryData(api.qk.mealInstructions, saved(4, ''));
+      await Promise.resolve();
+    });
+    await settle();
+    expect(page()).toContain('A newer saved version exists');
+  });
+
   it('stays unsure on tries that say nothing, until the text changes', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     server.put.mockRejectedValueOnce(new ApiError(503, 'UNAVAILABLE', 'Unavailable'));

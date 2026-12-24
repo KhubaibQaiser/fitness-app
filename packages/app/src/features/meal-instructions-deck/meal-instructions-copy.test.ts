@@ -5,6 +5,7 @@ import {
   editorHtml,
   hasWords,
   isOtherFormatKey,
+  isSameText,
   limitWords,
   saveFailure,
   wordCount,
@@ -97,6 +98,12 @@ describe('the editor’s HTML', () => {
   it('has no words when only empty lines are left', () => {
     expect(hasWords('<br><p>&nbsp;</p>')).toBe(false);
     expect(hasWords('<ul><li>a</li></ul>')).toBe(true);
+  });
+  it('is the same text when both have no words', () => {
+    expect(isSameText('<br>', '')).toBe(true);
+    expect(isSameText('<p>a</p>', '<p>a</p>')).toBe(true);
+    expect(isSameText('<p>a</p>', '<p><b>a</b></p>')).toBe(false);
+    expect(isSameText('<p>a</p>', '')).toBe(false);
   });
 });
 

@@ -82,6 +82,9 @@ export const hasWords = (html: string): boolean =>
     .replaceAll('&nbsp;', ' ')
     .trim() !== '';
 
+export const isSameText = (a: string, b: string): boolean =>
+  a === b || (!hasWords(a) && !hasWords(b));
+
 type Keys = Pick<KeyboardEvent, 'code' | 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>;
 
 const WITH_SHIFT = new Set(['KeyC', 'KeyX', 'Digit7', 'Digit8', 'Digit9']);

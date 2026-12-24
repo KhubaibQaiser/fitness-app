@@ -37,17 +37,27 @@ export const MealInstructionsScreen = () => {
   const query = useMealInstructions();
   const save = useSaveMealInstructions();
   const [draft, setDraft] = useState('');
-  const [loadedVersion, setLoadedVersion] = useState<number | null>(null);
+  const [loaded, setLoaded] = useState<{ version: number; text: string } | null>(null);
 
   useEffect(() => {
     if (query.data === undefined) return;
     const version = query.data.instructions?.version ?? 0;
-    if (loadedVersion === version) return;
-    setDraft(query.data.instructions?.plainText ?? '');
-    setLoadedVersion(version);
-  }, [query.data, loadedVersion]);
+    const text = query.data.instructions?.plainText ?? '';
+    if (loaded?.version === version) return;
+    if (loaded !== null && draft !== loaded.text && draft !== text) return;
+    setDraft(text);
+    setLoaded({ version, text });
+  }, [query.data, loaded, draft]);
 
-  if (query.isError) {
+  const onSave = () =>
+    save.mutate(draft, {
+      onSuccess: ({ instructions }) => {
+        setLoaded({ version: instructions.version, text: instructions.plainText });
+        setDraft((now) => (now === draft ? instructions.plainText : now));
+      },
+    });
+
+  if (query.data === undefined && query.isError) {
     return (
       <AppScreen>
         <ErrorState
@@ -67,7 +77,7 @@ export const MealInstructionsScreen = () => {
           <OutlineButton flex={1} onPress={goBack}>
             Cancel
           </OutlineButton>
-          <PrimaryButton flex={1} disabled={save.isPending} onPress={() => save.mutate(draft)}>
+          <PrimaryButton flex={1} disabled={save.isPending} onPress={onSave}>
             {save.isPending ? 'Saving…' : 'Save'}
           </PrimaryButton>
         </StickyFormFooter>

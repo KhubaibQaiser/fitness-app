@@ -12,6 +12,7 @@ import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import {
   counterWords,
   INSTRUCTIONS_MAX,
+  isSameText,
   limitWords,
   NOTHING_TO_SAVE,
   saveFailure,
@@ -97,15 +98,16 @@ export const useMealInstructionsScreen = ({ draft, latest }: MealVisit) => {
   }, [html, base, dirty, shown, latest]);
   const newer = shown !== null && currentVersion > shown.version && !saving;
   const stored = current?.richText ?? '';
-  const theirs = newer && dirty && stored !== html && !unanswered.includes(stored);
+  const own = [html, ...unanswered].find((text) => isSameText(text, stored));
+  const theirs = newer && dirty && own === undefined;
 
   useEffect(() => {
     if (!newer || theirs || !field.ready) return;
     if (dirty) {
-      field.accept(stored);
+      field.accept(own ?? stored);
       setUnanswered([]);
     } else field.fill(stored);
-    if (dirty && stored === html) {
+    if (dirty && own === html) {
       setOutcome({ kind: 'saved', saved: { changed: true, numbers: false } });
       setSaid('Saved.');
     }
