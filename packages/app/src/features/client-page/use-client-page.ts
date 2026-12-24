@@ -45,6 +45,7 @@ import {
   escapeGoesBack,
   type MenuItem,
 } from './client-page-view';
+import { useClientPageMenuHandover } from './use-client-page-menu-handover';
 import { useClientPageNoteSheet } from './use-client-page-note-sheet';
 import { useClientPageSectionMotion } from './use-client-page-section-motion';
 
@@ -55,6 +56,7 @@ const PIN_ABOVE = 48;
 /** A section change while pinned leaves the new section right under the bar (4). */
 const KEEP_ABOVE = 44;
 const MENU_FOCUS_MS = 60;
+const PDF_PREPARING = 'Preparing the intake PDF.';
 const PDF_FAILED = "Couldn't prepare the PDF. Try again.";
 /** Another overlay (the command palette, a sheet, a dialog) is open: its own Escape wins. */
 const overlayOpen = (): boolean =>
@@ -129,6 +131,10 @@ export const useClientPage = (
   const back = useRef<HTMLElement | null>(null);
   const more = useRef<HTMLElement | null>(null);
   const menuEl = useRef<HTMLElement | null>(null);
+  const menuShown = useRef(false);
+  const handover = useClientPageMenuHandover(menuEl, () =>
+    desktop ? note.show() : note.showFromMenu(),
+  );
 
   // The vitals list waits with the rest, so the details well arrives whole (no row popping in later).
   // A progress refetch that fails keeps its data: Progress shows its own error then, not the page (6, row 21).
@@ -244,6 +250,7 @@ export const useClientPage = (
   // With the menu open the page behind is inert (9.3).
   useEffect(() => {
     if (scroller.current !== null) scroller.current.inert = menu !== null;
+    menuShown.current = menu !== null;
   }, [menu]);
 
   const nameBottom = () => {
@@ -340,6 +347,10 @@ export const useClientPage = (
     const onKey = (e: KeyboardEvent) => {
       // Focus in the roster beside the page (desktop): the list's keys win, the page's are ignored (8.2).
       if (e.defaultPrevented || gone || clientsInColumn(e.target)) return;
+      if (handover.handing) {
+        if (e.key === 'Escape') e.preventDefault();
+        return;
+      }
       if (e.key === 'Escape') {
         if (menu !== null) {
           e.preventDefault();
@@ -410,6 +421,7 @@ export const useClientPage = (
     say,
     items,
     menu,
+    menuHanding: handover.handing,
     notes: {
       items: notes.data?.items ?? [],
       pending: notes.isPending,
@@ -428,11 +440,10 @@ export const useClientPage = (
     logWeighInHref: `/clients/${clientId}/vitals/new`,
     onItem: (item: MenuItem) => {
       if (item.disabled === true) return;
-      closeMenu();
-      if (item.id === 'note') note.show();
-      else if (item.id === 'pdf') {
+      if (item.id === 'pdf') {
         const client = detail.data?.client;
         if (client === undefined) return;
+        setSay(PDF_PREPARING);
         pdf.mutate(undefined, {
           onSuccess: (blob) => {
             const safe = client.name
@@ -441,14 +452,16 @@ export const useClientPage = (
               .replace(/[^a-z0-9]+/g, '-')
               .replace(/^-|-$/g, '')
               .slice(0, 40);
+            if (menuShown.current) closeMenu();
             downloadBlob(blob, `client-${safe || 'credentials'}-credentials.pdf`);
           },
-          onError: () => {
-            setSay(PDF_FAILED);
-            focusMore();
-          },
+          onError: () => setSay(PDF_FAILED),
         });
-      } else if (item.id === 'whatsapp' && item.href !== undefined)
+        return;
+      }
+      closeMenu();
+      if (item.id === 'note') handover.start();
+      else if (item.id === 'whatsapp' && item.href !== undefined)
         window.open(item.href, '_blank', 'noopener');
       else if (item.href !== undefined) router.push(item.href);
     },

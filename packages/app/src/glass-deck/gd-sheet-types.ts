@@ -2,6 +2,7 @@ import type { ReactNode, RefObject } from 'react';
 
 export type GdSheetProps = {
   open: boolean;
+  dimmed?: boolean;
   /** Escape, a tap on the scrim, or the back gesture asks for this; the screen sets `open` false. */
   onClose: () => void;
   /** Names the dialog. */
