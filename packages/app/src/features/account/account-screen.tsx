@@ -10,6 +10,7 @@ import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { AccountAboutWell } from './account-about-well';
 import { AccountDeviceWell } from './account-device-well';
 import { AccountMealWell } from './account-meal-well';
+import { AccountPasswordSheet } from './account-password-sheet';
 import { AccountProfileWell } from './account-profile-well';
 import { AccountSecurityWell } from './account-security-well';
 import { AccountSignOutSheet } from './account-sign-out-sheet';
@@ -17,6 +18,7 @@ import { AccountUnitsWell } from './account-units-well';
 import { ACCOUNT_STYLE_HREF, accountWebCss } from './account-web-css';
 import { AccountWho } from './account-who';
 import { useAccountDeck } from './use-account-deck';
+import { useAccountPassword } from './use-account-password';
 
 const HIDDEN = {
   position: 'absolute',
@@ -28,12 +30,13 @@ const HIDDEN = {
 
 /**
  * Glass Deck Account (docs/revamp/design/account/design.md), web: the veiled sky, one column that scrolls with
- * its title, the offline pill, and one pane of mid glass holding the who block and the wells; the sign-out-all
- * sheet and one live region. The navigation is the shell's. Not built yet, by the owner's pick: the photo
- * upload and the change-password form, which wait for their routes.
+ * its title, the offline pill, and one pane of mid glass holding the who block and the wells; the
+ * change-password and sign-out-all sheets and one live region. The navigation is the shell's. Not built yet,
+ * by the owner's pick: the photo upload, which waits for its route.
  */
 export const AccountScreen = () => {
   const { m, motion } = useAccountDeck();
+  const pw = useAccountPassword();
   const titleId = useId();
   const root = ['gd-account', m.reduced ? 'rm' : null].filter(Boolean).join(' ');
   return (
@@ -81,7 +84,7 @@ export const AccountScreen = () => {
                   )}
                   <AccountDeviceWell m={m} />
                   {m.failed ? null : <AccountMealWell onOpen={m.openMeals} />}
-                  <AccountSecurityWell m={m} />
+                  <AccountSecurityWell m={m} pw={pw} />
                   <AccountAboutWell />
                 </GlassDeckSurface>
               </View>
@@ -89,6 +92,7 @@ export const AccountScreen = () => {
           </View>
         </View>
       ) : null}
+      <AccountPasswordSheet pw={pw} email={m.who?.email} />
       <AccountSignOutSheet m={m} />
       <View aria-live="polite" style={HIDDEN}>
         <Text>{m.say}</Text>

@@ -9,7 +9,7 @@ import {
   gdSpringCurve,
 } from '@gymos/ui';
 
-export const CHECK_IN_STYLE_HREF = 'gd-check';
+export const CHECK_IN_STYLE_HREF = 'gd-checkin';
 
 const linear = (name: 'control' | 'layout') => `linear(${gdSpringCurve(name).points.join(',')})`;
 const FALLBACK = cssBezier(GD_BEZIER.controlFallback);
@@ -17,12 +17,12 @@ const IN = 'cubic-bezier(.5,0,.9,.4)';
 
 /**
  * Web: the check-in's stylesheet (docs/revamp/design/check-in/design.md 3 to 7; shared 9.43 to 9.51), the
- * approved prototype's check-in rules scoped under `.gd-check`, reading only the `--gd-*` tokens. Glass, wells,
+ * approved prototype's check-in rules scoped under `.gd-checkin`, reading only the `--gd-*` tokens. Glass, wells,
  * fields, the accordion, the sheet and the buttons are the shared parts with their own stylesheets; this file
  * adds the layout and the parts the check-in introduced. Normal figures throughout (O200; 14.3).
  */
 export const checkInWebCss = (): string => {
-  const T = '.gd-check';
+  const T = '.gd-checkin';
   return (
     `${T}${T}{--t-fade:${GD_MS.fade}ms;--t-move:${GD_MS.move}ms;--t-ui:${GD_MS.ui}ms;--t-rel:${GD_MS.release}ms;--t-lay:492ms;` +
     `--sp-ui:${FALLBACK};--sp-lay:${FALLBACK};--out:${cssBezier(GD_BEZIER.out)};` +
@@ -95,18 +95,7 @@ export const checkInWebCss = (): string => {
     `${T} .kv li:first-child{border-top:0;}` +
     `${T} .kv .k{flex:1 1 auto;min-width:0;color:var(--gd-ink2);}` +
     `${T} .kv .v{flex:none;white-space:nowrap;font-weight:500;color:var(--gd-ink);}` +
-    // The mini trend (shared 9.49).
-    `${T} .trend{display:block;width:100%;height:76px;margin-top:10px;overflow:visible;}` +
-    `${T} .trend .pl{fill:none;stroke:var(--gd-ink2);stroke-width:1.5;stroke-dasharray:2 5;stroke-linecap:round;opacity:.7;}` +
-    `${T} .trend .ln{fill:none;stroke:var(--gd-lens);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}` +
-    `${T} .trend .dt{fill:var(--gd-lens);}` +
-    `${T} .trend .nw{fill:var(--gd-lens);stroke:color-mix(in srgb,var(--gd-lens) 16%,transparent);stroke-width:8px;paint-order:stroke;transform-box:fill-box;transform-origin:center;}` +
-    `${T} .trend .seg{stroke-dasharray:var(--len);stroke-dashoffset:0;}` +
-    `${T} .trend.draw .seg{animation:gd-check-draw 420ms var(--out) 200ms both;}` +
-    `${T} .trend.draw .nw{animation:gd-check-dot 440ms cubic-bezier(.3,1.4,.5,1) 480ms both;}` +
-    `@keyframes gd-check-draw{from{stroke-dashoffset:var(--len)}}` +
-    `@keyframes gd-check-dot{from{transform:scale(0)}}` +
-    `${T} .tcap{display:flex;flex-direction:row;justify-content:space-between;gap:12px;padding-bottom:4px;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
+    `${T} .tcap{display:flex;flex-direction:row;justify-content:space-between;gap:12px;margin-top:6px;padding-bottom:4px;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
     `${T} .tcap i{font-style:normal;display:inline-flex;align-items:center;gap:6px;}` +
     `${T} .tcap i::before{content:"";width:14px;border-top:2px solid var(--gd-lens);}` +
     `${T} .tcap i+i::before{border-top:2px dotted var(--gd-ink2);}` +
@@ -175,6 +164,7 @@ export const checkInWebCss = (): string => {
     `${T} .vr{display:block;margin-top:8px;max-width:52ch;font:400 16px/24px var(--f-ui);text-wrap:pretty;}` +
     `${T} .vr b,${T} .vt b{font-weight:650;}` +
     `${T} .vr+.vr{margin-top:6px;}` +
+    `${T} .vr.small{margin-top:6px;font-size:14px;line-height:20px;color:var(--gd-ink2);}` +
     `${T} .flags{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px;}` +
     `${T} .flags li{display:flex;flex-direction:row;gap:8px;font:650 16px/24px var(--f-ui);color:var(--gd-flag);}` +
     `${T} .flags .ic{display:flex;margin-top:3px;}` +
