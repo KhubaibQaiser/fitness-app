@@ -35,7 +35,7 @@ const ROUTES = [
   { path: '/', signedIn: true },
 ] as const;
 
-const BODY_BG: Record<Mode, string> = { light: 'rgb(245, 248, 255)', dark: 'rgb(11, 18, 32)' };
+const BODY_BG: Record<Mode, string> = { light: 'rgb(228, 236, 235)', dark: 'rgb(10, 35, 41)' };
 
 /** The static shell renders the sky at 13:00 (`use-sky-hour.ts`); the clock is held there so the hour does not move it. */
 const SKY_HOUR = 13;

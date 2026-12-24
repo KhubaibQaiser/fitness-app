@@ -23,11 +23,12 @@ import {
   wantsBodyTokens,
 } from './auth-cookies';
 import { issueAccessToken } from './auth/jwt';
-import { createAuthMiddleware, PUBLIC_PATHS } from './auth/middleware';
+import { createAuthMiddleware, PUBLIC_PATHS, refuseCrossSite } from './auth/middleware';
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
 import { type AppContext, type GymosVars } from './http';
 import { logApiError } from './log-api-error';
+import { noStoreByDefault } from './no-store';
 import { refuseNullCharacters } from './null-characters';
 import { isDatabaseTimeout, ProblemError, problemResponse, validationProblem } from './problems';
 import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
@@ -52,6 +53,7 @@ import { registerVitalsGoalRoutes } from './routes/vitals-goals';
 export type { AppDeps } from './app-deps';
 
 const PUBLIC_BODY_LIMIT_BYTES = 16 * 1024;
+const SIGNED_IN_BODY_LIMIT_BYTES = 2_250_000;
 
 export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverride }: AppDeps) => {
   const resolveTenantManifest = async (principal: Principal) => {
@@ -129,6 +131,8 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     c.header('x-content-type-options', 'nosniff');
   });
 
+  app.use('/v1/*', noStoreByDefault);
+
   app.onError(async (error, c) => {
     if (error instanceof NoLiveAccountError) {
       await revokeAllSessionsForUser(db, error.userId);
@@ -176,7 +180,14 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     try {
       await db.execute(sql`select 1`);
       return c.json({ status: 'ready' });
-    } catch {
+    } catch (error) {
+      logApiError(error, {
+        source: 'request',
+        requestId: c.get('requestId'),
+        method: c.req.method,
+        route: c.req.path,
+        status: 500,
+      });
       return problemResponse(c, 500, 'NOT_READY', 'Database unreachable');
     }
   });
@@ -243,18 +254,22 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     resetDeps,
   };
 
-  const limitBody = bodyLimit({
-    maxSize: PUBLIC_BODY_LIMIT_BYTES,
-    onError: (c) => problemResponse(c, 413, 'BODY_TOO_LARGE', 'The request is too large'),
-  });
-  for (const publicPath of PUBLIC_PATHS) app.use(publicPath, limitBody, refuseNullCharacters);
+  const limitBody = (maxSize: number) =>
+    bodyLimit({
+      maxSize,
+      onError: (c) => problemResponse(c, 413, 'BODY_TOO_LARGE', 'The request is too large'),
+    });
+  const limitPublicBody = limitBody(PUBLIC_BODY_LIMIT_BYTES);
+  for (const publicPath of PUBLIC_PATHS) {
+    app.use(publicPath, refuseCrossSite, limitPublicBody, refuseNullCharacters);
+  }
 
   registerConfigRoutes(app, bind);
   registerAuthRoutes(app, bind);
 
   app.use('/v1/*', createAuthMiddleware(db, env));
 
-  app.use('/v1/*', refuseNullCharacters);
+  app.use('/v1/*', limitBody(SIGNED_IN_BODY_LIMIT_BYTES), refuseNullCharacters);
 
   registerPasswordRoutes(app, bind);
 

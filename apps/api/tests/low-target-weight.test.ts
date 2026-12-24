@@ -14,6 +14,7 @@ import {
   tenantManifestSchema,
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
+import { SIGNATURE_PNG } from './signature-png';
 
 const PASSWORD = 'low-target-test-password';
 const NOW = '2026-12-24T20:30:00.000Z';
@@ -83,7 +84,7 @@ const onboard = (targetWeightKg: number, dob: string | null = ADULT) =>
       ...(dob === null ? {} : { dob }),
       heightCm: 165,
       activityLevel: 1.55,
-      intake: { signaturePngBase64: 'A'.repeat(60), signedAt: NOW },
+      intake: { signaturePngBase64: SIGNATURE_PNG, signedAt: NOW },
     },
     vitals: { weightKg: 78 },
     goal: goal(targetWeightKg),

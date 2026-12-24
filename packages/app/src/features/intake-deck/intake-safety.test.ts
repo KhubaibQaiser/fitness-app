@@ -7,7 +7,7 @@ import { blankIntake, type IntakeValues } from './intake-values';
 const METRIC: UnitPrefs = { weight: 'kg', height: 'cm', length: 'cm' };
 const TODAY = new Date('2026-12-20T09:00:00Z');
 const sara = (over: Partial<IntakeValues> = {}): IntakeValues => ({
-  ...blankIntake('cm'),
+  ...blankIntake(),
   name: 'Sara Ahmed',
   sex: 'F',
   dob: '1994-03-12',
@@ -122,6 +122,6 @@ describe('the safety banners and lines (design 5.10)', () => {
     expect(isUnder16('2026-09-01', TODAY)).toBe(true);
     expect(isUnder16('2026-12-21', TODAY)).toBe(false);
     expect(isUnder16('', TODAY)).toBe(false);
-    expect(isUnder16(blankIntake('cm').dob, TODAY)).toBe(false);
+    expect(isUnder16(blankIntake().dob, TODAY)).toBe(false);
   });
 });
