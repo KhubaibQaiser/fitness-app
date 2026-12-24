@@ -319,6 +319,7 @@ describe('Today queue (S02)', () => {
     ).toBe('error');
     expect(isNetworkFailure(new TypeError('Failed to fetch'))).toBe(true);
     expect(isNetworkFailure(new Error('fetch failed: offline'))).toBe(true);
+    expect(isNetworkFailure(new DOMException('timed out', 'TimeoutError'))).toBe(true);
     expect(isNetworkFailure(new Error('Internal Server Error'))).toBe(false);
   });
 
