@@ -267,6 +267,12 @@ export const checkInWeightLine = (
   return figure.startsWith('0') ? { kind: 'same', figure: '' } : { kind: 'change', figure };
 };
 
+export const checkInWaistCm = (text: string, units: CheckInUnits): number | null => {
+  const n = parse(text);
+  const { lo, hi } = range('waist', units);
+  return n >= lo && n <= hi ? toMetric(n, 'length', units) : null;
+};
+
 export type CheckInBody = {
   vitals: Record<string, number>;
   adherenceRating: 1 | 2 | 3 | 4 | 5;

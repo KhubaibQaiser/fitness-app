@@ -76,6 +76,7 @@ const server = (url: string, init?: RequestInit) => {
     return json({ items: rows });
   }
   if (url.endsWith('/v1/check-ins/due')) return json({ items: [] });
+  if (url.endsWith('/v1/clients/c1/vitals')) return json({ items: [] });
   const one = rows.find((r) => url.endsWith(`/v1/check-ins/${r.id}`));
   if (one !== undefined) return json(one);
   if (url.endsWith('/v1/clients/c1'))
