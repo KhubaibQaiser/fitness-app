@@ -35,6 +35,19 @@ describe('how a plan version went (design 5.11.1, O496)', () => {
   it('the pace beside the pace its own goal planned, then adherence', () => {
     expect(words()).toBe('losing about 0.3 kg a week, planned 0.50 · adherence 4.0 of 5');
   });
+  it('says which way was planned only when the weight goes the other way (O648)', () => {
+    const goal = (preset: 'LOSE' | 'GAIN', expectedWeeklyDeltaKg: number) =>
+      ({ preset, rate: 'STANDARD', expectedWeeklyDeltaKg, estimated: false }) as const;
+    const going = (kg: number, over: Partial<PlanResult>) =>
+      words({ progress: { change: null, pace: pace(kg) }, adherence: null, ...over });
+    expect(going(0.3, {})).toBe('gaining about 0.3 kg a week, planned 0.50 down');
+    expect(going(-0.3, { goal: goal('GAIN', 0.25) })).toBe(
+      'losing about 0.3 kg a week, planned 0.25 up',
+    );
+    expect(going(0.3, { goal: goal('GAIN', 0.25) })).toBe(
+      'gaining about 0.3 kg a week, planned 0.25',
+    );
+  });
   it('nothing to compare yet', () => {
     expect(words({ progress: { change: null, pace: null }, enoughData: false })).toBe(
       'not enough weigh-ins yet · adherence 4.0 of 5',
