@@ -224,8 +224,9 @@ export const intakeCreateOptions = (
         isInDoubt: false,
       };
     }
-    if (draft.attempt === null) throw new Error('Intake create: no attempt to send');
-    const { input, idempotencyKey } = draft.attempt;
+    const { attempt } = draft;
+    if (attempt === null) throw new Error('Intake create: no attempt to send');
+    const { input, idempotencyKey } = attempt;
     try {
       const made = await onboard.mutationFn({
         ...input,
@@ -240,7 +241,7 @@ export const intakeCreateOptions = (
       if (error instanceof ApiError && error.code === 'DRAFT_GONE')
         await endDraft(draft, intakeDraftTimeout());
       else if (wasRefused(error)) draft.attempt = null;
-      else if (mayHaveRun(error)) draft.attempt.isInDoubt = true;
+      else if (mayHaveRun(error)) attempt.isInDoubt = true;
       throw error;
     }
   };
