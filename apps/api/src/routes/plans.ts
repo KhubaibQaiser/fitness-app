@@ -198,7 +198,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'plan.generate', clientId);
       const coach = asCoach(c.get('principal'));
-      return idempotent(c, async (markSaved) => {
+      const saved = await idempotent(c, async (markSaved) => {
         const body = c.req.valid('json');
         const existing = await listPlans(db, clientId);
         const tenant = await resolveTenantManifest(c.get('principal'));
@@ -217,8 +217,9 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
           }
           throw generateProblem(result.error);
         }
-        return c.json(result.value, 200);
+        return result.value;
       });
+      return c.json(saved, 200);
     },
   );
 
@@ -281,7 +282,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       if (!planBefore) throw notFound();
       await authorizeClient(c, 'plan.edit', planBefore.plan.clientId);
       const coach = asCoach(c.get('principal'));
-      return idempotent(c, async (markSaved) => {
+      const saved = await idempotent(c, async (markSaved) => {
         const tenant = await resolveTenantManifest(c.get('principal'));
         const result = await patchPlan(
           db,
@@ -330,9 +331,9 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
             JSON.stringify(result.error),
           );
         }
-        // Explicit status: 422 now has its own typed entry, and errors are thrown as ProblemError.
-        return c.json(result.value, 200);
+        return result.value;
       });
+      return c.json(saved, 200);
     },
   );
 
@@ -361,7 +362,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       if (!existing) throw notFound();
       await authorizeClient(c, 'plan.edit', existing.plan.clientId);
       const coach = asCoach(c.get('principal'));
-      return idempotent(c, async (markSaved) => {
+      const saved = await idempotent(c, async (markSaved) => {
         const tenant = await resolveTenantManifest(c.get('principal'));
         const result = await regenerateMeal(
           db,
@@ -390,8 +391,9 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
             JSON.stringify(result.error),
           );
         }
-        return c.json(result.value, 200);
+        return result.value;
       });
+      return c.json(saved, 200);
     },
   );
 
@@ -425,7 +427,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         authorizeClient(c, 'plan.edit', existing.plan.clientId),
       ]);
       const coach = asCoach(c.get('principal'));
-      return idempotent(c, async (markSaved) => {
+      const saved = await idempotent(c, async (markSaved) => {
         const { generationId, shown, override } = c.req.valid('json');
         const tenant = await resolveTenantManifest(c.get('principal'));
         const result = await replaceMeals(db, coach, tenant, id, {
@@ -440,8 +442,9 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
           if (result.error.code === 'PLAN_CHANGED') throw planChanged();
           throw generateProblem(result.error);
         }
-        return c.json(result.value, 200);
+        return result.value;
       });
+      return c.json(saved, 200);
     },
   );
 
@@ -474,7 +477,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       if (!existing) throw notFound();
       await authorizeClient(c, 'plan.publish', existing.plan.clientId);
       const coach = asCoach(c.get('principal'));
-      return idempotent(c, async (markSaved) => {
+      const saved = await idempotent(c, async (markSaved) => {
         const body = c.req.valid('json');
         const tenant = await resolveTenantManifest(c.get('principal'));
         const result = await publishPlan(
@@ -537,9 +540,9 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
           }
           throw new ProblemError(422, result.error.code, 'Plan cannot be published');
         }
-        // Explicit status: 422 has its own typed entry, as on PATCH.
-        return c.json(result.value, 200);
+        return result.value;
       });
+      return c.json(saved, 200);
     },
   );
 
