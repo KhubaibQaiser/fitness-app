@@ -1,6 +1,13 @@
 import { and, desc, eq, ilike, sql } from 'drizzle-orm';
-import { err, ok, type ClientIntake, type Result, type SignedClientIntake } from '@gymos/core';
-import { nowIso, schema as s, type Db, type MarkSaved } from '@gymos/db';
+import {
+  err,
+  INTAKE_CONSENT_TEXT,
+  ok,
+  type ClientIntake,
+  type Result,
+  type SignedClientIntake,
+} from '@gymos/core';
+import { nowIso, schema as s, type Db, type DbOrTx, type MarkSaved } from '@gymos/db';
 import { writeDietaryProfileTx, type RestrictionInput } from '../nutrition/dietary';
 import { writeAudit } from '../shared/audit';
 import { type TenantManifest } from '../tenancy';
@@ -8,9 +15,12 @@ import { type ClientScope } from './client-scope';
 import { clientHasSignedIntake } from './credentials';
 import { createGoalTx, type CreateGoalInput, type GoalError } from './goals';
 import { discardIntakeDraft } from './intake-drafts';
+import { readIntakeDetails } from './intake-form';
 import { recordVitals, type RecordVitalsInput } from './vitals';
 
 export type { ClientIntake, SignedClientIntake };
+
+type UnsignedClientIntake = Pick<ClientIntake, 'heightDisplayUnit'>;
 
 export type ClientListItem = {
   id: string;
@@ -91,7 +101,7 @@ export type CreateClientInput = {
   heightCm?: number | undefined;
   activityLevel?: number | undefined;
   medicalFlags?: MedicalFlags | undefined;
-  intake?: ClientIntake | undefined;
+  intake?: UnsignedClientIntake | undefined;
 };
 
 export const createClient = async (
@@ -178,14 +188,31 @@ export type OnboardClientResult = {
 
 export type OnboardError = GoalError | { code: 'DRAFT_GONE' };
 
-/** The intake as onboarding stores it; collecting a signature later stores the same. */
-const storedIntake = (signed: SignedClientIntake): ClientIntake => ({
-  signaturePngBase64: signed.signaturePngBase64,
-  signedAt: signed.signedAt,
-  ...(signed.heightDisplayUnit !== undefined
-    ? { heightDisplayUnit: signed.heightDisplayUnit }
-    : {}),
-});
+const signIntake = async (
+  tx: DbOrTx,
+  clientId: string,
+  previous: ClientIntake | null,
+  signed: SignedClientIntake,
+) => {
+  const [client] = await tx
+    .update(s.clients)
+    .set({
+      intake: {
+        ...previous,
+        signaturePngBase64: signed.signaturePngBase64,
+        signedAt: signed.signedAt,
+        ...(signed.heightDisplayUnit !== undefined
+          ? { heightDisplayUnit: signed.heightDisplayUnit }
+          : {}),
+        consentText: INTAKE_CONSENT_TEXT,
+        details: await readIntakeDetails(tx, clientId),
+      },
+    })
+    .where(eq(s.clients.id, clientId))
+    .returning();
+  if (!client) throw new Error('client sign failed');
+  return client;
+};
 
 class OnboardAbortError extends Error {
   constructor(readonly result: Result<never, OnboardError>) {
@@ -211,8 +238,6 @@ export const onboardClient = async (
         throw new OnboardAbortError(err({ code: 'DRAFT_GONE' }));
       }
 
-      const intake = storedIntake(input.client.intake);
-
       const [client] = await tx
         .insert(s.clients)
         .values({
@@ -226,7 +251,6 @@ export const onboardClient = async (
           heightCm: input.client.heightCm,
           activityLevel: input.client.activityLevel,
           medicalFlags: input.client.medicalFlags ?? null,
-          intake,
         })
         .returning();
       if (!client) throw new Error('client insert failed');
@@ -277,8 +301,9 @@ export const onboardClient = async (
 
       await writeDietaryProfileTx(tx, principal, client.id, input.dietary ?? []);
 
+      const signed = await signIntake(tx, client.id, null, input.client.intake);
       await markSaved?.(tx);
-      return ok({ client, vitals, goal: goalResult.value });
+      return ok({ client: signed, vitals, goal: goalResult.value });
     });
   } catch (caught) {
     if (caught instanceof OnboardAbortError) {
@@ -313,34 +338,46 @@ export type UpdateClientInput = {
   heightCm?: number | undefined;
   activityLevel?: number | undefined;
   medicalFlags?: MedicalFlags | undefined;
-  intake?: ClientIntake | undefined;
+  intake?: UnsignedClientIntake | undefined;
   status?: 'active' | 'archived' | undefined;
 };
+
+export type UpdateClientError = { code: 'CLIENT_NOT_FOUND' } | { code: 'ALREADY_SIGNED' };
 
 export const updateClient = async (
   db: Db,
   principal: { userId: string },
   clientId: string,
   input: UpdateClientInput,
-) => {
-  const [updated] = await db
-    .update(s.clients)
-    .set({
-      ...(input.name !== undefined ? { name: input.name } : {}),
-      ...(input.sex !== undefined ? { sex: input.sex } : {}),
-      ...(input.dob !== undefined ? { dob: input.dob } : {}),
-      ...(input.phone !== undefined ? { phone: input.phone } : {}),
-      ...(input.email !== undefined ? { email: input.email } : {}),
-      ...(input.heightCm !== undefined ? { heightCm: input.heightCm } : {}),
-      ...(input.activityLevel !== undefined ? { activityLevel: input.activityLevel } : {}),
-      ...(input.medicalFlags !== undefined ? { medicalFlags: input.medicalFlags } : {}),
-      ...(input.intake !== undefined ? { intake: input.intake } : {}),
-      ...(input.status !== undefined ? { status: input.status } : {}),
-    })
-    .where(eq(s.clients.id, clientId))
-    .returning();
-  if (updated) {
-    await writeAudit(db, {
+): Promise<Result<typeof s.clients.$inferSelect, UpdateClientError>> =>
+  db.transaction(async (tx) => {
+    const [current] = await tx
+      .select({ intake: s.clients.intake })
+      .from(s.clients)
+      .where(eq(s.clients.id, clientId))
+      .for('update');
+    if (!current) return err({ code: 'CLIENT_NOT_FOUND' });
+    if (input.intake !== undefined && clientHasSignedIntake(current.intake)) {
+      return err({ code: 'ALREADY_SIGNED' });
+    }
+    const [updated] = await tx
+      .update(s.clients)
+      .set({
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.sex !== undefined ? { sex: input.sex } : {}),
+        ...(input.dob !== undefined ? { dob: input.dob } : {}),
+        ...(input.phone !== undefined ? { phone: input.phone } : {}),
+        ...(input.email !== undefined ? { email: input.email } : {}),
+        ...(input.heightCm !== undefined ? { heightCm: input.heightCm } : {}),
+        ...(input.activityLevel !== undefined ? { activityLevel: input.activityLevel } : {}),
+        ...(input.medicalFlags !== undefined ? { medicalFlags: input.medicalFlags } : {}),
+        ...(input.intake !== undefined ? { intake: input.intake } : {}),
+        ...(input.status !== undefined ? { status: input.status } : {}),
+      })
+      .where(eq(s.clients.id, clientId))
+      .returning();
+    if (!updated) throw new Error('client update failed');
+    await writeAudit(tx, {
       actorUserId: principal.userId,
       actorRole: 'COACH',
       action: 'client.update',
@@ -348,9 +385,8 @@ export const updateClient = async (
       resourceId: clientId,
       after: input,
     });
-  }
-  return updated ?? null;
-};
+    return ok(updated);
+  });
 
 export type CollectSignatureError = { code: 'CLIENT_NOT_FOUND' } | { code: 'ALREADY_SIGNED' };
 
@@ -372,10 +408,7 @@ export const collectClientSignature = async (
       .for('update');
     if (!client) return err({ code: 'CLIENT_NOT_FOUND' });
     if (clientHasSignedIntake(client.intake)) return err({ code: 'ALREADY_SIGNED' });
-    await tx
-      .update(s.clients)
-      .set({ intake: { ...client.intake, ...storedIntake(signed) } })
-      .where(eq(s.clients.id, clientId));
+    await signIntake(tx, clientId, client.intake, signed);
     await writeAudit(tx, {
       actorUserId: principal.userId,
       actorRole: 'COACH',

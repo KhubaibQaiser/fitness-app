@@ -22,6 +22,10 @@ const webStore = (): Storage | null => {
 };
 
 export const storage = {
+  keys(): string[] {
+    const store = webStore();
+    return [...new Set([...memory.keys(), ...(store === null ? [] : Object.keys(store))])];
+  },
   getItem(key: string): string | null {
     const store = webStore();
     if (store && !unsaved.has(key)) {

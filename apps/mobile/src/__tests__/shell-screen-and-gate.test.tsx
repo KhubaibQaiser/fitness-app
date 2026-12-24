@@ -27,6 +27,7 @@ jest.mock('@gymos/platform', () => ({
     removeItem: (key: string) => {
       mockValues.delete(key);
     },
+    keys: () => [...mockValues.keys()],
   },
 }));
 
