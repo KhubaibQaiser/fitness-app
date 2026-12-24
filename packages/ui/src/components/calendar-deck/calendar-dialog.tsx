@@ -5,11 +5,6 @@ import { CalendarDeck } from './calendar-deck';
 import { CalendarDeckIcon } from './calendar-deck-icon';
 import type { DeckLayout } from './calendar-deck-logic';
 
-/**
- * The panel (9.58): top glass in a `<dialog>`, named "Choose {field}". On the phone the sheet's head row (the title
- * and a round Close button) comes first; the popover has none. `on` moves it in; `up` turns the popover's origin
- * when it sits above the field; `rm` is reduced motion.
- */
 export const CalendarDialog = ({
   dialogRef,
   label,

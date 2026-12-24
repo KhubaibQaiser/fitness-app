@@ -12,6 +12,7 @@ import {
 } from '@tanstack/react-query';
 import {
   api,
+  ApiError,
   type ClientScope,
   type IntakeDraft,
   type IntakeDraftInput,
@@ -131,7 +132,7 @@ export const useCreateNote = (clientId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: string) => api.notes.create(clientId, body),
-    onSuccess: () => {
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: qk.notes(clientId) });
       void queryClient.invalidateQueries({ queryKey: qk.today() });
     },
@@ -468,6 +469,10 @@ export const useCompleteCheckIn = (clientId: string) => {
     mutationFn: (input: Parameters<typeof api.checkIns.complete>[1]) =>
       api.checkIns.complete(clientId, input),
     onSuccess: () => invalidateClient(queryClient, clientId),
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409)
+        invalidateClient(queryClient, clientId);
+    },
   });
 };
 
@@ -488,13 +493,13 @@ export const useUpdateCheckIn = (clientId: string) => {
   });
 };
 
-export const useApplyAdjustment = (clientId: string) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (checkInId: string) => api.checkIns.apply(checkInId),
-    onSuccess: () => invalidateClient(queryClient, clientId),
-  });
-};
+export const applyAdjustmentOptions = (queryClient: QueryClient, clientId: string) => ({
+  mutationFn: (checkInId: string) => api.checkIns.apply(checkInId),
+  onSettled: () => invalidateClient(queryClient, clientId),
+});
+
+export const useApplyAdjustment = (clientId: string) =>
+  useMutation(applyAdjustmentOptions(useQueryClient(), clientId));
 
 export const useGeneratePlan = (clientId: string) => {
   const queryClient = useQueryClient();

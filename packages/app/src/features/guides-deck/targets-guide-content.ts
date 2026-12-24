@@ -142,7 +142,7 @@ export const targetsGuideSections = (
         formula('kg a week = (target − TDEE) × 7 ÷ 7,700', 'A minus is a loss, a plus a gain'),
         heading('After the first target'),
         quiet(
-          'Weekly check-ins draw a straight line through the last 3 weeks of weigh-ins and compare it with the expected rate. If a change is needed, protein stays fixed. Carbs move first, then fat towards its floor.',
+          'Weekly check-ins draw a straight line through the last 3 to 6 weeks of weigh-ins and compare it with the expected rate. If a change is needed, protein stays fixed. Carbs move first, then fat towards its floor.',
         ),
         small(
           'GymOS provides general fitness nutrition guidance, not medical advice. Use clinical judgment for clients with medical conditions.',

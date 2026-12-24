@@ -9,6 +9,7 @@ import {
   checkInWaistCm,
   checkInWeightLine,
   EMPTY_CHECK_IN_VALUES,
+  holdsCheckIn,
   type CheckInValues,
 } from './check-in-fields';
 
@@ -230,5 +231,29 @@ describe('a body fat typed before the estimate (O481)', () => {
     expect(checkInEditPayload({ ...initial, weight: '83' }, KG, initial).vitals).toEqual({
       weightKg: 83,
     });
+  });
+});
+
+describe('whether a saved check-in holds what was sent (O543)', () => {
+  it('knows its own numbers as the database rounds them, in either unit', () => {
+    const typed = values({ weight: '185.3', muscle: '77.7', waist: '35.4', adherence: 4 });
+    const sent = checkInPayload(typed, LB);
+    const stored = {
+      ...ROW,
+      weightKg: 84.05,
+      restingHr: null,
+      bpSystolic: null,
+      bpDiastolic: null,
+      bodyFatPct: null,
+      muscleMassKg: 35.24,
+      waistCm: 89.9,
+      chestCm: null,
+      coachNotes: null,
+    };
+    expect(holdsCheckIn(stored, sent)).toBe(true);
+    expect(holdsCheckIn({ ...stored, weightKg: 84.06 }, sent)).toBe(false);
+    expect(holdsCheckIn({ ...stored, waistCm: 90 }, sent)).toBe(false);
+    expect(holdsCheckIn({ ...stored, bodyFatPct: 18.4 }, sent)).toBe(false);
+    expect(holdsCheckIn({ ...stored, muscleMassKg: null }, sent)).toBe(false);
   });
 });
