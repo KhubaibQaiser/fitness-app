@@ -3,6 +3,7 @@ import {
   computeTargets,
   evaluateProgress,
   resolveWeeklyDeltaKg,
+  type AdherenceRating,
   type GoalPreset,
   type GoalRate,
   type WeighIn,
@@ -223,15 +224,15 @@ export const seed = async (db: Db, options: SeedOptions = {}): Promise<SeedResul
   }
 
   // Weekly check-ins: 7 completed, 1 due today. Each stores the adaptive engine's own verdict
-  // for the history up to that week (the inputs completeCheckIn gives it: weigh-ins, the last
-  // four adherence ratings, the goal's targets), so it is a full `Verdict`. No narrative: that
+  // for the history up to that week (the inputs completeCheckIn gives it: weigh-ins, the
+  // adherence ratings, the goal's targets), so it is a full `Verdict`. No narrative: that
   // is Layer 3 (packages/ai), and the contract makes it optional.
-  const adherenceRatings: number[] = [];
+  const adherenceRatings: AdherenceRating[] = [];
   for (let week = 1; week <= 7; week += 1) {
     const scheduled = eightWeeksAgo.plus({ weeks: week });
     const now = scheduled.toMillis();
     const adherenceRating = 3 + ((week * 7919) % 3);
-    adherenceRatings.unshift(adherenceRating);
+    adherenceRatings.push({ t: now, rating: adherenceRating });
     const engineOutput = evaluateProgress({
       sex: 'M',
       weightKg: weighIns.findLast((w) => w.t <= now)?.weightKg ?? startWeight,
@@ -243,8 +244,7 @@ export const seed = async (db: Db, options: SeedOptions = {}): Promise<SeedResul
       currentTargets: computation.value.targets,
       tdeeEstimate: computation.value.tdee,
       weighIns,
-      // This week's rating and the three before it, newest first.
-      adherenceRatings: adherenceRatings.slice(0, 4),
+      adherenceRatings,
       hasMedicalFlags: false,
       now,
     });

@@ -1,5 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { kgToLb, lbToKg } from '../units';
 import {
   ADAPTIVE,
   evaluateProgress,
@@ -32,6 +33,9 @@ const weekly = (startKg: number, kgPerWeek: number, count: number): WeighIn[] =>
     weightKg: startKg + i * kgPerWeek,
   }));
 
+const rated = (...ratings: number[]) =>
+  ratings.map((rating, i) => ({ t: NOW - i * 7 * DAY, rating }));
+
 const TARGETS: MacroTargets = { kcal: 2400, proteinG: 176, fatG: 72, carbsG: 262, fiberG: 34 };
 
 const baseInput = (over: Partial<AdaptiveInput> = {}): AdaptiveInput => ({
@@ -41,7 +45,7 @@ const baseInput = (over: Partial<AdaptiveInput> = {}): AdaptiveInput => ({
   currentTargets: TARGETS,
   tdeeEstimate: 2900,
   weighIns: daily(80, -0.5 / 7, 21),
-  adherenceRatings: [4, 5, 4],
+  adherenceRatings: rated(4, 5, 4),
   hasMedicalFlags: false,
   now: NOW,
   ...over,
@@ -283,7 +287,7 @@ describe('evaluateProgress — verdicts', () => {
 
   it('ADJUSTs down (damped, uncapped) when losing slower than expected with good adherence', () => {
     const verdict = evaluateProgress(
-      baseInput({ weighIns: daily(80, -0.25 / 7, 21), adherenceRatings: [5, 5, 5] }),
+      baseInput({ weighIns: daily(80, -0.25 / 7, 21), adherenceRatings: rated(5, 5, 5) }),
     );
     expect(verdict.type).toBe('ADJUST_TARGETS');
     if (verdict.type === 'ADJUST_TARGETS') {
@@ -297,7 +301,7 @@ describe('evaluateProgress — verdicts', () => {
 
   it('caps a single adjustment step at ±200 kcal/day', () => {
     const verdict = evaluateProgress(
-      baseInput({ weighIns: daily(80, 0.1 / 7, 21), adherenceRatings: [5, 5, 5] }),
+      baseInput({ weighIns: daily(80, 0.1 / 7, 21), adherenceRatings: rated(5, 5, 5) }),
     );
     expect(verdict.type).toBe('ADJUST_TARGETS');
     if (verdict.type === 'ADJUST_TARGETS') {
@@ -311,7 +315,7 @@ describe('evaluateProgress — verdicts', () => {
       baseInput({
         currentTargets: { ...TARGETS, kcal: 2200 },
         weighIns: daily(80, 0.1 / 7, 21),
-        adherenceRatings: [5, 5, 5],
+        adherenceRatings: rated(5, 5, 5),
       }),
     );
     expect(verdict.type).toBe('ADJUST_TARGETS');
@@ -327,7 +331,7 @@ describe('evaluateProgress — verdicts', () => {
       baseInput({
         goal: { preset: 'GAIN', rate: 'STANDARD', expectedWeeklyDeltaKg: 0.25 },
         weighIns: daily(80, -0.1 / 7, 21),
-        adherenceRatings: [5, 5, 5],
+        adherenceRatings: rated(5, 5, 5),
       }),
     );
     expect(verdict.type).toBe('ADJUST_TARGETS');
@@ -338,7 +342,7 @@ describe('evaluateProgress — verdicts', () => {
 
   it('prescribes ADHERENCE_FOCUS instead of cutting targets when adherence is low', () => {
     const verdict = evaluateProgress(
-      baseInput({ weighIns: daily(80, -0.25 / 7, 21), adherenceRatings: [2, 3, 2] }),
+      baseInput({ weighIns: daily(80, -0.25 / 7, 21), adherenceRatings: rated(2, 3, 2) }),
     );
     expect(verdict.type).toBe('ADHERENCE_FOCUS');
     if (verdict.type === 'ADHERENCE_FOCUS') {
@@ -348,14 +352,14 @@ describe('evaluateProgress — verdicts', () => {
 
   it('skips the adherence gate when no ratings exist and adjusts directly', () => {
     const verdict = evaluateProgress(
-      baseInput({ weighIns: daily(80, -0.25 / 7, 21), adherenceRatings: [] }),
+      baseInput({ weighIns: daily(80, -0.25 / 7, 21), adherenceRatings: rated() }),
     );
     expect(verdict.type).toBe('ADJUST_TARGETS');
   });
 
   it('detects a LOSE plateau with high adherence and suggests the protocol', () => {
     const verdict = evaluateProgress(
-      baseInput({ weighIns: daily(80, 0, 22), adherenceRatings: [4, 5, 4] }),
+      baseInput({ weighIns: daily(80, 0, 22), adherenceRatings: rated(4, 5, 4) }),
     );
     expect(verdict.type).toBe('PLATEAU_PROTOCOL');
   });
@@ -364,7 +368,7 @@ describe('evaluateProgress — verdicts', () => {
     // A plateau in every way but adherence: mean 3.67 is under plateauMinAdherence (4), and at or
     // above adherenceFocusBelow (3.5), so targets adjust.
     const verdict = evaluateProgress(
-      baseInput({ weighIns: daily(80, 0, 22), adherenceRatings: [4, 4, 3] }),
+      baseInput({ weighIns: daily(80, 0, 22), adherenceRatings: rated(4, 4, 3) }),
     );
     expect(verdict.type).toBe('ADJUST_TARGETS');
   });
@@ -374,7 +378,7 @@ describe('evaluateProgress — verdicts', () => {
       baseInput({
         goal: { preset: 'GAIN', rate: 'STANDARD', expectedWeeklyDeltaKg: 0.25 },
         weighIns: daily(80, 0, 22),
-        adherenceRatings: [4, 5, 4],
+        adherenceRatings: rated(4, 5, 4),
       }),
     );
     expect(verdict.type).toBe('ADJUST_TARGETS');
@@ -396,7 +400,11 @@ describe('evaluateProgress — too early to tell', () => {
     ['a slow gain goal and no change', goal('GAIN', 0.12), 0],
   ])('gives no advice from four weekly weigh-ins with %s', (_, plan, kgPerWeek) => {
     const verdict = evaluateProgress(
-      baseInput({ goal: plan, weighIns: weekly(80, kgPerWeek, 4), adherenceRatings: [5, 5, 5] }),
+      baseInput({
+        goal: plan,
+        weighIns: weekly(80, kgPerWeek, 4),
+        adherenceRatings: rated(5, 5, 5),
+      }),
     );
     expect(verdict.type).toBe('INSUFFICIENT_DATA');
     expect(verdict.reasonData).toEqual([
@@ -416,9 +424,347 @@ describe('evaluateProgress — too early to tell', () => {
     ['new targets when the range leaves out the goal', goal('GAIN', 0.5), 0, 'ADJUST_TARGETS'],
   ])('still says %s', (_, plan, kgPerWeek, type) => {
     const verdict = evaluateProgress(
-      baseInput({ goal: plan, weighIns: weekly(80, kgPerWeek, 4), adherenceRatings: [5, 5, 5] }),
+      baseInput({
+        goal: plan,
+        weighIns: weekly(80, kgPerWeek, 4),
+        adherenceRatings: rated(5, 5, 5),
+      }),
     );
     expect(verdict.type).toBe(type);
+  });
+
+  describe('with a longer look back', () => {
+    const slowLoss = goal('LOSE', -0.25);
+    const since = (days: number) => NOW - days * DAY;
+    const evaluate = (weighIns: WeighIn[], kcalUnchangedSince?: number, plan = slowLoss) =>
+      evaluateProgress(
+        baseInput({
+          goal: plan,
+          weighIns,
+          adherenceRatings: rated(5, 5, 5),
+          ...(kcalUnchangedSince === undefined ? {} : { kcalUnchangedSince }),
+        }),
+      );
+
+    it('tells a steady weight from the planned loss after 6 weekly weigh-ins', () => {
+      expect(evaluate(weekly(80, 0, 6), since(60)).type).toBe('PLATEAU_PROTOCOL');
+      expect(evaluate(weekly(80, -0.25, 6), since(60)).type).toBe('HOLD');
+    });
+
+    it('still says it is too early when the longer range holds both, with that range', () => {
+      const verdict = evaluate(weekly(80, -0.12, 5), since(60));
+      expect(verdict.type).toBe('INSUFFICIENT_DATA');
+      expect(verdict.progress).toMatchObject({
+        change: { days: 28, weighIns: 5 },
+        pace: { marginKgPerWeek: 0.21 },
+      });
+    });
+
+    it('never looks past the last change of calories, or further when that is not known', () => {
+      const weighIns = weekly(80, 0, 7);
+      expect(evaluate(weighIns, since(28)).progress.change?.weighIns).toBe(5);
+      for (const unknownOrRecent of [undefined, since(7)]) {
+        expect(evaluate(weighIns, unknownOrRecent).progress.change?.weighIns).toBe(4);
+      }
+    });
+
+    it.each([
+      ['a steady weight', goal('GAIN', 0.1), 0],
+      ['a small change the other way', goal('GAIN', 0.1), -0.03],
+      ['a steady weight on a loss goal', goal('LOSE', -0.11), 0],
+      ['a goal at the edge of the band', goal('GAIN', 0.15), 0],
+    ])('says it is too early for a light client with a tiny goal and %s', (_, plan, kgPerWeek) => {
+      const light = (weighIns: WeighIn[]) =>
+        evaluateProgress(
+          baseInput({
+            weightKg: 60,
+            goal: plan,
+            weighIns,
+            adherenceRatings: rated(5, 5, 5),
+            kcalUnchangedSince: since(60),
+          }),
+        );
+      const verdict = light(weekly(60, kgPerWeek, 7));
+      expect(verdict.progress.change?.weighIns).toBe(7);
+      expect(verdict.reasonData).toMatchObject([{ code: 'TOO_EARLY_TO_TELL' }]);
+      expect(light(weekly(60, plan.expectedWeeklyDeltaKg, 7)).type).toBe('HOLD');
+    });
+
+    it('still advises a client with a goal outside the band whose weight is steady', () => {
+      expect(evaluate(weekly(80, 0, 7), since(60), goal('GAIN', 0.16)).type).toBe('ADJUST_TARGETS');
+    });
+
+    it('looks back 6 weeks at the most', () => {
+      const verdict = evaluate(weekly(80, 0, 12), since(200));
+      expect(verdict.progress.change).toMatchObject({ days: 42, weighIns: 7 });
+    });
+
+    const weeklyWeights = (...kg: number[]): WeighIn[] =>
+      kg.map((weightKg, i) => ({ t: NOW - (kg.length - 1 - i) * 7 * DAY, weightKg }));
+    const inPounds = (weighIns: WeighIn[]): WeighIn[] =>
+      weighIns.map((w) => ({ ...w, weightKg: lbToKg(Number(kgToLb(w.weightKg).toFixed(1))) }));
+    const slowGain = goal('GAIN', 0.25);
+
+    describe.each([
+      ['kg', (weighIns: WeighIn[]) => weighIns],
+      ['lb', inPounds],
+    ])('weights typed in %s', (_, typed) => {
+      it.each([
+        [
+          'gained 1.5 kg in week 1',
+          slowLoss,
+          weeklyWeights(80, 81.5, 81.25, 81, 80.75, 80.5, 80.25),
+        ],
+        ['gained for 3 weeks', slowLoss, weeklyWeights(80, 80.25, 80.5, 80.75, 80.5, 80.25, 80)],
+        ['lost 2 kg in week 1', slowLoss, weeklyWeights(80, 78, 77.75, 77.5, 77.25, 77, 76.75)],
+        [
+          'gained 2 kg in week 1 on a gain goal',
+          slowGain,
+          weeklyWeights(80, 82, 82.25, 82.5, 82.75, 83, 83.25),
+        ],
+        [
+          'lost 1.5 kg in week 1 on a gain goal',
+          slowGain,
+          weeklyWeights(80, 78.5, 78.75, 79, 79.25, 79.5, 79.75),
+        ],
+      ])('gives no advice to a client who %s and is on pace since then', (__, plan, weighIns) => {
+        const verdict = evaluate(typed(weighIns), since(60), plan);
+        expect(verdict).toEqual(evaluate(typed(weighIns), undefined, plan));
+        expect(verdict.reasonData).toMatchObject([{ code: 'TOO_EARLY_TO_TELL' }]);
+      });
+
+      it('keeps "on track" for 3 flat weeks and then the planned pace', () => {
+        const weighIns = typed(weeklyWeights(80, 80, 80, 80, 79.75, 79.5, 79.25));
+        expect(evaluate(weighIns, since(60)).type).toBe('HOLD');
+      });
+
+      it('still advises a client whose weight never moves', () => {
+        const flat = typed(weekly(80, 0, 7));
+        expect(evaluate(flat, since(60)).type).toBe('PLATEAU_PROTOCOL');
+        expect(evaluate(flat, since(60), slowGain).type).toBe('ADJUST_TARGETS');
+      });
+    });
+
+    it.each([
+      ['0.15 kg a week from the goal', -0.4, 'INSUFFICIENT_DATA'],
+      ['0.16 kg a week from the goal', -0.41, 'ADJUST_TARGETS'],
+    ])('counts a recent pace %s', (_, kgPerWeek, type) => {
+      const recent = [0, 1, 2, 3].map((week) => 120 + week * kgPerWeek);
+      const verdict = evaluateProgress(
+        baseInput({
+          weightKg: 120,
+          goal: slowLoss,
+          weighIns: weeklyWeights(123, 122.5, 122, ...recent),
+          adherenceRatings: rated(5, 5, 5),
+          kcalUnchangedSince: since(60),
+        }),
+      );
+      expect(verdict.type).toBe(type);
+    });
+
+    it.each([
+      ['0.15', [59.64, 59.36, 59.64, 59.49, 59.23, 58.85, 59.65], -0.2, -0.05],
+      ['0.15 on the other side', [60, 59.65, 59.3, 58.95, 58.6, 58.25, 57.9], -0.2, -0.35],
+    ])('is on track at exactly %s kg a week from the goal', (_, kg, plan, pace) => {
+      const verdict = evaluateProgress(
+        baseInput({
+          weightKg: 60,
+          goal: goal('LOSE', plan),
+          weighIns: weeklyWeights(...kg),
+          adherenceRatings: rated(5, 5, 5, 5, 5, 5, 5),
+          kcalUnchangedSince: since(60),
+        }),
+      );
+      expect(verdict.progress.pace?.kgPerWeek).toBe(pace);
+      expect(verdict.type).toBe('HOLD');
+    });
+
+    it('never hides a red flag from a client who is on pace now', () => {
+      const weighIns = weeklyWeights(90, 86, 82, 79, 78.75, 78.5, 78.25);
+      expect(evaluate(weighIns.slice(-4)).type).toBe('INSUFFICIENT_DATA');
+      expect(evaluate(weighIns, since(60))).toMatchObject({
+        type: 'REFER_REVIEW',
+        flags: ['RAPID_LOSS'],
+      });
+      expect(
+        evaluateProgress(
+          baseInput({
+            goal: slowLoss,
+            weighIns: weeklyWeights(80, 81.5, 81.25, 81, 80.75, 80.5, 80.25),
+            kcalUnchangedSince: since(60),
+            vitals: { bpSystolic: 185, bpDiastolic: 95 },
+          }),
+        ),
+      ).toMatchObject({ type: 'REFER_REVIEW', flags: ['BP_CRISIS'] });
+    });
+
+    it.each([
+      ['with the first weigh-in', 0],
+      ['a few hours after it', 4],
+    ])('leaves out the rating given on the day the calories changed, %s', (_, hours) => {
+      const weighIns = weeklyWeights(80, 80.2, 80, 80.1, 80.15);
+      const verdict = evaluateProgress(
+        baseInput({
+          goal: slowLoss,
+          weighIns: [{ t: since(28) - (hours * DAY) / 24, weightKg: 80 }, ...weighIns.slice(1)],
+          adherenceRatings: rated(4, 4, 4, 4, 1),
+          kcalUnchangedSince: since(28.5),
+        }),
+      );
+      expect(verdict.progress.change?.weighIns).toBe(5);
+      expect(verdict.reasonData).toMatchObject([{ code: 'PLATEAU', meanAdherence: 4 }]);
+    });
+
+    it.each([
+      ['without a known calorie change', goal('LOSE', -0.5), undefined, 4],
+      ['with a plan older than the look back', slowLoss, since(200), 7],
+    ])(
+      'leaves out the rating given at the first weigh-in %s',
+      (_, plan, kcalUnchangedSince, weeks) => {
+        const verdict = evaluateProgress(
+          baseInput({
+            goal: plan,
+            weighIns: weekly(80, 0.03, 12),
+            adherenceRatings: rated(...Array.from({ length: weeks - 1 }, () => 4), 1, 1, 1),
+            ...(kcalUnchangedSince === undefined ? {} : { kcalUnchangedSince }),
+          }),
+        );
+        expect(verdict.progress.change?.weighIns).toBe(weeks);
+        expect(verdict.reasonData).toMatchObject([{ code: 'PLATEAU', meanAdherence: 4 }]);
+      },
+    );
+
+    it('leaves out a rating given one day after the calories and the weigh-ins began', () => {
+      const verdict = evaluateProgress(
+        baseInput({
+          goal: slowLoss,
+          weighIns: [{ t: since(29), weightKg: 80 }, ...weeklyWeights(80, 80.2, 80, 80.1, 80.15)],
+          adherenceRatings: rated(4, 4, 4, 4, 1),
+          kcalUnchangedSince: since(29),
+        }),
+      );
+      expect(verdict.progress.change?.weighIns).toBe(6);
+      expect(verdict.reasonData).toMatchObject([{ code: 'PLATEAU', meanAdherence: 4 }]);
+    });
+
+    it('leaves out a rating one day after the first weigh-in without a calorie change', () => {
+      const verdict = evaluateProgress(
+        baseInput({
+          goal: goal('LOSE', -0.5),
+          weighIns: daily(80, 0, 29),
+          adherenceRatings: rated(4, 4, 4, 1, 1),
+        }),
+      );
+      expect(verdict.reasonData).toMatchObject([{ code: 'PLATEAU', meanAdherence: 4 }]);
+    });
+
+    it.each([
+      ['counts a rating exactly 3.5 days', 0, 3],
+      ['leaves out a rating a minute less than 3.5 days', 1, 4],
+    ])('%s after the first weigh-in', (_, minutes, meanAdherence) => {
+      const verdict = evaluateProgress(
+        baseInput({
+          goal: goal('LOSE', -0.5),
+          weighIns: weekly(80, 0, 4),
+          adherenceRatings: [
+            { t: NOW, rating: 4 },
+            { t: since(7), rating: 4 },
+            { t: since(17.5) - (minutes * DAY) / 1440, rating: 1 },
+          ],
+        }),
+      );
+      expect(verdict).toMatchObject(
+        meanAdherence === 3
+          ? { type: 'ADHERENCE_FOCUS', meanAdherence }
+          : { reasonData: [{ code: 'PLATEAU', meanAdherence }] },
+      );
+    });
+
+    it.each([
+      ['one rating', 2, { type: 'ADHERENCE_FOCUS', meanAdherence: 2 }],
+      ['no rating', undefined, { type: 'ADJUST_TARGETS' }],
+    ])('goes by what is left: %s', (_, now, expected) => {
+      const first = { t: since(21), rating: now === undefined ? 1 : 5 };
+      const verdict = evaluateProgress(
+        baseInput({
+          goal: goal('LOSE', -0.5),
+          weighIns: weekly(80, 0.03, 4),
+          adherenceRatings: now === undefined ? [first] : [{ t: NOW, rating: now }, first],
+        }),
+      );
+      expect(verdict).toMatchObject(expected);
+    });
+
+    describe('with low adherence ratings', () => {
+      const badFirstWeek = weeklyWeights(80, 81.5, 81.25, 81, 80.75, 80.5, 80.25);
+      const evaluateRated = (
+        weighIns: WeighIn[],
+        ratings: number[],
+        over: Partial<AdaptiveInput> = {},
+      ) =>
+        evaluateProgress(
+          baseInput({
+            goal: slowLoss,
+            weighIns,
+            adherenceRatings: rated(...ratings),
+            kcalUnchangedSince: since(60),
+            ...over,
+          }),
+        );
+
+      it.each([
+        ['weeks ago', [5, 5, 5, 5, 1, 1, 1]],
+        ['all along', [2, 2, 2, 2, 2, 2, 2]],
+      ])('does not ask a client who is on pace now for more adherence: low %s', (_, ratings) => {
+        expect(evaluateRated(badFirstWeek, ratings).reasonData).toMatchObject([
+          { code: 'TOO_EARLY_TO_TELL' },
+        ]);
+      });
+
+      it('still asks a client who is off pace now', () => {
+        expect(evaluateRated(weekly(80, 0, 7), [2, 2, 2, 2, 2, 2, 2])).toMatchObject({
+          type: 'ADHERENCE_FOCUS',
+          meanAdherence: 2,
+        });
+      });
+
+      it('still puts a red flag first', () => {
+        const ratings = [2, 2, 2, 2, 2, 2, 2];
+        expect(
+          evaluateRated(weeklyWeights(90, 86, 82, 79, 78.75, 78.5, 78.25), ratings),
+        ).toMatchObject({ type: 'REFER_REVIEW', flags: ['RAPID_LOSS'] });
+        expect(
+          evaluateRated(badFirstWeek, ratings, { vitals: { bpSystolic: 185, bpDiastolic: 95 } }),
+        ).toMatchObject({ type: 'REFER_REVIEW', flags: ['BP_CRISIS'] });
+      });
+    });
+
+    it('reads adherence over the same weeks as the weights', () => {
+      const verdictFor = (weighIns: WeighIn[], kcalUnchangedSince: number) =>
+        evaluateProgress(
+          baseInput({
+            goal: slowLoss,
+            weighIns,
+            adherenceRatings: rated(5, 5, 5, 1, 1, 1, 1),
+            kcalUnchangedSince,
+          }),
+        );
+      expect(verdictFor(weekly(80, 0.03, 7), since(60))).toMatchObject({
+        type: 'ADHERENCE_FOCUS',
+        meanAdherence: 3,
+      });
+      expect(verdictFor(weekly(80, 0.03, 7), since(28)).reasonData).toMatchObject([
+        { code: 'PLATEAU', meanAdherence: 4 },
+      ]);
+      expect(verdictFor(weekly(80, 0.5, 7), since(60)).type).toBe('ADJUST_TARGETS');
+    });
+
+    it('keeps the last 21 days for a client whose pace they already show', () => {
+      const weighIns = weekly(80, -0.5, 7);
+      const verdict = evaluate(weighIns, since(60), goal('LOSE', -0.5));
+      expect(verdict).toEqual(evaluate(weighIns, undefined, goal('LOSE', -0.5)));
+      expect(verdict.progress.change?.weighIns).toBe(4);
+    });
   });
 
   it('puts a red flag first', () => {
@@ -485,7 +831,7 @@ describe('evaluateProgress — red flags', () => {
 
   it('refers on sustained rapid loss (>1.5% BW/week over ≥14 days)', () => {
     const verdict = evaluateProgress(
-      baseInput({ weighIns: daily(80, -0.22, 21), adherenceRatings: [5, 5] }),
+      baseInput({ weighIns: daily(80, -0.22, 21), adherenceRatings: rated(5, 5) }),
     );
     expect(verdict.type).toBe('REFER_REVIEW');
     if (verdict.type === 'REFER_REVIEW') expect(verdict.flags).toContain('RAPID_LOSS');
@@ -524,7 +870,7 @@ describe('evaluateProgress — red flags', () => {
 
   it('does not flag rapid loss on short spans', () => {
     const verdict = evaluateProgress(
-      baseInput({ weighIns: daily(80, -0.22, 13), adherenceRatings: [5, 5] }),
+      baseInput({ weighIns: daily(80, -0.22, 13), adherenceRatings: rated(5, 5) }),
     );
     expect(verdict.type).not.toBe('REFER_REVIEW');
   });
@@ -550,7 +896,7 @@ describe('evaluateProgress — safety properties', () => {
               tdeeEstimate: tdee,
               currentTargets: { ...TARGETS, kcal: currentKcal },
               weighIns: daily(weightKg, deltaPerDay, 21),
-              adherenceRatings: [adherence, adherence],
+              adherenceRatings: rated(adherence, adherence),
             }),
           );
           expect(verdict.confidence).toBeGreaterThanOrEqual(0);
@@ -587,7 +933,7 @@ const REASON_CASES: {
     input: baseInput({ weighIns: daily(80, -0.1, 3) }),
     before: {
       type: 'INSUFFICIENT_DATA',
-      confidence: 0.44,
+      confidence: 0.33,
       reasons: ['need ≥4 weigh-ins over ≥20 days; have 3 over 2'],
     },
     reasonData: [
@@ -611,7 +957,7 @@ const REASON_CASES: {
   },
   {
     name: 'ADJUST_TARGETS',
-    input: baseInput({ weighIns: daily(80, -0.25 / 7, 21), adherenceRatings: [5, 5, 5] }),
+    input: baseInput({ weighIns: daily(80, -0.25 / 7, 21), adherenceRatings: rated(5, 5, 5) }),
     before: {
       type: 'ADJUST_TARGETS',
       deltaKcalPerDay: -137,
@@ -638,7 +984,7 @@ const REASON_CASES: {
     input: baseInput({
       currentTargets: { ...TARGETS, kcal: 2200 },
       weighIns: daily(80, 0.1 / 7, 21),
-      adherenceRatings: [5, 5, 5],
+      adherenceRatings: rated(5, 5, 5),
     }),
     before: {
       type: 'ADJUST_TARGETS',
@@ -665,7 +1011,7 @@ const REASON_CASES: {
   },
   {
     name: 'ADHERENCE_FOCUS',
-    input: baseInput({ weighIns: daily(80, -0.25 / 7, 21), adherenceRatings: [2, 3, 2] }),
+    input: baseInput({ weighIns: daily(80, -0.25 / 7, 21), adherenceRatings: rated(2, 3, 2) }),
     before: {
       type: 'ADHERENCE_FOCUS',
       meanAdherence: 2.33,
@@ -681,7 +1027,7 @@ const REASON_CASES: {
   },
   {
     name: 'PLATEAU_PROTOCOL',
-    input: baseInput({ weighIns: daily(80, 0, 22), adherenceRatings: [4, 5, 4] }),
+    input: baseInput({ weighIns: daily(80, 0, 22), adherenceRatings: rated(4, 5, 4) }),
     before: {
       type: 'PLATEAU_PROTOCOL',
       actualWeeklyDeltaKg: 0,
@@ -729,7 +1075,7 @@ const REASON_CASES: {
   },
   {
     name: 'REFER_REVIEW for rapid loss',
-    input: baseInput({ weighIns: daily(80, -0.22, 21), adherenceRatings: [5, 5] }),
+    input: baseInput({ weighIns: daily(80, -0.22, 21), adherenceRatings: rated(5, 5) }),
     before: {
       type: 'REFER_REVIEW',
       flags: ['RAPID_LOSS'],

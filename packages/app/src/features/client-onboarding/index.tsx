@@ -5,6 +5,7 @@ import { useMe, useOnboardClient, usePublicConfig } from '../../api';
 import { defaultCountryFrom, unitPrefsFrom } from '../../lib/unit-prefs';
 import { AppScreen } from '../shell/app-screen';
 import { useAppRouter } from '../shell/use-app-router';
+import { onboardFailureWords } from './onboard-failure-words';
 import { OnboardingFooter } from './onboarding-footer';
 import { buildOnboardPayload } from './onboarding-payload';
 import { buildOnboardingPreview } from './onboarding-preview';
@@ -87,7 +88,7 @@ export const ClientOnboardingScreen = () => {
           />
           {onboard.isError ? (
             <Body color="danger" role="alert">
-              {onboard.error.message}
+              {onboardFailureWords(onboard.error)}
             </Body>
           ) : null}
         </YStack>
@@ -146,7 +147,7 @@ export const ClientOnboardingScreen = () => {
           {stepId === 'diet' ? <StepDiet draft={draft} onPatch={patch} /> : null}
           {onboard.isError ? (
             <Body color="danger" role="alert">
-              {onboard.error.message}
+              {onboardFailureWords(onboard.error)}
             </Body>
           ) : null}
         </Card>

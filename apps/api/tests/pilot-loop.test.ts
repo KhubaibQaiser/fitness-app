@@ -925,6 +925,7 @@ describe('the pilot core loop', () => {
   });
 
   it('onboards a client atomically and serves a credentials PDF', async () => {
+    const signedAt = new Date().toISOString();
     const signaturePngBase64 =
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
@@ -944,7 +945,7 @@ describe('the pilot core loop', () => {
           },
           intake: {
             signaturePngBase64,
-            signedAt: '2026-08-06T12:00:00.000Z',
+            signedAt,
             heightDisplayUnit: 'cm',
           },
         },
@@ -974,7 +975,7 @@ describe('the pilot core loop', () => {
       goal: { preset: string; expectedWeeklyDeltaKg: number };
     };
     expect(body.client.email).toBe('onboard@example.com');
-    expect(body.client.intake?.signedAt).toBe('2026-08-06T12:00:00.000Z');
+    expect(body.client.intake?.signedAt).toBe(signedAt);
     expect(body.vitals.weightKg).toBe(82);
     expect(body.vitals.waistCm).toBe(90);
     expect(body.vitals.armLeftCm).toBe(32.5);

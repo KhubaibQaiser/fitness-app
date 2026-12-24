@@ -9,6 +9,15 @@ export const intakeHeightCm = (v: IntakeValues): number | null =>
 export const intakeWeightKg = (v: IntakeValues, prefs: UnitPrefs): number | null =>
   resolveWeightKg(v.weight, prefs);
 
+export const intakeBody = (v: IntakeValues, prefs: UnitPrefs) => {
+  const heightCm = intakeHeightCm(v);
+  const weightKg = intakeWeightKg(v, prefs);
+  return {
+    heightCm: heightCm === null || heightCm < 100 || heightCm > 305 ? null : heightCm,
+    weightKg: weightKg === null || weightKg < 20 || weightKg > 400 ? null : weightKg,
+  };
+};
+
 export const intakeTargetKg = (v: IntakeValues, prefs: UnitPrefs): number | null =>
   resolveWeightKg(v.targetWeight, prefs);
 
