@@ -6,9 +6,9 @@
  */
 
 import { type ClientIntake, type SignedClientIntake } from '@gymos/core';
-import { type ReligiousCode, type VerdictReason } from '@gymos/core/nutrition';
+import { type ReligiousCode, type VerdictReason, type WeightProgress } from '@gymos/core/nutrition';
 
-export type { ClientIntake, SignedClientIntake, VerdictReason };
+export type { ClientIntake, SignedClientIntake, VerdictReason, WeightProgress };
 
 export type CurrencyCode = 'PKR' | 'USD' | 'EUR' | 'GBP' | 'AED' | 'SAR';
 export type LocaleCode = 'en' | 'ur';
@@ -716,6 +716,7 @@ export type Verdict = {
   reasons: string[];
   /** The reasons as data for the UI to phrase (F7.8); absent on verdicts stored before F7.8. */
   reasonData?: VerdictReason[];
+  progress?: WeightProgress;
   actualWeeklyDeltaKg?: number;
   expectedWeeklyDeltaKg?: number;
   observedTdeeEstimate?: number;

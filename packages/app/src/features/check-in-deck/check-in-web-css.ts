@@ -164,6 +164,7 @@ export const checkInWebCss = (): string => {
     `${T} .vr{display:block;margin-top:8px;max-width:52ch;font:400 16px/24px var(--f-ui);text-wrap:pretty;}` +
     `${T} .vr b,${T} .vt b{font-weight:650;}` +
     `${T} .vr+.vr{margin-top:6px;}` +
+    `${T} .vr.small{margin-top:6px;font-size:14px;line-height:20px;color:var(--gd-ink2);}` +
     `${T} .flags{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px;}` +
     `${T} .flags li{display:flex;flex-direction:row;gap:8px;font:650 16px/24px var(--f-ui);color:var(--gd-flag);}` +
     `${T} .flags .ic{display:flex;margin-top:3px;}` +
