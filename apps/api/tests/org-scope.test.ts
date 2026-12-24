@@ -49,6 +49,7 @@ const ENDPOINTS: { method: string; route: string; body?: unknown; ownStatus: num
   { method: 'GET', route: '/v1/clients/{clientId}/goals', ownStatus: [200] },
   { method: 'GET', route: '/v1/clients/{clientId}/check-ins', ownStatus: [200] },
   { method: 'GET', route: '/v1/clients/{clientId}/meal-plans', ownStatus: [200] },
+  { method: 'GET', route: '/v1/clients/{clientId}/meal-plans/results', ownStatus: [200] },
   { method: 'GET', route: '/v1/check-ins/{checkInId}', ownStatus: [200] },
   { method: 'GET', route: '/v1/meal-plans/{planId}', ownStatus: [200] },
   { method: 'GET', route: '/v1/meal-plans/{planId}/drift', ownStatus: [200] },
@@ -126,6 +127,12 @@ const ENDPOINTS: { method: string; route: string; body?: unknown; ownStatus: num
     method: 'POST',
     route: '/v1/meal-plans/{planId}/days/1/meals/0/regenerate',
     ownStatus: SOLVED,
+  },
+  {
+    method: 'POST',
+    route: '/v1/meal-plans/{planId}/regenerate',
+    body: { generationId: '01a2a32a-ba46-71eb-9a67-1c3daf6ecaca' },
+    ownStatus: [409],
   },
   {
     method: 'POST',

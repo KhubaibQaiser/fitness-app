@@ -15,6 +15,11 @@ const hasFields =
   (value) =>
     isRecord(value) && Object.entries(fields).every(([key, check]) => check(value[key]));
 
+const isNullOr =
+  (check: Check): Check =>
+  (value) =>
+    value === null || check(value);
+
 /** The keys `Verdict` marks optional. */
 type OptionalKey = {
   [K in keyof Verdict]-?: undefined extends Verdict[K] ? K : never;
@@ -45,6 +50,17 @@ const OPTIONAL: Record<OptionalKey, Check> = {
   meanAdherence: isNumber,
   flags: isStringArray,
   reasonData: (value) => Array.isArray(value) && value.every(hasFields({ code: isString })),
+  progress: hasFields({
+    change: isNullOr(hasFields({ changeKg: isNumber, days: isNumber, weighIns: isNumber })),
+    pace: isNullOr(
+      hasFields({
+        kgPerWeek: isNumber,
+        lowKgPerWeek: isNumber,
+        highKgPerWeek: isNumber,
+        marginKgPerWeek: isNumber,
+      }),
+    ),
+  }),
   narrative: hasFields({ title: isString, coachSummary: isString, clientSummary: isString }),
 };
 

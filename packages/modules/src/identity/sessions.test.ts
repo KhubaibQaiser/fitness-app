@@ -92,6 +92,14 @@ describe('rotateSessionByToken', () => {
     expect(newRow?.revokedAt).not.toBeNull();
   });
 
+  it('refuses a token whose session family has just ended', async () => {
+    const created = await createSession(db, userId);
+    await revokeSessionByRefreshToken(db, created.refreshToken);
+    await expect(rotateSessionByToken(db, created.refreshToken)).resolves.toEqual({
+      kind: 'invalid',
+    });
+  });
+
   it('rejects an unknown or expired token', async () => {
     const outcome = await rotateSessionByToken(db, 'not-a-real-token');
     expect(outcome.kind).toBe('invalid');

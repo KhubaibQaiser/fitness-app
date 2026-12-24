@@ -1,0 +1,1172 @@
+{
+  "/v1/config/public": {
+    "appName": "GymOS Coach",
+    "colors": {
+      "primary": "#FACC15",
+      "accent": "#2563EB"
+    },
+    "radius": "soft",
+    "terminology": {},
+    "locales": {
+      "default": "en",
+      "enabled": ["en", "ur"]
+    },
+    "units": "metric",
+    "unitPrefs": {
+      "weight": "kg",
+      "height": "ft_in",
+      "length": "in"
+    },
+    "defaultCountry": "PK",
+    "currency": "PKR",
+    "currencies": ["PKR", "USD", "EUR", "GBP", "AED", "SAR"]
+  },
+  "/v1/pulse": {
+    "scope": "mine",
+    "unreadCount": 0,
+    "counts": {
+      "redFlags": 0,
+      "plansBlocked": 0,
+      "overdue": 0,
+      "dueToday": 1,
+      "drafts": 0,
+      "intakeDrafts": 0
+    },
+    "etag": "\"bbcIz9kDqrwkaJHp9qYvGMpOsvd\""
+  },
+  "/v1/clients/01a2a408-fb28-709e-a4cb-e02dca5c0557/progress": {
+    "today": "2026-12-23",
+    "goal": {
+      "id": "01a2a408-fb2e-717f-a89b-f2aa969a9da4",
+      "preset": "LOSE",
+      "rate": "CONSERVATIVE",
+      "startDate": "2026-10-28",
+      "startWeightKg": 88,
+      "targetWeightKg": 80,
+      "targetDate": null,
+      "expectedWeeklyDeltaKg": -0.26,
+      "targetKcal": 2544,
+      "initialTargets": {
+        "fatG": 79,
+        "kcal": 2544,
+        "carbsG": 264,
+        "fiberG": 36,
+        "proteinG": 194
+      },
+      "tdeeEstimate": 2827,
+      "checkinWeekday": 1,
+      "status": "ACTIVE"
+    },
+    "events": [
+      {
+        "kind": "VITALS",
+        "date": "2026-12-06",
+        "id": "01a2a408-fb37-7016-9d1a-3ee962af887b",
+        "recordedAt": "2026-12-06T05:53:01.741Z",
+        "weightKg": 85.63,
+        "bodyFatPct": null,
+        "muscleMassKg": null,
+        "chestCm": null,
+        "waistCm": null,
+        "hipCm": null,
+        "armCm": null,
+        "armLeftCm": null,
+        "armRightCm": null,
+        "thighCm": null,
+        "thighLeftCm": null,
+        "thighRightCm": null,
+        "restingHr": null,
+        "bpSystolic": null,
+        "bpDiastolic": null,
+        "notes": null
+      },
+      {
+        "kind": "VITALS",
+        "date": "2026-12-09",
+        "id": "01a2a408-fb37-7016-9d1a-3eea16c812e1",
+        "recordedAt": "2026-12-09T17:53:01.741Z",
+        "weightKg": 85.35,
+        "bodyFatPct": null,
+        "muscleMassKg": null,
+        "chestCm": null,
+        "waistCm": 95.9,
+        "hipCm": null,
+        "armCm": null,
+        "armLeftCm": null,
+        "armRightCm": null,
+        "thighCm": null,
+        "thighLeftCm": null,
+        "thighRightCm": null,
+        "restingHr": null,
+        "bpSystolic": null,
+        "bpDiastolic": null,
+        "notes": null
+      },
+      {
+        "kind": "CHECK_IN",
+        "id": "01a2a408-fb3d-7b01-9c64-f0cb05e68cfc",
+        "goalId": "01a2a408-fb2e-717f-a89b-f2aa969a9da4",
+        "date": "2026-12-09",
+        "status": "COMPLETED",
+        "completedAt": "2026-12-10T03:53:01.741Z",
+        "weightKg": null,
+        "changeKg": null,
+        "adherenceRating": 3,
+        "verdict": "HOLD",
+        "verdictReasons": [
+          {
+            "code": "ON_TRACK",
+            "bandKgPerWeek": 0.27,
+            "actualKgPerWeek": -0.46,
+            "expectedKgPerWeek": -0.26
+          }
+        ],
+        "coachNotes": null
+      },
+      {
+        "kind": "VITALS",
+        "date": "2026-12-13",
+        "id": "01a2a408-fb37-7016-9d1a-3eeb43519444",
+        "recordedAt": "2026-12-13T05:53:01.741Z",
+        "weightKg": 85.08,
+        "bodyFatPct": null,
+        "muscleMassKg": null,
+        "chestCm": null,
+        "waistCm": null,
+        "hipCm": null,
+        "armCm": null,
+        "armLeftCm": null,
+        "armRightCm": null,
+        "thighCm": null,
+        "thighLeftCm": null,
+        "thighRightCm": null,
+        "restingHr": null,
+        "bpSystolic": null,
+        "bpDiastolic": null,
+        "notes": null
+      },
+      {
+        "kind": "VITALS",
+        "date": "2026-12-16",
+        "id": "01a2a408-fb37-7016-9d1a-3eec4e2d6eb0",
+        "recordedAt": "2026-12-16T17:53:01.741Z",
+        "weightKg": 84.8,
+        "bodyFatPct": null,
+        "muscleMassKg": null,
+        "chestCm": null,
+        "waistCm": null,
+        "hipCm": null,
+        "armCm": null,
+        "armLeftCm": null,
+        "armRightCm": null,
+        "thighCm": null,
+        "thighLeftCm": null,
+        "thighRightCm": null,
+        "restingHr": null,
+        "bpSystolic": null,
+        "bpDiastolic": null,
+        "notes": null
+      },
+      {
+        "kind": "CHECK_IN",
+        "id": "01a2a408-fb3e-7e21-bc7b-39d929460927",
+        "goalId": "01a2a408-fb2e-717f-a89b-f2aa969a9da4",
+        "date": "2026-12-16",
+        "status": "COMPLETED",
+        "completedAt": "2026-12-17T03:53:01.741Z",
+        "weightKg": null,
+        "changeKg": null,
+        "adherenceRating": 5,
+        "verdict": "HOLD",
+        "verdictReasons": [
+          {
+            "code": "ON_TRACK",
+            "bandKgPerWeek": 0.27,
+            "actualKgPerWeek": -0.44,
+            "expectedKgPerWeek": -0.26
+          }
+        ],
+        "coachNotes": null
+      },
+      {
+        "kind": "VITALS",
+        "date": "2026-12-20",
+        "id": "01a2a408-fb38-775b-8cc0-24bf10c1bfb6",
+        "recordedAt": "2026-12-20T05:53:01.741Z",
+        "weightKg": 84.53,
+        "bodyFatPct": null,
+        "muscleMassKg": null,
+        "chestCm": null,
+        "waistCm": null,
+        "hipCm": null,
+        "armCm": null,
+        "armLeftCm": null,
+        "armRightCm": null,
+        "thighCm": null,
+        "thighLeftCm": null,
+        "thighRightCm": null,
+        "restingHr": null,
+        "bpSystolic": null,
+        "bpDiastolic": null,
+        "notes": null
+      },
+      {
+        "kind": "PLAN_PUBLISHED",
+        "id": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+        "version": 1,
+        "status": "PUBLISHED",
+        "publishedAt": "2026-12-23T18:00:15.790Z",
+        "date": "2026-12-23"
+      },
+      {
+        "kind": "CHECK_IN",
+        "id": "01a2a408-fb3e-7e21-bc7b-39dabae16c3b",
+        "goalId": "01a2a408-fb2e-717f-a89b-f2aa969a9da4",
+        "date": "2026-12-23",
+        "status": "DUE",
+        "completedAt": null,
+        "weightKg": null,
+        "changeKg": null,
+        "adherenceRating": null,
+        "verdict": null,
+        "verdictReasons": null,
+        "coachNotes": null
+      }
+    ]
+  },
+  "/v1/clients/01a2a408-fb28-709e-a4cb-e02dca5c0557": {
+    "client": {
+      "id": "01a2a408-fb28-709e-a4cb-e02dca5c0557",
+      "userId": null,
+      "outletId": "01a2a408-faf2-72d2-963a-86612f55bba4",
+      "name": "Adnan (Demo)",
+      "sex": "M",
+      "dob": "1994-03-14",
+      "phone": null,
+      "email": null,
+      "heightCm": 175,
+      "activityLevel": 1.55,
+      "medicalFlags": null,
+      "status": "active",
+      "intake": null,
+      "createdAt": "2026-12-23 17:53:01.736+00",
+      "updatedAt": "2026-12-23 17:53:01.736+00",
+      "deletedAt": null
+    },
+    "goal": {
+      "id": "01a2a408-fb2e-717f-a89b-f2aa969a9da4",
+      "clientId": "01a2a408-fb28-709e-a4cb-e02dca5c0557",
+      "outletId": "01a2a408-faf2-72d2-963a-86612f55bba4",
+      "preset": "LOSE",
+      "rate": "CONSERVATIVE",
+      "startDate": "2026-10-28",
+      "startWeightKg": 88,
+      "targetWeightKg": 80,
+      "targetDate": null,
+      "expectedWeeklyDeltaKg": -0.26,
+      "initialTargets": {
+        "fatG": 79,
+        "kcal": 2544,
+        "carbsG": 264,
+        "fiberG": 36,
+        "proteinG": 194
+      },
+      "tdeeEstimate": 2827,
+      "targetKcal": 2544,
+      "checkinWeekday": 1,
+      "status": "ACTIVE",
+      "createdAt": "2026-12-23 17:53:01.742+00"
+    },
+    "latestWeightKg": 84.53,
+    "goalProgressPct": 43.4,
+    "dietaryProfile": {
+      "id": "01a2a408-fb2a-7862-a293-1a9203f2a659",
+      "version": 1,
+      "restrictions": [
+        {
+          "type": "ALLERGY_SEVERE",
+          "code": "allergen:peanut",
+          "note": null
+        },
+        {
+          "type": "RELIGIOUS",
+          "code": "religious:halal",
+          "note": null
+        }
+      ]
+    },
+    "plans": [
+      {
+        "id": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+        "version": 1,
+        "title": null,
+        "status": "PUBLISHED",
+        "targets": {
+          "fatG": 76,
+          "kcal": 2544,
+          "carbsG": 279,
+          "fiberG": 36,
+          "proteinG": 186
+        },
+        "publishedAt": "2026-12-23T18:00:15.790Z"
+      }
+    ],
+    "recentCheckIns": [
+      {
+        "id": "01a2a408-fb3e-7e21-bc7b-39dabae16c3b",
+        "clientId": "01a2a408-fb28-709e-a4cb-e02dca5c0557",
+        "goalId": "01a2a408-fb2e-717f-a89b-f2aa969a9da4",
+        "scheduledFor": "2026-12-23",
+        "completedAt": null,
+        "vitalsId": null,
+        "adherenceRating": null,
+        "coachNotes": null,
+        "engineOutput": null,
+        "status": "DUE",
+        "weightKg": null
+      },
+      {
+        "id": "01a2a408-fb3e-7e21-bc7b-39d929460927",
+        "clientId": "01a2a408-fb28-709e-a4cb-e02dca5c0557",
+        "goalId": "01a2a408-fb2e-717f-a89b-f2aa969a9da4",
+        "scheduledFor": "2026-12-16",
+        "completedAt": "2026-12-17 03:53:01.741+00",
+        "vitalsId": null,
+        "adherenceRating": 5,
+        "coachNotes": null,
+        "engineOutput": {
+          "type": "HOLD",
+          "reasons": ["on track: actual -0.44 vs expected -0.26 kg/wk (band ±0.27)"],
+          "progress": {
+            "pace": {
+              "kgPerWeek": -0.44,
+              "lowKgPerWeek": -0.71,
+              "highKgPerWeek": -0.17,
+              "marginKgPerWeek": 0.27
+            },
+            "change": {
+              "days": 21,
+              "changeKg": -1.4,
+              "weighIns": 7
+            }
+          },
+          "confidence": 0.91,
+          "reasonData": [
+            {
+              "code": "ON_TRACK",
+              "bandKgPerWeek": 0.27,
+              "actualKgPerWeek": -0.44,
+              "expectedKgPerWeek": -0.26
+            }
+          ],
+          "actualWeeklyDeltaKg": -0.44,
+          "observedTdeeEstimate": 3028,
+          "expectedWeeklyDeltaKg": -0.26
+        },
+        "status": "COMPLETED",
+        "weightKg": null
+      }
+    ]
+  },
+  "/v1/clients/01a2a408-fb28-709e-a4cb-e02dca5c0557/vitals": {
+    "items": [
+      {
+        "id": "01a2a408-fb38-775b-8cc0-24bf10c1bfb6",
+        "clientId": "01a2a408-fb28-709e-a4cb-e02dca5c0557",
+        "outletId": "01a2a408-faf2-72d2-963a-86612f55bba4",
+        "recordedAt": "2026-12-20T05:53:01.741Z",
+        "recordedBy": "01a2a408-fafc-749b-b2bc-ae4980b5f595",
+        "source": "coach",
+        "weightKg": 84.53,
+        "bodyFatPct": null,
+        "muscleMassKg": null,
+        "chestCm": null,
+        "waistCm": null,
+        "hipCm": null,
+        "armCm": null,
+        "armLeftCm": null,
+        "armRightCm": null,
+        "thighCm": null,
+        "thighLeftCm": null,
+        "thighRightCm": null,
+        "restingHr": null,
+        "bpSystolic": null,
+        "bpDiastolic": null,
+        "notes": null,
+        "replacesId": null,
+        "createdAt": "2026-12-23 17:53:01.752+00",
+        "recordedOn": "2026-12-20"
+      },
+      {
+        "id": "01a2a408-fb37-7016-9d1a-3eec4e2d6eb0",
+        "clientId": "01a2a408-fb28-709e-a4cb-e02dca5c0557",
+        "outletId": "01a2a408-faf2-72d2-963a-86612f55bba4",
+        "recordedAt": "2026-12-16T17:53:01.741Z",
+        "recordedBy": "01a2a408-fafc-749b-b2bc-ae4980b5f595",
+        "source": "coach",
+        "weightKg": 84.8,
+        "bodyFatPct": null,
+        "muscleMassKg": null,
+        "chestCm": null,
+        "waistCm": null,
+        "hipCm": null,
+        "armCm": null,
+        "armLeftCm": null,
+        "armRightCm": null,
+        "thighCm": null,
+        "thighLeftCm": null,
+        "thighRightCm": null,
+        "restingHr": null,
+        "bpSystolic": null,
+        "bpDiastolic": null,
+        "notes": null,
+        "replacesId": null,
+        "createdAt": "2026-12-23 17:53:01.752+00",
+        "recordedOn": "2026-12-16"
+      },
+      {
+        "id": "01a2a408-fb37-7016-9d1a-3eeb43519444",
+        "clientId": "01a2a408-fb28-709e-a4cb-e02dca5c0557",
+        "outletId": "01a2a408-faf2-72d2-963a-86612f55bba4",
+        "recordedAt": "2026-12-13T05:53:01.741Z",
+        "recordedBy": "01a2a408-fafc-749b-b2bc-ae4980b5f595",
+        "source": "coach",
+        "weightKg": 85.08,
+        "bodyFatPct": null,
+        "muscleMassKg": null,
+        "chestCm": null,
+        "waistCm": null,
+        "hipCm": null,
+        "armCm": null,
+        "armLeftCm": null,
+        "armRightCm": null,
+        "thighCm": null,
+        "thighLeftCm": null,
+        "thighRightCm": null,
+        "restingHr": null,
+        "bpSystolic": null,
+        "bpDiastolic": null,
+        "notes": null,
+        "replacesId": null,
+        "createdAt": "2026-12-23 17:53:01.751+00",
+        "recordedOn": "2026-12-13"
+      },
+      {
+        "id": "01a2a408-fb30-73b3-98cb-425104353898",
+        "clientId": "01a2a408-fb28-709e-a4cb-e02dca5c0557",
+        "outletId": "01a2a408-faf2-72d2-963a-86612f55bba4",
+        "recordedAt": "2026-10-28T17:53:01.741Z",
+        "recordedBy": "01a2a408-fafc-749b-b2bc-ae4980b5f595",
+        "source": "coach",
+        "weightKg": 87.9,
+        "bodyFatPct": null,
+        "muscleMassKg": null,
+        "chestCm": null,
+        "waistCm": 98,
+        "hipCm": null,
+        "armCm": null,
+        "armLeftCm": null,
+        "armRightCm": null,
+        "thighCm": null,
+        "thighLeftCm": null,
+        "thighRightCm": null,
+        "restingHr": 66,
+        "bpSystolic": 122,
+        "bpDiastolic": 80,
+        "notes": null,
+        "replacesId": null,
+        "createdAt": "2026-12-23 17:53:01.744+00",
+        "recordedOn": "2026-10-28"
+      }
+    ]
+  },
+  "/v1/clients/01a2a408-fb28-709e-a4cb-e02dca5c0557/notes": {
+    "items": [
+      {
+        "id": "01a2a40f-9afa-732b-87e3-557eb7b7d6d8",
+        "clientId": "01a2a408-fb28-709e-a4cb-e02dca5c0557",
+        "outletId": "01a2a408-faf2-72d2-963a-86612f55bba4",
+        "coachId": "01a2a408-faff-7874-98bc-0559e74c0671",
+        "body": "<p>Prefers training in the morning.</p>",
+        "createdAt": "2026-12-23 18:00:15.867+00",
+        "updatedAt": "2026-12-23 18:00:15.867+00",
+        "deletedAt": null
+      }
+    ]
+  },
+  "/v1/roster": {
+    "scope": "mine",
+    "items": [
+      {
+        "id": "01a2a408-fb28-709e-a4cb-e02dca5c0557",
+        "name": "Adnan (Demo)",
+        "goalPreset": "LOSE",
+        "status": {
+          "code": "CHECKIN_DUE",
+          "needsAttention": false,
+          "daysOverdue": null
+        },
+        "lastCheckInOn": "2026-12-16",
+        "lastAdherence": 5,
+        "nextDueOn": "2026-12-23",
+        "weightKg": 84.53,
+        "weightChangeKg": -3.47,
+        "plan": {
+          "status": "PUBLISHED",
+          "version": 1
+        }
+      }
+    ],
+    "nextCursor": null,
+    "counts": {
+      "all": 1,
+      "attention": 1,
+      "redFlag": 0,
+      "overdue": 0,
+      "new": 0,
+      "onTrack": 0
+    }
+  },
+  "/v1/me": {
+    "userId": "01a2a408-fafc-749b-b2bc-ae4980b5f595",
+    "name": "Pilot Coach",
+    "email": "coach@pilot.local",
+    "orgName": "GymOS Pilot",
+    "locale": "en",
+    "unitPref": "metric",
+    "unitPrefs": {
+      "weight": "kg",
+      "height": "ft_in",
+      "length": "in"
+    },
+    "defaultCountry": "PK",
+    "currencyPref": "PKR",
+    "roles": ["COACH", "ORG_ADMIN"]
+  },
+  "/v1/meal-plans/01a2a40f-9a17-7e03-b59e-499dd4d1505a": {
+    "plan": {
+      "id": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+      "clientId": "01a2a408-fb28-709e-a4cb-e02dca5c0557",
+      "coachId": "01a2a408-faff-7874-98bc-0559e74c0671",
+      "outletId": "01a2a408-faf2-72d2-963a-86612f55bba4",
+      "version": 1,
+      "title": null,
+      "status": "PUBLISHED",
+      "targets": {
+        "fatG": 76,
+        "kcal": 2544,
+        "carbsG": 279,
+        "fiberG": 36,
+        "proteinG": 186
+      },
+      "generationId": "01a2a40f-99e4-71df-90f8-a36384d181e2",
+      "startsOn": null,
+      "publishedAt": "2026-12-23T18:00:15.790Z",
+      "createdAt": "2026-12-23T18:00:15.638Z",
+      "updatedAt": "2026-12-23T18:00:15.790Z",
+      "mealCount": 4,
+      "checkIn": null
+    },
+    "items": [
+      {
+        "id": "01a2a40f-9a19-7925-ae7d-9a07c28f652d",
+        "planId": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+        "day": 1,
+        "mealIndex": 0,
+        "mealSlot": "breakfast",
+        "mealName": "Omelette, Greek yogurt & Green tea · Breakfast",
+        "foodId": "0e7a9b33-7ae4-466d-ada1-482908089010",
+        "portionGrams": 60,
+        "macros": {
+          "fatG": 7.2,
+          "kcal": 92,
+          "carbsG": 0.4,
+          "proteinG": 6.6
+        },
+        "macrosSource": "food_db",
+        "prepNotes": null,
+        "position": 0,
+        "foodName": "Omelette",
+        "unit": {
+          "name": "omelette",
+          "grams": 120,
+          "step": 1,
+          "max": null,
+          "maxGrams": null
+        },
+        "amount": 0.5
+      },
+      {
+        "id": "01a2a40f-9a19-7925-ae7d-9a08137fb407",
+        "planId": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+        "day": 1,
+        "mealIndex": 0,
+        "mealSlot": "breakfast",
+        "mealName": "Omelette, Greek yogurt & Green tea · Breakfast",
+        "foodId": "01a2a408-fb0d-7bd2-bff9-700d7ca41a3a",
+        "portionGrams": 245,
+        "macros": {
+          "fatG": 1,
+          "kcal": 145,
+          "carbsG": 8.8,
+          "proteinG": 24.5
+        },
+        "macrosSource": "food_db",
+        "prepNotes": null,
+        "position": 1,
+        "foodName": "Greek yogurt (plain)",
+        "unit": {
+          "name": "cup",
+          "grams": 245,
+          "step": 0.25,
+          "max": null,
+          "maxGrams": null
+        },
+        "amount": 1
+      },
+      {
+        "id": "01a2a40f-9a19-7925-ae7d-9a0c34fb5f4a",
+        "planId": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+        "day": 1,
+        "mealIndex": 1,
+        "mealSlot": "lunch",
+        "mealName": "Chicken breast, White rice & Desi ghee · Lunch",
+        "foodId": "01a2a408-fb00-7e71-ac62-d1bdc45907ab",
+        "portionGrams": 180,
+        "macros": {
+          "fatG": 6.5,
+          "kcal": 297,
+          "carbsG": 0,
+          "proteinG": 55.8
+        },
+        "macrosSource": "food_db",
+        "prepNotes": null,
+        "position": 0,
+        "foodName": "Chicken breast (skinless, cooked)",
+        "unit": {
+          "name": "piece",
+          "grams": 120,
+          "step": 1,
+          "max": 3,
+          "maxGrams": 360
+        },
+        "amount": 1.5
+      },
+      {
+        "id": "01a2a40f-9a19-7925-ae7d-9a0d134adac0",
+        "planId": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+        "day": 1,
+        "mealIndex": 1,
+        "mealSlot": "lunch",
+        "mealName": "Chicken breast, White rice & Desi ghee · Lunch",
+        "foodId": "01a2a408-fb09-7e66-a841-0c7af75bc8d5",
+        "portionGrams": 80,
+        "macros": {
+          "fatG": 0.2,
+          "kcal": 104,
+          "carbsG": 22.4,
+          "proteinG": 2.2
+        },
+        "macrosSource": "food_db",
+        "prepNotes": null,
+        "position": 1,
+        "foodName": "White rice (cooked)",
+        "unit": {
+          "name": "cup",
+          "grams": 160,
+          "step": 0.25,
+          "max": 3,
+          "maxGrams": 480
+        },
+        "amount": 0.5
+      },
+      {
+        "id": "01a2a40f-9a19-7925-ae7d-9a118068b401",
+        "planId": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+        "day": 1,
+        "mealIndex": 2,
+        "mealSlot": "snack",
+        "mealName": "Apple, Milk & Egg · Snack",
+        "foodId": "01a2a408-fb21-76f7-9611-91b8bbd77416",
+        "portionGrams": 270,
+        "macros": {
+          "fatG": 0.5,
+          "kcal": 140,
+          "carbsG": 37.8,
+          "proteinG": 0.8
+        },
+        "macrosSource": "food_db",
+        "prepNotes": null,
+        "position": 0,
+        "foodName": "Apple",
+        "unit": {
+          "name": "piece",
+          "grams": 180,
+          "step": 1,
+          "max": null,
+          "maxGrams": null
+        },
+        "amount": 1.5
+      },
+      {
+        "id": "01a2a40f-9a19-7925-ae7d-9a12edd75a88",
+        "planId": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+        "day": 1,
+        "mealIndex": 2,
+        "mealSlot": "snack",
+        "mealName": "Apple, Milk & Egg · Snack",
+        "foodId": "01a2a408-fb13-7e4b-8003-e26c7a5a9150",
+        "portionGrams": 125,
+        "macros": {
+          "fatG": 4.1,
+          "kcal": 76,
+          "carbsG": 6,
+          "proteinG": 4
+        },
+        "macrosSource": "food_db",
+        "prepNotes": null,
+        "position": 1,
+        "foodName": "Milk (full fat)",
+        "unit": {
+          "name": "glass",
+          "grams": 250,
+          "step": 0.5,
+          "max": null,
+          "maxGrams": null
+        },
+        "amount": 0.5
+      },
+      {
+        "id": "01a2a40f-9a19-7925-ae7d-9a1499b209dd",
+        "planId": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+        "day": 1,
+        "mealIndex": 3,
+        "mealSlot": "dinner",
+        "mealName": "Tilapia fillet, Roti & Olive oil · Dinner",
+        "foodId": "01a2a408-fb19-78b1-9323-b12458aad710",
+        "portionGrams": 230,
+        "macros": {
+          "fatG": 3.9,
+          "kcal": 221,
+          "carbsG": 0,
+          "proteinG": 46
+        },
+        "macrosSource": "food_db",
+        "prepNotes": null,
+        "position": 0,
+        "foodName": "Tilapia fillet (cooked)",
+        "unit": {
+          "name": "fillet",
+          "grams": 115,
+          "step": 1,
+          "max": null,
+          "maxGrams": null
+        },
+        "amount": 2
+      },
+      {
+        "id": "01a2a40f-9a19-7925-ae7d-9a154e5144da",
+        "planId": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+        "day": 1,
+        "mealIndex": 3,
+        "mealSlot": "dinner",
+        "mealName": "Tilapia fillet, Roti & Olive oil · Dinner",
+        "foodId": "01a2a408-fb07-733a-a85e-6cfc9471d9b9",
+        "portionGrams": 120,
+        "macros": {
+          "fatG": 4.8,
+          "kcal": 317,
+          "carbsG": 61.2,
+          "proteinG": 10.8
+        },
+        "macrosSource": "food_db",
+        "prepNotes": null,
+        "position": 1,
+        "foodName": "Roti (whole wheat)",
+        "unit": {
+          "name": "roti",
+          "grams": 40,
+          "step": 1,
+          "max": null,
+          "maxGrams": null
+        },
+        "amount": 3
+      },
+      {
+        "id": "01a2a40f-9a19-7925-ae7d-9a1864265d11",
+        "planId": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+        "day": 2,
+        "mealIndex": 0,
+        "mealSlot": "breakfast",
+        "mealName": "Omelette, Greek yogurt & Green tea · Breakfast",
+        "foodId": "01a2a408-fb0c-75d1-81e4-8b8f1f8cd8bd",
+        "portionGrams": 60,
+        "macros": {
+          "fatG": 7.2,
+          "kcal": 92,
+          "carbsG": 0.4,
+          "proteinG": 6.6
+        },
+        "macrosSource": "food_db",
+        "prepNotes": null,
+        "position": 0,
+        "foodName": "Omelette",
+        "unit": {
+          "name": "omelette",
+          "grams": 120,
+          "step": 1,
+          "max": null,
+          "maxGrams": null
+        },
+        "amount": 0.5
+      },
+      {
+        "id": "01a2a40f-9a19-7925-ae7d-9a19759ddd54",
+        "planId": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+        "day": 2,
+        "mealIndex": 0,
+        "mealSlot": "breakfast",
+        "mealName": "Omelette, Greek yogurt & Green tea · Breakfast",
+        "foodId": "01a2a408-fb0d-7bd2-bff9-700d7ca41a3a",
+        "portionGrams": 245,
+        "macros": {
+          "fatG": 1,
+          "kcal": 145,
+          "carbsG": 8.8,
+          "proteinG": 24.5
+        },
+        "macrosSource": "food_db",
+        "prepNotes": null,
+        "position": 1,
+        "foodName": "Greek yogurt (plain)",
+        "unit": {
+          "name": "cup",
+          "grams": 245,
+          "step": 0.25,
+          "max": null,
+          "maxGrams": null
+        },
+        "amount": 1
+      },
+      {
+        "id": "01a2a40f-9a19-7925-ae7d-9a1fcaa107c7",
+        "planId": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+        "day": 2,
+        "mealIndex": 1,
+        "mealSlot": "lunch",
+        "mealName": "Chicken breast, White rice & Desi ghee · Lunch",
+        "foodId": "01a2a408-fb00-7e71-ac62-d1bdc45907ab",
+        "portionGrams": 180,
+        "macros": {
+          "fatG": 6.5,
+          "kcal": 297,
+          "carbsG": 0,
+          "proteinG": 55.8
+        },
+        "macrosSource": "food_db",
+        "prepNotes": null,
+        "position": 0,
+        "foodName": "Chicken breast (skinless, cooked)",
+        "unit": {
+          "name": "piece",
+          "grams": 120,
+          "step": 1,
+          "max": 3,
+          "maxGrams": 360
+        },
+        "amount": 1.5
+      },
+      {
+        "id": "01a2a40f-9a19-7925-ae7d-9a20b2899ec0",
+        "planId": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+        "day": 2,
+        "mealIndex": 1,
+        "mealSlot": "lunch",
+        "mealName": "Chicken breast, White rice & Desi ghee · Lunch",
+        "foodId": "01a2a408-fb09-7e66-a841-0c7af75bc8d5",
+        "portionGrams": 80,
+        "macros": {
+          "fatG": 0.2,
+          "kcal": 104,
+          "carbsG": 22.4,
+          "proteinG": 2.2
+        },
+        "macrosSource": "food_db",
+        "prepNotes": null,
+        "position": 1,
+        "foodName": "White rice (cooked)",
+        "unit": {
+          "name": "cup",
+          "grams": 160,
+          "step": 0.25,
+          "max": 3,
+          "maxGrams": 480
+        },
+        "amount": 0.5
+      },
+      {
+        "id": "01a2a40f-9a19-7925-ae7d-9a2434888103",
+        "planId": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+        "day": 2,
+        "mealIndex": 2,
+        "mealSlot": "snack",
+        "mealName": "Apple, Milk & Dates · Snack",
+        "foodId": "01a2a408-fb21-76f7-9611-91b8bbd77416",
+        "portionGrams": 90,
+        "macros": {
+          "fatG": 0.2,
+          "kcal": 47,
+          "carbsG": 12.6,
+          "proteinG": 0.3
+        },
+        "macrosSource": "food_db",
+        "prepNotes": null,
+        "position": 0,
+        "foodName": "Apple",
+        "unit": {
+          "name": "piece",
+          "grams": 180,
+          "step": 1,
+          "max": null,
+          "maxGrams": null
+        },
+        "amount": 0.5
+      },
+      {
+        "id": "01a2a40f-9a19-7925-ae7d-9a259a8620db",
+        "planId": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+        "day": 2,
+        "mealIndex": 2,
+        "mealSlot": "snack",
+        "mealName": "Apple, Milk & Dates · Snack",
+        "foodId": "01a2a408-fb13-7e4b-8003-e26c7a5a9150",
+        "portionGrams": 125,
+        "macros": {
+          "fatG": 4.1,
+          "kcal": 76,
+          "carbsG": 6,
+          "proteinG": 4
+        },
+        "macrosSource": "food_db",
+        "prepNotes": null,
+        "position": 1,
+        "foodName": "Milk (full fat)",
+        "unit": {
+          "name": "glass",
+          "grams": 250,
+          "step": 0.5,
+          "max": null,
+          "maxGrams": null
+        },
+        "amount": 0.5
+      },
+      {
+        "id": "01a2a40f-9a19-7925-ae7d-9a289c6486d4",
+        "planId": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+        "day": 2,
+        "mealIndex": 3,
+        "mealSlot": "dinner",
+        "mealName": "Tilapia fillet, Roti & Bhindi masala · Dinner",
+        "foodId": "01a2a408-fb19-78b1-9323-b12458aad710",
+        "portionGrams": 230,
+        "macros": {
+          "fatG": 3.9,
+          "kcal": 221,
+          "carbsG": 0,
+          "proteinG": 46
+        },
+        "macrosSource": "food_db",
+        "prepNotes": null,
+        "position": 0,
+        "foodName": "Tilapia fillet (cooked)",
+        "unit": {
+          "name": "fillet",
+          "grams": 115,
+          "step": 1,
+          "max": null,
+          "maxGrams": null
+        },
+        "amount": 2
+      },
+      {
+        "id": "01a2a40f-9a19-7925-ae7d-9a290d2958e2",
+        "planId": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+        "day": 2,
+        "mealIndex": 3,
+        "mealSlot": "dinner",
+        "mealName": "Tilapia fillet, Roti & Bhindi masala · Dinner",
+        "foodId": "01a2a408-fb07-733a-a85e-6cfc9471d9b9",
+        "portionGrams": 120,
+        "macros": {
+          "fatG": 4.8,
+          "kcal": 317,
+          "carbsG": 61.2,
+          "proteinG": 10.8
+        },
+        "macrosSource": "food_db",
+        "prepNotes": null,
+        "position": 1,
+        "foodName": "Roti (whole wheat)",
+        "unit": {
+          "name": "roti",
+          "grams": 40,
+          "step": 1,
+          "max": null,
+          "maxGrams": null
+        },
+        "amount": 3
+      }
+    ],
+    "meals": [
+      {
+        "mealIndex": 0,
+        "mealSlot": "breakfast",
+        "share": 0.25,
+        "aboutKcal": 636
+      },
+      {
+        "mealIndex": 1,
+        "mealSlot": "lunch",
+        "share": 0.35,
+        "aboutKcal": 890
+      },
+      {
+        "mealIndex": 2,
+        "mealSlot": "snack",
+        "share": 0.12,
+        "aboutKcal": 305
+      },
+      {
+        "mealIndex": 3,
+        "mealSlot": "dinner",
+        "share": 0.28,
+        "aboutKcal": 712
+      }
+    ]
+  },
+  "/v1/meal-plans/01a2a40f-9a17-7e03-b59e-499dd4d1505a/drift": {
+    "planId": "01a2a40f-9a17-7e03-b59e-499dd4d1505a",
+    "kcalTolerancePct": 5,
+    "macroTolerancePct": 10,
+    "options": [
+      {
+        "mealIndex": 0,
+        "mealSlot": "breakfast",
+        "option": 1,
+        "aboutKcal": 636,
+        "kcal": 645,
+        "proteinG": 49.3,
+        "fatG": 19.9,
+        "carbsG": 66.6,
+        "fiberG": 9.8,
+        "empty": false,
+        "offPct": 1,
+        "inRange": true
+      },
+      {
+        "mealIndex": 0,
+        "mealSlot": "breakfast",
+        "option": 2,
+        "aboutKcal": 636,
+        "kcal": 638,
+        "proteinG": 45.3,
+        "fatG": 19.8,
+        "carbsG": 70.7,
+        "fiberG": 9.449,
+        "empty": false,
+        "offPct": 0,
+        "inRange": true
+      },
+      {
+        "mealIndex": 1,
+        "mealSlot": "lunch",
+        "option": 1,
+        "aboutKcal": 890,
+        "kcal": 922,
+        "proteinG": 68.6,
+        "fatG": 25.200000000000003,
+        "carbsG": 101.69999999999999,
+        "fiberG": 10.385,
+        "empty": false,
+        "offPct": 4,
+        "inRange": true
+      },
+      {
+        "mealIndex": 1,
+        "mealSlot": "lunch",
+        "option": 2,
+        "aboutKcal": 890,
+        "kcal": 922,
+        "proteinG": 68.6,
+        "fatG": 25.200000000000003,
+        "carbsG": 101.69999999999999,
+        "fiberG": 10.385,
+        "empty": false,
+        "offPct": 4,
+        "inRange": true
+      },
+      {
+        "mealIndex": 2,
+        "mealSlot": "snack",
+        "option": 1,
+        "aboutKcal": 305,
+        "kcal": 294,
+        "proteinG": 11.3,
+        "fatG": 10.1,
+        "carbsG": 44.4,
+        "fiberG": 6.48,
+        "empty": false,
+        "offPct": -4,
+        "inRange": true
+      },
+      {
+        "mealIndex": 2,
+        "mealSlot": "snack",
+        "option": 2,
+        "aboutKcal": 305,
+        "kcal": 304,
+        "proteinG": 10.4,
+        "fatG": 10.4,
+        "carbsG": 46.2,
+        "fiberG": 4.5385,
+        "empty": false,
+        "offPct": 0,
+        "inRange": true
+      },
+      {
+        "mealIndex": 3,
+        "mealSlot": "dinner",
+        "option": 1,
+        "aboutKcal": 712,
+        "kcal": 733,
+        "proteinG": 59.8,
+        "fatG": 22.3,
+        "carbsG": 77.7,
+        "fiberG": 11.4,
+        "empty": false,
+        "offPct": 3,
+        "inRange": true
+      },
+      {
+        "mealIndex": 3,
+        "mealSlot": "dinner",
+        "option": 2,
+        "aboutKcal": 712,
+        "kcal": 718,
+        "proteinG": 61.3,
+        "fatG": 20,
+        "carbsG": 79.2,
+        "fiberG": 15.600000000000001,
+        "empty": false,
+        "offPct": 1,
+        "inRange": true
+      }
+    ],
+    "optionsInRange": 8,
+    "allergens": {
+      "solvedWith": ["allergen:peanut", "religious:halal"],
+      "checkedAgainst": ["peanut"],
+      "conflicts": []
+    }
+  }
+}
