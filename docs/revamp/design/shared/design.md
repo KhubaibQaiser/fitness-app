@@ -1589,7 +1589,7 @@ React Native: the kit's `DateField` with these values; the sheet as 9.6; the dis
 
 ### 9.59 The toast
 
-The app's one toast, on web, iPhone and Android (ADR-0030). Source: `prototype-toast-search-v1`, look C, approved by the owner on 2026-12-24. It replaces the washed card first built and the pill of intake 5.16.
+The app's one toast, on web, iPhone and Android (ADR-0030). Source: [`toast-search/prototype.html`](toast-search/prototype.html), look C, approved by the owner on 2026-12-24. It replaces the washed card first built and the pill of intake 5.16.
 
 - **Surface:** top glass `g3` (section 4), radius 24, `min-height: 48px`, padding `10px 20px 10px 16px`, 20 on the start side when there is no icon, gap 8.
 - **Width:** as wide as its words, up to `min(400px, 100% - 32px)`. One sentence is 500 15/20 `ink`, wraps to two lines, then ends in an ellipsis. A message in two parts: the first line 650 15/20 `ink`, the second 400 13/18 `ink-2`, at most three lines, then an ellipsis, the icon at the top.
@@ -1620,10 +1620,10 @@ The app's one toast, on web, iPhone and Android (ADR-0030). Source: `prototype-t
 
 ### 9.60 The search window
 
-The window `⌘K` (`Ctrl K`), `/` and the search field open, from 744 px (rulings O71). Web only: phones and the native app search on Clients. Source: `prototype-toast-search-v1`, approved by the owner on 2026-12-24 with one effect, the gliding lens. The words, the keys, the order of the rows and the 640 px stay as F6 built them; only the look changes.
+The window `⌘K` (`Ctrl K`), `/` and the search field open, from 744 px (rulings O71). Web only: phones and the native app search on Clients. Source: [`toast-search/prototype.html`](toast-search/prototype.html), approved by the owner on 2026-12-24 with one effect, the gliding lens. The words, the keys, the order of the rows and the 640 px stay as F6 built them; only the look changes.
 
 - **Surface:** near glass `g3` (section 4), 640 wide, at most 92% of the window, 96 from the top, radius 28, padding 8. Behind it the `scrim`.
-- **Field:** 56 high, padding `0 16px`, a 20 px `search` icon in `ink-2`, 10 from the text. Text 400 16/24 `ink`, the placeholder `ink-2` at 60%. The caret shows the focus; there is no ring and no line under the field.
+- **Field:** 56 high, padding `0 16px`, a 20 px `search` icon in `ink-2`, 10 from the text. Text 400 16/24 `ink`, the placeholder `placeholder` (section 2). The caret shows the focus; there is no ring and no line under the field.
 - **Results:** the recessed well, radius 20, padding 4, at most 440 high, then it scrolls with a thin `rule` scrollbar.
 - **Heading:** 500 12/16 `ink-2`, padding `8px 12px 4px`.
 - **Row:** 48 high, radius 16, padding `0 16px 0 10px`, gap 12, text 500 15/20 `ink` on one line with an ellipsis, 650 when chosen. A client has a round 28 px disc, `g1` with an `edge` ring and the initials in 650 11/1. An action has the 18 px `rightArrow` in `ink-2` in a 28 px box.
