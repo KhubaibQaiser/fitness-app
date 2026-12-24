@@ -13,6 +13,8 @@ export type RateLimiter = (key: string) => Promise<boolean>;
 
 export type OtpPepperDeps = { pepper: string };
 
+export type Account = { readonly principal: Principal; readonly tenant: TenantManifest };
+
 export type RouteBind = {
   readonly db: Db;
   readonly env: AppDeps['env'];
@@ -24,10 +26,12 @@ export type RouteBind = {
   readonly authorizeClient: (c: AppContext, action: Action, clientId: string) => Promise<void>;
   readonly asCoach: typeof asCoach;
   readonly requireCoachId: typeof requireCoachId;
+  readonly readAccount: (userId: string) => Promise<Account>;
   readonly respondWithTokens: (
     c: AppContext,
     userId: string,
     session: { sessionId: string; refreshToken: string; expiresAt: string },
+    account?: Account,
   ) => Promise<Response>;
   readonly clientIp: ClientIp;
   readonly loginLimiter: RateLimiter;

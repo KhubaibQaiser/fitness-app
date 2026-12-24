@@ -96,6 +96,15 @@ export const createSession = async (
   return { sessionId: row.id, refreshToken, expiresAt };
 };
 
+export const sessionUserId = async (db: Db, refreshToken: string): Promise<string | undefined> => {
+  const [session] = await db
+    .select({ userId: s.sessions.userId })
+    .from(s.sessions)
+    .where(eq(s.sessions.refreshTokenHash, hashRefreshToken(refreshToken)))
+    .limit(1);
+  return session?.userId;
+};
+
 export type RotateOutcome =
   | { kind: 'rotated'; userId: string; session: CreatedSession }
   | { kind: 'reuse-grace'; userId: string }
@@ -125,16 +134,12 @@ export const rotateSessionByToken = async (
   meta: SessionMeta = {},
 ): Promise<RotateOutcome> => {
   const hash = hashRefreshToken(refreshToken);
-  const [owner] = await db
-    .select({ userId: s.sessions.userId })
-    .from(s.sessions)
-    .where(eq(s.sessions.refreshTokenHash, hash))
-    .limit(1);
-  if (!owner) return { kind: 'invalid' };
+  const ownerId = await sessionUserId(db, refreshToken);
+  if (ownerId === undefined) return { kind: 'invalid' };
 
   return db.transaction(async (tx): Promise<RotateOutcome> => {
-    if ((await lockUser(tx, owner.userId)) === undefined) {
-      await endLiveSessions(tx, owner.userId);
+    if ((await lockUser(tx, ownerId)) === undefined) {
+      await endLiveSessions(tx, ownerId);
       return { kind: 'invalid' };
     }
     const now = nowIso();

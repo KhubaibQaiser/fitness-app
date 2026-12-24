@@ -314,4 +314,34 @@ describe("the gym's settings on GET /v1/me", () => {
       await db.execute(sql`alter table tenant_configs_away rename to tenant_configs`);
     }
   });
+
+  it.each([
+    ['account', 'memberships'],
+    ['settings', 'tenant_configs'],
+  ])(
+    'a renewal whose %s read fails can be sent again with the same token',
+    async (_read, table) => {
+      const { refreshToken } = await login('a');
+      resetRegistryCache();
+      const renew = () =>
+        app.request('/v1/auth/refresh', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY,
+          },
+          body: JSON.stringify({ refreshToken }),
+        });
+      const away = sql.identifier(`${table}_away`);
+      await db.execute(sql`alter table ${sql.identifier(table)} rename to ${away}`);
+      try {
+        expect((await renew()).status).toBe(500);
+      } finally {
+        await db.execute(sql`alter table ${away} rename to ${sql.identifier(table)}`);
+      }
+      const again = await renew();
+      expect(again.status).toBe(200);
+      expect(((await again.json()) as Tokens).refreshToken).not.toBe(refreshToken);
+    },
+  );
 });
