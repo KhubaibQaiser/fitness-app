@@ -478,7 +478,7 @@ Tools also uses `target`, `food`, `user`, `doc`, `alert`, `right`, `off` and the
 
 **Disabled.** One rule in the files: a disabled action button (`.act:disabled`) sits at opacity .4 and takes no pointer events. A done token is disabled with the done look (9.4); a waiting row's button is disabled with the waiting look (9.16). A disabled segmented control, field well, text area, choice or code cell, and a read-only field, are not specified in the prototype (open point 25).
 
-**Press, one answer everywhere** (`data-press`): on pointer down the control scales to .96 within 80 ms, `ease-out`; on release it springs back over 420 ms on the control spring curve. Opacity changes take 240 ms. Text cannot be selected on a pressable. The press class is added on `pointerdown` and removed on `pointerup`, `pointercancel` and `dragend`; a disabled control does not press. Reduced motion: no scale; the control dims to opacity .8 while pressed. React Native: `Pressable` plus `withSpring`.
+**Press, one answer everywhere** (`data-press`): on pointer down the control scales to .96 within 80 ms, `ease-out`; on release it springs back over 420 ms on the control spring curve. Opacity changes take 240 ms. Text cannot be selected on a pressable. The press class is added on `pointerdown` and removed on `pointerup`, `pointercancel` and `dragend`; a disabled control does not press. A pressable takes the colour around it (`color: inherit`), so an icon drawn in `currentColor` never shows the browser's own button colour, which is blue on iPhone. Reduced motion: no scale; the control dims to opacity .8 while pressed. React Native: `Pressable` plus `withSpring`.
 
 ### 9.3 The dock
 
