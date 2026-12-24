@@ -138,7 +138,7 @@ export const buildWorking = (
   const at = line(
     1,
     'At rest',
-    `${sexWord}, ${p.ageYears} yr, ${formatHeight(calc.heightCm, v.heightUnit)}, ${weightText}`,
+    `${sexWord}, ${p.ageYears} yr, ${formatHeight(calc.heightCm, prefs.height)}, ${weightText}`,
     kcalText(p.bmrKcal),
   );
   const activity = line(2, 'Activity', activitySmall, `+${kcalText(p.tdeeKcal - p.bmrKcal)}`);
