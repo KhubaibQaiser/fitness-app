@@ -1,5 +1,8 @@
+import type { Metadata } from 'next';
 import { NotFoundDeckScreen } from '@gymos/app/features/not-found/not-found-deck-screen';
 import { FullViewportFrame } from '@gymos/app/features/shell/full-viewport-frame';
+
+export const metadata: Metadata = { title: "This screen isn't on the roster" };
 
 // The coach group's 404, inside the shell (inbox design.md 5.12). It replaces the coach layout's children, so it
 // draws the Glass Deck frame itself, as the `(viewport)` layout does. An unknown path reaches it through

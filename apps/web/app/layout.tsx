@@ -8,7 +8,7 @@ import { TenantBrandSync } from '../components/tenant-brand-sync';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'GymOS Coach',
+  title: { default: 'GymOS Coach', template: '%s | GymOS Coach' },
   description:
     'Coaching-first client management: vitals, adaptive goals, coach-reviewed meal plans.',
   manifest: '/manifest.webmanifest',
