@@ -4,10 +4,6 @@ import { GdField } from '../../glass-deck/gd-field';
 import type { IntakeFieldId } from './intake-validate';
 import type { IntakeModel } from './use-intake-screen';
 
-/**
- * A field well (shared 9.11) wired to the intake: its value, its error, the unit in its label row (9.36) and the
- * control the screen focuses when it fails. Leaving the field is when a draft will save (O437).
- */
 export const IntakeField = ({
   m,
   id,

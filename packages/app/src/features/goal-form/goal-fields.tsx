@@ -37,7 +37,6 @@ type Props = {
   onClearError: (key: string) => void;
   bind?: (name: 'startWeightKg' | 'targetWeightKg') => FocusChainBind;
   pace?: PaceControlView | null;
-  /** The line in the slider's place while there is no pace (the goal form's missing date of birth, O464). */
   paceHint?: string | undefined;
 };
 

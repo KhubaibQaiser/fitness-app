@@ -6,11 +6,6 @@ import type { IntakeModel } from './use-intake-screen';
 
 const STEPS = [1, 2, 3, 4, 5] as const satisfies readonly IntakeStep[];
 
-/**
- * The step control, from 1024 (design 5.3; O463: the shared choice control at its shared size): five steps, the
- * current one marked `aria-current="step"`, a finished one with its check, one not reached dimmed and
- * `aria-disabled`. A reached step is a way back, and forward again.
- */
 export const IntakeStepControl = ({ m }: { m: IntakeModel }) => (
   <nav aria-label="Steps" className="steps">
     <GdSegmented

@@ -29,7 +29,6 @@ export const resolveLengthCm = (raw: string, prefs: UnitPrefs): number | null =>
   return parseLength(n, prefs.length);
 };
 
-/** An email address as the intake accepts it: empty is the caller's to allow. */
 export const isEmail = (raw: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(raw.trim());
 
 export const resolvePhoneE164 = (raw: string, defaultCountry: string): string | null => {
