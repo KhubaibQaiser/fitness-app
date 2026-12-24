@@ -37,7 +37,7 @@ const clientIntakeObject = z.object({
         await readSignature(stored);
       } catch (error) {
         if (!(error instanceof UnreadableSignatureError)) throw error;
-        ctx.addIssue({ code: 'custom', message: 'Must be a complete PNG image' });
+        ctx.addIssue({ code: 'custom', message: 'Must be a readable PNG image' });
       }
     }),
   signedAt: z.iso

@@ -1,6 +1,7 @@
 import { memoizeAsync } from './lazy-app';
 
 const MAX_PIXELS = 4_000_000;
+const MAX_SIDE = 5_000;
 const MAX_SECONDS = 5;
 
 export class UnreadableSignatureError extends Error {}
@@ -16,12 +17,15 @@ export const readSignature = async (stored: string): Promise<Buffer> => {
   const sharp = await loadSharp();
   const image = Buffer.from(stored.slice(stored.indexOf(',') + 1), 'base64');
   try {
+    const { width, height } = await sharp(image, { limitInputPixels: MAX_PIXELS }).metadata();
+    if (Math.max(width, height) > MAX_SIDE) throw new Error(`${width} x ${height} is too large`);
     return await sharp(image, { limitInputPixels: MAX_PIXELS })
       .flatten({ background: '#ffffff' })
       .png()
       .timeout({ seconds: MAX_SECONDS })
       .toBuffer();
   } catch (cause) {
-    throw new UnreadableSignatureError('The signature is not a complete PNG image', { cause });
+    if (cause instanceof Error && cause.message.includes('timeout')) throw cause;
+    throw new UnreadableSignatureError('The signature is not a readable PNG image', { cause });
   }
 };

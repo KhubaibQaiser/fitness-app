@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { inspect } from 'node:util';
+import { crc32, deflateSync } from 'node:zlib';
 import { PGlite } from '@electric-sql/pglite';
 import { and, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
@@ -310,6 +311,18 @@ describe('POST /v1/clients/{clientId}/signature', () => {
 const plain = (width: number, height: number) =>
   sharp({ create: { width, height, channels: 4, background: '#00000000' } });
 const drawn = readFileSync(path.join(import.meta.dirname, 'signature-drawn.txt'), 'utf8');
+const rows = (filter: number) =>
+  Buffer.concat(
+    Array.from({ length: 40 }, () => Buffer.concat([Buffer.of(filter), Buffer.alloc(64 * 4)])),
+  );
+const pngWith = async ({ data, length = data.length }: { data: Buffer; length?: number }) => {
+  const good = await plain(64, 40).png().toBuffer();
+  const start = good.indexOf('IDAT') - 4;
+  const block = Buffer.concat([Buffer.alloc(4), Buffer.from('IDAT'), data, Buffer.alloc(4)]);
+  block.writeUInt32BE(length, 0);
+  block.writeUInt32BE(crc32(block.subarray(4, -4)), block.length - 4);
+  return Buffer.concat([good.subarray(0, start), block, good.subarray(-12)]).toString('base64');
+};
 const UNREADABLE: [string, () => Promise<string>][] = [
   ['text', () => Promise.resolve('A'.repeat(60))],
   ['half of a PNG', () => Promise.resolve(drawn.slice(0, drawn.length / 2))],
@@ -327,6 +340,17 @@ const UNREADABLE: [string, () => Promise<string>][] = [
     'a PNG over 4,000,000 pixels',
     async () => (await plain(2001, 2000).png().toBuffer()).toString('base64'),
   ],
+  [
+    'a PNG wider than 5,000 pixels',
+    async () => (await plain(5001, 1).png().toBuffer()).toString('base64'),
+  ],
+  [
+    'a PNG taller than 5,000 pixels',
+    async () => (await plain(1, 5001).png().toBuffer()).toString('base64'),
+  ],
+  ['a PNG with damaged picture data', () => pngWith({ data: Buffer.alloc(40, 0xff) })],
+  ['a PNG with an unknown row filter', () => pngWith({ data: deflateSync(rows(9)) })],
+  ['a PNG with a wrong block length', () => pngWith({ data: deflateSync(rows(0)), length: 9_999 })],
 ];
 const person = { name: 'Signature client', sex: 'F', heightCm: 165, activityLevel: 1.375 };
 const send = (method: string, url: string, body?: unknown) =>
@@ -336,22 +360,27 @@ const send = (method: string, url: string, body?: unknown) =>
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 
-describe('a signature has to be a complete PNG image', () => {
+describe('a signature has to be a readable PNG image', () => {
   it.each(UNREADABLE)('answers 422 for %s, and stores nothing', async (_label, image) => {
     const clientId = await addClient();
     const res = await sign(tokenCoach, clientId, { ...SIGNED, signaturePngBase64: await image() });
     expect(res.status).toBe(422);
     expect(await problemOf(res)).toMatchObject({
       code: 'VALIDATION_FAILED',
-      errors: [{ pointer: '#/signaturePngBase64', detail: 'Must be a complete PNG image' }],
+      errors: [{ pointer: '#/signaturePngBase64', detail: 'Must be a readable PNG image' }],
     });
     expect(await intakeOf(clientId)).toBeNull();
   });
 
-  it.each([
-    ['drawn in a browser', drawn],
-    ['sent as a data URL', `data:image/png;base64,${drawn}`],
-  ])('stores a signature %s as it came, and the PDF shows it', async (_label, image) => {
+  it.each<[string, () => Promise<string>]>([
+    ['drawn in a browser', () => Promise.resolve(drawn)],
+    ['sent as a data URL', () => Promise.resolve(`data:image/png;base64,${drawn}`)],
+    [
+      'of 5,000 x 800 pixels',
+      async () => (await plain(5000, 800).png().toBuffer()).toString('base64'),
+    ],
+  ])('stores a signature %s as it came, and the PDF shows it', async (_label, make) => {
+    const image = await make();
     const clientId = await addClient();
     expect(
       (await sign(tokenCoach, clientId, { ...SIGNED, signaturePngBase64: image })).status,
