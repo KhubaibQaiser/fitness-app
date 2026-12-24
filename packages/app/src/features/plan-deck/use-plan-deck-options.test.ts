@@ -261,6 +261,22 @@ describe('the planner adds an option (17.7 A)', () => {
     );
     expect(work().undo).toBeNull();
   });
+  it('Undo goes through when only the order of its foods changed', async () => {
+    const [first, second] = ['x', 'y'].map(
+      (id) => ({ id, foodId: id, mealIndex: 1, day: 3 }) as unknown as PlanItem,
+    );
+    if (!first || !second) throw new Error('no foods');
+    planner();
+    last().ok(made(3));
+    await settled();
+    hook();
+    meal = lunch(3);
+    extra = [first, second];
+    hook();
+    extra = [second, first];
+    void hook().undo();
+    expect(last().ops).toMatchObject([{ op: 'remove-option', option: 3 }]);
+  });
   it('a build is let go when another draft takes over the page', () => {
     planner();
     planId = 'p2';
@@ -326,6 +342,17 @@ describe('removing an option (17.8)', () => {
     hook().confirmed((foods) => foods.filter((f) => f.id !== 'x'));
     void hook().remove.act();
     expect(last().ops).toMatchObject([{ shown: [{ id: '2-1', foodId: 'rice' }] }]);
+  });
+  it('an open question goes through when only the order of the foods changed', () => {
+    const [first, second] = ['x', 'y'].map(
+      (id) => ({ id, foodId: id, mealIndex: 1, day: 2 }) as unknown as PlanItem,
+    );
+    if (!first || !second) throw new Error('no foods');
+    extra = [first, second];
+    hook().remove.show('1.2');
+    extra = [second, first];
+    void hook().remove.act();
+    expect(last().ops).toMatchObject([{ op: 'remove-option', option: 2 }]);
   });
   it('the last one removed chooses the one before it', async () => {
     hook().remove.show('1.2');

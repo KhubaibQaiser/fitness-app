@@ -36,7 +36,11 @@ const NOT_ASKED = {
   moved: false,
 };
 
-const idsOf = (foods: readonly ShownFood[]): string => foods.map((f) => f.id).join(' ');
+const idsOf = (foods: readonly ShownFood[]): string =>
+  foods
+    .map((f) => f.id)
+    .sort()
+    .join(' ');
 
 const unsureRemove = (cause: unknown): string =>
   `${isNetworkError(cause) ? 'The connection dropped' : 'Something went wrong'}, so this may not be removed. Check the meal before you try again.`;
