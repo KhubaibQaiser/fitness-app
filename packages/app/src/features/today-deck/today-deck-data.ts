@@ -153,7 +153,7 @@ const signedWeight = (kg: number, unit: WeightUnit): string => {
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 export const NOBODY = ' Nobody has reviewed it yet.';
-export const FLAG_SENTENCE: Record<string, string> = {
+const FLAG_SENTENCE: Record<string, string> = {
   RAPID_LOSS: 'Rapid weight loss at the {date} check-in',
   BP_CRISIS: 'Very high blood pressure at the {date} check-in',
   BP_ELEVATED_WITH_MEDICAL:
@@ -161,7 +161,13 @@ export const FLAG_SENTENCE: Record<string, string> = {
   RHR_SPIKE: 'Resting heart rate jumped at the {date} check-in',
 };
 // Not drawn or ruled: a flag code the copy table does not know, or a red flag the role may not read (build-log).
-export const FLAG_FALLBACK = 'Red flag at the {date} check-in';
+const FLAG_FALLBACK = 'Red flag at the {date} check-in';
+
+export const flagSentence = (code: string | undefined, date: string): string =>
+  ((code === undefined ? undefined : FLAG_SENTENCE[code]) ?? FLAG_FALLBACK).replace(
+    'the {date}',
+    /\d/.test(date) ? `the ${date}` : `${date}'s`,
+  );
 
 const redFlag = (
   it: Item,
@@ -172,7 +178,6 @@ const redFlag = (
   const r = detail?.reading ?? null;
   const code = r?.flag ?? detail?.flags[0];
   const date = shortDate(detail?.scheduledFor ?? since);
-  const sentence = (code === undefined ? undefined : FLAG_SENTENCE[code]) ?? FLAG_FALLBACK;
   const more = detail?.moreFlags ?? 0;
   const tail = more > 0 ? ` and ${more} more ${plural(more, 'flag', 'flags')}` : '';
   const figure: DeckFigure | null =
@@ -189,7 +194,7 @@ const redFlag = (
           : { num: `${r.systolic}/${r.diastolic}`, unit: 'mmHg', caption: '' };
   return {
     figure,
-    reason: `${sentence.replace('{date}', date)}${tail}.${NOBODY}`,
+    reason: `${flagSentence(code, date)}${tail}.${NOBODY}`,
     href:
       detail === null
         ? // Native has History, not Progress, until PR D (O407); web has only Progress (O406).

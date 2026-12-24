@@ -10,7 +10,7 @@ import type { GdIconName, GdWeighIn } from '@gymos/ui';
 import { weightText } from '../../lib/format/units';
 import { clientsWeights } from '../clients/clients-card-data';
 import { clientsDate } from '../clients/clients-copy';
-import { FLAG_FALLBACK, FLAG_SENTENCE, NOBODY } from '../today-deck/today-deck-data';
+import { flagSentence, NOBODY } from '../today-deck/today-deck-data';
 
 /** A sentence in parts, the key phrase and figures bold (design 5.4, 5.5). */
 export type Sentence = readonly { text: string; bold?: true }[];
@@ -94,13 +94,13 @@ const redFlag = (flagged: ProgressCheckIn, today: string, base: string, units: U
     flagged.changeKg !== null &&
     flagged.changeKg < 0
       ? [
-          { text: `${(FLAG_SENTENCE.RAPID_LOSS ?? FLAG_FALLBACK).replace('{date}', date)}: ` },
+          { text: `${flagSentence('RAPID_LOSS', date)}: ` },
           { text: `${weightText(Math.abs(flagged.changeKg), units)} in 7 days`, bold: true },
           { text: `.${NOBODY}` },
         ]
       : [
           {
-            text: `${((code === undefined ? undefined : FLAG_SENTENCE[code]) ?? FLAG_FALLBACK).replace('{date}', date)}.${NOBODY}`,
+            text: `${flagSentence(code, date)}.${NOBODY}`,
           },
         ];
   return step(
