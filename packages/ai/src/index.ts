@@ -1,5 +1,6 @@
 export * from './cache';
 export * from './circuit';
+export * from './contact-details';
 export * from './deidentify';
 export * from './fallback';
 export * from './guardrails';

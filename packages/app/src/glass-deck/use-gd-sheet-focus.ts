@@ -15,7 +15,7 @@ const LAYERS = 'dialog,[role=dialog],[role=alertdialog]';
  * Web: the open sheet's keyboard and focus (9.6, 12). Focus moves to `initialFocus` 60 ms after opening and returns
  * to the control that had it when the sheet closes, or to `returnFocus` (the screen's primary control) when that one
  * has left the page; Escape closes unless text is being composed or a field already took it; Tab stays inside, over
- * the stops that can be seen. Put `ref` on the dialog.
+ * the stops that can be seen. While another sheet or dialog is open over it, its keys are that one's. Put `ref` on the dialog.
  */
 export const useGdSheetFocus = ({
   open,
@@ -41,13 +41,14 @@ export const useGdSheetFocus = ({
     const onKey = (e: KeyboardEvent) => {
       const layer = e.target instanceof HTMLElement ? e.target.closest(LAYERS) : null;
       if (layer !== null && layer !== ref.current) return;
+      const dialog = ref.current;
+      if (dialog instanceof HTMLElement && dialog.closest('[inert]') !== null) return;
       if (e.key === 'Escape') {
         if (e.isComposing || e.defaultPrevented) return;
         e.preventDefault();
         live.current.onClose();
         return;
       }
-      const dialog = ref.current;
       if (e.key !== 'Tab' || !(dialog instanceof HTMLElement)) return;
       const to = trapTab(
         dialog,

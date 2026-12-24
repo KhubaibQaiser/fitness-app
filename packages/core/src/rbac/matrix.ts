@@ -7,6 +7,7 @@ type Grants = Partial<Record<Action, ScopeLevel>>;
 const ALL_ORG: Grants = {
   'client.list': 'org',
   'client.read': 'org',
+  'client.create': 'org',
   'client.manage': 'org',
   'notes.read': 'org',
   'notes.write': 'org',
@@ -74,6 +75,7 @@ export const MATRIX: Record<Role, Grants> = {
   COACH: {
     'client.list': 'assigned',
     'client.read': 'assigned',
+    'client.create': 'outlet',
     'client.manage': 'assigned',
     'notes.read': 'assigned',
     'notes.write': 'assigned',

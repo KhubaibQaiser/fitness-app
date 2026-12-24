@@ -9,7 +9,6 @@ import {
 } from './intake-numbers';
 import { INTAKE_MEASURES, type IntakeStep, type IntakeValues } from './intake-values';
 
-/** A field that can fail, named as the screen focuses it. */
 export type IntakeFieldId =
   | 'name'
   | 'sex'
@@ -21,21 +20,35 @@ export type IntakeFieldId =
   | 'activity'
   | 'goal'
   | 'targetWeight'
+  | 'conditions'
+  | 'dietary'
+  | 'signature'
   | (typeof INTAKE_MEASURES)[number][0];
 
 export type IntakeErrors = Partial<Record<IntakeFieldId, string>>;
 
-/** The height error in the client's height unit: the metric bounds turned inward to whole units (5.21). */
+const NAME_MAX = 120;
+
+const nameTooLong = (name: string): string | undefined =>
+  name.trim().length > NAME_MAX ? `Enter a name of ${NAME_MAX} characters or fewer` : undefined;
+
+const nameProblem = (name: string): string | undefined => {
+  const typed = name.trim();
+  if (typed === '') return "Enter the client's name";
+  if (!/[\p{L}\p{N}]/u.test(typed)) return 'Enter a name with at least one letter or number.';
+  return nameTooLong(typed);
+};
+
+export const withNameTooLong = (errors: IntakeErrors, v: IntakeValues): IntakeErrors => {
+  const name = nameTooLong(v.name);
+  return name === undefined ? errors : { ...errors, name };
+};
+
 const heightSentence = (unit: IntakeValues['heightUnit']): string =>
   unit === 'cm'
     ? 'Enter a height between 100 and 305 cm'
     : 'Enter a height between 3 ft 4 in and 10 ft';
 
-/**
- * The step's rules (design section 6): `validate-step.ts`'s, regrouped into five steps, with the three required
- * choices and the required date of birth added, and the approved file's sentences. In the order the fields stand,
- * so the first key is the first failing field. Step 5's signature arrives with the signature pad.
- */
 export const validateIntakeStep = (
   step: IntakeStep,
   v: IntakeValues,
@@ -44,7 +57,8 @@ export const validateIntakeStep = (
 ): IntakeErrors => {
   const e: IntakeErrors = {};
   if (step === 1) {
-    if (v.name.trim() === '') e.name = "Enter the client's name";
+    const name = nameProblem(v.name);
+    if (name !== undefined) e.name = name;
     if (v.sex === null) e.sex = 'Choose a sex';
     if (v.dob.trim() === '') e.dob = 'Enter a date of birth';
     if (v.phone.trim() === '') e.phone = 'Enter a WhatsApp number';
