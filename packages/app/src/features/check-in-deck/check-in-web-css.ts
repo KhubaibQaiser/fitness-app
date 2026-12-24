@@ -160,7 +160,7 @@ export const checkInWebCss = (): string => {
     `${T} .strip{display:flex;flex-direction:row;align-items:center;gap:12px;min-height:44px;padding:0 4px 0 8px;font:400 14px/20px var(--f-ui);}` +
     `${T} .vd{display:flex;flex-direction:column;border-radius:20px;padding:16px;background:var(--gd-thumb);box-shadow:inset 0 1px 0 var(--gd-edge-lo),inset 0 0 0 1px var(--gd-edge),0 10px 24px -14px var(--gd-lift-sh);}` +
     `${T} .vt{display:block;margin:0;font:650 22px/28px var(--f-display);letter-spacing:-.02em;text-wrap:balance;color:var(--gd-ink);}` +
-    `${T} .vt:focus{outline:0;}` +
+    `${T} .vt:focus,${T} .h1:focus{outline:0;}` +
     `${T} .vr{display:block;margin-top:8px;max-width:52ch;font:400 16px/24px var(--f-ui);text-wrap:pretty;}` +
     `${T} .vr b,${T} .vt b{font-weight:650;}` +
     `${T} .vr+.vr{margin-top:6px;}` +

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -22,6 +22,16 @@ let ui: typeof UiKit;
 let screen: typeof ScreenModule;
 let root: Root;
 const asked = vi.fn();
+const refused = () =>
+  Promise.resolve(Response.json({ status: 500, code: 'X', title: 'x' }, { status: 500 }));
+const LOADED: Record<string, unknown> = {
+  '/v1/me': { unitPrefs: null, defaultCountry: 'PK' },
+  '/v1/config/public': { defaultCountry: 'PK' },
+  '/v1/clients/c1': { client: { id: 'c1', name: 'Sara Ahmed' }, goal: null, plans: [], vitals: [] },
+};
+const loadedAnswer = (url: string) =>
+  Promise.resolve(Response.json(LOADED[new URL(url, 'http://x').pathname] ?? { items: [] }));
+let answer: (url: string) => Promise<Response> = refused;
 
 beforeAll(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -55,9 +65,10 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   asked.mockReset();
-  vi.stubGlobal('fetch', () => {
+  answer = refused;
+  vi.stubGlobal('fetch', (url: string) => {
     asked();
-    return Promise.resolve(Response.json({ status: 500, code: 'X', title: 'x' }, { status: 500 }));
+    return answer(url);
   });
   const host = document.createElement('div');
   document.body.replaceChildren(host);
@@ -76,7 +87,10 @@ beforeEach(async () => {
     vi.waitFor(() => expect(document.body.textContent).toContain('Could not load this check-in')),
   );
 });
-afterEach(() => act(() => root.unmount()));
+afterEach(() => {
+  act(() => root.unmount());
+  onlineManager.setOnline(true);
+});
 
 const buttons = () => [...document.querySelectorAll<HTMLElement>('[role=button]')];
 
@@ -98,5 +112,52 @@ describe('a check-in that cannot load (O552)', () => {
         ?.click(),
     );
     expect(asked).toHaveBeenCalled();
+  });
+
+  it('shows no offline pill beside the note, whose words are about the form', () => {
+    act(() => onlineManager.setOnline(false));
+    expect(document.querySelector('.offl')?.classList.contains('on')).toBe(false);
+  });
+
+  const again = () => buttons().find((b) => b.textContent === 'Try again');
+  const pressAgain = async (then: typeof answer) => {
+    let open: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    answer = (url) => held.then(() => then(url));
+    act(() => {
+      again()?.focus();
+      again()?.click();
+    });
+    await act(() => vi.waitFor(() => expect(again()).toBeUndefined()));
+    return () =>
+      act(async () => {
+        open();
+        await Promise.resolve();
+      });
+  };
+
+  it('gives the focus back to Try again when it fails again', async () => {
+    const release = await pressAgain(refused);
+    await release();
+    await act(() => vi.waitFor(() => expect(again()).toBeDefined()));
+    expect(document.activeElement).toBe(again());
+  });
+
+  it('moves the focus to the title once the check-in loads', async () => {
+    const release = await pressAgain(loadedAnswer);
+    await release();
+    await act(() => vi.waitFor(() => expect(document.querySelector('.deck.rise')).not.toBeNull()));
+    expect(document.activeElement).toBe(document.querySelector('h1'));
+  });
+
+  it('leaves the focus alone when the coach has moved it during the load', async () => {
+    const release = await pressAgain(refused);
+    const back = buttons().find((b) => b.getAttribute('aria-label')?.startsWith('Back to'));
+    act(() => back?.focus());
+    await release();
+    await act(() => vi.waitFor(() => expect(again()).toBeDefined()));
+    expect(document.activeElement).toBe(back);
   });
 });

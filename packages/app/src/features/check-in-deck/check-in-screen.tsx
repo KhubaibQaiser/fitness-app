@@ -54,7 +54,7 @@ export const CheckInScreen = ({
             <GdScreenScroll ref={m.scrollRef} wide foot={m.formOpen ? 'bar' : 'dock'}>
               <CheckInHead m={m} titleId={titleId} />
               <CheckInWho m={m} />
-              <View role="status" className={m.offline ? 'offl on' : 'offl'}>
+              <View role="status" className={m.offline && !failed ? 'offl on' : 'offl'}>
                 <View>
                   <View className="offl-in">
                     <GdOfflinePill
@@ -96,7 +96,7 @@ export const CheckInScreen = ({
         </View>
       ) : null}
       {m.mounted && failed ? (
-        <View role="alert" className="page-note" style={m.noteBox}>
+        <View role="alert" className="page-note" style={m.noteBox} ref={m.againBox as never}>
           <GdEmptyNote
             icon="alert"
             title="Could not load this check-in"
