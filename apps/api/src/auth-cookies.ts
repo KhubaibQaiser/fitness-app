@@ -30,8 +30,7 @@ export const wantsBodyTokens = (c: AppContext): boolean =>
 
 /**
  * `Lax`, not `Strict`: WebKit drops `SameSite=Strict` cookies across browser
- * relaunch / tab restore, which signs Safari users out on refresh. Cross-site
- * mutations stay blocked by the `sec-fetch-site` check on `/v1/*`.
+ * relaunch / tab restore, which signs Safari users out on refresh.
  */
 export const setRefreshCookie = (c: AppContext, refreshToken: string, maxAgeSec: number): void => {
   const https =
