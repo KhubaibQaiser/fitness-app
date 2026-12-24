@@ -47,7 +47,7 @@ Line references are to `main` at f4cced36.
 One column that scrolls, inside the phone frame (max width 520, centred). The title scrolls away with the content; the dock floats over the bottom. **As built (pull request 411), measured at 390x844:** pane 16, 64, 358 wide; who block 28, 76, 334 × 76; disc 40, 84, 56; the Units well 230 tall; no photo button, badge or ring, no Phone row and no "Change password" row (the header's "Built" line).
 
 ```
-.col     position:absolute; inset: (safe-t + 12px) 16px 0        (16 px gutter, 12 px under the safe area)
+.col     position:absolute; inset: (safe-t + 12px) 16px 0        (16 px gutter, 12 px under the safe area; on web the 12 is padding inside #scroll, section 4)
 #scroll  position:absolute; inset:0; overflow: hidden auto; no scroll bar; overscroll-behavior: contain;
          padding-bottom: safe-b + 96px; border-radius: 28px 28px 0 0
   head (title, min-height 52, 12 below) → offline pill (folds) → the pane
@@ -94,12 +94,12 @@ Every well is 12 in from the pane on both sides (x 28 to 362) and its text 16 in
 
 **To be re-laid for the sidebar shell (O281).** Account's desktop layout (3.2 and 3.3) is to be re-laid for the desktop sidebar shell (shared 9.33) under ruling O281, in a later pass; until then the measurements below describe the icon-rail layout.
 
-**As built in the sidebar shell (pull request 411, measured at 1440x1000):** the column at 248, 24, 680 wide (the same at 1100x760); the shell's 76 px page header with the 48/52 title (−1.44 px); the pane at y 112, 12 under the header; the who block 260, 124, 656 × 84; wells with 16 padding; the desktop sign-out-all sheet's buttons at 1076, 824 and 1076, 888, 308 × 56. The left dock and the 144 / 128 column with a 32/36 title below are the icon-rail drawing, not built.
+**As built in the sidebar shell (pull request 411, measured at 1440x1000):** the content column at 248, 24, 680 wide (the scroller starts at 0, 0, section 4) (the same at 1100x760); the shell's 76 px page header with the 48/52 title (−1.44 px); the pane at y 112, 12 under the header; the who block 260, 124, 656 × 84; wells with 16 padding; the desktop sign-out-all sheet's buttons at 1076, 824 and 1076, 888, 308 × 56. The left dock and the 144 / 128 column with a 32/36 title below are the icon-rail drawing, not built.
 
 The dock at the left edge and one column that starts where Clients' and the Inbox's start (left 144, top 24), 680 wide.
 
 ```
-.col    position:absolute; top 24; left 144; width min(680px, 100% - 176px); bottom 0   (#scroll padding-bottom 24)
+.col    position:absolute; top 24; left 144; width min(680px, 100% - 176px); bottom 0   (#scroll padding-bottom 24; on web the 24 at the top is padding inside #scroll, section 4)
 head    min-height 64, no bottom padding; title 32/36
 .pane   margin-top 12; who padding 12px 20px 16px; wells padding 16; choice buttons 14 px, padding 0 16px
 ```
