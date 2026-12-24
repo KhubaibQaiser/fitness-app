@@ -1,6 +1,7 @@
 'use client';
 
 import { Text, View } from 'tamagui';
+import { BodyFatEstimateRow } from '../../components/body-fat-estimate/body-fat-estimate-row';
 import { GdAccordion } from '../../glass-deck/gd-accordion/gd-accordion';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { CheckInOptField } from './check-in-opt-field';
@@ -35,16 +36,16 @@ export const CheckInMoreWell = ({ m }: { m: CheckInModel }) => (
           {
             key: 'body',
             title: 'Body measurements',
-            small: 'Body fat, muscle mass, waist, hip, chest',
+            small: 'Muscle mass, waist, hip, chest',
             body: (
               <View className="pad">
                 <View className="fg">
-                  <CheckInOptField m={m} id="fat" label="Body fat" />
                   <CheckInOptField m={m} id="muscle" label="Muscle mass" />
                   <CheckInOptField m={m} id="waist" label="Waist" />
                   <CheckInOptField m={m} id="hip" label="Hip" />
                   <CheckInOptField m={m} id="chest" label="Chest" />
                 </View>
+                <BodyFatEstimateRow words={m.bodyFat} reduced={m.reduced} />
               </View>
             ),
           },
