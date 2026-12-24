@@ -1,4 +1,4 @@
-import { ApiError } from '@gymos/contracts';
+import { lostSaveCause } from '../../api/lost-save';
 
-export const isUnanswered = (error: unknown, wasOnline = true): boolean =>
-  error instanceof ApiError ? error.status >= 500 : wasOnline || !(error instanceof TypeError);
+export const mayBeSaved = (error: unknown, wasOnline = true): boolean =>
+  lostSaveCause(error) !== null && (wasOnline || !(error instanceof TypeError));

@@ -13,4 +13,12 @@ describe('the app-wide query retry rule', () => {
     const error = status === undefined ? new TypeError('Failed to fetch') : { status };
     expect([0, 1, 2].map((n) => shouldRetryQuery(n, error))).toEqual([true, true, false]);
   });
+
+  it('never retries a read that ran out of time: the coach has waited 30 seconds already', () => {
+    expect(shouldRetryQuery(0, new DOMException('timed out', 'TimeoutError'))).toBe(false);
+  });
+
+  it('retries a read that was cancelled like any other network error', () => {
+    expect(shouldRetryQuery(0, new DOMException('cancelled', 'AbortError'))).toBe(true);
+  });
 });
