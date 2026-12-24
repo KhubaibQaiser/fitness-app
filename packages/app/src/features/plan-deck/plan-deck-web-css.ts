@@ -141,7 +141,7 @@ export const planDeckWebCss = (): string => {
     `${T} .fld,${T} .ta{display:block;width:100%;border:0;border-radius:16px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);font:400 16px/24px var(--f-ui);color:var(--gd-ink);outline:0;}` +
     `${T} .fld{height:52px;padding:0 16px;}${T} .ta{min-height:88px;padding:12px 16px;resize:none;}` +
     `${T} .fld:focus-visible,${T} .ta:focus-visible{box-shadow:inset 0 0 0 2px var(--gd-focus);}` +
-    `${T} .fld::placeholder,${T} .ta::placeholder{color:var(--gd-ink2);}` +
+    `${T} .fld::placeholder,${T} .ta::placeholder{color:var(--gd-placeholder);}` +
     `${T} .fh{margin-top:6px;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
     `${T} .fe{min-height:16px;margin-top:6px;font:500 13px/16px var(--f-ui);color:var(--gd-flag);}` +
     // The file's `.mt p` rule also reaches the help line under the plan name (15/22, 4 above) and the error line's place.

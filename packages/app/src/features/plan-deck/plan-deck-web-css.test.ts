@@ -11,6 +11,9 @@ vi.mock('@gymos/ui', () => ({
 const { planDeckWebCss } = await import('./plan-deck-web-css');
 
 describe('the Plan web CSS', () => {
+  it('a field’s placeholder is fainter than its label (O256)', () => {
+    expect(planDeckWebCss()).toMatch(/\.ta::placeholder\{color:var\(--gd-placeholder\);\}/);
+  });
   it('the main button fades while a sheet covers it, as on the client page (Review K, 631-2)', () => {
     const css = planDeckWebCss();
     expect(css).toContain('.gd-pl .pl-a{transition:opacity var(--t-move),visibility 0s;}');

@@ -734,6 +734,25 @@ describe('planDeckState (6)', () => {
     const gate = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'Safety gate', 'pregnant');
     expect(planDeckState({ ...base, generateError: gate }).kind).toBe('gate');
   });
+  it.each([
+    ['UNDER_16', 'a client under 16'],
+    ['PREGNANCY', 'a client who is pregnant'],
+    ['MEDICAL_RESTRICTION', 'a client with a medical restriction'],
+    ['MEDICAL_RESTRICTION, UNDER_16', 'a client under 16 with a medical restriction'],
+    [
+      'PREGNANCY, UNDER_16, MEDICAL_RESTRICTION',
+      'a client under 16 with a medical restriction who is pregnant',
+    ],
+    ['SOMETHING_NEW', 'this client'],
+    [undefined, 'this client'],
+  ])('names the real cause when a plan is not built by itself: %s (O509)', (detail, who) => {
+    expect(
+      generateOutcome(new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'Safety gate', detail)),
+    ).toEqual({
+      kind: 'gate',
+      line: `A plan is not built by itself for ${who}. Your reason is kept in the audit log.`,
+    });
+  });
   it('a plan read wins over an old generate answer', () => {
     const failed = new ApiError(422, 'SOLVER_FAILED', 'Plan generation failed');
     expect(
