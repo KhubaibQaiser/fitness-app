@@ -146,6 +146,7 @@ Back to front: sky (0, with the veil and grain inside it); the app (1): the colu
 ## 4. Scrolling
 
 - The whole column scrolls; the title scrolls away; nothing pins.
+- **Web (owner, 2026-12-24):** the scroller reaches both edges of the screen and pads its content back by the same amount, so the pane's shadow fades out instead of stopping at a line beside the pane. The content stays where it was. The native screen is not changed.
 - The bottom stays clear of the dock: the scroller's bottom padding is `safe-b + 96px` on the phone, 24 on desktop.
 - The pane is never windowed: it holds at most six wells.
 
