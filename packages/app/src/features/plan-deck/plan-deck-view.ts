@@ -1,4 +1,4 @@
-import { ApiError } from '@gymos/contracts';
+import { ApiError, isTimeout } from '@gymos/contracts';
 import type { ClientDetail, PlanDiff, PlanDrift, PlanItem, PlanWithItems } from '@gymos/contracts';
 import { formatRestrictionLabel, macroEnergyShares } from '@gymos/core/nutrition';
 import { daysAgo, formatDate } from '../../lib/format/dates';
@@ -430,8 +430,9 @@ const missingOf = (detail: string | undefined): string[] => {
   }
 };
 
-/** A request the browser could not send or finish (fetch rejects with a TypeError). */
-export const isNetworkError = (error: unknown): boolean => error instanceof TypeError;
+/** A request the browser could not send or finish (fetch rejects with a TypeError), or one past its time limit. */
+export const isNetworkError = (error: unknown): boolean =>
+  error instanceof TypeError || isTimeout(error);
 
 export const generateOutcome = (error: unknown): GenerateOutcome => {
   if (!(error instanceof ApiError))
