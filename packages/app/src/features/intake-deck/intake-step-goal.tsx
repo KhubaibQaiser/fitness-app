@@ -13,6 +13,7 @@ import { IntakeIcon } from './intake-icon';
 import { intakeWeightKg } from './intake-numbers';
 import { choiceTarget, pickOption } from './intake-pick';
 import { IntakeSwitchRow } from './intake-switch-row';
+import { paceHint } from './intake-working';
 import type { IntakeModel } from './use-intake-screen';
 
 const GOALS = GOAL_PRESET_OPTIONS.map((o) => ({ id: o.value, label: o.label }));
@@ -36,11 +37,7 @@ export const IntakeStepGoal = ({ m }: { m: IntakeModel }) => {
         preset={v.goal}
         tdeeKcal={m.calc?.pace == null ? null : m.calc.preview.tdeeKcal}
         weightUnit={m.prefs.weight}
-        emptyHint={
-          m.calc === null
-            ? 'Enter height, weight and activity to set a calorie target.'
-            : 'Choose a goal to set its pace.'
-        }
+        emptyHint={paceHint(v, m.calc, m.today)}
         onPreset={choose}
         onRate={(rate) => m.edit({ rate, targetKcal: null })}
         onTarget={(targetKcal, rate) => m.edit({ targetKcal, rate })}

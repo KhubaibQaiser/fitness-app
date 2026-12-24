@@ -5,7 +5,7 @@ import type { ActivityLevelValue } from '../../lib/activity-levels';
 import { weeklyDeltaKgFromPublicConfig } from '../../lib/goal-pace';
 import { buildGoalPreview, type GoalPreview } from '../../lib/goal-preview';
 import { buildPaceControlView, type PaceControlView } from '../../lib/pace-control';
-import { intakeHeightCm, intakeTargetKg, intakeWeightKg } from './intake-numbers';
+import { intakeBody, intakeTargetKg } from './intake-numbers';
 import type { IntakeValues } from './intake-values';
 
 export const ACTIVITY_FACTOR: Record<ActivityLevelValue, ActivityLevel> = {
@@ -31,11 +31,9 @@ export const buildIntakeCalc = (
   config: PublicConfig | undefined,
   today: Date,
 ): IntakeCalc | null => {
-  const heightCm = intakeHeightCm(v);
-  const weightKg = intakeWeightKg(v, prefs);
+  const { heightCm, weightKg } = intakeBody(v, prefs);
   if (v.sex === null || v.dob.trim() === '' || v.activity === null) return null;
-  if (heightCm === null || heightCm < 100 || heightCm > 305) return null;
-  if (weightKg === null || weightKg < 20 || weightKg > 400) return null;
+  if (heightCm === null || weightKg === null) return null;
   const activity = ACTIVITY_FACTOR[v.activity];
   const preset = v.goal ?? 'MAINTAIN';
   const targetKg = intakeTargetKg(v, prefs);
