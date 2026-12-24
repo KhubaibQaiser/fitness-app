@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 import { type Actor } from '@gymos/core/rbac';
 import { type UnitPrefs } from '@gymos/core/units';
 import { schema as s, type Db } from '@gymos/db';
@@ -36,7 +36,11 @@ export class NoLiveAccountError extends Error {
  * Resolve a principal for a specific user — per-request, no process-global cache.
  * Callers must pass a verified userId from a JWT (or equivalent).
  */
-export const resolvePrincipal = async (db: Db, userId: string): Promise<Principal> => {
+export const resolvePrincipal = async (
+  db: Db,
+  userId: string,
+  orgId?: string,
+): Promise<Principal> => {
   const [user] = await db
     .select({
       userId: s.users.id,
@@ -55,7 +59,7 @@ export const resolvePrincipal = async (db: Db, userId: string): Promise<Principa
 
   // Each row carries its own organization's name, joined on that membership's `orgId` and nothing else:
   // the row that sets the principal's org id is the row that names it. No caller input reaches the join.
-  const membershipRows = await db
+  const liveMemberships = await db
     .select({
       role: s.memberships.role,
       orgId: s.memberships.orgId,
@@ -64,8 +68,16 @@ export const resolvePrincipal = async (db: Db, userId: string): Promise<Principa
     })
     .from(s.memberships)
     .innerJoin(s.organizations, eq(s.organizations.id, s.memberships.orgId))
-    .where(and(eq(s.memberships.userId, user.userId), isNull(s.memberships.revokedAt)));
-  const first = membershipRows[0];
+    .where(
+      and(
+        eq(s.memberships.userId, user.userId),
+        orgId === undefined ? undefined : eq(s.memberships.orgId, orgId),
+        isNull(s.memberships.revokedAt),
+        isNull(s.organizations.deletedAt),
+      ),
+    )
+    .orderBy(asc(s.memberships.createdAt), asc(s.memberships.id));
+  const first = liveMemberships[0];
   // An inner join: a membership whose organization row is missing comes back as no row, and fails here.
   if (!first) {
     throw new NoLiveAccountError(
@@ -73,6 +85,7 @@ export const resolvePrincipal = async (db: Db, userId: string): Promise<Principa
       `memberships, or their organization, missing for user ${userId}`,
     );
   }
+  const membershipRows = liveMemberships.filter((m) => m.orgId === first.orgId);
 
   const [coach] = await db
     .select({ coachId: s.coaches.id })
@@ -86,12 +99,15 @@ export const resolvePrincipal = async (db: Db, userId: string): Promise<Principa
       : await db
           .select({ clientId: s.coachAssignments.clientId, outletId: s.coachAssignments.outletId })
           .from(s.coachAssignments)
+          .innerJoin(s.outlets, eq(s.outlets.id, s.coachAssignments.outletId))
           .where(
             and(
               eq(s.coachAssignments.coachId, coach.coachId),
+              eq(s.outlets.orgId, first.orgId),
               isNull(s.coachAssignments.unassignedAt),
             ),
-          );
+          )
+          .orderBy(asc(s.coachAssignments.assignedAt), asc(s.coachAssignments.id));
 
   const outletIds = [
     ...new Set(
@@ -109,6 +125,7 @@ export const resolvePrincipal = async (db: Db, userId: string): Promise<Principa
       .select({ id: s.outlets.id })
       .from(s.outlets)
       .where(and(eq(s.outlets.orgId, first.orgId), isNull(s.outlets.deletedAt)))
+      .orderBy(asc(s.outlets.createdAt), asc(s.outlets.id))
       .limit(1);
     if (!fallback) throw new Error(`no outlet for org ${first.orgId}`);
     outletId = fallback.id;
@@ -133,9 +150,7 @@ export const resolvePrincipal = async (db: Db, userId: string): Promise<Principa
       scope: {
         userId: user.userId,
         orgId: first.orgId,
-        orgWide: membershipRows.some(
-          (m) => m.role === 'ORG_ADMIN' && m.outletId === null && m.orgId === first.orgId,
-        ),
+        orgWide: membershipRows.some((m) => m.role === 'ORG_ADMIN' && m.outletId === null),
         outletIds: outletIds.length > 0 ? outletIds : [outletId],
         assignedClientIds: assignments.map((a) => a.clientId),
       },

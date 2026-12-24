@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Suspense, type ReactNode } from 'react';
 import { AppProviders } from '@gymos/app/provider';
 import { brandBootstrapScript, themeBootstrapScript } from '@gymos/platform';
+import { GLASS_DECK_COLORS } from '@gymos/ui/glass-deck-colors';
 import { AuthLayer } from '../components/auth-layer';
 import { NextTamaguiProvider } from '../components/next-tamagui-provider';
 import { TenantBrandSync } from '../components/tenant-brand-sync';
@@ -21,8 +22,8 @@ export const viewport: Viewport = {
   // Installed to the home screen, the shell's glass bars pad by the safe-area insets (F6 requirement 2).
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#FFFFFF' },
-    { media: '(prefers-color-scheme: dark)', color: '#0A0A0A' },
+    { media: '(prefers-color-scheme: light)', color: GLASS_DECK_COLORS.light.base },
+    { media: '(prefers-color-scheme: dark)', color: GLASS_DECK_COLORS.dark.base },
   ],
 };
 

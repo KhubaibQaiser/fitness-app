@@ -24,27 +24,27 @@ html,
 body {
   height: 100%;
   margin: 0;
-  background: #f5f8ff;
+  background: #e4eceb;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   html:not([data-theme]),
   html:not([data-theme]) body {
-    background: #0b1220;
+    background: #0a2329;
     color-scheme: dark;
   }
 }
 
 html[data-theme='light'],
 html[data-theme='light'] body {
-  background: #f5f8ff;
+  background: #e4eceb;
   color-scheme: light;
 }
 
 html[data-theme='dark'],
 html[data-theme='dark'] body {
-  background: #0b1220;
+  background: #0a2329;
   color-scheme: dark;
 }
 
@@ -59,7 +59,7 @@ html[data-brand-pending] body::after {
   position: fixed;
   inset: 0;
   z-index: 2147483647;
-  background: #0e4c90 url('/icon-512.png') center / 280px no-repeat;
+  background: #0e4c90 url('/splash-icon.png') center / 280px no-repeat;
 }
 
 /* The theme's focus ring (the brand's text-safe tone): it follows light, dark and the tenant's brand. */
