@@ -615,6 +615,35 @@ describe('a check-in names the one it completes (O543)', () => {
     },
   );
 
+  it('locks the active goal before the check-in, in the order a new goal does', async () => {
+    const firstTouch = (table: string, pattern: RegExp) =>
+      sql.findIndex((q) => q.includes(`"${table}"`) && pattern.test(q));
+    const due = await dueOf(seeded.demoClientId);
+
+    sql.length = 0;
+    expect((await send('POST', url(), { ...body, checkInId: due.id })).status).toBe(200);
+    const goalLock = firstTouch('client_goals', /for no key update/i);
+    expect(goalLock).toBeGreaterThanOrEqual(0);
+    expect(goalLock).toBeLessThan(firstTouch('check_ins', /./));
+
+    sql.length = 0;
+    const goal = { preset: 'LOSE', rate: 'STANDARD', startWeightKg: 84, targetWeightKg: 78 };
+    const created = await send('POST', `/v1/clients/${seeded.demoClientId}/goals`, goal);
+    expect(created.status).toBe(200);
+    const goalUpdate = firstTouch('client_goals', /^update/);
+    expect(goalUpdate).toBeGreaterThanOrEqual(0);
+    expect(goalUpdate).toBeLessThan(firstTouch('check_ins', /./));
+  });
+
+  it('without an id, picks the check-in before it waits for the goal', async () => {
+    sql.length = 0;
+    expect((await send('POST', url(), body)).status).toBe(200);
+    const pick = sql.findIndex((q) => q.includes('from "check_ins"') && !/for update/i.test(q));
+    const goalLock = sql.findIndex((q) => /from "client_goals".*for no key update/i.test(q));
+    expect(pick).toBeGreaterThanOrEqual(0);
+    expect(pick).toBeLessThan(goalLock);
+  });
+
   it('an edit takes no check-in id in its body', () => {
     expect('checkInId' in updateCheckInBody.shape).toBe(false);
   });
