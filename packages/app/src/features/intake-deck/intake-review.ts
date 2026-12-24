@@ -85,6 +85,7 @@ export const buildReview = (
                 value: `${pace.label} · ${weeklyWords(pace.expectedWeeklyDeltaKg, prefs.weight)}`,
               },
             ]),
+        ...(v.sex === 'F' ? [{ name: 'Pregnant', value: v.pregnant ? 'Yes' : 'No' }] : []),
       ],
     },
     {

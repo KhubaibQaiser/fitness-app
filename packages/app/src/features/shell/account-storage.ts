@@ -1,7 +1,8 @@
 import { getApiClientConfig } from '@gymos/contracts';
 import { storage } from '@gymos/platform';
+import { CLIENTS_COUNTS_KEY } from '../clients/clients-kept';
 
-/** What this device keeps for one signed-in account. Sign-out clears every one of them. */
+/** What this device keeps for one signed-in account. The end of a session clears every one of them. */
 export const ACCOUNT_KEYS = ['gymos.palette.recentClients'] as const;
 export type AccountKey = (typeof ACCOUNT_KEYS)[number];
 
@@ -12,7 +13,9 @@ export type AccountKey = (typeof ACCOUNT_KEYS)[number];
 export const accountKey = (key: AccountKey, userId: string): string =>
   `${key}:${getApiClientConfig().baseUrl}:${userId}`;
 
-/** Sign-out: forget this account's recent clients and inbox baseline on this device. */
-export const clearAccountStorage = (userId: string): void => {
-  for (const key of ACCOUNT_KEYS) storage.removeItem(accountKey(key, userId));
+/** The end of a session: forget the kept counts and every account's recent clients on this device. */
+export const clearAccountStorage = (): void => {
+  storage.removeItem(CLIENTS_COUNTS_KEY);
+  for (const stored of storage.keys())
+    if (ACCOUNT_KEYS.some((key) => stored.startsWith(`${key}:`))) storage.removeItem(stored);
 };

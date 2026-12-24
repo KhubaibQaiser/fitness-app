@@ -989,7 +989,7 @@ describe('the close question (design 5.18)', () => {
     await type('Sara');
     await leaveField();
     expect(isStopped()).toBe(true);
-    act(() => deviceSignOutDeps(COACH.userId, () => undefined).clearLocal());
+    act(() => deviceSignOutDeps(() => undefined).clearLocal());
     expect(isStopped()).toBe(false);
   });
 
