@@ -717,9 +717,13 @@ export const api = {
         physicianClearanceRequired?: boolean;
       };
     }) => request<T.Client>('POST', '/v1/clients', input, { idempotent: true }),
-    onboard: (input: T.OnboardClientInput) =>
-      request<T.OnboardClientResult>('POST', '/v1/clients/onboard', input, { idempotent: true }),
-    detail: (clientId: string) => request<T.ClientDetail>('GET', `/v1/clients/${clientId}`),
+    onboard: (input: T.OnboardClientInput, idempotencyKey: string = uuid(), signal?: AbortSignal) =>
+      request<T.OnboardClientResult>('POST', '/v1/clients/onboard', input, {
+        headers: { 'idempotency-key': idempotencyKey },
+        signal,
+      }),
+    detail: (clientId: string, signal?: AbortSignal) =>
+      request<T.ClientDetail>('GET', `/v1/clients/${clientId}`, undefined, { signal }),
     /** Check-ins, vitals and plan publishes on one time axis, with the goal (F7.4). */
     progress: (clientId: string) =>
       request<T.ProgressSeries>('GET', `/v1/clients/${clientId}/progress`),
@@ -903,14 +907,18 @@ export const api = {
   /** The signed-in coach's unfinished intakes (F7.9). */
   intakeDrafts: {
     list: () => request<{ items: T.IntakeDraftSummary[] }>('GET', '/v1/intake-drafts'),
-    get: (draftId: string) => request<T.IntakeDraft>('GET', `/v1/intake-drafts/${draftId}`),
-    create: (input: T.IntakeDraftInput) =>
-      request<T.IntakeDraft>('POST', '/v1/intake-drafts', input),
-    update: (draftId: string, input: T.IntakeDraftInput) =>
-      request<T.IntakeDraft>('PUT', `/v1/intake-drafts/${draftId}`, input),
+    get: (draftId: string, signal?: AbortSignal) =>
+      request<T.IntakeDraft>('GET', `/v1/intake-drafts/${draftId}`, undefined, { signal }),
+    create: (input: T.IntakeDraftInput, idempotencyKey?: string, signal?: AbortSignal) =>
+      request<T.IntakeDraft>('POST', '/v1/intake-drafts', input, {
+        ...(idempotencyKey === undefined ? {} : { headers: { 'idempotency-key': idempotencyKey } }),
+        signal,
+      }),
+    update: (draftId: string, input: T.IntakeDraftInput, signal?: AbortSignal) =>
+      request<T.IntakeDraft>('PUT', `/v1/intake-drafts/${draftId}`, input, { signal }),
     /** Answers 204 with no body. */
-    discard: async (draftId: string): Promise<void> => {
-      const response = await send('DELETE', `/v1/intake-drafts/${draftId}`);
+    discard: async (draftId: string, signal?: AbortSignal): Promise<void> => {
+      const response = await send('DELETE', `/v1/intake-drafts/${draftId}`, undefined, { signal });
       if (!response.ok) await throwApiError(response);
     },
   },
