@@ -30,9 +30,15 @@ export type IntakeDraftError = { code: 'DRAFT_TOO_LARGE' } | { code: 'NOT_FOUND'
 
 const t = s.intakeDrafts;
 
+type DraftOwner = { coachId: string; orgId: string };
+
 /** Every read, update and delete goes through this: the owning coach, and not yet expired. */
-const liveFor = (coachId: string, now: DateTime) =>
-  and(eq(t.coachId, coachId), gt(t.updatedAt, iso(now.minus({ days: INTAKE_DRAFT_TTL_DAYS }))));
+const liveFor = ({ coachId, orgId }: DraftOwner, now: DateTime) =>
+  and(
+    eq(t.coachId, coachId),
+    sql`${t.outletId} in (select o.id from outlets o where o.org_id = ${orgId})`,
+    gt(t.updatedAt, iso(now.minus({ days: INTAKE_DRAFT_TTL_DAYS }))),
+  );
 
 /** `data.client.name`, trimmed; null when it is missing or blank. */
 const nameOf = (raw: unknown): string | null => {
@@ -71,27 +77,27 @@ const tooLarge = (data: IntakeDraftData): boolean =>
 /** The coach's live drafts, newest save first. */
 export const listIntakeDrafts = async (
   db: Db,
-  coachId: string,
+  owner: DraftOwner,
   now: DateTime = DateTime.utc(),
 ): Promise<IntakeDraftSummary[]> =>
   (
     await db
       .select(summaryColumns)
       .from(t)
-      .where(liveFor(coachId, now))
+      .where(liveFor(owner, now))
       .orderBy(desc(t.updatedAt), desc(t.id))
   ).map(toSummary);
 
 /** One live draft of the coach's, or null: another coach's, missing and expired look the same. */
 export const getIntakeDraft = async (
   db: Db,
-  coachId: string,
+  owner: DraftOwner,
   draftId: string,
 ): Promise<IntakeDraft | null> => {
   const [row] = await db
     .select()
     .from(t)
-    .where(and(eq(t.id, draftId), liveFor(coachId, DateTime.utc())))
+    .where(and(eq(t.id, draftId), liveFor(owner, DateTime.utc())))
     .limit(1);
   return row === undefined ? null : toDraft(row);
 };
@@ -118,7 +124,7 @@ export const createIntakeDraft = async (
 /** The autosave: replaces `step` and `data`, last write wins, and restarts the 30 days. */
 export const updateIntakeDraft = async (
   db: Db,
-  coachId: string,
+  owner: DraftOwner,
   draftId: string,
   input: IntakeDraftInput,
 ): Promise<Result<IntakeDraft, IntakeDraftError>> => {
@@ -126,7 +132,7 @@ export const updateIntakeDraft = async (
   const [row] = await db
     .update(t)
     .set({ step: input.step, data: input.data })
-    .where(and(eq(t.id, draftId), liveFor(coachId, DateTime.utc())))
+    .where(and(eq(t.id, draftId), liveFor(owner, DateTime.utc())))
     .returning();
   return row === undefined ? err({ code: 'NOT_FOUND' }) : ok(toDraft(row));
 };
@@ -137,12 +143,12 @@ export const updateIntakeDraft = async (
  */
 export const discardIntakeDraft = async (
   db: DbOrTx,
-  coachId: string,
+  owner: DraftOwner,
   draftId: string,
 ): Promise<boolean> => {
   const deleted = await db
     .delete(t)
-    .where(and(eq(t.id, draftId), liveFor(coachId, DateTime.utc())))
+    .where(and(eq(t.id, draftId), liveFor(owner, DateTime.utc())))
     .returning({ id: t.id });
   return deleted.length > 0;
 };
