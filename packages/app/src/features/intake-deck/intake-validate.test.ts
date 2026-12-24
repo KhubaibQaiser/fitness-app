@@ -86,7 +86,7 @@ describe('validateIntakeStep (design section 6)', () => {
 
   it("words the bounds in the client's height unit and the coach's weight unit (5.21)", () => {
     expect(validateIntakeStep(2, blankIntake('ft_in'), IMPERIAL, 'PK', TODAY)).toMatchObject({
-      height: 'Enter a height between 3 ft 4 in and 10 ft',
+      height: 'Enter a height between 3 ft 4 in and 8 ft 11.9 in',
       weight: 'Enter a weight between 45 and 881 lb',
     });
     expect(
@@ -98,6 +98,13 @@ describe('validateIntakeStep (design section 6)', () => {
         TODAY,
       ),
     ).toEqual({});
+  });
+
+  it('refuses 14 inches and says how far inches go', () => {
+    const typed = sara({ heightUnit: 'ft_in', heightFt: '5', heightIn: '14' });
+    expect(validateIntakeStep(2, typed, METRIC, 'PK', TODAY)).toEqual({
+      height: 'Inches go from 0 to 11.9.',
+    });
   });
 
   it('requires a goal and a target weight in step 3', () => {
