@@ -11,8 +11,18 @@ vi.mock('@gymos/ui', () => ({
 const { planDeckWebCss } = await import('./plan-deck-web-css');
 
 describe('the Plan web CSS', () => {
+  it('leaves 8 under a well heading that has an action (9.27, B17)', () => {
+    expect(planDeckWebCss()).toMatch(/\.gd-well \.hrow\{[^}]*margin-bottom:8px;\}/);
+  });
   it('a field’s placeholder is fainter than its label (O256)', () => {
     expect(planDeckWebCss()).toMatch(/\.ta::placeholder\{color:var\(--gd-placeholder\);\}/);
+  });
+  it('Add a food and New meal look like Add option while they wait; the building words stay readable', () => {
+    const css = planDeckWebCss();
+    expect(css).toContain('.gd-pl .add5[aria-disabled=true]{opacity:.45;cursor:default;}');
+    expect(css).toContain(
+      '.gd-pl .sh-links .lnk[aria-disabled=true]:not([aria-busy=true]){opacity:.45;}',
+    );
   });
   it('the main button fades while a sheet covers it, as on the client page (Review K, 631-2)', () => {
     const css = planDeckWebCss();
@@ -20,6 +30,14 @@ describe('the Plan web CSS', () => {
     expect(css).toContain(
       '.gd-pl.cov .pl-a{opacity:0;visibility:hidden;transition:opacity var(--t-move),visibility 0s var(--t-move);}',
     );
+  });
+  it('option tabs scroll sideways edge to edge in the card, with room for the 44 px touch size (17.6, B19)', () => {
+    const css = planDeckWebCss();
+    const rule = /\.gd-pl \.tabs\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).toContain('overflow-x:auto;');
+    expect(rule).toContain('margin:-10px -16px;padding:10px 16px;');
+    expect(rule).toContain('max-width:calc(100% + 32px);');
+    expect(css).toContain('.gd-pl.rm .tabs{scroll-behavior:auto;}');
   });
   it('reduced motion hides the outgoing stage word instead of leaving it on top (7.10)', () => {
     expect(planDeckWebCss()).toContain('.gd-pl.rm .roll .r-out{display:none;}');

@@ -1,0 +1,59 @@
+'use client';
+
+import { View } from 'tamagui';
+import { GlassDeckSurface } from '@gymos/platform';
+import { gdWebStyle } from '../gd-web-style';
+import { GD_CONFIRM_DIALOG_STYLE_HREF, gdConfirmDialogWebCss } from './gd-confirm-dialog-web-css';
+import { useGdConfirmDialog } from './use-gd-confirm-dialog';
+
+export const GdConfirmDialog = ({
+  open,
+  title,
+  line,
+  keepLabel,
+  dropLabel,
+  onKeep,
+  onDrop,
+}: {
+  open: boolean;
+  title: string;
+  line: string;
+  keepLabel: string;
+  dropLabel: string;
+  onKeep: () => void;
+  onDrop: () => void;
+}) => {
+  const d = useGdConfirmDialog(open, onKeep);
+  if (!d.mounted) return null;
+  const on = d.shown ? ' on' : '';
+  return (
+    <View ref={d.hostRef} style={gdWebStyle({ display: 'contents' })}>
+      <style href={GD_CONFIRM_DIALOG_STYLE_HREF} precedence="default">
+        {gdConfirmDialogWebCss()}
+      </style>
+      <View aria-hidden className={`gd-ask-s${on}`} onPress={onKeep} />
+      <GlassDeckSurface depth="near" radius={28} className={`gd-ask${on}`}>
+        <View
+          ref={d.ref}
+          role="alertdialog"
+          aria-modal
+          aria-labelledby={d.titleId}
+          aria-describedby={d.lineId}
+          tabIndex={-1}
+          className="gd-ask-in"
+        >
+          <h2 id={d.titleId}>{title}</h2>
+          <p id={d.lineId}>{line}</p>
+          <span className="gd-ask-b">
+            <button ref={d.keepRef} type="button" className="keep" onClick={onKeep}>
+              {keepLabel}
+            </button>
+            <button type="button" className="drop" onClick={onDrop}>
+              {dropLabel}
+            </button>
+          </span>
+        </View>
+      </GlassDeckSurface>
+    </View>
+  );
+};

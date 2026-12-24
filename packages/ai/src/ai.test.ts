@@ -7,7 +7,7 @@ import { isGrounded, runGuardrails } from './guardrails';
 import { narrate } from './narrate';
 import { narrateAdjustment } from './narrate-adjustment';
 import { MEAL_NARRATIVE_SYSTEM, PROMPT_VERSION } from './prompts/meal-narrative.v1';
-import { containsNumericClaim, type NarrativeInput } from './types';
+import { containsNumericClaim, type NarrativeInput, type NarrativeOutput } from './types';
 
 const input: NarrativeInput = {
   locale: 'en',
@@ -313,5 +313,90 @@ describe('D2 smoke test — coach addendum appended last, after sanitization', (
     };
     const system = body.messages.find((m) => m.role === 'system')?.content ?? '';
     expect(system).toBe(MEAL_NARRATIVE_SYSTEM);
+  });
+});
+
+describe('remembered names and the coach instructions', () => {
+  beforeEach(() => resetCircuit());
+  afterEach(() => vi.restoreAllMocks());
+
+  const rememberingRun = () => {
+    const store = new Map<string, NarrativeOutput>();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((_url, init) => {
+      const system = JSON.stringify(init?.body);
+      const output = fallbackNarrative(input);
+      const style = system.includes('Style B') ? 'style B' : 'style A';
+      const days = output.days.map((day) => ({
+        ...day,
+        meals: day.meals.map((meal, i) =>
+          i === 0 ? { ...meal, name: `Chicken breast and Roti, ${style}` } : meal,
+        ),
+      }));
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: JSON.stringify({ ...output, days }) } }],
+          }),
+        ),
+      );
+    });
+    const name = async (coachAddendum?: string, promptPackId?: string) => {
+      const result = await narrate(
+        input,
+        {
+          mode: 'local',
+          baseUrl: 'http://llm.local',
+          model: 'test-model',
+          verbosity: 'standard',
+          ...(coachAddendum === undefined ? {} : { coachAddendum }),
+          ...(promptPackId === undefined ? {} : { promptPackId }),
+        },
+        {
+          expectedMealCount: 2,
+          cache: {
+            get: (hash) => Promise.resolve(store.get(hash.toString('hex')) ?? null),
+            set: (hash, output) => {
+              store.set(hash.toString('hex'), output);
+              return Promise.resolve();
+            },
+          },
+        },
+      );
+      return { name: result.output.days[0]?.meals[0]?.name, cacheHit: result.cacheHit };
+    };
+    return { name, store, fetchSpy };
+  };
+
+  it('names the meals again after the instructions change', async () => {
+    const { name } = rememberingRun();
+    await name('Style A');
+    expect(await name('Style B')).toEqual({
+      name: 'Chicken breast and Roti, style B',
+      cacheHit: false,
+    });
+  });
+
+  it('keeps one entry for each of two coaches with different instructions', async () => {
+    const { name, store } = rememberingRun();
+    await name('Style A');
+    await name('Style B');
+    await name();
+    expect(store.size).toBe(3);
+    expect(await name('Style A')).toEqual({
+      name: 'Chicken breast and Roti, style A',
+      cacheHit: true,
+    });
+    expect(await name('Style B')).toEqual({
+      name: 'Chicken breast and Roti, style B',
+      cacheHit: true,
+    });
+  });
+
+  it('names the meals again under another prompt pack', async () => {
+    const { name, store } = rememberingRun();
+    await name('Style A', 'pakistani');
+    expect((await name('Style A', 'mediterranean')).cacheHit).toBe(false);
+    expect(store.size).toBe(2);
+    expect((await name('Style A', 'pakistani')).cacheHit).toBe(true);
   });
 });

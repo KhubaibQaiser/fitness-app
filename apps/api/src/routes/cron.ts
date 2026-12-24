@@ -1,6 +1,9 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { routePath } from 'hono/route';
+import { errorChain, nameAndCode } from '@gymos/db';
 import { runNightly } from '@gymos/modules/maintenance';
 import { type GymosApp } from '../http';
+import { logApiError } from '../log-api-error';
 import { problemResponse } from '../problems';
 import { type RouteBind } from '../route-bind';
 
@@ -23,6 +26,19 @@ export const registerCronRoutes = (app: GymosApp, bind: RouteBind): void => {
       return problemResponse(c, 401, 'UNAUTHORIZED', 'Invalid cron credentials');
     }
     const results = await runNightly(db, env.TENANT_TIMEZONE ?? 'Asia/Karachi');
-    return c.json({ results }, results.every((r) => r.ok) ? 200 : 500);
+    const status = results.every((r) => r.ok) ? 200 : 500;
+    const answer = results.map(({ job, ok, error }) => {
+      if (ok) return { job, ok };
+      logApiError(error, {
+        source: 'cron',
+        requestId: c.get('requestId'),
+        method: c.req.method,
+        route: routePath(c),
+        status,
+        job,
+      });
+      return { job, ok, errors: errorChain(error).map(nameAndCode) };
+    });
+    return c.json({ results: answer }, status);
   });
 };

@@ -14,6 +14,7 @@ type Undo = {
   planId: string;
   mealKey: string;
   key: string;
+  foods: string;
   letter: string;
   before: string;
   busy: boolean;
@@ -113,6 +114,7 @@ export const usePlanDeckOptions = ({
       planId: building.planId,
       mealKey,
       key,
+      foods: option.sheet.edit === null ? '' : idsOf(shownOption(items, option.sheet.edit)),
       letter: option.letter,
       before: meal.options[at - 1]?.key ?? key,
       busy: false,
@@ -235,10 +237,15 @@ export const usePlanDeckOptions = ({
     },
     undo: async () => {
       if (undoNow === null || undoNow.busy || undoNow.lost) return;
-      const { planId, mealKey, key, letter, before } = undoNow;
+      const { planId, mealKey, key, foods, letter, before } = undoNow;
       const meal = mealOf(mealKey);
       const option = meal?.options.find((o) => o.key === key)?.sheet.edit ?? null;
       if (meal === null || option === null) return;
+      if (outdated || idsOf(shownOption(items, option)) !== foods) {
+        setUndo(null);
+        notify(PLAN_MOVED);
+        return;
+      }
       setUndo({ ...undoNow, busy: true, error: '' });
       try {
         await patch.mutateAsync({
@@ -302,6 +309,7 @@ export const usePlanDeckOptions = ({
         if (
           meal === null ||
           option === null ||
+          outdated ||
           ask.planId !== planId ||
           idsOf(shownOption(items, option)) !== idsOf(ask.shown)
         ) {

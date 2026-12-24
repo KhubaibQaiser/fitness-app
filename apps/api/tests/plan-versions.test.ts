@@ -20,6 +20,7 @@ import {
   foodList,
   planDiffResponse,
   planDriftResponse,
+  planResultList,
   planVersionList,
   planWithItems,
 } from '../src/schemas';
@@ -355,6 +356,120 @@ describe('GET /v1/clients/{clientId}/meal-plans (versions)', () => {
     await expectHidden(tokenOtherCoach, versionsUrl(otherCoachClientId), mine, missing);
     await expectHidden(tokenOtherOrg, versionsUrl(otherOrgClientId), mine, missing);
     await expectHidden(tokenCoach, mine, versionsUrl(otherOrgClientId), missing);
+  });
+});
+
+describe('GET /v1/clients/{clientId}/meal-plans/results', () => {
+  const resultsUrl = (clientId: string) => `/v1/clients/${clientId}/meal-plans/results`;
+  let clientId = '';
+  let firstPlanId = '';
+
+  beforeAll(async () => {
+    const { outletId } = seeded;
+    clientId = await addAssignedClient('Results client', outletId, seeded.coachId);
+    const [goal] = await db
+      .insert(s.clientGoals)
+      .values({
+        clientId,
+        outletId,
+        preset: 'GAIN',
+        rate: 'STANDARD',
+        startDate: '2026-07-01',
+        startWeightKg: 80,
+        expectedWeeklyDeltaKg: 0.25,
+      })
+      .returning();
+    if (!goal) throw new Error('goal insert failed');
+    const [generation] = await db
+      .insert(s.planGenerations)
+      .values({
+        clientId,
+        outletId,
+        coachId: seeded.coachId,
+        status: 'SUCCEEDED',
+        inputs: { preset: 'LOSE', rate: 'STANDARD', targets: TARGETS, expectedWeeklyDeltaKg: -0.5 },
+        config: { mealCount: 3 },
+      })
+      .returning();
+    if (!generation) throw new Error('generation insert failed');
+    firstPlanId = await addPlan({
+      clientId,
+      version: 1,
+      status: 'SUPERSEDED',
+      publishedAt: '2026-07-01T09:00:00Z',
+      generationId: generation.id,
+    });
+    await addPlan({
+      clientId,
+      version: 2,
+      status: 'PUBLISHED',
+      publishedAt: '2026-07-29T09:00:00Z',
+    });
+    await addPlan({ clientId, version: 3 });
+    for (const [date, weightKg, adherenceRating] of [
+      ['2026-07-08', 80, 4],
+      ['2026-07-15', 79.5, 4],
+      ['2026-07-22', 79, 5],
+      ['2026-07-29', 78.5, 4],
+    ] as const) {
+      const [reading] = await db
+        .insert(s.vitals)
+        .values({
+          clientId,
+          outletId,
+          recordedAt: `${date}T12:00:00Z`,
+          recordedBy: seeded.coachUserId,
+          weightKg,
+        })
+        .returning();
+      if (!reading) throw new Error('vitals insert failed');
+      await db.insert(s.checkIns).values({
+        clientId,
+        outletId,
+        goalId: goal.id,
+        scheduledFor: date,
+        status: 'COMPLETED',
+        completedAt: `${date}T12:00:00Z`,
+        vitalsId: reading.id,
+        adherenceRating,
+      });
+    }
+  });
+
+  it('Given an old weight loss plan and a weight gain goal today, When results are read, Then the plan keeps its own goal (O496)', async () => {
+    const body = await okJson(await call(tokenCoach, resultsUrl(clientId)));
+    expect(planResultList.parse(body)).toEqual(body);
+    const { items } = planResultList.parse(body);
+    expect(items.map((r) => r.version)).toEqual([2, 1]);
+    expect(items[1]).toEqual({
+      planId: firstPlanId,
+      version: 1,
+      from: '2026-07-01',
+      to: '2026-07-29',
+      weeks: 4,
+      weeklyChangeKg: -0.5,
+      goal: { preset: 'LOSE', rate: 'STANDARD', expectedWeeklyDeltaKg: -0.5, estimated: false },
+      checkIns: { done: 4, expected: 4 },
+      adherence: 4.3,
+    });
+    expect(items[0]).toMatchObject({ to: null, weeklyChangeKg: null, goal: null, adherence: null });
+  });
+
+  it('needs every read it shows', async () => {
+    for (const action of ['plan.read', 'checkin.read', 'vitals.read', 'goal.read']) {
+      denied.add(action);
+      const res = await call(tokenCoach, resultsUrl(clientId));
+      denied.delete(action);
+      expect(res.status, action).toBe(404);
+    }
+  });
+
+  it("answers another coach's client and another organization's 404, as a missing one", async () => {
+    const missing = resultsUrl(crypto.randomUUID());
+    const mine = resultsUrl(clientId);
+    await expectHidden(tokenOtherCoach, resultsUrl(otherCoachClientId), mine, missing);
+    await expectHidden(tokenOtherOrg, resultsUrl(otherOrgClientId), mine, missing);
+    await expectHidden(tokenCoach, mine, resultsUrl(otherOrgClientId), missing);
   });
 });
 
@@ -1883,6 +1998,23 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
     });
     await okJson(res);
   });
+
+  it.each([
+    ['nothing, called JSON', { 'content-type': 'application/json' }, '', 400, 'MALFORMED_BODY'],
+    ['text', { 'content-type': 'text/plain' }, 'x', 415, 'UNSUPPORTED_MEDIA_TYPE'],
+  ])(
+    'tells a caller who sends %s for a new meal what is wrong',
+    async (_n, type, body, status, code) => {
+      const draft = await newDraft();
+      const res = await app.request(`/v1/meal-plans/${draft.plan.id}/days/1/meals/0/regenerate`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${tokenCoach}`, ...type },
+        body,
+      });
+      await expectRefused(res, status, code);
+      expect(await read(draft.plan.id)).toEqual(draft);
+    },
+  );
 
   it('removes one option of three when the same request arrives twice at the same time', async () => {
     const draft = await newDraft();

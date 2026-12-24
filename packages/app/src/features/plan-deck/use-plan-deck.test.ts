@@ -364,7 +364,7 @@ describe('usePlanDeck: the option tabs (17.6)', () => {
   });
 });
 
-describe('usePlanDeck: an option acted on is the one on screen (KHU-103)', () => {
+describe('usePlanDeck: an option acted on is the one on screen', () => {
   const option = (day: number, id: string) =>
     ({ ...filled.items[0], id, day, foodId: `f-${id}` }) as PlanWithItems['items'][number];
   const drift3 = driftOf(
@@ -398,6 +398,23 @@ describe('usePlanDeck: an option acted on is the one on screen (KHU-103)', () =>
     h.adding.show(meal.key);
     expect(hook().adding.choice.open).toBe(false);
   });
+  it('a question or a search that was already open sends nothing', () => {
+    opened('0.2');
+    m.patch.mutateAsync.mockClear();
+    hook().sheet.remove();
+    hook().edit.startAdd();
+    m.plan = q(firstGone);
+    m.drift = q(drift3, { isFetching: true });
+    hook();
+    commit();
+    expect(hook().adding.remove.open).toBe(true);
+    void hook().adding.remove.act();
+    hook().edit.choose({ id: 'f9', name: 'egg', unit: filled.items[0]?.unit } as never);
+    expect(m.patch.mutateAsync).not.toHaveBeenCalled();
+    const moved = 'This plan was changed somewhere else, so it was loaded again.';
+    expect(hook().adding.remove).toMatchObject({ open: true, moved: true, error: moved });
+    expect(hook().edit.notice).toBe(moved);
+  });
   it('works again once the new plan is drawn', () => {
     opened('0.2');
     m.plan = q(firstGone);
@@ -406,6 +423,7 @@ describe('usePlanDeck: an option acted on is the one on screen (KHU-103)', () =>
     m.drift = q(drift3);
     expect(hook().edit.waits).toBe(false);
     hook().edit.startAdd();
+    expect(hook().sheet.shown?.rows[0]?.id).toBe('c');
     expect(hook().edit.pick?.to.shown).toEqual([{ id: 'c', foodId: 'f-c' }]);
   });
   it('a range check that is late for the plan on screen holds nothing back', () => {

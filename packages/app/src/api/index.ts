@@ -77,10 +77,21 @@ export const useMealInstructions = () => useQuery(mealInstructionsQueryOptions()
 
 export const useSaveMealInstructions = () => {
   const queryClient = useQueryClient();
+  const cancelReads = () => queryClient.cancelQueries({ queryKey: qk.mealInstructions });
   return useMutation({
     mutationFn: (text: string) => api.me.mealInstructions.put(text),
-    onSuccess: (data) => {
-      queryClient.setQueryData(qk.mealInstructions, { instructions: data.instructions });
+    onMutate: cancelReads,
+    onSuccess: async (data) => {
+      await cancelReads();
+      const { instructions } = data;
+      queryClient.setQueryData(mealInstructionsQueryOptions().queryKey, (held) =>
+        held?.instructions && held.instructions.version > instructions.version
+          ? held
+          : { instructions },
+      );
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: qk.mealInstructions });
     },
   });
 };
@@ -135,7 +146,7 @@ export const useCreateNote = (clientId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: string) => api.notes.create(clientId, body),
-    onSuccess: () => {
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: qk.notes(clientId) });
       void queryClient.invalidateQueries({ queryKey: qk.today() });
     },
@@ -267,19 +278,41 @@ export const useCreateClient = () => {
   });
 };
 
+export type OnboardClientVars = OnboardClientInput & {
+  idempotencyKey?: string;
+  signal?: AbortSignal;
+};
+
+export const refreshOnboarded = (queryClient: QueryClient, clientId: string, draftId?: string) => {
+  invalidateClient(queryClient, clientId);
+  if (draftId !== undefined) queryClient.removeQueries({ queryKey: qk.intakeDraft(draftId) });
+  void queryClient.invalidateQueries({ queryKey: qk.intakeDrafts });
+};
+
 /** Onboarding's mutation; apart from the hook so tests can run it without React. */
 export const onboardClientOptions = (queryClient: QueryClient) => ({
-  mutationFn: api.clients.onboard,
-  onSuccess: (data: OnboardClientResult, input: OnboardClientInput) => {
-    void queryClient.invalidateQueries({ queryKey: qk.clients() });
-    invalidateClient(queryClient, data.client.id);
-    // The server deleted the draft with the client; Today and the pulse are refreshed above.
-    if (input.draftId !== undefined) {
-      queryClient.removeQueries({ queryKey: qk.intakeDraft(input.draftId) });
-    }
-    void queryClient.invalidateQueries({ queryKey: qk.intakeDrafts });
-  },
+  mutationFn: ({ idempotencyKey, signal, ...input }: OnboardClientVars) =>
+    api.clients.onboard(input, idempotencyKey, signal),
+  onSuccess: (data: OnboardClientResult, input: OnboardClientInput) =>
+    refreshOnboarded(queryClient, data.client.id, input.draftId),
 });
+
+export type DraftClient = { id: string; name: string; signedAt: string | null };
+
+const NO_SUCH_CLIENT = ['NOT_FOUND', 'VALIDATION_FAILED'];
+
+export const findDraftClient = async (
+  draftId: string,
+  signal: AbortSignal,
+): Promise<DraftClient | null> => {
+  try {
+    const { client } = await api.clients.detail(draftId, signal);
+    return { id: client.id, name: client.name, signedAt: client.intake?.signedAt ?? null };
+  } catch (error) {
+    if (error instanceof ApiError && NO_SUCH_CLIENT.includes(error.code)) return null;
+    throw error;
+  }
+};
 
 export const useOnboardClient = () => useMutation(onboardClientOptions(useQueryClient()));
 
@@ -299,16 +332,39 @@ export const useCollectSignature = (clientId: string) =>
 
 /** The signed-in coach's intake drafts, newest save first (F7.9). */
 export const intakeDraftsQueryOptions = () =>
-  queryOptions({ queryKey: qk.intakeDrafts, queryFn: api.intakeDrafts.list });
+  queryOptions({
+    queryKey: qk.intakeDrafts,
+    queryFn: api.intakeDrafts.list,
+    networkMode: 'always',
+    refetchOnReconnect: true,
+  });
 
 export const useIntakeDrafts = () => useQuery(intakeDraftsQueryOptions());
 
+const INTAKE_DRAFT_TIMEOUT_MS = 30_000;
+export const intakeDraftTimeout = () => AbortSignal.timeout(INTAKE_DRAFT_TIMEOUT_MS);
+
 export const intakeDraftQueryOptions = (draftId: string) =>
-  queryOptions({ queryKey: qk.intakeDraft(draftId), queryFn: () => api.intakeDrafts.get(draftId) });
+  queryOptions({
+    queryKey: qk.intakeDraft(draftId),
+    queryFn: () => api.intakeDrafts.get(draftId, intakeDraftTimeout()),
+    networkMode: 'always',
+  });
 
 /** One draft with its fields, to resume it; idle while `draftId` is null. */
 export const useIntakeDraft = (draftId: string | null) =>
   useQuery({ ...intakeDraftQueryOptions(draftId ?? 'none'), enabled: draftId !== null });
+
+export const draftClientQueryOptions = (draftId: string) =>
+  queryOptions({
+    queryKey: qk.draftClient(draftId),
+    queryFn: () => findDraftClient(draftId, intakeDraftTimeout()),
+    networkMode: 'always',
+    staleTime: 0,
+  });
+
+export const useDraftClient = (draftId: string | null) =>
+  useQuery({ ...draftClientQueryOptions(draftId ?? 'none'), enabled: draftId !== null });
 
 /** Drafts show in their list, on Today and in the pulse counts. */
 const invalidateDraftViews = (queryClient: QueryClient) => {
@@ -318,13 +374,22 @@ const invalidateDraftViews = (queryClient: QueryClient) => {
 };
 
 /** Without `draftId` it creates the draft; with one it autosaves it (last write wins). */
-export type SaveIntakeDraftVars = IntakeDraftInput & { draftId?: string };
+export type SaveIntakeDraftVars = IntakeDraftInput & {
+  draftId?: string;
+  idempotencyKey?: string;
+  signal?: AbortSignal;
+};
 
 export const saveIntakeDraftOptions = (queryClient: QueryClient) => ({
-  mutationFn: ({ draftId, ...input }: SaveIntakeDraftVars) =>
+  mutationFn: ({
+    draftId,
+    idempotencyKey,
+    signal = intakeDraftTimeout(),
+    ...input
+  }: SaveIntakeDraftVars) =>
     draftId === undefined
-      ? api.intakeDrafts.create(input)
-      : api.intakeDrafts.update(draftId, input),
+      ? api.intakeDrafts.create(input, idempotencyKey, signal)
+      : api.intakeDrafts.update(draftId, input, signal),
   onSuccess: (draft: IntakeDraft) => {
     queryClient.setQueryData(qk.intakeDraft(draft.id), draft);
     invalidateDraftViews(queryClient);
@@ -333,13 +398,24 @@ export const saveIntakeDraftOptions = (queryClient: QueryClient) => ({
 
 export const useSaveIntakeDraft = () => useMutation(saveIntakeDraftOptions(useQueryClient()));
 
+export type DiscardIntakeDraftVars = { draftId: string; signal?: AbortSignal };
+
 export const discardIntakeDraftOptions = (queryClient: QueryClient) => ({
-  mutationFn: (draftId: string) => api.intakeDrafts.discard(draftId),
-  onSuccess: (_: unknown, draftId: string) => {
+  mutationFn: ({ draftId, signal = intakeDraftTimeout() }: DiscardIntakeDraftVars) =>
+    api.intakeDrafts.discard(draftId, signal),
+  onSuccess: (_: unknown, { draftId }: DiscardIntakeDraftVars) => {
     queryClient.removeQueries({ queryKey: qk.intakeDraft(draftId) });
     invalidateDraftViews(queryClient);
   },
 });
+
+export const forgetIntakeDraft = (queryClient: QueryClient, draftId: string) => {
+  queryClient.removeQueries({ queryKey: qk.intakeDraft(draftId) });
+  queryClient.setQueryData(intakeDraftsQueryOptions().queryKey, (list) =>
+    list === undefined ? undefined : { items: list.items.filter((d) => d.id !== draftId) },
+  );
+  invalidateDraftViews(queryClient);
+};
 
 export const useDiscardIntakeDraft = () => useMutation(discardIntakeDraftOptions(useQueryClient()));
 
@@ -380,6 +456,10 @@ export const useCompleteCheckIn = (clientId: string) => {
     mutationFn: (input: Parameters<typeof api.checkIns.complete>[1]) =>
       api.checkIns.complete(clientId, input),
     onSuccess: () => invalidateClient(queryClient, clientId),
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409)
+        invalidateClient(queryClient, clientId);
+    },
   });
 };
 
@@ -400,13 +480,13 @@ export const useUpdateCheckIn = (clientId: string) => {
   });
 };
 
-export const useApplyAdjustment = (clientId: string) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (checkInId: string) => api.checkIns.apply(checkInId),
-    onSuccess: () => invalidateClient(queryClient, clientId),
-  });
-};
+export const applyAdjustmentOptions = (queryClient: QueryClient, clientId: string) => ({
+  mutationFn: (checkInId: string) => api.checkIns.apply(checkInId),
+  onSettled: () => invalidateClient(queryClient, clientId),
+});
+
+export const useApplyAdjustment = (clientId: string) =>
+  useMutation(applyAdjustmentOptions(useQueryClient(), clientId));
 
 export const useGeneratePlan = (clientId: string) => {
   const queryClient = useQueryClient();

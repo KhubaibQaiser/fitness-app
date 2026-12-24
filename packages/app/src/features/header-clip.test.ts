@@ -25,9 +25,11 @@ const OWN_SCROLLERS: Record<string, number> = {
   // the menu, and the note editor's text box (a field capped at 240 px, not a column).
   'client-page/client-page-web-css.ts': 3,
   'plan-deck/plan-deck-edit-css.ts': 1,
+  'meal-instructions-deck/meal-instructions-web-css.ts': 1,
   // The Plan screen's content scrolls inside its full-size glass pane, like the client page (ruling O347, a named
   // ADR-0025 exception); the strip inside it is square and sticky (plan design.md 3.1, 4).
   'plan-deck/plan-deck-web-css.ts': 2,
+  'intake-deck/intake-web-css.ts': 1,
   // Not Glass Deck screen columns: the signed-out sign-in stage and the old screens' shell (native first).
   'auth/auth-stage.tsx': 1,
   'shell/app-screen-body.tsx': 1,

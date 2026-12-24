@@ -8,6 +8,8 @@ export type PaletteOption = {
   client?: RecentClient;
 };
 
+export const NEW_CLIENT_OPTION_ID = 'action-new-client';
+
 /** Clients first, then the actions: "Check-in <first client>" when there is one, and New client always (O71). */
 export const paletteOptions = (clients: readonly RecentClient[]): PaletteOption[] => {
   const first = clients[0];
@@ -30,6 +32,6 @@ export const paletteOptions = (clients: readonly RecentClient[]): PaletteOption[
           },
         ]
       : []),
-    { id: 'action-new-client', kind: 'action', label: 'New client', href: '/clients/new' },
+    { id: NEW_CLIENT_OPTION_ID, kind: 'action', label: 'New client', href: '/clients/new' },
   ];
 };

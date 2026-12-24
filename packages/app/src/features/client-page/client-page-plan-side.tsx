@@ -22,7 +22,7 @@ export const ClientPagePlanSide = ({
   onGo: (href: string) => void;
 }) => {
   const link = (label: string, name: string, href: string) => (
-    <button type="button" className="lnk" aria-label={name} onClick={() => onGo(href)}>
+    <button type="button" className="wact" aria-label={name} onClick={() => onGo(href)}>
       {label}
     </button>
   );

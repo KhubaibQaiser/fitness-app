@@ -34,7 +34,9 @@ type Target = {
   edit: NonNullable<PlanDeckSheet['edit']>;
   shown: ShownFood[];
 };
-type Picking = { to: Target } & ({ kind: 'add' } | { kind: 'swap'; row: PlanDeckSheetRow });
+type Picking = { to: Target } & (
+  { kind: 'add'; known: ReadonlySet<string> } | { kind: 'swap'; row: PlanDeckSheetRow }
+);
 type Renew = { planId: string; optionKey: string; error: string | null };
 type Adding = {
   to: Target;
@@ -113,13 +115,19 @@ export const usePlanDeckEdit = ({
   const lastRead = useRef(readAt);
   const shownPlan = useRef(planId);
   const lastItems = useRef(items);
-  const behind = useRef(outdated);
   useEffect(() => {
     lastRead.current = readAt;
     shownPlan.current = planId;
     lastItems.current = items;
-    behind.current = outdated;
   });
+  const known = new Set(sheet?.rows.map((r) => r.id));
+  const drawn = useRef({ outdated, known });
+  useEffect(() => {
+    drawn.current = { outdated, known };
+  });
+  const optionMoved = (before: ReadonlySet<string>): boolean =>
+    before.size > 0 &&
+    (drawn.current.outdated || [...before].every((id) => !drawn.current.known.has(id)));
   const visit = useRef(0);
   useLayoutEffect(
     () => () => {
@@ -311,6 +319,11 @@ export const usePlanDeckEdit = ({
 
   const add = async (food: Food, to: Target, known: ReadonlySet<string>) => {
     if (reshaping.current) return;
+    if (optionMoved(known)) {
+      setAdds((a) => without(a, to.key));
+      setNotice(PLAN_MOVED);
+      return;
+    }
     reshaping.current = true;
     const from = visit.current;
     const name = capital(food.name);
@@ -366,7 +379,9 @@ export const usePlanDeckEdit = ({
               () =>
                 void add(
                   food,
-                  behind.current ? to : { ...to, shown: shownOption(lastItems.current, to.edit) },
+                  drawn.current.outdated
+                    ? to
+                    : { ...to, shown: shownOption(lastItems.current, to.edit) },
                   known,
                 ),
             )
@@ -393,6 +408,7 @@ export const usePlanDeckEdit = ({
         shown: to.shown,
       });
       setRenew(null);
+      setAdds((a) => without(a, to.key));
       setBump((b) => ({ optionKey: to.key, n: (b?.n ?? 0) + 1 }));
       setTold({ optionKey: to.key, text: `New meal for option ${to.edit.letter}.` });
     } catch (cause) {
@@ -484,7 +500,7 @@ export const usePlanDeckEdit = ({
       );
     },
     startAdd: () => {
-      if (!waits && target !== null) setPick({ kind: 'add', to: target });
+      if (!waits && target !== null) setPick({ kind: 'add', to: target, known });
     },
     startSwap: (row: PlanDeckSheetRow) => {
       if (!reshapingNow && target !== null) setPick({ kind: 'swap', row, to: target });
@@ -498,18 +514,18 @@ export const usePlanDeckEdit = ({
       if (pick === null) {
         if (target === null) return;
         if (stale) setNotice(PLAN_MOVED);
-        else void add(food, target, new Set(sheet?.rows.map((r) => r.id)));
+        else void add(food, target, known);
         return;
       }
       const { to } = pick;
       setPick(null);
-      if (to.planId !== planId) {
+      if (pick.kind === 'add') refocus.current = 'add';
+      if (to.planId !== planId || (pick.kind === 'add' && optionMoved(pick.known))) {
         setNotice(PLAN_MOVED);
         return;
       }
       if (pick.kind === 'add') {
-        refocus.current = 'add';
-        void add(food, to, new Set(sheet?.rows.map((r) => r.id)));
+        void add(food, to, known);
         return;
       }
       const { row } = pick;
