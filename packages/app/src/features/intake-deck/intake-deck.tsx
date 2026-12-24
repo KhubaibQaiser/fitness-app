@@ -51,12 +51,12 @@ export const IntakeDeck = ({ visit }: { visit: IntakeVisit }) => {
           <GdScreenScroll ref={m.scrollRef} wide foot="bar">
             <IntakeHead m={m} titleId={titleId} />
             <Text render="p" className="who">
-              {m.desktop || m.resuming || m.failed
-                ? ''
-                : `Step ${m.step} of 5 · ${intakeStepName(m.step)}`}
+              {m.resuming || m.failed ? null : (
+                <span className="step-of">{`Step ${m.step} of 5 · ${intakeStepName(m.step)}`}</span>
+              )}
             </Text>
             <IntakeResumedNote saved={m.resumedAt} />
-            {m.desktop && !m.failed ? <IntakeStepControl m={m} /> : null}
+            {m.failed ? null : <IntakeStepControl m={m} />}
             {m.failed ? null : (
               <View
                 className={busy ? (m.resuming ? 'deck loading held' : 'deck loading') : 'deck rise'}

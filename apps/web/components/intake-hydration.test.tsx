@@ -83,9 +83,9 @@ describe('the New client page as the server draws it', () => {
   });
 
   it.each([
-    ['a desktop', 1440, 'All steps'],
-    ['a phone', 390, 'Step 1 of 5 · Client'],
-  ])('is what the browser draws first on %s, and then fits it', async (_, width, shown) => {
+    ['a desktop', 1440],
+    ['a phone', 390],
+  ])('is what the browser draws first on %s, and stays so', async (_, width) => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const page = (
       <QueryClientProvider client={new QueryClient()}>
@@ -96,7 +96,9 @@ describe('the New client page as the server draws it', () => {
     const host = document.createElement('div');
     host.innerHTML = renderToString(page);
     document.body.append(host);
-    expect(host.textContent).toContain('Step 1 of 5 · Client');
+    const drawn = host.textContent;
+    expect(drawn).toContain('Step 1 of 5 · Client');
+    expect(drawn).toContain('All steps');
     screenOf.width = width;
     const mismatches: unknown[] = [];
     const root = await act(async () => {
@@ -105,7 +107,7 @@ describe('the New client page as the server draws it', () => {
       return made;
     });
     expect(mismatches).toEqual([]);
-    expect(host.textContent).toContain(shown);
+    expect(host.textContent).toBe(drawn);
     act(() => root.unmount());
   });
 });

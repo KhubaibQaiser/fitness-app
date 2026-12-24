@@ -209,6 +209,7 @@ export const intakeWebCss = (): string => {
     `${T} .head .h1{margin-right:auto;}${T} .head .savec{font-size:14px;}` +
     `${T} .h1{flex:none;font-size:48px;line-height:52px;letter-spacing:-.03em;}` +
     `${T} .who{font-size:16px;line-height:24px;margin:0;}` +
+    `${T} .who .step-of{display:none;}` +
     `${T} .rsmp{margin:8px 0 0;}` +
     `${T} .steps{display:inline-flex;align-self:flex-start;width:max-content;margin-top:12px;}` +
     `${T} .deck{margin-top:16px;max-width:1040px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0 16px;align-items:start;}` +
