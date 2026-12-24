@@ -1,5 +1,6 @@
 import { currentSessionHint, isSessionHintLive } from '@gymos/contracts';
 import { isWeb, storage } from '@gymos/platform';
+import { clearAccountStorage } from './account-storage';
 
 /** Native's stored presence flag. Web reads the `gymos_hint` cookie instead (ADR-0029 Z2). */
 export const AUTH_HINT_KEY = 'gymos.authOk';
@@ -29,5 +30,6 @@ export const setSessionPresence = (present: boolean): void => {
   if (isWeb) signedOutHere = !present;
   else if (present) storage.setItem(AUTH_HINT_KEY, '1');
   else storage.removeItem(AUTH_HINT_KEY);
+  if (!present) clearAccountStorage();
   for (const listener of listeners) listener();
 };

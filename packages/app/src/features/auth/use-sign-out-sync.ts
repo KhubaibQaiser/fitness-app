@@ -3,7 +3,8 @@
 import { useEffect } from 'react';
 import { configureApiClient, retryPendingSignOut } from '@gymos/contracts';
 import { isWeb } from '@gymos/platform';
-import { setSessionPresence } from '../shell/session-presence';
+import { clearAccountStorage } from '../shell/account-storage';
+import { getSessionPresence, setSessionPresence } from '../shell/session-presence';
 import { useAfterSessionChange } from '../shell/use-after-session-change';
 import {
   onWebAuthFailure,
@@ -26,6 +27,7 @@ export const useSignOutSync = (): void => {
   }
 
   useEffect(() => {
+    if (isWeb && !getSessionPresence()) clearAccountStorage();
     void retryPendingSignOut();
   }, []);
 
