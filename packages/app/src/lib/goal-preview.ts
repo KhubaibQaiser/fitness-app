@@ -41,6 +41,7 @@ export type GoalPaceAdjustment = {
   reasons: readonly PaceClampReason[];
   title: string;
   detail: string;
+  limit: string;
 };
 
 export type GoalPreview = {
@@ -143,32 +144,34 @@ const paceAdjustmentFrom = (
   const weekly = formatPaceKgPerWeek(expectedWeeklyDeltaKg);
   const requested = requestedKcal.toLocaleString();
   const target = targetKcal.toLocaleString();
+  const adjustment = (title: string, limit: string): GoalPaceAdjustment => ({
+    reasons,
+    title,
+    limit,
+    detail: `This pace requested ${requested} kcal/day. ${limit}`,
+  });
   if (reasons[0] === 'DEFICIT_CAP') {
-    return {
-      reasons,
-      title: 'Pace limited to the safe deficit',
-      detail: `This pace requested ${requested} kcal/day. The 25% deficit cap sets the target at ${target} kcal/day (${weekly}).`,
-    };
+    return adjustment(
+      'Pace limited to the safe deficit',
+      `The 25% deficit cap sets the target at ${target} kcal/day (${weekly}).`,
+    );
   }
   if (reasons[0] === 'CALORIE_FLOOR') {
-    return {
-      reasons,
-      title: 'Pace limited by the calorie floor',
-      detail: `This pace requested ${requested} kcal/day. The minimum for this client is ${target} kcal/day (${weekly}).`,
-    };
+    return adjustment(
+      'Pace limited by the calorie floor',
+      `The minimum for this client is ${target} kcal/day (${weekly}).`,
+    );
   }
   if (reasons[0] === 'SURPLUS_CAP') {
-    return {
-      reasons,
-      title: 'Pace limited to the safe surplus',
-      detail: `This pace requested ${requested} kcal/day. The 15% surplus cap sets the target at ${target} kcal/day (${weekly}).`,
-    };
+    return adjustment(
+      'Pace limited to the safe surplus',
+      `The 15% surplus cap sets the target at ${target} kcal/day (${weekly}).`,
+    );
   }
-  return {
-    reasons,
-    title: 'Pace limited to 1% of body weight per week',
-    detail: `This pace requested ${requested} kcal/day. The weekly-rate cap sets the target at ${target} kcal/day (${weekly}).`,
-  };
+  return adjustment(
+    'Pace limited to 1% of body weight per week',
+    `The weekly-rate cap sets the target at ${target} kcal/day (${weekly}).`,
+  );
 };
 
 export const buildGoalPreview = (input: GoalPreviewInput): GoalPreview | null => {
