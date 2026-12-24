@@ -88,7 +88,7 @@ export const checkInWebCss = (): string => {
     `${T} .turn{display:flex;transition:transform var(--t-ui) var(--sp-ui);}` +
     `${T} .res.open .more .turn{transform:rotate(180deg);}` +
     `${T} .fold{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;padding-right:12px;transition:grid-template-rows var(--t-lay) var(--sp-lay),opacity var(--t-move),visibility 0s var(--t-lay);}` +
-    `${T} .fold>*{min-height:0;overflow:hidden;}` +
+    `${T} .fold>*{min-height:0;margin-inline:-4px;padding-inline:4px;overflow:hidden;}` +
     `${T} .res.open .fold{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s;}` +
     `${T} .fh{display:block;margin:12px 0 2px;font:500 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
     `${T} .fn{display:block;padding-bottom:10px;font:400 14px/20px var(--f-ui);text-wrap:pretty;overflow-wrap:anywhere;white-space:pre-wrap;}` +
