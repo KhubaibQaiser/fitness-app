@@ -16,8 +16,10 @@ concurrency:
 jobs:
   contract:
     name: PR contract
-    # Dependabot writes its own bodies.
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    # Dependabot writes its own bodies. Drafts cannot merge; ready_for_review runs the check.
+    if: >-
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

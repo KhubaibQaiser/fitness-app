@@ -75,10 +75,21 @@ export const useMealInstructions = () => useQuery(mealInstructionsQueryOptions()
 
 export const useSaveMealInstructions = () => {
   const queryClient = useQueryClient();
+  const cancelReads = () => queryClient.cancelQueries({ queryKey: qk.mealInstructions });
   return useMutation({
     mutationFn: (text: string) => api.me.mealInstructions.put(text),
-    onSuccess: (data) => {
-      queryClient.setQueryData(qk.mealInstructions, { instructions: data.instructions });
+    onMutate: cancelReads,
+    onSuccess: async (data) => {
+      await cancelReads();
+      const { instructions } = data;
+      queryClient.setQueryData(mealInstructionsQueryOptions().queryKey, (held) =>
+        held?.instructions && held.instructions.version > instructions.version
+          ? held
+          : { instructions },
+      );
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: qk.mealInstructions });
     },
   });
 };
