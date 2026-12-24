@@ -10,7 +10,8 @@ import type { GdThumbProps } from './gd-thumb-types';
  * control spring's curve. No transition on the first layout or a resize, nor under reduced motion
  * (size and position cut). Native: `gd-thumb.native.tsx`.
  */
-export const GdThumb = ({ place, radius, jump }: GdThumbProps) => {
+export const GdThumb = ({ place, radius, jump, fill }: GdThumbProps) => {
+  const look = fill === undefined ? { flex: 1 } : { flex: 1, backgroundColor: fill };
   const ease = gdSpringEasing('control');
   const css = (prop: string) => `${prop} ${GD_MS.ui}ms ${ease}`;
   const reduced = useReducedMotion();
@@ -35,7 +36,7 @@ export const GdThumb = ({ place, radius, jump }: GdThumbProps) => {
         } as unknown as ViewStyle
       }
     >
-      <GlassDeckRecipe recipe="thumb" radius={radius} style={{ flex: 1 }} />
+      <GlassDeckRecipe recipe="thumb" radius={radius} style={look} />
     </View>
   );
 };

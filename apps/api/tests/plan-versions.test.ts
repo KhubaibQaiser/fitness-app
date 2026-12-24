@@ -845,6 +845,105 @@ describe('POST /v1/meal-plans/{id}/publish checks each option (O17)', () => {
   });
 });
 
+describe('POST /v1/meal-plans/{id}/publish compares the plan the coach reviewed', () => {
+  type Plan = ReturnType<typeof planWithItems.parse>;
+  const read = async (id: string): Promise<Plan> =>
+    planWithItems.parse(await okJson(await call(tokenCoach, `/v1/meal-plans/${id}`)));
+  const newPlan = async () => {
+    const clientId = await addAssignedClient('Reviewed plan', seeded.outletId, seeded.coachId);
+    return read(await addPlan({ clientId, version: 1 }, { days: [1, 2], mealCount: 3 }));
+  };
+  const edit = async (plan: Plan, op: unknown) =>
+    okJson(
+      await app.request(`/v1/meal-plans/${plan.plan.id}`, {
+        method: 'PATCH',
+        headers: { authorization: `Bearer ${tokenCoach}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ ops: [op] }),
+      }),
+    );
+  const shownOf = (plan: Plan) =>
+    plan.items.map(({ id, foodId: food, portionGrams }) => ({ id, foodId: food, portionGrams }));
+  const publish = (plan: Plan, shown?: unknown) =>
+    call(tokenCoach, `/v1/meal-plans/${plan.plan.id}/publish`, {
+      reviewed: true,
+      acknowledgeDrift: true,
+      ...(shown === undefined ? {} : { shown }),
+    });
+  const first = (plan: Plan) => {
+    const [item] = plan.items;
+    if (!item) throw new Error('no item');
+    return item;
+  };
+  const added = { op: 'add', day: 1, mealIndex: 0, mealSlot: 'breakfast', portionGrams: 50 };
+
+  it.each([
+    ['a swapped food', (p: Plan) => ({ op: 'swap', itemId: first(p).id, foodId: otherFoodId })],
+    [
+      'a changed amount',
+      (p: Plan) => ({ op: 'set-portion', itemId: first(p).id, portionGrams: 100.1 }),
+    ],
+    ['an added food', () => ({ ...added, foodId })],
+    ['a removed food', (p: Plan) => ({ op: 'remove', itemId: first(p).id })],
+  ])('does not publish %s the coach has not seen', async (_name, op) => {
+    const page = await newPlan();
+    await edit(page, op(page));
+    const before = await read(page.plan.id);
+
+    const refused = await publish(page, shownOf(page));
+    expect(refused.status, await refused.clone().text()).toBe(409);
+    expect(await refused.json()).toMatchObject({
+      code: 'PLAN_CHANGED',
+      title: 'This plan was changed somewhere else',
+    });
+    expect(await read(page.plan.id)).toEqual(before);
+    expect(before.plan.status).toBe('DRAFT');
+    expect((await publish(before, shownOf(before))).status).toBe(200);
+  });
+
+  it('says the plan changed when every food the coach saw is gone', async () => {
+    const page = await newPlan();
+    await db.delete(s.mealPlanItems).where(eq(s.mealPlanItems.planId, page.plan.id));
+    const refused = await publish(page, shownOf(page));
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ code: 'PLAN_CHANGED' });
+  });
+
+  it('publishes what the API returned, decimals included', async () => {
+    const page = await newPlan();
+    await edit(page, { op: 'set-portion', itemId: first(page).id, portionGrams: 33.333 });
+    const now = await read(page.plan.id);
+    expect(now.items.find((i) => i.id === first(page).id)?.portionGrams).toBe(33.3);
+    expect((await publish(now, shownOf(now).reverse())).status).toBe(200);
+  });
+
+  it('publishes a plan with 201 foods', async () => {
+    const page = await newPlan();
+    await db.insert(s.mealPlanItems).values(
+      Array.from({ length: 201 - page.items.length }, (_, position) => ({
+        planId: page.plan.id,
+        day: 1,
+        mealIndex: 0,
+        mealSlot: 'breakfast' as const,
+        mealName: 'Meal',
+        foodId,
+        portionGrams: 10,
+        macros: ON_TARGET,
+        macrosSource: 'food_db' as const,
+        position,
+      })),
+    );
+    const now = await read(page.plan.id);
+    expect(now.items).toHaveLength(201);
+    expect((await publish(now, shownOf(now))).status).toBe(200);
+  });
+
+  it('publishes without shown, as the released app does', async () => {
+    const page = await newPlan();
+    await edit(page, { ...added, foodId });
+    expect((await publish(page)).status).toBe(200);
+  });
+});
+
 /** The demo client, in order: generate, regenerate a meal, refill an empty draft, apply, diff. */
 describe('generated versions of the demo client', () => {
   const generate = async (mealCount: 3 | 4 | 5) =>
@@ -1805,6 +1904,117 @@ describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O4
     await expectRefused(await held, 409, 'PLAN_CHANGED');
     expect(await read(draft.plan.id)).toEqual(after);
   });
+
+  const shownOf = (plan: Plan, option: number) =>
+    plan.items
+      .filter((i) => i.mealIndex === 0 && i.day === option)
+      .map(({ id, foodId: food }) => ({ id, foodId: food }));
+  const addShown = (day: number, shown: unknown) => (plan: Plan) =>
+    edit(plan, [
+      { op: 'add', day, mealIndex: 0, mealSlot: 'breakfast', foodId, portionGrams: 50, shown },
+    ]);
+  const removeShown = (option: number, shown: unknown) => (plan: Plan) =>
+    edit(plan, [{ op: 'remove-option', mealIndex: 0, option, shown }]);
+  const newMealShown = (day: number, shown: unknown) => (plan: Plan) =>
+    call(tokenCoach, `/v1/meal-plans/${plan.plan.id}/days/${day}/meals/0/regenerate`, { shown });
+  const shownEdits = [
+    ['an added food', addShown],
+    ['the removal of an option', removeShown],
+    ['one new meal', newMealShown],
+  ] as const;
+
+  it.each(shownEdits)('refuses %s from a page that shows an old option', async (_name, change) => {
+    const draft = await newDraft();
+    await okJson(await addOption(draft));
+    const page = await read(draft.plan.id);
+    await okJson(await removeOption(1)(page));
+    const before = await read(draft.plan.id);
+
+    await expectRefused(await change(1, shownOf(page, 1))(page), 409, 'PLAN_CHANGED');
+    await expectRefused(await change(3, shownOf(page, 3))(page), 409, 'PLAN_CHANGED');
+    expect(await read(draft.plan.id)).toEqual(before);
+  });
+
+  it.each(shownEdits)(
+    'takes %s from a page that shows the option as it is',
+    async (_name, change) => {
+      const draft = await newDraft();
+      await okJson(await change(1, shownOf(draft, 1).reverse())(draft));
+      expect((await read(draft.plan.id)).items).not.toEqual(draft.items);
+    },
+  );
+
+  it('refuses one new meal when its option changed while the meal was made', async () => {
+    const draft = await newDraft();
+    const hold = holdNextTransaction();
+    const held = newMealShown(1, shownOf(draft, 1))(draft);
+    await hold.started;
+    await okJson(await swap(draft));
+    const after = await read(draft.plan.id);
+    hold.release();
+    await expectRefused(await held, 409, 'PLAN_CHANGED');
+    expect(await read(draft.plan.id)).toEqual(after);
+  });
+
+  it('takes an added food after an amount changed in the same option', async () => {
+    const draft = await newDraft();
+    await okJson(await newAmount(draft));
+    await okJson(await addShown(1, shownOf(draft, 1))(draft));
+    expect((await read(draft.plan.id)).items).toHaveLength(draft.items.length + 1);
+  });
+
+  it('adds several foods to one option in one request', async () => {
+    const draft = await newDraft();
+    const op = { op: 'add', day: 3, mealIndex: 0, mealSlot: 'breakfast', portionGrams: 50 };
+    await okJson(
+      await edit(draft, [
+        { ...op, foodId, shown: [] },
+        { ...op, foodId: otherFoodId, shown: [] },
+      ]),
+    );
+    expect(shownOf(await read(draft.plan.id), 3)).toHaveLength(2);
+  });
+
+  it.each([
+    ['an added food', addShown],
+    ['one new meal', newMealShown],
+  ] as const)('starts a new option once with %s from two pages', async (_name, change) => {
+    const draft = await newDraft();
+    await okJson(await change(3, [])(draft));
+    const after = await read(draft.plan.id);
+    await expectRefused(await change(3, [])(draft), 409, 'PLAN_CHANGED');
+    expect(await read(draft.plan.id)).toEqual(after);
+  });
+
+  it.each([
+    ['no body', {}, undefined],
+    ['an empty body', { 'content-type': 'application/json' }, '{}'],
+  ])('makes one new meal with %s, as the released app asks for it', async (_name, type, body) => {
+    const draft = await newDraft();
+    const res = await app.request(`/v1/meal-plans/${draft.plan.id}/days/1/meals/0/regenerate`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${tokenCoach}`, ...type },
+      ...(body === undefined ? {} : { body }),
+    });
+    await okJson(res);
+  });
+
+  it.each([
+    ['nothing, called JSON', { 'content-type': 'application/json' }, '', 400, 'MALFORMED_BODY'],
+    ['text', { 'content-type': 'text/plain' }, 'x', 415, 'UNSUPPORTED_MEDIA_TYPE'],
+  ])(
+    'tells a caller who sends %s for a new meal what is wrong',
+    async (_n, type, body, status, code) => {
+      const draft = await newDraft();
+      const res = await app.request(`/v1/meal-plans/${draft.plan.id}/days/1/meals/0/regenerate`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${tokenCoach}`, ...type },
+        body,
+      });
+      await expectRefused(res, status, code);
+      expect(await read(draft.plan.id)).toEqual(draft);
+    },
+  );
 
   it('removes one option of three when the same request arrives twice at the same time', async () => {
     const draft = await newDraft();

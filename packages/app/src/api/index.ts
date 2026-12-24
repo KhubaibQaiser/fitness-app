@@ -3,6 +3,7 @@ import {
   keepPreviousData,
   queryOptions,
   useInfiniteQuery,
+  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,
@@ -20,10 +21,14 @@ import {
   type OnboardClientInput,
   type OnboardClientResult,
   type PlanOp,
+  type PlanWithItems,
+  type PublishPlanBody,
   type Restriction,
   type RosterQuery,
+  type ShownFood,
   type SignedClientIntake,
 } from '@gymos/contracts';
+import { ageYearsFromDob } from '../lib/goal-preview';
 import { markNotices, unmarkNotices } from './notification-marks';
 import type { PulseSnapshot } from './pulse';
 import { qk } from './query-keys';
@@ -217,15 +222,15 @@ export const useDietaryPreview = (clientId: string, restrictions: Restriction[] 
     enabled: restrictions !== null,
   });
 
-export const foodsQueryOptions = (q?: string) =>
+export const foodsQueryOptions = (q?: string, clientId?: string) =>
   queryOptions({
-    queryKey: qk.foods(q),
-    queryFn: () => api.foods.list(q),
+    queryKey: qk.foods(q, clientId),
+    queryFn: () => api.foods.list(q, clientId),
     staleTime: 300_000,
     placeholderData: keepPreviousData,
   });
 
-export const useFoods = (q?: string) => useQuery(foodsQueryOptions(q));
+export const useFoods = (q?: string, clientId?: string) => useQuery(foodsQueryOptions(q, clientId));
 
 export const notificationsQueryOptions = () =>
   queryOptions({ queryKey: qk.notifications, queryFn: api.notifications.list });
@@ -274,19 +279,41 @@ export const useCreateClient = () => {
   });
 };
 
+export type OnboardClientVars = OnboardClientInput & {
+  idempotencyKey?: string;
+  signal?: AbortSignal;
+};
+
+export const refreshOnboarded = (queryClient: QueryClient, clientId: string, draftId?: string) => {
+  invalidateClient(queryClient, clientId);
+  if (draftId !== undefined) queryClient.removeQueries({ queryKey: qk.intakeDraft(draftId) });
+  void queryClient.invalidateQueries({ queryKey: qk.intakeDrafts });
+};
+
 /** Onboarding's mutation; apart from the hook so tests can run it without React. */
 export const onboardClientOptions = (queryClient: QueryClient) => ({
-  mutationFn: api.clients.onboard,
-  onSuccess: (data: OnboardClientResult, input: OnboardClientInput) => {
-    void queryClient.invalidateQueries({ queryKey: qk.clients() });
-    invalidateClient(queryClient, data.client.id);
-    // The server deleted the draft with the client; Today and the pulse are refreshed above.
-    if (input.draftId !== undefined) {
-      queryClient.removeQueries({ queryKey: qk.intakeDraft(input.draftId) });
-    }
-    void queryClient.invalidateQueries({ queryKey: qk.intakeDrafts });
-  },
+  mutationFn: ({ idempotencyKey, signal, ...input }: OnboardClientVars) =>
+    api.clients.onboard(input, idempotencyKey, signal),
+  onSuccess: (data: OnboardClientResult, input: OnboardClientInput) =>
+    refreshOnboarded(queryClient, data.client.id, input.draftId),
 });
+
+export type DraftClient = { id: string; name: string; signedAt: string | null };
+
+const NO_SUCH_CLIENT = ['NOT_FOUND', 'VALIDATION_FAILED'];
+
+export const findDraftClient = async (
+  draftId: string,
+  signal: AbortSignal,
+): Promise<DraftClient | null> => {
+  try {
+    const { client } = await api.clients.detail(draftId, signal);
+    return { id: client.id, name: client.name, signedAt: client.intake?.signedAt ?? null };
+  } catch (error) {
+    if (error instanceof ApiError && NO_SUCH_CLIENT.includes(error.code)) return null;
+    throw error;
+  }
+};
 
 export const useOnboardClient = () => useMutation(onboardClientOptions(useQueryClient()));
 
@@ -306,16 +333,39 @@ export const useCollectSignature = (clientId: string) =>
 
 /** The signed-in coach's intake drafts, newest save first (F7.9). */
 export const intakeDraftsQueryOptions = () =>
-  queryOptions({ queryKey: qk.intakeDrafts, queryFn: api.intakeDrafts.list });
+  queryOptions({
+    queryKey: qk.intakeDrafts,
+    queryFn: api.intakeDrafts.list,
+    networkMode: 'always',
+    refetchOnReconnect: true,
+  });
 
 export const useIntakeDrafts = () => useQuery(intakeDraftsQueryOptions());
 
+const INTAKE_DRAFT_TIMEOUT_MS = 30_000;
+export const intakeDraftTimeout = () => AbortSignal.timeout(INTAKE_DRAFT_TIMEOUT_MS);
+
 export const intakeDraftQueryOptions = (draftId: string) =>
-  queryOptions({ queryKey: qk.intakeDraft(draftId), queryFn: () => api.intakeDrafts.get(draftId) });
+  queryOptions({
+    queryKey: qk.intakeDraft(draftId),
+    queryFn: () => api.intakeDrafts.get(draftId, intakeDraftTimeout()),
+    networkMode: 'always',
+  });
 
 /** One draft with its fields, to resume it; idle while `draftId` is null. */
 export const useIntakeDraft = (draftId: string | null) =>
   useQuery({ ...intakeDraftQueryOptions(draftId ?? 'none'), enabled: draftId !== null });
+
+export const draftClientQueryOptions = (draftId: string) =>
+  queryOptions({
+    queryKey: qk.draftClient(draftId),
+    queryFn: () => findDraftClient(draftId, intakeDraftTimeout()),
+    networkMode: 'always',
+    staleTime: 0,
+  });
+
+export const useDraftClient = (draftId: string | null) =>
+  useQuery({ ...draftClientQueryOptions(draftId ?? 'none'), enabled: draftId !== null });
 
 /** Drafts show in their list, on Today and in the pulse counts. */
 const invalidateDraftViews = (queryClient: QueryClient) => {
@@ -325,13 +375,22 @@ const invalidateDraftViews = (queryClient: QueryClient) => {
 };
 
 /** Without `draftId` it creates the draft; with one it autosaves it (last write wins). */
-export type SaveIntakeDraftVars = IntakeDraftInput & { draftId?: string };
+export type SaveIntakeDraftVars = IntakeDraftInput & {
+  draftId?: string;
+  idempotencyKey?: string;
+  signal?: AbortSignal;
+};
 
 export const saveIntakeDraftOptions = (queryClient: QueryClient) => ({
-  mutationFn: ({ draftId, ...input }: SaveIntakeDraftVars) =>
+  mutationFn: ({
+    draftId,
+    idempotencyKey,
+    signal = intakeDraftTimeout(),
+    ...input
+  }: SaveIntakeDraftVars) =>
     draftId === undefined
-      ? api.intakeDrafts.create(input)
-      : api.intakeDrafts.update(draftId, input),
+      ? api.intakeDrafts.create(input, idempotencyKey, signal)
+      : api.intakeDrafts.update(draftId, input, signal),
   onSuccess: (draft: IntakeDraft) => {
     queryClient.setQueryData(qk.intakeDraft(draft.id), draft);
     invalidateDraftViews(queryClient);
@@ -340,13 +399,24 @@ export const saveIntakeDraftOptions = (queryClient: QueryClient) => ({
 
 export const useSaveIntakeDraft = () => useMutation(saveIntakeDraftOptions(useQueryClient()));
 
+export type DiscardIntakeDraftVars = { draftId: string; signal?: AbortSignal };
+
 export const discardIntakeDraftOptions = (queryClient: QueryClient) => ({
-  mutationFn: (draftId: string) => api.intakeDrafts.discard(draftId),
-  onSuccess: (_: unknown, draftId: string) => {
+  mutationFn: ({ draftId, signal = intakeDraftTimeout() }: DiscardIntakeDraftVars) =>
+    api.intakeDrafts.discard(draftId, signal),
+  onSuccess: (_: unknown, { draftId }: DiscardIntakeDraftVars) => {
     queryClient.removeQueries({ queryKey: qk.intakeDraft(draftId) });
     invalidateDraftViews(queryClient);
   },
 });
+
+export const forgetIntakeDraft = (queryClient: QueryClient, draftId: string) => {
+  queryClient.removeQueries({ queryKey: qk.intakeDraft(draftId) });
+  queryClient.setQueryData(intakeDraftsQueryOptions().queryKey, (list) =>
+    list === undefined ? undefined : { items: list.items.filter((d) => d.id !== draftId) },
+  );
+  invalidateDraftViews(queryClient);
+};
 
 export const useDiscardIntakeDraft = () => useMutation(discardIntakeDraftOptions(useQueryClient()));
 
@@ -364,12 +434,48 @@ export const useRecordVitals = (clientId: string) => {
   });
 };
 
+export const useRecordVitalsHeld = (clientId: string) => {
+  const queryClient = useQueryClient();
+  const { mutateAsync } = useMutation({
+    mutationFn: (input: Record<string, number | string>) => api.vitals.record(clientId, input),
+    networkMode: 'always',
+  });
+  return {
+    record: mutateAsync,
+    onFile: async () => (await api.vitals.list(clientId)).items,
+    refresh: () => invalidateClient(queryClient, clientId),
+  };
+};
+
 export const usePutDietary = (clientId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (restrictions: Restriction[]) => api.dietary.put(clientId, restrictions),
     onSuccess: () => invalidateClient(queryClient, clientId),
   });
+};
+
+export const usePutDietaryHeld = (clientId: string) => {
+  const queryClient = useQueryClient();
+  const { mutateAsync } = useMutation({
+    mutationFn: ({ restrictions, version }: { restrictions: Restriction[]; version: number }) =>
+      api.dietary.put(clientId, restrictions, version),
+    networkMode: 'always',
+  });
+  return {
+    filed: async () => {
+      const { profile } = await api.dietary.get(clientId);
+      queryClient.setQueryData(clientDetailQueryOptions(clientId).queryKey, (now) =>
+        now === undefined ? now : { ...now, dietaryProfile: profile },
+      );
+      return profile ?? { version: 0, restrictions: [] };
+    },
+    preview: (restrictions: Restriction[]) => api.dietary.preview(clientId, restrictions),
+    save: mutateAsync,
+    heldPlan: async () =>
+      (await api.clients.detail(clientId)).plans.find((p) => p.status === 'NEEDS_REVIEW') ?? null,
+    refresh: () => invalidateClient(queryClient, clientId),
+  };
 };
 
 export const useSaveActiveGoal = (clientId: string) => {
@@ -379,6 +485,65 @@ export const useSaveActiveGoal = (clientId: string) => {
       api.goals.saveActive(clientId, input),
     onSuccess: () => invalidateClient(queryClient, clientId),
   });
+};
+
+export const useSaveActiveGoalHeld = (clientId: string) => {
+  const queryClient = useQueryClient();
+  const { mutateAsync } = useMutation({
+    mutationFn: (input: Parameters<typeof api.goals.saveActive>[1]) =>
+      api.goals.saveActive(clientId, input),
+    networkMode: 'always',
+  });
+  return {
+    filed: async () => {
+      const detail = await api.clients.detail(clientId);
+      queryClient.setQueryData(qk.clientDetail(clientId), detail);
+      return detail;
+    },
+    save: mutateAsync,
+    refresh: () => invalidateClient(queryClient, clientId),
+  };
+};
+
+export type BirthDateChange = { picked: string; from: string | null };
+
+export const saveBirthDate = async (clientId: string, { picked, from }: BirthDateChange) => {
+  const { client } = await api.clients.detail(clientId);
+  const now = ageYearsFromDob(client.dob) === null ? null : client.dob;
+  if (now !== null && now !== from) return { dob: now, isPicked: now === picked };
+  await api.clients.update(clientId, { dob: picked });
+  return { dob: picked, isPicked: true };
+};
+
+export const showBirthDate = (queryClient: QueryClient, clientId: string, dob: string) => {
+  queryClient.setQueryData(clientDetailQueryOptions(clientId).queryKey, (now) =>
+    now === undefined ? now : { ...now, client: { ...now.client, dob } },
+  );
+  invalidateClient(queryClient, clientId);
+};
+
+export const useSaveBirthDateHeld = (clientId: string) => {
+  const queryClient = useQueryClient();
+  const { mutateAsync } = useMutation({
+    mutationFn: (change: BirthDateChange) => saveBirthDate(clientId, change),
+    networkMode: 'always',
+  });
+  const refresh = () => invalidateClient(queryClient, clientId);
+  return {
+    save: mutateAsync,
+    show: (dob: string) => showBirthDate(queryClient, clientId, dob),
+    refresh,
+    reread: async () => {
+      try {
+        return (await api.clients.detail(clientId)).client.dob;
+      } catch (error) {
+        console.error('[client.birthDate] check failed', { clientId, error });
+        return null;
+      } finally {
+        refresh();
+      }
+    },
+  };
 };
 
 export const useCompleteCheckIn = (clientId: string) => {
@@ -444,23 +609,47 @@ export const useGeneratePlan = (clientId: string) => {
   });
 };
 
-export const usePatchPlan = (planId: string, clientId: string) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (ops: PlanOp[]) => api.plans.patch(planId, ops),
-    onSuccess: (data) => {
-      queryClient.setQueryData(qk.plan(planId), data);
-      void queryClient.invalidateQueries({ queryKey: qk.planDrift(planId) });
-      void queryClient.invalidateQueries({ queryKey: qk.planDiff(planId) });
-      invalidateClient(queryClient, clientId);
-    },
-  });
+const REFUSED_FOOD = new Set(['ALLERGEN_CONFLICT', 'FOOD_RULE_CONFLICT', 'FOOD_RULES_CHANGED']);
+
+const rereadRefusedFood = (queryClient: QueryClient, clientId: string) => (cause: Error) => {
+  if (!(cause instanceof ApiError) || !REFUSED_FOOD.has(cause.code)) return;
+  void queryClient.invalidateQueries({ queryKey: qk.allPlans });
+  invalidateClient(queryClient, clientId);
 };
 
-export const usePublishPlan = (planId: string, clientId: string) => {
+export const editPlanOptions = (queryClient: QueryClient, clientId: string) => ({
+  networkMode: 'always' as const,
+  scope: { id: `plan-edits:${clientId}` },
+  mutationFn: ({ planId, ops }: { planId: string; ops: PlanOp[] }) => api.plans.patch(planId, ops),
+  onSuccess: async (data: PlanWithItems) => {
+    const planId = data.plan.id;
+    await queryClient.cancelQueries({ queryKey: qk.plan(planId), exact: true });
+    queryClient.setQueryData(qk.plan(planId), data);
+    void queryClient.invalidateQueries({ queryKey: qk.planDrift(planId) });
+    void queryClient.invalidateQueries({ queryKey: qk.planDiff(planId) });
+    invalidateClient(queryClient, clientId);
+  },
+  onError: rereadRefusedFood(queryClient, clientId),
+});
+
+export const useEditPlan = (clientId: string) =>
+  useMutation(editPlanOptions(useQueryClient(), clientId));
+
+export const usePatchPlan = (planId: string, clientId: string) =>
+  useMutation({
+    ...editPlanOptions(useQueryClient(), clientId),
+    mutationFn: (ops: PlanOp[]) => api.plans.patch(planId, ops),
+  });
+
+export const usePlanSaving = (clientId: string) =>
+  useIsMutating({ predicate: (m) => m.options.scope?.id === `plan-edits:${clientId}` }) > 0;
+
+export const usePublishPlan = (clientId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: { reviewed: true; acknowledgeDrift?: boolean }) =>
+    networkMode: 'always',
+    scope: { id: `plan-edits:${clientId}` },
+    mutationFn: ({ planId, ...body }: PublishPlanBody & { planId: string }) =>
       api.plans.publish(planId, body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: qk.allPlans });
@@ -469,31 +658,47 @@ export const usePublishPlan = (planId: string, clientId: string) => {
   });
 };
 
-export const useRegenerateMeal = (planId: string, clientId: string) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ day, mealIndex }: { day: number; mealIndex: number }) =>
-      api.plans.regenerateMeal(planId, day, mealIndex),
-    onSuccess: (data) => {
-      queryClient.setQueryData(qk.plan(planId), data);
-      void queryClient.invalidateQueries({ queryKey: qk.planDrift(planId) });
-      void queryClient.invalidateQueries({ queryKey: qk.planDiff(planId) });
-      invalidateClient(queryClient, clientId);
-    },
-  });
-};
+export const regenerateMealOptions = (queryClient: QueryClient, clientId: string) => ({
+  networkMode: 'always' as const,
+  scope: { id: `plan-edits:${clientId}` },
+  mutationFn: ({
+    planId,
+    day,
+    mealIndex,
+    shown,
+  }: {
+    planId: string;
+    day: number;
+    mealIndex: number;
+    shown?: ShownFood[];
+  }) => api.plans.regenerateMeal(planId, day, mealIndex, shown),
+  onSuccess: async (data: PlanWithItems) => {
+    const at = data.plan.id;
+    await queryClient.cancelQueries({ queryKey: qk.plan(at), exact: true });
+    queryClient.setQueryData(qk.plan(at), data);
+    void queryClient.invalidateQueries({ queryKey: qk.planDrift(at) });
+    void queryClient.invalidateQueries({ queryKey: qk.planDiff(at) });
+    invalidateClient(queryClient, clientId);
+  },
+  onError: rereadRefusedFood(queryClient, clientId),
+});
+
+export const useRegenerateMeal = (clientId: string) =>
+  useMutation(regenerateMealOptions(useQueryClient(), clientId));
 
 /** Discards a draft (F7.5); it leaves the version list, Today and the roster. */
-export const useDiscardPlan = (planId: string, clientId: string) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => api.plans.discard(planId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: qk.plan(planId) });
-      invalidateClient(queryClient, clientId);
-    },
-  });
-};
+export const discardPlanOptions = (queryClient: QueryClient, clientId: string) => ({
+  networkMode: 'always' as const,
+  scope: { id: `plan-edits:${clientId}` },
+  mutationFn: (planId: string) => api.plans.discard(planId),
+  onSuccess: (_answer: unknown, planId: string) => {
+    void queryClient.invalidateQueries({ queryKey: qk.plan(planId) });
+    invalidateClient(queryClient, clientId);
+  },
+});
+
+export const useDiscardPlan = (clientId: string) =>
+  useMutation(discardPlanOptions(useQueryClient(), clientId));
 
 export const useDownloadDietPlanPdf = (planId: string) =>
   useMutation({

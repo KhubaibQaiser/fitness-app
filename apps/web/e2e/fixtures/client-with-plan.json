@@ -1167,6 +1167,7 @@
       "solvedWith": ["allergen:peanut", "religious:halal"],
       "checkedAgainst": ["peanut"],
       "conflicts": []
-    }
+    },
+    "ruleConflicts": []
   }
 }

@@ -37,7 +37,7 @@ export const PlanDeckNameField = ({
         }}
       />
       <p id={`${id}-h`} className="fh">
-        Optional. Three meals and a snack to start; add or remove snacks in the draft.
+        Optional. Three meals and a snack to start.
       </p>
     </View>
   );

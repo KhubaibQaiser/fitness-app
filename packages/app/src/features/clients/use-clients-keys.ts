@@ -45,6 +45,7 @@ export const useClientsKeys = (keys: Keys) => {
     if (!enabled) return undefined;
     const onKey = (e: KeyboardEvent) => {
       const k = live.current;
+      if (e.target instanceof Element && e.target.closest('[aria-modal="true"]') !== null) return;
       if (k.inColumnOnly && !clientsInColumn(e.target)) return;
       const input = k.search.current as unknown as HTMLInputElement | null;
       const on = placeOf(e.target, input);

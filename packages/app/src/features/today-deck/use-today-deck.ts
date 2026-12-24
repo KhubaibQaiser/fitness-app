@@ -67,8 +67,7 @@ export const useTodayDeck = () => {
   const top = queue[0] ?? null;
   const mode = view?.mode ?? null;
   const counts = view?.counts ?? NO_COUNTS;
-  // The plan editor is a panel route: ready when the action draws, so the move's transition starts at the press (O400).
-  useRoutePrefetch(top?.kind === 'draft' || top?.kind === 'blocked' ? top.href : null);
+  useRoutePrefetch(top?.href ?? null);
 
   return {
     layout,

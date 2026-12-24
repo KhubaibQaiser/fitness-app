@@ -16,12 +16,15 @@ export const GD_ICON_USES = {
   default: { size: 20, stroke: 1.75 },
   /** The `plus` in the header button ("New client"). */
   headerPlus: { size: 18, stroke: 2 },
+  toast: { size: 18, stroke: 2.4 },
+  searchAction: { size: 18, stroke: 1.75 },
   /** The client page's `plus` in "Add note" (shared 9.27). */
   addNote: { size: 16, stroke: 1.75 },
   /** Kind icon in the card strip, the turn glyph. */
   kind: { size: 16, stroke: 2.2 },
   /** The client page's `dots` in its round header button: the doc sets stroke 3 on the path (9.27). */
   dots: { size: 16, stroke: 3 },
+  stepCheck: { size: 14, stroke: 2.6 },
   /** Well headings. */
   wellHeading: { size: 14, stroke: 2.2 },
   /** List row status icons (`flag`, `clock`, `se`), the order button's `sort`. */
@@ -30,6 +33,10 @@ export const GD_ICON_USES = {
   clearSearch: { size: 14, stroke: 2.4 },
   /** The Plan option row's and sheet total's `check` and `alert` marks (plan design 5.5, 5.8). */
   mark: { size: 12, stroke: 2.4 },
+  /** The check row's check (9.53). */
+  checkRow: { size: 14, stroke: 3 },
+  /** The check in Plan's publish stamp (plan design 7.7). */
+  publishStamp: { size: 34, stroke: 2.4 },
   /** Token badge, weigh-in direction glyph. */
   badge: { size: 12, stroke: 2.75 },
 } as const;

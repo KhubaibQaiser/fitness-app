@@ -1,4 +1,5 @@
 import { cssBezier, GD_BEZIER, GD_MS, gdFontFace } from '@gymos/ui';
+import { planDeckEditCss } from './plan-deck-edit-css';
 
 export const PLAN_DECK_STYLE_HREF = 'gd-plan-deck';
 
@@ -21,7 +22,7 @@ export const planDeckWebCss = (): string => {
     // Doubled, so the root's place beats the atomic classes of the View it is drawn on.
     `${T}${T}{--out:${out};--f-ui:${gdFontFace('ui', 400).fontFamily};--f-display:${gdFontFace('display', 650).fontFamily};` +
     `--wellbox:inset 0 2px 4px -1px var(--gd-well-sh),inset 0 -1px 0 var(--gd-well-lo),0 1px 0 var(--gd-well-lip);--in:12px;` +
-    `position:absolute;inset:0;overflow:hidden;color:var(--gd-ink);font:400 16px/24px var(--f-ui);}` +
+    `position:absolute;inset:0;overflow:clip;color:var(--gd-ink);font:400 16px/24px var(--f-ui);}` +
     `${T} *{box-sizing:border-box;}${T} p,${T} h1,${T} ul,${T} dl,${T} dd{margin:0;}${T} ul{padding:0;list-style:none;}` +
     `${T} :where(button.rnd,button.op,button.lnk,button.act){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
     `${T} .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}` +
@@ -128,7 +129,7 @@ export const planDeckWebCss = (): string => {
     `${T} .vs{margin:0;padding:0;list-style:none;}${T} .vs li+li{border-top:1px solid var(--gd-rule);}` +
     `${T} .vr{display:flex;flex-direction:column;justify-content:center;padding:10px 0;min-height:60px;font:400 14px/20px var(--f-ui);}` +
     `${T} .vr b{display:flex;flex-direction:row;align-items:center;gap:8px;font-weight:500;}${T} .vr span{color:var(--gd-ink2);}` +
-    `${T} .gd-well .hrow{display:flex;flex-direction:row;align-items:center;gap:12px;margin-bottom:4px;}${T} .gd-well .hrow .wh{margin:0;}${T} .gd-well .hrow .lnk{margin-inline-start:auto;}` +
+    `${T} .gd-well .hrow{display:flex;flex-direction:row;align-items:center;gap:12px;margin-bottom:8px;}${T} .gd-well .hrow .wh{margin:0;}` +
     // The in-flow notes (6, shared 9.27's `.mt`) and their fields (5.10's bordered field, O346 item 7).
     `${T} .mt{display:flex;flex-direction:column;align-items:center;text-align:center;padding:32px 16px 24px;}` +
     `${T} .mt h1{font:650 22px/28px var(--f-display);letter-spacing:-.02em;max-width:100%;overflow-wrap:anywhere;text-wrap:balance;color:var(--gd-ink);}` +
@@ -140,7 +141,7 @@ export const planDeckWebCss = (): string => {
     `${T} .fld,${T} .ta{display:block;width:100%;border:0;border-radius:16px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);font:400 16px/24px var(--f-ui);color:var(--gd-ink);outline:0;}` +
     `${T} .fld{height:52px;padding:0 16px;}${T} .ta{min-height:88px;padding:12px 16px;resize:none;}` +
     `${T} .fld:focus-visible,${T} .ta:focus-visible{box-shadow:inset 0 0 0 2px var(--gd-focus);}` +
-    `${T} .fld::placeholder,${T} .ta::placeholder{color:var(--gd-ink2);}` +
+    `${T} .fld::placeholder,${T} .ta::placeholder{color:var(--gd-placeholder);}` +
     `${T} .fh{margin-top:6px;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
     `${T} .fe{min-height:16px;margin-top:6px;font:500 13px/16px var(--f-ui);color:var(--gd-flag);}` +
     // The file's `.mt p` rule also reaches the help line under the plan name (15/22, 4 above) and the error line's place.
@@ -164,24 +165,21 @@ export const planDeckWebCss = (): string => {
     `@keyframes gdpl-rise{from{opacity:0;transform:translateY(14px);}}` +
     `${T} .rise>*{animation:gdpl-rise ${GD_MS.card}ms var(--out) both;animation-delay:calc(var(--n,0)*45ms);}` +
     // The option sheet (5.8), inside the shared sheet.
-    `.gd-pls{display:flex;flex-direction:column;flex:1 1 auto;}` +
+    `.gd-pls{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;}` +
     `.gd-pls *{box-sizing:border-box;}.gd-pls ul{margin:0;padding:0;list-style:none;}.gd-pls p{margin:0;}` +
-    `.gd-pls .sh-b{margin-top:16px;}` +
-    `.gd-pls .mi{all:unset;box-sizing:border-box;cursor:pointer;width:100%;min-height:48px;display:flex;flex-direction:row;align-items:center;gap:12px;padding:6px 16px;border-radius:24px;font:500 16px/20px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-ink);-webkit-tap-highlight-color:transparent;}` +
-    `.gd-pls .mi small{display:block;font:400 12px/16px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-ink2);}` +
-    `.gd-pls .mi[aria-busy=true]{opacity:.6;cursor:default;}` +
-    `.gd-pls .mi:hover{background:var(--gd-field);}.gd-pls .mi:focus-visible{outline:2px solid var(--gd-focus);outline-offset:-2px;}` +
+    `.gd-pls .sh-b{margin-top:16px;margin-inline:-4px;padding-inline:4px;flex:1 1 auto;min-height:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;}.gd-pls .row2{flex:none;}` +
     `.gd-pls .it li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--gd-rule);}` +
     `.gd-pls .it li:first-child{border-top:0;}` +
     `.gd-pls .it b{font:500 15px/20px ${gdFontFace('ui', 400).fontFamily};min-width:0;text-wrap:pretty;}` +
     `.gd-pls .it em{font:500 14px/20px ${gdFontFace('ui', 400).fontFamily};font-variant-numeric:tabular-nums;text-align:end;}` +
     `.gd-pls .it .am{grid-column:1/-1;font:400 14px/20px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-ink2);}` +
+    `.gd-pls .it .cap{grid-column:1/-1;font:500 12px/16px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-over);}` +
     `.gd-pls .it .al{grid-column:1/-1;font:500 12px/16px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-flag);}` +
     `.gd-pls .tot{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--gd-rule);}` +
     `.gd-pls .tot b{font:650 24px/28px ${gdFontFace('display', 650).fontFamily};letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;}` +
     `.gd-pls .tot>span{display:flex;flex-direction:row;align-items:center;gap:4px;font:400 13px/20px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-ink2);}` +
     `.gd-pls .tot>span.ov{color:var(--gd-over);font-weight:500;}` +
-    `.gd-pls .row2{display:flex;flex-direction:row;gap:8px;margin-top:24px;}.gd-pls .row2>*{flex:1;}` +
+    `.gd-pls .row2{display:flex;flex-direction:row;gap:8px;margin-top:24px;}.gd-pls .row2>*{flex:1 1 0;min-width:0;}` +
     // Reduced motion (7.10): no rise; transitions keep only opacity and colour, over 120 ms; nothing breathes.
     `${T}.rm .rise>*,${T}.rm .skel i,${T}.rm .stage-l .dot,${T}.rm .roll>span{animation:none;}` +
     `${T}.rm .tabs{scroll-behavior:auto;}` +
@@ -213,6 +211,7 @@ export const planDeckWebCss = (): string => {
     `${T} .pg>.r-side{grid-column:2;grid-row:1/span 3;margin-top:16px;}` +
     `${T} .pg>.full{grid-column:1/-1;}` +
     `}` +
-    `@media (min-width:1280px){${T} .pg{grid-template-columns:minmax(0,1fr) 360px;}}`
+    `@media (min-width:1280px){${T} .pg{grid-template-columns:minmax(0,1fr) 360px;}}` +
+    planDeckEditCss()
   );
 };

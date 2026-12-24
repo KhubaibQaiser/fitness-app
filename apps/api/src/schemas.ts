@@ -391,6 +391,14 @@ export const replaceMealsBody = z.object({
 /** A meal holds one to three options; option n is stored in the item's `day` (Plan design 5.4). */
 const optionNumber = z.number().int().min(1).max(3);
 
+const shownFood = z.object({ id: z.uuid(), foodId: z.uuid() });
+const shownOption = z.array(shownFood).max(50).optional().openapi({
+  description:
+    "The option's foods on screen, in any order; empty for an option that does not exist yet. When they are not the option's foods any more, nothing is saved: 409 PLAN_CHANGED. Without it the option is not compared.",
+});
+
+export const regenerateMealBody = z.object({ shown: shownOption });
+
 export const planOpSchema = z.discriminatedUnion('op', [
   z.object({
     op: z.literal('set-portion'),
@@ -409,6 +417,7 @@ export const planOpSchema = z.discriminatedUnion('op', [
     mealSlot: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
     foodId: z.uuid(),
     portionGrams: z.number().min(1).max(MAX_PORTION_GRAMS),
+    shown: shownOption,
   }),
   z.object({
     op: z.literal('override-macros'),
@@ -445,6 +454,7 @@ export const planOpSchema = z.discriminatedUnion('op', [
       op: z.literal('remove-option'),
       mealIndex: z.number().int().min(0).max(4),
       option: optionNumber,
+      shown: shownOption,
     })
     .openapi({
       description:
@@ -457,6 +467,14 @@ export const patchPlanBody = z.object({ ops: z.array(planOpSchema).min(1).max(50
 export const publishBody = z.object({
   reviewed: z.literal(true),
   acknowledgeDrift: z.boolean().optional(),
+  shown: z
+    .array(shownFood.extend({ portionGrams: z.number() }))
+    .max(1050)
+    .optional()
+    .openapi({
+      description:
+        'Every food of the plan the coach reviewed, in any order, with the amounts this API returned. When the plan holds anything else, it is not published: 409 PLAN_CHANGED. Without it the plan is not compared.',
+    }),
 });
 
 export const putMealInstructionsBody = z.object({

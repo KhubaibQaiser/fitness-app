@@ -365,6 +365,7 @@ export type MenuItem = {
   /** In-app screen, or the WhatsApp address (opens outside GymOS). The PDF row runs a download, "Add note" opens its sheet. */
   href?: string;
   disabled?: true;
+  busy?: true;
 };
 
 /**
@@ -391,7 +392,7 @@ export const clientPageMenu = (
   const signed = isSigned(d.client.intake);
   const items: MenuItem[] = [
     { id: 'checkin', label: 'Log check-in', icon: 'check', href: `${base}/check-in` },
-    { id: 'vitals', label: 'Log weigh-in and vitals', icon: 'scale', href: `${base}/vitals/new` },
+    { id: 'vitals', label: 'Weigh-in and vitals', icon: 'scale', href: `${base}/vitals/new` },
     {
       id: 'goal',
       label: d.goal === null ? 'Set goal' : 'Edit goal',
@@ -420,8 +421,7 @@ export const clientPageMenu = (
           disabled: true,
         }
       : pdf.pending
-        ? // The shipped menu's words while the PDF is prepared (not drawn, open point 7).
-          { id: 'pdf', label: 'Preparing Client Intake PDF…', icon: 'dl', disabled: true }
+        ? { id: 'pdf', label: 'Preparing intake PDF…', icon: 'dl', disabled: true, busy: true }
         : pdf.failed
           ? {
               id: 'pdf',

@@ -29,6 +29,7 @@ export const GD_ICON_SHAPES = {
   alert: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.300v.2"/>',
   /** Auth's `warn`: `alert` with the dot starting at 16.2 (the field error icon, 9.11). */
   warn: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16.200v.100"/>',
+  caution: '<path d="M12 4.500l8.500 15h-17zM12 10v4.500M12 17v.2"/>',
   off: '<path d="M3 9.500a13 13 0 014.500-2.800M11 5.600a13 13 0 0110 3.900M6.500 13a8 8 0 013.600-2M14.500 11.400a8 8 0 013 1.600M12 17.500v.100M4.500 4.500l15 15"/>',
   /** The doc's `left`, renamed as `rightArrow` is. */
   leftArrow: '<path d="M19.500 12h-15M10.500 6l-6 6 6 6"/>',
@@ -70,6 +71,8 @@ export const GD_ICON_SHAPES = {
   ul: '<path d="M9.500 7h10M9.500 12h10M9.500 17h10M5 7h.010M5 12h.010M5 17h.010"/>',
   /** The Plan screen's Versions well heading (plan design 5.6, `plan-v5.html`'s `i-trend`). */
   trend: '<path d="M4 19.500h16.500M5 15l4.500-5 3.500 3 6-7.500M15 5.500h4v4"/>',
+  minus: '<path d="M5.500 12h13"/>',
+  swap: '<path d="M4.500 8.500h14M15 5l3.500 3.500L15 12M19.500 15.500h-14M9 12l-3.500 3.500L9 19"/>',
   ol: '<path d="M10.500 7h9M10.500 12h9M10.500 17h9M4.500 5.500l1.250-.750V9M4.250 14.750c0-1.400 2.500-1.300 2.500.100 0 1-2.500 1.650-2.500 3.150h2.500"/>',
 } as const;
 

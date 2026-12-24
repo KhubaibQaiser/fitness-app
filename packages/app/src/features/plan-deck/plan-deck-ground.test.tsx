@@ -22,6 +22,16 @@ vi.mock('../../glass-deck/use-gd-sidebar-compact', () => ({ useGdContentStart: (
 const { PlanDeckGround } = await import('./plan-deck-ground');
 
 describe("the pane starts where the shell's content starts (v4 finding, v5 17.14)", () => {
+  it('says when a sheet covers the page', () => {
+    const html = (covered: boolean) =>
+      renderToStaticMarkup(
+        <PlanDeckGround light="clear" covered={covered}>
+          x
+        </PlanDeckGround>,
+      );
+    expect(html(true)).toContain('class="gd-pl cov"');
+    expect(html(false)).toContain('class="gd-pl"');
+  });
   it('248 beside the full sidebar, 96 beside the compact one', () => {
     const html = () => renderToStaticMarkup(<PlanDeckGround light="clear">x</PlanDeckGround>);
     expect(html()).toContain('--pl-start:248px');

@@ -80,3 +80,21 @@ describe('what the sheet draws from (9.6)', () => {
     expect((await at(true)).waits).toBe('translateX(-40px)');
   });
 });
+
+describe('the scrim (9.6)', () => {
+  const scrim = async (open: boolean, dimmed: boolean) => {
+    const { useGdSheet } = await import('./use-gd-sheet');
+    const s = render(() => useGdSheet({ open, dimmed }));
+    commit();
+    return s.scrimShown;
+  };
+  it('fades in with the sheet on a page that was clear', async () => {
+    expect(await scrim(true, false)).toBe(false);
+    vi.advanceTimersByTime(16);
+    expect(await scrim(true, false)).toBe(true);
+  });
+  it('is there from the first frame on a page that was already dimmed, and leaves with the sheet', async () => {
+    expect(await scrim(true, true)).toBe(true);
+    expect(await scrim(false, true)).toBe(false);
+  });
+});
