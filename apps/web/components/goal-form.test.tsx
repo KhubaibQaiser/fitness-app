@@ -227,6 +227,21 @@ describe('the goal form (S09)', () => {
     expect(api.save).not.toHaveBeenCalled();
   });
 
+  it('closes with a low target on file when nothing changed, and refuses it with a change', async () => {
+    api.goal = { ...GOAL, targetWeightKg: 40 };
+    await draw();
+    await press('Aggressive');
+    await press('Save goal');
+    await pass(300);
+    expect(document.querySelector('p[role=alert]')?.textContent).toContain('dangerously low');
+    expect(nav.back).not.toHaveBeenCalled();
+    await press('Standard');
+    await press('Save goal');
+    await pass(300);
+    expect(api.save).not.toHaveBeenCalled();
+    expect(nav.back).toHaveBeenCalledOnce();
+  });
+
   it("says the server's reason when it refuses the target weight", async () => {
     const reason = 'The target weight is dangerously low for this height';
     api.save.mockRejectedValue(new ApiError(422, 'TARGET_WEIGHT_TOO_LOW', reason));

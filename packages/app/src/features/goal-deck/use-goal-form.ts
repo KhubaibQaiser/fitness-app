@@ -202,7 +202,12 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
 
   const submit = async () => {
     if (phase !== 'idle') return;
-    const problems = goalProblems(values, start, units, floors);
+    const outdated =
+      goal?.targetKcal != null &&
+      figures.preview !== null &&
+      figures.preview.targetKcal !== goal.targetKcal;
+    const nothingToSave = !changed && !form.unsure && !outdated;
+    const problems = goalProblems(values, start, units, nothingToSave ? null : floors);
     setErrors(problems.errors);
     setAlert(problems.alert);
     if (problems.first !== null) {
@@ -220,11 +225,7 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
       setAlert(`${words.title}. ${words.sentence}`);
       return;
     }
-    const outdated =
-      goal?.targetKcal != null &&
-      figures.preview !== null &&
-      figures.preview.targetKcal !== goal.targetKcal;
-    if (!changed && !form.unsure && !outdated) {
+    if (nothingToSave) {
       form.leave(() => undefined);
       return;
     }
