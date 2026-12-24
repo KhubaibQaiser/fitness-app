@@ -226,12 +226,19 @@ export const usePlanDeckEdit = ({
     run();
   };
 
+  const forgetFit = () => setFitted((f) => (f !== null && f.error !== null ? null : f));
+
+  const begin = () => {
+    edited();
+    setNotice('');
+    forgetFit();
+  };
+
   const saveAmount = async (row: PlanDeckSheetRow, to: Target) => {
     if (stepping.current.has(row.id)) return;
-    edited();
+    begin();
     stepping.current.add(row.id);
     const from = visit.current;
-    setNotice('');
     setSaves((s) => ({ ...s, [row.id]: { kind: 'amount', ...BUSY } }));
     let saved: number | undefined;
     const tell = (amount: number) =>
@@ -289,8 +296,7 @@ export const usePlanDeckEdit = ({
     if (reshaping.current) return;
     reshaping.current = true;
     const from = visit.current;
-    edited();
-    setNotice('');
+    begin();
     setSaves((s) => ({ ...s, [row.id]: { kind, ...BUSY } }));
     try {
       await patch.mutateAsync({ planId: to.planId, ops: [op] });
@@ -332,7 +338,7 @@ export const usePlanDeckEdit = ({
     const name = capital(food.name);
     const start = startAmount(food.unit);
     const amount = amountText(name, start, food.unit);
-    edited();
+    begin();
     const row = {
       to,
       foodId: food.id,
@@ -345,7 +351,6 @@ export const usePlanDeckEdit = ({
       retry: null,
     };
     const show = (next: Adding) => setAdds((a) => ({ ...a, [to.key]: next }));
-    setNotice('');
     show(row);
     try {
       await patch.mutateAsync({
@@ -400,8 +405,7 @@ export const usePlanDeckEdit = ({
     reshaping.current = true;
     const from = visit.current;
     refocus.current = 'new';
-    edited();
-    setNotice('');
+    begin();
     const wasLost = renewing?.optionKey === to.key && renewing.lost;
     setRenew({ planId: to.planId, optionKey: to.key, error: null, lost: false });
     try {
@@ -466,6 +470,7 @@ export const usePlanDeckEdit = ({
         no: 'Nothing was changed.',
         unsure: 'the meal may have changed. Check it before you try again.',
         wasLost,
+        foods: items,
       });
       if (failure.kind === 'moved') return;
       setFitted({ planId: to.planId, optionKey: to.key, error: failure.line, lost: failure.lost });
@@ -605,7 +610,7 @@ export const usePlanDeckEdit = ({
     closed: () => {
       setPick(null);
       setNotice('');
-      setFitted((f) => (f !== null && f.error !== null ? null : f));
+      forgetFit();
       setRenew((r) => (r?.optionKey === optionKey && r.error !== null ? null : r));
       if (optionKey !== null)
         setAdds((a) => {
