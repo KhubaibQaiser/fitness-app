@@ -15,7 +15,7 @@ vi.mock('./use-intake-signature', () => ({
 }));
 
 const model: Pick<IntakeModel, 'values' | 'errors' | 'target'> = {
-  values: { ...blankIntake('cm'), name: 'Adnan Demo' },
+  values: { ...blankIntake(), name: 'Adnan Demo' },
   errors: {},
   target: () => () => undefined,
 };
