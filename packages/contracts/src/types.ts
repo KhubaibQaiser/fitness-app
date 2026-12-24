@@ -70,6 +70,8 @@ export type AuthTokens = {
   me: Me;
 };
 
+export type ChangePasswordInput = { currentPassword: string; newPassword: string };
+
 export type SignupCoachStartInput = {
   name: string;
   email: string;

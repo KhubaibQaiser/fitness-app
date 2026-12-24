@@ -166,13 +166,33 @@ describe('latest weight with a replaced reading', () => {
     const clientId = await addDueClient('List Replaced Weight', seeded.outletId, '2026-12-10');
     await addReplacedLatestWeight(clientId);
 
-    const principal = await resolvePrincipal(db, seeded.coachUserId);
-    const rows = await listClients(db, {
-      q: 'List Replaced Weight',
-      scope: principal.actor.scope,
-      orgId: principal.orgId,
-    });
+    const scope = resolveClientScope(await resolvePrincipal(db, seeded.coachUserId), 'all');
+    if (!scope.ok) throw new Error('scope refused');
+    const rows = await listClients(db, { q: 'List Replaced Weight', scope: scope.value });
     expect(rows.map((row) => row.latestWeightKg)).toEqual([79]);
+  });
+});
+
+describe('listClients for a role that may not read every field', () => {
+  it.each([
+    ['vitals.read', { latestWeightKg: null, goalPreset: 'LOSE' }],
+    ['goal.read', { latestWeightKg: 79, goalPreset: null }],
+    [undefined, { latestWeightKg: 79, goalPreset: 'LOSE' }],
+  ])('without %s', async (denied, expected) => {
+    const name = `Fields Without ${denied}`;
+    const clientId = await addDueClient(name, seeded.outletId, '2026-12-10');
+    await addReplacedLatestWeight(clientId);
+    const scope = resolveClientScope(await resolvePrincipal(db, seeded.coachUserId), 'all');
+    if (!scope.ok) throw new Error('scope refused');
+    const { allows } = scope.value;
+    const rows = await listClients(db, {
+      q: name,
+      scope: {
+        ...scope.value,
+        allows: (action, client) => action !== denied && allows(action, client),
+      },
+    });
+    expect(rows).toMatchObject([expected]);
   });
 });
 
