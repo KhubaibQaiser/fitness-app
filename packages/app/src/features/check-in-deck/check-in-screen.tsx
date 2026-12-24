@@ -53,7 +53,7 @@ export const CheckInScreen = ({
       {m.mounted ? (
         <View className="app">
           <View render="section" aria-labelledby={titleId} className="col">
-            <GdScreenScroll ref={m.scrollRef} wide foot={m.formOpen ? 'bar' : 'dock'}>
+            <GdScreenScroll key={m.visit} ref={m.scrollRef} wide foot={m.formOpen ? 'bar' : 'dock'}>
               <View className="hdr">
                 <CheckInHead m={m} titleId={titleId} />
                 <CheckInWho m={m} />
@@ -76,10 +76,8 @@ export const CheckInScreen = ({
                         labelledBy={titleId}
                         ready={!loading}
                       >
-                        {loading && checkInId !== null ? <CheckInFinishedSkeleton /> : null}
-                        {(loading && checkInId === null) ||
-                        m.mode === 'form' ||
-                        m.mode === 'edit' ? (
+                        {loading && !m.formOpen ? <CheckInFinishedSkeleton /> : null}
+                        {(loading && m.formOpen) || m.mode === 'form' || m.mode === 'edit' ? (
                           <CheckInFormBody m={m} />
                         ) : null}
                         {finished ? <CheckInFinished m={m} /> : null}
