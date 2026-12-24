@@ -34,6 +34,7 @@ export const CLIENTS_WORDS = {
   moreFailed: "Couldn't load more.",
   retry: 'Try again',
   backToClients: 'Back to clients.',
+  offline: 'Offline. Showing the last update.',
 } as const;
 
 const STATUS: Readonly<Record<GdRowKind, { line: string; scrub: string }>> = {

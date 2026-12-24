@@ -91,7 +91,7 @@ const localDay = (): string => {
 export const useClientsScreen = (openId: string | null = null) => {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const layout = clientsLayout(
+  const base = clientsLayout(
     width,
     height,
     insets.top,
@@ -99,7 +99,7 @@ export const useClientsScreen = (openId: string | null = null) => {
     useGdContentStart(),
     clientsBreakpoint(width),
   );
-  const desktop = layout.list === 'desktop';
+  const desktop = base.list === 'desktop';
   const reduced = useReducedMotion();
   const look = glassDeckLook({ ...useGlassAccessibility(), blurUnavailable: false });
   const c = useGdColors();
@@ -179,13 +179,18 @@ export const useClientsScreen = (openId: string | null = null) => {
   // `useGdListWindow` measures from the tray's top and is handed the scroller's offset. On desktop that is the
   // tray's own scroller, so the two agree; on the phone the column's offset is further along by the title and the
   // plate (three rows): its overscan of six covers that.
-  const raw = useGdListWindow(Number.MAX_SAFE_INTEGER, layout.list, layout.height);
+  const raw = useGdListWindow(Number.MAX_SAFE_INTEGER, base.list, base.height);
   // A jump moves the window with it, so the rows (or waiting rows) at the new place are there at once.
   const scrollTo = (top: number) => {
     raw.moveTo(top);
     scroller.current?.scrollTo({ y: top, animated: false });
   };
   const roster = useClientsRoster({ q, ...view }, raw);
+  const [offlineHeight, setOfflineHeight] = useState(0);
+  const layout = { ...base, offlineHeight: roster.offline && !desktop ? offlineHeight : 0 };
+  useEffect(() => {
+    setSay(roster.offline ? CLIENTS_WORDS.offline : '');
+  }, [roster.offline]);
   const windowed = {
     start: Math.min(roster.count, raw.start),
     end: Math.min(roster.count, raw.end),
@@ -527,7 +532,7 @@ export const useClientsScreen = (openId: string | null = null) => {
         client: layoutMeasurement.height,
       });
       // Desktop: nothing passes under the plate, so it stays at rest.
-      setPinned(!desktop && gdPlatePinned(contentOffset.y, layout.titleHeight));
+      setPinned(!desktop && gdPlatePinned(contentOffset.y, clientsResetTop(layout)));
       // Any scroll cancels a pending row press (7.5).
       release();
     },
@@ -536,6 +541,7 @@ export const useClientsScreen = (openId: string | null = null) => {
       // The scrubber is in the page (hidden) before the first scroll, so its first showing fades like the rest.
       store.set({ ...store.get(), client: e.nativeEvent.layout.height });
     },
+    onOfflineHeight: setOfflineHeight,
     onType: (text: string) => {
       // A clear runs at once and says the count (8.1).
       if (text === '') applySearch('');

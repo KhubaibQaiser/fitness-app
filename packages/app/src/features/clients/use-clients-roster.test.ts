@@ -7,6 +7,7 @@ type Answer = {
   isError?: boolean;
   isFetching?: boolean;
   isPlaceholderData?: boolean;
+  fetchStatus?: 'fetching' | 'paused' | 'idle';
   refetch?: () => void;
 };
 const mocks = vi.hoisted(() => {
@@ -17,13 +18,18 @@ const mocks = vi.hoisted(() => {
     asked: [] as number[],
     invalidate: vi.fn(),
     rested: null as string | null,
+    online: true,
   };
 });
 
-vi.mock('react', async () => (await import('../../glass-deck/fake-react-test-runtime')).fakeReact);
+vi.mock('react', async () => ({
+  ...(await import('../../glass-deck/fake-react-test-runtime')).fakeReact,
+  useSyncExternalStore: (_subscribe: unknown, get: () => unknown) => get(),
+}));
 vi.mock('@gymos/platform', () => ({ useDebouncedValue: <T>(value: T) => mocks.rested ?? value }));
 vi.mock('@tanstack/react-query', () => ({
   keepPreviousData: 'keep',
+  onlineManager: { subscribe: () => () => undefined, isOnline: () => mocks.online },
   queryOptions: <T>(options: T) => options,
   useQuery: () => ({ isError: false, isPlaceholderData: false, ...mocks.first }),
   useQueries: ({ queries }: { queries: { queryKey: readonly unknown[] }[] }) => {
@@ -47,6 +53,7 @@ beforeEach(() => {
   mocks.later = new Map();
   mocks.asked = [];
   mocks.rested = null;
+  mocks.online = true;
 });
 
 const roster = async (query: { q: string; show: 'all' | 'attention'; sort: 'status' | 'name' }) => {
@@ -94,5 +101,35 @@ describe('useClientsRoster, a later page that failed (section 6)', () => {
 
     mocks.later.set(3, { isError: true, isFetching: true, refetch });
     expect((await roster({ q: '', show: 'all', sort: 'status' })).failedPages.has(3)).toBe(false);
+  });
+});
+
+describe('useClientsRoster without a connection (O200)', () => {
+  const ask = () => roster({ q: '', show: 'all', sort: 'status' });
+  const loaded = { data: { items: rows(0, 12), counts: counts(12) } };
+
+  it('is a failed load, not one that waits forever, when nothing was read before', async () => {
+    mocks.online = false;
+    mocks.first = { fetchStatus: 'paused' };
+    expect(await ask()).toMatchObject({ loading: false, failed: true, offline: false });
+  });
+
+  it('loads as before while the first read is running', async () => {
+    mocks.first = { fetchStatus: 'fetching' };
+    expect(await ask()).toMatchObject({ loading: true, failed: false, offline: false });
+  });
+
+  it.each([
+    ['the connection is lost', false, 'idle'],
+    ['a read is paused', true, 'paused'],
+  ] as const)('keeps the rows and says so when %s', async (_name, online, fetchStatus) => {
+    mocks.online = online;
+    mocks.first = { ...loaded, fetchStatus };
+    expect(await ask()).toMatchObject({ failed: false, offline: true, count: 12 });
+  });
+
+  it('says nothing about the connection when the server refused a later read', async () => {
+    mocks.first = { ...loaded, isError: true, fetchStatus: 'idle' };
+    expect(await ask()).toMatchObject({ failed: false, offline: false, count: 12 });
   });
 });
