@@ -12,7 +12,16 @@ import { failedSaveOf, type FailedSave } from '../api/failed-save';
 import { isAlreadySaved } from '../api/lost-save';
 import { mayBeSaved } from '../features/task-form/task-form-unanswered';
 
-type Run = { variables: unknown; hash: string; repeat: () => Promise<unknown> };
+type Save = Mutation<unknown, unknown>;
+type Sent = {
+  mutation: Save;
+  options: Save['options'];
+  save: FailedSave;
+  wasOnline: boolean;
+  observers: Set<unknown>;
+  isOvertaken: boolean;
+};
+type Run = { sentAs: number; variables: unknown; repeat: () => Promise<unknown> };
 type Failure = {
   id: string;
   save: FailedSave;
@@ -26,16 +35,20 @@ const keyOf = ({ place, words }: FailedSave): string => hashKey([place?.href, wo
 const hasSessionEnded = (error: unknown): boolean =>
   error instanceof ApiError && error.status === 401;
 
-const repeatOf =
-  (client: QueryClient, mutation: Mutation<unknown, unknown>, variables: unknown) => () => {
-    const observer = new MutationObserver(client, mutation.options);
-    const answer = observer.mutate(variables);
-    observer.reset();
-    return answer;
-  };
+const isSameTap = (one: unknown, other: unknown): boolean => hashKey([one]) === hashKey([other]);
+
+const covers = (save: FailedSave, saved: unknown, other: unknown): boolean =>
+  save.place !== undefined || save.isAllSaved?.(saved) === true || isSameTap(saved, other);
+
+const repeatOf = (client: QueryClient, options: Save['options'], variables: unknown) => () => {
+  const observer = new MutationObserver(client, options);
+  const answer = observer.mutate(variables);
+  observer.reset();
+  return answer;
+};
 
 export const createFailedSaves = (open: (href: string) => void) => {
-  const running = new Map<number, { wasOnline: boolean; observers: Set<unknown> }>();
+  const running = new Map<number, Sent>();
   const failures = new Map<string, Failure>();
   let raised = 0;
 
@@ -93,51 +106,66 @@ export const createFailedSaves = (open: (href: string) => void) => {
 
   const mutationCache = new MutationCache({
     onError: (error, variables, _result, mutation, { client }) => {
-      const run = running.get(mutation.mutationId);
-      const save = failedSaveOf(mutation.meta);
-      if (run === undefined || save === undefined) return;
+      const sentAs = mutation.mutationId;
+      const sent = running.get(sentAs);
+      if (sent === undefined || sent.isOvertaken) return;
       if (isAlreadySaved(error) || hasSessionEnded(error)) return;
-      if (save.place !== undefined && run.observers.size > 0) return;
+      const { save } = sent;
+      const isForm = save.place !== undefined;
+      if (isForm && sent.observers.size > 0) return;
       const key = keyOf(save);
-      const hash = hashKey([variables]);
-      const failed = { variables, hash, repeat: repeatOf(client, mutation, variables) };
       const known = failures.get(key);
-      const others =
-        save.place === undefined ? (known?.runs.filter((r) => r.hash !== hash) ?? []) : [];
-      const runs = [...others, failed];
-      if (known?.isTrying) {
-        known.runs = runs;
-        return;
-      }
-      const failure = {
-        id: known?.id ?? `failed-save-${(raised += 1)}`,
+      const same = known?.runs.filter((r) => isForm || isSameTap(r.variables, variables)) ?? [];
+      if (same.some((r) => r.sentAs > sentAs)) return;
+      const failure = known ?? {
+        id: `failed-save-${(raised += 1)}`,
         save,
-        isUnsure: save.words.unsure !== undefined && mayBeSaved(error, run.wasOnline),
+        isUnsure: false,
         isTrying: false,
-        runs,
+        runs: [],
       };
+      failure.save = save;
+      failure.isUnsure = save.words.unsure !== undefined && mayBeSaved(error, sent.wasOnline);
+      failure.runs = [
+        ...failure.runs.filter((r) => !same.includes(r)),
+        { sentAs, variables, repeat: repeatOf(client, sent.options, variables) },
+      ];
       failures.set(key, failure);
-      show(key, failure);
+      if (!failure.isTrying) show(key, failure);
     },
     onSuccess: (_data, variables, _result, mutation) => {
-      const save = failedSaveOf(mutation.meta);
+      const sentAs = mutation.mutationId;
+      const save = running.get(sentAs)?.save;
       if (save === undefined) return;
       const key = keyOf(save);
+      for (const [id, older] of running)
+        if (id < sentAs && keyOf(older.save) === key)
+          older.isOvertaken ||= covers(save, variables, older.mutation.state.variables);
       const failure = failures.get(key);
       if (failure === undefined) return;
-      const isAll = save.place !== undefined || save.isAllSaved?.(variables) === true;
-      const hash = hashKey([variables]);
-      failure.runs = isAll ? [] : failure.runs.filter((r) => r.hash !== hash);
+      failure.runs = failure.runs.filter(
+        (r) => r.sentAs > sentAs || !covers(save, variables, r.variables),
+      );
       if (failure.runs.length === 0 && !failure.isTrying) forget(key, failure);
     },
   });
 
   mutationCache.subscribe((event) => {
     if (event.mutation === undefined) return;
-    const id = event.mutation.mutationId;
-    if (event.type === 'added')
-      running.set(id, { wasOnline: onlineManager.isOnline(), observers: new Set() });
-    else if (event.type === 'observerAdded') running.get(id)?.observers.add(event.observer);
+    const { mutation } = event;
+    const id = mutation.mutationId;
+    if (event.type === 'added') {
+      const save = failedSaveOf(mutation.meta);
+      if (save === undefined) return;
+      running.set(id, {
+        mutation,
+        options: mutation.options,
+        save,
+        wasOnline: onlineManager.isOnline(),
+        observers: new Set(),
+        isOvertaken: false,
+      });
+    } else if (event.type === 'observerAdded') running.get(id)?.observers.add(event.observer);
     else if (event.type === 'observerRemoved') running.get(id)?.observers.delete(event.observer);
     else if (event.type === 'removed') running.delete(id);
   });

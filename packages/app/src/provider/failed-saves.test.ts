@@ -59,6 +59,17 @@ const only = (): Stay => {
   if (toast === undefined) throw new Error('no toast');
   return toast;
 };
+const held = () => {
+  let fail: (cause: Error) => void = () => undefined;
+  let work: () => void = () => undefined;
+  server.mockReturnValueOnce(
+    new Promise((done, reject) => {
+      fail = reject;
+      work = done;
+    }),
+  );
+  return { fail: (cause: Error) => fail(cause), work: () => work() };
+};
 const settle = () => new Promise((done) => setTimeout(done, 0));
 
 beforeEach(() => {
@@ -151,6 +162,141 @@ describe('a save from a form', () => {
     form.leave();
     await answer;
     expect(shown.size).toBe(0);
+  });
+});
+
+describe('"Try again" on a save from a form', () => {
+  const failLeft = async (values = 'a') => {
+    server.mockRejectedValueOnce(refused());
+    const form = hook(goal);
+    const answer = form.save(values);
+    form.leave();
+    await answer;
+  };
+
+  it('turns amber and opens the place when nobody knows whether the repeat was saved', async () => {
+    await failLeft();
+    server.mockRejectedValueOnce(serverError());
+    only().button.onPress();
+    await settle();
+    expect(only()).toMatchObject({
+      kind: 'warning',
+      message: 'The goal may not be saved.',
+      button: { label: 'Open goal', isBusy: false },
+    });
+  });
+
+  it('says nothing about a repeat that fails after a newer save worked', async () => {
+    await failLeft();
+    const repeat = held();
+    only().button.onPress();
+    await settle();
+    server.mockResolvedValueOnce(undefined);
+    await hook(goal).save('b');
+    repeat.fail(refused());
+    await settle();
+    expect(shown.size).toBe(0);
+    expect(saved).not.toHaveBeenCalled();
+  });
+});
+
+describe('two saves of one action that answer out of order', () => {
+  const sendAndLeave = (values: string) => {
+    const form = hook(goal);
+    const answer = form.save(values);
+    form.leave();
+    return answer;
+  };
+
+  it('says nothing when the older one fails after the newer one worked', async () => {
+    const older = held();
+    const first = sendAndLeave('a');
+    await settle();
+    server.mockResolvedValueOnce(undefined);
+    await sendAndLeave('b');
+    older.fail(refused());
+    await first;
+    expect(shown.size).toBe(0);
+  });
+
+  it('keeps the newer failure when the older one works after it', async () => {
+    const older = held();
+    const first = sendAndLeave('a');
+    await settle();
+    server.mockRejectedValueOnce(refused());
+    await sendAndLeave('b');
+    older.work();
+    await first;
+    expect(only().message).toBe("The goal wasn't saved.");
+  });
+
+  it('repeats the values sent last, not those that failed last', async () => {
+    const older = held();
+    const first = sendAndLeave('a');
+    await settle();
+    server.mockRejectedValueOnce(refused());
+    await sendAndLeave('b');
+    older.fail(refused());
+    await first;
+    server.mockClear();
+    server.mockResolvedValueOnce(undefined);
+    only().button.onPress();
+    await settle();
+    expect(server.mock.calls.map(([values]) => values)).toEqual(['b']);
+  });
+
+  it('for taps, forgets only the tap that worked later, or all of them after "all"', async () => {
+    const inbox = hook(mark);
+    const [a, b, c] = [held(), held(), held()];
+    const answers = ['a', 'b', 'c'].map((id) => inbox.save(id));
+    await settle();
+    server.mockResolvedValueOnce(undefined);
+    await inbox.save('a');
+    a.fail(serverError());
+    await settle();
+    expect(shown.size).toBe(0);
+    b.fail(serverError());
+    await settle();
+    only();
+    server.mockResolvedValueOnce(undefined);
+    await inbox.save('all');
+    c.fail(serverError());
+    await Promise.all(answers);
+    expect(shown.size).toBe(0);
+  });
+});
+
+describe('a screen that is drawn again while its save is out', () => {
+  it('says and repeats what the coach sent, not what the screen holds now', async () => {
+    const now = vi.fn<(ids: string) => Promise<void>>().mockResolvedValue(undefined);
+    const form = new MutationObserver(client, {
+      mutationFn: (ids: string) => server(ids),
+      networkMode: 'always',
+      meta: failedSaveMeta(goal),
+    });
+    const leave = form.subscribe(() => undefined);
+    const save = held();
+    const answer = form.mutate('a').catch(() => undefined);
+    await settle();
+    form.setOptions({
+      mutationFn: now,
+      networkMode: 'always',
+      meta: failedSaveMeta({
+        words: { failed: "Omar's goal wasn't saved.", saved: 'Goal saved for Omar' },
+        place: { name: 'goal', href: '/clients/2/goal/new' },
+        isRepeatSafe: true,
+      }),
+    });
+    leave();
+    save.fail(refused());
+    await answer;
+    expect(only().message).toBe("The goal wasn't saved.");
+    server.mockResolvedValueOnce(undefined);
+    only().button.onPress();
+    await settle();
+    expect(now).not.toHaveBeenCalled();
+    expect(server).toHaveBeenCalledTimes(2);
+    expect(saved).toHaveBeenCalledExactlyOnceWith('Goal saved for Sara');
   });
 });
 

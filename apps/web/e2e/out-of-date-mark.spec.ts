@@ -64,7 +64,8 @@ test('the mark sits beside the title at 320, 390 and 1440 (shared 9.61)', async 
     await page.setViewportSize({ width, height: 900 });
     await expect(async () => {
       const [a, b] = [await title.boundingBox(), await again.boundingBox()];
-      expect(a?.y).toBe(b?.y);
+      if (a === null || b === null) throw new Error('the title or the mark is not drawn');
+      expect(a.y).toBe(b.y);
     }).toPass();
   }
 });
@@ -129,4 +130,23 @@ test('the disc alone reads the part again at once, with a 44 px target (shared 9
   await page.mouse.click(box.x - 11, box.y - 11);
   await expect(disc).toHaveCount(0);
   expect(reads()).toBe(before + 1);
+  await expect(notes.getByRole('status')).toBeFocused();
+});
+
+test('the disc sits on the corner of a part with no title row and no position of its own (shared 9.61)', async ({
+  page,
+}) => {
+  const { notes } = await openWithOldNotes(page, 1440);
+  await notes.evaluate((part) => {
+    const mark = part.querySelector('.gd-ood');
+    if (mark === null) throw new Error('Notes has no mark');
+    part.className = 'gd-well';
+    mark.classList.add('bare');
+    part.append(mark);
+  });
+  const part = await notes.boundingBox();
+  const disc = await notes.getByRole('button', { name: 'Out of date. Try again' }).boundingBox();
+  if (part === null || disc === null) throw new Error('the part or the disc is not drawn');
+  expect(disc.x + disc.width).toBeCloseTo(part.x + part.width + 6, 0);
+  expect(disc.y).toBeCloseTo(part.y - 6, 0);
 });

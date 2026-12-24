@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { onlineManager, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,8 +26,10 @@ const { ClientPageNotes } =
   await import('../../../packages/app/src/features/client-page/client-page-notes');
 const { GdOutOfDate } =
   await import('../../../packages/app/src/glass-deck/gd-out-of-date/gd-out-of-date');
-const { useOutOfDate } =
-  await import('../../../packages/app/src/glass-deck/gd-out-of-date/use-out-of-date');
+const { useClientPageNotes } =
+  await import('../../../packages/app/src/features/client-page/use-client-page-notes');
+const { api } = await import('@gymos/contracts');
+const { qk } = await import('../../../packages/app/src/api/query-keys');
 
 let root: Root;
 let host: HTMLElement;
@@ -68,19 +70,22 @@ afterEach(() => {
 });
 
 describe('the failure line in a dialog (shared 9.61)', () => {
-  it('takes the place of the line, describes the dialog and is announced', () => {
+  const ask = (attempt: number) =>
     draw(
       <GdConfirmDialog
         open
         title="Discard?"
         line="It can't be undone."
-        failure={{ words: 'The draft was not discarded.', isUnsure: false, attempt: 1 }}
+        failure={{ words: 'The draft was not discarded.', isUnsure: false, attempt }}
         keepLabel="Keep"
         dropLabel="Try again"
         onKeep={() => undefined}
         onDrop={() => undefined}
       />,
     );
+
+  it('takes the place of the line, describes the dialog and is announced', () => {
+    ask(1);
     const line = host.querySelector('[role=alert]');
     expect(line?.textContent).toBe('The draft was not discarded.');
     expect(line?.querySelector('svg')).not.toBeNull();
@@ -88,6 +93,15 @@ describe('the failure line in a dialog (shared 9.61)', () => {
       line?.id,
     );
     expect(host.textContent).not.toContain("It can't be undone.");
+  });
+
+  it('is drawn anew, so it is announced again, when the same save fails twice', () => {
+    ask(1);
+    const first = host.querySelector('[role=alert]');
+    ask(1);
+    expect(host.querySelector('[role=alert]')).toBe(first);
+    ask(2);
+    expect(host.querySelector('[role=alert]')).not.toBe(first);
   });
 });
 
@@ -119,6 +133,13 @@ describe('the failure line in the plan name sheet (shared 9.61)', () => {
     button('Try again');
   });
 
+  it('is drawn anew, so it is announced again, when the same save fails twice', () => {
+    draw(<PlanDeckRenameSheet r={{ ...rename, failure }} />);
+    const first = host.querySelector('[role=alert]');
+    draw(<PlanDeckRenameSheet r={{ ...rename, failure: { ...failure, attempt: 2 } }} />);
+    expect(host.querySelector('[role=alert]')).not.toBe(first);
+  });
+
   it('keeps the small line for a plan that moved, and "Save name" before a failure', () => {
     draw(<PlanDeckRenameSheet r={rename} />);
     button('Save name');
@@ -141,28 +162,15 @@ describe('the mark on a part (shared 9.61), on Notes', () => {
   };
   const read = vi.fn<() => Promise<(typeof NOTE)[]>>();
   let client: QueryClient;
-  const Notes = () => {
-    const notes = useQuery({ queryKey: ['notes'], queryFn: read, retry: false });
-    const outOfDate = useOutOfDate(notes);
-    return (
-      <ClientPageNotes
-        notes={{
-          items: notes.data ?? [],
-          pending: notes.isPending,
-          failed: notes.isLoadingError,
-          retry: () => void notes.refetch(),
-          outOfDate,
-        }}
-        today="2026-12-23"
-        onAdd={() => undefined}
-      />
-    );
-  };
-  const refresh = () => act(() => void client.invalidateQueries({ queryKey: ['notes'] }));
+  const Notes = () => (
+    <ClientPageNotes notes={useClientPageNotes('c1')} today="2026-12-23" onAdd={() => undefined} />
+  );
+  const refresh = () => act(() => void client.invalidateQueries({ queryKey: qk.notes('c1') }));
 
   beforeEach(() => {
     read.mockReset();
-    client = new QueryClient();
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    vi.spyOn(api.notes, 'list').mockImplementation(async () => ({ items: await read() }));
     read.mockResolvedValueOnce([NOTE]);
   });
   const show = async () => {
@@ -212,6 +220,28 @@ describe('the mark on a part (shared 9.61), on Notes', () => {
     expect(onTry).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps the keyboard in the part when the mark leaves, and takes it from nowhere else', async () => {
+    await show();
+    const fail = async () => {
+      read.mockRejectedValueOnce(new Error('500'));
+      refresh();
+      await pass(50);
+    };
+    await fail();
+    button('Try again').focus();
+    read.mockResolvedValue([NOTE]);
+    act(() => button('Try again').click());
+    await pass(500);
+    expect(host.querySelector('section')?.contains(document.activeElement)).toBe(true);
+    const add = button('Add note');
+    await fail();
+    add.focus();
+    refresh();
+    await pass(500);
+    expect(host.querySelector('[role=status]')?.textContent).toBe('');
+    expect(document.activeElement).toBe(add);
+  });
+
   it('shows no mark without a connection, and the error line on a failed first load', async () => {
     await show();
     read.mockRejectedValueOnce(new Error('500'));
@@ -223,7 +253,7 @@ describe('the mark on a part (shared 9.61), on Notes', () => {
     act(() => root.unmount());
     onlineManager.setOnline(true);
     root = createRoot(host);
-    client = new QueryClient();
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     read.mockReset();
     read.mockRejectedValue(new Error('500'));
     await show();

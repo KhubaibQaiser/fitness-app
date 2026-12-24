@@ -13,7 +13,7 @@ export const gdOutOfDateCss = (): string => {
   return (
     `.gd-well:has(>.hrow>${M}){container:gd-part/inline-size;}` +
     `${ROW}{flex-wrap:wrap;justify-content:space-between;}` +
-    `${M}{display:flex;flex:none;}` +
+    `${M}{display:flex;flex:none;outline:none;}` +
     `${M}:not(:has(.m)){position:absolute;}` +
     `${M} .m{display:flex;opacity:0;transition:opacity ${GD_MS.move}ms;}` +
     `${M} .m.on{opacity:1;}` +
@@ -34,6 +34,7 @@ export const gdOutOfDateCss = (): string => {
     `${ROW}{flex-wrap:nowrap;}${ROW} .wh{min-width:0;}` +
     `${M}:has(.m){flex-basis:auto;}` +
     `${discAlone(M)}}` +
+    `:where(:has(>${M}.bare)){position:relative;}` +
     `${M}.bare{position:absolute;top:-6px;inset-inline-end:-6px;}` +
     discAlone(`${M}.bare`)
   );
