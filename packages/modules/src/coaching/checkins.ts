@@ -21,7 +21,7 @@ import {
 import { hasMedicalFlags } from '@gymos/db/schema';
 import { notify } from '../notifications';
 import { writeAudit } from '../shared/audit';
-import { notBeforeLatestOn, zoneForClient } from './date-limits';
+import { measuredAtForClient, zoneForClient } from './date-limits';
 import { outletDayOf } from './outlet-day';
 import { recordVitals, type RecordVitalsInput } from './vitals';
 
@@ -269,18 +269,17 @@ export const completeCheckIn = async (
     if (!goal) return err({ code: 'NO_ACTIVE_GOAL' });
 
     // 1. Record the new vitals so they join the analysis window.
-    // Stamp at the check-in date, not wall-clock now — catch-up submissions
+    // Stamp a late one at the check-in date, not wall-clock now — catch-up submissions
     // would otherwise collapse onto one day and fail minSpanDays.
     const asOf = checkInAsOf(due.scheduledFor);
-    const zone = await zoneForClient(tx, clientId);
     const { id: vitalsId } = await recordVitals(tx, principal, clientId, {
       ...input.vitals,
       recordedAt:
-        input.vitals.recordedAt ??
-        (await notBeforeLatestOn(tx, clientId, { day: due.scheduledFor, zone }, asOf)),
+        input.vitals.recordedAt ?? (await measuredAtForClient(tx, clientId, due.scheduledFor)),
     });
 
     // 2. Assemble the adaptive-engine input.
+    const zone = await zoneForClient(tx, clientId);
     const history = await loadVitalSamples(tx, clientId);
     const completedCheckIns = [
       ...(await loadCompletedCheckIns(tx, clientId)),
@@ -439,7 +438,6 @@ export const updateAndRerunCheckIn = async (
       : [];
     const sameWeight =
       linked?.weightKg === Number(input.vitals.weightKg.toFixed(2)) ? linked : undefined;
-    const zone = await zoneForClient(tx, clientId);
     const vitals = {
       ...(Object.fromEntries(
         READINGS.map((key) => [
@@ -451,7 +449,7 @@ export const updateAndRerunCheckIn = async (
       recordedAt:
         input.vitals.recordedAt ??
         sameWeight?.recordedAt ??
-        (await notBeforeLatestOn(tx, clientId, { day: checkIn.scheduledFor, zone }, asOf)),
+        (await measuredAtForClient(tx, clientId, checkIn.scheduledFor)),
     };
     // The new row replaces the linked one, which stays as it was. Linking in the same
     // transaction keeps the check-in on a row that nothing replaces.
@@ -466,6 +464,7 @@ export const updateAndRerunCheckIn = async (
     await tx.update(s.checkIns).set({ vitalsId: row.id }).where(eq(s.checkIns.id, checkIn.id));
     const vitalsId = row.id;
 
+    const zone = await zoneForClient(tx, clientId);
     const history = await loadVitalSamples(tx, clientId);
     const completed = (await loadCompletedCheckIns(tx, clientId)).map((row) =>
       row.scheduledFor === checkIn.scheduledFor

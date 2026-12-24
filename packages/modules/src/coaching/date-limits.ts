@@ -26,21 +26,23 @@ export const todayAtOutlet = (db: DbOrTx, outletId: string): Promise<string> =>
 export const todayForClient = (db: Db, clientId: string): Promise<string> =>
   todayAt(db, eq(s.clients.id, clientId));
 
-export const notBeforeLatestOn = async (
+export const measuredAtForClient = async (
   db: DbOrTx,
   clientId: string,
-  { day, zone }: { day: string; zone: string },
-  moment: DateTime,
+  measuredOn: string,
 ): Promise<string> => {
-  const start = DateTime.fromISO(day, { zone });
+  const zone = await zoneForClient(db, clientId);
+  const now = DateTime.utc();
+  const day = DateTime.fromISO(measuredOn, { zone });
+  const moment = measuredOn === outletToday(now)(zone) ? now : day.set({ hour: 12 });
   const [latest] = await db
     .select({ recordedAt: s.vitals.recordedAt })
     .from(s.vitals)
     .where(
       and(
         eq(s.vitals.clientId, clientId),
-        gte(s.vitals.recordedAt, iso(start.toUTC())),
-        lt(s.vitals.recordedAt, iso(start.plus({ days: 1 }).startOf('day').toUTC())),
+        gte(s.vitals.recordedAt, iso(day.toUTC())),
+        lt(s.vitals.recordedAt, iso(day.plus({ days: 1 }).startOf('day').toUTC())),
         s.vitalsNotReplaced(s.vitals.id),
       ),
     )
@@ -49,18 +51,6 @@ export const notBeforeLatestOn = async (
   return latest && dbTimestampToMillis(latest.recordedAt) >= moment.toMillis()
     ? latest.recordedAt
     : iso(moment.toUTC());
-};
-
-export const measuredAtForClient = async (
-  db: Db,
-  clientId: string,
-  recordedOn: string,
-): Promise<string> => {
-  const zone = await zoneForClient(db, clientId);
-  const now = DateTime.utc();
-  if (recordedOn === outletToday(now)(zone)) return iso(now);
-  const noon = DateTime.fromISO(recordedOn, { zone }).set({ hour: 12 });
-  return notBeforeLatestOn(db, clientId, { day: recordedOn, zone }, noon);
 };
 
 export const isBirthDateInRange = (dob: string, today: string): boolean =>

@@ -7,7 +7,7 @@ import { and, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { DateTime } from 'luxon';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { schema as s, seed, type Db, type SeedResult } from '@gymos/db';
 import { resolvePrincipal } from '../identity';
 import { completeCheckIn, updateAndRerunCheckIn } from './checkins';
@@ -15,6 +15,7 @@ import { resolveClientScope } from './client-scope';
 import { createClient, listClients } from './clients';
 import { measuredAtForClient } from './date-limits';
 import { createGoal } from './goals';
+import { getProgressSeries } from './progress';
 import { listRoster } from './roster';
 import { getTodayQueue } from './today';
 import { latestWeightKg, listVitals, recordVitals } from './vitals';
@@ -167,6 +168,7 @@ const clientIn = async (timezone: string, dueOn = '2026-03-16') => {
     edit,
     weighAt: (recordedAt: string, weightKg: number) =>
       recordVitals(db, principal, id, { recordedAt, weightKg }),
+    weighNow: (weightKg: number) => recordVitals(db, principal, id, { weightKg }),
     weighOn: async (day: string, weightKg: number) => {
       await nextSaveTime();
       return recordVitals(db, principal, id, {
@@ -196,19 +198,6 @@ describe('a weight entered for an earlier day that has one already (O652)', () =
       ['2026-03-16', 80],
       ['2026-03-16', 90],
     ]);
-  });
-
-  it.each([
-    ['Asia/Karachi', '2026-03-16'],
-    ['America/New_York', '2026-03-16'],
-    ['Pacific/Auckland', '2026-03-17'],
-  ])('is the current one after a check-in stored that day in %s', async (timezone, day) => {
-    const client = await clientIn(timezone);
-    await client.checkIn(90);
-    expect(await client.days()).toEqual([[day, 90]]);
-    await client.weighOn(day, 80);
-    expect(await client.current()).toBe(80);
-    expect((await client.days())[0]).toEqual([day, 80]);
   });
 
   it('leaves the weight of a later day alone', async () => {
@@ -245,6 +234,98 @@ describe('a weight entered for an earlier day that has one already (O652)', () =
       replacesId: wrong.id,
     });
     expect(await measuredAtForClient(db, client.id, '2026-03-16')).toBe('2026-03-16T07:00:00.000Z');
+  });
+});
+
+describe('a check-in finished on its due day (O670)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const at = (instant: string) =>
+    vi.useFakeTimers({ toFake: ['Date'], now: DateTime.fromISO(instant).toMillis() });
+
+  it.each([
+    ['Asia/Karachi', '+05:00'],
+    ['America/New_York', '-04:00'],
+  ])('gives way to a weight entered later that day in %s', async (timezone, offset) => {
+    const client = await clientIn(timezone);
+    at(`2026-03-16T10:00:00${offset}`);
+    const checkInId = await client.checkIn(90);
+    expect((await listVitals(db, client.id))[0]?.recordedAt).toBe(
+      DateTime.fromISO(`2026-03-16T10:00:00${offset}`).toUTC().toISO(),
+    );
+    at(`2026-03-16T11:00:00${offset}`);
+    await client.weighNow(80);
+    expect(await client.current()).toBe(80);
+    at(`2026-03-16T12:30:00${offset}`);
+    await client.edit(checkInId, 90, 'a note');
+    expect(await client.current()).toBe(80);
+    await client.edit(checkInId, 85, 'corrected');
+    expect(await client.current()).toBe(85);
+  });
+
+  it('is current after a weight from that morning in New York', async () => {
+    const client = await clientIn('America/New_York');
+    at('2026-03-16T08:00:00-04:00');
+    await client.weighNow(90);
+    at('2026-03-16T09:00:00-04:00');
+    await client.checkIn(80);
+    expect(await client.current()).toBe(80);
+  });
+});
+
+describe('a late check-in (O670)', () => {
+  it.each(['Pacific/Auckland', 'Asia/Karachi', 'America/New_York'])(
+    'is stored at noon of its due day in %s, and a weight entered for that day replaces it',
+    async (timezone) => {
+      const client = await clientIn(timezone);
+      await client.checkIn(90);
+      const [row] = await listVitals(db, client.id);
+      if (!row) throw new Error('no weight stored');
+      expect(row.recordedOn).toBe('2026-03-16');
+      expect(DateTime.fromISO(row.recordedAt, { zone: timezone }).hour).toBe(12);
+      await client.weighOn('2026-03-16', 80);
+      expect(await client.current()).toBe(80);
+    },
+  );
+});
+
+describe('the weights of one day in the progress series (O671)', () => {
+  const weights = async (clientId: string) => {
+    const series = await getProgressSeries(db, clientId);
+    return series?.events.flatMap((event) =>
+      event.kind !== 'PLAN_PUBLISHED' && event.weightKg !== null
+        ? [[event.kind, event.weightKg]]
+        : [],
+    );
+  };
+
+  it('end on the one entered last, whether from a check-in or on its own', async () => {
+    const client = await clientIn('Asia/Karachi');
+    const checkInId = await client.checkIn(90);
+    await client.weighOn('2026-03-16', 80);
+    expect(await weights(client.id)).toEqual([
+      ['CHECK_IN', 90],
+      ['VITALS', 80],
+    ]);
+    await client.edit(checkInId, 85, 'corrected');
+    expect(await weights(client.id)).toEqual([
+      ['VITALS', 80],
+      ['CHECK_IN', 85],
+    ]);
+  });
+
+  it('are in the order they were measured', async () => {
+    const client = await clientIn('Asia/Karachi');
+    await client.checkIn(90);
+    await client.weighAt('2026-03-16T14:00:00Z', 80);
+    await client.weighAt('2026-03-16T03:00:00Z', 91);
+    expect(await weights(client.id)).toEqual([
+      ['VITALS', 91],
+      ['CHECK_IN', 90],
+      ['VITALS', 80],
+    ]);
   });
 });
 

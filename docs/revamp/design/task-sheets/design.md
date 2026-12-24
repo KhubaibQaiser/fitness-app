@@ -178,6 +178,8 @@ When the date is older than the latest weight on file, the note well (9.50) appe
 
 **A second reading for the same earlier day** (O652, "80, entered last (Recommended)"): the one entered last counts for that day. With 90 kg on file for a day and 80 kg entered for it later, the client page and the next plan use 80. The server stores the new reading at noon at the outlet, or at the time of that day's latest reading when that is later.
 
+**The same on the day of a check-in** (O670, "Yes, in 781 (Recommended)"): a check-in finished on its due day stores its weight at the time it was finished, so 80 kg entered at 11:00 replaces the 90 kg of a check-in at 10:00. A late check-in's weight is stored like a second reading above, at noon of its due day at the outlet. The check-in's own result keeps using its due day. Weights already stored don't change.
+
 ### 5.4 Weight
 
 A field well with the unit in the label row (9.36), label "Weight", no placeholder, decimal keyboard. One helper line under it, padding `0 16px`, 12/16 `ink-2`, figures in 650:
@@ -436,6 +438,7 @@ Live region: "Saving", "Saved", the problems of a failed submit, the calendar's 
 | O599   | "Use them (Recommended)"                                                                                           |
 | O636   | "Refuse that too (Recommended)"                                                                                    |
 | O652   | "80, entered last (Recommended)"                                                                                   |
+| O670   | "Yes, in 781 (Recommended)"                                                                                        |
 
 ## 13. Acceptance
 
