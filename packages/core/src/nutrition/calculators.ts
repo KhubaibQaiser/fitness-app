@@ -27,6 +27,14 @@ const kgAtBmi = (bmi: number, heightCm: number): number => {
   return Math.ceil((bmi * tenths * tenths) / 10_000) / 100;
 };
 
+const isCalendarDate = (text: string): boolean => {
+  const at = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === text;
+};
+
+const isUnderAge = (dob: string, today: string): boolean =>
+  today < `${Number(dob.slice(0, 4)) + TARGET_FLOORS_FROM_AGE}${dob.slice(4)}`;
+
 export type TargetWeightFloors = { refusedUnderKg: number; underweightUnderKg: number };
 
 export const targetWeightFloors = (
@@ -34,14 +42,12 @@ export const targetWeightFloors = (
   dob: string | null,
   today: string,
 ): TargetWeightFloors | null => {
-  if (heightCm === null || dob === null) return null;
-  const from = `${Number(dob.slice(0, 4)) + TARGET_FLOORS_FROM_AGE}${dob.slice(4)}`;
-  return today < from
-    ? null
-    : {
-        refusedUnderKg: kgAtBmi(LOWEST_TARGET_BMI, heightCm),
-        underweightUnderKg: kgAtBmi(UNDERWEIGHT_BMI, heightCm),
-      };
+  if (heightCm === null) return null;
+  if (dob !== null && isCalendarDate(dob) && isUnderAge(dob, today)) return null;
+  return {
+    refusedUnderKg: kgAtBmi(LOWEST_TARGET_BMI, heightCm),
+    underweightUnderKg: kgAtBmi(UNDERWEIGHT_BMI, heightCm),
+  };
 };
 
 export type MacroPreset = {

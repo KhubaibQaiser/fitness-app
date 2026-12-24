@@ -96,10 +96,16 @@ describe('targetWeightFloors: BMI 16 and 18.5 for the height, from age 19', () =
     expect(targetWeightFloors(165, '2004-02-29', '2023-03-01')).not.toBeNull();
   });
 
-  it('has no floor without a height or a date of birth', () => {
+  it('has no floor without a height', () => {
     expect(targetWeightFloors(null, BORN, TODAY)).toBeNull();
-    expect(targetWeightFloors(165, null, TODAY)).toBeNull();
   });
+
+  it.each([null, '', 'soon', '2010-02-30', '2010-13-01'])(
+    'takes a client whose date of birth is %j for an adult (O636)',
+    (dob) => {
+      expect(targetWeightFloors(165, dob, TODAY)).toEqual(targetWeightFloors(165, BORN, TODAY));
+    },
+  );
 });
 
 describe('macro presets', () => {

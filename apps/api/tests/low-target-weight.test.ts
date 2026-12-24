@@ -75,12 +75,12 @@ const saveGoal = (clientId: string, targetWeightKg: number, over: object = {}) =
   });
 const createGoal = (clientId: string, targetWeightKg?: number) =>
   send('POST', `/v1/clients/${clientId}/goals`, goal(targetWeightKg));
-const onboard = (targetWeightKg: number, dob: string | undefined = ADULT) =>
+const onboard = (targetWeightKg: number, dob: string | null = ADULT) =>
   send('POST', '/v1/clients/onboard', {
     client: {
       name: 'Onboarded',
       sex: 'F',
-      dob,
+      ...(dob === null ? {} : { dob }),
       heightCm: 165,
       activityLevel: 1.55,
       intake: { signaturePngBase64: 'A'.repeat(60), signedAt: NOW },
@@ -169,6 +169,27 @@ describe('a target weight under BMI 16 (O594)', () => {
     expect((await saveGoal(await addClient(TURNS_19_TOMORROW_AT_OUTLET), 40)).status).toBe(200);
     expect((await onboard(40, TURNS_19_TOMORROW_AT_OUTLET)).status).toBe(200);
   });
+
+  it('is refused without a date of birth on every route, and other targets are taken (O636)', async () => {
+    const clientId = await addClient(null);
+    await expectRefused(await saveGoal(clientId, 43.55), '#/targetWeightKg');
+    await expectRefused(await createGoal(clientId, 43.55), '#/targetWeightKg');
+    await expectRefused(await onboard(43.55, null), '#/goal/targetWeightKg');
+    expect(await goalsOf(clientId)).toEqual([]);
+    expect((await saveGoal(clientId, 43.56)).status).toBe(200);
+    expect((await createGoal(clientId, 45)).status).toBe(200);
+    expect((await onboard(43.56, null)).status).toBe(200);
+  });
+
+  it.each(['', 'soon', '2010-02-30'])(
+    'is refused with a stored date of birth that cannot be read: %j (O636)',
+    async (dob) => {
+      const clientId = await addClient(dob);
+      await expectRefused(await saveGoal(clientId, 43.55), '#/targetWeightKg');
+      await expectRefused(await createGoal(clientId, 43.55), '#/targetWeightKg');
+      expect((await saveGoal(clientId, 43.56)).status).toBe(200);
+    },
+  );
 
   it('is not looked for in a goal without a target', async () => {
     expect((await createGoal(await addClient())).status).toBe(200);

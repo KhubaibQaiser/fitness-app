@@ -29,11 +29,9 @@ export const intakeTargetFloors = (
   today: Date,
 ): TargetWeightFloors | null => {
   const dob = v.dob.trim();
-  return targetWeightFloors(
-    intakeBody(v, prefs).heightCm,
-    calendarDateOf(dob) === null ? null : dob,
-    deviceDayOf(today).toISOString().slice(0, 10),
-  );
+  if (calendarDateOf(dob) === null) return null;
+  const day = deviceDayOf(today).toISOString().slice(0, 10);
+  return targetWeightFloors(intakeBody(v, prefs).heightCm, dob, day);
 };
 
 export const intakeMeasureCm = (
