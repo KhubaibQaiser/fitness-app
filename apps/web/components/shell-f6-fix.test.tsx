@@ -6,11 +6,11 @@ import type * as UiKit from '@gymos/ui';
 import type * as AppScreenModule from '../../../packages/app/src/features/shell/app-screen';
 import type * as AppShellModule from '../../../packages/app/src/features/shell/app-shell';
 import type * as PaletteModule from '../../../packages/app/src/features/shell/command-palette';
-import type * as FocusTrapModule from '../../../packages/app/src/features/shell/focus-trap';
 import type * as FullViewportFrameModule from '../../../packages/app/src/features/shell/full-viewport-frame';
 import type * as PanelFrameModule from '../../../packages/app/src/features/shell/panel-frame';
 import type * as ShellStylesModule from '../../../packages/app/src/features/shell/shell-styles';
 import type * as StaticRouteModule from '../../../packages/app/src/features/shell/static-route';
+import type * as FocusTrapModule from '../../../packages/ui/src/components/focus-trap';
 
 // The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
 vi.mock('react-native', () => vi.importActual('react-native-web'));
@@ -108,7 +108,7 @@ beforeAll(async () => {
   screenModule = await import('../../../packages/app/src/features/shell/app-screen');
   staticRoute = await import('../../../packages/app/src/features/shell/static-route');
   palette = await import('../../../packages/app/src/features/shell/command-palette');
-  trap = await import('../../../packages/app/src/features/shell/focus-trap');
+  trap = await import('../../../packages/ui/src/components/focus-trap');
   styles = await import('../../../packages/app/src/features/shell/shell-styles');
 }, 60_000);
 

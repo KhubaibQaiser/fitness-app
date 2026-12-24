@@ -30,7 +30,7 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
   { pattern: '/notifications', label: 'Inbox', tab: '/', task: false, fullViewport: true },
   // Glass Deck Clients (S03). Web only for now: the native layout keeps its tab bar until the native screen lands.
   { pattern: '/clients', label: 'Clients', tab: '/clients', task: false, fullViewport: true },
-  { pattern: '/clients/new', label: 'New client', tab: '/clients', task: true },
+  { pattern: '/clients/new', label: 'New client', tab: '/clients', task: true, fullViewport: true },
   // Glass Deck client page (S04), its three sections (O402); journey and history are gone (O406). Web only for now.
   { pattern: '/clients/[clientId]', label: null, tab: '/clients', task: false, fullViewport: true },
   {

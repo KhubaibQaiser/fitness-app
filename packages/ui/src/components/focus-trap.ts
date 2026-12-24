@@ -13,7 +13,7 @@ export const trapTab = (
   back: boolean,
   isVisible: (stop: HTMLElement) => boolean = () => true,
 ): HTMLElement | null => {
-  const stops = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(isVisible);
+  const stops = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(isVisible);
   const first = stops[0];
   const last = stops[stops.length - 1];
   if (first === undefined || last === undefined) return dialog;
