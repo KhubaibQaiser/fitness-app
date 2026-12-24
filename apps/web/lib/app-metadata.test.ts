@@ -43,7 +43,7 @@ describe('the app icon and crawler files', () => {
     expect(painted).toEqual([light.base, dark.base, light.base, dark.base]);
   });
 
-  it('keeps crawlers out of the whole app', () => {
-    expect(robots()).toEqual({ rules: { userAgent: '*', disallow: '/' } });
+  it('lets crawlers read the noindex of the coach pages', () => {
+    expect(robots()).toEqual({ rules: { userAgent: '*', allow: '/' } });
   });
 });
