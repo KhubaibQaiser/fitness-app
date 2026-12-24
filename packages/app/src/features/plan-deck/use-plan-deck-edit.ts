@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { Food, PlanItem, PlanOp } from '@gymos/contracts';
+import type { Food, PlanItem, PlanOp, ShownFood } from '@gymos/contracts';
 import { useEditPlan, useRegenerateMeal } from '../../api';
 import { amountText, portionGrams, startAmount, stepped } from './plan-deck-amount';
 import { itemSaveFailure, PLAN_MOVED, unanswered, unsureAdd } from './plan-deck-draft';
 import { buildFailure } from './plan-deck-options';
+import { shownOption, type OwnChange } from './plan-deck-shown';
 import {
   capital,
   thousands,
@@ -27,7 +28,12 @@ type Save = {
   unsure: boolean;
   asked: Asked | null;
 };
-type Target = { planId: string; key: string; edit: NonNullable<PlanDeckSheet['edit']> };
+type Target = {
+  planId: string;
+  key: string;
+  edit: NonNullable<PlanDeckSheet['edit']>;
+  shown: ShownFood[];
+};
 type Picking = { to: Target } & (
   { kind: 'add'; known: ReadonlySet<string> } | { kind: 'swap'; row: PlanDeckSheetRow }
 );
@@ -73,6 +79,7 @@ export const usePlanDeckEdit = ({
   reopen,
   edited,
   added,
+  confirmed,
 }: {
   clientId: string;
   planId: string | null;
@@ -89,6 +96,7 @@ export const usePlanDeckEdit = ({
   reopen: (optionKey: string) => void;
   edited: () => void;
   added: (optionKey: string) => void;
+  confirmed: (own: OwnChange) => void;
 }) => {
   const patch = useEditPlan(clientId);
   const regenerate = useRegenerateMeal(clientId);
@@ -106,9 +114,11 @@ export const usePlanDeckEdit = ({
   const refocus = useRef<string | null>(null);
   const lastRead = useRef(readAt);
   const shownPlan = useRef(planId);
+  const lastItems = useRef(items);
   useEffect(() => {
     lastRead.current = readAt;
     shownPlan.current = planId;
+    lastItems.current = items;
   });
   const known = new Set(sheet?.rows.map((r) => r.id));
   const drawn = useRef({ outdated, known });
@@ -163,7 +173,7 @@ export const usePlanDeckEdit = ({
   const target: Target | null =
     planId === null || optionKey === null || !sheet?.edit
       ? null
-      : { planId, key: optionKey, edit: sheet.edit };
+      : { planId, key: optionKey, edit: sheet.edit, shown: shownOption(items, sheet.edit) };
 
   const settle = (id: string, kind: Save['kind']) => {
     wanted.current.delete(id);
@@ -271,6 +281,7 @@ export const usePlanDeckEdit = ({
     op: PlanOp,
     met: Asked['met'],
     done: () => void,
+    own: OwnChange,
   ) => {
     if (reshaping.current) return;
     reshaping.current = true;
@@ -285,14 +296,18 @@ export const usePlanDeckEdit = ({
     } catch (cause) {
       const failure = refused(kind, cause, to, from);
       if (failure === null) return;
-      const asked = ask(cause, to, met, done);
+      const asked = ask(cause, to, met, () => {
+        setPick((p) => p && { ...p, to: { ...p.to, shown: own(p.to.shown) } });
+        confirmed(own);
+        done();
+      });
       setSaves((s) => ({
         ...s,
         [row.id]: {
           kind,
           error: failure.line,
           retry: failure.retry
-            ? again(`swap-${row.id}`, () => void reshape(row, to, kind, op, met, done))
+            ? again(`swap-${row.id}`, () => void reshape(row, to, kind, op, met, done, own))
             : null,
           ...asked,
         },
@@ -340,6 +355,7 @@ export const usePlanDeckEdit = ({
             mealSlot: to.edit.mealSlot,
             foodId: food.id,
             portionGrams: portionGrams(start, food.unit),
+            shown: to.shown,
           },
         ],
       });
@@ -357,7 +373,19 @@ export const usePlanDeckEdit = ({
       show({
         ...row,
         error: failure.line,
-        retry: failure.retry ? again('done', () => void add(food, to, known)) : null,
+        retry: failure.retry
+          ? again(
+              'done',
+              () =>
+                void add(
+                  food,
+                  drawn.current.outdated
+                    ? to
+                    : { ...to, shown: shownOption(lastItems.current, to.edit) },
+                  known,
+                ),
+            )
+          : null,
       });
     } finally {
       reshaping.current = false;
@@ -377,6 +405,7 @@ export const usePlanDeckEdit = ({
         planId: to.planId,
         day: to.edit.option,
         mealIndex: to.edit.mealIndex,
+        shown: to.shown,
       });
       setRenew(null);
       setAdds((a) => without(a, to.key));
@@ -467,6 +496,7 @@ export const usePlanDeckEdit = ({
           refocus.current = 'done';
           setTold({ optionKey: target.key, text: `${row.name} removed.` });
         },
+        (foods) => foods.filter((f) => f.id !== row.id),
       );
     },
     startAdd: () => {
@@ -512,6 +542,7 @@ export const usePlanDeckEdit = ({
           say('Food swapped.');
           setBump((b) => ({ optionKey: to.key, n: (b?.n ?? 0) + 1 }));
         },
+        (foods) => foods.map((f) => (f.id === row.id ? { ...f, foodId: food.id } : f)),
       );
     },
     closed: () => {

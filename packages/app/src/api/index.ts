@@ -22,8 +22,10 @@ import {
   type OnboardClientResult,
   type PlanOp,
   type PlanWithItems,
+  type PublishPlanBody,
   type Restriction,
   type RosterQuery,
+  type ShownFood,
   type SignedClientIntake,
 } from '@gymos/contracts';
 import { ageYearsFromDob } from '../lib/goal-preview';
@@ -647,14 +649,8 @@ export const usePublishPlan = (clientId: string) => {
   return useMutation({
     networkMode: 'always',
     scope: { id: `plan-edits:${clientId}` },
-    mutationFn: ({
-      planId,
-      ...body
-    }: {
-      planId: string;
-      reviewed: true;
-      acknowledgeDrift?: boolean;
-    }) => api.plans.publish(planId, body),
+    mutationFn: ({ planId, ...body }: PublishPlanBody & { planId: string }) =>
+      api.plans.publish(planId, body),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: qk.allPlans });
       invalidateClient(queryClient, clientId);
@@ -665,8 +661,17 @@ export const usePublishPlan = (clientId: string) => {
 export const regenerateMealOptions = (queryClient: QueryClient, clientId: string) => ({
   networkMode: 'always' as const,
   scope: { id: `plan-edits:${clientId}` },
-  mutationFn: ({ planId, day, mealIndex }: { planId: string; day: number; mealIndex: number }) =>
-    api.plans.regenerateMeal(planId, day, mealIndex),
+  mutationFn: ({
+    planId,
+    day,
+    mealIndex,
+    shown,
+  }: {
+    planId: string;
+    day: number;
+    mealIndex: number;
+    shown?: ShownFood[];
+  }) => api.plans.regenerateMeal(planId, day, mealIndex, shown),
   onSuccess: async (data: PlanWithItems) => {
     const at = data.plan.id;
     await queryClient.cancelQueries({ queryKey: qk.plan(at), exact: true });
