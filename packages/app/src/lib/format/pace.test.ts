@@ -27,7 +27,7 @@ const saveGoal = (
   const computed = computeTargets(
     {
       sex: client.sex,
-      ageYears: ageYearsFromDob(client.dob, savedOn),
+      ageYears: ageOf(client.dob, savedOn),
       heightCm: client.heightCm,
       weightKg: 88,
       activity: client.activity,
@@ -58,7 +58,7 @@ const saveGoal = (
 const formView = (goal: Goal, targetKcal: number | null) =>
   buildPaceControlView({
     sex: client.sex,
-    ageYears: ageYearsFromDob(client.dob, today),
+    ageYears: ageOf(client.dob, today),
     heightCm: client.heightCm,
     weightKg: goal.startWeightKg,
     activity: client.activity,
@@ -66,6 +66,12 @@ const formView = (goal: Goal, targetKcal: number | null) =>
     rate: goal.rate,
     ...(targetKcal !== null ? { targetKcal } : {}),
   });
+
+const ageOf = (dob: string, on: Date): number => {
+  const age = ageYearsFromDob(dob, on);
+  if (age === null) throw new Error(`no age for ${dob}`);
+  return age;
+};
 
 describe('bug 9: one pace label from every entry point', () => {
   const goal = saveGoal('STANDARD');

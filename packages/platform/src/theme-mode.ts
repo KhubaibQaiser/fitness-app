@@ -67,10 +67,10 @@ const PUBLIC_PATHS = ['/login', '/signup', '/forgot-password'];
  * missing or a malformed hint are all signed out. A page with no live hint goes to /login; /login, /signup and
  * /forgot-password with one go to /. Both sides read the one cookie the same way, so they cannot bounce. It hides
  * the page before leaving, so the wrong screen never paints. Static files (`/sw.js`, images) never run it.
- * `/dev/today` stays open in development, its fixture page needs no session.
+ * `/dev/today` and `/dev/calendar` stay open in development: their fixture pages need no session.
  */
 export const routeGateScript = (nodeEnv: string | undefined = process.env.NODE_ENV): string => {
-  const open = nodeEnv === 'development' ? ['/dev/today'] : [];
+  const open = nodeEnv === 'development' ? ['/dev/today', '/dev/calendar'] : [];
   return `(function(){var p=location.pathname;var pub=${JSON.stringify(PUBLIC_PATHS)}.some(function(x){return p===x||p.indexOf(x+"/")===0});var m=document.cookie.match(/(?:^|;\\s*)gymos_hint=([^;]*)/);var s=m?/^(\\d{1,12})\\.(\\d{1,12})$/.exec(m[1]):null;var live=s!==null&&Number(s[2])*1000>Date.now();var to=pub?(live?"/":null):live||${JSON.stringify(open)}.indexOf(p)>=0?null:"/login";if(to!==null){document.documentElement.style.visibility="hidden";location.replace(to)}})();`;
 };
 

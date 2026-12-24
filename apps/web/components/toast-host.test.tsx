@@ -81,7 +81,7 @@ const pointer = (type: string, clientX = 0, pointerType = 'touch') => {
 
 const mount = (
   node: ReactNode,
-  host = document.body.appendChild(document.createElement('div')),
+  host: HTMLElement = document.body.appendChild(document.createElement('div')),
 ) => {
   const root = createRoot(host);
   act(() => {

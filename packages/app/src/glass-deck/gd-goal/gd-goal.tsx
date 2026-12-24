@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { Text, View } from 'tamagui';
 import type { GoalPreset, GoalRate } from '@gymos/core/nutrition';
 import type { WeightUnit } from '@gymos/core/units';
@@ -17,7 +18,7 @@ const RATES = GOAL_RATE_OPTIONS.map((o) => ({ id: o.value, label: o.label }));
 export type GdGoalProps = {
   /** The shipped pace control's view, or null while there are no body details. */
   pace: PaceControlView | null;
-  preset: GoalPreset;
+  preset: GoalPreset | null;
   /** A goal was chosen; the screen resets the pace to Standard and clears a custom target. */
   onPreset: (preset: GoalPreset) => void;
   /** A named pace was chosen. */
@@ -31,6 +32,12 @@ export type GdGoalProps = {
   emptyHint: string;
   /** From 1024: the choices at 14 px and the value line at 16 (shared 9.42). */
   desktop: boolean;
+  choice?: ReactNode;
+  field?: ReactNode;
+  calm?: boolean;
+  required?: boolean;
+  hideEmptyValue?: boolean;
+  holdsAtMaintain?: boolean;
 };
 
 /**
@@ -47,23 +54,32 @@ export const GdGoal = ({
   weightUnit,
   emptyHint,
   desktop,
+  choice,
+  field,
+  calm = false,
+  required = false,
+  hideEmptyValue = false,
+  holdsAtMaintain = false,
 }: GdGoalProps) => {
-  const g = useGdGoal({ pace, preset, weightUnit, emptyHint });
+  const g = useGdGoal({ pace, preset, weightUnit, emptyHint, calm, holdsAtMaintain });
   const size = desktop ? 14 : 13;
   return (
-    <GdWellSection icon="target" title="Goal">
-      <View className="ch">
-        <GdSegmented
-          variant="section"
-          label="Goal"
-          equal
-          buttonPadX={6}
-          labelSize={size}
-          items={GOALS}
-          value={preset}
-          onChange={(id) => onPreset(id as GoalPreset)}
-        />
-      </View>
+    <GdWellSection icon="target" title="Goal" required={required}>
+      {choice ?? (
+        <View className="ch">
+          <GdSegmented
+            variant="section"
+            label="Goal"
+            equal
+            buttonPadX={6}
+            labelSize={size}
+            items={GOALS}
+            value={preset}
+            onChange={(id) => onPreset(id as GoalPreset)}
+          />
+        </View>
+      )}
+      {field}
       <Text className="sub">Pace</Text>
       <View className={g.paceWaits ? 'ch off' : 'ch'}>
         <GdSegmented
@@ -77,9 +93,11 @@ export const GdGoal = ({
           onChange={(id) => onRate(id as GoalRate)}
         />
       </View>
-      <Text render="p" className="vl pv">
-        {g.valueLine ?? ' '}
-      </Text>
+      {hideEmptyValue && g.valueLine === null ? null : (
+        <Text render="p" className="vl pv">
+          {g.valueLine ?? ' '}
+        </Text>
+      )}
       <GdSlider
         name="Calorie target"
         min={pace?.min ?? 0}
