@@ -15,7 +15,7 @@ const api = vi.hoisted(() => ({
   profile: null as object | null,
   drift: undefined as object | undefined,
 }));
-const toasts = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+const toasts = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn() }));
 
 vi.hoisted(() => {
   vi.stubGlobal('matchMedia', () => ({
