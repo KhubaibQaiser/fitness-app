@@ -245,6 +245,44 @@ describe('two saves of one action that answer out of order', () => {
     expect(server.mock.calls.map(([values]) => values)).toEqual(['b']);
   });
 
+  it('says nothing about the older one while the newer one is out, and lets the newer one decide', async () => {
+    const [older, newer] = [held(), held()];
+    const first = sendAndLeave('a');
+    await settle();
+    const second = sendAndLeave('b');
+    await settle();
+    older.fail(refused());
+    await first;
+    expect(shown.size).toBe(0);
+    newer.fail(refused());
+    await second;
+    server.mockClear();
+    server.mockResolvedValueOnce(undefined);
+    only().button.onPress();
+    await settle();
+    expect(server.mock.calls.map(([values]) => values)).toEqual(['b']);
+  });
+
+  it('says nothing about the older one after the form itself said that the newer one failed', async () => {
+    const older = held();
+    const first = sendAndLeave('a');
+    await settle();
+    server.mockRejectedValueOnce(refused());
+    await hook(goal).save('b');
+    older.fail(refused());
+    await first;
+    expect(shown.size).toBe(0);
+  });
+
+  it('takes the toast away when a later save turns out to be saved already', async () => {
+    server.mockRejectedValueOnce(refused());
+    await sendAndLeave('a');
+    only();
+    server.mockRejectedValueOnce(new ApiError(409, 'ALREADY_SAVED', 'Already saved'));
+    await hook(goal).save('a');
+    expect(shown.size).toBe(0);
+  });
+
   it('for taps, forgets only the tap that worked later, or all of them after "all"', async () => {
     const inbox = hook(mark);
     const [a, b, c] = [held(), held(), held()];

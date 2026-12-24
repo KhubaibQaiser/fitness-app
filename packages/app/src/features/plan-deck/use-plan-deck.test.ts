@@ -698,6 +698,37 @@ describe('usePlanDeck: renaming a draft (5.10)', () => {
     });
     log.mockRestore();
   });
+  it('closing the sheet reads the plan again only when a name may have been saved', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const read = (m.plan as Q<PlanWithItems>).refetch;
+    hook().draft.rename.set('Cut');
+    hook().draft.rename.save();
+    callbacks(m.patch.mutate).onError(new ApiError(403, 'FORBIDDEN', 'x'));
+    hook().draft.rename.close();
+    expect(read).not.toHaveBeenCalled();
+    hook().draft.rename.show();
+    hook().draft.rename.set('Cut');
+    hook().draft.rename.save();
+    callbacks(m.patch.mutate, 1).onError(lost);
+    hook().draft.rename.set('Cuts');
+    hook().draft.rename.close();
+    expect(read).toHaveBeenCalledOnce();
+    expect(hook().draft.rename.open).toBe(false);
+    log.mockRestore();
+  });
+  it('the old name typed back after an unsure save is sent, because the new one may be saved', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    hook().draft.rename.set('Cut');
+    hook().draft.rename.save();
+    callbacks(m.patch.mutate).onError(lost);
+    hook().draft.rename.set('');
+    hook().draft.rename.save();
+    expect(m.patch.mutate.mock.calls[1]?.[0]).toEqual({
+      planId: 'p1',
+      ops: [{ op: 'set-title', title: '' }],
+    });
+    log.mockRestore();
+  });
   it('a save that was out when the connection went is unsure', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     hook().draft.rename.set('Cut');
