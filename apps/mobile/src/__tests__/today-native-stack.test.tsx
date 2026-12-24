@@ -29,9 +29,10 @@ const client = (id: string, name: string): DeckClient => ({
     { kg: 80, date: '1 May' },
     { kg: 79.6, date: '8 May' },
   ],
+  unit: 'kg',
   lastNote: null,
   earlierNotes: [{ date: '1 May', body: 'Felt strong' }],
-  weighIns: [{ date: '1 May', kg: 79.6, dir: 'down', move: 1 }],
+  weighIns: [{ date: '1 May', weight: '79.6 kg', dir: 'down', move: 1 }],
   plan: { line: 'Cut, 2,100 kcal', live: true },
 });
 

@@ -6,7 +6,7 @@ import { verdictWords } from '../../lib/format/status';
 import { weightText } from '../../lib/format/units';
 import { TOO_EARLY } from '../check-in-deck/check-in-verdict';
 import { GOAL_RANGE_MIN, journeyEstimate } from './client-page-chart';
-import { dayNo, isoOf, paceSentence, type Sentence } from './client-page-view';
+import { dayNo, isoOf, paceSentence, sinceGoalWords, type Sentence } from './client-page-view';
 
 export type ProgressRange = 'recent' | 'goal' | 'all';
 
@@ -274,16 +274,13 @@ export const progressMetric = (s: ProgressSeries, units: UnitPrefs) => {
   if (g === null) return null;
   const last = weighedOf(s).at(-1);
   const w = formatWeight(last?.w ?? g.startWeightKg, units.weight);
-  const change = last === undefined ? 0 : Math.round((last.w - g.startWeightKg) * 10) / 10;
   return {
     num: w.value.toFixed(1),
     unit: w.unit,
     caption:
       last === undefined
         ? `at the goal's start, ${weekdayDate(g.startDate, s.today)}`
-        : change === 0
-          ? 'no change since the goal began'
-          : `${changeText(change, units)} since the goal began`,
+        : sinceGoalWords(last.w - g.startWeightKg, units),
   };
 };
 
@@ -292,9 +289,7 @@ export const progressPace = (s: ProgressSeries, units: UnitPrefs): Sentence | nu
   const g = s.goal;
   if (g === null) return null;
   const v = weighedOf(s);
-  return paceSentence(g, v.at(-1)?.w ?? g.startWeightKg, v.length, s.today, (kg) =>
-    weightText(kg, units),
-  );
+  return paceSentence(g, v.at(-1)?.w ?? g.startWeightKg, v.length, s.today, units);
 };
 
 /** The legend (5.8): the three path items only with a target; the crossing from two weighed check-ins. */

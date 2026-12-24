@@ -198,6 +198,9 @@ describe('Progress: the metric, pace, legend and slider words (design 5.8)', () 
       unit: 'lb',
       caption: '−11.0 lb since the goal began',
     });
+    expect(progressMetric(series([ci('2026-12-05', 82.95)]), LB)?.caption).toBe(
+      '−11.1 lb since the goal began',
+    );
     expect(progressMetric(series([]), KG)).toEqual({
       num: '88.0',
       unit: 'kg',

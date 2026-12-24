@@ -15,6 +15,8 @@ import {
 } from './client-page-view';
 
 const TODAY = '2026-12-10';
+const KG = { weight: 'kg', height: 'cm', length: 'cm' } as const;
+const LB = { weight: 'lb', height: 'ft_in', length: 'in' } as const;
 
 const must = <T>(x: T | null | undefined): T => {
   if (x === null || x === undefined) throw new Error('expected a value');
@@ -109,6 +111,7 @@ describe('clientPageView: the next steps in their fixed order (design 5.4)', () 
     const v = clientPageView(
       d,
       series([...WEIGHED, checkIn('2026-12-01', { status: 'DUE', completedAt: null })]),
+      KG,
     );
     expect(v.steps.map((s) => s.id)).toEqual(['checkin', 'draft']);
     expect(v.state).toMatchObject({
@@ -132,6 +135,7 @@ describe('clientPageView: the next steps in their fixed order (design 5.4)', () 
         checkIn('2026-12-05', { verdict: 'REFER_REVIEW', weightKg: 81.4, changeKg: -2.5 }),
         checkIn('2026-12-09', { verdict: 'HOLD' }),
       ]),
+      KG,
     );
     expect(v.steps.map((s) => s.id)).toEqual(['flag', 'dob']);
     expect(sentenceText(must(v.steps[0]).sentence)).toBe(
@@ -144,6 +148,7 @@ describe('clientPageView: the next steps in their fixed order (design 5.4)', () 
     const v = clientPageView(
       detail({ goal: null, plans: [], latestWeightKg: null }, { intake: null, dob: null }),
       series([checkIn(TODAY, { status: 'DUE', completedAt: null })]),
+      KG,
     );
     expect(v.steps.map((s) => s.id)).toEqual(['checkin', 'sign', 'goal']);
     expect(v.state).toMatchObject({ label: 'Check-in due', short: 'Due today', color: 'draft' });
@@ -153,6 +158,7 @@ describe('clientPageView: the next steps in their fixed order (design 5.4)', () 
     const v = clientPageView(
       detail({ plans: [{ ...must(detail().plans[0]), status: 'NEEDS_REVIEW', version: 2 }] }),
       series(WEIGHED),
+      KG,
     );
     expect(v.steps[0]).toMatchObject({ id: 'review', short: 'Plan blocked', family: 'overdue' });
   });
@@ -161,6 +167,7 @@ describe('clientPageView: the next steps in their fixed order (design 5.4)', () 
     const v = clientPageView(
       detail(),
       series([...WEIGHED, checkIn('2026-12-15', { status: 'DUE', completedAt: null })]),
+      KG,
     );
     expect(v.steps).toEqual([]);
     expect(v.state).toMatchObject({ label: 'On track', family: 'clear', color: 'ink2' });
@@ -170,8 +177,8 @@ describe('clientPageView: the next steps in their fixed order (design 5.4)', () 
 
 describe('clientPageView: the figure (design 5.5)', () => {
   it('a trend with a goal: change since the goal began, and the pace sentence', () => {
-    const v = clientPageView(detail(), series(WEIGHED));
-    expect(v.metric).toEqual({ num: '83.1', caption: '−4.9 kg since the goal began' });
+    const v = clientPageView(detail(), series(WEIGHED), KG);
+    expect(v.metric).toEqual({ num: '83.1', unit: 'kg', caption: '−4.9 kg since the goal began' });
     expect(v.weighIns).toHaveLength(3);
     // 10 weeks in at −0.5 a week plans 83.0 kg: 83.1 is within 0.25, so on pace.
     expect(sentenceText(must(v.pace))).toMatch(/^5\.1 kg to go\. On pace for /);
@@ -184,6 +191,7 @@ describe('clientPageView: the figure (design 5.5)', () => {
     const v = clientPageView(
       detail({ latestWeightKg: kg }),
       series([...WEIGHED.slice(0, 2), vitals('2026-12-08', kg)]),
+      KG,
     );
     expect(sentenceText(must(v.pace)).endsWith(` ${words}`)).toBe(true);
   });
@@ -195,8 +203,9 @@ describe('clientPageView: the figure (design 5.5)', () => {
         goal: goal({ startWeightKg: 162.4, targetWeightKg: 98, startDate: '2026-12-03' }),
       }),
       series([vitals('2026-12-03', 162.4)]),
+      KG,
     );
-    expect(v.metric).toEqual({ num: '162.4', caption: 'first weigh-in, Thu 3 Dec' });
+    expect(v.metric).toEqual({ num: '162.4', unit: 'kg', caption: 'first weigh-in, Thu 3 Dec' });
     expect(sentenceText(must(v.pace))).toBe('64.4 kg to the goal of 98.0 kg.');
   });
 
@@ -212,15 +221,50 @@ describe('clientPageView: the figure (design 5.5)', () => {
         }),
       }),
       series(WEIGHED),
+      KG,
     );
     expect(sentenceText(must(hold.pace))).toBe('Holding 0.3 kg over the 70.0 kg goal.');
-    const none = clientPageView(detail({ goal: null }), series(WEIGHED));
+    const none = clientPageView(detail({ goal: null }), series(WEIGHED), KG);
     expect(none.pace).toBeNull();
     expect(none.metric?.caption).toBe('latest weigh-in, Tue 8 Dec');
   });
 
   it('no weigh-in: no metric', () => {
-    expect(clientPageView(detail({ latestWeightKg: null }), series([])).metric).toBeNull();
+    expect(clientPageView(detail({ latestWeightKg: null }), series([]), KG).metric).toBeNull();
+  });
+});
+
+describe("clientPageView in pounds (O696): Overview's words in the coach's unit", () => {
+  it('the figure, its caption and the pace sentence', () => {
+    const v = clientPageView(detail(), series(WEIGHED), LB);
+    expect(v.metric).toEqual({
+      num: '183.2',
+      unit: 'lb',
+      caption: '−10.8 lb since the goal began',
+    });
+    expect(sentenceText(must(v.pace))).toMatch(/^11\.2 lb to go\. On pace for /);
+  });
+
+  it('rounds a change once, on pounds: 5.05 kg is 11.1 lb, not 11.2', () => {
+    const v = clientPageView(detail({ latestWeightKg: 82.95 }), series(WEIGHED), LB);
+    expect(v.metric?.caption).toBe('−11.1 lb since the goal began');
+  });
+
+  it('a change under half a tenth of a pound is no change', () => {
+    const v = clientPageView(detail({ latestWeightKg: 88.02 }), series(WEIGHED), LB);
+    expect(v.metric?.caption).toBe('no change since the goal began');
+  });
+
+  it("the red flag's drop", () => {
+    const v = clientPageView(
+      detail(),
+      series([
+        ...WEIGHED,
+        checkIn('2026-12-05', { verdict: 'REFER_REVIEW', weightKg: 81.4, changeKg: -2.5 }),
+      ]),
+      LB,
+    );
+    expect(sentenceText(must(v.steps[0]).sentence)).toContain(': 5.5 lb in 7 days.');
   });
 });
 
@@ -241,6 +285,7 @@ describe('clientPageView: the safety line (5.2)', () => {
         { medicalFlags: { physicianClearanceRequired: true, conditions: ['Asthma'] } },
       ),
       series(WEIGHED),
+      KG,
     );
     expect(v.safety).toMatch(/^Severe allergy: .+\. Physician clearance required\. Asthma\.$/);
   });

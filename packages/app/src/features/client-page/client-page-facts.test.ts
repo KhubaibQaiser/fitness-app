@@ -174,6 +174,7 @@ describe('clientPageFacts: the details well at a glance (owner, 2026-12-11)', ()
   it("in the coach's units, the change worked out on the shown values", () => {
     const groups = clientPageFacts(detail(), series([]), VITALS, IMPERIAL, false);
     const all = Object.fromEntries(pairs(groups));
+    expect(all.Goal).toBe('Lose weight, 1.1 lb a week');
     expect(all['Starting weight']).toBe('194.0 lb');
     expect(all['Current weight']).toBe('183.2 lb');
     expect(all.Waist).toBe('33.1 → 32.1 in −1');

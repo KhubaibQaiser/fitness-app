@@ -1,6 +1,8 @@
 import type { Goal, ProgressSeries } from '@gymos/contracts';
+import type { UnitPrefs } from '@gymos/core/units';
 import type { GdChartDate, GdChartModel, GdPct } from '@gymos/ui';
 import { formatShortDate } from '../../lib/format/dates';
+import { CHART_UNITS, weightText } from '../../lib/format/units';
 import { dateWords, dayNo, isoOf } from './client-page-view';
 
 export type ChartRange = 'recent' | 'goal' | 'all';
@@ -20,7 +22,6 @@ const GOAL_NEAR = 1.2;
 const MIN_SPAN = 0.8;
 
 type Weigh = { d: number; w: number };
-const kg = (n: number) => `${n.toFixed(1)} kg`;
 
 /** Where the client stands against the plan (Progress, 5.8; client-journey.ts's rules, 0.25 kg; the planned weight held at the target). */
 export const journeyEstimate = (g: Goal, latest: number, today: string) => {
@@ -56,8 +57,14 @@ export const weighInsOf = (s: ProgressSeries): Weigh[] =>
  * Overview's chart (design 5.5, shared 9.18 "On the client page"; the prototype's `model()`): the weigh-ins placed in
  * time, the line resampled to 32 points and the goal line when it is near the data. Null under two weigh-ins, where
  * the shared no-data plot is drawn instead. Progress draws its own (`client-page-progress.ts`). Only weight arithmetic.
+ * Geometry is in kg; the axis and the words are in the coach's unit (O696), as Progress.
  */
-export const clientPageChart = (s: ProgressSeries, range: ChartRange): GdChartModel | null => {
+export const clientPageChart = (
+  s: ProgressSeries,
+  range: ChartRange,
+  units: Pick<UnitPrefs, 'weight'>,
+): GdChartModel | null => {
+  const kg = (n: number) => weightText(n, units);
   const g = s.goal;
   const v = weighInsOf(s);
   const target = g?.targetWeightKg ?? null;
@@ -115,9 +122,10 @@ export const clientPageChart = (s: ProgressSeries, range: ChartRange): GdChartMo
         ? { align: 'end' as const }
         : {}),
   }));
+  const f = CHART_UNITS[units.weight].perKg;
   const words = (d: number, inSentence = false) => dateWords(isoOf(d), s.today, inSentence);
   return {
-    scale: { lo, span, low: lo, high: hi },
+    scale: { lo: lo * f, span: span * f, low: lo * f, high: hi * f },
     line,
     dot,
     // Not drawn: parked on the end dot, so a far target never reaches outside the plot.

@@ -309,6 +309,8 @@ Dates read as day and short month ("18 Aug").
 
 **The chart:** the shared weigh-in chart (shared 9.18), built with the values in the Today column of its table (area, baseline, plot height, caption, accessible name). The end dot takes the card's kind colour. It draws in when the card becomes the top card (5.4). Full axes with ticks (ruled, O313; shared 9.18): kg ticks on the left and a date under every weigh-in, taken out of the trend's own space, so the card keeps its height; on the phone card not every date fits, and the first and the last always show with the rest thinned evenly. Each weigh-in keeps its date from `GET /v1/today` (the `at` of each weight). The axes do not draw in; the line draws into them. A client with fewer than two weigh-ins shows the chart's no-data state, filling the trend's space (shared 9.18, ruled O200).
 
+**The unit (O696).** On the web every weight on Today is in the unit the coach chose: the figure and its unit's name, the earlier weigh-ins, the chart's axis, caption and name. Where this file writes "kg", a coach who chose pounds reads "lb". A change is worked out in kg and rounded once, in the shown unit. The phone app stays in kg.
+
 **Short cards** (container queries on the card's height):
 
 | Card height ≤ | Change                                                         |
@@ -432,7 +434,7 @@ What the file does: the card name wraps; the peek strip and the tab labels never
 ### 4.6 Large numbers (partly drawn)
 
 - Week ring (phone): specified (shared 9.5).
-- Ruled (O200): days (the card figure and the rail's "N d") in full up to 999, then "999+" (proposed default, O200; no approved file draws it). A weight change has one decimal and never more than five characters ("−12.5"). Type never shrinks in these places. The demo data reaches 109 days, which fits at 48 px.
+- Ruled (O200): days (the card figure and the rail's "N d") in full up to 999, then "999+" (proposed default, O200; no approved file draws it). A weight change has one decimal and never more than five characters ("−12.5"); from 100 up, in kg or in lb, it drops the decimal ("−110" for −110.2 lb, O696). Type never shrinks in these places. The demo data reaches 109 days, which fits at 48 px.
 - Filter counts (ruled, O200): in full up to 999, then "1.2k", as the ring writes thousands; assistive technology gets the exact number.
 
 ### 4.7 Error and offline (not drawn)

@@ -5,7 +5,9 @@ import {
   type ProgressSeries,
 } from '@gymos/contracts';
 import { formatRestrictionLabel } from '@gymos/core/nutrition';
+import { formatWeight, type UnitPrefs } from '@gymos/core/units';
 import type { GdIconName, GdWeighIn } from '@gymos/ui';
+import { weightText } from '../../lib/format/units';
 import { clientsWeights } from '../clients/clients-card-data';
 import { clientsDate } from '../clients/clients-copy';
 import { FLAG_FALLBACK, FLAG_SENTENCE, NOBODY } from '../today-deck/today-deck-data';
@@ -57,7 +59,6 @@ export const dateWords = (iso: string, today: string, inSentence = false): strin
   const year = iso.slice(0, 4);
   return /\d/.test(words) && year !== today.slice(0, 4) ? `${words} ${year}` : words;
 };
-const kg = (n: number): string => `${n.toFixed(1)} kg`;
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** The current plan (shipped `index.tsx:104-107`): the first NEEDS_REVIEW, else DRAFT, else PUBLISHED. */
@@ -84,7 +85,7 @@ const step = (
   href: string | null,
 ): Step => ({ id, family, icon, label, short, sentence, action, href, color: COLOR[family] });
 
-const redFlag = (flagged: ProgressCheckIn, today: string, base: string): Step => {
+const redFlag = (flagged: ProgressCheckIn, today: string, base: string, units: UnitPrefs): Step => {
   const code = flagged.verdictReasons?.find((r) => r.code === 'RED_FLAG')?.flag;
   const date = dateWords(flagged.date, today, true);
   // The prototype's words for weight loss (5.4); any other flag takes Today's words (O200, Today doc 12.2).
@@ -94,7 +95,7 @@ const redFlag = (flagged: ProgressCheckIn, today: string, base: string): Step =>
     flagged.changeKg < 0
       ? [
           { text: `${(FLAG_SENTENCE.RAPID_LOSS ?? FLAG_FALLBACK).replace('{date}', date)}: ` },
-          { text: `${Math.abs(flagged.changeKg).toFixed(1)} kg in 7 days`, bold: true },
+          { text: `${weightText(Math.abs(flagged.changeKg), units)} in 7 days`, bold: true },
           { text: `.${NOBODY}` },
         ]
       : [
@@ -115,7 +116,12 @@ const redFlag = (flagged: ProgressCheckIn, today: string, base: string): Step =>
 };
 
 /** The steps, in the fixed order of design 5.4 (no Skip, O207 item 6). */
-const stepsOf = (d: ClientDetail, checkIns: ProgressCheckIn[], today: string): Step[] => {
+const stepsOf = (
+  d: ClientDetail,
+  checkIns: ProgressCheckIn[],
+  today: string,
+  units: UnitPrefs,
+): Step[] => {
   const base = `/clients/${d.client.id}`;
   const out: Step[] = [];
   // The last eight check-ins are "recent", as the detail's `recentCheckIns`; the red flag stays until reviewed (O207 item 4).
@@ -123,7 +129,7 @@ const stepsOf = (d: ClientDetail, checkIns: ProgressCheckIn[], today: string): S
     .slice(-8)
     .reverse()
     .find((c) => c.verdict === 'REFER_REVIEW');
-  if (flagged !== undefined) out.push(redFlag(flagged, today, base));
+  if (flagged !== undefined) out.push(redFlag(flagged, today, base, units));
   const due = checkIns.find((c) => c.status === 'DUE');
   const late = due === undefined ? 0 : dayNo(today) - dayNo(due.date);
   if (due !== undefined && late > 0)
@@ -250,46 +256,61 @@ const stepsOf = (d: ClientDetail, checkIns: ProgressCheckIn[], today: string): S
   return out;
 };
 
-/** The metric's caption (5.5); null without a weigh-in. */
-const metricOf = (d: ClientDetail, weighed: { date: string }[], today: string) => {
+export const sinceGoalWords = (changeKg: number, units: UnitPrefs): string => {
+  const { value, unit } = formatWeight(changeKg, units.weight);
+  return value === 0
+    ? 'no change since the goal began'
+    : `${value < 0 ? '−' : '+'}${Math.abs(value).toFixed(1)} ${unit} since the goal began`;
+};
+
+/** The metric and its caption (5.5); null without a weigh-in. */
+const metricOf = (
+  d: ClientDetail,
+  weighed: { date: string }[],
+  today: string,
+  units: UnitPrefs,
+) => {
   const last = weighed.at(-1);
   if (d.latestWeightKg === null || last === undefined) return null;
-  const num = d.latestWeightKg.toFixed(1);
+  const latest = formatWeight(d.latestWeightKg, units.weight);
+  const shown = { num: latest.value.toFixed(1), unit: latest.unit };
   if (weighed.length === 1)
-    return { num, caption: `first weigh-in, ${dateWords(last.date, today, true)}` };
+    return { ...shown, caption: `first weigh-in, ${dateWords(last.date, today, true)}` };
   if (d.goal === null)
-    return { num, caption: `latest weigh-in, ${dateWords(last.date, today, true)}` };
-  const change = Math.round((d.latestWeightKg - d.goal.startWeightKg) * 10) / 10;
-  return {
-    num,
-    caption:
-      change === 0
-        ? 'no change since the goal began'
-        : `${change < 0 ? '−' : '+'}${Math.abs(change).toFixed(1)} kg since the goal began`,
-  };
+    return { ...shown, caption: `latest weigh-in, ${dateWords(last.date, today, true)}` };
+  return { ...shown, caption: sinceGoalWords(d.latestWeightKg - d.goal.startWeightKg, units) };
 };
 
 /** Overview's pace sentence (5.5): none before a weigh-in. */
-const paceOf = (d: ClientDetail, weighIns: number, today: string): Sentence | null =>
+const paceOf = (
+  d: ClientDetail,
+  weighIns: number,
+  today: string,
+  units: UnitPrefs,
+): Sentence | null =>
   d.goal === null || d.latestWeightKg === null || weighIns === 0
     ? null
-    : paceSentence(d.goal, d.latestWeightKg, weighIns, today, kg);
+    : paceSentence(d.goal, d.latestWeightKg, weighIns, today, units);
 
 /**
  * The pace sentence (5.5), with client-journey.ts's rules: the planned weight held at the target, 0.25 kg. The
- * arithmetic is on kg; `kg` words a weight (Progress passes the coach's unit, 5.8). Null without a target.
+ * arithmetic is on kg; each weight is rounded once, in the coach's unit (O696). Null without a target.
  */
 export const paceSentence = (
   g: NonNullable<ClientDetail['goal']>,
   w: number,
   weighIns: number,
   today: string,
-  kg: (n: number) => string,
+  units: UnitPrefs,
 ): Sentence | null => {
   const target = g.targetWeightKg;
   if (target === null) return null;
+  const kg = (n: number) => {
+    const { value, unit } = formatWeight(n, units.weight);
+    return `${Math.abs(value).toFixed(1)} ${unit}`;
+  };
   const rem = Math.round((target - w) * 10) / 10;
-  const a = kg(Math.abs(rem));
+  const a = kg(target - w);
   const weekly = g.expectedWeeklyDeltaKg;
   if (weekly === 0)
     return rem === 0
@@ -305,7 +326,8 @@ export const paceSentence = (
   const weeks = Math.max(0, (dayNo(today) - dayNo(g.startDate)) / 7);
   const raw = g.startWeightKg + weekly * weeks;
   const planned = weekly < 0 ? Math.max(target, raw) : Math.min(target, raw);
-  const diff = Math.round((w - planned) * Math.sign(weekly) * 10) / 10;
+  const ahead = (w - planned) * Math.sign(weekly);
+  const diff = Math.round(ahead * 10) / 10;
   const head = [{ text: a, bold: true as const }, { text: ' to go. ' }];
   if (Math.abs(diff) <= 0.25) {
     const on = isoOf(dayNo(today) + Math.round(Math.abs(rem / weekly) * 7));
@@ -318,7 +340,7 @@ export const paceSentence = (
   }
   return [
     ...head,
-    { text: kg(Math.abs(diff)), bold: true },
+    { text: kg(ahead), bold: true },
     { text: ` ${diff > 0 ? 'ahead of' : 'behind'} the planned pace.` },
   ];
 };
@@ -342,11 +364,11 @@ const safetyOf = (d: ClientDetail): string | null => {
  * series (check-ins, weigh-ins and the outlet's today on one axis). No number is worked out here beyond the
  * journey's weight arithmetic the shipped page already does.
  */
-export const clientPageView = (d: ClientDetail, s: ProgressSeries) => {
+export const clientPageView = (d: ClientDetail, s: ProgressSeries, units: UnitPrefs) => {
   const today = s.today;
   const checkIns = s.events.filter((e): e is ProgressCheckIn => e.kind === 'CHECK_IN');
   const weighed = s.events.filter((e) => e.kind !== 'PLAN_PUBLISHED' && e.weightKg !== null);
-  const steps = stepsOf(d, checkIns, today);
+  const steps = stepsOf(d, checkIns, today, units);
   const next = checkIns.find((c) => c.status === 'DUE' && dayNo(c.date) > dayNo(today));
   const weighIns: GdWeighIn[] = clientsWeights(s);
   return {
@@ -354,8 +376,8 @@ export const clientPageView = (d: ClientDetail, s: ProgressSeries) => {
     state: steps[0] ?? ON_TRACK,
     calmNext: next === undefined ? null : `Next check-in ${dateWords(next.date, today, true)}`,
     safety: safetyOf(d),
-    metric: metricOf(d, weighed, today),
-    pace: paceOf(d, weighed.length, today),
+    metric: metricOf(d, weighed, today, units),
+    pace: paceOf(d, weighed.length, today, units),
     weighIns,
   };
 };

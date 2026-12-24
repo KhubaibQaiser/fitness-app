@@ -56,9 +56,14 @@ type Query = {
   fetchStatus: 'idle' | 'fetching' | 'paused';
   refetch: () => Promise<unknown>;
 };
-const api = vi.hoisted((): { today: unknown } => ({ today: undefined }));
+const api = vi.hoisted((): { today: unknown; me: { unitPrefs: { weight: 'kg' | 'lb' } } } => ({
+  today: undefined,
+  me: { unitPrefs: { weight: 'kg' } },
+}));
 vi.mock('../../../packages/app/src/api', () => ({
   useToday: () => api.today,
+  useMe: () => ({ data: api.me }),
+  usePublicConfig: () => ({ data: undefined }),
 }));
 
 const query = (data: Today | undefined, over: Partial<Query> = {}): Query => ({
@@ -156,6 +161,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   push.mockClear();
   prefetch.mockClear();
+  api.me = { unitPrefs: { weight: 'kg' } };
 });
 
 const mount = () => {
@@ -208,6 +214,22 @@ const draft = (n: number): TodayItem => ({
 });
 
 describe('Glass Deck Today', () => {
+  it.each([
+    ['kg', '80.5 kg', '81.4 to 80.5 kilograms'],
+    ['lb', '177.5 lb', '179.5 to 177.5 pounds'],
+  ] as const)('draws the card in the coach unit, %s (O696)', (weight, latest, trend) => {
+    vi.useFakeTimers();
+    api.me = { unitPrefs: { weight } };
+    api.today = query(THREE);
+    const host = mount();
+    tick(1500);
+    const names = [...host.querySelectorAll('[aria-label^="Weight over"]')].map((e) =>
+      e.getAttribute('aria-label'),
+    );
+    expect(names.join(' | ')).toContain(trend);
+    expect(host.textContent).toContain(latest);
+  });
+
   // Finding 7 (PR 528, O400): the move into the plan editor, a panel route, finds it ready when the action draws.
   it('prefetches the plan editor when the top card is a draft, before any press', () => {
     vi.useFakeTimers();
