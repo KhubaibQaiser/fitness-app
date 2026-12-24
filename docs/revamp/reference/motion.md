@@ -203,7 +203,7 @@ These live behind a semantic wrapper in `packages/platform`: `haptic('select' | 
 | `error`         | Submit failed                                                                            | `notificationAsync(NotificationFeedbackType.Error)`   | `Reject`                     |
 | `lift` / `drop` | Reorder pick-up and drop (only if reorder ships)                                         | `impactAsync(Medium)` / `impactAsync(Light)`          | `Drag_Start` / `Gesture_End` |
 
-- **Never:** plain taps, navigation, tab switches, scrolling, pull-to-refresh, toasts, sheet open or close, or warning-tone verdicts (ADJUST_TARGETS, ADHERENCE_FOCUS, PLATEAU_PROTOCOL). Those are normal coaching outcomes, not alarms. INSUFFICIENT_DATA gets none either.
+- **Never:** plain taps, navigation, tab switches, scrolling, pull-to-refresh, toasts (the web toast apart, ADR-0030), sheet open or close, or warning-tone verdicts (ADJUST_TARGETS, ADHERENCE_FOCUS, PLATEAU_PROTOCOL). Those are normal coaching outcomes, not alarms. INSUFFICIENT_DATA gets none either.
 - **Older Android:** the Android constants are API-gated. On older devices the call may produce nothing, and that is acceptable. Don't fall back to a vibrator buzz.
 
 ---

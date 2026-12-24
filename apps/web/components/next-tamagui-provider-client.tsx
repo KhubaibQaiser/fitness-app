@@ -4,8 +4,9 @@ import { useServerInsertedHTML } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 import { TamaguiProvider } from 'tamagui';
-import { GlassDeckSurface, ThemeModeProvider } from '@gymos/platform';
-import { createThemeStyleFlush, tamaguiConfig, ToastHost } from '@gymos/ui';
+import { ThemeModeProvider } from '@gymos/platform';
+import { createThemeStyleFlush, tamaguiConfig } from '@gymos/ui';
+import { WebToastHost } from './web-toast-host';
 
 const rnwStyleSheet = StyleSheet as unknown as {
   getSheet: () => { id: string; textContent: string };
@@ -35,7 +36,7 @@ export const NextTamaguiClientProvider = (props: Props) => {
       {(mode) => (
         <TamaguiProvider config={tamaguiConfig} defaultTheme={mode} disableInjectCSS>
           {props.children}
-          <ToastHost surface={GlassDeckSurface} />
+          <WebToastHost />
         </TamaguiProvider>
       )}
     </ThemeModeProvider>

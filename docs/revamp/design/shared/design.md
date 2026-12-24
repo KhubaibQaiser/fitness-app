@@ -1610,6 +1610,9 @@ The app's one toast, on web, iPhone and Android (ADR-0030). Source: `prototype-t
 - **Held:** `scale(1.02)` over 420 ms on the control spring's curve.
 - **Dragged sideways,** either way: it follows the pointer at opacity `max(.2, 1 - |dx| / 260)`. Past 72 px it flies off by its width plus 48 in 180 ms, else it springs back as when released.
 - **Reduced motion:** no slide, growth, lift, drag travel or drawing; opacity fades of 120 ms.
+- **Vibration (web):** a failed toast vibrates once as it takes its place, `navigator.vibrate([12, 60, 12])`, where the browser has the call and the pointer is coarse. A switch in Account (5.14), on at first. It works in Chrome on Android. Safari, so every iPhone browser, and Firefox have no such call, and a phone on silent or Do Not Disturb may not vibrate.
+- **Sound (web):** off until the coach turns on Sounds in Account (5.14). A sine tone of 0.12 s as a toast takes its place: 196 Hz for failed, 330 Hz for a warning, 660 Hz for saved and plain; its level goes from .0001 to .05 in 12 ms and back by 110 ms. Browsers let a page make sound only after a press, so a toast that comes before the first click or key after a load is silent, and its tone is not played later.
+- **React Native:** no vibration and no tone from a toast; the app's own haptics are unchanged (10.7).
 - **React Native:** the same card, disc and check. The way in and out, the stack's move and the swipe (down, not sideways) are `@tamagui/toast`'s own, and there is no lift while held.
 
 ### 9.60 The search window

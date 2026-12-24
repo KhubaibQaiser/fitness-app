@@ -53,7 +53,13 @@ export const dismissToasts = (): void => {
 };
 
 /** One toast viewport for the app. Mount it once inside `TamaguiProvider`. */
-export const ToastHost = ({ surface }: { surface: ToastSurface }) => {
+export const ToastHost = ({
+  surface,
+  onArrive,
+}: {
+  surface: ToastSurface;
+  onArrive?: (kind: ToastVariant) => void;
+}) => {
   const desktop = useMedia().md === true;
   const reduced = useReducedMotion();
   return (
@@ -96,7 +102,7 @@ export const ToastHost = ({ surface }: { surface: ToastSurface }) => {
           right: toastRightOffset(desktop),
         }}
       >
-        <ToastStack surface={surface} />
+        <ToastStack surface={surface} onArrive={onArrive} />
       </Toast.Viewport>
     </Toast>
   );

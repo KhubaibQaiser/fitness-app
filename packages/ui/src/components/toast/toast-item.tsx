@@ -6,8 +6,8 @@ import { TOAST_LOOK } from '../toast-layout';
 import { toastRole, type ToastItemProps } from './toast-item-props';
 import { useToastItem } from './use-toast-item';
 
-export const ToastItem = ({ item, surface, onGone }: ToastItemProps) => {
-  const { frameRef, gripRef, leave } = useToastItem(item, onGone);
+export const ToastItem = ({ item, surface, onArrive, onGone }: ToastItemProps) => {
+  const { frameRef, gripRef, leave } = useToastItem(item, onGone, onArrive);
   return (
     <View
       ref={frameRef}

@@ -2,15 +2,22 @@
 
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { AccountSettingRow } from './account-setting-row';
-import type { AccountModel } from './use-account-screen';
+import type { AccountDeviceModel } from './use-account-screen';
+import { useAccountToastRows } from './use-account-toast-rows';
+
+const ON_OFF = [
+  { id: 'on', label: 'On' },
+  { id: 'off', label: 'Off' },
+];
 
 /**
  * This device (Account 5.14): the app's theme preference (System, Light, Dark; the same one the sign-in
  * screens' round button flips) and the "Solid bars" preference as Surfaces. Both are kept on the device, so
  * they work while loading, on error and offline.
  */
-export const AccountDeviceWell = ({ m }: { m: AccountModel }) => {
+export const AccountDeviceWell = ({ m }: { m: AccountDeviceModel }) => {
   const size = { desktop: m.desktop, narrow: m.narrow, tiny: m.tiny };
+  const toast = useAccountToastRows(m.announce);
   return (
     <GdWellSection icon="today" title="This device">
       <AccountSettingRow
@@ -33,6 +40,24 @@ export const AccountDeviceWell = ({ m }: { m: AccountModel }) => {
         ]}
         value={m.surfaces}
         onChange={m.setSurfaces}
+        size={size}
+      />
+      {toast.vibration === null ? null : (
+        <AccountSettingRow
+          name="Vibration"
+          small="A short buzz when something fails."
+          items={ON_OFF}
+          value={toast.vibration}
+          onChange={toast.setVibration}
+          size={size}
+        />
+      )}
+      <AccountSettingRow
+        name="Sounds"
+        small="A soft tone when a save works or fails."
+        items={ON_OFF}
+        value={toast.sounds}
+        onChange={toast.setSounds}
         size={size}
       />
     </GdWellSection>

@@ -3,16 +3,21 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { TamaguiElement } from 'tamagui';
 import { createDismissTimer } from '../../motion/dismiss-timer';
 import { useReducedMotion } from '../../motion/use-reduced-motion';
-import { toastDuration } from '../toast-layout';
+import { toastDuration, toastVariant, type ToastVariant } from '../toast-layout';
 import { attachToastGrip } from './toast-grip-web';
 import { arriveToast, leaveToast, settleToast, toastLift } from './toast-motion-web';
 
-export const useToastItem = (item: ToastT, onGone: () => void) => {
+export const useToastItem = (
+  item: ToastT,
+  onGone: () => void,
+  onArrive?: (kind: ToastVariant) => void,
+) => {
   const reduced = useReducedMotion();
   const frameRef = useRef<TamaguiElement>(null);
   const gripRef = useRef<TamaguiElement>(null);
   const lift = useRef<number | null>(null);
   const isLeaving = useRef(false);
+  const isTold = useRef(false);
   const timer = useRef<ReturnType<typeof createDismissTimer>>(null);
   const live = useRef({ onGone, reduced });
   live.current = { onGone, reduced };
@@ -39,6 +44,12 @@ export const useToastItem = (item: ToastT, onGone: () => void) => {
       settleToast(frameRef.current, next - lift.current, live.current);
     lift.current = next;
   });
+
+  useEffect(() => {
+    if (isTold.current) return;
+    isTold.current = true;
+    onArrive?.(toastVariant(item.type));
+  }, []);
 
   useEffect(() => {
     timer.current = createDismissTimer(item.duration ?? toastDuration(false), leave);

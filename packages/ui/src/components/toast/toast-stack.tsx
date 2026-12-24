@@ -4,8 +4,15 @@ import { Toast, useToasts } from '@tamagui/toast';
 import type { ToastSurface } from '../toast-card';
 import { toastPlace } from '../toast-layout';
 import { ToastItem } from './toast-item';
+import type { ToastItemProps } from './toast-item-props';
 
-export const ToastStack = ({ surface }: { surface: ToastSurface }) => {
+export const ToastStack = ({
+  surface,
+  onArrive,
+}: {
+  surface: ToastSurface;
+  onArrive: ToastItemProps['onArrive'];
+}) => {
   const { toasts } = useToasts();
   return (
     <Toast.List
@@ -17,6 +24,7 @@ export const ToastStack = ({ surface }: { surface: ToastSurface }) => {
             item={item}
             place={place}
             surface={surface}
+            onArrive={onArrive}
             onGone={handleClose}
           />
         );
