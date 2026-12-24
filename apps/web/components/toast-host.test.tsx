@@ -38,6 +38,8 @@ const { GlassDeckSurface } = await import('@gymos/platform');
 const { ToastHost, dismissToasts, toast } =
   await import('../../../packages/ui/src/components/toast-host');
 
+const { GdSheet } = await import('../../../packages/app/src/glass-deck/gd-sheet');
+
 type Run = { target: Element; frames: Keyframe[]; options: KeyframeAnimationOptions };
 let runs: Run[] = [];
 
@@ -77,9 +79,10 @@ const pointer = (type: string, clientX = 0, pointerType = 'touch') => {
   grip().dispatchEvent(event);
 };
 
-const mount = (node: ReactNode) => {
-  const host = document.createElement('div');
-  document.body.append(host);
+const mount = (
+  node: ReactNode,
+  host = document.body.appendChild(document.createElement('div')),
+) => {
   const root = createRoot(host);
   act(() => {
     root.render(
@@ -182,6 +185,26 @@ describe('ToastHost (ADR-0030)', () => {
     expect(cards().map((el) => el.getAttribute('role'))).toEqual([null, null]);
     await pass(4300);
     expect(region?.textContent).toBe('Third');
+  });
+
+  it('says a warning while a sheet makes the page behind it inert', () => {
+    root = mount(
+      <>
+        <main>Page</main>
+        <ToastHost surface={GlassDeckSurface} />
+        <GdSheet open onClose={() => undefined} title="Edit" closeName="Close">
+          <input aria-label="Name" />
+        </GdSheet>
+      </>,
+      document.body,
+    );
+    act(() => {
+      toast.warning('Sara Ahmed may already be added.');
+    });
+    expect(document.querySelector('main')?.inert).toBe(true);
+    const region = document.querySelector<HTMLElement>('[aria-live="polite"]');
+    expect(region?.textContent).toBe('Sara Ahmed may already be added.');
+    for (let el = region; el !== null; el = el.parentElement) expect(el.inert).not.toBe(true);
   });
 
   it('says a failure at once by its own role, and not in the polite region too', () => {

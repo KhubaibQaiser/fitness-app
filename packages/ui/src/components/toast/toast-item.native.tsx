@@ -9,7 +9,9 @@ export const ToastItem = ({ item, place, surface, onGone }: ToastItemProps) => (
     toast={item}
     index={place}
     alignItems="flex-end"
-    {...(isFailedToast(item) ? { role: 'alert', 'aria-live': 'assertive' } : {})}
+    {...(isFailedToast(item)
+      ? { role: 'alert', 'aria-live': 'assertive' }
+      : { role: 'none', 'aria-live': 'off' })}
   >
     <View testID="gymos-toast" style={{ maxWidth: '100%' }} {...useToastTime(item, onGone)}>
       <ToastCard item={item} surface={surface} onClose={onGone} />
