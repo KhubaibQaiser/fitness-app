@@ -203,7 +203,7 @@ These live behind a semantic wrapper in `packages/platform`: `haptic('select' | 
 | `error`         | Submit failed                                                                            | `notificationAsync(NotificationFeedbackType.Error)`   | `Reject`                     |
 | `lift` / `drop` | Reorder pick-up and drop (only if reorder ships)                                         | `impactAsync(Medium)` / `impactAsync(Light)`          | `Drag_Start` / `Gesture_End` |
 
-- **Never:** plain taps, navigation, tab switches, scrolling, pull-to-refresh, toasts, sheet open or close, or warning-tone verdicts (ADJUST_TARGETS, ADHERENCE_FOCUS, PLATEAU_PROTOCOL). Those are normal coaching outcomes, not alarms. INSUFFICIENT_DATA gets none either.
+- **Never:** plain taps, navigation, tab switches, scrolling, pull-to-refresh, toasts (the web toast apart, ADR-0030), sheet open or close, or warning-tone verdicts (ADJUST_TARGETS, ADHERENCE_FOCUS, PLATEAU_PROTOCOL). Those are normal coaching outcomes, not alarms. INSUFFICIENT_DATA gets none either.
 - **Older Android:** the Android constants are API-gated. On older devices the call may produce nothing, and that is acceptable. Don't fall back to a vibrator buzz.
 
 ---
@@ -561,6 +561,8 @@ Overview · Progress · Plan · Profile.
 ### 5.11 Toasts and snackbars
 
 Amended 2026-12-16 ([ADR-0030](../../adr/0030-global-toast-and-session-end.md), O369): one in-app toast on web, iOS and Android. The Android snackbar and the iOS in-place confirmation below are withdrawn. Placement still clears the dock on a phone and sits bottom right on desktop. No haptic.
+
+The look and the motion are shared design.md 9.59 since 2026-12-24. The table's in, out and swipe values are the first build's.
 
 | Platform    | Placement                                                                                | Motion                                                                                                                                              |
 | ----------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |

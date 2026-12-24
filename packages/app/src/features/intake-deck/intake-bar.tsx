@@ -6,7 +6,6 @@ import { choiceTarget } from './intake-pick';
 import type { IntakeModel } from './use-intake-screen';
 
 export const IntakeBar = ({ m }: { m: IntakeModel }) => {
-  const height = m.desktop ? 56 : 48;
   const label = m.back
     ? 'Back to review'
     : m.step < 5
@@ -25,7 +24,7 @@ export const IntakeBar = ({ m }: { m: IntakeModel }) => {
               todayRow
               label="Back"
               disabled={m.isCreating}
-              box={{ height, radius: 18, padX: m.desktop ? 28 : 20, type: { size: 15, line: 24 } }}
+              box={{ radius: 18, padX: m.desktop ? 28 : 20, type: { size: 15, line: 24 } }}
               onPress={m.goBack}
             />
           </span>
@@ -41,7 +40,7 @@ export const IntakeBar = ({ m }: { m: IntakeModel }) => {
             arrow
             label={label}
             form={{ phase: m.creation.phase, waitingLabel: 'Creating…' }}
-            box={{ height, radius: 18 }}
+            box={{ radius: 18 }}
             onPress={m.next}
           />
         </span>

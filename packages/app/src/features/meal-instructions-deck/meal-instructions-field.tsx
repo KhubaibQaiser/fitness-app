@@ -8,7 +8,7 @@ import type { MealInstructionsModel } from './use-meal-instructions-screen';
 
 const NO_AUTOLINK = null;
 const SHORTCUTS: TextShortcut[] = [{ trigger: '- ', style: 'unordered_list' }];
-const PLACEHOLDER_COLOR = 'color-mix(in srgb,var(--gd-ink2) 60%,transparent)';
+const PLACEHOLDER_COLOR = 'var(--gd-placeholder)';
 
 export const MealInstructionsField = ({ m }: { m: MealInstructionsModel }) => {
   const { field } = m;
