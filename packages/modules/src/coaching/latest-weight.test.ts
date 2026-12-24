@@ -1,17 +1,23 @@
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
+import { and, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { DateTime } from 'luxon';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { schema as s, seed, type Db, type SeedResult } from '@gymos/db';
 import { resolvePrincipal } from '../identity';
+import { completeCheckIn, updateAndRerunCheckIn } from './checkins';
 import { resolveClientScope } from './client-scope';
-import { listClients } from './clients';
+import { createClient, listClients } from './clients';
+import { measuredAtForClient } from './date-limits';
+import { createGoal } from './goals';
 import { listRoster } from './roster';
 import { getTodayQueue } from './today';
-import { latestWeightKg, listVitals } from './vitals';
+import { latestWeightKg, listVitals, recordVitals } from './vitals';
 
 const migrationsFolder = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -106,5 +112,149 @@ describe.each([
     const item = queue.groups.dueToday.find((row) => row.clientId === clientId);
     expect(item?.lastWeight?.kg).toBe(80);
     expect(item?.weights.map((w) => w.kg)).toEqual([90, 80]);
+  });
+});
+
+const clientIn = async (timezone: string, dueOn = '2026-03-16') => {
+  const [seededOutlet] = await db.select().from(s.outlets).where(eq(s.outlets.id, seeded.outletId));
+  if (!seededOutlet) throw new Error('no seeded outlet');
+  const [outlet] = await db
+    .insert(s.outlets)
+    .values({ ...seededOutlet, id: randomUUID(), name: timezone, timezone })
+    .returning();
+  if (!outlet) throw new Error('outlet insert failed');
+  const principal = { userId: seeded.coachUserId, coachId: seeded.coachId, outletId: outlet.id };
+  const { id } = await createClient(db, principal, {
+    name: `Client in ${timezone}`,
+    sex: 'M',
+    dob: '1994-05-01',
+    heightCm: 178,
+    activityLevel: 1.55,
+  });
+  const goal = await createGoal(db, principal, id, {
+    preset: 'LOSE',
+    rate: 'CONSERVATIVE',
+    startWeightKg: 95,
+    targetWeightKg: 82,
+  });
+  expect(goal.ok).toBe(true);
+  await db
+    .update(s.checkIns)
+    .set({ scheduledFor: dueOn })
+    .where(and(eq(s.checkIns.clientId, id), eq(s.checkIns.status, 'DUE')));
+  const nextSaveTime = () => wait(3);
+  const checkIn = async (weightKg: number) => {
+    await nextSaveTime();
+    const done = await completeCheckIn(db, principal, id, {
+      vitals: { weightKg, waistCm: 90 },
+      adherenceRating: 4,
+    });
+    if (!done.ok) throw new Error(done.error.code);
+    return done.value.checkInId;
+  };
+  const edit = async (checkInId: string, weightKg: number, coachNotes: string) => {
+    await nextSaveTime();
+    const edited = await updateAndRerunCheckIn(db, principal, checkInId, {
+      vitals: { weightKg },
+      adherenceRating: 4,
+      coachNotes,
+    });
+    expect(edited.ok).toBe(true);
+  };
+  return {
+    id,
+    checkIn,
+    edit,
+    weighAt: (recordedAt: string, weightKg: number) =>
+      recordVitals(db, principal, id, { recordedAt, weightKg }),
+    weighOn: async (day: string, weightKg: number) => {
+      await nextSaveTime();
+      return recordVitals(db, principal, id, {
+        recordedAt: await measuredAtForClient(db, id, day),
+        weightKg,
+      });
+    },
+    current: () => latestWeightKg(db, id),
+    days: async () => (await listVitals(db, id)).map((row) => [row.recordedOn, row.weightKg]),
+  };
+};
+
+describe('a weight entered for an earlier day that has one already (O652)', () => {
+  it.each([
+    ['Asia/Karachi', '2026-03-16T18:59:59.123456Z'],
+    ['America/New_York', '2026-03-17T03:59:59.123456Z'],
+    ['Pacific/Auckland', '2026-03-16T10:59:59.123456Z'],
+  ])('is the current one after a weight late that day in %s', async (timezone, lateThatDay) => {
+    const client = await clientIn(timezone);
+    await client.weighAt(lateThatDay, 90);
+    await client.weighOn('2026-03-16', 80);
+    expect(await client.current()).toBe(80);
+    await client.weighOn('2026-03-16', 85);
+    expect(await client.current()).toBe(85);
+    expect(await client.days()).toEqual([
+      ['2026-03-16', 85],
+      ['2026-03-16', 80],
+      ['2026-03-16', 90],
+    ]);
+  });
+
+  it.each([
+    ['Asia/Karachi', '2026-03-16'],
+    ['America/New_York', '2026-03-16'],
+    ['Pacific/Auckland', '2026-03-17'],
+  ])('is the current one after a check-in stored that day in %s', async (timezone, day) => {
+    const client = await clientIn(timezone);
+    await client.checkIn(90);
+    expect(await client.days()).toEqual([[day, 90]]);
+    await client.weighOn(day, 80);
+    expect(await client.current()).toBe(80);
+    expect((await client.days())[0]).toEqual([day, 80]);
+  });
+
+  it('leaves the weight of a later day alone', async () => {
+    const client = await clientIn('Asia/Karachi');
+    await client.weighAt('2026-03-16T19:00:00Z', 90);
+    await client.weighOn('2026-03-16', 80);
+    expect(await client.current()).toBe(90);
+    expect(await client.days()).toEqual([
+      ['2026-03-17', 90],
+      ['2026-03-16', 80],
+    ]);
+  });
+
+  it('does not follow a reading that was replaced', async () => {
+    const client = await clientIn('Asia/Karachi');
+    const wrong = await client.weighAt('2026-03-16T18:00:00Z', 90);
+    await db.insert(s.vitals).values({
+      clientId: client.id,
+      outletId: wrong.outletId,
+      recordedBy: wrong.recordedBy,
+      recordedAt: '2026-03-16T05:00:00Z',
+      weightKg: 88,
+      replacesId: wrong.id,
+    });
+    expect(await measuredAtForClient(db, client.id, '2026-03-16')).toBe('2026-03-16T07:00:00.000Z');
+  });
+});
+
+describe('an edit of a check-in after a separate weight for the same moment (O655)', () => {
+  it('leaves the current weight alone when the weight is as it was, also twice', async () => {
+    const client = await clientIn('Asia/Karachi');
+    const checkInId = await client.checkIn(90.13);
+    await client.weighOn('2026-03-16', 80);
+    await client.edit(checkInId, 90.13, 'first note');
+    expect(await client.current()).toBe(80);
+    await client.edit(checkInId, 90.1301, 'second note');
+    expect(await client.current()).toBe(80);
+  });
+
+  it('counts as saved now when the weight changes, and stays there after a note', async () => {
+    const client = await clientIn('Asia/Karachi');
+    const checkInId = await client.checkIn(90);
+    await client.weighOn('2026-03-16', 80);
+    await client.edit(checkInId, 85, 'corrected');
+    expect(await client.current()).toBe(85);
+    await client.edit(checkInId, 85, 'a note');
+    expect(await client.current()).toBe(85);
   });
 });

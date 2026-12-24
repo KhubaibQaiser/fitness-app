@@ -448,7 +448,9 @@ export const updateAndRerunCheckIn = async (
     };
     // The new row replaces the linked one, which stays as it was. Linking in the same
     // transaction keeps the check-in on a row that nothing replaces.
-    const row = await recordVitals(tx, principal, clientId, vitals, checkIn.vitalsId);
+    const savedAt =
+      linked?.weightKg === Number(vitals.weightKg.toFixed(2)) ? linked.createdAt : undefined;
+    const row = await recordVitals(tx, principal, clientId, vitals, checkIn.vitalsId, savedAt);
     await tx.update(s.checkIns).set({ vitalsId: row.id }).where(eq(s.checkIns.id, checkIn.id));
     const vitalsId = row.id;
 
