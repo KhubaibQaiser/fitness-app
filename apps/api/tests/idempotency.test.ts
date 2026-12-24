@@ -351,6 +351,20 @@ describe('every write route', () => {
       await expectProblem(await send(request, key), 404, 'NOT_FOUND');
     },
   );
+
+  it('stores a weight for a chosen day once', async () => {
+    const clientId = await newClient();
+    const before = await vitalsOf(clientId);
+    const request = { ...vitals(clientId), body: { weightKg: 71, recordedOn: '2026-12-01' } };
+    const key = randomUUID();
+    const first = await send(request, key);
+    expect(first.status).toBe(200);
+
+    const again = await send(request, key);
+    expect(again.headers.get('x-idempotent-replay')).toBe('true');
+    expect(await again.json()).toEqual(await first.json());
+    expect(await vitalsOf(clientId)).toBe(before + 1);
+  });
 });
 
 describe('a repeated idempotency key while the first request is still running', () => {
