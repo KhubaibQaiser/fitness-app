@@ -33,7 +33,10 @@ const reviewOf = (over: Partial<PlanReview> = {}): PlanReview => ({
   ...over,
 });
 const planOf = (status = 'DRAFT') =>
-  ({ plan: { id: 'p2', status }, items: [] }) as unknown as PlanWithItems;
+  ({
+    plan: { id: 'p2', status },
+    items: [{ id: 'i1', foodId: 'f1', portionGrams: 33.3, foodName: 'Rice' }],
+  }) as unknown as PlanWithItems;
 const spies = {
   refused: vi.fn(),
   sending: vi.fn(),
@@ -68,6 +71,7 @@ const hook = () => {
   commit();
   return model;
 };
+const shown = [{ id: 'i1', foodId: 'f1', portionGrams: 33.3 }];
 const last = () => {
   const call = m.sent.at(-1);
   if (call === undefined) throw new Error('nothing sent');
@@ -100,13 +104,13 @@ describe('publishing (5.9, 7.7)', () => {
     expect(spies.say).toHaveBeenCalledWith('Tick the boxes to publish.');
     hook().tickOutside(true);
     hook().act();
-    expect(last().body).toEqual({ planId: 'p2', reviewed: true, acknowledgeDrift: true });
+    expect(last().body).toEqual({ planId: 'p2', reviewed: true, acknowledgeDrift: true, shown });
   });
   it('acknowledges options outside the range only when the coach was shown them', () => {
     hook().show();
     hook().tickReviewed(true);
     hook().act();
-    expect(last().body).toEqual({ planId: 'p2', reviewed: true });
+    expect(last().body).toEqual({ planId: 'p2', reviewed: true, shown });
   });
   it('closes and lands only on the server’s success', () => {
     hook().show();
@@ -144,18 +148,24 @@ describe('publishing (5.9, 7.7)', () => {
     hook().act();
     expect(m.sent).toHaveLength(0);
   });
-  it('checks that changed on the server: says so, reads them again and asks for the ticks again', () => {
-    hook().show();
-    hook().tickReviewed(true);
-    hook().act();
-    last().on.onError(new ApiError(422, 'ALLERGEN_CONFLICT', 'x'));
-    expect(hook()).toMatchObject({
-      open: true,
-      ready: false,
-      error: 'Not published: the plan or its checks have changed. Look at it again.',
-    });
-    expect(spies.reload).toHaveBeenCalledOnce();
-  });
+  it.each([
+    ['checks', 422, 'ALLERGEN_CONFLICT'],
+    ['foods', 409, 'PLAN_CHANGED'],
+  ])(
+    '%s that changed on the server: says so, reads them again and asks for the ticks again',
+    (_, status, code) => {
+      hook().show();
+      hook().tickReviewed(true);
+      hook().act();
+      last().on.onError(new ApiError(status, code, 'x'));
+      expect(hook()).toMatchObject({
+        open: true,
+        ready: false,
+        error: 'Not published: the plan or its checks have changed. Look at it again.',
+      });
+      expect(spies.reload).toHaveBeenCalledOnce();
+    },
+  );
   it('a plan published somewhere else is loaded again and the sheet closes', () => {
     hook().show();
     hook().tickReviewed(true);
