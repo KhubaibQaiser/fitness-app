@@ -10,6 +10,7 @@ import type {
 } from 'react-native-enriched-html';
 import type { TamaguiElement } from 'tamagui';
 import { useCreateNote } from '../../api';
+import { isAlreadySaved } from '../../api/lost-save';
 import {
   editorNoteHtml,
   linkProblem,
@@ -198,12 +199,13 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
             ed.focus();
             return;
           }
+          const landed = () => {
+            setOpen(false);
+            onSay('Note saved.');
+          };
           create.mutate(body, {
-            onSuccess: () => {
-              setOpen(false);
-              onSay('Note saved.');
-            },
-            onError: (err) => failed(err, true),
+            onSuccess: landed,
+            onError: (err) => (isAlreadySaved(err) ? landed() : failed(err, true)),
           });
         },
         (err: unknown) => failed(err, false),

@@ -113,6 +113,8 @@ const server = {
     | 'save then 500'
     | 'other 404'
     | 'refuse phone'
+    | 'already saved'
+    | 'key used'
     | Promise<number | 'refuse phone' | 'lose reply'> => 200,
   replies: new Map<string, IntakeDraft>(),
   clients: [] as { id: string; key: string | null; body: OnboardClientInput }[],
@@ -141,6 +143,13 @@ const onboard = async (key: string | null, body: OnboardClientInput, signal?: Ab
         title: 'x',
         errors: [{ pointer: '#/client/phone', detail: 'x' }],
       },
+      { status: 422 },
+    );
+  if (answer === 'already saved')
+    return Response.json({ status: 409, code: 'ALREADY_SAVED', title: 'x' }, { status: 409 });
+  if (answer === 'key used')
+    return Response.json(
+      { status: 422, code: 'IDEMPOTENCY_CONFLICT', title: 'x' },
       { status: 422 },
     );
   if (typeof answer === 'number' && answer >= 400) return problem(answer);
@@ -1687,21 +1696,85 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     expect(server.clients).toHaveLength(1);
   });
 
-  it('still says the client may be added when the try after a lost reply is turned away', async () => {
-    for (const [first, second, said] of [
-      ['lose reply', 500, AFTER_SERVER_ERROR],
-      ['lose reply', 429, MAY_BE_ADDED],
-      ['save then 500', 429, AFTER_SERVER_ERROR],
-    ] as const) {
+  it.each([
+    ['lose reply', 500, AFTER_SERVER_ERROR],
+    ['lose reply', 429, MAY_BE_ADDED],
+    ['lose reply', 403, MAY_BE_ADDED],
+    ['lose reply', 404, MAY_BE_ADDED],
+    ['save then 500', 429, AFTER_SERVER_ERROR],
+    ['save then 500', 403, AFTER_SERVER_ERROR],
+  ] as const)(
+    'still says the client may be added when the try after "%s" gets a %i',
+    async (first, second, said) => {
       await filled();
       server.answer = onlyCreate(first);
       await press(() => shown.next());
       server.answer = onlyCreate(second);
       await press(() => shown.next());
       expect(shown.creation.failure).toEqual(said);
-      act(() => root?.unmount());
-      server.clients = [];
-    }
+      server.answer = () => 200;
+      await press(() => shown.next());
+      await arrive();
+      expect(address()).toBe('/clients/d1');
+      expect(server.clients).toHaveLength(1);
+    },
+  );
+
+  it('makes the client with a new key once a refusal after a dropped create goes away', async () => {
+    await filled();
+    server.answer = onlyCreate('drop');
+    await press(() => shown.next());
+    server.answer = onlyCreate(404);
+    await press(() => shown.next());
+    expect(shown.creation.failure).toEqual(MAY_BE_ADDED);
+    const refused = server.sent.at(-1)?.key;
+    server.answer = (r) => (r.path === '/v1/clients/onboard' && r.key === refused ? 404 : 200);
+    await press(() => shown.next());
+    await arrive();
+    expect(address()).toBe('/clients/d1');
+    expect(server.clients).toHaveLength(1);
+  });
+
+  it('opens the one client a lost reply made when its key only gets a stored refusal', async () => {
+    await lostCreate();
+    server.answer = onlyCreate(404);
+    await press(() => shown.next());
+    const refused = server.sent.at(-1)?.key;
+    server.answer = (r) => (r.path === '/v1/clients/onboard' && r.key === refused ? 404 : 200);
+    await press(() => shown.next());
+    await arrive();
+    expect(address()).toBe('/clients/d1');
+    expect(server.clients).toHaveLength(1);
+  });
+
+  it('opens the client when the server says it was already saved', async () => {
+    await lostCreate();
+    server.answer = onlyCreate('already saved');
+    await press(() => shown.next());
+    expect(address()).toBe('/clients/d1');
+    expect(done.mock.calls).toEqual([['Sara Ahmed added']]);
+    expect(server.clients).toHaveLength(1);
+  });
+
+  it('says the client may be added when it was already saved but cannot be asked for', async () => {
+    await filled();
+    server.answer = (r) =>
+      r.path === '/v1/clients/onboard' ? 'already saved' : r.path === '/v1/clients/d1' ? 500 : 200;
+    await press(() => shown.next());
+    expect(shown.creation.failure).toEqual(AFTER_SERVER_ERROR);
+  });
+
+  it('says the client may be added when its key was used before, then finds it with a new key', async () => {
+    await lostCreate();
+    server.answer = onlyCreate('key used');
+    await press(() => shown.next());
+    expect(shown.creation.failure).toEqual(AFTER_SERVER_ERROR);
+    server.answer = () => 200;
+    await press(() => shown.next());
+    const creates = server.sent.filter((r) => r.path === '/v1/clients/onboard');
+    expect(creates[2]?.key).not.toBe(creates[1]?.key);
+    expect(address()).toBe('/clients/d1');
+    expect(server.clients).toHaveLength(1);
   });
 
   it('says the client was not created when the only try was turned away before it ran', async () => {

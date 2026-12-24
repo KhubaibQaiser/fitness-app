@@ -44,10 +44,14 @@ export const createDb = (url: string, maxConnections = 4, options?: DbOptions): 
   };
 };
 
+const NO_TIME_LIMITS = ['lock_timeout', 'statement_timeout', 'idle_in_transaction_session_timeout'];
+
 /** Single-connection handle for migrations (direct, non-pooled URL). */
 export const createMigrationDb = (
   url: string,
 ): { sql: postgres.Sql; close: () => Promise<void> } => {
-  const sql = postgres(url, { max: 1, onnotice: () => undefined });
+  const unlimited = new URL(url);
+  for (const limit of NO_TIME_LIMITS) unlimited.searchParams.set(limit, '0');
+  const sql = postgres(unlimited.href, { max: 1, onnotice: () => undefined });
   return { sql, close: () => sql.end({ timeout: 5 }) };
 };

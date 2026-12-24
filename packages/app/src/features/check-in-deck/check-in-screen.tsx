@@ -52,7 +52,7 @@ export const CheckInScreen = ({
     <CheckInSky reduced={m.reduced}>
       {m.mounted ? (
         <View className="app">
-          <View render="main" aria-labelledby={titleId} className="col">
+          <View render="section" aria-labelledby={titleId} className="col">
             <GdScreenScroll ref={m.scrollRef} wide foot={m.formOpen ? 'bar' : 'dock'}>
               <View className="hdr">
                 <CheckInHead m={m} titleId={titleId} />

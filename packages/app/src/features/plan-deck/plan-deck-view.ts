@@ -8,6 +8,7 @@ import type {
   Restriction,
 } from '@gymos/contracts';
 import { formatRestrictionLabel, macroEnergyShares } from '@gymos/core/nutrition';
+import { DRAFT_MAY_BE_READY, hasFirstTryArrived, lostSaveCause } from '../../api/lost-save';
 import { foodRuleSentences } from '../../lib/food-rule-words';
 import { daysAgo, formatDate } from '../../lib/format/dates';
 import { amountText } from './plan-deck-amount';
@@ -572,6 +573,12 @@ export const generateOutcome = (error: unknown): GenerateOutcome => {
         ? // The server may have made the draft before the answer was lost, so no "nothing was changed" here.
           'The connection dropped before the draft arrived. Try again.'
         : 'Something went wrong on this screen before the draft arrived. Nothing was changed.',
+      retry: true,
+    };
+  if (hasFirstTryArrived(error))
+    return {
+      kind: 'refused',
+      line: `${lostSaveCause(error)} ${DRAFT_MAY_BE_READY}`,
       retry: true,
     };
   switch (error.code) {
