@@ -12,6 +12,7 @@ import {
 import { useWindowDimensions, type ScrollView } from 'react-native';
 import { useSearchParams } from 'solito/navigation';
 import { api, type ApplyResult, type CheckIn, type Verdict } from '@gymos/contracts';
+import { useSafeAreaInsets } from '@gymos/platform';
 import { useReducedMotion } from '@gymos/ui';
 import {
   qk,
@@ -27,6 +28,8 @@ import {
 } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
 import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
+import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
+import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { parseStoredVerdict } from '../check-in/stored-verdict';
 import { useCheckInDone } from '../check-in/use-check-in-done';
@@ -85,6 +88,8 @@ export const useCheckInScreen = ({
   const params = useSearchParams<{ from: string; next: string }>();
   const { width } = useWindowDimensions();
   const desktop = width >= 1024;
+  const insets = useSafeAreaInsets();
+  const contentStart = useGdContentStart();
   const reduced = useReducedMotion();
   const offline = !useSyncExternalStore(subscribeOnline, isOnline, onServer);
   const mounted = useInBrowser();
@@ -123,6 +128,9 @@ export const useCheckInScreen = ({
   const [applyError, setApplyError] = useState<string | null>(null);
   const titleRef = useRef<{ focus: () => void } | null>(null);
   const primaryRef = useRef<{ focus: () => void } | null>(null);
+  const headRef = useRef<{ focus: () => void } | null>(null);
+  const againRef = useRef<{ focus: () => void } | null>(null);
+  const isRetrying = useRef(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const keepRef = useRef<{ focus: () => void } | null>(null);
   // GdButton keeps its element to itself: the box around it finds the button to focus.
@@ -171,6 +179,13 @@ export const useCheckInScreen = ({
         : editing
           ? 'edit'
           : 'done';
+
+  useEffect(() => {
+    if (mode === 'loading' || !isRetrying.current) return;
+    isRetrying.current = false;
+    if (document.activeElement !== document.body) return;
+    (mode === 'failed' ? againRef : headRef).current?.focus();
+  }, [mode]);
 
   const around = checkInAround(target.items, row ?? null);
   const plan = publishedPlan(detail.data);
@@ -448,6 +463,7 @@ export const useCheckInScreen = ({
     open,
     toggleOpen: () => setOpen((o) => !o),
     formOpen,
+    noteBox: gdPageNoteBox(desktop ? contentStart : null, insets.bottom),
     dirty,
     ask,
     say,
@@ -465,6 +481,8 @@ export const useCheckInScreen = ({
     titleRef,
     primaryRef,
     primaryBox: boxFocus(primaryRef),
+    headRef,
+    againBox: boxFocus(againRef),
     keepRef,
     keepBox: boxFocus(keepRef),
     scrollRef,
@@ -504,6 +522,7 @@ export const useCheckInScreen = ({
     logVitals: () => router.push(vitalsHref),
     openDraft: () => router.push(draftHref),
     retry: () => {
+      isRetrying.current = true;
       void me.refetch();
       void config.refetch();
       void detail.refetch();
