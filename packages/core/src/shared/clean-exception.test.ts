@@ -65,6 +65,26 @@ describe('cleanException', () => {
     });
   });
 
+  it.each(['error_code', 'table_name', 'constraint_name', 'routine'])(
+    'sends %s only as one short word',
+    (key) => {
+      for (const value of ['P0001', 'ERR_INVALID_URL', 'exec_stmt_raise', 'a'.repeat(64)]) {
+        expect(cleaned({ [key]: value }, [key])).toMatchObject({ [key]: value });
+      }
+      for (const value of [
+        NAME,
+        'a@b.example',
+        '+923000000000',
+        'a'.repeat(65),
+        '',
+        7,
+        undefined,
+      ]) {
+        expect(cleaned({ [key]: value }, [key])).toEqual({ $exception_list: [] });
+      }
+    },
+  );
+
   it.each([NAME, 'a'.repeat(65), '', undefined, 7])('calls a type such as %j Error', (type) => {
     expect(cleaned({ $exception_list: [{ type }] }).$exception_list).toEqual([
       { type: 'Error', value: 'Error' },

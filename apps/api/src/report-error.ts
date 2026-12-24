@@ -1,10 +1,16 @@
-import { createErrorReporter, type ReportError } from './error-reporter';
+import { createErrorReporter, logReportFailure } from './error-reporter';
 import { logApiError } from './log-api-error';
 import { createPostHogTarget } from './posthog-target';
 
-export const createReportError = (projectToken: string | undefined): ReportError => {
+export const createReporting = (projectToken: string | undefined) => {
   const token = projectToken?.trim();
-  return createErrorReporter(token ? [logApiError, createPostHogTarget(token)] : [logApiError]);
+  const posthog = token ? createPostHogTarget(token) : undefined;
+  return {
+    reportError: createErrorReporter(posthog ? [logApiError, posthog.report] : [logApiError]),
+    flushReports: async (): Promise<void> => {
+      await posthog?.shutdown().catch((failure: unknown) => logReportFailure(failure));
+    },
+  };
 };
 
-export const reportError = createReportError(process.env.POSTHOG_PROJECT_TOKEN);
+export const { reportError, flushReports } = createReporting(process.env.POSTHOG_PROJECT_TOKEN);

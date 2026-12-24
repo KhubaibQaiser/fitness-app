@@ -17,7 +17,7 @@ import {
   tenantManifestSchema,
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
-import { createReportError } from '../src/report-error';
+import { createReporting } from '../src/report-error';
 
 const { pending, runNightly, cleaning } = vi.hoisted(() => ({
   pending: [] as Promise<unknown>[],
@@ -74,7 +74,7 @@ let token = '';
 let clientId = '';
 
 const appWith = (projectToken: string | undefined) =>
-  buildApp({ db, manifest, env, reportError: createReportError(projectToken) });
+  buildApp({ db, manifest, env, reportError: createReporting(projectToken).reportError });
 
 const sentText = async (): Promise<string> => {
   await Promise.all(pending);
@@ -213,7 +213,7 @@ describe('what leaves the server', () => {
     ],
     ['its own name', () => Object.assign(new Error('start'), { name: NAME })],
   ])('holds no planted value from %s', async (_, make) => {
-    createReportError(PROJECT_TOKEN)(make(), {
+    createReporting(PROJECT_TOKEN).reportError(make(), {
       source: 'start',
       note: BODY_ONLY,
       settings: [EMAIL],
@@ -239,6 +239,49 @@ describe('what leaves the server', () => {
     expect((await edit(app)).status).toBe(500);
     await Promise.all(pending);
     expect(wire).not.toHaveBeenCalled();
+  });
+});
+
+describe('the request id', () => {
+  it.each([['zubaida.testwala'], ['923000000000']])(
+    'stays out when it is the caller’s own words: %s',
+    async (chosen) => {
+      createReporting(PROJECT_TOKEN).reportError(new TypeError('boom'), {
+        source: 'request',
+        requestId: chosen,
+      });
+      const events = await sentEvents();
+      expect(events.map(({ properties }) => properties.request_id)).toEqual([undefined]);
+    },
+  );
+
+  it('is sent when it is a UUID', async () => {
+    const requestId = randomUUID();
+    createReporting(PROJECT_TOKEN).reportError(new TypeError('boom'), {
+      source: 'request',
+      requestId,
+    });
+    const [event] = await sentEvents();
+    expect(event?.properties.request_id).toBe(requestId);
+  });
+});
+
+describe('the limit on reports', () => {
+  it('sends 10 of one kind at once, then one every 10 seconds, and counts kinds apart', async () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    const report = createReporting(PROJECT_TOKEN).reportError;
+    const times = (count: number, make: () => Error) => {
+      for (let i = 0; i < count; i += 1) report(make(), { source: 'request' });
+      return pending.length;
+    };
+    expect(times(25, () => new TypeError('boom'))).toBe(10);
+    expect(times(1, () => new RangeError('boom'))).toBe(11);
+    clock.mockReturnValue(1_009_999);
+    expect(times(1, () => new TypeError('boom'))).toBe(11);
+    clock.mockReturnValue(1_020_000);
+    expect(times(5, () => new TypeError('boom'))).toBe(13);
+    expect(lines().filter(({ event }) => event === 'api_error')).toHaveLength(32);
+    await Promise.all(pending);
   });
 });
 

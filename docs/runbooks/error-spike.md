@@ -8,6 +8,9 @@
 4. Database errors → check Neon status/console (compute suspended? CU quota? see neon-cu-exhausted.md).
 5. Single route → reproduce locally against compose; fix forward with a test.
 
+PostHog gets at most 10 reports of one error kind per running instance, then one every 10 seconds,
+so its count is lower than the log's during a spike.
+
 No report but errors in the log: look for `"event":"error_report_failed"` (PostHog could not be
 reached), and check that `POSTHOG_PROJECT_TOKEN` is set for the deployment. To switch reporting off,
 remove the token and redeploy.

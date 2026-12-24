@@ -1,6 +1,8 @@
 type Properties = Record<string, unknown>;
 
 const PLAIN_NAME = /^[A-Za-z_$][\w$]{0,63}$/;
+const SHORT_NAME = /^[A-Za-z0-9_]{1,64}$/;
+const SHORT_NAME_KEYS = new Set(['error_code', 'table_name', 'constraint_name', 'routine']);
 const BROWSER_CODE_PATH = '/_next/static/';
 const FRAME_KEYS = [
   'platform',
@@ -24,6 +26,15 @@ const recordsIn = (value: unknown): Properties[] =>
 
 const pick = (from: Properties, keys: readonly string[]): Properties =>
   Object.fromEntries(keys.filter((key) => Object.hasOwn(from, key)).map((key) => [key, from[key]]));
+
+const pickShort = (from: Properties, keys: readonly string[]): Properties =>
+  pick(
+    from,
+    keys.filter((key) => {
+      const value = from[key];
+      return !SHORT_NAME_KEYS.has(key) || (typeof value === 'string' && SHORT_NAME.test(value));
+    }),
+  );
 
 const shownFileName = (name: string): string => {
   const path = URL.canParse(name) ? new URL(name).pathname : name;
@@ -53,6 +64,6 @@ const cleanEntry = ({ type, mechanism, stacktrace }: Properties): Properties => 
 };
 
 export const cleanException = (properties: Properties, keep: readonly string[]): Properties => ({
-  ...pick(properties, keep),
+  ...pickShort(properties, keep),
   $exception_list: recordsIn(properties.$exception_list).map(cleanEntry),
 });

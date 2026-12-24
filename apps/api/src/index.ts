@@ -3,7 +3,7 @@ import { createDb, errorForLog } from '@gymos/db';
 import { readManifestFile, syncSingleOrgRegistryFromFile } from '@gymos/modules/tenancy';
 import { buildApp } from './app';
 import { loadEnv } from './env';
-import { reportError } from './report-error';
+import { flushReports, reportError } from './report-error';
 
 const start = async (): Promise<void> => {
   const env = loadEnv(process.env);
@@ -20,7 +20,9 @@ const start = async (): Promise<void> => {
   });
 };
 
-await start().catch((error: unknown) => {
+await start().catch(async (error: unknown) => {
   console.error('API failed to start', errorForLog(error));
+  reportError(error, { source: 'start' });
+  await flushReports();
   process.exit(1);
 });
