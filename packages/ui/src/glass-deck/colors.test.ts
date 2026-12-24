@@ -9,10 +9,10 @@ const hexAt = (hex: string, alpha: string) => {
 
 describe('field placeholder colour (owner ruling)', () => {
   it.each([
-    ['light', '.86'],
+    ['light', '.88'],
     ['dark', '.6'],
   ] as const)(
-    '%s placeholder is ink-2 at %s, fainter than the label (O613, O620)',
+    '%s placeholder is ink-2 at %s, fainter than the label (O613, O620, O632)',
     (mode, alpha) => {
       const c = GLASS_DECK_COLORS[mode];
       expect(c.placeholder).toBe(hexAt(c.ink2, alpha));
