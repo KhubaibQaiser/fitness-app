@@ -1,6 +1,6 @@
 'use client';
 
-import { View } from 'tamagui';
+import { Text, View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 
@@ -33,8 +33,8 @@ export const ClientPagePlanSide = ({
           <dl className="kv">
             {goal.map((r) => (
               <View key={r.label}>
-                <dt>{r.label}</dt>
-                <dd>{r.value}</dd>
+                <Text render="dt">{r.label}</Text>
+                <Text render="dd">{r.value}</Text>
               </View>
             ))}
           </dl>
@@ -49,12 +49,16 @@ export const ClientPagePlanSide = ({
             : link('Edit', 'Edit dietary profile', dietHref)
         }
       >
-        {diet.length === 0 ? <p className="none">No restrictions recorded.</p> : null}
+        {diet.length === 0 ? (
+          <Text render="p" className="none">
+            No restrictions recorded.
+          </Text>
+        ) : null}
         {diet.map((g) => (
           <View key={g.id}>
             <View className={g.severe ? 'tg sev' : 'tg'}>
               {g.severe ? <GdIcon name="alert" use="wellHeading" color="currentColor" /> : null}
-              <span>{g.label}</span>
+              <Text>{g.label}</Text>
             </View>
             <View className="tags">
               {g.tags.map((t) => (

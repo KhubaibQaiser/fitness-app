@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef } from 'react';
-import { View } from 'tamagui';
+import { Text, View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
 import { GdSheet } from '../../glass-deck/gd-sheet';
 import type { PlanDeckSheet } from './plan-deck-view';
@@ -44,7 +44,7 @@ export const PlanDeckOptionSheet = ({
             ))}
           </ul>
           <View className="tot">
-            <span className={s.total.tone === 'off' ? 'ov' : undefined}>
+            <Text className={s.total.tone === 'off' ? 'ov' : ''}>
               {s.total.tone === 'none' ? null : (
                 <GdIcon
                   name={s.total.tone === 'in' ? 'check' : 'alert'}
@@ -53,7 +53,7 @@ export const PlanDeckOptionSheet = ({
                 />
               )}
               {s.total.text}
-            </span>
+            </Text>
             <b>{s.total.kcal} kcal</b>
           </View>
         </View>
