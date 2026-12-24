@@ -849,13 +849,16 @@ describe('generateOutcome (6, O346 item 10)', () => {
       retry: false,
     });
   });
-  it('a dropped connection can be tried again', () => {
-    expect(generateOutcome(new TypeError('Failed to fetch'))).toEqual({
-      kind: 'refused',
-      line: 'The connection dropped before the draft arrived. Try again.',
-      retry: true,
-    });
-  });
+  it.each([new TypeError('Failed to fetch'), new DOMException('timed out', 'TimeoutError')])(
+    'a dropped connection or no answer in time can be tried again',
+    (error) => {
+      expect(generateOutcome(error)).toEqual({
+        kind: 'refused',
+        line: 'The connection dropped before the draft arrived. Try again.',
+        retry: true,
+      });
+    },
+  );
 });
 
 describe('review fixes', () => {

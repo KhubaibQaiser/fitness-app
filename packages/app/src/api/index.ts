@@ -133,7 +133,7 @@ export const useCreateNote = (clientId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: string) => api.notes.create(clientId, body),
-    onSuccess: () => {
+    onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: qk.notes(clientId) });
       void queryClient.invalidateQueries({ queryKey: qk.today() });
     },
@@ -402,13 +402,13 @@ export const useUpdateCheckIn = (clientId: string) => {
   });
 };
 
-export const useApplyAdjustment = (clientId: string) => {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (checkInId: string) => api.checkIns.apply(checkInId),
-    onSuccess: () => invalidateClient(queryClient, clientId),
-  });
-};
+export const applyAdjustmentOptions = (queryClient: QueryClient, clientId: string) => ({
+  mutationFn: (checkInId: string) => api.checkIns.apply(checkInId),
+  onSettled: () => invalidateClient(queryClient, clientId),
+});
+
+export const useApplyAdjustment = (clientId: string) =>
+  useMutation(applyAdjustmentOptions(useQueryClient(), clientId));
 
 export const useGeneratePlan = (clientId: string) => {
   const queryClient = useQueryClient();

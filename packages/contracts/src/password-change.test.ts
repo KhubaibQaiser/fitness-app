@@ -33,6 +33,17 @@ const locks = () => {
   };
 };
 
+const PASSWORD_LIMIT_MS = 20_000;
+
+const passwordLimit = () => {
+  const limit = new AbortController();
+  const real = AbortSignal.timeout.bind(AbortSignal);
+  const timeout = vi
+    .spyOn(AbortSignal, 'timeout')
+    .mockImplementation((ms) => (ms === PASSWORD_LIMIT_MS ? limit.signal : real(ms)));
+  return { limit, timeout };
+};
+
 type Answer = (call: number) => Response;
 
 const setup = async (
@@ -96,6 +107,7 @@ const changed = () => json({ accessToken: 'access-2', refreshToken: 'refresh-2',
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe.each(['web', 'mobile'] as const)('api.changePassword on %s', (platform) => {
@@ -156,8 +168,7 @@ describe('api.changePassword', () => {
   it.each(['web', 'mobile'] as const)(
     'on %s ends after 20 seconds without an answer, and a waiting call goes on',
     async (platform) => {
-      const limit = new AbortController();
-      const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+      const { limit } = passwordLimit();
       const t = await setup(platform, { change: changed });
       const answer = fetch;
       const signals: (AbortSignal | null | undefined)[] = [];
@@ -165,19 +176,17 @@ describe('api.changePassword', () => {
         if (url !== CHANGE) return answer(url, init);
         signals.push(init?.signal);
         return new Promise((_resolve, reject) => {
-          limit.signal.addEventListener('abort', () => reject(limit.signal.reason as Error));
+          init?.signal?.addEventListener('abort', () => reject(init.signal?.reason as Error));
         });
       });
       const change = t.api.changePassword(input);
       const refresh = t.ensureFreshSession();
-      await vi.waitFor(() => expect(signals).toEqual([limit.signal]));
+      await vi.waitFor(() => expect(signals).toHaveLength(1));
       expect(t.log).toEqual([]);
       limit.abort(new DOMException('timed out', 'TimeoutError'));
       await expect(change).rejects.toMatchObject({ name: 'TimeoutError' });
       await expect(refresh).resolves.toBe(true);
       expect(t.log).toEqual([REFRESH]);
-      expect(timeout).toHaveBeenCalledWith(20_000);
-      timeout.mockRestore();
     },
   );
 
@@ -185,8 +194,7 @@ describe('api.changePassword', () => {
     ['before the change', hint(nowSec() - 5), [REFRESH]],
     ['after a refused change', hint(nowSec() + 900), [CHANGE, REFRESH]],
   ])('ends at the same limit while a refresh %s has no answer', async (_label, cookie, sent) => {
-    const limit = new AbortController();
-    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+    const { limit, timeout } = passwordLimit();
     const t = await setup('web', { change: signIn }, cookie);
     const answer = fetch;
     const log: string[] = [];
@@ -205,14 +213,13 @@ describe('api.changePassword', () => {
     await vi.waitFor(() => expect(log).toEqual(sent));
     limit.abort(new DOMException('timed out', 'TimeoutError'));
     await expect(change).rejects.toMatchObject({ name: 'TimeoutError' });
-    expect(refreshSignal).toBeUndefined();
+    expect(refreshSignal?.aborted).toBe(false);
     answerRefresh(json({}));
     await expect(refresh).resolves.toBe(true);
     await pause(20);
     expect(log).toEqual(sent);
     expect(t.onAuthFailure).not.toHaveBeenCalled();
-    expect(timeout).toHaveBeenCalledTimes(1);
-    timeout.mockRestore();
+    expect(timeout.mock.calls.filter(([ms]) => ms === PASSWORD_LIMIT_MS)).toHaveLength(1);
   });
 
   it('on web refreshes first when the hint says the access token has expired', async () => {
