@@ -906,13 +906,18 @@ export const api = {
         body ?? {},
         { idempotent: true, limitMs: PAST_SERVER_LIMIT_MS },
       ),
-    patch: (planId: string, ops: T.PlanOp[]) =>
+    patch: (planId: string, ops: T.PlanOp[], shown?: T.ShownPortion[], idempotencyKey?: string) =>
       request<T.PlanWithItems>(
         'PATCH',
         `/v1/meal-plans/${planId}`,
-        { ops },
-        ops.some(({ op }) => op === 'add-option') ? { limitMs: PAST_SERVER_LIMIT_MS } : {},
+        { ops, shown },
+        {
+          ...(ops.some(({ op }) => op === 'add-option') ? { limitMs: PAST_SERVER_LIMIT_MS } : {}),
+          ...(idempotencyKey === undefined ? {} : { idempotencyKey }),
+        },
       ),
+    check: (planId: string, ops: T.PlanOp[], shown: T.ShownPortion[]) =>
+      request<T.PlanCheck>('POST', `/v1/meal-plans/${planId}/check`, { ops, shown }),
     publish: (planId: string, body: T.PublishPlanBody) =>
       request<T.PlanSummary>('POST', `/v1/meal-plans/${planId}/publish`, body, {
         idempotent: true,
