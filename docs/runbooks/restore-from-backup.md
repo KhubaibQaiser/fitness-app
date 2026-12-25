@@ -12,7 +12,7 @@ Changes made after the chosen moment are lost, and records deleted after it come
 **Two rules. Break one, and OpenTofu plans to replace the whole Neon project.** `prevent_destroy` makes it refuse that plan, but then no other infra change goes through either, until this is put right:
 
 - Never edit the `branch` block of `neon_project.pilot` in `infra/paas/neon.tf`.
-- No infra apply while a database named `gymos_damaged…` or `gymos_restored…` exists on `main`, whatever its ending. OpenTofu takes the oldest database for the project's own. Leave `PAAS_IAC_AUTO_APPLY` unset. How to delete them and run a plan: last step of "Open the app again".
+- No infra apply while a database named `gymos_damaged…` or `gymos_restored…` exists on `main`, whatever its ending. OpenTofu takes the oldest database for the project's own. An apply starts by hand and asks the owner first. How to delete them and run a plan: last step of "Open the app again".
 
 ## First: keep new work out
 

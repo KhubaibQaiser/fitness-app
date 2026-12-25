@@ -3,7 +3,8 @@ name: Infra PaaS
 # OpenTofu for infra/paas (Neon, Vercel web + API). Nothing is applied from a laptop.
 # State: Cloudflare R2 (client-side encrypted). Docs: docs/specs/vercel-api-hosting.md
 #
-# Infra jobs use their own environment, `production-infra`, limited to main. PRs only run `validate`, which needs no secret.
+# Started by hand. The environment `production-infra` is limited to main and asks the owner twice: before the plan and
+# before the apply (ADR-0035). PRs only run `validate`, which needs no secret.
 #
 # One-time setup (GitHub → Settings, steps in infra/paas/README.md):
 #   secrets in production-infra: NEON_API_KEY, VERCEL_API_TOKEN, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
@@ -16,17 +17,14 @@ name: Infra PaaS
 on:
   pull_request:
     paths: ['infra/paas/**', 'scripts/infra/**', '.github/workflows/infra-paas.yml']
-  push:
-    branches: [main]
-    paths: ['infra/paas/**', 'scripts/infra/**', '.github/workflows/infra-paas.yml']
   workflow_dispatch:
     inputs:
       apply:
-        description: 'Apply the plan (default: plan only)'
+        description: 'Ask to apply the plan after it is read (default: plan only)'
         type: boolean
         default: false
       redeploy_web:
-        description: 'After applying, redeploy the production web app (needed for API_ORIGIN changes: it is baked in at build time)'
+        description: 'After applying, also deploy the live web app again (needed for API_ORIGIN changes: it is baked in at build time)'
         type: boolean
         default: false
 
@@ -57,7 +55,7 @@ jobs:
   plan:
     name: Plan
     needs: validate
-    if: ${{ vars.PAAS_IAC_ENABLED == 'true' && github.event_name != 'pull_request' }}
+    if: ${{ vars.PAAS_IAC_ENABLED == 'true' && github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
@@ -114,13 +112,11 @@ jobs:
           { echo '### tofu plan'; echo '```'; tail -n 150 plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
   apply:
-    name: Apply
+    name: Apply, deploy again, check
     needs: plan
-    # Push to main only applies when the repo variable PAAS_IAC_AUTO_APPLY is 'true'; otherwise run the workflow manually with apply=true after reading the plan.
-    # Skipped when the plan shows no change, even with apply=true.
-    if: ${{ needs.plan.outputs.changes == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.apply) || (github.event_name == 'push' && vars.PAAS_IAC_AUTO_APPLY == 'true')) }}
+    if: ${{ needs.plan.outputs.changes == 'true' && inputs.apply }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     environment:
       name: production-infra
       deployment: false
@@ -140,44 +136,15 @@ jobs:
           tofu -chdir=infra/paas init -input=false -backend-config=backend.hcl
           scripts/infra/paas-import.sh
           tofu -chdir=infra/paas apply -input=false -auto-approve -lock-timeout=120s
-
-  smoke:
-    name: Vercel API smoke
-    needs: [plan, apply]
-    if: ${{ always() && github.event_name != 'pull_request' && needs.plan.result == 'success' && (needs.apply.result == 'success' || (needs.apply.result == 'skipped' && needs.plan.outputs.changes == 'false')) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment:
-      name: production-infra
-      deployment: false
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Deploy if needed, then check /health/live, /health/ready, cron auth
+      - name: Deploy the live API again, so it reads the new settings
         env:
-          VERCEL_API_TOKEN: ${{ secrets.VERCEL_API_TOKEN }}
-          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
-          GITHUB_REPOSITORY_ID: ${{ github.repository_id }}
-          GITHUB_REF_NAME: ${{ github.ref_name }}
-          PILOT_COACH_PASSWORD: ${{ secrets.PILOT_COACH_PASSWORD }}
-          PILOT_COACH_EMAIL: ${{ vars.PILOT_COACH_EMAIL }}
-          API_USES_PRODUCTION_DB: ${{ vars.PAAS_API_USE_PRODUCTION_DB }}
-          FORCE_DEPLOY: ${{ (needs.apply.result == 'success' || github.event_name == 'workflow_dispatch') && 'true' || '' }}
-        run: scripts/infra/vercel-api-smoke.sh
-
-  redeploy-web:
-    name: Redeploy web
-    needs: [apply, smoke]
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.redeploy_web && needs.apply.result == 'success' && needs.smoke.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment:
-      name: production-infra
-      deployment: false
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Rebuild production web so it picks up the new API_ORIGIN
-        env:
-          VERCEL_API_TOKEN: ${{ secrets.VERCEL_API_TOKEN }}
-          VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
-          GITHUB_REPOSITORY_ID: ${{ github.repository_id }}
-        run: scripts/infra/vercel-deploy.sh gymos-pilot "$GITHUB_SHA"
+          API_ORIGIN: ${{ vars.PAAS_API_ORIGIN }}
+        run: |
+          sha=$(scripts/infra/vercel-live-commit.sh "${API_ORIGIN#https://}")
+          scripts/infra/vercel-deploy.sh gymos-api "$sha"
+          scripts/infra/vercel-api-smoke.sh "$API_ORIGIN"
+      - name: Deploy the live web app again
+        if: ${{ inputs.redeploy_web }}
+        run: |
+          sha=$(scripts/infra/vercel-live-commit.sh gymos-pilot.vercel.app)
+          scripts/infra/vercel-deploy.sh gymos-pilot "$sha"

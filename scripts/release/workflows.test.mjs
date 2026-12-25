@@ -90,3 +90,29 @@ test('no script in these workflows is built from an input', () => {
 test('CI on main changes nothing in production', () => {
   assert.doesNotMatch(read('ci.yml'), /secrets: inherit|secrets\.DATABASE_URL|^ {4}environment:/m);
 });
+
+const infra = read('infra-paas.yml');
+const infraJob = (name) =>
+  new RegExp(`^ {2}${name}:\\n([\\s\\S]*?)(?=^ {2}[\\w-]+:\\n|$(?![\\s\\S]))`, 'm').exec(infra)[1];
+
+test('infra changes start by hand; a pull request only runs the checks without keys', () => {
+  assert.deepEqual(triggers(infra), ['pull_request', 'workflow_dispatch']);
+  assert.doesNotMatch(infraJob('validate'), /secrets\.|environment:/);
+  assert.match(infraJob('plan'), /^ {4}if: .*github\.event_name == 'workflow_dispatch'/m);
+});
+
+test('an infra run asks twice: before the plan and before the apply', () => {
+  assert.equal([...infra.matchAll(/^ {6}name: production-infra$/gm)].length, 2);
+  for (const job of ['plan', 'apply']) assert.match(infraJob(job), /name: production-infra/);
+  assert.match(infraJob('apply'), /^ {4}needs: plan$/m);
+  assert.match(
+    infraJob('apply'),
+    /^ {4}if: .*needs\.plan\.outputs\.changes == 'true' && inputs\.apply/m,
+  );
+});
+
+test('after an apply the live commit is deployed again, not the newest one', () => {
+  const apply = infraJob('apply');
+  assert.match(apply, /vercel-live-commit\.sh/);
+  assert.doesNotMatch(infra, /GITHUB_SHA|FORCE_DEPLOY|github\.sha/);
+});
