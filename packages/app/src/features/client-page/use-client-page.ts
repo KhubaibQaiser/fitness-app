@@ -6,7 +6,6 @@ import { downloadBlob } from '@gymos/platform';
 import { GD_COMPACT_MIN_PX, GD_MS, gdSpringCurve, useReducedMotion } from '@gymos/ui';
 import {
   useClientDetail,
-  useClientNotes,
   useClientProgress,
   useDownloadCredentialsPdf,
   useMe,
@@ -45,10 +44,12 @@ import {
   clientPagePanelHrefs,
   clientPageView,
   escapeGoesBack,
+  pdfFailure,
   type MenuItem,
 } from './client-page-view';
 import { useClientPageMenuHandover } from './use-client-page-menu-handover';
 import { useClientPageNoteSheet } from './use-client-page-note-sheet';
+import { useClientPageNotes } from './use-client-page-notes';
 import { useClientPageSectionMotion } from './use-client-page-section-motion';
 import { useClientPageUncovered } from './use-client-page-uncovered';
 
@@ -61,7 +62,6 @@ const KEEP_ABOVE = 44;
 const MENU_FOCUS_MS = 60;
 const PDF_PREPARING = 'Preparing the intake PDF.';
 const PDF_READY = 'The intake PDF is ready.';
-const PDF_FAILED = "Couldn't prepare the PDF. Try again.";
 /** Another overlay (the command palette, a sheet, a dialog) is open: its own Escape wins. */
 const overlayOpen = (): boolean =>
   document.querySelector('[role=dialog][aria-modal]:not([aria-hidden=true])') !== null;
@@ -110,7 +110,7 @@ export const useClientPage = (
   const me = useMe();
   const config = usePublicConfig();
   // Overview's notes well (5.7); the page does not wait for it.
-  const notes = useClientNotes(clientId);
+  const notes = useClientPageNotes(clientId);
   const pdf = useDownloadCredentialsPdf(clientId);
 
   // False on the server and during hydration, so markup that reads `desktop` matches before it switches.
@@ -147,10 +147,10 @@ export const useClientPage = (
     detail.isError || (progress.isError && progress.data === undefined) || vitals.isError;
   const ready =
     detail.data !== undefined && progress.data !== undefined && vitals.data !== undefined;
-  const view = ready ? clientPageView(detail.data, progress.data) : null;
+  const units = unitPrefsFrom(me.data, config.data);
+  const view = ready ? clientPageView(detail.data, progress.data, units) : null;
   // The page's goal, plan and dietary controls and its menu go to panel routes: ready when the page draws (O400).
   useRoutePrefetch(ready ? clientPagePanelHrefs(clientId) : null);
-  const units = unitPrefsFrom(me.data, config.data);
   const facts =
     ready && view !== null
       ? clientPageFacts(detail.data, progress.data, vitals.data.items, units, view.steps.length > 0)
@@ -171,7 +171,7 @@ export const useClientPage = (
           steps: regions.step || motion.folding.step,
           figure: regions.fig || motion.folding.fig,
           plan: planBlock(detail.data, progress.data),
-          planGoal: planGoalRows(detail.data, progress.data.today),
+          planGoal: planGoalRows(detail.data, progress.data.today, units),
           planDiet: planDietGroups(detail.data),
           goalHref: `/clients/${clientId}/goal/new`,
           dietHref: `/clients/${clientId}/dietary`,
@@ -180,7 +180,10 @@ export const useClientPage = (
   const items: MenuItem[] =
     detail.data === undefined
       ? []
-      : clientPageMenu(detail.data, { pending: pdf.isPending, failed: pdf.isError });
+      : clientPageMenu(detail.data, {
+          pending: pdf.isPending,
+          failed: pdf.isError ? pdfFailure(pdf.error) : null,
+        });
 
   // The arrival (7.1 step 6): focus on Back without scrolling, and the client and state said once.
   const arrived = useRef(false);
@@ -275,7 +278,7 @@ export const useClientPage = (
   const close = () => {
     // From the list: the browser's Back lands on the marked entry and Clients plays the back move (7.3).
     if (clientsMarked(window.history.state) === clientId) router.back();
-    else router.push('/clients');
+    else router.push(`/clients${window.location.search}`);
   };
   // Desktop (owner, 2026-12-10): the pane fades out as the list's "No client selected" fades back in, then the
   // page closes. The browser's own Back cannot wait, so it is a cut with the note fading in.
@@ -324,7 +327,11 @@ export const useClientPage = (
     if (id === section) return;
     setSection(id);
     // The address follows without a new entry or a remount (8.3: the section replaces the route).
-    window.history.replaceState(window.history.state, '', clientPageSectionPath(clientId, id));
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${clientPageSectionPath(clientId, id)}${window.location.search}`,
+    );
     motion.go(section, id);
     setSay(`${CLIENT_PAGE_SECTIONS.find((x) => x.id === id)?.label ?? ''}.`);
   };
@@ -370,7 +377,7 @@ export const useClientPage = (
         downloadBlob(blob, `client-${safe || 'credentials'}-credentials.pdf`);
         setSay(PDF_READY);
       },
-      onError: () => setSay(PDF_FAILED),
+      onError: (error) => setSay(pdfFailure(error)),
     });
   };
   const runStep = () => {
@@ -473,12 +480,7 @@ export const useClientPage = (
     items,
     menu,
     menuHanding: handover.handing,
-    notes: {
-      items: notes.data?.items ?? [],
-      pending: notes.isPending,
-      failed: notes.isError,
-      retry: () => void notes.refetch(),
-    },
+    notes,
     note,
     refs: { root, scroller, name, content, back, more, menuEl },
     onSection: (id: string) => choose(id as ClientPageSection),

@@ -2,6 +2,7 @@ import type { IntakeDraftData } from '@gymos/contracts';
 import { formatLength, formatWeight, type UnitPrefs } from '@gymos/core/units';
 import { ACTIVITY_LEVELS } from '../../lib/activity-levels';
 import { calendarDateOf, deviceDayOf } from '../../lib/format/dates';
+import { heightInUnit, heightText, lengthInUnit, weightInUnit } from '../../lib/typed-units';
 import { parseConditions } from '../client-onboarding/validate-step';
 import { intakeHeightCm, intakeMeasureCm, intakeTargetKg, intakeWeightKg } from './intake-numbers';
 import { ACTIVITY_FACTOR } from './intake-preview';
@@ -13,14 +14,14 @@ const some = (part: object) => Object.keys(part).length > 0;
 
 export const intakeToDraft = (v: IntakeValues, prefs: UnitPrefs): IntakeDraftData => {
   const [name, dob, phone, email] = [v.name, v.dob, v.phone, v.email].map((t) => t.trim());
-  const heightCm = intakeHeightCm(v);
+  const heightCm = intakeHeightCm(v, prefs);
   const weightKg = intakeWeightKg(v, prefs);
   const targetWeightKg = intakeTargetKg(v, prefs);
   const conditions = parseConditions(v.conditions);
   const medicalFlags = {
     ...(conditions.length === 0 ? {} : { conditions }),
     ...(v.clearance ? { physicianClearanceRequired: true } : {}),
-    ...(v.pregnant ? { pregnant: true } : {}),
+    ...(v.sex === 'F' ? { pregnant: v.pregnant } : {}),
   };
   const vitals: NonNullable<IntakeDraftData['vitals']> = weightKg === null ? {} : { weightKg };
   for (const [key] of INTAKE_MEASURES) {
@@ -42,7 +43,6 @@ export const intakeToDraft = (v: IntakeValues, prefs: UnitPrefs): IntakeDraftDat
       ...(heightCm === null ? {} : { heightCm }),
       ...(v.activity === null ? {} : { activityLevel: ACTIVITY_FACTOR[v.activity] }),
       ...(some(medicalFlags) ? { medicalFlags } : {}),
-      intake: { heightDisplayUnit: v.heightUnit },
     },
     ...(some(vitals) ? { vitals } : {}),
     ...(some(goal) ? { goal } : {}),
@@ -69,11 +69,10 @@ export const intakeFromDraft = (
   today: Date,
 ): IntakeValues => {
   const { client = {}, vitals = {}, goal = {}, dietary = [] } = data;
-  const heightUnit = client.intake?.heightDisplayUnit ?? prefs.height;
   const weight = (kg: number | undefined) =>
     shown(kg === undefined ? null : formatWeight(kg, prefs.weight, DECIMALS));
   const values: IntakeValues = {
-    ...blankIntake(heightUnit),
+    ...blankIntake(),
     name: client.name ?? '',
     sex: client.sex ?? null,
     dob: client.dob !== undefined && isBirthDate(client.dob, today) ? client.dob : '',
@@ -96,8 +95,25 @@ export const intakeFromDraft = (
     if (cm !== undefined) values[key] = shown(formatLength(cm, prefs.length, DECIMALS));
   }
   if (client.heightCm === undefined) return values;
-  if (heightUnit === 'cm') return { ...values, heightCm: String(client.heightCm) };
-  const tenths = Math.round((client.heightCm / 2.54) * 10);
-  const ft = Math.floor(tenths / 120);
-  return { ...values, heightFt: String(ft), heightIn: String((tenths - ft * 120) / 10) };
+  const { cm, ft, inches } = heightText(client.heightCm, prefs.height);
+  return { ...values, heightCm: cm, heightFt: ft, heightIn: inches };
+};
+
+export const intakeInUnits = (v: IntakeValues, from: UnitPrefs, to: UnitPrefs): IntakeValues => {
+  const height = heightInUnit(
+    { cm: v.heightCm, ft: v.heightFt, inches: v.heightIn },
+    from.height,
+    to.height,
+  );
+  const next: IntakeValues = {
+    ...v,
+    heightCm: height.cm,
+    heightFt: height.ft,
+    heightIn: height.inches,
+    weight: weightInUnit(v.weight, from.weight, to.weight, DECIMALS),
+    targetWeight: weightInUnit(v.targetWeight, from.weight, to.weight, DECIMALS),
+  };
+  for (const [key] of INTAKE_MEASURES)
+    next[key] = lengthInUnit(v[key], from.length, to.length, DECIMALS);
+  return next;
 };

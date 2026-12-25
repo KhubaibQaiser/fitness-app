@@ -41,7 +41,8 @@ const appPath = (link: string): Extract<Href, string> => {
   if (isAppPath(href)) return href;
   throw new Error(`Solito link "${link}" is not an app path`);
 };
-const NAVIGATION = { useLinkTo: () => (link: string) => router.navigate(appPath(link)) };
+const openPath = (link: string) => router.navigate(appPath(link));
+const NAVIGATION = { useLinkTo: () => openPath };
 
 export default function RootLayout() {
   const signedIn = useSessionPresence();
@@ -71,7 +72,7 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <MobileProviders>
+      <MobileProviders openPlace={openPath}>
         <SolitoProvider middleware={NAVIGATION}>
           <NavigationTheme>
             {(statusBarStyle) => (

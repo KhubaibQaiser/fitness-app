@@ -1,5 +1,4 @@
-import type { GdIconName } from '../glass-deck/gd-icon-shapes';
-import type { GdColors } from '../glass-deck/use-gd-colors';
+import { GD_FAILED, GD_UNSURE, type GdStatus } from '../glass-deck/gd-status-disc-props';
 import { TOAST_MS, TOAST_WITH_ACTION_MS } from '../motion/dismiss-timer';
 
 /** motion.md §5.11, as amended by ADR-0030: two cards, then the next waits. */
@@ -45,12 +44,21 @@ export const TOAST_LOOK = {
   action: { minHeight: 44, padX: 10, radius: 14, marginY: -8, marginStart: 4, marginEnd: -10 },
 } as const;
 
+export const TOAST_STAY = {
+  padTop: 10,
+  padBottom: 6,
+  padStart: 16,
+  padEnd: 8,
+  wordsTop: 4,
+  wordsMinHeight: 36,
+  button: { marginTop: -8, marginBottom: -2, marginStart: -10 },
+  close: { size: 44, marginTop: -8, marginEnd: -4 },
+} as const;
+
 export const TOAST_MOTION = {
   rise: 16,
   leaveMs: 180,
   drawDelayMs: 120,
-  badgeDelayMs: 80,
-  badgeFrom: 0.4,
   heldScale: 1.02,
   dragFrom: 10,
   flyPast: 72,
@@ -59,19 +67,13 @@ export const TOAST_MOTION = {
   dragFloor: 0.2,
 } as const;
 
-export type ToastMark =
-  | { kind: 'check' }
-  | {
-      kind: 'badge';
-      icon: Extract<GdIconName, 'caution' | 'alert'>;
-      status: Extract<keyof GdColors, 'over' | 'flag'>;
-    };
+export type ToastMark = { kind: 'check' } | ({ kind: 'badge' } & GdStatus);
 
 const MARKS: Record<ToastVariant, ToastMark | null> = {
   info: null,
   success: { kind: 'check' },
-  warning: { kind: 'badge', icon: 'caution', status: 'over' },
-  error: { kind: 'badge', icon: 'alert', status: 'flag' },
+  warning: { kind: 'badge', ...GD_UNSURE },
+  error: { kind: 'badge', ...GD_FAILED },
 };
 
 export const toastMark = (variant: ToastVariant): ToastMark | null => MARKS[variant];

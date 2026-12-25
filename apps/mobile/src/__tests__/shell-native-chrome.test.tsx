@@ -68,7 +68,12 @@ jest.mock('expo-router', () => {
 
 jest.mock('@gymos/platform', () => ({
   ...jest.requireActual<object>('@gymos/platform'),
-  storage: { getItem: () => null, setItem: () => undefined, removeItem: () => undefined },
+  storage: {
+    getItem: () => null,
+    setItem: () => undefined,
+    removeItem: () => undefined,
+    keys: () => [],
+  },
 }));
 
 jest.mock('@gymos/app/api', () => ({

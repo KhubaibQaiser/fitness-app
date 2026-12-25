@@ -4,6 +4,7 @@ import type { TamaguiElement } from 'tamagui';
 import { createDismissTimer } from '../../motion/dismiss-timer';
 import { useReducedMotion } from '../../motion/use-reduced-motion';
 import { toastDuration, toastVariant, type ToastVariant } from '../toast-layout';
+import { toastStay } from './toast-content';
 import { noteToastFocus, passToastFocus } from './toast-focus-web';
 import { attachToastGrip } from './toast-grip-web';
 import { arriveToast, leaveToast, settleToast, toastLift } from './toast-motion-web';
@@ -20,14 +21,16 @@ export const useToastItem = (
   const isLeaving = useRef(false);
   const isTold = useRef(false);
   const timer = useRef<ReturnType<typeof createDismissTimer>>(null);
-  const live = useRef({ onGone, reduced });
-  live.current = { onGone, reduced };
+  const stay = toastStay(item);
+  const live = useRef({ onGone, reduced, onLeave: stay?.onLeave });
+  live.current = { onGone, reduced, onLeave: stay?.onLeave };
 
   const goWith = (move: () => Promise<void>) => {
     if (isLeaving.current) return;
     isLeaving.current = true;
     if (frameRef.current instanceof HTMLElement) passToastFocus(frameRef.current);
     timer.current?.cancel();
+    live.current.onLeave?.();
     void move().then(() => live.current.onGone());
   };
   const leave = () => {
@@ -54,6 +57,7 @@ export const useToastItem = (
   }, []);
 
   useEffect(() => {
+    if (stay !== undefined) return undefined;
     timer.current = createDismissTimer(item.duration ?? toastDuration(false), leave);
     return () => timer.current?.cancel();
   }, []);

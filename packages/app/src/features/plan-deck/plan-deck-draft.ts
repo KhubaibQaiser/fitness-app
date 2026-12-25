@@ -3,11 +3,11 @@ import type { PlanSummary } from '@gymos/contracts';
 import { hasFirstTryArrived } from '../../api/lost-save';
 import { pickPreferredPlanId } from '../../api/preferred-plan';
 import { FOOD_RULE_NOT_SAVED } from '../../lib/food-rule-words';
-import { isNetworkError } from './plan-deck-view';
+import { generateOutcome, isNetworkError } from './plan-deck-view';
 
 export type PlanMenuRow = {
-  id: 'rename' | 'classic' | 'discard' | 'pdf';
-  icon: 'edit' | 'x' | 'dl';
+  id: 'rename' | 'meals' | 'classic' | 'discard' | 'pdf';
+  icon: 'edit' | 'swap' | 'x' | 'dl';
   label: string;
   small?: string;
   danger?: true;
@@ -15,6 +15,12 @@ export type PlanMenuRow = {
 };
 
 const RENAME: PlanMenuRow = { id: 'rename', icon: 'edit', label: 'Rename the plan' };
+const MEALS: PlanMenuRow = {
+  id: 'meals',
+  icon: 'swap',
+  label: 'New meals for the whole draft',
+  small: 'Keeps the targets and the rules',
+};
 const CLASSIC: PlanMenuRow = { id: 'classic', icon: 'edit', label: 'Edit in the classic editor' };
 const PDF: PlanMenuRow = {
   id: 'pdf',
@@ -27,7 +33,7 @@ const DISCARD: PlanMenuRow = { id: 'discard', icon: 'x', label: 'Discard this dr
 export const planMenuRows = (status: PlanSummary['status'] | null): readonly PlanMenuRow[] => {
   switch (status) {
     case 'DRAFT':
-      return [RENAME, CLASSIC, { ...DISCARD, danger: true }];
+      return [RENAME, MEALS, CLASSIC, { ...DISCARD, danger: true }];
     case 'NEEDS_REVIEW':
       return [
         RENAME,
@@ -63,6 +69,8 @@ export const discardWords = (
 
 export const renameWords = (title: string) =>
   title === '' ? 'Plan name cleared.' : `Plan named ${title}.`;
+
+export const RENAME_UNSURE = 'The name may not be saved. Try again.';
 
 const MOVED = new Set([
   'PLAN_NOT_EDITABLE',
@@ -120,5 +128,23 @@ export const itemSaveFailure = (error: unknown): ItemSaveFailure => {
     kind: 'failed',
     line: unanswered(error) ? unsureSave(error) : 'Not saved: something went wrong.',
     retry: true,
+  };
+};
+
+export type NewMealsFailure =
+  { kind: 'gate'; line: string } | { kind: 'failed'; line: string; reread: boolean };
+
+export const newMealsFailure = (error: unknown): NewMealsFailure => {
+  if (draftSaveFailure(error).kind === 'moved')
+    return { kind: 'failed', line: PLAN_MOVED, reread: true };
+  const outcome = generateOutcome(error);
+  if (outcome.kind === 'gate') return outcome;
+  return {
+    kind: 'failed',
+    line:
+      outcome.kind === 'refused'
+        ? outcome.line
+        : "The allowed foods cannot reach this goal's targets inside the portion limits. Try again for a different mix.",
+    reread: unanswered(error),
   };
 };

@@ -2,6 +2,8 @@
 
 import { View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
+import { GdFailureLine } from '../gd-failure-line/gd-failure-line';
+import type { GdFailure } from '../gd-failure-line/gd-failure-line-types';
 import { gdWebStyle } from '../gd-web-style';
 import { GD_CONFIRM_DIALOG_STYLE_HREF, gdConfirmDialogWebCss } from './gd-confirm-dialog-web-css';
 import { useGdConfirmDialog } from './use-gd-confirm-dialog';
@@ -12,6 +14,7 @@ export const GdConfirmDialog = ({
   keepOff = false,
   title,
   line,
+  failure = null,
   keepLabel,
   dropLabel,
   onKeep,
@@ -22,6 +25,7 @@ export const GdConfirmDialog = ({
   keepOff?: boolean;
   title: string;
   line: string;
+  failure?: GdFailure | null;
   keepLabel: string;
   dropLabel: string;
   onKeep: () => void;
@@ -47,9 +51,13 @@ export const GdConfirmDialog = ({
           className="gd-ask-in"
         >
           <h2 id={d.titleId}>{title}</h2>
-          <p id={d.lineId} aria-live="polite">
-            {line}
-          </p>
+          {failure === null ? (
+            <p id={d.lineId} aria-live="polite">
+              {line}
+            </p>
+          ) : (
+            <GdFailureLine key={failure.attempt} id={d.lineId} failure={failure} place="dialog" />
+          )}
           <span className="gd-ask-b">
             <button
               ref={d.keepRef}
@@ -60,7 +68,12 @@ export const GdConfirmDialog = ({
             >
               {keepLabel}
             </button>
-            <button type="button" className={calm ? 'gd-ask-go' : 'drop'} onClick={onDrop}>
+            <button
+              type="button"
+              className={calm ? 'gd-ask-go' : 'drop'}
+              aria-busy={keepOff || undefined}
+              onClick={onDrop}
+            >
               {dropLabel}
             </button>
           </span>

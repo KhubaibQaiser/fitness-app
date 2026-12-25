@@ -8,6 +8,7 @@ vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 vi.mock('solito/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => window.location.pathname,
   useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock('../../../packages/app/src/features/check-in/use-check-in-done', () => ({
@@ -16,6 +17,11 @@ vi.mock('../../../packages/app/src/features/check-in/use-check-in-done', () => (
 
 const { useCheckInScreen } =
   await import('../../../packages/app/src/features/check-in-deck/use-check-in-screen');
+
+const { CheckInConfirmSheet } =
+  await import('../../../packages/app/src/features/check-in-deck/check-in-confirm-sheet');
+const { TamaguiProvider } = await import('tamagui');
+const { config } = await import('@gymos/ui/tamagui-config');
 
 const VERDICT = { type: 'HOLD', confidence: 0.9, reasons: ['On pace'] };
 type Row = Record<string, unknown> & { id: string; status: string };
@@ -40,14 +46,21 @@ const doneRow = (id: string, over: Record<string, unknown>): Row => ({
   ...over,
 });
 
+const FORM = '/clients/c1/check-in';
+const CLIENT = '/clients/c1';
+
 let rows: Row[] = [];
 let sent: Record<string, unknown>[] = [];
+let edits: unknown[] = [];
 let lists = 0;
-let answers: (() => Response)[] = [];
+let listFails = false;
+let answers: (() => Response | Promise<Response>)[] = [];
 let held: Promise<void> | undefined;
 let asked: string[] = [];
 let root: Root | undefined;
 let queryClient: QueryClient;
+let host: HTMLElement;
+let isSheetDrawn = false;
 let screen: ReturnType<typeof useCheckInScreen>;
 
 const json = (body: unknown, status = 200) =>
@@ -71,8 +84,15 @@ const server = (url: string, init?: RequestInit) => {
     if (answer === undefined) throw new Error('no answer left');
     return answer();
   }
+  if (init?.method === 'PATCH') {
+    edits.push(JSON.parse(typeof init.body === 'string' ? init.body : ''));
+    const answer = answers.shift();
+    if (answer === undefined) throw new Error('no answer left');
+    return answer();
+  }
   if (url.endsWith('/v1/clients/c1/check-ins')) {
     lists += 1;
+    if (listFails) return problem(500, 'INTERNAL', 'x')();
     return json({ items: rows });
   }
   if (url.endsWith('/v1/check-ins/due')) return json({ items: [] });
@@ -86,7 +106,11 @@ const server = (url: string, init?: RequestInit) => {
 
 const CheckIn = () => {
   screen = useCheckInScreen({ clientId: 'c1', checkInId: null });
-  return null;
+  return isSheetDrawn ? (
+    <TamaguiProvider config={config} defaultTheme="light">
+      <CheckInConfirmSheet m={screen} />
+    </TamaguiProvider>
+  ) : null;
 };
 const page = (mode: 'visible' | 'hidden') => {
   act(() =>
@@ -119,14 +143,21 @@ const until = (check: () => void) =>
     },
     { timeout: 3000 },
   );
-const save = () => act(() => screen.save());
+const pressPrimary = () => act(() => screen.save());
+const save = () => {
+  pressPrimary();
+  if (screen.isConfirming) act(() => screen.confirm());
+};
 const failed = () => until(() => expect(screen.form.failure).not.toBeNull());
 
 beforeEach(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  window.history.replaceState(null, '', FORM);
   rows = [dueRow('week-1', '2026-12-21')];
+  edits = [];
   sent = [];
   answers = [];
+  listFails = false;
   held = undefined;
   asked = [];
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -140,13 +171,17 @@ beforeEach(async () => {
   queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: 15_000 } },
   });
-  root = createRoot(document.createElement('div'));
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
   page('visible');
   await until(() => expect(screen.mode).toBe('form'));
 });
 
 afterEach(() => {
   act(() => root?.unmount());
+  host.remove();
+  isSheetDrawn = false;
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -227,6 +262,627 @@ describe('the check-in form and the check-in it completes (O543)', () => {
     save();
     await until(() => expect(sent).toHaveLength(2));
     expect(sent.map((b) => b.checkInId)).toEqual(['week-1', 'week-9']);
+  });
+});
+
+describe('the confirmation before a save (5.11.1)', () => {
+  const failure = problem(500, 'INTERNAL', 'Something went wrong on our side');
+  const primary = { focus: vi.fn() };
+  const weight = { focus: vi.fn(), select: vi.fn(), scrollIntoView: vi.fn() };
+  const doneWeekOne = async () => {
+    fillIn();
+    answers = [() => json({ checkInId: 'week-1', verdict: VERDICT })];
+    rows = [doneRow('week-1', {})];
+    save();
+    await until(() => expect(screen.mode).toBe('done'));
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    screen.primaryRef.current = primary;
+    screen.form.target('weight')(weight);
+  });
+
+  it('asks before anything is sent, and sends once confirmed', async () => {
+    fillIn();
+    pressPrimary();
+    expect(screen.isConfirming).toBe(true);
+    expect(screen.form.phase).toBe('idle');
+    expect(primary.focus).toHaveBeenCalled();
+    expect(sent).toHaveLength(0);
+    answers = [failure];
+    act(() => screen.confirm());
+    expect(screen.isConfirming).toBe(false);
+    expect(screen.form.phase).toBe('waiting');
+    await failed();
+    expect(sent).toHaveLength(1);
+  });
+
+  it('sends once when the button is pressed twice', async () => {
+    fillIn();
+    pressPrimary();
+    answers = [failure];
+    act(() => {
+      screen.confirm();
+    });
+    act(() => screen.confirm());
+    await failed();
+    act(() => screen.confirm());
+    expect(sent).toHaveLength(1);
+  });
+
+  it('shows a problem in the form first, with no question', () => {
+    act(() => screen.form.edit('weight', '84.2'));
+    pressPrimary();
+    expect(screen.isConfirming).toBe(false);
+    expect(screen.form.adherenceError).toBeDefined();
+  });
+
+  it('closes with nothing sent or lost', () => {
+    fillIn();
+    pressPrimary();
+    act(() => screen.closeConfirm());
+    expect(screen.isConfirming).toBe(false);
+    expect(weight.focus).not.toHaveBeenCalled();
+    expect(screen.form.values).toMatchObject({ weight: '84.2', adherence: 4 });
+    expect(sent).toHaveLength(0);
+  });
+
+  it('"Check again" goes to the weight with its text selected', async () => {
+    fillIn();
+    pressPrimary();
+    act(() => screen.checkAgain());
+    expect(screen.isConfirming).toBe(false);
+    await until(() => expect(weight.select).toHaveBeenCalled());
+    expect(weight.focus).toHaveBeenCalled();
+    expect(weight.scrollIntoView).toHaveBeenCalledWith(
+      expect.objectContaining({ block: 'center' }),
+    );
+    expect(sent).toHaveLength(0);
+  });
+
+  it('"Try again" sends the same answers without asking', async () => {
+    fillIn();
+    answers = [failure, failure];
+    save();
+    await failed();
+    pressPrimary();
+    expect(screen.isConfirming).toBe(false);
+    expect(screen.form.phase).toBe('waiting');
+    await until(() => expect(sent).toHaveLength(2));
+  });
+
+  it('asks again once an answer changed after a failed save', async () => {
+    fillIn();
+    answers = [failure];
+    save();
+    await failed();
+    act(() => screen.form.edit('notes', 'Slept badly'));
+    pressPrimary();
+    expect(screen.isConfirming).toBe(true);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('comes before the offline message', () => {
+    act(() => onlineManager.setOnline(false));
+    fillIn();
+    pressPrimary();
+    expect(screen.isConfirming).toBe(true);
+    expect(screen.form.failure).toBeNull();
+    act(() => screen.confirm());
+    expect(screen.form.failure?.title).toBe("You're offline.");
+    act(() => onlineManager.setOnline(true));
+  });
+
+  it('comes before the look-up, which does not ask again', async () => {
+    rows = [];
+    await readAgain();
+    await until(() => expect(screen.around.due).toBeNull());
+    fillIn();
+    answers = [lost];
+    save();
+    await failed();
+    rows = [doneRow('week-1', { completedAt: '2026-12-21T09:00:00Z' })];
+    const reads = lists;
+    pressPrimary();
+    expect(screen.isConfirming).toBe(false);
+    await until(() => expect(screen.mode).toBe('done'));
+    expect(lists).toBeGreaterThan(reads);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('asks on Edit inputs too, also when nothing but the notes changed', async () => {
+    await doneWeekOne();
+    act(() => screen.startEdit());
+    act(() => screen.form.edit('notes', 'Slept badly'));
+    pressPrimary();
+    expect(screen.isConfirming).toBe(true);
+    expect(screen.form.phase).toBe('idle');
+  });
+
+  it('sends the weight the form opened with, as stored, when only the notes changed', async () => {
+    await doneWeekOne();
+    rows = [doneRow('week-1', { weightKg: 82.54 })];
+    await readAgain();
+    act(() => screen.startEdit());
+    expect(screen.form.values.weight).toBe('82.5');
+    rows = [doneRow('week-1', { weightKg: 90 })];
+    await readAgain();
+    act(() => screen.form.edit('notes', 'Slept badly'));
+    answers = [failure];
+    save();
+    await failed();
+    expect(edits).toEqual([
+      { vitals: { weightKg: 82.54 }, adherenceRating: 4, coachNotes: 'Slept badly' },
+    ]);
+  });
+
+  it('refuses a weight with two decimals: no question, focus on the field, nothing sent', async () => {
+    const focus = vi.fn();
+    fillIn();
+    screen.form.target('weight')({ focus });
+    act(() => screen.form.edit('weight', '82.55'));
+    pressPrimary();
+    expect(screen.isConfirming).toBe(false);
+    expect(screen.form.errors.weight).toBe('Enter a weight with one decimal at most');
+    await until(() => expect(focus).toHaveBeenCalled());
+    expect(sent).toHaveLength(0);
+    act(() => screen.form.edit('weight', '82.5'));
+    pressPrimary();
+    expect(screen.isConfirming).toBe(true);
+  });
+
+  it('is gone, for good, when the check-in being corrected no longer loads', async () => {
+    await doneWeekOne();
+    act(() => screen.startEdit());
+    act(() => screen.form.edit('weight', '84.5'));
+    pressPrimary();
+    expect(screen.isConfirming).toBe(true);
+    rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
+    listFails = true;
+    await act(() => queryClient.invalidateQueries());
+    await until(() => expect(screen.mode).toBe('failed'));
+    expect(screen.isConfirming).toBe(false);
+    act(() => screen.confirm());
+    expect(screen.form.phase).toBe('idle');
+    expect(sent).toHaveLength(1);
+    listFails = false;
+    await act(() => queryClient.invalidateQueries());
+    await until(() => expect(screen.mode).toBe('edit'));
+    expect(screen.isConfirming).toBe(false);
+    expect(screen.form.values.weight).toBe('84.5');
+  });
+
+  it('is closed after leaving the page and coming back', () => {
+    fillIn();
+    pressPrimary();
+    page('hidden');
+    page('visible');
+    expect(screen.isConfirming).toBe(false);
+    expect(screen.form.values).toMatchObject({ weight: '84.2', adherence: 4 });
+    expect(sent).toHaveLength(0);
+  });
+
+  describe('drawn', () => {
+    const buttons = () => [
+      ...document.querySelectorAll<HTMLElement>('[role=alertdialog] [role=button]'),
+    ];
+    const names = () => buttons().map((b) => b.textContent);
+    const drawn = () => {
+      isSheetDrawn = true;
+      page('visible');
+    };
+
+    const lastWeek = async () => {
+      rows = [
+        { ...doneRow('week-0', { weightKg: 84 }), scheduledFor: '2026-12-14' },
+        dueRow('week-1', '2026-12-21'),
+      ];
+      await readAgain();
+    };
+
+    it('starts on the primary for a usual weight', async () => {
+      drawn();
+      fillIn();
+      pressPrimary();
+      expect(names()).toEqual(['Check again', 'Get verdict']);
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+      await until(() => expect(document.activeElement).toBe(buttons()[1]));
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    });
+
+    it('starts on "Check again" for an unusual weight', async () => {
+      await lastWeek();
+      drawn();
+      fillIn();
+      act(() => screen.form.edit('weight', '48.2'));
+      pressPrimary();
+      expect(document.querySelector('[role=alertdialog]')?.textContent).toContain(
+        'more than 5% away',
+      );
+      await until(() => expect(document.activeElement).toBe(buttons()[0]));
+    });
+
+    it('says "Save and re-run" on Edit inputs', async () => {
+      await doneWeekOne();
+      drawn();
+      act(() => screen.startEdit());
+      pressPrimary();
+      expect(names()).toEqual(['Check again', 'Save and re-run']);
+      await until(() => expect(document.activeElement).toBe(buttons()[1]));
+    });
+
+    it('is described by the line under the title, and by the warning for an unusual weight', async () => {
+      const spoken = () =>
+        (document.querySelector('[role=alertdialog]')?.getAttribute('aria-describedby') ?? '')
+          .split(' ')
+          .map((id) => document.getElementById(id)?.textContent);
+      const uses = 'The verdict and the next plan use this weight.';
+      await lastWeek();
+      drawn();
+      fillIn();
+      pressPrimary();
+      expect(spoken()).toEqual([expect.stringContaining(uses)]);
+      act(() => screen.closeConfirm());
+      act(() => screen.form.edit('weight', '48.2'));
+      pressPrimary();
+      expect(spoken()).toEqual([
+        uses,
+        expect.stringContaining('That is more than 5% away from the last weight.'),
+      ]);
+    });
+
+    describe('in its first half second', () => {
+      let clock = 0;
+      const after = (ms: number) => {
+        clock = opened + ms;
+      };
+      let opened = 0;
+      const fire = (el: Element | null | undefined, e: Event, at = clock) => {
+        Object.defineProperty(e, 'timeStamp', { value: at });
+        act(() => {
+          el?.dispatchEvent(e);
+        });
+        return e;
+      };
+      const all = { bubbles: true, cancelable: true };
+      const click = (el: Element | null | undefined, detail = 0, at = clock) =>
+        fire(el, new MouseEvent('click', { ...all, detail }), at);
+      const down = (el: Element | null | undefined, isPrimary = true, at = clock) =>
+        fire(el, Object.assign(new Event('pointerdown', all), { isPrimary }), at);
+      const key = (el: Element | undefined, init: KeyboardEventInit) =>
+        fire(el, new KeyboardEvent('keydown', { ...all, ...init }));
+      const scrim = () =>
+        document.querySelector('[role=alertdialog]')?.parentElement?.previousElementSibling;
+      const primary = () => buttons()[1];
+      const ask = (typed = '84.2') => {
+        drawn();
+        fillIn();
+        act(() => screen.form.edit('weight', typed));
+        pressPrimary();
+        expect(screen.isConfirming).toBe(true);
+      };
+      const isNotSaved = () => {
+        expect(screen.isConfirming).toBe(true);
+        expect(screen.form.phase).toBe('idle');
+        expect(sent).toHaveLength(0);
+      };
+      const isSaved = async () => {
+        expect(screen.isConfirming).toBe(false);
+        await until(() => expect(sent).toHaveLength(1));
+      };
+
+      beforeEach(() => {
+        opened = performance.now();
+        clock = opened;
+        vi.spyOn(performance, 'now').mockImplementation(() => clock);
+        answers = [failure];
+      });
+
+      it.each([80, 400])('does not save by a tap %i ms after it opened', (ms) => {
+        ask();
+        after(ms);
+        down(primary());
+        click(primary(), 1);
+        isNotSaved();
+      });
+
+      it('saves by a tap 700 ms after it opened', async () => {
+        ask();
+        after(700);
+        down(primary());
+        click(primary(), 1);
+        await isSaved();
+      });
+
+      it('goes by when the finger went down, not up', async () => {
+        ask();
+        after(420);
+        down(primary());
+        after(560);
+        click(primary(), 1);
+        isNotSaved();
+        after(700);
+        down(primary());
+        click(primary(), 1);
+        await isSaved();
+      });
+
+      it('goes by the first finger when a second one lands on the button', () => {
+        ask();
+        after(420);
+        down(primary());
+        after(520);
+        down(primary(), false);
+        after(560);
+        click(primary(), 1);
+        isNotSaved();
+      });
+
+      it('does not save by a tap that a busy page delivers late', () => {
+        ask();
+        after(270);
+        const tapped = clock;
+        after(1000);
+        down(primary(), true, tapped);
+        click(primary(), 1, tapped + 40);
+        isNotSaved();
+      });
+
+      it.each([
+        ['Space', ' ', 200, 900],
+        ['Enter', 'Enter', 200, 200],
+      ])('does not save by %s that went down in it', (_, held, from, to) => {
+        ask();
+        after(from);
+        key(primary(), { key: held });
+        after(to);
+        click(primary());
+        isNotSaved();
+      });
+
+      it('takes a click with no press before it, as a screen reader sends, by its own time', async () => {
+        ask();
+        after(300);
+        click(primary());
+        isNotSaved();
+        down(primary());
+        key(primary(), { key: ' ' });
+        fire(primary(), new FocusEvent('focusout', all));
+        after(700);
+        click(primary());
+        await isSaved();
+      });
+
+      it('waits again each time it opens', () => {
+        ask();
+        act(() => screen.closeConfirm());
+        after(5000);
+        opened = clock;
+        pressPrimary();
+        after(80);
+        down(primary());
+        click(primary(), 1);
+        isNotSaved();
+      });
+
+      it('does not save an unusual weight either', async () => {
+        await lastWeek();
+        ask('48.2');
+        after(420);
+        down(primary());
+        after(560);
+        click(primary(), 1);
+        isNotSaved();
+      });
+
+      it('does not close by a press outside, and does afterwards', () => {
+        ask();
+        after(420);
+        down(scrim());
+        after(560);
+        click(scrim(), 1);
+        isNotSaved();
+        after(700);
+        down(scrim());
+        click(scrim(), 1);
+        expect(screen.isConfirming).toBe(false);
+      });
+
+      it('lets "Check again" and Escape work at once', () => {
+        ask();
+        after(80);
+        down(buttons()[0]);
+        click(buttons()[0], 1);
+        expect(screen.isConfirming).toBe(false);
+        pressPrimary();
+        after(160);
+        key(primary(), { key: 'Escape' });
+        expect(screen.isConfirming).toBe(false);
+      });
+
+      it('waits as long with reduced motion', () => {
+        vi.stubGlobal('matchMedia', (media: string) => ({
+          media,
+          matches: media.includes('reduce'),
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }));
+        ask();
+        after(400);
+        down(primary());
+        click(primary(), 1);
+        isNotSaved();
+      });
+
+      it('never takes the repeats of a held key, nor touches keys outside', () => {
+        ask();
+        after(5000);
+        for (const held of ['Enter', ' '])
+          expect(key(primary(), { key: held, repeat: true }).defaultPrevented).toBe(true);
+        expect(key(primary(), { key: 'Enter' }).defaultPrevented).toBe(false);
+        expect(
+          fire(document.body, new KeyboardEvent('keydown', { ...all, key: 'Enter', repeat: true }))
+            .defaultPrevented,
+        ).toBe(false);
+      });
+    });
+  });
+
+  it('is gone when another check-in is opened', async () => {
+    await doneWeekOne();
+    act(() => screen.startEdit());
+    pressPrimary();
+    window.history.pushState(null, '', FORM);
+    page('visible');
+    await until(() => expect(screen.mode).toBe('form'));
+    expect(screen.isConfirming).toBe(false);
+  });
+});
+
+describe('a check-in sent while none was due on screen', () => {
+  const saved = problem(409, 'ALREADY_SAVED', 'This was already saved');
+  const MAY_BE_SAVED = {
+    title: 'Something went wrong on the server.',
+    sentence: 'The check-in may be saved.',
+  };
+  const COMPLETED = {
+    title: 'This check-in was already completed.',
+    sentence: 'Open it to see the verdict.',
+    open: 'week-1',
+  };
+  const week0 = doneRow('week-0', {
+    scheduledFor: '2026-12-14',
+    completedAt: '2026-12-14T09:00:00Z',
+  });
+  const week1 = (over = {}) =>
+    doneRow('week-1', { completedAt: '2026-12-21T09:00:00Z', weightKg: 84.2, ...over });
+  const week2 = dueRow('week-2', '2026-12-28');
+  const ids = () => sent.map((b) => b.checkInId);
+  const press = async () => {
+    save();
+    await until(() => expect(screen.form.phase).toBe('idle'));
+  };
+
+  beforeEach(async () => {
+    rows = [week0];
+    await readAgain();
+    await until(() => expect(screen.around.due).toBeNull());
+    fillIn();
+    answers = [lost, saved];
+    await press();
+    expect(ids()).toEqual([undefined]);
+  });
+
+  it('opens the one it completed on the next press, and sends nothing more', async () => {
+    rows = [week0, week1(), week2];
+    save();
+    await until(() => expect(screen.mode).toBe('done'));
+    expect(screen.row?.id).toBe('week-1');
+    expect(ids()).toEqual([undefined]);
+  });
+
+  it('is not taken for the week before, which holds the same', async () => {
+    await press();
+    expect(ids()).toEqual([undefined, undefined]);
+    expect(screen.mode).toBe('form');
+    expect(screen.form.failure).toEqual(MAY_BE_SAVED);
+  });
+
+  it('is sent again as it was when nothing newer is completed', async () => {
+    rows = [week0, dueRow('week-1', '2026-12-21')];
+    await readAgain();
+    await until(() => expect(screen.around.due?.id).toBe('week-1'));
+    await press();
+    expect(ids()).toEqual([undefined, undefined]);
+    expect(screen.form.failure).toEqual(MAY_BE_SAVED);
+  });
+
+  it('offers the newer one that holds something else, and sends nothing more', async () => {
+    rows = [week0, week1({ weightKg: 90 }), week2];
+    await readAgain();
+    await until(() => expect(screen.around.due?.id).toBe('week-2'));
+    await press();
+    await press();
+    expect(ids()).toEqual([undefined]);
+    expect(screen.form.failure).toEqual(COMPLETED);
+    expect(screen.mode).toBe('form');
+
+    rows = [week0, week1(), week2];
+    save();
+    await until(() => expect(screen.mode).toBe('done'));
+    expect(ids()).toHaveLength(1);
+  });
+
+  it.each([true, false])(
+    'offers the one it completed after an answer changed (list read again: %s)',
+    async (isReadAgain) => {
+      rows = [week0, week1(), week2];
+      if (isReadAgain) {
+        await readAgain();
+        await until(() => expect(screen.around.due?.id).toBe('week-2'));
+      }
+      act(() => screen.form.edit('weight', '84.5'));
+      await press();
+      await press();
+      expect(ids()).toEqual([undefined]);
+      expect(screen.form.failure).toEqual(COMPLETED);
+      expect(screen.form.values.weight).toBe('84.5');
+    },
+  );
+
+  it('sends changed answers when nothing newer is completed, and keeps looking first', async () => {
+    rows = [week0];
+    answers = [lost];
+    act(() => screen.form.edit('weight', '84.5'));
+    await press();
+    expect(sent.map((b) => (b.vitals as { weightKg: number }).weightKg)).toEqual([84.2, 84.5]);
+
+    rows = [week0, week1(), week2];
+    await press();
+    expect(ids()).toHaveLength(2);
+    expect(screen.form.failure).toEqual(COMPLETED);
+  });
+
+  it('is not sent again while the check-ins do not load', async () => {
+    listFails = true;
+    await press();
+    await press();
+    expect(ids()).toEqual([undefined]);
+    expect(screen.form.failure?.sentence).toBe('The check-in may be saved.');
+  });
+
+  it('is still the same save after an answer was changed and put back', async () => {
+    rows = [week1(), week2];
+    await readAgain();
+    act(() => screen.form.edit('weight', '84.3'));
+    act(() => screen.form.edit('weight', '84.2'));
+    save();
+    await until(() => expect(screen.mode).toBe('done'));
+    expect(ids()).toEqual([undefined]);
+  });
+
+  it('is not sent again when another check-in was opened during the look-up', async () => {
+    const reads = lists;
+    save();
+    window.history.pushState(null, '', '/clients/c1/check-ins/week-0');
+    page('visible');
+    await until(() => expect(lists).toBeGreaterThan(reads));
+    await until(() => expect(screen.mode).toBe('done'));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(ids()).toEqual([undefined]);
+    expect(screen.row?.id).toBe('week-0');
+    expect(screen.alert).toBe('');
+  });
+
+  it('is forgotten when the form is discarded', async () => {
+    rows = [week1(), week2];
+    act(() => screen.discard());
+    await until(() => expect(screen.around.due?.id).toBe('week-2'));
+    fillIn();
+    answers = [completed];
+    await press();
+    expect(ids()).toEqual([undefined, 'week-2']);
   });
 });
 
@@ -409,5 +1065,107 @@ describe('leaving the check-in screen', () => {
     const stayedQuiet = leaveAndWait();
     release();
     await stayedQuiet();
+  });
+});
+
+describe('opening the check-in form again in the same tab', () => {
+  const goTo = (path: string, mode: 'visible' | 'hidden') => {
+    window.history.pushState(null, '', path);
+    page(mode);
+  };
+  const done = () => until(() => expect(screen.mode).toBe('done'));
+  const answered = () => until(() => expect(asked).toContain('/v1/check-ins/week-1'));
+  const saveWeekOne = () => {
+    fillIn();
+    answers = [() => json({ checkInId: 'week-1', verdict: VERDICT })];
+    rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
+    save();
+  };
+
+  it('shows an empty form for the check-in now due after a saved one', async () => {
+    saveWeekOne();
+    await done();
+    expect(window.location.pathname).toBe('/clients/c1/check-ins/week-1');
+    goTo(CLIENT, 'hidden');
+    goTo(FORM, 'visible');
+    expect(screen.mode).toBe('form');
+    expect(screen.form.values).toMatchObject({ weight: '', adherence: null });
+    expect(screen.form.phase).toBe('idle');
+    await until(() => expect(screen.around.due?.id).toBe('week-2'));
+    expect(screen.say).toBe('');
+  });
+
+  it('shows the finished check-in again when its own address comes back', async () => {
+    saveWeekOne();
+    await done();
+    goTo(CLIENT, 'hidden');
+    goTo('/clients/c1/check-ins/week-1', 'visible');
+    expect(screen.mode).toBe('done');
+    goTo(FORM, 'visible');
+    expect(screen.mode).toBe('form');
+    goTo('/clients/c1/check-ins/week-1', 'visible');
+    await done();
+    expect(screen.row?.id).toBe('week-1');
+  });
+
+  it('leaves the address alone, and starts afresh, when left before the verdict shows', async () => {
+    saveWeekOne();
+    await answered();
+    goTo(CLIENT, 'hidden');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+    expect(window.location.pathname).toBe(CLIENT);
+    goTo(FORM, 'visible');
+    expect(screen.mode).toBe('form');
+    expect(screen.form.values.weight).toBe('');
+    expect(screen.form.phase).toBe('idle');
+  });
+
+  describe('while an edit left behind still waits for its answer', () => {
+    const editLeaveAndType = async (answer: () => Response) => {
+      let release: () => void = () => undefined;
+      const slow = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      saveWeekOne();
+      await done();
+      act(() => screen.startEdit());
+      act(() => screen.form.edit('weight', '85'));
+      let answered = false;
+      answers = [
+        () =>
+          slow.then(() => {
+            answered = true;
+            return answer();
+          }),
+      ];
+      save();
+      expect(screen.form.phase).toBe('waiting');
+      goTo(CLIENT, 'hidden');
+      goTo(FORM, 'visible');
+      act(() => screen.form.edit('weight', '83.1'));
+      act(() => screen.form.edit('notes', 'Slept badly'));
+      release();
+      await until(() => expect(answered).toBe(true));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+    };
+    const keepsTheNewForm = () => {
+      expect(window.location.pathname).toBe(FORM);
+      expect(screen.mode).toBe('form');
+      expect(screen.form.values).toMatchObject({ weight: '83.1', notes: 'Slept badly' });
+      expect(screen.form.phase).toBe('idle');
+      expect(screen.form.failure).toBeNull();
+      expect(screen.alert).toBe('');
+      expect(screen.say).toBe('');
+    };
+
+    it('keeps what is typed in the new form when the edit is saved', async () => {
+      await editLeaveAndType(() => json({ checkInId: 'week-1', verdict: VERDICT }));
+      keepsTheNewForm();
+    });
+
+    it('keeps what is typed in the new form when the edit fails', async () => {
+      await editLeaveAndType(problem(500, 'INTERNAL', 'Something went wrong on our side'));
+      keepsTheNewForm();
+    });
   });
 });

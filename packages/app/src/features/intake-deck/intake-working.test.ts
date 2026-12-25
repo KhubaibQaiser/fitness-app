@@ -9,7 +9,7 @@ const TODAY = new Date('2026-12-20T09:00:00Z');
 const NB = '\u00a0';
 
 const sara = (over: Partial<IntakeValues> = {}): IntakeValues => ({
-  ...blankIntake('cm'),
+  ...blankIntake(),
   name: 'Sara Ahmed',
   sex: 'F',
   dob: '1994-03-12',
@@ -26,7 +26,7 @@ const view = (v: IntakeValues, prefs = METRIC) =>
 
 describe('the working (design 5.5)', () => {
   it('shows only what each line needs while nothing is entered', () => {
-    const w = view(blankIntake('cm'));
+    const w = view(blankIntake());
     expect(w.headline).toEqual({
       label: null,
       figure: null,
@@ -47,21 +47,33 @@ describe('the working (design 5.5)', () => {
     expect(view(sara({ dob: '' })).headline.figure).toBeNull();
   });
 
+  it('keeps the goal date on one line', () => {
+    expect(view(sara()).headline.line).toMatch(/ around 28\u00a0Jun\u00a02027$/);
+  });
+
+  it('keeps the time to the goal on one line', () => {
+    expect(view(sara()).lines.at(-1)?.small).toMatch(/, about 6\u00a0months$/);
+  });
+
   it("gives the demo client's figures, the shipped code's (design 17)", () => {
-    const w = view(sara());
-    expect(w.headline).toEqual({
+    const drawn = view(sara());
+    const w = {
+      ...drawn,
+      lines: drawn.lines.map((l) => ({ ...l, small: l.small.replace(`${NB}months`, ' months') })),
+    };
+    expect({ ...w.headline, line: w.headline.line.replace(/\u00a0(?=Jun|2027)/g, ' ') }).toEqual({
       label: 'Daily target',
       figure: '1,639',
-      line: `172 g protein · 68${NB}kg around 28 Jun 2027`,
+      line: `172 g protein · 68.0${NB}kg around 28 Jun 2027`,
     });
     expect(w.lines.map((l) => [l.name, l.small, l.figure])).toEqual([
-      ['At rest', `Female, 32 yr, 165${NB}cm, 78${NB}kg`, '1,490 kcal'],
+      ['At rest', `Female, 32 yr, 165${NB}cm, 78.0${NB}kg`, '1,490 kcal'],
       ['Activity', 'Light: × 1.375', '+559 kcal'],
-      [`To hold 78${NB}kg`, 'What the body burns in a day', '2,049 kcal'],
+      [`To hold 78.0${NB}kg`, 'What the body burns in a day', '2,049 kcal'],
       ['Lose fat, standard', `0.37${NB}kg a week`, '−410 kcal'],
       ['Daily target', 'Safe minimum 1,200 kcal', '1,639 kcal'],
       ['Protein', 'Set by the goal and the weight', '172 g'],
-      ['Goal date', '10 kg to lose, about 6 months', '28 Jun 2027'],
+      ['Goal date', `10.0${NB}kg to lose, about 6 months`, '28 Jun 2027'],
     ]);
     expect(w.lines.map((l) => l.current)).toEqual([false, false, false, false, true, false, false]);
   });
@@ -140,7 +152,7 @@ describe('the working (design 5.5)', () => {
     ],
     [
       'all five',
-      blankIntake('cm'),
+      blankIntake(),
       'Enter sex, date of birth, height, weight and activity to set a calorie target.',
     ],
   ])('says at the slider why it waits: %s (O595, O605)', (_, over, hint) => {

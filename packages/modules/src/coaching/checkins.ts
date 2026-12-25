@@ -11,17 +11,18 @@ import {
 } from '@gymos/core/nutrition';
 import {
   dbTimestampToMillis,
-  iso,
   isoDate,
   nowIso,
   schema as s,
   type Db,
   type DbOrTx,
+  type MarkSaved,
   type Tx,
 } from '@gymos/db';
 import { hasMedicalFlags } from '@gymos/db/schema';
 import { notify } from '../notifications';
 import { writeAudit } from '../shared/audit';
+import { measuredAtForClient, zoneForClient } from './date-limits';
 import { outletDayOf } from './outlet-day';
 import { recordVitals, type RecordVitalsInput } from './vitals';
 
@@ -109,13 +110,16 @@ type CheckInSample = {
  * Weekly check-in weights are observations of that scheduled week, even if the
  * coach submitted several catch-up check-ins in one sitting (wall-clock
  * `recordedAt` then collapses onto a single day and the engine reports
- * INSUFFICIENT_DATA for lack of span). Unlinked vitals keep their own timestamps.
+ * INSUFFICIENT_DATA for lack of span). Unlinked vitals count up to the end of the scheduled day
+ * at the outlet and keep their own timestamps, capped at the check-in's.
  */
 const assembleWeighIns = (
   vitals: readonly VitalSample[],
   completedCheckIns: readonly CheckInSample[],
-  asOfMs: number,
+  scheduledFor: string,
+  zone: string,
 ): WeighIn[] => {
+  const asOfMs = checkInAsOf(scheduledFor).toMillis();
   const linkedIds = new Set(
     completedCheckIns.flatMap((row) => (row.vitalsId === null ? [] : [row.vitalsId])),
   );
@@ -126,8 +130,8 @@ const assembleWeighIns = (
   });
   const fromVitals = vitals.flatMap((row) => {
     if (row.weightKg === null || linkedIds.has(row.id)) return [];
-    const t = dbTimestampToMillis(row.recordedAt);
-    return t <= asOfMs ? [{ t, weightKg: row.weightKg }] : [];
+    if (outletDayOf(row.recordedAt, zone) > scheduledFor) return [];
+    return [{ t: Math.min(dbTimestampToMillis(row.recordedAt), asOfMs), weightKg: row.weightKg }];
   });
   return [...fromVitals, ...fromCheckIns];
 };
@@ -151,19 +155,14 @@ const loadVitalSamples = (db: DbOrTx, clientId: string) =>
     })
     .from(s.vitals)
     .where(and(eq(s.vitals.clientId, clientId), s.vitalsNotReplaced(s.vitals.id)))
-    .orderBy(s.vitals.recordedAt);
+    .orderBy(s.vitals.recordedAt, s.vitals.createdAt);
 
 const loadKcalUnchangedSince = async (
   db: DbOrTx,
   clientId: string,
   scheduledFor: string,
+  zone: string,
 ): Promise<number | undefined> => {
-  const [outlet] = await db
-    .select({ timezone: s.outlets.timezone })
-    .from(s.clients)
-    .innerJoin(s.outlets, eq(s.outlets.id, s.clients.outletId))
-    .where(eq(s.clients.id, clientId));
-  if (!outlet) throw new Error(`client ${clientId} has no outlet`);
   const stamped = await db
     .select({ targets: s.mealPlans.targets, at: sql<string>`${s.mealPlans.publishedAt}` })
     .from(s.mealPlans)
@@ -183,15 +182,13 @@ const loadKcalUnchangedSince = async (
     .map(({ targets, at }) => ({
       kcal: targets.kcal,
       at: dbTimestampToMillis(at),
-      day: outletDayOf(at, outlet.timezone),
+      day: outletDayOf(at, zone),
     }))
     .filter((p) => p.day <= scheduledFor)
     .sort((a, b) => b.at - a.at);
   const changed = publishes.findIndex((p) => p.kcal !== publishes[0]?.kcal);
   const since = publishes.at(changed === -1 ? -1 : changed - 1);
-  return since === undefined
-    ? undefined
-    : DateTime.fromISO(since.day, { zone: outlet.timezone }).toMillis();
+  return since === undefined ? undefined : DateTime.fromISO(since.day, { zone }).toMillis();
 };
 
 const loadCompletedCheckIns = (db: DbOrTx, clientId: string) =>
@@ -237,51 +234,62 @@ type Completed = {
   vitalsId: string;
 };
 
+const nextDueId = async (tx: Tx, clientId: string): Promise<string | undefined> => {
+  const [next] = await tx
+    .select({ id: s.checkIns.id })
+    .from(s.checkIns)
+    .where(and(eq(s.checkIns.clientId, clientId), eq(s.checkIns.status, 'DUE')))
+    .orderBy(s.checkIns.scheduledFor)
+    .limit(1);
+  return next?.id;
+};
+
 export const completeCheckIn = async (
   db: Db,
   principal: { userId: string; coachId: string; outletId: string },
   clientId: string,
   input: CompleteCheckInInput,
+  markSaved?: MarkSaved,
 ): Promise<Result<CompletedCheckIn, CheckInError>> => {
   const completed = await db.transaction(async (tx): Promise<Result<Completed, CheckInError>> => {
     const [client] = await tx.select().from(s.clients).where(eq(s.clients.id, clientId)).limit(1);
     if (!client) return err({ code: 'CLIENT_NOT_FOUND' });
 
-    const [due] = await tx
-      .select()
-      .from(s.checkIns)
-      .where(
-        and(
-          eq(s.checkIns.clientId, clientId),
-          input.checkInId === undefined
-            ? eq(s.checkIns.status, 'DUE')
-            : eq(s.checkIns.id, input.checkInId),
-        ),
-      )
-      .orderBy(s.checkIns.scheduledFor)
-      .limit(1)
-      .for('update');
-    if (!due) return err({ code: input.checkInId === undefined ? 'NO_DUE_CHECKIN' : 'NOT_FOUND' });
-    if (due.status === 'COMPLETED') return err({ code: 'CHECKIN_ALREADY_COMPLETED' });
-    if (due.status !== 'DUE') return err({ code: 'NO_DUE_CHECKIN' });
+    const checkInId = input.checkInId ?? (await nextDueId(tx, clientId));
+    if (checkInId === undefined) return err({ code: 'NO_DUE_CHECKIN' });
 
     const [goal] = await tx
       .select()
       .from(s.clientGoals)
-      .where(and(eq(s.clientGoals.id, due.goalId), eq(s.clientGoals.status, 'ACTIVE')))
-      .limit(1);
-    if (!goal) return err({ code: 'NO_ACTIVE_GOAL' });
+      .where(and(eq(s.clientGoals.clientId, clientId), eq(s.clientGoals.status, 'ACTIVE')))
+      .limit(1)
+      .for('no key update');
+
+    const [due] = await tx
+      .select()
+      .from(s.checkIns)
+      .where(and(eq(s.checkIns.clientId, clientId), eq(s.checkIns.id, checkInId)))
+      .limit(1)
+      .for('update');
+    if (!due) return err({ code: 'NOT_FOUND' });
+    if (due.status === 'COMPLETED' && input.checkInId !== undefined)
+      return err({ code: 'CHECKIN_ALREADY_COMPLETED' });
+    if (due.status !== 'DUE') return err({ code: 'NO_DUE_CHECKIN' });
+
+    if (goal?.id !== due.goalId) return err({ code: 'NO_ACTIVE_GOAL' });
 
     // 1. Record the new vitals so they join the analysis window.
-    // Stamp at the check-in date, not wall-clock now — catch-up submissions
+    // Stamp a late one at the check-in date, not wall-clock now — catch-up submissions
     // would otherwise collapse onto one day and fail minSpanDays.
     const asOf = checkInAsOf(due.scheduledFor);
     const { id: vitalsId } = await recordVitals(tx, principal, clientId, {
       ...input.vitals,
-      recordedAt: input.vitals.recordedAt ?? iso(asOf),
+      recordedAt:
+        input.vitals.recordedAt ?? (await measuredAtForClient(tx, clientId, due.scheduledFor)),
     });
 
     // 2. Assemble the adaptive-engine input.
+    const zone = await zoneForClient(tx, clientId);
     const history = await loadVitalSamples(tx, clientId);
     const completedCheckIns = [
       ...(await loadCompletedCheckIns(tx, clientId)),
@@ -292,7 +300,7 @@ export const completeCheckIn = async (
         adherenceRating: input.adherenceRating,
       },
     ];
-    const weighIns = assembleWeighIns(history, completedCheckIns, asOf.toMillis());
+    const weighIns = assembleWeighIns(history, completedCheckIns, due.scheduledFor, zone);
     const adherenceRatings = assembleAdherence(completedCheckIns, asOf.toMillis());
     const baselineRestingHr = history.find((v) => v.restingHr !== null)?.restingHr ?? undefined;
 
@@ -303,9 +311,10 @@ export const completeCheckIn = async (
       .limit(1);
     const currentTargets = publishedPlan?.targets ?? goal.initialTargets ?? DEFAULT_TARGETS;
 
-    const latestWeight = [...weighIns].sort((a, b) => b.t - a.t)[0]?.weightKg ?? goal.startWeightKg;
+    const latestWeight =
+      [...weighIns].sort((a, b) => a.t - b.t).at(-1)?.weightKg ?? goal.startWeightKg;
 
-    const kcalUnchangedSince = await loadKcalUnchangedSince(tx, clientId, due.scheduledFor);
+    const kcalUnchangedSince = await loadKcalUnchangedSince(tx, clientId, due.scheduledFor, zone);
     const verdict = evaluateProgress({
       sex: client.sex,
       weightKg: latestWeight,
@@ -375,6 +384,7 @@ export const completeCheckIn = async (
       after: { verdict: verdict.type },
     });
 
+    await markSaved?.(tx);
     return ok({ checkInId: due.id, clientName: client.name, verdict, narrative, vitalsId });
   });
   if (!completed.ok) return completed;
@@ -437,6 +447,8 @@ export const updateAndRerunCheckIn = async (
     const [linked] = checkIn.vitalsId
       ? await tx.select().from(s.vitals).where(eq(s.vitals.id, checkIn.vitalsId)).limit(1)
       : [];
+    const sameWeight =
+      linked?.weightKg === Number(input.vitals.weightKg.toFixed(2)) ? linked : undefined;
     const vitals = {
       ...(Object.fromEntries(
         READINGS.map((key) => [
@@ -445,14 +457,25 @@ export const updateAndRerunCheckIn = async (
         ]),
       ) as RecordVitalsInput),
       weightKg: input.vitals.weightKg,
-      recordedAt: input.vitals.recordedAt ?? iso(asOf),
+      recordedAt:
+        input.vitals.recordedAt ??
+        sameWeight?.recordedAt ??
+        (await measuredAtForClient(tx, clientId, checkIn.scheduledFor)),
     };
     // The new row replaces the linked one, which stays as it was. Linking in the same
     // transaction keeps the check-in on a row that nothing replaces.
-    const row = await recordVitals(tx, principal, clientId, vitals, checkIn.vitalsId);
+    const row = await recordVitals(
+      tx,
+      principal,
+      clientId,
+      vitals,
+      checkIn.vitalsId,
+      sameWeight?.createdAt,
+    );
     await tx.update(s.checkIns).set({ vitalsId: row.id }).where(eq(s.checkIns.id, checkIn.id));
     const vitalsId = row.id;
 
+    const zone = await zoneForClient(tx, clientId);
     const history = await loadVitalSamples(tx, clientId);
     const completed = (await loadCompletedCheckIns(tx, clientId)).map((row) =>
       row.scheduledFor === checkIn.scheduledFor
@@ -464,7 +487,7 @@ export const updateAndRerunCheckIn = async (
           }
         : row,
     );
-    const weighIns = assembleWeighIns(history, completed, asOfMs);
+    const weighIns = assembleWeighIns(history, completed, checkIn.scheduledFor, zone);
     const adherenceRatings = assembleAdherence(completed, asOfMs);
     const baselineRestingHr =
       history.find((v) => {
@@ -481,9 +504,15 @@ export const updateAndRerunCheckIn = async (
       .limit(1);
     const currentTargets = publishedPlan?.targets ?? goal.initialTargets ?? DEFAULT_TARGETS;
 
-    const latestWeight = [...weighIns].sort((a, b) => b.t - a.t)[0]?.weightKg ?? goal.startWeightKg;
+    const latestWeight =
+      [...weighIns].sort((a, b) => a.t - b.t).at(-1)?.weightKg ?? goal.startWeightKg;
 
-    const kcalUnchangedSince = await loadKcalUnchangedSince(tx, clientId, checkIn.scheduledFor);
+    const kcalUnchangedSince = await loadKcalUnchangedSince(
+      tx,
+      clientId,
+      checkIn.scheduledFor,
+      zone,
+    );
     const verdict = evaluateProgress({
       sex: client.sex,
       weightKg: latestWeight,

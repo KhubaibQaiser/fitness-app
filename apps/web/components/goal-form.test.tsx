@@ -274,7 +274,7 @@ describe('the goal form (S09)', () => {
     api.goal = { ...GOAL, rate: 'AGGRESSIVE', targetWeightKg: null };
     await draw();
     await press('Maintain');
-    await press('Hold at 78\u00a0kg');
+    await press('Hold at 78.0\u00a0kg');
     expect(input('target').value).toBe('78');
     await press('Save goal');
     expect(api.save.mock.calls[0]?.[0]).toMatchObject({ preset: 'MAINTAIN', rate: 'STANDARD' });

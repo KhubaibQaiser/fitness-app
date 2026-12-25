@@ -12,7 +12,6 @@ const read = (rel: string) => readFileSync(`${src}${rel}`, 'utf8');
 const GATED = [
   'features/check-in-deck/use-check-in-screen.ts',
   'features/today-deck/use-today-screen.ts',
-  'features/inbox/use-inbox-screen.ts',
   'features/tools-deck/use-tools-screen.ts',
   'features/account/use-account-screen.ts',
   'features/not-found/use-not-found-screen.ts',
@@ -62,11 +61,12 @@ describe('mount gates (no two-pass `mounted` flag)', () => {
     expect(screen).toContain('{inBrowser ? <ClientsScreenBrowser');
     expect(hook).not.toMatch(/\[mounted|setMounted|setToday|setLastCounts|\bmounted &&/);
     expect(hook).toMatch(/\(\) =>\s*clientsCountsRead\(/);
-    // The address is the view's first state; on web `clientsViewRead` reads the hash (native: `.native.ts`).
-    expect(hook).toMatch(/useState<[^>]+>\(clientsViewRead\)/);
-    expect(read('features/clients/clients-platform.ts')).toContain(
-      'clientsAddressRead(window.location.hash)',
-    );
+    expect(hook).toContain('useAddressParams(CLIENTS_ADDRESS, clientsEntryState)');
+  });
+
+  it('gates Inbox on useInBrowser, so its address is read only in the browser', () => {
+    expect(read('features/inbox/inbox-screen.tsx')).toContain('{inBrowser ? <InboxScreenBrowser');
+    expect(read('features/inbox/use-inbox-screen.ts')).toContain('useAddressParams(INBOX_ADDRESS)');
   });
 
   it('reads the client page `hydrated` from useInBrowser', () => {

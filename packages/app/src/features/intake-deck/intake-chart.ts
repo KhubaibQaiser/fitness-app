@@ -1,7 +1,7 @@
 import type { GoalPreset } from '@gymos/core/nutrition';
 import { KG_PER_LB, type UnitPrefs } from '@gymos/core/units';
 import { gdChartY, type GdChartModel, type GdPct, type GdWeighInChartProps } from '@gymos/ui';
-import { daysAgo, formatDateWithYear } from '../../lib/format/dates';
+import { daysAgo, formatDateWithYear, NBSP } from '../../lib/format/dates';
 import { formatBodyWeight } from '../../lib/format/units';
 import type { IntakeCalc } from './intake-preview';
 import { NOT_TOWARD_TARGET } from './intake-working';
@@ -76,7 +76,7 @@ export const buildIntakeChart = (
   const xOf = (day: string) => (span === 0 ? 100 : (daysTo(day) / span) * 100);
   const goalDot: GdPct = [xOf(date), goalY];
   const targetText = formatBodyWeight(targetKg, prefs.weight);
-  const by = `${targetText} by ${formatDateWithYear(date)}`;
+  const by = `${targetText} by ${formatDateWithYear(date).replaceAll(' ', NBSP)}`;
   return {
     model: {
       scale,
@@ -102,7 +102,7 @@ export const buildIntakeChart = (
     start:
       aggressiveDate === null
         ? [`${startText} today`]
-        : [by, `Aggressive pace: ${formatDateWithYear(aggressiveDate)}`],
+        : [by, `Aggressive pace: ${formatDateWithYear(aggressiveDate).replaceAll(' ', NBSP)}`],
     end: aggressiveDate === null ? by : null,
     note: null,
   };

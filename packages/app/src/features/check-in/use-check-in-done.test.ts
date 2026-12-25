@@ -12,6 +12,7 @@ vi.mock('solito/navigation', () => ({
 }));
 // The app's router tags the route transition (`app-navigation-wrappers.test.tsx`); here only the targets count.
 vi.mock('../shell/use-app-router', () => ({ useAppRouter: () => router }));
+vi.mock('../../lib/moved-since-load', () => ({ movedSinceLoad: () => true }));
 
 beforeEach(() => {
   vi.clearAllMocks();

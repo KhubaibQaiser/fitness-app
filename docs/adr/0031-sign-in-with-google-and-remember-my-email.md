@@ -1,6 +1,7 @@
 # ADR-0031: Sign in with Google on the web, Apple with the iPhone app, and "Remember my email"
 
 - **Status**: Accepted (owner, 2026-12-24)
+- **Amendment**: one gym per coach account, accepted by the owner 2026-12-24 (O685). One coach account belongs to one gym (O669), so the row "A coach in two gyms" falls away, and with it the gym switcher (ADR-0029 T8b). T8a stays as built.
 - **Date**: 2026-12-24
 - **Relates to**: [ADR-0002](0002-jwt-refresh-sessions.md) (sessions, kept as they are), [ADR-0006](0006-coach-self-signup-otp.md) (coach sign-up with an email code, kept and extended), [ADR-0029](0029-security-and-tenancy-hardening.md) (cookies only on web, no third-party script, tasks T8a and T8b), [ADR-0030](0030-global-toast-and-session-end.md) (session end). The owner's standing order of 2026-12-24: the web app first, no mobile work.
 - **Building is a separate go-ahead.** Nothing here starts before the web app is production ready.

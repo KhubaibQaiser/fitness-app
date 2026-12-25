@@ -4,6 +4,8 @@ import { chartCaption, chartRanges, clientPageChart, weighInsSinceGoal } from '.
 import { planBlock, planDietGroups, planGoalRows } from './client-page-plan';
 
 const TODAY = '2026-12-10';
+const KG = { weight: 'kg', height: 'cm', length: 'cm' } as const;
+const LB = { weight: 'lb', height: 'ft_in', length: 'in' } as const;
 
 const goal = (over: Partial<Goal> = {}): Goal => ({
   id: 'g1',
@@ -59,7 +61,7 @@ const plan = (status: string, version: number, id = `p${version}`) => ({
 describe('the page chart (shared 9.18, "On the client page")', () => {
   it('places the weigh-ins in time and resamples the line to 32 points', () => {
     const events = [vitals('2026-12-01', 84), vitals('2026-12-03', 83.6), vitals('2026-12-10', 83)];
-    const m = clientPageChart(series(events, null), 'recent');
+    const m = clientPageChart(series(events, null), 'recent', KG);
     expect(m?.line).toHaveLength(32);
     expect(m?.dates.map((d) => [Math.round(d.x * 10) / 10, d.text])).toEqual([
       [0, '1 Dec'],
@@ -70,13 +72,54 @@ describe('the page chart (shared 9.18, "On the client page")', () => {
     expect(m?.goalOpacity).toBe(0);
     expect(m?.journey).toBe(0);
   });
+  it.each([
+    {
+      name: 'two weights on the last day',
+      weights: [85, 88, 90, 80],
+      days: ['2026-12-01', '2026-12-05', '2026-12-10', '2026-12-10'],
+      ends: [85, 80],
+    },
+    {
+      name: 'three weights on the last day',
+      weights: [85, 90, 70, 80],
+      days: ['2026-12-01', '2026-12-10', '2026-12-10', '2026-12-10'],
+      ends: [85, 80],
+    },
+    {
+      name: 'only that day',
+      weights: [90, 80],
+      days: ['2026-12-10', '2026-12-10'],
+      ends: [80, 80],
+    },
+    {
+      name: 'two weights on the first day',
+      weights: [90, 80, 78],
+      days: ['2026-12-01', '2026-12-01', '2026-12-10'],
+      ends: [80, 78],
+    },
+  ])('follows the weight entered last within a day: $name (O671)', ({ weights, days, ends }) => {
+    const m = clientPageChart(
+      series(
+        weights.map((kg, i) => vitals(days[i] ?? '', kg)),
+        null,
+      ),
+      'recent',
+      KG,
+    );
+    if (!m) throw new Error('no chart');
+    const kgAt = (y: number) => m.scale.lo + (1 - (y - 8) / 84) * m.scale.span;
+    expect(kgAt(m.line[0]?.[1] ?? 0)).toBeCloseTo(ends[0] ?? 0);
+    expect(kgAt(m.line.at(-1)?.[1] ?? 0)).toBeCloseTo(ends[1] ?? 0);
+    expect(m.line.at(-1)).toEqual(m.dot);
+    expect(m.name).toContain(`: ${ends[0]?.toFixed(1)} kg to ${ends[1]?.toFixed(1)} kg, lowest`);
+  });
   it('draws the goal line on Overview only when the target is near the data, stretching the scale to it', () => {
     const events = [vitals('2026-12-01', 84), vitals('2026-12-10', 83)];
-    const near = clientPageChart(series(events, goal({ targetWeightKg: 82 })), 'recent');
+    const near = clientPageChart(series(events, goal({ targetWeightKg: 82 })), 'recent', KG);
     expect(near?.goalOpacity).toBe(1);
     expect(near?.scale.lo).toBe(82);
     expect(near?.goalLabel).toBe('Goal 82.0 kg');
-    const far = clientPageChart(series(events), 'recent');
+    const far = clientPageChart(series(events), 'recent', KG);
     expect(far?.goalOpacity).toBe(0);
     expect(far?.scale.lo).toBe(83);
     // Not drawn, the goal line is parked on the end dot so it never reaches outside the plot.
@@ -85,13 +128,13 @@ describe('the page chart (shared 9.18, "On the client page")', () => {
   it('keeps the last 8 on Recent, every weigh-in on All, and those since the goal on Goal', () => {
     const early = [vitals('2026-09-01', 90), vitals('2026-09-15', 89)];
     const all = [...early, ...onPath];
-    expect(clientPageChart(series(all), 'recent')?.dates).toHaveLength(8);
-    expect(clientPageChart(series(all), 'all')?.dates).toHaveLength(13);
-    expect(clientPageChart(series(all), 'goal')?.dates).toHaveLength(11);
+    expect(clientPageChart(series(all), 'recent', KG)?.dates).toHaveLength(8);
+    expect(clientPageChart(series(all), 'all', KG)?.dates).toHaveLength(13);
+    expect(clientPageChart(series(all), 'goal', KG)?.dates).toHaveLength(11);
   });
   it('none under two weigh-ins (the shared no-data plot instead)', () => {
-    expect(clientPageChart(series([vitals('2026-12-10', 83)]), 'recent')).toBeNull();
-    expect(clientPageChart(series([]), 'recent')).toBeNull();
+    expect(clientPageChart(series([vitals('2026-12-10', 83)]), 'recent', KG)).toBeNull();
+    expect(clientPageChart(series([]), 'recent', KG)).toBeNull();
   });
   it('counts weigh-ins since the goal began, and offers Goal only from two', () => {
     const before = [vitals('2026-09-20', 90), vitals('2026-09-25', 89), vitals('2026-09-28', 89)];
@@ -104,10 +147,24 @@ describe('the page chart (shared 9.18, "On the client page")', () => {
     expect(weighInsSinceGoal(series(before, null))).toBe(0);
   });
   it('names the Overview plot with its range, lows and highs and the goal', () => {
-    const m = clientPageChart(series(onPath), 'recent');
+    const m = clientPageChart(series(onPath), 'recent', KG);
     expect(m?.name).toBe(
       '8 weigh-ins from Thu 22 Oct to today: 86.5 kg to 83.0 kg, lowest 83.0 kg, highest 86.5 kg. The goal is 78.0 kg.',
     );
+  });
+  it("speaks and scales in the coach's pounds, with the same drawing (O696)", () => {
+    const events = [vitals('2026-12-01', 84), vitals('2026-12-10', 83)];
+    const near = series(events, goal({ targetWeightKg: 82 }));
+    const kg = clientPageChart(near, 'recent', KG);
+    const lb = clientPageChart(near, 'recent', LB);
+    expect(lb?.goalLabel).toBe('Goal 180.8 lb');
+    expect(lb?.name).toBe(
+      '2 weigh-ins from Tue 1 Dec to today: 185.2 lb to 183.0 lb, lowest 183.0 lb, highest 185.2 lb. The goal is 180.8 lb.',
+    );
+    expect(lb?.scale.lo).toBeCloseTo(180.78, 2);
+    expect(lb?.scale.span).toBeCloseTo(4.41, 2);
+    expect(lb?.line).toEqual(kg?.line);
+    expect(lb?.goalY).toBe(kg?.goalY);
   });
   it('captions and ranges', () => {
     expect(chartCaption('recent', 5)).toBe('Last 5 weigh-ins');
@@ -192,14 +249,19 @@ describe('Plan (design 5.9)', () => {
     });
   });
   it('the goal well and the dietary groups in order', () => {
-    expect(planGoalRows(detail(), TODAY)).toEqual([
+    expect(planGoalRows(detail(), TODAY, KG)).toEqual([
       { label: 'Objective', value: 'Lose weight' },
       { label: 'Pace', value: 'Standard, 0.5 kg a week' },
       { label: 'Start', value: '88.0 kg, 1 Oct' },
       { label: 'Target', value: '78.0 kg' },
       { label: 'Activity', value: 'Moderate' },
     ]);
-    expect(planGoalRows(detail({ goal: null }), TODAY)).toBeNull();
+    expect(planGoalRows(detail({ goal: null }), TODAY, KG)).toBeNull();
+    expect(planGoalRows(detail(), TODAY, LB)?.slice(1, 4)).toEqual([
+      { label: 'Pace', value: 'Standard, 1.1 lb a week' },
+      { label: 'Start', value: '194.0 lb, 1 Oct' },
+      { label: 'Target', value: '172.0 lb' },
+    ]);
     const groups = planDietGroups(
       detail({
         dietaryProfile: {

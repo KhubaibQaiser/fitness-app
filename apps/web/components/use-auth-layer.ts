@@ -28,6 +28,7 @@ export const useAuthLayer = () => {
       router.replace('/');
   }, [back, router]);
   return {
+    landmark: handingOff ? undefined : ('main' as const),
     route: onPublic || handingOff ? last.current : null,
     onRoute: (base: AuthBase) => router.push(AUTH_PATH[base]),
   };

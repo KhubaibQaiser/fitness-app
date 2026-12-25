@@ -24,42 +24,136 @@ html,
 body {
   height: 100%;
   margin: 0;
-  background: #f5f8ff;
+  background: #e4eceb;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   html:not([data-theme]),
   html:not([data-theme]) body {
-    background: #0b1220;
+    background: #0a2329;
     color-scheme: dark;
   }
 }
 
 html[data-theme='light'],
 html[data-theme='light'] body {
-  background: #f5f8ff;
+  background: #e4eceb;
   color-scheme: light;
 }
 
 html[data-theme='dark'],
 html[data-theme='dark'] body {
-  background: #0b1220;
+  background: #0a2329;
   color-scheme: dark;
 }
 
 /*
- * The first visit's splash (ADR-0028 W4b, O360): on an app route with no stored brand, the head script sets
- * data-brand-pending and this covers the app until the brand read returns, so the default brand never paints
- * inside it. It is the native app's splash (apps/mobile/app.json, expo-splash-screen): the app icon, 280 wide,
- * on its blue. Static, so reduced motion needs nothing.
+ * The first visit's splash (ADR-0028 W4b, O360; app-icon design.md 3.4 and 6, O646): on an app route with no
+ * stored brand, the head script sets data-brand-pending and this covers the app until the brand read returns,
+ * so the default brand never paints inside it. Its sky is the app's own, placed for the hour by the head
+ * script's variables. The scene is fetched only while the splash shows, and nothing waits for it.
  */
-html[data-brand-pending] body::after {
-  content: '';
+.brand-splash {
+  display: none;
+}
+
+html[data-brand-pending] .brand-splash {
+  display: block;
   position: fixed;
   inset: 0;
   z-index: 2147483647;
-  background: #0e4c90 url('/icon-512.png') center / 280px no-repeat;
+}
+
+.brand-splash .gd-sky-in {
+  inset: 0;
+}
+
+.brand-splash .gd-pool[data-pool='sun'] {
+  --gd-pool-x: var(--splash-sun-x) !important;
+  --gd-pool-y: var(--splash-sun-y) !important;
+  --gd-pool-c-light: var(--splash-sun-light) !important;
+  --gd-pool-c-dark: var(--splash-sun-dark) !important;
+}
+
+.brand-splash .gd-pool[data-pool='cool'] {
+  --gd-pool-x: var(--splash-cool-x) !important;
+  --gd-pool-y: var(--splash-cool-y) !important;
+  --gd-pool-c-light: var(--splash-cool-light) !important;
+  --gd-pool-c-dark: var(--splash-cool-dark) !important;
+}
+
+.brand-splash-column {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transform: translateY(-24px);
+  color: var(--gd-ink-sky);
+}
+
+.brand-splash-scene {
+  width: 230px;
+  height: 230px;
+  position: relative;
+}
+
+.brand-splash-scene::before {
+  content: '';
+  position: absolute;
+  inset: -26.953px;
+  background: url('/splash-scene-light.svg') center / contain no-repeat;
+}
+
+html[data-theme='dark'] .brand-splash-scene::before {
+  background-image: url('/splash-scene-dark.svg');
+}
+
+.brand-splash-column p {
+  margin: 0;
+}
+
+.brand-splash-name {
+  font:
+    650 28px/32px 'Schibsted Grotesk',
+    'Onest',
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.brand-splash-column .brand-splash-name {
+  margin-top: 10px;
+}
+
+.brand-splash-role {
+  font:
+    500 15px/20px 'Onest',
+    system-ui,
+    sans-serif;
+  opacity: 0.78;
+}
+
+.brand-splash-column .brand-splash-role {
+  margin-top: -4px;
+}
+
+.brand-splash-name {
+  animation: brand-splash-word 420ms cubic-bezier(0.16, 1, 0.3, 1) 760ms both;
+}
+
+.brand-splash-role {
+  animation: brand-splash-word 420ms cubic-bezier(0.16, 1, 0.3, 1) 860ms both;
+}
+
+@keyframes brand-splash-word {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 /* The theme's focus ring (the brand's text-safe tone): it follows light, dark and the tenant's brand. */
@@ -349,6 +443,11 @@ html[data-brand-pending] body::after {
 
   .gymos-motion-exit {
     animation-name: gymos-motion-fade-out;
+  }
+
+  .brand-splash-name,
+  .brand-splash-role {
+    animation: none;
   }
 
   /* No stagger and no entrance delay, whatever delay a FadeIn caller passes (as on native). */

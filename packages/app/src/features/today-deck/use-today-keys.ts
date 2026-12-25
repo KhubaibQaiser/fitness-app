@@ -2,7 +2,15 @@
 
 import { useEffect, useRef } from 'react';
 
-export type TodayKeys = { enabled: boolean; act: () => void; skip: () => void; back: () => void };
+export type TodayKeys = {
+  enabled: boolean;
+  scroll: ((by: number) => void) | null;
+  act: () => void;
+  skip: () => void;
+  back: () => void;
+};
+
+const SCROLL_STEP = 40;
 
 type KeyTarget = {
   tagName?: string;
@@ -33,6 +41,8 @@ export const useTodayKeys = (keys: TodayKeys) => {
       const onButton =
         typeof t?.closest === 'function' && t.closest('button,a,[role=button]') !== null;
       if (e.key === 'ArrowRight' || (e.key === 'Enter' && !onButton)) k.act();
+      else if (k.scroll !== null && e.key === 'ArrowUp') k.scroll(-SCROLL_STEP);
+      else if (k.scroll !== null && e.key === 'ArrowDown') k.scroll(SCROLL_STEP);
       else if (e.key === 'ArrowUp') k.skip();
       else if (e.key === 'ArrowDown') k.back();
       else return;

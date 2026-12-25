@@ -7,7 +7,7 @@ import {
 import { ACTIVITY_LEVELS } from '../../lib/activity-levels';
 import { ageOn } from '../../lib/age-on';
 import { formatAdherence } from '../../lib/format/adherence';
-import { formatBodyWeight, formatHeight } from '../../lib/format/units';
+import { formatBodyWeight, formatHeight, weeklyText } from '../../lib/format/units';
 import { CLIENTS_GOAL } from '../clients/clients-copy';
 import { currentPlanOf, dateWords } from './client-page-view';
 
@@ -156,7 +156,7 @@ export const clientPageFacts = (
     goal.push(
       {
         label: 'Goal',
-        value: `${CLIENTS_GOAL[g.preset]}${g.expectedWeeklyDeltaKg === 0 ? '' : `, ${Math.abs(g.expectedWeeklyDeltaKg)} kg a week`}`,
+        value: `${CLIENTS_GOAL[g.preset]}${g.expectedWeeklyDeltaKg === 0 ? '' : `, ${weeklyText(g.expectedWeeklyDeltaKg, units)}`}`,
       },
       { label: 'Started on', value: dateWords(g.startDate, today) },
       { label: 'Starting weight', value: formatBodyWeight(g.startWeightKg, units.weight) },

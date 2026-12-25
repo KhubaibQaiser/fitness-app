@@ -117,6 +117,10 @@ const ADD = '.step [role=button]';
 
 beforeEach(() => {
   Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+  Reflect.set(Element.prototype, 'animate', () => ({
+    finished: Promise.resolve(),
+    cancel: () => undefined,
+  }));
   vi.useFakeTimers({ now: new Date(2026, 11, 23, 9) });
   vi.clearAllMocks();
   api.savedFirst.mockResolvedValue(null);
@@ -248,9 +252,13 @@ describe('correcting a date of birth from the Age row (O519)', () => {
     });
     await pass(500);
     expect(question()?.textContent).toContain('Saving…');
+    expect(question()?.querySelector('[aria-busy=true]')?.textContent).toBe('Saving…');
     refuse(new ApiError(403, 'FORBIDDEN', 'No'));
     await pass(500);
     expect(question()?.querySelector('.keep')?.getAttribute('aria-disabled')).toBeNull();
+    const line = question()?.querySelector('[role=alert]');
+    expect(line?.textContent).toContain("The date of birth wasn't saved.");
+    expect(line?.querySelector('svg')).not.toBeNull();
     api.save.mockClear();
     await pressIn('Try again');
     expect(api.savedFirst).toHaveBeenLastCalledWith({ picked: '1990-12-20', from: '1990-12-24' });
