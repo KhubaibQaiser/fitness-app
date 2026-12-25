@@ -1,6 +1,6 @@
 import type { CheckIn, ClientDetail, MacroTargets, WeightUnit } from '@gymos/contracts';
 import { formatAdherence, isAdherenceRating } from '../../lib/format/adherence';
-import { daysAgo, formatWeekdayDate } from '../../lib/format/dates';
+import { daysAgo, formatWeekdayDate, NBSP as JOINED } from '../../lib/format/dates';
 import { formatBodyWeight, weightText } from '../../lib/format/units';
 
 /**
@@ -133,4 +133,4 @@ export const targetRows = (t: MacroTargets) => [
 
 /** "−0.50 kg a week", two decimals, as the goal stores it. */
 export const plannedPace = (kgPerWeek: number, unit: WeightUnit): string =>
-  `${kgPerWeek < 0 ? '−' : kgPerWeek > 0 ? '+' : ''}${weightText(Math.abs(kgPerWeek), { weight: unit }, 2)} a week`;
+  `${kgPerWeek < 0 ? '−' : kgPerWeek > 0 ? '+' : ''}${weightText(Math.abs(kgPerWeek), { weight: unit }, 2).replace(' ', JOINED)} a week`;
