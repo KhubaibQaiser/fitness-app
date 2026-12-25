@@ -2,6 +2,7 @@
 
 import { Text, View } from 'tamagui';
 import type { ProgressSeries } from '@gymos/contracts';
+import type { UnitPrefs } from '@gymos/core/units';
 import { GdIcon, GdWeighInChart } from '@gymos/ui';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { AppLink } from '../shell/app-link';
@@ -24,6 +25,7 @@ const PLOT = [132, 200] as const;
 export const ClientPageFigure = ({
   v,
   series,
+  units,
   desktop,
   rise,
   reduced,
@@ -32,6 +34,7 @@ export const ClientPageFigure = ({
 }: {
   v: ClientPageView;
   series: ProgressSeries;
+  units: UnitPrefs;
   desktop: boolean;
   rise: boolean;
   reduced: boolean;
@@ -39,7 +42,7 @@ export const ClientPageFigure = ({
   /** The vitals route: "Log weigh-in" is the app's link, so Next prefetches it in view and the move starts at once (O400). */
   logWeighInHref: string;
 }) => {
-  const c = useClientPageChart(series, reduced, onSay);
+  const c = useClientPageChart(series, units, reduced, onSay);
   return (
     <section
       className={rise ? 'r-fig in rise' : 'r-fig in'}
@@ -49,7 +52,7 @@ export const ClientPageFigure = ({
       {v.metric === null ? null : (
         <View className="metric">
           <span className="num">{v.metric.num}</span>
-          <span className="unit">kg</span>
+          <span className="unit">{v.metric.unit}</span>
           <Text className="cap">{v.metric.caption}</Text>
         </View>
       )}

@@ -260,7 +260,7 @@ export { insetRing } from './glass-deck/native-styles';
 export { gdChartY } from './glass-deck/gd-chart-maths';
 export { GdWeighInChart } from './glass-deck/gd-weigh-in-chart';
 export type { GdWeighInChartProps } from './glass-deck/gd-weigh-in-chart';
-export type { GdWeighIn, GdChartScale } from './glass-deck/gd-chart-maths';
+export type { GdWeighIn, GdChartScale, GdChartUnits } from './glass-deck/gd-chart-maths';
 export {
   gdChartModelMix,
   gdPacedChartModel,

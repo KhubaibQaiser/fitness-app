@@ -5,6 +5,7 @@ import {
   GD_HALO_OPACITY,
   gdAreaPath,
   gdChartCaption,
+  gdChartLatest,
   gdChartMode,
   gdChartName,
   gdChartNote,
@@ -128,6 +129,12 @@ describe('caption and name', () => {
     expect(gdChartName(ten)).toBe(
       'Weight over the last 8 weigh-ins, 3 Dec to 10 Dec: 72.0 to 79.0 kilograms',
     );
+    const pounds = { label: 'lb', spoken: 'pounds', perKg: 1 / 0.45359237 } as const;
+    expect(gdChartName(ten, pounds)).toBe(
+      'Weight over the last 8 weigh-ins, 3 Dec to 10 Dec: 158.7 to 174.2 pounds',
+    );
+    expect(gdChartLatest(ten, pounds)).toBe('174.2 lb');
+    expect(gdChartLatest(ten)).toBe('79.0 kg');
     expect(gdChartName([{ kg: 80, date: '1 Dec' }])).toBeNull();
     expect(gdChartName([])).toBeNull();
   });

@@ -126,12 +126,12 @@ describe('vitalsPayload', () => {
 describe('vitalsWeightLine', () => {
   const last = { value: 78, day: '2026-12-13' };
   it.each([
-    ['', false, 'last', '78 kg'],
-    ['500', false, 'last', '78 kg'],
-    ['77.4', true, 'last', '78 kg'],
+    ['', false, 'last', '78.0 kg'],
+    ['500', false, 'last', '78.0 kg'],
+    ['77.4', true, 'last', '78.0 kg'],
     ['77.4', false, 'change', '−0.6 kg'],
     ['78', false, 'same', ''],
-    ['60', false, 'odd', '−18 kg'],
+    ['60', false, 'odd', '−18.0 kg'],
   ] as const)('"%s", back-dated %s: %s', (text, older, kind, figure) => {
     const line = vitalsWeightLine(text, last, older, KG);
     expect(line.kind).toBe(kind);

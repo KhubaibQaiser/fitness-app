@@ -33,7 +33,7 @@ export const TodayWeighInRow = ({
   ink2: string;
   rule: string;
 }) => {
-  const kg = `${row.kg.toFixed(1)} kg`;
+  const kg = row.weight;
   return (
     <View
       accessible

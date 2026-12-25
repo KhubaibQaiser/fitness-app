@@ -57,12 +57,13 @@ export const meQueryOptions = () =>
     refetchOnWindowFocus: false,
   });
 
-export const useMe = () => useQuery(meQueryOptions());
+export const useMe = (enabled = true) => useQuery({ ...meQueryOptions(), enabled });
 
 export const publicConfigQueryOptions = () =>
   queryOptions({ queryKey: qk.config, queryFn: api.publicConfig, staleTime: 300_000 });
 
-export const usePublicConfig = () => useQuery(publicConfigQueryOptions());
+export const usePublicConfig = (enabled = true) =>
+  useQuery({ ...publicConfigQueryOptions(), enabled });
 
 export const useUpdateMe = () => {
   const queryClient = useQueryClient();

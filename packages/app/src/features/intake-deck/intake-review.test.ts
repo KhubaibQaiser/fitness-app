@@ -42,10 +42,10 @@ describe('the review (design 5.12)', () => {
         'Date of birth: 12 Mar 1994 · 32 yr',
         'WhatsApp: 0300 5550142',
       ],
-      [`Height: 165${NB}cm`, `Weight: 78${NB}kg`, 'Activity: Light', `Waist: 91${NB}cm`],
+      [`Height: 165${NB}cm`, `Weight: 78.0${NB}kg`, 'Activity: Light', `Waist: 91${NB}cm`],
       [
         'Goal: Lose fat',
-        `Target weight: 68${NB}kg`,
+        `Target weight: 68.0${NB}kg`,
         `Pace: Standard · 0.37${NB}kg a week`,
         'Pregnant: No',
       ],
@@ -65,7 +65,7 @@ describe('the review (design 5.12)', () => {
 
   it('says None for an empty diet and gives no pace for Maintain', () => {
     const r = rows({ ...sara, goal: 'MAINTAIN', dietary: [] }, METRIC);
-    expect(r[2]).toEqual(['Goal: Maintain', `Target weight: 68${NB}kg`, 'Pregnant: No']);
+    expect(r[2]).toEqual(['Goal: Maintain', `Target weight: 68.0${NB}kg`, 'Pregnant: No']);
     expect(r[3]).toEqual(['Severe allergies: None', 'Lifestyle: None', 'Preferred foods: None']);
   });
 
@@ -79,7 +79,7 @@ describe('the review (design 5.12)', () => {
       waistCm: '35.8',
     };
     const r = rows(v, IMPERIAL);
-    expect(r[1]?.slice(0, 2)).toEqual([`Height: 5${NB}ft 5${NB}in`, `Weight: 172${NB}lb`]);
+    expect(r[1]?.slice(0, 2)).toEqual([`Height: 5${NB}ft 5${NB}in`, `Weight: 172.0${NB}lb`]);
     expect(r[1]?.[3]).toBe(`Waist: 35.8${NB}in`);
   });
 
