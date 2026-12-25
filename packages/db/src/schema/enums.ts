@@ -90,3 +90,5 @@ export const notificationTypeEnum = pgEnum('notification_type', [
 export const notificationPriorityEnum = pgEnum('notification_priority', ['HIGH', 'NORMAL']);
 
 export const otpPurposeEnum = pgEnum('otp_purpose', ['signup_coach', 'password_reset']);
+
+export const identityProviderEnum = pgEnum('identity_provider', ['google']);

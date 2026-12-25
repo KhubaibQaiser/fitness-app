@@ -262,3 +262,116 @@ describe('migration 0023 (time limits)', () => {
     ]);
   });
 });
+
+describe('migration 0024 (user_identities)', () => {
+  const OTHER_USER = '00000000-0000-7000-8000-00000000000b';
+  const ISSUER = 'https://accounts.google.com';
+
+  const migrated = async () => {
+    const client = new PGlite();
+    const pglite = drizzle(client, { schema });
+    const upTo23 = migrationsUpTo(23);
+    await migrate(pglite, { migrationsFolder: upTo23 });
+    rmSync(upTo23, { recursive: true });
+    await client.exec(`
+      insert into users (id, name, email) values
+        ('${USER}', 'Coach', 'coach@example.com'),
+        ('${OTHER_USER}', 'Other', 'other@example.com');
+    `);
+    const usersBefore = (await client.query('select * from users order by id')).rows;
+    await migrate(pglite, { migrationsFolder });
+    const link = (userId: string, subject: string) =>
+      client.query(
+        `insert into user_identities (id, user_id, provider, issuer, subject, email_at_link)
+         values (gen_random_uuid(), $1, 'google', $2, $3, 'coach@example.com')`,
+        [userId, ISSUER, subject],
+      );
+    return { client, pglite, link, usersBefore };
+  };
+
+  it('leaves the users of a live database as they were and starts empty', async () => {
+    const { client, usersBefore } = await migrated();
+    expect(usersBefore).toHaveLength(2);
+    expect((await client.query('select * from users order by id')).rows).toEqual(usersBefore);
+    expect((await client.query('select * from user_identities')).rows).toEqual([]);
+  });
+
+  it('takes a row through the schema the code uses', async () => {
+    const { pglite } = await migrated();
+    const [row] = await pglite
+      .insert(schema.userIdentities)
+      .values({
+        userId: USER,
+        provider: 'google',
+        issuer: ISSUER,
+        subject: '1',
+        emailAtLink: 'coach@example.com',
+      })
+      .returning();
+    expect(row).toMatchObject({ userId: USER, provider: 'google', issuer: ISSUER, subject: '1' });
+    expect(row?.createdAt).toBe(row?.lastUsedAt);
+  });
+
+  it('gives one identity to one user only', async () => {
+    const { link } = await migrated();
+    await link(USER, '1');
+    await expect(link(OTHER_USER, '1')).rejects.toMatchObject({
+      code: '23505',
+      constraint: 'user_identities_issuer_subject_uq',
+    });
+    await link(OTHER_USER, '2');
+  });
+
+  it('gives one user one Google identity only', async () => {
+    const { link } = await migrated();
+    await link(USER, '1');
+    await expect(link(USER, '2')).rejects.toMatchObject({
+      code: '23505',
+      constraint: 'user_identities_user_provider_uq',
+    });
+  });
+
+  it('stores the issuer of a Google identity in one spelling', async () => {
+    const { client, link } = await migrated();
+    await link(USER, '1');
+    await expect(
+      client.query(
+        `insert into user_identities (id, user_id, provider, issuer, subject, email_at_link)
+         values (gen_random_uuid(), $1, 'google', 'accounts.google.com', '1', 'other@example.com')`,
+        [OTHER_USER],
+      ),
+    ).rejects.toMatchObject({ code: '23514', constraint: 'user_identities_google_issuer' });
+  });
+
+  it('refuses an unknown user, an unknown provider and the delete of a linked user', async () => {
+    const { client, link } = await migrated();
+    await expect(link('00000000-0000-7000-8000-00000000000c', '1')).rejects.toMatchObject({
+      code: '23503',
+    });
+    await expect(
+      client.exec(`insert into user_identities (id, user_id, provider, issuer, subject, email_at_link)
+        values (gen_random_uuid(), '${USER}', 'other', 'i', 's', 'e')`),
+    ).rejects.toMatchObject({ code: '22P02' });
+    await link(USER, '1');
+    await expect(client.query('delete from users where id = $1', [USER])).rejects.toMatchObject({
+      code: '23503',
+    });
+  });
+
+  it('is closed to a role that does not own it until a policy opens it', async () => {
+    const { client, link } = await migrated();
+    await link(USER, '1');
+    await client.exec(`
+      create role api_like nologin;
+      grant usage on schema public to api_like;
+      grant select, insert on user_identities, users to api_like;
+      set role api_like;
+    `);
+    expect((await client.query('select * from user_identities')).rows).toEqual([]);
+    await expect(link(OTHER_USER, '2')).rejects.toMatchObject({ code: '42501' });
+    await client.exec('reset role');
+    expect((await client.query('select subject from user_identities')).rows).toEqual([
+      { subject: '1' },
+    ]);
+  });
+});
