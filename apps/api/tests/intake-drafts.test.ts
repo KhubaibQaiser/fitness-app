@@ -506,11 +506,24 @@ describe('onboarding with draftId (O491)', () => {
     expect((await today(tokenA)).groups.intakeDrafts.map((d) => d.id)).not.toContain(draft.id);
   });
 
-  it.each([
-    ['the same key', true],
-    ['a new key and a changed answer', false],
-  ])('makes one client from overlapping creates with %s', async (label, sameKey) => {
-    const name = `Overlap with ${label}`;
+  it('makes one client from overlapping creates with a new key and a changed answer', async () => {
+    const name = 'Overlap with a new key';
+    const draft = await create(tokenA, name);
+    const body = onboardBody(name, draft.id);
+    const hold = holdNextTransaction();
+
+    const held = onboard(tokenA, body);
+    await hold.started;
+    const winner = await onboard(tokenA, { ...body, vitals: { weightKg: 71 } });
+    hold.release();
+
+    expect(winner.status).toBe(200);
+    await expectDraftGone(await held);
+    expect(await clientsNamed(name)).toEqual([{ id: draft.id }]);
+  });
+
+  it('makes one client from overlapping creates with the same key', async () => {
+    const name = 'Overlap with the same key';
     const draft = await create(tokenA, name);
     const body = onboardBody(name, draft.id);
     const key = randomUUID();
@@ -518,13 +531,12 @@ describe('onboarding with draftId (O491)', () => {
 
     const held = onboard(tokenA, body, key);
     await hold.started;
-    const winner = sameKey
-      ? await onboard(tokenA, body, key)
-      : await onboard(tokenA, { ...body, vitals: { weightKg: 71 } });
+    const overlap = await onboard(tokenA, body, key);
     hold.release();
 
-    expect(winner.status).toBe(200);
-    await expectDraftGone(await held);
+    expect(overlap.status).toBe(409);
+    expect(await problemOf(overlap)).toMatchObject({ code: 'IDEMPOTENCY_IN_PROGRESS' });
+    expect((await held).status).toBe(200);
     expect(await clientsNamed(name)).toEqual([{ id: draft.id }]);
   });
 

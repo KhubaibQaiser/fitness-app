@@ -489,6 +489,8 @@ The optional rows on a later visit need the API change of rule 3 (until then onl
 
 "Edit inputs" brings the form back in place (7.6) with the note well's warning first (5.5), the saved values filled in, "Weight" as the field's label, and the bar with "Save and re-run", which always asks first (5.11.1). Focus goes to the weight field 160 ms after. Cancel on an unchanged form goes back to the finished check-in; on a changed one it asks first (5.22). On the phone the dock leaves again.
 
+**An edit that leaves the weight as it was doesn't change the client's current weight** (O655, "Yes, stay at 80 (Recommended)"). A check-in has 90 kg and a later weigh-in for the same day corrected it to 80 kg: after an edit of only the note, the current weight stays 80. An edit that changes the weight counts as saved now.
+
 ### 5.21 Where the actions lead
 
 Done, "Keep current plan" and the back button: to Today when the check-in was started from Today (`from=today`, O162, O169), else to the client's page (S04). Cancel on the form: the same places, asking first when something was typed (5.22). "Open draft v3": the plan editor (S06). "Log vitals": the vitals form (S09). "Open WhatsApp": WhatsApp. The file shows stand-ins for all of them (not the design).

@@ -14,6 +14,14 @@ import {
 import { mayBeSaved, type CheckInFailure } from './check-in-outcomes';
 import { useScreenTimeouts } from './use-screen-timeouts';
 
+export type CheckInTry = {
+  typed: string;
+  checkInId: string | undefined;
+  newestBefore: string | undefined;
+  isSaved: boolean;
+  failure: CheckInFailure;
+};
+
 type Focusable = { focus: () => void; scrollIntoView?: (o: ScrollIntoViewOptions) => void } | null;
 
 /** The section's fold takes this long before a field inside it can be scrolled to (shared 9.40, design 4.1). */
@@ -33,6 +41,7 @@ export const useCheckInForm = (units: CheckInUnits, reduced: boolean) => {
   const [failure, setFailure] = useState<CheckInFailure | null>(null);
   const [unclear, setUnclear] = useState<CheckInFailure | null>(null);
   const [phase, setPhase] = useState<GdGoPhase>('idle');
+  const lastTry = useRef<CheckInTry | null>(null);
   const targets = useRef<Partial<Record<CheckInFieldId | 'adherence', Focusable>>>({});
 
   const withdraw = (id: CheckInFieldId | 'adherence') =>
@@ -63,6 +72,7 @@ export const useCheckInForm = (units: CheckInUnits, reduced: boolean) => {
     setMarked(null);
     setFailure(null);
     setUnclear(null);
+    lastTry.current = null;
     setPhase('idle');
     setOpen(null);
   };
@@ -109,6 +119,7 @@ export const useCheckInForm = (units: CheckInUnits, reduced: boolean) => {
     toggle: (key: string) => setOpen((o) => (o === key ? null : (key as CheckInSection))),
     failure,
     unclear,
+    lastTry,
     fail,
     clearFailure: () => setFailure(null),
     phase,

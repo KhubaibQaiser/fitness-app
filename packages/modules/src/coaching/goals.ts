@@ -8,7 +8,7 @@ import {
   type GoalRate,
   type NutritionRefusal,
 } from '@gymos/core/nutrition';
-import { isoDate, schema as s, type Db, type DbOrTx } from '@gymos/db';
+import { isoDate, schema as s, type Db, type DbOrTx, type MarkSaved } from '@gymos/db';
 import { writeAudit } from '../shared/audit';
 import { weeklyDeltaKgFromManifest, type TenantManifest } from '../tenancy';
 import { type ClientScope } from './client-scope';
@@ -198,11 +198,16 @@ export const createGoal = async (
   clientId: string,
   input: CreateGoalInput,
   manifest?: TenantManifest,
+  markSaved?: MarkSaved,
 ): Promise<Result<typeof s.clientGoals.$inferSelect, GoalError>> => {
   const [client] = await db.select().from(s.clients).where(eq(s.clients.id, clientId)).limit(1);
   if (!client) return err({ code: 'CLIENT_NOT_FOUND' });
 
-  return db.transaction(async (tx) => createGoalTx(tx, principal, client, input, manifest));
+  return db.transaction(async (tx) => {
+    const created = await createGoalTx(tx, principal, client, input, manifest);
+    if (created.ok) await markSaved?.(tx);
+    return created;
+  });
 };
 
 /**
@@ -215,6 +220,7 @@ export const saveActiveGoal = async (
   clientId: string,
   input: SaveActiveGoalInput,
   manifest?: TenantManifest,
+  markSaved?: MarkSaved,
 ): Promise<Result<typeof s.clientGoals.$inferSelect, GoalError>> => {
   const [client] = await db.select().from(s.clients).where(eq(s.clients.id, clientId)).limit(1);
   if (!client) return err({ code: 'CLIENT_NOT_FOUND' });
@@ -248,7 +254,9 @@ export const saveActiveGoal = async (
       .where(eq(s.clients.id, clientId));
 
     if (activeGoal === null) {
-      return createGoalTx(tx, principal, nextClient, input, manifest);
+      const created = await createGoalTx(tx, principal, nextClient, input, manifest);
+      if (created.ok) await markSaved?.(tx);
+      return created;
     }
 
     const [updated] = await tx
@@ -295,6 +303,7 @@ export const saveActiveGoal = async (
       },
     });
 
+    await markSaved?.(tx);
     return ok(updated);
   });
 };

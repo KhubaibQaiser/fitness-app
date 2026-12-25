@@ -57,6 +57,13 @@ export const checkInAround = (items: readonly CheckIn[], shown: CheckIn | null):
   };
 };
 
+export const newestCompleted = (items: readonly CheckIn[]): CheckIn | null =>
+  items.reduce<CheckIn | null>(
+    (newest, row) =>
+      row.completedAt !== null && (newest?.completedAt ?? '') < row.completedAt ? row : newest,
+    null,
+  );
+
 /** "Mon 30 Nov" */
 export const checkInDate = (date: string): string => formatWeekdayDate(date);
 

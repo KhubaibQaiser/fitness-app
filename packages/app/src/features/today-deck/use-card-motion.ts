@@ -8,6 +8,7 @@ import { transitionCss } from './today-motion-style';
 
 export type CardMotion = {
   depth: number;
+  cardsBehind: number;
   /** Leaving the kept four (a filter or a back step): fade where it stands (5.3). */
   gone: boolean;
   /** Part of the entrance's deal (5.1). */
@@ -32,13 +33,14 @@ export const useCardMotion = (ref: RefObject<HTMLElement | null>, m: CardMotion)
   const mounted = useRef(false);
   /** The top card while the panel is still it. */
   const held = useRef(false);
-  const { depth, gone, deal, reduced } = m;
+  const { depth, cardsBehind, gone, deal, reduced } = m;
   useLayoutEffect(() => {
     const el = ref.current;
     if (el === null) return undefined;
     el.style.transformOrigin = '50% 0';
     el.style.zIndex = String(10 - depth);
-    const to = () => at(el, depthTransform(depth), gone || depth > 2 ? 0 : held.current ? 0 : 1);
+    const to = () =>
+      at(el, depthTransform(depth), gone || depth > cardsBehind || held.current ? 0 : 1);
     if (mounted.current) {
       to();
       return undefined;
@@ -78,7 +80,7 @@ export const useCardMotion = (ref: RefObject<HTMLElement | null>, m: CardMotion)
       clearTimeout(t);
       landed();
     };
-  }, [ref, depth, gone, deal, reduced]);
+  }, [ref, depth, cardsBehind, gone, deal, reduced]);
 
   // The landing: the held top card is shown where it is, in the same frame the panel is hidden.
   useLayoutEffect(
