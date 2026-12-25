@@ -12,7 +12,6 @@ import type { TamaguiElement } from 'tamagui';
 import { uuid } from '@gymos/contracts';
 import { useCreateNote, useMe } from '../../api';
 import { isAlreadySaved } from '../../api/lost-save';
-import { useAnsweredMutate } from '../shell/use-answered-mutate';
 import {
   editorNoteHtml,
   linkProblem,
@@ -52,9 +51,7 @@ const NO_RANGE: Range = { start: 0, end: 0, text: '' };
 export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) => void) => {
   const me = useMe();
   const create = useCreateNote(clientId, noteFailedSave(clientId), noteAnswered);
-  const answered = useAnsweredMutate(create);
   const [first, setFirst] = useState('');
-  const html = useRef('');
   const entry = useRef('');
   const [open, setOpen] = useState(false);
   const [dimmed, setDimmed] = useState(false);
@@ -95,17 +92,25 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
   const keptAt =
     me.data === undefined ? undefined : { coachId: me.data.userId, place: `/clients/${clientId}` };
 
+  useEffect(
+    () => () => {
+      setOpen(false);
+      create.reset();
+    },
+    [],
+  );
+
   const start = (fromDimmed: boolean) => {
-    answered.drop();
+    create.reset();
     const held = keptAt === undefined ? undefined : keptNotes.read(keptAt);
     const before = held !== undefined && !notesStillOut.has(held.entry) ? held : undefined;
     entry.current = before?.entry ?? uuid();
-    html.current = before?.html ?? '';
-    setFirst(html.current);
+    const html = before?.html ?? '';
+    setFirst(html);
     setError('');
     setPressed(NONE);
     setForm(null);
-    text.current = noteText(html.current);
+    text.current = noteText(html);
     setDimmed(fromDimmed);
     setOpen(true);
     onSay('Add note.');
@@ -132,9 +137,6 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
     onChangeText: (e: { nativeEvent: { value: string } }) => {
       text.current = e.nativeEvent.value;
       setError(text.current.length > NOTE_MAX ? NOTE_TOO_LONG : '');
-    },
-    onChangeHtml: (e: { nativeEvent: { value: string } }) => {
-      html.current = editorNoteHtml(e.nativeEvent.value);
     },
     onChangeState: (e: { nativeEvent: OnChangeStateEvent }) => {
       label();
@@ -202,32 +204,35 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
         ed.focus();
         return;
       }
-      const body = html.current;
-      if (body.length > NOTE_MAX) {
-        setError(NOTE_TOO_LONG);
-        ed.focus();
-        return;
-      }
       const wasOnline = onlineManager.isOnline();
-      const sent = { at: keptAt, typed: { entry: entry.current, html: body } };
-      if (keptAt !== undefined) keptNotes.keep(keptAt, sent.typed);
-      notesStillOut.add(sent.typed.entry);
-      const landed = () => {
-        setOpen(false);
-        onSay('Note saved.');
+      const at = keptAt;
+      const failed = (err: unknown, sent: boolean) => {
+        console.error('[notes.create] failed', noteFailure(clientId, err));
+        setError(noteFailureWords(err, sent, error));
+        ed.focus();
       };
-      answered.send(sent, {
-        onSuccess: landed,
-        onError: (err) => {
-          if (isAlreadySaved(err)) {
-            landed();
+      ed.getHTML().then(
+        (html) => {
+          const body = editorNoteHtml(html);
+          if (body.length > NOTE_MAX) {
+            setError(NOTE_TOO_LONG);
+            ed.focus();
             return;
           }
-          console.error('[notes.create] failed', noteFailure(clientId, err));
-          setError(noteFailureWords(err, wasOnline, error));
-          ed.focus();
+          const sent = { at, typed: { entry: entry.current, html: body } };
+          if (at !== undefined) keptNotes.keep(at, sent.typed);
+          notesStillOut.add(sent.typed.entry);
+          const landed = () => {
+            setOpen(false);
+            onSay('Note saved.');
+          };
+          create.mutate(sent, {
+            onSuccess: landed,
+            onError: (err) => (isAlreadySaved(err) ? landed() : failed(err, wasOnline)),
+          });
         },
-      });
+        (err: unknown) => failed(err, false),
+      );
     },
   };
 };

@@ -72,10 +72,10 @@ const openAnew = async () => {
 };
 const write = (words: string) =>
   act(() => {
-    sheet.editor.current = { focus: vi.fn() } as unknown as NonNullable<
-      typeof sheet.editor.current
-    >;
-    sheet.onChangeHtml({ nativeEvent: { value: `<html><p>${words}</p></html>` } });
+    sheet.editor.current = {
+      focus: vi.fn(),
+      getHTML: () => Promise.resolve(`<html><p>${words}</p></html>`),
+    } as unknown as NonNullable<typeof sheet.editor.current>;
     sheet.onChangeText({ nativeEvent: { value: words } });
   });
 const press = async () => {
@@ -151,14 +151,14 @@ describe('a note that fails after the coach has left', () => {
     expect(sheet.first).toBe('<p>Slept well</p>');
   });
 
-  it('shows the failure line when the same sheet comes back', async () => {
+  it('closes the sheet when the page is left, and says a failure after a return', async () => {
     await send('Slept well', problem(429));
     draw('hidden');
-    await fail();
     draw('visible');
     await settle();
-    expect(sheet).toMatchObject({ open: true, saving: false });
-    expect(sheet.error).not.toBe('');
+    expect(sheet.open).toBe(false);
+    await fail();
+    expect(toast()).toMatchObject({ message: "The note wasn't saved." });
   });
 
   it('takes the toast away when the corrected note is saved', async () => {
