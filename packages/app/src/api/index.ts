@@ -770,10 +770,18 @@ const rereadRefusedFood = (queryClient: QueryClient, clientId: string) => (cause
   invalidateClient(queryClient, clientId);
 };
 
+type PlanEdit = {
+  planId: string;
+  ops: PlanOp[];
+  shown?: ShownPortion[];
+  idempotencyKey?: string;
+};
+
 export const editPlanOptions = (queryClient: QueryClient, clientId: string) => ({
   networkMode: 'always' as const,
   scope: { id: `plan-edits:${clientId}` },
-  mutationFn: ({ planId, ops }: { planId: string; ops: PlanOp[] }) => api.plans.patch(planId, ops),
+  mutationFn: ({ planId, ops, shown, idempotencyKey }: PlanEdit) =>
+    api.plans.patch(planId, ops, shown, idempotencyKey),
   onSuccess: async (data: PlanWithItems) => {
     const planId = data.plan.id;
     await queryClient.cancelQueries({ queryKey: qk.plan(planId), exact: true });
@@ -790,15 +798,22 @@ export const useEditPlan = (clientId: string, failedSave?: FailedSave) => {
   return useMutation({
     ...options,
     ...heardWhenAway(failedSave),
-    onSuccess: (
-      data: PlanWithItems,
-      sent: { planId: string; ops: PlanOp[]; onSaved?: () => void },
-    ) => {
+    onSuccess: (data: PlanWithItems, sent: PlanEdit & { onSaved?: () => void }) => {
       sent.onSaved?.();
       return options.onSuccess(data);
     },
   });
 };
+
+export const checkPlanOptions = (queryClient: QueryClient, clientId: string) => ({
+  networkMode: 'always' as const,
+  mutationFn: ({ planId, ops, shown }: PlanEdit & { shown: ShownPortion[] }) =>
+    api.plans.check(planId, ops, shown),
+  onError: rereadRefusedFood(queryClient, clientId),
+});
+
+export const useCheckPlan = (clientId: string) =>
+  useMutation(checkPlanOptions(useQueryClient(), clientId));
 
 export const usePatchPlan = (planId: string, clientId: string) =>
   useMutation({

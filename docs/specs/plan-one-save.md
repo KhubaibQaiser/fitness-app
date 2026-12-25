@@ -66,6 +66,7 @@ One message, in the bar. Everything the coach changed stays.
 | A refused food (`ALLERGEN_CONFLICT`, `FOOD_RULE_CONFLICT`)                | "Not saved: {Peanut butter} in {Breakfast}, option {B} contains {peanut}, a severe allergy for this client." / "Nothing was saved. Swap or remove it, then save." with "Show the food". No "Try again". |
 | The plan is no longer the one on screen (`PLAN_CHANGED`) (O788)           | "This plan was changed somewhere else" / "Your {2} unsaved changes can't be saved on top of it. Loading the plan again drops them." with "Look first" and "Load the plan again".                        |
 | The repeat finds the first try saved after all (409 `ALREADY_SAVED`, 2.5) | The changes are saved. The page loads the plan again and the bar reads "Saved." as after any save.                                                                                                      |
+| Any other refusal                                                         | The changes stay.                                                                                                                                                                                       |
 | The plan was published or discarded (`PLAN_NOT_EDITABLE`, 404)            | The page loads the plan again, as today.                                                                                                                                                                |
 
 The server stops at the first refused food, so two refused foods are shown one after the other.
@@ -133,6 +134,8 @@ Order in the request. Each change carries the option number that is right at the
 
 There are no exceptions, because the server judges a meal's last option on the result of the whole request (2.2). Two examples. Options A, B and C, B removed and a new one built: the removal leaves two options, and the new one is added as option 3. Only option A, removed, and three built: A is removed first, and the new ones are added as options 1, 2 and 3.
 
+An option's last food cannot be removed: the server would refuse the gap (`OPTION_GAP`). An added food counts as the other food only once a check has taken it.
+
 Nothing is sent for the foods of a removed option, so step 1 never names a food that step 2 removes. A saved option whose saved foods were all removed while added foods wait for it is filled again in step 3 under its number.
 
 The check and the save get the same list in the same order.
@@ -146,6 +149,10 @@ The save is sent with a request key (the `idempotency-key` header). The page kee
 - The same key with another body: 422 `IDEMPOTENCY_CONFLICT`. It cannot happen while the page makes a new key whenever the list changes.
 - The same key after the first try was stored but its answer was not kept (an error after the commit): 409 `ALREADY_SAVED`. The changes are saved; the page loads the plan again (1.5).
 - A refusal the coach can act on (4xx, not 429) is stored too; a server error is not, so the repeat runs.
+
+**A save that arrived without an answer, and then another change.** The next request then answers `PLAN_CHANGED`, although the coach changed the plan and nobody else did. Before the page says "changed somewhere else", it sends each earlier save that got no answer once more, with its own key, body and `shown`. A save that arrived answers with what it stored: that plan becomes the last saved one, and only the newer changes stay in the list. A save that never arrived is refused with `PLAN_CHANGED` and stores nothing, and the page then says that the plan was changed somewhere else. A swap of a food added in the arrived save is sent as `remove` and `add` with the energy the check gave. When that repeat answers `ALREADY_SAVED`, the server kept no answer, so the page reads the plan again and compares every food and its grams with the last check of the sent list. The same: it is the own save, as above. Not the same, or the sent list was never checked: the page asks as for a plan changed somewhere else. When the plan cannot be read, everything stays and the page tries again later.
+
+**A refused save** gets a new key for the next try, because the server keeps the refusal under the old one. **Changes discarded after a save without an answer:** the page reads the plan again and says so when that save had arrived.
 
 Keys are kept for 24 hours. A client that sends no key is served as today.
 

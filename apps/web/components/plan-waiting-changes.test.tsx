@@ -1,0 +1,512 @@
+// @vitest-environment jsdom
+import { act, Activity, StrictMode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.hoisted(() => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+});
+vi.mock('react-native', () => vi.importActual('react-native-web'));
+vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
+vi.mock('../../../packages/app/src/features/auth/use-sign-out-sync', () => ({
+  useSignOutSync: () => undefined,
+}));
+
+const { configureApiClient, SESSION_HINT_COOKIE } = await import('@gymos/contracts');
+const { AppProviders } = await import('../../../packages/app/src/provider');
+const { usePlan } = await import('../../../packages/app/src/api');
+const { usePlanDeckChanges } =
+  await import('../../../packages/app/src/features/plan-deck/use-plan-deck-changes');
+const { setSessionPresence } =
+  await import('../../../packages/app/src/features/shell/session-presence');
+
+const G = { name: 'g', grams: 1, step: 10, max: null, maxGrams: null };
+type Row = { id: string; day: number; foodId: string; portionGrams: number; position: number };
+const row = (id: string, over: Partial<Row> = {}): Row => ({
+  id,
+  day: 1,
+  foodId: `food-${id}`,
+  portionGrams: 100,
+  position: 0,
+  ...over,
+});
+const asItem = (r: Row) => ({
+  ...r,
+  mealIndex: 0,
+  mealSlot: 'breakfast',
+  unit: G,
+  amount: r.portionGrams,
+  macros: { kcal: 260, proteinG: 1, fatG: 1, carbsG: 1 },
+});
+const drift = { options: [], allergens: { conflicts: [] }, ruleConflicts: [] };
+const pageOf = (rows: Row[]) => ({ plan: { id: 'p1' }, items: rows.map(asItem), drift });
+const food = (id: string) => ({ id, name: id, unit: G });
+const at = (option: number) => ({ mealIndex: 0, mealSlot: 'breakfast' as const, option });
+
+type Op = Record<string, unknown>;
+type Sent = { ops: Op[]; key: string | undefined; answer: (how: () => Response) => Promise<void> };
+let root: Root;
+let host: HTMLElement;
+let rows: Row[] = [];
+let isReadLost = false;
+let checks: Sent[] = [];
+let saves: Sent[] = [];
+let model: ReturnType<typeof usePlanDeckChanges>;
+const moved = vi.fn();
+const savedAfterAll = vi.fn();
+
+const pass = (ms = 100) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+const problem =
+  (status: number, code: string, detail = '') =>
+  () =>
+    Response.json({ status, code, title: code, detail }, { status });
+const lost = (): Response => {
+  throw new TypeError('Failed to fetch');
+};
+const elsewhere = problem(409, 'PLAN_CHANGED');
+const alreadySaved = problem(409, 'ALREADY_SAVED');
+const refused = (foodId: string) =>
+  problem(422, 'ALLERGEN_CONFLICT', `allergen=peanut, foodId=${foodId}`);
+const holding = (...with_: Row[]) => {
+  const page = pageOf(with_);
+  return () => Response.json(page);
+};
+const landed = (...with_: Row[]) => {
+  rows = with_;
+  return holding(...with_);
+};
+
+const server = (input: string, init?: RequestInit): Promise<Response> => {
+  const path = new URL(input, 'http://localhost').pathname;
+  if (path === '/v1/me') return Promise.resolve(Response.json({ userId: 'coach-1' }));
+  if ((init?.method ?? 'GET') === 'GET') {
+    if (path !== '/v1/meal-plans/p1') return Promise.resolve(Response.json({ items: [] }));
+    return isReadLost
+      ? Promise.reject(new TypeError('Failed to fetch'))
+      : Promise.resolve(holding(...rows)());
+  }
+  return new Promise<() => Response>((resolve) => {
+    const { ops } = JSON.parse(typeof init?.body === 'string' ? init.body : '') as { ops: Op[] };
+    const key = new Headers(init?.headers).get('idempotency-key') ?? undefined;
+    const answer = async (how: () => Response) => {
+      resolve(how);
+      await pass();
+    };
+    (path.endsWith('/check') ? checks : saves).push({ ops, key, answer });
+  }).then((how) => how());
+};
+
+const PlanProbe = () => {
+  const plan = usePlan('p1');
+  model = usePlanDeckChanges({
+    clientId: 'c1',
+    saved: plan.data === undefined ? null : { ...plan.data, drift: pageOf([]).drift as never },
+    reload: async () => {
+      const read = await plan.refetch();
+      return read.isSuccess ? read.data : null;
+    },
+    moved,
+    savedAfterAll,
+  });
+  return null;
+};
+const draw = async (isOpen: boolean, mode: 'visible' | 'hidden' = 'visible') => {
+  act(() =>
+    root.render(
+      <StrictMode>
+        <AppProviders openPlace={() => undefined}>
+          {isOpen ? (
+            <Activity mode={mode}>
+              <PlanProbe />
+            </Activity>
+          ) : null}
+        </AppProviders>
+      </StrictMode>,
+    ),
+  );
+  await pass();
+};
+const doing = async (...steps: (() => unknown)[]) => {
+  for (const step of steps) {
+    act(() => void step());
+    await pass();
+  }
+};
+const last = (all: Sent[]): Sent => {
+  const one = all.at(-1);
+  if (one === undefined) throw new Error('nothing was sent');
+  return one;
+};
+const amountOf = (id: string, grams: number) => ({
+  op: 'set-portion',
+  itemId: id,
+  portionGrams: grams,
+});
+const press = () => doing(() => model.save());
+
+beforeEach(async () => {
+  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+  vi.useFakeTimers({ now: Date.parse('2026-12-23T19:00:00+05:00') });
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  vi.stubGlobal('fetch', vi.fn(server));
+  configureApiClient({ baseUrl: 'http://localhost', getAccessToken: () => null });
+  const inADay = Math.floor(Date.now() / 1000) + 90_000;
+  document.cookie = `${SESSION_HINT_COOKIE}=${inADay}.${inADay}; path=/`;
+  act(() => setSessionPresence(true));
+  rows = [row('a'), row('b', { position: 1 })];
+  isReadLost = false;
+  checks = [];
+  saves = [];
+  moved.mockClear();
+  savedAfterAll.mockClear();
+  host = document.createElement('div');
+  root = createRoot(host);
+  await draw(true);
+});
+afterEach(async () => {
+  act(() => setSessionPresence(false));
+  await pass(1000);
+  act(() => root.unmount());
+  document.cookie = `${SESSION_HINT_COOKIE}=; path=/; max-age=0`;
+  vi.useRealTimers();
+});
+
+const A110 = row('a', { portionGrams: 110 });
+const B = row('b', { position: 1 });
+const loseSave = async () => {
+  await doing(() => model.setAmount('a', 110, G));
+  await last(checks).answer(holding(A110, B));
+  await press();
+  await last(saves).answer(lost);
+  expect(model.failure).toEqual({ kind: 'unreached' });
+};
+
+describe('a refused food and the options around it', () => {
+  it('an option it empties leaves no gap', async () => {
+    await doing(
+      () => model.add(at(2), food('nut'), 100),
+      () => model.add(at(3), food('rice'), 100),
+    );
+    await last(checks).answer(refused('nut'));
+    expect(last(checks).ops).toMatchObject([{ op: 'add', day: 2, foodId: 'rice' }]);
+    expect(model).toMatchObject({ count: 1, notTaken: { foodId: 'nut' }, failure: null });
+  });
+  it('the removed option comes back when the meal would have none', async () => {
+    await doing(
+      () => model.add(at(2), food('nut'), 100),
+      () => model.removeOption(at(1)),
+    );
+    await last(checks).answer(refused('nut'));
+    expect(model).toMatchObject({ count: 0, notTaken: { foodId: 'nut' } });
+    expect(moved).not.toHaveBeenCalled();
+  });
+});
+
+describe('an answer nobody expected', () => {
+  const codes = ['OPTION_GAP', 'OPTION_LIMIT', 'LAST_OPTION', 'OPTION_NOT_FOUND', 'ITEM_NOT_FOUND'];
+  it.each([...codes, 'VALIDATION_FAILED'])('%s keeps every change', async (code) => {
+    await doing(() => model.setAmount('a', 110, G));
+    await last(checks).answer(problem(422, code));
+    expect(model).toMatchObject({ count: 1, failure: { kind: 'declined' } });
+    await press();
+    await last(saves).answer(problem(422, code));
+    expect(model).toMatchObject({ count: 1, failure: { kind: 'declined' }, isSaving: false });
+    expect(moved).not.toHaveBeenCalled();
+  });
+  it.each([
+    [422, 'PLAN_NOT_EDITABLE'],
+    [404, 'NOT_FOUND'],
+  ])('%s %s: no draft is left to change', async (status, code) => {
+    await doing(() => model.setAmount('a', 110, G));
+    await press();
+    await last(saves).answer(problem(status, code));
+    expect(model.count).toBe(0);
+    expect(moved).toHaveBeenCalledOnce();
+  });
+  it('a refused save gets a new key, a lost one keeps its own', async () => {
+    await loseSave();
+    await press();
+    expect(last(saves).key).toBe(saves[0]?.key);
+    await last(saves).answer(refused('food-a'));
+    await press();
+    expect(last(saves).key).not.toBe(saves[0]?.key);
+  });
+});
+
+describe('a check answered after the list changed', () => {
+  it('a food swapped away meanwhile is not reported, and the newest list is checked', async () => {
+    await doing(
+      () => model.swap('a', food('nut')),
+      () => model.swap('a', food('egg')),
+    );
+    await last(checks).answer(refused('nut'));
+    expect(checks).toHaveLength(2);
+    expect(last(checks).ops).toMatchObject([{ op: 'swap', foodId: 'egg' }]);
+    await last(checks).answer(holding(row('a', { foodId: 'egg' }), B));
+    expect(model).toMatchObject({ count: 1, check: 'idle', failure: null, notTaken: null });
+  });
+  it.each([
+    ['declined', problem(422, 'VALIDATION_FAILED')],
+    ['lost', lost],
+  ])('%s: the newest list is asked for itself', async (_name, how) => {
+    await doing(
+      () => model.setAmount('a', 110, G),
+      () => model.setAmount('b', 120, G),
+    );
+    await last(checks).answer(how);
+    expect(last(checks).ops).toEqual([amountOf('a', 110), amountOf('b', 120)]);
+    expect(model).toMatchObject({ count: 2, check: 'out', failure: null });
+  });
+});
+
+describe('the own save, whose answer was lost', () => {
+  const change = () => doing(() => model.setAmount('b', 120, G));
+  it('kept no answer, but the plan holds what was sent: the newer change stays', async () => {
+    await loseSave();
+    await change();
+    landed(A110, B);
+    await last(checks).answer(elsewhere);
+    await last(saves).answer(alreadySaved);
+    expect(model).toMatchObject({ count: 1, failure: null });
+    expect(last(checks).ops).toEqual([amountOf('b', 120)]);
+  });
+  it('kept no answer, and the plan holds something else: changed somewhere else', async () => {
+    await loseSave();
+    await change();
+    landed(row('a', { portionGrams: 130 }), B);
+    await last(checks).answer(elsewhere);
+    await last(saves).answer(alreadySaved);
+    expect(model).toMatchObject({ count: 2, failure: { kind: 'moved' } });
+  });
+  it('kept no answer, and was never checked: changed somewhere else', async () => {
+    await doing(() => model.setAmount('a', 110, G));
+    await last(checks).answer(lost);
+    await press();
+    await last(saves).answer(lost);
+    await change();
+    landed(A110, B);
+    await last(checks).answer(elsewhere);
+    await last(saves).answer(alreadySaved);
+    expect(model).toMatchObject({ count: 2, failure: { kind: 'moved' } });
+  });
+  it('kept no answer, and the plan cannot be read: "Try again" asks once more', async () => {
+    await loseSave();
+    await change();
+    isReadLost = true;
+    await last(checks).answer(elsewhere);
+    await last(saves).answer(alreadySaved);
+    await pass(60_000);
+    expect(model).toMatchObject({ count: 2, check: 'failed' });
+    expect(model.failure).toBeNull();
+    isReadLost = false;
+    landed(A110, B);
+    await doing(() => model.checkAgain());
+    await last(checks).answer(elsewhere);
+    await last(saves).answer(alreadySaved);
+    expect(model.count).toBe(1);
+  });
+  it('is found by a check that left before the save', async () => {
+    await doing(() => model.setAmount('a', 110, G));
+    await press();
+    await last(saves).answer(lost);
+    await change();
+    await last(checks).answer(elsewhere);
+    expect(saves).toHaveLength(2);
+    expect(last(saves)).toMatchObject({ key: saves[0]?.key, ops: saves[0]?.ops });
+    await last(saves).answer(landed(A110, B));
+    expect(model).toMatchObject({ count: 1, failure: null });
+  });
+  it('a check refused while the save still runs waits for it', async () => {
+    await doing(() => model.setAmount('a', 110, G));
+    await press();
+    await last(checks).answer(elsewhere);
+    expect(saves).toHaveLength(1);
+    expect(model).toMatchObject({ count: 1, failure: null, isSaving: true });
+    await last(saves).answer(landed(A110, B));
+    expect(model).toMatchObject({ count: 0, failure: null, isSaving: false });
+    expect(saves).toHaveLength(1);
+    expect(moved).not.toHaveBeenCalled();
+  });
+  it('found by "Save": when the second save is lost, the newer change is checked again', async () => {
+    await loseSave();
+    await change();
+    await last(checks).answer(lost);
+    await press();
+    await last(saves).answer(elsewhere);
+    await last(saves).answer(landed(A110, B));
+    const before = checks.length;
+    await last(saves).answer(lost);
+    expect(checks).toHaveLength(before + 1);
+    await last(checks).answer(holding(A110, row('b', { position: 1, portionGrams: 120 })));
+    expect(model).toMatchObject({ count: 1, check: 'idle', failure: { kind: 'unreached' } });
+  });
+  it('saved after all, but the plan cannot be read: the changes stay and can be tried again', async () => {
+    await loseSave();
+    isReadLost = true;
+    await press();
+    await last(saves).answer(alreadySaved);
+    await pass(60_000);
+    expect(model).toMatchObject({ count: 1, failure: { kind: 'unreached' }, isSaving: false });
+    isReadLost = false;
+    landed(A110, B);
+    await press();
+    expect(last(saves).key).toBe(saves[0]?.key);
+    await last(saves).answer(alreadySaved);
+    expect(model).toMatchObject({ count: 0, failure: null });
+  });
+});
+
+describe('changes given up after a save whose answer was lost', () => {
+  const ways: [string, () => unknown][] = [
+    ['discarded', () => model.discard()],
+    ['put back by hand', () => model.setAmount('a', 100, G)],
+  ];
+  it.each(ways)('%s: the plan is read again, and a save that arrived is said', async (_n, way) => {
+    await loseSave();
+    landed(A110, B);
+    await doing(way);
+    expect(model.count).toBe(0);
+    expect(savedAfterAll).toHaveBeenCalledOnce();
+    expect(moved).not.toHaveBeenCalled();
+  });
+  it.each(ways)('%s: a save that never arrived says nothing', async (_n, way) => {
+    await loseSave();
+    await doing(way);
+    expect(savedAfterAll).not.toHaveBeenCalled();
+    expect(moved).not.toHaveBeenCalled();
+  });
+  it("somebody else's change is said as such", async () => {
+    await loseSave();
+    landed(row('a', { portionGrams: 130 }), B);
+    await doing(() => model.discard());
+    expect(moved).toHaveBeenCalledOnce();
+    expect(savedAfterAll).not.toHaveBeenCalled();
+  });
+});
+
+describe('leaving and coming back while a save runs', () => {
+  const leaveSaving = async () => {
+    await doing(() => model.setAmount('a', 110, G));
+    await last(checks).answer(holding(A110, B));
+    await press();
+    await draw(false);
+  };
+  it('shows the save, takes nothing meanwhile, and nothing waits once it worked', async () => {
+    await leaveSaving();
+    await draw(true);
+    expect(model).toMatchObject({ count: 1, isSaving: true });
+    expect(model.setAmount('b', 120, G)).toBe(false);
+    await last(saves).answer(landed(A110, B));
+    expect(model).toMatchObject({ count: 0, isSaving: false, failure: null });
+  });
+  it('shows the failure when it did not', async () => {
+    await leaveSaving();
+    await draw(true);
+    await last(saves).answer(lost);
+    expect(model).toMatchObject({ count: 1, isSaving: false, failure: { kind: 'unreached' } });
+  });
+  it('nothing is kept when the session ended meanwhile, also after a new sign-in', async () => {
+    await leaveSaving();
+    act(() => setSessionPresence(false));
+    act(() => setSessionPresence(true));
+    await last(saves).answer(lost);
+    await draw(true);
+    expect(model).toMatchObject({ count: 0, failure: null, isSaving: false });
+  });
+  it('a page that is gone does not act on its check; the new page asks itself', async () => {
+    await loseSave();
+    await doing(() => model.setAmount('b', 120, G));
+    const old = last(checks);
+    await draw(false);
+    await draw(true);
+    expect(checks.at(-1)).not.toBe(old);
+    await old.answer(elsewhere);
+    expect(saves).toHaveLength(1);
+    expect(model.count).toBe(2);
+  });
+});
+
+describe('answers that come late or together', () => {
+  const change = () => doing(() => model.setAmount('a', 110, G));
+  it('a check answered while the save runs is drawn, and the save still ends it', async () => {
+    await change();
+    await press();
+    await last(checks).answer(holding(A110, B));
+    expect(model).toMatchObject({ count: 1, check: 'idle', isSaving: true });
+    await last(saves).answer(landed(A110, B));
+    expect(model).toMatchObject({ count: 0, isSaving: false });
+  });
+  it.each([
+    ['taken', () => holding(A110, B)()],
+    ['refused', refused('food-a')],
+    ['changed', elsewhere],
+    ['no draft', problem(422, 'PLAN_NOT_EDITABLE')],
+  ])('a check (%s) answered after the save worked changes nothing', async (_name, how) => {
+    await change();
+    await press();
+    await last(saves).answer(landed(A110, B));
+    await last(checks).answer(how);
+    expect(model).toMatchObject({ count: 0, failure: null, notTaken: null });
+    expect([checks.length, saves.length]).toEqual([1, 1]);
+    expect(moved).not.toHaveBeenCalled();
+  });
+  it('a check answered after a discard changes nothing', async () => {
+    await change();
+    await doing(() => model.discard());
+    await last(checks).answer(refused('food-a'));
+    expect(model).toMatchObject({ count: 0, failure: null, notTaken: null });
+    expect(checks).toHaveLength(1);
+  });
+  it('nothing is discarded, and no second save starts, while a save runs', async () => {
+    await change();
+    await press();
+    await doing(
+      () => model.discard(),
+      () => model.save(),
+    );
+    expect(model).toMatchObject({ count: 1, isSaving: true });
+    expect(saves).toHaveLength(1);
+  });
+  it('a save refused as changed elsewhere ends the check that is out', async () => {
+    await change();
+    await press();
+    await last(saves).answer(elsewhere);
+    await last(checks).answer(elsewhere);
+    expect(model).toMatchObject({ count: 1, check: 'failed', failure: { kind: 'moved' } });
+    expect([checks.length, saves.length]).toEqual([1, 1]);
+    await press();
+    expect(saves).toHaveLength(1);
+  });
+  it('"Save" pressed while the check looks for the own save sends the newer change once', async () => {
+    await loseSave();
+    await doing(() => model.setAmount('b', 120, G));
+    await last(checks).answer(elsewhere);
+    await press();
+    expect(saves).toHaveLength(2);
+    await last(saves).answer(landed(A110, B));
+    await last(saves).answer(elsewhere);
+    await last(saves).answer(landed(A110, B));
+    expect(last(saves).ops).toEqual([amountOf('b', 120)]);
+    await last(saves).answer(landed(A110, row('b', { position: 1, portionGrams: 120 })));
+    expect(model).toMatchObject({ count: 0, failure: null, isSaving: false });
+  });
+  it('a hidden page asks again when it is shown', async () => {
+    await change();
+    await draw(true, 'hidden');
+    await last(checks).answer(holding(A110, B));
+    expect(checks).toHaveLength(1);
+    await draw(true);
+    expect(checks).toHaveLength(2);
+    await last(checks).answer(holding(A110, B));
+    expect(model).toMatchObject({ count: 1, check: 'idle' });
+  });
+});

@@ -4,6 +4,9 @@ import { getSessionPresence } from './session-presence';
 export type KeptPlace = { coachId: string; place: string };
 
 const clearers = new Set<() => void>();
+let session = {};
+
+export const keptSession = (): object => session;
 
 const keyOf = ({ coachId, place }: KeptPlace): string => hashKey([coachId, place]);
 
@@ -23,5 +26,6 @@ export const createKeptValues = <Values extends object>() => {
 };
 
 export const clearKeptValues = (): void => {
+  session = {};
   for (const clear of clearers) clear();
 };
