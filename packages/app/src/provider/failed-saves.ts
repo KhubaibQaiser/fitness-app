@@ -10,7 +10,7 @@ import { ApiError } from '@gymos/contracts';
 import { dismissToast, stayToast, toast } from '@gymos/ui';
 import { failedSaveOf, type FailedSave } from '../api/failed-save';
 import { isAlreadySaved } from '../api/lost-save';
-import { mayBeSaved } from '../features/task-form/task-form-unanswered';
+import { isRefusal, mayBeSaved } from '../features/task-form/task-form-unanswered';
 
 type Save = Mutation<unknown, unknown>;
 type Sent = {
@@ -26,7 +26,9 @@ type Failure = {
   id: string;
   save: FailedSave;
   isUnsure: boolean;
+  isRefused: boolean;
   isTrying: boolean;
+  isSendingAgain: boolean;
   runs: Run[];
 };
 
@@ -59,12 +61,15 @@ export const createFailedSaves = (open: (href: string) => void) => {
   };
 
   const tryAgain = async (key: string, failure: Failure) => {
-    if (failure.isTrying) return;
+    if (failure.isTrying || failures.get(key) !== failure) return;
     const { runs } = failure;
     failure.runs = [];
     failure.isTrying = true;
     show(key, failure);
-    const answers = await Promise.allSettled(runs.map((run) => run.repeat()));
+    failure.isSendingAgain = true;
+    const repeats = runs.map((run) => run.repeat());
+    failure.isSendingAgain = false;
+    const answers = await Promise.allSettled(repeats);
     failure.isTrying = false;
     if (failures.get(key) !== failure) return;
     if (failure.runs.length > 0) {
@@ -77,9 +82,9 @@ export const createFailedSaves = (open: (href: string) => void) => {
   };
 
   const show = (key: string, failure: Failure) => {
-    const { id, save, isUnsure, isTrying } = failure;
+    const { id, save, isUnsure, isRefused, isTrying } = failure;
     const { place, words, isRepeatSafe } = save;
-    const canRepeat = place === undefined || (isRepeatSafe && !isUnsure);
+    const canRepeat = place === undefined || (isRepeatSafe && !isUnsure && !isRefused);
     stayToast({
       id,
       kind: isUnsure ? 'warning' : 'error',
@@ -119,6 +124,13 @@ export const createFailedSaves = (open: (href: string) => void) => {
     if (failure.runs.length === 0 && !failure.isTrying) forget(key, failure);
   };
 
+  const overtake = (save: FailedSave) => {
+    const key = keyOf(save);
+    for (const older of running.values()) if (keyOf(older.save) === key) older.isOvertaken = true;
+    const old = failures.get(key);
+    if (old !== undefined && !old.isSendingAgain) forget(key, old);
+  };
+
   const mutationCache = new MutationCache({
     onError: (error, variables, _result, mutation, { client }) => {
       if (isAlreadySaved(error)) {
@@ -139,11 +151,14 @@ export const createFailedSaves = (open: (href: string) => void) => {
         id: `failed-save-${(raised += 1)}`,
         save,
         isUnsure: false,
+        isRefused: false,
         isTrying: false,
+        isSendingAgain: false,
         runs: [],
       };
       failure.save = save;
       failure.isUnsure = save.words.unsure !== undefined && mayBeSaved(error, sent.wasOnline);
+      failure.isRefused = isRefusal(error);
       failure.runs = [
         ...failure.runs.filter((r) => !same.includes(r)),
         { sentAs, variables, repeat: repeatOf(client, sent.options, variables) },
@@ -161,9 +176,7 @@ export const createFailedSaves = (open: (href: string) => void) => {
     if (event.type === 'added') {
       const save = failedSaveOf(mutation.meta);
       if (save === undefined) return;
-      if (save.place !== undefined)
-        for (const older of running.values())
-          if (keyOf(older.save) === keyOf(save)) older.isOvertaken = true;
+      if (save.place !== undefined) overtake(save);
       running.set(id, {
         mutation,
         options: mutation.options,
