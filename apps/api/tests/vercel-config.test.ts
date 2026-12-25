@@ -37,6 +37,13 @@ describe('Vercel Build Output config (ADR-0016)', () => {
     },
   );
 
+  it('gives the secret settings of the API to production deployments only', () => {
+    const tf = readFileSync(path.resolve(root, '../../infra/paas/vercel.tf'), 'utf8');
+    expect(tf).toMatch(
+      /for k, v in local\.api_env_secret : \{[^}]*target = \["production"\][^}]*\}/,
+    );
+  });
+
   it('names main as the production branch, which releases deploy from', () => {
     const tf = readFileSync(path.resolve(root, '../../infra/paas/variables.tf'), 'utf8');
     // The block runs to the first `}` at the start of a line, so a brace inside its description can't end it early.
