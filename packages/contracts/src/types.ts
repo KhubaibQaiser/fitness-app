@@ -855,15 +855,14 @@ export type PlanOp =
   | { op: 'set-portion'; itemId: string; portionGrams: number }
   | { op: 'swap'; itemId: string; foodId: string }
   | { op: 'remove'; itemId: string }
-  | {
+  | ({
       op: 'add';
       day: number;
       mealIndex: number;
       mealSlot: 'breakfast' | 'lunch' | 'dinner' | 'snack';
       foodId: string;
-      portionGrams: number;
       shown?: ShownFood[];
-    }
+    } & ({ portionGrams: number; kcal?: never } | { kcal: number; portionGrams?: never }))
   | {
       op: 'override-macros';
       itemId: string;
