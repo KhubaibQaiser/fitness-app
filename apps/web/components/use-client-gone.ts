@@ -18,7 +18,10 @@ const idGone = (error: unknown, pointer: '#/clientId' | '#/id'): boolean =>
       (error.errors ?? []).some((e) => e.pointer === pointer)));
 
 /** The screens' own reads (same keys, so no extra request): the client, and the saved check-in when there is one. */
-export const useClientGone = (clientId: string, checkInId: string | null = null): boolean => {
+export const useClientGone = (
+  clientId: string | null,
+  checkInId: string | null = null,
+): boolean => {
   const client = useClientDetail(clientId);
   const checkIn = useCheckIn(checkInId);
   return idGone(client.error, '#/clientId') || idGone(checkIn.error, '#/id');

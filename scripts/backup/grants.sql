@@ -1,0 +1,5 @@
+GRANT USAGE ON SCHEMA public, drizzle TO gymos_backup;
+GRANT SELECT ON ALL TABLES IN SCHEMA public, drizzle TO gymos_backup;
+GRANT SELECT ON ALL SEQUENCES IN SCHEMA public, drizzle TO gymos_backup;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public, drizzle GRANT SELECT ON TABLES TO gymos_backup;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public, drizzle GRANT SELECT ON SEQUENCES TO gymos_backup;

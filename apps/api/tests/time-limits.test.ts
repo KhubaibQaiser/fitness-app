@@ -106,7 +106,12 @@ describe('a statement the database stopped', () => {
       title: 'This took too long. Try again',
     });
     expect(log).toHaveBeenCalledOnce();
-    expect(JSON.parse(String(log.mock.calls[0]?.[0]))).toMatchObject({ status: 503 });
+    expect(JSON.parse(String(log.mock.calls[0]?.[0]))).toMatchObject({
+      event: 'api_error',
+      route: '/v1/clients',
+      status: 503,
+      errors: expect.arrayContaining([expect.objectContaining({ code })]) as unknown,
+    });
     expect(await totals()).toEqual(before);
 
     await db.execute(sql.raw('DROP FUNCTION stop_write CASCADE'));

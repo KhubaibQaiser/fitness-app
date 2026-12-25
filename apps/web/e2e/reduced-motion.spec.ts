@@ -200,6 +200,7 @@ test.describe('normal motion', () => {
   test('the not-found content rises in and then rests fully visible', async ({ page }) => {
     await page.goto('/login/missing', { waitUntil: 'load' });
     await expect(page.getByText("This screen isn't on the roster")).toBeVisible();
+    await expect(page.locator('.brand-splash')).toBeHidden();
     await page.waitForTimeout(600);
     const state = await motionState(page);
     expect(state.atZero).toEqual([]);

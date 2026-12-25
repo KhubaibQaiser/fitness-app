@@ -139,7 +139,7 @@ const brand = (page: Page) =>
       fill: getComputedStyle(root).getPropertyValue('--actionBg').trim().toUpperCase(),
       on: root.hasAttribute('data-tenant-brand'),
       splash: root.hasAttribute('data-brand-pending'),
-      splashDrawn: getComputedStyle(document.body, '::after').content !== 'none',
+      splashDrawn: document.querySelector('.brand-splash')?.checkVisibility() ?? false,
     };
   });
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Vitals } from '@gymos/contracts';
 import {
   EMPTY_VITALS,
@@ -55,6 +55,7 @@ describe('vitalsProblems', () => {
   it.each([
     ['weight', '0', 'Enter a valid weight'],
     ['weight', '401', 'Enter a weight between 20 and 400 kg'],
+    ['weight', '82.55', 'Enter a weight with one decimal at most'],
     ['waist', 'abc', 'Enter a number'],
     ['waist', '29', 'Enter 30 to 220 cm'],
     ['armL', '91', 'Enter 10 to 90 cm'],
@@ -101,21 +102,11 @@ describe('vitalsPayload', () => {
     expect(body.hipCm).toBeCloseTo(101.6, 2);
   });
 
-  it.each(['Pacific/Honolulu', 'America/Los_Angeles', 'Asia/Karachi', 'Pacific/Auckland'])(
-    'an earlier day stays that day in the outlet, with the coach’s browser in %s',
-    (zone) => {
-      vi.stubEnv('TZ', zone);
-      const { recordedAt } = vitalsPayload(typed({ rhr: '60' }), KG, '2026-12-09', '2026-12-23');
-      vi.unstubAllEnvs();
-      const dayIn = (timeZone: string) =>
-        new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(String(recordedAt)));
-      expect(['Asia/Karachi', 'Asia/Dubai', 'Europe/London'].map(dayIn)).toEqual([
-        '2026-12-09',
-        '2026-12-09',
-        '2026-12-09',
-      ]);
-    },
-  );
+  it('sends an earlier day as the day, for the server to place at the outlet', () =>
+    expect(vitalsPayload(typed({ rhr: '60' }), KG, '2026-12-09', '2026-12-23')).toEqual({
+      recordedOn: '2026-12-09',
+      restingHr: 60,
+    }));
 
   it('never sends a body fat', () => {
     const every = Object.fromEntries(Object.keys(EMPTY_VITALS).map((id) => [id, '60']));
@@ -126,12 +117,12 @@ describe('vitalsPayload', () => {
 describe('vitalsWeightLine', () => {
   const last = { value: 78, day: '2026-12-13' };
   it.each([
-    ['', false, 'last', '78 kg'],
-    ['500', false, 'last', '78 kg'],
-    ['77.4', true, 'last', '78 kg'],
+    ['', false, 'last', '78.0 kg'],
+    ['500', false, 'last', '78.0 kg'],
+    ['77.4', true, 'last', '78.0 kg'],
     ['77.4', false, 'change', '−0.6 kg'],
     ['78', false, 'same', ''],
-    ['60', false, 'odd', '−18 kg'],
+    ['60', false, 'odd', '−18.0 kg'],
   ] as const)('"%s", back-dated %s: %s', (text, older, kind, figure) => {
     const line = vitalsWeightLine(text, last, older, KG);
     expect(line.kind).toBe(kind);

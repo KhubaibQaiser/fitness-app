@@ -113,10 +113,10 @@ const isHydrated = (page: Page) =>
 /** What paints first: the `<html>` theme, the body, the sky's floor and pools, and the text colour the app inherits. */
 const paint = (page: Page) =>
   page.evaluate(() => {
-    const sky = document.querySelector('.gd-sky');
+    const sky = document.querySelector('.gd-sky:not(.brand-splash *)');
     if (sky === null) throw new Error('no sky on the page');
     const root = document.documentElement;
-    const pools = [...document.querySelectorAll('.gd-pool')].map((pool) => {
+    const pools = [...document.querySelectorAll('.gd-pool:not(.brand-splash *)')].map((pool) => {
       const style = getComputedStyle(pool);
       return {
         color: style.getPropertyValue('--gd-pool-c').trim(),

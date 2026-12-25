@@ -7,6 +7,7 @@ import { GdFormPanel } from '../../glass-deck/gd-form-panel';
 import { GdOfflinePill } from '../../glass-deck/gd-offline-pill';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { CheckInBar } from './check-in-bar';
+import { CheckInConfirmSheet } from './check-in-confirm-sheet';
 import { CheckInFinished } from './check-in-finished';
 import { CheckInFinishedSkeleton } from './check-in-finished-skeleton';
 import { CheckInFormBody } from './check-in-form-body';
@@ -102,6 +103,7 @@ export const CheckInScreen = ({
         </View>
       ) : null}
       <CheckInLeaveSheet m={m} />
+      <CheckInConfirmSheet m={m} />
       <View aria-live="polite" style={HIDDEN}>
         <Text>{m.say}</Text>
       </View>

@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commit, render, resetRuntime, unmount } from '../../glass-deck/fake-react-test-runtime';
 
-const mocks = vi.hoisted(() => ({ online: true }));
+const mocks = vi.hoisted(() => ({ online: true, search: '', replace: vi.fn() }));
+
+vi.mock('solito/navigation', () => ({
+  usePathname: () => '/notifications',
+  useSearchParams: () => new URLSearchParams(mocks.search),
+}));
 
 vi.mock('react', async () => ({
   ...(await import('../../glass-deck/fake-react-test-runtime')).fakeReact,
@@ -32,7 +37,6 @@ vi.mock('../../api', () => ({
   useNotifications: () => ({ data: { items: [] }, isError: false, fetchStatus: 'idle' }),
   usePulse: () => ({ isError: false, data: undefined }),
 }));
-vi.mock('../../components/use-in-browser', () => ({ useInBrowser: () => true }));
 vi.mock('../../glass-deck/gd-page-note-box', () => ({ gdPageNoteBox: () => ({}) }));
 vi.mock('../../glass-deck/use-gd-sidebar-compact', () => ({ useGdContentStart: () => 0 }));
 vi.mock('../shell/route-map', () => ({ oneHrefPerRoute: () => [] }));
@@ -83,6 +87,11 @@ const scrolledTo = (y: number) => {
 
 beforeEach(() => {
   resetRuntime();
+  vi.stubGlobal('window', {
+    location: { pathname: '/notifications', search: '' },
+    history: { replaceState: mocks.replace },
+  });
+  mocks.search = '';
   vi.stubGlobal('requestAnimationFrame', () => 0);
   vi.stubGlobal('cancelAnimationFrame', () => undefined);
   mocks.online = true;
@@ -90,6 +99,23 @@ beforeEach(() => {
 afterEach(() => {
   unmount();
   vi.unstubAllGlobals();
+});
+
+describe('the Inbox filter in the address (design.md 8.3, B34)', () => {
+  it('opens on the filter the address asks for, and on "Needs action" otherwise', () => {
+    mocks.search = 'show=all';
+    expect(frame().filter).toBe('all');
+    unmount();
+    resetRuntime();
+    mocks.search = 'show=nope';
+    expect(frame().filter).toBe('action');
+  });
+
+  it('puts a chosen filter in the address in place', () => {
+    frame().onChip('all');
+    expect(frame().filter).toBe('all');
+    expect(mocks.replace).toHaveBeenLastCalledWith(null, '', '/notifications?show=all');
+  });
 });
 
 describe('the Inbox with its offline line above the plate', () => {

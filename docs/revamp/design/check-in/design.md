@@ -1,7 +1,7 @@
 # Check-in (S07): Glass Deck design
 
 **The prototype wins.** [`prototype.html`](prototype.html) in this folder is the approved design, a byte-for-byte copy of the v2 file (sha256 `c2e7effec307b80f933dab8d96faa521714df32f25b1fe60b171871689d20f9d`; the same file is [`../../screens/check-in.html`](../../screens/check-in.html)). Where this text and the file disagree, the file wins, except for three things where this text wins: the numbers (every energy and macro figure, the verdict and its reason numbers are the server's, below), the words the shipped code already has (5.14, 5.19), and the prototype defects listed in 14.3.
-**The "Review step before saving" switch is not the design** (O298). The file opens with it off; that is the design: no review step. Switched on, it draws the alternative the owner did not take (a "Check the numbers" sheet before saving). Build none of it.
+**A confirmation comes before saving** (ruled 2026-12-24; it replaces the "no review step" part of O298): 5.11.1. Its design is [`confirm/prototype.html`](confirm/prototype.html), prototype v3: the v2 file with the confirmation sheet added. For the confirmation that file wins; for everything else `prototype.html` does. In `prototype.html` the "Review step before saving" switch draws an older "Check the numbers" sheet that the owner did not take: build none of it.
 **The proto controls are not the design.** The dashed "proto" pill and its panel (theme, replay entrance, loading, can't load, offline, the form states, the verdict the server returns, next save, saving takes 3 s, the finished check-in, next apply, edit, skipped, started from Today, the two choices, slow motion, reduced motion, reset, time of day) and the dashed "glass" pill (the glass tuner, which keeps its setting in the browser under `glass-tuning-check-in-v2`) only exist to judge the prototype. The stand-in screens (the client page, Today, the plan editor, "Log vitals", WhatsApp) with their "Back to the check-in" button, the file's 700 ms load timer, its 900 ms save timer and 1,100 ms apply timer, and its demo people and numbers are not the design either.
 
 - **State:** approved 2026-12-10 by the owner: "Check in v2 approved" (O298). His picks while looking at v1 are part of it (O295): photos left out, adherence as five stops in words, the dock hidden on the phone form. v2 answers his two faults on v1: the missing submit action (O296, 4.2) and the darker band under the cards (O297, 3.7).
@@ -14,7 +14,7 @@
 
 **Five rules the build must keep:**
 
-1. **One page.** The shipped check-in is one page: the form, then the verdict in the same place, then the finished check-in at `/check-ins/{id}`. This design keeps that flow. There are no steps and no review step.
+1. **One page.** The shipped check-in is one page: the form, then the verdict in the same place, then the finished check-in at `/check-ins/{id}`. This design keeps that flow. There are no steps; one confirmation sheet comes before a save (5.11.1, ruled 2026-12-24).
 2. **Every figure is the server's.** Every energy and macro figure (the plan's targets, the change in kcal, the new targets, the diff), the verdict, its reason numbers (the rates, the weigh-in counts, the adherence averages, the trend's change) and the client message come from the server's engine output (`check_ins.engine_output`, F7.8's `reasonData`, `narrative.clientSummary`, and the apply route's `plan` and `diff`) and are printed as sent, never computed in the UI. The prototype's figures (1,958, −148, 0.21 kg a week, 2.7 of 5, the diff lines) are demo stand-ins. The only figures the device works out are the difference of two weights on the weight field and on "What was entered", and the coach's unit (kg or lb, cm or in) for readings the records keep in metric. The pace bars' lengths are a drawing ratio of two server numbers (5.15), not a figure shown.
 3. **API change only, and owed.** Three things need an API change and no new table or column (O178): showing the optional readings (heart rate, blood pressure, body measurements) on the finished page on a later visit (as built, pull request 403: `GET /v1/check-ins/{id}` now returns the eight readings the form shows, and the form fills every reading from the stored check-in; "What was entered" still shows the optional rows only right after a save); the "Last 62" hints in the optional fields, which need the latest reading; and "Draft plan vN is ready" on a later visit, which works only if the plan row keeps the check-in's id (unconfirmed: nobody has opened the plans table to check; without it the line shows only right after Apply). The other two are owed and not built (10.2). **Re-run safety (O317, "Server keeps unsent readings"):** on an edit (`PATCH /v1/check-ins/{id}`) the server keeps every reading the request does not send, clears one only on an explicit `null` (`coachNotes: null` clears the notes), replaces one that is sent, and re-runs the engine on the merged readings, so a red-flag blood pressure edited with only a new weight still answers REFER_REVIEW. The form sends an emptied field as `null` and leaves an untouched one out. The edit is one locked transaction (`select ... for update` on the check-in row); a failure rolls the whole edit back. A new check-in still refuses `null`.
 4. **No photos.** Progress photos are out of this design ("Leave out for now", O295). They wait for a decision on file storage: no upload route and no store exist, and the photo table has no link to a check-in (designer's v1 data check).
@@ -286,11 +286,12 @@ Required marking: shared 9.11's red asterisk after "Today's weight" and after th
 - The change is the difference of two weights in the coach's unit, rounded to one decimal, worked out on the device (the one figure the UI computes; rule 2).
 - **Errors:**
 
-| Case                                   | Sentence                                                                                                            |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Empty                                  | "Enter today's weight"                                                                                              |
-| Not a number, or not above 0           | "Enter a valid weight" (shipped)                                                                                    |
-| Outside 20 to 400 kg (the API's range) | "Enter a weight between 20 and 400 kg" (lb: "between 45 and 881 lb", computed: the range converted, rounded inward) |
+| Case                                     | Sentence                                                                                                              |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Empty                                    | "Enter today's weight"                                                                                                |
+| Not a number, or not above 0             | "Enter a valid weight" (shipped)                                                                                      |
+| Outside 20 to 400 kg (the API's range)   | "Enter a weight between 20 and 400 kg" (lb: "between 45 and 881 lb", computed: the range converted, rounded inward)   |
+| More than one decimal, in the unit typed | "Enter a weight with one decimal at most"; "82.50" counts as 82.5 (O699, ruled 2026-12-25: "Field takes one decimal") |
 
 - Measured at 390x844: helper 44, 317, 302 × 16 empty; 24 tall with an error; 40 tall with the unusual-weight warning (two lines; the well grows to 148).
 
@@ -332,9 +333,38 @@ Shared 9.44. Here: "Cancel" (the page quiet button, 9.27) and the primary (9.2's
 
 Shared 9.14 on the bar's primary: the label rolls to "Analyzing…" (form) or "Re-running…" (Edit inputs; both shipped), the arrow fades, the band crosses every 1,100 ms; `aria-busy="true"`; the form takes no input while it waits (`inert`), and a second press does nothing. Announced: "Analyzing." or "Re-running." On success the check draws, then the verdict replaces the form (7.4). Haptics: 7.11.
 
+#### 5.11.1 The confirmation before saving (ruled 2026-12-24)
+
+Where a value comes from: the words and rules are the owner's approval of [`confirm/prototype.html`](confirm/prototype.html) (12); the boxes are measured in that file in headless Chromium at 390x844 and 1440x900; everything about the sheet itself (glass, radius, padding, type, scrim, motion) is shared 9.6 and is not restated.
+
+A press on the bar's primary ("Get verdict" or "Save and re-run") with a form that passes validation (5.6 to 5.9) opens the shared sheet (9.6) instead of saving. A form with problems shows its problems first (state 4) and no sheet.
+
+| State                               | Title                       | Line under it (the sheet's hint)                                                                                 | Primary           | Focus starts on |
+| ----------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------- | --------------- |
+| The form, a usual weight            | "Save 82.5 kg for Sana?"    | "**−0.6 kg** since Mon 30 Nov. The verdict and the next plan use this weight."                                   | "Get verdict"     | the primary     |
+| The form, no change                 | "Save 83.1 kg for Sana?"    | "**No change** since Mon 30 Nov. The verdict and the next plan use this weight."                                 | "Get verdict"     | the primary     |
+| The form, first weigh-in            | "Save 84.4 kg for Sana?"    | "**−0.6 kg** since the start, Mon 2 Nov. The verdict and the next plan use this weight."                         | "Get verdict"     | the primary     |
+| The form, an unusual weight (5.6)   | "Save 38.1 kg for Sana?"    | "The verdict and the next plan use this weight.", then the amber note below                                      | "Get verdict"     | "Check again"   |
+| Edit inputs, the weight changed     | "Save 82.9 kg for Sana?"    | "It was **82.5 kg**. Re-running replaces this verdict. The plan isn't changed unless you apply again."           | "Save and re-run" | the primary     |
+| Edit inputs, the weight not changed | "Save and re-run for Sana?" | "The weight stays **82.5 kg**. Re-running replaces this verdict. The plan isn't changed unless you apply again." | "Save and re-run" | the primary     |
+
+- **The last row** was drawn after the owner's first answers and confirmed on its own the same day: "As drawn (Recommended)" (12). A new check-in with the same weight as last week is not this row: it is "The form, no change", and it is saved like any other.
+- **The words.** The title holds the typed weight in the coach's unit, with exactly one decimal ("82.0 kg"; the field takes no more, 5.6, O699), and the client's first name (ruled: "First name (Recommended)"). The change is 5.6's figure and words ("since Mon 30 Nov"; a first weigh-in: "since the start, Mon 2 Nov", measured against the starting weight); the bold part is 650. The quiet button is "Check again" in every state. "Re-running replaces this verdict. The plan isn't changed unless you apply again." is 5.5's sentence.
+- **An unusual weight never asks twice.** The 5% rule of 5.6 (`UNUSUAL_WEIGHT_SHARE`) changes this one sheet and adds no second one: the change leaves the hint and moves into a note well (shared 9.50, as 5.5's: radius 16, `well` fill, padding `12px 16px`, the 16 px `alert` in `over`, 14/20), 16 below the hint: "**−45.0 kg** since Mon 30 Nov. That is more than 5% away from the last weight." Focus starts on "Check again", so Enter does not save by habit. The warning under the field (5.6) stays as it is.
+- **The weight stays.** On Edit inputs a weight that still reads as it opened is saved as it was stored (82.54 opens as 82.5 and stays 82.54).
+- **When it asks.** On the form: every time. On Edit inputs: every time (ruled: "Always"), also when only the notes or the adherence changed. After a failed save (5.12), "Try again" sends the same answers without asking again; once any answer changes it asks again.
+- **The buttons.** "Check again" (the sheet's quiet button) closes the sheet and puts focus in the weight field with its text selected, scrolled to the middle. The primary closes the sheet, returns focus to the bar's primary and starts the save (5.11, 7.4). Escape and the scrim close the sheet and return focus to the bar's primary. Nothing typed is lost in any case.
+- **Role.** `alertdialog`, `aria-modal`, labelled by the title and described by the hint (9.1). On an unusual weight the note describes it too, so a screen reader also reads the warning aloud (ruled 2026-12-24: "Yes (Recommended)"). The page behind is `inert`; Tab stays in the sheet (8.2).
+- **The first half second.** For 500 ms after the sheet opens, its primary and the area outside the sheet ignore a press, so a quick double tap on the bar's primary doesn't save before the question is read (ruled 2026-12-24: "Yes, half a second (Recommended)"). A press counts by when it began, not when it ended. The key that opened the sheet doesn't save, however long it is held. "Check again" and Escape work at once. Nothing looks different, and reduced motion keeps the same 500 ms.
+- **Measured.** 390x844: the sheet 8, 640, 374 × 196; with the note, in the build, 8, 580, 374 × 256 (the note fits on two lines); "Check again" 119 × 52, the primary 199 × 52. 1440x900: the side panel 1044, 24, 372 × 852 (24 from the top, the right and the bottom, as 5.22's), the buttons pinned to its foot, 119 × 52 and 181 × 52. From 1024 to 1279 the build follows the shared design: the panel is 300 wide (the prototype draws 372). A long first name wraps the title; the sheet grows.
+- **Reduced motion, haptics, sound:** 7.8 and 7.10; no haptic and no sound on the sheet.
+- **Data:** the typed weight, the last weight and its date, the client's first name and, on Edit inputs, the saved weight. The form already holds all of them; no API or database change (10.1).
+- **Native:** the same sheet (shared 9.6's native form); nothing here is web only.
+- **Prototype notes.** In `confirm/prototype.html` the "proto" panel has a "Show:" button per state and switches for the two rulings; it opens with the ruled values ("always", "first name"). The other values of those switches are not the design.
+
 ### 5.12 A save that failed
 
-The alert well (shared 9.50) at the end of the form pane, under "More, if you measured": a 16 px `warn`, the title in `flag` 500 and the sentence in `ink` 400 under it. The primary's label rolls to "Try again"; editing any field rolls it back to its own words. Focus goes to the primary; an alert region reads the title and the sentence. Nothing typed is lost.
+The alert well (shared 9.50) at the end of the form pane, under "More, if you measured": a 16 px `warn`, the title in `flag` 500 and the sentence in `ink` 400 under it. The primary's label rolls to "Try again"; editing any field rolls it back to its own words. Focus goes to the primary; an alert region reads the title and the sentence. Nothing typed is lost. "Try again" sends the same answers without the confirmation; once an answer changes, the next press asks again (5.11.1).
 
 | Case                                                                                      | Title                                                        | Sentence                                                                                                                                                           |
 | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -460,7 +490,9 @@ The optional rows on a later visit need the API change of rule 3 (until then onl
 
 ### 5.20 Edit inputs
 
-"Edit inputs" brings the form back in place (7.6) with the note well's warning first (5.5), the saved values filled in, "Weight" as the field's label, and the bar with "Save and re-run". Focus goes to the weight field 160 ms after. Cancel on an unchanged form goes back to the finished check-in; on a changed one it asks first (5.22). On the phone the dock leaves again.
+"Edit inputs" brings the form back in place (7.6) with the note well's warning first (5.5), the saved values filled in, "Weight" as the field's label, and the bar with "Save and re-run", which always asks first (5.11.1). Focus goes to the weight field 160 ms after. Cancel on an unchanged form goes back to the finished check-in; on a changed one it asks first (5.22). On the phone the dock leaves again.
+
+**An edit that leaves the weight as it was doesn't change the client's current weight** (O655, "Yes, stay at 80 (Recommended)"). A check-in has 90 kg and a later weigh-in for the same day corrected it to 80 kg: after an edit of only the note, the current weight stays 80. An edit that changes the weight counts as saved now.
 
 ### 5.21 Where the actions lead
 
@@ -536,6 +568,7 @@ Shared 9.2 on every control (scale .96 in 80 ms `ease-out`, back over 420 ms on 
 
 ### 7.4 Get verdict
 
+0. Before any of this, a press on the bar's primary opens the confirmation (5.11.1, 7.8). The steps below start at the press on the sheet's primary: the sheet leaves (180 ms) while step 1 begins.
 1. The primary waits (shared 9.14): the label rolls to "Analyzing…", the arrow fades (140 ms), the label slides 14 px right on the control spring curve (390 ms), the band crosses every 1,100 ms on `cubic-bezier(.4,0,.2,1)`.
 2. On the answer: the band stops, the label fades (140 ms), the check draws (240 ms on `out`, 140 ms in).
 3. 520 ms after the answer: the form leaves 16 px to the left, fading over 100 ms `linear`; the verdict arrives from 16 px on the right and opacity 0 on the layout spring, 100 ms in; the pane's height follows on the layout spring throughout (shared 9.10's content exchange).
@@ -561,7 +594,7 @@ The primary's label rolls to "Try again"; the alert fades in from −4 px over 2
 
 ### 7.8 Sheets
 
-Shared 9.6 (in 400 ms `out`, out 180 ms `cubic-bezier(.5,0,.9,.4)`). In the frame where a sheet arrives the bar shows through it for about 80 ms (designer; left).
+Shared 9.6 (in 400 ms `out`, out 180 ms `cubic-bezier(.5,0,.9,.4)`). In the frame where a sheet arrives the bar shows through it for about 80 ms (designer; left). The confirmation (5.11.1) moves the same way; when its note well is present the sheet arrives at its full height, nothing inside it animates. Interrupted: a press on the scrim or Escape while it arrives closes it from where it is.
 
 ### 7.9 Copy
 
@@ -612,6 +645,7 @@ No drag or swipe on this screen.
 | Enter or Space on a stop           | Chooses it                                                                            |
 | Up / Down / Home / End on a header | The previous, next, first or last header, wrapping                                    |
 | Escape                             | Closes the sheet; focus returns to its opener                                         |
+| Enter on the confirmation          | The focused button: the primary, or "Check again" on an unusual weight (5.11.1)       |
 
 With nothing chosen, the first arrow press chooses the focused stop.
 
@@ -645,6 +679,7 @@ The form at `/clients/{id}/check-in` (with `from` and `next` from Today, screens
 | Plate              | `section` labelled by its title                                                                                                                     |
 | Message well       | `section` labelled "A message for {first name}"                                                                                                     |
 | Sheet              | `dialog`, `aria-modal`, labelled by its title, described by its hint; the page behind `inert`                                                       |
+| Confirmation       | the sheet with the role `alertdialog` (5.11.1); its note well is part of the sheet's text, not a live region                                        |
 | Dock               | shared 9.3; `inert` while hidden on the phone form                                                                                                  |
 
 ### 9.2 Announcements
@@ -712,7 +747,6 @@ Photos: none (rule 4).
 | Left out                                                   | Why                                                                                                                                                                               |
 | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Progress photos (front, side, back) and their consent tick | "Leave out for now" (O295); no file storage, no upload route, no link from a photo to a check-in                                                                                  |
-| A review step before saving                                | Not the design (O298); a mistyped weight is caught on the field (5.6) and a check-in can be edited and re-run                                                                     |
 | The confidence percent and the raw type badge              | The S07 spec removes both                                                                                                                                                         |
 | The shipped ring and macro donut on the verdict            | The numbers read better as rows (designer)                                                                                                                                        |
 | Arm and thigh readings                                     | They exist and can be added the same way; left out to keep the fold short                                                                                                         |
@@ -729,6 +763,7 @@ Photos: none (rule 4).
 - Where he had opened v1 when the submit button was missing: "The Claude app's own viewer" (O296). The coordinator's reading, not his words: the designer could not reproduce the fault in Chrome and suspects a sticky bar placed in its own grid row, which a stricter engine leaves below the fold; v2 removes that structure (4.2); the cause is not confirmed in that viewer.
 - Whether to fix the cut-off shadow band in the shared scrolling shell everywhere: "Only where you notice it" (O297). Not taken: fix it in the shell build.
 - He typed: "Check in v2 approved" (O298). The coordinator's reading, not his words: the check-in design is prototype v2; his picks in O295 are part of it; the designer's other choices in the notes stand as drawn; the "Review step" switch's alternative is not the design.
+- **The confirmation before saving (2026-12-24).** He wrote: "Show confirmation on weight checkin and show warning that it cant be changed once submit (because there are linked follow up events like for example plan trigger etc)". Asked whether a saved check-in is then locked or can still be corrected, he chose "Still correctable (Recommended)": Edit inputs stays and no sentence says the weight can't be changed. On the drawn sheet (prototype v3) he answered: before "Save and re-run" too, "Always"; naming the client, "First name (Recommended)"; the look and the words, "Approve as drawn (Recommended)". On the one state drawn after those answers (Edit inputs with the weight not changed, "Save and re-run for Sana?") he first asked "But why no new weight gets stored? If a client weight hasnt changes will it not count a checkin?" (it does count; that is the "no change" row), then chose "As drawn (Recommended)". This replaces the "no review step" part of O298; the rest of O298 stands. Not taken: a locked check-in; asking on Edit inputs only when the weight changed, or never; the full name; no name. The ruling numbers are added to `rulings.md` by the coordinator.
 
 Rulings this design also follows: O9, O162, O169, O178, O182, O184, O187, O200, O256, O265 (glass), O281 to O283 (the desktop shell), O286 (show-through), O292 (one solid lens primary), O549 (top glass at full strength), O550 (toasts over the bar), O552 (a page that can't load).
 
@@ -748,7 +783,7 @@ The file wins:
 
 ### 14.2 Behaviours of the file to know before building
 
-- The "Review step before saving" switch is off when the file opens; that is the design (header).
+- The "Review step before saving" switch in `prototype.html` is off when the file opens. The confirmation is drawn in `confirm/prototype.html` and is on when that file opens (header, 5.11.1).
 - The file's figures are demo stand-ins (rule 2). Its verdicts are chosen by a proto switch, not by the engine.
 - The phone's finished page keeps the summary of the week before above the verdict; the strip starts at y 217 (designer's known gap, approved as drawn).
 - The live region speaks at once; nothing waits for input to settle.
@@ -799,3 +834,4 @@ For the owner or a designer. Each gives the prototype's current choice.
 
 19. **The mini trend's height as the shared chart** (5.4): closed by O528, 112.
 20. **Who says "a long gap"**: the engine should send it; it already sends `TOO_EARLY_TO_TELL`. The prototype reads its states from made-up figures.
+21. **The confirmation, not checked** (5.11.1): contrast numbers, a real phone, Safari and Firefox, and its motion frame by frame.

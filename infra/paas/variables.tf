@@ -91,6 +91,11 @@ variable "web_domain" {
   type        = string
   description = "Custom domain for the web project (e.g. gymos.khubaibqaiser.com). Empty = none. DNS lives in the demo-infra repo."
   default     = ""
+
+  validation {
+    condition     = can(regex("^[a-z0-9.-]*$", var.web_domain))
+    error_message = "web_domain must be a lowercase host, with no scheme, port or path."
+  }
 }
 
 variable "api_domain" {
@@ -129,6 +134,30 @@ variable "api_otp_pepper" {
 variable "api_resend_api_key" {
   type        = string
   description = "RESEND_API_KEY for the Vercel API. Required when manage_vercel_api is true."
+  default     = ""
+  sensitive   = true
+}
+
+variable "api_web_origin" {
+  type        = string
+  description = "WEB_ORIGIN for the Vercel API: the web app's address. Used while web_domain is empty; a web_domain replaces it."
+  default     = "https://gymos-pilot.vercel.app"
+
+  validation {
+    condition     = can(regex("^https://[a-z0-9.-]+$", var.api_web_origin))
+    error_message = "api_web_origin must be https:// and a lowercase host, with no port, path or trailing slash."
+  }
+}
+
+variable "api_turnstile_site_key" {
+  type        = string
+  description = "TURNSTILE_SITE_KEY for the Vercel API (public). Required when manage_vercel_api is true."
+  default     = ""
+}
+
+variable "api_turnstile_secret_key" {
+  type        = string
+  description = "TURNSTILE_SECRET_KEY for the Vercel API. Required when manage_vercel_api is true."
   default     = ""
   sensitive   = true
 }

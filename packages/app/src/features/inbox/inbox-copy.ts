@@ -1,5 +1,6 @@
 import type { Notification } from '@gymos/contracts';
 import type { GdIconName } from '@gymos/ui';
+import type { FailedSave } from '../../api/failed-save';
 import { ALERT_DAY_OPTIONS, alertMillis, formatAlertTime } from '../notifications/alert-time';
 
 /** The Inbox's words (docs/revamp/design/inbox/design.md 5, 9.2). */
@@ -239,10 +240,14 @@ export const inboxSay = {
   marked: (unread: number): string => `Marked as read. ${unread} unread.`,
   markedAll: (n: number): string =>
     n === 1 ? 'Marked as read. 0 unread.' : `${n} notices marked as read.`,
-  markFailed: (unread: number | null): string =>
-    unread === null ? 'Could not mark as read.' : `Could not mark as read. ${unread} unread.`,
   arrived: (n: InboxNotice): string => `New notice. ${n.name}. ${n.status}.`,
 } as const;
+
+export const INBOX_MARK_FAILED: FailedSave = {
+  words: { failed: 'Could not mark as read.', saved: 'Marked as read.' },
+  isRepeatSafe: true,
+  isAllSaved: (ids) => ids === 'all',
+};
 
 /** The list's name (9.1). */
 export const inboxListLabel = (n: number): string => `Notices, ${n} shown`;

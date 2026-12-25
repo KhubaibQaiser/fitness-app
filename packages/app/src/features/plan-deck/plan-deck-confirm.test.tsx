@@ -29,7 +29,9 @@ vi.mock('./use-plan-deck-confirm', () => ({
 
 const { PlanDeckConfirm } = await import('./plan-deck-confirm');
 
-const dialog = (over: { busy?: boolean; error?: string; open?: boolean; moved?: boolean } = {}) =>
+const dialog = (
+  over: { busy?: boolean; waits?: boolean; error?: string; open?: boolean; moved?: boolean } = {},
+) =>
   renderToStaticMarkup(
     <PlanDeckConfirm
       open={over.open ?? true}
@@ -37,6 +39,7 @@ const dialog = (over: { busy?: boolean; error?: string; open?: boolean; moved?: 
       line="Version 1 stays live. The draft's changes are lost."
       error={over.error ?? ''}
       busy={over.busy ?? false}
+      waits={over.waits ?? false}
       moved={over.moved ?? false}
       keepLabel="Keep draft"
       actLabel="Discard draft"
@@ -59,6 +62,16 @@ describe('the confirm dialog (shared 9.54)', () => {
     const h = dialog({ busy: true });
     expect(h).toContain('aria-busy="true">Discarding…</button>');
     expect(h).toContain('aria-disabled="true">Keep draft</button>');
+  });
+  it('waiting: only the act is off and says so', () => {
+    const h = dialog({ waits: true });
+    expect(h).toContain('aria-busy="true" aria-disabled="true">Checking…</button>');
+    expect(h).toContain('class="act quiet">Keep draft</button>');
+  });
+  it('waiting on a failed read: the act stays off under the failure, and nothing says it is checking', () => {
+    const h = dialog({ waits: true, error: 'The connection dropped. Try again.' });
+    expect(h).toContain('role="alert">The connection dropped. Try again.</p>');
+    expect(h).toContain('aria-busy="false" aria-disabled="true">Discard draft</button>');
   });
   it('a failure is an alert inside the dialog', () => {
     expect(dialog({ error: 'The connection dropped. Try again.' })).toContain(

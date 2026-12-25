@@ -11,6 +11,7 @@ export const PlanDeckConfirm = ({
   line,
   error,
   busy,
+  waits = false,
   moved,
   keepLabel,
   actLabel,
@@ -23,6 +24,7 @@ export const PlanDeckConfirm = ({
   line: string;
   error: string;
   busy: boolean;
+  waits?: boolean;
   moved: boolean;
   keepLabel: string;
   actLabel: string;
@@ -32,6 +34,7 @@ export const PlanDeckConfirm = ({
 }) => {
   const d = usePlanDeckConfirm(open, onKeep);
   if (!d.mounted) return null;
+  const checking = waits && error === '';
   return (
     <View ref={d.hostRef} style={gdWebStyle({ display: 'contents' })}>
       <View aria-hidden className={d.shown ? 'dl-s on' : 'dl-s'} onPress={onKeep} />
@@ -68,10 +71,11 @@ export const PlanDeckConfirm = ({
             <button
               type="button"
               className={moved ? 'act quiet' : 'act a-no'}
-              aria-busy={busy}
+              aria-busy={busy || checking}
+              aria-disabled={waits || undefined}
               onClick={onAct}
             >
-              {moved ? 'Close' : busy ? busyLabel : actLabel}
+              {moved ? 'Close' : busy ? busyLabel : checking ? 'Checking…' : actLabel}
             </button>
           </View>
         </View>

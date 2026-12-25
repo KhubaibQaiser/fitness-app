@@ -4,7 +4,8 @@ import { vitalsOnFile } from './vitals-on-file';
 
 const row = (over: Partial<Vitals>): Vitals => ({
   id: 'new',
-  recordedAt: '2026-12-09T12:00:00Z',
+  recordedAt: '2026-12-08T23:00:00Z',
+  recordedOn: '2026-12-09',
   weightKg: null,
   bodyFatPct: null,
   muscleMassKg: null,
@@ -23,7 +24,7 @@ const row = (over: Partial<Vitals>): Vitals => ({
   notes: null,
   ...over,
 });
-const body = { weightKg: 77.1107, waistCm: 101.6, recordedAt: '2026-12-09T12:00:00.000Z' };
+const body = { weightKg: 77.1107, waistCm: 101.6, recordedOn: '2026-12-09' };
 const saved = { weightKg: 77.11, waistCm: 101.6 };
 
 describe('vitalsOnFile', () => {
@@ -34,8 +35,8 @@ describe('vitalsOnFile', () => {
   it('does not take another value, day or a missing field', () => {
     expect(vitalsOnFile([row({ ...saved, weightKg: 77.3 })], new Set(), body)).toBe(false);
     expect(vitalsOnFile([row({ weightKg: 77.11 })], new Set(), body)).toBe(false);
-    expect(
-      vitalsOnFile([row({ ...saved, recordedAt: '2026-12-10T12:00:00Z' })], new Set(), body),
-    ).toBe(false);
+    expect(vitalsOnFile([row({ ...saved, recordedOn: '2026-12-10' })], new Set(), body)).toBe(
+      false,
+    );
   });
 });
