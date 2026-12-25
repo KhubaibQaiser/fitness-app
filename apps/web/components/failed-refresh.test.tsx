@@ -2,8 +2,8 @@
 import {
   focusManager,
   onlineManager,
-  QueryClient,
-  QueryClientProvider,
+  useQueryClient,
+  type QueryClient,
 } from '@tanstack/react-query';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -47,6 +47,16 @@ let queryClient: QueryClient;
 let fails: { path: string; status: number | 'lost' } | null = null;
 let asked: string[] = [];
 
+const useOneTry = () => {
+  const client = useQueryClient();
+  client.setDefaultOptions({ queries: { retry: false } });
+  queryClient = client;
+};
+const ReadOnce = ({ children }: { children: ReactNode }) => {
+  useOneTry();
+  return children;
+};
+
 const answers: Readonly<Record<string, unknown>> = Object.fromEntries(
   Object.entries(fixture).map(([path, body]) => [path.replace(fixtureClient, 'c1'), body]),
 );
@@ -74,11 +84,14 @@ beforeAll(async () => {
   );
   Element.prototype.getAnimations = () => [];
   Element.prototype.scrollTo = () => undefined;
-  Element.prototype.animate = () =>
-    Object.assign(new EventTarget(), {
-      cancel: () => undefined,
-      finished: Promise.resolve(),
-    }) as never;
+  Object.defineProperty(Element.prototype, 'animate', {
+    configurable: true,
+    value: () =>
+      Object.assign(new EventTarget(), {
+        cancel: () => undefined,
+        finished: Promise.resolve(),
+      }),
+  });
   window.matchMedia = (media: string) =>
     Object.assign(new EventTarget(), {
       media,
@@ -95,6 +108,7 @@ beforeAll(async () => {
     await import('../../../packages/app/src/features/tools-deck/tools-screen');
   const { ClientPageScreen } =
     await import('../../../packages/app/src/features/client-page/client-page-screen');
+  const { AppProviders } = await import('../../../packages/app/src/provider');
   const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
   screens = {
     checkIn: <CheckInScreen clientId="c1" />,
@@ -105,11 +119,13 @@ beforeAll(async () => {
     ),
   };
   wrap = (children) => (
-    <QueryClientProvider client={queryClient}>
-      <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
-        {children}
-      </TamaguiProvider>
-    </QueryClientProvider>
+    <AppProviders openPlace={() => undefined}>
+      <ReadOnce>
+        <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
+          {children}
+        </TamaguiProvider>
+      </ReadOnce>
+    </AppProviders>
   );
   isHeld = () => gdDockHeld(() => undefined);
 }, 60_000);
@@ -119,7 +135,6 @@ beforeEach(() => {
   asked = [];
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   vi.stubGlobal('fetch', (url: string) => Promise.resolve().then(() => answer(url)));
-  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
 afterEach(() => {
   act(() => root.unmount());
@@ -132,15 +147,22 @@ const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 30))
 const shows = (words: string) =>
   act(() => vi.waitFor(() => expect(document.body.textContent).toContain(words)));
 const text = () => document.body.textContent;
-const draw = (name: keyof Loaded, path: string) => {
+const go = (name: keyof Loaded, path: string) => {
   route.path = path;
   window.history.replaceState(null, '', path);
+  act(() => root.render(wrap(screens[name])));
+};
+const leave = () => act(() => root.render(wrap(null)));
+const draw = (name: keyof Loaded, path: string) => {
   const host = document.createElement('div');
   document.body.replaceChildren(host);
   root = createRoot(host);
-  act(() => root.render(wrap(screens[name])));
+  go(name, path);
 };
-const field = (id: string) => document.getElementById(id) as HTMLInputElement | null;
+const field = (id: string) => {
+  const el = document.getElementById(id);
+  return el instanceof HTMLInputElement ? el : null;
+};
 const type = (id: string, value: string) =>
   act(() => {
     const el = field(id);
@@ -286,6 +308,76 @@ describe('a loaded client page', () => {
     await refresh(path, status);
     expect(text()).toContain(NOTE);
     expect(name()).toBeUndefined();
+  });
+});
+
+describe('after a refused read, the note', () => {
+  const VITALS_FORM = '/clients/c1/vitals/new';
+  const CHECK_IN = '/clients/c1/check-in';
+  const CLIENT = '/clients/c1';
+  const drawn = {
+    checkIn: () => document.querySelector('.deck.rise'),
+    vitals: () => field('vitals-weight'),
+    client: () => document.querySelector('h1'),
+  };
+  const isDrawn = (name: keyof typeof drawn) =>
+    act(() => vi.waitFor(() => expect(drawn[name]()).not.toBeNull()));
+
+  it.each([
+    ['checkIn', CHECK_IN, 'Could not load this check-in', DETAIL, 403],
+    ['checkIn', CHECK_IN, 'Could not load this check-in', LIST, 404],
+    ['vitals', VITALS_FORM, 'Could not load', DETAIL, 401],
+    ['vitals', VITALS_FORM, 'Could not load', ME, 403],
+    ['client', CLIENT, "Can't load this client", DETAIL, 403],
+    ['client', CLIENT, "Can't load this client", PROGRESS, 404],
+  ] as const)(
+    'stays on %s (%s, "%s") when %s answers %i, then 500, and the coach leaves and returns',
+    async (name, path, note, read, status) => {
+      draw(name, path);
+      await isDrawn(name);
+      await refresh(read, status);
+      await refresh(read, 500);
+      leave();
+      expect(text()).not.toContain(note);
+      go(name, path);
+      expect(text()).toContain(note);
+      await settle();
+      expect(text()).toContain(note);
+      expect(drawn[name]()).toBeNull();
+      fails = null;
+      act(byInvalidation);
+      await isDrawn(name);
+      expect(text()).not.toContain(note);
+      await refresh(read, 500);
+      expect(text()).not.toContain(note);
+      expect(drawn[name]()).not.toBeNull();
+    },
+  );
+
+  it('stays on another screen that uses the same read, until that read succeeds', async () => {
+    draw('checkIn', CHECK_IN);
+    await isDrawn('checkIn');
+    go('vitals', VITALS_FORM);
+    await isDrawn('vitals');
+    await refresh(DETAIL, 403);
+    await refresh(DETAIL, 500);
+    go('checkIn', CHECK_IN);
+    expect(text()).toContain('Could not load this check-in');
+    await settle();
+    expect(drawn.checkIn()).toBeNull();
+    fails = null;
+    act(byInvalidation);
+    await isDrawn('checkIn');
+    go('vitals', VITALS_FORM);
+    await isDrawn('vitals');
+  });
+
+  it('does not ask again and again by itself', async () => {
+    draw('checkIn', CHECK_IN);
+    await isDrawn('checkIn');
+    await refresh(DETAIL, 403);
+    await settle();
+    expect(asked.filter((path) => path === DETAIL)).toHaveLength(1);
   });
 });
 
