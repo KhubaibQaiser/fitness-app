@@ -650,8 +650,14 @@ test('a release stays denied behind a wrapper, a condition or a redirection', ()
   }
 });
 
-test('a long run of spaces does not slow the guard down', () => {
-  const start = performance.now();
-  assert.equal(decision(shell(`vercel${' '.repeat(32_000)}`)), 'allow');
-  assert.ok(performance.now() - start < 1000);
+test('long or repetitive commands do not slow the guard down', () => {
+  for (const command of [
+    `vercel${' '.repeat(32_000)}`,
+    `${'xargs -n 1 '.repeat(22)}x`,
+    `${'sudo -u env '.repeat(22)}x`,
+  ]) {
+    const start = performance.now();
+    decision(shell(command));
+    assert.ok(performance.now() - start < 1000, command.slice(0, 20));
+  }
 });

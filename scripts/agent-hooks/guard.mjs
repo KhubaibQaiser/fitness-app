@@ -209,7 +209,8 @@ const secretToken = (t) => {
 const ENV_PREFIX = String.raw`(?:(?:time|nohup|exec|command|builtin|sudo|xargs|npx)\s+|(?:pnpm|npm|yarn)\s+exec\s+)*\\?(?:\S*\/)?`;
 const STATEMENT = String.raw`(?:^|[;&|(\x60]\s*|\$\(\s*)`;
 
-const COMMAND_START = String.raw`(?:(?:^|[;&|(){\n\x60]|\s-exec(?:dir)?\s)[^\S\n]*|\$\(\s*)(?:(?:\w+=\S*|-[uInt][^\S\n]+[^\s;&|]+|-\S+|\d+[smhd]?|\d*[<>][^\s;|]*|env|npx|bunx|sudo|command|builtin|exec|eval|time|timeout|nice|nohup|caffeinate|corepack|xargs|if|elif|while|until|then|do|else|!)[^\S\n]+)*(?:(?:pnpm|npm|yarn|bun)[^\S\n]+(?:[^\s;&|]+[^\S\n]+)*?)?(?:[^\s;&|]*\/)?`;
+const WRAPPER = String.raw`\w+=\S*|-\S+|\d+[smhd]?|\d*[<>][^\s;|]*|env|npx|bunx|sudo|command|builtin|exec|eval|time|timeout|nice|nohup|caffeinate|corepack|xargs|if|elif|while|until|then|do|else|!`;
+const COMMAND_START = String.raw`(?:(?:^|[;&|(){\n\x60]|\s-exec(?:dir)?\s)[^\S\n]*|\$\(\s*)(?:(?:${WRAPPER}|-[uInt][^\S\n]+(?!(?:${WRAPPER})[^\S\n])[^\s;&|]+)[^\S\n]+)*(?:(?:pnpm|npm|yarn|bun)[^\S\n]+(?:[^\s;&|]+[^\S\n]+)*?)?(?:[^\s;&|]*\/)?`;
 const VERCEL_RELEASE = new RegExp(
   `${COMMAND_START}${String.raw`vercel(?:@\S+)?\s(?!\s*(?:ls|list|logs|inspect)(?:\s|$))[^;&|\n]*(?:--prod\b|--target[\s=]+production\b|\b(?:promote|rollback)\b(?!\s+status(?:[\s;&|)]|$))|\bredeploy\b|\balias\s+set\b)`}`,
 );
