@@ -11,10 +11,17 @@ import type { ViewHandle } from './today-view-handle';
 /** The nudge that shows the card turns: once per entrance on the phone, 1 s after the deal (5.6). */
 const NUDGE = { afterMs: 1000, ms: 600, deg: 10 } as const;
 
-type Turning = { id: string; back: boolean; dir: 1 | -1 };
+type Turning = { id: string; back: boolean; dir: 1 | -1; ringed: boolean };
+type TurnFocus = FocusOptions & { focusVisible: boolean };
+type TurnRef = { current: ViewHandle | null };
 
-const focus = (ref: { current: ViewHandle | null }) =>
-  (ref.current as unknown as HTMLElement | null)?.focus({ preventScroll: true });
+const nodeOf = (ref: TurnRef): HTMLElement | null =>
+  ref.current instanceof HTMLElement ? ref.current : null;
+const showsRing = (ref: TurnRef): boolean => nodeOf(ref)?.matches(':focus-visible') ?? false;
+const focus = (ref: TurnRef, focusVisible: boolean) => {
+  const options: TurnFocus = { preventScroll: true, focusVisible };
+  nodeOf(ref)?.focus(options);
+};
 
 /**
  * Web, phone only: the top card turns over to show its back (design.md 5.6). While it turns both sides draw
@@ -58,7 +65,7 @@ export const useCardTurn = (
     running.current = [];
     setTurning(null);
     setBackOf(t.back ? t.id : null);
-    focus(t.back ? refs.b : refs.a);
+    focus(t.back ? refs.b : refs.a, t.ringed);
   };
 
   useLayoutEffect(() => {
@@ -137,11 +144,12 @@ export const useCardTurn = (
     turning: turning !== null,
     turn: (dir: 1 | -1) => {
       if (!turns || front === null || turning !== null) return;
-      const t: Turning = { id: front.id, back: !flipped, dir };
+      const ringed = showsRing(flipped ? refs.b : refs.a);
+      const t: Turning = { id: front.id, back: !flipped, dir, ringed };
       say(SAY.turned(front.name, t.back));
       if (reduced) {
         setBackOf(t.back ? t.id : null);
-        focus(t.back ? refs.b : refs.a);
+        focus(t.back ? refs.b : refs.a, ringed);
         return;
       }
       setTurning(t);
