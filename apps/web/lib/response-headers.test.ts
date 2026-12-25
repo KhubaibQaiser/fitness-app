@@ -13,7 +13,7 @@ describe('the headers of every web page (ADR-0029 T2)', () => {
             value: [
               "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
               'frame-src https://challenges.cloudflare.com',
-              "connect-src 'self'",
+              "connect-src 'self' https://eu.i.posthog.com",
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",

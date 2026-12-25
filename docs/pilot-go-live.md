@@ -24,6 +24,8 @@ the VM is disposable.
 - [ ] Optional: **PostHog** (free, choose **EU** at sign-up) for API error reports
       ([ADR-0033](adr/0033-error-reports-to-posthog.md)): turn on **Discard client IP data** and turn the GeoIP step off (both before any web token is set),
       add an hourly email alert on `$exception`, set a billing limit for error tracking if the plan allows it, sign the data processing agreement, and set `POSTHOG_PROJECT_TOKEN` for the API.
+      For the web app's reports, also set `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` (the same project token) on the web
+      project and deploy again: the value is built into the bundle. Without it, nothing is sent from the browser.
 - [ ] Optional: **UptimeRobot** (free, monitor
       `https://<host>/health/live` every 5 min — NOT /health/ready).
 
