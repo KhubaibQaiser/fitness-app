@@ -24,6 +24,8 @@ const { PlanDeckRenameSheet } =
   await import('../../../packages/app/src/features/plan-deck/plan-deck-rename-sheet');
 const { ClientPageNotes } =
   await import('../../../packages/app/src/features/client-page/client-page-notes');
+const { GdOutOfDate } =
+  await import('../../../packages/app/src/glass-deck/gd-out-of-date/gd-out-of-date');
 const { useClientPageNotes } =
   await import('../../../packages/app/src/features/client-page/use-client-page-notes');
 const { api } = await import('@gymos/contracts');
@@ -200,6 +202,23 @@ describe('the mark on a part (shared 9.61), on Notes', () => {
     answer([NOTE]);
     await pass(500);
     expect(status?.textContent).toBe('');
+  });
+
+  it('has a disc that tries again by itself, on the corner of a part with no title row', () => {
+    const onTry = vi.fn();
+    const mark = (isTrying: boolean) =>
+      draw(<GdOutOfDate isShown isTrying={isTrying} onTry={onTry} hasTitleRow={false} />);
+    mark(false);
+    expect(host.querySelector('[role=status]')?.classList.contains('bare')).toBe(true);
+    const disc = () => host.querySelector<HTMLButtonElement>('button.dot');
+    expect(disc()?.getAttribute('aria-label')).toBe('Out of date. Try again');
+    act(() => disc()?.click());
+    expect(onTry).toHaveBeenCalledTimes(1);
+    mark(true);
+    expect(disc()?.getAttribute('aria-label')).toBe('Trying…');
+    expect(disc()?.getAttribute('aria-disabled')).toBe('true');
+    act(() => disc()?.click());
+    expect(onTry).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the keyboard in the part when the mark leaves, and takes it from nowhere else', async () => {
