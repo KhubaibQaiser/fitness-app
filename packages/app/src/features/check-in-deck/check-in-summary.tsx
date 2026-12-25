@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { Text, View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GdIcon, GdWeighInChart } from '@gymos/ui';
+import { NBSP } from '../../lib/format/dates';
 import { formatBodyWeight } from '../../lib/format/units';
 import { checkInChart } from './check-in-chart';
 import {
@@ -22,7 +23,12 @@ const PLOT_HEIGHT = 112;
  * The last check-in (design 5.3): the Tools results pane holding the check-in before this one; on the phone a
  * summary with a fold behind the round opener, on desktop the right column with the fold always open.
  */
-export const CheckInSummary = ({ m }: { m: CheckInModel }) => {
+type CheckInSummaryModel = Pick<
+  CheckInModel,
+  'around' | 'desktop' | 'goal' | 'mode' | 'open' | 'plan' | 'row' | 'toggleOpen' | 'units'
+>;
+
+export const CheckInSummary = ({ m }: { m: CheckInSummaryModel }) => {
   const foldId = useId();
   const headingId = useId();
   const before = m.around.before;
@@ -56,7 +62,8 @@ export const CheckInSummary = ({ m }: { m: CheckInModel }) => {
             <View className="hm">
               <Text className="hl sk">{label}</Text>
               <Text className="hn sk">
-                {weight?.n ?? '—'} <Text className="u">{weight?.u ?? ''}</Text>
+                {weight?.n ?? '—'}
+                {weight === null ? null : <Text className="u">{`${NBSP}${weight.u}`}</Text>}
               </Text>
               <Text className="hsb sk">{line}</Text>
             </View>
