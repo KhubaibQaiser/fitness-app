@@ -18,6 +18,7 @@
     "test": "turbo run test --concurrency=2",
     "test:agent-hooks": "node --test \"scripts/agent-hooks/*.test.mjs\"",
     "test:pr-contract": "node --test \"scripts/pr-contract/*.test.mjs\"",
+    "test:backup": "node --test \"scripts/backup/*.test.mjs\"",
     "test:perf": "node --test \"scripts/perf/*.test.mjs\"",
     "test:lint-config": "node --test \"scripts/lint/*.test.mjs\"",
     "format": "prettier --write .",
