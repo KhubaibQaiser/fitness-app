@@ -6,8 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Stay = { kind: string; message: unknown; button: { label: string } };
 const toasts = vi.hoisted(() => new Map<string, unknown>());
+const said = vi.hoisted(() => ({ error: vi.fn(), warning: vi.fn() }));
 vi.mock('@gymos/ui', async (actual) => ({
   ...(await actual<object>()),
+  toast: said,
   stayToast: (toast: { id: string }) => toasts.set(toast.id, toast),
   dismissToast: (id: string) => toasts.delete(id),
 }));
@@ -188,6 +190,8 @@ beforeEach(async () => {
   );
   coach = 'coach-1';
   toasts.clear();
+  said.error.mockClear();
+  said.warning.mockClear();
   clearKeptValues();
   document.cookie = 'gymos_hint=9999999999.9999999999';
   presence.setSessionPresence(true);
@@ -1145,6 +1149,25 @@ describe('opening the check-in form again in the same tab', () => {
     expect(screen.form.phase).toBe('idle');
   });
 
+  it('leaves the address alone when the answer arrives after the coach left', async () => {
+    let release: () => void = () => undefined;
+    const slow = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    fillIn();
+    answers = [() => slow.then(() => json({ checkInId: 'week-1', verdict: VERDICT }))];
+    rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
+    save();
+    await until(() => expect(answers).toHaveLength(0));
+    goTo(CLIENT, 'hidden');
+    release();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 900)));
+    expect(window.location.pathname).toBe(CLIENT);
+    goTo(FORM, 'visible');
+    await done();
+    expect(window.location.pathname).toBe('/clients/c1/check-ins/week-1');
+  });
+
   describe('while an edit left behind still waits for its answer', () => {
     const editLeaveAndType = async (answer: () => Response) => {
       let release: () => void = () => undefined;
@@ -1287,6 +1310,19 @@ describe('a failed save after the coach has left the check-in', () => {
     await leaveAndFail();
     await openedAnew();
     expect(screen.form.values.weight).toBe('');
+  });
+
+  it('says a failure after the same page moved on to another check-in', async () => {
+    typedAll();
+    answers = [hold(busy)];
+    save();
+    await sentOut();
+    rows = [doneRow('old', {}), ...rows];
+    window.history.replaceState(null, '', '/clients/c1/check-ins/old');
+    page('visible');
+    await until(() => expect(screen.mode).toBe('done'));
+    release();
+    await until(() => expect(said.error).toHaveBeenCalledWith("The check-in wasn't saved."));
   });
 
   it('forgets on sign-out', async () => {

@@ -6,8 +6,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Stay = { id: string; kind: string; message: unknown; button: { label: string } };
 const toasts = vi.hoisted(() => new Map<string, unknown>());
+const said = vi.hoisted(() => ({ error: vi.fn(), warning: vi.fn() }));
 vi.mock('@gymos/ui', async (actual) => ({
   ...(await actual<object>()),
+  toast: said,
   stayToast: (toast: { id: string }) => toasts.set(toast.id, toast),
   dismissToast: (id: string) => toasts.delete(id),
 }));
@@ -102,6 +104,8 @@ beforeEach(async () => {
   answers = [];
   bodies = [];
   toasts.clear();
+  said.error.mockClear();
+  said.warning.mockClear();
   clearKeptValues();
   document.cookie = 'gymos_hint=9999999999.9999999999';
   presence.setSessionPresence(true);
@@ -166,16 +170,44 @@ describe('a note that fails after the coach has left', () => {
     expect(toasts.size).toBe(0);
   });
 
-  it('shows the note still being saved when Add note is pressed after a return', async () => {
-    await send('Slept well', problem(429));
+  const openSecondWhileFirstIsOut = async (answer: () => Response) => {
+    await send('First', answer);
     draw('hidden');
     draw('visible');
     await settle();
     act(() => sheet.show());
-    expect(sheet.saving).toBe(true);
-    expect(sheet.first).toBe('<p>Slept well</p>');
+    expect(sheet.first).toBe('');
+  };
+
+  it.each([
+    ['refused', problem(429), 'error', "The note wasn't saved."],
+    ['unanswered', lost, 'warning', 'The note may not be saved.'],
+  ] as const)(
+    'says a %s note while the sheet is open for the next one, and keeps it',
+    async (_how, answer, kind, message) => {
+      await openSecondWhileFirstIsOut(answer);
+      await fail();
+      expect(said[kind]).toHaveBeenCalledWith(message);
+      expect(sheet.open).toBe(true);
+      expect(sheet.error).toBe('');
+      await openAnew();
+      expect(sheet.first).toBe('<p>First</p>');
+    },
+  );
+
+  it('leaves the next note on screen when the first one is saved after all', async () => {
+    await openSecondWhileFirstIsOut(ok);
+    write('Second');
     await fail();
-    expect(sheet.error).not.toBe('');
+    expect(sheet.open).toBe(true);
+  });
+
+  it('leaves it to the toast that stays when the page is not on screen', async () => {
+    await send('Slept well', problem(429));
+    draw('hidden');
+    await fail();
+    expect(said.error).not.toHaveBeenCalled();
+    expect(toasts.size).toBe(1);
   });
 
   it('takes the toast away when the corrected note is saved', async () => {

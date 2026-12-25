@@ -3,54 +3,39 @@
 import type { UseMutationResult } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 
-type Answers<Data> = { onSuccess: (data: Data) => void; onError: (error: Error) => void };
+type Answers<Data> = {
+  onSuccess: (data: Data) => void;
+  onError: (error: unknown, wasAway: boolean) => void;
+};
 
 export const useAnsweredMutate = <Data, Variables>(
   mutation: UseMutationResult<Data, Error, Variables>,
 ) => {
-  const waiting = useRef<Answers<Data> | null>(null);
   const isAway = useRef(false);
+  const held = useRef<(() => void)[]>([]);
 
   useEffect(() => {
     isAway.current = false;
+    held.current.splice(0).forEach((answer) => answer());
     return () => {
       isAway.current = true;
     };
   }, []);
 
-  useEffect(() => {
-    const on = waiting.current;
-    if (on === null) return;
-    if (mutation.status === 'error') {
-      waiting.current = null;
-      on.onError(mutation.error);
-    } else if (mutation.status === 'success') {
-      waiting.current = null;
-      on.onSuccess(mutation.data);
-    }
-  }, [mutation.status]);
+  const onReturn = (answer: (wasAway: boolean) => void): void => {
+    if (isAway.current) held.current.push(() => answer(true));
+    else answer(false);
+  };
 
   return {
-    send: (variables: Variables, on: Answers<Data>): boolean => {
-      mutation.mutate(variables, {
-        onSuccess: (data) => {
-          waiting.current = null;
-          on.onSuccess(data);
-        },
-        onError: (error) => {
-          waiting.current = null;
-          on.onError(error);
-        },
-      });
-      if (isAway.current) {
-        mutation.reset();
-        return false;
-      }
-      waiting.current = on;
-      return true;
+    send: (variables: Variables, on: Answers<Data>): void => {
+      void mutation.mutateAsync(variables).then(
+        (data) => onReturn(() => on.onSuccess(data)),
+        (error: unknown) => onReturn((wasAway) => on.onError(error, wasAway)),
+      );
     },
     drop: (): void => {
-      waiting.current = null;
+      held.current = [];
       mutation.reset();
     },
   };

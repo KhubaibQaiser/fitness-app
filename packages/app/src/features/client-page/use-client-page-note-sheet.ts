@@ -12,6 +12,7 @@ import type { TamaguiElement } from 'tamagui';
 import { uuid } from '@gymos/contracts';
 import { useCreateNote, useMe } from '../../api';
 import { isAlreadySaved } from '../../api/lost-save';
+import { sayFailedSave } from '../shell/say-failed-save';
 import {
   editorNoteHtml,
   linkProblem,
@@ -57,6 +58,7 @@ const NO_RANGE: Range = { start: 0, end: 0, text: '' };
 export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) => void) => {
   const me = useMe();
   const create = useCreateNote(clientId, noteFailedSave(clientId), noteAnswered);
+  const isAway = useRef(false);
   const [first, setFirst] = useState('');
   const entry = useRef('');
   const writtenAt = useRef<string | undefined>(undefined);
@@ -99,13 +101,15 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
   const keptAt =
     me.data === undefined ? undefined : { coachId: me.data.userId, place: `/clients/${clientId}` };
 
-  useEffect(() => () => setOpen(false), []);
+  useEffect(() => {
+    isAway.current = false;
+    return () => {
+      isAway.current = true;
+      setOpen(false);
+    };
+  }, []);
 
   const start = (fromDimmed: boolean) => {
-    if (create.isPending) {
-      setOpen(true);
-      return;
-    }
     create.reset();
     const before = keptAt === undefined ? undefined : oldestUnsavedNote(keptAt);
     entry.current = before?.entry ?? uuid();
@@ -218,6 +222,7 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
         setError(noteFailureWords(err, sent, error));
         ed.focus();
       };
+      const writing = entry.current;
       ed.getHTML().then(
         (html) => {
           const body = editorNoteHtml(html);
@@ -226,17 +231,19 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
             ed.focus();
             return;
           }
-          const sent = { at, typed: { entry: entry.current, html: body, writtenAt: written } };
+          const sent = { at, typed: { entry: writing, html: body, writtenAt: written } };
           if (at !== undefined) keepNote(at, sent.typed);
           notesStillOut.add(sent.typed.entry);
           setFirst(body);
           const landed = () => {
-            setOpen(false);
+            if (entry.current === writing) setOpen(false);
             onSay('Note saved.');
           };
-          create.mutate(sent, {
-            onSuccess: landed,
-            onError: (err) => (isAlreadySaved(err) ? landed() : failed(err, wasOnline)),
+          void create.mutateAsync(sent).then(landed, (err: unknown) => {
+            if (isAlreadySaved(err)) landed();
+            else if (isAway.current) return;
+            else if (entry.current === writing) failed(err, wasOnline);
+            else sayFailedSave(noteFailedSave(clientId), err, wasOnline);
           });
         },
         (err: unknown) => failed(err, false),

@@ -10,12 +10,14 @@ vi.mock('react', async () => ({
   useId: () => 'note',
 }));
 vi.mock('../shell/session-presence', () => ({ getSessionPresence: () => true }));
+vi.mock('../shell/say-failed-save', () => ({ sayFailedSave: vi.fn() }));
 vi.mock('../../api', () => ({
   useMe: () => ({ data: undefined }),
   useCreateNote: () => ({
     isPending: false,
     reset: vi.fn(),
-    mutate: (_note: unknown, on: On) => m.sent.push(on),
+    mutateAsync: () =>
+      new Promise<void>((onSuccess, onError) => m.sent.push({ onSuccess, onError })),
   }),
 }));
 
@@ -45,6 +47,7 @@ beforeEach(() => {
 it('closes and says the note is saved when the server says it already was', async () => {
   await sendNote();
   m.sent[0]?.onError(new ApiError(409, 'ALREADY_SAVED', 'x'));
+  await vi.waitFor(() => expect(say).toHaveBeenLastCalledWith('Note saved.'));
   expect(hook()).toMatchObject({ open: false, error: '' });
   expect(say).toHaveBeenLastCalledWith('Note saved.');
 });
@@ -52,6 +55,7 @@ it('closes and says the note is saved when the server says it already was', asyn
 it('stays open and says the note may be saved when its key was used before', async () => {
   await sendNote();
   m.sent[0]?.onError(new ApiError(422, 'IDEMPOTENCY_CONFLICT', 'x'));
+  await vi.waitFor(() => expect(hook().error).not.toBe(''));
   expect(hook()).toMatchObject({
     open: true,
     error:

@@ -42,6 +42,7 @@ import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { parseStoredVerdict } from '../check-in/stored-verdict';
 import { useCheckInDone } from '../check-in/use-check-in-done';
 import { useCheckInTarget } from '../check-in/use-check-in-target';
+import { sayFailedSave } from '../shell/say-failed-save';
 import { hasSignedOutHere } from '../shell/session-presence';
 import { useAnsweredMutate } from '../shell/use-answered-mutate';
 import { useAppRouter } from '../shell/use-app-router';
@@ -168,6 +169,7 @@ export const useCheckInScreen = ({
   } | null>(null);
   const [visit, setVisit] = useState(0);
   const visitRef = useRef(0);
+  const discardedVisit = useRef<number | null>(null);
   const addressed = checkInAddressed(useWebPathname('useCheckInScreen'), clientId);
   const begin = (id: string | null) => {
     shownRef.current = id;
@@ -438,13 +440,18 @@ export const useCheckInScreen = ({
         300,
       );
     };
-    const onError = (error: unknown) => {
+    const wasOnline = onlineManager.isOnline();
+    const onError = (error: unknown, wasAway: boolean) => {
       console.error('[checkIn.save] failed', {
         operation: isEdit ? 'checkIn.update' : 'checkIn.complete',
         clientId,
         error,
       });
-      if (!isSameVisit()) return;
+      if (!isSameVisit()) {
+        if (discardedVisit.current !== savedIn && !wasAway)
+          sayFailedSave(checkInFailedSave(place), error, wasOnline);
+        return;
+      }
       const isDone = isAlreadyCompleted(error) || isAlreadySaved(error);
       if (dueId !== undefined && newBody !== null && isDone) {
         showCompleted(dueId, newBody);
@@ -555,7 +562,7 @@ export const useCheckInScreen = ({
     else if (newBody !== null && fresh !== null) {
       const sendNew = () => {
         if (!isSameVisit()) return;
-        if (!complete.send(fresh, answers)) form.setPhase('idle');
+        complete.send(fresh, answers);
       };
       if (looksFirst) showNewest(newBody, lastTry.failure, lastTry.isSaved ? undefined : sendNew);
       else sendNew();
@@ -602,14 +609,17 @@ export const useCheckInScreen = ({
           },
         );
       },
-      onError: (error) => {
+      onError: (error, wasAway) => {
         console.error('[checkIn.apply] failed', {
           operation: 'checkIn.apply',
           checkInId: askedFor,
           error,
         });
         setApplyPhase('idle');
-        if (shownRef.current !== askedFor) return;
+        if (shownRef.current !== askedFor) {
+          if (!wasAway) sayFailedSave(adjustmentFailedSave(place), error, wasOnline);
+          return;
+        }
         const words = applyFailure(
           wasOnline ? error : new NotSentError('checkIn.apply: offline', true),
           applyError,
@@ -671,6 +681,8 @@ export const useCheckInScreen = ({
       const go = sheet?.go;
       setSheet(null);
       setAlert('');
+      discardedVisit.current = visitRef.current;
+      visitRef.current += 1;
       keptCheckIns.forget(keptAt);
       complete.drop();
       update.drop();
