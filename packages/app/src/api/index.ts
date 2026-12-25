@@ -2,6 +2,7 @@ import {
   hashKey,
   infiniteQueryOptions,
   keepPreviousData,
+  MutationObserver,
   queryOptions,
   useInfiniteQuery,
   useIsMutating,
@@ -15,7 +16,9 @@ import {
 import {
   api,
   ApiError,
+  type ClientDetail,
   type ClientScope,
+  type DietaryPreview,
   type IntakeDraft,
   type IntakeDraftInput,
   type Notification,
@@ -26,9 +29,11 @@ import {
   type PublishPlanBody,
   type Restriction,
   type RosterQuery,
+  type SaveActiveGoalInput,
   type ShownFood,
   type ShownPortion,
   type SignedClientIntake,
+  type Vitals,
 } from '@gymos/contracts';
 import { ageYearsFromDob } from '../lib/goal-preview';
 import { failedSaveMeta, type FailedSave } from './failed-save';
@@ -457,6 +462,43 @@ export const useDownloadCredentialsPdf = (clientId: string) =>
     mutationFn: () => api.clients.credentialsPdf(clientId),
   });
 
+type HeldSent = { isHere: () => boolean };
+type HeldSave<Calls, Sent extends HeldSent, Answer> = {
+  send: (calls: Calls, sent: Sent) => Promise<Answer>;
+  onSaved: (sent: Sent) => void;
+};
+export type HeldVitalsCalls = {
+  record: (input: Record<string, number | string>) => Promise<unknown>;
+  onFile: () => Promise<Vitals[]>;
+};
+export type HeldDietaryCalls = {
+  filed: () => Promise<{ version: number; restrictions: Restriction[] }>;
+  preview: (restrictions: Restriction[]) => Promise<DietaryPreview>;
+  save: (list: {
+    restrictions: Restriction[];
+    version: number;
+  }) => Promise<{ planFlagged: boolean }>;
+};
+export type HeldGoalCalls = {
+  filed: () => Promise<ClientDetail>;
+  save: (input: SaveActiveGoalInput) => Promise<unknown>;
+};
+
+const heldOptions = <Calls, Sent extends HeldSent, Answer>(
+  calls: Calls,
+  held: HeldSave<Calls, Sent, Answer>,
+  refresh: () => void,
+  failedSave: FailedSave,
+) => ({
+  mutationFn: (sent: Sent) => held.send(calls, sent),
+  networkMode: 'always' as const,
+  meta: failedSaveMeta(failedSave),
+  onSuccess: (_answer: Answer, sent: Sent) => held.onSaved(sent),
+  onSettled: (_answer: Answer | undefined, _error: unknown, sent: Sent) => {
+    if (!sent.isHere()) refresh();
+  },
+});
+
 export const useRecordVitals = (clientId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
@@ -466,17 +508,28 @@ export const useRecordVitals = (clientId: string) => {
   });
 };
 
-export const useRecordVitalsHeld = (clientId: string) => {
+export const useRecordVitalsHeld = <Sent extends HeldSent, Answer>(
+  clientId: string,
+  held: HeldSave<HeldVitalsCalls, Sent, Answer>,
+  failedSave: FailedSave,
+) => {
   const queryClient = useQueryClient();
-  const { mutateAsync } = useMutation({
-    mutationFn: (input: Record<string, number | string>) => api.vitals.record(clientId, input),
-    networkMode: 'always',
-  });
-  return {
-    record: mutateAsync,
+  const refresh = () => invalidateClient(queryClient, clientId);
+  const calls: HeldVitalsCalls = {
+    record: (input) => api.vitals.record(clientId, input),
     onFile: async () => (await api.vitals.list(clientId)).items,
-    refresh: () => invalidateClient(queryClient, clientId),
   };
+  const { mutateAsync } = useMutation(heldOptions(calls, held, refresh, failedSave));
+  const sayAgain = (sent: unknown, error: Error) => {
+    const observer = new MutationObserver<never, Error, unknown>(queryClient, {
+      mutationFn: () => Promise.reject(error),
+      networkMode: 'always',
+      meta: failedSaveMeta(failedSave),
+    });
+    void Promise.allSettled([observer.mutate(sent)]);
+    observer.reset();
+  };
+  return { save: mutateAsync, refresh, sayAgain };
 };
 
 export const usePutDietary = (clientId: string) => {
@@ -487,14 +540,14 @@ export const usePutDietary = (clientId: string) => {
   });
 };
 
-export const usePutDietaryHeld = (clientId: string) => {
+export const usePutDietaryHeld = <Sent extends HeldSent, Answer>(
+  clientId: string,
+  held: HeldSave<HeldDietaryCalls, Sent, Answer>,
+  failedSave: FailedSave,
+) => {
   const queryClient = useQueryClient();
-  const { mutateAsync } = useMutation({
-    mutationFn: ({ restrictions, version }: { restrictions: Restriction[]; version: number }) =>
-      api.dietary.put(clientId, restrictions, version),
-    networkMode: 'always',
-  });
-  return {
+  const refresh = () => invalidateClient(queryClient, clientId);
+  const calls: HeldDietaryCalls = {
     filed: async () => {
       const { profile } = await api.dietary.get(clientId);
       queryClient.setQueryData(clientDetailQueryOptions(clientId).queryKey, (now) =>
@@ -502,11 +555,15 @@ export const usePutDietaryHeld = (clientId: string) => {
       );
       return profile ?? { version: 0, restrictions: [] };
     },
-    preview: (restrictions: Restriction[]) => api.dietary.preview(clientId, restrictions),
+    preview: (restrictions) => api.dietary.preview(clientId, restrictions),
+    save: ({ restrictions, version }) => api.dietary.put(clientId, restrictions, version),
+  };
+  const { mutateAsync } = useMutation(heldOptions(calls, held, refresh, failedSave));
+  return {
     save: mutateAsync,
     heldPlan: async () =>
       (await api.clients.detail(clientId)).plans.find((p) => p.status === 'NEEDS_REVIEW') ?? null,
-    refresh: () => invalidateClient(queryClient, clientId),
+    refresh,
   };
 };
 
@@ -519,22 +576,23 @@ export const useSaveActiveGoal = (clientId: string) => {
   });
 };
 
-export const useSaveActiveGoalHeld = (clientId: string) => {
+export const useSaveActiveGoalHeld = <Sent extends HeldSent, Answer>(
+  clientId: string,
+  held: HeldSave<HeldGoalCalls, Sent, Answer>,
+  failedSave: FailedSave,
+) => {
   const queryClient = useQueryClient();
-  const { mutateAsync } = useMutation({
-    mutationFn: (input: Parameters<typeof api.goals.saveActive>[1]) =>
-      api.goals.saveActive(clientId, input),
-    networkMode: 'always',
-  });
-  return {
+  const refresh = () => invalidateClient(queryClient, clientId);
+  const calls: HeldGoalCalls = {
     filed: async () => {
       const detail = await api.clients.detail(clientId);
       queryClient.setQueryData(qk.clientDetail(clientId), detail);
       return detail;
     },
-    save: mutateAsync,
-    refresh: () => invalidateClient(queryClient, clientId),
+    save: (input) => api.goals.saveActive(clientId, input),
   };
+  const { mutateAsync } = useMutation(heldOptions(calls, held, refresh, failedSave));
+  return { save: mutateAsync, refresh };
 };
 
 export type BirthDateChange = { picked: string; from: string | null };
@@ -557,18 +615,23 @@ export const showBirthDate = (queryClient: QueryClient, clientId: string, dob: s
   invalidateClient(queryClient, clientId);
 };
 
-export const useSaveBirthDateHeld = (clientId: string) => {
+export type BirthDateSaved = { dob: string; isPicked: boolean };
+export type HeldBirthDateCalls = {
+  savedFirst: (change: BirthDateChange) => Promise<BirthDateSaved | null>;
+  save: (picked: string) => Promise<BirthDateSaved>;
+  reread: () => Promise<string | null>;
+};
+
+export const useSaveBirthDateHeld = <Sent extends HeldSent>(
+  clientId: string,
+  held: HeldSave<HeldBirthDateCalls, Sent, BirthDateSaved>,
+  failedSave: FailedSave,
+) => {
   const queryClient = useQueryClient();
-  const { mutateAsync } = useMutation({
-    mutationFn: (picked: string) => saveBirthDate(clientId, picked),
-    networkMode: 'always',
-  });
   const refresh = () => invalidateClient(queryClient, clientId);
-  return {
-    savedFirst: (change: BirthDateChange) => birthDateSavedFirst(clientId, change),
-    save: mutateAsync,
-    show: (dob: string) => showBirthDate(queryClient, clientId, dob),
-    refresh,
+  const calls: HeldBirthDateCalls = {
+    savedFirst: (change) => birthDateSavedFirst(clientId, change),
+    save: (picked) => saveBirthDate(clientId, picked),
     reread: async () => {
       try {
         return (await api.clients.detail(clientId)).client.dob;
@@ -579,6 +642,12 @@ export const useSaveBirthDateHeld = (clientId: string) => {
         refresh();
       }
     },
+  };
+  const { mutateAsync } = useMutation(heldOptions(calls, held, refresh, failedSave));
+  return {
+    save: mutateAsync,
+    show: (dob: string) => showBirthDate(queryClient, clientId, dob),
+    refresh,
   };
 };
 

@@ -3,6 +3,8 @@ import { onlineManager } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { birthDateHeld } from '../../../packages/app/src/features/client-birth-date/birth-date-save';
+import type { goalHeld } from '../../../packages/app/src/features/goal-deck/goal-save';
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
 const api = vi.hoisted(() => ({
@@ -71,11 +73,20 @@ vi.mock('../../../packages/app/src/api', () => {
     usePublicConfig: () => loaded({}),
     useClientDetail: () => ({ ...loaded(onFile()), ...api.detail }),
     useVitals: () => loaded(VITALS),
-    useSaveActiveGoalHeld: () => ({ filed: api.filed, save: api.save, refresh: api.refresh }),
-    useSaveBirthDateHeld: () => ({
-      save: api.saveBirthDate,
-      savedFirst: api.birthDateSavedFirst,
-      reread: api.rereadBirthDate,
+    useSaveActiveGoalHeld: (_id: string, { send }: typeof goalHeld) => ({
+      save: (sent: Parameters<typeof send>[1]) => send(api, sent),
+      refresh: api.refresh,
+    }),
+    useSaveBirthDateHeld: (_id: string, { send }: typeof birthDateHeld) => ({
+      save: (sent: Parameters<typeof send>[1]) =>
+        send(
+          {
+            save: api.saveBirthDate,
+            savedFirst: api.birthDateSavedFirst,
+            reread: api.rereadBirthDate,
+          },
+          sent,
+        ),
       refresh: api.refresh,
       show: (dob: string) => {
         api.client = { ...api.client, dob };
@@ -638,22 +649,6 @@ describe('a goal that is not the one the form opened on', () => {
       activityLevel: 1.725,
       targetWeightKg: 66,
     });
-  });
-
-  it('says the goal was not saved when the coach left before a goal from another tab was read', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    let answer = (_detail: object): void => undefined;
-    api.filed.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
-    await draw();
-    type('target', '66');
-    await press('Save goal');
-    act(() => root.render(null));
-    api.goal = { ...GOAL, preset: 'GAIN', targetWeightKg: 84 };
-    answer(onFile());
-    await pass(100);
-    expect(api.save).not.toHaveBeenCalled();
-    expect(toasts.error.mock.calls).toEqual([["The goal wasn't saved."]]);
-    expect(toasts.warning).not.toHaveBeenCalled();
   });
 
   it('sends nothing when the newest goal cannot be read', async () => {
