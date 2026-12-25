@@ -1337,3 +1337,25 @@ describe('contracts client — the same save again (O544)', () => {
     expect(keys).toEqual([undefined, undefined, undefined]);
   });
 });
+
+describe('contracts client — a note', () => {
+  it('sends the time a note was written only when it is given', async () => {
+    const sent: unknown[] = [];
+    configureApiClient({ baseUrl: '' });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string | URL, init?: RequestInit) => {
+        sent.push(requestBody(init));
+        return Promise.resolve(jsonResponse({}, 200));
+      }),
+    );
+
+    await api.notes.create('c1', '<p>x</p>');
+    await api.notes.create('c1', '<p>y</p>', '2026-12-25T10:00:00.000Z');
+
+    expect(sent).toEqual([
+      { body: '<p>x</p>' },
+      { body: '<p>y</p>', writtenAt: '2026-12-25T10:00:00.000Z' },
+    ]);
+  });
+});
