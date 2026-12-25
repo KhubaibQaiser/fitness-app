@@ -35,7 +35,7 @@ describe('TDEE (Tools 5.3): every number from packages/core', () => {
       { label: 'TDEE', value: Math.round(tdee(body)).toLocaleString('en-PK') },
     ]);
     expect(v.line).toMatchObject({ tone: null });
-    expect(v.line.text).toMatch(/^−0\.\d+ kg a week$/);
+    expect(v.line.text).toMatch(/^−0\.\d+\u00a0kg a week$/);
     expect(v.rows.map((r) => r.name)).toEqual(['BMR', 'TDEE', 'Change']);
     expect(v.rows[0]?.small).toBe('Mifflin–St Jeor');
     expect(v.rows[1]?.small).toBe('BMR × 1.55, moderate');
