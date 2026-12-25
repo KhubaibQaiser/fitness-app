@@ -140,7 +140,7 @@ variable "api_resend_api_key" {
 
 variable "api_web_origin" {
   type        = string
-  description = "WEB_ORIGIN for the Vercel API: the web app's address. The API accepts changes from this site only. Used while web_domain is empty; a web_domain replaces it."
+  description = "WEB_ORIGIN for the Vercel API: the web app's address. Used while web_domain is empty; a web_domain replaces it."
   default     = "https://gymos-pilot.vercel.app"
 
   validation {

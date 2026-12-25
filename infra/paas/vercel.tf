@@ -54,13 +54,15 @@ resource "random_password" "api_cron" {
 locals {
   api_database_url = var.api_use_production_db ? local.production_pooled_url : local.vercel_test_pooled_url
 
+  web_origin = var.web_domain != "" ? "https://${var.web_domain}" : var.api_web_origin
+
   api_env_plain = {
     AI_MODE              = "fallback"
     TENANT_TIMEZONE      = "Asia/Karachi"
     TENANT_MANIFEST_PATH = var.api_tenant_manifest_path
     EMAIL_FROM           = var.api_email_from
     TURNSTILE_SITE_KEY   = var.api_turnstile_site_key
-    WEB_ORIGIN           = var.web_domain != "" ? "https://${var.web_domain}" : var.api_web_origin
+    WEB_ORIGIN           = local.web_origin
   }
   api_env_secret = var.manage_vercel_api ? {
     DATABASE_URL         = local.api_database_url

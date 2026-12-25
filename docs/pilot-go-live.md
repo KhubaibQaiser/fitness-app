@@ -50,7 +50,6 @@ JWT_ACCESS_SECRET=<openssl rand -hex 32>
 OTP_PEPPER=<openssl rand -hex 32>
 RESEND_API_KEY=re_...
 TURNSTILE_SITE_KEY=<Cloudflare Turnstile site key>
-WEB_ORIGIN=<the web app's address, for example https://app.example.com, no slash at the end>
 TURNSTILE_SECRET_KEY=<Cloudflare Turnstile secret key>
 EMAIL_FROM="GymOS <onboarding@khubaibqaiesr.com>"
 QUEUE_DB_PASSWORD=<openssl rand -hex 16>

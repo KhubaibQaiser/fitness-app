@@ -20,6 +20,11 @@ output "vercel_project_id" {
   value       = vercel_project.web.id
 }
 
+output "api_web_origin" {
+  description = "WEB_ORIGIN of the Vercel API: the web app's address."
+  value       = local.web_origin
+}
+
 output "next_steps" {
   description = "Human checklist after apply."
   value       = <<-EOT
