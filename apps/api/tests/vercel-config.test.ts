@@ -29,19 +29,15 @@ describe('Vercel Build Output config (ADR-0016)', () => {
   });
 
   it.each(['web', 'api'])(
-    'the %s project deploys only the production branch, never a preview',
+    'a push never deploys the %s project: only a release does (ADR-0035)',
     (app) => {
       const file = readFileSync(path.resolve(root, `../${app}/vercel.json`), 'utf8');
       const config = JSON.parse(file) as { git: { deploymentEnabled: unknown } };
-      // Vercel matches these with minimatch, and a branch matching several rules deploys if any is true:
-      // `**` (every branch, slashes included) is off, and `main` turns production back on. Never the
-      // boolean `false`, which would stop production too. An Ignored Build Step would not help: its
-      // skipped builds still count against the daily deployment limit.
-      expect(config.git.deploymentEnabled).toEqual({ '**': false, main: true });
+      expect(config.git.deploymentEnabled).toBe(false);
     },
   );
 
-  it('turns deployments back on for exactly the branch Terraform names as production', () => {
+  it('names main as the production branch, which releases deploy from', () => {
     const tf = readFileSync(path.resolve(root, '../../infra/paas/variables.tf'), 'utf8');
     // The block runs to the first `}` at the start of a line, so a brace inside its description can't end it early.
     const block = /^variable "git_production_branch" \{\n([\s\S]*?)^\}/m.exec(tf)?.[1];

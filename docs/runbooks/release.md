@@ -29,7 +29,7 @@ Nobody has seen the merged commits together yet, so the agent runs that exact co
 3. In the copy, start the local databases and run the app as in the main [README](../../README.md), with made-up clients.
    `DATABASE_URL` must name `localhost`. Never use the production address here.
 4. The migrations run on a database that has the **live** version's tables: check out the live commit, `pnpm db:migrate && pnpm db:seed`,
-   then check out the new commit and run `pnpm db:migrate` again.
+   then check out the new commit, `pnpm install --frozen-lockfile`, and run `pnpm db:migrate` again.
 5. With new migrations: start the **live** commit's API on the new tables and open a client. It must still work, because the old API
    runs on the new tables for some minutes during a release.
 6. `pnpm --filter @gymos/web e2e`, then sign in and open each screen that the merged pull requests touch, on phone and desktop size.
@@ -57,7 +57,7 @@ To answer: open the run → **Review deployments** → tick `production` → **A
 
 - **One at a time.** Answer or cancel a waiting release before starting the next one.
 - **Always start a new run.** Don't use "Re-run all jobs" on an old release: its list of changes is out of date.
-- **Run it again after a failure** by starting a new release with the same commit. Steps that are already done change nothing.
+- **Run it again after a failure** by starting a new release with the same commit. It repeats the steps that are already done, without harm.
 - **A migration must work with the live version.** Add first, remove one release later.
 - **An unwanted merge** is reverted on `main` first, or the release stops at an older commit.
 
