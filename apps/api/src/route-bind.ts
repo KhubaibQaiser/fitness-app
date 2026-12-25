@@ -7,8 +7,9 @@ import { type AppDeps } from './app-deps';
 import { type ClientIp } from './client-ip';
 import { type ReportError } from './error-reporter';
 import { type AppContext } from './http';
+import { type HumanCheck } from './human-check';
 import { type Idempotent } from './idempotency';
-import { type AccountLimiter } from './rate-limit';
+import { type AccountLimiter, type FailureCounter } from './rate-limit';
 import { type asCoach, type authorize, type requireCoachId } from './rbac-http';
 
 export type RateLimiter = (key: string) => Promise<boolean>;
@@ -39,6 +40,8 @@ export type RouteBind = {
   readonly clientIp: ClientIp;
   readonly loginLimiter: RateLimiter;
   readonly loginAccountLimiter: AccountLimiter;
+  readonly loginFailures: FailureCounter;
+  readonly humanCheck: HumanCheck | null;
   readonly unattributedLimiter: RateLimiter;
   readonly signupIpLimiter: RateLimiter;
   readonly signupEmailLimiter: RateLimiter;

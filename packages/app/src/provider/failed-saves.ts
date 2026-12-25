@@ -13,18 +13,21 @@ import { hasFirstTryArrived, isAlreadySaved, NotSentError } from '../api/lost-sa
 import { isRefusal, mayBeSaved } from '../features/task-form/task-form-unanswered';
 
 type Save = Mutation<unknown, unknown>;
+type Change = string | symbol | undefined;
 type Sent = {
-  mutation: Save;
   options: Save['options'];
   save: FailedSave;
   wasOnline: boolean;
   senders: Set<Pick<MutationObserver, 'hasListeners'>>;
+  isSent: boolean;
+  change: Change;
   isOvertaken: boolean;
 };
 type Run = {
   sentAs: number;
-  variables: unknown;
+  change: Change;
   isUnsure: boolean;
+  isRepeatSafe: boolean;
   isRepeatUseless: boolean;
   repeat: () => Promise<unknown>;
 };
@@ -45,13 +48,18 @@ const hasSessionEnded = (error: unknown): boolean =>
 const isNoLongerWanted = (error: unknown): boolean =>
   error instanceof NotSentError && !error.isStillWanted;
 
-const isSameChange = (save: FailedSave, one: unknown, other: unknown): boolean => {
-  if (save.place === undefined) return hashKey([one]) === hashKey([other]);
-  return save.changeOf === undefined || save.changeOf(one) === save.changeOf(other);
+const changeOf = (save: FailedSave, variables: unknown): Change => {
+  if (save.place === undefined) return hashKey([variables]);
+  if (save.changeOf === undefined) return undefined;
+  try {
+    const change: unknown = save.changeOf(variables);
+    if (typeof change === 'string') return change;
+    throw new TypeError('changeOf gave no text');
+  } catch (cause) {
+    console.error('[failed-saves.change] failed', { place: save.place.name, cause });
+    return Symbol('unknown change');
+  }
 };
-
-const covers = (save: FailedSave, saved: unknown, other: unknown): boolean =>
-  save.isAllSaved?.(saved) === true || isSameChange(save, saved, other);
 
 const repeatOf = (client: QueryClient, options: Save['options'], variables: unknown) => () => {
   const observer = new MutationObserver(client, options);
@@ -103,9 +111,9 @@ export const createFailedSaves = (open: (href: string) => void) => {
   const show = (key: string, failure: Failure) => {
     const { id, save, isTrying, runs } = failure;
     const isUnsure = runs.some((r) => r.isUnsure);
-    const isRepeatUseless = runs.some((r) => r.isRepeatUseless);
-    const { place, words, isRepeatSafe } = save;
-    const canRepeat = place === undefined || (isRepeatSafe && !isUnsure && !isRepeatUseless);
+    const { place, words } = save;
+    const canRepeat =
+      place === undefined || (!isUnsure && runs.every((r) => r.isRepeatSafe && !r.isRepeatUseless));
     stayToast({
       id,
       kind: isUnsure ? 'warning' : 'error',
@@ -131,30 +139,28 @@ export const createFailedSaves = (open: (href: string) => void) => {
   };
 
   const succeeded = ({ mutationId: sentAs }: Save, variables: unknown) => {
-    const save = running.get(sentAs)?.save;
-    if (save === undefined) return;
+    const sent = running.get(sentAs);
+    if (sent === undefined) return;
+    const { save } = sent;
+    const isAllSaved = save.isAllSaved?.(variables) === true;
+    const isCovered = ({ change }: { change: Change }) => isAllSaved || change === sent.change;
     const key = keyOf(save);
     for (const [id, older] of running)
-      if (id < sentAs && keyOf(older.save) === key)
-        older.isOvertaken ||= covers(save, variables, older.mutation.state.variables);
+      if (id < sentAs && keyOf(older.save) === key) older.isOvertaken ||= isCovered(older);
     const failure = failures.get(key);
     if (failure === undefined) return;
-    failure.runs = failure.runs.filter(
-      (r) => r.sentAs > sentAs || !covers(save, variables, r.variables),
-    );
+    failure.runs = failure.runs.filter((r) => r.sentAs > sentAs || !isCovered(r));
     if (failure.runs.length === 0 && !failure.isTrying) forget(key, failure);
   };
 
-  const overtake = ({ mutationId: sentAs, state: { variables } }: Save) => {
-    const save = running.get(sentAs)?.save;
-    if (save?.place === undefined) return;
+  const overtake = (sentAs: number, { save, change }: Sent) => {
+    if (save.place === undefined) return;
     const key = keyOf(save);
     for (const [id, older] of running)
-      if (id < sentAs && keyOf(older.save) === key)
-        older.isOvertaken ||= isSameChange(save, variables, older.mutation.state.variables);
+      if (id < sentAs && keyOf(older.save) === key) older.isOvertaken ||= older.change === change;
     const old = failures.get(key);
     if (old === undefined || old.isSendingAgain) return;
-    const isOther = (r: Run) => !isSameChange(save, variables, r.variables);
+    const isOther = (r: Run) => r.change !== change;
     const before = old.runs.length;
     old.runs = old.runs.filter(isOther);
     old.beingRepeated = old.beingRepeated.filter(isOther);
@@ -177,7 +183,7 @@ export const createFailedSaves = (open: (href: string) => void) => {
       if (isForm && [...sent.senders].some((o) => o.hasListeners())) return;
       const key = keyOf(save);
       const known = failures.get(key);
-      const same = known?.runs.filter((r) => isSameChange(save, r.variables, variables)) ?? [];
+      const same = known?.runs.filter((r) => r.change === sent.change) ?? [];
       if (same.some((r) => r.sentAs > sentAs)) return;
       const failure = known ?? {
         id: `failed-save-${(raised += 1)}`,
@@ -192,9 +198,10 @@ export const createFailedSaves = (open: (href: string) => void) => {
         ...failure.runs.filter((r) => !same.includes(r)),
         {
           sentAs,
-          variables,
+          change: sent.change,
           isUnsure: save.words.unsure !== undefined && mayBeSaved(error, sent.wasOnline),
           isRepeatUseless: isRefusal(error) || hasFirstTryArrived(error),
+          isRepeatSafe: save.isRepeatSafe,
           repeat: repeatOf(client, sent.options, variables),
         },
       ];
@@ -212,15 +219,21 @@ export const createFailedSaves = (open: (href: string) => void) => {
       const save = failedSaveOf(mutation.meta);
       if (save === undefined) return;
       running.set(id, {
-        mutation,
         options: mutation.options,
         save,
         wasOnline: onlineManager.isOnline(),
         senders: new Set(),
+        isSent: false,
+        change: undefined,
         isOvertaken: false,
       });
-    } else if (event.type === 'updated' && event.action.type === 'pending') overtake(mutation);
-    else if (event.type === 'observerAdded') running.get(id)?.senders.add(event.observer);
+    } else if (event.type === 'updated' && event.action.type === 'pending') {
+      const sent = running.get(id);
+      if (sent === undefined || sent.isSent) return;
+      sent.isSent = true;
+      sent.change = changeOf(sent.save, mutation.state.variables);
+      overtake(id, sent);
+    } else if (event.type === 'observerAdded') running.get(id)?.senders.add(event.observer);
     else if (event.type === 'removed') running.delete(id);
   });
 

@@ -13,6 +13,13 @@ export const AUTH = {
   desktop: { brand: 372, panel: 440, gap: 56, padding: 32, sentenceTop: 16, sentenceMin: 88 },
   compact: { brand: 320, panel: 400, gap: 40, padding: 32, sentenceTop: 16, sentenceMin: 72 },
   notice: { radius: 16, padY: 12, padX: 16, gap: 12, referenceTop: 2 },
+  humanCheck: {
+    label: "Check that you're a person",
+    radius: 16,
+    marginY: 8,
+    flexible: { width: '100%', height: 65 },
+    compact: { width: 150, height: 140 },
+  },
   info: { gap: 8, padTop: 8, padX: 16, padBottom: 4, iconTop: 2 },
   link: { minHeight: 44, padX: 8, radius: 12, gap: 6, hoverMs: 140 },
   forgotRow: { marginY: -4, marginX: 4 },
