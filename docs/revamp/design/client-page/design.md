@@ -881,7 +881,7 @@ For the owner. Each gives the prototype's current choice.
 21. Progress between 768 and 1023 and on tablets: the phone layout with no pin, as the file; not checked. Whether a tablet wide enough pins: not specified in the prototype.
 22. The record's head at 390: the filter wraps under the count (72 tall). Kept as the file has it.
 23. Two values that are the file's own and proposed defaults elsewhere: check-in marks are left out past 26 on the plot, and "Today" is printed on the time axis only 88 px clear of the left date and 104 px clear of the right one.
-24. Offline; a refetch that fails after a first load; a role without one of the progress endpoint's four reads (it answers 404 for all): not specified in the prototype. The section's error as drawn until ruled.
+24. Offline and a refetch that fails after a first load: ruled 2026-12-25 (O769): the status toast (shared 9.62), with the time on each old part while there is a connection; it replaces the "Out of date" mark that is live on Notes. Still not specified: a role without one of the progress endpoint's four reads (it answers 404 for all): not specified in the prototype. The section's error as drawn until ruled.
 25. v2's parts in dark: pictured at 390 and 1440, not otherwise checked. Not checked by anyone on v2: Safari, Firefox, a real phone, a screen reader, the long-name switch with Progress open, slow motion.
 
 **Added by the fixes to the Opus review of pull request 530 (2026-12-18).** Each is a default taken so no product question was decided; the owner can change any of them:
