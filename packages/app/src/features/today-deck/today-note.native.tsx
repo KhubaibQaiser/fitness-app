@@ -4,6 +4,6 @@ import type { TodayNoteProps } from './today-note-props';
 
 export const TodayNote = ({ body, textStyle, preview = false }: TodayNoteProps) => (
   <Text style={textStyle} {...(preview ? { numberOfLines: 1 } : {})}>
-    {noteText(body)}
+    {preview ? noteText(body).trimStart() : noteText(body)}
   </Text>
 );

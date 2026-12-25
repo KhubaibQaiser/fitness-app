@@ -3,6 +3,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import type { DeckClient } from '@gymos/app/features/today-deck/today-deck-data';
 import { deckLayout } from '@gymos/app/features/today-deck/today-deck-layout';
 import { TodayStack } from '@gymos/app/features/today-deck/today-stack.native';
+import { TodayWells } from '@gymos/app/features/today-deck/today-wells';
 import type { DeckMove } from '@gymos/app/features/today-deck/use-deck-state';
 import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';
 
@@ -78,11 +79,21 @@ describe('the native Today stack', () => {
 
   it('shows a formatted note as its words, never its tags (B37)', async () => {
     await renderStack(jest.fn(), {
-      lastNote: { date: '5 Dec', body: '<p>Slept <b>badly</b> &amp; tired</p>' },
+      lastNote: { date: '5 Dec', body: '<p></p><p>Slept <b>badly</b> &amp; tired</p>' },
     });
     expect(screen.getByText('Last note, 5 Dec.')).toBeTruthy();
     expect(screen.getByText('Slept badly & tired')).toBeTruthy();
     expect(screen.queryByText(/<p>/, { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('shows an earlier note as its words, never its tags (B37)', async () => {
+    const earlierNotes = [{ date: '4 Dec', body: '<ul><li>Walk</li><li>Sleep by 11</li></ul>' }];
+    await render(
+      <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
+        <TodayWells client={{ ...client('a', 'Ana Ruiz'), earlierNotes }} bp="phone" back />
+      </TamaguiProvider>,
+    );
+    expect(screen.getByText('Walk\nSleep by 11')).toBeTruthy();
   });
 
   // PR 8 pass 8: a skip throws the card and deals a fresh one, as the prototype's `fling()` and `renderStack`.
