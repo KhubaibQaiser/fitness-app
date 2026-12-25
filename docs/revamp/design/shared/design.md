@@ -1683,6 +1683,7 @@ The confirm dialog (9.54) when its act fails. Ruled "Stays open, red mark" (owne
 - Read aloud: the line is the dialog's description and is announced at once (`role="alert"`). The prototype does not specify it; ruled 2026-12-25 (O722).
 - Measured, with "The draft was not discarded. Check your connection, then try again.": the dialog 358 × 198 at 390x844 and 360 × 198 at 1440x900; the line 310 × 44 (312 on desktop), two rows; buttons 167 × 48 and 135 × 48 (168 and 136). With the no-answer sentence (three rows, 66): 358 × 220 and 360 × 220.
 - A second failure shows the same line again; a success closes the dialog as it does today.
+- New client, "Keep this draft?", when "Keep draft" fails (owner, 2026-12-25, O755): the buttons keep their places. "Try again" stands where "Keep draft" was and "Discard draft" stays where it was. The approved file still draws them the other way round; this line wins.
 
 #### The failure line in a sheet
 
@@ -1721,9 +1722,9 @@ Replaced on 2026-12-25 (owner, O769: "How about a right toast that stays and use
 
 #### Parts 3 and 4: approved, not built yet
 
-Owner, 2026-12-25 (O744 to O747, O749).
+Owner, 2026-12-25 (O744 to O747, O749, O753 to O756).
 
-Goal, vitals, dietary profile, date of birth, plan name and both PDFs keep the words they have. The new sentences (O745):
+Goal, vitals, dietary profile and date of birth keep the words they have. The plan name, both PDFs and discarding a New client draft have their own, below (O756). The new sentences (O745):
 
 | Save                               | Surely failed                           | Nobody knows                                                                  |
 | ---------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------- |
@@ -1739,10 +1740,14 @@ Goal, vitals, dietary profile, date of birth, plan name and both PDFs keep the w
 | Unit                               | "The unit wasn't changed."              | "The unit may not be changed."                                                |
 | Password                           | "The password wasn't changed."          | "The password may have changed. If you're signed out, try the new one first." |
 | Sign out everywhere                | "The other devices weren't signed out." | "The other devices may still be signed in."                                   |
+| Plan name (O756)                   | "The plan name wasn't saved."           | "The plan name may not be saved."                                             |
+| Discard New client draft (O756)    | "The draft wasn't discarded."           | "The draft may not be discarded."                                             |
 
+- After "Try again" saves the plan name: "Plan name saved." (O756).
+- Plan or intake PDF (O756): when it failed, "Couldn't prepare the PDF.", with "Open plan" or "Open client" once the coach has left. After "Try again" makes the plan PDF: "The plan PDF is ready."
 - On the Plan page, when the server didn't make the draft: "The server didn't make the draft. Try again."
 - On the dietary form, when what the change does to the live plan can't be read: "Couldn't check the live plan. Try again."
-- After a failed save the form still holds what was typed, on goal, vitals, dietary profile, note and check-in (O746). It is kept in the app's memory only, until saved or signed out; a reload clears it.
+- After a failed save the form still holds what was typed, on goal, vitals, dietary profile, note and check-in (O746). It is kept in the app's memory only, until saved or signed out; a reload clears it. Every unsaved note and vitals entry is kept, each with its time, the time it was written; "Add note" opens the oldest unsaved one first (O753, O754).
 - After the coach left the page (O749): plan changes get "Open plan", the unit choice "Try again", and password and "Sign out everywhere" a new button, "Open account". Quiet: the gym's colours, the client's name in the path at the top and "who is next" after a check-in. The number on the Inbox tab keeps its last value.
 - The designer draws seven places first (O747): the "Out of date" mark on Today, Inbox and Clients, and the offline line on the Plan page, New client, meal instructions and the targets guide.
 
