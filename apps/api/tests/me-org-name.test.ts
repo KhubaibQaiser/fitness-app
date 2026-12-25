@@ -2,9 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
+import { eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } from '@gymos/core';
 import { schema, type Db } from '@gymos/db';
 import { hashPassword } from '@gymos/modules/identity';
@@ -27,7 +28,11 @@ const pilot = tenantManifestSchema.parse(
   ),
 );
 // The API boots with this manifest and falls back to it for an organisation with none (Gym B here).
-const bootstrap = tenantManifestSchema.parse({ ...pilot, name: 'Demo Bootstrap Name' });
+const bootstrap = tenantManifestSchema.parse({
+  ...pilot,
+  name: 'Demo Bootstrap Name',
+  currency: 'AED',
+});
 // Gym A's own manifest carries a different name from its organisation row: the row wins.
 const manifestA = tenantManifestSchema.parse({
   ...pilot,
@@ -215,6 +220,98 @@ describe('Me.orgName (F7.11)', () => {
       expect(body).not.toHaveProperty('orgName');
       for (const name of [GYM.a, GYM.b, 'Demo Manifest A', 'Demo Bootstrap Name'])
         expect(text).not.toContain(name);
+    }
+  });
+});
+
+describe("the gym's settings on GET /v1/me", () => {
+  let token = { a: '', b: '' };
+  let logged: string[] = [];
+
+  const readMe = (key: 'a' | 'b') =>
+    app.request('/v1/me', { headers: { authorization: `Bearer ${token[key]}` } });
+
+  const refused = async (res: Response, name: string) => {
+    expect(res.status).toBe(500);
+    expect(await res.json()).toMatchObject({ code: 'INTERNAL' });
+    expect(logged).toHaveLength(1);
+    expect(JSON.parse(logged[0] ?? '')).toMatchObject({
+      event: 'api_error',
+      route: '/v1/me',
+      status: 500,
+      errors: expect.arrayContaining([expect.objectContaining({ name })]) as unknown,
+    });
+  };
+
+  beforeEach(async () => {
+    token = { a: (await login('a')).accessToken, b: (await login('b')).accessToken };
+    resetRegistryCache();
+    logged = [];
+    vi.spyOn(console, 'error').mockImplementation((line: string) => void logged.push(line));
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    resetRegistryCache();
+  });
+
+  it('uses the default settings for a gym that has none, and logs no error', async () => {
+    const res = await readMe('b');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ currencyPref: 'AED' });
+    expect(logged).toEqual([]);
+  });
+
+  it('says once which gym uses the default settings', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fresh = buildApp({
+      db,
+      manifest: bootstrap,
+      env: {
+        JWT_ACCESS_SECRET: 'a-test-jwt-access-secret-that-is-long-enough',
+        AI_MODE: 'fallback',
+      },
+    });
+    for (const key of ['a', 'b', 'b'] as const) {
+      const res = await fresh.request('/v1/me', {
+        headers: { authorization: `Bearer ${token[key]}` },
+      });
+      expect(res.status).toBe(200);
+    }
+    expect(warn.mock.calls.map(([line]) => JSON.parse(String(line)) as unknown)).toEqual([
+      { level: 'warn', event: 'default_settings_used', orgId: orgId.b },
+    ]);
+  });
+
+  it('answers 500 and logs which settings of which gym are not valid, never their values', async () => {
+    const own = eq(schema.tenantConfigs.orgId, orgId.a);
+    const wrong = {
+      ...manifestA,
+      currency: 'planted-currency',
+      branding: { ...manifestA.branding, colors: { primary: 'planted-colour', accent: '#112233' } },
+      extra: 'planted-extra',
+    };
+    await db.update(schema.tenantConfigs).set({ manifest: wrong }).where(own);
+    try {
+      await refused(await readMe('a'), 'InvalidTenantConfigError');
+      expect(JSON.parse(logged[0] ?? '')).toMatchObject({
+        errors: [
+          { orgId: orgId.a, settings: ['branding.colors.primary', 'currency', 'extra'] },
+          { name: 'ZodError' },
+        ],
+      });
+      expect(logged[0]).not.toContain('planted');
+    } finally {
+      await db.update(schema.tenantConfigs).set({ manifest: manifestA }).where(own);
+    }
+  });
+
+  it('answers 500 and logs it when the settings cannot be read', async () => {
+    await db.execute(sql`alter table tenant_configs rename to tenant_configs_away`);
+    try {
+      await refused(await readMe('a'), 'DrizzleQueryError');
+    } finally {
+      await db.execute(sql`alter table tenant_configs_away rename to tenant_configs`);
     }
   });
 });

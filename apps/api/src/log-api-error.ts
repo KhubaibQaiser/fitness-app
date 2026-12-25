@@ -1,4 +1,5 @@
 import { errorChain, withQueryAndSchemaNames } from '@gymos/db';
+import { InvalidTenantConfigError } from '@gymos/modules/tenancy';
 
 export type ApiErrorFields = {
   source: 'request' | 'cron' | 'start' | 'outside_app';
@@ -30,6 +31,9 @@ const describeError = (error: unknown) => {
   return {
     ...described,
     ...('query' in described ? { query: described.query.slice(0, MAX_QUERY_LENGTH) } : {}),
+    ...(error instanceof InvalidTenantConfigError
+      ? { orgId: error.orgId, settings: error.settings }
+      : {}),
     stack: stackFrames(error),
   };
 };
