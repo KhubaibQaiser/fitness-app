@@ -16,10 +16,13 @@ describe('vitalsWhen', () => {
   const later = { day: '2026-12-05', at: '2026-12-05T08:20:00.000Z' };
   const nextDay = { day: '2026-12-06', at: '2026-12-05T23:10:00.000Z' };
 
-  it('leaves the time to the server at the first press', () =>
-    expect(vitalsWhen('2026-12-05', first, null)).toEqual({ pressed: first, when: {} }));
+  it('sends the time of the first press', () =>
+    expect(vitalsWhen('2026-12-05', first, null)).toEqual({
+      pressed: first,
+      when: { recordedAt: first.at },
+    }));
 
-  it.each([later, nextDay])('sends the time of the first press after that: $at', (now) =>
+  it.each([later, nextDay])('sends the same time again after that: $at', (now) =>
     expect(vitalsWhen('2026-12-05', now, first)).toEqual({
       pressed: first,
       when: { recordedAt: first.at },
@@ -30,7 +33,10 @@ describe('vitalsWhen', () => {
     expect(vitalsWhen('2026-12-01', later, first).when).toEqual({ recordedOn: '2026-12-01' }));
 
   it('takes a new time when the day is changed to today', () =>
-    expect(vitalsWhen('2026-12-06', nextDay, first)).toEqual({ pressed: nextDay, when: {} }));
+    expect(vitalsWhen('2026-12-06', nextDay, first)).toEqual({
+      pressed: nextDay,
+      when: { recordedAt: nextDay.at },
+    }));
 });
 
 describe('olderNote', () => {

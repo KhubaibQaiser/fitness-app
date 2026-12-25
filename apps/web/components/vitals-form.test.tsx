@@ -233,7 +233,7 @@ describe('the weigh-in and vitals form (S09)', () => {
     await draw();
     type('weight', '77.4');
     await press('Save vitals');
-    expect(api.record).toHaveBeenCalledWith({ weightKg: 77.4 });
+    expect(api.record.mock.lastCall).toMatchObject([{ weightKg: 77.4 }]);
     await pass(690);
     expect(api.refresh).not.toHaveBeenCalled();
     expect(nav.back).not.toHaveBeenCalled();

@@ -2,6 +2,7 @@ import {
   hashKey,
   infiniteQueryOptions,
   keepPreviousData,
+  MutationObserver,
   queryOptions,
   useInfiniteQuery,
   useIsMutating,
@@ -519,7 +520,16 @@ export const useRecordVitalsHeld = <Sent extends HeldSent, Answer>(
     onFile: async () => (await api.vitals.list(clientId)).items,
   };
   const { mutateAsync } = useMutation(heldOptions(calls, held, refresh, failedSave));
-  return { save: mutateAsync, refresh };
+  const sayAgain = (sent: unknown, error: Error) => {
+    const observer = new MutationObserver<never, Error, unknown>(queryClient, {
+      mutationFn: () => Promise.reject(error),
+      networkMode: 'always',
+      meta: failedSaveMeta(failedSave),
+    });
+    void Promise.allSettled([observer.mutate(sent)]);
+    observer.reset();
+  };
+  return { save: mutateAsync, refresh, sayAgain };
 };
 
 export const usePutDietary = (clientId: string) => {

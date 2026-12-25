@@ -1,9 +1,10 @@
 import { hashKey, onlineManager } from '@tanstack/react-query';
 import type { HeldVitalsCalls } from '../../api';
-import { isAlreadySaved } from '../../api/lost-save';
+import { isAlreadySaved, NotSentError } from '../../api/lost-save';
 import { isSameUnits, type VitalUnits } from '../../lib/vital-reading';
 import { createKeptValues, type KeptPlace } from '../shell/kept-values';
 import {
+  EarlierTryError,
   sendTaskForm,
   StoppedError,
   UnconfirmedError,
@@ -17,7 +18,7 @@ import type { VitalsValues } from './vitals-form-fields';
 import { vitalsOnFile } from './vitals-on-file';
 
 type VitalsBody = Record<string, number | string>;
-type VitalsTry = { body: VitalsBody; day: string; known: ReadonlySet<string> };
+type VitalsTry = { body: VitalsBody; known: ReadonlySet<string> };
 type VitalsTyped = {
   entry: string;
   values: VitalsValues;
@@ -43,10 +44,7 @@ const FIRST_TRY_SAVED = {
   retry: false,
 };
 
-const readingsOf = ({ recordedAt: _at, recordedOn: _on, ...readings }: VitalsBody) => readings;
-
-const isSame = (a: VitalsTry, b: VitalsTry) =>
-  a.day === b.day && hashKey([readingsOf(a.body)]) === hashKey([readingsOf(b.body)]);
+const isSame = (a: VitalsTry, b: VitalsTry) => hashKey([a.body]) === hashKey([b.body]);
 
 const isSentVitals = (sent: unknown): sent is SentVitals =>
   typeof sent === 'object' && sent !== null && 'clientId' in sent && 'kept' in sent;
@@ -80,6 +78,11 @@ export const vitalsKept = {
     const now = unsaved.read(at);
     if (now !== undefined) unsaved.keep(at, { entries: now.entries.filter((one) => one !== kept) });
   },
+};
+
+export const stillUnsaved = ({ tried }: KeptEntry): Error => {
+  const cause = new NotSentError('another entry is still not saved', true);
+  return tried === null ? cause : new EarlierTryError(cause);
 };
 
 export const vitalsHeld = {

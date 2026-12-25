@@ -10,10 +10,8 @@ const dayMonth = new Intl.DateTimeFormat('en-GB', {
 export type VitalsPress = { day: string; at: string };
 
 export const vitalsWhen = (day: string, now: VitalsPress, before: VitalsPress | null) => {
-  const isAgain = before?.day === day;
-  const pressed = isAgain ? before : now;
-  if (pressed.day !== day) return { pressed, when: { recordedOn: day } };
-  return { pressed, when: isAgain ? { recordedAt: pressed.at } : {} };
+  const pressed = before?.day === day ? before : now;
+  return { pressed, when: pressed.day === day ? { recordedAt: pressed.at } : { recordedOn: day } };
 };
 
 export const measuredOnLine = (day: string, now: Date = new Date()): string => {

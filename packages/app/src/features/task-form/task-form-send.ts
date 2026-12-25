@@ -3,7 +3,7 @@ import { ApiError } from '@gymos/contracts';
 import { isAlreadySaved, NotSentError } from '../../api/lost-save';
 import type { KeptPlace } from '../shell/kept-values';
 import type { TaskFormAlertWords } from './task-form-alert';
-import { isRefusal, mayBeSaved } from './task-form-unanswered';
+import { mayBeSaved } from './task-form-unanswered';
 
 const STILL_HERE = 'Everything you entered is still here.';
 
@@ -124,7 +124,7 @@ export const sendTaskForm = async <Typed, Tried, Answer>(
       kept.alert = unsureWords(rules, null);
       return error;
     }
-    if (progress.isOut) kept.tried = rules.looksFirst === true && isRefusal(error) ? null : earlier;
+    if (progress.isOut) kept.tried = earlier;
     const isStopped = error instanceof StoppedError;
     if (kept.tried !== null) {
       kept.alert = isStopped ? error.alert : earlierTryWords(rules, error);
@@ -153,8 +153,8 @@ export const sendTaskForm = async <Typed, Tried, Answer>(
   } catch (error) {
     if (error instanceof NotSentError && !error.isStillWanted) throw error;
     if (progress.isOut && isAlreadySaved(error)) return null;
-    if (!progress.isOut && isUnwanted() && (kept.isDropped || error instanceof StoppedError))
-      throw takenBack();
+    const isTakenBack = (kept.isDropped && earlier === null) || error instanceof StoppedError;
+    if (!progress.isOut && isUnwanted() && isTakenBack) throw takenBack();
     if (!(error instanceof StoppedError))
       console.error(`[${rules.operation}] failed`, {
         operation: rules.operation,

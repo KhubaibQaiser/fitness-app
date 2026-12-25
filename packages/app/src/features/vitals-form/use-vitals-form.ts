@@ -27,6 +27,7 @@ import {
 } from './vitals-form-fields';
 import {
   newVitalsEntry,
+  stillUnsaved,
   VITALS_WORDS,
   vitalsChangeOf,
   vitalsHeld,
@@ -95,6 +96,10 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
     refresh: held.refresh,
     form,
     setPhase,
+    onTold: () => {
+      const next = at === null ? undefined : vitalsKept.oldest(at, units);
+      if (next !== undefined) held.sayAgain({ clientId, kept: next }, stillUnsaved(next));
+    },
   });
   const isSent = phase === 'waiting' || form.unsure;
   if (ready && !isOpened) {
@@ -138,7 +143,6 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
     pressedBefore.current = pressed;
     const now = {
       body: vitalsPayload(fields.values, units, when),
-      day,
       known: new Set(items.map((row) => row.id)),
     };
     const saved = await save.send({

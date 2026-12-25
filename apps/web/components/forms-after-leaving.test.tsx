@@ -564,6 +564,24 @@ describe('a second try after a save that got no answer', () => {
 });
 
 describe('a check before the save that ends after the coach has left', () => {
+  it('says that a goal may not be saved when the check before its second try fails', async () => {
+    goal.sent.mockImplementationOnce(() => Promise.reject(lost()));
+    await show(goal.page);
+    await goal.fill();
+    await press(goal.save, 500);
+    const settle = hold(readDetail);
+    await press('Try again');
+    act(() => void gdDockHeld(nav.back));
+    await press('Leave', 500);
+    await show(null);
+    await settle(Promise.reject(lost()));
+    expect(goal.sent).toHaveBeenCalledOnce();
+    expect(toasts()).toEqual([goal.unsure + goal.opens]);
+    await show(goal.page);
+    expect(goal.isKept()).toBe(true);
+    expect(alertWords()).toContain(goal.unsure);
+  });
+
   it('says a goal was not saved when a colleague changed it first', async () => {
     const settle = await sendAndLeaveWhile(goal, readDetail);
     file.goal = { ...GOAL, preset: 'GAIN', targetWeightKg: 84 };
@@ -664,7 +682,7 @@ describe('vitals, where a repeat could add a second reading', () => {
     expect(input('vitals-weight').value).toBe('80.1');
     expect(alertWords()).toBeUndefined();
     await press('Save vitals', 2000);
-    expect(vitals.sent.mock.lastCall).toEqual(['c1', { weightKg: 80.1 }]);
+    expect(vitals.sent.mock.lastCall).toMatchObject(['c1', { weightKg: 80.1 }]);
     expect(toasts()).toContain(vitals.failed + vitals.opens);
     await show(null);
     await show(vitals.page);
@@ -706,7 +724,7 @@ describe('vitals, where a repeat could add a second reading', () => {
 
   it('keep the time of the first press when they are sent again', async () => {
     const fail = await sendAndLeave(vitals);
-    expect(vitals.sent).toHaveBeenLastCalledWith('c1', { weightKg: 77.4 });
+    const [, first] = vitals.sent.mock.lastCall ?? [];
     await fail(busy());
     vi.setSystemTime(new Date(2026, 11, 25, 9, 20));
     await show(vitals.page);
@@ -714,6 +732,7 @@ describe('vitals, where a repeat could add a second reading', () => {
     await press('Try again', 1000);
     const [, second] = vitals.sent.mock.lastCall ?? [];
     expect(second).toEqual({ weightKg: 77.4, recordedAt: timeIn(second) });
+    expect(second).toEqual(first);
     expect(timeIn(second)).toMatch(/Z$/);
     const at = new Date(timeIn(second));
     expect([at.getHours(), at.getMinutes()]).toEqual([9, 0]);
@@ -747,6 +766,30 @@ describe('vitals, where a repeat could add a second reading', () => {
     ]);
   });
 
+  it('keep the time of the first press on a form that stays open', async () => {
+    vitals.sent.mockImplementationOnce(() => Promise.reject(busy()));
+    await show(vitals.page);
+    await vitals.fill();
+    await press('Save vitals', 1000);
+    await pass(60_000);
+    await press('Try again', 1000);
+    expect(vitals.sent).toHaveBeenCalledTimes(2);
+    expect(vitals.sent.mock.calls[1]).toEqual(vitals.sent.mock.calls[0]);
+  });
+
+  it('do not forget the first try when the second one is refused', async () => {
+    vitals.sent.mockImplementationOnce(() => Promise.reject(lost()));
+    await show(vitals.page);
+    await vitals.fill();
+    await press('Save vitals', 1000);
+    vitals.sent.mockImplementationOnce(() => Promise.reject(refused()));
+    await press('Try again', 1000);
+    expect(alertWords()).toContain(vitals.unsure);
+    file.vitals = ON_FILE;
+    await press('Try again', 1000);
+    expect(vitals.sent).toHaveBeenCalledTimes(2);
+  });
+
   it('are another reading once the coach changes only the day', async () => {
     const fail = await sendAndLeave(vitals);
     await fail(lost());
@@ -771,14 +814,14 @@ describe('vitals, where a repeat could add a second reading', () => {
     expect(document.body.textContent).not.toContain('Your first try was saved.');
   });
 
-  const leaveTwoUnsaved = async () => {
+  const leaveTwoUnsaved = async (second: Error = busy()) => {
     const failFirst = await sendAndLeave(vitals);
     await show(vitals.page);
     type('vitals-weight', '80.1');
     const settleSecond = hold(vitals.sent);
     await press('Save vitals', 1000);
     await show(null);
-    await settleSecond(Promise.reject(busy()));
+    await settleSecond(Promise.reject(second));
     await failFirst(busy());
   };
   const saveTheOpened = async () => {
@@ -801,6 +844,37 @@ describe('vitals, where a repeat could add a second reading', () => {
     expect(new Date(timeIn(second)).getDate()).toBe(25);
     await show(vitals.page);
     expect(input('vitals-weight').value).toBe('');
+  });
+
+  const openAndSave = async () => {
+    await press('Open vitals', 500);
+    await show(vitals.page);
+    await saveTheOpened();
+  };
+  const waiting = () => toasts().filter((words) => words.includes(vitals.opens));
+
+  it('say it again for the next entry until none is left', async () => {
+    await leaveTwoUnsaved();
+    expect(waiting()).toEqual([vitals.failed + vitals.opens]);
+    await openAndSave();
+    expect(toasts()).toContain('Vitals saved for Demo');
+    expect(waiting()).toEqual([vitals.failed + vitals.opens]);
+    await openAndSave();
+    expect(vitals.sent.mock.lastCall).toMatchObject(['c1', { weightKg: 80.1 }]);
+    expect(waiting()).toEqual([]);
+  });
+
+  it('say it once when the coach opened the form without the toast', async () => {
+    await leaveTwoUnsaved();
+    await show(vitals.page);
+    await saveTheOpened();
+    expect(waiting()).toEqual([vitals.failed + vitals.opens]);
+  });
+
+  it('say "may not be saved" again for a next entry that got no answer', async () => {
+    await leaveTwoUnsaved(lost());
+    await openAndSave();
+    expect(waiting()).toEqual([vitals.unsure + vitals.opens]);
   });
 
   it('still open the second entry when the coach discards the first', async () => {

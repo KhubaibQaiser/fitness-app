@@ -30,6 +30,7 @@ export const useTaskFormSave = <Typed extends object, Tried>({
   refresh,
   form,
   setPhase,
+  onTold,
 }: {
   clientId: string;
   at: KeptPlace | null;
@@ -37,6 +38,7 @@ export const useTaskFormSave = <Typed extends object, Tried>({
   refresh: () => void;
   form: TaskForm;
   setPhase: (phase: GdGoPhase) => void;
+  onTold?: () => void;
 }) => {
   const [failure, setFailure] = useState<TaskFormAlertWords | null>(null);
   const [checking, setChecking] = useState(false);
@@ -64,7 +66,9 @@ export const useTaskFormSave = <Typed extends object, Tried>({
 
   const succeed = (said: string, isSameSession: () => boolean) => {
     const tell = () => {
-      if (isSameSession()) toast.success(said, undefined, TOAST_MS);
+      if (!isSameSession()) return;
+      toast.success(said, undefined, TOAST_MS);
+      onTold?.();
     };
     if (!here.current) {
       tell();
