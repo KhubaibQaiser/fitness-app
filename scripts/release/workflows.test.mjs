@@ -108,6 +108,14 @@ test('infra changes start by hand; a pull request only runs the checks without k
   assert.match(infraJob('plan'), /^ {4}if: .*github\.event_name == 'workflow_dispatch'/m);
 });
 
+test('an infra run stops before the plan when nobody is asked', () => {
+  assert.match(
+    infraJob('validate'),
+    /if: \$\{\{ github\.event_name == 'workflow_dispatch' \}\}\n(?: {8}.*\n)*? {8}run: scripts\/infra\/require-reviewer\.sh production-infra$/m,
+  );
+  assert.match(infraJob('plan'), /^ {4}needs: validate$/m);
+});
+
 test('an infra run asks twice: before the plan and before the apply', () => {
   assert.equal([...infra.matchAll(/^ {6}name: production-infra$/gm)].length, 2);
   for (const job of ['plan', 'apply']) assert.match(infraJob(job), /name: production-infra/);

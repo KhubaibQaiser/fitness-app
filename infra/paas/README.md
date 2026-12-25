@@ -114,6 +114,11 @@ a merge changes nothing. The run is started by hand and the owner approves it tw
 3. After the apply, the same job deploys the commit that is live again, so that it reads the new settings, and checks the API.
 
 Without `apply=true` the run stops after the plan. The apply makes its plan again, so approve it soon after reading, and never while a release runs.
+
+A run refuses to start when `production-infra` has no required reviewer. If the apply went through but the deploy after it failed, open the
+run → Re-run jobs → [Re-run failed jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs), or start a
+release. A new infra run does not repeat it: its plan shows no change.
+
 State is on Cloudflare R2 (the `demo-infra` bucket, own key `gymos/paas`), encrypted client-side. `scripts/infra/paas-import.sh`
 adopts the Neon and Vercel web resources that were first created from a laptop. Nothing runs locally.
 
