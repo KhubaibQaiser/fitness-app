@@ -48,6 +48,27 @@ export const problemWithoutContext = (
     headers: { 'content-type': 'application/problem+json' },
   });
 
+export const problemBody = (c: Context, error: ProblemError) => {
+  const requestId: unknown = c.get('requestId');
+  return {
+    ...problemIdentity(error.status, error.code, error.title),
+    ...(error.detail !== undefined ? { detail: error.detail } : {}),
+    ...(error.retryAfterSeconds !== undefined
+      ? { retryAfterSeconds: error.retryAfterSeconds }
+      : {}),
+    ...(error.errors !== undefined ? { errors: error.errors } : {}),
+    ...(typeof requestId === 'string' ? { requestId } : {}),
+  };
+};
+
+export const problemErrorResponse = (c: Context, error: ProblemError): Response =>
+  c.body(JSON.stringify(problemBody(c, error)), error.status, {
+    'content-type': 'application/problem+json',
+    ...(error.retryAfterSeconds !== undefined
+      ? { 'retry-after': String(error.retryAfterSeconds) }
+      : {}),
+  });
+
 export const problemResponse = (
   c: Context,
   status: ProblemStatus,
@@ -57,31 +78,8 @@ export const problemResponse = (
   /** Whole seconds to wait: sent in the body and as the `Retry-After` header. */
   retryAfterSeconds?: number,
   errors?: readonly ProblemFieldError[],
-): Response => {
-  const requestId: unknown = c.get('requestId');
-  const body = {
-    ...problemIdentity(status, code, title),
-    ...(detail !== undefined ? { detail } : {}),
-    ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
-    ...(errors !== undefined ? { errors } : {}),
-    ...(typeof requestId === 'string' ? { requestId } : {}),
-  };
-  return c.body(JSON.stringify(body), status, {
-    'content-type': 'application/problem+json',
-    ...(retryAfterSeconds !== undefined ? { 'retry-after': String(retryAfterSeconds) } : {}),
-  });
-};
-
-export const problemErrorResponse = (c: Context, error: ProblemError): Response =>
-  problemResponse(
-    c,
-    error.status,
-    error.code,
-    error.title,
-    error.detail,
-    error.retryAfterSeconds,
-    error.errors,
-  );
+): Response =>
+  problemErrorResponse(c, new ProblemError(status, code, title, detail, errors, retryAfterSeconds));
 
 /** A JSON pointer (RFC 6901) in URI fragment form to the field an issue's path names: `#/clientId`, `#/a/0/b`. */
 const pointerOf = (path: readonly PropertyKey[]): string =>

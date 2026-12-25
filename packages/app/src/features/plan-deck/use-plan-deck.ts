@@ -33,15 +33,19 @@ import {
   planDeckState,
   planDeckView,
   planSafety,
+  READ_FAILURE_LINE,
   type PlanDeckAdd,
   type PlanDeckMeal,
 } from './plan-deck-view';
 import { usePlanDeckDraft } from './use-plan-deck-draft';
 import { usePlanDeckEdit } from './use-plan-deck-edit';
+import { usePlanDeckNewMeals } from './use-plan-deck-new-meals';
 import { usePlanDeckNotPublished } from './use-plan-deck-not-published';
 import { usePlanDeckOptions } from './use-plan-deck-options';
 import { usePlanDeckPublish } from './use-plan-deck-publish';
+import { usePlanDeckResults } from './use-plan-deck-results';
 import { usePlanDeckStamp } from './use-plan-deck-stamp';
+import { usePlanDeckVersion } from './use-plan-deck-version';
 
 /** The strip takes the stuck look past this scroll (4: 56 rests, 57 pins). */
 const PIN_AT = 56;
@@ -50,6 +54,7 @@ export const PLAN_STAGES = ['Checking restrictions', 'Fitting portions', 'Naming
 const STAGE_MS = 900;
 const REASON_MIN = 5;
 const REASON_SHORT = 'Give a reason of at least 5 characters, so the audit log is useful.';
+const DRAFT_READY = 'The draft is ready to review.';
 const PDF_FAILED = "Couldn't prepare the PDF. Try again.";
 
 const NO_MEALS: readonly PlanDeckMeal[] = [];
@@ -79,6 +84,7 @@ export const usePlanDeck = (clientId: string) => {
   const drift = usePlanDrift(planId);
   // A draft's changes from the live version, marked in its rows (5.5; direction A, O401).
   const diff = usePlanDiff(plan.data?.plan.status === 'DRAFT' ? planId : null);
+  const went = usePlanDeckResults(clientId);
   const generate = useGeneratePlan(clientId);
   const pdf = useDownloadDietPlanPdf(planId ?? '');
 
@@ -114,16 +120,36 @@ export const usePlanDeck = (clientId: string) => {
     refetching: detail.isFetching || plan.isFetching || drift.isFetching || diff.isFetching,
   });
 
+  const [held, setHeld] = useState<Extract<
+    ReturnType<typeof planDeckState>,
+    { kind: 'plan' }
+  > | null>(null);
+  const [redrawn, setRedrawn] = useState(true);
+  const newMeals = usePlanDeckNewMeals({
+    clientId,
+    read: plan.data ?? null,
+    drawn: held?.plan ?? null,
+    notify: (text) => edit.notify(text),
+    reload: () => retry(),
+    replaced: () => {
+      edit.clear();
+      edit.notify('');
+      adding.replaced();
+      setChosen({});
+      setReason('');
+      setRedrawn(false);
+    },
+  });
+
   const next = planDeckState({
     detail,
     planId,
     plan,
     drift,
     diff,
-    generating: holding,
+    generating: holding || newMeals.busy,
     generateError: generate.error,
   });
-  const [held, setHeld] = useState<Extract<typeof next, { kind: 'plan' }> | null>(null);
   const stamp = usePlanDeckStamp<{ state: NonNullable<typeof held>; detail: ClientDetail }>({
     refetching: detail.isFetching || plan.isFetching || drift.isFetching,
     placed: () => {
@@ -133,8 +159,10 @@ export const usePlanDeck = (clientId: string) => {
     },
   });
   const state =
-    stamp.page?.state ??
-    holdPlan(held, next, { planId, checking: drift.isFetching || diff.isFetching });
+    newMeals.gate === null
+      ? (stamp.page?.state ??
+        holdPlan(held, next, { planId, checking: drift.isFetching || diff.isFetching }))
+      : { kind: 'gate' as const, line: newMeals.gate };
   const stale = stamp.page === null && next.kind === 'error' && state.kind === 'plan';
   const client = stamp.page?.detail ?? detail.data;
   const shownNow = state.kind === 'plan' ? state : null;
@@ -142,6 +170,19 @@ export const usePlanDeck = (clientId: string) => {
   useEffect(() => {
     if (shownNow !== null) setHeld(shownNow);
   }, [shownNow?.plan, shownNow?.drift, shownNow?.diff]);
+  useEffect(() => {
+    if (redrawn || shownNow === null || outdated) return;
+    setRedrawn(true);
+    setSay(DRAFT_READY);
+  }, [redrawn, shownNow, outdated]);
+  const lastKind = useRef(state.kind);
+  useEffect(() => {
+    const was = lastKind.current;
+    lastKind.current = state.kind;
+    if (state.kind !== 'plan' || (was !== 'gate' && was !== 'generating')) return;
+    if (document.activeElement !== document.body) return;
+    scroller.current?.querySelector('h1')?.focus({ preventScroll: true });
+  }, [state.kind]);
   const view =
     state.kind === 'plan' && client !== undefined
       ? planDeckView({
@@ -149,8 +190,11 @@ export const usePlanDeck = (clientId: string) => {
           plan: state.plan,
           drift: state.drift,
           diff: state.diff,
+          went,
         })
       : null;
+
+  const version = usePlanDeckVersion(clientId, view?.versions ?? null);
 
   // More's classic editor row opens a panel route: ready when the menu draws (finding 7, O400).
   useRoutePrefetch(moreOpen ? `/clients/${clientId}/plan/classic` : null);
@@ -172,7 +216,7 @@ export const usePlanDeck = (clientId: string) => {
       // The server answered with a draft that the client's plans do not list: the screen falls back to "No plan"
       // with Generate, and the mismatch is logged rather than held forever.
       console.error('[plan.generate] answered, but the client lists no plan', { clientId });
-    else setSay('The draft is ready to review.');
+    else setSay(DRAFT_READY);
   }, [generate, holding, state.kind, planId, clientId]);
 
   // No failure goes unseen (owner's error rule): a failed read, and a generate failure that is not the server's
@@ -194,13 +238,14 @@ export const usePlanDeck = (clientId: string) => {
     });
   }, [generate.error, clientId]);
 
+  const awaiting = generate.isPending || newMeals.busy;
   // The stage line rolls while the request runs (7.8; O346: it ends when the server answers).
   useEffect(() => {
-    if (!generate.isPending) return;
+    if (!awaiting) return;
     setStage(0);
     const t = setInterval(() => setStage((s) => Math.min(s + 1, PLAN_STAGES.length - 1)), STAGE_MS);
     return () => clearInterval(t);
-  }, [generate.isPending]);
+  }, [awaiting]);
 
   // The pinned strip (4); the scroller is a new node on each state, so this follows the state.
   useEffect(() => {
@@ -251,6 +296,10 @@ export const usePlanDeck = (clientId: string) => {
       return;
     }
     setReasonError('');
+    if (newMeals.gate !== null) {
+      newMeals.act(r);
+      return;
+    }
     override.current = r;
     run();
   };
@@ -378,10 +427,12 @@ export const usePlanDeck = (clientId: string) => {
     say: setSay,
     notify: edit.notify,
     reload: retry,
-    sending: setSent,
+    sending: (id) => {
+      notPublished.forget();
+      setSent(id);
+    },
     refused: notPublished.refused,
     landed: () => {
-      notPublished.published();
       edit.clear();
       if (state.kind === 'plan' && client !== undefined) stamp.hold({ state, detail: client });
     },
@@ -392,10 +443,19 @@ export const usePlanDeck = (clientId: string) => {
     if (notice !== null) scroller.current?.scrollTo({ top: 0 });
   }, [notice]);
 
+  const keepMeals = () => {
+    newMeals.keep();
+    if (newMeals.gate === null) return;
+    setReason('');
+    setReasonError('');
+  };
+
   const leave = () => {
     setSent(null);
+    notPublished.forget();
     setChosen({});
     setSheetOpen(false);
+    version.close();
     setMoreOpen(false);
     setPdfFailed(false);
     stamp.drop();
@@ -403,6 +463,7 @@ export const usePlanDeck = (clientId: string) => {
     adding.hide();
     publish.hide();
     draft.discard.keep();
+    keepMeals();
   };
   const leaveRef = useRef(leave);
   useEffect(() => {
@@ -421,14 +482,27 @@ export const usePlanDeck = (clientId: string) => {
     to?.focus({ preventScroll: true });
   }, [stale, publish.open]);
 
+  const shownId = shownPlan?.id ?? null;
+  const focusedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (shownId === null) return;
+    const moved = focusedFor.current !== null && focusedFor.current !== shownId;
+    if (moved && publish.open) return;
+    focusedFor.current = shownId;
+    if (!moved || document.activeElement !== document.body) return;
+    scroller.current?.querySelector('h1')?.focus({ preventScroll: true });
+  }, [shownId, publish.open]);
+
   return {
     state,
     stale,
     covered:
       sheetShown ||
+      version.open ||
       publish.open ||
       draft.rename.open ||
       draft.discard.open ||
+      newMeals.open ||
       adding.choice.open ||
       adding.remove.open,
     view:
@@ -493,6 +567,7 @@ export const usePlanDeck = (clientId: string) => {
       },
     },
     edit,
+    version,
     adding,
     publish,
     stamped: stamp.page !== null,
@@ -515,11 +590,20 @@ export const usePlanDeck = (clientId: string) => {
         setMoreOpen(false);
         if (id === 'rename') draft.rename.show();
         else if (id === 'discard') draft.discard.show();
+        else if (id === 'meals') {
+          if (state.kind === 'plan') newMeals.show(state.plan);
+        }
         // The old editor stays reachable until part 5 (owner, O404).
         else router.push(`/clients/${clientId}/plan/classic`);
       },
     },
     draft,
+    meals: {
+      ...newMeals,
+      error: stale && newMeals.waits ? READ_FAILURE_LINE.again : '',
+      keep: keepMeals,
+      act: () => newMeals.act(),
+    },
     refs: { scroller },
     onBack: back,
     onGenerate: () => run(),

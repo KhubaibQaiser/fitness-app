@@ -120,7 +120,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
     async (c) => {
       authorizeCreateClient(c);
       const coach = asCoach(c.get('principal'));
-      return idempotent(
+      const saved = await idempotent(
         c,
         async (markSaved) => {
           const body = c.req.valid('json');
@@ -128,10 +128,11 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
             todayAtOutlet(db, coach.outletId),
           );
           const client = await createClient(db, coach, body, markSaved);
-          return c.json(client, 200);
+          return client;
         },
-        (body) => authorizeNewClient(c, createdClient.parse(body).id),
+        { checkReplay: (body) => authorizeNewClient(c, createdClient.parse(body).id) },
       );
+      return c.json(saved, 200);
     },
   );
 
@@ -149,7 +150,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
     async (c) => {
       authorizeCreateClient(c);
       const coach = asCoach(c.get('principal'));
-      return idempotent(
+      const saved = await idempotent(
         c,
         async (markSaved) => {
           const body = c.req.valid('json');
@@ -205,10 +206,11 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
               JSON.stringify(result.error),
             );
           }
-          return c.json(result.value, 200);
+          return result.value;
         },
-        (body) => authorizeNewClient(c, onboardedClient.parse(body).client.id),
+        { checkReplay: (body) => authorizeNewClient(c, onboardedClient.parse(body).client.id) },
       );
+      return c.json(saved, 200);
     },
   );
 
@@ -392,7 +394,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'notes.write', clientId);
       const coach = asCoach(c.get('principal'));
-      return idempotent(c, async (markSaved) => {
+      const saved = await idempotent(c, async (markSaved) => {
         // Stored as HTML cleaned to an allow-list (`cleanNoteHtml`); the message names no rule.
         const body = cleanNoteHtml(c.req.valid('json').body);
         if (body === null)
@@ -401,8 +403,9 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
             'NOTE_REFUSED',
             'The note has formatting or a link that cannot be saved.',
           );
-        return c.json(await createNote(db, coach, clientId, body, markSaved), 200);
+        return createNote(db, coach, clientId, body, markSaved);
       });
+      return c.json(saved, 200);
     },
   );
 };

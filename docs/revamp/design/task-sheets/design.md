@@ -186,7 +186,7 @@ A field well with the unit in the label row (9.36), label "Weight", no placehold
 
 | Case                                             | Words                                                                            |
 | ------------------------------------------------ | -------------------------------------------------------------------------------- |
-| Empty, not a number, out of range, or back-dated | "Last: **78 kg** on Sat 28 Nov."                                                 |
+| Empty, not a number, out of range, or back-dated | "Last: **78.0 kg** on Sat 28 Nov."                                               |
 | Valid                                            | "**−0.6 kg** since Sat 28 Nov", or "**No change** since Sat 28 Nov"              |
 | More than 5% from the last weight                | the same line in `over`, with the 16 px `alert` icon, then ". Check the number." |
 | No weight on file                                | nothing; once a valid weight is typed, "The first weight on file."               |
@@ -226,7 +226,7 @@ The last thing in the Body well: a row (the setting row's box), min-height 52, 8
 
 Ranges are the route's: weight 20 to 400 kg; waist, chest and hip 30 to 220 cm; arms 10 to 90; thighs 20 to 120; heart rate 25 to 220; systolic 60 to 260; diastolic 30 to 180. In pounds and inches each range is converted and rounded inward.
 
-- Under the field (9.11), checked in the form's order: "Enter a valid weight"; "Enter a weight between 20 and 400 kg" (pounds: 45 and 881); "Enter a number"; "Enter a whole number" (heart rate, systolic, diastolic); "Enter 30 to 220 cm"; "Enter both blood pressure numbers" on the empty one of the pair. Editing a field withdraws its error; editing either blood pressure field withdraws both.
+- Under the field (9.11), checked in the form's order: "Enter a valid weight"; "Enter a weight between 20 and 400 kg" (pounds: 45 and 881); "Enter a weight with one decimal at most" (O699); "Enter a number"; "Enter a whole number" (heart rate, systolic, diastolic); "Enter 30 to 220 cm"; "Enter both blood pressure numbers" on the empty one of the pair. Editing a field withdraws its error; editing either blood pressure field withdraws both.
 - **Submit with problems**: each is marked. If the first is inside a section, that section opens; if it is not, and no section is open, the first section holding a problem opens. The first failing field takes focus (120 ms later when a section had to open) and scrolls to the centre. The live region says "{n} problems. " before the sentences when there are two or more.
 - **Empty submit**: the alert well at the end of the form, "Enter at least one measurement" and "Fill in only what was measured."; focus goes to Weight.
 
@@ -239,7 +239,7 @@ A well with the `pulse` icon, "Activity". The five stops (9.45) with the value a
 A well with the `target` icon, "Goal" and the required mark. The Goal part (9.42), in this order:
 
 1. **Goal choice**: Lose fat, Recomp, Maintain, Gain; 40 tall. A new goal has none chosen.
-2. **Target weight**, required, unit in the label row, 8 above. Under Maintain with none typed, the chip "Hold at {78 kg}" (intake 5.11) fills it; it does not show for a weight under BMI 16.
+2. **Target weight**, required, unit in the label row, 8 above. Under Maintain with none typed, the chip "Hold at {78.0 kg}" (intake 5.11) fills it; it does not show for a weight under BMI 16.
 3. **Start weight**, a setting row 60 tall, 8 above, no top line: "Start weight" over "Latest reading, {28 Nov}" or "From intake"; the weight in 650 16/20; the text button "Change", which swaps the row for a required field. The figures follow the start weight.
 4. **"Pace"** label, then Gentle, Standard, Aggressive; 40 tall. Under Maintain none is pressed and the group is at .4.
 5. **Value line**, 14/20, 10 above: "Standard · 0.38 kg a week · 1,639 kcal a day"; Maintain, "Maintain · {n} kcal a day"; moved by the slider, "Custom · …". The weekly figure is in the coach's unit (the file keeps kg; 14.3).

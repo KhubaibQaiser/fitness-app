@@ -27,6 +27,7 @@ const client = (id: string, kind: DeckKind): DeckClient => ({
   href: kind === 'draft' ? `/clients/${id}/plan` : `/clients/${id}/check-in`,
   startsCheckIn: kind === 'overdue' || kind === 'due',
   weights: [],
+  unit: 'kg',
   lastNote: null,
   earlierNotes: [],
   weighIns: [],
