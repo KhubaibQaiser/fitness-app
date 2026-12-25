@@ -168,7 +168,7 @@ Back to front: sky (0, with the veil and grain inside it); the app (1): the colu
 
 ### 5.2 No connection
 
-The offline pill that stood between the head and the plate is replaced by the status toast (shared 9.62; owner, 2026-12-25, O769), so the plate no longer moves down. While there is no connection, "Mark all read" and every mark button sit at opacity .4 and take no input, and the swipe does not start, as before.
+The offline pill that stood between the head and the plate is replaced by the status toast (shared 9.62; owner, 2026-12-25, O769), so the plate no longer moves down. While there is no connection, "Mark all read" and every mark button sit at opacity .4 and take no input, and the swipe does not start, as before. Until the toast is built, the live pill still says "Offline. Showing the last update."
 
 ### 5.3 The filter plate
 

@@ -161,7 +161,7 @@ Back to front: sky (0, with the veil and grain inside it); the app (1): the colu
 
 ### 5.2 No connection
 
-The offline pill that stood between the head and the pane is replaced by the status toast (shared 9.62; owner, 2026-12-25, O769), so the pane no longer moves down. What is switched off without a connection is in state 7 (6).
+The offline pill that stood between the head and the pane is replaced by the status toast (shared 9.62; owner, 2026-12-25, O769), so the pane no longer moves down. What is switched off without a connection is in state 7 (6). Until the toast is built, the live pill still says "Offline. Showing the last update."
 
 ### 5.3 The pane
 
