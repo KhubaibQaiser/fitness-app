@@ -194,7 +194,7 @@ Phone, as drawn and as built:
 - The bottom of the list stays clear of the dock: the scroller's bottom padding is `safe-b + 96px` on the phone (the dock is 64 tall at `safe-b + 12px`), 24 on desktop.
 - A new result set (search, chip or order) starts at its top: if the list was scrolled past the title row, `scrollTop` is set to the title row's height, so the plate stays pinned and the first row sits under it.
 - Arrow keys scroll the moved-to row into view, keeping it `plate height + 16` px below the top and, at the bottom, 32 px (desktop) or `scroller bottom padding + 8` px (phone) above the bottom. The scroll is instant.
-- Returning from a client's page, the list is exactly where it was: it is never unloaded, only faded and made inert. **As built:** the page is today's client page, a route of its own (O270), so the roster unmounts; the scroll position, the search text and the cursor are kept in memory when a client is opened and the next mount starts from them (`clients-kept.ts`). A reload starts clean.
+- Returning from a client's page, the list is exactly where it was: it is never unloaded, only faded and made inert. **As built:** the list stays mounted as a client opens and closes (B35, 8.3). A reload keeps the chip, the order and the search, which are in the address (8.3).
 
 ## 5. Parts
 
