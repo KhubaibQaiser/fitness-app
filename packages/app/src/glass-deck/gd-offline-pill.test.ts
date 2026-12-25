@@ -13,7 +13,7 @@ vi.mock('./gd-text', () => ({ gdText: (role: string) => ({ role }) }));
 type El = { type: unknown; props: Record<string, unknown> };
 
 describe('the offline pill (shared 9.29; Today 2.5 on desktop)', () => {
-  it('is a status: the `off` icon at 14 px and the words in 13/20 `ink-2`, on the field fill with the edge ring', async () => {
+  it('is a status: the `off` icon at 14 px and the words in 13/20 `ink-2`, on the field fill with the edge ring; long words wrap and the icon stays on the first row', async () => {
     const { GdOfflinePill } = await import('./gd-offline-pill');
     const pill = GdOfflinePill({
       words: 'Offline. Showing the last update.',
@@ -28,16 +28,22 @@ describe('the offline pill (shared 9.29; Today 2.5 on desktop)', () => {
       radius: 10,
       style: {
         flexDirection: 'row',
-        alignItems: 'center',
+        alignItems: 'flex-start',
         gap: 6,
         paddingVertical: 2,
         paddingStart: 8,
         paddingEnd: 12,
       },
     });
-    const [icon, words] = field.props.children as El[];
+    const [seat, words] = field.props.children as El[];
+    expect(seat?.props.style).toEqual({ marginTop: 3 });
+    const icon = seat?.props.children as El | undefined;
     expect(icon?.props).toMatchObject({ name: 'off', use: 'listStatus', color: 'ink-2' });
-    expect(words?.props.style).toEqual([{ role: 'chartNotePill' }, { color: 'ink-2' }]);
+    expect(words?.props.style).toEqual([
+      { role: 'chartNotePill' },
+      { color: 'ink-2', flexShrink: 1 },
+    ]);
+    expect(words?.props.numberOfLines).toBeUndefined();
     expect(words?.props.children).toBe('Offline. Showing the last update.');
   });
 });

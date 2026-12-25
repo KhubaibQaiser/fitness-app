@@ -11,6 +11,7 @@ vi.mock('@gymos/platform', () => ({
     getItem: (key: string) => values.get(key) ?? null,
     setItem: (key: string, value: string) => void values.set(key, value),
     removeItem: (key: string) => void values.delete(key),
+    keys: () => [...values.keys()],
   },
 }));
 
@@ -58,6 +59,25 @@ describe('session presence (ADR-0029 Z2)', () => {
     expect(listener).toHaveBeenCalledTimes(2);
     expect(values.size).toBe(0);
   });
+
+  it.each([true, false])(
+    'clears what the coach left before it notifies (web: %s)',
+    async (isWeb) => {
+      platform.isWeb = isWeb;
+      vi.stubGlobal('document', { cookie: live() });
+      const presence = await load();
+      const left = { 'gymos.clients.counts.v1': '{}', 'gymos.palette.recentClients:h:u': '[]' };
+      for (const [key, value] of Object.entries(left)) values.set(key, value);
+      presence.setSessionPresence(true);
+      expect([...values.keys()]).toEqual(expect.arrayContaining(Object.keys(left)));
+      let seen: string[] | null = null;
+      presence.subscribeSessionPresence(() => {
+        seen = [...values.keys()];
+      });
+      presence.setSessionPresence(false);
+      expect(seen).toEqual([]);
+    },
+  );
 
   it('native keeps the stored flag', async () => {
     platform.isWeb = false;

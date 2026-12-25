@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GymOS, when a request fails: the mark on a narrow part (open point 60), prototype v3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400..700&family=Schibsted+Grotesk:wght@500..800&display=swap" rel="stylesheet">
+<style>
+/* Tokens, sky and glass are the approved Glass Deck prototypes', copied (shipped strength, shared design 4.2).
+   The dialog is the confirm dialog on main; the toast is shared 9.59. The pages behind are plain stand-ins, not designs. */
+:root{
+  --base:#e4eceb; --vig:rgba(228,236,235,.5);
+  --ink:#0c1f23; --ink-2:#34494c;
+  --flag:#a12f18; --over:#774600;
+  --g1:rgba(255,255,255,.29); --g2:rgba(255,255,255,.31); --g3:rgba(255,255,255,.78);
+  --edge:rgba(12,31,35,.07); --edge-hi:rgba(255,255,255,.98); --edge-lo:rgba(255,255,255,.5); --sheen:rgba(255,255,255,.4); --rule:rgba(12,31,35,.13);
+  --shadow:0 1px 1px rgba(16,48,56,.05),0 14px 34px -12px rgba(16,48,56,.24);
+  --shadow-near:0 2px 2px rgba(16,48,56,.06),0 30px 70px -18px rgba(16,48,56,.36);
+  --lens:#0c1f23; --on-lens:#f2f7f6;
+  --field:rgba(255,255,255,.275);
+  --scrim:rgba(20,44,50,.28);
+  --pool-a:.8; --grain-a:.035; --lm:65%;
+  --focus:#0c1f23;
+  --well:rgba(12,31,35,.05); --well-sh:rgba(16,48,56,.22); --well-lo:rgba(255,255,255,.85); --well-lip:rgba(255,255,255,.6);
+}
+[data-theme=dark]{
+  --base:#0a2329; --vig:rgba(10,35,41,.62);
+  --ink:#f4f8f7; --ink-2:#cad8d7;
+  --flag:#ffc7ba; --over:#ffd99f;
+  --g1:rgba(4,24,28,.36); --g2:rgba(4,24,28,.33); --g3:rgba(5,26,31,.8);
+  --edge:rgba(255,255,255,.1); --edge-hi:rgba(255,255,255,.46); --edge-lo:rgba(255,255,255,.14); --sheen:rgba(255,255,255,.06); --rule:rgba(255,255,255,.16);
+  --shadow:0 1px 1px rgba(0,0,0,.22),0 14px 34px -10px rgba(0,0,0,.5);
+  --shadow-near:0 2px 2px rgba(0,0,0,.25),0 30px 70px -16px rgba(0,0,0,.62);
+  --lens:#f4f8f7; --on-lens:#061417;
+  --field:rgba(255,255,255,.035);
+  --scrim:rgba(2,10,12,.5);
+  --pool-a:.5; --grain-a:.06; --lm:100%;
+  --focus:#f4f8f7;
+  --well:rgba(0,0,0,.26); --well-sh:rgba(0,0,0,.55); --well-lo:rgba(255,255,255,.09); --well-lip:rgba(255,255,255,.06);
+}
+:root{
+  --k:1; --strip:96px;
+  --t-press:calc(80ms*var(--k)); --t-move:calc(240ms*var(--k)); --t-ui:calc(390ms*var(--k)); --t-card:calc(440ms*var(--k)); --t-lay:calc(492ms*var(--k)); --t-out:calc(180ms*var(--k));
+  --sp-ui:cubic-bezier(.3,1.3,.55,1); --sp-lay:cubic-bezier(.3,1.3,.55,1); --sp-card:cubic-bezier(.3,1.4,.5,1); --out:cubic-bezier(.16,1,.3,1); --in:cubic-bezier(.5,0,.9,.4);
+  --blur-mid:5.5px; --blur-near:10px;
+  --f-ui:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --f-display:"Schibsted Grotesk","Onest",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --wellbox:inset 0 2px 4px -1px var(--well-sh),inset 0 -1px 0 var(--well-lo),0 1px 0 var(--well-lip);
+}
+.bare{--strip:0px}
+*,*::before,*::after{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+html{overflow:hidden;-webkit-text-size-adjust:100%}
+body{background:var(--base);color:var(--ink);font:400 16px/24px var(--f-ui);overflow:hidden;position:relative;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* the prototype's own controls: dashed, not part of the app */
+.strip{position:absolute;inset:0 0 auto 0;height:var(--strip);z-index:200;background:var(--base);border-bottom:1px dashed color-mix(in srgb,var(--ink-2) 50%,transparent);font:500 12px/16px var(--f-ui);display:flex;flex-direction:column}
+.bare .strip{display:none}
+.strip .r{flex:1;display:flex;align-items:center;gap:6px;padding:0 8px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
+.strip .r::-webkit-scrollbar{display:none}
+.strip .r+.r{border-top:1px dashed color-mix(in srgb,var(--ink-2) 30%,transparent)}
+.strip span{color:var(--ink-2);flex:none}
+.strip button{flex:none;min-height:36px;padding:0 10px;border-radius:10px;border:1px dashed color-mix(in srgb,var(--ink-2) 55%,transparent)}
+.strip button[aria-pressed=true]{background:var(--ink);color:var(--base);border-style:solid;border-color:var(--ink)}
+.strip .say{flex:1 1 auto;min-width:120px;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+
+/* the stage: the app screen */
+.stage{position:absolute;inset:var(--strip) 0 0 0;overflow:hidden;isolation:isolate}
+.sky{position:absolute;inset:0;overflow:hidden;z-index:0;pointer-events:none;background:var(--base)}
+.sky-in{position:absolute;inset:-48px}
+.pool{position:absolute;width:120vmax;height:120vmax;margin:-60vmax 0 0 -60vmax;border-radius:50%;opacity:var(--pool-a);background:radial-gradient(closest-side,color-mix(in srgb,var(--pc) var(--lm),white),transparent)}
+.vigt{position:absolute;inset:0 0 auto;height:260px;background:linear-gradient(var(--vig) 46%,transparent)}
+.grain{position:absolute;inset:0;opacity:var(--grain-a);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.glass{position:relative;background:linear-gradient(180deg,var(--sheen),transparent 42%),var(--tint);box-shadow:inset 0 0 0 1px var(--edge),var(--sh,var(--shadow))}
+.g1{--tint:var(--g1)}
+.g2{--tint:var(--g2);--sh:var(--shadow-near);-webkit-backdrop-filter:blur(var(--blur-mid)) saturate(1.6);backdrop-filter:blur(var(--blur-mid)) saturate(1.6)}
+.g3{--tint:var(--g3);--sh:var(--shadow-near);-webkit-backdrop-filter:blur(var(--blur-near)) saturate(1.7);backdrop-filter:blur(var(--blur-near)) saturate(1.7)}
+.g2::before,.g3::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(140deg,var(--edge-hi),transparent 34%,transparent 66%,var(--edge-lo));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+
+/* stand-in pages behind: only enough to show where the coach is */
+.page{position:absolute;inset:0;z-index:1;padding:20px 16px 0;display:none}
+.page.on{display:block}
+.page[inert]{pointer-events:none}
+.ph{display:flex;align-items:center;gap:12px;height:48px}
+.ph h1{font:650 26px/32px var(--f-display);letter-spacing:-.02em}
+.ph .bk{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.ph small{margin-left:auto;font:500 13px/18px var(--f-ui);color:var(--ink-2)}
+.card{margin-top:16px;border-radius:24px;padding:16px;display:grid;gap:10px}
+.wl{height:56px;border-radius:16px;background:var(--well);box-shadow:var(--wellbox);display:flex;align-items:center;padding:0 16px;font:400 15px/20px var(--f-ui);color:var(--ink-2)}
+.rw{display:flex;align-items:center;gap:12px;height:60px;border-radius:20px;padding:0 14px}
+.rw i{width:36px;height:36px;border-radius:50%;background:var(--well);box-shadow:var(--wellbox);flex:none}
+.rw b{font:500 16px/20px var(--f-ui)}
+.rw small{margin-left:auto;font:400 13px/18px var(--f-ui);color:var(--ink-2)}
+.list{margin-top:16px;display:grid;gap:8px}
+.dock{position:absolute;z-index:2;left:50%;bottom:calc(var(--safe-b) + 16px);transform:translateX(-50%);height:68px;width:min(358px,calc(100% - 32px));border-radius:34px;display:flex;align-items:center;justify-content:space-around;padding:0 12px}
+.dock i{width:22px;height:22px;border-radius:7px;background:color-mix(in srgb,var(--ink) 22%,transparent)}
+.dock i.on{background:var(--ink)}
+.rail{display:none}
+.standin{position:absolute;z-index:2;left:16px;top:6px;font:500 11px/14px var(--f-ui);color:var(--ink-2);opacity:.75}
+@media (min-width:744px){
+  .page{padding:32px 48px 0 136px}
+  .page .in{max-width:720px}
+  .dock{display:none}
+  .rail{display:flex;position:absolute;z-index:2;left:16px;top:16px;bottom:16px;width:72px;border-radius:28px;flex-direction:column;align-items:center;gap:22px;padding-top:28px}
+  .rail i{width:22px;height:22px;border-radius:7px;background:color-mix(in srgb,var(--ink) 22%,transparent)}
+  .rail i.on{background:var(--ink)}
+  .standin{left:136px}
+}
+
+/* the confirm dialog, as on main (gd-confirm-dialog) */
+.ask-s{position:absolute;inset:0;z-index:60;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity var(--t-move)}
+.ask-s.on{opacity:1;pointer-events:auto}
+.ask{position:absolute;inset:0;z-index:61;margin:auto;width:min(360px,calc(100% - 32px));height:fit-content;border-radius:28px;color:var(--ink);opacity:0;pointer-events:none;transform:translateY(4%) scale(.96);transition:opacity var(--t-out),transform var(--t-out) var(--in)}
+.ask.on{opacity:1;pointer-events:auto;transform:none;transition:opacity var(--t-move),transform var(--t-card) var(--sp-card)}
+.ask-in{padding:24px;outline:0}
+.ask-in h2{font:650 22px/28px var(--f-display);letter-spacing:-.02em;text-wrap:balance}
+.ask-in p{margin:6px 0 0;font:400 15px/22px var(--f-ui);color:var(--ink-2);text-wrap:pretty;overflow-wrap:anywhere}
+.ask-b{display:flex;gap:8px;margin-top:20px}
+.ask-b button{flex:1 1 0;min-width:0;height:48px;border-radius:14px;font:500 15px/24px var(--f-ui);white-space:nowrap;transition:transform var(--t-ui) var(--sp-ui)}
+.ask-b button:active{transform:scale(.96);transition:transform var(--t-press) ease-out}
+.ask-b .keep{padding:0 16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule)}
+.ask-b .keep[aria-disabled=true]{opacity:.5;cursor:default}
+.ask-b .drop{background:var(--flag);color:var(--base);font-weight:650}
+.ask-b .go{background:var(--lens);color:var(--on-lens);font-weight:650}
+/* NEW: the failure line inside the dialog */
+.ask-in p.bad{display:flex;gap:10px;align-items:flex-start;color:var(--ink);margin-top:10px}
+.ask-in p.bad.plain{display:block;color:var(--ink-2);margin-top:6px}
+.disc{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--flag);color:var(--base)}
+.disc.warn{background:var(--over)}
+.disc .i{stroke-width:2.4}
+.ask-in p.bad .disc{margin-top:-3px}
+.ask-in p.bad.in .disc{animation:popin var(--t-ui) var(--sp-ui) calc(80ms*var(--k)) backwards}
+@keyframes popin{from{transform:scale(.4);opacity:0}}
+
+/* the toast, shared 9.59 */
+.toasts{position:absolute;z-index:70;right:16px;bottom:calc(var(--safe-b) + 100px);display:flex;flex-direction:column;align-items:flex-end;gap:8px;width:min(400px,calc(100% - 32px));pointer-events:none}
+.tst{pointer-events:auto;position:relative;max-width:100%;border-radius:24px;opacity:0;transform:translateY(16px)}
+.tst.on{opacity:1;transform:none;transition:transform var(--t-lay) var(--sp-lay),opacity var(--t-move)}
+.tst.off{opacity:0;transform:translateY(16px);transition:transform var(--t-out) var(--in),opacity var(--t-out)}
+.tst.now{transition:none!important}
+.tst .tb{position:relative;display:flex;align-items:center;gap:8px;min-height:48px;padding:10px 20px 10px 16px;border-radius:24px;font:500 15px/20px var(--f-ui);color:var(--ink)}
+.tst.two .tb{align-items:flex-start}
+.tst .tx{min-width:0}
+.tst .tx b{display:block;font-weight:650}
+.tst .tx small{display:block;font:400 13px/18px var(--f-ui);color:var(--ink-2)}
+.tst .disc{margin:0 2px 0 -6px}
+.tst.two .disc{margin-top:5px}
+.tst.on .disc{animation:popin var(--t-ui) var(--sp-ui) calc(80ms*var(--k)) backwards}
+.tst.now .disc{animation:none}
+.tst.fail .tb{box-shadow:inset 0 0 0 1.5px var(--flag),var(--shadow-near)}
+.tst.warn .tb{box-shadow:inset 0 0 0 1.5px var(--over),var(--shadow-near)}
+.tst.saved .tb>.i{stroke-width:2.4}
+.ta{position:relative;min-height:44px;padding:0 10px;border-radius:14px;font:650 14px/20px var(--f-ui);color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.ta[aria-disabled=true]{text-decoration:none;color:var(--ink-2);cursor:default}
+/* NEW: a toast that stays. Words, then its button on a row of its own, and a close button. */
+.tst.stay .tb{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;column-gap:8px;padding:10px 8px 6px 16px}
+.tst.stay .tx{padding-top:4px}
+.tst.stay .disc{margin:0 2px 0 -6px}
+.tst.stay .ta{grid-column:2;grid-row:2;justify-self:start;margin:-8px 0 -2px -10px}
+.tc{grid-column:3;grid-row:1;width:44px;height:44px;margin:-8px -4px 0 0;border-radius:50%;display:grid;place-items:center;color:var(--ink-2)}
+.tc .i{width:16px;height:16px;stroke-width:2.2}
+
+/* the offline pill, shared 9.29, shown once for the whole app; .qa is the "Try again" in a part's mark (NEW in v2) */
+.ql{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows var(--t-lay) var(--sp-lay),opacity var(--t-move),visibility 0s var(--t-lay)}
+.ql.on{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+.ql.now{transition:none}
+.ql>div{min-height:0;overflow:hidden}
+.ql p{display:inline-flex;align-items:flex-start;gap:6px;max-width:100%;margin:12px 0 0;padding:2px 12px 2px 8px;border-radius:10px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);font:400 13px/20px var(--f-ui);color:var(--ink-2)}
+.ql p>.i{width:14px;height:14px;stroke-width:2.2;margin-top:3px}
+.ql p>span{min-width:0;text-wrap:pretty}
+.qa{position:relative;flex:none;font:650 13px/20px var(--f-ui);color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;border-radius:6px}
+.qa::after{content:"";position:absolute;inset:-12px -8px}
+/* NEW in v2: the mark on a part whose refresh failed. The parts are stand-ins. */
+.part{margin-top:12px;border-radius:24px;padding:16px}
+.part .pt{display:flex;align-items:center;gap:8px;min-height:28px}
+.part .pt b{font:650 17px/24px var(--f-display);letter-spacing:-.01em}
+.part .pb{display:grid;gap:8px;margin-top:12px}
+.part .pb .wl{height:48px}
+.pm{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font:500 13px/20px var(--f-ui);color:var(--ink);opacity:0;visibility:hidden;transition:opacity var(--t-move),visibility 0s var(--t-move)}
+.pm.on{opacity:1;visibility:visible;transition-delay:0s}
+.pm.now{transition:none}
+.pm .disc{width:20px;height:20px}
+.pm .disc .i{width:12px;height:12px;stroke-width:2.8}
+.pm.on .disc{animation:popin var(--t-ui) var(--sp-ui) calc(80ms*var(--k)) backwards}
+.pm.now .disc{animation:none}
+.pm .qa{margin-left:4px}
+/* the sheet, shared 9.6; the form inside is the Plan name sheet on main (Plan doc 5.x), a stand-in here */
+.sh-s{position:absolute;inset:0;z-index:50;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity var(--t-move)}
+.sh-s.on{opacity:1;pointer-events:auto}
+.sheet{position:absolute;z-index:51;left:8px;right:8px;bottom:calc(var(--safe-b) + 8px);max-width:504px;margin:0 auto;border-radius:32px;padding:24px;color:var(--ink);transform:translateY(56px);opacity:0;visibility:hidden;transition:transform var(--t-out) var(--in),opacity var(--t-out),visibility 0s var(--t-out)}
+.sheet.on{transform:none;opacity:1;visibility:visible;transition:transform calc(400ms*var(--k)) var(--out),opacity var(--t-move)}
+.sheet.now{transition:none}
+.sheet h2{font:650 24px/28px var(--f-display);letter-spacing:-.02em}
+.sheet .hint{margin-top:4px;font:400 14px/20px var(--f-ui);color:var(--ink-2);text-wrap:pretty}
+.sheet .fl{display:block;margin:16px 0 6px;font:500 13px/16px var(--f-ui);color:var(--ink-2)}
+.sheet .fld{display:block;width:100%;height:52px;padding:0 16px;border:0;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);font:400 16px/24px var(--f-ui);color:var(--ink);caret-color:var(--ink)}
+.sheet .fld:focus{outline:0;box-shadow:inset 0 0 0 2px var(--focus)}
+.sheet .fld::selection{background:color-mix(in srgb,var(--ink) 22%,transparent)}
+.sheet .fh{margin-top:6px;font:400 12px/16px var(--f-ui);color:var(--ink-2)}
+.sheet .fe{min-height:16px;margin-top:6px;font:500 13px/16px var(--f-ui);color:var(--flag)}
+/* NEW in v2: the failure line in a sheet, with the failed toast's disc */
+.sheet .sbad{display:none;gap:10px;align-items:flex-start;margin-top:12px;font:400 14px/20px var(--f-ui);color:var(--ink);text-wrap:pretty}
+.sheet .sbad.on{display:flex}
+.sheet .sbad .disc{margin-top:-4px}
+.sheet.bad .fe{display:none}
+.sheet .sbad.in .disc{animation:popin var(--t-ui) var(--sp-ui) calc(80ms*var(--k)) backwards}
+.row2{display:flex;gap:8px;margin-top:20px}
+.row2 button{flex:1 1 0;min-width:0;height:56px;border-radius:16px;font:500 16px/24px var(--f-ui);white-space:nowrap;transition:transform var(--t-ui) var(--sp-ui)}
+.row2 button:active{transform:scale(.96);transition:transform var(--t-press) ease-out}
+.row2 .quiet[aria-disabled=true]{opacity:.4;cursor:default}
+.row2 .a-go{background:var(--lens);color:var(--on-lens);font-weight:650;box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 8px 20px -8px rgba(0,0,0,.45)}
+.row2 .a-go:focus-visible{outline-offset:3px}
+@media (min-width:1024px){
+  .sheet{left:auto;right:24px;top:24px;bottom:24px;width:372px;margin:0;padding:32px;display:flex;flex-direction:column;transform:translateX(40px)}
+  .row2{margin-top:auto;padding-top:24px}
+}
+
+/* the alternative: a dialog over whatever page the coach is on (same dialog, calm primary) */
+.note{position:absolute;z-index:3;left:16px;right:16px;bottom:calc(var(--safe-b) + 200px);font:500 12px/16px var(--f-ui);color:var(--ink-2);text-align:center;pointer-events:none}
+@media (min-width:744px){.toasts{bottom:16px}.note{bottom:24px;left:136px;right:440px;text-align:left}}
+@media (prefers-reduced-motion:reduce){
+  .ask,.ask.on{transform:none;transition:opacity 120ms}
+  .tst,.tst.on,.tst.off{transform:none;transition:opacity 120ms}
+  .disc{animation:none!important}
+  .ql,.ql.on{transition:opacity 120ms}
+  .sheet,.sheet.on{transform:none;transition:opacity 120ms}
+}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* NEW in v3 (open point 60, not ruled): the mark on a part too narrow for it beside the title. All parts are stand-ins. */
+.np{max-width:358px}
+.part .pt{flex-wrap:wrap}
+.part.s{padding:12px}
+.part.s .pb{margin-top:8px}
+.part.s .pb .wl{height:40px;padding:0 10px;font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.grid2 .part,.grid3 .part{min-width:0}
+.cap{margin:14px 0 -6px;font:500 11px/14px var(--f-ui);color:var(--ink-2);opacity:.8}
+.bare .cap{display:none}
+.bare .part.first{margin-top:16px}
+.pm.under,.pm.two{margin-left:0;flex-basis:100%;margin-top:4px}
+.pm.two{display:inline-grid;grid-template-columns:20px auto;gap:0 6px;justify-content:start;align-items:center}
+.pm.two .qa{grid-column:2;margin-left:0;justify-self:start}
+.pm.dot{gap:0}
+.qa[aria-disabled=true]{text-decoration:none;color:var(--ink-2);cursor:default}
+.qd{position:relative;display:grid;place-items:center;border-radius:50%}
+.qd::after{content:"";position:absolute;inset:-12px}
+.qd[aria-disabled=true]{opacity:.5;cursor:default}
+.part.bare-part{padding:8px 12px;display:flex;align-items:center;gap:8px;width:124px;margin-top:16px;border-radius:20px}
+.part.bare-part i{width:40px;height:40px;border-radius:50%;flex:none;background:var(--well);box-shadow:var(--wellbox)}
+.part.bare-part span.t{white-space:nowrap;font:500 12px/16px var(--f-ui);color:var(--ink-2)}
+.part.bare-part .pm{position:absolute;top:-6px;right:-6px;margin:0}
+.strip input[type=range]{flex:none;width:150px;accent-color:var(--ink)}
+.probe{position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;opacity:1}
+@media (min-width:744px){.page .in.np{max-width:720px}}
+@media (prefers-reduced-motion:reduce){.pm{transition:opacity 120ms}}
+</style>
+</head>
+<body>
+<div class="strip" aria-label="Prototype controls, not part of the app">
+  <div class="r">
+    <span>Choice</span>
+    <button data-o="A">A Steps down by width</button>
+    <button data-o="B">B Disc only</button>
+    <button data-o="C">C Under the title, else nothing</button>
+    <span>Theme</span>
+    <button data-t="light">Light</button><button data-t="dark">Dark</button>
+  </div>
+  <div class="r">
+    <span>Width of the first part</span>
+    <input type="range" id="w" min="96" max="358" step="1" value="358" aria-label="Width of the first part">
+    <span id="wv">358</span>
+    <button id="run">Run again</button>
+    <span class="say" id="say"></span>
+  </div>
+</div>
+<div class="stage" id="stage">
+  <div class="sky"><div class="sky-in">
+    <div class="pool" style="--pc:#ffb347;left:82%;top:8%"></div>
+    <div class="pool" style="--pc:#35c9b5;left:10%;top:86%"></div>
+    <div class="vigt"></div><div class="grain"></div>
+  </div></div>
+  <div class="rail glass g2" aria-hidden="true"><i></i><i class="on"></i><i></i><i></i><i></i></div>
+  <div class="page on" id="p-parts">
+    <span class="standin">Stand-in page, not a design</span>
+    <div class="in np">
+      <div class="ph"><button class="bk glass g1" aria-label="Back"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Sara Khan</h1></div>
+      <p class="cap">1. A part you can resize (the slider above)</p>
+      <div class="part glass g2 first" id="rz" data-part="Progress"><div class="pt"><b>Progress</b><span class="pm" role="status"></span></div><div class="pb"><div class="wl">−0.6 kg</div></div></div>
+      <p class="cap">2. Two parts side by side</p>
+      <div class="grid2">
+        <div class="part glass g2 s" data-part="Weight"><div class="pt"><b>Weight</b><span class="pm" role="status"></span></div><div class="pb"><div class="wl">82.5 kg</div></div></div>
+        <div class="part glass g2 s" data-part="Body fat"><div class="pt"><b>Body fat</b><span class="pm" role="status"></span></div><div class="pb"><div class="wl">21 %</div></div></div>
+      </div>
+      <p class="cap">3. Three parts side by side</p>
+      <div class="grid3">
+        <div class="part glass g2 s" data-part="Sleep"><div class="pt"><b>Sleep</b><span class="pm" role="status"></span></div><div class="pb"><div class="wl">7 h</div></div></div>
+        <div class="part glass g2 s" data-part="Steps"><div class="pt"><b>Steps</b><span class="pm" role="status"></span></div><div class="pb"><div class="wl">9,120</div></div></div>
+        <div class="part glass g2 s" data-part="Water"><div class="pt"><b>Water</b><span class="pm" role="status"></span></div><div class="pb"><div class="wl">2.1 L</div></div></div>
+      </div>
+      <p class="cap">4. A part with no title row</p>
+      <div class="part glass g2 bare-part" data-part="This week"><i></i><span class="t">6 of 9<br>this week</span><span class="pm" role="status"></span></div>
+    </div>
+  </div>
+  <span class="pm probe" id="probe"></span>
+  <p class="vh" id="live" role="status"></p>
+</div>
+<script>
+/* Open point 60: which form the approved mark takes in a part too narrow for it beside the title.
+   The step is picked from measured widths (the build reads the same widths from layout). Nothing here is ruled. */
+var $=function(i){return document.getElementById(i)};
+var IC='<svg class="i" viewBox="0 0 24 24"><path d="M12 6v7"/><path d="M12 17.5h.01"/></svg>';
+var q=new URLSearchParams(location.search);
+var st={o:q.get('o')||'A',t:q.get('t')||'light',w:+(q.get('w')||358),hold:q.has('hold')};
+if(q.has('bare'))document.documentElement.classList.add('bare');
+var timers=[];function later(f,ms){timers.push(setTimeout(f,ms))}
+function say(s){$('say').textContent=s}
+var DISC='<span class="disc warn">'+IC+'</span>';
+function fill(m,step){
+ m.className='pm'+(step==='beside'?'':' '+step);
+ if(step==='none'){m.innerHTML='';return}
+ if(step==='dot')m.innerHTML='<button class="qd" aria-label="Out of date. Try again">'+DISC+'</button>';
+ else m.innerHTML=DISC+'<span>Out of date</span><button class="qa">Try again</button>';
+}
+function widths(){
+ var p=$('probe');fill(p,'beside');var full=p.getBoundingClientRect().width;
+ fill(p,'two');var two=p.getBoundingClientRect().width;p.className='pm probe';p.innerHTML='';
+ return {full:full,two:two};
+}
+function stepFor(x,W){
+ var pt=x.querySelector('.pt');if(!pt)return st.o==='C'?'none':'dot';
+ var cs=getComputedStyle(x),inner=x.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),t=pt.querySelector('b').getBoundingClientRect().width;
+ if(t+8+W.full<=inner)return 'beside';
+ if(st.o==='B')return 'dot';
+ if(W.full<=inner)return 'under';
+ if(st.o==='C')return 'none';
+ return W.two<=inner?'two':'dot';
+}
+var NAME={beside:'beside the title (approved)',under:'on its own line under the title',two:'on two lines',dot:'the disc only',none:'nothing'};
+function wire(x,m){
+ var b=m.querySelector('.qa,.qd');if(!b)return;
+ b.onclick=function(){
+  if(b.getAttribute('aria-disabled'))return;b.setAttribute('aria-disabled','true');
+  if(b.className==='qa')b.textContent='Trying…';else b.setAttribute('aria-label','Trying…');
+  later(function(){m.classList.remove('on','now');x.dataset.ok='1';$('live').textContent=x.dataset.part+' is up to date.';say(x.dataset.part+' is fresh again. Its mark leaves; nothing else changes.')},900);
+ };
+}
+function lay(now){
+ var W=widths();
+ document.querySelectorAll('.part').forEach(function(x){
+  var m=x.querySelector('.pm');if(x.dataset.ok){return}
+  var step=stepFor(x,W);if(x.dataset.step===step&&m.classList.contains('on'))return;
+  x.dataset.step=step;fill(m,step);m.id='';if(now||st.hold)m.classList.add('now');
+  if(step!=='none')m.classList.add('on');wire(x,m);
+ });
+ var r=$('rz');say('First part, '+Math.round(r.getBoundingClientRect().width)+' wide: '+NAME[r.dataset.step]+'.');
+}
+function run(){
+ timers.forEach(clearTimeout);timers=[];
+ document.documentElement.dataset.theme=st.t;
+ document.querySelectorAll('[data-t]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.t===st.t)});
+ document.querySelectorAll('[data-o]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.o===st.o)});
+ $('w').value=st.w;$('wv').textContent=st.w;$('rz').style.width=st.w+'px';
+ document.querySelectorAll('.part').forEach(function(x){delete x.dataset.ok;delete x.dataset.step;var m=x.querySelector('.pm');m.className='pm';m.innerHTML=''});
+ if(st.hold)lay(true);else{say('The refresh failed and the app already repeated by itself…');later(function(){lay(false)},700)}
+}
+document.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){st.t=b.dataset.t;run()}});
+document.querySelectorAll('[data-o]').forEach(function(b){b.onclick=function(){st.o=b.dataset.o;run()}});
+$('run').onclick=run;
+$('w').oninput=function(){st.w=+this.value;$('wv').textContent=st.w;$('rz').style.width=st.w+'px';delete $('rz').dataset.ok;lay(true)};
+window.__errs=[];window.onerror=function(m){window.__errs.push(String(m))};
+(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(run);
+</script>
+</body>
+</html>

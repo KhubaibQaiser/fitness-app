@@ -21,12 +21,16 @@ import {
   useReducedMotion,
 } from '@gymos/ui';
 import { useMarkNotices, useNotifications, usePulse } from '../../api';
-import { useInBrowser } from '../../components/use-in-browser';
 import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
+import { useAddressParams } from '../../lib/use-address-params';
 import { AlertTimeError } from '../notifications/alert-time';
+import { oneHrefPerRoute } from '../shell/route-map';
 import { useAppRouter } from '../shell/use-app-router';
+import { useRoutePrefetch } from '../shell/use-route-prefetch';
+import { INBOX_ADDRESS } from './inbox-address';
 import {
+  INBOX_MARK_FAILED,
   INBOX_WORDS,
   inboxEntries,
   inboxNotice,
@@ -40,9 +44,6 @@ import { inboxLayout, inboxPlateSizing } from './inbox-layout';
 import { INBOX_MOTION, inboxLeaveAfter, inboxMarkDelay } from './inbox-motion';
 import { useInboxKeys } from './use-inbox-keys';
 import { useInboxMotion } from './use-inbox-motion';
-
-/** The pill's own height (shared 9.29: 2 + 20 + 2). */
-const PILL = 24;
 
 export const inboxRowDomId = (id: string): string => `inbox-row-${id}`;
 
@@ -73,13 +74,9 @@ export const useInboxScreen = () => {
   const c = useGdColors();
   const router = useAppRouter();
 
-  // The server knows neither the window nor the clock: the screen draws after hydration on a hard load, and on the first commit of a client navigation.
-  const mounted = useInBrowser();
-
   const list = useNotifications();
   const pulse = usePulse();
-  // A failed mark is said with the corrected count (the cache has already put the failed notices back).
-  const marks = useMarkNotices((unread) => setSay(inboxSay.markFailed(unread)));
+  const marks = useMarkNotices(INBOX_MARK_FAILED);
 
   // The times are read against the clock when the list lands (no ticking clock is specified).
   // No list, no clock read: the static prerender has no data and must not read the clock (ADR-0028 W4).
@@ -105,12 +102,14 @@ export const useInboxScreen = () => {
     parsed?.ok === false || (noData && (list.isError || list.fetchStatus === 'paused'));
   const loading = noData && !failed;
 
-  const [filter, setFilter] = useState<InboxFilter>('action');
+  const address = useAddressParams(INBOX_ADDRESS);
+  const filter = address.value.show;
   // Just marked, still under "Needs action" until it leaves (7.4); each row's colour wait for "mark all" (7.5).
   const [keep, setKeep] = useState<ReadonlySet<string>>(new Set());
   const [delays, setDelays] = useState<ReadonlyMap<string, number>>(new Map());
   const entries = inboxEntries(notices, filter, now, keep);
   const rows = rowsOf(entries);
+  useRoutePrefetch(oneHrefPerRoute(rows.flatMap((r) => r.href ?? [])));
 
   const unreadInList = notices.filter((n) => n.unread).length;
   // The chip's count is the dock's, every unread notice (O259, O262); with the pulse away, the list's.
@@ -160,8 +159,8 @@ export const useInboxScreen = () => {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const column = useRef<HTMLElement | null>(null);
   const scrollTop = useRef(0);
-  const offlineHeight = offline ? PILL + layout.offlineGap : 0;
-  const headTop = layout.headHeight + offlineHeight;
+  const [offlineHeight, setOfflineHeight] = useState(0);
+  const headTop = layout.headHeight + (offline ? offlineHeight : 0);
 
   // Offline and back (9.2): said on the change, not on arrival.
   const wasOffline = useRef(offline);
@@ -285,7 +284,7 @@ export const useInboxScreen = () => {
   };
 
   useInboxKeys({
-    enabled: mounted && !loading && !failed,
+    enabled: !loading && !failed,
     ids: rows.map((r) => r.id),
     onRow: (id) => {
       if (!desktop) setHeld(id);
@@ -300,7 +299,6 @@ export const useInboxScreen = () => {
   );
 
   return {
-    mounted,
     layout,
     noteBox: gdPageNoteBox(layout.bp === 'phone' ? null : layout.start, insets.bottom),
     desktop,
@@ -323,7 +321,7 @@ export const useInboxScreen = () => {
     pinned,
     plateShadow: gdPlateShadowWith(c.shadow, pinned, reduced),
     sizing: inboxPlateSizing(width),
-    offlineHeight,
+    onOfflineHeight: setOfflineHeight,
     lens,
     lensBox: lens === null ? null : motion.box(lens),
     motion,
@@ -340,7 +338,7 @@ export const useInboxScreen = () => {
     onChip: (id: string) => {
       const next = id as InboxFilter;
       if (next === filter) return;
-      setFilter(next);
+      address.set({ show: next });
       setKeep(new Set());
       // A scrolled list returns to its top with the plate still pinned (4).
       if (scrollTop.current > headTop) scrollTo(headTop);
@@ -363,7 +361,7 @@ export const useInboxScreen = () => {
     onRowUp: release,
     onToday: () => router.push('/'),
     onShowAll: () => {
-      setFilter('all');
+      address.set({ show: 'all' });
       setSay(inboxSay.count(notices.length));
     },
   };

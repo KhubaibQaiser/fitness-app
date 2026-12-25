@@ -17,6 +17,7 @@ import {
 import { DateTime } from 'luxon';
 import {
   narrate,
+  NARRATE_MAX_MS,
   narrativeOutputSchema,
   resolvePromptPack,
   type AiConfig,
@@ -34,11 +35,20 @@ import {
   type GoalPreset,
   type MacroTargets,
   type NutritionRefusal,
+  type RefitError,
   type ReligiousCode,
   type SolvedDay,
   type SolverError,
 } from '@gymos/core/nutrition';
-import { iso, nowIso, schema as s, toStrictIso, type Db, type DbOrTx } from '@gymos/db';
+import {
+  iso,
+  nowIso,
+  schema as s,
+  toStrictIso,
+  type Db,
+  type DbOrTx,
+  type MarkSaved,
+} from '@gymos/db';
 import { notify } from '../notifications';
 import { writeAudit } from '../shared/audit';
 import { weeklyDeltaKgFromManifest, type TenantManifest } from '../tenancy';
@@ -61,6 +71,7 @@ import {
   MAX_OPTIONS,
   normalizePlanTitle,
   PatchAllergenConflict,
+  PatchFitRefused,
   PatchFoodMissing,
   PatchFoodRuleConflict,
   PatchOptionRefused,
@@ -69,6 +80,7 @@ import {
   sameOption,
   type PlanOp,
 } from './plan-ops';
+import { sameShownOption, sameShownPlan, type ShownFood, type ShownPortion } from './plan-shown';
 import { amountIn, portionUnitOf, type PortionUnit } from './portion-units';
 
 export type { PlanOp } from './plan-ops';
@@ -103,6 +115,7 @@ export type GenerateOptions = {
   ai: AiConfig;
   /** Client-supplied key; same key+client SUCCEEDED within 24h returns that plan. */
   idempotencyKey?: string;
+  markSaved?: MarkSaved | undefined;
 };
 
 /** Safety gates run in code, before anything else (spec §11). */
@@ -120,17 +133,43 @@ const safetyGateReasons = (
   return reasons;
 };
 
+const REST_OF_RUN_MS = 60_000;
+const RUN_MAX_MS = NARRATE_MAX_MS + REST_OF_RUN_MS;
+
 const quotaExceeded = async (
-  db: Db,
+  db: DbOrTx,
   manifest: TenantManifest,
+  outletId: string,
 ): Promise<Extract<GenerateError, { code: 'QUOTA_EXCEEDED' }> | null> => {
-  // Monthly SUCCEEDED quota (UTC calendar month, tenant-wide).
+  // Monthly quota (UTC calendar month, all of the gym's outlets).
   const monthStart = iso(DateTime.utc().startOf('month'));
+  const ownOutlets = db
+    .select({ id: s.outlets.id })
+    .from(s.outlets)
+    .where(
+      eq(
+        s.outlets.orgId,
+        db.select({ orgId: s.outlets.orgId }).from(s.outlets).where(eq(s.outlets.id, outletId)),
+      ),
+    );
   const [quotaRow] = await db
     .select({ used: count() })
     .from(s.planGenerations)
     .where(
-      and(eq(s.planGenerations.status, 'SUCCEEDED'), gte(s.planGenerations.createdAt, monthStart)),
+      and(
+        inArray(s.planGenerations.outletId, ownOutlets),
+        gte(s.planGenerations.createdAt, monthStart),
+        or(
+          eq(s.planGenerations.status, 'SUCCEEDED'),
+          and(
+            eq(s.planGenerations.status, 'RUNNING'),
+            gte(
+              s.planGenerations.createdAt,
+              iso(DateTime.utc().minus({ milliseconds: RUN_MAX_MS })),
+            ),
+          ),
+        ),
+      ),
     );
   const used = quotaRow?.used ?? 0;
   const limit = manifest.aiConfig.monthlyGenerationQuota;
@@ -149,6 +188,35 @@ const generationConfig = (manifest: TenantManifest, ai: AiConfig, mealCount: 3 |
   promptVersion: ai.promptVersion ?? null,
   adapterVersion: ai.adapterVersion ?? null,
 });
+
+const startGeneration = (
+  db: Db,
+  manifest: TenantManifest,
+  row: Omit<typeof s.planGenerations.$inferInsert, 'status'>,
+) =>
+  db.transaction(async (tx) => {
+    await tx
+      .select({ id: s.organizations.id })
+      .from(s.organizations)
+      .where(
+        eq(
+          s.organizations.id,
+          tx
+            .select({ orgId: s.outlets.orgId })
+            .from(s.outlets)
+            .where(eq(s.outlets.id, row.outletId)),
+        ),
+      )
+      .for('no key update');
+    const overQuota = await quotaExceeded(tx, manifest, row.outletId);
+    if (overQuota) return err(overQuota);
+    const [generation] = await tx
+      .insert(s.planGenerations)
+      .values({ ...row, status: 'RUNNING' })
+      .returning();
+    if (!generation) throw new Error('generation insert failed');
+    return ok(generation);
+  });
 
 const failGeneration = async <E>(
   db: Db,
@@ -392,7 +460,7 @@ export const generatePlan = async (
     }
   }
 
-  const overQuota = await quotaExceeded(db, manifest);
+  const overQuota = await quotaExceeded(db, manifest, client.outletId);
   if (overQuota) return err(overQuota);
 
   const profile = await getActiveProfile(db, clientId);
@@ -442,7 +510,7 @@ export const generatePlan = async (
           s.vitalsNotReplaced(s.vitals.id),
         ),
       )
-      .orderBy(desc(s.vitals.recordedAt))
+      .orderBy(desc(s.vitals.recordedAt), desc(s.vitals.createdAt))
       .limit(1);
     const weightKg = weightRows[0]?.weightKg ?? goal.startWeightKg;
 
@@ -472,35 +540,32 @@ export const generatePlan = async (
 
   // 3. Layer 2 — hard-filtered candidates, then the deterministic solver.
   const started = Date.now();
-  const [generation] = await db
-    .insert(s.planGenerations)
-    .values({
-      clientId,
-      outletId: client.outletId,
-      coachId: principal.coachId,
-      kind: options.kind,
-      status: 'RUNNING',
-      inputs: {
-        sex: client.sex,
-        preset: goal.preset,
-        rate: goal.rate,
-        expectedWeeklyDeltaKg: goal.expectedWeeklyDeltaKg,
-        targets,
-        restrictionCodes: restrictions.map((r) => r.code),
-        ...(options.checkInId !== undefined ? { checkInId: options.checkInId } : {}),
-      },
-      config: {
-        ...generationConfig(manifest, options.ai, mealCount),
-        idempotencyKey: options.idempotencyKey ?? null,
-      },
-      ...(options.override
-        ? {
-            override: { byUserId: principal.userId, reason: options.override.reason, at: nowIso() },
-          }
-        : {}),
-    })
-    .returning();
-  if (!generation) throw new Error('generation insert failed');
+  const running = await startGeneration(db, manifest, {
+    clientId,
+    outletId: client.outletId,
+    coachId: principal.coachId,
+    kind: options.kind,
+    inputs: {
+      sex: client.sex,
+      preset: goal.preset,
+      rate: goal.rate,
+      expectedWeeklyDeltaKg: goal.expectedWeeklyDeltaKg,
+      targets,
+      restrictionCodes: restrictions.map((r) => r.code),
+      ...(options.checkInId !== undefined ? { checkInId: options.checkInId } : {}),
+    },
+    config: {
+      ...generationConfig(manifest, options.ai, mealCount),
+      idempotencyKey: options.idempotencyKey ?? null,
+    },
+    ...(options.override
+      ? {
+          override: { byUserId: principal.userId, reason: options.override.reason, at: nowIso() },
+        }
+      : {}),
+  });
+  if (!running.ok) return running;
+  const generation = running.value;
 
   const made = await makeMeals(db, principal, manifest, options.ai, {
     generationId: generation.id,
@@ -587,6 +652,15 @@ export const generatePlan = async (
         payload: { previousVersion: version - 1, generationId: generation.id },
       });
     }
+    if (options.checkInId !== undefined) {
+      await tx.insert(s.aiFeedbackEvents).values({
+        planId: plan.id,
+        coachId: principal.coachId,
+        kind: 'ADJUSTMENT_ACCEPTED',
+        payload: { checkInId: options.checkInId },
+      });
+    }
+    await options.markSaved?.(tx);
 
     return plan.id;
   });
@@ -787,11 +861,12 @@ export type PatchError =
   | { code: 'ALLERGEN_CONFLICT'; foodId: string; allergen: string }
   | { code: 'FOOD_RULE_CONFLICT'; foodId: string; rule: ReligiousCode }
   | { code: 'DAY_NOT_FOUND'; day: number }
-  | { code: 'OPTION_LIMIT'; mealIndex: number }
+  | { code: 'OPTION_LIMIT'; mealIndex: number; option: number }
   | { code: 'OPTION_NOT_FOUND'; mealIndex: number; option: number }
   | { code: 'LAST_OPTION'; mealIndex: number; option: number }
   | { code: 'OPTION_GAP'; mealIndex: number; option: number }
   | { code: 'ADD_OPTION_NOT_ALONE' }
+  | { code: 'FIT_FAILED'; error: RefitError }
   | { code: 'PLAN_CHANGED' }
   | { code: 'FOOD_RULES_CHANGED' }
   | { code: 'MEAL_NOT_FOUND'; day: number; mealIndex: number }
@@ -813,6 +888,7 @@ export const patchPlan = async (
   planId: string,
   ops: PlanOp[],
   solver?: PatchSolver,
+  markSaved?: MarkSaved,
 ): Promise<Result<PlanWithItems, PatchError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
@@ -824,7 +900,15 @@ export const patchPlan = async (
   if (adding !== undefined) {
     if (ops.length !== 1) return err({ code: 'ADD_OPTION_NOT_ALONE' });
     if (solver === undefined) throw new Error('patchPlan: add-option needs the solver context');
-    return addOption(db, principal, solver.manifest, solver.ai, planId, adding.mealIndex);
+    return addOption(
+      db,
+      principal,
+      solver.manifest,
+      solver.ai,
+      planId,
+      adding.mealIndex,
+      markSaved,
+    );
   }
 
   for (const op of ops) {
@@ -845,7 +929,7 @@ export const patchPlan = async (
   }
 
   try {
-    await applyPlanOps(db, principal, planId, existing, ops);
+    await applyPlanOps(db, principal, planId, existing, ops, solver?.manifest.aiConfig, markSaved);
   } catch (error) {
     if (error instanceof PatchFoodMissing) {
       return err({ code: 'FOOD_NOT_FOUND', foodId: error.foodId });
@@ -859,6 +943,7 @@ export const patchPlan = async (
     if (error instanceof PatchOptionRefused) {
       return err({ code: error.code, mealIndex: error.mealIndex, option: error.option });
     }
+    if (error instanceof PatchFitRefused) return err({ code: 'FIT_FAILED', error: error.refusal });
     if (error instanceof PlanChanged) return err({ code: 'PLAN_CHANGED' });
     if (error instanceof PatchPlanNotEditable) {
       return err({ code: 'PLAN_NOT_EDITABLE', status: error.status });
@@ -904,6 +989,7 @@ export type RegenerateMealError =
   | { code: 'PLAN_NOT_EDITABLE'; status: string }
   | { code: 'MEAL_NOT_FOUND'; day: number; mealIndex: number }
   | { code: 'OPTION_GAP'; mealIndex: number; option: number }
+  | { code: 'OPTION_LIMIT'; mealIndex: number; option: number }
   | { code: 'SOLVER_FAILED'; error: SolverError }
   | { code: 'ALLERGEN_POSTCHECK_FAILED'; foodId: string; allergen: string };
 
@@ -919,9 +1005,11 @@ export const regenerateMeal = async (
   manifest: TenantManifest,
   ai: AiConfig,
   planId: string,
-  /** The option's number (1 to 3), stored in the items' `day`. */
+  /** The option's number, stored in the items' `day`. */
   day: number,
   mealIndex: number,
+  shown?: readonly ShownFood[],
+  markSaved?: MarkSaved,
 ): Promise<Result<PlanWithItems, RegenerateMealError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
@@ -930,6 +1018,10 @@ export const regenerateMeal = async (
   }
 
   const dayItems = existing.items.filter((i) => i.day === day);
+  const optionItems = dayItems.filter((i) => i.mealIndex === mealIndex);
+  if (shown !== undefined && !sameShownOption(shown, optionItems)) {
+    return err({ code: 'PLAN_CHANGED' });
+  }
   // The generation's pattern, not the day's: a day missing a meal would pick the wrong template.
   // Any meal of the pattern can be regenerated, an empty one included.
   const { mealCount } = existing.plan;
@@ -938,8 +1030,9 @@ export const regenerateMeal = async (
 
   // Options stay 1..k: only an existing option or the next one can be regenerated.
   const held = new Set(existing.items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day));
-  if (!held.has(day) && day > held.size + 1) {
-    return err({ code: 'OPTION_GAP', mealIndex, option: day });
+  if (!held.has(day)) {
+    if (day > held.size + 1) return err({ code: 'OPTION_GAP', mealIndex, option: day });
+    if (day > MAX_OPTIONS) return err({ code: 'OPTION_LIMIT', mealIndex, option: day });
   }
 
   const profile = await getActiveProfile(db, existing.plan.clientId);
@@ -1078,6 +1171,7 @@ export const regenerateMeal = async (
       resourceId: planId,
       after: { day, mealIndex, mealSlot: solved.value.slot },
     });
+    await markSaved?.(tx);
     return null;
   });
   if (refusal) return err(refusal);
@@ -1086,8 +1180,6 @@ export const regenerateMeal = async (
   if (!updated) return err({ code: 'PLAN_NOT_FOUND' });
   return ok(updated);
 };
-
-export type AddOptionError = RegenerateMealError | { code: 'OPTION_LIMIT'; mealIndex: number };
 
 /**
  * Adds the next option to a meal: the solver fills it through the regenerate-meal path, so it gets
@@ -1100,7 +1192,8 @@ export const addOption = async (
   ai: AiConfig,
   planId: string,
   mealIndex: number,
-): Promise<Result<PlanWithItems, AddOptionError>> => {
+  markSaved?: MarkSaved,
+): Promise<Result<PlanWithItems, RegenerateMealError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
   if (!isPlanEditable(existing.plan.status)) {
@@ -1108,14 +1201,15 @@ export const addOption = async (
   }
   const next =
     Math.max(0, ...existing.items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day)) + 1;
-  if (next > MAX_OPTIONS) return err({ code: 'OPTION_LIMIT', mealIndex });
-  return regenerateMeal(db, principal, manifest, ai, planId, next, mealIndex);
+  return regenerateMeal(db, principal, manifest, ai, planId, next, mealIndex, undefined, markSaved);
 };
 
 export type ReplaceMealsInput = {
   ai: AiConfig;
   expectedGenerationId: string | null;
+  shown?: readonly ShownPortion[];
   override?: { reason: string };
+  markSaved?: MarkSaved | undefined;
 };
 
 export type ReplaceMealsError =
@@ -1142,16 +1236,21 @@ export const replaceMeals = async (
   principal: { userId: string; coachId: string },
   manifest: TenantManifest,
   planId: string,
-  { ai, expectedGenerationId, override }: ReplaceMealsInput,
+  { ai, expectedGenerationId, shown, override, markSaved }: ReplaceMealsInput,
 ): Promise<Result<PlanWithItems, ReplaceMealsError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
   const { plan } = existing;
   if (await alreadyReplaced(db, plan.generationId, expectedGenerationId)) return ok(existing);
   if (plan.status !== 'DRAFT') return err({ code: 'PLAN_NOT_EDITABLE', status: plan.status });
-  if (plan.generationId !== expectedGenerationId) return err({ code: 'PLAN_CHANGED' });
+  if (
+    plan.generationId !== expectedGenerationId ||
+    (shown !== undefined && !sameShownPlan(shown, existing.items))
+  ) {
+    return err({ code: 'PLAN_CHANGED' });
+  }
 
-  const overQuota = await quotaExceeded(db, manifest);
+  const overQuota = await quotaExceeded(db, manifest, plan.outletId);
   if (overQuota) return err(overQuota);
 
   const [[client], profile, [goal], [previous]] = await Promise.all([
@@ -1190,26 +1289,23 @@ export const replaceMeals = async (
   }
 
   const started = Date.now();
-  const [generation] = await db
-    .insert(s.planGenerations)
-    .values({
-      ...row,
-      status: 'RUNNING',
-      inputs: {
-        ...previous?.inputs,
-        targets: plan.targets,
-        restrictionCodes: restrictions.map((r) => r.code),
-      },
-      config: {
-        ...generationConfig(manifest, ai, mealCount),
-        replacesGenerationId: expectedGenerationId,
-      },
-      ...(override
-        ? { override: { byUserId: principal.userId, reason: override.reason, at: nowIso() } }
-        : {}),
-    })
-    .returning();
-  if (!generation) throw new Error('generation insert failed');
+  const running = await startGeneration(db, manifest, {
+    ...row,
+    inputs: {
+      ...previous?.inputs,
+      targets: plan.targets,
+      restrictionCodes: restrictions.map((r) => r.code),
+    },
+    config: {
+      ...generationConfig(manifest, ai, mealCount),
+      replacesGenerationId: expectedGenerationId,
+    },
+    ...(override
+      ? { override: { byUserId: principal.userId, reason: override.reason, at: nowIso() } }
+      : {}),
+  });
+  if (!running.ok) return running;
+  const generation = running.value;
 
   const made = await makeMeals(db, principal, manifest, ai, {
     generationId: generation.id,
@@ -1267,6 +1363,7 @@ export const replaceMeals = async (
       });
       const updated = await getPlanWithItems(tx, planId);
       if (!updated) throw new Error(`replaceMeals: plan ${planId} missing after write`);
+      await markSaved?.(tx);
       return ok(updated);
     },
   );
@@ -1282,6 +1379,8 @@ export const replaceMeals = async (
 export type PublishOptions = {
   reviewed: boolean;
   acknowledgeDrift?: boolean;
+  shown?: readonly ShownPortion[];
+  markSaved?: MarkSaved | undefined;
 };
 
 /**
@@ -1327,6 +1426,7 @@ export const planRestrictionCheck = async (
 export type PublishError =
   | { code: 'PLAN_NOT_FOUND' }
   | { code: 'PLAN_NOT_PUBLISHABLE'; status: string }
+  | { code: 'PLAN_CHANGED' }
   | { code: 'PLAN_EMPTY' }
   | { code: 'REVIEW_REQUIRED' }
   | { code: 'ALLERGEN_CONFLICT'; conflicts: RestrictionConflict[] }
@@ -1347,7 +1447,6 @@ export type PublishError =
 export type OptionDrift = {
   mealIndex: number;
   mealSlot: PlanMeal['mealSlot'];
-  /** The option's number, 1 to 3. */
   option: number;
   /** The meal's share × the plan's kcal; null without a generation. */
   aboutKcal: number | null;
@@ -1489,6 +1588,9 @@ export const publishPlan = async (
       if (plan.status !== 'DRAFT' && plan.status !== 'NEEDS_REVIEW') {
         return err({ code: 'PLAN_NOT_PUBLISHABLE', status: plan.status });
       }
+      if (options.shown !== undefined && !sameShownPlan(options.shown, items)) {
+        return err({ code: 'PLAN_CHANGED' });
+      }
       // A plan with no items at all can't be published, even with the drift acknowledgement.
       if (items.length === 0) return err({ code: 'PLAN_EMPTY' });
 
@@ -1587,6 +1689,7 @@ export const publishPlan = async (
           closedDrafts,
         },
       });
+      await options.markSaved?.(tx);
       return ok(row);
     },
   );
@@ -1606,7 +1709,6 @@ type MeasuredItem = typeof s.mealPlanItems.$inferSelect & { unit: PortionUnit; a
 
 export type PlanDiffEntry = {
   mealIndex: number;
-  /** The option's number, 1 to 3. */
   option: number;
   slot: string;
   foodId: string;

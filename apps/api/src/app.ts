@@ -1,10 +1,9 @@
-import { createHash } from 'node:crypto';
 import { OpenAPIHono } from '@hono/zod-openapi';
-import { and, eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
+import { matchedRoutes, routePath } from 'hono/route';
 import { type AiConfig } from '@gymos/ai';
-import { errorForLog, schema as s } from '@gymos/db';
 import {
   createEmailSender,
   NoLiveAccountError,
@@ -22,12 +21,21 @@ import {
   wantsBodyTokens,
 } from './auth-cookies';
 import { issueAccessToken } from './auth/jwt';
-import { createAuthMiddleware, PUBLIC_PATHS } from './auth/middleware';
+import { createAuthMiddleware, PUBLIC_PATHS, refuseCrossSite } from './auth/middleware';
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
 import { type AppContext, type GymosVars } from './http';
+import { createIdempotent, ReplayedAnswer } from './idempotency';
+import { logApiError } from './log-api-error';
+import { noStoreByDefault } from './no-store';
 import { refuseNullCharacters } from './null-characters';
-import { ProblemError, problemResponse, validationProblem } from './problems';
+import {
+  isDatabaseTimeout,
+  ProblemError,
+  problemErrorResponse,
+  problemResponse,
+  validationProblem,
+} from './problems';
 import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
 import { asCoach, authorize, authorizeClient, requireCoachId } from './rbac-http';
 import { resolveRequestId } from './request-id';
@@ -50,14 +58,18 @@ import { registerVitalsGoalRoutes } from './routes/vitals-goals';
 export type { AppDeps } from './app-deps';
 
 const PUBLIC_BODY_LIMIT_BYTES = 16 * 1024;
+const SIGNED_IN_BODY_LIMIT_BYTES = 2_250_000;
 
 export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverride }: AppDeps) => {
-  const resolveTenantManifest = async (principal: Principal) => {
-    try {
-      return await getManifestForOrg(db, principal.orgId);
-    } catch {
-      return bootstrapManifest;
+  const orgsOnDefaults = new Set<string>();
+  const resolveTenantManifest = async ({ orgId }: Principal) => {
+    const own = await getManifestForOrg(db, orgId);
+    if (own !== null) return own;
+    if (!orgsOnDefaults.has(orgId)) {
+      orgsOnDefaults.add(orgId);
+      console.warn(JSON.stringify({ level: 'warn', event: 'default_settings_used', orgId }));
     }
+    return bootstrapManifest;
   };
 
   const resolveAiConfig = (tenant: Awaited<ReturnType<typeof resolveTenantManifest>>): AiConfig => {
@@ -127,31 +139,36 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     c.header('x-content-type-options', 'nosniff');
   });
 
+  app.use('/v1/*', noStoreByDefault);
+
   app.onError(async (error, c) => {
     if (error instanceof NoLiveAccountError) {
       await revokeAllSessionsForUser(db, error.userId);
       if (c.req.path === '/v1/auth/refresh') clearAuthCookies(c);
       return problemResponse(c, 401, 'AUTH_REQUIRED', 'Session expired. Please sign in again');
     }
-    if (error instanceof ProblemError) {
-      return problemResponse(
-        c,
-        error.status,
-        error.code,
-        error.title,
-        error.detail,
-        undefined,
-        error.errors,
-      );
-    }
+    if (error instanceof ProblemError) return problemErrorResponse(c, error);
+    if (error instanceof ReplayedAnswer) return error.toResponse();
     if (error instanceof HTTPException && error.status === 400) {
       return problemResponse(c, 400, 'MALFORMED_BODY', 'The request body could not be read');
     }
     if (error instanceof HTTPException && error.status === 415) {
       return problemResponse(c, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Send the request body as JSON');
     }
-    console.error(`[${c.get('requestId')}]`, errorForLog(error));
-    return problemResponse(c, 500, 'INTERNAL', 'Something went wrong on our side');
+    const response = isDatabaseTimeout(error)
+      ? problemResponse(c, 503, 'DATABASE_TIMEOUT', 'This took too long. Try again')
+      : problemResponse(c, 500, 'INTERNAL', 'Something went wrong on our side');
+    const handlerRoute = matchedRoutes(c)
+      .slice(c.req.routeIndex)
+      .find((route) => !route.path.includes('*'))?.path;
+    logApiError(error, {
+      source: 'request',
+      requestId: c.get('requestId'),
+      method: c.req.method,
+      route: handlerRoute ?? routePath(c),
+      status: response.status,
+    });
+    return response;
   });
 
   app.notFound((c) => problemResponse(c, 404, 'NOT_FOUND', 'Not found'));
@@ -162,7 +179,14 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     try {
       await db.execute(sql`select 1`);
       return c.json({ status: 'ready' });
-    } catch {
+    } catch (error) {
+      logApiError(error, {
+        source: 'request',
+        requestId: c.get('requestId'),
+        method: c.req.method,
+        route: c.req.path,
+        status: 500,
+      });
       return problemResponse(c, 500, 'NOT_READY', 'Database unreachable');
     }
   });
@@ -214,6 +238,7 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     authorizeClient: (c, action, clientId) => authorizeClient(db, c, action, clientId),
     asCoach,
     requireCoachId,
+    idempotent: createIdempotent(db),
     respondWithTokens,
     clientIp,
     loginLimiter,
@@ -229,73 +254,24 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     resetDeps,
   };
 
-  const limitBody = bodyLimit({
-    maxSize: PUBLIC_BODY_LIMIT_BYTES,
-    onError: (c) => problemResponse(c, 413, 'BODY_TOO_LARGE', 'The request is too large'),
-  });
-  for (const publicPath of PUBLIC_PATHS) app.use(publicPath, limitBody, refuseNullCharacters);
+  const limitBody = (maxSize: number) =>
+    bodyLimit({
+      maxSize,
+      onError: (c) => problemResponse(c, 413, 'BODY_TOO_LARGE', 'The request is too large'),
+    });
+  const limitPublicBody = limitBody(PUBLIC_BODY_LIMIT_BYTES);
+  for (const publicPath of PUBLIC_PATHS) {
+    app.use(publicPath, refuseCrossSite, limitPublicBody, refuseNullCharacters);
+  }
 
   registerConfigRoutes(app, bind);
   registerAuthRoutes(app, bind);
 
   app.use('/v1/*', createAuthMiddleware(db, env));
 
-  app.use('/v1/*', refuseNullCharacters);
+  app.use('/v1/*', limitBody(SIGNED_IN_BODY_LIMIT_BYTES), refuseNullCharacters);
 
   registerPasswordRoutes(app, bind);
-
-  app.use('/v1/*', async (c: AppContext, next) => {
-    if (c.req.method !== 'POST' && c.req.method !== 'PUT') return next();
-    const key = c.req.header('idempotency-key');
-    if (key === undefined || PUBLIC_PATHS.has(c.req.path)) return next();
-    const { orgId, userId } = c.get('principal');
-    const bodyText = await c.req.raw.clone().text();
-    const requestHash = createHash('sha256').update(`${c.req.path}:${bodyText}`).digest('hex');
-    const [existing] = await db
-      .select()
-      .from(s.idempotencyKeys)
-      .where(
-        and(
-          eq(s.idempotencyKeys.orgId, orgId),
-          eq(s.idempotencyKeys.userId, userId),
-          eq(s.idempotencyKeys.key, key),
-        ),
-      )
-      .limit(1);
-    if (existing) {
-      if (existing.requestHash !== requestHash) {
-        return problemResponse(c, 409, 'IDEMPOTENCY_CONFLICT', 'Same key, different request body');
-      }
-      return c.body(JSON.stringify(existing.responseBody), existing.responseStatus as 200, {
-        'content-type': 'application/json',
-        'x-idempotent-replay': 'true',
-      });
-    }
-    await next();
-    const { status } = c.res;
-    if (
-      status < 500 &&
-      status !== 429 &&
-      c.res.headers.get('content-type')?.includes('json') === true
-    ) {
-      const responseBody: unknown = await c.res
-        .clone()
-        .json()
-        .catch(() => null);
-      await db
-        .insert(s.idempotencyKeys)
-        .values({
-          orgId,
-          userId,
-          key,
-          requestHash,
-          responseStatus: c.res.status,
-          responseBody,
-          expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-        })
-        .onConflictDoNothing();
-    }
-  });
 
   registerMeRoutes(app, bind);
   registerNotificationRoutes(app, bind);

@@ -10,6 +10,7 @@ vi.mock('solito/navigation', () => ({
   useRouter: () => router,
   useSearchParams: () => new URLSearchParams(query),
 }));
+vi.mock('./moved-since-load', () => ({ movedSinceLoad: () => true }));
 
 beforeEach(() => {
   vi.clearAllMocks();

@@ -8,10 +8,18 @@ export const GD_SHEET = {
   scrim: { zIndex: 50, ms: GD_MS.move },
   /** Focus moves to the first field this long after opening. */
   focusDelayMs: 60,
+  questionPauseMs: 500,
   /** `.sheet .hint{margin-top:4px}` in the prototype. */
   hintGap: 4,
   phone: { side: 8, bottom: 8, maxWidth: 504, padding: 24, waitsY: 56, topClear: 32 },
-  desktop: { edge: 24, width: 372, widthCompact: 300, padding: 32, waitsX: 40 },
+  desktop: {
+    edge: 24,
+    width: 372,
+    widthCompact: 300,
+    wide: { width: 480, widthCompact: 372 },
+    padding: 32,
+    waitsX: 40,
+  },
   inside: { fieldGap: 16, buttonGap: 8, buttonsTop: 24 },
 } as const;
 

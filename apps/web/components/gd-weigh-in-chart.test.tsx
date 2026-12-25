@@ -95,6 +95,14 @@ describe('GdWeighInChart name (9.18: one element, named by the trend)', () => {
       'Weight over the last 3 weigh-ins, 26 Nov to 10 Dec: 82.0 to 80.9 kilograms',
     );
   });
+  it("speaks, captions and scales in pounds when the coach's unit is lb (O696)", () => {
+    draw({ units: { label: 'lb', spoken: 'pounds', perKg: 1 / 0.45359237 }, plotHeight: 132 });
+    expect(host.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(
+      'Weight over the last 3 weigh-ins, 26 Nov to 10 Dec: 180.8 to 178.4 pounds',
+    );
+    expect(host.textContent).toContain('178.4 lb');
+    expect(host.textContent).not.toContain('kg');
+  });
   it('carries the native accessibility props, so a screen reader on iOS and Android reads it as one element', () => {
     draw();
     const outer = views.find((p) => p.accessible === true);

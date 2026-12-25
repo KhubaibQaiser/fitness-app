@@ -19,7 +19,7 @@ export const MealInstructionsPage = (visit: MealVisit) => {
   return (
     <MealInstructionsSky reduced={m.reduced}>
       <View className="app">
-        <View render="main" aria-labelledby={titleId} className={failed ? 'col fail' : 'col'}>
+        <View render="section" aria-labelledby={titleId} className={failed ? 'col fail' : 'col'}>
           <GdScreenScroll wide foot={failed ? 'none' : 'dock'}>
             <MealInstructionsHead titleId={titleId} title={m.title} onBack={m.leave.leave} />
             <View className="whor">
@@ -47,10 +47,10 @@ export const MealInstructionsPage = (visit: MealVisit) => {
       </View>
       <GdConfirmDialog
         open={m.leave.asking}
-        title="Discard changes?"
-        line="Your changes to the instructions will not be saved."
-        keepLabel="Keep editing"
-        dropLabel="Discard"
+        title={m.leave.words.title}
+        line={m.leave.words.line}
+        keepLabel={m.leave.words.keep}
+        dropLabel={m.leave.words.drop}
         onKeep={m.leave.keep}
         onDrop={m.leave.discard}
       />

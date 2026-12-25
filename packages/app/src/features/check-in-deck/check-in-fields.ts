@@ -1,6 +1,17 @@
-import type { CheckIn, LengthUnit, WeightUnit } from '@gymos/contracts';
-import { cmToIn, inToCm, kgToLb, lbToKg } from '@gymos/core/units';
-import { formatBodyWeight, formatWeightChange } from '../../lib/format/units';
+import type { CheckIn } from '@gymos/contracts';
+import {
+  parseReading,
+  readingInRange,
+  readingProblem,
+  vitalToMetric,
+  vitalToShown,
+  vitalUnit,
+  weightLine,
+  weightProblem,
+  type VitalSpec,
+  type VitalUnits,
+  type WeightLine,
+} from '../../lib/vital-reading';
 
 /**
  * The check-in form's fields (docs/revamp/design/check-in/design.md 5.6 to 5.9): what is typed, the sentences
@@ -8,13 +19,10 @@ import { formatBodyWeight, formatWeightChange } from '../../lib/format/units';
  * (`apps/api/src/schemas.ts` `recordVitalsBody`); records stay metric, the coach types in his own unit.
  */
 
-/** The owner's pick (open point 1, 2026-12-10): warn past a change of 5% of the last weight; never block. */
-export const UNUSUAL_WEIGHT_SHARE = 0.05;
-
 export type CheckInFieldId =
   'weight' | 'rhr' | 'sys' | 'dia' | 'fat' | 'muscle' | 'waist' | 'hip' | 'chest';
 export type CheckInSection = 'heart' | 'body';
-export type CheckInUnits = { weight: WeightUnit; length: LengthUnit };
+export type CheckInUnits = VitalUnits;
 
 export type CheckInValues = Record<CheckInFieldId, string> & {
   adherence: 1 | 2 | 3 | 4 | 5 | null;
@@ -35,16 +43,7 @@ export const EMPTY_CHECK_IN_VALUES: CheckInValues = {
   notes: '',
 };
 
-type Kind = 'weight' | 'length' | 'none';
-type Spec = {
-  min: number;
-  max: number;
-  kind: Kind;
-  unit: string;
-  whole: boolean;
-  section: CheckInSection | null;
-  key: string;
-};
+type Spec = VitalSpec & { section: CheckInSection | null; key: string };
 
 export const CHECK_IN_FIELDS: Record<CheckInFieldId, Spec> = {
   weight: {
@@ -143,57 +142,19 @@ const ORDER: readonly CheckInFieldId[] = [
   'chest',
 ];
 
-const toShown = (metric: number, kind: Kind, units: CheckInUnits) => {
-  if (kind === 'weight' && units.weight === 'lb') return kgToLb(metric);
-  if (kind === 'length' && units.length === 'in') return cmToIn(metric);
-  return metric;
-};
-const toMetric = (shown: number, kind: Kind, units: CheckInUnits) => {
-  if (kind === 'weight' && units.weight === 'lb') return lbToKg(shown);
-  if (kind === 'length' && units.length === 'in') return inToCm(shown);
-  return shown;
-};
-
 /** The unit a field is typed in. */
-export const checkInFieldUnit = (id: CheckInFieldId, units: CheckInUnits): string => {
-  const { kind, unit } = CHECK_IN_FIELDS[id];
-  if (kind === 'weight') return units.weight;
-  if (kind === 'length') return units.length;
-  return unit;
-};
-
-/** The API's range in the coach's unit; a converted range is rounded inward so every value in it is accepted. */
-const range = (id: CheckInFieldId, units: CheckInUnits) => {
-  const { min, max, kind } = CHECK_IN_FIELDS[id];
-  const lo = toShown(min, kind, units);
-  const hi = toShown(max, kind, units);
-  return lo === min ? { lo: min, hi: max } : { lo: Math.ceil(lo), hi: Math.floor(hi) };
-};
-
-/** A plain decimal (digits, then an optional `.` or `,` fraction); NaN otherwise, so "5e1" or "0x32" is refused. */
-const parse = (text: string) => {
-  const t = text.trim();
-  return /^\d+(?:[.,]\d*)?$/.test(t) ? Number(t.replace(',', '.')) : NaN;
-};
+export const checkInFieldUnit = (id: CheckInFieldId, units: CheckInUnits): string =>
+  vitalUnit(CHECK_IN_FIELDS[id], units);
 
 const fieldProblem = (
   id: CheckInFieldId,
   text: string,
   units: CheckInUnits,
 ): string | undefined => {
-  const n = parse(text);
-  const { lo, hi } = range(id, units);
-  const unit = checkInFieldUnit(id, units);
-  if (id === 'weight') {
-    if (text.trim() === '') return "Enter today's weight";
-    if (!(n > 0)) return 'Enter a valid weight';
-    return n < lo || n > hi ? `Enter a weight between ${lo} and ${hi} ${unit}` : undefined;
-  }
-  if (text.trim() === '') return undefined;
-  if (!Number.isFinite(n)) return 'Enter a number';
-  if (CHECK_IN_FIELDS[id].whole && !Number.isInteger(n)) return 'Enter a whole number';
-  if (n < lo || n > hi) return `Enter ${lo} to ${hi}${unit === '%' ? '' : ' '}${unit}`;
-  return undefined;
+  if (text.trim() === '') return id === 'weight' ? "Enter today's weight" : undefined;
+  return id === 'weight'
+    ? weightProblem(text, CHECK_IN_FIELDS.weight, units)
+    : readingProblem(text, CHECK_IN_FIELDS[id], units);
 };
 
 export type CheckInProblems = {
@@ -242,12 +203,6 @@ export const checkInProblems = (v: CheckInValues, units: CheckInUnits): CheckInP
   };
 };
 
-export type CheckInWeightLine = {
-  /** `last`: nothing typed; `change` / `same`: the change since; `odd`: past the unusual share; `none`: nothing before. */
-  kind: 'last' | 'change' | 'same' | 'odd' | 'none';
-  figure: string;
-};
-
 /**
  * The weight's helper line (5.6). The change is the one figure the device works out: the difference of two
  * weights, in the coach's unit, to one decimal.
@@ -256,22 +211,13 @@ export const checkInWeightLine = (
   text: string,
   last: { kg: number; date: string } | null,
   units: CheckInUnits,
-): CheckInWeightLine => {
-  if (last === null) return { kind: 'none', figure: '' };
-  const n = parse(text);
-  if (text.trim() === '' || !(n > 0))
-    return { kind: 'last', figure: formatBodyWeight(last.kg, units.weight) };
-  const kg = toMetric(n, 'weight', units);
-  const figure = formatWeightChange(kg - last.kg, units.weight);
-  if (Math.abs(kg - last.kg) > last.kg * UNUSUAL_WEIGHT_SHARE) return { kind: 'odd', figure };
-  return figure.startsWith('0') ? { kind: 'same', figure: '' } : { kind: 'change', figure };
+): WeightLine => {
+  const n = parseReading(text);
+  return weightLine(n > 0 ? vitalToMetric(n, CHECK_IN_FIELDS.weight, units) : null, last, units);
 };
 
-export const checkInWaistCm = (text: string, units: CheckInUnits): number | null => {
-  const n = parse(text);
-  const { lo, hi } = range('waist', units);
-  return n >= lo && n <= hi ? toMetric(n, 'length', units) : null;
-};
+export const checkInWaistCm = (text: string, units: CheckInUnits): number | null =>
+  readingInRange(text, CHECK_IN_FIELDS.waist, units);
 
 export type CheckInBody = {
   vitals: Record<string, number>;
@@ -288,7 +234,7 @@ export const checkInPayload = (v: CheckInValues, units: CheckInUnits): CheckInBo
   for (const id of ORDER) {
     if (v[id].trim() === '') continue;
     const spec = CHECK_IN_FIELDS[id];
-    vitals[spec.key] = toMetric(parse(v[id]), spec.kind, units);
+    vitals[spec.key] = vitalToMetric(parseReading(v[id]), spec, units);
   }
   const notes = v.notes.trim();
   return { vitals, adherenceRating: v.adherence, ...(notes === '' ? {} : { coachNotes: notes }) };
@@ -330,12 +276,13 @@ export type CheckInEditBody = {
 /**
  * The body for `PATCH /v1/check-ins/{id}` (fix round 1): a field left as the form opened (`initial`) is not
  * sent, so the server keeps its stored value; a field emptied on purpose is sent as `null` to clear it. The
- * weight is always sent.
+ * weight is always sent, and an untouched one goes back as it is stored, not as the form rounds it.
  */
 export const checkInEditPayload = (
   v: CheckInValues,
   units: CheckInUnits,
   initial: CheckInValues,
+  storedKg: number | null,
 ): CheckInEditBody => {
   const full = checkInPayload(v, units);
   const vitals: Record<string, number | null> = {};
@@ -345,6 +292,8 @@ export const checkInEditPayload = (
     const key = CHECK_IN_FIELDS[id].key;
     vitals[key] = full.vitals[key] ?? null;
   }
+  const isSameWeight = parseReading(v.weight) === parseReading(initial.weight);
+  if (isSameWeight && storedKg !== null) vitals[CHECK_IN_FIELDS.weight.key] = storedKg;
   const body = { vitals, adherenceRating: full.adherenceRating };
   const notes = v.notes.trim();
   if (notes === initial.notes.trim()) return body;
@@ -359,7 +308,7 @@ export const checkInShownValue = (
 ) =>
   metric == null
     ? ''
-    : String(Math.round(toShown(metric, CHECK_IN_FIELDS[id].kind, units) * 10) / 10);
+    : String(Math.round(vitalToShown(metric, CHECK_IN_FIELDS[id], units) * 10) / 10);
 
 const asRating = (n: number | null) =>
   n === 1 || n === 2 || n === 3 || n === 4 || n === 5 ? n : null;

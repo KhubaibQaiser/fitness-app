@@ -92,6 +92,7 @@ export const clientPageWebCss = (): string => {
     `${T} .s-in{display:flex;flex-direction:column;flex:1;}` +
     `${T} .s-t{display:block;font:400 16px/24px var(--f-ui);text-wrap:pretty;max-width:44ch;color:var(--gd-ink);}${T} .s-t b{font-weight:650;}` +
     `${T} .s-row{display:flex;flex-direction:row;gap:8px;margin-top:auto;padding-top:12px;}${T} .s-row>*{flex:1;}` +
+    `${T} .s-row,${T} .pl-b.go{transition:opacity var(--t-move),visibility 0s;}` +
     `@keyframes gdcp-deal{from{transform:translateY(46%) scale(.94);opacity:0;}}` +
     `${T} .step.deal{animation:gdcp-deal 440ms var(--card) both;}` +
     `${T} .calm{display:flex;flex-direction:row;align-items:center;gap:12px;padding:4px var(--in) 12px;}` +
@@ -148,7 +149,7 @@ export const clientPageWebCss = (): string => {
     `${T} .pl-w.al{display:flex;flex-direction:row;gap:8px;color:var(--gd-over);font-weight:500;}` +
     `${T} .pl-w.al>svg,${T} .pl-w.al>div{flex:none;margin-top:4px;}` +
     `${T} .pl-a{display:flex;flex-direction:row;margin-top:16px;}${T} .pl-b{flex:1;display:flex;flex-direction:row;}${T} .pl-b>*{flex:1 1 auto;}` +
-    `${T} .gd-well .hrow{display:flex;flex-direction:row;align-items:center;gap:12px;margin-bottom:4px;}${T} .gd-well .hrow .wh{margin:0;}` +
+    `${T} .gd-well .hrow{display:flex;flex-direction:row;align-items:center;gap:12px;margin-bottom:8px;}${T} .gd-well .hrow .wh{margin:0;}${T} .gd-well .hrow:has(.gd-ood){gap:12px 8px;margin-bottom:4px;}` +
     `${T} .lnk{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:28px;margin-left:auto;padding:0 2px;font:500 13px/20px var(--f-ui);color:var(--gd-ink);border-radius:8px;}` +
     `${T} .lnk::after{content:"";position:absolute;inset:-8px;}${T} .lnk:focus-visible{outline-offset:3px;}` +
     `${T} .tags{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px;padding:4px 0 6px;}` +
@@ -163,6 +164,7 @@ export const clientPageWebCss = (): string => {
     `${T} .kv{margin:0;}${T} .kv>div:first-child{border-top:0;}` +
     `${T} .kv dt{color:var(--gd-ink2);font-weight:400;flex:none;}` +
     `${T} .kv dd{margin:0;color:var(--gd-ink);font-weight:500;min-width:0;display:flex;flex-direction:row;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}` +
+    `${T} .kv dd.ed{overflow:visible;}` +
     `${T} .kv em{font-style:normal;font-weight:400;color:var(--gd-ink2);margin-inline-start:6px;}` +
     // Owner, 2026-12-11: more runs in the same well, one rule between them; the measurements run has a label. Layout v3
     // (5.6): each run keeps its rule 1 px up and the wrapper clips the one at the top of a column, so none starts with a line.
@@ -201,7 +203,7 @@ export const clientPageWebCss = (): string => {
     `${T} .rtt u{font:500 13px/16px var(--f-ui);text-underline-offset:2px;}${T} .rtt b{font-weight:650;}${T} .rtt em{font-style:italic;font-family:Georgia,serif;}` +
     `${T} .rtt[aria-pressed=true]{background:var(--gd-thumb);color:var(--gd-ink);box-shadow:inset 0 0 0 1px var(--gd-edge);}` +
     `@media (hover:hover){${T} .rtt:hover{color:var(--gd-ink);}}` +
-    `${T} .ta{display:block;max-height:240px;overflow:auto;}` +
+    `${T} .ta{display:block;min-height:112px;max-height:240px;overflow:auto;}` +
     `${T} .ta .tiptap{box-sizing:border-box;min-height:112px;padding:12px 16px;font:400 16px/24px var(--f-ui);color:var(--gd-ink);overflow-wrap:anywhere;outline:0;}` +
     `${T} .ta b{font-weight:650;}${T} .ta a{color:var(--gd-ink);text-decoration:underline;text-underline-offset:2px;}` +
     `${T} .ta .eti-editor :is(ul,ol){margin:0;padding-left:24px;}${T} .ta .eti-editor ul{list-style:disc;}${T} .ta .eti-editor ol{list-style:decimal;}` +
@@ -222,10 +224,12 @@ export const clientPageWebCss = (): string => {
     `${T}.rm.sw .card2{animation:none;}` +
     `${T}.rm .rise,${T}.rm .step.deal{animation:none;}${T}.rm .step,${T}.rm .strip,${T}.rm .secw,${T}.rm .kind,${T}.rm .peek{transition-duration:120ms;}` +
     `${T}.rm .roll .r-in{animation:gdcp-fade 120ms linear both;}${T}.rm .roll .r-out{animation:gdcp-gone 120ms linear both;}` +
+    `${T}.rm .s-row,${T}.rm .pl-b.go{transition-duration:120ms,0s;}` +
     `@media (prefers-reduced-motion:reduce){${T} .rise,${T} .step.deal{animation:none;}}` +
     // The menu (5.11, shared 9.25): the sheet's place on the phone.
     `${T} .scrim{position:fixed;inset:0;z-index:50;background:var(--gd-scrim);opacity:0;transition:opacity 240ms;}` +
     `${T} .scrim.on{opacity:1;}` +
+    `${T} .scrim.cut{transition:none;}` +
     `${T} .menu{position:fixed;z-index:51;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);max-width:504px;margin:0 auto;` +
     `opacity:0;visibility:hidden;transform:translateY(56px);transition:transform 180ms cubic-bezier(.5,0,.9,.4),opacity 180ms,visibility 0s 180ms;}` +
     `${T} .menu-g{padding:8px;overflow:auto;max-height:calc(100vh - env(safe-area-inset-top,0px) - 32px);}` +
@@ -233,11 +237,15 @@ export const clientPageWebCss = (): string => {
     `${T} .mi{display:flex;flex-direction:row;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 16px;border-radius:24px;text-align:left;font:500 16px/20px var(--f-ui);color:var(--gd-ink);text-decoration:none;}` +
     `${T} .mi:focus-visible{outline-offset:-2px;}` +
     `${T} .mi small{display:block;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
+    `${T} .mi .spin{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--gd-rule);border-top-color:var(--gd-ink);animation:gd-cp-spin 800ms linear infinite;}` +
+    `@keyframes gd-cp-spin{to{transform:rotate(360deg);}}` +
+    `@media (prefers-reduced-motion:reduce){${T} .mi .spin{animation-duration:3s;}}` +
     `${T} .mi[aria-disabled=true]{color:var(--gd-ink2);cursor:default;}` +
     `@media (hover:hover){${T} .mi:not([aria-disabled=true]):hover{background:var(--gd-hover);}}` +
     `@media (max-width:359px){${T} .secs [role=button] *{font-size:12px!important;}}` +
     // From 1024 (3.2, 3.3).
     `@media (min-width:1024px){` +
+    `${T}.cov .s-row,${T}.cov .pl-b.go{opacity:0;visibility:hidden;transition:opacity var(--t-move),visibility 0s var(--t-move);}` +
     // Doubled to beat the base rule's `.gd-cp.gd-cp`: text 32 from the pane's edge (3.2), as the file draws it.
     `${T}${T}{--in:20px;}` +
     // The roster beside the pane stays usable (3.2): only the pane, the open menu and its scrim take the pointer.

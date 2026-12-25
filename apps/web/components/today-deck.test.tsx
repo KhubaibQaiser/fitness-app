@@ -56,9 +56,14 @@ type Query = {
   fetchStatus: 'idle' | 'fetching' | 'paused';
   refetch: () => Promise<unknown>;
 };
-const api = vi.hoisted((): { today: unknown } => ({ today: undefined }));
+const api = vi.hoisted((): { today: unknown; me: { unitPrefs: { weight: 'kg' | 'lb' } } } => ({
+  today: undefined,
+  me: { unitPrefs: { weight: 'kg' } },
+}));
 vi.mock('../../../packages/app/src/api', () => ({
   useToday: () => api.today,
+  useMe: () => ({ data: api.me }),
+  usePublicConfig: () => ({ data: undefined }),
 }));
 
 const query = (data: Today | undefined, over: Partial<Query> = {}): Query => ({
@@ -152,10 +157,12 @@ beforeAll(async () => {
 let unmount: () => void = () => undefined;
 afterEach(() => {
   act(() => unmount());
+  Object.assign(dims, { width: 390, height: 844 });
   vi.useRealTimers();
   vi.restoreAllMocks();
   push.mockClear();
   prefetch.mockClear();
+  api.me = { unitPrefs: { weight: 'kg' } };
 });
 
 const mount = () => {
@@ -208,6 +215,22 @@ const draft = (n: number): TodayItem => ({
 });
 
 describe('Glass Deck Today', () => {
+  it.each([
+    ['kg', '80.5 kg', '81.4 to 80.5 kilograms'],
+    ['lb', '177.5 lb', '179.5 to 177.5 pounds'],
+  ] as const)('draws the card in the coach unit, %s (O696)', (weight, latest, trend) => {
+    vi.useFakeTimers();
+    api.me = { unitPrefs: { weight } };
+    api.today = query(THREE);
+    const host = mount();
+    tick(1500);
+    const names = [...host.querySelectorAll('[aria-label^="Weight over"]')].map((e) =>
+      e.getAttribute('aria-label'),
+    );
+    expect(names.join(' | ')).toContain(trend);
+    expect(host.textContent).toContain(latest);
+  });
+
   // Finding 7 (PR 528, O400): the move into the plan editor, a panel route, finds it ready when the action draws.
   it('prefetches the plan editor when the top card is a draft, before any press', () => {
     vi.useFakeTimers();
@@ -219,12 +242,12 @@ describe('Glass Deck Today', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it('prefetches nothing for a check-in, which stays in the full-viewport frame', () => {
+  it("prefetches the first client's check-in, so its button opens it without the server (B27)", () => {
     vi.useFakeTimers();
     api.today = query(THREE);
     mount();
     tick(1000);
-    expect(prefetch).not.toHaveBeenCalled();
+    expect(prefetch.mock.calls.map((c) => c[0])).toEqual(['/clients/c1/check-in']);
   });
 
   it('draws no navigation of its own: the shell mounts the one navigation above the screens', () => {
@@ -352,6 +375,22 @@ describe('Glass Deck Today', () => {
     expect(skip?.getAttribute('aria-keyshortcuts')).toBe('ArrowUp');
   });
 
+  it.each([
+    ['the window scrolls', 720, 450, 2],
+    ['one client is left', 390, 844, 1],
+  ])('Skip names no key while the key does not skip: %s', (_, width, height, clients) => {
+    vi.useFakeTimers();
+    Object.assign(dims, { width, height });
+    api.today = query(today([71, 72].slice(0, clients).map((n) => overdue(n, 80 - n))));
+    const host = mount();
+    tick(1000);
+    const skip = host.querySelector(
+      '[aria-label="Skip: send this client to the back of the queue"]',
+    );
+    expect(skip).not.toBeNull();
+    expect(skip?.hasAttribute('aria-keyshortcuts')).toBe(false);
+  });
+
   it('a skip redraws only the card fronts that change: none behind, each changed one once', () => {
     vi.useFakeTimers();
     // Ids of their own: the deck remembers a skip by client id beyond this test.
@@ -431,6 +470,70 @@ describe('Glass Deck Today', () => {
     expect(thrown(host)).toBe(1);
     tick(1500);
     expect(cardsOf(host, 44)).toBe(1);
+    expect(leftovers(host)).toEqual({ moved: 0, stamps: 0 });
+  });
+
+  const onTop = (host: HTMLElement, n: number) =>
+    host.querySelector(`[aria-label$="for Demo client ${n}"]:not([disabled])`) !== null;
+  const press = (key: string) => {
+    act(() => void window.dispatchEvent(new KeyboardEvent('keydown', { key })));
+  };
+
+  it('a window that scrolls scrolls with Up and Down, and only Skip skips (#700)', () => {
+    vi.useFakeTimers();
+    Object.assign(dims, { width: 720, height: 450 });
+    api.today = query(today([61, 62, 63].map((n) => overdue(n, 70 - n))));
+    const host = mount();
+    tick(1000);
+    const scroller = host.querySelector('[data-gd-scroll]');
+    for (const [key, top] of [
+      ['ArrowDown', 40],
+      ['ArrowDown', 80],
+      ['ArrowUp', 40],
+    ] as const) {
+      press(key);
+      tick(1500);
+      expect(scroller?.scrollTop).toBe(top);
+      expect(onTop(host, 61)).toBe(true);
+    }
+    act(() =>
+      host
+        .querySelector<HTMLElement>(
+          '[aria-label="Skip: send this client to the back of the queue"]',
+        )
+        ?.click(),
+    );
+    tick(1500);
+    expect(onTop(host, 62)).toBe(true);
+  });
+
+  it.each([
+    ['straight up', 0],
+    ['sideways first, then up', 40],
+  ])('a mouse drag %s never skips in a window that scrolls (#700)', (_, side) => {
+    vi.useFakeTimers();
+    Object.assign(dims, { width: 720, height: 450 });
+    api.today = query(today([64, 65, 66].map((n) => overdue(n, 70 - n))));
+    const host = mount();
+    tick(1000);
+    const grip = host.querySelector('[aria-label$="for Demo client 64"]:not([disabled])')
+      ?.parentElement?.parentElement;
+    const scroller = host.querySelector('[data-gd-scroll]');
+    if (!grip || !scroller) throw new Error('no top card or scroller');
+    const fire = (type: string, x: number, y: number) =>
+      act(() => {
+        grip.dispatchEvent(
+          new MouseEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y }),
+        );
+      });
+    fire('pointerdown', 200, 400);
+    if (side > 0) fire('pointermove', 200 + side, 400);
+    for (const y of [380, 330, 280, 230]) fire('pointermove', 200 + side, y);
+    expect(leftovers(host).stamps).toBe(0);
+    fire('pointerup', 200 + side, 230);
+    expect(scroller.scrollTop).toBe(side > 0 ? 0 : 170);
+    tick(1500);
+    expect(onTop(host, 64)).toBe(true);
     expect(leftovers(host)).toEqual({ moved: 0, stamps: 0 });
   });
 

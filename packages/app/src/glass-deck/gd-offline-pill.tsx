@@ -18,15 +18,17 @@ export const GdOfflinePill = ({ words, style }: { words: string; style?: ViewSty
         radius={GD_RADIUS.notePill}
         style={{
           flexDirection: 'row',
-          alignItems: 'center',
+          alignItems: 'flex-start',
           gap: 6,
           paddingVertical: 2,
           paddingStart: 8,
           paddingEnd: 12,
         }}
       >
-        <GdIcon name="off" use="listStatus" color={c.ink2} />
-        <Text numberOfLines={1} style={[gdText('chartNotePill', 'desktop'), { color: c.ink2 }]}>
+        <View style={{ marginTop: 3 }}>
+          <GdIcon name="off" use="listStatus" color={c.ink2} />
+        </View>
+        <Text style={[gdText('chartNotePill', 'desktop'), { color: c.ink2, flexShrink: 1 }]}>
           {words}
         </Text>
       </GlassDeckRecipe>

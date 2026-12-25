@@ -70,7 +70,7 @@ export const useTodayHandoff = (now: {
                 fading: false,
                 reduced,
                 // The panel is the front card; the cards behind it are Today's own, in the slot (O235).
-                backs: false,
+                backs: 0,
               })
             : null,
     });

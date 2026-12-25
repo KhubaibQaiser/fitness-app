@@ -22,7 +22,9 @@ export const qk = {
   checkIn: (id: string) => ['check-ins', 'one', id] as const,
   intakeDrafts: ['intake-drafts', 'list'] as const,
   intakeDraft: (id: string) => ['intake-drafts', 'one', id] as const,
+  draftClient: (id: string) => ['intake-drafts', 'client', id] as const,
   plans: (clientId: string) => ['plans', clientId] as const,
+  planResults: (clientId: string) => ['plans', clientId, 'results'] as const,
   /** Under the client's plans, so every write that invalidates them also refreshes the answer. */
   dietaryPreview: (clientId: string, restrictions: readonly Restriction[]) =>
     ['plans', clientId, 'dietary-preview', restrictions] as const,

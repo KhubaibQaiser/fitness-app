@@ -3,7 +3,7 @@ import { type Context } from 'hono';
 /** One failing field of a validation problem (RFC 9457 section 3, an extension member). */
 export type ProblemFieldError = { pointer: string; detail: string };
 
-type ProblemStatus = 400 | 401 | 403 | 404 | 409 | 410 | 413 | 415 | 422 | 429 | 500;
+type ProblemStatus = 400 | 401 | 403 | 404 | 409 | 410 | 413 | 415 | 422 | 429 | 500 | 503;
 
 /**
  * RFC 9457-shaped error. Handlers THROW this; the app-level onError maps it
@@ -17,10 +17,57 @@ export class ProblemError extends Error {
     readonly title: string,
     readonly detail?: string,
     readonly errors?: readonly ProblemFieldError[],
+    readonly retryAfterSeconds?: number,
   ) {
     super(`${code}: ${title}`);
   }
 }
+
+const STOPPED_BY_A_TIME_LIMIT = new Set(['55P03', '57014']);
+
+export const isDatabaseTimeout = (error: unknown): boolean => {
+  if (!(error instanceof Error)) return false;
+  if ('code' in error && STOPPED_BY_A_TIME_LIMIT.has(String(error.code))) return true;
+  return isDatabaseTimeout(error.cause);
+};
+
+const problemIdentity = (status: ProblemStatus, code: string, title: string) => ({
+  type: `https://gymos.app/problems/${code.toLowerCase().replaceAll('_', '-')}`,
+  title,
+  status,
+  code,
+});
+
+export const problemWithoutContext = (
+  status: ProblemStatus,
+  code: string,
+  title: string,
+): Response =>
+  new Response(JSON.stringify(problemIdentity(status, code, title)), {
+    status,
+    headers: { 'content-type': 'application/problem+json' },
+  });
+
+export const problemBody = (c: Context, error: ProblemError) => {
+  const requestId: unknown = c.get('requestId');
+  return {
+    ...problemIdentity(error.status, error.code, error.title),
+    ...(error.detail !== undefined ? { detail: error.detail } : {}),
+    ...(error.retryAfterSeconds !== undefined
+      ? { retryAfterSeconds: error.retryAfterSeconds }
+      : {}),
+    ...(error.errors !== undefined ? { errors: error.errors } : {}),
+    ...(typeof requestId === 'string' ? { requestId } : {}),
+  };
+};
+
+export const problemErrorResponse = (c: Context, error: ProblemError): Response =>
+  c.body(JSON.stringify(problemBody(c, error)), error.status, {
+    'content-type': 'application/problem+json',
+    ...(error.retryAfterSeconds !== undefined
+      ? { 'retry-after': String(error.retryAfterSeconds) }
+      : {}),
+  });
 
 export const problemResponse = (
   c: Context,
@@ -31,23 +78,8 @@ export const problemResponse = (
   /** Whole seconds to wait: sent in the body and as the `Retry-After` header. */
   retryAfterSeconds?: number,
   errors?: readonly ProblemFieldError[],
-): Response => {
-  const requestId: unknown = c.get('requestId');
-  const body = {
-    type: `https://gymos.app/problems/${code.toLowerCase().replaceAll('_', '-')}`,
-    title,
-    status,
-    code,
-    ...(detail !== undefined ? { detail } : {}),
-    ...(retryAfterSeconds !== undefined ? { retryAfterSeconds } : {}),
-    ...(errors !== undefined ? { errors } : {}),
-    ...(typeof requestId === 'string' ? { requestId } : {}),
-  };
-  return c.body(JSON.stringify(body), status, {
-    'content-type': 'application/problem+json',
-    ...(retryAfterSeconds !== undefined ? { 'retry-after': String(retryAfterSeconds) } : {}),
-  });
-};
+): Response =>
+  problemErrorResponse(c, new ProblemError(status, code, title, detail, errors, retryAfterSeconds));
 
 /** A JSON pointer (RFC 6901) in URI fragment form to the field an issue's path names: `#/clientId`, `#/a/0/b`. */
 const pointerOf = (path: readonly PropertyKey[]): string =>
@@ -73,6 +105,13 @@ export const validationProblem = (
 
 export const unknownFoodRuleCode = (code: string): string => `Unknown food rule code "${code}"`;
 
+const TARGET_WEIGHT_TOO_LOW = 'The target weight is dangerously low for this height';
+
+export const targetWeightTooLow = (path: readonly string[]): ProblemError =>
+  new ProblemError(422, 'TARGET_WEIGHT_TOO_LOW', TARGET_WEIGHT_TOO_LOW, TARGET_WEIGHT_TOO_LOW, [
+    { pointer: pointerOf(path), detail: TARGET_WEIGHT_TOO_LOW },
+  ]);
+
 export const foodRulesChanged = (): ProblemError =>
   new ProblemError(
     409,
@@ -81,8 +120,4 @@ export const foodRulesChanged = (): ProblemError =>
   );
 
 export const planChanged = (): ProblemError =>
-  new ProblemError(
-    409,
-    'PLAN_CHANGED',
-    "The meals or the client's food rules changed while this was open",
-  );
+  new ProblemError(409, 'PLAN_CHANGED', 'This plan was changed somewhere else');

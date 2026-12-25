@@ -126,10 +126,13 @@ const storeTokens = async (data: T.AuthTokens): Promise<void> => {
 const SAVE_KEY_LIFE_MS = 3_600_000;
 let unanswered: { save: string; key: string; since: number } | null = null;
 
-const saveOf = (method: string, path: string, body: unknown): string => {
+const sessionOf = (): number | null => {
   const hint = currentSessionHint();
-  return JSON.stringify([hint?.kind === 'session' ? hint.sessionExp : null, method, path, body]);
+  return hint?.kind === 'session' ? hint.sessionExp : null;
 };
+
+const saveOf = (method: string, path: string, body: unknown): string =>
+  JSON.stringify([sessionOf(), method, path, body]);
 
 const saveKeyFor = (save: string): string => {
   const now = Date.now();
@@ -140,7 +143,7 @@ const saveKeyFor = (save: string): string => {
 
 const SAYS_NOTHING_ABOUT_THE_FIRST_TRY = [401, 408, 429];
 
-const mayStillBeSaved = (status: number): boolean =>
+export const mayStillBeSaved = (status: number): boolean =>
   status >= 500 || SAYS_NOTHING_ABOUT_THE_FIRST_TRY.includes(status);
 
 const answered = (key: string | undefined): void => {
@@ -474,14 +477,36 @@ const attempt = async (
   return response;
 };
 
-const send = (
+const STILL_RUNNING_WAIT_SECONDS = 2;
+const LONGEST_WAIT_SECONDS = 30;
+
+const secondsStillRunning = async (response: Response): Promise<number | null> => {
+  if (response.status !== 409) return null;
+  const problem = await parseProblem(response.clone());
+  if (problem?.code !== 'IDEMPOTENCY_IN_PROGRESS') return null;
+  const told: unknown = problem.retryAfterSeconds;
+  return typeof told === 'number' && told >= 1
+    ? Math.min(told, LONGEST_WAIT_SECONDS)
+    : STILL_RUNNING_WAIT_SECONDS;
+};
+
+const send = async (
   method: Method,
   path: string,
   body?: unknown,
   options: RequestOptions = {},
 ): Promise<Response> => {
   if (method !== 'GET' && options.idempotencyKey === undefined) unanswered = null;
-  return attempt(method, path, body, { ...options, signal: requestSignal(options) });
+  const signal = requestSignal(options);
+  const session = sessionOf();
+  for (;;) {
+    const response = await attempt(method, path, body, { ...options, signal });
+    const seconds = await secondsStillRunning(response);
+    if (seconds === null) return response;
+    await waitWhile(new Promise((resolve) => setTimeout(resolve, seconds * 1000)), signal);
+    if (sessionOf() !== session)
+      throw new Error(`${method} ${path} not sent again: the session changed`);
+  }
 };
 
 const request = async <TResponse>(
@@ -717,9 +742,13 @@ export const api = {
         physicianClearanceRequired?: boolean;
       };
     }) => request<T.Client>('POST', '/v1/clients', input, { idempotent: true }),
-    onboard: (input: T.OnboardClientInput) =>
-      request<T.OnboardClientResult>('POST', '/v1/clients/onboard', input, { idempotent: true }),
-    detail: (clientId: string) => request<T.ClientDetail>('GET', `/v1/clients/${clientId}`),
+    onboard: (input: T.OnboardClientInput, idempotencyKey: string = uuid(), signal?: AbortSignal) =>
+      request<T.OnboardClientResult>('POST', '/v1/clients/onboard', input, {
+        headers: { 'idempotency-key': idempotencyKey },
+        signal,
+      }),
+    detail: (clientId: string, signal?: AbortSignal) =>
+      request<T.ClientDetail>('GET', `/v1/clients/${clientId}`, undefined, { signal }),
     /** Check-ins, vitals and plan publishes on one time axis, with the goal (F7.4). */
     progress: (clientId: string) =>
       request<T.ProgressSeries>('GET', `/v1/clients/${clientId}/progress`),
@@ -876,16 +905,20 @@ export const api = {
       request<T.PlanSummary>('POST', `/v1/meal-plans/${planId}/publish`, body, {
         idempotent: true,
       }),
-    regenerateMeal: (planId: string, day: number, mealIndex: number) =>
+    regenerateMeal: (planId: string, day: number, mealIndex: number, shown?: T.ShownFood[]) =>
       request<T.PlanWithItems>(
         'POST',
         `/v1/meal-plans/${planId}/days/${day}/meals/${mealIndex}/regenerate`,
-        {},
+        { shown },
         { idempotent: true, limitMs: PAST_SERVER_LIMIT_MS },
       ),
     replaceMeals: (
       planId: string,
-      body: { generationId: string | null; override?: { reason: string } },
+      body: {
+        generationId: string | null;
+        shown?: T.ShownPortion[];
+        override?: { reason: string };
+      },
     ) =>
       request<T.PlanWithItems>('POST', `/v1/meal-plans/${planId}/regenerate`, body, {
         idempotent: true,
@@ -902,15 +935,20 @@ export const api = {
 
   /** The signed-in coach's unfinished intakes (F7.9). */
   intakeDrafts: {
-    list: () => request<{ items: T.IntakeDraftSummary[] }>('GET', '/v1/intake-drafts'),
-    get: (draftId: string) => request<T.IntakeDraft>('GET', `/v1/intake-drafts/${draftId}`),
-    create: (input: T.IntakeDraftInput) =>
-      request<T.IntakeDraft>('POST', '/v1/intake-drafts', input),
-    update: (draftId: string, input: T.IntakeDraftInput) =>
-      request<T.IntakeDraft>('PUT', `/v1/intake-drafts/${draftId}`, input),
+    list: (signal?: AbortSignal) =>
+      request<{ items: T.IntakeDraftSummary[] }>('GET', '/v1/intake-drafts', undefined, { signal }),
+    get: (draftId: string, signal?: AbortSignal) =>
+      request<T.IntakeDraft>('GET', `/v1/intake-drafts/${draftId}`, undefined, { signal }),
+    create: (input: T.IntakeDraftInput, idempotencyKey?: string, signal?: AbortSignal) =>
+      request<T.IntakeDraft>('POST', '/v1/intake-drafts', input, {
+        ...(idempotencyKey === undefined ? {} : { headers: { 'idempotency-key': idempotencyKey } }),
+        signal,
+      }),
+    update: (draftId: string, input: T.IntakeDraftInput, signal?: AbortSignal) =>
+      request<T.IntakeDraft>('PUT', `/v1/intake-drafts/${draftId}`, input, { signal }),
     /** Answers 204 with no body. */
-    discard: async (draftId: string): Promise<void> => {
-      const response = await send('DELETE', `/v1/intake-drafts/${draftId}`);
+    discard: async (draftId: string, signal?: AbortSignal): Promise<void> => {
+      const response = await send('DELETE', `/v1/intake-drafts/${draftId}`, undefined, { signal });
       if (!response.ok) await throwApiError(response);
     },
   },

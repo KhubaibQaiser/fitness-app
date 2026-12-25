@@ -176,13 +176,17 @@ The calendar is 9.58 unchanged, with the title "Measured on", the name "Choose t
 
 When the date is older than the latest weight on file, the note well (9.50) appears between the date and Body, with the `clock` icon: "Older than {first name}'s latest reading ({28 Nov}). It joins the history at {21 Nov}, and the current figures stay as they are." 84 tall at 416 wide. It opens and closes on its height (7).
 
+**A second reading for the same earlier day** (O652, "80, entered last (Recommended)"): the one entered last counts for that day. With 90 kg on file for a day and 80 kg entered for it later, the client page and the next plan use 80. The server stores the new reading at noon at the outlet, or at the time of that day's latest reading when that is later.
+
+**The same on the day of a check-in** (O670, "Yes, in 781 (Recommended)"): a check-in finished on its due day stores its weight at the time it was finished, so 80 kg entered at 11:00 replaces the 90 kg of a check-in at 10:00. A late check-in's weight is stored like a second reading above, at noon of its due day at the outlet. The check-in's own result keeps using its due day. Weights already stored don't change.
+
 ### 5.4 Weight
 
 A field well with the unit in the label row (9.36), label "Weight", no placeholder, decimal keyboard. One helper line under it, padding `0 16px`, 12/16 `ink-2`, figures in 650:
 
 | Case                                             | Words                                                                            |
 | ------------------------------------------------ | -------------------------------------------------------------------------------- |
-| Empty, not a number, out of range, or back-dated | "Last: **78 kg** on Sat 28 Nov."                                                 |
+| Empty, not a number, out of range, or back-dated | "Last: **78.0 kg** on Sat 28 Nov."                                               |
 | Valid                                            | "**−0.6 kg** since Sat 28 Nov", or "**No change** since Sat 28 Nov"              |
 | More than 5% from the last weight                | the same line in `over`, with the 16 px `alert` icon, then ". Check the number." |
 | No weight on file                                | nothing; once a valid weight is typed, "The first weight on file."               |
@@ -222,7 +226,7 @@ The last thing in the Body well: a row (the setting row's box), min-height 52, 8
 
 Ranges are the route's: weight 20 to 400 kg; waist, chest and hip 30 to 220 cm; arms 10 to 90; thighs 20 to 120; heart rate 25 to 220; systolic 60 to 260; diastolic 30 to 180. In pounds and inches each range is converted and rounded inward.
 
-- Under the field (9.11), checked in the form's order: "Enter a valid weight"; "Enter a weight between 20 and 400 kg" (pounds: 45 and 881); "Enter a number"; "Enter a whole number" (heart rate, systolic, diastolic); "Enter 30 to 220 cm"; "Enter both blood pressure numbers" on the empty one of the pair. Editing a field withdraws its error; editing either blood pressure field withdraws both.
+- Under the field (9.11), checked in the form's order: "Enter a valid weight"; "Enter a weight between 20 and 400 kg" (pounds: 45 and 881); "Enter a weight with one decimal at most" (O699); "Enter a number"; "Enter a whole number" (heart rate, systolic, diastolic); "Enter 30 to 220 cm"; "Enter both blood pressure numbers" on the empty one of the pair. Editing a field withdraws its error; editing either blood pressure field withdraws both.
 - **Submit with problems**: each is marked. If the first is inside a section, that section opens; if it is not, and no section is open, the first section holding a problem opens. The first failing field takes focus (120 ms later when a section had to open) and scrolls to the centre. The live region says "{n} problems. " before the sentences when there are two or more.
 - **Empty submit**: the alert well at the end of the form, "Enter at least one measurement" and "Fill in only what was measured."; focus goes to Weight.
 
@@ -235,28 +239,31 @@ A well with the `pulse` icon, "Activity". The five stops (9.45) with the value a
 A well with the `target` icon, "Goal" and the required mark. The Goal part (9.42), in this order:
 
 1. **Goal choice**: Lose fat, Recomp, Maintain, Gain; 40 tall. A new goal has none chosen.
-2. **Target weight**, required, unit in the label row, 8 above. Under Maintain with none typed, the chip "Hold at {78 kg}" (intake 5.11) fills it.
+2. **Target weight**, required, unit in the label row, 8 above. Under Maintain with none typed, the chip "Hold at {78.0 kg}" (intake 5.11) fills it; it does not show for a weight under BMI 16.
 3. **Start weight**, a setting row 60 tall, 8 above, no top line: "Start weight" over "Latest reading, {28 Nov}" or "From intake"; the weight in 650 16/20; the text button "Change", which swaps the row for a required field. The figures follow the start weight.
 4. **"Pace"** label, then Gentle, Standard, Aggressive; 40 tall. Under Maintain none is pressed and the group is at .4.
 5. **Value line**, 14/20, 10 above: "Standard · 0.38 kg a week · 1,639 kcal a day"; Maintain, "Maintain · {n} kcal a day"; moved by the slider, "Custom · …". The weekly figure is in the coach's unit (the file keeps kg; 14.3).
 6. **The slider** (9.42) with its ticks and its floor mark in `flag`, and the ends "800" and "2,049 · TDEE" (Gain: "TDEE · {n}" at the left).
 7. **Helper**: "Suggested for this goal."; "Custom target · suggested is 1,639 kcal."; "Maintain keeps calories at TDEE. Move the slider to set your own."; no goal, "Choose a goal to set its pace." with the pace and slider at .4; no date of birth, "Needs a date of birth."
 
-Errors: "Choose a goal"; "Enter a target weight between 20 and 400 kg"; "Enter a start weight between 20 and 400 kg". Focus goes to the first.
+Errors: "Choose a goal"; "Enter a target weight between 20 and 400 kg"; "Enter a start weight between 20 and 400 kg"; from age 19, a target under BMI 16 for the height, "Enter {43.6 kg} or more. Less is dangerously low for this height." (O594, O599). Focus goes to the first.
 
 ### 5.10 Goal: banners
 
 Banner: the recessed well fill with a 1 px inner line of its colour at 62%, radius 16, padding `12px 16px`, gap 8, 14/20 `ink`; the 16 px icon (stroke 2.2) and the title (650) in its colour. Parts and words are intake 5.10's.
 
-| When                                             | Colour, icon    | Title                                            | Text                                                            |
-| ------------------------------------------------ | --------------- | ------------------------------------------------ | --------------------------------------------------------------- |
-| The preview says below the floor for this client | `flag`, `warn`  | "Below the {1,200} kcal minimum for this client" | "This may not be healthy. Review at check-in."                  |
-| The preview says beyond the recommended pace     | `over`, `alert` | "Beyond the recommended Aggressive pace"         | "This may not be healthy for every client. Review at check-in." |
-| The server limited the pace                      | `over`, `alert` | "Pace limited by the calorie floor"              | "The minimum for this client is {n} kcal/day ({−0.4 kg/wk})."   |
+| When                                                                    | Colour, icon    | Title                                            | Text                                                                                  |
+| ----------------------------------------------------------------------- | --------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| The preview says below the floor for this client                        | `flag`, `warn`  | "Below the {1,200} kcal minimum for this client" | "This may not be healthy. Review at check-in."                                        |
+| The preview says beyond the recommended pace                            | `over`, `alert` | "Beyond the recommended Aggressive pace"         | "This may not be healthy for every client. Review at check-in."                       |
+| The server limited the pace                                             | `over`, `alert` | "Pace limited by the calorie floor"              | "The minimum for this client is {n} kcal/day ({−0.4 kg/wk})."                         |
+| The target is from BMI 16 up to 18.5 for the height, from age 19 (O594) | `flag`, `warn`  | "Target weight is in the underweight range"      | "Under {50.4 kg} counts as underweight at this height. Use clinical judgment." (O599) |
 
 They sit inside the Goal well, 8 under the helper and 8 apart. Each shows on its own condition, so at 1,000 kcal the first two show together. Above the Activity well, on `over`: medical flags, the `heart` icon, "Physician clearance required" and intake's sentence; no date of birth, the `alert` icon, "No date of birth on file", "A calorie target needs {first name}'s age." and the link "Add a date of birth" (O498), which opens the calendar of 9.58 there (O503); a chosen day is asked about first (5.17).
 
 A save with no date of birth answers with the alert well "A goal needs a date of birth", "Add {first name}'s date of birth, then set the goal." A save the server refuses (`NUTRITION_REFUSAL`): "Calories cannot support the minimum macros", "The safe calorie target cannot fit minimum protein and fat. Choose a gentler pace.", and the button keeps "Save goal".
+
+**Low target weight (O594, O599, O636).** The rule, the rounding and the server's refusal are intake 5.10's. Under BMI 16 only the refusal under the field shows, not the banner. A goal already saved stays as it is; the rule applies when it is saved again, so a low target on file is refused then too, whatever else changed. With nothing changed, Save closes the form unless its calories need an update (section 6); then the goal is saved again, so a low target is refused. If the server refuses the target (`TARGET_WEIGHT_TOO_LOW`): "The goal wasn't saved.", "The target weight is dangerously low for this height.", and the button keeps "Save goal".
 
 ### 5.11 Dietary profile: the three wells
 
@@ -276,7 +283,7 @@ The shared sheet over the panel, at the panel's own width (480, or 372), or the 
 
 After the wells, only when saving would move the published plan to Needs review (the preview route's answer): a banner on `flag` with `warn`, "Saving puts plan v{n} into Needs review", then one sentence for each allergen, "Lassi has milk.", "Raita and Lassi have milk." (The file says "Day {d}, meal {m}: …", but a plan's `day` is now its option number, so the build leaves it out.) A food that breaks a food rule adds a sentence for its rule (O518): "Chicken breast isn't marked as vegan.", "Egg and Milk aren't marked as vegan.", "Beef mince has beef." (O529). Over four foods in one sentence: three names and "{2} more". In the banner, a food named for an allergen is not named again for a rule. A banner that grew scrolls clear of the button bar once the panel has grown around it. With no published plan there is no banner and no question.
 
-**Saving with an impact asks first** (9.54; O499): "Hold plan v{n} for review?", "{n} foods in the published plan have {allergen}. Saving moves the plan to Needs review until they change." (one food: "1 food … has … until it changes."), "Keep editing" and "Save and hold". For a food rule, the banner's sentences stand in the place of the allergen count, or after it. "Save and hold" reads the newest list and checks the plan again; a different answer asks again. The save carries the version of the list it was made from (O523). When someone else saved first, the form reads the list again, applies the coach's changes and saves once more; refused again, it says "The dietary profile wasn't saved. Someone else is changing it too. Everything you entered is still here." with "Try again" (O540), and the form shows the newest list with the coach's changes on top. After a save with no clear answer, only the entries this coach touched go onto the newest list: what someone else removed stays removed, and what they added stays. The message after a save names the plan the server held. If an entry this coach took off is on a newer list after a save with no clear answer, the form sends nothing and shows the newest list with that entry on: "The details changed since you opened this form." and "The form shows the newest ones. Check them, then save again." (O577). Measured 360 × 216 at 540, 392.
+**Saving with an impact asks first** (9.54; O499): "Hold plan v{n} for review?", "{n} foods in the published plan have {allergen}. Saving moves the plan to Needs review until they change." (one food: "1 food … has … until it changes."), "Keep editing" and "Save and hold". For a food rule, the banner's sentences stand in the place of the allergen count, or after it. "Save and hold" reads the newest list and checks the plan again; a different answer asks again. The save carries the version of the list it was made from (O523). When someone else saved first, the form reads the list again, applies the coach's changes and saves once more; refused again, it says "The dietary profile wasn't saved. Someone else is changing it too. Everything you entered is still here." with "Try again" (O540), and the form shows the newest list with the coach's changes on top. After a save with no clear answer, only the entries this coach touched go onto the newest list: what someone else removed stays removed, and what they added stays. The message after a save names the plan the server held. If an entry this coach took off is on a newer list after a save with no clear answer, the form sends nothing and shows the newest list with that entry on: "The details changed since you opened this form." and "The form shows the newest ones. Check them, then save again." (O577). The form asks the same way when an entry this coach added was tried, and somebody may have taken it off since (issue 725). An entry this coach added that isn't on the newest list stays ticked, and the second line then names it: "Milk isn't saved yet. Check the list, then save again.", "Milk and Egg aren't saved yet. …", or "Milk, Egg and Fish aren't saved yet. …". "Save profile" then sends it. The owner's answer: "Keep it and name it (Recommended)" (O654). Measured 360 × 216 at 540, 392.
 
 ### 5.14 Leaving with changes
 
@@ -285,6 +292,8 @@ Cancel, the close, the form's own Back button (phone), Escape and a tap on the s
 ### 5.15 The alert well and the toast
 
 The alert well (9.50) is the last thing in the form, 8 above: radius 16, padding `12px 16px`, 14/20, `flag`, the 20 px `warn`. The toast is intake 5.16's: near glass, 48 tall, radius 24, 500 15/20, the 18 px `check`, 4 s. Phone: centred, 96 above the safe bottom (measured 91, 700, 208 × 48). Desktop: 32 from the foot, centred on the content column (measured 664, 920 at 1440). With an impact it has two lines (650 15/20 over 400 13/18 `ink-2`) and the `warn` icon.
+
+**A failed save after the coach has left** is a toast (O610, shared 9.59): red when it surely failed ("The goal wasn't saved."), amber when nobody knows yet ("The goal may not be saved."). The date of birth's has two parts: "The date of birth wasn't saved." over the reason, red, or "The date of birth may not be saved." over "The save wasn't confirmed.", amber.
 
 ### 5.16 The check-in's own Body measurements
 
@@ -300,7 +309,7 @@ O519. The file does not draw it; it is built from the calendar (9.58) and the co
 - **While it saves**, "Save" reads "Saving…", Cancel stands at 40% and is marked disabled, and Escape and a press outside do nothing (O532).
 - **When another date was saved first**, nothing is sent and the dialog stays: "Your date was not saved. Another one was saved first: 1 January 1980, age 46." Save replaces that date, Cancel keeps it.
 - **After a save that changes the age the goal was made for**, a first date included, because without one the goal assumes age 30 (O531): "Date of birth saved", "The goal's calories were worked out with the old age. Open the goal and save it to update them.", "Not now" and "Open goal". After a first date the sentence is "The goal's calories were worked out for age 30. Open the goal and save it to update them." (O540).
-- **A failed save** stays in the dialog, with "Try again" for "Save". With no clear answer it reads the client again; if the date is there it is saved, else "The date of birth may not be saved. The save wasn't confirmed."
+- **A failed save** stays in the dialog, with "Try again" for "Save". With no clear answer it reads the client again; if the date is there it is saved, else "The date of birth may not be saved. The save wasn't confirmed." When the client can't be read before the date is sent, nothing was sent: "The date of birth wasn't saved." with the reason, unless an earlier try is still not confirmed.
 
 ## 6. States
 
@@ -315,7 +324,7 @@ O519. The file does not draw it; it is built from the calendar (9.58) and the co
 | Saving                     | The label rolls to "Saving…", the band crosses (9.14), the form is inert                                                                                                                                                                                                                                        |
 | Saved                      | The check draws; 700 ms later the form leaves (200 with reduced motion). Then the toast: "Vitals saved for {first name}", "Goal saved for {first name}", "Dietary profile saved" (with an impact, under it "Plan v{n} now needs review")                                                                        |
 | Save failed                | The alert well: "The vitals weren't saved." ("The goal wasn't saved.", "The dietary profile wasn't saved.") and "The connection dropped. Everything you entered is still here."; the button rolls to "Try again" and takes focus. Editing any field rolls it back                                               |
-| Saved with nothing changed | Goal and dietary leave quietly, with no request                                                                                                                                                                                                                                                                 |
+| Saved with nothing changed | Goal and dietary leave quietly, with no request; the goal is saved again when its calories need an update                                                                                                                                                                                                       |
 | Long text                  | The title and name wrap; a chip never breaks inside a word; the estimate's small line wraps                                                                                                                                                                                                                     |
 | Offline                    | The save fails as above (point 11)                                                                                                                                                                                                                                                                              |
 | A role that may not edit   | The server refuses, as shipped (point 14)                                                                                                                                                                                                                                                                       |
@@ -385,7 +394,7 @@ Live region: "Saving", "Saved", the problems of a failed submit, the calendar's 
 | Name, height, sex, date of birth | `GET /v1/clients/{id}`                                                                             |
 | "Last …" and the latest reading  | `GET /v1/clients/{id}/vitals`, newest first; for each field the newest row that has it             |
 | Save vitals                      | `POST /v1/clients/{id}/vitals`, metric, only the filled fields. **`bodyFatPct` is no longer sent** |
-| Measured on                      | `recordedAt` of the same call, a timestamp today; the form has a day (build plan)                  |
+| Measured on                      | `recordedOn` of the same call for an earlier day; today is sent without a day (5.2)                |
 | The estimate                     | `packages/core`, on the device, from height, sex, age and waist                                    |
 | Goal figures and flags           | the shipped preview; `belowSexFloor` and `beyondRecommended` for the two banners                   |
 | Save goal                        | `PUT /v1/clients/{id}/goal`                                                                        |
@@ -425,6 +434,11 @@ Live region: "Saving", "Saved", the problems of a failed submit, the calendar's 
 | O531   | "Yes, both (Recommended)"                                                                                          |
 | O532   | "Yes, on every form (Recommended)"                                                                                 |
 | O540   | The recommended option, 2026-12-24                                                                                 |
+| O594   | "Warn, refuse under BMI 16"                                                                                        |
+| O599   | "Use them (Recommended)"                                                                                           |
+| O636   | "Refuse that too (Recommended)"                                                                                    |
+| O652   | "80, entered last (Recommended)"                                                                                   |
+| O670   | "Yes, in 781 (Recommended)"                                                                                        |
 
 ## 13. Acceptance
 
@@ -466,7 +480,7 @@ All settled on 2026-12-23. The numbers are the ones the rest of this doc uses.
 5. **372 wide from 1024 to 1279** (the doc's recommendation). Shared 9.6 says 300; these forms do not follow it.
 6. **The estimate uses the last waist on file**, dated, when none is typed (the doc's recommendation).
 7. **Heart rate and blood pressure stay folded** behind one tap (O499).
-8. **"Measured on" goes back five years at most** (O499). The server sets no limit.
+8. **"Measured on" goes back five years at most** (O499). The server refuses a day more than 10 years ago or after today at the outlet.
 9. **"How it works" is left out** (the doc's recommendation).
 10. **Carbs and fat are left out** of the goal form; the plan shows them (the doc's recommendation).
 11. **Offline uses the failed save's words** (the doc's recommendation).

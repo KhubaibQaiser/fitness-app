@@ -5,6 +5,7 @@ import type { PlanSummary, PlanWithItems } from '@gymos/contracts';
 import { usePlanSaving, usePublishPlan } from '../../api';
 import { PLAN_MOVED, unanswered } from './plan-deck-draft';
 import { publishFailure, type PlanReview } from './plan-deck-review';
+import { shownPortions } from './plan-deck-shown';
 
 const NO_TICKS: { of: PlanWithItems | null; outside: boolean; reviewed: boolean } = {
   of: null,
@@ -128,8 +129,8 @@ export const usePlanDeckPublish = ({
     tickOutside: tick('outside'),
     tickReviewed: tick('reviewed'),
     act: () => {
-      if (review?.blocked !== null || publish.isPending || sending.current || waiting || stale)
-        return;
+      if (plan === null || review?.blocked !== null || waiting || stale) return;
+      if (publish.isPending || sending.current) return;
       if (planId === null || planId !== openedOn) {
         moved();
         return;
@@ -142,7 +143,12 @@ export const usePlanDeckPublish = ({
       sending.current = true;
       onSend(planId);
       publish.mutate(
-        { planId, reviewed: true, ...(review.outside === null ? {} : { acknowledgeDrift: true }) },
+        {
+          planId,
+          reviewed: true,
+          ...(review.outside === null ? {} : { acknowledgeDrift: true }),
+          shown: shownPortions(plan.items),
+        },
         {
           onSuccess: () => {
             lost.current = null;

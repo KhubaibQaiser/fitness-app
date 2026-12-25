@@ -6,6 +6,7 @@ import type { GdPressableProps } from './gd-pressable-types';
 
 /** Text cannot be selected on a pressable (9.2). */
 const NO_SELECT = { userSelect: 'none' } as unknown as ViewStyle;
+const BASE = { position: 'relative', color: 'inherit' } as const;
 
 /**
  * Web: a control with the Glass Deck press (shared design.md 9.2, 10.3): scale .96 in 80 ms, back on the
@@ -27,7 +28,7 @@ export const GdPressable = ({
       {...rest}
       {...(disabled === true ? { disabled } : { onPressIn: press.onPressIn })}
       onPressOut={press.onPressOut}
-      style={[{ position: 'relative' }, NO_SELECT, style, contentStyle, press.style]}
+      style={[BASE, NO_SELECT, style, contentStyle, press.style]}
     >
       {hitSlopY > 0 ? (
         <View

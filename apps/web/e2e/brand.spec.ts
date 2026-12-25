@@ -48,7 +48,7 @@ type Setup = {
 
 const signIn = async (page: Page) => {
   await page.goto('/login');
-  await page.getByLabel('Email').fill('coach@pilot.local');
+  await page.getByRole('textbox', { name: 'Email' }).fill('coach@pilot.local');
   await page.getByPlaceholder('Your password').fill(process.env.PILOT_COACH_PASSWORD as string);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));
@@ -139,7 +139,7 @@ const brand = (page: Page) =>
       fill: getComputedStyle(root).getPropertyValue('--actionBg').trim().toUpperCase(),
       on: root.hasAttribute('data-tenant-brand'),
       splash: root.hasAttribute('data-brand-pending'),
-      splashDrawn: getComputedStyle(document.body, '::after').content !== 'none',
+      splashDrawn: document.querySelector('.brand-splash')?.checkVisibility() ?? false,
     };
   });
 

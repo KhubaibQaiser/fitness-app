@@ -21,6 +21,7 @@ export type DragEnv = {
   reduced: boolean;
   canTurn: boolean;
   canSkip: boolean;
+  scrolls: boolean;
   /** The stage light, which follows the card at 60%. */
   light: HTMLElement | null;
   /** Skip and the primary swell with progress (3.10). */
@@ -42,6 +43,7 @@ type Drag = {
   dy: number;
   moved: boolean;
   half: 1 | -1;
+  scroll: { el: Element; from: number } | null;
 };
 
 const swell = (el: HTMLElement | null, by: number) => {
@@ -100,6 +102,7 @@ export const useCardDrag = (deck: RefObject<HTMLElement | null>, env: DragEnv) =
         dy: 0,
         moved: false,
         half: e.clientX < r.left + r.width / 2 ? -1 : 1,
+        scroll: null,
       };
       try {
         host.setPointerCapture(e.pointerId);
@@ -114,8 +117,19 @@ export const useCardDrag = (deck: RefObject<HTMLElement | null>, env: DragEnv) =
       const parts = env.registry.get(drag.id);
       if (parts === undefined) return;
       const raw = { dx: e.clientX - drag.x0, dy: e.clientY - drag.y0 };
+      if (drag.scroll !== null) {
+        drag.scroll.el.scrollTop = drag.scroll.from - raw.dy;
+        return;
+      }
       if (!drag.moved) {
         if (Math.hypot(raw.dx, raw.dy) < DRAG.tapPx) return;
+        const upright = Math.abs(raw.dy) > Math.abs(raw.dx);
+        const el = host.closest('[data-gd-scroll]');
+        if (env.scrolls && upright && e.pointerType !== 'touch' && el !== null) {
+          drag.scroll = { el, from: el.scrollTop };
+          el.scrollTop -= raw.dy;
+          return;
+        }
         drag.moved = true;
         env.onStart();
         parts.face.style.transition = 'none';
@@ -129,7 +143,8 @@ export const useCardDrag = (deck: RefObject<HTMLElement | null>, env: DragEnv) =
       drag.pts.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
       if (drag.pts.length > DRAG.samples) drag.pts.shift();
       placeFace(parts.face, dx, dy, tiltDeg(dx, drag.low), DRAG.grow);
-      const intent = intentOf(dx, dy);
+      const pull = intentOf(dx, dy);
+      const intent = env.scrolls && pull.kind === 'skip' ? { kind: null, progress: 0 } : pull;
       parts.act.style.opacity = String(intent.kind === 'act' ? intent.progress : 0);
       parts.skip.style.opacity = String(intent.kind === 'skip' ? intent.progress : 0);
       if (env.light !== null)
@@ -141,7 +156,7 @@ export const useCardDrag = (deck: RefObject<HTMLElement | null>, env: DragEnv) =
     const end = (e: PointerEvent) => {
       const d = drag;
       drag = null;
-      if (d === null) return;
+      if (d?.scroll !== null) return;
       const env = live.current;
       const parts = env.registry.get(d.id);
       if (parts !== undefined) parts.card.style.cursor = '';
@@ -153,7 +168,7 @@ export const useCardDrag = (deck: RefObject<HTMLElement | null>, env: DragEnv) =
         dy: d.dy,
         pts: d.pts,
         canTurn: env.canTurn,
-        canSkip: env.canSkip,
+        canSkip: env.canSkip && !env.scrolls,
       });
       // A skip throws from where the finger left it; everything else snaps back on the card spring.
       if (result.kind !== 'skip' && d.moved) reset(d.id);

@@ -1,12 +1,13 @@
 'use client';
 
-import { useId, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { GlassTarget } from '@gymos/platform';
 import { GlassDeckSky, YStack } from '@gymos/ui';
 import { FrameTransition } from './frame-transition';
 import { RouteTransition } from './route-transition';
 import { OLD_PANEL_CLASS } from './shell-styles';
 import { ShellTopBar } from './shell-top-bar';
+import { useShellMain } from './use-shell-main';
 import { useShellPalette } from './use-shell-palette';
 
 /**
@@ -16,19 +17,16 @@ import { useShellPalette } from './use-shell-palette';
  * the breadcrumbs, Close on a task screen, and the search field. A route change inside the panel runs F4's view
  * transition around the content; the whole frame enters and leaves under `FrameTransition` (O400).
  *
- * The skip link targets this frame's own `main` by a `useId` id, not a fixed one: under Cache Components Next keeps
+ * The shell's skip link targets this frame's own `main` by a `useId` id, not a fixed one: under Cache Components Next keeps
  * a route that was left in the document, hidden (`<Activity>`, Next `preserving-ui-state.md`), so a fixed id could
  * be in the page twice and the link would jump to the hidden one (ADR-0028 W4).
  */
 export const PanelFrame = ({ children }: { children: ReactNode }) => {
   const palette = useShellPalette();
-  const mainId = useId();
+  const mainId = useShellMain();
   return (
     <FrameTransition>
       <GlassDeckSky />
-      <a href={`#${mainId}`} className="gymos-skip-link">
-        Skip to main content
-      </a>
       <YStack className={OLD_PANEL_CLASS} backgroundColor="bgCanvas" overflow="hidden">
         <ShellTopBar
           overlay={palette.open ? 'palette' : 'none'}

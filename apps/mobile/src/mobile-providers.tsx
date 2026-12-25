@@ -3,7 +3,7 @@
 import { type ReactNode } from 'react';
 import { AppProviders } from '@gymos/app/provider';
 import { useTenantBrand } from '@gymos/app/provider/use-tenant-brand';
-import { ThemeModeProvider } from '@gymos/platform';
+import { GlassDeckSurface, ThemeModeProvider } from '@gymos/platform';
 import {
   ErrorState,
   LoadingState,
@@ -21,7 +21,13 @@ import { useFontGate } from './use-font-gate';
 // the API.
 configureMobileApiClient();
 
-export const MobileProviders = ({ children }: { children: ReactNode }) => {
+export const MobileProviders = ({
+  children,
+  openPlace,
+}: {
+  children: ReactNode;
+  openPlace: (href: string) => void;
+}) => {
   const fonts = useFontGate();
   const { brand, queries } = useTenantBrand();
   // The first screen mounts only with the tenant's brand applied and the fonts loaded (F2's font gate).
@@ -32,8 +38,8 @@ export const MobileProviders = ({ children }: { children: ReactNode }) => {
   return (
     <TamaguiProvider key={brand ?? 'pending'} config={tamaguiConfig} defaultTheme="dark">
       <ThemeModeProvider>
-        <ToastHost />
-        <AppProviders dehydratedState={queries}>
+        <ToastHost surface={GlassDeckSurface} />
+        <AppProviders dehydratedState={queries} openPlace={openPlace}>
           {ready ? children : null}
           {ready ? null : (
             <YStack

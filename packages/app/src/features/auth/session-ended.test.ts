@@ -9,7 +9,7 @@ import type { SessionEndedDeps } from './session-ended';
  */
 
 const { toast } = vi.hoisted(() => {
-  const show = Object.assign(vi.fn(), { error: vi.fn() });
+  const show = Object.assign(vi.fn(), { warning: vi.fn() });
   return { toast: show };
 });
 vi.mock('@gymos/ui', () => ({ toast }));
@@ -21,6 +21,7 @@ vi.mock('@gymos/platform', () => ({
     getItem: (key: string) => storageValues.get(key) ?? null,
     setItem: (key: string, value: string) => void storageValues.set(key, value),
     removeItem: (key: string) => void storageValues.delete(key),
+    keys: () => [...storageValues.keys()],
   },
 }));
 
@@ -90,7 +91,7 @@ const steps = (over: Partial<SessionEndedDeps> = {}): SessionEndedDeps => ({
 
 beforeEach(() => {
   toast.mockClear();
-  toast.error.mockClear();
+  toast.warning.mockClear();
   storageValues.clear();
   doc = { cookie: '', visibilityState: 'visible', addEventListener: vi.fn() };
   here = { pathname: '/clients', protocol: 'http:' };
@@ -195,7 +196,7 @@ describe('a failed refresh', () => {
       expect(replaceHeardByA).not.toHaveBeenCalled();
       expect(replaceB).toHaveBeenCalledOnce();
       expect(replaceB).toHaveBeenCalledWith('/login', 'session-ended');
-      expect(toast.error).not.toHaveBeenCalled();
+      expect(toast.warning).not.toHaveBeenCalled();
     },
   );
 
@@ -205,7 +206,7 @@ describe('a failed refresh', () => {
     const replace = vi.fn();
     session.sessionEndedElsewhere(replace);
     expect(replace).not.toHaveBeenCalled();
-    expect(toast.error).toHaveBeenCalledExactlyOnceWith(AUTH_SESSION_ENDED, undefined, 8_000);
+    expect(toast.warning).toHaveBeenCalledExactlyOnceWith(AUTH_SESSION_ENDED, undefined, 8_000);
   });
 
   it('a refresh that fails after a deliberate sign-out says nothing and leaves the page to it', async () => {
@@ -220,7 +221,7 @@ describe('a failed refresh', () => {
 
     expect(replaceA).not.toHaveBeenCalled();
     expect(replaceB).not.toHaveBeenCalled();
-    expect(toast.error).not.toHaveBeenCalled();
+    expect(toast.warning).not.toHaveBeenCalled();
   });
 
   it('a double REFRESH_RACE stays signed in', async () => {
@@ -238,7 +239,7 @@ describe('a failed refresh', () => {
     expect(doc.cookie).toBe(hint);
     expect(tabA.presence.getSessionPresence()).toBe(true);
     expect(replaceA).not.toHaveBeenCalled();
-    expect(toast.error).not.toHaveBeenCalled();
+    expect(toast.warning).not.toHaveBeenCalled();
   });
 
   it('a 401 after a successful refresh does not navigate', async () => {
@@ -256,7 +257,7 @@ describe('a failed refresh', () => {
     expect(doc.cookie).toBe(hint);
     expect(tabA.presence.getSessionPresence()).toBe(true);
     expect(replaceA).not.toHaveBeenCalled();
-    expect(toast.error).not.toHaveBeenCalled();
+    expect(toast.warning).not.toHaveBeenCalled();
   });
 
   it('a logout broadcast does not show the session sentence', async () => {
@@ -266,6 +267,28 @@ describe('a failed refresh', () => {
     tabB.channel.onSessionEndedElsewhere(ended);
     tabA.channel.broadcastSignOut();
     expect(ended).not.toHaveBeenCalled();
-    expect(toast.error).not.toHaveBeenCalled();
+    expect(toast.warning).not.toHaveBeenCalled();
+  });
+});
+
+describe('what a session end leaves in the browser', () => {
+  const left = () => {
+    storageValues.set('gymos.clients.counts.v1', '{}');
+    storageValues.set('gymos.palette.recentClients:https://api.test:coach-a', '[]');
+    storageValues.set('gymos.rememberedEmail', 'coach@example.com');
+  };
+
+  it('a failed refresh leaves the remembered email only', async () => {
+    const { session } = await load();
+    left();
+    session.onWebAuthFailure();
+    expect([...storageValues.keys()]).toEqual(['gymos.rememberedEmail']);
+  });
+
+  it('an end in another tab leaves the remembered email only', async () => {
+    const { session } = await load();
+    left();
+    session.sessionEndedElsewhere(vi.fn());
+    expect([...storageValues.keys()]).toEqual(['gymos.rememberedEmail']);
   });
 });

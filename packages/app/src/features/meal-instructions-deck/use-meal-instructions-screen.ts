@@ -90,6 +90,7 @@ export const useMealInstructionsScreen = ({ kept, latest }: MealVisit) => {
   const saving = outcome.kind === 'saving';
   const leave = useMealInstructionsLeave({
     dirty: field.dirty,
+    unsure: unanswered.some((lost) => isSameText(lost.text, field.html)),
     saving,
     failed: outcome.kind === 'failed',
     onDiscard: () => {
@@ -110,12 +111,14 @@ export const useMealInstructionsScreen = ({ kept, latest }: MealVisit) => {
   const own = [html, ...unanswered.map((lost) => lost.text)].find((text) =>
     isSameText(text, stored),
   );
-  const theirs = newer && dirty && own === undefined;
+  const failure = outcome.kind === 'failed' ? outcome.failure : null;
+  const mine = dirty || failure !== null || unanswered.some((lost) => isSameText(lost.text, html));
+  const theirs = newer && mine && own === undefined;
 
   useEffect(() => {
     if (!newer || theirs || !field.ready) return;
     const found = unanswered.some((lost) => isSameText(lost.text, stored));
-    const keeps = dirty || (chosen && found);
+    const keeps = mine || (chosen && found);
     if (keeps) field.accept(own ?? stored);
     else field.fill(stored);
     if (found) setUnanswered((texts) => texts.filter((lost) => !isSameText(lost.text, stored)));
@@ -138,7 +141,6 @@ export const useMealInstructionsScreen = ({ kept, latest }: MealVisit) => {
     return () => clearTimeout(timer);
   }, [check, reduced]);
 
-  const failure = outcome.kind === 'failed' ? outcome.failure : null;
   const { editor } = field;
   useEffect(() => {
     if (failure === null) return;

@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "description": "GymOS — coaching-first gym platform. Pilot: single-coach responsive web app with hybrid nutrition + coach-reviewed meal plans and adaptive progress tracking.",
-  "packageManager": "pnpm@10.34.4",
+  "packageManager": "pnpm@10.34.10",
   "engines": {
     "node": ">=22.11.0"
   },

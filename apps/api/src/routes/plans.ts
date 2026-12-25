@@ -57,7 +57,7 @@ const FOOD_RULE_TITLES: Record<ReligiousCode, string> = {
 };
 
 export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
-  const { db, authorizeClient, asCoach, resolveTenantManifest, resolveAiConfig } = bind;
+  const { db, authorizeClient, asCoach, resolveTenantManifest, resolveAiConfig, idempotent } = bind;
   app.openapi(
     createRoute({
       method: 'get',
@@ -197,24 +197,29 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
     async (c) => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'plan.generate', clientId);
-      const body = c.req.valid('json');
-      const existing = await listPlans(db, clientId);
-      const tenant = await resolveTenantManifest(c.get('principal'));
-      const result = await generatePlan(db, asCoach(c.get('principal')), tenant, clientId, {
-        kind: existing.length > 0 ? 'ADJUSTMENT' : 'INITIAL',
-        ai: resolveAiConfig(tenant),
-        mealCount: body.mealCount,
-        ...(body.title !== undefined ? { title: body.title } : {}),
-        ...(body.override !== undefined ? { override: body.override } : {}),
-        ...(body.idempotencyKey !== undefined ? { idempotencyKey: body.idempotencyKey } : {}),
-      });
-      if (!result.ok) {
-        if (result.error.code === 'CLIENT_NOT_FOUND') {
-          throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
+      const coach = asCoach(c.get('principal'));
+      const saved = await idempotent(c, async (markSaved) => {
+        const body = c.req.valid('json');
+        const existing = await listPlans(db, clientId);
+        const tenant = await resolveTenantManifest(c.get('principal'));
+        const result = await generatePlan(db, coach, tenant, clientId, {
+          kind: existing.length > 0 ? 'ADJUSTMENT' : 'INITIAL',
+          ai: resolveAiConfig(tenant),
+          mealCount: body.mealCount,
+          markSaved,
+          ...(body.title !== undefined ? { title: body.title } : {}),
+          ...(body.override !== undefined ? { override: body.override } : {}),
+          ...(body.idempotencyKey !== undefined ? { idempotencyKey: body.idempotencyKey } : {}),
+        });
+        if (!result.ok) {
+          if (result.error.code === 'CLIENT_NOT_FOUND') {
+            throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
+          }
+          throw generateProblem(result.error);
         }
-        throw generateProblem(result.error);
-      }
-      return c.json(result.value);
+        return result.value;
+      });
+      return c.json(saved, 200);
     },
   );
 
@@ -259,10 +264,15 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       request: { params: dto.idParam, body: jsonBody(dto.patchPlanBody) },
       responses: {
         200: { description: 'Updated plan with items', ...json(dto.anyObject) },
-        ...problemDocs(404, 409),
+        ...problemDocs(404),
+        409: {
+          description:
+            'Problem details. PLAN_CHANGED: what the edit names is not in the plan as it was, or `shown` is not what the option holds. FOOD_RULES_CHANGED: the client food rules were saved while an option was being made. Nothing is saved.',
+          ...json(dto.problem),
+        },
         422: {
           description:
-            "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); FOOD_RULE_CONFLICT when it breaks one of the client's dietary rules, such as halal (the batch is rolled back too; detail names the rule and the food); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE or SOLVER_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
+            "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); FOOD_RULE_CONFLICT when it breaks one of the client's dietary rules, such as halal (the batch is rolled back too; detail names the rule and the food); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE, SOLVER_FAILED or FIT_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
           ...json(dto.problem),
         },
       },
@@ -271,45 +281,59 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       const planBefore = await getPlanWithItems(db, c.req.valid('param').id);
       if (!planBefore) throw notFound();
       await authorizeClient(c, 'plan.edit', planBefore.plan.clientId);
-      const tenant = await resolveTenantManifest(c.get('principal'));
-      const result = await patchPlan(
-        db,
-        asCoach(c.get('principal')),
-        c.req.valid('param').id,
-        c.req.valid('json').ops,
-        { manifest: tenant, ai: resolveAiConfig(tenant) },
-      );
-      if (!result.ok) {
-        if (result.error.code === 'PLAN_NOT_FOUND') {
-          throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
-        }
-        if (result.error.code === 'PLAN_CHANGED') throw planChanged();
-        if (result.error.code === 'FOOD_RULES_CHANGED') throw foodRulesChanged();
-        if (result.error.code === 'ALLERGEN_CONFLICT') {
-          throw new ProblemError(
-            422,
-            'ALLERGEN_CONFLICT',
-            'This food contains an allergen the client must avoid',
-            `allergen=${result.error.allergen}`,
-          );
-        }
-        if (result.error.code === 'FOOD_RULE_CONFLICT') {
-          throw new ProblemError(
-            422,
-            'FOOD_RULE_CONFLICT',
-            FOOD_RULE_TITLES[result.error.rule],
-            `rule=${result.error.rule}, foodId=${result.error.foodId}`,
-          );
-        }
-        throw new ProblemError(
-          422,
-          result.error.code,
-          'Plan edit rejected',
-          JSON.stringify(result.error),
+      const coach = asCoach(c.get('principal'));
+      const saved = await idempotent(c, async (markSaved) => {
+        const tenant = await resolveTenantManifest(c.get('principal'));
+        const result = await patchPlan(
+          db,
+          coach,
+          c.req.valid('param').id,
+          c.req.valid('json').ops,
+          { manifest: tenant, ai: resolveAiConfig(tenant) },
+          markSaved,
         );
-      }
-      // Explicit status: 422 now has its own typed entry, and errors are thrown as ProblemError.
-      return c.json(result.value, 200);
+        if (!result.ok) {
+          if (result.error.code === 'PLAN_NOT_FOUND') {
+            throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
+          }
+          if (result.error.code === 'PLAN_CHANGED') throw planChanged();
+          if (result.error.code === 'FOOD_RULES_CHANGED') throw foodRulesChanged();
+          if (result.error.code === 'ALLERGEN_CONFLICT') {
+            throw new ProblemError(
+              422,
+              'ALLERGEN_CONFLICT',
+              'This food contains an allergen the client must avoid',
+              `allergen=${result.error.allergen}`,
+            );
+          }
+          if (result.error.code === 'FOOD_RULE_CONFLICT') {
+            throw new ProblemError(
+              422,
+              'FOOD_RULE_CONFLICT',
+              FOOD_RULE_TITLES[result.error.rule],
+              `rule=${result.error.rule}, foodId=${result.error.foodId}`,
+            );
+          }
+          if (result.error.code === 'FIT_FAILED') {
+            const { error } = result.error;
+            const food = error.code === 'DUPLICATE_FOOD' ? `, foodId=${error.foodId}` : '';
+            throw new ProblemError(
+              422,
+              'FIT_FAILED',
+              'Plan edit rejected',
+              `reason=${error.code}${food}`,
+            );
+          }
+          throw new ProblemError(
+            422,
+            result.error.code,
+            'Plan edit rejected',
+            JSON.stringify(result.error),
+          );
+        }
+        return result.value;
+      });
+      return c.json(saved, 200);
     },
   );
 
@@ -318,10 +342,18 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       method: 'post',
       path: '/v1/meal-plans/{id}/days/{day}/meals/{mealIndex}/regenerate',
       operationId: 'regenerateMeal',
-      request: { params: dto.regenerateMealParam },
+      request: {
+        params: dto.regenerateMealParam,
+        body: { ...json(dto.regenerateMealBody), required: true },
+      },
       responses: {
         200: { description: 'Plan with the regenerated meal', ...json(dto.anyObject) },
-        ...problemDocs(404, 409, 422),
+        ...problemDocs(404, 422),
+        409: {
+          description:
+            'Problem details. PLAN_CHANGED: the option changed while its meal was being made, or `shown` is not what it holds. FOOD_RULES_CHANGED: the client food rules were saved meanwhile. The option stays as it is.',
+          ...json(dto.problem),
+        },
       },
     }),
     async (c) => {
@@ -329,33 +361,39 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       const existing = await getPlanWithItems(db, id);
       if (!existing) throw notFound();
       await authorizeClient(c, 'plan.edit', existing.plan.clientId);
-      const tenant = await resolveTenantManifest(c.get('principal'));
-      const result = await regenerateMeal(
-        db,
-        asCoach(c.get('principal')),
-        tenant,
-        resolveAiConfig(tenant),
-        id,
-        day,
-        mealIndex,
-      );
-      if (!result.ok) {
-        if (result.error.code === 'PLAN_NOT_FOUND') {
-          throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
-        }
-        if (result.error.code === 'PLAN_CHANGED') throw planChanged();
-        if (result.error.code === 'FOOD_RULES_CHANGED') throw foodRulesChanged();
-        if (result.error.code === 'MEAL_NOT_FOUND') {
-          throw new ProblemError(404, 'NOT_FOUND', 'Meal not found on this day');
-        }
-        throw new ProblemError(
-          422,
-          result.error.code,
-          'Meal regeneration failed',
-          JSON.stringify(result.error),
+      const coach = asCoach(c.get('principal'));
+      const saved = await idempotent(c, async (markSaved) => {
+        const tenant = await resolveTenantManifest(c.get('principal'));
+        const result = await regenerateMeal(
+          db,
+          coach,
+          tenant,
+          resolveAiConfig(tenant),
+          id,
+          day,
+          mealIndex,
+          c.req.valid('json').shown,
+          markSaved,
         );
-      }
-      return c.json(result.value);
+        if (!result.ok) {
+          if (result.error.code === 'PLAN_NOT_FOUND') {
+            throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
+          }
+          if (result.error.code === 'PLAN_CHANGED') throw planChanged();
+          if (result.error.code === 'FOOD_RULES_CHANGED') throw foodRulesChanged();
+          if (result.error.code === 'MEAL_NOT_FOUND') {
+            throw new ProblemError(404, 'NOT_FOUND', 'Meal not found on this day');
+          }
+          throw new ProblemError(
+            422,
+            result.error.code,
+            'Meal regeneration failed',
+            JSON.stringify(result.error),
+          );
+        }
+        return result.value;
+      });
+      return c.json(saved, 200);
     },
   );
 
@@ -370,7 +408,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         ...problemDocs(403, 404, 429),
         409: {
           description:
-            'Problem details. PLAN_CHANGED: the meals were edited or replaced since they were read. FOOD_RULES_CHANGED: the client food rules were saved while the new meals were being made. Nothing is replaced.',
+            'Problem details. PLAN_CHANGED: the meals were edited or replaced since they were read, or `shown` is not what the draft holds. FOOD_RULES_CHANGED: the client food rules were saved while the new meals were being made. Nothing is replaced.',
           ...json(dto.problem),
         },
         422: {
@@ -388,19 +426,25 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
         authorizeClient(c, 'plan.generate', existing.plan.clientId),
         authorizeClient(c, 'plan.edit', existing.plan.clientId),
       ]);
-      const { generationId, override } = c.req.valid('json');
-      const tenant = await resolveTenantManifest(c.get('principal'));
-      const result = await replaceMeals(db, asCoach(c.get('principal')), tenant, id, {
-        ai: resolveAiConfig(tenant),
-        expectedGenerationId: generationId,
-        ...(override === undefined ? {} : { override }),
+      const coach = asCoach(c.get('principal'));
+      const saved = await idempotent(c, async (markSaved) => {
+        const { generationId, shown, override } = c.req.valid('json');
+        const tenant = await resolveTenantManifest(c.get('principal'));
+        const result = await replaceMeals(db, coach, tenant, id, {
+          ai: resolveAiConfig(tenant),
+          expectedGenerationId: generationId,
+          markSaved,
+          ...(shown === undefined ? {} : { shown }),
+          ...(override === undefined ? {} : { override }),
+        });
+        if (!result.ok) {
+          if (result.error.code === 'PLAN_NOT_FOUND') throw notFound();
+          if (result.error.code === 'PLAN_CHANGED') throw planChanged();
+          throw generateProblem(result.error);
+        }
+        return result.value;
       });
-      if (!result.ok) {
-        if (result.error.code === 'PLAN_NOT_FOUND') throw notFound();
-        if (result.error.code === 'PLAN_CHANGED') throw planChanged();
-        throw generateProblem(result.error);
-      }
-      return c.json(result.value, 200);
+      return c.json(saved, 200);
     },
   );
 
@@ -416,6 +460,11 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
           ...json(dto.anyObject),
         },
         ...problemDocs(404),
+        409: {
+          description:
+            'Problem details. PLAN_CHANGED: `shown` is not what the plan holds. It is not published.',
+          ...json(dto.problem),
+        },
         422: {
           description:
             "Problem details. ALLERGEN_CONFLICT when an item's food carries an allergen of the client's current dietary profile (detail names each item; acknowledgeDrift doesn't override it); FOOD_RULE_CONFLICT, in the same form, when a food breaks one of the client's dietary rules; DRIFT_ACK_REQUIRED when an option is out of range or a meal has none; PLAN_EMPTY, REVIEW_REQUIRED or PLAN_NOT_PUBLISHABLE for other refusals; or an invalid body.",
@@ -427,67 +476,73 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       const existing = await getPlanWithItems(db, c.req.valid('param').id);
       if (!existing) throw notFound();
       await authorizeClient(c, 'plan.publish', existing.plan.clientId);
-      const body = c.req.valid('json');
-      const tenant = await resolveTenantManifest(c.get('principal'));
-      const result = await publishPlan(
-        db,
-        asCoach(c.get('principal')),
-        c.req.valid('param').id,
-        {
-          reviewed: body.reviewed,
-          ...(body.acknowledgeDrift === true ? { acknowledgeDrift: true } : {}),
-        },
-        {
-          kcalTolerancePct: tenant.aiConfig.kcalTolerancePct,
-          macroTolerancePct: tenant.aiConfig.macroTolerancePct,
-        },
-      );
-      if (!result.ok) {
-        if (result.error.code === 'PLAN_NOT_FOUND') {
-          throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
+      const coach = asCoach(c.get('principal'));
+      const saved = await idempotent(c, async (markSaved) => {
+        const body = c.req.valid('json');
+        const tenant = await resolveTenantManifest(c.get('principal'));
+        const result = await publishPlan(
+          db,
+          coach,
+          c.req.valid('param').id,
+          {
+            reviewed: body.reviewed,
+            markSaved,
+            ...(body.acknowledgeDrift === true ? { acknowledgeDrift: true } : {}),
+            ...(body.shown === undefined ? {} : { shown: body.shown }),
+          },
+          {
+            kcalTolerancePct: tenant.aiConfig.kcalTolerancePct,
+            macroTolerancePct: tenant.aiConfig.macroTolerancePct,
+          },
+        );
+        if (!result.ok) {
+          if (result.error.code === 'PLAN_NOT_FOUND') {
+            throw new ProblemError(404, 'NOT_FOUND', 'Plan not found');
+          }
+          if (result.error.code === 'PLAN_CHANGED') throw planChanged();
+          if (result.error.code === 'ALLERGEN_CONFLICT') {
+            throw new ProblemError(
+              422,
+              'ALLERGEN_CONFLICT',
+              "This plan has a food with an allergen in the client's dietary profile",
+              result.error.conflicts
+                .map((i) => `${i.foodName} (${i.allergen}, option ${i.day}, item ${i.itemId})`)
+                .join('; '),
+            );
+          }
+          if (result.error.code === 'FOOD_RULE_CONFLICT') {
+            throw new ProblemError(
+              422,
+              'FOOD_RULE_CONFLICT',
+              "This plan has a food that breaks the client's dietary rules",
+              result.error.conflicts
+                .map((i) => `${i.foodName} (${i.rule}, option ${i.day}, item ${i.itemId})`)
+                .join('; '),
+            );
+          }
+          if (result.error.code === 'DRIFT_ACK_REQUIRED') {
+            throw new ProblemError(
+              422,
+              'DRIFT_ACK_REQUIRED',
+              'Options are outside tolerance. Acknowledge drift to publish',
+              `options=${result.error.options.map((o) => `${o.mealIndex}:${o.option}`).join(',')}`,
+            );
+          }
+          if (result.error.code === 'PLAN_EMPTY') {
+            throw new ProblemError(
+              422,
+              'PLAN_EMPTY',
+              'Plan has no meals. Add food before publishing',
+            );
+          }
+          if (result.error.code === 'REVIEW_REQUIRED') {
+            throw new ProblemError(422, 'REVIEW_REQUIRED', 'Coach review confirmation required');
+          }
+          throw new ProblemError(422, result.error.code, 'Plan cannot be published');
         }
-        if (result.error.code === 'ALLERGEN_CONFLICT') {
-          throw new ProblemError(
-            422,
-            'ALLERGEN_CONFLICT',
-            "This plan has a food with an allergen in the client's dietary profile",
-            result.error.conflicts
-              .map((i) => `${i.foodName} (${i.allergen}, option ${i.day}, item ${i.itemId})`)
-              .join('; '),
-          );
-        }
-        if (result.error.code === 'FOOD_RULE_CONFLICT') {
-          throw new ProblemError(
-            422,
-            'FOOD_RULE_CONFLICT',
-            "This plan has a food that breaks the client's dietary rules",
-            result.error.conflicts
-              .map((i) => `${i.foodName} (${i.rule}, option ${i.day}, item ${i.itemId})`)
-              .join('; '),
-          );
-        }
-        if (result.error.code === 'DRIFT_ACK_REQUIRED') {
-          throw new ProblemError(
-            422,
-            'DRIFT_ACK_REQUIRED',
-            'Options are outside tolerance. Acknowledge drift to publish',
-            `options=${result.error.options.map((o) => `${o.mealIndex}:${o.option}`).join(',')}`,
-          );
-        }
-        if (result.error.code === 'PLAN_EMPTY') {
-          throw new ProblemError(
-            422,
-            'PLAN_EMPTY',
-            'Plan has no meals. Add food before publishing',
-          );
-        }
-        if (result.error.code === 'REVIEW_REQUIRED') {
-          throw new ProblemError(422, 'REVIEW_REQUIRED', 'Coach review confirmation required');
-        }
-        throw new ProblemError(422, result.error.code, 'Plan cannot be published');
-      }
-      // Explicit status: 422 has its own typed entry, as on PATCH.
-      return c.json(result.value, 200);
+        return result.value;
+      });
+      return c.json(saved, 200);
     },
   );
 

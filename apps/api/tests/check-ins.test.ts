@@ -34,11 +34,12 @@ let token = '';
 let completedId = '';
 const sql: string[] = [];
 
-const send = (method: 'POST' | 'PATCH', url: string, body?: unknown) =>
+const send = (method: 'POST' | 'PATCH', url: string, body?: unknown, key?: string) =>
   app.request(url, {
     method,
     headers: {
       authorization: `Bearer ${token}`,
+      ...(key === undefined ? {} : { 'idempotency-key': key }),
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -580,6 +581,67 @@ describe('a check-in names the one it completes (O543)', () => {
     const lock = sql.findIndex((q) => q.includes('from "check_ins"') && /for update/i.test(q));
     expect(lock).toBeGreaterThanOrEqual(0);
     expect(lock).toBeLessThan(sql.findIndex((q) => q.includes('insert into "vitals"')));
+  });
+
+  it.each([
+    ['the completed check-in', 'update', 'check_ins'],
+    ['the next check-in', 'insert', 'check_ins'],
+    ['the attention score', 'insert or update', 'client_attention'],
+    ['the audit row', 'insert', 'audit_log'],
+  ])(
+    'keeps no weigh-in when the database refuses %s, and the same request then works',
+    async (_what, event, table) => {
+      const due = await dueOf(seeded.demoClientId);
+      const before = await recordOf(seeded.demoClientId);
+      const key = crypto.randomUUID();
+      const request = { ...body, checkInId: due.id };
+      await db.execute(`create or replace function refuse_write() returns trigger language plpgsql
+        as $$ begin raise exception 'write refused'; end $$`);
+      await db.execute(`create trigger refuse before ${event} on ${table}
+        for each row execute function refuse_write()`);
+      sql.length = 0;
+      const refused = await send('POST', url(), request, key);
+      const wroteWeighIn = sql.some((q) => q.includes('insert into "vitals"'));
+      await db.execute(`drop trigger refuse on ${table}`);
+
+      expect(refused.status).toBe(500);
+      expect(wroteWeighIn).toBe(true);
+      expect(await recordOf(seeded.demoClientId)).toEqual(before);
+
+      const again = await send('POST', url(), request, key);
+      expect(again.status).toBe(200);
+      expect(((await again.json()) as { checkInId: string }).checkInId).toBe(due.id);
+      expect((await recordOf(seeded.demoClientId)).vitals).toHaveLength(before.vitals.length + 1);
+    },
+  );
+
+  it('locks the active goal before the check-in, in the order a new goal does', async () => {
+    const firstTouch = (table: string, pattern: RegExp) =>
+      sql.findIndex((q) => q.includes(`"${table}"`) && pattern.test(q));
+    const due = await dueOf(seeded.demoClientId);
+
+    sql.length = 0;
+    expect((await send('POST', url(), { ...body, checkInId: due.id })).status).toBe(200);
+    const goalLock = firstTouch('client_goals', /for no key update/i);
+    expect(goalLock).toBeGreaterThanOrEqual(0);
+    expect(goalLock).toBeLessThan(firstTouch('check_ins', /./));
+
+    sql.length = 0;
+    const goal = { preset: 'LOSE', rate: 'STANDARD', startWeightKg: 84, targetWeightKg: 78 };
+    const created = await send('POST', `/v1/clients/${seeded.demoClientId}/goals`, goal);
+    expect(created.status).toBe(200);
+    const goalUpdate = firstTouch('client_goals', /^update/);
+    expect(goalUpdate).toBeGreaterThanOrEqual(0);
+    expect(goalUpdate).toBeLessThan(firstTouch('check_ins', /./));
+  });
+
+  it('without an id, picks the check-in before it waits for the goal', async () => {
+    sql.length = 0;
+    expect((await send('POST', url(), body)).status).toBe(200);
+    const pick = sql.findIndex((q) => q.includes('from "check_ins"') && !/for update/i.test(q));
+    const goalLock = sql.findIndex((q) => /from "client_goals".*for no key update/i.test(q));
+    expect(pick).toBeGreaterThanOrEqual(0);
+    expect(pick).toBeLessThan(goalLock);
   });
 
   it('an edit takes no check-in id in its body', () => {

@@ -1,18 +1,36 @@
 <!--
-GymOS PR contract. One logical unit per PR.
-Link a spec (docs/specs/) or ADR (docs/adr/). Include a test that would have failed before this change.
-The "PR contract" check reads this body: one Track ticked, a spec or ADR link, and the reviewer's line under "Review".
-
-CODEOWNERS paths (packages/core/, packages/ai/, infra/) get the owner's own read before merge. The merge is the human gate.
+Write the open part for a person who has not seen the task: they should be able to decide from it alone. At most 250 words.
+The folded part at the end is for the checks. The rules are in AGENTS.md, "Merge gates that exist".
 -->
 
-## Summary
+## What changes and why
 
-<!-- 1–2 sentences: problem + outcome. Imperative, no fluff. -->
+<!-- What was wrong or missing, who it affects, and what happens now. Plain words, not a file tour. -->
+
+## Pictures
+
+<!-- Screen changes: before and after, phone and desktop. Use a raw.githubusercontent.com URL or a GitHub-uploaded image; relative paths do not render.
+Nothing to see? Write "No visible change" and why. -->
+
+## Look here first
+
+<!-- The one to three files or decisions that need a person's eyes, and why. Name any CODEOWNERS path (packages/core/, packages/ai/, infra/). -->
+
+## Risk and what was not checked
+
+<!-- Low, Medium or High, and why. High: sign-in, tenancy, nutrition safety, Layer-3, infra or a breaking contract.
+What nobody tested. Deploy order or migrations. How to undo it. -->
+
+## Try it
+
+<!-- Two to four steps and what should happen. -->
+
+<details>
+<summary>Checks, spec and review</summary>
 
 ## Track
 
-<!-- Check one primary track. Name the roadmap slice or alignment checklist item if relevant. -->
+<!-- Tick one. Name the slice, checklist item or task if there is one. -->
 
 - [ ] Roadmap (Phase __ — slice __)
 - [ ] Alignment (P__ — checklist item __)
@@ -24,7 +42,7 @@ CODEOWNERS paths (packages/core/, packages/ai/, infra/) get the owner's own read
 
 ## Spec / ADR
 
-<!-- Required unless docs-only with no behavior claim. Specs describe current behavior; update the spec in the same PR as the code. -->
+<!-- Required unless docs-only. Specs describe current behavior; update the spec in the same PR as the code. -->
 
 - Link: `docs/specs/…` or `docs/adr/…`
 - Invariant touched (one line):
@@ -36,104 +54,50 @@ CODEOWNERS paths (packages/core/, packages/ai/, infra/) get the owner's own read
 "Part of <LINEAR_ISSUE_URL>" when more PRs will follow: links only.
 "None" when there is no ticket. Never write security details here. -->
 
-## Problem
-
-<!-- What was wrong or missing? -->
-
-## Solution
-
-<!-- Major behavior or architecture changes only — not a file tour. -->
-
-## Risk
-
-- [ ] Low — localized, no contract / auth / AI boundary change
-- [ ] Medium — API or UI behavior, migrations, or module-boundary touch
-- [ ] High — auth / tenancy, nutrition safety, Layer-3, infra, or breaking contract
-
----
-
-## Nutrition & AI safety
-
-<!-- Complete if touching packages/core, packages/ai, packages/modules nutrition, or meal-plan flows. Otherwise check N/A. -->
-
-- [ ] N/A — this PR does not touch nutrition, Layer-3, or meal-plan flows
-- [ ] Kcal / macros / targets remain Layers 1–2 only; Layer-3 does not emit numbers
-- [ ] Generation still produces `DRAFT`; no auto-publish on generate or adjust
-- [ ] Layer-3 payloads pass `assertDeidentified` (food names + grams only; no PII to the model)
-- [ ] Allergen / restriction checks unchanged or strengthened (Layer-2 filter + post-check; neither delegated to the model)
-- [ ] LLM failure path still fail-closed to `fallbackNarrative` (generation must not fail solely because the LLM failed)
-- [ ] If prompt / adapter / guardrails changed: offline eval green (`pnpm --filter @gymos/ai test`)
-- [ ] If promoting prompt / adapter: canary / rollback plan documented (`docs/ai/prompt-canary.md`)
-- [ ] If incident-driven fix: golden fixture added under `packages/ai/src/evals/`
-
-## Security & tenancy
-
-<!-- Complete if touching auth, API routes, DB schema / RLS, or list queries. Otherwise check N/A. -->
-
-- [ ] N/A — this PR does not touch auth, API routes, schema / RLS, or list queries
-- [ ] Server-side authorization enforced; negative test added or updated
-- [ ] No cross-tenant data leakage (scoped queries / RLS / integration test)
-- [ ] No secrets, PII in logs, or PII sent to Layer-3
-- [ ] No tenant-name conditionals (`if (tenant === …)`)
-
-## Architecture boundaries
-
-<!-- Complete if touching apps/* or packages/*. Otherwise check N/A. -->
-
-- [ ] N/A — docs-only or no app / package code change
-- [ ] Domain writes go through `packages/modules` public barrels (no cross-module table reads)
-- [ ] No new routes appended to `apps/api/src/app.ts` (register in `apps/api/src/routes/`)
-- [ ] No banned patterns: raw `fetch` in `packages/app`, raw `<div>` in `packages/app`, `Platform.OS` in `packages/app`, `new Date()` in `packages/db` or `packages/modules` (Luxon only)
-- [ ] OpenAPI regenerated if HTTP contract changed (`openapi:generate`, drift check clean)
-
 ## Tests
 
-<!-- Required per AGENTS.md unless docs-only with no behavior claim. -->
+<!-- The tests that failed before this change, and what each one proves. -->
 
-- Test(s) that would fail before this change:
-  - `path/to/file.test.ts` — proves spec bullet: "Given …, Then …"
+## Safety
+
+<!-- Copy the lines this PR touches to below this comment and say how each one holds. Nothing touched: write "Not touched".
+
+Nutrition and AI
+- Kcal, macros and targets come from Layers 1–2 only; Layer-3 emits no numbers
+- Generation still produces `DRAFT`; nothing publishes by itself
+- Layer-3 payloads pass `assertDeidentified`
+- Allergen and restriction checks are unchanged or stronger, and never left to the model
+- A failed LLM call still falls back to `fallbackNarrative`
+- Prompt, adapter or guardrail change: offline eval green (`pnpm --filter @gymos/ai test`)
+- Prompt or adapter promotion: canary and rollback plan (`docs/ai/prompt-canary.md`)
+- Fix after an incident: golden fixture under `packages/ai/src/evals/`
+
+Security and tenancy
+- Authorization is enforced on the server, with a negative test
+- No data crosses tenants (scoped queries, RLS, integration test)
+- No secrets or PII in logs, and no PII to Layer-3
+- No tenant-name conditionals
+
+Architecture
+- Domain writes go through `packages/modules` public barrels
+- New routes are in `apps/api/src/routes/`, not `app.ts`
+- No banned patterns (AGENTS.md, "Denied")
+- OpenAPI regenerated when the HTTP contract changed
+-->
 
 ## Verification
 
-<!-- Commands you ran locally. CI re-runs merge gates: gitleaks, format, lint (module boundaries), typecheck, OpenAPI drift, unit/integration tests, hook and PR-contract tests, the agent diff scorer's bans, web build, Playwright login smoke, prod audit, iOS Metro export. The "PR contract" check reads this body.
-
-Not CI-gated (do not claim these as merge gates): Maestro, Lighthouse, authenticated roster e2e. -->
-
-- [ ] `pnpm format:check` (or formatted touched files)
-- [ ] `pnpm lint`
-- [ ] `pnpm typecheck`
-- [ ] `pnpm test` — scope: <!-- e.g. `@gymos/modules...` or full workspace if `packages/contracts` / shared types changed -->
-- [ ] `pnpm --filter @gymos/web build` (if web / app / ui / platform touched)
-- [ ] `./scripts/eval-agent-diff.sh` (if agent-eval task or harness-relevant change; CI runs its bans on every PR)
+<!-- What you ran and its result: format:check, lint, typecheck, test (scope), web build, and `./scripts/eval-agent-diff.sh` for agent-eval or harness changes. Name what you skipped and why.
+Not CI-gated, so do not claim them as gates: Maestro, Lighthouse, authenticated roster e2e. -->
 
 ## Review
 
-<!-- Required unless docs-only. Run the reviewer subagent on the diff and paste its last line. The "PR contract" check fails without it, or with blockers above 0. -->
+<!-- Required unless docs-only. Run the reviewer subagent on the diff and paste its last line. -->
 
 BLOCKERS: , NON-BLOCKING:
 
-## Rollout & rollback
+## Out of scope
 
-<!-- If applicable: infra, migrations, prompt canary, feature flags, tenant manifest. Otherwise write N/A. -->
+<!-- Anything left out on purpose: a later phase, a follow-up slice. -->
 
-- Deploy order / migration notes:
-- Rollback:
-
-## Out of scope / deferred
-
-<!-- Phase discipline — flag anything intentionally not in this PR (later alignment phase, follow-up slice). -->
-
-## Review notes
-
-<!-- Edge cases, breaking changes, follow-ups, CODEOWNERS paths needing human review. -->
-
-## Screenshots
-
-<!-- Required when this PR changes UI (layout, styling, screens, or rendered content). Otherwise write N/A.
-Link each image with a direct raw.githubusercontent.com URL or a GitHub-uploaded image. Relative paths do not render on the pull request page. -->
-
-## Test plan
-
-<!-- Human checklist for reviewer / QA. -->
-
-- [ ]
+</details>

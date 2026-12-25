@@ -11,6 +11,9 @@ vi.mock('@gymos/ui', () => ({
 const { planDeckWebCss } = await import('./plan-deck-web-css');
 
 describe('the Plan web CSS', () => {
+  it('leaves 8 under a well heading that has an action (9.27, B17)', () => {
+    expect(planDeckWebCss()).toMatch(/\.gd-well \.hrow\{[^}]*margin-bottom:8px;\}/);
+  });
   it('a field’s placeholder is fainter than its label (O256)', () => {
     expect(planDeckWebCss()).toMatch(/\.ta::placeholder\{color:var\(--gd-placeholder\);\}/);
   });
@@ -21,11 +24,11 @@ describe('the Plan web CSS', () => {
       '.gd-pl .sh-links .lnk[aria-disabled=true]:not([aria-busy=true]){opacity:.45;}',
     );
   });
-  it('the main button fades while a sheet covers it, as on the client page (Review K, 631-2)', () => {
+  it('the main button fades under a bottom sheet; from 1024 the sheet is beside it, so it stays (v5)', () => {
     const css = planDeckWebCss();
     expect(css).toContain('.gd-pl .pl-a{transition:opacity var(--t-move),visibility 0s;}');
     expect(css).toContain(
-      '.gd-pl.cov .pl-a{opacity:0;visibility:hidden;transition:opacity var(--t-move),visibility 0s var(--t-move);}',
+      '@media (max-width:1023px){.gd-pl.cov .pl-a{opacity:0;visibility:hidden;transition:opacity var(--t-move),visibility 0s var(--t-move);}}',
     );
   });
   it('option tabs scroll sideways edge to edge in the card, with room for the 44 px touch size (17.6, B19)', () => {

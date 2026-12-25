@@ -1,7 +1,7 @@
 # Check-in (S07): Glass Deck design
 
 **The prototype wins.** [`prototype.html`](prototype.html) in this folder is the approved design, a byte-for-byte copy of the v2 file (sha256 `c2e7effec307b80f933dab8d96faa521714df32f25b1fe60b171871689d20f9d`; the same file is [`../../screens/check-in.html`](../../screens/check-in.html)). Where this text and the file disagree, the file wins, except for three things where this text wins: the numbers (every energy and macro figure, the verdict and its reason numbers are the server's, below), the words the shipped code already has (5.14, 5.19), and the prototype defects listed in 14.3.
-**The "Review step before saving" switch is not the design** (O298). The file opens with it off; that is the design: no review step. Switched on, it draws the alternative the owner did not take (a "Check the numbers" sheet before saving). Build none of it.
+**A confirmation comes before saving** (ruled 2026-12-24; it replaces the "no review step" part of O298): 5.11.1. Its design is [`confirm/prototype.html`](confirm/prototype.html), prototype v3: the v2 file with the confirmation sheet added. For the confirmation that file wins; for everything else `prototype.html` does. In `prototype.html` the "Review step before saving" switch draws an older "Check the numbers" sheet that the owner did not take: build none of it.
 **The proto controls are not the design.** The dashed "proto" pill and its panel (theme, replay entrance, loading, can't load, offline, the form states, the verdict the server returns, next save, saving takes 3 s, the finished check-in, next apply, edit, skipped, started from Today, the two choices, slow motion, reduced motion, reset, time of day) and the dashed "glass" pill (the glass tuner, which keeps its setting in the browser under `glass-tuning-check-in-v2`) only exist to judge the prototype. The stand-in screens (the client page, Today, the plan editor, "Log vitals", WhatsApp) with their "Back to the check-in" button, the file's 700 ms load timer, its 900 ms save timer and 1,100 ms apply timer, and its demo people and numbers are not the design either.
 
 - **State:** approved 2026-12-10 by the owner: "Check in v2 approved" (O298). His picks while looking at v1 are part of it (O295): photos left out, adherence as five stops in words, the dock hidden on the phone form. v2 answers his two faults on v1: the missing submit action (O296, 4.2) and the darker band under the cards (O297, 3.7).
@@ -14,7 +14,7 @@
 
 **Five rules the build must keep:**
 
-1. **One page.** The shipped check-in is one page: the form, then the verdict in the same place, then the finished check-in at `/check-ins/{id}`. This design keeps that flow. There are no steps and no review step.
+1. **One page.** The shipped check-in is one page: the form, then the verdict in the same place, then the finished check-in at `/check-ins/{id}`. This design keeps that flow. There are no steps; one confirmation sheet comes before a save (5.11.1, ruled 2026-12-24).
 2. **Every figure is the server's.** Every energy and macro figure (the plan's targets, the change in kcal, the new targets, the diff), the verdict, its reason numbers (the rates, the weigh-in counts, the adherence averages, the trend's change) and the client message come from the server's engine output (`check_ins.engine_output`, F7.8's `reasonData`, `narrative.clientSummary`, and the apply route's `plan` and `diff`) and are printed as sent, never computed in the UI. The prototype's figures (1,958, −148, 0.21 kg a week, 2.7 of 5, the diff lines) are demo stand-ins. The only figures the device works out are the difference of two weights on the weight field and on "What was entered", and the coach's unit (kg or lb, cm or in) for readings the records keep in metric. The pace bars' lengths are a drawing ratio of two server numbers (5.15), not a figure shown.
 3. **API change only, and owed.** Three things need an API change and no new table or column (O178): showing the optional readings (heart rate, blood pressure, body measurements) on the finished page on a later visit (as built, pull request 403: `GET /v1/check-ins/{id}` now returns the eight readings the form shows, and the form fills every reading from the stored check-in; "What was entered" still shows the optional rows only right after a save); the "Last 62" hints in the optional fields, which need the latest reading; and "Draft plan vN is ready" on a later visit, which works only if the plan row keeps the check-in's id (unconfirmed: nobody has opened the plans table to check; without it the line shows only right after Apply). The other two are owed and not built (10.2). **Re-run safety (O317, "Server keeps unsent readings"):** on an edit (`PATCH /v1/check-ins/{id}`) the server keeps every reading the request does not send, clears one only on an explicit `null` (`coachNotes: null` clears the notes), replaces one that is sent, and re-runs the engine on the merged readings, so a red-flag blood pressure edited with only a new weight still answers REFER_REVIEW. The form sends an emptied field as `null` and leaves an untouched one out. The edit is one locked transaction (`select ... for update` on the check-in row); a failure rolls the whole edit back. A new check-in still refuses `null`.
 4. **No photos.** Progress photos are out of this design ("Leave out for now", O295). They wait for a decision on file storage: no upload route and no store exist, and the photo table has no link to a check-in (designer's v1 data check).
@@ -55,20 +55,20 @@ One column that scrolls. The head and the summary scroll away; on the form the a
 #scroll  position:absolute; inset: 0 -16px var(--kb, 0px); padding-inline: 16px; border-radius: 44px 44px 0 0;
          overflow: hidden auto; no scroll bar; overscroll-behavior: contain                     (9.43)
          padding-bottom: safe-b + 12px on the form, safe-b + 96px on the finished check-in
-  head (back, title, earlier and later; min-height 52) → who line → offline pill (folds) → the deck
+  head and who line in one grid (back beside the title and the who line, earlier and later at the end; 5.1) → offline pill (folds) → the deck
 .deck    flex column, gap 12: the summary pane → [.lc: display contents] the form pane → the action bar
 ```
 
-Measured at 390x844, the empty form:
+Measured at 390x844, the empty form. The head was laid out again on 2026-12-24 (5.1), so everything from the summary pane down sits 28 higher than this table says; the action bar is stuck and stays:
 
 | Part                         | x     | y   | Width | Height | Notes                                                                                                  |
 | ---------------------------- | ----- | --- | ----- | ------ | ------------------------------------------------------------------------------------------------------ |
 | Scroller                     | 0     | 12  | 390   | 832    | 16 px wider than the column on each side (9.43); content 944 tall                                      |
 | Column                       | 16    | 12  | 358   | 832    |                                                                                                        |
-| Head                         | 16    | 12  | 358   | 52     | flex, items centred, gap 8                                                                             |
-| Back button                  | 16    | 16  | 44    | 44     | round, 5.1                                                                                             |
-| Title "Check-in"             | 68    | 24  | 306   | 28     | 24/28 display 650, `−.02em` (shared screen title)                                                      |
-| Who line                     | 16    | 64  | 358   | 20     | 5.2; 12 below it                                                                                       |
+| Head                         | 16    | 12  | 358   | 44     | with the who line, a grid, gap 8 (5.1)                                                                 |
+| Back button                  | 16    | 12  | 44    | 44     | round, 5.1                                                                                             |
+| Title "Check-in"             | 68    | 12  | 306   | 26     | 24/26 display 650, `−.02em`                                                                            |
+| Who line                     | 68    | 36  | 306   | 20     | 5.2; 12 below it                                                                                       |
 | Summary pane                 | 16    | 96  | 358   | 97     | 5.3; the hero 36, 109, 282 × 72; the number 36, 127 (32 tall)                                          |
 | Goal and Plan                | 219.5 | 123 | 98.5  | 44     | beside the hero; hidden under 360                                                                      |
 | Opener                       | 322   | 123 | 44    | 44     | "Show the trend, notes and targets"                                                                    |
@@ -82,7 +82,7 @@ Measured at 390x844, the empty form:
 
 Every well is 12 in from the pane (x 28 to 362) and its text 16 in from the well (x 44 to 346).
 
-**The finished check-in** (measured 390x844, ADJUST_TARGETS): the head gains the earlier and later buttons (282, 16 and 330, 16, each 44 × 44; the title shrinks to 206 wide); the form pane holds the strip 28, 217, 334 × 44; the plate 28, 269, 334 × 482 (title 44, 285, 302 × 56; reason y 349, 48 tall; pace bars 44, 411, 302 × 48; action row 44, 619, 302 × 116, the two buttons stacked 302 × 46 at y 635 and 689); the line "Next check-in…" 28, 759, 334 × 48; "What was entered" from y 821 ("Edit inputs" 265.7, 821, 88.3 × 44); content 1,195 tall; the dock back at 16, 768, 358 × 64. On track (HOLD): plate 334 × 178, one button 302 × 46 at y 385.
+**The finished check-in** (measured 390x844, ADJUST_TARGETS): the head gains the earlier and later buttons (282, 12 and 330, 12, each 44 × 44; the title and the who line shrink to 206 wide). Everything below was measured before the head of 2026-12-24 (5.1) and now sits 28 higher, except the dock; the form pane holds the strip 28, 217, 334 × 44; the plate 28, 269, 334 × 482 (title 44, 285, 302 × 56; reason y 349, 48 tall; pace bars 44, 411, 302 × 48; action row 44, 619, 302 × 116, the two buttons stacked 302 × 46 at y 635 and 689); the line "Next check-in…" 28, 759, 334 × 48; "What was entered" from y 821 ("Edit inputs" 265.7, 821, 88.3 × 44); content 1,195 tall; the dock back at 16, 768, 358 × 64. On track (HOLD): plate 334 × 178, one button 302 × 46 at y 385.
 
 ### 3.2 Desktop, designed at 1440x1000: the sidebar shell
 
@@ -128,6 +128,7 @@ The phone layout, centred at 520 wide (shared 11), with the dock hidden on the f
 ### 3.5 Under 375, under 360 and at 320
 
 - **Under 360** (`max-width: 359px`): the summary pane's left padding 16; Goal and Plan beside the hero are hidden (they are in the fold); the hero's number 24/28; the verdict title 20/26; the bar's Cancel padding `0 14px`.
+- **The head of 2026-12-24 (5.1) at these widths:** with a long due line ("Due Mon 17 Aug, 129 days overdue") the who line takes two rows at 375 and 360 (40 tall, the summary pane at y 88) and three at 320 (60 tall, the pane at y 108). When it fits on one row the pane is at y 68. The y values in the next three lines were measured before that head; the widths, heights and the stuck bar are unchanged.
 - **Measured at 375x667:** summary pane 16, 96, 343 × 97; form pane 16, 205, 343 wide; action bar stuck at 16, 579, 343 × 64 ("Get verdict" 120.3, 587, 230.7 × 48).
 - **Measured at 360x640:** the hero's label wraps, the summary pane is 109 tall; the form pane starts at y 217; action bar 16, 552, 328 × 64 ("Get verdict" 215.7 wide).
 - **Measured at 320x640:** the who line wraps to two lines (40 tall); summary pane 16, 116, 288 × 97; action bar 16, 552, 288 × 64 (Cancel 76.3, "Get verdict" 187.7 wide).
@@ -210,13 +211,14 @@ A soft keyboard covers the bottom of the window without resizing it (iOS, Androi
 
 ### 5.1 The head: the way back, the title, earlier and later
 
-- **Phone:** the round back button first (44 × 44, round, far glass with the `g1` tint and no blur, edge or shadow: the help button's look, shared 9.41; the 20 px `left` arrow in `ink`), named "Back to {client's name}". Then the title "Check-in" (shared screen title, `flex: 1`). Then, on the finished check-in only, a group "Other check-ins" with two round buttons of the same look holding `prev` and `next` (gap 4).
+- **Phone, the arrangement (owner, 2026-12-24, option A):** a grid of three columns, 44, the rest, and the earlier and later pair when it shows, 8 apart. The round back button spans both rows, the title is on the first row (24/26) and the who line (5.2) is under it, so the name lines up with the title. The form starts 28 higher than in the prototype. A long name wraps under the title, never under a button; one long word breaks (`overflow-wrap: anywhere`).
+- **Phone:** the round back button first (44 × 44, round, far glass with the `g1` tint and no blur, edge or shadow: the help button's look, shared 9.41; the 20 px `left` arrow in `ink`), named "Back to {client's name}". Then the title "Check-in" (24/26, in the second column). Then, on the finished check-in only, a group "Other check-ins" with two round buttons of the same look holding `prev` and `next` (gap 4).
 - **Desktop:** the title (48/52, shared 9.33), then the earlier and later pair 12 after it (`margin-top: 4px`). The way back is the back pill on the who line (5.2, shared 9.51), so the title stays at 248, 24 (designer's v1 choice 14).
 - **Earlier and later:** named "Earlier check-in, {date}" and "Later check-in, {date}". At the end of the list a button is `aria-disabled="true"` at opacity .4 with a default cursor, named "No later check-in" (the file names the earliest one "Earlier check-ins are not in this prototype", which is the prototype's limit, not words for the build; open point 12). A press shows that check-in in place (7.6).
 
 ### 5.2 The who line
 
-Under the head (phone, 12 above the deck) or under the title (desktop): flex, wrapping, items centred, gap `0 8px` (`0 12px` desktop), min-height 20 (44 desktop), 14/20 `ink-sky` (16/24 desktop). On the phone it starts with the client's name (650), then the state. On desktop the name is in the back pill (9.51), which starts the line, and the bold name is hidden.
+Under the title, beside the back button (phone, 12 above the deck) or under the title (desktop): flex, wrapping, items centred, gap `0 8px` (`0 12px` desktop), min-height 20 (44 desktop), 14/20 `ink-sky` (16/24 desktop). On the phone it starts with the client's name (650), then the state. On desktop the name is in the back pill (9.51), which starts the line, and the bold name is hidden.
 
 | When                  | What shows                                                                                         |
 | --------------------- | -------------------------------------------------------------------------------------------------- |
@@ -284,11 +286,12 @@ Required marking: shared 9.11's red asterisk after "Today's weight" and after th
 - The change is the difference of two weights in the coach's unit, rounded to one decimal, worked out on the device (the one figure the UI computes; rule 2).
 - **Errors:**
 
-| Case                                   | Sentence                                                                                                            |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Empty                                  | "Enter today's weight"                                                                                              |
-| Not a number, or not above 0           | "Enter a valid weight" (shipped)                                                                                    |
-| Outside 20 to 400 kg (the API's range) | "Enter a weight between 20 and 400 kg" (lb: "between 45 and 881 lb", computed: the range converted, rounded inward) |
+| Case                                     | Sentence                                                                                                              |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Empty                                    | "Enter today's weight"                                                                                                |
+| Not a number, or not above 0             | "Enter a valid weight" (shipped)                                                                                      |
+| Outside 20 to 400 kg (the API's range)   | "Enter a weight between 20 and 400 kg" (lb: "between 45 and 881 lb", computed: the range converted, rounded inward)   |
+| More than one decimal, in the unit typed | "Enter a weight with one decimal at most"; "82.50" counts as 82.5 (O699, ruled 2026-12-25: "Field takes one decimal") |
 
 - Measured at 390x844: helper 44, 317, 302 × 16 empty; 24 tall with an error; 40 tall with the unusual-weight warning (two lines; the well grows to 148).
 
@@ -330,9 +333,38 @@ Shared 9.44. Here: "Cancel" (the page quiet button, 9.27) and the primary (9.2's
 
 Shared 9.14 on the bar's primary: the label rolls to "Analyzing…" (form) or "Re-running…" (Edit inputs; both shipped), the arrow fades, the band crosses every 1,100 ms; `aria-busy="true"`; the form takes no input while it waits (`inert`), and a second press does nothing. Announced: "Analyzing." or "Re-running." On success the check draws, then the verdict replaces the form (7.4). Haptics: 7.11.
 
+#### 5.11.1 The confirmation before saving (ruled 2026-12-24)
+
+Where a value comes from: the words and rules are the owner's approval of [`confirm/prototype.html`](confirm/prototype.html) (12); the boxes are measured in that file in headless Chromium at 390x844 and 1440x900; everything about the sheet itself (glass, radius, padding, type, scrim, motion) is shared 9.6 and is not restated.
+
+A press on the bar's primary ("Get verdict" or "Save and re-run") with a form that passes validation (5.6 to 5.9) opens the shared sheet (9.6) instead of saving. A form with problems shows its problems first (state 4) and no sheet.
+
+| State                               | Title                       | Line under it (the sheet's hint)                                                                                 | Primary           | Focus starts on |
+| ----------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------- | --------------- |
+| The form, a usual weight            | "Save 82.5 kg for Sana?"    | "**−0.6 kg** since Mon 30 Nov. The verdict and the next plan use this weight."                                   | "Get verdict"     | the primary     |
+| The form, no change                 | "Save 83.1 kg for Sana?"    | "**No change** since Mon 30 Nov. The verdict and the next plan use this weight."                                 | "Get verdict"     | the primary     |
+| The form, first weigh-in            | "Save 84.4 kg for Sana?"    | "**−0.6 kg** since the start, Mon 2 Nov. The verdict and the next plan use this weight."                         | "Get verdict"     | the primary     |
+| The form, an unusual weight (5.6)   | "Save 38.1 kg for Sana?"    | "The verdict and the next plan use this weight.", then the amber note below                                      | "Get verdict"     | "Check again"   |
+| Edit inputs, the weight changed     | "Save 82.9 kg for Sana?"    | "It was **82.5 kg**. Re-running replaces this verdict. The plan isn't changed unless you apply again."           | "Save and re-run" | the primary     |
+| Edit inputs, the weight not changed | "Save and re-run for Sana?" | "The weight stays **82.5 kg**. Re-running replaces this verdict. The plan isn't changed unless you apply again." | "Save and re-run" | the primary     |
+
+- **The last row** was drawn after the owner's first answers and confirmed on its own the same day: "As drawn (Recommended)" (12). A new check-in with the same weight as last week is not this row: it is "The form, no change", and it is saved like any other.
+- **The words.** The title holds the typed weight in the coach's unit, with exactly one decimal ("82.0 kg"; the field takes no more, 5.6, O699), and the client's first name (ruled: "First name (Recommended)"). The change is 5.6's figure and words ("since Mon 30 Nov"; a first weigh-in: "since the start, Mon 2 Nov", measured against the starting weight); the bold part is 650. The quiet button is "Check again" in every state. "Re-running replaces this verdict. The plan isn't changed unless you apply again." is 5.5's sentence.
+- **An unusual weight never asks twice.** The 5% rule of 5.6 (`UNUSUAL_WEIGHT_SHARE`) changes this one sheet and adds no second one: the change leaves the hint and moves into a note well (shared 9.50, as 5.5's: radius 16, `well` fill, padding `12px 16px`, the 16 px `alert` in `over`, 14/20), 16 below the hint: "**−45.0 kg** since Mon 30 Nov. That is more than 5% away from the last weight." Focus starts on "Check again", so Enter does not save by habit. The warning under the field (5.6) stays as it is.
+- **The weight stays.** On Edit inputs a weight that still reads as it opened is saved as it was stored (82.54 opens as 82.5 and stays 82.54).
+- **When it asks.** On the form: every time. On Edit inputs: every time (ruled: "Always"), also when only the notes or the adherence changed. After a failed save (5.12), "Try again" sends the same answers without asking again; once any answer changes it asks again.
+- **The buttons.** "Check again" (the sheet's quiet button) closes the sheet and puts focus in the weight field with its text selected, scrolled to the middle. The primary closes the sheet, returns focus to the bar's primary and starts the save (5.11, 7.4). Escape and the scrim close the sheet and return focus to the bar's primary. Nothing typed is lost in any case.
+- **Role.** `alertdialog`, `aria-modal`, labelled by the title and described by the hint (9.1). On an unusual weight the note describes it too, so a screen reader also reads the warning aloud (ruled 2026-12-24: "Yes (Recommended)"). The page behind is `inert`; Tab stays in the sheet (8.2).
+- **The first half second.** For 500 ms after the sheet opens, its primary and the area outside the sheet ignore a press, so a quick double tap on the bar's primary doesn't save before the question is read (ruled 2026-12-24: "Yes, half a second (Recommended)"). A press counts by when it began, not when it ended. The key that opened the sheet doesn't save, however long it is held. "Check again" and Escape work at once. Nothing looks different, and reduced motion keeps the same 500 ms.
+- **Measured.** 390x844: the sheet 8, 640, 374 × 196; with the note, in the build, 8, 580, 374 × 256 (the note fits on two lines); "Check again" 119 × 52, the primary 199 × 52. 1440x900: the side panel 1044, 24, 372 × 852 (24 from the top, the right and the bottom, as 5.22's), the buttons pinned to its foot, 119 × 52 and 181 × 52. From 1024 to 1279 the build follows the shared design: the panel is 300 wide (the prototype draws 372). A long first name wraps the title; the sheet grows.
+- **Reduced motion, haptics, sound:** 7.8 and 7.10; no haptic and no sound on the sheet.
+- **Data:** the typed weight, the last weight and its date, the client's first name and, on Edit inputs, the saved weight. The form already holds all of them; no API or database change (10.1).
+- **Native:** the same sheet (shared 9.6's native form); nothing here is web only.
+- **Prototype notes.** In `confirm/prototype.html` the "proto" panel has a "Show:" button per state and switches for the two rulings; it opens with the ruled values ("always", "first name"). The other values of those switches are not the design.
+
 ### 5.12 A save that failed
 
-The alert well (shared 9.50) at the end of the form pane, under "More, if you measured": a 16 px `warn`, the title in `flag` 500 and the sentence in `ink` 400 under it. The primary's label rolls to "Try again"; editing any field rolls it back to its own words. Focus goes to the primary; an alert region reads the title and the sentence. Nothing typed is lost.
+The alert well (shared 9.50) at the end of the form pane, under "More, if you measured": a 16 px `warn`, the title in `flag` 500 and the sentence in `ink` 400 under it. The primary's label rolls to "Try again"; editing any field rolls it back to its own words. Focus goes to the primary; an alert region reads the title and the sentence. Nothing typed is lost. "Try again" sends the same answers without the confirmation; once an answer changes, the next press asks again (5.11.1).
 
 | Case                                                                                      | Title                                                        | Sentence                                                                                                                                                           |
 | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -458,7 +490,9 @@ The optional rows on a later visit need the API change of rule 3 (until then onl
 
 ### 5.20 Edit inputs
 
-"Edit inputs" brings the form back in place (7.6) with the note well's warning first (5.5), the saved values filled in, "Weight" as the field's label, and the bar with "Save and re-run". Focus goes to the weight field 160 ms after. Cancel on an unchanged form goes back to the finished check-in; on a changed one it asks first (5.22). On the phone the dock leaves again.
+"Edit inputs" brings the form back in place (7.6) with the note well's warning first (5.5), the saved values filled in, "Weight" as the field's label, and the bar with "Save and re-run", which always asks first (5.11.1). Focus goes to the weight field 160 ms after. Cancel on an unchanged form goes back to the finished check-in; on a changed one it asks first (5.22). On the phone the dock leaves again.
+
+**An edit that leaves the weight as it was doesn't change the client's current weight** (O655, "Yes, stay at 80 (Recommended)"). A check-in has 90 kg and a later weigh-in for the same day corrected it to 80 kg: after an edit of only the note, the current weight stays 80. An edit that changes the weight counts as saved now.
 
 ### 5.21 Where the actions lead
 
@@ -492,7 +526,7 @@ On the phone and tablet the shared five-item dock (9.3) is hidden while the form
 | 7   | First check-in (nothing before)           | the summary shows where the goal began (5.3); the helpers count from the start; no last-week tick                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | 8   | Long text and large numbers               | a 39-character name ("Muhammad Abdul-Rahman Siddiqui-Chaudhry" in the file) wraps on the who line; the notes wrap anywhere; a weight of 399.9 fits the field; key-value values wrap anywhere                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | 9   | lb and inches                             | 5.6, 5.9 (records stay metric; the coach's unit from `GET /v1/me`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| 10  | Offline                                   | the offline pill (shared 9.29) under the who line: "Offline. Fill it in now; the verdict needs a connection." on the form; "Offline. This check-in may be out of date." on the finished check-in. The form can be filled; "Get verdict" then shows 5.12's offline alert (designer's v1 choice 13; no queue exists). Live region: the pill's sentence; back online, "Back online." Measured: the pill row 36 tall at 390 (34 at 1440), the deck pushed down by it                                                                                                                                                                                                                                                                                                                                                                  |
+| 10  | Offline                                   | the offline pill (shared 9.29) under the who line: "Offline. Fill it in now; the verdict needs a connection." on the form; "Offline. This check-in may be out of date." on the finished check-in; "Offline. The check-in loads when you're back online." while either is still loading (O591), over state 1's blocks. While the pill folds away it keeps the words it last showed. The form can be filled; "Get verdict" then shows 5.12's offline alert (designer's v1 choice 13; no queue exists). Live region: the pill's sentence; back online, "Back online." Measured: the pill row 36 tall at 390 (34 at 1440), the deck pushed down by it                                                                                                                                                                                 |
 | 11  | Saving                                    | 5.11                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 12  | Save failed, refused, offline             | 5.12                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | 13  | Leaving with unsaved input                | 5.22                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
@@ -508,7 +542,7 @@ On the phone and tablet the shared five-item dock (9.3) is hidden while the form
 
 **Working, done, failed:** working is states 1 and 11; done is the verdict arriving (7.4); failed is states 12 and 20.
 
-**Not drawn:** offline with nothing loaded (open point 10); a due check-in that is not overdue (open point 12).
+**Not drawn:** a due check-in that is not overdue (open point 12).
 
 ## 7. Motion, moment by moment
 
@@ -534,6 +568,7 @@ Shared 9.2 on every control (scale .96 in 80 ms `ease-out`, back over 420 ms on 
 
 ### 7.4 Get verdict
 
+0. Before any of this, a press on the bar's primary opens the confirmation (5.11.1, 7.8). The steps below start at the press on the sheet's primary: the sheet leaves (180 ms) while step 1 begins.
 1. The primary waits (shared 9.14): the label rolls to "Analyzing…", the arrow fades (140 ms), the label slides 14 px right on the control spring curve (390 ms), the band crosses every 1,100 ms on `cubic-bezier(.4,0,.2,1)`.
 2. On the answer: the band stops, the label fades (140 ms), the check draws (240 ms on `out`, 140 ms in).
 3. 520 ms after the answer: the form leaves 16 px to the left, fading over 100 ms `linear`; the verdict arrives from 16 px on the right and opacity 0 on the layout spring, 100 ms in; the pane's height follows on the layout spring throughout (shared 9.10's content exchange).
@@ -559,7 +594,7 @@ The primary's label rolls to "Try again"; the alert fades in from −4 px over 2
 
 ### 7.8 Sheets
 
-Shared 9.6 (in 400 ms `out`, out 180 ms `cubic-bezier(.5,0,.9,.4)`). In the frame where a sheet arrives the bar shows through it for about 80 ms (designer; left).
+Shared 9.6 (in 400 ms `out`, out 180 ms `cubic-bezier(.5,0,.9,.4)`). In the frame where a sheet arrives the bar shows through it for about 80 ms (designer; left). The confirmation (5.11.1) moves the same way; when its note well is present the sheet arrives at its full height, nothing inside it animates. Interrupted: a press on the scrim or Escape while it arrives closes it from where it is.
 
 ### 7.9 Copy
 
@@ -610,12 +645,13 @@ No drag or swipe on this screen.
 | Enter or Space on a stop           | Chooses it                                                                            |
 | Up / Down / Home / End on a header | The previous, next, first or last header, wrapping                                    |
 | Escape                             | Closes the sheet; focus returns to its opener                                         |
+| Enter on the confirmation          | The focused button: the primary, or "Check again" on an unusual weight (5.11.1)       |
 
 With nothing chosen, the first arrow press chooses the focused stop.
 
 ### 8.3 The page address
 
-The form at `/clients/{id}/check-in` (with `from` and `next` from Today, screens README hand-offs); after "Get verdict" the address is replaced with `/check-ins/{id}`; Edit inputs, earlier and later keep the page (the address of an earlier check-in is not specified in the prototype; the shipped route is its own `/check-ins/{id}`).
+The form at `/clients/{id}/check-in` (with `from` and `next` from Today, screens README hand-offs); after "Get verdict" the address is replaced with `/check-ins/{id}`; Edit inputs, earlier and later keep the page (the address of an earlier check-in is not specified in the prototype; the shipped route is its own `/check-ins/{id}`). The address decides what the page shows, also when the browser brings back a page it kept in memory (issue 693): `/check-ins/{id}` shows that finished check-in, and the form's address shows the form, with the unsent draft the coach left there, or empty when a finished check-in was on the page before. An answer that arrives after a new check-in was started changes nothing on screen, and one that arrives after the coach left doesn't change the address (issue 723).
 
 ## 9. Accessibility
 
@@ -643,6 +679,7 @@ The form at `/clients/{id}/check-in` (with `from` and `next` from Today, screens
 | Plate              | `section` labelled by its title                                                                                                                     |
 | Message well       | `section` labelled "A message for {first name}"                                                                                                     |
 | Sheet              | `dialog`, `aria-modal`, labelled by its title, described by its hint; the page behind `inert`                                                       |
+| Confirmation       | the sheet with the role `alertdialog` (5.11.1); its note well is part of the sheet's text, not a live region                                        |
 | Dock               | shared 9.3; `inert` while hidden on the phone form                                                                                                  |
 
 ### 9.2 Announcements
@@ -660,7 +697,6 @@ Measured by the designer on real pixels (text hidden, the worst pixel behind eac
 | Pair                                                                                           | Lowest                                             | Note                                                                                                                       |
 | ---------------------------------------------------------------------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | The phone dock's labels when the dark primary rests or scrolls beneath it (finished page)      | 1.46:1 light, 1.67:1 dark; 2.13:1 dark ("Clients") | the dock's show-through; O286, judged by eye                                                                               |
-| Placeholder text in a field well ("e.g. 84.2", "Last 82", "Sleep, stress, travel, injuries…")  | 2.69:1 light; none under 4.5 in dark               | the shared `placeholder` token (O256), unchanged                                                                           |
 | The accordion's 12 px small line "Body fat, muscle mass, waist, hip, chest" at 1024x768, light | 4.23:1                                             | `ink-2` at 12 px on the well, at the one size where it sits just above the stuck bar; 4.5 or more elsewhere; open point 16 |
 
 The sidebar's labels read 7.26:1 at the lowest (light, 20:30), 8.13 to 9.79:1 elsewhere.
@@ -711,7 +747,6 @@ Photos: none (rule 4).
 | Left out                                                   | Why                                                                                                                                                                               |
 | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Progress photos (front, side, back) and their consent tick | "Leave out for now" (O295); no file storage, no upload route, no link from a photo to a check-in                                                                                  |
-| A review step before saving                                | Not the design (O298); a mistyped weight is caught on the field (5.6) and a check-in can be edited and re-run                                                                     |
 | The confidence percent and the raw type badge              | The S07 spec removes both                                                                                                                                                         |
 | The shipped ring and macro donut on the verdict            | The numbers read better as rows (designer)                                                                                                                                        |
 | Arm and thigh readings                                     | They exist and can be added the same way; left out to keep the fold short                                                                                                         |
@@ -728,6 +763,7 @@ Photos: none (rule 4).
 - Where he had opened v1 when the submit button was missing: "The Claude app's own viewer" (O296). The coordinator's reading, not his words: the designer could not reproduce the fault in Chrome and suspects a sticky bar placed in its own grid row, which a stricter engine leaves below the fold; v2 removes that structure (4.2); the cause is not confirmed in that viewer.
 - Whether to fix the cut-off shadow band in the shared scrolling shell everywhere: "Only where you notice it" (O297). Not taken: fix it in the shell build.
 - He typed: "Check in v2 approved" (O298). The coordinator's reading, not his words: the check-in design is prototype v2; his picks in O295 are part of it; the designer's other choices in the notes stand as drawn; the "Review step" switch's alternative is not the design.
+- **The confirmation before saving (2026-12-24).** He wrote: "Show confirmation on weight checkin and show warning that it cant be changed once submit (because there are linked follow up events like for example plan trigger etc)". Asked whether a saved check-in is then locked or can still be corrected, he chose "Still correctable (Recommended)": Edit inputs stays and no sentence says the weight can't be changed. On the drawn sheet (prototype v3) he answered: before "Save and re-run" too, "Always"; naming the client, "First name (Recommended)"; the look and the words, "Approve as drawn (Recommended)". On the one state drawn after those answers (Edit inputs with the weight not changed, "Save and re-run for Sana?") he first asked "But why no new weight gets stored? If a client weight hasnt changes will it not count a checkin?" (it does count; that is the "no change" row), then chose "As drawn (Recommended)". This replaces the "no review step" part of O298; the rest of O298 stands. Not taken: a locked check-in; asking on Edit inputs only when the weight changed, or never; the full name; no name. The ruling numbers are added to `rulings.md` by the coordinator.
 
 Rulings this design also follows: O9, O162, O169, O178, O182, O184, O187, O200, O256, O265 (glass), O281 to O283 (the desktop shell), O286 (show-through), O292 (one solid lens primary), O549 (top glass at full strength), O550 (toasts over the bar), O552 (a page that can't load).
 
@@ -747,7 +783,7 @@ The file wins:
 
 ### 14.2 Behaviours of the file to know before building
 
-- The "Review step before saving" switch is off when the file opens; that is the design (header).
+- The "Review step before saving" switch in `prototype.html` is off when the file opens. The confirmation is drawn in `confirm/prototype.html` and is on when that file opens (header, 5.11.1).
 - The file's figures are demo stand-ins (rule 2). Its verdicts are chosen by a proto switch, not by the engine.
 - The phone's finished page keeps the summary of the week before above the verdict; the strip starts at y 217 (designer's known gap, approved as drawn).
 - The live region speaks at once; nothing waits for input to settle.
@@ -779,7 +815,7 @@ For the owner or a designer. Each gives the prototype's current choice.
 7. **The client's phone number for "Open WhatsApp".** Not verified where it comes from (the client page draws a WhatsApp row); not specified.
 8. **A failed copy.** What "Copy message" says when the clipboard refuses is not specified in the prototype.
 9. **The desktop gap at 1440 and up.** The file keeps 16 px between the form and the last check-in; shared 9.33's gutter is 24 from 1440 (as Tools, open point 6).
-10. **Offline with nothing loaded.** Not drawn (as Account, the Inbox and Tools).
+10. **Offline with nothing loaded.** Not drawn in the file. **Ruled (O591):** the loading blocks stay, under the pill's own line (state 10).
 11. **A real soft keyboard.** The `--kb` rule was only simulated (291 and 336 px) and is not built (pull request 419); no iPhone, no Android Chrome. Shared open point 26 covers the dock and the sheet; this screen's bar and fields are not checked on a device.
 12. **States not drawn.** A due check-in that is not overdue (the who line's words); the earliest check-in's disabled "Earlier" name; the address of an earlier check-in; leaving while the save waits.
 13. **The native presentation.** The S07 spec says a form sheet with a medium detent on native; the design is a pushed page (web). How the page is presented on iPhone and Android is not specified in the prototype.
@@ -798,3 +834,4 @@ For the owner or a designer. Each gives the prototype's current choice.
 
 19. **The mini trend's height as the shared chart** (5.4): closed by O528, 112.
 20. **Who says "a long gap"**: the engine should send it; it already sends `TOO_EARLY_TO_TELL`. The prototype reads its states from made-up figures.
+21. **The confirmation, not checked** (5.11.1): contrast numbers, a real phone, Safari and Firefox, and its motion frame by frame.

@@ -3,10 +3,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { downloadBlob } from '@gymos/platform';
-import { GD_COMPACT_MIN_PX, GD_MS, useReducedMotion } from '@gymos/ui';
+import { GD_COMPACT_MIN_PX, GD_MS, gdSpringCurve, useReducedMotion } from '@gymos/ui';
 import {
   useClientDetail,
-  useClientNotes,
   useClientProgress,
   useDownloadCredentialsPdf,
   useMe,
@@ -15,6 +14,7 @@ import {
 } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
+import { useBirthDate } from '../client-birth-date/use-birth-date';
 import { clientsLanded, clientsMark, clientsMarked } from '../clients/clients-kept';
 import { CLIENTS_STAGE } from '../clients/clients-motion';
 import {
@@ -30,6 +30,7 @@ import { clientsInColumn } from '../clients/use-clients-keys';
 import { useAppRouter } from '../shell/use-app-router';
 import { useRoutePrefetch } from '../shell/use-route-prefetch';
 import { clientPageFacts } from './client-page-facts';
+import { pressMenuItem } from './client-page-menu-press';
 import { clientPageMove } from './client-page-move';
 import { planBlock, planDietGroups, planGoalRows } from './client-page-plan';
 import {
@@ -43,10 +44,14 @@ import {
   clientPagePanelHrefs,
   clientPageView,
   escapeGoesBack,
+  pdfFailure,
   type MenuItem,
 } from './client-page-view';
+import { useClientPageMenuHandover } from './use-client-page-menu-handover';
 import { useClientPageNoteSheet } from './use-client-page-note-sheet';
+import { useClientPageNotes } from './use-client-page-notes';
 import { useClientPageSectionMotion } from './use-client-page-section-motion';
+import { useClientPageUncovered } from './use-client-page-uncovered';
 
 const ORDER = CLIENT_PAGE_SECTIONS.map((s) => s.id);
 
@@ -55,7 +60,8 @@ const PIN_ABOVE = 48;
 /** A section change while pinned leaves the new section right under the bar (4). */
 const KEEP_ABOVE = 44;
 const MENU_FOCUS_MS = 60;
-const PDF_FAILED = "Couldn't prepare the PDF. Try again.";
+const PDF_PREPARING = 'Preparing the intake PDF.';
+const PDF_READY = 'The intake PDF is ready.';
 /** Another overlay (the command palette, a sheet, a dialog) is open: its own Escape wins. */
 const overlayOpen = (): boolean =>
   document.querySelector('[role=dialog][aria-modal]:not([aria-hidden=true])') !== null;
@@ -92,6 +98,7 @@ export const useClientPage = (
   initial: ClientPageSection,
   gone = false,
   onGone: () => void = () => undefined,
+  covered = false,
 ) => {
   const router = useAppRouter();
   const reduced = useReducedMotion();
@@ -103,7 +110,7 @@ export const useClientPage = (
   const me = useMe();
   const config = usePublicConfig();
   // Overview's notes well (5.7); the page does not wait for it.
-  const notes = useClientNotes(clientId);
+  const notes = useClientPageNotes(clientId);
   const pdf = useDownloadCredentialsPdf(clientId);
 
   // False on the server and during hydration, so markup that reads `desktop` matches before it switches.
@@ -129,6 +136,10 @@ export const useClientPage = (
   const back = useRef<HTMLElement | null>(null);
   const more = useRef<HTMLElement | null>(null);
   const menuEl = useRef<HTMLElement | null>(null);
+  const menuShown = useRef(false);
+  const handover = useClientPageMenuHandover(menuEl, () =>
+    desktop ? note.show() : note.showFromMenu(),
+  );
 
   // The vitals list waits with the rest, so the details well arrives whole (no row popping in later).
   // A progress refetch that fails keeps its data: Progress shows its own error then, not the page (6, row 21).
@@ -136,10 +147,10 @@ export const useClientPage = (
     detail.isError || (progress.isError && progress.data === undefined) || vitals.isError;
   const ready =
     detail.data !== undefined && progress.data !== undefined && vitals.data !== undefined;
-  const view = ready ? clientPageView(detail.data, progress.data) : null;
+  const units = unitPrefsFrom(me.data, config.data);
+  const view = ready ? clientPageView(detail.data, progress.data, units) : null;
   // The page's goal, plan and dietary controls and its menu go to panel routes: ready when the page draws (O400).
   useRoutePrefetch(ready ? clientPagePanelHrefs(clientId) : null);
-  const units = unitPrefsFrom(me.data, config.data);
   const facts =
     ready && view !== null
       ? clientPageFacts(detail.data, progress.data, vitals.data.items, units, view.steps.length > 0)
@@ -160,7 +171,7 @@ export const useClientPage = (
           steps: regions.step || motion.folding.step,
           figure: regions.fig || motion.folding.fig,
           plan: planBlock(detail.data, progress.data),
-          planGoal: planGoalRows(detail.data, progress.data.today),
+          planGoal: planGoalRows(detail.data, progress.data.today, units),
           planDiet: planDietGroups(detail.data),
           goalHref: `/clients/${clientId}/goal/new`,
           dietHref: `/clients/${clientId}/dietary`,
@@ -169,14 +180,17 @@ export const useClientPage = (
   const items: MenuItem[] =
     detail.data === undefined
       ? []
-      : clientPageMenu(detail.data, { pending: pdf.isPending, failed: pdf.isError });
+      : clientPageMenu(detail.data, {
+          pending: pdf.isPending,
+          failed: pdf.isError ? pdfFailure(pdf.error) : null,
+        });
 
   // The arrival (7.1 step 6): focus on Back without scrolling, and the client and state said once.
   const arrived = useRef(false);
   useEffect(() => {
     if (view === null || arrived.current || detail.data === undefined) return;
     arrived.current = true;
-    if (!switched) back.current?.focus({ preventScroll: true });
+    if (!switched && !covered) back.current?.focus({ preventScroll: true });
     setSay(`${detail.data.client.name}. ${view.state.label}.`);
   });
 
@@ -201,6 +215,16 @@ export const useClientPage = (
     if (desktop || reduced || row === null || el === null) return;
     clientPageMove(el, scroller.current, row, 'open').catch(leftFirst);
   }, []);
+  const wasCovered = useRef(covered);
+  useLayoutEffect(() => {
+    if (wasCovered.current && !covered && !desktop && !reduced)
+      pane()?.animate([{ opacity: 0, transform: 'translateY(12px)' }, {}], {
+        duration: gdSpringCurve('layout').durationMs,
+        easing: `linear(${gdSpringCurve('layout').points.join(',')})`,
+      });
+    wasCovered.current = covered;
+  }, [covered]);
+  useClientPageUncovered(covered, back);
   // Leaving for another client: the content fades and the glass starts its dip (7.4).
   useEffect(() => {
     if (leaving && !reduced) dip(root.current?.querySelector('.card2'), 0);
@@ -244,6 +268,7 @@ export const useClientPage = (
   // With the menu open the page behind is inert (9.3).
   useEffect(() => {
     if (scroller.current !== null) scroller.current.inert = menu !== null;
+    menuShown.current = menu !== null;
   }, [menu]);
 
   const nameBottom = () => {
@@ -253,7 +278,7 @@ export const useClientPage = (
   const close = () => {
     // From the list: the browser's Back lands on the marked entry and Clients plays the back move (7.3).
     if (clientsMarked(window.history.state) === clientId) router.back();
-    else router.push('/clients');
+    else router.push(`/clients${window.location.search}`);
   };
   // Desktop (owner, 2026-12-10): the pane fades out as the list's "No client selected" fades back in, then the
   // page closes. The browser's own Back cannot wait, so it is a cut with the note fading in.
@@ -302,7 +327,11 @@ export const useClientPage = (
     if (id === section) return;
     setSection(id);
     // The address follows without a new entry or a remount (8.3: the section replaces the route).
-    window.history.replaceState(window.history.state, '', clientPageSectionPath(clientId, id));
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${clientPageSectionPath(clientId, id)}${window.location.search}`,
+    );
     motion.go(section, id);
     setSay(`${CLIENT_PAGE_SECTIONS.find((x) => x.id === id)?.label ?? ''}.`);
   };
@@ -321,8 +350,39 @@ export const useClientPage = (
     setMenu(null);
     focusMore();
   };
+  const frontButton = () =>
+    root.current?.querySelector<HTMLElement>('.step.front [role=button]') ?? null;
+  const birthDate = useBirthDate({
+    clientId,
+    onFile: detail.data?.client.dob ?? null,
+    goalHref: detail.data?.goal == null ? null : `/clients/${clientId}/goal/new`,
+    onGo: (href) => router.push(href),
+    onAdded: () => {
+      setTimeout(() => (frontButton() ?? more.current)?.focus({ preventScroll: true }), 0);
+    },
+  });
+  const downloadPdf = (close: () => void) => {
+    const client = detail.data?.client;
+    if (client === undefined) return;
+    setSay(PDF_PREPARING);
+    pdf.mutate(undefined, {
+      onSuccess: (blob) => {
+        const safe = client.name
+          .trim()
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 40);
+        if (menuShown.current) close();
+        downloadBlob(blob, `client-${safe || 'credentials'}-credentials.pdf`);
+        setSay(PDF_READY);
+      },
+      onError: (error) => setSay(pdfFailure(error)),
+    });
+  };
   const runStep = () => {
     const front = view?.steps[0];
+    if (shown === 'overview' && front?.id === 'dob') frontButton()?.click();
     if (shown === 'overview' && front?.href != null) router.push(front.href);
   };
 
@@ -339,7 +399,13 @@ export const useClientPage = (
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       // Focus in the roster beside the page (desktop): the list's keys win, the page's are ignored (8.2).
-      if (e.defaultPrevented || gone || clientsInColumn(e.target)) return;
+      if (e.defaultPrevented || gone || covered || birthDate.asking || clientsInColumn(e.target))
+        return;
+      if (e.target instanceof Element && e.target.closest('dialog') !== null) return;
+      if (handover.handing) {
+        if (e.key === 'Escape') e.preventDefault();
+        return;
+      }
       if (e.key === 'Escape') {
         if (menu !== null) {
           e.preventDefault();
@@ -374,7 +440,9 @@ export const useClientPage = (
       else if (byArrow !== undefined) choose(byArrow);
       else if (e.key === 'Enter') {
         const t = e.target as HTMLElement | null;
-        if (t?.closest('[role=button],[role=link],a,button') == null) runStep();
+        if (t?.closest('[role=button],[role=link],a,button') != null) return;
+        e.preventDefault();
+        runStep();
       }
     };
     document.addEventListener('keydown', onKey);
@@ -383,6 +451,7 @@ export const useClientPage = (
 
   return {
     clientId,
+    birthDate,
     reduced,
     desktop,
     hydrated,
@@ -410,47 +479,29 @@ export const useClientPage = (
     say,
     items,
     menu,
-    notes: {
-      items: notes.data?.items ?? [],
-      pending: notes.isPending,
-      failed: notes.isError,
-      retry: () => void notes.refetch(),
-    },
+    menuHanding: handover.handing,
+    notes,
     note,
     refs: { root, scroller, name, content, back, more, menuEl },
     onSection: (id: string) => choose(id as ClientPageSection),
     onBack: goBack,
-    onMore: () => (menu === null ? openMenu() : closeMenu()),
+    onMore: () => {
+      if (!handover.handing) (menu === null ? openMenu : closeMenu)();
+    },
     onCloseMenu: closeMenu,
     go: (href: string) => router.push(href),
     onSay: setSay,
     /** "Log weigh-in": a link, so Next prefetches the route while it shows (O400). */
     logWeighInHref: `/clients/${clientId}/vitals/new`,
     onItem: (item: MenuItem) => {
-      if (item.disabled === true) return;
-      closeMenu();
-      if (item.id === 'note') note.show();
-      else if (item.id === 'pdf') {
-        const client = detail.data?.client;
-        if (client === undefined) return;
-        pdf.mutate(undefined, {
-          onSuccess: (blob) => {
-            const safe = client.name
-              .trim()
-              .toLowerCase()
-              .replace(/[^a-z0-9]+/g, '-')
-              .replace(/^-|-$/g, '')
-              .slice(0, 40);
-            downloadBlob(blob, `client-${safe || 'credentials'}-credentials.pdf`);
-          },
-          onError: () => {
-            setSay(PDF_FAILED);
-            focusMore();
-          },
-        });
-      } else if (item.id === 'whatsapp' && item.href !== undefined)
-        window.open(item.href, '_blank', 'noopener');
-      else if (item.href !== undefined) router.push(item.href);
+      pressMenuItem(item, {
+        handing: handover.handing,
+        closeMenu,
+        addNote: handover.start,
+        downloadPdf,
+        openOutside: (href) => window.open(href, '_blank', 'noopener'),
+        go: (href) => router.push(href),
+      });
     },
   };
 };

@@ -62,6 +62,34 @@ pnpm db:migrate && pnpm db:seed
 | API env, region                                               | `vercel.tf` / `variables.tf` → `tofu apply`                     |
 | Re-enable worker later                                        | abandon this path; use `infra/vm/` + set `PILOT_DEPLOY_ENABLED` |
 
+## Database time limits
+
+Migration `0023_time_limits` sets three limits on the role that runs it: 5 seconds waiting for a
+lock, 20 seconds for a statement, 15 seconds for an idle transaction. A role setting is how
+[Neon's pooler](https://neon.com/docs/connect/connection-pooling) takes them, and it reaches a
+pooled connection when that connection is next opened. `pnpm db:migrate` asks for a connection
+without them, which the pooler refuses, so it needs the direct URL (a host without `-pooler`).
+Error code `08P01` from `pnpm db:migrate` means that the address is the pooled one.
+
+The API must sign in as the role that migrates, or the limits don't reach it. To check, run this in
+the Neon SQL editor while the app is open; no secret is shown:
+
+```sql
+-- the role that migrates owns the tables
+SELECT DISTINCT tableowner FROM pg_tables WHERE schemaname = 'public';
+-- the role the API uses is connected now; this session is left out
+SELECT usename, count(*) FROM pg_stat_activity
+WHERE datname = 'gymos' AND pid <> pg_backend_pid() GROUP BY 1;
+-- after the migration: the role that has the limits
+SELECT rolname, rolconfig FROM pg_roles WHERE rolconfig IS NOT NULL;
+```
+
+The first two must name the same role. No row from the second means that the API was not connected:
+open the app, load a page and run it again.
+
+To take a limit away, signed in as that role: `ALTER ROLE CURRENT_USER RESET statement_timeout;`
+(or `lock_timeout`, or `idle_in_transaction_session_timeout`).
+
 ## GitHub Actions
 
 Workflow `.github/workflows/deploy-paas.yml` runs migrations when
@@ -78,18 +106,31 @@ PaaS so the two paths do not fight.
 
 ## Deploy from CI only (ADR-0016)
 
-`.github/workflows/infra-paas.yml` is the only way this stack is planned and applied. PRs run `tofu plan` (summary on the run);
-merging to `main` plans it again. Applying needs either the repo variable `PAAS_IAC_AUTO_APPLY=true` or a manual run with `apply=true` after you have read the plan (then it smoke-tests the Vercel API).
+`.github/workflows/infra-paas.yml` is the only way this stack is planned and applied. PRs run the format, validity and script checks;
+merging to `main` runs `tofu plan` (summary on the run). Applying needs either the repo variable `PAAS_IAC_AUTO_APPLY=true` or a manual run with `apply=true` after you have read the plan (then it smoke-tests the Vercel API).
 State is on Cloudflare R2 (the `demo-infra` bucket, own key `gymos/paas`), encrypted client-side. `scripts/infra/paas-import.sh`
 adopts the Neon and Vercel web resources that were first created from a laptop. Nothing runs locally.
 
-One-time GitHub setup (Settings → Secrets and variables → Actions):
+The infra jobs use their own GitHub environment, `production-infra`, limited to `main`. A run started from another branch stops at `Plan`.
+Production secrets go into an environment limited to `main`, never into the repo-wide list.
 
-- secrets: `NEON_API_KEY`, `VERCEL_API_TOKEN`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `TF_STATE_PASSPHRASE` (>= 16 chars)
-- secrets: `API_JWT_ACCESS_SECRET` (>= 32 chars), `API_OTP_PEPPER`, `RESEND_API_KEY`
-- variables: `CLOUDFLARE_ACCOUNT_ID`, `NEON_ORG_ID`, `EMAIL_FROM`, `PAAS_IAC_ENABLED=true`, `PAAS_API_ORIGIN`, `VERCEL_TEAM_ID` (team accounts only)
+One-time GitHub setup. Create the environment and its branch rule before the first run, because GitHub
+[creates a missing environment without rules](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments):
 
-The R2 key pair, account id and passphrase are the same values `demo-infra` uses. The workflow does nothing until `PAAS_IAC_ENABLED=true`.
+- Settings → Environments → `production-infra` → Deployment branches and tags → Selected branches and tags → `main`
+- secrets in `production-infra`: `NEON_API_KEY`, `VERCEL_API_TOKEN`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `GYMOS_STATE_PASSPHRASE` (>= 16 chars, letters and digits only)
+- secrets in `production-infra`: `API_JWT_ACCESS_SECRET` (>= 32 chars), `API_OTP_PEPPER`, `RESEND_API_KEY`
+- repo variables (Settings → Secrets and variables → Actions): `CLOUDFLARE_ACCOUNT_ID`, `NEON_ORG_ID`, `EMAIL_FROM`, `PAAS_IAC_ENABLED=true`, `PAAS_API_ORIGIN`, `VERCEL_TEAM_ID` (team accounts only)
+
+`GYMOS_STATE_PASSPHRASE` encrypts the state. `TF_STATE_PASSPHRASE` is the previous passphrase, used by OpenTofu's
+[`fallback`](https://opentofu.org/docs/language/state/encryption/) to read state saved before the change. Both are required, and a run
+fails without either, until the fallback is removed from `scripts/infra/tf-env.sh`.
+
+Remove the fallback and `TF_STATE_PASSPHRASE` only after a run whose `Apply` job itself is green. A green run is not enough: `Apply` is
+skipped when the plan shows no change, even with `apply=true`, and the state then keeps the previous passphrase. Once an apply has
+started, don't go back to a `tf-env.sh` without `GYMOS_STATE_PASSPHRASE`: the state may already be saved with it.
+
+The workflow only runs its checks until `PAAS_IAC_ENABLED=true`.
 
 ## Vercel API (ADR-0016)
 
@@ -108,7 +149,7 @@ Changing `PAAS_API_ORIGIN` needs the web app rebuilt (rewrites are read at build
 
 `web_domain` / `api_domain` stay Terraform variables (DNS CNAMEs live in the `demo-infra` repo).
 
-The API project's variables (`DATABASE_URL`, `JWT_ACCESS_SECRET`, `OTP_PEPPER`, `RESEND_API_KEY`) come from the CI secrets above, and
+The API project's variables (`DATABASE_URL`, `JWT_ACCESS_SECRET`, `OTP_PEPPER`, `RESEND_API_KEY`) come from the `production-infra` secrets above, and
 `CRON_SECRET` is generated by OpenTofu. All are sensitive project variables; none are typed into the Vercel dashboard. The build copies
 `infra/tenants/*.json` into `apps/api/tenants/` so `vercel.json` can bundle it without the "files outside the Root Directory" setting.
 

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import type { PublicConfig } from '@gymos/contracts';
 import {
   ageYearsFromDob,
@@ -16,12 +16,70 @@ const legacyConfig = {
   },
 } as PublicConfig;
 
+const previewOf = (input: Parameters<typeof buildGoalPreview>[0]) => {
+  const preview = buildGoalPreview(input);
+  if (preview === null) throw new Error('expected a preview for a body with a real age');
+  return preview;
+};
+
+const initialTz = process.env.TZ;
+afterEach(() => {
+  if (initialTz === undefined) delete process.env.TZ;
+  else process.env.TZ = initialTz;
+});
+
 describe('goal preview', () => {
-  it('uses age 30 when DOB is missing and calculates exact age otherwise', () => {
-    const today = new Date('2026-08-15T00:00:00Z');
-    expect(ageYearsFromDob('', today)).toBe(30);
+  it("takes today from the device's calendar, not the UTC day (#610)", () => {
+    process.env.TZ = 'Asia/Karachi';
+    const afterMidnight = new Date('2026-08-14T20:00:00Z');
+    expect(ageYearsFromDob('1996-08-15', afterMidnight)).toBe(30);
+    const preview = previewOf({
+      sex: 'F',
+      dob: '1996-08-15',
+      heightCm: 165,
+      weightKg: 78,
+      activity: 1.375,
+      preset: 'LOSE',
+      rate: 'STANDARD',
+      startWeightKg: 78,
+      targetWeightKg: 78,
+      today: afterMidnight,
+    });
+    expect(preview.estimatedTargetDate).toBe('2026-08-15');
+  });
+
+  it('gives the exact age, and no age at all when there is no real one (fail closed, #595)', () => {
+    const today = new Date('2026-08-15T09:00:00Z');
     expect(ageYearsFromDob('1996-08-16', today)).toBe(29);
     expect(ageYearsFromDob('1996-08-15', today)).toBe(30);
+    expect(ageYearsFromDob('2025-08-15', today)).toBe(1);
+    expect(ageYearsFromDob('2011-06-01', today)).toBe(15);
+    expect(ageYearsFromDob('', today)).toBeNull();
+    expect(ageYearsFromDob(null, today)).toBeNull();
+    expect(ageYearsFromDob(undefined, today)).toBeNull();
+    expect(ageYearsFromDob('not a date', today)).toBeNull();
+    expect(ageYearsFromDob('1996-02-30', today)).toBeNull();
+    expect(ageYearsFromDob('2026-08-15', today)).toBeNull();
+    expect(ageYearsFromDob('2026-09-01', today)).toBeNull();
+    expect(ageYearsFromDob('2025-08-16', today)).toBeNull();
+  });
+
+  it('computes no preview without a real age, never an assumed one (#595)', () => {
+    const body = {
+      sex: 'F',
+      heightCm: 165,
+      weightKg: 78,
+      activity: 1.375,
+      preset: 'LOSE',
+      rate: 'STANDARD',
+      startWeightKg: 78,
+      targetWeightKg: 68,
+      today: new Date('2026-12-20T09:00:00Z'),
+    } as const;
+    expect(buildGoalPreview({ ...body, dob: '' })).toBeNull();
+    expect(buildGoalPreview({ ...body, dob: '2026-09-01' })).toBeNull();
+    expect(buildGoalPreview({ ...body, dob: '2026-12-20' })).toBeNull();
+    expect(buildGoalPreview({ ...body, dob: '2011-06-01' })?.ageYears).toBe(15);
   });
 
   it('estimates timelines only when the pace moves toward the target', () => {
@@ -35,13 +93,13 @@ describe('goal preview', () => {
   it('formats timelines without false precision', () => {
     expect(formatGoalEta(null)).toBe('Not available');
     expect(formatGoalEta(0)).toBe('Goal reached');
-    expect(formatGoalEta(5.2)).toBe('About 6 weeks');
-    expect(formatGoalEta(20)).toBe('About 5 months');
+    expect(formatGoalEta(5.2)).toBe('About 6\u00a0weeks');
+    expect(formatGoalEta(20)).toBe('About 5\u00a0months');
     expect(formatGoalEta(110)).toBe('More than 2 years');
   });
 
   it('builds a safe tenant-aware energy preview', () => {
-    const preview = buildGoalPreview({
+    const preview = previewOf({
       sex: 'M',
       dob: '1996-08-15',
       heightCm: 180,
@@ -64,7 +122,7 @@ describe('goal preview', () => {
   });
 
   it('clamps an unsafe tenant pace and explains the limit instead of showing 70 kcal', () => {
-    const preview = buildGoalPreview({
+    const preview = previewOf({
       sex: 'M',
       dob: '1994-01-01',
       heightCm: 174,
@@ -89,7 +147,7 @@ describe('goal preview', () => {
   });
 
   it('clamps STANDARD −1 kg/wk to the deficit cap and still allows create', () => {
-    const preview = buildGoalPreview({
+    const preview = previewOf({
       sex: 'F',
       dob: '1996-01-01',
       heightCm: 165,
@@ -110,7 +168,7 @@ describe('goal preview', () => {
   });
 
   it('allows a coach override below the sex floor and marks it instead of blocking', () => {
-    const preview = buildGoalPreview({
+    const preview = previewOf({
       sex: 'M',
       dob: '1994-01-01',
       heightCm: 174,
@@ -129,5 +187,35 @@ describe('goal preview', () => {
     expect(preview.kcalOverridden).toBe(true);
     expect(preview.belowSexFloor).toBe(true);
     expect(preview.beyondRecommended).toBe(true);
+  });
+  it('gives the protein target computeTargets set, and none when it refuses (S08 intake O436)', () => {
+    const demo = {
+      sex: 'F',
+      dob: '1994-03-12',
+      heightCm: 165,
+      weightKg: 78,
+      activity: 1.375,
+      preset: 'LOSE',
+      rate: 'STANDARD',
+      startWeightKg: 78,
+      targetWeightKg: 68,
+      today: new Date('2026-12-20T09:00:00Z'),
+    } as const;
+    const preview = previewOf(demo);
+    expect(preview.bmrKcal).toBe(1490);
+    expect(preview.tdeeKcal).toBe(2049);
+    expect(preview.targetKcal).toBe(1639);
+    expect(preview.proteinG).toBe(172);
+    expect(preview.estimatedTargetDate).toBe('2027-06-28');
+    const refused = previewOf({
+      ...demo,
+      dob: '1950-01-01',
+      heightCm: 150,
+      weightKg: 120,
+      activity: 1.2,
+      startWeightKg: 120,
+    });
+    expect(refused.safetyIssue).not.toBeNull();
+    expect(refused.proteinG).toBeNull();
   });
 });

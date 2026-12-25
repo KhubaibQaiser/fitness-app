@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { CheckIn } from '@gymos/contracts';
+import { UNUSUAL_WEIGHT_SHARE } from '../../lib/vital-reading';
+import { checkInConfirmWords } from './check-in-confirm-words';
 import {
   checkInEditPayload,
   checkInEditValues,
   checkInPayload,
   checkInProblems,
+  checkInShownValue,
   checkInWaistCm,
   checkInWeightLine,
   EMPTY_CHECK_IN_VALUES,
   holdsCheckIn,
-  UNUSUAL_WEIGHT_SHARE,
   type CheckInValues,
 } from './check-in-fields';
 
@@ -37,6 +39,31 @@ describe('check-in field problems (design 5.6, 5.7, 5.9)', () => {
     expect(checkInProblems(values({ weight: 'abc', adherence: 4 }), KG).errors.weight).toBe(
       'Enter a valid weight',
     );
+  });
+
+  it.each([
+    ['82', KG, undefined],
+    ['82.', KG, undefined],
+    ['82,5', KG, undefined],
+    ['82.50', KG, undefined],
+    ['82.55', KG, 'Enter a weight with one decimal at most'],
+    ['82,55', KG, 'Enter a weight with one decimal at most'],
+    ['82.501', KG, 'Enter a weight with one decimal at most'],
+    ['400.55', KG, 'Enter a weight between 20 and 400 kg'],
+    ['0.05', KG, 'Enter a weight between 20 and 400 kg'],
+    ['181.9', LB, undefined],
+    ['181.95', LB, 'Enter a weight with one decimal at most'],
+  ])('takes one decimal at most in the unit typed (%s)', (weight, units, problem) => {
+    const p = checkInProblems(values({ weight, adherence: 4 }), units);
+    expect(p.errors.weight).toBe(problem);
+    expect(p.first).toBe(problem === undefined ? null : 'weight');
+  });
+
+  it('opens a weight saved with two decimals as one it takes', () => {
+    for (const units of [KG, LB]) {
+      const v = values({ weight: checkInShownValue(82.55, 'weight', units), adherence: 4 });
+      expect(checkInProblems(v, units).alert).toBe('');
+    }
   });
 
   it("keeps the weight inside the API's range, converted and rounded inward in lb", () => {
@@ -81,7 +108,7 @@ describe('the weight helper line (5.6)', () => {
   it(`warns past ${UNUSUAL_WEIGHT_SHARE * 100}% of the last weight, and not at it`, () => {
     expect(checkInWeightLine('87.2', last, KG).kind).toBe('change');
     expect(checkInWeightLine('87.3', last, KG)).toEqual({ kind: 'odd', figure: '+4.2\u00a0kg' });
-    expect(checkInWeightLine('38.1', last, KG)).toEqual({ kind: 'odd', figure: '−45\u00a0kg' });
+    expect(checkInWeightLine('38.1', last, KG)).toEqual({ kind: 'odd', figure: '−45.0\u00a0kg' });
   });
 
   it("works in the coach's unit", () => {
@@ -188,7 +215,7 @@ describe('the edit payload sends only what changed (fix round 1)', () => {
   const initial = checkInEditValues(ROW, KG);
 
   it('leaves out untouched readings and notes, and always sends the weight', () => {
-    expect(checkInEditPayload(initial, KG, initial)).toEqual({
+    expect(checkInEditPayload(initial, KG, initial, 84)).toEqual({
       vitals: { weightKg: 84 },
       adherenceRating: 4,
     });
@@ -199,6 +226,7 @@ describe('the edit payload sends only what changed (fix round 1)', () => {
       { ...initial, sys: '', dia: '', rhr: '66', notes: ' ' },
       KG,
       initial,
+      84,
     );
     expect(body).toEqual({
       vitals: { weightKg: 84, bpSystolic: null, bpDiastolic: null, restingHr: 66 },
@@ -207,8 +235,65 @@ describe('the edit payload sends only what changed (fix round 1)', () => {
     });
   });
 
+  it.each([
+    [77.23, KG, '77.2'],
+    [77.25, KG, '77.3'],
+    [77.23, LB, '170.3'],
+    [77.5, LB, '170.9'],
+  ])('sends an untouched weight as it is stored: %d kg in %o', (weightKg, units, shown) => {
+    const opened = checkInEditValues({ ...ROW, weightKg }, units);
+    expect(opened.weight).toBe(shown);
+    const body = checkInEditPayload({ ...opened, notes: 'New note' }, units, opened, weightKg);
+    expect(body).toEqual({ vitals: { weightKg }, adherenceRating: 4, coachNotes: 'New note' });
+  });
+
+  it('sends a changed weight as typed', () => {
+    const opened = checkInEditValues({ ...ROW, weightKg: 77.23 }, LB);
+    const body = checkInEditPayload({ ...opened, weight: '170.4' }, LB, opened, 77.23);
+    expect(body.vitals.weightKg).toBeCloseTo(77.292, 2);
+  });
+
+  it.each([
+    [82.55, KG, '82.6', '82,60'],
+    [82.54, KG, '82.5', '82.50'],
+    [82.5, LB, '181.9', '181,9'],
+  ])('sends the stored %f kg itself while the weight reads the same', (kg, units, text, again) => {
+    const row = {
+      ...ROW,
+      weightKg: kg,
+      restingHr: null,
+      bpSystolic: null,
+      bpDiastolic: null,
+      bodyFatPct: null,
+      muscleMassKg: null,
+      waistCm: null,
+      hipCm: null,
+      chestCm: null,
+      coachNotes: null,
+    };
+    const opened = checkInEditValues(row, units);
+    expect(opened.weight).toBe(text);
+    for (const weight of [text, again, ` ${text} `]) {
+      const body = checkInEditPayload({ ...opened, weight }, units, opened, kg);
+      expect(body.vitals).toEqual({ weightKg: kg });
+      const sent = { adherenceRating: body.adherenceRating, vitals: { weightKg: kg } };
+      expect(holdsCheckIn(row, sent)).toBe(true);
+      const words = checkInConfirmWords({ weight, ref: null, saved: kg, units, first: 'Sana' });
+      expect(words.lead?.before).toBe('The weight stays ');
+    }
+  });
+
+  it('sends the typed weight once it reads differently', () => {
+    const opened = { ...initial, weight: '82.5' };
+    const kg = checkInEditPayload({ ...opened, weight: '82.6' }, KG, opened, 82.54);
+    expect(kg.vitals.weightKg).toBe(82.6);
+    const lb = values({ weight: '181.9', adherence: 4 });
+    const body = checkInEditPayload({ ...lb, weight: '182' }, LB, lb, 82.5);
+    expect(body.vitals.weightKg).toBeCloseTo(82.55, 2);
+  });
+
   it('sends nothing for a field that was empty and still is', () => {
-    expect(checkInEditPayload({ ...initial, hip: '  ' }, KG, initial).vitals).toEqual({
+    expect(checkInEditPayload({ ...initial, hip: '  ' }, KG, initial, 84).vitals).toEqual({
       weightKg: 84,
     });
   });
@@ -228,7 +313,7 @@ describe('checkInWaistCm, for the body fat estimate', () => {
 describe('a body fat typed before the estimate (O481)', () => {
   it('stays stored when the check-in is edited', () => {
     const initial = values({ weight: '84', fat: '27.4', adherence: 4 });
-    expect(checkInEditPayload({ ...initial, weight: '83' }, KG, initial).vitals).toEqual({
+    expect(checkInEditPayload({ ...initial, weight: '83' }, KG, initial, 84).vitals).toEqual({
       weightKg: 83,
     });
   });

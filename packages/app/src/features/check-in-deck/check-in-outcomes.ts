@@ -1,5 +1,5 @@
 import { ApiError, type PlanDiffEntry } from '@gymos/contracts';
-import { lostSaveCause } from '../../api/lost-save';
+import { DRAFT_MAY_BE_READY, lostSaveCause } from '../../api/lost-save';
 
 /**
  * What the alert well says when a save fails (design.md 5.12). Nothing typed is lost in any case. `open` is a
@@ -9,7 +9,6 @@ export type CheckInFailure = { title: string; sentence: string; open?: string };
 
 const KEPT = 'Everything you entered is still here.';
 const MAY_BE_SAVED = 'The check-in may be saved.';
-const DRAFT_MAY_BE_READY = 'A new draft may be ready. Look at the plan before you try again.';
 
 export const mayBeSaved = (failure: CheckInFailure): boolean =>
   failure.open !== undefined || failure.sentence === MAY_BE_SAVED;
@@ -26,6 +25,8 @@ export const saveFailure = (
       title: "You're offline.",
       sentence: 'Nothing was lost. Try again when you are back online.',
     };
+  const cause = lostSaveCause(error);
+  if (cause !== null) return { title: cause, sentence: MAY_BE_SAVED };
   if (error instanceof ApiError && error.status === 422) {
     // The server's own title; the reason is known only for a new check-in (open point 5).
     return {
@@ -34,8 +35,6 @@ export const saveFailure = (
         mode === 'form' ? `There is no due check-in or active goal for this client. ${KEPT}` : KEPT,
     };
   }
-  const cause = lostSaveCause(error);
-  if (cause !== null) return { title: cause, sentence: MAY_BE_SAVED };
   if (unclear !== null) return unclear;
   return { title: "The check-in wasn't saved.", sentence: `The server didn't save it. ${KEPT}` };
 };

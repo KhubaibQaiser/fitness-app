@@ -77,6 +77,9 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
           title="This client needs your override"
           line={s.line}
           action={{ label: 'Override and generate', onPress: m.onOverride }}
+          link={
+            m.meals.gate === null ? undefined : { label: 'Keep this draft', onPress: m.meals.keep }
+          }
         >
           <PlanDeckReasonField
             value={m.gate.value}
@@ -148,6 +151,7 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
               rows={v.keptOut}
               versions={v.versions}
               onEdit={() => m.go(m.hrefs.diet)}
+              onVersion={m.version.show}
             />
           </aside>
         </>

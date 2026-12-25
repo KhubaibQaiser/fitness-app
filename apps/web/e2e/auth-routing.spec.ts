@@ -112,7 +112,7 @@ for (const hint of SIGNED_OUT_HINTS) {
         const page = await ctx.newPage();
         await open(page, path, '/login');
         expect(await paintedPaths(page)).toEqual(['/login']);
-        await expect(page.getByLabel('Email')).toBeVisible();
+        await expect(page.getByRole('textbox', { name: 'Email' })).toBeVisible();
       } finally {
         await ctx.close();
       }
@@ -180,7 +180,7 @@ test('a live hint with no session cookie ends on /login through the shell', asyn
     );
     await page.goto('/');
     await page.waitForURL((u) => u.pathname === '/login');
-    await expect(page.getByLabel('Email')).toBeVisible();
+    await expect(page.getByRole('textbox', { name: 'Email' })).toBeVisible();
   } finally {
     await ctx.close();
   }
@@ -193,7 +193,7 @@ test('signed out: an unknown coach path ends on /login', async ({ page }) => {
   await page.route('**/v1/**', (r) => r.fulfill({ status: 401, json: { error: 'unauthorized' } }));
   await page.goto('/no/such/page');
   await page.waitForURL((u) => u.pathname === '/login');
-  await expect(page.getByLabel('Email')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Email' })).toBeVisible();
 });
 
 // An unknown address under a public auth page is the public 404: no coach shell, no redirect to /login, no API call.
@@ -311,7 +311,14 @@ test.describe('the server gates nothing and clears nothing', () => {
   }
 
   // The service worker must register while signed out (probe P6), and a page's files must load on /login.
-  for (const path of ['/sw.js', '/icon.png', '/manifest.webmanifest', '/']) {
+  for (const path of [
+    '/sw.js',
+    '/icon.png',
+    '/favicon.ico',
+    '/robots.txt',
+    '/manifest.webmanifest',
+    '/',
+  ]) {
     test(`a signed-out GET of ${path} is never redirected`, async ({ request }) => {
       const res = await request.get(path, { maxRedirects: 0 });
       expect(res.status() < 300 || res.status() >= 400, `${res.status()}`).toBe(true);
@@ -324,7 +331,7 @@ test('signed in through the real API: /login lands on /, and after sign-out / la
 }) => {
   test.skip(!apiUp, NEEDS_API);
   await page.goto('/login');
-  await page.getByLabel('Email').fill('coach@pilot.local');
+  await page.getByRole('textbox', { name: 'Email' }).fill('coach@pilot.local');
   await page.getByPlaceholder('Your password').fill(process.env.PILOT_COACH_PASSWORD as string);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await page.waitForURL((u) => u.pathname === '/');
@@ -340,5 +347,5 @@ test('signed in through the real API: /login lands on /, and after sign-out / la
   expect(res.ok()).toBe(true);
   await page.goto('/clients');
   await page.waitForURL((u) => u.pathname === '/login');
-  await expect(page.getByLabel('Email')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Email' })).toBeVisible();
 });
