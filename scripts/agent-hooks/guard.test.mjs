@@ -617,3 +617,47 @@ test('a release stays denied wherever the command starts', () => {
     assert.equal(decision(shell(command)), 'deny', command);
   }
 });
+
+test('a release stays denied behind a wrapper, a condition or a redirection', () => {
+  const promote = 'https://api.vercel.com/v10/projects/app/promote/dpl_1';
+  for (const command of [
+    'if vercel promote x; then echo ok; fi',
+    'while vercel promote x; do sleep 1; done',
+    'until vercel promote x; do sleep 1; done',
+    'case x in x) vercel rollback;; esac',
+    'timeout 60 vercel --prod',
+    'nice vercel rollback',
+    'caffeinate -i vercel --prod',
+    'corepack pnpm exec vercel --prod',
+    'builtin command vercel --prod',
+    'env -u X vercel --prod',
+    'xargs -n 1 vercel promote',
+    'xargs -I {} vercel promote {}',
+    'find . -exec vercel promote x \\;',
+    '>log vercel --prod',
+    '2>&1 vercel --prod',
+    'sudo -u bob vercel --prod',
+    'eval vercel promote x',
+    `timeout 9 curl -X POST ${promote}`,
+    `nice curl -X POST ${promote}`,
+    `if curl -X POST ${promote}; then echo ok; fi`,
+    `while curl -X POST ${promote}; do sleep 1; done`,
+    `xargs -n 1 curl -X POST ${promote}`,
+    `find . -exec curl -X POST ${promote} \\;`,
+    `echo "\`curl -X POST ${promote}\`"`,
+  ]) {
+    assert.equal(decision(shell(command)), 'deny', command);
+  }
+});
+
+test('long or repetitive commands do not slow the guard down', () => {
+  for (const command of [
+    `vercel${' '.repeat(32_000)}`,
+    `${'xargs -n 1 '.repeat(22)}x`,
+    `${'sudo -u env '.repeat(22)}x`,
+  ]) {
+    const start = performance.now();
+    decision(shell(command));
+    assert.ok(performance.now() - start < 1000, command.slice(0, 20));
+  }
+});
