@@ -4,7 +4,16 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ApiError, type IntakeDraft, type IntakeDraftInput } from '@gymos/contracts';
 import { intakeDraftTimeout, meQueryOptions, qk, refreshOnboarded } from '../../api';
+import { failedSaveMeta } from '../../api/failed-save';
+import type { KeptPlace } from '../shell/kept-values';
 import { getSessionPresence } from '../shell/session-presence';
+import {
+  createFailedSave,
+  discardFailedSave,
+  draftFailedSave,
+  intakeHref,
+  intakeKept,
+} from './intake-failed-saves';
 import {
   intakeCreateOptions,
   intakeDiscardOptions,
@@ -26,13 +35,15 @@ const failureWords = (error: unknown): string =>
 const textOf = (input: IntakeDraftInput | null) => (input === null ? null : JSON.stringify(input));
 
 type DiscardDone = (error: Error | null, onScreen: boolean) => void;
+type KeepDone = (isKept: boolean, error: Error | null) => void;
+type Held = { at: KeptPlace; input: IntakeDraftInput };
 export type IntakeGone =
   | { is: 'gone' }
   | { is: 'found'; clientId: string; name: string }
   | { is: 'unknown'; name: string }
   | { is: 'client'; clientId: string; name: string; isChanged: boolean };
 
-type DiscardVars = { done: DiscardDone; signal: AbortSignal };
+type DiscardVars = { done: DiscardDone; signal: AbortSignal; held: Held[] };
 
 type Live = {
   hold: IntakeHold;
@@ -63,7 +74,7 @@ export const useIntakeSave = (
   const unsettled = useRef(new Set<IntakeDraftInput>());
   const didLastSave = useRef(false);
   const live = useRef<Live | null>(null);
-  const [keeping, setKeeping] = useState<{ done: (isKept: boolean) => void } | null>(null);
+  const [keeping, setKeeping] = useState<{ done: KeepDone } | null>(null);
 
   const isSameCoach = () => queryClient.getQueryData(meQueryOptions().queryKey)?.userId === coachId;
   const options = intakeSaveOptions(queryClient, draft, scope, isSameCoach);
@@ -97,9 +108,14 @@ export const useIntakeSave = (
     if (away.current) onLeft();
   };
 
+  const placeNow = (draftId = draft.id): KeptPlace | undefined =>
+    coachId === null ? undefined : { coachId, place: intakeHref(draftId) };
+
   const mutation = useMutation({
     ...options,
-    onSuccess: (made: IntakeDraft, { input }: IntakeSaveVars) => {
+    meta: failedSaveMeta(draftFailedSave(draft.id)),
+    onSuccess: (made: IntakeDraft, { input, at }: IntakeSaveVars) => {
+      if (at !== undefined) intakeKept.forget(at, input);
       if (!isSameCoach()) return;
       options.onSuccess(made);
       setSaved(textOf(input));
@@ -107,8 +123,11 @@ export const useIntakeSave = (
       const isStaying = !away.current && !closing.current && !endsWhenSaved.current;
       onSaved(made.id, isStaying);
     },
-    onError: (error: Error) => {
-      if (!draft.gone || !(error instanceof ApiError)) return;
+    onError: () => {
+      if (!draft.gone) {
+        setIsInDoubt(true);
+        return;
+      }
       if (draft.discarded) return;
       endGone();
     },
@@ -123,7 +142,9 @@ export const useIntakeSave = (
 
   const discarding = useMutation({
     ...intakeDiscardOptions(queryClient, draft, scope, isSameCoach),
-    onSuccess: (_: unknown, { done }: DiscardVars) => {
+    meta: failedSaveMeta(discardFailedSave(draft.id)),
+    onSuccess: (_: unknown, { done, held }: DiscardVars) => {
+      for (const { at, input } of held) intakeKept.forget(at, input);
       if (isSameCoach()) done(null, !away.current);
     },
     onError: (error: Error, { done }: DiscardVars) => {
@@ -148,6 +169,9 @@ export const useIntakeSave = (
       options.onSuccess(made);
       mutation.reset();
       setSending(null);
+      setIsInDoubt(false);
+      const at = placeNow(made.id);
+      if (at !== undefined) intakeKept.forget(at, answers);
       setSaved(textOf(answers));
       onSaved(made.id, !away.current && !closing.current);
     },
@@ -174,7 +198,15 @@ export const useIntakeSave = (
     });
     if (draft.created && away.current) onLeft();
   };
-  const creating = useMutation({ ...createOptions, onSuccess: endCreate, onError: endCreate });
+  const creating = useMutation({
+    ...createOptions,
+    meta: failedSaveMeta(createFailedSave(draft.id, current?.data.client?.name ?? '')),
+    onSuccess: (result: IntakeCreated, held: Held | undefined) => {
+      if (held !== undefined) intakeKept.forget(held.at, held.input);
+      endCreate(result);
+    },
+    onError: endCreate,
+  });
 
   const text = textOf(current);
   const known = sending ?? saved ?? textOf(blank);
@@ -198,7 +230,9 @@ export const useIntakeSave = (
     setSending(textOf(input));
     unsettled.current.add(input);
     if (live.current !== null) live.current.hold = 'saving';
-    mutation.mutate({ input, signal: intakeDraftTimeout() });
+    const at = placeNow();
+    if (at !== undefined) intakeKept.keep(at, input);
+    mutation.mutate({ input, signal: intakeDraftTimeout(), at });
   };
   const save = (input: IntakeDraftInput) => {
     if (current === null || isGone || isCreateOn()) return;
@@ -212,6 +246,7 @@ export const useIntakeSave = (
       input: current ?? live.current?.input ?? null,
       sendOnLeaving: (input) => {
         send(input);
+        mutation.reset();
         onHold('saving');
       },
       ending: () => setEnding(true),
@@ -227,12 +262,13 @@ export const useIntakeSave = (
   });
 
   const isKeepOver = hold === 'nothing' || (mutation.isError && sending === null);
+  const keepError = mutation.error;
   useEffect(() => {
     if (keeping === null || !isKeepOver) return;
     const isKept = hold === 'nothing' && !isGone;
     if (!isKept) closing.current = false;
     setKeeping(null);
-    keeping.done(isKept);
+    keeping.done(isKept, isKept || isGone ? null : keepError);
   }, [keeping, isKeepOver, hold, isGone]);
 
   const isKnown = current !== null;
@@ -284,7 +320,7 @@ export const useIntakeSave = (
   const state: IntakeSaveState =
     isGone || discarding.isPending || discarding.isSuccess || creating.isSuccess
       ? 'none'
-      : mutation.isPending
+      : mutation.isPending || sending !== null
         ? 'saving'
         : mutation.isError || isInDoubt
           ? 'failed'
@@ -301,7 +337,7 @@ export const useIntakeSave = (
     closing: () => {
       closing.current = true;
     },
-    keep: (done: (isKept: boolean) => void) => {
+    keep: (done: KeepDone) => {
       closing.current = true;
       setKeeping({ done });
       const isInDoubt = draft.attempt !== null && hold === 'nothing';
@@ -314,14 +350,21 @@ export const useIntakeSave = (
     discard: (done: DiscardDone) => {
       closing.current = true;
       draft.discarded = true;
-      discarding.mutate({ done, signal: intakeDraftTimeout() });
+      const held = [placeNow(), placeNow(null)].flatMap((at) => {
+        const input = at === undefined ? undefined : intakeKept.read(at);
+        return at === undefined || input === undefined ? [] : [{ at, input }];
+      });
+      discarding.mutate({ done, signal: intakeDraftTimeout(), held });
     },
     create: (request: Omit<IntakeCreateRequest, 'signal'>): boolean => {
       if (current === null || isGone || isCreateOn()) return false;
       draft.creating = { ...request, signal: intakeDraftTimeout() };
-      creating.mutate();
+      const at = placeNow();
+      if (at !== undefined) intakeKept.keep(at, request.answers);
+      creating.mutate(at === undefined ? undefined : { at, input: request.answers });
       return true;
     },
     resumed: (input: IntakeDraftInput) => setSaved(textOf(input)),
+    recalled: () => setIsInDoubt(true),
   };
 };

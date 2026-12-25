@@ -31,6 +31,7 @@ vi.mock('@gymos/platform', () => ({
   GlassDeckSurface: ({ children }: { children: ReactNode }) => <article>{children}</article>,
 }));
 vi.mock('../../glass-deck/gd-web-style', () => ({ gdWebStyle: () => ({}) }));
+vi.mock('../../glass-deck/gd-failure-line/gd-failure-line', () => ({ GdFailureLine: () => null }));
 vi.mock('./use-intake-close-dialog', () => ({
   useIntakeCloseDialog: () => ({ mounted: true, shown: true, titleId: 't', lineId: 'l' }),
 }));
@@ -40,6 +41,7 @@ const unused = vi.fn();
 const leaving: IntakeLeave = {
   isAsking: true,
   busy: null,
+  failure: null,
   keepRef: { current: null },
   close: unused,
   stay,
