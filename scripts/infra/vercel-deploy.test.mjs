@@ -68,6 +68,16 @@ test('starts production for the exact commit and ends when production serves it'
   assert.ok(!(result.stdout + result.stderr).includes(TOKEN));
 });
 
+test('asks for the state again after a failed answer, but starts the build only once', () => {
+  const { calls } = deploy([at('READY', 'PROMOTED')]);
+  const [start, ...polls] = calls.split(/^(?=-)/m);
+  assert.match(start, /-X POST/);
+  assert.match(start, /--max-time \d+/);
+  assert.doesNotMatch(start, /--retry/);
+  assert.equal(polls.length, 1);
+  assert.match(polls[0], /--retry \d+ --retry-all-errors --max-time \d+/);
+});
+
 for (const state of ['ERROR', 'CANCELED']) {
   test(`fails with the log address when the build ends as ${state}`, () => {
     const result = deploy([at('BUILDING'), at(state)]);

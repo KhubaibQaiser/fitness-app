@@ -27,6 +27,13 @@ test('only the release workflow deploys to production', () => {
   assert.deepEqual(callers, ['release.yml']);
 });
 
+test('no other workflow opens the production environment', () => {
+  const named = readdirSync(folder).filter((name) =>
+    /^\s+(?:environment|name): ['"]?production['"]?\s*(?:#.*)?$/im.test(read(name)),
+  );
+  assert.deepEqual(named, ['deploy.yml', 'release.yml']);
+});
+
 test('the production job waits for the notes and deploys the commit they checked', () => {
   const job = /^ {2}production:\n([\s\S]*)/m.exec(release)[1];
   assert.match(job, /^ {4}needs: notes$/m);
