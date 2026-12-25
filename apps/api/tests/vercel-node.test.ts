@@ -99,6 +99,8 @@ it('names a setting that only production needs', async () => {
       JWT_ACCESS_SECRET: 'a-test-jwt-access-secret-that-is-long-enough',
       TENANT_MANIFEST_PATH: 'pilot.json',
       RESEND_API_KEY: 're_test',
+      TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
+      TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
       EMAIL_FROM: 'GymOS <mail@example.com>',
       WEB_ORIGIN: 'https://web.example.com',
     }),
