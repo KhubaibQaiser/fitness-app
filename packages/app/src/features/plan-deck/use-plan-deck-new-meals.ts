@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { PlanVersion, PlanWithItems, ShownPortion } from '@gymos/contracts';
 import { usePlanSaving, useReplaceMeals } from '../../api';
 import { newMealsFailure, unanswered } from './plan-deck-draft';
+import { planFailedSaves } from './plan-deck-failed-saves';
 import { shownPortions } from './plan-deck-shown';
 
 type Target = Pick<PlanVersion, 'generationId'> & {
@@ -26,7 +27,7 @@ export const usePlanDeckNewMeals = ({
   reload: () => void;
   replaced: () => void;
 }) => {
-  const replace = useReplaceMeals(clientId);
+  const replace = useReplaceMeals(clientId, planFailedSaves(clientId).newMeals);
   const saving = usePlanSaving(clientId);
   const behind = drawn !== read;
   const [open, setOpen] = useState(false);
