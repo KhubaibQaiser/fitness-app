@@ -484,7 +484,13 @@ Keys other than Escape are ignored while the sheet or a page is open, on another
 
 ### 8.3 The page address
 
-Search, chip and order live in the address fragment: `#q={query}&show={attention|new|onTrack}&sort=name`, each left out at its default (`replaceState`, no history entry). It is read on load (the query cut to 60 characters; an unknown chip or order is ignored), so a reload or a shared link keeps them. The open page and the selection are not kept. **As built (ruled, O200):** the chip and the order live in the address, replaced in place (no extra Back steps). The search text is kept in memory only, not in the address (proposed default, O200; no approved file draws it): it is usually a client's name, and names should not sit in addresses, history or logs. An open client adds one history step, so the browser's Back closes it. On the phone apps the same state lives in the screen, and the system back gesture closes an open client first. **On native (ruled, O409):** a row opens the client's hub by a system push, so the iOS edge swipe is the back move; the grow-from-row move (shared 9.20) waits for client page v2 on native (S05 PR D). Back from the Clients root goes to Today.
+The file keeps search, chip and order in the address fragment. **As built (owner, 2026-12-25, B34):** they are query parameters, `/clients?show={attention|new|onTrack}&sort=name&q={query}`, each left out at its default and replaced in place, so a choice adds no Back step. A search is cut to 120 characters, the most the server takes; an unknown chip or order is ignored. This replaces O200's answer that the search stays out of the address. The selection is not kept.
+
+- The parameters stay on the open client's address and its sections (`/clients/{id}/progress?show=attention`), so a refresh there keeps the list beside it.
+- Pressing Clients in the menu from another page starts fresh; the browser's Back brings the choices back with the address.
+- Web and phone use one hook, `useAddressParams` (`packages/app/src/lib`). On web it reads and writes the address. On the phone it reads and sets the route's own parameters, so `gymos://clients?show=attention` opens on that chip, also when the list is already open; leaving the tab keeps them, because the tab keeps its screen (O419).
+
+An open client adds one history step, so the browser's Back closes it. On the phone apps the system back gesture closes an open client first. **On native (ruled, O409):** a row opens the client's hub by a system push, so the iOS edge swipe is the back move; the grow-from-row move (shared 9.20) waits for client page v2 on native (S05 PR D). Back from the Clients root goes to Today.
 
 ## 9. Accessibility
 
