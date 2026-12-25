@@ -124,15 +124,13 @@ export const vitalsProblems = (v: VitalsValues, units: VitalUnits): VitalsProble
   };
 };
 
-const noonOf = (day: string): string => `${day}T12:00:00.000Z`;
-
 export const vitalsPayload = (
   v: VitalsValues,
   units: VitalUnits,
   day: string,
   today: string,
 ): Record<string, number | string> => {
-  const body: Record<string, number | string> = day === today ? {} : { recordedAt: noonOf(day) };
+  const body: Record<string, number | string> = day === today ? {} : { recordedOn: day };
   for (const id of VITALS_ORDER)
     if (v[id].trim() !== '')
       body[VITALS_FIELDS[id].key] = vitalToMetric(parseReading(v[id]), VITALS_FIELDS[id], units);

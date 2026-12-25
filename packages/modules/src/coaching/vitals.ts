@@ -1,5 +1,5 @@
 import { and, desc, eq } from 'drizzle-orm';
-import { nowIso, schema as s, toStrictIso, type Db, type DbOrTx } from '@gymos/db';
+import { nowIso, schema as s, toStrictIso, type Db, type DbOrTx, type MarkSaved } from '@gymos/db';
 import { outletDayOf } from './outlet-day';
 
 export type RecordVitalsInput = {
@@ -22,14 +22,14 @@ export type RecordVitalsInput = {
   notes?: string | undefined;
 };
 
-export const listVitals = async (db: Db, clientId: string, limit = 200) => {
+export const listVitals = async (db: DbOrTx, clientId: string, limit = 200) => {
   const rows = await db
     .select({ row: s.vitals, timezone: s.outlets.timezone })
     .from(s.vitals)
     .innerJoin(s.clients, eq(s.clients.id, s.vitals.clientId))
     .innerJoin(s.outlets, eq(s.outlets.id, s.clients.outletId))
     .where(and(eq(s.vitals.clientId, clientId), s.vitalsNotReplaced(s.vitals.id)))
-    .orderBy(desc(s.vitals.recordedAt))
+    .orderBy(desc(s.vitals.recordedAt), desc(s.vitals.createdAt))
     .limit(limit);
   // Drivers emit SQL-format timestamps; clients get strict ISO, always. `recordedOn` is the
   // reading's day in the client's outlet, so a UI can show it without knowing that zone.
@@ -47,12 +47,14 @@ export const recordVitals = async (
   input: RecordVitalsInput,
   /** The row this reading replaces (a check-in re-run); that row is left as it is. */
   replacesId: string | null = null,
+  savedAt?: string,
 ) => {
   const [row] = await db
     .insert(s.vitals)
     .values({
       clientId,
       replacesId,
+      ...(savedAt === undefined ? {} : { createdAt: savedAt }),
       outletId: principal.outletId,
       recordedAt: input.recordedAt ?? nowIso(),
       recordedBy: principal.userId,
@@ -79,12 +81,25 @@ export const recordVitals = async (
   return row;
 };
 
-export const latestWeightKg = async (db: Db, clientId: string): Promise<number | null> => {
+export const saveVitals = async (
+  db: Db,
+  principal: { userId: string; outletId: string },
+  clientId: string,
+  input: RecordVitalsInput,
+  markSaved?: MarkSaved,
+) =>
+  db.transaction(async (tx) => {
+    const row = await recordVitals(tx, principal, clientId, input);
+    await markSaved?.(tx);
+    return row;
+  });
+
+export const latestWeightKg = async (db: DbOrTx, clientId: string): Promise<number | null> => {
   const rows = await db
     .select({ weightKg: s.vitals.weightKg, recordedAt: s.vitals.recordedAt })
     .from(s.vitals)
     .where(and(eq(s.vitals.clientId, clientId), s.vitalsNotReplaced(s.vitals.id)))
-    .orderBy(desc(s.vitals.recordedAt))
+    .orderBy(desc(s.vitals.recordedAt), desc(s.vitals.createdAt))
     .limit(50);
   for (const row of rows) {
     if (row.weightKg !== null) return row.weightKg;

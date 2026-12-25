@@ -87,6 +87,9 @@
               "enum": ["PKR", "USD", "EUR", "GBP", "AED", "SAR"]
             }
           },
+          "turnstileSiteKey": {
+            "type": "string"
+          },
           "nutrition": {
             "type": "object",
             "properties": {
@@ -414,23 +417,16 @@
         "required": ["all", "attention", "redFlag", "overdue", "new", "onTrack"],
         "description": "Rows per status chip for the scope and the search, whatever the status filter. attention is every row that needs the coach plus a check-in due today; onTrack is the rest that is not new. redFlag equals Today's redFlags for the same scope."
       },
-      "ClientIntake": {
+      "UnsignedClientIntake": {
         "type": "object",
         "properties": {
-          "signaturePngBase64": {
-            "type": "string",
-            "minLength": 40,
-            "maxLength": 2000000
-          },
-          "signedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
           "heightDisplayUnit": {
             "type": "string",
             "enum": ["cm", "ft_in"]
           }
-        }
+        },
+        "additionalProperties": false,
+        "description": "Intake fields that need no signature. A signature is stored only by onboarding or `POST /v1/clients/{clientId}/signature`, which keep the signed answers with it."
       },
       "SignedClientIntake": {
         "type": "object",
@@ -770,7 +766,7 @@
                 "day": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 3
+                  "maximum": 7
                 },
                 "mealIndex": {
                   "type": "integer"
@@ -802,7 +798,7 @@
                 "day": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 3
+                  "maximum": 7
                 },
                 "mealIndex": {
                   "type": "integer"
@@ -1102,8 +1098,8 @@
                 "day": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 3,
-                  "description": "The option's number (1 to 3) within its meal."
+                  "maximum": 7,
+                  "description": "The option's number within its meal."
                 },
                 "mealIndex": {
                   "type": "integer"
@@ -1207,7 +1203,7 @@
           }
         },
         "required": ["plan", "items", "meals"],
-        "description": "Items ordered by option, meal and position; each meal has one to three options."
+        "description": "Items ordered by option, meal and position; each meal has one to three options, up to seven in an older plan."
       },
       "PlanDrift": {
         "type": "object",
@@ -1249,7 +1245,7 @@
                 "option": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 3
+                  "maximum": 7
                 },
                 "aboutKcal": {
                   "type": ["integer", "null"],
@@ -1314,7 +1310,7 @@
                 "day": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 3
+                  "maximum": 7
                 },
                 "mealIndex": {
                   "type": "integer"
@@ -1376,7 +1372,7 @@
                 "day": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 3
+                  "maximum": 7
                 },
                 "mealIndex": {
                   "type": "integer"
@@ -1424,7 +1420,7 @@
                 "option": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 3
+                  "maximum": 7
                 },
                 "slot": {
                   "type": "string"
@@ -1491,7 +1487,7 @@
             "items": {
               "$ref": "#/components/schemas/ProgressEvent"
             },
-            "description": "Oldest first; on one day, plan publishes, then vitals, then check-ins. Reads the newest 1000 check-ins and the newest 1000 vitals entries, and every plan version."
+            "description": "Oldest first; on one day, plan publishes, then readings in the order they were measured and saved (a check-in stands where its own reading does), then check-ins without one. Reads the newest 1000 check-ins and the newest 1000 vitals entries, and every plan version."
           }
         },
         "required": ["today", "goal", "events"],
@@ -1977,6 +1973,60 @@
             "type": ["number", "null"],
             "description": "Weight change a week in those dates, from the straight line through the weigh-ins. Null with under 4 weigh-ins or under 20 days between the first and the last."
           },
+          "progress": {
+            "type": "object",
+            "properties": {
+              "change": {
+                "type": ["object", "null"],
+                "properties": {
+                  "changeKg": {
+                    "type": "number"
+                  },
+                  "days": {
+                    "type": "number"
+                  },
+                  "weighIns": {
+                    "type": "integer"
+                  }
+                },
+                "required": ["changeKg", "days", "weighIns"],
+                "description": "First to last weigh-in; null under a day apart."
+              },
+              "pace": {
+                "type": ["object", "null"],
+                "properties": {
+                  "kgPerWeek": {
+                    "type": "number"
+                  },
+                  "lowKgPerWeek": {
+                    "type": "number"
+                  },
+                  "highKgPerWeek": {
+                    "type": "number"
+                  },
+                  "marginKgPerWeek": {
+                    "type": "number"
+                  }
+                },
+                "required": ["kgPerWeek", "lowKgPerWeek", "highKgPerWeek", "marginKgPerWeek"],
+                "description": "Null with under 3 weigh-ins or under 13 days."
+              }
+            },
+            "required": ["change", "pace"],
+            "description": "Read from all the weigh-ins in those dates, however long the version was live."
+          },
+          "enoughData": {
+            "type": "boolean",
+            "description": "True from 4 weigh-ins over 20 days; before that the pace is an early estimate."
+          },
+          "tooEarlyToTell": {
+            "type": "boolean",
+            "description": "True when the pace can't be told from no change yet."
+          },
+          "rapidLoss": {
+            "type": "boolean",
+            "description": "True when the pace is a loss of over 1.5% of body weight a week."
+          },
           "goal": {
             "type": ["object", "null"],
             "properties": {
@@ -2016,6 +2066,30 @@
           "adherence": {
             "type": ["number", "null"],
             "description": "Mean adherence of those check-ins, 1 to 5; null without a rating."
+          },
+          "weighIns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "weightKg": {
+                  "type": "number"
+                }
+              },
+              "required": ["date", "weightKg"]
+            },
+            "description": "The weigh-ins `progress` is read from, oldest first, in the outlet's days."
+          },
+          "ratings": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The adherence of each of those check-ins that has one, oldest first."
           }
         },
         "required": [
@@ -2025,9 +2099,15 @@
           "to",
           "weeks",
           "weeklyChangeKg",
+          "progress",
+          "enoughData",
+          "tooEarlyToTell",
+          "rapidLoss",
           "goal",
           "checkIns",
-          "adherence"
+          "adherence",
+          "weighIns",
+          "ratings"
         ]
       },
       "Today": {
@@ -2144,12 +2224,16 @@
                 "at": {
                   "type": "string",
                   "format": "date-time"
+                },
+                "recordedOn": {
+                  "type": "string",
+                  "format": "date"
                 }
               },
-              "required": ["kg", "at"]
+              "required": ["kg", "at", "recordedOn"]
             },
             "maxItems": 8,
-            "description": "The newest 8 weigh-ins, oldest first (the last is lastWeight); empty when none or the role may not read vitals."
+            "description": "The newest 8 weigh-ins, oldest first (the last is lastWeight), each with its day in the client's outlet; empty when none or the role may not read vitals."
           },
           "notes": {
             "type": "array",
@@ -2171,7 +2255,7 @@
               "required": ["id", "body", "createdAt"]
             },
             "maxItems": 3,
-            "description": "The newest 3 coach notes, deleted ones left out, newest first; empty without notes.read."
+            "description": "The newest 3 coach notes, deleted ones left out, newest first; empty without notes.read. createdAt is when the note was written, if that was sent, else when it was stored."
           },
           "livePlan": {
             "type": ["object", "null"],
@@ -2947,7 +3031,7 @@
                     }
                   },
                   "intake": {
-                    "$ref": "#/components/schemas/ClientIntake"
+                    "$ref": "#/components/schemas/UnsignedClientIntake"
                   }
                 },
                 "required": ["name", "sex"]
@@ -3554,7 +3638,7 @@
                     }
                   },
                   "intake": {
-                    "$ref": "#/components/schemas/ClientIntake"
+                    "$ref": "#/components/schemas/UnsignedClientIntake"
                   },
                   "status": {
                     "type": "string",
@@ -3578,6 +3662,16 @@
             }
           },
           "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
             "description": "Problem details",
             "content": {
               "application/json": {
@@ -3694,7 +3788,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Notes (desc)",
+            "description": "Notes, newest first. A note’s createdAt is when it was written, if that was sent, else when it was stored.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3739,6 +3833,11 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 4000
+                  },
+                  "writtenAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "When the note was written, if it is sent later. A time ahead of the server's is stored as the server's."
                   }
                 },
                 "required": ["body"]
@@ -3748,7 +3847,7 @@
         },
         "responses": {
           "200": {
-            "description": "Created note",
+            "description": "Created note; its createdAt is as in the list of notes.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4175,6 +4274,11 @@
                   "notes": {
                     "type": "string",
                     "maxLength": 2000
+                  },
+                  "recordedOn": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "The day of the reading at the client's outlet, today or earlier. Send it instead of recordedAt when only the day is known."
                   }
                 }
               }
@@ -5483,8 +5587,8 @@
                             "day": {
                               "type": "integer",
                               "minimum": 1,
-                              "maximum": 3,
-                              "description": "The option's number, 1 to 3."
+                              "maximum": 7,
+                              "description": "The option's number: one the meal holds, or the next one up to 3. A new one past 3 is refused with OPTION_LIMIT."
                             },
                             "mealIndex": {
                               "type": "integer",
@@ -5639,7 +5743,7 @@
                             "option": {
                               "type": "integer",
                               "minimum": 1,
-                              "maximum": 3
+                              "maximum": 7
                             },
                             "shown": {
                               "type": "array",
@@ -5663,6 +5767,46 @@
                           },
                           "required": ["op", "mealIndex", "option"],
                           "description": "Removes an option; the later ones move up. Refused with LAST_OPTION when it is the meal's only one, and OPTION_NOT_FOUND when the meal has none with that number."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": ["fit-amounts"]
+                            },
+                            "mealIndex": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 4
+                            },
+                            "option": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 7
+                            },
+                            "shown": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "foodId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  }
+                                },
+                                "required": ["id", "foodId"]
+                              },
+                              "maxItems": 50,
+                              "description": "The option's foods on screen, in any order; empty for an option that does not exist yet. When they are not the option's foods any more, nothing is saved: 409 PLAN_CHANGED. Without it the option is not compared."
+                            }
+                          },
+                          "required": ["op", "mealIndex", "option"],
+                          "description": "Changes the amounts of the option's foods, in half units, so its calories come within the tolerance of the meal's share; protein, fat and carbs get as close as they can. The foods stay. One request fits one option. Refused with OPTION_NOT_FOUND when the meal has no such option or the plan was not generated, and FIT_FAILED otherwise. The detail of FIT_FAILED starts with the reason: reason=TARGET_OUT_OF_REACH or reason=NO_AMOUNTS_IN_RANGE when no amounts reach the share; reason=DUPLICATE_FOOD when the option holds a food twice, followed by its foodId; reason=TOO_MANY_FOODS above eight foods; reason=SEARCH_LIMIT when the search ended without an answer."
                         }
                       ]
                     },
@@ -5708,7 +5852,7 @@
             }
           },
           "422": {
-            "description": "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); FOOD_RULE_CONFLICT when it breaks one of the client's dietary rules, such as halal (the batch is rolled back too; detail names the rule and the food); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE or SOLVER_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
+            "description": "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); FOOD_RULE_CONFLICT when it breaks one of the client's dietary rules, such as halal (the batch is rolled back too; detail names the rule and the food); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE, SOLVER_FAILED or FIT_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6022,11 +6166,11 @@
             "schema": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 3,
-              "description": "The option's number (1 to 3); the name is kept from when a plan had seven days."
+              "maximum": 7,
+              "description": "The option's number: one the meal holds, or the next one up to 3. The name is kept from when a plan had seven days."
             },
             "required": true,
-            "description": "The option's number (1 to 3); the name is kept from when a plan had seven days.",
+            "description": "The option's number: one the meal holds, or the next one up to 3. The name is kept from when a plan had seven days.",
             "name": "day",
             "in": "path"
           },
@@ -6143,6 +6287,28 @@
                     "format": "uuid",
                     "description": "The `generationId` of the plan on screen. Once its meals are replaced, a repeat answers with the new ones; any other value answers 409 `PLAN_CHANGED`."
                   },
+                  "shown": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "foodId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "portionGrams": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["id", "foodId", "portionGrams"]
+                    },
+                    "maxItems": 1050,
+                    "description": "Every food of the draft on screen, in any order, with the amounts this API returned. When the draft holds anything else, nothing is replaced: 409 PLAN_CHANGED. Without it the draft is not compared."
+                  },
                   "override": {
                     "type": "object",
                     "properties": {
@@ -6192,7 +6358,7 @@
             }
           },
           "409": {
-            "description": "Problem details. PLAN_CHANGED: the meals were edited or replaced since they were read. FOOD_RULES_CHANGED: the client food rules were saved while the new meals were being made. Nothing is replaced.",
+            "description": "Problem details. PLAN_CHANGED: the meals were edited or replaced since they were read, or `shown` is not what the draft holds. FOOD_RULES_CHANGED: the client food rules were saved while the new meals were being made. Nothing is replaced.",
             "content": {
               "application/json": {
                 "schema": {

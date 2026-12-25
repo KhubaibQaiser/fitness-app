@@ -6,9 +6,11 @@ import {
   QueryClientProvider,
   type DehydratedState,
 } from '@tanstack/react-query';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSignOutSync } from '../features/auth/use-sign-out-sync';
+import { clearKeptValues } from '../features/shell/kept-values';
 import { getSessionPresence, subscribeSessionPresence } from '../features/shell/session-presence';
+import { createFailedSaves } from './failed-saves';
 import { shouldRetryQuery } from './retry-query';
 
 /**
@@ -18,13 +20,19 @@ import { shouldRetryQuery } from './retry-query';
 export const AppProviders = ({
   children,
   dehydratedState,
+  openPlace,
 }: {
   children: ReactNode;
   dehydratedState?: DehydratedState | undefined;
+  openPlace: (href: string) => void;
 }) => {
+  const open = useRef(openPlace);
+  open.current = openPlace;
+  const [failedSaves] = useState(() => createFailedSaves((href) => open.current(href)));
   const [queryClient] = useState(
     () =>
       new QueryClient({
+        mutationCache: failedSaves.mutationCache,
         defaultOptions: {
           queries: {
             staleTime: 15_000,
@@ -37,9 +45,12 @@ export const AppProviders = ({
   useEffect(
     () =>
       subscribeSessionPresence(() => {
-        if (!getSessionPresence()) queryClient.clear();
+        if (getSessionPresence()) return;
+        queryClient.clear();
+        failedSaves.clear();
+        clearKeptValues();
       }),
-    [queryClient],
+    [queryClient, failedSaves],
   );
   useSignOutSync();
 

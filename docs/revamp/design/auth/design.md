@@ -323,17 +323,27 @@ On sign in and on create account, in this order: the primary, the "or" line, the
 
 ### 5.10 "Remember my email" and "Not you?"
 
-**Approved 2026-12-24, not built yet (O624).**
+**Approved 2026-12-24 (O624). Built on the web (ADR-0031, R1); the phone app keeps "Forgot password?" alone.**
 
 - **The checkbox** is the check row (shared 9.53): a 24 px box, radius 8, the check drawn over 240 ms. It starts the row that holds "Forgot password?" (space between, `margin: -4px 4px -4px 8px`). Its words are 400 14/20 `ink`, one step under 9.53's 15/22, so the row fits one line at 390. Unticked at first (ADR-0031, 5).
-- **"Not you?"** is the quiet link (5.6) at the end of the email field: 6 from the right, 6 from the top, 44 tall. The field's value stops 96 from the right while it shows. It shows only while an email is remembered, fading over 140 ms. A press empties the field, unticks the box and puts focus in the field.
-- **No height is added:** the panel is 412 with and without a remembered email (measured).
+- **"Not you?"** is the quiet link (5.6) at the end of the email field: 6 from the right, 6 from the top, 44 tall. The field's value stops 96 from the right while it shows. It shows only while an email is remembered, fading over 140 ms. A press empties the email and the password (O645), unticks the box and puts focus in the email field.
+- **Another email** (O644): when the remembered email is changed to a different one, the box unticks. Typing the same email back does not tick it again. A tick given after the change stays while that email is corrected. An email emptied by hand is not filled in again.
+- **No height is added:** the panel is 412 with and without a remembered email (measured). Until the Google button is built it is 316, also the same with and without.
 
 ### 5.11 The locked field
 
 **Approved 2026-12-24, not built yet (O624).**
 
 New with the person who arrives from Google (shared open point 25 has no read-only look). No well. A 1 px `rule` edge, the value in `ink-2`, a 20 px `lock` icon 16 from the right, and the helper line "From your Google account" under it. It takes no input and no focus ring of its own; whether it is in the tab order is not specified (open point 18).
+
+### 5.12 The check that a person is there
+
+Cloudflare Turnstile, approved by Khubaib on 2026-12-25 ("Only when needed", "Rounded").
+
+- Asked on submit at create account and forgot password (and "Resend code" after it). At sign in only when the server asks for it. Its script loads then, not with the page.
+- Most coaches see nothing: the primary shows its waiting state while the check runs. The box appears only when Cloudflare needs a tick, directly above the primary: full width by 65, or 150 by 140 centred where there is less than 300 of room. Radius 16, clipped, with 8 more above and below than the panel's gap (16 above, 20 below; Khubaib, 2026-12-25). Its theme follows the app's.
+- When it appears the polite region says "Confirm you're a person to go on." The box is a group named "Check that you're a person", before the primary in the tab order. While it shows, the links to another form work, and moving there takes it away. The one exception: a reset sent while the box of "Resend code" shows keeps them off until it is answered. It also goes away once answered; if the keyboard focus was in it, focus goes to the panel.
+- It fails when Cloudflare reports an error, when a shown box is not answered, or after 20 seconds with no answer. The notice then shows (10.3) and what was typed stays.
 
 ## 6. States
 
@@ -396,7 +406,7 @@ Values at normal speed. Shared springs, durations and easings: shared section 10
 1. The brand rises 8 px and fades in on the layout spring (492 ms), from 0 ms.
 2. The panel is dealt like a card, holding its skeleton: from `translateY(46%) scale(.94)` and opacity 0 to rest over 440 ms `cubic-bezier(.3,1.4,.5,1)` (the card spring), also from 0 ms: the brand and the panel start together.
 3. When the form is ready, the skeleton fades out over 240 ms `linear` in place while each block of the form fades in over 240 ms `linear`, 20 ms apart. The skeleton's wells are the form's wells, so nothing moves. Timing (ruled, O200, the same rule as Today 4.1): the skeleton shows only if the screen is not ready after 150 ms, then stays at least 400 ms (proposed default, O200; no approved file draws it); the file's 700 ms is a stand-in.
-4. On a pointer device (`hover: hover` and `pointer: fine`) focus goes to Email. On touch nothing is focused, so the keyboard does not cover the screen.
+4. On a pointer device (`hover: hover` and `pointer: fine`) focus goes to the first empty field: Email, or Password when the email is remembered (5.10). On touch nothing is focused, so the keyboard does not cover the screen.
 
 React Native: the deal is the card spring's curve, `withTiming` over 440 ms with `Easing.bezier(.3, 1.4, .5, 1)` (the designer's `withSpring({stiffness: 220, damping: 18})` is a different motion; shared 10.1); the skeleton and the form as two stacked views crossfaded with `withTiming(240)`.
 
@@ -505,7 +515,8 @@ Haptics and sound: none.
 | Tap     | "Resend code"                 | Resend (5.7); ignored while resending                            |
 | Paste   | Code input                    | Digits only, the first six, cells fill 28 ms apart (shared 9.13) |
 
-While a submit waits, every button and link in the panel does nothing.
+While a submit waits, every button and link in the panel does nothing, except while the check's box
+shows: then the links to another form work (5.12).
 
 ### 8.2 Keyboard
 
@@ -604,6 +615,7 @@ A code lives 10 minutes and allows 5 tries (`packages/modules/src/identity/otp.t
 | `USER_NOT_FOUND` at reset                      | under the cells     | "That code doesn't match. Check it and try again." (never says whether an account exists) |
 | 429 at sign-up, confirm, resend, forgot, reset | notice, `clock`     | "Too many attempts. Try again in a few minutes."                                          |
 | A failed resend                                | notice              | "We couldn't send a new code. Try again."                                                 |
+| The check failed or couldn't run               | notice, `warn`      | "We couldn't check that you're a person. Try again."                                      |
 | 422 `VALIDATION_FAILED`, 400 `INVALID_PAYLOAD` | notice              | "Something in the form wasn't accepted. Check it and try again."                          |
 | Any other error                                | notice, `warn`      | "GymOS is having trouble. Try again in a minute." with the reference line                 |
 | `EMAIL_TAKEN` or `PHONE_TAKEN` at confirm      | back to the details | that field's existing "already exists" sentence                                           |

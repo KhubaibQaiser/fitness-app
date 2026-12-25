@@ -7,7 +7,8 @@ import { getPlanWithItems, planRestrictionCheck } from '../nutrition/plans';
 import { attentionStatus } from './attention';
 import { type ClientScope } from './client-scope';
 import { listIntakeDrafts, type IntakeDraftSummary } from './intake-drafts';
-import { daysBetween, outletToday } from './outlet-day';
+import { noteTime } from './notes';
+import { daysBetween, outletDayOf, outletToday } from './outlet-day';
 import { weightChanges, type WeightPoint } from './progress';
 
 /** Why a client is in the queue, as data: the UI phrases it ("Check-in 10 days overdue"). */
@@ -58,6 +59,7 @@ export const TODAY_WEIGHTS_MAX = 8;
 export const TODAY_NOTES_MAX = 3;
 
 export type TodayWeight = { kg: number; at: string };
+export type TodayWeighIn = TodayWeight & { recordedOn: string };
 export type TodayNote = { id: string; body: string; createdAt: string };
 
 export type TodayItem = {
@@ -66,7 +68,7 @@ export type TodayItem = {
   /** Latest weigh-in; `at` is ISO 8601 with an offset. Null when none or no vitals.read. */
   lastWeight: TodayWeight | null;
   /** The newest `TODAY_WEIGHTS_MAX` weigh-ins, oldest first. Empty when none or no vitals.read. */
-  weights: TodayWeight[];
+  weights: TodayWeighIn[];
   /** The newest `TODAY_NOTES_MAX` notes (deleted ones left out), newest first. Empty without notes.read. */
   notes: TodayNote[];
   /** The published plan; null when there is none or no plan.read. */
@@ -263,18 +265,21 @@ const flaggedReadings = async (
 
 /** Each client's newest weigh-ins (not replaced ones), oldest first, `TODAY_WEIGHTS_MAX` at most. */
 const recentWeights = async (db: Db, clientIds: string[]) => {
-  const byClient = new Map<string, TodayWeight[]>();
+  const byClient = new Map<string, TodayWeighIn[]>();
   if (clientIds.length === 0) return byClient;
   const ranked = db
     .select({
       clientId: s.vitals.clientId,
+      timezone: s.outlets.timezone,
       kg: sql<number>`${s.vitals.weightKg}::float`.as('kg'),
       at: sql<string>`${s.vitals.recordedAt}`.as('at'),
       rank: sql<number>`(row_number() over (
-        partition by ${s.vitals.clientId} order by ${s.vitals.recordedAt} desc, ${s.vitals.id} desc
+        partition by ${s.vitals.clientId} order by ${s.vitals.recordedAt} desc, ${s.vitals.createdAt} desc, ${s.vitals.id} desc
       ))::int`.as('rank'),
     })
     .from(s.vitals)
+    .innerJoin(s.clients, eq(s.clients.id, s.vitals.clientId))
+    .innerJoin(s.outlets, eq(s.outlets.id, s.clients.outletId))
     .where(
       and(
         inArray(s.vitals.clientId, clientIds),
@@ -291,7 +296,7 @@ const recentWeights = async (db: Db, clientIds: string[]) => {
   for (const r of rows) {
     byClient.set(r.clientId, [
       ...(byClient.get(r.clientId) ?? []),
-      { kg: r.kg, at: toStrictIso(r.at) },
+      { kg: r.kg, at: toStrictIso(r.at), recordedOn: outletDayOf(r.at, r.timezone) },
     ]);
   }
   return byClient;
@@ -306,9 +311,10 @@ const recentNotes = async (db: Db, clientIds: string[]) => {
       id: s.coachNotes.id,
       clientId: s.coachNotes.clientId,
       body: s.coachNotes.body,
-      createdAt: sql<string>`${s.coachNotes.createdAt}`.as('created_at'),
+      createdAt: noteTime.as('created_at'),
       rank: sql<number>`(row_number() over (
-        partition by ${s.coachNotes.clientId} order by ${s.coachNotes.createdAt} desc, ${s.coachNotes.id} desc
+        partition by ${s.coachNotes.clientId}
+        order by ${noteTime} desc, ${s.coachNotes.createdAt} desc, ${s.coachNotes.id} desc
       ))::int`.as('rank'),
     })
     .from(s.coachNotes)
@@ -374,10 +380,10 @@ const planConflicts = async (db: Db, planId: string) => {
  */
 export const getTodayQueue = async (
   db: Db,
-  opts: { scope: ClientScope; coachId: string | null; now?: DateTime },
+  opts: { scope: ClientScope; coachId: string | null; orgId: string; now?: DateTime },
 ): Promise<TodayQueue> => {
   const now = opts.now ?? DateTime.utc();
-  const { scope, coachId } = opts;
+  const { scope, coachId, orgId } = opts;
   const activitySince = now.minus({ days: ACTIVITY_DAYS });
   const scopedIds = db.select({ id: s.clients.id }).from(s.clients).where(scope.where);
 
@@ -396,7 +402,7 @@ export const getTodayQueue = async (
         s.vitalsNotReplaced(s.vitals.id),
       ),
     )
-    .orderBy(desc(s.vitals.recordedAt))
+    .orderBy(desc(s.vitals.recordedAt), desc(s.vitals.createdAt))
     .limit(1)
     .as('last_weight');
 
@@ -456,7 +462,7 @@ export const getTodayQueue = async (
           inArray(s.mealPlans.status, ['DRAFT', 'NEEDS_REVIEW']),
         ),
       ),
-    coachId === null ? [] : listIntakeDrafts(db, coachId, now),
+    coachId === null ? [] : listIntakeDrafts(db, { coachId, orgId }, now),
     db
       .select({ clientId: s.checkIns.clientId, scheduledFor: s.checkIns.scheduledFor })
       .from(s.checkIns)

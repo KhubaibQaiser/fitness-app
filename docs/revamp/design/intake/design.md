@@ -257,18 +257,18 @@ The two refusals are `goal-preview.ts`'s words as shipped (`safetyIssueFrom`); w
 
 ### 5.11 The "Hold at" chip (new, O440)
 
-When the goal is Maintain, a weight is entered and the target weight is empty, a chip sits 8 under the Target weight field: "Hold at {weight}" in the coach's unit, "Hold at 78 kg" or "Hold at 172 lb" (5.21; the chip of 5.9 with `ink` text at 650, never pressed-looking). Pressing it copies the weight into the target and the chip goes. It is never applied by itself. A weight that the target would be refused for (under BMI 16, 5.10) is not offered.
+When the goal is Maintain, a weight is entered and the target weight is empty, a chip sits 8 under the Target weight field: "Hold at {weight}" in the coach's unit, "Hold at 78.0 kg" or "Hold at 172.0 lb" (5.21; the chip of 5.9 with `ink` text at 650, never pressed-looking). Pressing it copies the weight into the target and the chip goes. It is never applied by itself. A weight that the target would be refused for (under BMI 16, 5.10) is not offered.
 
 ### 5.12 The review's summary wells
 
 Each is a well whose heading row holds the heading and an "Edit" button at the right (650 14/20, underlined 1 px with 4 px offset, at least 44 × 44, radius 12; named "Edit client", "Edit body and activity", "Edit goal", "Edit diet"). Under it, key-value rows (Account 5.11's: `min-height: 36px`, padding `8px 0`, 14/20, a `rule` line above every row but the first; the name `ink-2`, the value 500, right-aligned, wrapping anywhere).
 
-| Well              | Rows                                                                                                                         |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Client            | Name. Sex. Date of birth ("12 Mar 1994 · 32 yr"). WhatsApp. Email, when given                                                |
-| Body and activity | Height ("165 cm" or "5 ft 5 in"). Weight ("78 kg" or "172 lb"). Activity. Each measurement given, in the coach's length unit |
-| Goal              | Goal. Target weight. Pace ("Standard · 0.37 kg a week"; none for Maintain). Then the path chart                              |
-| Diet              | Severe allergies. Lifestyle. Preferred foods. Each reads "None" when empty                                                   |
+| Well              | Rows                                                                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Client            | Name. Sex. Date of birth ("12 Mar 1994 · 32 yr"). WhatsApp. Email, when given                                                                                             |
+| Body and activity | Height ("165 cm" or "5 ft 5 in"). Weight ("78.0 kg" or "172.0 lb"). Activity. Each measurement given, in the coach's length unit                                          |
+| Goal              | Goal. Target weight. Pace ("Standard · 0.37 kg a week"; none for Maintain). "Pregnant" ("Yes" or "No"), for a female client only (owner, 2026-12-24). Then the path chart |
+| Diet              | Severe allergies. Lifestyle. Preferred foods. Each reads "None" when empty                                                                                                |
 
 The daily target, protein and goal date are not repeated here: the working beside the review says them. Edit opens that step with the primary reading "Back to review" and Back hidden; "Back to review" returns to step 5. When the change made the target weight too low (a new height or date of birth, 5.10), it opens step 3 first, with the refusal under the field and still "Back to review", so the client does not sign for nothing.
 
@@ -276,11 +276,11 @@ The daily target, protein and goal date are not repeated here: the working besid
 
 In the Goal summary, 8 under the rows. As built (O528), it is the shared weigh-in chart (`GdWeighInChart`, shared 9.18) given a model, as on the client page; the approved file drew its own line with no weight axis. The plot box is 112 tall with the shared axes: weights on the left in the coach's unit (5.21), "Today" and the goal date below. Today's weight is the end dot at the left; a dashed `ink` line runs from it to the hollow goal dot at the goal date; the goal line is dashed across the plot with "Goal 68 kg". The scale runs from the lower to the higher of the two weights and never spans less than 2 of the unit, centred.
 
-- **Caption row** (500 12/16 `ink-2`): "78 kg today" at the left, "68 kg by 28 Jun 2027" at the right.
+- **Caption row** (500 12/16 `ink-2`): "78.0 kg today" at the left, "68.0 kg by 28 Jun 2027" at the right.
 - **Past the recommended pace or under the floor:** today's dot is `flag`; the goal dot sits where its date falls between today and the Aggressive pace's date; the Aggressive pace's path is the shared dotted `ink-2` line to its own date. The caption row holds two lines at the left, "{target} kg by {date}" and "Aggressive pace: {date}", so it is 16 px taller.
-- **No date:** only today's dot on the axes, "78 kg today" in the caption row, and a line under the chart: "Maintain holds this weight: there is no goal date.", or "This pace does not move toward the target weight." (also when the target equals the weight), or "The path ahead draws once a goal and a target weight are set.", or the refusal's title when the calculation is refused (5.5)
+- **No date:** only today's dot on the axes, "78.0 kg today" in the caption row, and a line under the chart: "Maintain holds this weight: there is no goal date.", or "This pace does not move toward the target weight." (also when the target equals the weight), or "The path ahead draws once a goal and a target weight are set.", or the refusal's title when the calculation is refused (5.5)
 - It draws in as the shared chart does (520 ms on `out` after 120), and again when the path changes.
-- Named "The path ahead: 78 kg today to 68 kg by 28 Jun 2027" (or "78 kg today. No goal date yet").
+- Named "The path ahead: 78.0 kg today to 68.0 kg by 28 Jun 2027" (or "78.0 kg today. No goal date yet").
 
 ### 5.14 The signature pad (new)
 
@@ -356,15 +356,15 @@ Height, weight and the measurements follow the coach's units on Account, also in
 
 | Where                                                                           | Metric                                                   | Pounds, feet and inches                                                                                                                                   |
 | ------------------------------------------------------------------------------- | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The working, line 1's small line                                                | "Female, 32 yr, 165 cm, 78 kg"                           | "Female, 32 yr, 5 ft 5 in, 172 lb"                                                                                                                        |
-| The working, line 3's name                                                      | "To hold 78 kg"                                          | "To hold 172 lb"                                                                                                                                          |
+| The working, line 1's small line                                                | "Female, 32 yr, 165 cm, 78.0 kg"                         | "Female, 32 yr, 5 ft 5 in, 172.0 lb"                                                                                                                      |
+| The working, line 3's name                                                      | "To hold 78.0 kg"                                        | "To hold 172.0 lb"                                                                                                                                        |
 | The working, line 4's small line; the Goal part's value line; the review's Pace | "0.37 kg a week"                                         | "0.82 lb a week"                                                                                                                                          |
-| The working, line 7's small line                                                | "10 kg to lose, about 6 months"                          | "22 lb to lose, about 6 months"                                                                                                                           |
-| The headline's line                                                             | "172 g protein · 68 kg around 28 Jun 2027"               | "172 g protein · 150 lb around 28 Jun 2027"                                                                                                               |
-| The "Hold at" chip                                                              | "Hold at 78 kg"                                          | "Hold at 172 lb"                                                                                                                                          |
+| The working, line 7's small line                                                | "10.0 kg to lose, about 6 months"                        | "22.0 lb to lose, about 6 months"                                                                                                                         |
+| The headline's line                                                             | "172 g protein · 68.0 kg around 28 Jun 2027"             | "172 g protein · 150.0 lb around 28 Jun 2027"                                                                                                             |
+| The "Hold at" chip                                                              | "Hold at 78.0 kg"                                        | "Hold at 172.0 lb"                                                                                                                                        |
 | Field units (the label row, shared 9.36)                                        | "cm", "kg"                                               | "ft" and "in", "lb", "in" for measurements                                                                                                                |
-| The review: height, weight, target weight, measurements                         | "165 cm", "78 kg", "68 kg", "91 cm"                      | "5 ft 5 in", "172 lb", "150 lb", "35.8 in"                                                                                                                |
-| The path chart's two weights and its spoken name                                | "78 kg", "68 kg"; "…78 kg today to 68 kg by 28 Jun 2027" | "172 lb", "150 lb"; "…172 lb today to 150 lb by 28 Jun 2027"                                                                                              |
+| The review: height, weight, target weight, measurements                         | "165 cm", "78.0 kg", "68.0 kg", "91 cm"                  | "5 ft 5 in", "172.0 lb", "150.0 lb", "35.8 in"                                                                                                            |
+| The path chart's two weights and its spoken name                                | "78.0 kg", "68.0 kg"; "…78.0 kg today to 68.0 kg by 28…" | "172.0 lb", "150.0 lb"; "…172.0 lb today to 150.0 lb by …"                                                                                                |
 | The height error                                                                | "Enter a height between 100 and 305 cm"                  | "Enter a height between 3 ft 4 in and 8 ft 11.9 in", or "Inches go from 0 to 11.9." when only the inches are wrong; one line under the well (shared 9.37) |
 | The weight error                                                                | "Enter a weight between 20 and 400 kg"                   | "Enter a weight between 45 and 881 lb"                                                                                                                    |
 

@@ -131,9 +131,9 @@ describe('clientPageFacts: the details well at a glance (owner, 2026-12-11)', ()
     expect(pairs(groups)).toEqual([
       ['Goal', 'Lose weight, 0.5 kg a week'],
       ['Started on', 'Thu 1 Oct'],
-      ['Starting weight', '88 kg'],
+      ['Starting weight', '88.0 kg'],
       ['Current weight', '83.1 kg'],
-      ['Target', '78 kg by Mon 1 Mar 2027'],
+      ['Target', '78.0 kg by Mon 1 Mar 2027'],
       ['Waist', '84 → 81.5 cm −2.5'],
       ['Hip', '101.2 cm'],
       ['Left arm', '30 cm'],
@@ -174,7 +174,8 @@ describe('clientPageFacts: the details well at a glance (owner, 2026-12-11)', ()
   it("in the coach's units, the change worked out on the shown values", () => {
     const groups = clientPageFacts(detail(), series([]), VITALS, IMPERIAL, false);
     const all = Object.fromEntries(pairs(groups));
-    expect(all['Starting weight']).toBe('194 lb');
+    expect(all.Goal).toBe('Lose weight, 1.1 lb a week');
+    expect(all['Starting weight']).toBe('194.0 lb');
     expect(all['Current weight']).toBe('183.2 lb');
     expect(all.Waist).toBe('33.1 → 32.1 in −1');
     expect(all.Height).toBe('5 ft 5 in');

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { AppState, View, type AppStateStatus } from 'react-native';
 import { TamaguiProvider } from 'tamagui';
-import { dismissToasts, tamaguiConfig, toast, ToastHost } from '@gymos/ui';
+import { dismissToasts, stayToast, tamaguiConfig, toast, ToastHost } from '@gymos/ui';
 
 const Plain = ({ children }: { children?: React.ReactNode }) => <View>{children}</View>;
 
@@ -68,6 +68,35 @@ describe('a toast on the phone (shared 9.59)', () => {
     expect(isShown('One')).toBe(false);
     await pass(3500);
     expect(isShown('Three')).toBe(false);
+  });
+
+  it('stays until the coach acts, and tells its owner when it is closed (shared 9.61)', async () => {
+    await open();
+    const onPress = jest.fn();
+    const onLeave = jest.fn();
+    const stay = (label: string, isBusy: boolean) =>
+      act(() =>
+        stayToast({
+          id: 'save',
+          kind: 'error',
+          message: 'Could not save.',
+          button: { label, isBusy, onPress },
+          onLeave,
+        }),
+      );
+    await stay('Try again', false);
+    await pass(60_000);
+    expect(isShown('Could not save.')).toBe(true);
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(isShown('Could not save.')).toBe(true);
+    await stay('Trying…', true);
+    await fireEvent.press(screen.getByText('Trying…'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByLabelText('Close'));
+    await pass(500);
+    expect(onLeave).toHaveBeenCalledTimes(1);
+    expect(isShown('Could not save.')).toBe(false);
   });
 
   it('waits under a finger and goes on with the time that was left', async () => {

@@ -1,5 +1,6 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
+import { poolColors, poolPlaces } from '@gymos/ui/sky-maths';
 import {
   BRAND_READ_TIMEOUT_MS,
   parseTenantBrand,
@@ -13,7 +14,8 @@ import { brandBootstrapScript } from './theme-mode';
 const GREEN = storedTenantBrand(parseTenantBrand({ colors: { primary: '#16A34A' } }));
 
 /** Runs the head script's brand step against a stand-in page: its path, its stored brand, and what it does. */
-const bootstrap = (path: string, stored: string | null | Error) => {
+const bootstrap = (path: string, stored: string | null | Error, clock = '2026-12-24T13:00:00') => {
+  const properties = new Map<string, string>();
   const attributes = new Map<string, string>();
   const appended: { id: string; textContent: string }[] = [];
   const writes: string[] = [];
@@ -24,6 +26,7 @@ const bootstrap = (path: string, stored: string | null | Error) => {
       setAttribute: (name: string, value: string) => attributes.set(name, value),
       hasAttribute: (name: string) => attributes.has(name),
       removeAttribute: (name: string) => attributes.delete(name),
+      style: { setProperty: (name: string, value: string) => properties.set(name, value) },
     },
     createElement: () => ({ id: '', textContent: '' }),
     head: { appendChild: (el: { id: string; textContent: string }) => appended.push(el) },
@@ -39,12 +42,18 @@ const bootstrap = (path: string, stored: string | null | Error) => {
   runInNewContext(brandBootstrapScript(), {
     document,
     localStorage,
+    Date: class extends Date {
+      constructor() {
+        super(clock);
+      }
+    },
     location: { pathname: path },
     setTimeout: (run: () => void, ms: number) => timers.push({ run, ms }),
     console: { error: (line: string) => logged.push(line) },
   });
   return {
     attributes: Object.fromEntries(attributes),
+    properties: Object.fromEntries(properties),
     appended,
     writes,
     timers,
@@ -143,5 +152,54 @@ describe('the head script brand step (ADR-0028 W4b)', () => {
     const run = bootstrap('/', new Error('SecurityError'));
     expect(run.afterTimers()).toEqual({ 'data-brand-capped': '' });
     expect(run.logged).toHaveLength(1);
+  });
+});
+
+const rgbOf = (hex: string) =>
+  `rgb(${[1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)).join(',')})`;
+
+const skyOf = (properties: Record<string, string>) =>
+  Object.fromEntries(
+    Object.entries(properties).map(([name, value]) => [
+      name,
+      value.endsWith('%') ? Number((parseFloat(value) / 100).toFixed(4)) : rgbOf(value),
+    ]),
+  );
+
+const skyAt = (hour: number) => {
+  const { sun, cool } = poolPlaces(hour, 1, 1);
+  const to4 = (fraction: number) => Number(fraction.toFixed(4));
+  return {
+    '--splash-sun-x': to4(sun.x),
+    '--splash-sun-y': to4(sun.y),
+    '--splash-cool-x': to4(cool.x),
+    '--splash-cool-y': to4(cool.y),
+    '--splash-sun-light': poolColors(hour, 'light').sun,
+    '--splash-cool-light': poolColors(hour, 'light').cool,
+    '--splash-sun-dark': poolColors(hour, 'dark').sun,
+    '--splash-cool-dark': poolColors(hour, 'dark').cool,
+  };
+};
+
+describe('the head script splash sky (O646)', () => {
+  it.each([
+    ['00:30', 5],
+    ['08:00', 8],
+    ['08:14', 8],
+    ['08:16', 8.5],
+    ['13:00', 13],
+    ['19:00', 19],
+    ['23:59', 22],
+  ])('at %s puts the app sky of hour %s under the splash', (time, hour) => {
+    const run = bootstrap('/', null, `2026-12-24T${time}:00`);
+    expect(skyOf(run.properties)).toEqual(skyAt(hour));
+  });
+
+  it.each([
+    ['/login', null],
+    ['/', JSON.stringify(GREEN)],
+    ['/', new Error('SecurityError')],
+  ])('sets the sky on %s with stored value %s', (path, stored) => {
+    expect(skyOf(bootstrap(path, stored).properties)).toEqual(skyAt(13));
   });
 });

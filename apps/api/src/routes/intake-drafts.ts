@@ -31,7 +31,7 @@ const fail = (error: IntakeDraftError): never => {
  * itself, so another coach's draft answers 404 exactly as a missing or expired one does.
  */
 export const registerIntakeDraftRoutes = (app: GymosApp, bind: RouteBind): void => {
-  const { db, asCoach } = bind;
+  const { db, asCoach, idempotent } = bind;
   /** Onboarding's gate: client.create, then a coach profile (403 COACH_REQUIRED without one). */
   const coach = (c: AppContext) => {
     authorizeCreateClient(c);
@@ -48,7 +48,7 @@ export const registerIntakeDraftRoutes = (app: GymosApp, bind: RouteBind): void 
         ...problemDocs(403, 404),
       },
     }),
-    async (c) => c.json({ items: await listIntakeDrafts(db, coach(c).coachId) }, 200),
+    async (c) => c.json({ items: await listIntakeDrafts(db, coach(c)) }, 200),
   );
 
   app.openapi(
@@ -63,8 +63,16 @@ export const registerIntakeDraftRoutes = (app: GymosApp, bind: RouteBind): void 
       },
     }),
     async (c) => {
-      const result = await createIntakeDraft(db, coach(c), c.req.valid('json'));
-      return result.ok ? c.json(result.value, 201) : fail(result.error);
+      const owner = coach(c);
+      const saved = await idempotent(
+        c,
+        async (markSaved) => {
+          const result = await createIntakeDraft(db, owner, c.req.valid('json'), markSaved);
+          return result.ok ? result.value : fail(result.error);
+        },
+        { status: 201 },
+      );
+      return c.json(saved, 201);
     },
   );
 
@@ -80,7 +88,7 @@ export const registerIntakeDraftRoutes = (app: GymosApp, bind: RouteBind): void 
       },
     }),
     async (c) => {
-      const draft = await getIntakeDraft(db, coach(c).coachId, c.req.valid('param').draftId);
+      const draft = await getIntakeDraft(db, coach(c), c.req.valid('param').draftId);
       if (draft === null) throw notFound();
       return c.json(draft, 200);
     },
@@ -103,7 +111,7 @@ export const registerIntakeDraftRoutes = (app: GymosApp, bind: RouteBind): void 
     async (c) => {
       const result = await updateIntakeDraft(
         db,
-        coach(c).coachId,
+        coach(c),
         c.req.valid('param').draftId,
         c.req.valid('json'),
       );
@@ -123,7 +131,7 @@ export const registerIntakeDraftRoutes = (app: GymosApp, bind: RouteBind): void 
       },
     }),
     async (c) => {
-      if (!(await discardIntakeDraft(db, coach(c).coachId, c.req.valid('param').draftId))) {
+      if (!(await discardIntakeDraft(db, coach(c), c.req.valid('param').draftId))) {
         throw notFound();
       }
       return c.body(null, 204);

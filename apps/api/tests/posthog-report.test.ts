@@ -105,7 +105,7 @@ const lines = () =>
     .mocked(console.error)
     .mock.calls.map(([line]) => JSON.parse(String(line)) as { event: string; errors: unknown });
 
-const edit = (on: App, id: string = clientId) =>
+const edit = (on: App, id: string = clientId, headers: Record<string, string> = {}) =>
   on.request(`/v1/clients/${id}`, {
     method: 'PATCH',
     headers: {
@@ -113,6 +113,7 @@ const edit = (on: App, id: string = clientId) =>
       authorization: `Bearer ${token}`,
       cookie: `gymos_extra=${COOKIE}`,
       'idempotency-key': randomUUID(),
+      ...headers,
     },
     body: JSON.stringify({ name: NAME, sex: 'F', email: EMAIL, phone: PHONE, note: BODY_ONLY }),
   });
@@ -242,45 +243,174 @@ describe('what leaves the server', () => {
   });
 });
 
-describe('the request id', () => {
-  it.each([['zubaida.testwala'], ['923000000000']])(
-    'stays out when it is the caller’s own words: %s',
-    async (chosen) => {
-      createReporting(PROJECT_TOKEN).reportError(new TypeError('boom'), {
-        source: 'request',
-        requestId: chosen,
-      });
-      const events = await sentEvents();
-      expect(events.map(({ properties }) => properties.request_id)).toEqual([undefined]);
+const addNote = (headers: Record<string, string> = {}, body = `<p>${NAME} ${HEALTH}</p>`) =>
+  appWith(PROJECT_TOKEN).request(`/v1/clients/${clientId}/notes`, {
+    method: 'POST',
+    headers: {
+      ...JSON_TYPE,
+      authorization: `Bearer ${token}`,
+      'idempotency-key': randomUUID(),
+      ...headers,
     },
-  );
+    body: JSON.stringify({ body }),
+  });
 
-  it('is sent when it is a UUID', async () => {
-    const requestId = randomUUID();
+describe('a save whose answer was not stored', () => {
+  beforeEach(async () => {
+    await db.execute(
+      sql.raw(`
+        create function refuse_answer() returns trigger language plpgsql as
+        $$ begin raise exception 'refused %', new.response_body; end $$
+      `),
+    );
+    await db.execute(
+      sql`create trigger refuse before update on idempotency_keys for each row when (new.response_status is not null) execute function refuse_answer()`,
+    );
+  });
+  afterEach(async () => {
+    await db.execute(sql`drop function refuse_answer cascade`);
+  });
+
+  it('sends one cleaned report, and the save still succeeds', async () => {
+    const res = await addNote();
+    expect(res.status).toBe(200);
+    const events = await sentEvents();
+    expect(events.map(({ properties }) => properties)).toMatchObject([
+      {
+        source: 'request',
+        method: 'POST',
+        route: '/v1/clients/:clientId/notes',
+        request_id: res.headers.get('x-request-id'),
+        error_code: 'P0001',
+      },
+    ]);
+    expect(lines().map(({ event }) => event)).toEqual(['api_error']);
+    expectNoPlantedValue(await sentText());
+  });
+
+  it('names the request id only when the API made it', async () => {
+    const chosen = randomUUID();
+    expect((await addNote({ 'x-request-id': chosen })).status).toBe(200);
+    expect(await sentEvents()).toHaveLength(1);
+    expect(await sentText()).not.toContain(chosen);
+  });
+
+  it('logs a save that was refused', async () => {
+    const res = await addNote({}, '<a href="javascript:void(0)">x</a>');
+    expect(res.status).toBe(422);
+    expect(await sentEvents()).toEqual([]);
+    expect(lines()).toMatchObject([
+      { event: 'api_error', note: 'idempotency: the answer was not stored' },
+    ]);
+  });
+});
+
+describe('a database that fails during a save and stays down', () => {
+  beforeEach(async () => {
+    await db.execute(
+      sql.raw(`
+        create function refuse_all() returns trigger language plpgsql as
+        $$ begin raise exception 'refused'; end $$
+      `),
+    );
+    await db.execute(
+      sql`create trigger refuse_note before insert on coach_notes for each row execute function refuse_all()`,
+    );
+    await db.execute(
+      sql`create trigger refuse_release before delete on idempotency_keys for each row execute function refuse_all()`,
+    );
+  });
+  afterEach(async () => {
+    await db.execute(sql`drop function refuse_all cascade`);
+  });
+
+  it('sends one report, with a log line for each failure', async () => {
+    expect((await addNote()).status).toBe(500);
+    const events = await sentEvents();
+    expect(events.map(({ properties }) => [properties.route, properties.status])).toEqual([
+      ['/v1/clients/:clientId/notes', 500],
+    ]);
+    expect(lines()).toMatchObject([
+      { event: 'api_error', note: 'idempotency: the claim was not released' },
+      { event: 'api_error', status: 500 },
+    ]);
+  });
+});
+
+describe('a renewal that fails', () => {
+  it('sends one cleaned report', async () => {
+    const [config] = await db.select().from(s.tenantConfigs);
+    if (config === undefined) throw new Error('no settings were seeded');
+    const on = appWith(PROJECT_TOKEN);
+    const login = await on.request('/v1/auth/login', {
+      method: 'POST',
+      headers: { ...JSON_TYPE, [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY },
+      body: JSON.stringify({ email: 'coach@pilot.local', password: PASSWORD }),
+    });
+    const { refreshToken } = (await login.json()) as { refreshToken: string };
+    await db.update(s.tenantConfigs).set({ manifest: { [NAME]: HEALTH } });
+    resetRegistryCache();
+    try {
+      const res = await on.request('/v1/auth/refresh', {
+        method: 'POST',
+        headers: { ...JSON_TYPE, [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY },
+        body: JSON.stringify({ refreshToken }),
+      });
+      expect(res.status).toBe(500);
+    } finally {
+      await db.update(s.tenantConfigs).set({ manifest: config.manifest });
+    }
+    const events = await sentEvents();
+    expect(events.map(({ properties }) => [properties.route, properties.status])).toEqual([
+      ['/v1/auth/refresh', 500],
+    ]);
+    const text = await sentText();
+    expectNoPlantedValue(text);
+    expect(text).toContain('InvalidTenantConfigError');
+    expect(text).not.toContain(refreshToken);
+    expect(text).not.toContain(config.orgId);
+  });
+});
+
+describe('the request id', () => {
+  it('is sent only when the API made it', async () => {
+    const chosen = randomUUID();
+    const res = await edit(app, clientId, { 'x-request-id': chosen });
+    expect(res.headers.get('x-request-id')).toBe(chosen);
+    const [event] = await sentEvents();
+    expect(event?.properties.request_id).toBeUndefined();
+    expect(await sentText()).not.toContain(chosen);
+    expect(lines()).toMatchObject([{ event: 'api_error', requestId: chosen }]);
+  });
+
+  it('is not sent when a report does not say who made it', async () => {
     createReporting(PROJECT_TOKEN).reportError(new TypeError('boom'), {
       source: 'request',
-      requestId,
+      requestId: randomUUID(),
     });
-    const [event] = await sentEvents();
-    expect(event?.properties.request_id).toBe(requestId);
+    const events = await sentEvents();
+    expect(events.map(({ properties }) => properties.request_id)).toEqual([undefined]);
   });
 });
 
 describe('the limit on reports', () => {
-  it('sends 10 of one kind at once, then one every 10 seconds, and counts kinds apart', async () => {
+  it('limits each kind of error on its own, and lets more through later', async () => {
     const clock = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
     const report = createReporting(PROJECT_TOKEN).reportError;
     const times = (count: number, make: () => Error) => {
       for (let i = 0; i < count; i += 1) report(make(), { source: 'request' });
       return pending.length;
     };
-    expect(times(25, () => new TypeError('boom'))).toBe(10);
-    expect(times(1, () => new RangeError('boom'))).toBe(11);
+    const coded = (code: string) => () =>
+      new TypeError('outer', { cause: Object.assign(new Error('inner'), { code }) });
+    expect(times(25, coded('57014'))).toBe(10);
+    expect(times(1, coded('42P01'))).toBe(11);
+    expect(times(1, () => new RangeError('boom'))).toBe(12);
     clock.mockReturnValue(1_009_999);
-    expect(times(1, () => new TypeError('boom'))).toBe(11);
+    expect(times(1, coded('57014'))).toBe(12);
     clock.mockReturnValue(1_020_000);
-    expect(times(5, () => new TypeError('boom'))).toBe(13);
-    expect(lines().filter(({ event }) => event === 'api_error')).toHaveLength(32);
+    expect(times(5, coded('57014'))).toBe(14);
+    expect(lines().filter(({ event }) => event === 'api_error')).toHaveLength(33);
     await Promise.all(pending);
   });
 });
@@ -299,7 +429,20 @@ describe('a failed job or start', () => {
     expect(events.map(({ properties }) => [properties.source, properties.job])).toEqual([
       ['cron', 'checkins-roll'],
     ]);
+    expect(events[0]?.properties.request_id).toBe(res.headers.get('x-request-id'));
     expectNoPlantedValue(await sentText());
+  });
+
+  it('keeps the caller\u2019s own request id out of a failed job\u2019s report', async () => {
+    runNightly.mockResolvedValue([{ job: 'checkins-roll', ok: false, error: new TypeError(NAME) }]);
+    const chosen = randomUUID();
+    const res = await app.request('/internal/cron/nightly', {
+      headers: { authorization: `Bearer ${CRON_SECRET}`, 'x-request-id': chosen },
+    });
+    expect(res.headers.get('x-request-id')).toBe(chosen);
+    const [event] = await sentEvents();
+    expect(event?.properties.job).toBe('checkins-roll');
+    expect(await sentText()).not.toContain(chosen);
   });
 
   it('sends one report for a failed start, from the token in the environment', async () => {

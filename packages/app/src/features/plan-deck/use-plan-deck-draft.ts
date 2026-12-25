@@ -1,19 +1,41 @@
 'use client';
 
+import { onlineManager } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import type { ClientDetail, PlanVersion } from '@gymos/contracts';
 import { useDiscardPlan, useEditPlan } from '../../api';
-import { discardWords, draftSaveFailure, PLAN_MOVED, renameWords } from './plan-deck-draft';
+import type { GdFailure } from '../../glass-deck/gd-failure-line/gd-failure-line-types';
+import { mayBeSaved } from '../task-form/task-form-unanswered';
+import {
+  discardWords,
+  draftSaveFailure,
+  PLAN_MOVED,
+  RENAME_UNSURE,
+  renameWords,
+} from './plan-deck-draft';
 import { generateHolds } from './plan-deck-view';
 
-const NO_RENAME = {
+type Rename = {
+  open: boolean;
+  planId: string;
+  was: string;
+  value: string;
+  version: number;
+  error: string;
+  failure: GdFailure | null;
+  moved: boolean;
+  mayHaveChanged: boolean;
+};
+const NO_RENAME: Rename = {
   open: false,
   planId: '',
   was: '',
   value: '',
   version: 0,
   error: '',
+  failure: null,
   moved: false,
+  mayHaveChanged: false,
 };
 const NO_ASK = { open: false, planId: '', title: '', line: '', error: '', moved: false };
 
@@ -74,18 +96,20 @@ export const usePlanDeckDraft = ({
         });
       },
       close: () => {
-        if (!patch.isPending) setRename((r) => ({ ...r, open: false }));
+        if (patch.isPending) return;
+        setRename((r) => ({ ...r, open: false }));
+        if (rename.mayHaveChanged) reload();
       },
-      set: (value: string) => setRename((r) => ({ ...r, value, error: '' })),
+      set: (value: string) => setRename((r) => ({ ...r, value, error: '', failure: null })),
       save: () => {
         if (patch.isPending) return;
         const { planId } = rename;
         const title = rename.value.trim();
-        if (rename.moved || title === rename.was) {
+        if (rename.moved || (title === rename.was && !rename.mayHaveChanged)) {
           setRename((r) => ({ ...r, open: false }));
           return;
         }
-        setRename((r) => ({ ...r, error: '' }));
+        const canHaveArrived = rename.failure?.isUnsure === true || onlineManager.isOnline();
         patch.mutate(
           { planId, ops: [{ op: 'set-title', title }] },
           {
@@ -95,7 +119,20 @@ export const usePlanDeckDraft = ({
             },
             onError: (cause) => {
               const failure = failed('rename', planId, cause);
-              setRename((r) => ({ ...r, ...failure }));
+              const isUnsure = mayBeSaved(cause, canHaveArrived);
+              setRename((r) =>
+                failure.moved
+                  ? { ...r, ...failure, failure: null }
+                  : {
+                      ...r,
+                      mayHaveChanged: r.mayHaveChanged || isUnsure,
+                      failure: {
+                        words: isUnsure ? RENAME_UNSURE : failure.error,
+                        isUnsure,
+                        attempt: (r.failure?.attempt ?? 0) + 1,
+                      },
+                    },
+              );
             },
           },
         );

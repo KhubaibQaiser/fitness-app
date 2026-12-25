@@ -10,11 +10,13 @@ import { GdField } from '../../glass-deck/gd-field';
 import { AUTH_FIELDS } from './auth-copy';
 import { AuthFooter } from './auth-footer';
 import { AuthInfoLine } from './auth-info-line';
-import { AuthLink } from './auth-link';
 import { AuthNotice } from './auth-notice';
 import { AUTH_HEADING_ID } from './auth-sentence';
 import { AuthSkeleton } from './auth-skeleton';
 import { AUTH } from './auth-spec';
+import { HumanCheckSlot } from './human-check/human-check-slot';
+import { ForgetEmail } from './remember-email/forget-email';
+import { SignInLinks } from './remember-email/sign-in-links';
 import type { AuthController } from './use-auth-screen';
 
 /**
@@ -27,6 +29,13 @@ export const AuthForm = ({ a }: { a: AuthController }) => {
   // The notice this content arrived with, if any: the form is mounted anew with each content.
   const [arrivedWith] = useState(state.notice);
   const { view } = state;
+  const isRemembered = state.remembered !== '';
+  const forgetEmail = {
+    node: <ForgetEmail shown={isRemembered} onPress={a.forgetEmail} />,
+    inputPadEnd: isRemembered
+      ? AUTH.forgetEmail.inputPadEnd
+      : GD_FORM.field.inputPadding.horizontal,
+  };
   return (
     <>
       <RnView
@@ -45,19 +54,19 @@ export const AuthForm = ({ a }: { a: AuthController }) => {
               field === 'code' ? (
                 <GdCodeCells key={field} {...a.code()} />
               ) : (
-                <GdField key={field} {...a.field(field)} />
+                <GdField
+                  key={field}
+                  {...a.field(field)}
+                  {...(view === 'signin' && field === 'email' ? { trailing: forgetEmail } : {})}
+                />
               ),
             )}
             {view === 'signin' ? (
-              <RnView
-                style={{
-                  alignItems: 'flex-end',
-                  marginVertical: AUTH.forgotRow.marginY,
-                  marginHorizontal: AUTH.forgotRow.marginX,
-                }}
-              >
-                <AuthLink label="Forgot password?" onPress={() => a.go('forgot')} />
-              </RnView>
+              <SignInLinks
+                remember={state.remember}
+                onRemember={a.remember}
+                onForgot={() => a.go('forgot')}
+              />
             ) : null}
             {state.notice === null ? null : (
               <AuthNotice
@@ -66,6 +75,7 @@ export const AuthForm = ({ a }: { a: AuthController }) => {
                 rise={state.notice !== arrivedWith}
               />
             )}
+            <HumanCheckSlot check={a.humanCheck} />
             {/* The class is for the primary's focus ring. */}
             <View className="gd-auth-go">
               <GdButton

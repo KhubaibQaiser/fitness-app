@@ -1,6 +1,5 @@
 import { waitUntil } from '@vercel/functions';
 import { PostHog } from 'posthog-node';
-import { z } from 'zod';
 import { cleanException } from '@gymos/core';
 import { errorChain, nameAndCode, withQueryAndSchemaNames } from '@gymos/db';
 import { logReportFailure, type ReportError } from './error-reporter';
@@ -45,13 +44,13 @@ const withoutMessages = (error: unknown): Error | undefined =>
 
 const reportProperties = (error: unknown, fields: ApiErrorFields) => {
   const described = errorChain(error).map(withQueryAndSchemaNames);
-  const { source, route, method, status, requestId, job } = fields;
+  const { source, route, method, status, requestId, requestIdMadeHere, job } = fields;
   return {
     source,
     route,
     method,
     status,
-    request_id: z.uuid().safeParse(requestId).success ? requestId : undefined,
+    request_id: requestIdMadeHere === true ? requestId : undefined,
     job,
     error_code: described.find(({ code }) => code !== undefined)?.code,
     ...Object.fromEntries(
@@ -89,12 +88,11 @@ export const createPostHogTarget = (projectToken: string) => {
   client.on('error', (failure: unknown) => logReportFailure(failure));
   const allows = createBurstLimit();
   const report: ReportError = (error, fields) => {
-    if (!allows(nameAndCode(error).name)) return;
+    const properties = reportProperties(error, fields);
+    if (!allows(`${nameAndCode(error).name} ${properties.error_code}`)) return;
     waitUntil(
       client
-        .captureExceptionImmediate(withoutMessages(error), {
-          properties: reportProperties(error, fields),
-        })
+        .captureExceptionImmediate(withoutMessages(error), { properties })
         .catch((failure: unknown) => logReportFailure(failure, fields.requestId)),
     );
   };

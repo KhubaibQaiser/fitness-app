@@ -21,7 +21,11 @@ let db: Db;
 let seeded: SeedResult;
 let otherCoachId = '';
 
-const mine = () => ({ coachId: seeded.coachId, outletId: seeded.outletId });
+const mine = () => ({
+  coachId: seeded.coachId,
+  orgId: seeded.orgId,
+  outletId: seeded.outletId,
+});
 
 const create = async (name: string, coachId = seeded.coachId) => {
   const result = await createIntakeDraft(
@@ -73,22 +77,22 @@ describe('intake drafts after the real migrations', () => {
       DateTime.fromISO(draft.expiresAt).diff(DateTime.fromISO(draft.updatedAt), 'days').days,
     ).toBe(30);
 
-    expect(await getIntakeDraft(db, seeded.coachId, draft.id)).toEqual(draft);
-    expect((await listIntakeDrafts(db, seeded.coachId)).map((d) => d.id)).toContain(draft.id);
+    expect(await getIntakeDraft(db, mine(), draft.id)).toEqual(draft);
+    expect((await listIntakeDrafts(db, mine())).map((d) => d.id)).toContain(draft.id);
 
-    const saved = await updateIntakeDraft(db, seeded.coachId, draft.id, {
+    const saved = await updateIntakeDraft(db, mine(), draft.id, {
       step: 3,
       data: { client: { name: '' }, goal: { preset: 'LOSE' } },
     });
     expect(saved).toMatchObject({ ok: true, value: { step: 3, clientName: null } });
-    expect((await getIntakeDraft(db, seeded.coachId, draft.id))?.data).toEqual({
+    expect((await getIntakeDraft(db, mine(), draft.id))?.data).toEqual({
       client: { name: '' },
       goal: { preset: 'LOSE' },
     });
 
-    expect(await discardIntakeDraft(db, seeded.coachId, draft.id)).toBe(true);
+    expect(await discardIntakeDraft(db, mine(), draft.id)).toBe(true);
     expect(await stored(draft.id)).toBeUndefined();
-    expect(await discardIntakeDraft(db, seeded.coachId, draft.id)).toBe(false);
+    expect(await discardIntakeDraft(db, mine(), draft.id)).toBe(false);
   });
 
   it('has the index the list query reads by', async () => {
@@ -104,27 +108,27 @@ describe('intake drafts after the real migrations', () => {
     const older = await create('Older');
     const newer = await create('Newer');
     await savedAgo(older.id, { days: 2 });
-    const ids = (await listIntakeDrafts(db, seeded.coachId)).map((d) => d.id);
+    const ids = (await listIntakeDrafts(db, mine())).map((d) => d.id);
     expect(ids.indexOf(newer.id)).toBeLessThan(ids.indexOf(older.id));
   });
 
   it('gives a blank name as null, in the list and in a read alike', async () => {
     const draft = await create('\t\n ');
     expect(draft.clientName).toBeNull();
-    const listed = (await listIntakeDrafts(db, seeded.coachId)).find((d) => d.id === draft.id);
+    const listed = (await listIntakeDrafts(db, mine())).find((d) => d.id === draft.id);
     expect(listed?.clientName).toBeNull();
   });
 
   it('refuses data over 32 KB and stores nothing', async () => {
-    const before = (await listIntakeDrafts(db, seeded.coachId)).length;
+    const before = (await listIntakeDrafts(db, mine())).length;
     const big = { client: { name: 'x'.repeat(INTAKE_DRAFT_MAX_BYTES) } };
     expect(await createIntakeDraft(db, mine(), { step: 1, data: big })).toEqual({
       ok: false,
       error: { code: 'DRAFT_TOO_LARGE' },
     });
-    expect((await listIntakeDrafts(db, seeded.coachId)).length).toBe(before);
+    expect((await listIntakeDrafts(db, mine())).length).toBe(before);
     const draft = await create('Small');
-    expect(await updateIntakeDraft(db, seeded.coachId, draft.id, { step: 1, data: big })).toEqual({
+    expect(await updateIntakeDraft(db, mine(), draft.id, { step: 1, data: big })).toEqual({
       ok: false,
       error: { code: 'DRAFT_TOO_LARGE' },
     });
@@ -134,18 +138,20 @@ describe('intake drafts after the real migrations', () => {
 describe("another coach's draft", () => {
   it('is left out of the list', async () => {
     const theirs = await create('Theirs in list', otherCoachId);
-    expect((await listIntakeDrafts(db, seeded.coachId)).map((d) => d.id)).not.toContain(theirs.id);
-    expect((await listIntakeDrafts(db, otherCoachId)).map((d) => d.id)).toEqual([theirs.id]);
+    expect((await listIntakeDrafts(db, mine())).map((d) => d.id)).not.toContain(theirs.id);
+    expect(
+      (await listIntakeDrafts(db, { coachId: otherCoachId, orgId: seeded.orgId })).map((d) => d.id),
+    ).toEqual([theirs.id]);
   });
 
   it('reads as missing', async () => {
     const theirs = await create('Theirs to read', otherCoachId);
-    expect(await getIntakeDraft(db, seeded.coachId, theirs.id)).toBeNull();
+    expect(await getIntakeDraft(db, mine(), theirs.id)).toBeNull();
   });
 
   it('is not changed by an autosave', async () => {
     const theirs = await create('Theirs to save', otherCoachId);
-    const result = await updateIntakeDraft(db, seeded.coachId, theirs.id, { step: 5, data: {} });
+    const result = await updateIntakeDraft(db, mine(), theirs.id, { step: 5, data: {} });
     expect(result).toEqual({ ok: false, error: { code: 'NOT_FOUND' } });
     expect(await stored(theirs.id)).toMatchObject({
       step: 2,
@@ -155,7 +161,7 @@ describe("another coach's draft", () => {
 
   it('is not discarded', async () => {
     const theirs = await create('Theirs to discard', otherCoachId);
-    expect(await discardIntakeDraft(db, seeded.coachId, theirs.id)).toBe(false);
+    expect(await discardIntakeDraft(db, mine(), theirs.id)).toBe(false);
     expect(await stored(theirs.id)).toBeDefined();
   });
 });
@@ -164,19 +170,19 @@ describe('expiry: 30 days after the last save', () => {
   it('hides a draft saved 30 days and a minute ago from the list', async () => {
     const draft = await create('Expired in list');
     await savedAgo(draft.id, { days: 30, minutes: 1 });
-    expect((await listIntakeDrafts(db, seeded.coachId)).map((d) => d.id)).not.toContain(draft.id);
+    expect((await listIntakeDrafts(db, mine())).map((d) => d.id)).not.toContain(draft.id);
   });
 
   it('hides it from a read', async () => {
     const draft = await create('Expired to read');
     await savedAgo(draft.id, { days: 30, minutes: 1 });
-    expect(await getIntakeDraft(db, seeded.coachId, draft.id)).toBeNull();
+    expect(await getIntakeDraft(db, mine(), draft.id)).toBeNull();
   });
 
   it('refuses to autosave it', async () => {
     const draft = await create('Expired to save');
     await savedAgo(draft.id, { days: 30, minutes: 1 });
-    expect(await updateIntakeDraft(db, seeded.coachId, draft.id, { step: 3, data: {} })).toEqual({
+    expect(await updateIntakeDraft(db, mine(), draft.id, { step: 3, data: {} })).toEqual({
       ok: false,
       error: { code: 'NOT_FOUND' },
     });
@@ -185,15 +191,15 @@ describe('expiry: 30 days after the last save', () => {
   it('refuses to discard it', async () => {
     const draft = await create('Expired to discard');
     await savedAgo(draft.id, { days: 30, minutes: 1 });
-    expect(await discardIntakeDraft(db, seeded.coachId, draft.id)).toBe(false);
+    expect(await discardIntakeDraft(db, mine(), draft.id)).toBe(false);
   });
 
   it('keeps a draft saved 29 days ago, and an autosave restarts its 30 days', async () => {
     const draft = await create('Recent');
     await savedAgo(draft.id, { days: 29 });
-    expect((await listIntakeDrafts(db, seeded.coachId)).map((d) => d.id)).toContain(draft.id);
-    expect(await getIntakeDraft(db, seeded.coachId, draft.id)).not.toBeNull();
-    const saved = await updateIntakeDraft(db, seeded.coachId, draft.id, { step: 4, data: {} });
+    expect((await listIntakeDrafts(db, mine())).map((d) => d.id)).toContain(draft.id);
+    expect(await getIntakeDraft(db, mine(), draft.id)).not.toBeNull();
+    const saved = await updateIntakeDraft(db, mine(), draft.id, { step: 4, data: {} });
     if (!saved.ok) throw new Error(saved.error.code);
     expect(DateTime.fromISO(saved.value.updatedAt) > DateTime.utc().minus({ minutes: 1 })).toBe(
       true,

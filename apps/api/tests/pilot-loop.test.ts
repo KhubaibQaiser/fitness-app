@@ -62,7 +62,10 @@ const req = async (
 ): Promise<Response> => {
   const headers = new Headers(init.headers);
   if (accessToken) headers.set('authorization', `Bearer ${accessToken}`);
-  if (authCookies) headers.set('cookie', authCookies);
+  if (authCookies) {
+    headers.set('cookie', authCookies);
+    headers.set('sec-fetch-site', 'same-origin');
+  }
   if (init.json !== undefined) headers.set('content-type', 'application/json');
   return await app.request(pathName, {
     ...init,
@@ -637,7 +640,8 @@ describe('the pilot core loop', () => {
       headers: { 'idempotency-key': key },
       json: { weightKg: 99 },
     });
-    expect(conflict.status).toBe(409);
+    expect(conflict.status).toBe(422);
+    expect(await conflict.json()).toMatchObject({ code: 'IDEMPOTENCY_CONFLICT' });
   });
 
   it('does not keep a refusal for too many plans, so the same save works once there is room', async () => {

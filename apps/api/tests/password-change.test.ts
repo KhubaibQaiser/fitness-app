@@ -363,7 +363,7 @@ describe('changePassword and this device', () => {
 
   it('carries on when this device renewed its session a moment earlier', async () => {
     const mine = await createSession(db, coach.id);
-    await rotateSessionByToken(db, mine.refreshToken);
+    await rotateSessionByToken(db, mine.refreshToken, Date.now());
     const result = await changePassword(db, { ...input(), sessionId: mine.sessionId });
     expect(result.ok).toBe(true);
     expect(await liveSessions(coach)).toBe(1);

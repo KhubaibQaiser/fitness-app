@@ -45,7 +45,9 @@ import {
   authRoutedDispatch,
 } from './auth-route';
 import { AUTH, authTop } from './auth-spec';
-import { createAuthStore, initialAuthState } from './auth-state';
+import { authFirstEmpty, authMayLeave, createAuthStore, initialAuthState } from './auth-state';
+import { useHumanCheck } from './human-check/use-human-check';
+import { keepRememberedEmail, readRememberedEmail } from './remember-email/remembered-email';
 import { useAuthFit } from './use-auth-fit';
 import { useAuthFormElement } from './use-auth-form-element';
 import { useAuthHandoff } from './use-auth-handoff';
@@ -66,7 +68,9 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
   const load = useAuthLoad(look.reduced);
   const mounted = load.phase !== null;
   const { isUnconfirmed } = useLoginNotice(mounted);
-  const [store] = useState(() => createAuthStore(initialAuthState(route, isUnconfirmed)));
+  const [store] = useState(() =>
+    createAuthStore(initialAuthState(route, isUnconfirmed, readRememberedEmail())),
+  );
   const [prerendered] = useState(() => initialAuthState(route));
   const state = useSyncExternalStore(store.subscribe, store.get, () => prerendered);
   const { dispatch } = store;
@@ -125,7 +129,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
   useLayoutEffect(() => {
     if (!ready) return;
     authFormArrive(fit.form.current, reduced);
-    const first = AUTH_FIELDS[state.view][0];
+    const first = authFirstEmpty(state.view, state.values);
     if (authPointerFine() && first !== undefined) inputs.current[first]?.focus();
     // Only when the form first arrives.
   }, [ready]);
@@ -171,6 +175,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     // On a change of content only (7.6).
   }, [state.view]);
 
+  const humanCheck = useHumanCheck(state.view, (box) => dispatch({ type: 'check', ...box }));
   const resendBusy = useRef(false);
   const beginSession = (tokens: AuthTokens) =>
     authBeginSession(tokens, {
@@ -189,6 +194,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
   });
   const flow: AuthFlowDeps = {
     api,
+    human: humanCheck.ask,
     state: store.get,
     dispatch: authRoutedDispatch(dispatch, ask),
     busy,
@@ -196,6 +202,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     guard: answers.take,
     pointerFine: authPointerFine,
     wait,
+    rememberEmail: keepRememberedEmail,
     clearSession: () => setSessionPresence(false),
     // Web: the session and Today's route begin with the answer, so Today loads while the check draws
     // (O200), and after the hold the panel is handed to it (7.9). Native: the session begins after the hold.
@@ -225,13 +232,19 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     authSubmit(flow).catch(fault(store.get().view));
   };
 
-  /** A link in the panel. While a submit waits, every link does nothing (8.1). */
   const go = (to: AuthFooterLink['to']) => {
-    if (store.get().phase !== 'idle') return;
+    if (!authMayLeave(store.get())) return;
     if (to === 'resend') return void authResend(flow).catch(fault(`${store.get().view}Resend`));
     const next = to === 'details' ? 'signup' : to;
     dispatch({ type: 'go', view: next, fine: authPointerFine(), keep: to === 'details' });
     ask(authBase(next));
+  };
+
+  const remember = (on: boolean) => dispatch({ type: 'remember', on });
+  const forgetEmail = () => {
+    if (store.get().phase !== 'idle') return;
+    keepRememberedEmail('');
+    dispatch({ type: 'forgetEmail' });
   };
 
   const shared = (field: AuthField) => ({
@@ -276,6 +289,7 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     ready,
     settled,
     fit,
+    humanCheck,
     scroller,
     dealt,
     panel,
@@ -285,6 +299,8 @@ export const useAuthScreen = (route: AuthBase, onRoute: (base: AuthBase) => void
     waitingLabel: AUTH_BUTTON[state.view].waiting,
     submit,
     go,
+    remember,
+    forgetEmail,
     field,
     code,
   };

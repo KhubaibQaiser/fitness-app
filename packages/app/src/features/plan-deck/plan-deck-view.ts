@@ -4,20 +4,21 @@ import type {
   PlanDiff,
   PlanDrift,
   PlanItem,
+  PlanResult,
   PlanWithItems,
   Restriction,
 } from '@gymos/contracts';
 import { formatRestrictionLabel, macroEnergyShares } from '@gymos/core/nutrition';
 import { DRAFT_MAY_BE_READY, hasFirstTryArrived, lostSaveCause } from '../../api/lost-save';
 import { foodRuleSentences } from '../../lib/food-rule-words';
-import { daysAgo, formatDate } from '../../lib/format/dates';
+import { daysAgo, formatDate, NBSP } from '../../lib/format/dates';
 import { amountText } from './plan-deck-amount';
 import { RULE_MARK, RULE_STATE, ruleSub } from './plan-deck-rules';
 
 export const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
-const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
-const MOST_OPTIONS = 3;
-const MEAL_NAME = {
+export const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'] as const;
+export const MOST_OPTIONS = 3;
+export const MEAL_NAME = {
   breakfast: 'Breakfast',
   lunch: 'Lunch',
   dinner: 'Dinner',
@@ -30,7 +31,7 @@ export const signedPct = (n: number): string =>
   `${n > 0 ? '+' : n < 0 ? MINUS : ''}${Math.abs(Math.round(n))}%`;
 
 export const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
-const andList = (words: readonly string[]) =>
+export const andList = (words: readonly string[]) =>
   words.length <= 1
     ? (words[0] ?? '')
     : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1] ?? ''}`;
@@ -61,7 +62,7 @@ export type PlanDeckSheet = {
   hint: string | null;
   rows: readonly PlanDeckSheetRow[];
   /** `none`: the option has no range check, so the total claims neither in nor out of range. */
-  total: { tone: Tone | 'none'; text: string; kcal: number };
+  total: { tone: Tone | 'none'; text: string; kcal: number; fitTo?: string };
   edit: PlanDeckSheetEdit | null;
 };
 
@@ -108,7 +109,7 @@ export type PlanDeckAdd = {
   sheet: PlanDeckSheet & { edit: PlanDeckSheetEdit };
 };
 
-/** A row of "Versions and how they went" (5.6, v5 17.5): its dates now; its results wait on part 7. */
+/** A row of "Versions and how they went" (5.6, v5 17.5): its dates, then how it went (5.11.1). */
 export type PlanDeckVersionRow = {
   key: string;
   name: string;
@@ -116,6 +117,7 @@ export type PlanDeckVersionRow = {
   line: string;
   /** The open draft, first and disabled. */
   draft: boolean;
+  hint?: string;
 };
 
 export type PlanDeckView = ReturnType<typeof planDeckView>;
@@ -128,9 +130,13 @@ const CHIP = {
   ARCHIVED: { label: 'Archived', tone: 'draft' },
 } as const;
 
+export type PlanDeckWent = Pick<PlanResult, 'from' | 'to'> & { words: string };
+
+const NOT_READ: ReadonlyMap<string, PlanDeckWent> = new Map();
+
 /** "3 days", "5 weeks": whole weeks once a week has passed. */
-const span = (from: string, to: Date): string => {
-  const d = Math.max(0, daysAgo(from, to));
+const span = (from: string, to: string | null, now: Date): string => {
+  const d = Math.max(0, daysAgo(from, now) - (to === null ? 0 : daysAgo(to, now)));
   return d < 7 ? plural(d, 'day') : plural(Math.floor(d / 7), 'week');
 };
 
@@ -145,6 +151,7 @@ const versionRows = (
   now: Date,
   /** The live version the shown draft is compared with (its diff); null when there is none or no diff. */
   liveVersion: number | null,
+  went: ReadonlyMap<string, PlanDeckWent>,
 ): PlanDeckVersionRow[] | null => {
   if (!plans.some((v) => v.publishedAt !== null)) return null;
   const newest = [...plans].sort((a, b) => b.version - a.version);
@@ -159,7 +166,7 @@ const versionRows = (
           chip: CHIP.DRAFT,
           line:
             checkIn !== null
-              ? `From the ${formatDate(checkIn.scheduledFor)} check-in, not published yet`
+              ? `From the ${formatDate(checkIn.scheduledFor).replaceAll(' ', NBSP)} check-in, not published yet`
               : v.id === shown.id && liveVersion !== null
                 ? `From version ${liveVersion}, not published yet`
                 : 'Not published yet',
@@ -168,19 +175,28 @@ const versionRows = (
       ];
     }
     if (v.publishedAt === null) return [];
-    const end =
-      [...newest.slice(0, i)].reverse().find((n) => n.publishedAt !== null)?.publishedAt ?? null;
+    const how = went.get(v.id);
     const current = v.status === 'PUBLISHED' || v.status === 'NEEDS_REVIEW';
+    const next = [...newest.slice(0, i)].reverse().find((n) => n.publishedAt !== null);
+    const { from, to } = how ?? {
+      from: v.publishedAt,
+      to: current ? null : (next?.publishedAt ?? null),
+    };
+    const start = formatDate(from).replaceAll(' ', NBSP);
+    const end = to === null ? null : formatDate(to).replaceAll(' ', NBSP);
+    const dates = `${end === null ? `Since ${start}` : `${start} to ${end}`} · ${span(from, to, now)}`;
     return [
       {
         key: v.id,
         name,
         chip: v.status === 'PUBLISHED' || v.status === 'NEEDS_REVIEW' ? CHIP[v.status] : null,
-        line:
-          current || end === null
-            ? `Since ${formatDate(v.publishedAt)} · ${span(v.publishedAt, now)}`
-            : `${formatDate(v.publishedAt)} to ${formatDate(end)} · ${span(v.publishedAt, new Date(end))}`,
+        line: how === undefined ? dates : `${dates} · ${how.words}`,
         draft: false,
+        ...(how === undefined
+          ? {}
+          : {
+              hint: `${start} to ${end ?? 'today'}, ${span(from, to, now)} at ${thousands.format(v.targets.kcal)}${NBSP}kcal a day.`,
+            }),
       },
     ];
   });
@@ -190,11 +206,12 @@ const amountBefore = (c: PlanDiff['entries'][number]): string | null =>
   c.unit === undefined || c.fromAmount === undefined
     ? null
     : amountText(c.foodName, c.fromAmount, c.unit);
-const foodText = (i: PlanItem) => `${amountText(i.foodName, i.amount, i.unit)} ${i.foodName}`;
+export const foodText = (i: PlanItem) =>
+  `${amountText(i.foodName, i.amount, i.unit)} ${i.foodName}`;
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The meals in order: the plan's pattern from the API, else the meals its items hold. */
-const mealsOf = (p: PlanWithItems) =>
+export const mealsOf = (p: PlanWithItems) =>
   p.meals.length > 0
     ? p.meals.map((m) => ({ mealIndex: m.mealIndex, slot: m.mealSlot, about: m.aboutKcal }))
     : [...new Map(p.items.map((i) => [i.mealIndex, i.mealSlot] as const))]
@@ -241,6 +258,7 @@ export const planDeckView = ({
   drift,
   diff = null,
   now = new Date(),
+  went = NOT_READ,
 }: {
   detail: ClientDetail;
   plan: PlanWithItems;
@@ -249,6 +267,7 @@ export const planDeckView = ({
   diff?: PlanDiff | null;
   /** Today, for the versions' spans; a test pins it. */
   now?: Date;
+  went?: ReadonlyMap<string, PlanDeckWent>;
 }) => {
   const t = p.plan.targets;
   const e = macroEnergyShares(t);
@@ -376,7 +395,7 @@ export const planDeckView = ({
           hint:
             m.about === null
               ? null
-              : `This meal should come to about ${thousands.format(m.about)} kcal, give or take ${tol}%.${live ? ' A live plan cannot be edited. To change it, use Edit in the classic editor in the More menu.' : ''}`,
+              : `This meal should come to about ${thousands.format(m.about)}${NBSP}kcal, give or take ${tol}%.${live ? ' A live plan cannot be edited. To change it, use Edit in the classic editor in the More menu.' : ''}`,
           rows: items.map((i) => {
             const hit = bad.find((c) => c.itemId === i.id && c.foodId === i.foodId);
             const breaks = broken.filter((c) => c.itemId === i.id && c.foodId === i.foodId);
@@ -402,6 +421,7 @@ export const planDeckView = ({
                     tone: 'off',
                     text: `${d.offPct > 0 ? 'Over' : 'Under'} by ${Math.abs(Math.round(d.offPct))}%`,
                     kcal: d.kcal,
+                    ...(m.about === null ? {} : { fitTo: thousands.format(m.about) }),
                   },
           edit: editable
             ? {
@@ -418,7 +438,9 @@ export const planDeckView = ({
     });
     const about = m.about === null ? null : thousands.format(m.about);
     const aim =
-      about === null ? '' : `${name} should come to about ${about} kcal, give or take ${tol}%.`;
+      about === null
+        ? ''
+        : `${name} should come to about ${about}${NBSP}kcal, give or take ${tol}%.`;
     const next = Math.max(0, ...optionNos) + 1;
     const letter = options.length < MOST_OPTIONS ? LETTERS[options.length] : undefined;
     return {
@@ -490,7 +512,7 @@ export const planDeckView = ({
           : ('draft' as const),
     safety: planSafety(detail),
     meals,
-    versions: versionRows(detail.plans, p.plan, now, from?.version ?? null),
+    versions: versionRows(detail.plans, p.plan, now, from?.version ?? null, went),
     keptOut: [
       severe.length > 0
         ? {
@@ -611,7 +633,7 @@ type Read<T> = { data: T | undefined; isError: boolean; error?: unknown; isFetch
 export type ReadFailure =
   'offline' | 'missing' | 'denied' | 'server' | 'mismatch' | 'bug' | 'again';
 
-const failureOf = (error: unknown): ReadFailure =>
+export const failureOf = (error: unknown): ReadFailure =>
   error instanceof ApiError
     ? error.status === 404
       ? 'missing'

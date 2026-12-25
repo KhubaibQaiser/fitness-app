@@ -1,6 +1,6 @@
 import type { CheckIn, ClientDetail, MacroTargets, WeightUnit } from '@gymos/contracts';
 import { formatAdherence, isAdherenceRating } from '../../lib/format/adherence';
-import { daysAgo, formatWeekdayDate } from '../../lib/format/dates';
+import { daysAgo, formatWeekdayDate, NBSP } from '../../lib/format/dates';
 import { formatBodyWeight, weightText } from '../../lib/format/units';
 
 /**
@@ -10,7 +10,6 @@ import { formatBodyWeight, weightText } from '../../lib/format/units';
  */
 
 const byDate = (a: CheckIn, b: CheckIn) => a.scheduledFor.localeCompare(b.scheduledFor);
-const NBSP = ' ';
 
 export type CheckInAround = {
   due: CheckIn | null;
@@ -56,6 +55,27 @@ export const checkInAround = (items: readonly CheckIn[], shown: CheckIn | null):
     latest: shown !== null && done.at(-1)?.id === shown.id,
   };
 };
+
+export const newestCompleted = (items: readonly CheckIn[]): CheckIn | null =>
+  items.reduce<CheckIn | null>(
+    (newest, row) =>
+      row.completedAt !== null && (newest?.completedAt ?? '') < row.completedAt ? row : newest,
+    null,
+  );
+
+export type WeightBefore = { kg: number; date: string; start: boolean };
+
+export const weightBefore = (
+  before: CheckIn | null,
+  goal: ClientDetail['goal'],
+): WeightBefore | null => {
+  if (before?.weightKg != null)
+    return { kg: before.weightKg, date: before.scheduledFor, start: false };
+  return goal === null ? null : { kg: goal.startWeightKg, date: goal.startDate, start: true };
+};
+
+export const sinceWords = (ref: WeightBefore | null): string =>
+  ref === null ? '' : ` since ${ref.start ? 'the start, ' : ''}${checkInDate(ref.date)}`;
 
 /** "Mon 30 Nov" */
 export const checkInDate = (date: string): string => formatWeekdayDate(date);
@@ -112,4 +132,4 @@ export const targetRows = (t: MacroTargets) => [
 
 /** "−0.50 kg a week", two decimals, as the goal stores it. */
 export const plannedPace = (kgPerWeek: number, unit: WeightUnit): string =>
-  `${kgPerWeek < 0 ? '−' : kgPerWeek > 0 ? '+' : ''}${weightText(Math.abs(kgPerWeek), { weight: unit }, 2)} a week`;
+  `${kgPerWeek < 0 ? '−' : kgPerWeek > 0 ? '+' : ''}${weightText(Math.abs(kgPerWeek), { weight: unit }, 2).replace(' ', NBSP)} a week`;

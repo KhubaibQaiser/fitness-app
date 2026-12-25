@@ -8,7 +8,9 @@ import { AUTH_TROUBLE } from './auth-outcomes';
 const mocks = vi.hoisted(() => ({
   login: vi.fn(),
   /** What the screen's submit runs; the real flow unless a test replaces it. */
+  box: null as ((box: { shown: boolean; heldFocus: boolean }) => void) | null,
   submit: null as ((d: AuthFlowDeps) => Promise<void>) | null,
+  kept: new Map<string, string>(),
 }));
 
 // The fake runtime has no `useSyncExternalStore`: a store's current value is all one render needs here.
@@ -26,6 +28,11 @@ vi.mock('@gymos/contracts', async (original) => ({
 vi.mock('@gymos/platform', () => ({
   isWeb: true,
   useSafeAreaInsets: () => ({ top: 0, bottom: 0 }),
+  storage: {
+    getItem: (key: string) => mocks.kept.get(key) ?? null,
+    setItem: (key: string, value: string) => void mocks.kept.set(key, value),
+    removeItem: (key: string) => void mocks.kept.delete(key),
+  },
 }));
 vi.mock('@gymos/ui', () => ({ GD_MS: { card: 0 }, gdFontFace: () => ({}) }));
 vi.mock('../../api', () => ({ qk: { me: ['me'] } }));
@@ -39,6 +46,12 @@ vi.mock('./use-auth-look', () => ({
 vi.mock('./use-auth-load', () => ({ useAuthLoad: () => ({ phase: 'form', leaving: false }) }));
 vi.mock('./use-auth-fit', () => ({
   useAuthFit: () => ({ form: { current: null }, brand: { current: null } }),
+}));
+vi.mock('./human-check/use-human-check', () => ({
+  useHumanCheck: (_view: unknown, onBox: typeof mocks.box) => {
+    mocks.box = onBox;
+    return { shown: null, ask: () => Promise.resolve(undefined) };
+  },
 }));
 vi.mock('./use-auth-form-element', () => ({ useAuthFormElement: vi.fn() }));
 vi.mock('./use-auth-handoff', () => ({ useAuthHandoff: () => ({ callOff: vi.fn() }) }));
@@ -58,6 +71,7 @@ beforeEach(() => {
   resetRuntime();
   mocks.login.mockReset();
   mocks.submit = null;
+  mocks.kept.clear();
 });
 
 describe('the auth screen (#562)', () => {
@@ -70,6 +84,20 @@ describe('the auth screen (#562)', () => {
     a.submit();
     await settle();
     expect(mocks.login).toHaveBeenCalledWith('coach@example.com', 'correct-horse');
+  });
+
+  it('a link in the panel works while the box waits for a person, and not while the call does', async () => {
+    mocks.login.mockReturnValue(new Promise(() => undefined));
+    const a = screen();
+    a.field('email').onChangeText('coach@example.com');
+    a.field('password').onChangeText('correct-horse');
+    a.submit();
+    await settle();
+    a.go('forgot');
+    expect(screen().state.view).toBe('signin');
+    mocks.box?.({ shown: true, heldFocus: false });
+    a.go('forgot');
+    expect(screen().state).toMatchObject({ view: 'forgot', phase: 'idle' });
   });
 
   it('a fault of the app in a submit is logged and shown as the trouble notice, never left waiting', async () => {
@@ -92,5 +120,44 @@ describe('the auth screen (#562)', () => {
     expect(after.state.phase).toBe('idle');
     expect(after.state.notice?.text).toBe(AUTH_TROUBLE);
     error.mockRestore();
+  });
+});
+
+describe('"Remember my email" (ADR-0031, 5)', () => {
+  const KEY = 'gymos.rememberedEmail';
+
+  it('a ticked sign-in stores the email and nothing else; the next visit shows it ticked', async () => {
+    mocks.login.mockResolvedValue({ accessToken: 't', expiresIn: 1, me: { id: 'u' } });
+    const a = screen();
+    a.field('email').onChangeText(' coach@example.com ');
+    a.field('password').onChangeText('correct-horse');
+    a.remember(true);
+    expect(mocks.kept.size).toBe(0);
+    a.submit();
+    await settle();
+    expect([...mocks.kept]).toEqual([[KEY, 'coach@example.com']]);
+    resetRuntime();
+    const next = screen();
+    expect(next.field('email').value).toBe('coach@example.com');
+    expect(next.field('password').value).toBe('');
+    expect(next.state.remember).toBe(true);
+  });
+
+  it('"Not you?" removes it from the device at once', () => {
+    mocks.kept.set(KEY, 'coach@example.com');
+    screen().forgetEmail();
+    expect(mocks.kept.size).toBe(0);
+    expect(screen().field('email').value).toBe('');
+  });
+
+  it('"Not you?" does nothing while a sign-in waits', async () => {
+    mocks.kept.set(KEY, 'coach@example.com');
+    mocks.login.mockReturnValue(new Promise(() => undefined));
+    const a = screen();
+    a.field('password').onChangeText('correct-horse');
+    a.submit();
+    await settle();
+    a.forgetEmail();
+    expect(mocks.kept.get(KEY)).toBe('coach@example.com');
   });
 });

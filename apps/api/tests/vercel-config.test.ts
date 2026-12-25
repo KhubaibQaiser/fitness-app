@@ -48,3 +48,36 @@ describe('Vercel Build Output config (ADR-0016)', () => {
     expect(block).toMatch(/^\s*default\s*=\s*"main"\s*$/m);
   });
 });
+
+describe('optional PostHog project token', () => {
+  const read = (file: string) => readFileSync(path.resolve(root, '../..', file), 'utf8');
+
+  it('is a sensitive Terraform variable that defaults to empty', () => {
+    const block = /^variable "api_posthog_project_token" \{\n([\s\S]*?)^\}/m.exec(
+      read('infra/paas/variables.tf'),
+    )?.[1];
+    expect(block).toMatch(/^\s*default\s*=\s*""\s*$/m);
+    expect(block).toMatch(/^\s*sensitive\s*=\s*true\s*$/m);
+  });
+
+  it('reaches the Vercel API as a sensitive setting only when it is not empty', () => {
+    expect(read('infra/paas/vercel.tf')).toMatch(
+      /api_env_secret = var\.manage_vercel_api \? merge\(\{[^}]*\}, var\.api_posthog_project_token != "" \? \{\s*POSTHOG_PROJECT_TOKEN = var\.api_posthog_project_token\s*\} : \{\}\) : \{\}/,
+    );
+    expect(read('infra/paas/vercel.tf')).toMatch(
+      /for k, v in local\.api_env_secret : \{[^}]*sensitive = true \}/,
+    );
+  });
+
+  it('comes from the secret of the same name in the infra workflow', () => {
+    expect(read('.github/workflows/infra-paas.yml')).toContain(
+      'TF_VAR_api_posthog_project_token: ${{ secrets.POSTHOG_PROJECT_TOKEN }}',
+    );
+  });
+
+  it('is optional on the VM too', () => {
+    expect(read('infra/vm/compose.prod.yml')).toContain(
+      'POSTHOG_PROJECT_TOKEN: ${POSTHOG_PROJECT_TOKEN:-}',
+    );
+  });
+});

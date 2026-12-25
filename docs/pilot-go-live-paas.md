@@ -29,7 +29,7 @@ tofu init && tofu apply
 Find `neon_org_id` in Neon Console → your org → **Settings** → **General**
 (Organization ID looks like `org-…`). Neon requires this for API project creation.
 
-- [ ] API secrets as GitHub secrets, applied by `.github/workflows/infra-paas.yml` (see the `infra/paas` README): `API_JWT_ACCESS_SECRET`, `API_OTP_PEPPER`, `RESEND_API_KEY`; `EMAIL_FROM` as a variable (`GymOS <onboarding@khubaibqaiesr.com>`, a verified domain, never `resend.dev`)
+- [ ] API secrets in the GitHub environment `production-infra` (limited to `main`), applied by `.github/workflows/infra-paas.yml` (see the `infra/paas` README): `API_JWT_ACCESS_SECRET`, `API_OTP_PEPPER`, `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`; `TURNSTILE_SITE_KEY` as a variable; `EMAIL_FROM` as a variable (`GymOS <onboarding@khubaibqaiesr.com>`, a verified domain, never `resend.dev`)
 - [ ] Set the `PAAS_API_ORIGIN` variable to the Vercel API origin; `API_ORIGIN` on the web project follows it
 
 ## 3. GitHub

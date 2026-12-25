@@ -1,5 +1,6 @@
 import {
   confirmCoachSignup,
+  liveSessionUserId,
   loginWithPassword,
   requestPasswordReset,
   resendCoachSignupOtp,
@@ -11,17 +12,23 @@ import {
 import { clearAuthCookies, readRefreshToken } from '../auth-cookies';
 import { rateLimitKey } from '../client-ip';
 import { type AppContext, type GymosApp } from '../http';
+import { type HumanAction } from '../human-check';
 import { problemResponse } from '../problems';
 import { type RateLimiter, type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
 
+const LOGIN_FAILURES_BEFORE_CHECK = 3;
+
 export const registerAuthRoutes = (app: GymosApp, bind: RouteBind): void => {
   const {
     db,
+    readAccount,
     respondWithTokens,
     clientIp,
     loginLimiter,
     loginAccountLimiter,
+    loginFailures,
+    humanCheck,
     unattributedLimiter,
     signupIpLimiter,
     signupEmailLimiter,
@@ -44,6 +51,40 @@ export const registerAuthRoutes = (app: GymosApp, bind: RouteBind): void => {
       : perIp(`${route}:ip:${rateLimitKey(ip)}`);
   };
 
+  const loginAddressKey = (c: AppContext): string | null => {
+    const ip = clientIp(c);
+    return ip === null ? null : `login-failures:ip:${rateLimitKey(ip)}`;
+  };
+
+  const loginLooksAutomated = async (keys: readonly string[]): Promise<boolean> =>
+    (await Promise.all(keys.map((key) => loginFailures.count(key)))).some(
+      (failures) => failures >= LOGIN_FAILURES_BEFORE_CHECK,
+    );
+
+  const refuseUnlessHuman = async (
+    c: AppContext,
+    action: HumanAction,
+    token: string | undefined,
+  ): Promise<Response | null> => {
+    if (humanCheck === null) return null;
+    if (token === undefined)
+      return problemResponse(c, 403, 'HUMAN_CHECK_REQUIRED', 'Confirm you are a person');
+    const verdict = await humanCheck(token, action);
+    switch (verdict) {
+      case 'passed':
+        return null;
+      case 'refused':
+        return problemResponse(c, 403, 'HUMAN_CHECK_FAILED', 'The check did not pass. Try again');
+      case 'unavailable':
+        return problemResponse(
+          c,
+          503,
+          'HUMAN_CHECK_UNAVAILABLE',
+          'The check could not run. Try again',
+        );
+    }
+  };
+
   app.post('/v1/auth/login', async (c) => {
     const parsed = dto.loginBody.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) {
@@ -52,6 +93,11 @@ export const registerAuthRoutes = (app: GymosApp, bind: RouteBind): void => {
     const accountKey = loginAccountKey(parsed.data.email);
     if (!(await withinIpLimit(c, 'login', loginLimiter))) {
       return problemResponse(c, 429, 'RATE_LIMITED', 'Too many attempts. Wait a minute');
+    }
+    const addressKey = loginAddressKey(c);
+    if (await loginLooksAutomated(addressKey === null ? [accountKey] : [accountKey, addressKey])) {
+      const refusal = await refuseUnlessHuman(c, 'signin', parsed.data.humanToken);
+      if (refusal !== null) return refusal;
     }
     const attempt = await loginAccountLimiter.attempt(accountKey);
     if (!attempt.ok) {
@@ -69,6 +115,7 @@ export const registerAuthRoutes = (app: GymosApp, bind: RouteBind): void => {
       ip: clientIp(c) ?? undefined,
     });
     if (!result.ok) {
+      if (addressKey !== null) await loginFailures.add(addressKey);
       return problemResponse(c, 401, 'INVALID_CREDENTIALS', 'Email or password is incorrect');
     }
     await loginAccountLimiter.reset(accountKey);
@@ -86,14 +133,17 @@ export const registerAuthRoutes = (app: GymosApp, bind: RouteBind): void => {
       clearAuthCookies(c);
       return problemResponse(c, 401, 'AUTH_REQUIRED', 'Missing refresh token');
     }
-    const outcome = await rotateSessionByToken(db, refreshToken, {
+    const arrivedAt = Date.now();
+    const userId = await liveSessionUserId(db, refreshToken);
+    const account = userId === undefined ? undefined : await readAccount(userId);
+    const outcome = await rotateSessionByToken(db, refreshToken, arrivedAt, {
       userAgent: c.req.header('user-agent'),
       ip: clientIp(c) ?? undefined,
     });
 
     switch (outcome.kind) {
       case 'rotated':
-        return respondWithTokens(c, outcome.userId, outcome.session);
+        return respondWithTokens(c, outcome.userId, outcome.session, account);
       case 'reuse-grace':
         // Benign race (concurrent request already rotated this token) —
         // fail this one call without tearing down the session.
@@ -136,10 +186,12 @@ export const registerAuthRoutes = (app: GymosApp, bind: RouteBind): void => {
       );
     }
     const emailKey = parsed.data.email.trim().toLowerCase();
-    if (
-      !(await withinIpLimit(c, 'signup', signupIpLimiter)) ||
-      !(await signupEmailLimiter(`signup:email:${emailKey}`))
-    ) {
+    if (!(await withinIpLimit(c, 'signup', signupIpLimiter))) {
+      return problemResponse(c, 429, 'RATE_LIMITED', 'Too many attempts. Wait and try again');
+    }
+    const refusal = await refuseUnlessHuman(c, 'signup', parsed.data.humanToken);
+    if (refusal !== null) return refusal;
+    if (!(await signupEmailLimiter(`signup:email:${emailKey}`))) {
       return problemResponse(c, 429, 'RATE_LIMITED', 'Too many attempts. Wait and try again');
     }
     const result = await startCoachSignup(db, signupDeps, parsed.data);
@@ -218,10 +270,12 @@ export const registerAuthRoutes = (app: GymosApp, bind: RouteBind): void => {
       return problemResponse(c, 422, 'VALIDATION_FAILED', 'Provide { email }');
     }
     const emailKey = parsed.data.email.trim().toLowerCase();
-    if (
-      !(await withinIpLimit(c, 'forgot', forgotIpLimiter)) ||
-      !(await forgotEmailLimiter(`forgot:email:${emailKey}`))
-    ) {
+    if (!(await withinIpLimit(c, 'forgot', forgotIpLimiter))) {
+      return problemResponse(c, 429, 'RATE_LIMITED', 'Too many attempts. Wait and try again');
+    }
+    const refusal = await refuseUnlessHuman(c, 'forgot', parsed.data.humanToken);
+    if (refusal !== null) return refusal;
+    if (!(await forgotEmailLimiter(`forgot:email:${emailKey}`))) {
       return problemResponse(c, 429, 'RATE_LIMITED', 'Too many attempts. Wait and try again');
     }
     await requestPasswordReset(db, resetDeps, parsed.data.email);

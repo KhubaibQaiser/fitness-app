@@ -4,6 +4,7 @@ import { InvalidTenantConfigError } from '@gymos/modules/tenancy';
 export type ApiErrorFields = {
   source: 'request' | 'cron' | 'start' | 'outside_app';
   requestId?: string;
+  requestIdMadeHere?: boolean;
   method?: string;
   route?: string;
   status?: number;

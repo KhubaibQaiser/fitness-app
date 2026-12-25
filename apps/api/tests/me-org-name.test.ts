@@ -2,13 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
-import { eq, sql } from 'drizzle-orm';
+import { eq, isNotNull, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } from '@gymos/core';
 import { schema, type Db } from '@gymos/db';
-import { hashPassword } from '@gymos/modules/identity';
+import { hashPassword, resolvePrincipal } from '@gymos/modules/identity';
 import {
   resetManifestCache,
   resetRegistryCache,
@@ -16,6 +16,8 @@ import {
   upsertTenantConfig,
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
+
+vi.mock('@gymos/modules/identity', { spy: true });
 
 /**
  * F7.11 (ruling O161): `Me.orgName` is the signed-in coach's own organisation's name, read from the
@@ -252,6 +254,7 @@ describe("the gym's settings on GET /v1/me", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.mocked(resolvePrincipal).mockReset();
     resetRegistryCache();
   });
 
@@ -314,4 +317,100 @@ describe("the gym's settings on GET /v1/me", () => {
       await db.execute(sql`alter table tenant_configs_away rename to tenant_configs`);
     }
   });
+
+  const renewWith = async (refreshToken: string) =>
+    app.request('/v1/auth/refresh', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY,
+      },
+      body: JSON.stringify({ refreshToken }),
+    });
+
+  const withoutSettings = async <T>(run: () => Promise<T>): Promise<T> => {
+    resetRegistryCache();
+    await db.execute(sql`alter table tenant_configs rename to tenant_configs_away`);
+    try {
+      return await run();
+    } finally {
+      await db.execute(sql`alter table tenant_configs_away rename to tenant_configs`);
+    }
+  };
+
+  const agoIso = (ms: number) => new Date(Date.now() - ms).toISOString();
+
+  it('a renewal with a used token is answered without reading the account', async () => {
+    const { refreshToken } = await login('a');
+    const renewed = (await (await renewWith(refreshToken)).json()) as Tokens;
+    await db
+      .update(schema.sessions)
+      .set({ revokedAt: agoIso(60_000) })
+      .where(isNotNull(schema.sessions.revokedAt));
+    const used = await withoutSettings(() => renewWith(refreshToken));
+    expect(used.status).toBe(401);
+    expect(await used.json()).toMatchObject({ code: 'REUSE_DETECTED' });
+    expect((await renewWith(renewed.refreshToken)).status).toBe(401);
+  });
+
+  it('a renewal with an expired token is answered without reading the account', async () => {
+    const { refreshToken } = await login('a');
+    await db.update(schema.sessions).set({ expiresAt: agoIso(1000) });
+    const expired = await withoutSettings(() => renewWith(refreshToken));
+    expect(expired.status).toBe(401);
+    expect(await expired.json()).toMatchObject({ code: 'AUTH_REQUIRED' });
+  });
+
+  it('of two renewals with the same token, the slower one does not end the session', async () => {
+    const { refreshToken } = await login('a');
+    let winner: Tokens | undefined;
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+    vi.mocked(resolvePrincipal).mockImplementationOnce(async (...args) => {
+      winner = (await (await renewWith(refreshToken)).json()) as Tokens;
+      vi.setSystemTime(Date.now() + 11_000);
+      return resolvePrincipal(...args);
+    });
+    try {
+      const slower = await renewWith(refreshToken);
+      expect(slower.status).toBe(401);
+      expect(await slower.json()).toMatchObject({ code: 'REFRESH_RACE' });
+      expect((await renewWith(winner?.refreshToken ?? '')).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a renewal needs one account read', async () => {
+    const { refreshToken, me } = await login('a');
+    vi.mocked(resolvePrincipal).mockImplementationOnce(async (...args) => {
+      const account = await resolvePrincipal(...args);
+      vi.mocked(resolvePrincipal).mockRejectedValueOnce(new Error('the account cannot be read'));
+      return account;
+    });
+    const renewed = await renewWith(refreshToken);
+    expect(renewed.status).toBe(200);
+    expect(((await renewed.json()) as Tokens).me).toEqual(me);
+  });
+
+  it.each([
+    ['account', 'memberships'],
+    ['settings', 'tenant_configs'],
+  ])(
+    'a renewal whose %s read fails can be sent again with the same token',
+    async (_read, table) => {
+      const { refreshToken } = await login('a');
+      resetRegistryCache();
+      const renew = () => renewWith(refreshToken);
+      const away = sql.identifier(`${table}_away`);
+      await db.execute(sql`alter table ${sql.identifier(table)} rename to ${away}`);
+      try {
+        expect((await renew()).status).toBe(500);
+      } finally {
+        await db.execute(sql`alter table ${away} rename to ${sql.identifier(table)}`);
+      }
+      const again = await renew();
+      expect(again.status).toBe(200);
+      expect(((await again.json()) as Tokens).refreshToken).not.toBe(refreshToken);
+    },
+  );
 });

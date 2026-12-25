@@ -40,7 +40,7 @@ const bg = (testID: string): unknown => {
 };
 
 const App = () => (
-  <MobileProviders>
+  <MobileProviders openPlace={() => undefined}>
     <View testID="cta" backgroundColor="$actionBg" />
     <View testID="canvas" backgroundColor="$bgCanvas" />
   </MobileProviders>
@@ -195,7 +195,7 @@ describe('the tenant brand at runtime (native)', () => {
     const AppName = () => <Text testID="app-name">{usePublicConfig().data?.appName ?? '…'}</Text>;
     publicConfig.mockResolvedValueOnce(config('#16A34A'));
     await render(
-      <MobileProviders>
+      <MobileProviders openPlace={() => undefined}>
         <AppName />
       </MobileProviders>,
     );

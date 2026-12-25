@@ -2,6 +2,7 @@ import { getCookie } from 'hono/cookie';
 import { type Db } from '@gymos/db';
 import { isSessionActive, resolvePrincipal } from '@gymos/modules/identity';
 import { type AppDeps } from '../app-deps';
+import { hasSessionCookie } from '../auth-cookies';
 import { type AppContext } from '../http';
 import { problemResponse } from '../problems';
 import { ACCESS_COOKIE_NAME } from './constants';
@@ -20,24 +21,45 @@ export const PUBLIC_PATHS = new Set([
   '/v1/auth/password/reset',
 ]);
 
-const isCrossSite = (c: AppContext): boolean => {
+type WebOrigin = string | undefined;
+
+const isCrossSite = (c: AppContext, webOrigin: WebOrigin): boolean => {
   const site = c.req.header('sec-fetch-site');
-  return c.req.method !== 'GET' && site !== undefined && site !== 'same-origin' && site !== 'none';
+  if (site !== undefined) return site !== 'same-origin' && site !== 'none';
+  const origin = c.req.header('origin');
+  if (origin !== undefined) return origin !== webOrigin;
+  return hasSessionCookie(c);
 };
 
-const crossSiteProblem = (c: AppContext): Response =>
-  problemResponse(c, 403, 'CROSS_SITE_BLOCKED', 'Cross-site requests are not allowed');
+const hasBodyOtherThanJson = (c: AppContext): boolean => {
+  const type = c.req.header('content-type');
+  if (type !== undefined) return type.split(';')[0]?.trim().toLowerCase() !== 'application/json';
+  return Number(c.req.header('content-length') ?? 0) > 0;
+};
 
-export const refuseCrossSite = async (c: AppContext, next: () => Promise<void>) =>
-  isCrossSite(c) ? crossSiteProblem(c) : next();
+const unsafeRequestProblem = (c: AppContext, webOrigin: WebOrigin): Response | undefined => {
+  if (c.req.method === 'GET') return undefined;
+  if (isCrossSite(c, webOrigin)) {
+    return problemResponse(c, 403, 'CROSS_SITE_BLOCKED', 'Cross-site requests are not allowed');
+  }
+  if (hasBodyOtherThanJson(c)) {
+    return problemResponse(c, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Send the request body as JSON');
+  }
+  return undefined;
+};
+
+export const createCrossSiteGuard =
+  ({ WEB_ORIGIN }: Pick<AppDeps['env'], 'WEB_ORIGIN'>) =>
+  async (c: AppContext, next: () => Promise<void>) =>
+    unsafeRequestProblem(c, WEB_ORIGIN) ?? next();
 
 /**
  * The `/v1/*` auth gate, in this order: access token (Bearer first, then the cookie), JWT check,
- * live-session check, `Sec-Fetch-Site` check on
- * every method but GET, then the principal on the context.
+ * live-session check, the cross-site and
+ * JSON checks on every method but GET, then the principal on the context.
  */
 export const createAuthMiddleware =
-  (db: Db, env: Pick<AppDeps['env'], 'JWT_ACCESS_SECRET'>) =>
+  (db: Db, env: Pick<AppDeps['env'], 'JWT_ACCESS_SECRET' | 'WEB_ORIGIN'>) =>
   async (c: AppContext, next: () => Promise<void>) => {
     if (PUBLIC_PATHS.has(c.req.path)) return next();
 
@@ -66,7 +88,8 @@ export const createAuthMiddleware =
       return problemResponse(c, 401, 'AUTH_REQUIRED', 'Session expired. Please sign in again');
     }
 
-    if (isCrossSite(c)) return crossSiteProblem(c);
+    const problem = unsafeRequestProblem(c, env.WEB_ORIGIN);
+    if (problem !== undefined) return problem;
 
     const principal = await resolvePrincipal(db, claims.sub, claims.orgId);
     c.set('principal', principal);

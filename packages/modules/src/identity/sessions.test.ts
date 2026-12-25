@@ -34,7 +34,7 @@ beforeAll(async () => {
 describe('rotateSessionByToken', () => {
   it('rotates a live token and keeps the same family id', async () => {
     const created = await createSession(db, userId);
-    const outcome = await rotateSessionByToken(db, created.refreshToken);
+    const outcome = await rotateSessionByToken(db, created.refreshToken, Date.now());
     expect(outcome.kind).toBe('rotated');
     if (outcome.kind !== 'rotated') return;
 
@@ -55,8 +55,8 @@ describe('rotateSessionByToken', () => {
     const created = await createSession(db, userId);
 
     const [first, second] = await Promise.all([
-      rotateSessionByToken(db, created.refreshToken),
-      rotateSessionByToken(db, created.refreshToken),
+      rotateSessionByToken(db, created.refreshToken, Date.now()),
+      rotateSessionByToken(db, created.refreshToken, Date.now()),
     ]);
 
     const kinds = [first.kind, second.kind].sort();
@@ -65,13 +65,13 @@ describe('rotateSessionByToken', () => {
     // The family must still be usable — the winner's new token keeps working.
     const winner = first.kind === 'rotated' ? first : second;
     if (winner.kind !== 'rotated') throw new Error('expected one rotation to win');
-    const again = await rotateSessionByToken(db, winner.session.refreshToken);
+    const again = await rotateSessionByToken(db, winner.session.refreshToken, Date.now());
     expect(again.kind).toBe('rotated');
   });
 
   it('revokes the whole session family on reuse outside the grace window', async () => {
     const created = await createSession(db, userId);
-    const rotated = await rotateSessionByToken(db, created.refreshToken);
+    const rotated = await rotateSessionByToken(db, created.refreshToken, Date.now());
     expect(rotated.kind).toBe('rotated');
     if (rotated.kind !== 'rotated') return;
 
@@ -81,7 +81,7 @@ describe('rotateSessionByToken', () => {
       .set({ revokedAt: new Date(Date.now() - 60_000).toISOString() })
       .where(eq(s.sessions.id, created.sessionId));
 
-    const reused = await rotateSessionByToken(db, created.refreshToken);
+    const reused = await rotateSessionByToken(db, created.refreshToken, Date.now());
     expect(reused.kind).toBe('reuse-detected');
 
     // The rotated (newer) session in the family must now be revoked too.
@@ -95,13 +95,13 @@ describe('rotateSessionByToken', () => {
   it('refuses a token whose session family has just ended', async () => {
     const created = await createSession(db, userId);
     await revokeSessionByRefreshToken(db, created.refreshToken);
-    await expect(rotateSessionByToken(db, created.refreshToken)).resolves.toEqual({
+    await expect(rotateSessionByToken(db, created.refreshToken, Date.now())).resolves.toEqual({
       kind: 'invalid',
     });
   });
 
   it('rejects an unknown or expired token', async () => {
-    const outcome = await rotateSessionByToken(db, 'not-a-real-token');
+    const outcome = await rotateSessionByToken(db, 'not-a-real-token', Date.now());
     expect(outcome.kind).toBe('invalid');
   });
 });
@@ -153,7 +153,7 @@ describe('isSessionActive', () => {
 describe('revokeSessionByRefreshToken', () => {
   it('revokes every live row in the session family', async () => {
     const created = await createSession(db, userId);
-    const rotated = await rotateSessionByToken(db, created.refreshToken);
+    const rotated = await rotateSessionByToken(db, created.refreshToken, Date.now());
     expect(rotated.kind).toBe('rotated');
     if (rotated.kind !== 'rotated') return;
 
@@ -169,7 +169,7 @@ describe('revokeSessionByRefreshToken', () => {
 
   it('revokes the live family row even when presented with an already-rotated token', async () => {
     const created = await createSession(db, userId);
-    const rotated = await rotateSessionByToken(db, created.refreshToken);
+    const rotated = await rotateSessionByToken(db, created.refreshToken, Date.now());
     expect(rotated.kind).toBe('rotated');
     if (rotated.kind !== 'rotated') return;
 
@@ -190,7 +190,7 @@ describe('session caps (ADR-0029 Z4)', () => {
   /** A family signed in `startDaysAgo` days ago whose live row was refreshed `lastRefreshDaysAgo` days ago. */
   const familyWithLiveRow = async (startDaysAgo: number, lastRefreshDaysAgo: number) => {
     const root = await createSession(db, userId);
-    const rotated = await rotateSessionByToken(db, root.refreshToken);
+    const rotated = await rotateSessionByToken(db, root.refreshToken, Date.now());
     if (rotated.kind !== 'rotated') throw new Error('setup rotation failed');
     await backdate(root.sessionId, daysAgo(startDaysAgo));
     // The live row keeps a future expiry, as a row from before the caps would.
@@ -215,14 +215,14 @@ describe('session caps (ADR-0029 Z4)', () => {
 
   it('refuses to rotate a family older than 30 days even if refreshed daily', async () => {
     const live = await familyWithLiveRow(31, 1);
-    await expect(rotateSessionByToken(db, live.refreshToken)).resolves.toEqual({
+    await expect(rotateSessionByToken(db, live.refreshToken, Date.now())).resolves.toEqual({
       kind: 'invalid',
     });
   });
 
   it('refuses to rotate a session idle for 7 days', async () => {
     const live = await familyWithLiveRow(8, 7);
-    await expect(rotateSessionByToken(db, live.refreshToken)).resolves.toEqual({
+    await expect(rotateSessionByToken(db, live.refreshToken, Date.now())).resolves.toEqual({
       kind: 'invalid',
     });
   });
@@ -239,7 +239,7 @@ describe('session caps (ADR-0029 Z4)', () => {
 
   it('caps a rotation near the absolute end at the family end', async () => {
     const live = await familyWithLiveRow(29, 0);
-    const outcome = await rotateSessionByToken(db, live.refreshToken);
+    const outcome = await rotateSessionByToken(db, live.refreshToken, Date.now());
     expect(outcome.kind).toBe('rotated');
     if (outcome.kind !== 'rotated') return;
     expect(DateTime.fromISO(outcome.session.expiresAt).toMillis()).toBe(
@@ -252,7 +252,7 @@ describe('session caps (ADR-0029 Z4)', () => {
   it('a rotation inside both caps still works and keeps the family end', async () => {
     const live = await familyWithLiveRow(10, 6);
     await expect(isSessionActive(db, { sessionId: live.sessionId, userId })).resolves.toBe(true);
-    const outcome = await rotateSessionByToken(db, live.refreshToken);
+    const outcome = await rotateSessionByToken(db, live.refreshToken, Date.now());
     expect(outcome.kind).toBe('rotated');
     if (outcome.kind !== 'rotated') return;
     await expect(

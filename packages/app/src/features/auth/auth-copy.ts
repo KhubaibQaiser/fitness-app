@@ -27,6 +27,8 @@ export const AUTH_SENTENCE: Record<AuthView, string> = {
   reset: 'Reset your password.',
 };
 export const AUTH_RESET_DONE = 'Password updated. Signing you in.';
+export const AUTH_CHECK_NEEDED = "Confirm you're a person to go on.";
+export const AUTH_EMAIL_FORGOTTEN = 'Email forgotten.';
 export const AUTH_NEW_CODE = 'A new code is on its way.';
 
 /** Sign in, after a sign-out whose server call failed: this device is out, the server's session may not be. */

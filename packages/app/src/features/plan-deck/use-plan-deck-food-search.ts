@@ -4,6 +4,7 @@ import { useId, useRef, useState, type RefObject } from 'react';
 import type { Food } from '@gymos/contracts';
 import { useFoods } from '../../api';
 import { foodRuleInSearch } from '../../lib/food-rule-words';
+import { NBSP } from '../../lib/format/dates';
 import { capital, thousands } from './plan-deck-view';
 
 const SHOWN = 6;
@@ -23,7 +24,7 @@ export const foodHits = (
       return {
         food,
         name: capital(food.name),
-        energy: `${thousands.format(food.per100g.kcal)} kcal per 100 g`,
+        energy: `${thousands.format(food.per100g.kcal)} kcal per 100${NBSP}g`,
         blocked: code === undefined ? rule : `Contains ${blocked[code]}`,
       };
     });

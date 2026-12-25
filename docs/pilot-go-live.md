@@ -22,8 +22,8 @@ the VM is disposable.
 - [ ] **Cloudflare R2** — bucket `gymos-media-prod` (media + nightly dumps; wiring
       of photo uploads to R2 creds is pilot-hardening).
 - [ ] Optional: **PostHog** (free, choose **EU** at sign-up) for API error reports
-      ([ADR-0033](adr/0033-error-reports-to-posthog.md)): discard IP data, turn the GeoIP step off,
-      add an hourly email alert on `$exception`, set a billing limit for error tracking, sign the data processing agreement, and set `POSTHOG_PROJECT_TOKEN` for the API.
+      ([ADR-0033](adr/0033-error-reports-to-posthog.md)): turn on **Discard client IP data** and turn the GeoIP step off (both before any web token is set),
+      add an hourly email alert on `$exception`, set a billing limit for error tracking if the plan allows it, sign the data processing agreement, and set `POSTHOG_PROJECT_TOKEN` for the API.
 - [ ] Optional: **UptimeRobot** (free, monitor
       `https://<host>/health/live` every 5 min — NOT /health/ready).
 
@@ -52,6 +52,8 @@ DATABASE_URL=<neon POOLED url>
 JWT_ACCESS_SECRET=<openssl rand -hex 32>
 OTP_PEPPER=<openssl rand -hex 32>
 RESEND_API_KEY=re_...
+TURNSTILE_SITE_KEY=<Cloudflare Turnstile site key>
+TURNSTILE_SECRET_KEY=<Cloudflare Turnstile secret key>
 EMAIL_FROM="GymOS <onboarding@khubaibqaiesr.com>"
 QUEUE_DB_PASSWORD=<openssl rand -hex 16>
 AI_MODE=fallback

@@ -5,9 +5,18 @@ import { PGlite } from '@electric-sql/pglite';
 import { and, count, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
+import { DateTime } from 'luxon';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as Nutrition from '@gymos/core/nutrition';
-import { nowIso, schema as s, seed, type Db, type SeedResult } from '@gymos/db';
+import {
+  isoDate,
+  nowIso,
+  parseDbTimestamp,
+  schema as s,
+  seed,
+  type Db,
+  type SeedResult,
+} from '@gymos/db';
 import {
   completeCheckIn,
   listCheckIns,
@@ -17,7 +26,7 @@ import {
 import { createClient } from './clients';
 import { createGoal } from './goals';
 import { getProgressSeries } from './progress';
-import { listVitals, recordVitals } from './vitals';
+import { latestWeightKg, listVitals, recordVitals } from './vitals';
 
 /** Every input the adaptive engine is given, so a test can assert on the weigh-ins it reads. */
 const engineInputs = vi.hoisted((): Nutrition.AdaptiveInput[] => []);
@@ -162,6 +171,80 @@ describe('listCheckIns', () => {
     expect(due?.weightKg).toBeNull();
     expect(due?.vitalsId).toBeNull();
     expect(unlinkedCompleted?.weightKg).toBeNull();
+  });
+});
+
+describe('separate weights on the day of a check-in', () => {
+  const weightsFor = async (timezone: string, readings: [string, number][]) => {
+    const [seededOutlet] = await db
+      .select()
+      .from(s.outlets)
+      .where(eq(s.outlets.id, seeded.outletId));
+    if (!seededOutlet) throw new Error('no seeded outlet');
+    const [outlet] = await db
+      .insert(s.outlets)
+      .values({ ...seededOutlet, id: randomUUID(), name: timezone, timezone })
+      .returning();
+    if (!outlet) throw new Error('outlet insert failed');
+    const principal = {
+      userId: seeded.coachUserId,
+      coachId: seeded.coachId,
+      outletId: outlet.id,
+    };
+    const client = await createClient(db, principal, {
+      name: `Weights in ${timezone}`,
+      sex: 'M',
+      dob: '1994-05-01',
+      heightCm: 178,
+      activityLevel: 1.55,
+    });
+    const goal = await createGoal(db, principal, client.id, {
+      preset: 'LOSE',
+      rate: 'CONSERVATIVE',
+      startWeightKg: 90,
+      targetWeightKg: 82,
+    });
+    expect(goal.ok).toBe(true);
+    await db
+      .update(s.checkIns)
+      .set({ scheduledFor: '2026-03-16' })
+      .where(and(eq(s.checkIns.clientId, client.id), eq(s.checkIns.status, 'DUE')));
+    for (const [recordedAt, weightKg] of readings)
+      await recordVitals(db, principal, client.id, { recordedAt, weightKg });
+    const given = () => {
+      const input = engineInputs.at(-1);
+      return {
+        latest: input?.weightKg,
+        counted: input?.weighIns.filter(({ t }) => t <= input.now).map((w) => w.weightKg),
+      };
+    };
+    const body = { vitals: { weightKg: 88 }, adherenceRating: 4 as const };
+    const done = await completeCheckIn(db, principal, client.id, body);
+    if (!done.ok) throw new Error(done.error.code);
+    const completed = given();
+    const edited = await updateAndRerunCheckIn(db, principal, done.value.checkInId, body);
+    expect(edited.ok).toBe(true);
+    expect(given()).toEqual(completed);
+    return completed;
+  };
+
+  it('counts the due day at a gym west of UTC, and not the day after', async () => {
+    expect(
+      await weightsFor('America/New_York', [
+        ['2026-03-16T16:00:00Z', 89],
+        ['2026-03-17T03:30:00Z', 88.5],
+        ['2026-03-17T16:00:00Z', 70],
+      ]),
+    ).toEqual({ latest: 88, counted: [89, 88.5, 88] });
+  });
+
+  it('counts the due day at a gym east of UTC, and not the day after', async () => {
+    expect(
+      await weightsFor('Pacific/Auckland', [
+        ['2026-03-15T23:00:00Z', 89],
+        ['2026-03-16T11:30:00Z', 70],
+      ]),
+    ).toEqual({ latest: 88, counted: [89, 88] });
   });
 });
 
@@ -494,6 +577,100 @@ describe('adaptive engine data sufficiency', () => {
     expect(result.value.verdict.type, JSON.stringify(result.value.verdict)).not.toBe(
       'INSUFFICIENT_DATA',
     );
+  });
+});
+
+describe('the time of a weigh-in taken at a check-in', () => {
+  const principal = () => ({
+    userId: seeded.coachUserId,
+    coachId: seeded.coachId,
+    outletId: seeded.outletId,
+  });
+
+  const checkInDueIn = async (name: string, days: number) => {
+    const client = await createClient(db, principal(), {
+      name,
+      sex: 'M',
+      heightCm: 178,
+      activityLevel: 1.55,
+    });
+    const goal = await createGoal(db, principal(), client.id, {
+      preset: 'LOSE',
+      rate: 'CONSERVATIVE',
+      startWeightKg: 78,
+      targetWeightKg: 72,
+    });
+    if (!goal.ok) throw new Error(goal.error.code);
+    const scheduledFor = isoDate(DateTime.utc().plus({ days }));
+    await db
+      .update(s.checkIns)
+      .set({ scheduledFor })
+      .where(and(eq(s.checkIns.clientId, client.id), eq(s.checkIns.status, 'DUE')));
+    const result = await completeCheckIn(db, principal(), client.id, {
+      vitals: { weightKg: 77.2 },
+      adherenceRating: 4,
+    });
+    if (!result.ok) throw new Error(result.error.code);
+    return { clientId: client.id, scheduledFor, ...result.value };
+  };
+
+  const recordedAtOf = async (vitalsId: string | null) => {
+    if (vitalsId === null) throw new Error('check-in has no vitals row');
+    const [row] = await db.select().from(s.vitals).where(eq(s.vitals.id, vitalsId));
+    if (!row) throw new Error('vitals row missing');
+    return parseDbTimestamp(row.recordedAt);
+  };
+
+  const noonOf = (day: string) => DateTime.fromISO(`${day}T12:00:00Z`);
+
+  const edit = async (checkInId: string, weightKg = 77.3) => {
+    const result = await updateAndRerunCheckIn(db, principal(), checkInId, {
+      vitals: { weightKg },
+      adherenceRating: 4,
+    });
+    if (!result.ok) throw new Error(result.error.code);
+    return result.value.vitalsId;
+  };
+
+  it('is not in the future when the check-in is early, so a newer weight is the latest', async () => {
+    const { clientId, vitalsId } = await checkInDueIn('Early', 4);
+    expect((await recordedAtOf(vitalsId)) <= DateTime.utc()).toBe(true);
+    await recordVitals(db, principal(), clientId, { weightKg: 77 });
+    expect(await latestWeightKg(db, clientId)).toBe(77);
+  });
+
+  it('stays before a newer weight until an edit of the early check-in changes the weight', async () => {
+    const { clientId, checkInId } = await checkInDueIn('Early, edited', 4);
+    await recordVitals(db, principal(), clientId, { weightKg: 77 });
+    await edit(checkInId, 77.2);
+    expect(await latestWeightKg(db, clientId)).toBe(77);
+    const vitalsId = await edit(checkInId);
+    expect(await latestWeightKg(db, clientId)).toBe(77.3);
+    expect((await recordedAtOf(vitalsId)) <= DateTime.utc()).toBe(true);
+    await recordVitals(db, principal(), clientId, { weightKg: 76.9 });
+    expect(await latestWeightKg(db, clientId)).toBe(76.9);
+  });
+
+  it('is the due day when the check-in is late, also when it is edited', async () => {
+    const { checkInId, vitalsId, scheduledFor } = await checkInDueIn('Late', -10);
+    const noon = DateTime.fromISO(`${scheduledFor}T12:00:00`, { zone: 'Asia/Karachi' }).toMillis();
+    expect((await recordedAtOf(vitalsId)).toMillis()).toBe(noon);
+    const edited = await recordedAtOf(await edit(checkInId));
+    expect(edited.toMillis()).toBe(noon);
+  });
+
+  it('leaves the due day as the day the verdict is made for', async () => {
+    const { checkInId, scheduledFor } = await checkInDueIn('Verdict window', 4);
+    const dueDay = noonOf(scheduledFor).toMillis();
+    expect(engineInputs.at(-1)).toMatchObject({
+      now: dueDay,
+      weighIns: [{ t: dueDay, weightKg: 77.2 }],
+    });
+    await edit(checkInId);
+    expect(engineInputs.at(-1)).toMatchObject({
+      now: dueDay,
+      weighIns: [{ t: dueDay, weightKg: 77.3 }],
+    });
   });
 });
 

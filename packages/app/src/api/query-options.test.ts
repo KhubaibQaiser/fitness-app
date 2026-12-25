@@ -52,6 +52,13 @@ const cases: [string, { queryKey: readonly unknown[] }, readonly unknown[], stri
     '/v1/clients/c1/meal-plans',
   ],
   [
+    'planResults',
+    app.planResultsQueryOptions('c1'),
+    qk.planResults('c1'),
+    'GET',
+    '/v1/clients/c1/meal-plans/results',
+  ],
+  [
     'planDrift',
     app.planDriftQueryOptions('p1'),
     qk.planDrift('p1'),
@@ -123,6 +130,19 @@ describe('query options: one source for the web (suspense) and native (useQuery)
       expect(calls[0]?.[1].method).toBe(method);
     },
   );
+
+  it('reads the settings past the browser cache when asked for fresh ones, under the same key', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(Response.json({})));
+    vi.stubGlobal('fetch', fetchMock);
+    configureApiClient({ baseUrl: '' });
+    const options = app.freshPublicConfigQueryOptions();
+    expect(options).toMatchObject({ queryKey: qk.config, staleTime: 0 });
+    await new QueryClient().query(options);
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      '/v1/config/public',
+      expect.objectContaining({ cache: 'reload' }),
+    );
+  });
 
   it('keeps each hook behaviour that is not the key or function', () => {
     expect(app.meQueryOptions()).toMatchObject({
