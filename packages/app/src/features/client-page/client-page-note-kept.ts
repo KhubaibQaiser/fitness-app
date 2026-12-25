@@ -7,6 +7,7 @@ export type SentNote = { at: KeptPlace | undefined; typed: Note };
 
 export const keptNotes = createKeptValues<Note[]>();
 export const notesStillOut = new Set<string>();
+export const notesRefused = new Set<string>();
 
 export const keepNote = (at: KeptPlace, note: Note): void => {
   const others = (keptNotes.read(at) ?? []).filter((n) => n.entry !== note.entry);
@@ -16,8 +17,8 @@ export const keepNote = (at: KeptPlace, note: Note): void => {
   );
 };
 
-export const oldestUnsavedNote = (at: KeptPlace): Note | undefined =>
-  keptNotes.read(at)?.find((n) => !notesStillOut.has(n.entry));
+export const oldestUnsavedNote = (at: KeptPlace, aside: Set<string>): Note | undefined =>
+  keptNotes.read(at)?.find((n) => !notesStillOut.has(n.entry) && !aside.has(n.entry));
 
 const forgetNote = (at: KeptPlace, entry: string): void => {
   const notes = keptNotes.read(at);

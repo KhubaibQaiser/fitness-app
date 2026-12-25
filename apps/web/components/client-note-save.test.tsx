@@ -136,6 +136,59 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('the time a note was written', () => {
+  it('is the first press in UTC, also for a corrected text sent later', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime('2026-12-25T10:00:00Z');
+    await send('Slept', problem(429));
+    await fail();
+    act(() => sheet.close());
+    vi.setSystemTime('2026-12-25T10:20:00Z');
+    await openAnew();
+    await send('Slept well', ok);
+    await fail();
+    expect(bodies).toEqual([
+      { body: '<p>Slept</p>', writtenAt: '2026-12-25T10:00:00.000Z' },
+      { body: '<p>Slept well</p>', writtenAt: '2026-12-25T10:00:00.000Z' },
+    ]);
+    vi.useRealTimers();
+  });
+});
+
+describe('a note the server refuses', () => {
+  const refused = () =>
+    json({ type: 'about:blank', status: 422, code: 'NOTE_REFUSED', title: 'x' }, 422);
+  const cancelAndAddNote = () => {
+    act(() => sheet.close());
+    act(() => sheet.show());
+  };
+
+  it('steps aside on Cancel for the next note, and is kept', async () => {
+    await send('First', refused);
+    await fail();
+    cancelAndAddNote();
+    expect(sheet.first).toBe('');
+    await send('Second', lost);
+    await fail();
+    cancelAndAddNote();
+    expect(sheet.first).toBe('<p>First</p>');
+    cancelAndAddNote();
+    expect(sheet.first).toBe('<p>Second</p>');
+  });
+
+  it('comes back after the empty sheet, also on a page opened anew', async () => {
+    await send('First', refused);
+    draw('hidden');
+    await fail();
+    await openAnew();
+    expect(sheet.first).toBe('<p>First</p>');
+    cancelAndAddNote();
+    expect(sheet.first).toBe('');
+    cancelAndAddNote();
+    expect(sheet.first).toBe('<p>First</p>');
+  });
+});
+
 describe('a note that fails after the coach has left', () => {
   it.each([
     ['refused', problem(429), 'error', "The note wasn't saved."],
@@ -143,7 +196,7 @@ describe('a note that fails after the coach has left', () => {
     ['unanswered', lost, 'warning', 'The note may not be saved.'],
   ])('says it in a toast when %s', async (_how, answer, kind, message) => {
     await send('Slept well', answer);
-    expect(bodies).toEqual([{ body: '<p>Slept well</p>' }]);
+    expect(bodies).toMatchObject([{ body: '<p>Slept well</p>' }]);
     draw('hidden');
     await fail();
     expect(toast()).toMatchObject({ kind, message, button: { label: 'Open client' } });

@@ -155,14 +155,14 @@ export const clientNotesQueryOptions = (clientId: string) =>
 export const useClientNotes = (clientId: string) => useQuery(clientNotesQueryOptions(clientId));
 
 /** Saves a note; the client's notes and Today's cards (which show the newest three) refresh. */
-export const useCreateNote = <Sent extends { typed: { html: string } }>(
+export const useCreateNote = <Sent extends { typed: { html: string; writtenAt: string } }>(
   clientId: string,
   failedSave: FailedSave,
   onAnswer?: (sent: Sent, isSaved: boolean) => void,
 ) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ typed }: Sent) => api.notes.create(clientId, typed.html),
+    mutationFn: ({ typed }: Sent) => api.notes.create(clientId, typed.html, typed.writtenAt),
     networkMode: 'always',
     meta: failedSaveMeta(failedSave),
     onSuccess: (_data, sent) => onAnswer?.(sent, true),

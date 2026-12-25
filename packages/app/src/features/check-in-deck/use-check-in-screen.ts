@@ -14,7 +14,7 @@ import { useWindowDimensions, type ScrollView } from 'react-native';
 import { useSearchParams } from 'solito/navigation';
 import { api, type ApplyResult, type CheckIn, type Verdict } from '@gymos/contracts';
 import { useSafeAreaInsets } from '@gymos/platform';
-import { todayCalendarDate, useReducedMotion } from '@gymos/ui';
+import { toast, todayCalendarDate, useReducedMotion } from '@gymos/ui';
 import {
   clientCheckInsQueryOptions,
   qk,
@@ -515,10 +515,20 @@ export const useCheckInScreen = ({
         },
       );
     };
+    const sayIfUnseen = () => {
+      if (isSameVisit() && complete.isShowing()) return;
+      if (keptCheckIns.read(keptAt) === undefined) return;
+      const { words } = checkInFailedSave(place);
+      toast.warning(words.unsure ?? words.failed);
+    };
+    const unconfirmed = (failure: CheckInFailure) => {
+      fail(failure);
+      sayIfUnseen();
+    };
     const showNewest = (
       body: CheckInBody,
       otherwise: CheckInFailure,
-      onNone = () => fail(otherwise),
+      onNone = () => unconfirmed(otherwise),
     ) => {
       queryClient.query({ ...clientCheckInsQueryOptions(clientId), staleTime: 0 }).then(
         ({ items }) => {
@@ -532,7 +542,7 @@ export const useCheckInScreen = ({
             clientId,
             error,
           });
-          fail(otherwise);
+          unconfirmed(otherwise);
         },
       );
     };
@@ -545,7 +555,7 @@ export const useCheckInScreen = ({
             const was = parseStoredVerdict(done.engineOutput);
             if (was.ok && was.verdict !== null && holdsCheckIn(done, body))
               onAnswer({ checkInId: id, verdict: was.verdict });
-            else fail(otherwise);
+            else unconfirmed(otherwise);
           },
           (error: unknown) => {
             console.error('[checkIn.save] already completed, but the check-in did not load', {
@@ -553,7 +563,7 @@ export const useCheckInScreen = ({
               checkInId: id,
               error,
             });
-            fail(otherwise);
+            unconfirmed(otherwise);
           },
         );
     };
@@ -561,7 +571,10 @@ export const useCheckInScreen = ({
     if (edit !== null) update.send(edit, answers);
     else if (newBody !== null && fresh !== null) {
       const sendNew = () => {
-        if (!isSameVisit()) return;
+        if (!isSameVisit()) {
+          if (looksFirst) sayIfUnseen();
+          return;
+        }
         complete.send(fresh, answers);
       };
       if (looksFirst) showNewest(newBody, lastTry.failure, lastTry.isSaved ? undefined : sendNew);

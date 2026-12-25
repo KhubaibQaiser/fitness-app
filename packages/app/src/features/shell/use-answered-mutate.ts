@@ -34,6 +34,7 @@ export const useAnsweredMutate = <Data, Variables>(
         (error: unknown) => onReturn((wasAway) => on.onError(error, wasAway)),
       );
     },
+    isShowing: (): boolean => !isAway.current,
     drop: (): void => {
       held.current = [];
       mutation.reset();

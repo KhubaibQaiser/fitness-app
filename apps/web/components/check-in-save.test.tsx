@@ -1312,6 +1312,52 @@ describe('a failed save after the coach has left the check-in', () => {
     expect(screen.form.values.weight).toBe('');
   });
 
+  describe('the look for a lost first try', () => {
+    const MAYBE = 'The check-in may not be saved.';
+    beforeEach(async () => {
+      rows = [doneRow('week-0', { completedAt: '2026-12-14T09:00:00Z' })];
+      await readAgain();
+      await until(() => expect(screen.around.due).toBeNull());
+      fillIn();
+      answers = [lost];
+      save();
+      await failed();
+    });
+
+    it('says so when it fails after the coach left', async () => {
+      listFails = true;
+      save();
+      page('hidden');
+      await until(() => expect(said.warning).toHaveBeenCalledWith(MAYBE));
+    });
+
+    it('says so when the page moved on and nothing was sent', async () => {
+      save();
+      window.history.replaceState(null, '', '/clients/c1/check-ins/week-0');
+      page('visible');
+      await until(() => expect(said.warning).toHaveBeenCalledWith(MAYBE));
+      expect(sent).toHaveLength(1);
+    });
+
+    it('is quiet while the failure is on screen', async () => {
+      listFails = true;
+      save();
+      await failed();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(said.warning).not.toHaveBeenCalled();
+    });
+
+    it('is quiet after sign-out', async () => {
+      listFails = true;
+      save();
+      presence.setSessionPresence(false);
+      clearKeptValues();
+      page('hidden');
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(said.warning).not.toHaveBeenCalled();
+    });
+  });
+
   it('says a failure after the same page moved on to another check-in', async () => {
     typedAll();
     answers = [hold(busy)];
