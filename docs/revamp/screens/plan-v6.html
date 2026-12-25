@@ -5817,7 +5817,9 @@
         bar.hidden = true;
         bar.setAttribute('role', 'region');
         bar.setAttribute('aria-label', 'Unsaved changes');
-        bar.innerHTML = '<p class="b6t" id="b6t" role="status"></p><div class="b6a" id="b6a"></div>';
+        // the words are plain text; the status beside them speaks only when the bar appears or its state changes, not at every count
+        bar.innerHTML = '<p class="b6t" id="b6t"></p><span class="sr" role="status" id="b6s"></span><div class="b6a" id="b6a"></div>';
+        let told = '';
         $('#cin').append(bar);
 
         const snap = () => (SAVED = copy(S.meals));
@@ -5858,6 +5860,7 @@
             still = document.body.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
           clearTimeout(gone);
           if (!want) {
+            told = '';
             // the leave: the words stay as they were while the bar goes
             if (bar.hidden) return finish(0);
             if (still) bar.hidden = true;
@@ -5897,6 +5900,9 @@
             t.innerHTML = `<span>${ch(n)}<small>Saved together when you press Save.</small></span>`;
             a.innerHTML = `${disc}<button type="button" class="act a-go" data-press data-a6="save">Save</button>`;
           }
+          const key = busy ? 'saving' : !n ? 'saved' : fail?.kind || 'waiting';
+          if (key !== told) $('#b6s').textContent = [...t.querySelectorAll('span, small')].map((x) => x.firstChild?.textContent.trim()).filter(Boolean).join(' ');
+          told = key;
           finish(n);
         }
         function finish(n) {
@@ -5933,7 +5939,6 @@
           clearTimeout(flash);
           flash = 0;
           sync();
-          say('Saving.');
           if (H.get('hold') === 'saving') return;
           setTimeout(() => {
             busy = false;
@@ -5946,13 +5951,12 @@
             if (fail) {
               sync();
               if (fail.kind === 'moved') moved(n);
-              return say($('#b6t').textContent);
+              return;
             }
             snap();
             if (!H.get('hold')) flash = setTimeout(() => ((flash = 0), sync()), 4000);
             else flash = 1;
             sync();
-            say(`${ch(n).replace('unsaved ', '')} saved.`);
             then && then();
           }, 900 * K());
         }
@@ -6009,7 +6013,12 @@
                 refreshMeals();
                 optSheet(refuse.mi, refuse.oi);
                 // the marked row, whole, above the buttons
-                return requestAnimationFrame(() => $('.ref6', sheet)?.closest('li').scrollIntoView({ block: 'center' }));
+                const li = $('.ref6', sheet)?.closest('li');
+                requestAnimationFrame(() => li?.scrollIntoView({ block: 'center' }));
+                // the refused food's Swap takes focus once the sheet has put its own first focus (60 ms) and the row can be seen
+                const sw = $('[data-a=swap]', li),
+                  go = (n) => (n > 90 || getComputedStyle(sw).visibility === 'visible' ? sw.focus({ preventScroll: true }) : requestAnimationFrame(() => go(n + 1)));
+                return sw && setTimeout(() => go(0), 80);
               }
               if (a6 === 'reload') return reload();
               if (a6 === 'discard') {

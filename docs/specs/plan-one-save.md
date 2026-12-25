@@ -1,8 +1,6 @@
 # One "Save" for the whole plan
 
-**State: decided, not built.** Owner's rulings of 2026-12-25: O783, O785, O787, O788, O789, O790, O791 ([`docs/revamp/rulings.md`](../revamp/rulings.md)). The picture is [`docs/revamp/screens/plan-v6.html`](../revamp/screens/plan-v6.html); the sizes, words and states are in the plan design, section 18 ([`docs/revamp/design/plan/design.md`](../revamp/design/plan/design.md)). Web only. Until the pull requests below merge, the plan page saves each change by itself, as [`fr-c6-plan-publish.md`](fr-c6-plan-publish.md) says.
-
-One point is still open and waits for the owner: what happens at 50 waiting changes (section 2.6).
+**State: decided, not built.** Owner's rulings of 2026-12-25: O783, O785, O787, O788, O789, O790, O791, O792, O793 ([`docs/revamp/rulings.md`](../revamp/rulings.md)). The picture is [`docs/revamp/screens/plan-v6.html`](../revamp/screens/plan-v6.html); the sizes, words and states are in the plan design, section 18 ([`docs/revamp/design/plan/design.md`](../revamp/design/plan/design.md)). Web only. Until the pull requests below merge, the plan page saves each change by itself, as [`fr-c6-plan-publish.md`](fr-c6-plan-publish.md) says.
 
 ## Invariant
 
@@ -139,11 +137,9 @@ The save is sent with a request key (`idempotent: true` in the client, the `idem
 
 Keys are kept for 24 hours. A client that sends no key is served as today.
 
-### 2.6 The limit of 50 (open: the owner's ruling)
+### 2.6 The limit of 50 (O792)
 
-A request takes at most 50 changes. The page counts net changes (2.4), so 50 is rarely reached. Two things are ruled out by the decision itself: the page does not save by itself (the coach presses "Save"), and it does not split one save into two requests (the first could be saved and the second refused, which breaks "all or none").
-
-Proposed: at 50 waiting changes the page takes no further new change and says so in the bar, "50 changes are waiting. Save them before you change more."; changing a food that is already in the list still works. The other way is to raise the server's limit until a whole plan fits, which changes the contract for no shown need.
+A request takes at most 50 changes. The page counts net changes (2.4), so 50 is rarely reached. At 50 waiting changes the page takes no further new change and says so in the bar: "50 changes are waiting. Save them before you change more." Changing a food that is already in the list still works, since it adds nothing to the list. The page never saves by itself, and it never splits one save into two requests: the first could be saved and the second refused, which would break "all or none". The server's limit stays 50.
 
 ## 3. Pull requests
 
@@ -157,9 +153,9 @@ Server first. The web pull request merges only after the server one is live, sin
 - `apps/api/tests/idempotency.test.ts`: a repeated save with the same key adds a food once; a check leaves no key record.
 - `apps/api/tests/caller-mistakes.test.ts`: a check with a bad body answers `VALIDATION_FAILED`.
 
-**2. Web** (`packages/app/src/features/plan-deck`, `packages/app/src/api`, `packages/contracts/src/client.ts`). The list of waiting changes, the check, the bar, the leave sheet, "Save and review", the failures; the design docs' "not built yet" marks come off in the same pull request. Tests:
+**2. Web** (`packages/app/src/features/plan-deck`, `packages/app/src/api`, `packages/contracts/src/client.ts`). The list of waiting changes, the check, the bar, the leave sheet, "Save and review", the failures; the design docs' "not built yet" marks come off in the same pull request. The same pull request changes ADR-0032 point 4, which still names the plan as a page that saves each change by itself, to the text the owner accepted (O793): "On a page that saves each change by itself (the units, notes, vitals, and what the planner does on the plan), only a newer save of the same change replaces the older one. Since O783 the plan's own changes are saved together by one "Save", so they follow the rule for a form: the last values win." Tests:
 
-- `use-plan-deck-edit.test.ts` (rewritten): each row of 2.4's table; the order of 2.4; quick taps send one check at a time and then only the newest; a change the check refuses is not taken; the 50th change (after the owner's ruling).
+- `use-plan-deck-edit.test.ts` (rewritten): each row of 2.4's table; the order of 2.4; quick taps send one check at a time and then only the newest; a change the check refuses is not taken; at 50 waiting changes a new change is not taken and the bar says so, while a food already in the list can still be changed (2.6).
 - `use-plan-deck-options.test.ts`: an option built by hand sends nothing until "Save"; a planner action with changes waiting saves first and does not start when the save fails.
 - `use-plan-deck-publish.test.ts`: "Save and review" opens the review sheet only after a save that worked.
 - `use-plan-deck.test.ts`: the leave question with and without a failed save; the kept list after a failed save; `beforeunload` only while changes wait.
