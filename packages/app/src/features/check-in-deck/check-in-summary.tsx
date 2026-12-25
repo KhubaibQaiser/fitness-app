@@ -19,15 +19,15 @@ import type { CheckInModel } from './use-check-in-screen';
 
 const PLOT_HEIGHT = 112;
 
-/**
- * The last check-in (design 5.3): the Tools results pane holding the check-in before this one; on the phone a
- * summary with a fold behind the round opener, on desktop the right column with the fold always open.
- */
 type CheckInSummaryModel = Pick<
   CheckInModel,
   'around' | 'desktop' | 'goal' | 'mode' | 'open' | 'plan' | 'row' | 'toggleOpen' | 'units'
 >;
 
+/**
+ * The last check-in (design 5.3): the Tools results pane holding the check-in before this one; on the phone a
+ * summary with a fold behind the round opener, on desktop the right column with the fold always open.
+ */
 export const CheckInSummary = ({ m }: { m: CheckInSummaryModel }) => {
   const foldId = useId();
   const headingId = useId();
