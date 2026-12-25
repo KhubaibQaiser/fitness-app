@@ -62,7 +62,7 @@ describe('the More menu (design 5.7, 17.4, shared 9.25)', () => {
   it('is a named menu of menuitems, placed under its button on desktop', () => {
     const h = menu('DRAFT');
     expect(h).toContain('role="menu" aria-label="More actions"');
-    expect(h.match(/role="menuitem"/g)).toHaveLength(3);
+    expect(h.match(/role="menuitem"/g)).toHaveLength(4);
     expect(h).toContain('--top:70px;--end:32px');
     expect(h).toContain('data-radius="24"');
     expect(h).toContain('class="mi dng"');

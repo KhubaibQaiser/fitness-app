@@ -27,6 +27,7 @@ import {
   type Restriction,
   type RosterQuery,
   type ShownFood,
+  type ShownPortion,
   type SignedClientIntake,
 } from '@gymos/contracts';
 import { ageYearsFromDob } from '../lib/goal-preview';
@@ -195,6 +196,11 @@ export const planVersionsQueryOptions = (clientId: string) =>
   queryOptions({ queryKey: qk.plans(clientId), queryFn: () => api.plans.list(clientId) });
 
 export const usePlanVersions = (clientId: string) => useQuery(planVersionsQueryOptions(clientId));
+
+export const planResultsQueryOptions = (clientId: string) =>
+  queryOptions({ queryKey: qk.planResults(clientId), queryFn: () => api.plans.results(clientId) });
+
+export const usePlanResults = (clientId: string) => useQuery(planResultsQueryOptions(clientId));
 
 /** Each day of the version against its targets, and the days within band (F7.5). */
 export const planDriftQueryOptions = (planId: string) =>
@@ -720,6 +726,41 @@ export const regenerateMealOptions = (queryClient: QueryClient, clientId: string
 
 export const useRegenerateMeal = (clientId: string) =>
   useMutation(regenerateMealOptions(useQueryClient(), clientId));
+
+export const replaceMealsOptions = (queryClient: QueryClient, clientId: string) => ({
+  networkMode: 'always' as const,
+  scope: { id: `plan-edits:${clientId}` },
+  mutationFn: ({
+    planId,
+    generationId,
+    shown,
+    reason,
+  }: {
+    planId: string;
+    generationId: string | null;
+    shown: ShownPortion[];
+    reason?: string;
+  }) =>
+    api.plans.replaceMeals(planId, {
+      generationId,
+      shown,
+      ...(reason === undefined ? {} : { override: { reason } }),
+    }),
+  onSuccess: async (data: PlanWithItems) => {
+    const at = data.plan.id;
+    await queryClient.cancelQueries({ queryKey: qk.plan(at), exact: true });
+    queryClient.setQueryData(qk.plan(at), data);
+    invalidateClient(queryClient, clientId);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: qk.planDrift(at) }),
+      queryClient.invalidateQueries({ queryKey: qk.planDiff(at) }),
+    ]);
+  },
+  onError: rereadRefusedFood(queryClient, clientId),
+});
+
+export const useReplaceMeals = (clientId: string) =>
+  useMutation(replaceMealsOptions(useQueryClient(), clientId));
 
 /** Discards a draft (F7.5); it leaves the version list, Today and the roster. */
 export const discardPlanOptions = (queryClient: QueryClient, clientId: string) => ({

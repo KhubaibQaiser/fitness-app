@@ -5,6 +5,7 @@ import type { PlanSummary, PlanWithItems } from '@gymos/contracts';
 import { usePlanSaving, usePublishPlan } from '../../api';
 import { PLAN_MOVED, unanswered } from './plan-deck-draft';
 import { publishFailure, type PlanReview } from './plan-deck-review';
+import { shownPortions } from './plan-deck-shown';
 
 const NO_TICKS: { of: PlanWithItems | null; outside: boolean; reviewed: boolean } = {
   of: null,
@@ -146,7 +147,7 @@ export const usePlanDeckPublish = ({
           planId,
           reviewed: true,
           ...(review.outside === null ? {} : { acknowledgeDrift: true }),
-          shown: plan.items.map(({ id, foodId, portionGrams }) => ({ id, foodId, portionGrams })),
+          shown: shownPortions(plan.items),
         },
         {
           onSuccess: () => {
