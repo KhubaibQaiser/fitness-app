@@ -1,6 +1,6 @@
 # ADR-0032: One place that hears about failed saves
 
-- **Status**: Proposed (only the owner accepts it)
+- **Status**: Accepted (owner, 2026-12-25)
 - **Date**: 2026-12-25
 - **Relates to**: [ADR-0030](0030-global-toast-and-session-end.md) (the shared toast, session end) and the shared design's section 9.61, "When a request fails" (approved by the owner on 2026-12-25)
 

@@ -678,7 +678,7 @@ describe('usePlanDeck: renaming a draft (5.10)', () => {
   it('an answer nobody got says the name may not be saved, and stays unsure until one comes', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const unsure = {
-      words: "The name may not be saved. The save wasn't confirmed.",
+      words: 'The name may not be saved. Try again.',
       isUnsure: true,
     };
     const fail = (call: number, cause: unknown) => {

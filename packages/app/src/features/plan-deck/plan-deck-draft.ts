@@ -70,7 +70,7 @@ export const discardWords = (
 export const renameWords = (title: string) =>
   title === '' ? 'Plan name cleared.' : `Plan named ${title}.`;
 
-export const RENAME_UNSURE = "The name may not be saved. The save wasn't confirmed.";
+export const RENAME_UNSURE = 'The name may not be saved. Try again.';
 
 const MOVED = new Set([
   'PLAN_NOT_EDITABLE',
