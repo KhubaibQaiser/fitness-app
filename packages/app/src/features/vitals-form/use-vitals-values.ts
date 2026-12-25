@@ -11,6 +11,7 @@ import {
   type VitalsFieldId,
   type VitalsProblems,
   type VitalsSection,
+  type VitalsValues,
 } from './vitals-form-fields';
 
 type Target = {
@@ -58,6 +59,13 @@ export const useVitalsValues = (units: VitalUnits) => {
       setErrors((e) =>
         Object.fromEntries(Object.entries(e).filter(([key]) => !gone.includes(key))),
       );
+    },
+    restore: (kept: VitalsValues) => {
+      setValues(kept);
+      const filled = VITALS_ORDER.find(
+        (id) => VITALS_FIELDS[id].section !== null && kept[id].trim() !== '',
+      );
+      if (filled !== undefined) setOpen(VITALS_FIELDS[filled].section);
     },
     toggle: (key: string) => {
       const section = key as VitalsSection;
