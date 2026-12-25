@@ -21,6 +21,8 @@ const settingsSchema = z.object({
    * (the mailbox need not exist). Never `resend.dev`.
    */
   EMAIL_FROM: z.string().min(3).optional(),
+  TURNSTILE_SITE_KEY: z.string().min(1).optional(),
+  TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   /**
    * Seed-only password for the pilot coach (`coach@pilot.local`).
@@ -69,6 +71,16 @@ const envSchema = settingsSchema.superRefine((env, ctx) => {
     }
     if (env.WEB_ORIGIN === undefined) {
       refuse('WEB_ORIGIN', 'WEB_ORIGIN is required when NODE_ENV=production');
+    }
+  }
+  const checksHumans =
+    env.NODE_ENV === 'production' ||
+    env.TURNSTILE_SITE_KEY !== undefined ||
+    env.TURNSTILE_SECRET_KEY !== undefined;
+  if (checksHumans) {
+    for (const setting of ['TURNSTILE_SITE_KEY', 'TURNSTILE_SECRET_KEY'] as const) {
+      if (env[setting] === undefined)
+        refuse(setting, `${setting} is required in production, and wherever the other key is set`);
     }
   }
   if (willSendViaResend(env)) {

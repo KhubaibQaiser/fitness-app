@@ -21,7 +21,7 @@ vi.mock('../../../packages/app/src/features/auth/use-sign-out-sync', () => ({
 
 const { TamaguiProvider } = await import('tamagui');
 const { config } = await import('@gymos/ui/tamagui-config');
-const { api, ApiError } = await import('@gymos/contracts');
+const { api, ApiError, SESSION_HINT_COOKIE } = await import('@gymos/contracts');
 const { GlassDeckSurface } = await import('@gymos/platform');
 const { ToastHost } = await import('@gymos/ui');
 const { useMarkNotices } = await import('../../../packages/app/src/api');
@@ -29,6 +29,7 @@ const { AppProviders } = await import('../../../packages/app/src/provider');
 const { INBOX_MARK_FAILED } = await import('../../../packages/app/src/features/inbox/inbox-copy');
 const { setSessionPresence } =
   await import('../../../packages/app/src/features/shell/session-presence');
+const { createKeptValues } = await import('../../../packages/app/src/features/shell/kept-values');
 
 let root: Root;
 let host: HTMLElement;
@@ -97,5 +98,26 @@ describe('a real save that fails inside the real app providers (ADR-0032)', () =
     sent.mockRejectedValue(new TypeError('Failed to fetch'));
     await send();
     expect(toasts()[0]).toContain('Could not mark as read.');
+  });
+});
+
+describe('what the coach typed, inside the real app providers', () => {
+  const setHint = (value: string) => {
+    document.cookie = `${SESSION_HINT_COOKIE}=${value}; path=/`;
+  };
+  afterEach(() => setHint('; max-age=0'));
+
+  it('is forgotten when the session ends, and never reaches the device', () => {
+    const goals = createKeptValues<{ target: string }>();
+    const sara = { coachId: 'coach-1', place: '/clients/1/goal/new' };
+    const stored = vi.spyOn(Storage.prototype, 'setItem');
+    setHint(`1.${Math.floor(Date.now() / 1000) + 3600}`);
+    act(() => setSessionPresence(true));
+    goals.keep(sara, { target: '80' });
+    expect(goals.read(sara)).toEqual({ target: '80' });
+    expect(stored).not.toHaveBeenCalled();
+    act(() => setSessionPresence(false));
+    act(() => setSessionPresence(true));
+    expect(goals.read(sara)).toBeUndefined();
   });
 });
