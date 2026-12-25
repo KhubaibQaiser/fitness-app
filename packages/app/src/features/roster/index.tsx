@@ -18,6 +18,7 @@ import {
 import { useClients } from '../../api';
 import { needsAttention } from '../../lib/attention';
 import { Link } from '../../lib/link';
+import { useReadsFailed } from '../../lib/use-reads-failed';
 import { AppScreen } from '../shell/app-screen';
 import { RosterRow } from './roster-row';
 import { RosterListSkeleton } from './roster-skeleton';
@@ -50,6 +51,7 @@ export const RosterScreen = () => {
   const [filter, setFilter] = useState<FilterId>('all');
   const clients = useClients(debouncedQ === '' ? undefined : debouncedQ);
 
+  const hasFailed = useReadsFailed(clients);
   const items = clients.data?.items ?? [];
   const counts = useMemo(() => {
     const attention = items.filter((c) => needsAttention(c.attentionReasons)).length;
@@ -181,7 +183,7 @@ export const RosterScreen = () => {
 
       {clients.isPending ? (
         <RosterListSkeleton />
-      ) : clients.isError ? (
+      ) : hasFailed ? (
         <ErrorState message="Could not load clients." retry={() => void clients.refetch()} />
       ) : filtered.length === 0 ? (
         <EmptyState
