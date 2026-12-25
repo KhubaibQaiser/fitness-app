@@ -7,6 +7,7 @@ import { getPlanWithItems, planRestrictionCheck } from '../nutrition/plans';
 import { attentionStatus } from './attention';
 import { type ClientScope } from './client-scope';
 import { listIntakeDrafts, type IntakeDraftSummary } from './intake-drafts';
+import { noteTime } from './notes';
 import { daysBetween, outletDayOf, outletToday } from './outlet-day';
 import { weightChanges, type WeightPoint } from './progress';
 
@@ -310,9 +311,10 @@ const recentNotes = async (db: Db, clientIds: string[]) => {
       id: s.coachNotes.id,
       clientId: s.coachNotes.clientId,
       body: s.coachNotes.body,
-      createdAt: sql<string>`${s.coachNotes.createdAt}`.as('created_at'),
+      createdAt: noteTime.as('created_at'),
       rank: sql<number>`(row_number() over (
-        partition by ${s.coachNotes.clientId} order by ${s.coachNotes.createdAt} desc, ${s.coachNotes.id} desc
+        partition by ${s.coachNotes.clientId}
+        order by ${noteTime} desc, ${s.coachNotes.createdAt} desc, ${s.coachNotes.id} desc
       ))::int`.as('rank'),
     })
     .from(s.coachNotes)
