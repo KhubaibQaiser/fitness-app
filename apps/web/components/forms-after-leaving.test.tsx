@@ -644,6 +644,37 @@ describe('vitals, where a repeat could add a second reading', () => {
     expect(toasts()).toContain(vitals.failed + vitals.opens);
   });
 
+  it('say that the first entry failed while the form is open for the second, and keep both', async () => {
+    const failFirst = await sendAndLeave(vitals);
+    await show(vitals.page);
+    type('vitals-weight', '80.1');
+    await failFirst(busy());
+    expect(toasts()).toEqual([vitals.failed + vitals.opens]);
+    expect(input('vitals-weight').value).toBe('80.1');
+    expect(alertWords()).toBeUndefined();
+    await press('Save vitals', 2000);
+    expect(vitals.sent.mock.lastCall).toEqual(['c1', { weightKg: 80.1 }]);
+    expect(toasts()).toContain(vitals.failed + vitals.opens);
+    await show(null);
+    await show(vitals.page);
+    expect(vitals.isKept()).toBe(true);
+  });
+
+  it('say that the first entry failed while the second is on its way too', async () => {
+    const failFirst = await sendAndLeave(vitals);
+    await show(vitals.page);
+    type('vitals-weight', '80.1');
+    const settleSecond = hold(vitals.sent);
+    await press('Save vitals');
+    await failFirst(busy());
+    expect(toasts()).toEqual([vitals.failed + vitals.opens]);
+    await settleSecond(Promise.resolve({}));
+    await pass(2000);
+    await show(null);
+    await show(vitals.page);
+    expect(vitals.isKept()).toBe(true);
+  });
+
   const leaveTwoUnsaved = async () => {
     const failFirst = await sendAndLeave(vitals);
     await show(vitals.page);
