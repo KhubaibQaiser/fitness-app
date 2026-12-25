@@ -370,7 +370,13 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       path: '/v1/clients/{clientId}/notes',
       operationId: 'listNotes',
       request: { params: dto.clientIdParam },
-      responses: { 200: { description: 'Notes (desc)', ...json(dto.objectList) } },
+      responses: {
+        200: {
+          description:
+            'Notes, newest first. A note’s createdAt is when it was written, if that was sent, else when it was stored.',
+          ...json(dto.objectList),
+        },
+      },
     }),
     async (c) => {
       const { clientId } = c.req.valid('param');
@@ -386,7 +392,10 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       operationId: 'createNote',
       request: { params: dto.clientIdParam, body: jsonBody(dto.noteBody) },
       responses: {
-        200: { description: 'Created note', ...json(dto.anyObject) },
+        200: {
+          description: 'Created note; its createdAt is as in the list of notes.',
+          ...json(dto.anyObject),
+        },
         ...problemDocs(422),
       },
     }),
@@ -396,14 +405,15 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       const coach = asCoach(c.get('principal'));
       const saved = await idempotent(c, async (markSaved) => {
         // Stored as HTML cleaned to an allow-list (`cleanNoteHtml`); the message names no rule.
-        const body = cleanNoteHtml(c.req.valid('json').body);
+        const { body: sent, writtenAt } = c.req.valid('json');
+        const body = cleanNoteHtml(sent);
         if (body === null)
           throw new ProblemError(
             422,
             'NOTE_REFUSED',
             'The note has formatting or a link that cannot be saved.',
           );
-        return createNote(db, coach, clientId, body, markSaved);
+        return createNote(db, coach, clientId, body, markSaved, writtenAt);
       });
       return c.json(saved, 200);
     },

@@ -827,7 +827,7 @@ describe('the data each card carries (Today 8.2)', () => {
       .insert(s.coachNotes)
       .values([
         note('first', 1),
-        note('second', 2),
+        { ...note('second', 9), writtenAt: NOTE_AT(2) },
         note('third', 3),
         note('fourth', 4),
         note('gone', 5, true),
@@ -882,6 +882,7 @@ describe('the data each card carries (Today 8.2)', () => {
     const { find } = await card();
     expect(find(cardId)?.notes.map((n) => n.body)).toEqual(['fourth', 'third', 'second']);
     expect(find(cardId)?.notes[0]).toMatchObject({ createdAt: '2026-11-04T09:00:00.000Z' });
+    expect(find(cardId)?.notes[2]).toMatchObject({ createdAt: '2026-11-02T09:00:00.000Z' });
     expect(find(ids.Zara ?? '')?.notes).toEqual([]);
   });
 

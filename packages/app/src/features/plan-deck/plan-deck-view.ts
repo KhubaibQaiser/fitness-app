@@ -623,7 +623,9 @@ export const generateOutcome = (error: unknown): GenerateOutcome => {
       };
     }
     default:
-      return { kind: 'refused', line: `${error.title}.`, retry: error.code !== 'QUOTA_EXCEEDED' };
+      return error.status >= 500
+        ? { kind: 'refused', line: "The server didn't make the draft. Try again.", retry: true }
+        : { kind: 'refused', line: `${error.title}.`, retry: error.code !== 'QUOTA_EXCEEDED' };
   }
 };
 

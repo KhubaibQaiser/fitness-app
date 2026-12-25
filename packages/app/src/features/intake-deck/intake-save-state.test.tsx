@@ -12,9 +12,9 @@ describe("the draft's save state (design 5.2)", () => {
     expect(words('saved').replace(/<[^>]*>/g, '')).toBe('Draft Saved');
   });
 
-  it('a failed save is visible and has a Retry', () => {
+  it('a failed save is visible and has a Try again', () => {
     const h = words('failed');
     expect(h).toContain('Not saved');
-    expect(h).toContain('<button type="button">Retry</button>');
+    expect(h).toContain('<button type="button">Try again</button>');
   });
 });

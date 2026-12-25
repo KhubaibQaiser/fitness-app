@@ -39,6 +39,7 @@ import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold'
 import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
+import { useReadsFailed } from '../../lib/use-reads-failed';
 import { parseStoredVerdict } from '../check-in/stored-verdict';
 import { useCheckInDone } from '../check-in/use-check-in-done';
 import { useCheckInTarget } from '../check-in/use-check-in-target';
@@ -218,14 +219,8 @@ export const useCheckInScreen = ({
     detail.isPending ||
     list.isPending ||
     (savedId !== null && saved.isPending);
-  const failed =
-    !loading &&
-    (me.isError ||
-      config.isError ||
-      detail.isError ||
-      list.isError ||
-      saved.isError ||
-      stored?.ok === false);
+  const readsFailed = useReadsFailed(me, config, detail, list, saved);
+  const failed = !loading && (readsFailed || stored?.ok === false);
   const mode: CheckInMode = loading
     ? 'loading'
     : failed

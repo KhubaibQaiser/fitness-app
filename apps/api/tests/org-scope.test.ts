@@ -71,7 +71,7 @@ const ENDPOINTS: { method: string; route: string; body?: unknown; ownStatus: num
   {
     method: 'POST',
     route: '/v1/clients/{clientId}/notes',
-    body: { body: 'Org scope note' },
+    body: { body: 'Org scope note', writtenAt: new Date().toISOString() },
     ownStatus: [200],
   },
   {

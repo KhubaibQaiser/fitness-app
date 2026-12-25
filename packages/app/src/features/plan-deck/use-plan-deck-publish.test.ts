@@ -15,7 +15,10 @@ vi.mock('../../api', () => ({
     get isPending() {
       return m.isPending;
     },
-    mutate: (body: unknown, on: Handlers) => m.sent.push({ body, on }),
+    mutateAsync: (body: unknown) =>
+      new Promise<void>((resolve, reject) =>
+        m.sent.push({ body, on: { onSuccess: resolve, onError: reject } }),
+      ),
   }),
   usePlanSaving: () => m.saving,
 }));
@@ -72,6 +75,7 @@ const hook = () => {
   return model;
 };
 const shown = [{ id: 'i1', foodId: 'f1', portionGrams: 33.3 }];
+const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 const last = () => {
   const call = m.sent.at(-1);
   if (call === undefined) throw new Error('nothing sent');
@@ -112,13 +116,14 @@ describe('publishing (5.9, 7.7)', () => {
     hook().act();
     expect(last().body).toEqual({ planId: 'p2', reviewed: true, shown });
   });
-  it('closes and lands only on the server’s success', () => {
+  it('closes and lands only on the server’s success', async () => {
     hook().show();
     hook().tickReviewed(true);
     hook().act();
     expect(hook().open).toBe(true);
     expect(spies.landed).not.toHaveBeenCalled();
     last().on.onSuccess();
+    await settled();
     expect(hook().open).toBe(false);
     expect(spies.landed).toHaveBeenCalledOnce();
     expect(spies.say).toHaveBeenCalledWith('Version 2 published. Version 1 replaced.');
@@ -153,24 +158,29 @@ describe('publishing (5.9, 7.7)', () => {
     ['foods', 409, 'PLAN_CHANGED'],
   ])(
     '%s that changed on the server: says so, reads them again and asks for the ticks again',
-    (_, status, code) => {
+    async (_, status, code) => {
       hook().show();
       hook().tickReviewed(true);
       hook().act();
       last().on.onError(new ApiError(status, code, 'x'));
+      await settled();
       expect(hook()).toMatchObject({
         open: true,
         ready: false,
-        error: 'Not published: the plan or its checks have changed. Look at it again.',
+        failure: {
+          words: 'Not published: the plan or its checks have changed. Look at it again.',
+          isUnsure: false,
+        },
       });
       expect(spies.reload).toHaveBeenCalledOnce();
     },
   );
-  it('a plan published somewhere else is loaded again and the sheet closes', () => {
+  it('a plan published somewhere else is loaded again and the sheet closes', async () => {
     hook().show();
     hook().tickReviewed(true);
     hook().act();
     last().on.onError(new ApiError(422, 'PLAN_NOT_PUBLISHABLE', 'x'));
+    await settled();
     expect(hook().open).toBe(false);
     expect(spies.reload).toHaveBeenCalledOnce();
     expect(spies.notify).toHaveBeenLastCalledWith(
@@ -192,11 +202,12 @@ describe('publishing (5.9, 7.7)', () => {
     [new ApiError(500, 'INTERNAL', 'x'), 0],
     [new ApiError(409, 'ALREADY_SAVED', 'x'), 0],
     [new TypeError('Failed to fetch'), 0],
-  ])('tells the page of a refusal, not of an unclear answer: %s (O580)', (cause, times) => {
+  ])('tells the page of a refusal, not of an unclear answer: %s (O580)', async (cause, times) => {
     hook().show();
     hook().tickReviewed(true);
     hook().act();
     last().on.onError(cause);
+    await settled();
     expect(spies.refused).toHaveBeenCalledTimes(times);
     if (times === 1) expect(spies.refused).toHaveBeenCalledWith('p2');
   });
@@ -208,21 +219,26 @@ describe('publishing (5.9, 7.7)', () => {
     drawn.act();
     expect(m.sent).toHaveLength(1);
   });
-  it('a refusal lets the coach press again', () => {
+  it('a refusal lets the coach press again', async () => {
     hook().show();
     hook().tickReviewed(true);
     hook().act();
     last().on.onError(new ApiError(429, 'RATE_LIMITED', 'x'));
+    await settled();
     hook().act();
     expect(m.sent).toHaveLength(2);
   });
-  it('a lost answer that did publish says so and lands, and the sheet stays shut for the next draft', () => {
+  it('a lost answer that did publish says so and lands, and the sheet stays shut for the next draft', async () => {
     hook().show();
     hook().tickReviewed(true);
     hook().act();
     reading = true;
     last().on.onError(new TypeError('Failed to fetch'));
-    expect(hook()).toMatchObject({ open: true, error: 'The connection dropped. Try again.' });
+    await settled();
+    expect(hook()).toMatchObject({
+      open: true,
+      failure: { words: 'The connection dropped. Try again.', isUnsure: true },
+    });
     plan = planOf('PUBLISHED');
     listed = 'PUBLISHED';
     review = null;
@@ -233,13 +249,14 @@ describe('publishing (5.9, 7.7)', () => {
     reading = false;
     review = reviewOf();
     planId = 'p3';
-    expect(hook()).toMatchObject({ open: false, error: '' });
+    expect(hook()).toMatchObject({ open: false, failure: null });
   });
-  it('a lost answer that did publish is said also when the coach closed the sheet (Review K, 646-3)', () => {
+  it('a lost answer that did publish is said also when the coach closed the sheet (Review K, 646-3)', async () => {
     hook().show();
     hook().tickReviewed(true);
     hook().act();
     last().on.onError(new TypeError('Failed to fetch'));
+    await settled();
     hook().close();
     hook();
     plan = planOf('PUBLISHED');
@@ -257,13 +274,17 @@ describe('publishing (5.9, 7.7)', () => {
     expect(m.sent).toHaveLength(0);
     expect(hook()).toMatchObject({ open: true, ready: false, waiting: false });
   });
-  it('a lost answer that did not publish keeps the sheet and its words', () => {
+  it('a lost answer that did not publish keeps the sheet and its words', async () => {
     hook().show();
     hook().tickReviewed(true);
     hook().act();
     last().on.onError(new TypeError('Failed to fetch'));
+    await settled();
     hook();
-    expect(hook()).toMatchObject({ open: true, error: 'The connection dropped. Try again.' });
+    expect(hook()).toMatchObject({
+      open: true,
+      failure: { words: 'The connection dropped. Try again.', isUnsure: true },
+    });
     expect(spies.landed).not.toHaveBeenCalled();
   });
   it('published in another tab while the sheet was open: it closes and says why', () => {

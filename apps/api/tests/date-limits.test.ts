@@ -196,14 +196,21 @@ describe('a target date', () => {
 });
 
 describe('the time of a measurement', () => {
+  it('is refused more than 10 years ago', async () => {
+    const clientId = await addClient();
+    await expectRefused(
+      await send('POST', `/v1/clients/${clientId}/vitals`, {
+        weightKg: 70,
+        recordedAt: '2016-12-24T20:29:00Z',
+      }),
+      '#/recordedAt',
+    );
+  });
+
   it.each(['2026-12-24T20:36:00Z', '2016-12-24T20:29:00Z'])(
-    'is refused: %s',
+    'is refused in a check-in: %s',
     async (recordedAt) => {
       const clientId = await addClient();
-      await expectRefused(
-        await send('POST', `/v1/clients/${clientId}/vitals`, { weightKg: 70, recordedAt }),
-        '#/recordedAt',
-      );
       await expectRefused(
         await send('POST', `/v1/clients/${clientId}/check-ins`, {
           vitals: { weightKg: 70, recordedAt },

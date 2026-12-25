@@ -1,6 +1,7 @@
 import { z } from '@hono/zod-openapi';
 import { RELIGIOUS_CODES } from '@gymos/core/nutrition';
 import {
+  isAtMostTenYearsAgo,
   isMeasuredAtInRange,
   isSignedAtInRange,
   PROGRESS_LIMIT,
@@ -311,6 +312,14 @@ export const recordVitalsBody = z.object({
 
 export const newVitalsBody = recordVitalsBody
   .extend({
+    recordedAt: z.iso
+      .datetime({ offset: true, abort: true })
+      .refine(isAtMostTenYearsAgo, 'Must be at most 10 years ago')
+      .optional()
+      .openapi({
+        description:
+          "When the reading was taken, if it is sent later. A time ahead of the server's is stored as the server's.",
+      }),
     recordedOn: z.iso.date().optional().openapi({
       description:
         "The day of the reading at the client's outlet, today or earlier. Send it instead of recordedAt when only the day is known.",
@@ -542,7 +551,17 @@ export const regenerateMealParam = z.object({
   mealIndex: z.coerce.number().int().min(0).max(4),
 });
 
-export const noteBody = z.object({ body: z.string().min(1).max(4000) });
+export const noteBody = z.object({
+  body: z.string().min(1).max(4000),
+  writtenAt: z.iso
+    .datetime({ offset: true, abort: true })
+    .refine(isAtMostTenYearsAgo, 'Must be at most 10 years ago')
+    .optional()
+    .openapi({
+      description:
+        "When the note was written, if it is sent later. A time ahead of the server's is stored as the server's.",
+    }),
+});
 
 export const enterBody = z.object({ key: z.string().min(8).max(200) });
 const HUMAN_TOKEN_MAX = 2048;
@@ -898,7 +917,7 @@ export const todayItemSchema = z
       .max(3)
       .openapi({
         description:
-          'The newest 3 coach notes, deleted ones left out, newest first; empty without notes.read.',
+          'The newest 3 coach notes, deleted ones left out, newest first; empty without notes.read. createdAt is when the note was written, if that was sent, else when it was stored.',
       }),
     livePlan: z.object({ version: z.number().int(), publishedAt: isoInstant }).nullable().openapi({
       description: 'The published plan; null when there is none or the role may not read plans.',
