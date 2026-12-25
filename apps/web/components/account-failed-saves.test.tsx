@@ -21,7 +21,8 @@ vi.mock('solito/navigation', () => ({
 vi.mock('../../../packages/app/src/features/auth/use-sign-out-sync', () => ({
   useSignOutSync: () => undefined,
 }));
-vi.mock('../../../packages/app/src/features/shell/load-login', () => ({
+vi.mock('../../../packages/app/src/features/shell/login-notice', async (original) => ({
+  ...(await original<object>()),
   loadLogin: () => undefined,
 }));
 
@@ -43,6 +44,8 @@ const { AccountPasswordSheet } =
   await import('../../../packages/app/src/features/account/account-password-sheet');
 const { AccountSignOutSheet } =
   await import('../../../packages/app/src/features/account/account-sign-out-sheet');
+const { AccountSecurityWell } =
+  await import('../../../packages/app/src/features/account/account-security-well');
 const { unitFailedSave } =
   await import('../../../packages/app/src/features/account/account-failed-saves');
 
@@ -70,6 +73,16 @@ const Web = () => {
   return (
     <>
       <AccountPasswordSheet pw={password} email="coach@demo.example" />
+      <AccountSignOutSheet m={screen} />
+    </>
+  );
+};
+const Well = () => {
+  screen = useAccountDeck().m;
+  password = useAccountPassword();
+  return (
+    <>
+      <AccountSecurityWell m={screen} pw={password} />
       <AccountSignOutSheet m={screen} />
     </>
   );
@@ -237,6 +250,7 @@ describe('the unit choice', () => {
     update.mockImplementation(answer.next);
     await run(() => screen.choose('weight', 'lb'));
     await run(() => screen.choose('height', 'ft_in'));
+    expect(update).toHaveBeenCalledTimes(1);
     await draw('hidden');
     await answer.ok(saved({ weight: 'lb' }));
     await answer.fail(busy);
@@ -405,12 +419,66 @@ describe('a failed request with the coach still on the sheet (shared 9.61)', () 
       "We couldn't confirm the change. It may have been saved, so if you're signed out, try your new password first.",
     ],
     [busy, 'Too many attempts. Try again in a few minutes.'],
+    [
+      new ApiError(408, 'TIMEOUT', 'x'),
+      "We couldn't confirm the change. It may have been saved, so if you're signed out, try your new password first.",
+    ],
   ])('says it in the failure line of the password sheet (%s)', async (error, words) => {
     change.mockRejectedValue(error);
     await submitPassword();
     expect(lines()).toEqual([words]);
     expect(buttons()).toContain('Try again');
     expect(buttons()).not.toContain('Change password');
+  });
+
+  it('offers no "Try again" to an account with no password', async () => {
+    change.mockRejectedValue(new ApiError(409, 'NO_PASSWORD', 'x'));
+    await submitPassword();
+    expect(buttons()).toContain('Change password');
+    expect(buttons()).not.toContain('Try again');
+  });
+
+  it('empties the held password once the server has answered', async () => {
+    const answer = held<never>();
+    change.mockImplementation(answer.next);
+    await submitPassword();
+    const send = client.getMutationCache().getAll()[0]?.options.mutationFn;
+    await answer.fail(server500);
+    change.mockClear();
+    await expect(Promise.resolve(send?.(undefined, { client, meta: undefined }))).rejects.toThrow(
+      'no password to send',
+    );
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  it("keeps the signed-in coach when another coach's change is answered late", async () => {
+    const answer = held<Awaited<ReturnType<typeof api.changePassword>>>();
+    change.mockImplementation(answer.next);
+    await submitPassword();
+    await draw('hidden');
+    await signOutAndInAsAnother();
+    await draw('visible');
+    await answer.ok({ me: COACH, expiresIn: 1 });
+    expect(client.getQueryData(['me'])).toMatchObject({ userId: 'coach-2' });
+  });
+
+  it('says sign out surely failed without a connection, on the sheet', async () => {
+    logoutAll.mockRejectedValue(noAnswer);
+    onlineManager.setOnline(false);
+    await run(() => screen.openSheet());
+    await run(() => screen.signOutAll());
+    expect(lines()).not.toContain('The other devices may still be signed in.');
+    expect(lines().join()).toContain("Couldn't sign out.");
+  });
+
+  it('says on the page what the sheet said when nobody knows', async () => {
+    await draw('visible', Well);
+    logoutAll.mockRejectedValue(server500);
+    await run(() => screen.openSheet());
+    await run(() => screen.signOutAll());
+    await run(() => screen.closeSheet());
+    const page = document.querySelector('.msg')?.textContent;
+    expect(page).toBe('The other devices may still be signed in.');
   });
 
   it("keeps a wrong current password on the field's own line", async () => {

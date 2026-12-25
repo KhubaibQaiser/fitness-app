@@ -2747,6 +2747,111 @@ describe('a New client save that fails after the coach left (shared 9.61, ADR-00
     expect(shown.values.name).toBe('');
   });
 
+  const names = () => [...server.drafts.values()].map((d) => d.data.client?.name).sort();
+  const lostFirstSave = async () => {
+    await open('/clients/new');
+    server.answer = (r) => (r.method === 'POST' ? 'lose reply' : 200);
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh();
+  };
+
+  it('gives a client typed on a blank form their own draft while an earlier save is still out', async () => {
+    await open('/clients/new');
+    let release: (how: 'lose reply') => void = () => undefined;
+    server.answer = (r) =>
+      r.method === 'POST'
+        ? new Promise((resolve) => {
+            release = resolve;
+          })
+        : 200;
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh();
+    expect(shown.values.name).toBe('');
+    await type('Zed');
+    await press(() => release('lose reply'));
+    await leaveField();
+    expect(names()).toEqual(['Sara', 'Zed']);
+  });
+
+  it.each([
+    ['clearing the name first', ['', 'Zed']],
+    ['typing over the name', ['Zed']],
+    ['typing a longer name that starts the same', ['Sarah']],
+  ])('gives another client their own draft after %s', async (_how, typed) => {
+    await lostFirstSave();
+    for (const name of typed) {
+      await type(name);
+      await leaveField();
+    }
+    expect(names()).toEqual(['Sara', typed.at(-1)]);
+  });
+
+  it('deletes the draft whose first answer was lost when the coach discards it', async () => {
+    await lostFirstSave();
+    await askToLeave();
+    await discard();
+    expect(names()).toEqual([]);
+    expect(done.mock.calls).toEqual([['Draft discarded']]);
+  });
+
+  it('leaves the other draft alone when a renamed form is discarded', async () => {
+    await lostFirstSave();
+    await type('Zed');
+    await askToLeave();
+    await discard();
+    expect(names()).toEqual(['Sara']);
+  });
+
+  it('creates the client from the draft whose first answer was lost', async () => {
+    server.answer = (r) =>
+      r.method === 'POST' && r.path === '/v1/intake-drafts' ? 'lose reply' : 200;
+    await filled();
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh();
+    await press(() => shown.signPad('cG5n'.repeat(12)));
+    await press(() => shown.next());
+    expect(server.clients).toHaveLength(1);
+    expect(names()).toEqual([]);
+  });
+
+  it('keeps the answers as they stood when Create was pressed', async () => {
+    await filled();
+    await press(() => shown.edit({ name: 'Sara A' }));
+    await press(() => shown.signPad('cG5n'.repeat(12)));
+    server.answer = (r) => (r.method === 'PUT' ? new Promise(() => undefined) : 200);
+    await press(() => shown.next());
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh('/clients/new?draft=d1');
+    expect(shown.values.name).toBe('Sara A');
+  });
+
+  it('starts New client empty after the client was created', async () => {
+    await filled();
+    await press(() => shown.next());
+    expect(server.clients).toHaveLength(1);
+    await comeBackFresh();
+    expect(shown.values.name).toBe('');
+  });
+
+  it('says a draft surely was not kept without a connection', async () => {
+    await open('/clients/new');
+    await type('Sara');
+    server.answer = offline;
+    onlineManager.setOnline(false);
+    await askToLeave();
+    await keep();
+    onlineManager.setOnline(true);
+    expect(shown.leaving.failure).toMatchObject({ act: 'keep', isUnsure: false });
+  });
+
   it('forgets the kept answers once the coach discards them', async () => {
     await open('/clients/new');
     server.answer = offline;
@@ -2793,6 +2898,15 @@ describe('a New client save that fails after the coach left (shared 9.61, ADR-00
 
   it.each([
     [500, 200, 'error', "The client wasn't created."],
+    [
+      429,
+      500,
+      'warning',
+      {
+        title: 'Sara Ahmed may already be added.',
+        detail: 'Check Clients before you start again.',
+      },
+    ],
     [
       500,
       500,

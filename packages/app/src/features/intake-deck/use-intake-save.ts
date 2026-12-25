@@ -11,6 +11,7 @@ import {
   createFailedSave,
   discardFailedSave,
   draftFailedSave,
+  intakeFirstSends,
   intakeHref,
   intakeKept,
   settleNewClient,
@@ -20,6 +21,7 @@ import {
   intakeDiscardOptions,
   intakeSavedDraft,
   intakeSaveOptions,
+  takeRecalled,
   type IntakeCreated,
   type IntakeCreateRequest,
   type IntakeSaveVars,
@@ -232,6 +234,7 @@ export const useIntakeSave = (
 
   const isCreateOn = () => draft.creating !== null || draft.created;
   const send = (input: IntakeDraftInput) => {
+    takeRecalled(draft, input);
     setEnding(away.current);
     setSending(textOf(input));
     unsettled.current.add(input);
@@ -356,6 +359,7 @@ export const useIntakeSave = (
     discard: (done: DiscardDone) => {
       closing.current = true;
       draft.discarded = true;
+      if (current !== null) takeRecalled(draft, current);
       const held = [placeNow(), placeNow(null)].flatMap((at) => {
         const input = at === undefined ? undefined : intakeKept.read(at);
         return at === undefined || input === undefined ? [] : [{ at, input }];
@@ -364,6 +368,7 @@ export const useIntakeSave = (
     },
     create: (request: Omit<IntakeCreateRequest, 'signal'>): boolean => {
       if (current === null || isGone || isCreateOn()) return false;
+      takeRecalled(draft, request.answers);
       draft.creating = { ...request, signal: intakeDraftTimeout() };
       const at = placeNow();
       if (at !== undefined) intakeKept.keep(at, request.answers);
@@ -371,6 +376,10 @@ export const useIntakeSave = (
       return true;
     },
     resumed: (input: IntakeDraftInput) => setSaved(textOf(input)),
-    recalled: () => setIsInDoubt(true),
+    recalled: () => {
+      const at = placeNow();
+      draft.recalled = at === undefined ? null : (intakeFirstSends.read(at) ?? null);
+      setIsInDoubt(true);
+    },
   };
 };

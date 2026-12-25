@@ -33,7 +33,7 @@ export const AccountSecurityWell = ({ m, pw }: { m: AccountModel; pw: AccountPas
     >
       <GdRoll value={m.signingOut ? 'Signing out…' : 'Sign out'} />
     </button>
-    <AccountErrorLine text={m.signOutError || undefined} />
+    <AccountErrorLine text={m.signOutAllFailure?.words ?? (m.signOutError || undefined)} />
     <View className="dz">
       <button type="button" className="dzb" aria-haspopup="dialog" onClick={m.openSheet}>
         Sign out of all devices

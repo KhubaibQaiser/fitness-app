@@ -48,6 +48,7 @@ export type IntakeSavedDraft = {
   gone: boolean;
   discarded: boolean;
   unanswered: IntakeFirstSend | null;
+  recalled: IntakeFirstSend | null;
   creating: IntakeCreateRequest | null;
   isUnanswered: boolean;
   created: boolean;
@@ -65,12 +66,25 @@ export const intakeSavedDraft = (id: string | null): IntakeSavedDraft => ({
   gone: false,
   discarded: false,
   unanswered: null,
+  recalled: null,
   creating: null,
   isUnanswered: false,
   created: false,
   attempt: null,
   found: null,
 });
+
+const nameOf = (input: IntakeDraftInput): string =>
+  (input.data.client?.name ?? '').trim().toLocaleLowerCase();
+
+export const takeRecalled = (draft: IntakeSavedDraft, shown: IntakeDraftInput): void => {
+  const { recalled } = draft;
+  if (recalled === null) return;
+  draft.recalled = null;
+  const [was, is] = [nameOf(recalled.input), nameOf(shown)];
+  const isSameClient = was === is || was.startsWith(`${is} `) || is.startsWith(`${was} `);
+  if (was !== '' && is !== '' && isSameClient) draft.unanswered ??= recalled;
+};
 
 const isDraftMissing = (error: unknown): boolean =>
   error instanceof ApiError && error.status === 404 && error.code === 'NOT_FOUND';
@@ -128,8 +142,7 @@ export const intakeSaveOptions = (
   };
 
   const create = async ({ input: latest, signal, at }: IntakeSaveVars) => {
-    const held = at === undefined ? undefined : intakeFirstSends.read(at);
-    draft.unanswered ??= held ?? { input: latest, idempotencyKey: uuid(), draftId: null };
+    draft.unanswered ??= { input: latest, idempotencyKey: uuid(), draftId: null };
     const first = draft.unanswered;
     if (at !== undefined) intakeFirstSends.keep(at, first);
     const { input } = first;
@@ -188,7 +201,8 @@ export const intakeDiscardOptions = (
   const storedId = async (signal: AbortSignal) => {
     if (draft.id !== null || draft.unanswered === null) return draft.id;
     try {
-      draft.id = (await sendCreate(queryClient, draft.unanswered, signal)).id;
+      draft.unanswered.draftId = (await sendCreate(queryClient, draft.unanswered, signal)).id;
+      draft.id = draft.unanswered.draftId;
     } catch (error) {
       if (!isAlreadySaved(error)) throw error;
     }

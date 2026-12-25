@@ -61,7 +61,7 @@ export const PASSWORD_OFFLINE = notice('off', PASSWORD_COPY.offline);
 
 export const passwordFailure = (error: unknown): PasswordOutcome => {
   if (!(error instanceof ApiError)) return notice('off', PASSWORD_COPY.unconfirmed);
-  if (error.status >= 500 || error.status === 401)
+  if (error.status >= 500 || error.status === 401 || error.status === 408)
     return notice('warn', PASSWORD_COPY.unconfirmed, error.requestId);
   if (error.code === 'WRONG_CURRENT_PASSWORD')
     return {
@@ -137,7 +137,13 @@ export const passwordReducer = (s: PasswordState, action: PasswordAction): Passw
       const { outcome } = action;
       const next = { ...s, phase: 'idle' as const, answers: s.answers + 1 };
       return outcome.kind === 'notice'
-        ? { ...next, errors: {}, notice: outcome.notice, retry: true, say: '' }
+        ? {
+            ...next,
+            errors: {},
+            notice: outcome.notice,
+            retry: outcome.notice.text !== PASSWORD_COPY.noPassword,
+            say: '',
+          }
         : {
             ...next,
             errors: outcome.errors,
