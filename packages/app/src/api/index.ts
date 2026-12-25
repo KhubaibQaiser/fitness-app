@@ -133,7 +133,8 @@ export const clientDetailQueryOptions = (clientId: string) =>
     queryFn: () => api.clients.detail(clientId),
   });
 
-export const useClientDetail = (clientId: string) => useQuery(clientDetailQueryOptions(clientId));
+export const useClientDetail = (clientId: string | null) =>
+  useQuery({ ...clientDetailQueryOptions(clientId ?? 'none'), enabled: clientId !== null });
 
 export const vitalsQueryOptions = (clientId: string) =>
   queryOptions({ queryKey: qk.vitals(clientId), queryFn: () => api.vitals.list(clientId) });

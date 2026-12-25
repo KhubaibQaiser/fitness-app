@@ -61,7 +61,9 @@ describe('mount gates (no two-pass `mounted` flag)', () => {
     expect(screen).toContain('{inBrowser ? <ClientsScreenBrowser');
     expect(hook).not.toMatch(/\[mounted|setMounted|setToday|setLastCounts|\bmounted &&/);
     expect(hook).toMatch(/\(\) =>\s*clientsCountsRead\(/);
-    expect(hook).toContain('useAddressParams(CLIENTS_ADDRESS, clientsEntryState)');
+    expect(hook).toContain(
+      'useAddressParams(CLIENTS_ADDRESS, clientsEntryState, clientsKeepsChoices)',
+    );
   });
 
   it('gates Inbox on useInBrowser, so its address is read only in the browser', () => {

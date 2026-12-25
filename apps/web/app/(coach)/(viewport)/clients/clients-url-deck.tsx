@@ -12,6 +12,9 @@ import { ClientGate } from '../../../../components/client-gate';
 export const ClientsUrlDeck = () => {
   const pathname = usePathname();
   const { openId } = clientsDeckRoute(pathname);
-  const deck = <ClientsDeck pathname={pathname} />;
-  return openId === null ? deck : <ClientGate clientId={openId}>{deck}</ClientGate>;
+  return (
+    <ClientGate clientId={openId}>
+      <ClientsDeck pathname={pathname} />
+    </ClientGate>
+  );
 };

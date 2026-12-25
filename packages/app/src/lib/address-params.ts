@@ -7,6 +7,8 @@ export type AddressSpec<T extends Record<keyof T, string>> = {
   readonly [K in keyof T]: AddressParam<T[K]>;
 };
 
+export type AddressMove = { from: string; to: string; pushed: boolean; bare: boolean };
+
 export const addressPick = <F extends string, O extends string>(
   fallback: F,
   others: readonly O[],
