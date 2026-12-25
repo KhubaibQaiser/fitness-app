@@ -13,6 +13,7 @@ import { TodayDoneStamp } from './today-done-stamp';
 import { TodayDragStamp } from './today-drag-stamp';
 import { tr, webStyle } from './today-motion-style';
 import { TodayTurnButton } from './today-turn-button';
+import { TodayTurnRing } from './today-turn-ring';
 import { TodayTurnSeat } from './today-turn-seat';
 import type { ViewHandle } from './today-view-handle';
 import { useTodayCard } from './use-today-card';
@@ -67,6 +68,7 @@ export const TodayCard = (p: TodayCardProps) => {
   const turn = (back: boolean) =>
     layout.turns ? (
       <TodayTurnSeat inset={back ? 12 : 0}>
+        <TodayTurnRing />
         <TodayTurnButton
           ref={back ? p.turnRefs?.b : p.turnRefs?.a}
           name={client.name}

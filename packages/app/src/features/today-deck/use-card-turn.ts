@@ -11,10 +11,14 @@ import type { ViewHandle } from './today-view-handle';
 /** The nudge that shows the card turns: once per entrance on the phone, 1 s after the deal (5.6). */
 const NUDGE = { afterMs: 1000, ms: 600, deg: 10 } as const;
 
-type Turning = { id: string; back: boolean; dir: 1 | -1 };
+type Turning = { id: string; back: boolean; dir: 1 | -1; byTouch: boolean };
+type TurnFocus = FocusOptions & { focusVisible?: boolean };
 
-const focus = (ref: { current: ViewHandle | null }) =>
-  (ref.current as unknown as HTMLElement | null)?.focus({ preventScroll: true });
+const focus = (ref: { current: ViewHandle | null }, byTouch: boolean) => {
+  if (!(ref.current instanceof HTMLElement)) return;
+  const options: TurnFocus = { preventScroll: true, ...(byTouch ? { focusVisible: false } : {}) };
+  ref.current.focus(options);
+};
 
 /**
  * Web, phone only: the top card turns over to show its back (design.md 5.6). While it turns both sides draw
@@ -37,6 +41,7 @@ export const useCardTurn = (
   const turns = band !== 'three';
   const [backOf, setBackOf] = useState<string | null>(null);
   const [turning, setTurning] = useState<Turning | null>(null);
+  const [turned, setTurned] = useState<Turning | null>(null);
   // When the window crosses 1024 or 1168 a turned card is turned back (2.5), and a turn under way is dropped.
   const [bandSeen, setBandSeen] = useState(band);
   if (bandSeen !== band) {
@@ -53,13 +58,21 @@ export const useCardTurn = (
   // A card shows its back only while it is the top card where the layout turns it; anything else turns it face up.
   const flipped = turns && bandSeen === band && backOf !== null && backOf === frontId;
 
+  const settle = (t: Turning) => {
+    setBackOf(t.back ? t.id : null);
+    setTurned(t);
+  };
+
   const finish = (t: Turning) => {
     running.current.forEach((a) => a.cancel());
     running.current = [];
     setTurning(null);
-    setBackOf(t.back ? t.id : null);
-    focus(t.back ? refs.b : refs.a);
+    settle(t);
   };
+
+  useLayoutEffect(() => {
+    if (turned !== null) focus(turned.back ? refs.b : refs.a, turned.byTouch);
+  }, [turned, refs]);
 
   useLayoutEffect(() => {
     if (turning === null) return;
@@ -135,13 +148,12 @@ export const useCardTurn = (
     id: frontId,
     flipped,
     turning: turning !== null,
-    turn: (dir: 1 | -1) => {
+    turn: (dir: 1 | -1, byTouch = false) => {
       if (!turns || front === null || turning !== null) return;
-      const t: Turning = { id: front.id, back: !flipped, dir };
+      const t: Turning = { id: front.id, back: !flipped, dir, byTouch };
       say(SAY.turned(front.name, t.back));
       if (reduced) {
-        setBackOf(t.back ? t.id : null);
-        focus(t.back ? refs.b : refs.a);
+        settle(t);
         return;
       }
       setTurning(t);
