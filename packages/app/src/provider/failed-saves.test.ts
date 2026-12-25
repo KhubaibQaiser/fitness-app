@@ -13,8 +13,12 @@ type Stay = {
 };
 const shown = new Map<string, Stay>();
 const saved = vi.fn<(words: string) => void>();
+const drawn = vi.fn<() => void>();
 vi.mock('@gymos/ui', () => ({
-  stayToast: (toast: Stay) => shown.set(toast.id, toast),
+  stayToast: (toast: Stay) => {
+    drawn();
+    shown.set(toast.id, toast);
+  },
   dismissToast: (id: string) => shown.delete(id),
   toast: { success: (words: string) => saved(words) },
 }));
@@ -155,6 +159,21 @@ describe('a save from a form', () => {
       expect(open).toHaveBeenCalledExactlyOnceWith('/clients/1/goal/new');
       expect(server).toHaveBeenCalledTimes(1);
       expect(shown.size).toBe(0);
+    },
+  );
+
+  it.each([409, 422])(
+    'opens the place when the key of the request was used before (%i), also without words for "may"',
+    async (status) => {
+      server.mockRejectedValueOnce(new ApiError(status, 'IDEMPOTENCY_CONFLICT', 'Key used'));
+      const form = hook({ ...goal, words: { failed: 'Not saved.', saved: 'Saved' } });
+      const answer = form.save('a');
+      form.leave();
+      await answer;
+      expect(only()).toMatchObject({
+        message: 'Not saved.',
+        button: { label: 'Open goal', isBusy: false },
+      });
     },
   );
 
@@ -394,6 +413,7 @@ describe('independent changes that share one place and one sentence', () => {
     server.mockResolvedValueOnce(undefined);
     await hook(plan).save('eggs 2');
     only();
+    expect(drawn).toHaveBeenCalledTimes(1);
     const newer = held();
     const answer = hook(plan).save('rice 90');
     expect(shown.size).toBe(0);
@@ -422,6 +442,115 @@ describe('independent changes that share one place and one sentence', () => {
     only().button.onPress();
     await settle();
     expect(server.mock.calls.map(([change]) => change)).toEqual(['height in', 'weight kg']);
+    expect(shown.size).toBe(0);
+  });
+});
+
+describe('"Try again" while the coach sends another change', () => {
+  const unit: FailedSave = {
+    words: { failed: "The unit wasn't changed.", saved: 'Unit changed' },
+    place: { name: 'account', href: '/settings' },
+    isRepeatSafe: true,
+    changeOf: (change) => String(change).split(' ')[0] ?? '',
+  };
+  const failLeft = async (change: string) => {
+    server.mockRejectedValueOnce(busy());
+    const page = hook(unit);
+    const answer = page.save(change);
+    page.leave();
+    await answer;
+  };
+
+  it('keeps the toast for a different change, and says when the repeat worked', async () => {
+    await failLeft('weight lb');
+    const repeat = held();
+    only().button.onPress();
+    await settle();
+    server.mockResolvedValueOnce(undefined);
+    await hook(unit).save('height in');
+    expect(only().button).toMatchObject({ label: 'Trying…', isBusy: true });
+    repeat.work();
+    await settle();
+    expect(shown.size).toBe(0);
+    expect(saved).toHaveBeenCalledExactlyOnceWith('Unit changed');
+  });
+
+  it('keeps one toast when the repeat fails after a different change worked', async () => {
+    await failLeft('weight lb');
+    const { id } = only();
+    const repeat = held();
+    only().button.onPress();
+    await settle();
+    server.mockResolvedValueOnce(undefined);
+    await hook(unit).save('height in');
+    repeat.fail(busy());
+    await settle();
+    expect(only()).toMatchObject({ id, button: { label: 'Try again', isBusy: false } });
+  });
+
+  it('lets a newer choice decide for its own change, and the repeats for the others', async () => {
+    await failLeft('weight lb');
+    await failLeft('height in');
+    const [weight, height] = [held(), held()];
+    only().button.onPress();
+    await settle();
+    server.mockResolvedValueOnce(undefined);
+    await hook(unit).save('weight kg');
+    expect(only().button.label).toBe('Trying…');
+    weight.fail(busy());
+    height.work();
+    await settle();
+    expect(shown.size).toBe(0);
+    expect(saved).toHaveBeenCalledExactlyOnceWith('Unit changed');
+  });
+});
+
+describe('saves that each add something new', () => {
+  const note: FailedSave = {
+    words: {
+      failed: "The note wasn't saved.",
+      unsure: 'The note may not be saved.',
+      saved: 'Note saved',
+    },
+    place: { name: 'client', href: '/clients/1' },
+    isRepeatSafe: false,
+    changeOf: (entry) => String(entry).split(':')[0] ?? '',
+  };
+  const sendAndLeave = (entry: string) => {
+    const sheet = hook(note);
+    const answer = sheet.save(entry);
+    sheet.leave();
+    return answer;
+  };
+
+  it('says that the first note was lost although a second one was saved', async () => {
+    const slow = held();
+    const first = sendAndLeave('1: slept badly');
+    await settle();
+    server.mockResolvedValueOnce(undefined);
+    await sendAndLeave('2: knee is better');
+    slow.fail(serverError());
+    await first;
+    expect(only()).toMatchObject({
+      kind: 'warning',
+      message: 'The note may not be saved.',
+      button: { label: 'Open client' },
+    });
+  });
+
+  it('keeps the toast of the first note while a second one is sent and saved', async () => {
+    server.mockRejectedValueOnce(refused());
+    await sendAndLeave('1: slept badly');
+    server.mockResolvedValueOnce(undefined);
+    await sendAndLeave('2: knee is better');
+    expect(only().message).toBe("The note wasn't saved.");
+  });
+
+  it('lets the corrected text of the same note take its toast away', async () => {
+    server.mockRejectedValueOnce(refused());
+    await sendAndLeave('1: slept badly');
+    server.mockResolvedValueOnce(undefined);
+    await sendAndLeave('1: slept badly, 5 hours');
     expect(shown.size).toBe(0);
   });
 });
@@ -713,5 +842,19 @@ describe('what never raises a toast', () => {
     fail(serverError());
     await late;
     expect(shown.size).toBe(0);
+  });
+
+  it('and the next coach\'s "Try again" never sends what the first one left', async () => {
+    server.mockRejectedValueOnce(serverError());
+    await hook(mark).save('first coach');
+    client.clear();
+    saves.clear();
+    server.mockRejectedValueOnce(serverError());
+    await hook(mark).save('second coach');
+    server.mockClear();
+    server.mockResolvedValueOnce(undefined);
+    only().button.onPress();
+    await settle();
+    expect(server.mock.calls.map(([ids]) => ids)).toEqual(['second coach']);
   });
 });

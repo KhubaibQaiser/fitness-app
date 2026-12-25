@@ -9,7 +9,7 @@ import {
 import { ApiError } from '@gymos/contracts';
 import { dismissToast, stayToast, toast } from '@gymos/ui';
 import { failedSaveOf, type FailedSave } from '../api/failed-save';
-import { isAlreadySaved, NotSentError } from '../api/lost-save';
+import { hasFirstTryArrived, isAlreadySaved, NotSentError } from '../api/lost-save';
 import { isRefusal, mayBeSaved } from '../features/task-form/task-form-unanswered';
 
 type Save = Mutation<unknown, unknown>;
@@ -25,7 +25,7 @@ type Run = {
   sentAs: number;
   variables: unknown;
   isUnsure: boolean;
-  isRefused: boolean;
+  isRepeatUseless: boolean;
   repeat: () => Promise<unknown>;
 };
 type Failure = {
@@ -34,6 +34,7 @@ type Failure = {
   isTrying: boolean;
   isSendingAgain: boolean;
   runs: Run[];
+  beingRepeated: Run[];
 };
 
 const keyOf = ({ place, words }: FailedSave): string => hashKey([place?.href, words.failed]);
@@ -76,27 +77,35 @@ export const createFailedSaves = (open: (href: string) => void) => {
     failure.isTrying = true;
     show(key, failure);
     failure.runs = [];
+    failure.beingRepeated = runs;
     failure.isSendingAgain = true;
     const repeats = runs.map((run) => run.repeat());
     failure.isSendingAgain = false;
     const answers = await Promise.allSettled(repeats);
+    const { beingRepeated } = failure;
     failure.isTrying = false;
+    failure.beingRepeated = [];
     if (failures.get(key) !== failure) return;
     if (failure.runs.length > 0) {
       show(key, failure);
       return;
     }
     forget(key, failure);
-    const isSaved = answers.every((a) => a.status === 'fulfilled' || isAlreadySaved(a.reason));
+    const isSaved = answers.every(
+      (a, i) =>
+        a.status === 'fulfilled' ||
+        isAlreadySaved(a.reason) ||
+        !beingRepeated.some((r) => r === runs[i]),
+    );
     if (isSaved) toast.success(failure.save.words.saved);
   };
 
   const show = (key: string, failure: Failure) => {
     const { id, save, isTrying, runs } = failure;
     const isUnsure = runs.some((r) => r.isUnsure);
-    const isRefused = runs.some((r) => r.isRefused);
+    const isRepeatUseless = runs.some((r) => r.isRepeatUseless);
     const { place, words, isRepeatSafe } = save;
-    const canRepeat = place === undefined || (isRepeatSafe && !isUnsure && !isRefused);
+    const canRepeat = place === undefined || (isRepeatSafe && !isUnsure && !isRepeatUseless);
     stayToast({
       id,
       kind: isUnsure ? 'warning' : 'error',
@@ -145,11 +154,12 @@ export const createFailedSaves = (open: (href: string) => void) => {
         older.isOvertaken ||= isSameChange(save, variables, older.mutation.state.variables);
     const old = failures.get(key);
     if (old === undefined || old.isSendingAgain) return;
-    const left = old.runs.filter((r) => !isSameChange(save, variables, r.variables));
-    if (left.length === old.runs.length && left.length > 0) return;
-    old.runs = left;
-    if (left.length === 0) forget(key, old);
-    else show(key, old);
+    const isOther = (r: Run) => !isSameChange(save, variables, r.variables);
+    const before = old.runs.length;
+    old.runs = old.runs.filter(isOther);
+    old.beingRepeated = old.beingRepeated.filter(isOther);
+    if (old.runs.length + old.beingRepeated.length === 0) forget(key, old);
+    else if (!old.isTrying && old.runs.length < before) show(key, old);
   };
 
   const mutationCache = new MutationCache({
@@ -175,6 +185,7 @@ export const createFailedSaves = (open: (href: string) => void) => {
         isTrying: false,
         isSendingAgain: false,
         runs: [],
+        beingRepeated: [],
       };
       failure.save = save;
       failure.runs = [
@@ -183,7 +194,7 @@ export const createFailedSaves = (open: (href: string) => void) => {
           sentAs,
           variables,
           isUnsure: save.words.unsure !== undefined && mayBeSaved(error, sent.wasOnline),
-          isRefused: isRefusal(error),
+          isRepeatUseless: isRefusal(error) || hasFirstTryArrived(error),
           repeat: repeatOf(client, sent.options, variables),
         },
       ];
