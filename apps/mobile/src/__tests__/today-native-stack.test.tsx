@@ -36,7 +36,7 @@ const client = (id: string, name: string): DeckClient => ({
   plan: { line: 'Cut, 2,100 kcal', live: true },
 });
 
-const renderStack = async (say: (text: string) => void) => {
+const renderStack = async (say: (text: string) => void, first: Partial<DeckClient> = {}) => {
   const shared = { value: 0 } as never;
   await render(
     <TamaguiProvider config={tamaguiConfig} defaultTheme="light">
@@ -44,7 +44,11 @@ const renderStack = async (say: (text: string) => void) => {
         <TodayStack
           layout={deckLayout(390, 844, 34)}
           env={{
-            queue: [client('a', 'Ana Ruiz'), client('b', 'Ben Cole'), client('c', 'Cy Park')],
+            queue: [
+              { ...client('a', 'Ana Ruiz'), ...first },
+              client('b', 'Ben Cole'),
+              client('c', 'Cy Park'),
+            ],
             move: { kind: 'other', n: 0 },
             moment: null,
             entrance: 1,
@@ -70,6 +74,15 @@ describe('the native Today stack', () => {
     for (const name of ['Ana Ruiz', 'Ben Cole', 'Cy Park']) {
       expect(screen.getAllByText(name, { includeHiddenElements: true }).length).toBeGreaterThan(0);
     }
+  });
+
+  it('shows a formatted note as its words, never its tags (B37)', async () => {
+    await renderStack(jest.fn(), {
+      lastNote: { date: '5 Dec', body: '<p>Slept <b>badly</b> &amp; tired</p>' },
+    });
+    expect(screen.getByText('Last note, 5 Dec.')).toBeTruthy();
+    expect(screen.getByText('Slept badly & tired')).toBeTruthy();
+    expect(screen.queryByText(/<p>/, { includeHiddenElements: true })).toBeNull();
   });
 
   // PR 8 pass 8: a skip throws the card and deals a fresh one, as the prototype's `fling()` and `renderStack`.

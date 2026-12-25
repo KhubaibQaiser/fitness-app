@@ -3,6 +3,7 @@
 import { Text, View } from 'react-native';
 import { GlassDeckRecipe, type GdBreakpoint } from '@gymos/ui';
 import type { DeckClient } from './today-deck-data';
+import { TodayNote } from './today-note';
 import { TodayNotesLine } from './today-notes-line';
 import { TodayWeighInRow } from './today-weigh-in-row';
 import { TodayWellHeading } from './today-well-heading';
@@ -74,7 +75,9 @@ export const TodayWells = ({ client, bp, back, drops }: TodayWellsProps) => {
                     }}
                   />
                   <Text style={[w.small, { color: c.ink2 }]}>{n.date}</Text>
-                  <Text style={[w.text, { color: c.ink, marginTop: 2 }]}>{n.body}</Text>
+                  <View style={{ marginTop: 2 }}>
+                    <TodayNote body={n.body} textStyle={{ ...w.text, color: c.ink }} />
+                  </View>
                 </View>
               ))}
             </View>
