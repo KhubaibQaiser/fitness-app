@@ -909,7 +909,7 @@ export const todayItemSchema = z
       .max(3)
       .openapi({
         description:
-          'The newest 3 coach notes, deleted ones left out, newest first; empty without notes.read.',
+          'The newest 3 coach notes, deleted ones left out, newest first; empty without notes.read. createdAt is when the note was written, if that was sent, else when it was stored.',
       }),
     livePlan: z.object({ version: z.number().int(), publishedAt: isoInstant }).nullable().openapi({
       description: 'The published plan; null when there is none or the role may not read plans.',

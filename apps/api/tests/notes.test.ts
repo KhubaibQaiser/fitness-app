@@ -179,6 +179,21 @@ describe('the time a note was written', () => {
     },
   );
 
+  it.each([
+    ['2026-12-20T10:00:00+23:59', '2026-12-19T10:01:00.000Z'],
+    ['2026-12-20T10:00:00-23:59', '2026-12-21T09:59:00.000Z'],
+  ])('takes %s, an offset the database cannot read, as %s', async (writtenAt, instant) => {
+    const note = await noteOf(await post({ body: 'far offset', writtenAt }));
+    expect(dbTimestampToMillis(note.createdAt)).toBe(dbTimestampToMillis(instant));
+  });
+
+  it('stores the server time for a time beyond the last four-digit year', async () => {
+    const note = await noteOf(
+      await post({ body: 'far ahead', writtenAt: '9999-12-31T23:00:00-23:59' }),
+    );
+    expect(dbTimestampToMillis(note.createdAt)).toBeLessThanOrEqual(dbTimestampToMillis(nowIso()));
+  });
+
   it('keeps a repeat of the same key one note, and refuses the key with another time', async () => {
     const headers = { 'idempotency-key': 'note-written-at-repeat' };
     const writtenAt = fromNow({ minutes: -5 });

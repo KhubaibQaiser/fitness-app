@@ -2255,7 +2255,7 @@
               "required": ["id", "body", "createdAt"]
             },
             "maxItems": 3,
-            "description": "The newest 3 coach notes, deleted ones left out, newest first; empty without notes.read."
+            "description": "The newest 3 coach notes, deleted ones left out, newest first; empty without notes.read. createdAt is when the note was written, if that was sent, else when it was stored."
           },
           "livePlan": {
             "type": ["object", "null"],
@@ -3788,7 +3788,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Notes (desc)",
+            "description": "Notes, newest first. A note’s createdAt is when it was written, if that was sent, else when it was stored.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3847,7 +3847,7 @@
         },
         "responses": {
           "200": {
-            "description": "Created note",
+            "description": "Created note; its createdAt is as in the list of notes.",
             "content": {
               "application/json": {
                 "schema": {
