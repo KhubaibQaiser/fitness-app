@@ -1025,4 +1025,48 @@ describe('the changes that failed while the page was left (ADR-0032, S16)', () =
     expect(sent(1).ops).toEqual(sent(0).ops);
     expect(hook().notice).toBe('');
   });
+
+  const optionOf = (day: number) => itemsOf([{ ...rice, id: `o${day}` }], { day });
+  const buildByHand = async () => {
+    sheet = sheetOf([]);
+    items = optionOf(1);
+    return await fails(() => hook().choose(chicken));
+  };
+  it('the first food of an option built by hand is not sent into a meal that took its place', async () => {
+    const retry = await buildByHand();
+    read([...optionOf(1), ...optionOf(2)]);
+    retry?.();
+    expectNothingSent(1);
+  });
+  it('and is sent again while the place is still free', async () => {
+    const retry = await buildByHand();
+    read(optionOf(1));
+    retry?.();
+    expect(m.sent.map((s) => s.ops)).toEqual([sent(0).ops, sent(0).ops]);
+    expect(sent(1).ops).toMatchObject([{ op: 'add', day: 2, shown: [] }]);
+  });
+  it.each([
+    ['a food', () => hook().choose(chicken)],
+    ['a fit', () => hook().fit()],
+    ['a new meal', () => hook().newMeal()],
+  ])(
+    '%s that failed goes with its option, and not while the plan is loading',
+    async (_what, press) => {
+      const edit = sheetOf().edit;
+      if (edit === null) throw new Error('no edit');
+      optionKey = '1.3';
+      sheet = { ...sheetOf([]), edit: { ...edit, option: 3, letter: 'C' } };
+      items = [...optionOf(1), ...optionOf(2)];
+      press();
+      (m.sent.at(-1) ?? renewed()).fail(isBusy);
+      await settled();
+      read([]);
+      read([...optionOf(1), ...optionOf(2)]);
+      expect(hook().unsaved).toBe(1);
+      read(optionOf(1));
+      expect(hook().unsaved).toBe(0);
+      read([...optionOf(1), ...optionOf(2)]);
+      expect(hook().unsaved).toBe(0);
+    },
+  );
 });

@@ -489,6 +489,16 @@ describe('back on the plan page', () => {
     await draw('visible');
     expect(plan.notice).toBe("Couldn't prepare the PDF. Try again.");
   });
+  it('and leaves with the coach who already saw it', async () => {
+    await send(caseOf('the plan PDF'));
+    await answer(problem(403, 'FORBIDDEN'));
+    await doing(() => plan.more.show({ top: 0, end: 0 }));
+    expect(plan.pdfError).not.toBeNull();
+    await draw('hidden');
+    await draw('visible');
+    expect(plan.pdfError).toBeNull();
+    expect(plan.notice).toBeNull();
+  });
   it('and leaves when the coach closes the menu', async () => {
     await failAway('the plan PDF', problem(403, 'FORBIDDEN'));
     await draw('visible');

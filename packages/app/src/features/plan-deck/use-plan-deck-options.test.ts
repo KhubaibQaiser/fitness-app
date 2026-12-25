@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, type PlanItem, type PlanOp } from '@gymos/contracts';
-import { commit, render, resetRuntime } from '../../glass-deck/fake-react-test-runtime';
+import { commit, render, resetRuntime, unmount } from '../../glass-deck/fake-react-test-runtime';
 import type { PlanDeckMeal } from './plan-deck-view';
 
 type Sent = {
@@ -205,6 +205,21 @@ describe('the planner adds an option (17.7 A)', () => {
     await settled();
     hook().hide();
     expect(work().failed).toBeNull();
+  });
+  it('an Undo that failed after the coach left is still there when they are back', async () => {
+    planner();
+    last().ok(made(3));
+    await settled();
+    hook();
+    meal = lunch(3);
+    hook();
+    void hook().undo();
+    hook().hide();
+    unmount();
+    last().fail(new ApiError(429, 'RATE_LIMITED', 'x'));
+    await settled();
+    hook().hide();
+    expect(work().undo?.error).toBe('Something went wrong. Try again.');
   });
   it('a lost answer is said and the plan is read again, so an option that did land shows', async () => {
     planner();

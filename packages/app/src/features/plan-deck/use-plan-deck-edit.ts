@@ -192,6 +192,24 @@ export const usePlanDeckEdit = ({
       setAdds((all) => Object.fromEntries(Object.entries(all).filter(([, a]) => !landed(a))));
   }, [adds, items]);
 
+  useEffect(() => {
+    if (items.length === 0) return;
+    const isGone = (x: { error: string | null }, of: string, key: string): boolean => {
+      const [mealIndex, option] = key.split('.').map(Number);
+      const held = items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day);
+      return x.error !== null && of === planId && Number(option) > Math.max(0, ...held) + 1;
+    };
+    const dropGone = (r: Renew | null) =>
+      r !== null && isGone(r, r.planId, r.optionKey) ? null : r;
+    setRenew(dropGone);
+    setFitted(dropGone);
+    setAdds((all) =>
+      Object.entries(all).some(([key, a]) => isGone(a, a.to.planId, key))
+        ? Object.fromEntries(Object.entries(all).filter(([key, a]) => !isGone(a, a.to.planId, key)))
+        : all,
+    );
+  }, [adds, renew, fitted, items, planId]);
+
   const target: Target | null =
     planId === null || optionKey === null || !sheet?.edit
       ? null
@@ -446,7 +464,7 @@ export const usePlanDeckEdit = ({
           ? again(
               'done',
               ifStill(
-                () => known.size === 0 || (!drawn.current.outdated && isSameOption(to)),
+                () => (drawn.current.outdated ? known.size === 0 : isSameOption(to)),
                 () => setAdds((a) => without(a, to.key)),
                 () => void add(food, nowShown(to), known),
               ),
