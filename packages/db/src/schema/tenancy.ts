@@ -190,6 +190,7 @@ export const coachNotes = pgTable(
       .notNull()
       .references(() => coaches.id),
     body: text('body').notNull(),
+    writtenAt: tstz('written_at'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
     deletedAt: deletedAt(),
