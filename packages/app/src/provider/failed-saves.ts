@@ -18,7 +18,7 @@ type Sent = {
   options: Save['options'];
   save: FailedSave;
   wasOnline: boolean;
-  observers: Set<unknown>;
+  senders: Set<Pick<MutationObserver, 'hasListeners'>>;
   isOvertaken: boolean;
 };
 type Run = {
@@ -174,7 +174,7 @@ export const createFailedSaves = (open: (href: string) => void) => {
       if (isNoLongerWanted(error)) return;
       const { save } = sent;
       const isForm = save.place !== undefined;
-      if (isForm && sent.observers.size > 0) return;
+      if (isForm && [...sent.senders].some((o) => o.hasListeners())) return;
       const key = keyOf(save);
       const known = failures.get(key);
       const same = known?.runs.filter((r) => isSameChange(save, r.variables, variables)) ?? [];
@@ -216,12 +216,11 @@ export const createFailedSaves = (open: (href: string) => void) => {
         options: mutation.options,
         save,
         wasOnline: onlineManager.isOnline(),
-        observers: new Set(),
+        senders: new Set(),
         isOvertaken: false,
       });
     } else if (event.type === 'updated' && event.action.type === 'pending') overtake(mutation);
-    else if (event.type === 'observerAdded') running.get(id)?.observers.add(event.observer);
-    else if (event.type === 'observerRemoved') running.get(id)?.observers.delete(event.observer);
+    else if (event.type === 'observerAdded') running.get(id)?.senders.add(event.observer);
     else if (event.type === 'removed') running.delete(id);
   });
 
