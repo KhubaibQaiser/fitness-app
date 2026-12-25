@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -13,6 +13,7 @@ import {
   resetManifestCache,
   resetRegistryCache,
   tenantManifestSchema,
+  upsertTenantConfig,
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
 import { issueAccessToken, verifyAccessToken } from '../src/auth/jwt';
@@ -27,6 +28,8 @@ const manifest = tenantManifestSchema.parse(
 );
 
 type Gym = { name: string; orgId: string; outletId: string };
+type Tokens = { accessToken: string; refreshToken: string; me: unknown };
+type SignedInWithTwoGyms = { first: Gym; signedIn: Tokens };
 
 let app: App;
 let db: Db;
@@ -73,6 +76,45 @@ const login = (email: string) =>
     headers: { 'content-type': 'application/json', [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY },
     body: JSON.stringify({ email, password: PASSWORD }),
   });
+
+const renew = (refreshToken: string) =>
+  app.request('/v1/auth/refresh', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY },
+    body: JSON.stringify({ refreshToken }),
+  });
+
+const signInWithTwoGyms = async () => {
+  const first = await addGym('Joined First Gym');
+  const second = await addGym('Joined Second Gym');
+  for (const [gym, currency] of [
+    [first, 'AED'],
+    [second, 'PKR'],
+  ] as const) {
+    const slug = `gym-${gym.orgId}`;
+    await upsertTenantConfig(db, {
+      orgId: gym.orgId,
+      slug,
+      manifest: tenantManifestSchema.parse({ ...manifest, slug, currency }),
+    });
+  }
+  const { email } = await addCoach([first, second]);
+  const signedIn = (await (await login(email)).json()) as Tokens;
+  expect(signedIn.me).toMatchObject({ orgName: first.name, currencyPref: 'AED' });
+  return { first, signedIn };
+};
+
+const expectSameGym = async (res: Response, { first, signedIn }: SignedInWithTwoGyms) => {
+  expect(res.status).toBe(200);
+  const renewed = (await res.json()) as Tokens;
+  expect(renewed.me).toEqual(signedIn.me);
+  expect(await verifyAccessToken(renewed.accessToken, JWT_SECRET)).toMatchObject({
+    orgId: first.orgId,
+    outletId: first.outletId,
+  });
+  expect(renewed.refreshToken).not.toBe(signedIn.refreshToken);
+  expect((await renew(signedIn.refreshToken)).status).toBe(401);
+};
 
 const tokenFor = async (email: string, gym: Gym): Promise<string> => {
   const res = await login(email);
@@ -169,6 +211,27 @@ describe('a sign-in works in one gym at a time (ADR-0029 T8a)', () => {
     expect(res.status).toBe(401);
     expect(await res.json()).toMatchObject({ code: 'INVALID_CREDENTIALS' });
   });
+
+  it('keeps the gym of the sign-in when a coach of two gyms renews', async () => {
+    const coach = await signInWithTwoGyms();
+    await expectSameGym(await renew(coach.signedIn.refreshToken), coach);
+  });
+
+  it.each(['memberships', 'tenant_configs'])(
+    'keeps the gym of the sign-in when a renewal is sent again after %s could not be read',
+    async (table) => {
+      const coach = await signInWithTwoGyms();
+      resetRegistryCache();
+      const away = sql.identifier(`${table}_away`);
+      await db.execute(sql`alter table ${sql.identifier(table)} rename to ${away}`);
+      try {
+        expect((await renew(coach.signedIn.refreshToken)).status).toBe(500);
+      } finally {
+        await db.execute(sql`alter table ${away} rename to ${sql.identifier(table)}`);
+      }
+      await expectSameGym(await renew(coach.signedIn.refreshToken), coach);
+    },
+  );
 
   it('keeps a coach in one gym working as before', async () => {
     const gym = await addGym('Only Gym');

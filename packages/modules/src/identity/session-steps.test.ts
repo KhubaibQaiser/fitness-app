@@ -77,7 +77,7 @@ const resetTo = async (newPassword: string, code: string) =>
 
 describe('session steps take turns on the user row', () => {
   it.each([
-    ['a renewal', async (token: string) => rotateSessionByToken(db, token)],
+    ['a renewal', async (token: string) => rotateSessionByToken(db, token, Date.now())],
     ['a sign-out', async (token: string) => revokeSessionByRefreshToken(db, token)],
     ['a sign-out of all devices', async () => revokeAllSessionsForUser(db, userId)],
     ['a sign-in', async () => loginWithPassword(db, EMAIL, PASSWORD)],
@@ -102,7 +102,7 @@ describe('session steps are saved together or not at all', () => {
     await db.execute(
       sql`create trigger refuse before insert on sessions for each row execute function refuse_write()`,
     );
-    await expect(rotateSessionByToken(db, refreshToken)).rejects.toThrow();
+    await expect(rotateSessionByToken(db, refreshToken, Date.now())).rejects.toThrow();
     await expect(isSessionActive(db, { sessionId, userId })).resolves.toBe(true);
   });
 
@@ -142,7 +142,9 @@ describe('an account that was removed', () => {
       .update(s.users)
       .set({ deletedAt: sql`now()` })
       .where(eq(s.users.id, userId));
-    await expect(rotateSessionByToken(db, refreshToken)).resolves.toEqual({ kind: 'invalid' });
+    await expect(rotateSessionByToken(db, refreshToken, Date.now())).resolves.toEqual({
+      kind: 'invalid',
+    });
     await db.update(s.users).set({ deletedAt: null }).where(eq(s.users.id, userId));
   });
 });

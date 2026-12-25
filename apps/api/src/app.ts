@@ -39,7 +39,7 @@ import {
 import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
 import { asCoach, authorize, authorizeClient, requireCoachId } from './rbac-http';
 import { resolveRequestId } from './request-id';
-import { type RouteBind } from './route-bind';
+import { type Account, type RouteBind } from './route-bind';
 import { registerAuthRoutes } from './routes/auth';
 import { registerCheckInRoutes } from './routes/check-ins';
 import { registerClientRoutes } from './routes/clients';
@@ -191,13 +191,18 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     }
   });
 
+  const readAccount = async (userId: string): Promise<Account> => {
+    const principal = await resolvePrincipal(db, userId);
+    return { principal, tenant: await resolveTenantManifest(principal) };
+  };
+
   const respondWithTokens = async (
     c: AppContext,
     userId: string,
     session: { sessionId: string; refreshToken: string; expiresAt: string },
+    account?: Account,
   ) => {
-    const principal = await resolvePrincipal(db, userId);
-    const tenant = await resolveTenantManifest(principal);
+    const { principal, tenant } = account ?? (await readAccount(userId));
     const now = Date.now();
     const { token, expiresIn } = await issueAccessToken(
       {
@@ -238,6 +243,7 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     authorizeClient: (c, action, clientId) => authorizeClient(db, c, action, clientId),
     asCoach,
     requireCoachId,
+    readAccount,
     idempotent: createIdempotent(db),
     respondWithTokens,
     clientIp,
