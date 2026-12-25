@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./api": "./src/api/index.ts",
+    "./lib/validate-without-eval": "./src/lib/validate-without-eval.ts",
     "./provider": "./src/provider/index.tsx",
     "./provider/use-tenant-brand": "./src/provider/use-tenant-brand.ts",
     "./features/shell/session-presence": "./src/features/shell/session-presence.ts",
