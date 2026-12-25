@@ -511,7 +511,7 @@ Right acts, up skips. Left and down are not actions: they rubber-band at 22% of 
 - Thickness: the two sides sit 2 px either side of the middle (`translateZ(2px)`; the back also `rotateY(180deg)`), hide their backfaces, and two 4 px rims in `edge-hi` (fading at their ends, 26 px in from top and bottom) stand at the long edges at 90°, so edge-on shows a lit 4 px edge.
 - The stack behind dips 5 px and to 98.5% at .5 and recovers.
 - While turning, the card's live glass is switched off and each side wears frozen glass (`g2f` with the sheen and `edge` ring, no blur), because backdrop blur and 3D do not mix. At rest one side is simply not shown.
-- Focus, if it was on the card, moves to the other side's turn button. On the web the button's focus ring is round: 2 px `focus`, 2 px outside the 28 px seat, whole inside the card. It shows on the keyboard, not after a tap or a click (B40, owner, 2026-12-25). The live region says "{name}: summary." or "{name}: earlier weigh-ins, notes and plan."
+- Focus, if it was on the card, moves to the other side's turn button. On the web the button's focus ring is round: 2 px `focus`, 2 px outside the 28 px seat, whole inside the card. It shows on the keyboard, not after a touch on the card or the button (B40, owner, 2026-12-25). The live region says "{name}: summary." or "{name}: earlier weigh-ins, notes and plan."
 - The card can be thrown from either side. A drag that starts during a turn lands the turn at once.
 - When the width crosses to desktop, any turned card turns back.
 

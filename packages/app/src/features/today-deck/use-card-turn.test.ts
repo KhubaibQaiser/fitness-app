@@ -38,8 +38,6 @@ const setup = async (reduced: boolean) => {
 
 class FakeElement {
   focus = vi.fn();
-  constructor(private readonly ringed: boolean) {}
-  matches = () => this.ringed;
 }
 
 beforeEach(() => {
@@ -88,21 +86,21 @@ describe('the card turn across the width bands (Today 2.5)', () => {
 });
 
 describe('focus after a turn (B40)', () => {
-  const turned = async (ringed: boolean) => {
+  const turned = async (byTouch?: boolean) => {
     const at = await setup(true);
-    const [front, back] = [new FakeElement(ringed), new FakeElement(false)];
+    const back = new FakeElement();
     const turn = at('phone');
-    Object.assign(turn.refs.a, { current: front });
+    turn.turn(1, byTouch);
     Object.assign(turn.refs.b, { current: back });
-    turn.turn(1);
+    at('phone');
     return back.focus;
   };
 
-  it('moves to the other button without a ring after a tap', async () => {
-    expect(await turned(false)).toHaveBeenCalledWith({ preventScroll: true, focusVisible: false });
+  it('asks for no ring when a touch on the card turned it', async () => {
+    expect(await turned(true)).toHaveBeenCalledWith({ preventScroll: true, focusVisible: false });
   });
 
-  it('keeps the ring for a coach on the keyboard', async () => {
-    expect(await turned(true)).toHaveBeenCalledWith({ preventScroll: true, focusVisible: true });
+  it("leaves the ring to the browser when the turn button's press turned it", async () => {
+    expect(await turned()).toHaveBeenCalledWith({ preventScroll: true });
   });
 });

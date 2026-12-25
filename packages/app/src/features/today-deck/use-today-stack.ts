@@ -203,7 +203,7 @@ export const useTodayStack = (env: StackEnv) => {
       if (tapped !== undefined) env.jump(tapped.client.id);
     },
     onRelease: (r: Release, dir: 1 | -1) => {
-      if (r.kind === 'turn') turn.turn(dir);
+      if (r.kind === 'turn') turn.turn(dir, true);
       else if (r.kind === 'act') env.act();
       else if (r.kind === 'skip') env.skip(r.speed, r.slope);
     },
