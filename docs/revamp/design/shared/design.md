@@ -1641,7 +1641,7 @@ The window `⌘K` (`Ctrl K`), `/` and the search field open, from 744 px (ruling
 
 One rule for every request to the server that fails, reads and saves, on every screen (owner rulings, 2026-12-24 and 2026-12-25: "that should be globally handled on every api in a suitable ui ux for get vs post/patch (mutations) apis failures"; "Yes, reads and saves"; "Every place"; "Quiet first"; "Each part its own"). A screen doc says "shared 9.61" and states only its own words. Source for the four drawn parts (the failure line in a dialog, the failure line in a sheet, the toast that stays, the mark on a part): [`request-fails/prototype.html`](request-fails/prototype.html), with its "Look" switch at "Proposed"; the pages and the sheet's form in that file are stand-ins, not designs. Where a value came from: "read" is from the file's CSS or script, "measured" is from its layout in Chromium at 390x844 and 1440x900, "proposed default" is not drawn and not ruled, and "not specified" has an open point.
 
-**Not built yet.** Today each screen handles its own failures. The classic plan editor is left out of this rule (owner, 2026-12-25).
+**Parts 1 and 2 are live** (pull requests #874 and #876, merged in #878): the shared parts, each connected to one real place: the toast that stays (Inbox, mark as read), the failure line in a dialog (client page, date of birth), the failure line in a sheet (Plan, "Plan name") and the mark on a part with its narrow forms (client page, Notes). **Not built yet:** the other places; there each screen still handles its own failures. The classic plan editor is left out of this rule (owner, 2026-12-25).
 
 #### The rule
 
@@ -1678,7 +1678,7 @@ The confirm dialog (9.54) when its act fails. Ruled "Stays open, red mark" (owne
 - While the act waits (read): the act button has `aria-busy` and its waiting word (the file: "Discarding…"); the way-back button is `aria-disabled` at opacity .5 and takes no press.
 - Motion (read): the disc grows from `scale(.4)` and opacity 0 on the control spring (390 ms) after 80 ms, as in the toast. The dialog's height changes with the line; the file animates no height. Reduced motion: no growth.
 - Focus stays on the act button (the file moves nothing). The scrim and Escape still take the way back.
-- Read aloud: not specified in the prototype (open point 58). Proposed default: the line is the dialog's description and is announced at once (`role="alert"`).
+- Read aloud: the line is the dialog's description and is announced at once (`role="alert"`). The prototype does not specify it; ruled 2026-12-25 (O722).
 - Measured, with "The draft was not discarded. Check your connection, then try again.": the dialog 358 × 198 at 390x844 and 360 × 198 at 1440x900; the line 310 × 44 (312 on desktop), two rows; buttons 167 × 48 and 135 × 48 (168 and 136). With the no-answer sentence (three rows, 66): 358 × 220 and 360 × 220.
 - A second failure shows the same line again; a success closes the dialog as it does today.
 
@@ -1691,6 +1691,7 @@ A sheet (9.6) whose save fails. Ruled "With the red mark" (owner, 2026-12-25). T
 - The mark is the failed toast's disc as in the dialog, 4 px up (`margin-top: -4px`); amber with `caution` when the result is not known. It grows as in the dialog.
 - The sheet's main button reads "Try again" under rule 3 and keeps its look. While it waits it has `aria-busy` and its waiting word (the file: "Saving…"); the way-back button is `aria-disabled` at opacity .4.
 - Focus stays on the main button. A success closes the sheet as it does today (the file: the saved toast "Plan named Week 12 cut.").
+- The plan name, when nobody knows whether it was saved: "The name may not be saved. Try again." (owner, 2026-12-25, O721).
 - Measured, with "The connection dropped. Try again.": the line 326 × 24 at 390x844 and 308 × 24 at 1440x900; the sheet 374 × 344 and 372 × 852; its two buttons 159 × 56 each and 150 × 56 each.
 
 #### The toast that stays
@@ -1702,7 +1703,7 @@ The toast of 9.59 for an answer that arrives after the coach left the place, and
 - Layout (read): a grid of three columns (`auto minmax(0, 1fr) auto`), items at the top, column gap 8, padding `10px 8px 6px 16px`. The disc first (margins `0 2px 0 -6px`); the words second, 4 px down; the close button third. The toast's own button sits on a second row under the words, at the start (margins `-8px 0 -2px -10px`), so a long label never squeezes the words.
 - Words: one sentence, or two parts as 9.59 (O610). The file's three: "The goal wasn't saved."; "The vitals may not be saved."; "The client wasn't created." with "Open New client to try again." under it.
 - Its button: one, the button of 9.59 (underlined, 650 14/20, a 44 px target). "Try again" under rule 3, else "Open {place}". The places (owner, 2026-12-25): "Open New client", "Open goal", "Open vitals", "Open dietary profile", "Open client", "Open check-in", "Open plan", "Open instructions".
-- "Try again", pressed: the button reads "Trying…", is `aria-disabled`, loses its underline and turns `ink-2`; the toast stays. On success the toast leaves and a saved toast says what was saved (the file: "Goal saved for Sara"). A second failure: not specified (open point 59); proposed default, the button reads "Try again" again and the words do not change.
+- "Try again", pressed: the button reads "Trying…", is `aria-disabled`, loses its underline and turns `ink-2`; the toast stays. On success the toast leaves and a saved toast says what was saved (the file: "Goal saved for Sara"). A second failure (not drawn; ruled 2026-12-25, O722): the button reads "Try again" again and the words do not change; when nobody knows whether that try was saved, rule 4 applies.
 - "Open {place}", pressed: the toast leaves and the place opens. The place shows its own state (its alert well, its unsaved values).
 - Close button: 44 × 44, round, `ink-2`, the 16 px `x` (stroke 2.2), margins `-8px -4px 0 0`, name "Close". From the toast's edge to the icon is 18 px (computed: 8 − 4 + 14).
 - Several at once (owner, 2026-12-25, "One per action"): one toast per failed action, and the same action never twice; when it fails again its toast is replaced. Different actions each get one; two show and the rest wait (9.59). Many taps of one kind (five notices marked read with no connection) share one toast, and its "Try again" repeats them all.
@@ -1746,7 +1747,7 @@ One fact about the whole app, shown once (owner, 2026-12-25, "Quiet first").
 
 - Which requests count: every read and every save the app sends. A failed sign-in answer, a field the server refuses (a 422 shown on its field) and a session that ended ("Your session ended. Sign in again.", 9.59) keep their own handling.
 - The app repeats a failed read on its own before it shows a failure (up to two more tries; none after a timeout, or when the server says the coach may not see it or it isn't there). That stays, and rule 7 depends on it.
-- How one handler serves every request is the builder's design, with a proposed ADR. It is not part of this doc.
+- How one handler serves every failed save is [ADR-0032](../../../adr/0032-one-place-that-hears-failed-saves.md) (accepted 2026-12-25). It is not part of this doc.
 - Not in this rule, named so it is not lost: showing how old a part is ("Updated 10:42").
 - No haptics and no sound beyond 9.59's.
 
@@ -1754,7 +1755,7 @@ One fact about the whole app, shown once (owner, 2026-12-25, "Quiet first").
 
 | Part                     | Name                        | Role and state                                                             | Target |
 | ------------------------ | --------------------------- | -------------------------------------------------------------------------- | ------ |
-| Dialog failure line      | its sentence                | proposed default `role="alert"`; the dialog's description                  | n/a    |
+| Dialog failure line      | its sentence                | `role="alert"`; the dialog's description                                   | n/a    |
 | Dialog act button        | "Try again"                 | `aria-busy` while it waits                                                 | 48     |
 | Sheet failure line       | its sentence                | `role="alert"`                                                             | n/a    |
 | Sheet main button        | "Try again"                 | `aria-busy` while it waits                                                 | 56     |
@@ -2196,7 +2197,7 @@ Values the prototype does not give. Each needs the owner's word or a designer's 
 55. The action bar on a real phone (9.44): the `--kb` keyboard rule was only simulated, and the bar's place was checked only in Chromium; Safari and an embedded web view are the build's check (check-in doc 4.2).
 56. The sheet's width on desktop: ruled (O581), 372 (300 from 1024 to 1279), section 9.6. The Plan file draws 400.
 57. Two arrivals: the Plan file's blocks rise 14 px over 440 ms on the `out` curve, 45 ms apart (10.16); the client page's rise 12 px on the layout spring (10.11).
-58. A failure line in a dialog, read aloud (9.61): the file sets no role. Proposed default: the line is the dialog's description and `role="alert"`.
-59. The toast that stays, when "Try again" fails again (9.61): not drawn. Proposed default: the button reads "Try again" again and the words do not change.
+58. A failure line in a dialog, read aloud (9.61): ruled 2026-12-25 (O722): the line is the dialog's description and `role="alert"`.
+59. The toast that stays, when "Try again" fails again (9.61): ruled 2026-12-25 (O722): the button reads "Try again" again and the words do not change.
 60. The mark on a narrow part (9.61): ruled 2026-12-25 (steps down by width; the disc alone tries again at once).
 61. A saved or plain toast with a button (9.59's 6 s): whether any is left once failures stay (9.61), and whether it keeps its timer.
