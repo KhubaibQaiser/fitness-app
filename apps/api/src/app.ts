@@ -25,6 +25,7 @@ import { createAuthMiddleware, createCrossSiteGuard, PUBLIC_PATHS } from './auth
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
 import { type AppContext, type GymosVars } from './http';
+import { createHumanCheck } from './human-check';
 import { createIdempotent, ReplayedAnswer } from './idempotency';
 import { logApiError } from './log-api-error';
 import { noStoreByDefault } from './no-store';
@@ -36,7 +37,7 @@ import {
   problemResponse,
   validationProblem,
 } from './problems';
-import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
+import { createAccountLimiter, createDbRateLimiter, createFailureCounter } from './rate-limit';
 import { asCoach, authorize, authorizeClient, requireCoachId } from './rbac-http';
 import { madeRequestId, resolveRequestId } from './request-id';
 import { type Account, type RouteBind } from './route-bind';
@@ -65,6 +66,7 @@ export const buildApp = ({
   manifest: bootstrapManifest,
   env,
   mail: mailOverride,
+  humanCheck: humanCheckOverride,
   reportError = logApiError,
 }: AppDeps) => {
   const orgsOnDefaults = new Set<string>();
@@ -102,6 +104,16 @@ export const buildApp = ({
 
   const loginLimiter = createDbRateLimiter(db, 10, 60_000);
   const loginAccountLimiter = createAccountLimiter(db);
+  const loginFailures = createFailureCounter(db);
+  const humanCheck =
+    humanCheckOverride ??
+    (env.TURNSTILE_SECRET_KEY === undefined
+      ? null
+      : createHumanCheck({
+          secret: env.TURNSTILE_SECRET_KEY,
+          live: env.NODE_ENV === 'production',
+          webOrigin: env.WEB_ORIGIN,
+        }));
   // Callers with no trusted IP share this cap per route instead of a per-IP bucket.
   const unattributedLimiter = createDbRateLimiter(db, 60, 60_000);
   const signupIpLimiter = createDbRateLimiter(db, 5, 15 * 60_000);
@@ -256,6 +268,8 @@ export const buildApp = ({
     clientIp,
     loginLimiter,
     loginAccountLimiter,
+    loginFailures,
+    humanCheck,
     unattributedLimiter,
     signupIpLimiter,
     signupEmailLimiter,

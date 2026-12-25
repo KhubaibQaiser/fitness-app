@@ -545,9 +545,13 @@ export const regenerateMealParam = z.object({
 export const noteBody = z.object({ body: z.string().min(1).max(4000) });
 
 export const enterBody = z.object({ key: z.string().min(8).max(200) });
+const HUMAN_TOKEN_MAX = 2048;
+const humanToken = z.string().min(1).max(HUMAN_TOKEN_MAX).optional();
+
 export const loginBody = z.object({
   email: z.email().max(320),
   password: z.string().min(8).max(200),
+  humanToken,
 });
 export const refreshBody = z.object({ refreshToken: z.string().optional() }).nullable();
 
@@ -558,6 +562,7 @@ export const signupCoachStartBody = z.object({
   password: z.string().min(8).max(200),
   joinCode: z.string().trim().min(4).max(16).optional(),
   timezone: z.string().trim().min(1).max(64).optional(),
+  humanToken,
 });
 
 export const signupCoachConfirmBody = z.object({
@@ -571,6 +576,7 @@ export const signupCoachResendBody = z.object({
 
 export const forgotPasswordBody = z.object({
   email: z.email().max(320),
+  humanToken,
 });
 
 export const resetPasswordBody = z.object({
@@ -1497,6 +1503,7 @@ export const publicConfigResponse = z
     defaultCountry: z.string(),
     currency: z.enum(CURRENCY_CODES),
     currencies: z.array(z.enum(CURRENCY_CODES)),
+    turnstileSiteKey: z.string().optional(),
     nutrition: z
       .object({
         weeklyDeltaKg: z

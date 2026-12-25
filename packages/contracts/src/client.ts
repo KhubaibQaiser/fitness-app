@@ -165,6 +165,7 @@ type RequestOptions = {
   headers?: Record<string, string>;
   signal?: AbortSignal | undefined;
   limitMs?: number;
+  cache?: RequestCache;
 };
 
 const REQUEST_LIMIT_MS = 30_000;
@@ -467,6 +468,7 @@ const attempt = async (
     headers,
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     ...(options.signal !== undefined ? { signal: options.signal } : {}),
+    ...(options.cache !== undefined ? { cache: options.cache } : {}),
   });
   scheduleProactiveRefresh();
 
@@ -641,12 +643,12 @@ const changePassword = async (input: T.ChangePasswordInput): Promise<T.AuthToken
 };
 
 export const api = {
-  login: async (email: string, password: string): Promise<T.AuthTokens> => {
+  login: async (email: string, password: string, humanToken?: string): Promise<T.AuthTokens> => {
     await pendingSignOut;
     const data = await request<T.AuthTokens>(
       'POST',
       '/v1/auth/login',
-      { email, password },
+      { email, password, humanToken },
       { skipAuth: true },
     );
     return signedIn(data);
@@ -665,8 +667,13 @@ export const api = {
   },
   signupCoachResend: (email: string) =>
     request<{ ok: boolean }>('POST', '/v1/auth/signup/coach/resend', { email }, { skipAuth: true }),
-  forgotPassword: (email: string) =>
-    request<{ ok: boolean }>('POST', '/v1/auth/password/forgot', { email }, { skipAuth: true }),
+  forgotPassword: (email: string, humanToken?: string) =>
+    request<{ ok: boolean }>(
+      'POST',
+      '/v1/auth/password/forgot',
+      { email, humanToken },
+      { skipAuth: true },
+    ),
   resetPassword: (email: string, code: string, newPassword: string) =>
     request<{ ok: boolean }>(
       'POST',
@@ -700,6 +707,11 @@ export const api = {
   },
   publicConfig: () =>
     request<T.PublicConfig>('GET', '/v1/config/public', undefined, { skipAuth: true }),
+  freshPublicConfig: () =>
+    request<T.PublicConfig>('GET', '/v1/config/public', undefined, {
+      skipAuth: true,
+      cache: 'reload',
+    }),
   me: {
     get: () => request<T.Me>('GET', '/v1/me'),
     update: (input: T.UpdateMeInput) => request<T.Me>('PATCH', '/v1/me', input),
