@@ -12,12 +12,19 @@ import {
   type TaskFormSent,
 } from '../task-form/task-form-send';
 import { mayBeSaved } from '../task-form/task-form-unanswered';
+import type { VitalsPress } from './vitals-form-date';
 import type { VitalsValues } from './vitals-form-fields';
 import { vitalsOnFile } from './vitals-on-file';
 
 type VitalsBody = Record<string, number | string>;
-type VitalsTry = { body: VitalsBody; known: ReadonlySet<string> };
-type VitalsTyped = { entry: string; values: VitalsValues; day: string; units: VitalUnits };
+type VitalsTry = { body: VitalsBody; day: string; known: ReadonlySet<string> };
+type VitalsTyped = {
+  entry: string;
+  values: VitalsValues;
+  day: string;
+  pressed: VitalsPress;
+  units: VitalUnits;
+};
 type SentVitals = TaskFormSent<VitalsTyped, VitalsTry> & { now: VitalsTry };
 
 export const VITALS_WORDS = {
@@ -36,10 +43,10 @@ const FIRST_TRY_SAVED = {
   retry: false,
 };
 
-const isSame = (a: VitalsBody, b: VitalsBody) => {
-  const [x, y] = [new Map(Object.entries(a)), new Map(Object.entries(b))];
-  return x.size === y.size && [...x].every(([key, value]) => y.get(key) === value);
-};
+const readingsOf = ({ recordedAt: _at, recordedOn: _on, ...readings }: VitalsBody) => readings;
+
+const isSame = (a: VitalsTry, b: VitalsTry) =>
+  a.day === b.day && hashKey([readingsOf(a.body)]) === hashKey([readingsOf(b.body)]);
 
 const isSentVitals = (sent: unknown): sent is SentVitals =>
   typeof sent === 'object' && sent !== null && 'clientId' in sent && 'kept' in sent;
@@ -91,7 +98,7 @@ export const vitalsHeld = {
         const found = await lookFor(kept.tried);
         if (found === 'unknown') throw new UnconfirmedError(found);
         if (found === 'saved') {
-          if (isSame(kept.tried.body, now.body)) return null;
+          if (isSame(kept.tried, now)) return null;
           kept.tried = null;
           throw new StoppedError('the first try was saved', FIRST_TRY_SAVED);
         }

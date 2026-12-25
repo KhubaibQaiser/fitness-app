@@ -106,7 +106,7 @@ const readDietary = serve(api.dietary, 'get', () => ({
   profile: { version: file.version, restrictions: file.restrictions },
 }));
 const readPlan = serve(api.dietary, 'preview', planCheck);
-serve(api.vitals, 'list', () => ({ items: file.vitals }));
+const readVitals = serve(api.vitals, 'list', () => ({ items: file.vitals }));
 serve(api.me, 'get', () => ({ userId: file.coach, unitPrefs: file.units }));
 serve(api, 'publicConfig', () => ({}));
 const goalSaved = serve(api.goals, 'saveActive', () => ({}));
@@ -298,6 +298,12 @@ const sendAndLeaveWhile = async (form: Form, check: Form['sent']) => {
 beforeEach(() => {
   Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
   Reflect.set(Element.prototype, 'scrollIntoView', () => undefined);
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
   Reflect.set(Element.prototype, 'animate', () => ({
     finished: Promise.resolve(),
     cancel: () => undefined,
@@ -611,6 +617,11 @@ describe('a check before the save that ends after the coach has left', () => {
 });
 
 describe('vitals, where a repeat could add a second reading', () => {
+  const timeIn = (body: unknown): string => {
+    if (typeof body !== 'object' || body === null || !('recordedAt' in body))
+      throw new Error('no time was sent');
+    return String(body.recordedAt);
+  };
   const ON_FILE = [{ id: 'new', weightKg: 77.4, recordedOn: '2026-12-25' }];
 
   it('are saved when the reading is in the history after all', async () => {
@@ -675,6 +686,91 @@ describe('vitals, where a repeat could add a second reading', () => {
     expect(vitals.isKept()).toBe(true);
   });
 
+  it('may not be saved, and open again, when the look in the history fails after "Leave"', async () => {
+    vitals.sent.mockImplementationOnce(() => Promise.reject(lost()));
+    await show(vitals.page);
+    await vitals.fill();
+    await press('Save vitals', 500);
+    const settle = hold(readVitals);
+    await press('Try again');
+    act(() => void gdDockHeld(nav.back));
+    await press('Leave', 500);
+    await show(null);
+    await settle(Promise.reject(lost()));
+    expect(vitals.sent).toHaveBeenCalledOnce();
+    expect(toasts()).toEqual([vitals.unsure + vitals.opens]);
+    await show(vitals.page);
+    expect(vitals.isKept()).toBe(true);
+    expect(alertWords()).toContain(vitals.unsure);
+  });
+
+  it('keep the time of the first press when they are sent again', async () => {
+    const fail = await sendAndLeave(vitals);
+    expect(vitals.sent).toHaveBeenLastCalledWith('c1', { weightKg: 77.4 });
+    await fail(busy());
+    vi.setSystemTime(new Date(2026, 11, 25, 9, 20));
+    await show(vitals.page);
+    vitals.sent.mockImplementationOnce(() => Promise.reject(busy()));
+    await press('Try again', 1000);
+    const [, second] = vitals.sent.mock.lastCall ?? [];
+    expect(second).toEqual({ weightKg: 77.4, recordedAt: timeIn(second) });
+    expect(timeIn(second)).toMatch(/Z$/);
+    const at = new Date(timeIn(second));
+    expect([at.getHours(), at.getMinutes()]).toEqual([9, 0]);
+    vi.setSystemTime(new Date(2026, 11, 25, 9, 40));
+    await press('Try again', 1000);
+    expect(vitals.sent.mock.lastCall).toEqual(['c1', second]);
+  });
+
+  const pickDay = async (name: string) => {
+    const opener = document.querySelector<HTMLElement>('.day button');
+    act(() => opener?.click());
+    await pass(500);
+    const day = [...document.querySelectorAll<HTMLElement>('dialog button')].find((b) =>
+      b.getAttribute('aria-label')?.includes(name),
+    );
+    if (day === undefined) throw new Error(`no day "${name}"`);
+    act(() => day.click());
+    await pass(500);
+  };
+
+  it('keep only the day when it was typed for a day in the past', async () => {
+    await show(vitals.page);
+    await vitals.fill();
+    await pickDay('20 December');
+    vitals.sent.mockImplementationOnce(() => Promise.reject(busy()));
+    await press('Save vitals', 1000);
+    await press('Try again', 1000);
+    expect(vitals.sent.mock.calls).toEqual([
+      ['c1', { recordedOn: '2026-12-20', weightKg: 77.4 }],
+      ['c1', { recordedOn: '2026-12-20', weightKg: 77.4 }],
+    ]);
+  });
+
+  it('are another reading once the coach changes only the day', async () => {
+    const fail = await sendAndLeave(vitals);
+    await fail(lost());
+    await show(vitals.page);
+    await pickDay('20 December');
+    file.vitals = ON_FILE;
+    await press('Save vitals', 1000);
+    expect(vitals.sent).toHaveBeenCalledOnce();
+    expect(alertWords()).toContain('Your first try was saved.');
+  });
+
+  it('are the same entry when they are opened again after midnight', async () => {
+    const fail = await sendAndLeave(vitals);
+    await fail(lost());
+    file.vitals = ON_FILE;
+    vi.setSystemTime(new Date(2026, 11, 26, 0, 10));
+    signIn();
+    await show(vitals.page);
+    expect(vitals.isKept()).toBe(true);
+    await press('Try again', 200);
+    expect(vitals.sent).toHaveBeenCalledOnce();
+    expect(document.body.textContent).not.toContain('Your first try was saved.');
+  });
+
   const leaveTwoUnsaved = async () => {
     const failFirst = await sendAndLeave(vitals);
     await show(vitals.page);
@@ -691,14 +787,18 @@ describe('vitals, where a repeat could add a second reading', () => {
     return vitals.sent.mock.lastCall;
   };
 
-  it('keep every unsaved entry with its own day, and open the oldest one first', async () => {
+  it('keep every unsaved entry with its own time, and open the oldest one first', async () => {
     await leaveTwoUnsaved();
     vi.setSystemTime(new Date(2026, 11, 26, 9));
     signIn();
     await show(vitals.page);
-    expect(await saveTheOpened()).toEqual(['c1', { recordedOn: '2026-12-25', weightKg: 77.4 }]);
+    const [, first] = (await saveTheOpened()) ?? [];
+    expect(first).toEqual({ recordedAt: timeIn(first), weightKg: 77.4 });
     await show(vitals.page);
-    expect(await saveTheOpened()).toEqual(['c1', { recordedOn: '2026-12-25', weightKg: 80.1 }]);
+    const [, second] = (await saveTheOpened()) ?? [];
+    expect(second).toEqual({ recordedAt: timeIn(second), weightKg: 80.1 });
+    expect(Date.parse(timeIn(first))).toBeLessThan(Date.parse(timeIn(second)));
+    expect(new Date(timeIn(second)).getDate()).toBe(25);
     await show(vitals.page);
     expect(input('vitals-weight').value).toBe('');
   });
@@ -738,11 +838,92 @@ describe('vitals, where a repeat could add a second reading', () => {
     await press('Save vitals', 1000);
     expect(toasts()).toEqual([]);
     await settle(Promise.resolve({}));
-    expect(vitals.sent.mock.calls[1]).toEqual(['c1', { weightKg: 77.5 }]);
+    const [, corrected] = vitals.sent.mock.calls[1] ?? [];
+    expect(corrected).toEqual({ weightKg: 77.5, recordedAt: timeIn(corrected) });
   });
 });
 
 describe('what was typed', () => {
+  it('shows the date that a colleague saved after a failed save and "Try again"', async () => {
+    const fail = await sendAndLeave(birthDate);
+    await fail(busy());
+    file.dob = '1971-01-02';
+    await press('Try again', 500);
+    expect(birthDate.sent).toHaveBeenCalledOnce();
+    await press('Open client', 500);
+    await show(birthDate.page);
+    expect(question()).toContain('Another one was saved first: 2 January 1971, age 55.');
+    expect(question()).not.toContain("The server didn't save it.");
+  });
+
+  it.each([goal, dietary])(
+    'is not sent by the old toast once the coach has discarded it: $name',
+    async (form) => {
+      const fail = await sendAndLeave(form);
+      await fail(busy());
+      await show(form.page);
+      await press('Cancel', 300);
+      await press('Discard', 300);
+      await show(null);
+      await press('Try again', 500);
+      expect(form.sent).toHaveBeenCalledOnce();
+      expect(toasts()).toEqual([]);
+    },
+  );
+
+  it('is not sent by the old toast once the coach has cancelled it: date of birth', async () => {
+    const fail = await sendAndLeave(birthDate);
+    await fail(busy());
+    await show(birthDate.page);
+    await press('Cancel', 500);
+    await press('Try again', 500);
+    expect(birthDate.sent).toHaveBeenCalledOnce();
+    expect(toasts()).toEqual([]);
+  });
+
+  it('is not sent when the coach presses "Discard" while the goal is still being checked', async () => {
+    await show(goal.page);
+    await goal.fill();
+    const check = hold(readDetail);
+    await press(goal.save);
+    act(() => void gdDockHeld(nav.back));
+    await press('Discard', 500);
+    await show(null);
+    await check(Promise.resolve(detailOnFile()));
+    expect(goal.sent).not.toHaveBeenCalled();
+    expect(toasts()).toEqual([]);
+  });
+
+  it('does not open a kept date of birth in the goal form', async () => {
+    const fail = await sendAndLeave(birthDate);
+    await fail(broken());
+    await show(<BirthDatePage key="goal" isPlace={false} />);
+    expect(question()).toBeUndefined();
+  });
+
+  it('does not ask about a date of birth that is on file by now', async () => {
+    const fail = await sendAndLeave(birthDate);
+    await fail(broken());
+    file.dob = '1990-12-20';
+    await pass(31 * 60_000);
+    signIn();
+    await show(birthDate.page);
+    expect(question()).toBeUndefined();
+  });
+
+  it('is not sent a second time while the coach is asked about leaving: dietary profile', async () => {
+    const settle = hold(dietary.sent);
+    await show(dietary.page);
+    await dietary.fill();
+    await press(dietary.save);
+    act(() => void gdDockHeld(nav.back));
+    await pass(100);
+    await settle(Promise.reject(new ApiError(409, 'DIETARY_PROFILE_CHANGED', 'No')));
+    expect(dietary.sent).toHaveBeenCalledOnce();
+    await press('Keep editing', 300);
+    expect(alertWords()).toContain(dietary.failed);
+  });
+
   it('is forgotten when the coach discards it', async () => {
     goal.sent.mockImplementationOnce(() => Promise.reject(refused()));
     await show(goal.page);

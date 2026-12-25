@@ -14,7 +14,7 @@ import { StoppedError } from '../task-form/task-form-send';
 import { useTaskForm } from '../task-form/use-task-form';
 import { useTaskFormSave } from '../task-form/use-task-form-save';
 import { useVitalsValues } from './use-vitals-values';
-import { measuredOnLine, olderNote } from './vitals-form-date';
+import { measuredOnLine, olderNote, vitalsWhen, type VitalsPress } from './vitals-form-date';
 import {
   lastReadings,
   typedCount,
@@ -56,6 +56,7 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
   const { weight, length } = unitPrefsFrom(me.data, config.data);
   const units = { weight, length };
   const primary = useRef<HTMLElement>(null);
+  const pressedBefore = useRef<VitalsPress | null>(null);
 
   const failed = me.isError || config.isError || detail.isError || vitals.isError;
   const ready =
@@ -102,6 +103,7 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
     if (kept !== undefined) {
       setEntry(kept.typed.entry);
       setDay(kept.typed.day);
+      pressedBefore.current = kept.typed.pressed;
       fields.restore(kept.typed.values);
       save.restore(kept);
     }
@@ -128,12 +130,19 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
     setAlert(problems.alert);
     if (problems.first !== null) return;
     setSay('Saving');
+    const { pressed, when } = vitalsWhen(
+      day,
+      { day: todayCalendarDate(), at: new Date().toISOString() },
+      pressedBefore.current,
+    );
+    pressedBefore.current = pressed;
     const now = {
-      body: vitalsPayload(fields.values, units, day, todayCalendarDate()),
+      body: vitalsPayload(fields.values, units, when),
+      day,
       known: new Set(items.map((row) => row.id)),
     };
     const saved = await save.send({
-      typed: { entry, values: fields.values, day, units },
+      typed: { entry, values: fields.values, day, pressed, units },
       request: (sent) => held.save({ ...sent, now }),
       said: () => `Vitals saved for ${first}`,
       onStopped: (error) => {

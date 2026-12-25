@@ -11,6 +11,7 @@ export type TaskFormKept<Typed, Tried> = {
   typed: Typed;
   tried: Tried | null;
   alert: TaskFormAlertWords | null;
+  isDropped: boolean;
 };
 
 export type TaskFormSent<Typed, Tried> = {
@@ -19,7 +20,6 @@ export type TaskFormSent<Typed, Tried> = {
   kept: TaskFormKept<Typed, Tried>;
   isHere: () => boolean;
   isWanted: () => boolean;
-  isDropped: () => boolean;
   onOut: (isOut: boolean) => void;
 };
 
@@ -153,7 +153,7 @@ export const sendTaskForm = async <Typed, Tried, Answer>(
   } catch (error) {
     if (error instanceof NotSentError && !error.isStillWanted) throw error;
     if (progress.isOut && isAlreadySaved(error)) return null;
-    if (!progress.isOut && (sent.isDropped() || (error instanceof StoppedError && isUnwanted())))
+    if (!progress.isOut && isUnwanted() && (kept.isDropped || error instanceof StoppedError))
       throw takenBack();
     if (!(error instanceof StoppedError))
       console.error(`[${rules.operation}] failed`, {

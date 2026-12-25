@@ -21,7 +21,6 @@ const TOAST_MS = 4000;
 type Press<Typed, Tried> = {
   at: KeptPlace | null;
   kept: TaskFormKept<Typed, Tried>;
-  isDropped: boolean;
 };
 
 export const useTaskFormSave = <Typed extends object, Tried>({
@@ -97,10 +96,14 @@ export const useTaskFormSave = <Typed extends object, Tried>({
     said: (answer: Answer) => string | Promise<string>;
     onStopped?: (error: unknown) => void;
   }): Promise<boolean> => {
-    const kept: TaskFormKept<Typed, Tried> = { typed, tried: unsure.current, alert: null };
-    const press = { at, kept, isDropped: false };
+    const kept: TaskFormKept<Typed, Tried> = {
+      typed,
+      tried: unsure.current,
+      alert: null,
+      isDropped: false,
+    };
     const isSameSession = watchSession();
-    last.current = press;
+    last.current = { at, kept };
     if (at !== null) store.keep(at, kept);
     setFailure(null);
     setPhase('waiting');
@@ -112,8 +115,7 @@ export const useTaskFormSave = <Typed extends object, Tried>({
         at,
         kept,
         isHere: () => here.current,
-        isWanted: () => !press.isDropped && !(here.current && form.isAskingToLeave()),
-        isDropped: () => press.isDropped,
+        isWanted: () => !kept.isDropped && !(here.current && form.isAskingToLeave()),
         onOut: (isOut) => setChecking(!isOut),
       });
     } catch (error) {
@@ -146,11 +148,11 @@ export const useTaskFormSave = <Typed extends object, Tried>({
     forget,
     forgetTry: () => mark(null),
     drop: (isSent: boolean) => {
-      if (last.current !== null && (checking || !isSent)) last.current.isDropped = true;
+      if (last.current !== null && (checking || !isSent)) last.current.kept.isDropped = true;
       if (!isSent) forget();
     },
     restore: (kept: TaskFormKept<Typed, Tried>) => {
-      last.current = { at, kept, isDropped: false };
+      last.current = { at, kept };
       mark(kept.tried);
       setFailure(kept.alert);
     },

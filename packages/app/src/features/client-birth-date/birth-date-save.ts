@@ -10,6 +10,7 @@ export type BirthDateKept = {
   picked: string;
   savedFirst: string | null;
   failure: { words: string; isUnsure: boolean } | null;
+  isDropped: boolean;
 };
 type SentBirthDate = {
   clientId: string;
@@ -43,6 +44,7 @@ export const birthDateHeld = {
     { savedFirst, save, reread }: HeldBirthDateCalls,
     { clientId, kept, from, isTriedBefore }: SentBirthDate,
   ): Promise<BirthDateSaved> => {
+    if (kept.isDropped) throw new NotSentError('the coach cancelled it', false);
     const { picked } = kept;
     const wasOnline = onlineManager.isOnline();
     let isSent = false;
@@ -55,6 +57,7 @@ export const birthDateHeld = {
     } catch (error) {
       if (error instanceof SavedFirstError) {
         kept.savedFirst = error.dob;
+        kept.failure = null;
         throw error;
       }
       console.error('[client.birthDate] failed', { clientId, error });

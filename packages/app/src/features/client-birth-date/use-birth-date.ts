@@ -137,6 +137,7 @@ export const useBirthDate = ({
   };
   const cancel = () => {
     if (saving) return;
+    if (last.current !== null) last.current.kept.isDropped = true;
     close();
     if (wasMissing.current && filed !== null) onAdded();
   };
@@ -167,7 +168,7 @@ export const useBirthDate = ({
     if (saving) return;
     setSaving(true);
     const isSameSession = watchSession();
-    const kept = { picked, savedFirst: null, failure: null };
+    const kept = { picked, savedFirst: null, failure: null, isDropped: false };
     const sent: Parameters<typeof request>[0] = {
       clientId,
       at,
