@@ -1,5 +1,10 @@
 import { GD_LIST, gdRowHeight } from '@gymos/ui';
-import { clientsListTop, clientsTrayTop, type ClientsLayout } from './clients-layout';
+import {
+  clientsListTop,
+  clientsTitleHeight,
+  clientsTrayTop,
+  type ClientsLayout,
+} from './clients-layout';
 
 /**
  * The native roster's list geometry (design.md 3.1, 4). The list fills the screen and starts its content at the
@@ -44,3 +49,38 @@ export const clientsNativeKey = (index: number, row: { id: string } | null): str
 
 /** The tray's side padding: the rows sit inside it edge to edge (shared 9.16). */
 export const CLIENTS_NATIVE_ROW_INSET = GD_LIST.tray.padX;
+
+/** What the native roster draws (design.md 6), in the web's order (`clients-screen-browser.tsx`, `clients-column.tsx`). */
+export type ClientsNativeShows = 'note' | 'loading' | 'chipNote' | 'rows';
+
+/**
+ * A failed first load or a first run: the full-screen note over a bare column (states 6, 7). Loading: the
+ * roster's own waiting rows (state 1). Nobody in the answer: the note under the plate (states 8 to 10). Else the
+ * rows. `rows` is how many places the list holds.
+ */
+export const clientsNativeShows = (s: {
+  failed: boolean;
+  firstRun: boolean;
+  loading: boolean;
+  count: number;
+  loadingRows: number;
+}): { shows: ClientsNativeShows; rows: number } => {
+  if (s.failed || s.firstRun) return { shows: 'note', rows: 0 };
+  if (s.loading) return { shows: 'loading', rows: s.loadingRows };
+  if (s.count === 0) return { shows: 'chipNote', rows: 0 };
+  return { shows: 'rows', rows: s.count };
+};
+
+/**
+ * The full-screen note's box (states 6, 7): the web centres it on the whole screen less `noteBottom`. Here it
+ * starts under the title row, so the row's "New client" (kept on a failed load) is not covered, and the same
+ * height is taken off its bottom, so its middle stays where the web's is.
+ */
+export const clientsNativeNoteBox = (
+  l: ClientsLayout,
+  firstRun: boolean,
+  noteBottom: number,
+): { top: number; paddingBottom: number } => {
+  const top = l.top + clientsTitleHeight(l, !firstRun);
+  return { top, paddingBottom: noteBottom + top };
+};

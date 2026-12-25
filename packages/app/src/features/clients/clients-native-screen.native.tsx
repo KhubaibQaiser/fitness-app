@@ -3,6 +3,7 @@ import Animated from 'react-native-reanimated';
 import { GlassDeckSky } from '@gymos/ui';
 import { ClientsNativeEnd } from './clients-native-end.native';
 import { ClientsNativeHead } from './clients-native-head.native';
+import { ClientsNativeNote } from './clients-native-note.native';
 import { ClientsNativeRow } from './clients-native-row.native';
 import { ClientsNativeScroll } from './clients-native-scroll.native';
 import { clientsFailedAt } from './clients-pages';
@@ -11,13 +12,16 @@ import { useClientsNativeScreen } from './use-clients-native-screen.native';
 /**
  * Glass Deck Clients on iPhone (docs/revamp/design/clients/design.md), the phone layout at every width (O409):
  * the veiled sky, one list holding the title row, the search plate, the tray and the rows; the plate rides up
- * with the title row and is held at the column's top, far glass to near (4). Rows scroll on under the
- * status bar above the pinned plate (O409 Q7). The dock is the shell's. Web: `clients-screen.tsx`.
+ * with the title row and is held at the column's top, far glass to near (4). Rows scroll on under the status bar
+ * above the pinned plate (O409 Q7). The dock is the shell's. Web: `clients-screen.tsx`. States (design.md 6):
+ * waiting rows while loading, the note under the plate when nobody is in the answer, and over a bare column (no
+ * plate) the full-screen note of a failed first load or a first run.
  */
 export const ClientsNativeScreen = () => {
-  const { m, listRef, plateStyle, data, onRow, onRetry, getItemLayout, keyExtractor } =
+  const { m, shows, listRef, plateStyle, data, onRow, onRetry, getItemLayout, keyExtractor } =
     useClientsNativeScreen();
   const { layout } = m;
+  const tray = shows === 'rows' || shows === 'loading';
   return (
     <View style={{ flex: 1, overflow: 'hidden' }}>
       <GlassDeckSky veil />
@@ -43,13 +47,15 @@ export const ClientsNativeScreen = () => {
             />
           );
         }}
-        ListHeaderComponent={<ClientsNativeHead m={m} plateStyle={plateStyle} />}
+        ListHeaderComponent={<ClientsNativeHead m={m} shows={shows} plateStyle={plateStyle} />}
         // Bottom to top: the foot with the tray, the rows, the head with the plate that rows pass under
         // (https://reactnative.dev/docs/layout-props#zindex; Reanimated's `CellRendererComponentStyle` styles
         // each row's cell).
         ListHeaderComponentStyle={{ zIndex: 2 }}
         CellRendererComponentStyle={{ zIndex: 1 }}
-        ListFooterComponent={data.length === 0 ? undefined : <ClientsNativeEnd m={m} />}
+        ListFooterComponent={
+          tray ? <ClientsNativeEnd m={m} loading={shows === 'loading'} /> : undefined
+        }
         renderScrollComponent={(props) => (
           <ClientsNativeScroll {...props} scroller={m.refs.scroller} />
         )}
@@ -64,6 +70,7 @@ export const ClientsNativeScreen = () => {
         maxToRenderPerBatch={14}
         windowSize={5}
       />
+      {shows === 'note' ? <ClientsNativeNote m={m} /> : null}
     </View>
   );
 };
