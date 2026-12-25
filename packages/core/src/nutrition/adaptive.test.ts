@@ -5,6 +5,7 @@ import {
   ADAPTIVE,
   evaluateProgress,
   netTrendChangeKg,
+  readProgress,
   retargetMacros,
   trendWeights,
   weeklyPace,
@@ -127,6 +128,41 @@ describe('weeklyPace', () => {
     expect(pace?.marginKgPerWeek).toBe(margin);
     expect(pace?.lowKgPerWeek).toBeCloseTo(-0.5 - margin, 6);
     expect(pace?.highKgPerWeek).toBeCloseTo(-0.5 + margin, 6);
+  });
+});
+
+describe('readProgress', () => {
+  it.each([
+    ['no weigh-in', [], false, false, false],
+    ['one weigh-in', weekly(80, -0.5, 1), false, false, false],
+    ['two, a week apart', weekly(80, -0.5, 2), true, false, false],
+    ['three over two weeks', weekly(80, -0.5, 3), true, true, false],
+    ['four over three weeks', weekly(80, -0.5, 4), true, true, true],
+  ])('%s: the change, then the pace, then enough for advice', (_n, w, change, pace, enough) => {
+    const read = readProgress(w, -0.5);
+    expect(read.progress.change !== null).toBe(change);
+    expect(read.progress.pace !== null).toBe(pace);
+    expect(read.enoughData).toBe(enough);
+  });
+
+  it('gives the same change and pace as a check-in over the same weigh-ins, in any order', () => {
+    const weighIns = weekly(80, -0.5, 4);
+    const verdict = evaluateProgress(baseInput({ weighIns, weightKg: 78.5 }));
+    expect(readProgress([...weighIns].reverse(), -0.5).progress).toEqual(verdict.progress);
+  });
+
+  it('is too early to tell only with enough weigh-ins, and never without a planned change', () => {
+    const flat = weekly(80, -0.1, 4);
+    expect(readProgress(flat, -0.3).tooEarlyToTell).toBe(true);
+    expect(readProgress(flat, 0).tooEarlyToTell).toBe(false);
+    expect(readProgress(flat, null).tooEarlyToTell).toBe(false);
+    expect(readProgress(weekly(80, -0.1, 3), -0.3).tooEarlyToTell).toBe(false);
+  });
+
+  it('flags a rapid loss from the first pace on', () => {
+    expect(readProgress(weekly(80, -1.5, 3), -0.5).rapidLoss).toBe(true);
+    expect(readProgress(weekly(80, -1.5, 2), -0.5).rapidLoss).toBe(false);
+    expect(readProgress(weekly(80, -0.5, 4), -0.5).rapidLoss).toBe(false);
   });
 });
 

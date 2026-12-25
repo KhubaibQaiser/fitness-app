@@ -2,6 +2,7 @@
 
 - **Status**: Accepted (owner, 2026-12-13)
 - **Amendment**: task Z3, accepted by the owner 2026-12-23. The `/v1` gate answers an ended session with 401 and leaves the cookies alone; the refresh route clears them.
+- **Amendment**: one gym per coach account, accepted by the owner 2026-12-24 (O685). One coach account belongs to one gym (O669). Task T8b (tenant switcher) and "A coach can belong to several tenants" fall away. T8a stays as built.
 - **Date**: 2026-12-13
 - **Relates to**: [ADR-0002](0002-jwt-refresh-sessions.md) (keeps its token model; changes its web transport and lifetimes), [ADR-0003](0003-shared-schema-tenant-isolation.md) (finishes its "dedicated API role" follow-up), [ADR-0004](0004-tenant-config-registry.md) (kept), [ADR-0016](0016-vercel-api-hosting-and-cron-worker.md) (kept), [ADR-0028](0028-static-route-shells-and-suspense-queries.md) (proposed; its route gate depends on tasks Z3 and Z5 here; the link resolves once both ADRs merge). Rulings O147, O148 and O149 (sign-in proxy and migrations merge on the owner's word) and O350 to O361 (the 2026-12-13 rulings) in `docs/revamp/rulings.md`.
 

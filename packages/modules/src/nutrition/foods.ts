@@ -271,6 +271,23 @@ export const candidatesForRestrictions = async (
   });
 };
 
+const FOOD_GROUPS: Readonly<Record<FoodGroup, FoodGroup>> = {
+  protein: 'protein',
+  staple: 'staple',
+  vegetable: 'vegetable',
+  fruit: 'fruit',
+  dairy: 'dairy',
+  fat: 'fat',
+  snack: 'snack',
+  beverage: 'beverage',
+};
+
+export const foodGroupOf = (stored: string): FoodGroup => {
+  const group = Object.values(FOOD_GROUPS).find((g) => g === stored);
+  if (group === undefined) throw new Error(`unknown food group: ${stored}`);
+  return group;
+};
+
 export const foodsById = async (db: DbOrTx, ids: readonly string[]) => {
   if (ids.length === 0) {
     return new Map<
@@ -281,6 +298,7 @@ export const foodsById = async (db: DbOrTx, ids: readonly string[]) => {
         name: string;
         dietaryFlags: s.DietaryFlags;
         maxUnits: number | null;
+        foodGroup: string;
       }
     >();
   }
@@ -292,6 +310,7 @@ export const foodsById = async (db: DbOrTx, ids: readonly string[]) => {
       per100g: s.foods.per100g,
       dietaryFlags: s.foods.dietaryFlags,
       maxUnits: s.foods.maxUnits,
+      foodGroup: s.foods.foodGroup,
     })
     .from(s.foods)
     .where(inArray(s.foods.id, [...ids]));

@@ -93,10 +93,10 @@ export const clientPageChart = (s: ProgressSeries, range: ChartRange): GdChartMo
   const Y = (w: number) => 8 + (1 - (w - lo) / span) * 84;
   const weightAt = (d: number) => {
     let i = 1;
-    while (i < pts.length - 1 && (pts[i]?.d ?? d) < d) i += 1;
+    while (i < pts.length - 1 && (pts[i]?.d ?? d) <= d) i += 1;
     const p = pts[i - 1] ?? a;
     const q = pts[i] ?? p;
-    const u = q.d === p.d ? 0 : Math.min(1, Math.max(0, (d - p.d) / (q.d - p.d)));
+    const u = q.d === p.d ? 1 : Math.min(1, Math.max(0, (d - p.d) / (q.d - p.d)));
     return p.w + (q.w - p.w) * u;
   };
   const line: GdPct[] = Array.from({ length: LINE_POINTS }, (_, i) => {
@@ -129,7 +129,7 @@ export const clientPageChart = (s: ProgressSeries, range: ChartRange): GdChartMo
     goalDot: dot,
     journey: 0,
     dates,
-    name: `${pts.length} weigh-ins from ${words(a.d)} to ${words(z.d, true)}: ${kg(a.w)} to ${kg(z.w)}, lowest ${kg(dataLo)}, highest ${kg(dataHi)}.${target === null || g === null ? '' : ` The goal is ${kg(target)}.`}`,
+    name: `${pts.length} weigh-ins from ${words(a.d)} to ${words(z.d, true)}: ${kg(weightAt(a.d))} to ${kg(z.w)}, lowest ${kg(dataLo)}, highest ${kg(dataHi)}.${target === null || g === null ? '' : ` The goal is ${kg(target)}.`}`,
   };
 };
 

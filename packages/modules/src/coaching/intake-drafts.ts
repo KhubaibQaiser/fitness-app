@@ -1,7 +1,15 @@
 import { and, desc, eq, gt, lte, sql } from 'drizzle-orm';
 import { DateTime } from 'luxon';
 import { err, ok, type Result } from '@gymos/core';
-import { iso, parseDbTimestamp, schema as s, toStrictIso, type Db, type DbOrTx } from '@gymos/db';
+import {
+  iso,
+  parseDbTimestamp,
+  schema as s,
+  toStrictIso,
+  type Db,
+  type DbOrTx,
+  type MarkSaved,
+} from '@gymos/db';
 
 /** Rulings O7: a draft lives this many days after its last save. */
 export const INTAKE_DRAFT_TTL_DAYS = 30;
@@ -105,19 +113,23 @@ export const createIntakeDraft = async (
   db: Db,
   principal: { coachId: string; outletId: string },
   input: IntakeDraftInput,
+  markSaved?: MarkSaved,
 ): Promise<Result<IntakeDraft, IntakeDraftError>> => {
   if (tooLarge(input.data)) return err({ code: 'DRAFT_TOO_LARGE' });
-  const [row] = await db
-    .insert(t)
-    .values({
-      coachId: principal.coachId,
-      outletId: principal.outletId,
-      step: input.step,
-      data: input.data,
-    })
-    .returning();
-  if (!row) throw new Error('intake draft insert failed');
-  return ok(toDraft(row));
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(t)
+      .values({
+        coachId: principal.coachId,
+        outletId: principal.outletId,
+        step: input.step,
+        data: input.data,
+      })
+      .returning();
+    if (!row) throw new Error('intake draft insert failed');
+    await markSaved?.(tx);
+    return ok(toDraft(row));
+  });
 };
 
 /** The autosave: replaces `step` and `data`, last write wins, and restarts the 30 days. */
