@@ -446,6 +446,50 @@ describe('independent changes that share one place and one sentence', () => {
   });
 });
 
+describe('one page that sends several changes', () => {
+  const plan: FailedSave = {
+    words: { failed: "The change to the plan wasn't saved.", saved: 'Saved' },
+    place: { name: 'plan', href: '/clients/1/plan' },
+    isRepeatSafe: false,
+    changeOf: (change) => String(change),
+  };
+
+  it('raises no toast for the first while the page is open and a second one is out', async () => {
+    const [rice, eggs] = [held(), held()];
+    const page = hook(plan);
+    const first = page.save('rice');
+    await settle();
+    const second = page.save('eggs');
+    rice.fail(busy());
+    await first;
+    expect(shown.size).toBe(0);
+    eggs.work();
+    await second;
+  });
+
+  it('raises the toast for the first once the page is left, although a second one was sent', async () => {
+    const [rice, eggs] = [held(), held()];
+    const page = hook(plan);
+    const first = page.save('rice');
+    await settle();
+    const second = page.save('eggs');
+    page.leave();
+    rice.fail(busy());
+    await first;
+    only();
+    eggs.work();
+    await second;
+  });
+
+  it('raises the toast for a save that the page sends after it was left', async () => {
+    const page = hook(plan);
+    page.leave();
+    server.mockRejectedValueOnce(busy());
+    await page.save('rice');
+    only();
+  });
+});
+
 describe('"Try again" while the coach sends another change', () => {
   const unit: FailedSave = {
     words: { failed: "The unit wasn't changed.", saved: 'Unit changed' },
