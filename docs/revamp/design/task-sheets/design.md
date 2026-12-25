@@ -135,7 +135,7 @@ A full page with the check-in's structure (check-in 3.1, 4.2): the round back bu
 
 Goal on the phone: Activity well 28, 112, 334 × 154; Goal well 28, 274, 334 × 410; goal choice y 310, target y 358, start weight y 422, pace choice y 518, value line y 568, slider y 588, helper y 656; Cancel y 724. Dietary: wells at y 112 (228), 348 (150) and 506 (134); Cancel y 680.
 
-The page scrolls as one; the bar is sticky at the foot with 16 under it, and sits right after the pane when the form is short. Under 375 px only the estimate row has its own rule: it stays a row (flex row, gap 12, padding `8px 0 0`). Other narrow-width rules are the parts' own (shared 11).
+The page scrolls as one; the bar is sticky at the foot with 24 under it (shared 9.44), and sits right after the pane when the form is short. Under 375 px only the estimate row has its own rule: it stays a row (flex row, gap 12, padding `8px 0 0`). Other narrow-width rules are the parts' own (shared 11).
 
 ### 3.4 768 to 1023
 
