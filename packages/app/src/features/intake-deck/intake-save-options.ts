@@ -101,6 +101,8 @@ const NOT_HANDLED = [401, 408, 429];
 const wasRefused = (error: unknown): boolean =>
   error instanceof ApiError && error.status < 500 && !NOT_HANDLED.includes(error.status);
 
+const isForbidden = (error: unknown): boolean => error instanceof ApiError && error.status === 403;
+
 const sendCreate = async (
   queryClient: QueryClient,
   { input, idempotencyKey }: { input: IntakeDraftInput; idempotencyKey: string },
@@ -146,7 +148,7 @@ export const intakeSaveOptions = (
       draft.unanswered = null;
       return { made, isLatest: JSON.stringify(input) === JSON.stringify(latest) };
     } catch (error) {
-      if (wasRefused(error)) {
+      if (wasRefused(error) && !isForbidden(error)) {
         first.isRefused = true;
         draft.unanswered = null;
       }

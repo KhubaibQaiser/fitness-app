@@ -376,7 +376,13 @@ export const useIntakeSave = (
       creating.mutate(keepAnswers(request.answers));
       return true;
     },
-    resumed: (input: IntakeDraftInput) => setSaved(textOf(input)),
+    resumed: (input: IntakeDraftInput) => {
+      setSaved(textOf(input));
+      const at = placeNow(null);
+      const first = at === undefined ? undefined : intakeKept.read(at)?.first;
+      if (first?.draftId === null && textOf(first.input) === textOf(input))
+        first.draftId = draft.id;
+    },
     recalled: () => {
       const at = placeNow();
       const first = at === undefined ? undefined : intakeKept.read(at)?.first;

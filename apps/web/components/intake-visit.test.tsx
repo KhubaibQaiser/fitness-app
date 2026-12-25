@@ -201,7 +201,7 @@ const fakeFetch = async (
       ...draftOf(`d${server.drafts.size + 1}`, input.data.client?.name ?? ''),
       ...input,
     };
-    server.drafts.set(made.id, made);
+    if (replay === undefined) server.drafts.set(made.id, made);
     if (key !== null) server.replies.set(key, made);
     if (answer === 'lose reply') throw new TypeError('Failed to fetch');
     return Response.json(made, { status: 201 });
@@ -2900,6 +2900,59 @@ describe('a New client save that fails after the coach left (shared 9.61, ADR-00
     await type('Sara Ahmed');
     await leaveField();
     expect(refusedKeys).not.toContain(keys().at(-1));
+  });
+
+  it('leaves newer answers alone when New client is only opened and left again', async () => {
+    await open('/clients/new');
+    server.answer = (r) => (r.method === 'POST' ? 'lose reply' : 200);
+    await type('Sra');
+    await leaveField();
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh('/clients/new?draft=d1');
+    await type('Sara Ahmed Khan');
+    await leaveField();
+    await visit('/clients');
+    await comeBackFresh();
+    expect(shown.values.name).toBe('');
+    await visit('/clients');
+    expect(names()).toEqual(['Sara Ahmed Khan']);
+  });
+
+  it('makes one draft when the coach left while the first save was still out', async () => {
+    await open('/clients/new');
+    let release: (how: 'lose reply') => void = () => undefined;
+    server.answer = (r) =>
+      r.method === 'POST'
+        ? new Promise((resolve) => {
+            release = resolve;
+          })
+        : 200;
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    await press(() => release('lose reply'));
+    server.answer = () => 200;
+    await comeBackFresh();
+    await type('Sara Ahmed');
+    await leaveField();
+    expect(names()).toEqual(['Sara Ahmed']);
+  });
+
+  it('can still discard the draft when the repeat of a lost first save was forbidden', async () => {
+    await open('/clients/new');
+    server.answer = (r) => (r.method === 'POST' ? 'lose reply' : 200);
+    await type('Sara');
+    await leaveField();
+    server.answer = (r) => (r.method === 'POST' ? 403 : 200);
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh();
+    await askToLeave();
+    await discard();
+    expect(names()).toEqual([]);
   });
 
   it('creates the client from the draft whose first answer was lost', async () => {
