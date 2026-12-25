@@ -412,7 +412,7 @@ Web `/tools` (the URL stays). Opening the panel does not change the address in t
 
 ### 9.2 Announcements (polite)
 
-Once the numbers have been still for 700 ms: "Target {n} kcal a day. BMR {n}, TDEE {n}." plus the warning's sentence when there is one; "No target yet. Enter weight, height and age."; "BMI {n}, {category in lower case}."; "No BMI yet. Enter weight and height."; "Protein {n} grams, fat {n} grams, carbs {n} grams."; "No grams yet. Enter the daily calories." Also "Offline. The calculators still work."; "Back online." (not after the coach closed the toast, shared 9.62)
+Once the numbers have been still for 700 ms: "Target {n} kcal a day. BMR {n}, TDEE {n}." plus the warning's sentence when there is one; "No target yet. Enter weight, height and age."; "BMI {n}, {category in lower case}."; "No BMI yet. Enter weight and height."; "Protein {n} grams, fat {n} grams, carbs {n} grams."; "No grams yet. Enter the daily calories." Also the status toast's words (shared 9.62); "Back online." (not after the coach closed the toast, shared 9.62)
 
 ### 9.3 Focus order
 

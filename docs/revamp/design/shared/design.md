@@ -1843,7 +1843,7 @@ It is the toast of 9.59 in its plain kind, laid out as 9.61's toast that stays: 
 - Going to another screen keeps it, or its sign, as it was: open stays open, closed stays closed. Its time becomes the new screen's. If the new screen has nothing old and there is a connection, it leaves without "Up to date.": proposed default.
 - An old part shows its own time after its title, 8 after it: a 12 px `clock` (stroke 2.2) and the time, 500 12/16 `ink-2`, gap 4, with no button; opacity over 240 ms (read). It is not a control and takes no press. A part with no title row shows its time at its top right: proposed default.
 - Without a connection no part shows its own time: the toast or the sign says it once (read).
-- Sign-out removes the toast and the sign with everything else (settled with O774).
+- Sign-out removes the toast and the sign with everything else: proposed default, not asked.
 - Several tabs: each tab has its own, from its own reads; closing it in one tab does not close it in another (owner, 2026-12-25, O774: "Each tab has its own (Recommended)").
 
 #### While there is no connection
@@ -1876,7 +1876,7 @@ What a screen switches off does not change with this section: Inbox's "Mark all 
 
 #### Data and platform
 
-- The time is when that read last worked in this app session. Whether it is kept across a reload: not specified (open point 65).
+- The time is when that read last worked in this app session. It is not kept across a reload: after a reload, with nothing fetched, the screen is a first load (9.61): proposed default (open point 65).
 - Which reads count, and the app's own repeats before anything shows: 9.61, "Data and platform".
 - React Native: not drawn. The toast is 9.59's on native (`@tamagui/toast`, swipe down); the sign is a pressable view at the stack's place.
 - Not to copy from the file: its fixed time "10:42"; the shortened times of its Play buttons; Clients on a computer with the older narrow rail; the save's toast drawn without the page colour under its glass; the page colour under "Back" and "Fresh", which keep the glass alone (9.59).
@@ -2315,5 +2315,5 @@ Values the prototype does not give. Each needs the owner's word or a designer's 
 61. A saved or plain toast with a button (9.59's 6 s): whether any is left once failures stay (9.61), and whether it keeps its timer.
 62. The status toast's edge in the dark (9.62): ruled 2026-12-25 (O771): near glass in full, and the ring is `rule` in the dark. It still does not reach 3:1 (9.62, "The toast").
 63. A screen's own offline sentence (9.62): ruled 2026-12-25 (O772): the fixed words everywhere; the check-in's and Tools' own offline sentences go.
-64. The status toast at sign-out, with several tabs, and a press on the small sign while a save's toast shows (9.62): ruled 2026-12-25 (O773, O774): the press opens it above the save's toast; each tab has its own; sign-out clears everything.
-65. The status toast's time after a reload (9.62): whether the time of the last update is kept across a reload is not specified.
+64. The status toast at sign-out, with several tabs, and a press on the small sign while a save's toast shows (9.62): ruled 2026-12-25 (O773, O774): the press opens it above the save's toast; each tab has its own. Sign-out clearing everything is a proposed default, not asked.
+65. The status toast's time after a reload (9.62): whether the time of the last update is kept across a reload is not specified. Proposed default: it is not kept.
