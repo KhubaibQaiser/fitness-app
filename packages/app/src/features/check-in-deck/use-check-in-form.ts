@@ -116,6 +116,7 @@ export const useCheckInForm = (units: CheckInUnits, reduced: boolean) => {
     initial,
     edit,
     reset,
+    restore: setValues,
     check,
     dirty: JSON.stringify(values) !== JSON.stringify(initial),
     errors: marked?.errors ?? {},

@@ -21,10 +21,11 @@ export const CheckInWho = ({ m }: { m: CheckInModel }) => {
   const today = row?.completedAt != null && daysAgo(row.completedAt.slice(0, 10)) === 0;
   return (
     <View className="who">
-      <View className="bk2">
+      <View className={m.saving ? 'bk2 off' : 'bk2'}>
         <GdPressable
           role="button"
           aria-label={`Back to ${m.name}`}
+          disabled={m.saving}
           onPress={m.leaveDone}
           style={{ borderRadius: 22 }}
         >

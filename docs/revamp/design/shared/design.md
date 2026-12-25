@@ -1643,7 +1643,7 @@ The window `⌘K` (`Ctrl K`), `/` and the search field open, from 744 px (ruling
 
 One rule for every request to the server that fails, reads and saves, on every screen (owner rulings, 2026-12-24: "that should be globally handled on every api in a suitable ui ux for get vs post/patch (mutations) apis failures"; "Yes, reads and saves"; "Every place"; "Quiet first"; "Each part its own"). A screen doc says "shared 9.61" and states only its own words. Source for the four drawn parts (the failure line in a dialog, the failure line in a sheet, the toast that stays, the mark on a part): [`request-fails/prototype.html`](request-fails/prototype.html); the mark on a part and the offline line were replaced on 2026-12-25 by the status toast (9.62, O769), so of that file only the first three parts still stand, with its "Look" switch at "Proposed"; the pages and the sheet's form in that file are stand-ins, not designs. Where a value came from: "read" is from the file's CSS or script, "measured" is from its layout in Chromium at 390x844 and 1440x900, "proposed default" is not drawn and not ruled, and "not specified" has an open point.
 
-**Parts 1 and 2 are live** (pull requests #874 and #876, merged in #878): the shared parts, each connected to one real place: the toast that stays (Inbox, mark as read), the failure line in a dialog (client page, date of birth), the failure line in a sheet (Plan, "Plan name") and the mark on a part with its narrow forms (client page, Notes; to be replaced by the status toast, 9.62). **Not built yet:** the status toast; the other places; there each screen still handles its own failures. The classic plan editor is left out of this rule (owner, 2026-12-24).
+**Parts 1 and 2 are live** (pull requests #874 and #876, merged in #878): the shared parts, each connected to one real place: the toast that stays (Inbox, mark as read), the failure line in a dialog (client page, date of birth), the failure line in a sheet (Plan, "Plan name") and the mark on a part with its narrow forms (client page, Notes; to be replaced by the status toast, 9.62). The goal, vitals, dietary profile and date of birth forms, the check-in, the adjustment, the client note and the meal instructions are connected too. **Not built yet:** the status toast; the other places; there each screen still handles its own failures. The classic plan editor is left out of this rule (owner, 2026-12-24).
 
 #### The rule
 
@@ -1720,7 +1720,7 @@ The toast of 9.59 for an answer that arrives after the coach left the place, and
 
 Replaced on 2026-12-25 (owner, O769: "How about a right toast that stays and user can dismiss it?", then "As drawn (Recommended)"). The "Out of date" mark on a part, its narrow forms (open point 60) and the offline line in a row of its own are no longer the design. All three are now the status toast: 9.62. The mark that is live on the client page's Notes is to be replaced with it.
 
-#### Parts 3 and 4: approved, not built yet
+#### Parts 3 and 4: approved, built in steps
 
 Owner, 2026-12-25 (O744 to O747, O749, O753 to O756).
 

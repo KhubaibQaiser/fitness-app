@@ -40,7 +40,7 @@ import {
 } from '@gymos/contracts';
 import { ageYearsFromDob } from '../lib/goal-preview';
 import { failedSaveMeta, type FailedSave } from './failed-save';
-import { hasFirstTryArrived, NotSentError } from './lost-save';
+import { hasFirstTryArrived, isAlreadySaved, lostSaveCause, NotSentError } from './lost-save';
 import { markNotices, unmarkNotices } from './notification-marks';
 import type { PulseSnapshot } from './pulse';
 import { qk } from './query-keys';
@@ -107,10 +107,13 @@ export const mealInstructionsQueryOptions = () =>
 
 export const useMealInstructions = () => useQuery(mealInstructionsQueryOptions());
 
-export const useSaveMealInstructions = () => {
+export const useSaveMealInstructions = (failedSave?: FailedSave) => {
   const queryClient = useQueryClient();
   const cancelReads = () => queryClient.cancelQueries({ queryKey: qk.mealInstructions });
   return useMutation({
+    ...(failedSave === undefined
+      ? {}
+      : { networkMode: 'always' as const, meta: failedSaveMeta(failedSave) }),
     mutationFn: (text: string) => api.me.mealInstructions.put(text),
     onMutate: cancelReads,
     onSuccess: async (data) => {
@@ -175,10 +178,21 @@ export const clientNotesQueryOptions = (clientId: string) =>
 export const useClientNotes = (clientId: string) => useQuery(clientNotesQueryOptions(clientId));
 
 /** Saves a note; the client's notes and Today's cards (which show the newest three) refresh. */
-export const useCreateNote = (clientId: string) => {
+export const useCreateNote = <
+  Sent extends { typed: { html: string; writtenAt: string; key: string } },
+>(
+  clientId: string,
+  failedSave: FailedSave,
+  onAnswer?: (sent: Sent, isSaved: boolean, savedId?: string) => void,
+) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: string) => api.notes.create(clientId, body),
+    mutationFn: ({ typed }: Sent) =>
+      api.notes.create(clientId, typed.html, typed.writtenAt, typed.key),
+    networkMode: 'always',
+    meta: failedSaveMeta(failedSave),
+    onSuccess: (note, sent) => onAnswer?.(sent, true, note.id),
+    onError: (error, sent) => onAnswer?.(sent, isAlreadySaved(error)),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: qk.notes(clientId) });
       void queryClient.invalidateQueries({ queryKey: qk.today() });
@@ -685,22 +699,40 @@ export const useSaveBirthDateHeld = <Sent extends HeldSent>(
   };
 };
 
-export const useCompleteCheckIn = (clientId: string) => {
+export const useCompleteCheckIn = (
+  clientId: string,
+  failedSave?: FailedSave,
+  onSaved?: (sent: object) => void,
+) => {
   const queryClient = useQueryClient();
   return useMutation({
+    ...(failedSave === undefined
+      ? {}
+      : { networkMode: 'always' as const, meta: failedSaveMeta(failedSave) }),
     mutationFn: (input: Parameters<typeof api.checkIns.complete>[1]) =>
       api.checkIns.complete(clientId, input),
-    onSuccess: () => invalidateClient(queryClient, clientId),
-    onError: (error) => {
-      if (error instanceof ApiError && error.status === 409)
+    onSuccess: (_data, sent) => {
+      onSaved?.(sent);
+      invalidateClient(queryClient, clientId);
+    },
+    onError: (error, sent) => {
+      if (isAlreadySaved(error)) onSaved?.(sent);
+      if (lostSaveCause(error) !== null || (error instanceof ApiError && error.status === 409))
         invalidateClient(queryClient, clientId);
     },
   });
 };
 
-export const useUpdateCheckIn = (clientId: string) => {
+export const useUpdateCheckIn = (
+  clientId: string,
+  failedSave?: FailedSave,
+  onSaved?: (sent: object) => void,
+) => {
   const queryClient = useQueryClient();
   return useMutation({
+    ...(failedSave === undefined
+      ? {}
+      : { networkMode: 'always' as const, meta: failedSaveMeta(failedSave) }),
     mutationFn: ({
       checkInId,
       input,
@@ -709,19 +741,30 @@ export const useUpdateCheckIn = (clientId: string) => {
       input: Parameters<typeof api.checkIns.update>[1];
     }) => api.checkIns.update(checkInId, input),
     onSuccess: (_data, vars) => {
+      onSaved?.(vars);
       void queryClient.invalidateQueries({ queryKey: qk.checkIn(vars.checkInId) });
       invalidateClient(queryClient, clientId);
+    },
+    onError: (error, vars) => {
+      if (isAlreadySaved(error)) onSaved?.(vars);
     },
   });
 };
 
-export const applyAdjustmentOptions = (queryClient: QueryClient, clientId: string) => ({
+export const applyAdjustmentOptions = (
+  queryClient: QueryClient,
+  clientId: string,
+  failedSave?: FailedSave,
+) => ({
+  ...(failedSave === undefined
+    ? {}
+    : { networkMode: 'always' as const, meta: failedSaveMeta(failedSave) }),
   mutationFn: (checkInId: string) => api.checkIns.apply(checkInId),
   onSettled: () => invalidateClient(queryClient, clientId),
 });
 
-export const useApplyAdjustment = (clientId: string) =>
-  useMutation(applyAdjustmentOptions(useQueryClient(), clientId));
+export const useApplyAdjustment = (clientId: string, failedSave?: FailedSave) =>
+  useMutation(applyAdjustmentOptions(useQueryClient(), clientId, failedSave));
 
 export const generatePlanOptions = (queryClient: QueryClient, clientId: string) => ({
   mutationFn: (input?: {

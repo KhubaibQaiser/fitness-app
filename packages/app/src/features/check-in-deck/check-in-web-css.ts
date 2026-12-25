@@ -46,7 +46,7 @@ export const checkInWebCss = (): string => {
     `${T} .hb .gd-glass,${T} .bk2 .gd-glass{box-shadow:none;}` +
     `${T} .hb{flex:none;color:var(--gd-ink);}` +
     `${T} .pn{display:flex;flex-direction:row;gap:4px;}` +
-    `${T} .pn .off{opacity:.4;cursor:default;}` +
+    `${T} .pn .off,${T} .bk1.off,${T} .bk2.off{opacity:.4;cursor:default;}` +
     `${T} .bk2{display:none;color:var(--gd-ink);}` +
     `${T} .bkn{font:500 15px/20px var(--f-ui);color:var(--gd-ink);}` +
     // The who line (5.2).
