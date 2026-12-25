@@ -38,7 +38,7 @@ import {
 } from './problems';
 import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
 import { asCoach, authorize, authorizeClient, requireCoachId } from './rbac-http';
-import { resolveRequestId } from './request-id';
+import { madeRequestId, resolveRequestId } from './request-id';
 import { type Account, type RouteBind } from './route-bind';
 import { registerAuthRoutes } from './routes/auth';
 import { registerCheckInRoutes } from './routes/check-ins';
@@ -60,7 +60,13 @@ export type { AppDeps } from './app-deps';
 const PUBLIC_BODY_LIMIT_BYTES = 16 * 1024;
 const SIGNED_IN_BODY_LIMIT_BYTES = 2_250_000;
 
-export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverride }: AppDeps) => {
+export const buildApp = ({
+  db,
+  manifest: bootstrapManifest,
+  env,
+  mail: mailOverride,
+  reportError = logApiError,
+}: AppDeps) => {
   const orgsOnDefaults = new Set<string>();
   const resolveTenantManifest = async ({ orgId }: Principal) => {
     const own = await getManifestForOrg(db, orgId);
@@ -161,9 +167,10 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     const handlerRoute = matchedRoutes(c)
       .slice(c.req.routeIndex)
       .find((route) => !route.path.includes('*'))?.path;
-    logApiError(error, {
+    reportError(error, {
       source: 'request',
       requestId: c.get('requestId'),
+      requestIdMadeHere: madeRequestId(c.req.header('x-request-id'), c.get('requestId')),
       method: c.req.method,
       route: handlerRoute ?? routePath(c),
       status: response.status,
@@ -244,7 +251,7 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     asCoach,
     requireCoachId,
     readAccount,
-    idempotent: createIdempotent(db),
+    idempotent: createIdempotent(db, reportError),
     respondWithTokens,
     clientIp,
     loginLimiter,
@@ -258,6 +265,7 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     otpDeps,
     signupDeps,
     resetDeps,
+    reportError,
   };
 
   const limitBody = (maxSize: number) =>

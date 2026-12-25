@@ -5,6 +5,7 @@ import { type Principal } from '@gymos/modules/identity';
 import { type TenantManifest } from '@gymos/modules/tenancy';
 import { type AppDeps } from './app-deps';
 import { type ClientIp } from './client-ip';
+import { type ReportError } from './error-reporter';
 import { type AppContext } from './http';
 import { type Idempotent } from './idempotency';
 import { type AccountLimiter } from './rate-limit';
@@ -47,4 +48,5 @@ export type RouteBind = {
   readonly otpDeps: OtpPepperDeps;
   readonly signupDeps: OtpPepperDeps & { mail: NonNullable<AppDeps['mail']> };
   readonly resetDeps: OtpPepperDeps & { mail: NonNullable<AppDeps['mail']> };
+  readonly reportError: ReportError;
 };
