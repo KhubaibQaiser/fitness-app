@@ -13,7 +13,7 @@ export const vitalsOnFile = (
     return Object.entries(body).every(([key, sent]) => {
       const value = stored.get(key);
       return typeof sent === 'string'
-        ? typeof value === 'string' && Date.parse(value) === Date.parse(sent)
+        ? value === sent
         : typeof value === 'number' && Math.abs(value - sent) < ROUNDING;
     });
   });

@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { AppState, type GestureResponderEvent } from 'react-native';
 import { createDismissTimer } from '../../motion/dismiss-timer';
 import { TOAST_MOTION, toastDuration } from '../toast-layout';
+import { toastStay } from './toast-content';
 
 type Hold = 'touch' | 'away';
 
@@ -18,6 +19,7 @@ export const useToastTime = (item: ToastT, onDone: () => void) => {
 
   const start = () => {
     timer.current?.cancel();
+    if (toastStay(item) !== undefined) return;
     timer.current = createDismissTimer(item.duration ?? toastDuration(false), () => live.current());
     if (holds.current.size > 0) timer.current.pause();
   };
