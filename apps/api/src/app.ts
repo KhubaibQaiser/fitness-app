@@ -25,6 +25,7 @@ import { createAuthMiddleware, createCrossSiteGuard, PUBLIC_PATHS } from './auth
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
 import { type AppContext, type GymosVars } from './http';
+import { createHumanCheck } from './human-check';
 import { createIdempotent, ReplayedAnswer } from './idempotency';
 import { logApiError } from './log-api-error';
 import { noStoreByDefault } from './no-store';
@@ -36,9 +37,9 @@ import {
   problemResponse,
   validationProblem,
 } from './problems';
-import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
+import { createAccountLimiter, createDbRateLimiter, createFailureCounter } from './rate-limit';
 import { asCoach, authorize, authorizeClient, requireCoachId } from './rbac-http';
-import { resolveRequestId } from './request-id';
+import { madeRequestId, resolveRequestId } from './request-id';
 import { type Account, type RouteBind } from './route-bind';
 import { registerAuthRoutes } from './routes/auth';
 import { registerCheckInRoutes } from './routes/check-ins';
@@ -60,7 +61,14 @@ export type { AppDeps } from './app-deps';
 const PUBLIC_BODY_LIMIT_BYTES = 16 * 1024;
 const SIGNED_IN_BODY_LIMIT_BYTES = 2_250_000;
 
-export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverride }: AppDeps) => {
+export const buildApp = ({
+  db,
+  manifest: bootstrapManifest,
+  env,
+  mail: mailOverride,
+  humanCheck: humanCheckOverride,
+  reportError = logApiError,
+}: AppDeps) => {
   const orgsOnDefaults = new Set<string>();
   const resolveTenantManifest = async ({ orgId }: Principal) => {
     const own = await getManifestForOrg(db, orgId);
@@ -96,6 +104,16 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
 
   const loginLimiter = createDbRateLimiter(db, 10, 60_000);
   const loginAccountLimiter = createAccountLimiter(db);
+  const loginFailures = createFailureCounter(db);
+  const humanCheck =
+    humanCheckOverride ??
+    (env.TURNSTILE_SECRET_KEY === undefined
+      ? null
+      : createHumanCheck({
+          secret: env.TURNSTILE_SECRET_KEY,
+          live: env.NODE_ENV === 'production',
+          webOrigin: env.WEB_ORIGIN,
+        }));
   // Callers with no trusted IP share this cap per route instead of a per-IP bucket.
   const unattributedLimiter = createDbRateLimiter(db, 60, 60_000);
   const signupIpLimiter = createDbRateLimiter(db, 5, 15 * 60_000);
@@ -161,9 +179,10 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     const handlerRoute = matchedRoutes(c)
       .slice(c.req.routeIndex)
       .find((route) => !route.path.includes('*'))?.path;
-    logApiError(error, {
+    reportError(error, {
       source: 'request',
       requestId: c.get('requestId'),
+      requestIdMadeHere: madeRequestId(c.req.header('x-request-id'), c.get('requestId')),
       method: c.req.method,
       route: handlerRoute ?? routePath(c),
       status: response.status,
@@ -244,11 +263,13 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     asCoach,
     requireCoachId,
     readAccount,
-    idempotent: createIdempotent(db),
+    idempotent: createIdempotent(db, reportError),
     respondWithTokens,
     clientIp,
     loginLimiter,
     loginAccountLimiter,
+    loginFailures,
+    humanCheck,
     unattributedLimiter,
     signupIpLimiter,
     signupEmailLimiter,
@@ -258,6 +279,7 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     otpDeps,
     signupDeps,
     resetDeps,
+    reportError,
   };
 
   const limitBody = (maxSize: number) =>

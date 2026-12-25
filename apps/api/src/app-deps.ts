@@ -2,6 +2,8 @@ import { type Db } from '@gymos/db';
 import { type EmailSender } from '@gymos/modules/identity';
 import { type TenantManifest } from '@gymos/modules/tenancy';
 import { type Env } from './env';
+import { type ReportError } from './error-reporter';
+import { type HumanCheck } from './human-check';
 
 export type AppDeps = {
   db: Db;
@@ -25,9 +27,13 @@ export type AppDeps = {
         | 'CRON_SECRET'
         | 'TENANT_TIMEZONE'
         | 'VERCEL'
+        | 'TURNSTILE_SITE_KEY'
+        | 'TURNSTILE_SECRET_KEY'
         | 'WEB_ORIGIN'
       >
     >;
   /** Test seam — inject a memory mailer. */
   mail?: EmailSender | undefined;
+  humanCheck?: HumanCheck | undefined;
+  reportError?: ReportError | undefined;
 };

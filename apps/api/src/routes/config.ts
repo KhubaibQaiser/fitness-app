@@ -13,7 +13,7 @@ const cacheHeaders = z.object({
 
 /** Public (no sign-in): the app reads it before login. */
 export const registerConfigRoutes = (app: GymosApp, bind: RouteBind): void => {
-  const { db, bootstrapManifest } = bind;
+  const { db, bootstrapManifest, env } = bind;
   app.openapi(
     createRoute({
       method: 'get',
@@ -52,6 +52,9 @@ export const registerConfigRoutes = (app: GymosApp, bind: RouteBind): void => {
         defaultCountry: manifest.defaultCountry,
         currency: manifest.currency,
         currencies: [...CURRENCY_CODES],
+        ...(env.TURNSTILE_SITE_KEY !== undefined
+          ? { turnstileSiteKey: env.TURNSTILE_SITE_KEY }
+          : {}),
         ...(manifest.nutrition !== undefined ? { nutrition: manifest.nutrition } : {}),
       };
       // The tag hashes the body c.json sends, so it changes exactly when the body does.
