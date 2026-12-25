@@ -145,8 +145,8 @@ export type RotateOutcome =
 export const rotateSessionByToken = async (
   db: Db,
   refreshToken: string,
+  arrivedAt: number,
   meta: SessionMeta = {},
-  arrivedAt = Date.now(),
 ): Promise<RotateOutcome> => {
   const hash = hashRefreshToken(refreshToken);
   const [owner] = await db

@@ -91,12 +91,10 @@ export const registerAuthRoutes = (app: GymosApp, bind: RouteBind): void => {
     const arrivedAt = Date.now();
     const userId = await liveSessionUserId(db, refreshToken);
     const account = userId === undefined ? undefined : await readAccount(userId);
-    const outcome = await rotateSessionByToken(
-      db,
-      refreshToken,
-      { userAgent: c.req.header('user-agent'), ip: clientIp(c) ?? undefined },
-      arrivedAt,
-    );
+    const outcome = await rotateSessionByToken(db, refreshToken, arrivedAt, {
+      userAgent: c.req.header('user-agent'),
+      ip: clientIp(c) ?? undefined,
+    });
 
     switch (outcome.kind) {
       case 'rotated':

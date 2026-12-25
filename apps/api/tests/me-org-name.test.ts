@@ -8,7 +8,7 @@ import { migrate } from 'drizzle-orm/pglite/migrator';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } from '@gymos/core';
 import { schema, type Db } from '@gymos/db';
-import { hashPassword } from '@gymos/modules/identity';
+import { hashPassword, resolvePrincipal } from '@gymos/modules/identity';
 import {
   resetManifestCache,
   resetRegistryCache,
@@ -16,6 +16,8 @@ import {
   upsertTenantConfig,
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
+
+vi.mock('@gymos/modules/identity', { spy: true });
 
 /**
  * F7.11 (ruling O161): `Me.orgName` is the signed-in coach's own organisation's name, read from the
@@ -252,6 +254,7 @@ describe("the gym's settings on GET /v1/me", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.mocked(resolvePrincipal).mockReset();
     resetRegistryCache();
   });
 
@@ -315,8 +318,8 @@ describe("the gym's settings on GET /v1/me", () => {
     }
   });
 
-  const renewWith = async (refreshToken: string, target: App = app) =>
-    target.request('/v1/auth/refresh', {
+  const renewWith = async (refreshToken: string) =>
+    app.request('/v1/auth/refresh', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',
@@ -358,39 +361,35 @@ describe("the gym's settings on GET /v1/me", () => {
     expect(await expired.json()).toMatchObject({ code: 'AUTH_REQUIRED' });
   });
 
-  it('a renewal is judged by the time it arrived', async () => {
+  it('of two renewals with the same token, the slower one does not end the session', async () => {
     const { refreshToken } = await login('a');
     let winner: Tokens | undefined;
     vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+    vi.mocked(resolvePrincipal).mockImplementationOnce(async (...args) => {
+      winner = (await (await renewWith(refreshToken)).json()) as Tokens;
+      vi.setSystemTime(Date.now() + 11_000);
+      return resolvePrincipal(...args);
+    });
     try {
-      const slowDb = new Proxy(db, {
-        get: (target, key) => {
-          if (key !== 'transaction') {
-            const value: unknown = Reflect.get(target, key);
-            return typeof value === 'function' ? (value.bind(target) as unknown) : value;
-          }
-          return async (...args: Parameters<Db['transaction']>) => {
-            winner = (await (await renewWith(refreshToken)).json()) as Tokens;
-            vi.setSystemTime(Date.now() + 11_000);
-            return target.transaction(...args);
-          };
-        },
-      });
-      const slow = buildApp({
-        db: slowDb,
-        manifest: bootstrap,
-        env: {
-          JWT_ACCESS_SECRET: 'a-test-jwt-access-secret-that-is-long-enough',
-          AI_MODE: 'fallback',
-        },
-      });
-      const second = await renewWith(refreshToken, slow);
-      expect(second.status).toBe(401);
-      expect(await second.json()).toMatchObject({ code: 'REFRESH_RACE' });
+      const slower = await renewWith(refreshToken);
+      expect(slower.status).toBe(401);
+      expect(await slower.json()).toMatchObject({ code: 'REFRESH_RACE' });
       expect((await renewWith(winner?.refreshToken ?? '')).status).toBe(200);
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('a renewal needs one account read', async () => {
+    const { refreshToken, me } = await login('a');
+    vi.mocked(resolvePrincipal).mockImplementationOnce(async (...args) => {
+      const account = await resolvePrincipal(...args);
+      vi.mocked(resolvePrincipal).mockRejectedValueOnce(new Error('the account cannot be read'));
+      return account;
+    });
+    const renewed = await renewWith(refreshToken);
+    expect(renewed.status).toBe(200);
+    expect(((await renewed.json()) as Tokens).me).toEqual(me);
   });
 
   it.each([
