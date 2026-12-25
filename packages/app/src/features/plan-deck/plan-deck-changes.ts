@@ -14,15 +14,18 @@ export type AddedFood = OptionAt & {
   food: PickedFood;
   portion: Portion | { kcal: number };
 };
+export type DroppedOption = OptionAt & { day?: number };
 export type PlanChanges = {
   saved: Readonly<Record<string, SavedChange>>;
-  gone: readonly OptionAt[];
-  drops: readonly OptionAt[];
+  drops: readonly DroppedOption[];
   added: readonly AddedFood[];
   next: number;
 };
 
-export const NO_CHANGES: PlanChanges = { saved: {}, gone: [], drops: [], added: [], next: 1 };
+export const NO_CHANGES: PlanChanges = { saved: {}, drops: [], added: [], next: 1 };
+
+export const goneOf = ({ drops }: PlanChanges): OptionAt[] =>
+  drops.flatMap(({ mealIndex, day }) => (day === undefined ? [] : [{ mealIndex, option: day }]));
 
 const without = <T>(all: Readonly<Record<string, T>>, isOut: (id: string) => boolean) =>
   Object.fromEntries(Object.entries(all).filter(([id]) => !isOut(id)));
@@ -66,8 +69,8 @@ export const withAmount = (
   const portion = { amount, grams: portionGrams(amount, unit) };
   const added = addedWith(c, id, (a) => ({ ...a, portion }));
   if (added !== null) return added;
-  const steps = stepsOf(c, id);
-  const before = portionOf(steps) === null ? steps : steps.slice(0, -1);
+  const swap = stepsOf(c, id).findLast((s) => 'swap' in s);
+  const before = swap === undefined ? [] : [swap];
   const isSaved =
     before.length === 0 && saved.some((i) => i.id === id && i.portionGrams === portion.grams);
   return savedWith(c, id, isSaved ? [] : [...before, portion]);
@@ -118,7 +121,7 @@ export const withoutFood = (c: PlanChanges, id: string): PlanChanges =>
     : savedWith(c, id, 'removed');
 
 const numberNow = (c: PlanChanges, { mealIndex, day }: PlanItem): number | null => {
-  const gone = c.gone.filter((g) => g.mealIndex === mealIndex);
+  const gone = goneOf(c).filter((g) => g.mealIndex === mealIndex);
   return gone.some((g) => g.option === day)
     ? null
     : day - gone.filter((g) => g.option < day).length;
@@ -153,8 +156,7 @@ export const withoutOption = (
   return {
     ...c,
     saved: without(c.saved, (id) => foods.some((i) => i.id === id)),
-    drops: [...c.drops, { mealIndex, option }],
-    gone: day === undefined ? c.gone : [...c.gone, { mealIndex, option: day }],
+    drops: [...c.drops, { mealIndex, option, ...(day === undefined ? {} : { day }) }],
     added: c.added
       .filter((a) => a.mealIndex !== mealIndex || a.option !== option)
       .map((a) =>
@@ -163,8 +165,8 @@ export const withoutOption = (
   };
 };
 
-export const planOps = ({ saved, gone, added }: PlanChanges): PlanOp[] => [
-  ...Object.entries(saved).flatMap(([itemId, change]): PlanOp[] =>
+export const planOps = (c: PlanChanges): PlanOp[] => [
+  ...Object.entries(c.saved).flatMap(([itemId, change]): PlanOp[] =>
     change === 'removed'
       ? [{ op: 'remove', itemId }]
       : change.map((s) =>
@@ -173,10 +175,10 @@ export const planOps = ({ saved, gone, added }: PlanChanges): PlanOp[] => [
             : { op: 'set-portion', itemId, portionGrams: s.grams },
         ),
   ),
-  ...[...gone]
+  ...goneOf(c)
     .sort((a, b) => b.option - a.option)
     .map(({ mealIndex, option }): PlanOp => ({ op: 'remove-option', mealIndex, option })),
-  ...[...added]
+  ...[...c.added]
     .sort((a, b) => a.option - b.option)
     .map(({ mealIndex, mealSlot, option, food, portion }): PlanOp => ({
       op: 'add',
@@ -193,9 +195,34 @@ const holds = (change: SavedChange | undefined, foodId: string): boolean =>
   change !== 'removed' &&
   change.some((s) => 'swap' in s && s.swap.id === foodId);
 
+const withoutGap = (c: PlanChanges, saved: readonly PlanItem[], mealIndex: number): PlanChanges => {
+  const added = c.added.filter((a) => a.mealIndex === mealIndex);
+  const held = new Set<number | null>([
+    ...saved
+      .filter((i) => i.mealIndex === mealIndex && c.saved[i.id] !== 'removed')
+      .map((i) => numberNow(c, i)),
+    ...added.map((a) => a.option),
+  ]);
+  held.delete(null);
+  if (held.size === 0) {
+    const back = c.drops.findLastIndex((d) => d.mealIndex === mealIndex && d.day !== undefined);
+    return back === -1
+      ? c
+      : { ...c, drops: c.drops.filter((d, i) => d.mealIndex !== mealIndex || i < back) };
+  }
+  const order = [...held].sort((a, b) => (a ?? 0) - (b ?? 0));
+  return {
+    ...c,
+    added: c.added.map((a) =>
+      a.mealIndex === mealIndex ? { ...a, option: order.indexOf(a.option) + 1 } : a,
+    ),
+  };
+};
+
 export const withoutRefused = (
   asked: PlanChanges,
   taken: PlanChanges,
+  saved: readonly PlanItem[],
   foodId: string,
 ): PlanChanges => {
   const swapped = Object.keys(asked.saved).filter(
@@ -203,8 +230,9 @@ export const withoutRefused = (
   );
   const isNew = (a: AddedFood) =>
     a.food.id === foodId && taken.added.find((t) => t.id === a.id)?.food.id !== foodId;
-  if (swapped.length === 0 && !asked.added.some(isNew)) return asked;
-  return {
+  const refused = asked.added.filter(isNew);
+  if (swapped.length === 0 && refused.length === 0) return asked;
+  const left: PlanChanges = {
     ...asked,
     saved: {
       ...without(asked.saved, (id) => swapped.includes(id)),
@@ -216,6 +244,10 @@ export const withoutRefused = (
       return before === undefined ? [] : [{ ...before, option: a.option }];
     }),
   };
+  return [...new Set(refused.map((a) => a.mealIndex))].reduce(
+    (c, mealIndex) => withoutGap(c, saved, mealIndex),
+    left,
+  );
 };
 
 export const refusedPlace = (
@@ -237,7 +269,7 @@ export const placeAdded = (
   answer: readonly PlanItem[],
   saved: readonly PlanItem[],
   { added }: PlanChanges,
-): PlanItem[] => {
+): PlanItem[] | null => {
   const known = new Set(saved.map((i) => i.id));
   const left = [...added];
   const ids = new Map<string, string>();
@@ -247,11 +279,24 @@ export const placeAdded = (
       (a) => a.mealIndex === i.mealIndex && a.option === i.day && a.food.id === i.foodId,
     );
     const [mine] = at === -1 ? [] : left.splice(at, 1);
-    if (mine === undefined) throw new Error(`placeAdded: food ${i.foodId} is not in the list`);
+    if (mine === undefined) return null;
     ids.set(i.id, mine.id);
   }
   return answer.map((i) => ({ ...i, id: ids.get(i.id) ?? i.id }));
 };
+
+export const sameFoods = (one: readonly PlanItem[], other: readonly PlanItem[]): boolean =>
+  one.length === other.length &&
+  one.every((i) =>
+    other.some(
+      (o) =>
+        o.id === i.id &&
+        o.foodId === i.foodId &&
+        o.portionGrams === i.portionGrams &&
+        o.mealIndex === i.mealIndex &&
+        o.day === i.day,
+    ),
+  );
 
 const movedUp = <T>(
   all: readonly T[],

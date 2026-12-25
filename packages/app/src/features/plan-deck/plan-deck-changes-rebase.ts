@@ -1,5 +1,12 @@
 import type { PlanItem } from '@gymos/contracts';
-import { placeAdded, type PlanChanges, type SavedChange, type Step } from './plan-deck-changes';
+import {
+  goneOf,
+  placeAdded,
+  type DroppedOption,
+  type PlanChanges,
+  type SavedChange,
+  type Step,
+} from './plan-deck-changes';
 
 type Rebase = {
   list: PlanChanges;
@@ -8,23 +15,24 @@ type Rebase = {
   answer: readonly PlanItem[];
 };
 
-const isIn = ({ mealIndex, day }: PlanItem, gone: PlanChanges['gone'][number]): boolean =>
+const isIn = ({ mealIndex, day }: PlanItem, gone: ReturnType<typeof goneOf>[number]): boolean =>
   gone.mealIndex === mealIndex && gone.option === day;
 
 const removedSince = (
   { drops }: PlanChanges,
   sent: PlanChanges,
   answer: readonly PlanItem[],
-): PlanChanges['gone'] => {
+): DroppedOption[] => {
   const left = new Map<number, number[]>();
-  return drops.slice(sent.drops.length).flatMap(({ mealIndex, option }) => {
+  return drops.slice(sent.drops.length).map(({ mealIndex, option }) => {
     const order =
       left.get(mealIndex) ??
       [...new Set(answer.filter((i) => i.mealIndex === mealIndex).map((i) => i.day))].sort(
         (a, b) => a - b,
       );
     left.set(mealIndex, order);
-    return order.splice(option - 1, 1).map((day) => ({ mealIndex, option: day }));
+    const [day] = order.splice(option - 1, 1);
+    return { mealIndex, option, ...(day === undefined ? {} : { day }) };
   });
 };
 
@@ -59,17 +67,21 @@ export const rebase = ({
   base,
   answer,
 }: Rebase): { list: PlanChanges; ids: ReadonlyMap<string, string> } | null => {
+  const placed = placeAdded(answer, base, sent);
+  if (placed === null || sent.drops.some((d, i) => list.drops[i] !== d)) return null;
+  const goneNow = goneOf(list);
   const isBack = (id: string) =>
     sent.saved[id] === 'removed' &&
     list.saved[id] !== 'removed' &&
-    base.some((i) => i.id === id && !list.gone.some((g) => isIn(i, g)));
+    base.some((i) => i.id === id && !goneNow.some((g) => isIn(i, g)));
   if (Object.keys(sent.saved).some(isBack)) return null;
 
-  const gone = removedSince(list, sent, answer);
+  const drops = removedSince(list, sent, answer);
+  const gone = goneOf({ ...list, drops });
   const saved: Record<string, SavedChange> = {};
   const ids = new Map<string, string>();
   const again = new Set<string>();
-  for (const [i, { id: mine }] of placeAdded(answer, base, sent).entries()) {
+  for (const [i, { id: mine }] of placed.entries()) {
     const item = answer[i];
     if (item === undefined) throw new Error('rebase: the answer has lost a food');
     ids.set(mine, item.id);
@@ -90,5 +102,5 @@ export const rebase = ({
     if (change.length > 0) saved[item.id] = change;
   }
   const isNewer = (id: string) => again.has(id) || sent.added.every((a) => a.id !== id);
-  return { list: { ...list, saved, gone, added: list.added.filter((a) => isNewer(a.id)) }, ids };
+  return { list: { ...list, saved, drops, added: list.added.filter((a) => isNewer(a.id)) }, ids };
 };

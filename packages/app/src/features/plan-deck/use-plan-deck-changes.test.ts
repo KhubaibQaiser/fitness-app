@@ -72,9 +72,12 @@ const food = (id: string) => ({ id, name: id, unit: G });
 const AT = { mealIndex: 0, mealSlot: 'breakfast' as const, option: 1 };
 const reload = vi.fn(() => Promise.resolve(saved));
 const moved = vi.fn();
+const savedAfterAll = vi.fn();
 
 const hook = () => {
-  const model = render(() => usePlanDeckChanges({ clientId: 'c1', saved, reload, moved }));
+  const model = render(() =>
+    usePlanDeckChanges({ clientId: 'c1', saved, reload, moved, savedAfterAll }),
+  );
   commit();
   return model;
 };
@@ -96,6 +99,7 @@ beforeEach(() => {
   m.coach = 'coach-1';
   reload.mockClear();
   moved.mockClear();
+  savedAfterAll.mockClear();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
 

@@ -148,6 +148,20 @@ describe('the newer changes on top of a save that arrived without an answer', ()
     const next = rebase({ list: sent, sent, base, answer: [...base, rice] });
     expect(next?.ids.get('new-1')).toBe('real-rice');
   });
+  it('gives up when a removed option would have to come back', () => {
+    const sent = withoutOption(NO_CHANGES, base, at(2));
+    expect(rebase({ list: NO_CHANGES, sent, base, answer: base.slice(0, 2) })).toBeNull();
+  });
+  it('gives up on an answer that is not the one of the sent list', () => {
+    expect(
+      rebase({ list: NO_CHANGES, sent: NO_CHANGES, base, answer: [...base, rice] }),
+    ).toBeNull();
+  });
+  it('counts a removed option once, also for the save after it', () => {
+    const sent = withoutOption(NO_CHANGES, base, at(1));
+    const answer = [item('b', { day: 1 })];
+    expect(rebase({ list: amount(sent, 'b', 110), sent, base, answer })?.list.drops).toEqual([]);
+  });
   it('gives up when a removed food would have to come back', () => {
     const sent = withoutFood(NO_CHANGES, 'a');
     expect(rebase({ list: NO_CHANGES, sent, base, answer: base.slice(1) })).toBeNull();

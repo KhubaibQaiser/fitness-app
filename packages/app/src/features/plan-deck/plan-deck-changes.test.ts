@@ -7,6 +7,7 @@ import {
   placeAdded,
   planOps,
   refusedPlace,
+  sameFoods,
   withAdded,
   withAmount,
   withoutFood,
@@ -96,6 +97,29 @@ describe('the net change (spec 2.4)', () => {
       [
         { op: 'set-portion', itemId: 'a', portionGrams: 150 },
         { op: 'swap', itemId: 'a', foodId: 'potato' },
+      ],
+    ],
+    [
+      'an amount, a swap, an amount: only the last amount counts',
+      (c) => amount(withSwap(amount(c, 'a', 150), 'a', food('potato'), 390), 'a', 200),
+      [
+        { op: 'swap', itemId: 'a', foodId: 'potato' },
+        { op: 'set-portion', itemId: 'a', portionGrams: 200 },
+      ],
+    ],
+    [
+      'amount, swap, amount, swap: what came before the last amount goes, except its food',
+      (c) =>
+        withSwap(
+          amount(withSwap(amount(c, 'a', 150), 'a', food('potato'), 390), 'a', 200),
+          'a',
+          food('bread'),
+          200,
+        ),
+      [
+        { op: 'swap', itemId: 'a', foodId: 'potato' },
+        { op: 'set-portion', itemId: 'a', portionGrams: 200 },
+        { op: 'swap', itemId: 'a', foodId: 'bread' },
       ],
     ],
     [
@@ -223,19 +247,58 @@ describe('a change the check refused', () => {
   it('goes, and the changes beside it stay', () => {
     const taken = amount(NO_CHANGES, 'b', 120);
     const asked = amount(withSwap(taken, 'a', food('peanut'), 260), 'b', 130);
-    expect(planOps(withoutRefused(asked, taken, 'peanut'))).toEqual([
+    expect(planOps(withoutRefused(asked, taken, saved, 'peanut'))).toEqual([
       { op: 'set-portion', itemId: 'b', portionGrams: 130 },
     ]);
-    expect(withoutRefused(add(taken, 'peanut'), taken, 'peanut')).toEqual({ ...taken, next: 2 });
+    expect(withoutRefused(add(taken, 'peanut'), taken, saved, 'peanut')).toEqual({
+      ...taken,
+      next: 2,
+    });
   });
   it('an added food swapped for a refused one is the first food again', () => {
     const taken = add(NO_CHANGES, 'rice');
     const asked = withSwap(taken, 'new-1', food('peanut'), 260);
-    expect(planOps(withoutRefused(asked, taken, 'peanut'))).toEqual(planOps(taken));
+    expect(planOps(withoutRefused(asked, taken, saved, 'peanut'))).toEqual(planOps(taken));
+  });
+  it('the first food comes back under the number its option has now', () => {
+    const taken = add(NO_CHANGES, 'rice', 3);
+    const swapped = withSwap(taken, 'new-1', food('peanut'), 260);
+    const asked = withoutOption(swapped, saved, at(1));
+    expect(planOps(withoutRefused(asked, taken, saved, 'peanut'))).toEqual([
+      { op: 'remove-option', mealIndex: 0, option: 1 },
+      addOp('rice', 2),
+    ]);
+  });
+  it('an option it empties leaves no gap: the options after it move up', () => {
+    const asked = add(add(add(NO_CHANGES, 'peanut', 2), 'rice', 3), 'egg', 1);
+    expect(planOps(withoutRefused(asked, NO_CHANGES, [A], 'peanut'))).toEqual([
+      addOp('egg', 1),
+      addOp('rice', 2),
+    ]);
+  });
+  it('an option that still has a food keeps its number', () => {
+    const asked = add(add(add(NO_CHANGES, 'peanut', 2), 'egg', 2), 'rice', 3);
+    expect(planOps(withoutRefused(asked, NO_CHANGES, [A], 'peanut'))).toEqual([
+      addOp('egg', 2),
+      addOp('rice', 3),
+    ]);
+  });
+  it('a meal left without an option gets its removed one back', () => {
+    const asked = withoutOption(add(NO_CHANGES, 'peanut', 2), [A], at(1));
+    expect(planOps(withoutRefused(asked, NO_CHANGES, [A], 'peanut'))).toEqual([]);
+  });
+  it('of several removed options, the last one comes back', () => {
+    let asked = withoutOption(NO_CHANGES, saved, at(3));
+    asked = withoutOption(asked, saved, at(1));
+    asked = withoutOption(add(asked, 'peanut', 2), saved, at(1));
+    expect(planOps(withoutRefused(asked, NO_CHANGES, saved, 'peanut'))).toEqual([
+      { op: 'remove-option', mealIndex: 0, option: 3 },
+      { op: 'remove-option', mealIndex: 0, option: 1 },
+    ]);
   });
   it('keeps a food that was taken before, and says where it stands', () => {
     const c = add(withSwap(NO_CHANGES, 'b', food('egg'), 260), 'peanut', 3);
-    expect(withoutRefused(c, c, 'peanut')).toBe(c);
+    expect(withoutRefused(c, c, saved, 'peanut')).toBe(c);
     expect(refusedPlace(c, saved, 'peanut')).toEqual({ id: 'new-1', mealIndex: 0, option: 3 });
     expect(refusedPlace(c, saved, 'egg')).toEqual({ id: 'b', mealIndex: 0, option: 2 });
     expect(refusedPlace(c, saved, 'milk')).toBeNull();
@@ -257,12 +320,19 @@ describe('the answer of the check', () => {
     ];
     expect(
       placeAdded(answer, saved, c)
-        .slice(4)
+        ?.slice(4)
         .map((i) => i.id),
     ).toEqual(['new-3', 'new-2', 'new-1']);
   });
-  it('throws when the answer holds a food the list does not', () => {
-    expect(() => placeAdded([...saved, item('t1')], saved, NO_CHANGES)).toThrow('not in the list');
+  it('is no answer to this list when it holds a food the list does not', () => {
+    expect(placeAdded([...saved, item('t1')], saved, NO_CHANGES)).toBeNull();
+  });
+  it('is the same plan only with the same foods, amounts and places', () => {
+    expect(sameFoods([B, A], [A, B])).toBe(true);
+    expect(sameFoods([A], [A, B])).toBe(false);
+    expect(sameFoods([A], [{ ...A, portionGrams: 110 }])).toBe(false);
+    expect(sameFoods([A], [{ ...A, foodId: 'egg' }])).toBe(false);
+    expect(sameFoods([A], [{ ...A, day: 2 }])).toBe(false);
   });
 });
 
