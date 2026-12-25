@@ -7,7 +7,11 @@ import { toast } from '@gymos/ui';
 import { setGdDockHold } from '../../glass-deck/gd-dock-hold';
 import type { GdFailure } from '../../glass-deck/gd-failure-line/gd-failure-line-types';
 import { mayBeSaved } from '../task-form/task-form-unanswered';
-import { DRAFT_MAY_NOT_BE_SAVED, DRAFT_NOT_SAVED } from './intake-failed-saves';
+import {
+  DRAFT_MAY_NOT_BE_DISCARDED,
+  DRAFT_MAY_NOT_BE_SAVED,
+  DRAFT_NOT_SAVED,
+} from './intake-failed-saves';
 import type { useIntakeSave } from './use-intake-save';
 
 const NOT_DISCARDED = 'The draft was not discarded. Check your connection, then try again.';
@@ -134,8 +138,9 @@ export const useIntakeLeave = ({
       saving.discard((error, onScreen) => {
         if (error !== null) {
           if (!onScreen) return;
-          const isUnsure = isUnanswered(error) && mayBeSaved(error, wasOnline);
-          fail('discard', isUnsure ? NOT_ANSWERED : NOT_DISCARDED, isUnsure);
+          const isUnsure = mayBeSaved(error, wasOnline);
+          const unsureWords = isUnanswered(error) ? NOT_ANSWERED : DRAFT_MAY_NOT_BE_DISCARDED;
+          fail('discard', isUnsure ? unsureWords : NOT_DISCARDED, isUnsure);
           return;
         }
         if (onScreen) close();

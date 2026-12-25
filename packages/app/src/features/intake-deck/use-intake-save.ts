@@ -13,6 +13,7 @@ import {
   draftFailedSave,
   intakeHref,
   intakeKept,
+  settleNewClient,
 } from './intake-failed-saves';
 import {
   intakeCreateOptions,
@@ -115,7 +116,10 @@ export const useIntakeSave = (
     ...options,
     meta: failedSaveMeta(draftFailedSave(draft.id)),
     onSuccess: (made: IntakeDraft, { input, at }: IntakeSaveVars) => {
-      if (at !== undefined) intakeKept.forget(at, input);
+      if (at !== undefined) {
+        intakeKept.forget(at, input);
+        settleNewClient(at.coachId, made.id, at.place);
+      }
       if (!isSameCoach()) return;
       options.onSuccess(made);
       setSaved(textOf(input));
@@ -145,6 +149,7 @@ export const useIntakeSave = (
     meta: failedSaveMeta(discardFailedSave(draft.id)),
     onSuccess: (_: unknown, { done, held }: DiscardVars) => {
       for (const { at, input } of held) intakeKept.forget(at, input);
+      if (coachId !== null && draft.id !== null) settleNewClient(coachId, draft.id);
       if (isSameCoach()) done(null, !away.current);
     },
     onError: (error: Error, { done }: DiscardVars) => {
@@ -203,6 +208,7 @@ export const useIntakeSave = (
     meta: failedSaveMeta(createFailedSave(draft.id, current?.data.client?.name ?? '')),
     onSuccess: (result: IntakeCreated, held: Held | undefined) => {
       if (held !== undefined) intakeKept.forget(held.at, held.input);
+      if (coachId !== null && draft.id !== null) settleNewClient(coachId, draft.id);
       endCreate(result);
     },
     onError: endCreate,

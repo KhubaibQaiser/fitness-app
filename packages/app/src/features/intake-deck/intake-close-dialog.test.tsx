@@ -58,4 +58,15 @@ describe('the close question (design 5.18, shared 9.54)', () => {
     presses.get('ask-s on')?.();
     expect(stay).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps both buttons where they were when Keep draft fails', () => {
+    const failure = { act: 'keep', words: 'x', isUnsure: false, attempt: 1 } as const;
+    const html = renderToStaticMarkup(
+      <IntakeCloseDialog leaving={{ ...leaving, failure }} name="Sara" step={2} isSigned={false} />,
+    );
+    expect(html.match(/(?<=>)(Try again|Keep draft|Discard draft)(?=<)/g)).toEqual([
+      'Try again',
+      'Discard draft',
+    ]);
+  });
 });

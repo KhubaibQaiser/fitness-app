@@ -3,6 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { configureApiClient, type IntakeDraft, type IntakeDraftInput } from '@gymos/contracts';
 import { intakeDiscardOptions, intakeSavedDraft, intakeSaveOptions } from './intake-save-options';
 
+vi.mock('./intake-failed-saves', () => ({
+  intakeFirstSends: { read: () => undefined, keep: () => undefined, forget: () => undefined },
+}));
+
 const heldFetch = () => {
   const sent: string[] = [];
   const answers: ((status: number, id?: string) => void)[] = [];

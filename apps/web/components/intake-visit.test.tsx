@@ -935,7 +935,7 @@ describe('the close question (design 5.18)', () => {
     const release = holdOnly('DELETE');
     await askToLeave();
     await discard();
-    await release(500);
+    await release(429);
     expect(shown.leaving.failure).toMatchObject({ act: 'discard', words: NOT_DISCARDED_LINE });
     expect(refused).not.toHaveBeenCalled();
     await press(() => shown.leaving.stay());
@@ -1156,7 +1156,7 @@ describe('the close question (design 5.18)', () => {
   });
 
   it.each([
-    ['the server refused it', 500, true],
+    ['the server refused it', 429, true],
     ['the browser was offline', 'drop', false],
   ] as const)(
     'stays and says so when the draft was not discarded: %s',
@@ -2662,7 +2662,8 @@ describe('a New client save that fails after the coach left (shared 9.61, ADR-00
   });
 
   it.each([
-    [500, false, 'The draft was not discarded. Check your connection, then try again.'],
+    [429, false, 'The draft was not discarded. Check your connection, then try again.'],
+    [500, true, 'The draft may not be discarded.'],
     [
       502,
       true,
@@ -2696,6 +2697,54 @@ describe('a New client save that fails after the coach left (shared 9.61, ADR-00
     expect(toasts()).toEqual([[kind, words, 'Open New client']]);
     expect(warn).not.toHaveBeenCalled();
     expect(refused).not.toHaveBeenCalled();
+  });
+
+  it.each(['/clients/new', '/clients/new?draft=d1'])(
+    'makes one draft when the first answer was lost and New client opens afresh (%s)',
+    async (next) => {
+      await open('/clients/new');
+      server.answer = (r) => (r.method === 'POST' ? 'lose reply' : 200);
+      await type('Sara');
+      await leaveField();
+      await visit('/clients');
+      server.answer = () => 200;
+      await comeBackFresh(next);
+      await type('Sara Ahmed');
+      await leaveField();
+      expect([...server.drafts.values()].map((d) => d.data.client?.name)).toEqual(['Sara Ahmed']);
+    },
+  );
+
+  it('makes one draft when the update after a lost first answer fails too', async () => {
+    await open('/clients/new');
+    server.answer = (r) => (r.method === 'POST' ? 'lose reply' : 200);
+    await type('Sara');
+    await leaveField();
+    server.answer = (r) => (r.method === 'PUT' ? 500 : 200);
+    await type('Sara A');
+    await leaveField();
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh();
+    await type('Sara Ahmed');
+    await leaveField();
+    expect(server.drafts.size).toBe(1);
+  });
+
+  it('starts New client empty once that draft was saved after the lost first answer', async () => {
+    await open('/clients/new');
+    server.answer = (r) => (r.method === 'POST' ? 'lose reply' : 200);
+    await type('Sara');
+    await leaveField();
+    server.answer = (r) => (r.method === 'PUT' ? 500 : 200);
+    await type('Sara A');
+    await leaveField();
+    server.answer = () => 200;
+    await type('Sara Ahmed');
+    await leaveField();
+    await visit('/clients');
+    await comeBackFresh();
+    expect(shown.values.name).toBe('');
   });
 
   it('forgets the kept answers once the coach discards them', async () => {
