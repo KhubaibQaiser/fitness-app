@@ -34,6 +34,7 @@ describe('the six verdicts in words (design 5.14)', () => {
     expect(text(v.title)).toBe('Keep the current plan.');
     expect(text(v.body[0] ?? [])).toBe('Losing 0.52 kg a week against a planned 0.50 kg a week.');
     expect(bold(v.body[0] ?? [])).toEqual(['0.52 kg a week']);
+    expect(v.body[0]?.filter((p) => p.b).map((p) => p.t)).toEqual(['0.52\u00a0kg a week']);
     expect(v.action).toBe('done');
   });
 
@@ -56,8 +57,8 @@ describe('the six verdicts in words (design 5.14)', () => {
       'Losing 0.21 kg a week against a planned 0.50 kg a week. The change was held inside the safe range.',
     );
     expect(v.pace).toEqual({
-      planned: '−0.50 kg a week',
-      actual: '−0.21 kg a week',
+      planned: '−0.50\u00a0kg a week',
+      actual: '−0.21\u00a0kg a week',
       actualName: 'Actual',
       ratio: 0.42,
     });
@@ -100,6 +101,7 @@ describe('the six verdicts in words (design 5.14)', () => {
       'The trend moved 0.1 kg in 21 days with adherence at 4.3 of 5.',
     );
     expect(bold(flat.body[0] ?? [])).toEqual(['0.1 kg in 21 days', '4.3 of 5']);
+    expect(flat.body[0]?.find((p) => p.b)?.t).toBe('0.1\u00a0kg in 21 days');
   });
 
   it('REFER_REVIEW: the flags in the shipped words and the shipped paragraph, no apply', () => {
@@ -401,7 +403,7 @@ describe('weight progress in three steps (design 5.14.3)', () => {
     );
     expect(plain(v.small)).toBe('Planned: 0.50 kg a week down. 1.1 kg down in 35 days.');
     expect(v.pace).toEqual({
-      planned: '−0.50 kg a week',
+      planned: '−0.50\u00a0kg a week',
       actual: 'about −0.2\u00a0kg a week',
       actualName: 'Estimate',
       ratio: 0.42,
