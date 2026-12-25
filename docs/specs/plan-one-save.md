@@ -133,6 +133,8 @@ Order in the request. Each change carries the option number that is right at the
 
 There are no exceptions, because the server judges a meal's last option on the result of the whole request (2.2). Two examples. Options A, B and C, B removed and a new one built: the removal leaves two options, and the new one is added as option 3. Only option A, removed, and three built: A is removed first, and the new ones are added as options 1, 2 and 3.
 
+An option's last food cannot be removed: the server would refuse the gap (`OPTION_GAP`). An added food counts as the other food only once a check has taken it.
+
 Nothing is sent for the foods of a removed option, so step 1 never names a food that step 2 removes. A saved option whose saved foods were all removed while added foods wait for it is filled again in step 3 under its number.
 
 The check and the save get the same list in the same order.
@@ -146,6 +148,8 @@ The save is sent with a request key (the `idempotency-key` header). The page kee
 - The same key with another body: 422 `IDEMPOTENCY_CONFLICT`. It cannot happen while the page makes a new key whenever the list changes.
 - The same key after the first try was stored but its answer was not kept (an error after the commit): 409 `ALREADY_SAVED`. The changes are saved; the page loads the plan again (1.5).
 - A refusal the coach can act on (4xx, not 429) is stored too; a server error is not, so the repeat runs.
+
+**A save that arrived without an answer, and then another change.** The next request then answers `PLAN_CHANGED`, although the coach changed the plan and nobody else did. Before the page says "changed somewhere else", it sends each earlier save that got no answer once more, with its own key, body and `shown`. A save that arrived answers with what it stored: that plan becomes the last saved one, and only the newer changes stay in the list. A save that never arrived is refused with `PLAN_CHANGED` and stores nothing, and the page then says that the plan was changed somewhere else. A swap of a food added in the arrived save is sent as `remove` and `add` with the energy the check gave. When that repeat answers `ALREADY_SAVED`, what was stored is not known, so the page asks as for a plan changed somewhere else.
 
 Keys are kept for 24 hours. A client that sends no key is served as today.
 
