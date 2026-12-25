@@ -162,6 +162,13 @@ variable "api_turnstile_secret_key" {
   sensitive   = true
 }
 
+variable "api_posthog_project_token" {
+  type        = string
+  description = "POSTHOG_PROJECT_TOKEN for the Vercel API. Optional: empty leaves the setting off the project."
+  default     = ""
+  sensitive   = true
+}
+
 variable "api_email_from" {
   type        = string
   description = "EMAIL_FROM for the Vercel API (a verified sender, never resend.dev)."
