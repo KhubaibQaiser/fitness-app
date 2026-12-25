@@ -209,6 +209,11 @@ const secretToken = (t) => {
 const ENV_PREFIX = String.raw`(?:(?:time|nohup|exec|command|builtin|sudo|xargs|npx)\s+|(?:pnpm|npm|yarn)\s+exec\s+)*\\?(?:\S*\/)?`;
 const STATEMENT = String.raw`(?:^|[;&|(\x60]\s*|\$\(\s*)`;
 
+const COMMAND_START = String.raw`(?:(?:^|[;&|({\n\x60])[^\S\n]*|\$\(\s*)(?:(?:\w+=\S*|-\S+|env|npx|bunx|sudo|command|exec|time|nohup|xargs|then|do|else|!)[^\S\n]+)*(?:(?:pnpm|npm|yarn|bun)[^\S\n]+(?:[^\s;&|]+[^\S\n]+)*?)?(?:[^\s;&|]*\/)?`;
+const VERCEL_RELEASE = new RegExp(
+  `${COMMAND_START}${String.raw`vercel(?:@\S+)?\s+(?!\s*(?:ls|list|logs|inspect)(?:\s|$))[^;&|\n]*(?:--prod\b|--target[\s=]+production\b|\b(?:promote|rollback)\b(?!\s+status(?:[\s;&|)]|$))|\bredeploy\b|\balias\s+set\b)`}`,
+);
+
 const RELEASE = 'changing what is live or who approves it (the owner does this, ADR-0035)';
 
 // Checked against the command with quoted strings blanked out, so a commit message or PR text that
@@ -242,10 +247,7 @@ const DENY = [
   [/\b(ba|z|da|k)?sh\s+<\(/, 'running a script from a process substitution'],
   [/\bchmod\b[^;&|\n]*\b0?777\b/, 'chmod 777'],
   [/\bdd\b[^;&|\n]*\bof=\/dev\//, 'writing to a block device'],
-  [
-    /(?:^|[\s;&|(/])vercel(?:@\S+)?\s[^;&|\n]*(?:--prod\b|--target[\s=]+production\b|\b(?:promote|rollback|redeploy|alias\s+set)\b)/,
-    RELEASE,
-  ],
+  [VERCEL_RELEASE, RELEASE],
 ];
 
 // A gh command, allowing "-R owner/repo" or "--repo owner/repo" before the subcommand.
@@ -256,7 +258,9 @@ const GH_API_WRITE = new RegExp(
   'i',
 );
 const COMMENT_FIELD = /(["'])body=[\s\S]*?\1|\bbody=(?:"[^"]*"|'[^']*'|\S*)/g;
-const VERCEL_PROMOTE = /\bcurl\b[^;&|\n]*\bapi\.vercel\.com\/[^\s"']*\/(?:promote|rollback)\//;
+const CURL = new RegExp(`${COMMAND_START}curl\\b`);
+const CURL_IN_QUOTES = /\$\(\s*curl\b/;
+const VERCEL_PROMOTE = /\bapi\.vercel\.com\/[^\s"']*\/(?:promote|rollback)\//;
 const RELEASE_RULES = /\/pending_deployments\b|\/environments\/|\b(?:approve|reject)Deployments\b/i;
 
 const ASK = [
@@ -503,7 +507,7 @@ const decide = ({ command: written, paths, globs = [], writing = false, cwd }, d
   const withoutComment = raw.replace(COMMENT_FIELD, '').replace(/["'`\\]/g, '');
   if (
     (GH_API_WRITE.test(structural) && RELEASE_RULES.test(withoutComment)) ||
-    VERCEL_PROMOTE.test(plain)
+    ((CURL.test(structural) || CURL_IN_QUOTES.test(raw)) && VERCEL_PROMOTE.test(plain))
   ) {
     return ['deny', RELEASE];
   }
