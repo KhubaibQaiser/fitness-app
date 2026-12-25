@@ -16,12 +16,14 @@ type FailedSaveWords = { failed: ToastMessage; unsure?: ToastMessage; saved: Toa
 type FailedForm = {
   place: { name: FailedSavePlaceName; href: string };
   isRepeatSafe: boolean;
+  changeOf?: (variables: unknown) => string;
   isAllSaved?: undefined;
 };
 
 type FailedTap = {
   place?: undefined;
   isRepeatSafe: true;
+  changeOf?: undefined;
   isAllSaved?: (variables: unknown) => boolean;
 };
 

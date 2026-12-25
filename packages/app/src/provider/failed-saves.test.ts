@@ -2,6 +2,7 @@ import { MutationObserver, onlineManager, QueryClient } from '@tanstack/react-qu
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@gymos/contracts';
 import { failedSaveMeta, type FailedSave } from '../api/failed-save';
+import { NotSentError } from '../api/lost-save';
 
 type Stay = {
   id: string;
@@ -346,6 +347,102 @@ describe('a newer save of the same form while an old toast shows', () => {
     await settle();
     expect(shown.size).toBe(0);
     expect(saved).not.toHaveBeenCalled();
+  });
+});
+
+describe('independent changes that share one place and one sentence', () => {
+  const plan: FailedSave = {
+    words: {
+      failed: "The change to the plan wasn't saved.",
+      unsure: 'The change to the plan may not be saved.',
+      saved: 'Saved',
+    },
+    place: { name: 'plan', href: '/clients/1/plan' },
+    isRepeatSafe: false,
+    changeOf: (change) => String(change).split(' ')[0] ?? '',
+  };
+  const unit: FailedSave = {
+    words: { failed: "The unit wasn't changed.", saved: 'Unit changed' },
+    place: { name: 'account', href: '/settings' },
+    isRepeatSafe: true,
+    changeOf: (change) => String(change).split(' ')[0] ?? '',
+  };
+  const sendAndLeave = (failedSave: FailedSave, change: string) => {
+    const page = hook(failedSave);
+    const answer = page.save(change);
+    page.leave();
+    return answer;
+  };
+
+  it('says that the first failed although a later, different one worked', async () => {
+    const rice = held();
+    const first = sendAndLeave(plan, 'rice 80');
+    await settle();
+    server.mockResolvedValueOnce(undefined);
+    await sendAndLeave(plan, 'eggs 2');
+    rice.fail(busy());
+    await first;
+    expect(only()).toMatchObject({
+      message: "The change to the plan wasn't saved.",
+      button: { label: 'Open plan' },
+    });
+  });
+
+  it('keeps the toast while a different change is sent, and drops it for the same one', async () => {
+    server.mockRejectedValueOnce(busy());
+    await sendAndLeave(plan, 'rice 80');
+    server.mockResolvedValueOnce(undefined);
+    await hook(plan).save('eggs 2');
+    only();
+    const newer = held();
+    const answer = hook(plan).save('rice 90');
+    expect(shown.size).toBe(0);
+    newer.work();
+    await answer;
+  });
+
+  it('says "may" as long as one of them is unsure', async () => {
+    server.mockRejectedValueOnce(serverError()).mockRejectedValueOnce(busy());
+    await sendAndLeave(plan, 'rice 80');
+    await sendAndLeave(plan, 'eggs 2');
+    expect(only()).toMatchObject({
+      kind: 'warning',
+      message: 'The change to the plan may not be saved.',
+    });
+  });
+
+  it('tries again only the last choice of each', async () => {
+    server.mockRejectedValueOnce(busy()).mockRejectedValueOnce(busy());
+    await sendAndLeave(unit, 'weight lb');
+    await sendAndLeave(unit, 'height in');
+    server.mockRejectedValueOnce(busy());
+    await sendAndLeave(unit, 'weight kg');
+    server.mockReset();
+    server.mockResolvedValue(undefined);
+    only().button.onPress();
+    await settle();
+    expect(server.mock.calls.map(([change]) => change)).toEqual(['height in', 'weight kg']);
+    expect(shown.size).toBe(0);
+  });
+});
+
+describe('a save that was stopped before it was sent', () => {
+  const stop = async (isStillWanted: boolean) => {
+    server.mockRejectedValueOnce(new NotSentError('Not sent', isStillWanted));
+    const form = hook(goal);
+    const answer = form.save('a');
+    form.leave();
+    await answer;
+  };
+
+  it('surely failed, and opens the place', async () => {
+    await stop(true);
+    expect(only()).toMatchObject({ kind: 'error', button: { label: 'Open goal' } });
+  });
+
+  it('says nothing when the coach no longer wants it', async () => {
+    await stop(false);
+    expect(shown.size).toBe(0);
   });
 });
 
