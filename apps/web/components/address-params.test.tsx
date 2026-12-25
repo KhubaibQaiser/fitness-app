@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
   addressPick,
   addressText,
+  type AddressMove,
   type AddressSpec,
 } from '../../../packages/app/src/lib/address-params';
 
@@ -28,10 +29,11 @@ const { useAddressParams } = await import('../../../packages/app/src/lib/use-add
 type Filters = { show: 'all' | 'new'; q: string };
 const spec: AddressSpec<Filters> = { show: addressPick('all', ['new']), q: addressText(60) };
 const keepMark = () => ({ mark: 'c1' });
+const keepsBesideClient = ({ to }: AddressMove) => to !== '/clients';
 
 let model: ReturnType<typeof useAddressParams<Filters>>;
 const Screen = () => {
-  model = useAddressParams(spec, keepMark);
+  model = useAddressParams(spec, keepMark, keepsBesideClient);
   return <p>{`${model.value.show}|${model.value.q}`}</p>;
 };
 
@@ -95,6 +97,17 @@ it('carries the choices to an address that opens without them, beside parameters
   act(() => go('/clients/c1?from=today'));
   expect(box.textContent).toBe('new|');
   expect(address()).toBe('/clients/c1?from=today&show=new');
+});
+
+it.each([
+  ['the menu', '/clients', 'all|'],
+  ['a link with its own choices', '/clients?q=bilal', 'all|bilal'],
+])('follows an address the coach moved to: %s', (_way, href, text) => {
+  go('/clients?show=new&q=adn');
+  open();
+  act(() => go(href));
+  expect(box.textContent).toBe(text);
+  expect(address()).toBe(href);
 });
 
 it('gives a link that carries the choices', () => {

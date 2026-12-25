@@ -26,7 +26,7 @@ import { onLeaving } from '../../lib/leaving';
 import { useAddressParams } from '../../lib/use-address-params';
 import { useAppRouter } from '../shell/use-app-router';
 import { useRoutePrefetch } from '../shell/use-route-prefetch';
-import { CLIENTS_ADDRESS } from './clients-address';
+import { CLIENTS_ADDRESS, clientsKeepsChoices } from './clients-address';
 import { clientsFocusAfterClose, clientsIndexOf } from './clients-card-data';
 import {
   CLIENTS_PICK,
@@ -113,7 +113,7 @@ export const useClientsScreen = (openId: string | null = null) => {
   // Back from a client's page the list starts as it was left: the cursor, and (once its rows are drawn) where it
   // was scrolled (section 4). The server draws the sky alone, so its markup agrees.
   const [back] = useState(clientsKept);
-  const address = useAddressParams(CLIENTS_ADDRESS, clientsEntryState);
+  const address = useAddressParams(CLIENTS_ADDRESS, clientsEntryState, clientsKeepsChoices);
   const { q, ...view } = address.value;
   const [typed, setTyped] = useState(q);
   const asked = useRef(q);
