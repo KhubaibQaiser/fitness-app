@@ -2,9 +2,10 @@ import { createHash, randomUUID } from 'node:crypto';
 import { and, eq, isNull, lte, sql } from 'drizzle-orm';
 import { routePath } from 'hono/route';
 import { schema as s, type Db, type MarkSaved } from '@gymos/db';
+import { type ReportError } from './error-reporter';
 import { type AppContext } from './http';
-import { logApiError } from './log-api-error';
 import { problemBody, ProblemError, validationProblem } from './problems';
+import { madeRequestId } from './request-id';
 
 const MAX_KEY_LENGTH = 255;
 const RETRY_AFTER_SECONDS = 2;
@@ -50,7 +51,7 @@ export type Idempotent = <T extends object>(
 ) => Promise<T>;
 
 export const createIdempotent =
-  (db: Db): Idempotent =>
+  (db: Db, reportError: ReportError): Idempotent =>
   async (c, work, { status = 200, checkReplay } = {}) => {
     const key = c.req.header('idempotency-key');
     if (key === undefined) return work();
@@ -128,9 +129,10 @@ export const createIdempotent =
       try {
         await write();
       } catch (error) {
-        logApiError(error, {
+        reportError(error, {
           source: 'request',
           requestId: c.get('requestId'),
+          requestIdMadeHere: madeRequestId(c.req.header('x-request-id'), c.get('requestId')),
           method: c.req.method,
           route: routePath(c),
           note,

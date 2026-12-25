@@ -251,7 +251,7 @@ export const buildApp = ({
     asCoach,
     requireCoachId,
     readAccount,
-    idempotent: createIdempotent(db),
+    idempotent: createIdempotent(db, reportError),
     respondWithTokens,
     clientIp,
     loginLimiter,

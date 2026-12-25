@@ -243,6 +243,94 @@ describe('what leaves the server', () => {
   });
 });
 
+describe('a save whose answer was not stored', () => {
+  const addNote = (headers: Record<string, string> = {}) =>
+    appWith(PROJECT_TOKEN).request(`/v1/clients/${clientId}/notes`, {
+      method: 'POST',
+      headers: {
+        ...JSON_TYPE,
+        authorization: `Bearer ${token}`,
+        'idempotency-key': randomUUID(),
+        ...headers,
+      },
+      body: JSON.stringify({ body: `<p>${NAME} ${HEALTH}</p>` }),
+    });
+
+  beforeEach(async () => {
+    await db.execute(
+      sql.raw(`
+        create function refuse_answer() returns trigger language plpgsql as
+        $$ begin raise exception 'refused %', new.response_body; end $$
+      `),
+    );
+    await db.execute(
+      sql`create trigger refuse before update on idempotency_keys for each row when (new.response_status is not null) execute function refuse_answer()`,
+    );
+  });
+  afterEach(async () => {
+    await db.execute(sql`drop function refuse_answer cascade`);
+  });
+
+  it('sends one cleaned report, and the save still succeeds', async () => {
+    const res = await addNote();
+    expect(res.status).toBe(200);
+    const events = await sentEvents();
+    expect(events.map(({ properties }) => properties)).toMatchObject([
+      {
+        source: 'request',
+        method: 'POST',
+        route: '/v1/clients/:clientId/notes',
+        request_id: res.headers.get('x-request-id'),
+        error_code: 'P0001',
+      },
+    ]);
+    expect(lines().map(({ event }) => event)).toEqual(['api_error']);
+    expectNoPlantedValue(await sentText());
+  });
+
+  it('names the request id only when the API made it', async () => {
+    const chosen = randomUUID();
+    expect((await addNote({ 'x-request-id': chosen })).status).toBe(200);
+    expect(await sentEvents()).toHaveLength(1);
+    expect(await sentText()).not.toContain(chosen);
+  });
+});
+
+describe('a renewal that fails', () => {
+  it('sends one cleaned report', async () => {
+    const [config] = await db.select().from(s.tenantConfigs);
+    if (config === undefined) throw new Error('no settings were seeded');
+    const on = appWith(PROJECT_TOKEN);
+    const login = await on.request('/v1/auth/login', {
+      method: 'POST',
+      headers: { ...JSON_TYPE, [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY },
+      body: JSON.stringify({ email: 'coach@pilot.local', password: PASSWORD }),
+    });
+    const { refreshToken } = (await login.json()) as { refreshToken: string };
+    await db.update(s.tenantConfigs).set({ manifest: { [NAME]: HEALTH } });
+    resetRegistryCache();
+    try {
+      const res = await on.request('/v1/auth/refresh', {
+        method: 'POST',
+        headers: { ...JSON_TYPE, [TOKEN_TRANSPORT_HEADER]: TOKEN_TRANSPORT_BODY },
+        body: JSON.stringify({ refreshToken }),
+      });
+      expect(res.status).toBe(500);
+    } finally {
+      await db.update(s.tenantConfigs).set({ manifest: config.manifest });
+    }
+    const events = await sentEvents();
+    expect(events.map(({ properties }) => [properties.route, properties.status])).toEqual([
+      ['/v1/auth/refresh', 500],
+    ]);
+    const text = await sentText();
+    expectNoPlantedValue(text);
+    expect(text).toContain('InvalidTenantConfigError');
+    expect(text).not.toContain(refreshToken);
+    expect(text).not.toContain(config.orgId);
+  });
+});
+
 describe('the request id', () => {
   it('is sent only when the API made it', async () => {
     const chosen = randomUUID();
