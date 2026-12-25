@@ -1,7 +1,7 @@
 import { calorieFloor } from '@gymos/core/nutrition';
 import type { UnitPrefs } from '@gymos/core/units';
 import { ACTIVITY_LEVELS } from '../../lib/activity-levels';
-import { calendarDateOf, formatDateWithYear } from '../../lib/format/dates';
+import { calendarDateOf, formatDateWithYear, NBSP } from '../../lib/format/dates';
 import { formatWeeklyChange } from '../../lib/format/pace';
 import { formatBodyWeight, formatHeight } from '../../lib/format/units';
 import { GOAL_PRESET_OPTIONS } from '../../lib/goal-options';
@@ -181,7 +181,7 @@ export const buildWorking = (
       line: `${protein} g protein${
         dated === null || target === null
           ? ''
-          : ` · ${formatBodyWeight(target, prefs.weight)} around ${formatDateWithYear(dated)}`
+          : ` · ${formatBodyWeight(target, prefs.weight)} around ${formatDateWithYear(dated).replaceAll(' ', NBSP)}`
       }`,
     },
     lines: [

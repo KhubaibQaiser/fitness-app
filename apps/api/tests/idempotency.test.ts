@@ -335,6 +335,35 @@ describe('every write route', () => {
     expect(await again.json()).toEqual(await first.json());
   });
 
+  it.each(Object.entries(KEYED))(
+    '%s stores its answer without copying it',
+    async (_route, make) => {
+      const request = await make(await newClient());
+      const copy = vi.spyOn(Response.prototype, 'clone');
+      const answer = await send(request, randomUUID());
+      expect([200, 201]).toContain(answer.status);
+      expect(copy).not.toHaveBeenCalled();
+    },
+  );
+
+  it('stores a refusal without copying it, and repeats it word for word', async () => {
+    const request = {
+      method: 'POST',
+      url: '/v1/clients',
+      body: { name: 'Too Young', sex: 'F', dob: '2999-01-01', heightCm: 165, activityLevel: 1.55 },
+    };
+    const key = randomUUID();
+    const copy = vi.spyOn(Response.prototype, 'clone');
+    const first = await send(request, key);
+    expect(first.status).toBe(422);
+    expect(copy).not.toHaveBeenCalled();
+    const again = await send(request, key);
+    expect(again.status).toBe(422);
+    expect(again.headers.get('x-idempotent-replay')).toBe('true');
+    expect(again.headers.get('content-type')).toBe('application/problem+json');
+    expect(await again.json()).toEqual(await first.json());
+  });
+
   it.each(Object.entries(KEYED).filter(([route]) => route !== 'POST /v1/intake-drafts'))(
     '%s answers a repeat like any other request for its client',
     async (route, make) => {

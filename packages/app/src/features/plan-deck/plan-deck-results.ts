@@ -1,7 +1,7 @@
 import type { PlanResult, WeightUnit } from '@gymos/contracts';
 import { ADAPTIVE } from '@gymos/core/nutrition';
 import { formatWeight } from '@gymos/core/units';
-import { daysAgo, formatDate } from '../../lib/format/dates';
+import { daysAgo, formatDate, NBSP } from '../../lib/format/dates';
 import { changeWords, paceWords } from '../check-in-deck/weight-progress-words';
 
 const lowerFirst = (text: string): string => `${text.charAt(0).toLowerCase()}${text.slice(1)}`;
@@ -29,7 +29,7 @@ const oldWeighIn = ({ weighIns, to }: PlanResult, now: Date): string[] => {
   const last = weighIns.at(-1);
   if (last === undefined) return [];
   const old = daysAgo(last.date, now) - (to === null ? 0 : daysAgo(to, now)) > OLD_AFTER_DAYS;
-  return old ? [`last weigh-in ${formatDate(last.date)}`] : [];
+  return old ? [`last weigh-in ${formatDate(last.date).replaceAll(' ', NBSP)}`] : [];
 };
 
 export const planResultWords = (

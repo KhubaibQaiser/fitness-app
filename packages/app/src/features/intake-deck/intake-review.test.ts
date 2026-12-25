@@ -39,7 +39,7 @@ describe('the review (design 5.12)', () => {
       [
         'Name: Sara Ahmed',
         'Sex: Female',
-        'Date of birth: 12 Mar 1994 · 32 yr',
+        `Date of birth: 12${NB}Mar${NB}1994 · 32${NB}yr`,
         'WhatsApp: 0300 5550142',
       ],
       [`Height: 165${NB}cm`, `Weight: 78.0${NB}kg`, 'Activity: Light', `Waist: 91${NB}cm`],
@@ -85,7 +85,7 @@ describe('the review (design 5.12)', () => {
 
   it('gives no age for a date of birth in the last year, and the working no figure (#595)', () => {
     const v = { ...sara, dob: '2026-09-01' };
-    expect(rows(v, METRIC)[0]?.[2]).toBe('Date of birth: 1 Sep 2026');
+    expect(rows(v, METRIC)[0]?.[2]).toBe(`Date of birth: 1${NB}Sep${NB}2026`);
     expect(buildIntakeCalc(v, METRIC, undefined, TODAY)).toBeNull();
     expect(buildIntakeCalc({ ...sara, dob: '2026-12-20' }, METRIC, undefined, TODAY)).toBeNull();
     expect(

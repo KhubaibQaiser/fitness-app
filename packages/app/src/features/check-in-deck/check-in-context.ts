@@ -64,6 +64,20 @@ export const newestCompleted = (items: readonly CheckIn[]): CheckIn | null =>
     null,
   );
 
+export type WeightBefore = { kg: number; date: string; start: boolean };
+
+export const weightBefore = (
+  before: CheckIn | null,
+  goal: ClientDetail['goal'],
+): WeightBefore | null => {
+  if (before?.weightKg != null)
+    return { kg: before.weightKg, date: before.scheduledFor, start: false };
+  return goal === null ? null : { kg: goal.startWeightKg, date: goal.startDate, start: true };
+};
+
+export const sinceWords = (ref: WeightBefore | null): string =>
+  ref === null ? '' : ` since ${ref.start ? 'the start, ' : ''}${checkInDate(ref.date)}`;
+
 /** "Mon 30 Nov" */
 export const checkInDate = (date: string): string => formatWeekdayDate(date);
 

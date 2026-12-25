@@ -11,7 +11,7 @@ import type {
 import { formatRestrictionLabel, macroEnergyShares } from '@gymos/core/nutrition';
 import { DRAFT_MAY_BE_READY, hasFirstTryArrived, lostSaveCause } from '../../api/lost-save';
 import { foodRuleSentences } from '../../lib/food-rule-words';
-import { daysAgo, formatDate } from '../../lib/format/dates';
+import { daysAgo, formatDate, NBSP } from '../../lib/format/dates';
 import { amountText } from './plan-deck-amount';
 import { RULE_MARK, RULE_STATE, ruleSub } from './plan-deck-rules';
 
@@ -166,7 +166,7 @@ const versionRows = (
           chip: CHIP.DRAFT,
           line:
             checkIn !== null
-              ? `From the ${formatDate(checkIn.scheduledFor)} check-in, not published yet`
+              ? `From the ${formatDate(checkIn.scheduledFor).replaceAll(' ', NBSP)} check-in, not published yet`
               : v.id === shown.id && liveVersion !== null
                 ? `From version ${liveVersion}, not published yet`
                 : 'Not published yet',
@@ -182,10 +182,9 @@ const versionRows = (
       from: v.publishedAt,
       to: current ? null : (next?.publishedAt ?? null),
     };
-    const dates =
-      to === null
-        ? `Since ${formatDate(from)} · ${span(from, null, now)}`
-        : `${formatDate(from)} to ${formatDate(to)} · ${span(from, to, now)}`;
+    const start = formatDate(from).replaceAll(' ', NBSP);
+    const end = to === null ? null : formatDate(to).replaceAll(' ', NBSP);
+    const dates = `${end === null ? `Since ${start}` : `${start} to ${end}`} · ${span(from, to, now)}`;
     return [
       {
         key: v.id,
@@ -196,7 +195,7 @@ const versionRows = (
         ...(how === undefined
           ? {}
           : {
-              hint: `${formatDate(from)} to ${to === null ? 'today' : formatDate(to)}, ${span(from, to, now)} at ${thousands.format(v.targets.kcal)} kcal a day.`,
+              hint: `${start} to ${end ?? 'today'}, ${span(from, to, now)} at ${thousands.format(v.targets.kcal)}${NBSP}kcal a day.`,
             }),
       },
     ];
@@ -396,7 +395,7 @@ export const planDeckView = ({
           hint:
             m.about === null
               ? null
-              : `This meal should come to about ${thousands.format(m.about)} kcal, give or take ${tol}%.${live ? ' A live plan cannot be edited. To change it, use Edit in the classic editor in the More menu.' : ''}`,
+              : `This meal should come to about ${thousands.format(m.about)}${NBSP}kcal, give or take ${tol}%.${live ? ' A live plan cannot be edited. To change it, use Edit in the classic editor in the More menu.' : ''}`,
           rows: items.map((i) => {
             const hit = bad.find((c) => c.itemId === i.id && c.foodId === i.foodId);
             const breaks = broken.filter((c) => c.itemId === i.id && c.foodId === i.foodId);
@@ -439,7 +438,9 @@ export const planDeckView = ({
     });
     const about = m.about === null ? null : thousands.format(m.about);
     const aim =
-      about === null ? '' : `${name} should come to about ${about} kcal, give or take ${tol}%.`;
+      about === null
+        ? ''
+        : `${name} should come to about ${about}${NBSP}kcal, give or take ${tol}%.`;
     const next = Math.max(0, ...optionNos) + 1;
     const letter = options.length < MOST_OPTIONS ? LETTERS[options.length] : undefined;
     return {

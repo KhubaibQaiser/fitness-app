@@ -11,7 +11,7 @@ import {
   type PaceClampReason,
   type Sex,
 } from '@gymos/core/nutrition';
-import { calendarDateOf, deviceDayOf } from './format/dates';
+import { calendarDateOf, deviceDayOf, NBSP } from './format/dates';
 import { formatPaceKgPerWeek, weeklyDeltaKgFromPublicConfig } from './goal-pace';
 
 const MS_PER_DAY = 86_400_000;
@@ -101,9 +101,9 @@ export const formatGoalEta = (weeks: number | null): string => {
   if (roundedWeeks > 104) return 'More than 2 years';
   if (roundedWeeks >= 8) {
     const months = Math.max(2, Math.round(roundedWeeks / 4.345));
-    return `About ${months} months`;
+    return `About ${months}${NBSP}months`;
   }
-  return `About ${roundedWeeks} ${roundedWeeks === 1 ? 'week' : 'weeks'}`;
+  return `About ${roundedWeeks}${NBSP}${roundedWeeks === 1 ? 'week' : 'weeks'}`;
 };
 
 export const formatPreviewDate = (isoDate: string | null): string => {
