@@ -307,7 +307,9 @@ Every word, colour and light in these two rows is (proposed default, O200; no ap
 
 Dates read as day and short month ("18 Aug").
 
-**The chart:** the shared weigh-in chart (shared 9.18), built with the values in the Today column of its table (area, baseline, plot height, caption, accessible name). The end dot takes the card's kind colour. It draws in when the card becomes the top card (5.4). Full axes with ticks (ruled, O313; shared 9.18): kg ticks on the left and a date under every weigh-in, taken out of the trend's own space, so the card keeps its height; on the phone card not every date fits, and the first and the last always show with the rest thinned evenly. Each weigh-in keeps its date from `GET /v1/today` (the `at` of each weight). The axes do not draw in; the line draws into them. A client with fewer than two weigh-ins shows the chart's no-data state, filling the trend's space (shared 9.18, ruled O200).
+**The chart:** the shared weigh-in chart (shared 9.18), built with the values in the Today column of its table (area, baseline, plot height, caption, accessible name). The end dot takes the card's kind colour. It draws in when the card becomes the top card (5.4). Full axes with ticks (ruled, O313; shared 9.18): kg ticks on the left and a date under every weigh-in, taken out of the trend's own space, so the card keeps its height; on the phone card not every date fits, and the first and the last always show with the rest thinned evenly. Each weigh-in keeps its date from `GET /v1/today` (the `recordedOn` of each weight, its day at the client's outlet). The axes do not draw in; the line draws into them. A client with fewer than two weigh-ins shows the chart's no-data state, filling the trend's space (shared 9.18, ruled O200).
+
+**The unit (O696).** On the web every weight on Today is in the unit the coach chose: the figure and its unit's name, the earlier weigh-ins, the chart's axis, caption and name. Where this file writes "kg", a coach who chose pounds reads "lb". A change is worked out in kg and rounded once, in the shown unit. The phone app stays in kg.
 
 **Short cards** (container queries on the card's height):
 
@@ -315,6 +317,8 @@ Dates read as day and short month ("18 Aug").
 | ------------- | -------------------------------------------------------------- |
 | 340 px        | Last note hidden; name 24/28; figure row 8 below; figure 40/40 |
 | 260 px        | Reason hidden                                                  |
+
+**A window too short for the card** (web, issue 700: 200% zoom, a phone in landscape). On the phone layout things give way in this order. First the chart gets shorter, until the card is 288 tall (the plot at its 48 minimum, with its dates). Then the second card behind goes and the deck starts 36 higher, then the first. That covers windows down to 618 px. The owner, 2026-12-24 (O672), on the cards behind going away one by one, so that the card, its graph and both buttons are whole and the bottom bar can be read: "Yes, this look (Recommended)". Shorter than that, and from 1024 wide when the card would be under 261, the card is 340 tall, the cards behind stay and the whole screen scrolls to it. At opening the two buttons are then below the dock, never behind it. The name, the reading and the reason are never cut; a two-line name or a three-line reason can cut the bottom of the chart in a card under 340. The dock and the sidebar stay where they are. While it scrolls, a finger or a mouse drag moving up or down on the card, and the Up and Down keys, scroll the screen, so Skip is by its button; the swipe to act stays. Skip names the Up key (`aria-keyshortcuts`, 7) only while that key skips: not here, and not with one client left. That is every phone window under 618 px. The owner, 2026-12-24 (O657, asked when the line was at 663 px), on swiping up scrolling there and only the Skip button skipping: "Yes, scroll there (Recommended)". A cleared day and an error note do not scroll. On the phone layout a button that takes keyboard focus stops above the dock (84 px and the safe area; WCAG 2.4.11, technique C43). A window of 690 px or more is drawn as measured here.
 
 **Drag stamps** (3.9) and the **done stamp and sweep** (5.6) are layers of the card.
 
@@ -390,7 +394,7 @@ The screen's own blocks breathe (shared 9.8); no spinner.
 - **How many:** the file draws one waiting token or row per client it already holds (the twelve demo clients on first load, plus the "+N" disc on the phone, whose six-and-count is applied only once data arrives; on a replay the previous count stays). A fixed number of waiting tokens and rows before the data is known is not specified in the prototype (open point 17).
 - Hidden: the cards, the empty note, every count, the ring's figure and arc, the week text.
 - The actions sit at opacity .4 with no input.
-- The prototype's loading lasts a timed 700 ms (650 on replay). **Ruled (O200):** the skeleton shows only if data has not arrived after 150 ms, and goes the moment data arrives, with no minimum time (changed 2026-12-12 by the owner: "Drop the minimum on first visit"; it was a proposed default of at least 400 ms, O200; no approved file draws it). Waiting 150 ms before it shows is what keeps a fast answer from flashing it. It fades out over 240 ms while the normal entrance (the deal, 5.1) plays. No answer after 10 s (proposed default, O200; no approved file draws it): the error state (4.7). Refresh: quietly when the coach returns to the screen or the app, never with the skeleton (it may bring back work after a cleared day: 4.3, open point 16); changes use the filter re-deal motion (5.3) and counts roll. The top card is never swapped while a finger is on it or it is turned. No pull to refresh (the deck does not scroll).
+- The prototype's loading lasts a timed 700 ms (650 on replay). **Ruled (O200):** the skeleton shows only if data has not arrived after 150 ms, and goes the moment data arrives, with no minimum time (changed 2026-12-12 by the owner: "Drop the minimum on first visit"; it was a proposed default of at least 400 ms, O200; no approved file draws it). Waiting 150 ms before it shows is what keeps a fast answer from flashing it. It fades out over 240 ms while the normal entrance (the deal, 5.1) plays. No answer after 10 s (proposed default, O200; no approved file draws it): the error state (4.7). Refresh: quietly when the coach returns to the screen or the app, never with the skeleton (it may bring back work after a cleared day: 4.3, open point 16); changes use the filter re-deal motion (5.3) and counts roll. The top card is never swapped while a finger is on it or it is turned. No pull to refresh (the deck does not scroll unless the window is too short, 3.6).
 
 ### 4.2 Empty filter
 
@@ -432,7 +436,7 @@ What the file does: the card name wraps; the peek strip and the tab labels never
 ### 4.6 Large numbers (partly drawn)
 
 - Week ring (phone): specified (shared 9.5).
-- Ruled (O200): days (the card figure and the rail's "N d") in full up to 999, then "999+" (proposed default, O200; no approved file draws it). A weight change has one decimal and never more than five characters ("−12.5"). Type never shrinks in these places. The demo data reaches 109 days, which fits at 48 px.
+- Ruled (O200): days (the card figure and the rail's "N d") in full up to 999, then "999+" (proposed default, O200; no approved file draws it). A weight change has one decimal and never more than five characters ("−12.5"); from 100 up, in kg or in lb, it drops the decimal ("−110" for −110.2 lb, O696). Type never shrinks in these places. The demo data reaches 109 days, which fits at 48 px.
 - Filter counts (ruled, O200): in full up to 999, then "1.2k", as the ring writes thousands; assistive technology gets the exact number.
 
 ### 4.7 Error and offline (not drawn)
@@ -577,8 +581,8 @@ Shared 10.4 and 9.5.
 | ----------------------------- | ---------------------------------------------- |
 | Right arrow                   | Act                                            |
 | Enter (focus not on a button) | Act                                            |
-| Up arrow                      | Skip                                           |
-| Down arrow                    | Back one                                       |
+| Up arrow                      | Skip; scrolls while the screen scrolls (3.6)   |
+| Down arrow                    | Back one; scrolls the same way                 |
 | Escape                        | Close the sheet                                |
 | Tab / Shift-Tab               | Normal focus order (below)                     |
 | Space                         | Nothing beyond the focused button's own action |

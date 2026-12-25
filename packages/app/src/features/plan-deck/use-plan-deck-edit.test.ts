@@ -49,6 +49,7 @@ const itemsOf = (rows: readonly { id: string; amount: number }[], over = {}) =>
   rows.map((r) => ({
     id: r.id,
     foodId: `f-${r.id}`,
+    foodName: r.id === 'i1' ? 'rice' : 'dal',
     portionGrams: r.amount,
     mealIndex: 1,
     day: 2,
@@ -154,7 +155,9 @@ describe('an amount step (5.8, 7.4)', () => {
       total: { tone: 'off', text: 'Over by 7%', kcal: 1300 },
     };
     hook();
-    expect(say).toHaveBeenCalledWith('Rice 110 g. Option total 1,300 kilocalories, out of range.');
+    expect(say).toHaveBeenCalledWith(
+      'Rice 110\u00a0g. Option total 1,300 kilocalories, out of range.',
+    );
   });
   it('a failed save keeps the amount, says so, reopens a closed sheet and tries again', async () => {
     hook().step(rice, -1);
@@ -195,7 +198,7 @@ describe('an amount step (5.8, 7.4)', () => {
     sent(0).ok();
     await settled();
     hook();
-    expect(say).toHaveBeenLastCalledWith(expect.stringContaining('Rice 1¼ cups.'));
+    expect(say).toHaveBeenLastCalledWith(expect.stringContaining('Rice 1¼\u00a0cups.'));
   });
   it('a food removed while its amount is still being saved: the later amount is never sent', async () => {
     hook().step(rice, 1);
@@ -303,7 +306,7 @@ describe('swap, remove and add', () => {
     sent(0).ok();
     await settled();
     expect(hook().adding).toBeNull();
-    expect(say).toHaveBeenCalledWith('Chicken breast, 1 fillet, added to option B. Saved.');
+    expect(say).toHaveBeenCalledWith('Chicken breast, 1\u00a0fillet, added to option B. Saved.');
   });
   it('an add the server refused outright can be sent again', async () => {
     hook().startAdd();
@@ -312,7 +315,7 @@ describe('swap, remove and add', () => {
     await settled();
     expect(hook().adding).toMatchObject({
       name: 'Chicken breast',
-      amount: '1 fillet',
+      amount: '1\u00a0fillet',
       error: 'Not saved: something went wrong.',
     });
     hook().adding?.retry?.();
@@ -423,7 +426,12 @@ describe('an edit with no clear answer (review of PR 646)', () => {
     hook().choose(chicken);
   };
   it.each([
-    ['amount', () => hook().step(rice, 1), itemsOf([{ ...rice, amount: 110 }, dal]), 'Rice 110 g.'],
+    [
+      'amount',
+      () => hook().step(rice, 1),
+      itemsOf([{ ...rice, amount: 110 }, dal]),
+      'Rice 110\u00a0g.',
+    ],
     ['swap', swap, itemsOf([rice, dal], { foodId: 'f9' }), 'Food swapped.'],
     ['remove', () => hook().remove(rice), itemsOf([dal]), 'Rice removed.'],
   ])('%s: the plan is read again, and a change it holds is saved', async (_, act, after, words) => {
@@ -647,6 +655,110 @@ describe('a new meal for the option (5.8)', () => {
       'The connection dropped, so the meal may have changed. Check it before you try again.',
     );
     expect(reload).toHaveBeenCalledOnce();
+  });
+});
+
+describe('fitting the amounts (17.7 B, O504)', () => {
+  const fit = { op: 'fit-amounts', mealIndex: 1, option: 2 };
+  const outOfReach = new ApiError(422, 'FIT_FAILED', 'x', 'reason=TARGET_OUT_OF_REACH');
+  it('sends the foods shown, waits, then says the new total and moves focus to Done', async () => {
+    hook().fit();
+    expect(sent(0).ops).toEqual([
+      {
+        ...fit,
+        shown: [
+          { id: 'i1', foodId: 'f-i1' },
+          { id: 'i2', foodId: 'f-i2' },
+        ],
+      },
+    ]);
+    expect(hook()).toMatchObject({ reshaping: true, fitting: { error: null } });
+    hook().fit();
+    hook().remove(dal);
+    expect(m.sent).toHaveLength(1);
+    sent(0).ok();
+    await settled();
+    hook();
+    expect(hook()).toMatchObject({ reshaping: false, fitting: null });
+    expect(hook().refocus.current).toBe('done');
+    expect(say).toHaveBeenCalledExactlyOnceWith(
+      'Amounts fitted. Option total 1,220 kilocalories, in range.',
+    );
+  });
+  it('waits for an amount that is still being saved', async () => {
+    hook().step(rice, 1);
+    expect(hook().fitWaits).toBe(true);
+    hook().fit();
+    expect(m.sent).toHaveLength(1);
+    sent(0).ok();
+    await settled();
+    hook().fit();
+    expect(sent(1).ops[0]).toMatchObject(fit);
+  });
+  it('an amount that was not saved gives way to the fitted one', async () => {
+    hook().step(rice, 1);
+    sent(0).fail(refusal('RATE_LIMITED'));
+    await settled();
+    expect(hook().amountOf(rice)).toBe(110);
+    hook().fit();
+    sent(1).ok();
+    await settled();
+    expect(hook().amountOf(rice)).toBe(100);
+    expect(hook().saveOf(rice)).toBeNull();
+  });
+  it('says why it could not, and that nothing changed; closing forgets it', async () => {
+    hook().fit();
+    sent(0).fail(outOfReach);
+    await settled();
+    expect(hook().fitting?.error).toBe(
+      "These foods can't reach about 890 kcal for lunch inside the portion limits. Nothing was changed.",
+    );
+    expect(hook().refocus.current).toBe('fit');
+    hook().closed();
+    expect(hook().fitting).toBeNull();
+  });
+  it('names the food that is in the option twice (O664)', async () => {
+    hook().fit();
+    sent(0).fail(new ApiError(422, 'FIT_FAILED', 'x', 'reason=DUPLICATE_FOOD, foodId=f-i1'));
+    await settled();
+    expect(hook().fitting?.error).toBe(
+      'Rice is in this option twice. Remove one, then fit the amounts. Nothing was changed.',
+    );
+  });
+  it.each([
+    ['an amount', () => hook().step(rice, 1)],
+    ['a removed food', () => hook().remove(dal)],
+    ['a new meal', () => hook().newMeal()],
+    [
+      'another food',
+      () => {
+        hook().startAdd();
+        hook().choose(chicken);
+      },
+    ],
+  ])('the line goes when another edit starts: %s', async (_name, change) => {
+    hook().fit();
+    sent(0).fail(outOfReach);
+    await settled();
+    expect(hook().fitting?.error).toEqual(expect.any(String));
+    change();
+    expect(hook().fitting).toBeNull();
+  });
+  it('after a lost answer it reads the plan again and never says nothing changed', async () => {
+    hook().fit();
+    sent(0).fail(lost);
+    await settled();
+    expect(reload).toHaveBeenCalledOnce();
+    expect(hook().fitting?.error).toBe(
+      'The connection dropped, so the meal may have changed. Check it before you try again.',
+    );
+  });
+  it('a plan changed somewhere else is loaded again', async () => {
+    hook().fit();
+    sent(0).fail(refusal('PLAN_CHANGED'));
+    await settled();
+    expect(reload).toHaveBeenCalledOnce();
+    expect(hook().fitting).toBeNull();
   });
 });
 

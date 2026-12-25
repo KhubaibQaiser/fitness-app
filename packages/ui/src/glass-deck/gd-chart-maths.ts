@@ -194,28 +194,39 @@ export const gdChartCaption = (count: number): string => {
   return `Last ${Math.min(count, GD_CHART.maxPoints)} weigh-ins`;
 };
 
-const kg = (v: number): string => v.toFixed(1);
+export type GdChartUnits = { label: string; spoken: string; perKg: number };
+
+export const GD_CHART_KG: GdChartUnits = { label: 'kg', spoken: 'kilograms', perKg: 1 };
+
+const shown = (kg: number, units: GdChartUnits): string =>
+  (Math.round(kg * units.perKg * 10) / 10).toFixed(1);
 
 /** A weigh-in for the chart: its weight and its date as the axis prints it ("4 Nov", the caller formats it). */
 export type GdWeighIn = { kg: number; date: string };
 
 /** One accessible name on both screens, with the first and last dates; the no-data states carry none. */
-export const gdChartName = (weighIns: readonly GdWeighIn[]): string | null => {
+export const gdChartName = (
+  weighIns: readonly GdWeighIn[],
+  units: GdChartUnits = GD_CHART_KG,
+): string | null => {
   if (gdChartMode(weighIns.length) !== 'trend') return null;
   const w = weighIns.slice(-GD_CHART.maxPoints);
   const first = w[0];
   const last = w[w.length - 1];
   if (first === undefined || last === undefined) throw new Error('gdChartName: no weigh-ins');
-  return `Weight over the last ${w.length} weigh-ins, ${first.date} to ${last.date}: ${kg(first.kg)} to ${kg(last.kg)} kilograms`;
+  return `Weight over the last ${w.length} weigh-ins, ${first.date} to ${last.date}: ${shown(first.kg, units)} to ${shown(last.kg, units)} ${units.spoken}`;
 };
 
 export const gdChartNote = (mode: Exclude<GdChartMode, 'trend'>): string =>
   mode === 'none' ? 'No weigh-ins yet' : 'One weigh-in so far';
 
 /** The "latest X kg" half of the caption. */
-export const gdChartLatest = (weighIns: readonly GdWeighIn[]): string | null => {
+export const gdChartLatest = (
+  weighIns: readonly GdWeighIn[],
+  units: GdChartUnits = GD_CHART_KG,
+): string | null => {
   const last = weighIns[weighIns.length - 1];
-  return last === undefined ? null : `${kg(last.kg)} kg`;
+  return last === undefined ? null : `${shown(last.kg, units)} ${units.label}`;
 };
 
 /** The end dot's halo is its colour at this opacity (`--c` mixed 20% with transparent), drawn as a separate disc. */

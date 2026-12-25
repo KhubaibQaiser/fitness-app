@@ -640,7 +640,8 @@ describe('the pilot core loop', () => {
       headers: { 'idempotency-key': key },
       json: { weightKg: 99 },
     });
-    expect(conflict.status).toBe(409);
+    expect(conflict.status).toBe(422);
+    expect(await conflict.json()).toMatchObject({ code: 'IDEMPOTENCY_CONFLICT' });
   });
 
   it('does not keep a refusal for too many plans, so the same save works once there is room', async () => {

@@ -8,6 +8,7 @@ export const GD_SHEET = {
   scrim: { zIndex: 50, ms: GD_MS.move },
   /** Focus moves to the first field this long after opening. */
   focusDelayMs: 60,
+  questionPauseMs: 500,
   /** `.sheet .hint{margin-top:4px}` in the prototype. */
   hintGap: 4,
   phone: { side: 8, bottom: 8, maxWidth: 504, padding: 24, waitsY: 56, topClear: 32 },

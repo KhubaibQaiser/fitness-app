@@ -251,8 +251,8 @@ describe('tenant isolation', () => {
 
   it('tenant registry returns the seeded org manifest by orgId', async () => {
     const fromDb = await getManifestForOrg(db, orgId);
-    expect(fromDb.slug).toBe('pilot');
-    expect(fromDb.branding.appName).toBe(manifest.branding.appName);
+    expect(fromDb?.slug).toBe('pilot');
+    expect(fromDb?.branding.appName).toBe(manifest.branding.appName);
   });
 
   it('answers 404 to another coach on every read the client routes prefetch, with no body leak', async () => {

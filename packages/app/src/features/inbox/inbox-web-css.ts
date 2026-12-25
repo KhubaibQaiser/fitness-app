@@ -14,6 +14,8 @@ const rules = (): string => {
   return (
     // The default ring: 2 px `focus` (shared 12); chips, "Mark all read" and rows 2 px inside (9.3).
     `${at} [role=button]:focus-visible,${at} [role=link]:focus-visible{outline:2px solid ${gdVar('focus')};outline-offset:-2px;}` +
+    `${at} [role=listitem] [role=button]{scroll-margin:64px 0 20px;}` +
+    `@media (min-width:1024px){${at} [role=listitem] [role=button]{scroll-margin-bottom:104px;}}` +
     `${at} [role=listitem] [role=button]:focus-visible{border-radius:20px;}` +
     // The mark button: round, 6 px inside (5.6).
     `${at} ${MARK}:focus-visible{outline-offset:-6px;border-radius:50%;}` +

@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import { useRouter } from 'solito/navigation';
+import { tellLeaving } from '../../lib/leaving';
 import { navTransitionTypes } from './nav-transition';
 
 /**
@@ -17,9 +18,18 @@ export const useAppRouter = () => {
       transitionTypes: navTransitionTypes(window.location.pathname, href),
     });
     return {
-      push: (href: string) => router.push(href, types(href)),
-      replace: (href: string) => router.replace(href, types(href)),
-      back: router.back,
+      push: (href: string) => {
+        tellLeaving(href);
+        router.push(href, types(href));
+      },
+      replace: (href: string) => {
+        tellLeaving(href);
+        router.replace(href, types(href));
+      },
+      back: () => {
+        tellLeaving(null);
+        router.back();
+      },
     };
   }, [router]);
 };

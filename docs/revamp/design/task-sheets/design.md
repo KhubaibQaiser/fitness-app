@@ -176,13 +176,17 @@ The calendar is 9.58 unchanged, with the title "Measured on", the name "Choose t
 
 When the date is older than the latest weight on file, the note well (9.50) appears between the date and Body, with the `clock` icon: "Older than {first name}'s latest reading ({28 Nov}). It joins the history at {21 Nov}, and the current figures stay as they are." 84 tall at 416 wide. It opens and closes on its height (7).
 
+**A second reading for the same earlier day** (O652, "80, entered last (Recommended)"): the one entered last counts for that day. With 90 kg on file for a day and 80 kg entered for it later, the client page and the next plan use 80. The server stores the new reading at noon at the outlet, or at the time of that day's latest reading when that is later.
+
+**The same on the day of a check-in** (O670, "Yes, in 781 (Recommended)"): a check-in finished on its due day stores its weight at the time it was finished, so 80 kg entered at 11:00 replaces the 90 kg of a check-in at 10:00. A late check-in's weight is stored like a second reading above, at noon of its due day at the outlet. The check-in's own result keeps using its due day. Weights already stored don't change.
+
 ### 5.4 Weight
 
 A field well with the unit in the label row (9.36), label "Weight", no placeholder, decimal keyboard. One helper line under it, padding `0 16px`, 12/16 `ink-2`, figures in 650:
 
 | Case                                             | Words                                                                            |
 | ------------------------------------------------ | -------------------------------------------------------------------------------- |
-| Empty, not a number, out of range, or back-dated | "Last: **78 kg** on Sat 28 Nov."                                                 |
+| Empty, not a number, out of range, or back-dated | "Last: **78.0 kg** on Sat 28 Nov."                                               |
 | Valid                                            | "**−0.6 kg** since Sat 28 Nov", or "**No change** since Sat 28 Nov"              |
 | More than 5% from the last weight                | the same line in `over`, with the 16 px `alert` icon, then ". Check the number." |
 | No weight on file                                | nothing; once a valid weight is typed, "The first weight on file."               |
@@ -222,7 +226,7 @@ The last thing in the Body well: a row (the setting row's box), min-height 52, 8
 
 Ranges are the route's: weight 20 to 400 kg; waist, chest and hip 30 to 220 cm; arms 10 to 90; thighs 20 to 120; heart rate 25 to 220; systolic 60 to 260; diastolic 30 to 180. In pounds and inches each range is converted and rounded inward.
 
-- Under the field (9.11), checked in the form's order: "Enter a valid weight"; "Enter a weight between 20 and 400 kg" (pounds: 45 and 881); "Enter a number"; "Enter a whole number" (heart rate, systolic, diastolic); "Enter 30 to 220 cm"; "Enter both blood pressure numbers" on the empty one of the pair. Editing a field withdraws its error; editing either blood pressure field withdraws both.
+- Under the field (9.11), checked in the form's order: "Enter a valid weight"; "Enter a weight between 20 and 400 kg" (pounds: 45 and 881); "Enter a weight with one decimal at most" (O699); "Enter a number"; "Enter a whole number" (heart rate, systolic, diastolic); "Enter 30 to 220 cm"; "Enter both blood pressure numbers" on the empty one of the pair. Editing a field withdraws its error; editing either blood pressure field withdraws both.
 - **Submit with problems**: each is marked. If the first is inside a section, that section opens; if it is not, and no section is open, the first section holding a problem opens. The first failing field takes focus (120 ms later when a section had to open) and scrolls to the centre. The live region says "{n} problems. " before the sentences when there are two or more.
 - **Empty submit**: the alert well at the end of the form, "Enter at least one measurement" and "Fill in only what was measured."; focus goes to Weight.
 
@@ -235,7 +239,7 @@ A well with the `pulse` icon, "Activity". The five stops (9.45) with the value a
 A well with the `target` icon, "Goal" and the required mark. The Goal part (9.42), in this order:
 
 1. **Goal choice**: Lose fat, Recomp, Maintain, Gain; 40 tall. A new goal has none chosen.
-2. **Target weight**, required, unit in the label row, 8 above. Under Maintain with none typed, the chip "Hold at {78 kg}" (intake 5.11) fills it; it does not show for a weight under BMI 16.
+2. **Target weight**, required, unit in the label row, 8 above. Under Maintain with none typed, the chip "Hold at {78.0 kg}" (intake 5.11) fills it; it does not show for a weight under BMI 16.
 3. **Start weight**, a setting row 60 tall, 8 above, no top line: "Start weight" over "Latest reading, {28 Nov}" or "From intake"; the weight in 650 16/20; the text button "Change", which swaps the row for a required field. The figures follow the start weight.
 4. **"Pace"** label, then Gentle, Standard, Aggressive; 40 tall. Under Maintain none is pressed and the group is at .4.
 5. **Value line**, 14/20, 10 above: "Standard · 0.38 kg a week · 1,639 kcal a day"; Maintain, "Maintain · {n} kcal a day"; moved by the slider, "Custom · …". The weekly figure is in the coach's unit (the file keeps kg; 14.3).
@@ -390,7 +394,7 @@ Live region: "Saving", "Saved", the problems of a failed submit, the calendar's 
 | Name, height, sex, date of birth | `GET /v1/clients/{id}`                                                                             |
 | "Last …" and the latest reading  | `GET /v1/clients/{id}/vitals`, newest first; for each field the newest row that has it             |
 | Save vitals                      | `POST /v1/clients/{id}/vitals`, metric, only the filled fields. **`bodyFatPct` is no longer sent** |
-| Measured on                      | `recordedAt` of the same call, a timestamp today; the form has a day (build plan)                  |
+| Measured on                      | `recordedOn` of the same call for an earlier day; today is sent without a day (5.2)                |
 | The estimate                     | `packages/core`, on the device, from height, sex, age and waist                                    |
 | Goal figures and flags           | the shipped preview; `belowSexFloor` and `beyondRecommended` for the two banners                   |
 | Save goal                        | `PUT /v1/clients/{id}/goal`                                                                        |
@@ -433,6 +437,8 @@ Live region: "Saving", "Saved", the problems of a failed submit, the calendar's 
 | O594   | "Warn, refuse under BMI 16"                                                                                        |
 | O599   | "Use them (Recommended)"                                                                                           |
 | O636   | "Refuse that too (Recommended)"                                                                                    |
+| O652   | "80, entered last (Recommended)"                                                                                   |
+| O670   | "Yes, in 781 (Recommended)"                                                                                        |
 
 ## 13. Acceptance
 
@@ -474,7 +480,7 @@ All settled on 2026-12-23. The numbers are the ones the rest of this doc uses.
 5. **372 wide from 1024 to 1279** (the doc's recommendation). Shared 9.6 says 300; these forms do not follow it.
 6. **The estimate uses the last waist on file**, dated, when none is typed (the doc's recommendation).
 7. **Heart rate and blood pressure stay folded** behind one tap (O499).
-8. **"Measured on" goes back five years at most** (O499). The server sets no limit.
+8. **"Measured on" goes back five years at most** (O499). The server refuses a day more than 10 years ago or after today at the outlet.
 9. **"How it works" is left out** (the doc's recommendation).
 10. **Carbs and fat are left out** of the goal form; the plan shows them (the doc's recommendation).
 11. **Offline uses the failed save's words** (the doc's recommendation).

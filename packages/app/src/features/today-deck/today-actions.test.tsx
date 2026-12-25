@@ -30,6 +30,7 @@ const row = (action: string | null, loading: boolean) =>
     <TodayActions
       action={action}
       loading={loading}
+      keySkips
       bp="phone"
       reduced
       skipRef={createRef()}

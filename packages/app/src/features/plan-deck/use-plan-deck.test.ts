@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { onlineManager } from '@tanstack/react-query';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { ApiError } from '@gymos/contracts';
 import type { ClientDetail, PlanDrift, PlanWithItems } from '@gymos/contracts';
 import { commit, render, resetRuntime, unmount } from '../../glass-deck/fake-react-test-runtime';
+import { READ_FAILURE_LINE } from './plan-deck-view';
 
 type Q<T> = {
   data: T | undefined;
@@ -37,9 +39,17 @@ type Mocks = {
     mutateAsync: ReturnType<typeof vi.fn>;
   };
   overlay: unknown;
+  saving: boolean;
   discard: {
     isPending: boolean;
     isSuccess: boolean;
+    mutate: ReturnType<typeof vi.fn>;
+    reset: ReturnType<typeof vi.fn>;
+  };
+  meals: {
+    isPending: boolean;
+    isSuccess: boolean;
+    error: unknown;
     mutate: ReturnType<typeof vi.fn>;
     reset: ReturnType<typeof vi.fn>;
   };
@@ -58,7 +68,9 @@ const m = vi.hoisted((): Mocks => ({
   pdf: { isPending: false, mutate: vi.fn() },
   patch: { isPending: false, mutate: vi.fn(), mutateAsync: vi.fn() },
   overlay: null,
+  saving: false,
   discard: { isPending: false, isSuccess: false, mutate: vi.fn(), reset: vi.fn() },
+  meals: { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() },
   listen: vi.fn(),
   push: vi.fn(),
   diffFor: vi.fn(),
@@ -94,9 +106,14 @@ vi.mock('../../api', async () => ({
   useDownloadDietPlanPdf: () => m.pdf,
   useEditPlan: () => m.patch,
   usePublishPlan: () => ({ isPending: false, mutate: m.publish }),
-  usePlanSaving: () => false,
+  usePlanSaving: () => m.saving,
   useRegenerateMeal: () => ({ mutateAsync: vi.fn() }),
   useDiscardPlan: () => m.discard,
+  useReplaceMeals: () => m.meals,
+}));
+vi.mock('./use-plan-deck-results', () => ({ usePlanDeckResults: () => new Map() }));
+vi.mock('./use-plan-deck-version', () => ({
+  usePlanDeckVersion: () => ({ shown: null, open: false, show: vi.fn(), close: vi.fn() }),
 }));
 vi.stubGlobal('document', {
   addEventListener: m.listen,
@@ -116,6 +133,7 @@ const planOf = (items: PlanWithItems['items']): PlanWithItems =>
   ({
     plan: {
       id: 'p1',
+      generationId: 'g1',
       version: 1,
       title: null,
       status: 'DRAFT',
@@ -176,6 +194,8 @@ const freshDrift = driftOf([
 
 beforeEach(() => {
   resetRuntime();
+  m.saving = false;
+  Object.assign(document, { body: {}, activeElement: null });
   m.listen.mockClear();
   m.push.mockClear();
   m.diffFor.mockClear();
@@ -187,6 +207,7 @@ beforeEach(() => {
   m.patch = { isPending: false, mutate: vi.fn(), mutateAsync: vi.fn() };
   m.overlay = null;
   m.discard = { isPending: false, isSuccess: false, mutate: vi.fn(), reset: vi.fn() };
+  m.meals = { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() };
 });
 
 const AT = { top: 70, end: 32 };
@@ -593,6 +614,7 @@ const showNewerDraft = () => {
 };
 
 describe('usePlanDeck: renaming a draft (5.10)', () => {
+  afterEach(() => onlineManager.setOnline(true));
   beforeEach(() => {
     m.plan = q(filled);
     m.drift = q(freshDrift);
@@ -630,19 +652,90 @@ describe('usePlanDeck: renaming a draft (5.10)', () => {
   });
   it('a dropped connection keeps the sheet and the typed name, says so and logs it', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    onlineManager.setOnline(false);
     hook().draft.rename.set('Cut');
     hook().draft.rename.save();
     callbacks(m.patch.mutate).onError(lost);
     expect(hook().draft.rename).toMatchObject({
       open: true,
       value: 'Cut',
-      error: 'The connection dropped. Try again.',
+      error: '',
+      failure: { words: 'The connection dropped. Try again.', isUnsure: false, attempt: 1 },
     });
+    hook().draft.rename.save();
+    expect(hook().draft.rename.failure).toMatchObject({ attempt: 1 });
+    callbacks(m.patch.mutate, 1).onError(lost);
+    expect(hook().draft.rename.failure).toMatchObject({ attempt: 2 });
+    hook().draft.rename.set('Cuts');
+    expect(hook().draft.rename.failure).toBeNull();
     expect(log).toHaveBeenCalledWith('[plan.rename] failed', {
       clientId: 'c1',
       planId: 'p1',
       cause: lost,
     });
+    log.mockRestore();
+  });
+  it('an answer nobody got says the name may not be saved, and stays unsure until one comes', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const unsure = {
+      words: 'The name may not be saved. Try again.',
+      isUnsure: true,
+    };
+    const fail = (call: number, cause: unknown) => {
+      hook().draft.rename.save();
+      callbacks(m.patch.mutate, call).onError(cause);
+      return hook().draft.rename.failure;
+    };
+    hook().draft.rename.set('Cut');
+    expect(fail(0, lost)).toMatchObject({ ...unsure, attempt: 1 });
+    expect(fail(1, new ApiError(500, 'INTERNAL', 'x'))).toMatchObject({ ...unsure, attempt: 2 });
+    onlineManager.setOnline(false);
+    expect(fail(2, lost)).toMatchObject({ ...unsure, attempt: 3 });
+    onlineManager.setOnline(true);
+    expect(fail(3, new ApiError(403, 'FORBIDDEN', 'x'))).toMatchObject({
+      words: 'Something went wrong. Try again.',
+      isUnsure: false,
+    });
+    log.mockRestore();
+  });
+  it('closing the sheet reads the plan again only when a name may have been saved', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const read = (m.plan as Q<PlanWithItems>).refetch;
+    hook().draft.rename.set('Cut');
+    hook().draft.rename.save();
+    callbacks(m.patch.mutate).onError(new ApiError(403, 'FORBIDDEN', 'x'));
+    hook().draft.rename.close();
+    expect(read).not.toHaveBeenCalled();
+    hook().draft.rename.show();
+    hook().draft.rename.set('Cut');
+    hook().draft.rename.save();
+    callbacks(m.patch.mutate, 1).onError(lost);
+    hook().draft.rename.set('Cuts');
+    hook().draft.rename.close();
+    expect(read).toHaveBeenCalledOnce();
+    expect(hook().draft.rename.open).toBe(false);
+    log.mockRestore();
+  });
+  it('the old name typed back after an unsure save is sent, because the new one may be saved', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    hook().draft.rename.set('Cut');
+    hook().draft.rename.save();
+    callbacks(m.patch.mutate).onError(lost);
+    hook().draft.rename.set('');
+    hook().draft.rename.save();
+    expect(m.patch.mutate.mock.calls[1]?.[0]).toEqual({
+      planId: 'p1',
+      ops: [{ op: 'set-title', title: '' }],
+    });
+    log.mockRestore();
+  });
+  it('a save that was out when the connection went is unsure', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    hook().draft.rename.set('Cut');
+    hook().draft.rename.save();
+    onlineManager.setOnline(false);
+    callbacks(m.patch.mutate).onError(lost);
+    expect(hook().draft.rename.failure).toMatchObject({ isUnsure: true });
     log.mockRestore();
   });
   it('a plan published somewhere else is read again, and the sheet stays to say so (17.7)', () => {
@@ -667,6 +760,255 @@ describe('usePlanDeck: renaming a draft (5.10)', () => {
     showNewerDraft();
     hook().draft.rename.save();
     expect(m.patch.mutate.mock.calls[0]?.[0]).toMatchObject({ planId: 'p1' });
+  });
+});
+
+describe('usePlanDeck: new meals for the whole draft (O497, 10.2 item 7)', () => {
+  const sent = {
+    planId: 'p1',
+    generationId: 'g1',
+    shown: [{ id: 'i1', foodId: 'f1', portionGrams: 50 }],
+  };
+  const draw = () => {
+    for (let i = 0; i < 3; i += 1) {
+      hook();
+      commit();
+    }
+  };
+  const settle = (over: Partial<Mocks['meals']>) => {
+    Object.assign(m.meals, { isPending: false, isSuccess: false, error: null }, over);
+    m.meals.reset.mockImplementation(() =>
+      Object.assign(m.meals, { isSuccess: false, error: null }),
+    );
+    hook();
+    commit();
+    return hook();
+  };
+  beforeEach(() => {
+    m.plan = q(filled);
+    m.drift = q(freshDrift);
+    hook().more.show(AT);
+    draw();
+    hook().more.onRow('meals');
+  });
+  it('asks first: keeping the draft sends nothing', () => {
+    expect(hook()).toMatchObject({ covered: true, more: { open: false }, meals: { open: true } });
+    hook().meals.keep();
+    expect(hook().meals.open).toBe(false);
+    expect(m.meals.mutate).not.toHaveBeenCalled();
+  });
+  it('sends the plan on screen once, and the page shows the stage line until it is there', () => {
+    hook().meals.act();
+    expect(m.meals.mutate).toHaveBeenCalledWith(sent);
+    m.meals.isPending = true;
+    const busy = hook();
+    expect(busy).toMatchObject({ state: { kind: 'generating' }, busy: true });
+    expect(busy.meals.open).toBe(false);
+    busy.meals.act();
+    expect(m.meals.mutate).toHaveBeenCalledTimes(1);
+  });
+  it('sends the foods the question was asked about, not ones read since', () => {
+    m.plan = q({
+      ...filled,
+      items: filled.items.map((i) => ({ ...i, foodId: 'f2', portionGrams: 80 })),
+    });
+    hook().meals.act();
+    expect(m.meals.mutate).not.toHaveBeenCalled();
+    draw();
+    hook().meals.act();
+    expect(m.meals.mutate).toHaveBeenCalledWith(sent);
+  });
+  it("waits for the coach's own edit, then sends what it saved", () => {
+    m.saving = true;
+    hook();
+    commit();
+    const waiting = hook();
+    expect(waiting.meals.waits).toBe(true);
+    waiting.meals.act();
+    expect(m.meals.mutate).not.toHaveBeenCalled();
+    m.saving = false;
+    m.plan = q({ ...filled, items: filled.items.map((i) => ({ ...i, portionGrams: 80 })) });
+    draw();
+    hook().meals.act();
+    expect(m.meals.mutate).toHaveBeenCalledWith({
+      ...sent,
+      shown: [{ id: 'i1', foodId: 'f1', portionGrams: 80 }],
+    });
+  });
+  it('waits until what the server sent back is drawn, then sends what the coach can see', () => {
+    m.saving = true;
+    hook();
+    commit();
+    hook();
+    m.saving = false;
+    const [own] = filled.items;
+    const both = [...filled.items, { ...own, id: 'i2', day: 2 }];
+    m.drift = q(freshDrift, { isFetching: true });
+    m.plan = q({ ...filled, items: both });
+    hook();
+    commit();
+    const behind = hook();
+    expect(behind.meals.waits).toBe(true);
+    behind.meals.act();
+    expect(m.meals.mutate).not.toHaveBeenCalled();
+    m.drift = q(
+      driftOf([...freshDrift.options, ...freshDrift.options.map((o) => ({ ...o, option: 2 }))]),
+    );
+    draw();
+    expect(hook().meals.waits).toBe(false);
+    hook().meals.act();
+    expect(m.meals.mutate).toHaveBeenCalledWith({
+      ...sent,
+      shown: ['i1', 'i2'].map((id) => ({ ...sent.shown[0], id })),
+    });
+  });
+  it('sends the foods drawn since, when the question opened before they were drawn', () => {
+    hook().meals.keep();
+    const [own] = filled.items;
+    m.drift = q(freshDrift, { isFetching: true });
+    m.plan = q({ ...filled, items: [...filled.items, { ...own, id: 'i2', day: 2 }] });
+    draw();
+    hook().more.show(AT);
+    draw();
+    hook().more.onRow('meals');
+    draw();
+    expect(hook().meals.waits).toBe(true);
+    m.drift = q(
+      driftOf([...freshDrift.options, ...freshDrift.options.map((o) => ({ ...o, option: 2 }))]),
+    );
+    draw();
+    hook().meals.act();
+    expect(m.meals.mutate).toHaveBeenCalledWith({
+      ...sent,
+      shown: ['i1', 'i2'].map((id) => ({ ...sent.shown[0], id })),
+    });
+  });
+  it("shows the page's failure while the check after a save can't be read", () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(hook().meals).toMatchObject({ waits: false, error: '' });
+    const [own] = filled.items;
+    m.plan = q({ ...filled, items: [...filled.items, { ...own, id: 'i2', day: 2 }] });
+    m.drift = q(freshDrift, { isFetching: true });
+    draw();
+    expect(hook().meals).toMatchObject({ waits: true, error: '' });
+    m.drift = q(freshDrift, { isError: true, error: new TypeError('Failed to fetch') });
+    draw();
+    expect(hook()).toMatchObject({
+      stale: true,
+      meals: { waits: true, error: READ_FAILURE_LINE.again },
+    });
+    hook().meals.act();
+    expect(m.meals.mutate).not.toHaveBeenCalled();
+  });
+  it('says the draft is ready once the new meals are drawn', () => {
+    hook().meals.act();
+    m.drift = q(freshDrift, { isFetching: true });
+    m.plan = q({
+      ...filled,
+      plan: { ...filled.plan, generationId: 'g2' },
+      items: [...filled.items, ...filled.items.map((i) => ({ ...i, id: 'i2', day: 2 }))],
+    });
+    const checking = settle({ isSuccess: true });
+    commit();
+    expect(checking.say.text).toBe('');
+    expect(hook().say.text).toBe('');
+    m.drift = q(
+      driftOf([...freshDrift.options, ...freshDrift.options.map((o) => ({ ...o, option: 2 }))]),
+    );
+    hook();
+    commit();
+    hook();
+    commit();
+    expect(hook().say.text).toBe('The draft is ready to review.');
+  });
+  it.each([
+    ['the new meals are there', () => settle({ isSuccess: true })],
+    ['the draft is kept', () => hook().meals.keep()],
+  ])('gives the focus to the title after the safety gate, once %s', (_name, leave) => {
+    const focus = vi.fn();
+    hook().meals.act();
+    const error = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'x', 'PREGNANCY');
+    const gate = settle({ error });
+    commit();
+    gate.refs.scroller.current = {
+      querySelector: () => ({ focus }),
+      scrollTo: vi.fn(),
+      scrollTop: 0,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as unknown as HTMLElement;
+    Object.assign(document, { activeElement: document.body });
+    leave();
+    hook();
+    commit();
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
+  it('the new meals arrive: every meal opens on option A and it is said once', () => {
+    hook().meals.act();
+    settle({ isSuccess: true });
+    commit();
+    const done = hook();
+    expect(done.state.kind).toBe('plan');
+    expect(done.say.text).toBe('The draft is ready to review.');
+    expect(m.meals.reset).toHaveBeenCalledTimes(1);
+  });
+  it('a failure keeps the old meals, with its line in the head and in the log', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const error = new ApiError(422, 'SOLVER_FAILED', 'x');
+    hook().meals.act();
+    const failed = settle({ error });
+    expect(failed.state.kind).toBe('plan');
+    expect(failed.notice).toContain("The allowed foods cannot reach this goal's targets");
+    expect(log).toHaveBeenCalledWith('[plan.replace-meals] failed', {
+      clientId: 'c1',
+      planId: 'p1',
+      cause: error,
+    });
+    expect((m.plan as Q<PlanWithItems>).refetch).not.toHaveBeenCalled();
+    log.mockRestore();
+  });
+  it('a lost answer reads the plan again; meals that did arrive count as done', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    hook().meals.act();
+    const failed = settle({ error: new TypeError('Failed to fetch') });
+    expect(failed.notice).toBe('The connection dropped before the draft arrived. Try again.');
+    expect((m.plan as Q<PlanWithItems>).refetch).toHaveBeenCalled();
+    m.plan = q({ ...filled, plan: { ...filled.plan, generationId: 'g2' } });
+    hook();
+    commit();
+    hook();
+    commit();
+    const done = hook();
+    expect(done.notice).toBeNull();
+    expect(done.say.text).toBe('The draft is ready to review.');
+    log.mockRestore();
+  });
+  it('meals somebody else replaced are read again, and the page says so', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    hook().meals.act();
+    settle({ error: new ApiError(409, 'PLAN_CHANGED', 'x') });
+    expect((m.plan as Q<PlanWithItems>).refetch).toHaveBeenCalled();
+    m.plan = q({ ...filled, plan: { ...filled.plan, generationId: 'g2' } });
+    hook();
+    commit();
+    expect(hook().notice).toBe('This plan was changed somewhere else, so it was loaded again.');
+    log.mockRestore();
+  });
+  it('the safety gate asks for a reason and sends it with the same plan; the draft can be kept', () => {
+    hook().meals.act();
+    const error = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'x', 'PREGNANCY');
+    const gate = settle({ error });
+    expect(gate.state.kind).toBe('gate');
+    gate.onOverride();
+    expect(m.meals.mutate).toHaveBeenCalledTimes(1);
+    hook().gate.set('Cleared by a doctor');
+    hook().onOverride();
+    expect(m.meals.mutate).toHaveBeenLastCalledWith({ ...sent, reason: 'Cleared by a doctor' });
+    expect(m.generate.mutate).not.toHaveBeenCalled();
+    hook().meals.keep();
+    const kept = hook();
+    expect(kept.state.kind).toBe('plan');
+    expect(kept.gate.value).toBe('');
   });
 });
 
@@ -867,6 +1209,61 @@ describe('usePlanDeck: publishing the older of two drafts (O508)', () => {
       warn: true,
       text: "The dietary profile changed. The plan is blocked until you review it. Version 1 wasn't published. It is still saved as a draft.",
     });
+  });
+  const refuseP1 = () => {
+    publishP1();
+    const { onError } = m.publish.mock.calls.at(-1)?.[1] as Callbacks;
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    onError(new ApiError(422, 'FOOD_RULE_CONFLICT', 'x'));
+  };
+  const liveP2 = () => {
+    plans(['p2', 'PUBLISHED'], ['p1', 'DRAFT']);
+    m.plan = q({ ...filled, plan: { ...filled.plan, id: 'p2', version: 2, status: 'PUBLISHED' } });
+    m.drift = q({ ...freshDrift, planId: 'p2' });
+  };
+  const moveToLiveP2 = (activeElement: unknown) => {
+    const focus = vi.fn();
+    const body = {};
+    Object.assign(document, { body, activeElement: activeElement ?? body });
+    show().refs.scroller.current = { querySelector: () => ({ focus }) } as unknown as HTMLElement;
+    show().publish.close();
+    show();
+    expect(focus).not.toHaveBeenCalled();
+    liveP2();
+    show();
+    show();
+    return focus;
+  };
+  it('after a refusal, focus lost with the draft goes to the title of the plan the page moves to', () => {
+    refuseP1();
+    expect(moveToLiveP2(null)).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+  });
+  it('focus that is still on a control stays there', () => {
+    refuseP1();
+    expect(moveToLiveP2({ closest: () => null })).not.toHaveBeenCalled();
+  });
+  it('a refusal is forgotten once another publish starts', () => {
+    refuseP1();
+    m.publish.mockClear();
+    m.plan = { ...q(filled), dataUpdatedAt: 2 };
+    show().publish.tickOutside(true);
+    show().publish.tickReviewed(true);
+    show().publish.act();
+    expect(m.publish).toHaveBeenCalledTimes(1);
+    liveP2();
+    show();
+    expect(show().view?.line).toBeNull();
+  });
+  it('leaving Plan forgets the refusal, so coming back does not say it again', () => {
+    refuseP1();
+    liveP2();
+    show();
+    expect(show().say.text).toContain("wasn't published");
+    const { n } = show().say;
+    unmount();
+    show();
+    expect(show().say.n).toBe(n);
+    expect(show().view?.line).toBeNull();
   });
   it('coming back to the page shows the newer draft (662-B1): Next hides a page, it does not remove it', () => {
     publishP1();

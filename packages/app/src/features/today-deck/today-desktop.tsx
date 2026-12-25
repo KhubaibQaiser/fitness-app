@@ -113,6 +113,7 @@ export const TodayDesktop = ({ m, date }: { m: TodayScreenModel; date: string })
           <TodayActions
             action={m.top === null ? null : KIND_COPY[m.top.kind].action}
             loading={m.loading}
+            keySkips={m.keySkips}
             bp={layout.bp}
             reduced={m.reduced}
             skipRef={m.refs.skipButton}

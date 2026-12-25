@@ -17,7 +17,12 @@ vi.mock('../../glass-deck/gd-sheet', () => ({
 }));
 vi.mock('./plan-deck-option-foods', () => ({ PlanDeckOptionFoods: () => null }));
 vi.mock('./plan-deck-option-links', () => ({ PlanDeckOptionLinks: () => null }));
-vi.mock('./plan-deck-food-search', () => ({ PlanDeckFoodSearch: () => null }));
+vi.mock('./plan-deck-food-search', () => ({
+  PlanDeckFoodSearch: ({ children }: Box) => <search>{children}</search>,
+}));
+vi.mock('./plan-deck-fit', () => ({
+  PlanDeckFit: ({ kcal }: { kcal: string }) => <b>{`fit ${kcal}`}</b>,
+}));
 vi.mock('./use-plan-deck-option-sheet', () => ({
   usePlanDeckOptionSheet: () => ({
     body: { current: null },
@@ -75,4 +80,36 @@ it.each([
     />,
   );
   expect(html).toContain(button);
+});
+
+it.each([
+  ['an option built by hand, out of its calories', true, '890', true],
+  ['one in range', true, undefined, false],
+  ['one that was there before', false, '890', false],
+])('%s offers to fit the amounts: %s', (_, fresh, fitTo, offered) => {
+  const unit = { name: 'g', grams: 1, step: 10, max: null, maxGrams: null };
+  const html = renderToStaticMarkup(
+    <PlanDeckOptionSheet
+      sheet={{
+        title: 'Lunch, option C',
+        hint: null,
+        rows: [{ id: 'i1', name: 'Rice', kcal: 130, amount: 100, allergen: null, unit }],
+        total: {
+          tone: 'off',
+          text: 'Under by 57%',
+          kcal: 380,
+          ...(fitTo === undefined ? {} : { fitTo }),
+        },
+        edit: { mealIndex: 1, mealSlot: 'lunch', option: 3, letter: 'C', only: false, blocked: {} },
+      }}
+      fresh={fresh}
+      open
+      edit={{ pick: null, adding: null } as unknown as PlanDeckEditModel}
+      say={{ text: '', n: 0 }}
+      onSay={() => undefined}
+      onRemove={() => undefined}
+      onClose={() => undefined}
+    />,
+  );
+  expect(html.includes('fit 890')).toBe(offered);
 });

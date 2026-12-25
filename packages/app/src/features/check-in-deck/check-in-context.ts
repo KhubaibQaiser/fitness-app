@@ -57,6 +57,27 @@ export const checkInAround = (items: readonly CheckIn[], shown: CheckIn | null):
   };
 };
 
+export const newestCompleted = (items: readonly CheckIn[]): CheckIn | null =>
+  items.reduce<CheckIn | null>(
+    (newest, row) =>
+      row.completedAt !== null && (newest?.completedAt ?? '') < row.completedAt ? row : newest,
+    null,
+  );
+
+export type WeightBefore = { kg: number; date: string; start: boolean };
+
+export const weightBefore = (
+  before: CheckIn | null,
+  goal: ClientDetail['goal'],
+): WeightBefore | null => {
+  if (before?.weightKg != null)
+    return { kg: before.weightKg, date: before.scheduledFor, start: false };
+  return goal === null ? null : { kg: goal.startWeightKg, date: goal.startDate, start: true };
+};
+
+export const sinceWords = (ref: WeightBefore | null): string =>
+  ref === null ? '' : ` since ${ref.start ? 'the start, ' : ''}${checkInDate(ref.date)}`;
+
 /** "Mon 30 Nov" */
 export const checkInDate = (date: string): string => formatWeekdayDate(date);
 

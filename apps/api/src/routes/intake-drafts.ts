@@ -31,7 +31,7 @@ const fail = (error: IntakeDraftError): never => {
  * itself, so another coach's draft answers 404 exactly as a missing or expired one does.
  */
 export const registerIntakeDraftRoutes = (app: GymosApp, bind: RouteBind): void => {
-  const { db, asCoach } = bind;
+  const { db, asCoach, idempotent } = bind;
   /** Onboarding's gate: client.create, then a coach profile (403 COACH_REQUIRED without one). */
   const coach = (c: AppContext) => {
     authorizeCreateClient(c);
@@ -63,8 +63,16 @@ export const registerIntakeDraftRoutes = (app: GymosApp, bind: RouteBind): void 
       },
     }),
     async (c) => {
-      const result = await createIntakeDraft(db, coach(c), c.req.valid('json'));
-      return result.ok ? c.json(result.value, 201) : fail(result.error);
+      const owner = coach(c);
+      const saved = await idempotent(
+        c,
+        async (markSaved) => {
+          const result = await createIntakeDraft(db, owner, c.req.valid('json'), markSaved);
+          return result.ok ? result.value : fail(result.error);
+        },
+        { status: 201 },
+      );
+      return c.json(saved, 201);
     },
   );
 

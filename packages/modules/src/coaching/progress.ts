@@ -69,14 +69,8 @@ export type ProgressSeries = {
   /** The client's outlet calendar day, for the Today rule and overdue check-ins. */
   today: string;
   goal: ProgressGoal | null;
-  /** Oldest first; on one day, plan publishes, then vitals, then check-ins. */
+  /** Oldest first; on one day, plan publishes, then readings as measured and saved, then check-ins without one. */
   events: ProgressEvent[];
-};
-
-const KIND_ORDER: Record<ProgressEvent['kind'], number> = {
-  PLAN_PUBLISHED: 0,
-  VITALS: 1,
-  CHECK_IN: 2,
 };
 
 const goalOf = (row: GoalRow): ProgressGoal => ({
@@ -202,11 +196,13 @@ export const getProgressSeries = async (
         ],
   );
 
+  const newestFirst = new Map(vitals.map((row, i) => [row.id, i]));
+  const readingOf = new Map(checkIns.map((row) => [row.id, row.vitalsId]));
+  const place = ({ kind, id }: ProgressEvent): number =>
+    kind === 'PLAN_PUBLISHED' ? vitals.length : (newestFirst.get(readingOf.get(id) ?? id) ?? -1);
+
   const events: ProgressEvent[] = [...checkInEvents, ...vitalsEvents, ...planEvents].sort(
-    (a, b) =>
-      a.date.localeCompare(b.date) ||
-      KIND_ORDER[a.kind] - KIND_ORDER[b.kind] ||
-      a.id.localeCompare(b.id),
+    (a, b) => a.date.localeCompare(b.date) || place(b) - place(a) || a.id.localeCompare(b.id),
   );
 
   const active = goals.find((g) => g.status === 'ACTIVE');

@@ -1,11 +1,9 @@
-import { createHash } from 'node:crypto';
 import { OpenAPIHono } from '@hono/zod-openapi';
-import { and, eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { bodyLimit } from 'hono/body-limit';
 import { HTTPException } from 'hono/http-exception';
 import { matchedRoutes, routePath } from 'hono/route';
 import { type AiConfig } from '@gymos/ai';
-import { schema as s } from '@gymos/db';
 import {
   createEmailSender,
   NoLiveAccountError,
@@ -27,14 +25,21 @@ import { createAuthMiddleware, createCrossSiteGuard, PUBLIC_PATHS } from './auth
 import { createClientIpResolver } from './client-ip';
 import { resolveEmailFrom, resolveOtpPepper } from './env';
 import { type AppContext, type GymosVars } from './http';
+import { createIdempotent, ReplayedAnswer } from './idempotency';
 import { logApiError } from './log-api-error';
 import { noStoreByDefault } from './no-store';
 import { refuseNullCharacters } from './null-characters';
-import { isDatabaseTimeout, ProblemError, problemResponse, validationProblem } from './problems';
+import {
+  isDatabaseTimeout,
+  ProblemError,
+  problemErrorResponse,
+  problemResponse,
+  validationProblem,
+} from './problems';
 import { createAccountLimiter, createDbRateLimiter } from './rate-limit';
 import { asCoach, authorize, authorizeClient, requireCoachId } from './rbac-http';
 import { resolveRequestId } from './request-id';
-import { type RouteBind } from './route-bind';
+import { type Account, type RouteBind } from './route-bind';
 import { registerAuthRoutes } from './routes/auth';
 import { registerCheckInRoutes } from './routes/check-ins';
 import { registerClientRoutes } from './routes/clients';
@@ -56,12 +61,15 @@ const PUBLIC_BODY_LIMIT_BYTES = 16 * 1024;
 const SIGNED_IN_BODY_LIMIT_BYTES = 2_250_000;
 
 export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverride }: AppDeps) => {
-  const resolveTenantManifest = async (principal: Principal) => {
-    try {
-      return await getManifestForOrg(db, principal.orgId);
-    } catch {
-      return bootstrapManifest;
+  const orgsOnDefaults = new Set<string>();
+  const resolveTenantManifest = async ({ orgId }: Principal) => {
+    const own = await getManifestForOrg(db, orgId);
+    if (own !== null) return own;
+    if (!orgsOnDefaults.has(orgId)) {
+      orgsOnDefaults.add(orgId);
+      console.warn(JSON.stringify({ level: 'warn', event: 'default_settings_used', orgId }));
     }
+    return bootstrapManifest;
   };
 
   const resolveAiConfig = (tenant: Awaited<ReturnType<typeof resolveTenantManifest>>): AiConfig => {
@@ -139,17 +147,8 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
       if (c.req.path === '/v1/auth/refresh') clearAuthCookies(c);
       return problemResponse(c, 401, 'AUTH_REQUIRED', 'Session expired. Please sign in again');
     }
-    if (error instanceof ProblemError) {
-      return problemResponse(
-        c,
-        error.status,
-        error.code,
-        error.title,
-        error.detail,
-        undefined,
-        error.errors,
-      );
-    }
+    if (error instanceof ProblemError) return problemErrorResponse(c, error);
+    if (error instanceof ReplayedAnswer) return error.toResponse();
     if (error instanceof HTTPException && error.status === 400) {
       return problemResponse(c, 400, 'MALFORMED_BODY', 'The request body could not be read');
     }
@@ -192,13 +191,18 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     }
   });
 
+  const readAccount = async (userId: string): Promise<Account> => {
+    const principal = await resolvePrincipal(db, userId);
+    return { principal, tenant: await resolveTenantManifest(principal) };
+  };
+
   const respondWithTokens = async (
     c: AppContext,
     userId: string,
     session: { sessionId: string; refreshToken: string; expiresAt: string },
+    account?: Account,
   ) => {
-    const principal = await resolvePrincipal(db, userId);
-    const tenant = await resolveTenantManifest(principal);
+    const { principal, tenant } = account ?? (await readAccount(userId));
     const now = Date.now();
     const { token, expiresIn } = await issueAccessToken(
       {
@@ -239,6 +243,8 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
     authorizeClient: (c, action, clientId) => authorizeClient(db, c, action, clientId),
     asCoach,
     requireCoachId,
+    readAccount,
+    idempotent: createIdempotent(db),
     respondWithTokens,
     clientIp,
     loginLimiter,
@@ -273,59 +279,6 @@ export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverr
   app.use('/v1/*', limitBody(SIGNED_IN_BODY_LIMIT_BYTES), refuseNullCharacters);
 
   registerPasswordRoutes(app, bind);
-
-  app.use('/v1/*', async (c: AppContext, next) => {
-    if (c.req.method !== 'POST' && c.req.method !== 'PUT') return next();
-    const key = c.req.header('idempotency-key');
-    if (key === undefined || PUBLIC_PATHS.has(c.req.path)) return next();
-    const { orgId, userId } = c.get('principal');
-    const bodyText = await c.req.raw.clone().text();
-    const requestHash = createHash('sha256').update(`${c.req.path}:${bodyText}`).digest('hex');
-    const [existing] = await db
-      .select()
-      .from(s.idempotencyKeys)
-      .where(
-        and(
-          eq(s.idempotencyKeys.orgId, orgId),
-          eq(s.idempotencyKeys.userId, userId),
-          eq(s.idempotencyKeys.key, key),
-        ),
-      )
-      .limit(1);
-    if (existing) {
-      if (existing.requestHash !== requestHash) {
-        return problemResponse(c, 409, 'IDEMPOTENCY_CONFLICT', 'Same key, different request body');
-      }
-      return c.body(JSON.stringify(existing.responseBody), existing.responseStatus as 200, {
-        'content-type': 'application/json',
-        'x-idempotent-replay': 'true',
-      });
-    }
-    await next();
-    const { status } = c.res;
-    if (
-      status < 500 &&
-      status !== 429 &&
-      c.res.headers.get('content-type')?.includes('json') === true
-    ) {
-      const responseBody: unknown = await c.res
-        .clone()
-        .json()
-        .catch(() => null);
-      await db
-        .insert(s.idempotencyKeys)
-        .values({
-          orgId,
-          userId,
-          key,
-          requestHash,
-          responseStatus: c.res.status,
-          responseBody,
-          expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-        })
-        .onConflictDoNothing();
-    }
-  });
 
   registerMeRoutes(app, bind);
   registerNotificationRoutes(app, bind);

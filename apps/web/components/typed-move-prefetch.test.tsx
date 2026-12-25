@@ -111,6 +111,7 @@ describe('the client page: "Log weigh-in"', () => {
       <figure.ClientPageFigure
         v={v}
         series={{} as never}
+        units={{ weight: 'kg', height: 'cm', length: 'cm' }}
         desktop={false}
         rise={false}
         reduced={false}
