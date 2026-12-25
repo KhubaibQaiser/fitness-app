@@ -1400,7 +1400,7 @@ Introduced by the check-in (check-in doc 4.2, 5.10). A form's way forward and wa
 
 **Toasts (O550, 9.59).** A toast may cover the form's bar for its 4 seconds. Its words never name a button it can cover.
 
-**The soft keyboard.** The page writes the height the keyboard covers (`innerHeight − visualViewport.height − visualViewport.offsetTop`, at least 0) into `--kb` on the visual viewport's `resize` and `scroll`, and the scroller ends at the keyboard's top (9.43), so the bar rides above it; fields carry `scroll-margin: 24px 0 100px` so a focused field comes to rest clear of the bar (a scroll padding would also move the sticky bar). Simulated only (open point 26).
+**The soft keyboard.** The page writes the height the keyboard covers (`innerHeight − visualViewport.height − visualViewport.offsetTop`, at least 0) into `--kb` on the visual viewport's `resize` and `scroll`, and the scroller ends at the keyboard's top (9.43), so the bar rides above it; fields carry `scroll-margin: 24px 0 calc(safe-b + 100px)` so a focused field comes to rest clear of the bar (a scroll padding would also move the sticky bar). Simulated only (open point 26).
 
 **Motion.** In: from `translateY(16px)` and opacity 0 on the layout spring (492 ms). Out: to `translateY(16px)` and opacity 0 over 180 ms `cubic-bezier(.5,0,.9,.4)`, then hidden. The phone dock leaves as the bar comes (to `translate(-50%, calc(100% + 40px))`, opacity 0, over 180 ms on the same curve, then hidden and `inert`) and returns on the layout spring with its opacity over 240 ms. Reduced motion: no move; 120 ms fades. React Native: a footer view outside the scroll view.
 

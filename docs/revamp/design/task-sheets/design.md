@@ -149,7 +149,7 @@ Phone insets are the check-in's (check-in 3.1, 4.2). Stacking, low to high: scri
 
 - **Panel body**: the only scroller. It runs edge to edge in the panel (margins of minus the padding) with 28 px of bottom padding, and a mask (`linear-gradient(#000 calc(100% - 28px), transparent)`) fades the last 28 px, so nothing is cut hard above the buttons. No scrollbar is drawn; `overscroll-behavior: contain`.
 - **Phone**: the page scrolls (check-in 4.1).
-- **Scroll into view.** A section that opens scrolls clear 260 ms after the press (`block: nearest`). A banner that arrives scrolls to nearest with `scroll-margin: 24px 0 100px`. The form alert does so 300 ms after it appears. A failing field scrolls to the centre. Smooth, or instant with reduced motion.
+- **Scroll into view.** A section that opens scrolls clear 260 ms after the press (`block: nearest`). A banner that arrives scrolls to nearest with `scroll-margin: 24px 0 calc(safe-b + 100px)`. The form alert does so 300 ms after it appears. A failing field scrolls to the centre. Smooth, or instant with reduced motion.
 - **Soft keyboard**: the check-in's rule (check-in 4.3); only simulated at 291 px in the file.
 
 ## 5. Parts
