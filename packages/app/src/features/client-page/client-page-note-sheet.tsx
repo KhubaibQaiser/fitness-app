@@ -78,9 +78,11 @@ export const ClientPageNoteSheet = ({ s, name }: { s: NoteSheetModel; name: stri
               <EnrichedTextInput
                 ref={s.editor}
                 autoFocus
+                defaultValue={s.first}
                 scrollEnabled={false}
                 linkRegex={NO_AUTOLINK}
                 onChangeText={s.onChangeText}
+                onChangeHtml={s.onChangeHtml}
                 onChangeState={s.onChangeState}
                 onChangeSelection={s.onChangeSelection}
                 onLinkDetected={s.onLinkDetected}

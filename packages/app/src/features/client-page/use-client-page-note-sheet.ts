@@ -9,15 +9,19 @@ import type {
   OnLinkDetected,
 } from 'react-native-enriched-html';
 import type { TamaguiElement } from 'tamagui';
-import { useCreateNote } from '../../api';
+import { uuid } from '@gymos/contracts';
+import { useCreateNote, useMe } from '../../api';
 import { isAlreadySaved } from '../../api/lost-save';
+import { useAnsweredMutate } from '../shell/use-answered-mutate';
 import {
   editorNoteHtml,
   linkProblem,
   NOTE_MAX,
   noteFailure,
   noteFailureWords,
+  noteText,
 } from './client-page-note';
+import { keptNotes, noteAnswered, noteFailedSave, notesStillOut } from './client-page-note-kept';
 
 /** The rich text tools (shared 9.26, plus Link by the owner's ruling of 2026-12-11). */
 export const NOTE_TOOLS = [
@@ -46,7 +50,12 @@ const NO_RANGE: Range = { start: 0, end: 0, text: '' };
  * error line; Save note tries again. Paste is the library's (DOMPurify on web); the API cleans every save.
  */
 export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) => void) => {
-  const create = useCreateNote(clientId);
+  const me = useMe();
+  const create = useCreateNote(clientId, noteFailedSave(clientId), noteAnswered);
+  const answered = useAnsweredMutate(create);
+  const [first, setFirst] = useState('');
+  const html = useRef('');
+  const entry = useRef('');
   const [open, setOpen] = useState(false);
   const [dimmed, setDimmed] = useState(false);
   const [error, setError] = useState('');
@@ -83,12 +92,20 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
     editor.current?.focus();
   };
 
+  const keptAt =
+    me.data === undefined ? undefined : { coachId: me.data.userId, place: `/clients/${clientId}` };
+
   const start = (fromDimmed: boolean) => {
-    create.reset();
+    answered.drop();
+    const held = keptAt === undefined ? undefined : keptNotes.read(keptAt);
+    const before = held !== undefined && !notesStillOut.has(held.entry) ? held : undefined;
+    entry.current = before?.entry ?? uuid();
+    html.current = before?.html ?? '';
+    setFirst(html.current);
     setError('');
     setPressed(NONE);
     setForm(null);
-    text.current = '';
+    text.current = noteText(html.current);
     setDimmed(fromDimmed);
     setOpen(true);
     onSay('Add note.');
@@ -99,6 +116,7 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
     dimmed,
     error,
     saving: create.isPending,
+    first,
     pressed,
     form,
     editor,
@@ -114,6 +132,9 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
     onChangeText: (e: { nativeEvent: { value: string } }) => {
       text.current = e.nativeEvent.value;
       setError(text.current.length > NOTE_MAX ? NOTE_TOO_LONG : '');
+    },
+    onChangeHtml: (e: { nativeEvent: { value: string } }) => {
+      html.current = editorNoteHtml(e.nativeEvent.value);
     },
     onChangeState: (e: { nativeEvent: OnChangeStateEvent }) => {
       label();
@@ -181,35 +202,32 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
         ed.focus();
         return;
       }
-      if (!onlineManager.isOnline()) {
-        setError(noteFailureWords(null, false, error));
+      const body = html.current;
+      if (body.length > NOTE_MAX) {
+        setError(NOTE_TOO_LONG);
         ed.focus();
         return;
       }
-      const failed = (err: unknown, sent: boolean) => {
-        console.error('[notes.create] failed', noteFailure(clientId, err));
-        setError(noteFailureWords(err, sent, error));
-        ed.focus();
+      const wasOnline = onlineManager.isOnline();
+      const sent = { at: keptAt, typed: { entry: entry.current, html: body } };
+      if (keptAt !== undefined) keptNotes.keep(keptAt, sent.typed);
+      notesStillOut.add(sent.typed.entry);
+      const landed = () => {
+        setOpen(false);
+        onSay('Note saved.');
       };
-      ed.getHTML().then(
-        (html) => {
-          const body = editorNoteHtml(html);
-          if (body.length > NOTE_MAX) {
-            setError(NOTE_TOO_LONG);
-            ed.focus();
+      answered.send(sent, {
+        onSuccess: landed,
+        onError: (err) => {
+          if (isAlreadySaved(err)) {
+            landed();
             return;
           }
-          const landed = () => {
-            setOpen(false);
-            onSay('Note saved.');
-          };
-          create.mutate(body, {
-            onSuccess: landed,
-            onError: (err) => (isAlreadySaved(err) ? landed() : failed(err, true)),
-          });
+          console.error('[notes.create] failed', noteFailure(clientId, err));
+          setError(noteFailureWords(err, wasOnline, error));
+          ed.focus();
         },
-        (err: unknown) => failed(err, false),
-      );
+      });
     },
   };
 };

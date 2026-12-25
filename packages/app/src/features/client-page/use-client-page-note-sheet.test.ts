@@ -9,11 +9,14 @@ vi.mock('react', async () => ({
   ...(await import('../../glass-deck/fake-react-test-runtime')).fakeReact,
   useId: () => 'note',
 }));
+vi.mock('../shell/session-presence', () => ({ getSessionPresence: () => true }));
 vi.mock('../../api', () => ({
+  useMe: () => ({ data: undefined }),
   useCreateNote: () => ({
     isPending: false,
+    status: 'idle',
     reset: vi.fn(),
-    mutate: (_body: string, on: On) => m.sent.push(on),
+    mutate: (_note: unknown, on: On) => m.sent.push(on),
   }),
 }));
 
@@ -24,10 +27,10 @@ const hook = () => render(() => useClientPageNoteSheet('c1', say));
 
 const sendNote = async () => {
   hook().show();
-  hook().editor.current = {
-    getHTML: () => Promise.resolve('<p>Slept well</p>'),
-    focus: vi.fn(),
-  } as unknown as NonNullable<ReturnType<typeof hook>['editor']['current']>;
+  hook().editor.current = { focus: vi.fn() } as unknown as NonNullable<
+    ReturnType<typeof hook>['editor']['current']
+  >;
+  hook().onChangeHtml({ nativeEvent: { value: '<html><p>Slept well</p></html>' } });
   hook().onChangeText({ nativeEvent: { value: 'Slept well' } });
   hook().save();
   await vi.waitFor(() => expect(m.sent).toHaveLength(1));

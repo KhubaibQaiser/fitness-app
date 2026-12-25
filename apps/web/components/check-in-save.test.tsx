@@ -4,6 +4,13 @@ import { act, Activity } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+type Stay = { kind: string; message: unknown; button: { label: string } };
+const toasts = vi.hoisted(() => new Map<string, unknown>());
+vi.mock('@gymos/ui', async (actual) => ({
+  ...(await actual<object>()),
+  stayToast: (toast: { id: string }) => toasts.set(toast.id, toast),
+  dismissToast: (id: string) => toasts.delete(id),
+}));
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 vi.mock('solito/navigation', () => ({
@@ -21,6 +28,9 @@ const { useCheckInScreen } =
 const { CheckInConfirmSheet } =
   await import('../../../packages/app/src/features/check-in-deck/check-in-confirm-sheet');
 const { TamaguiProvider } = await import('tamagui');
+const { createFailedSaves } = await import('../../../packages/app/src/provider/failed-saves');
+const { clearKeptValues } = await import('../../../packages/app/src/features/shell/kept-values');
+const presence = await import('../../../packages/app/src/features/shell/session-presence');
 const { config } = await import('@gymos/ui/tamagui-config');
 
 const VERDICT = { type: 'HOLD', confidence: 0.9, reasons: ['On pace'] };
@@ -59,6 +69,8 @@ let held: Promise<void> | undefined;
 let asked: string[] = [];
 let root: Root | undefined;
 let queryClient: QueryClient;
+let saves: ReturnType<typeof createFailedSaves>;
+let coach = 'coach-1';
 let host: HTMLElement;
 let isSheetDrawn = false;
 let screen: ReturnType<typeof useCheckInScreen>;
@@ -94,6 +106,12 @@ const server = (url: string, init?: RequestInit) => {
     lists += 1;
     if (listFails) return problem(500, 'INTERNAL', 'x')();
     return json({ items: rows });
+  }
+  if (url.endsWith('/v1/me')) return json({ userId: coach });
+  if (init?.method === 'POST' && url.endsWith('/apply')) {
+    const answer = answers.shift();
+    if (answer === undefined) throw new Error('no answer left');
+    return answer();
   }
   if (url.endsWith('/v1/check-ins/due')) return json({ items: [] });
   if (url.endsWith('/v1/clients/c1/vitals')) return json({ items: [] });
@@ -168,7 +186,14 @@ beforeEach(async () => {
       return server(url, init);
     }),
   );
+  coach = 'coach-1';
+  toasts.clear();
+  clearKeptValues();
+  document.cookie = 'gymos_hint=9999999999.9999999999';
+  presence.setSessionPresence(true);
+  saves = createFailedSaves(vi.fn());
   queryClient = new QueryClient({
+    mutationCache: saves.mutationCache,
     defaultOptions: { queries: { retry: false, staleTime: 15_000 } },
   });
   host = document.createElement('div');
@@ -1167,5 +1192,210 @@ describe('opening the check-in form again in the same tab', () => {
       await editLeaveAndType(problem(500, 'INTERNAL', 'Something went wrong on our side'));
       keepsTheNewForm();
     });
+  });
+});
+
+describe('a failed save after the coach has left the check-in', () => {
+  const busy = problem(429, 'RATE_LIMITED', 'Too many requests');
+  const broken = problem(500, 'INTERNAL', 'Internal Server Error');
+  let release: () => void;
+  const hold = (answer: () => Response) => {
+    const slow = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return () => slow.then(answer);
+  };
+  const toast = () => [...toasts.values()][0] as Stay | undefined;
+  const toasted = () => until(() => expect(toast()).toBeDefined());
+  const sentOut = () => until(() => expect(answers).toHaveLength(0));
+  const leaveAndFail = async () => {
+    await sentOut();
+    page('hidden');
+    release();
+    await toasted();
+  };
+  const comeBack = async (path = FORM) => {
+    window.history.replaceState(null, '', path);
+    page('visible');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+  };
+  const openedAnew = async () => {
+    act(() => root?.unmount());
+    window.history.replaceState(null, '', FORM);
+    root = createRoot(host);
+    page('visible');
+    await until(() => expect(screen.mode).toBe('form'));
+  };
+  const typedAll = () => {
+    fillIn();
+    act(() => screen.form.edit('notes', 'Slept badly'));
+  };
+  const KEPT = { weight: '84.2', adherence: 4, notes: 'Slept badly' };
+
+  it.each([
+    ['refused', busy, 'error', "The check-in wasn't saved."],
+    ['unanswered', lost, 'warning', 'The check-in may not be saved.'],
+    ['failing on the server', broken, 'warning', 'The check-in may not be saved.'],
+  ])('says it in a toast when %s', async (_how, answer, kind, message) => {
+    typedAll();
+    answers = [hold(answer)];
+    save();
+    await leaveAndFail();
+    expect(toast()).toMatchObject({ kind, message, button: { label: 'Open check-in' } });
+  });
+
+  it('shows what was typed, ready to send, when the page comes back', async () => {
+    typedAll();
+    answers = [hold(broken)];
+    save();
+    await leaveAndFail();
+    await comeBack();
+    expect(screen.form.values).toMatchObject(KEPT);
+    expect(screen.form.phase).toBe('idle');
+    expect(screen.form.failure).not.toBeNull();
+  });
+
+  it('opens a new form with what was typed, until it is saved', async () => {
+    typedAll();
+    answers = [hold(busy)];
+    save();
+    await leaveAndFail();
+    await openedAnew();
+    expect(screen.form.values).toMatchObject(KEPT);
+    expect(screen.dirty).toBe(true);
+
+    answers = [() => json({ checkInId: 'week-1', verdict: VERDICT })];
+    rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
+    save();
+    await until(() => expect(screen.mode).toBe('done'));
+    await openedAnew();
+    expect(screen.form.values.weight).toBe('');
+  });
+
+  it('forgets on sign-out', async () => {
+    typedAll();
+    answers = [hold(busy)];
+    save();
+    await leaveAndFail();
+    clearKeptValues();
+    await openedAnew();
+    expect(screen.form.values.weight).toBe('');
+  });
+
+  it('stores and shows nothing for another coach when the failure arrives late', async () => {
+    typedAll();
+    answers = [hold(broken)];
+    save();
+    await sentOut();
+    page('hidden');
+    presence.setSessionPresence(false);
+    queryClient.clear();
+    saves.clear();
+    clearKeptValues();
+    coach = 'coach-2';
+    presence.setSessionPresence(true);
+    release();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+    expect(toasts.size).toBe(0);
+    await openedAnew();
+    expect(screen.form.values.weight).toBe('');
+  });
+
+  it('stays quiet while the coach is on the page', async () => {
+    typedAll();
+    answers = [broken];
+    save();
+    await failed();
+    expect(toasts.size).toBe(0);
+  });
+
+  it('says it when the coach leaves during the look for a lost first try', async () => {
+    typedAll();
+    rows = [doneRow('week-1', {})];
+    await readAgain();
+    act(() => screen.form.edit('weight', '84.2'));
+    answers = [lost];
+    save();
+    await failed();
+    answers = [hold(busy)];
+    save();
+    page('hidden');
+    await leaveAndFail();
+    await comeBack();
+    expect(screen.form.phase).toBe('idle');
+  });
+
+  const finished = async () => {
+    typedAll();
+    answers = [() => json({ checkInId: 'week-1', verdict: VERDICT })];
+    rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
+    save();
+    await until(() => expect(screen.mode).toBe('done'));
+  };
+
+  it('says it for an edit and re-run, and Edit inputs holds what was typed', async () => {
+    await finished();
+    act(() => screen.startEdit());
+    act(() => screen.form.edit('weight', '85'));
+    answers = [hold(busy)];
+    save();
+    await leaveAndFail();
+    expect(toast()).toMatchObject({
+      message: "The check-in wasn't saved.",
+      button: { label: 'Open check-in' },
+    });
+    act(() => root?.unmount());
+    root = createRoot(host);
+    window.history.replaceState(null, '', '/clients/c1/check-ins/week-1');
+    page('visible');
+    await until(() => expect(screen.row?.id).toBe('week-1'));
+    act(() => screen.startEdit());
+    expect(screen.form.values.weight).toBe('85');
+    expect(screen.dirty).toBe(true);
+  });
+
+  it.each([
+    ['refused', busy, 'error', "The adjustment wasn't applied."],
+    ['failing on the server', broken, 'warning', 'The adjustment may not be applied.'],
+  ])('says it for an adjustment %s', async (_how, answer, kind, message) => {
+    await finished();
+    answers = [hold(answer)];
+    act(() => screen.runApply());
+    await leaveAndFail();
+    expect(toast()).toMatchObject({ kind, message, button: { label: 'Open check-in' } });
+    await comeBack('/clients/c1/check-ins/week-1');
+    expect(screen.applyPhase).toBe('idle');
+    expect(screen.applyError).not.toBeNull();
+  });
+
+  it('drops the old alert once an adjustment works', async () => {
+    await finished();
+    answers = [broken];
+    act(() => screen.runApply());
+    await until(() => expect(screen.alert).toContain('A new draft may be ready'));
+    answers = [() => json({ plan: { version: 2 }, diff: [] })];
+    act(() => screen.runApply());
+    expect(screen.alert).toBe('');
+  });
+
+  it('drops the old alert on another check-in', async () => {
+    await finished();
+    answers = [broken];
+    act(() => screen.runApply());
+    await until(() => expect(screen.alert).not.toBe(''));
+    act(() => screen.openSaved('week-1'));
+    expect(screen.alert).toBe('');
+  });
+
+  it('fails an adjustment at once while offline', async () => {
+    await finished();
+    onlineManager.setOnline(false);
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
+    act(() => screen.runApply());
+    await until(() => expect(screen.applyPhase).toBe('idle'));
+    expect(screen.applyError).toBe(
+      'Adjustment generation failed. The verdict is saved and the plan is unchanged.',
+    );
+    onlineManager.setOnline(true);
   });
 });

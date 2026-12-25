@@ -1,0 +1,230 @@
+// @vitest-environment jsdom
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, Activity } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+type Stay = { id: string; kind: string; message: unknown; button: { label: string } };
+const toasts = vi.hoisted(() => new Map<string, unknown>());
+vi.mock('@gymos/ui', async (actual) => ({
+  ...(await actual<object>()),
+  stayToast: (toast: { id: string }) => toasts.set(toast.id, toast),
+  dismissToast: (id: string) => toasts.delete(id),
+}));
+vi.mock('react-native', () => vi.importActual('react-native-web'));
+vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
+
+const { useClientPageNoteSheet } =
+  await import('../../../packages/app/src/features/client-page/use-client-page-note-sheet');
+const { createFailedSaves } = await import('../../../packages/app/src/provider/failed-saves');
+const { clearKeptValues } = await import('../../../packages/app/src/features/shell/kept-values');
+const presence = await import('../../../packages/app/src/features/shell/session-presence');
+
+let coach = 'coach-1';
+let answers: (() => Promise<Response>)[] = [];
+let bodies: unknown[] = [];
+let release: () => void = () => undefined;
+let sheet: ReturnType<typeof useClientPageNoteSheet>;
+let saves: ReturnType<typeof createFailedSaves>;
+let client: QueryClient;
+let root: Root;
+let host: HTMLElement;
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': status < 400 ? 'application/json' : 'application/problem+json' },
+  });
+const problem = (status: number) => () =>
+  json({ type: 'about:blank', status, code: 'X', title: 'x' }, status);
+const ok = () => json({ id: 'n1' }, 201);
+const lost = (): Response => {
+  throw new TypeError('Failed to fetch');
+};
+const held = (answer: () => Response) => () => {
+  const slow = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return slow.then(answer);
+};
+
+const Page = () => {
+  sheet = useClientPageNoteSheet('c1', () => undefined);
+  return null;
+};
+const draw = (mode: 'visible' | 'hidden') =>
+  act(() =>
+    root.render(
+      <QueryClientProvider client={client}>
+        <Activity mode={mode}>
+          <Page />
+        </Activity>
+      </QueryClientProvider>,
+    ),
+  );
+const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+const openAnew = async () => {
+  act(() => root.unmount());
+  root = createRoot(host);
+  draw('visible');
+  await settle();
+  act(() => sheet.show());
+};
+const write = (words: string) =>
+  act(() => {
+    sheet.editor.current = { focus: vi.fn() } as unknown as NonNullable<
+      typeof sheet.editor.current
+    >;
+    sheet.onChangeHtml({ nativeEvent: { value: `<html><p>${words}</p></html>` } });
+    sheet.onChangeText({ nativeEvent: { value: words } });
+  });
+const press = async () => {
+  act(() => sheet.save());
+  await settle();
+};
+const send = async (words: string, answer: () => Response) => {
+  write(words);
+  answers.push(held(answer));
+  await press();
+};
+const fail = async () => {
+  release();
+  await settle();
+};
+const toast = () => [...toasts.values()][0] as Stay | undefined;
+
+beforeEach(async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  coach = 'coach-1';
+  answers = [];
+  bodies = [];
+  toasts.clear();
+  clearKeptValues();
+  document.cookie = 'gymos_hint=9999999999.9999999999';
+  presence.setSessionPresence(true);
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (url.endsWith('/v1/me')) return json({ userId: coach });
+    if (init?.method !== 'POST') return json({ items: [] });
+    bodies.push(JSON.parse(typeof init.body === 'string' ? init.body : ''));
+    const answer = answers.shift();
+    if (answer === undefined) throw new TypeError('Failed to fetch');
+    return answer();
+  });
+  saves = createFailedSaves(vi.fn());
+  client = new QueryClient({
+    mutationCache: saves.mutationCache,
+    defaultOptions: { queries: { retry: false } },
+  });
+  host = document.createElement('div');
+  root = createRoot(host);
+  draw('visible');
+  await settle();
+  act(() => sheet.show());
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  onlineManager.setOnline(true);
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('a note that fails after the coach has left', () => {
+  it.each([
+    ['refused', problem(429), 'error', "The note wasn't saved."],
+    ['failing on the server', problem(500), 'warning', 'The note may not be saved.'],
+    ['unanswered', lost, 'warning', 'The note may not be saved.'],
+  ])('says it in a toast when %s', async (_how, answer, kind, message) => {
+    await send('Slept well', answer);
+    expect(bodies).toEqual([{ body: '<p>Slept well</p>' }]);
+    draw('hidden');
+    await fail();
+    expect(toast()).toMatchObject({ kind, message, button: { label: 'Open client' } });
+  });
+
+  it('keeps what was written for Add note', async () => {
+    await send('Slept well', problem(429));
+    draw('hidden');
+    await fail();
+    await openAnew();
+    expect(sheet.first).toBe('<p>Slept well</p>');
+  });
+
+  it('shows the failure line when the same sheet comes back', async () => {
+    await send('Slept well', problem(429));
+    draw('hidden');
+    await fail();
+    draw('visible');
+    await settle();
+    expect(sheet).toMatchObject({ open: true, saving: false });
+    expect(sheet.error).not.toBe('');
+  });
+
+  it('takes the toast away when the corrected note is saved', async () => {
+    await send('Slept wel', problem(429));
+    draw('hidden');
+    await fail();
+    await openAnew();
+    write('Slept well');
+    answers.push(() => Promise.resolve(ok()));
+    await press();
+    expect(toasts.size).toBe(0);
+    await openAnew();
+    expect(sheet.first).toBe('');
+  });
+
+  it('starts empty while a note is still out, and a newer note does not hide its failure', async () => {
+    await send('First', problem(429));
+    const failFirst = release;
+    await openAnew();
+    expect(sheet.first).toBe('');
+    write('Second');
+    answers.push(() => Promise.resolve(ok()));
+    await press();
+    failFirst();
+    await settle();
+    expect(toast()).toMatchObject({ message: "The note wasn't saved." });
+  });
+
+  it('forgets on sign-out', async () => {
+    await send('Slept well', problem(429));
+    draw('hidden');
+    await fail();
+    clearKeptValues();
+    await openAnew();
+    expect(sheet.first).toBe('');
+  });
+
+  it('stores and shows nothing for another coach when the failure arrives late', async () => {
+    await send('Slept well', problem(500));
+    draw('hidden');
+    presence.setSessionPresence(false);
+    client.clear();
+    saves.clear();
+    clearKeptValues();
+    coach = 'coach-2';
+    presence.setSessionPresence(true);
+    await fail();
+    expect(toasts.size).toBe(0);
+    await openAnew();
+    expect(sheet.first).toBe('');
+  });
+
+  it('stays quiet while the coach is on the sheet', async () => {
+    await send('Slept well', problem(429));
+    await fail();
+    expect(toasts.size).toBe(0);
+    expect(sheet.error).not.toBe('');
+  });
+
+  it('fails at once while offline and keeps the note', async () => {
+    onlineManager.setOnline(false);
+    write('Slept well');
+    await press();
+    expect(sheet.saving).toBe(false);
+    expect(sheet.error).toBe("Couldn't save the note. Check your connection, then save again.");
+    await openAnew();
+    expect(sheet.first).toBe('<p>Slept well</p>');
+  });
+});

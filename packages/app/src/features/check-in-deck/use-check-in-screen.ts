@@ -29,7 +29,7 @@ import {
   useUpdateCheckIn,
   useVitals,
 } from '../../api';
-import { isAlreadySaved, lostSaveCause } from '../../api/lost-save';
+import { isAlreadySaved, lostSaveCause, NotSentError } from '../../api/lost-save';
 import {
   bodyFatEstimateWords,
   latestWaistOf,
@@ -43,6 +43,7 @@ import { parseStoredVerdict } from '../check-in/stored-verdict';
 import { useCheckInDone } from '../check-in/use-check-in-done';
 import { useCheckInTarget } from '../check-in/use-check-in-target';
 import { hasSignedOutHere } from '../shell/session-presence';
+import { useAnsweredMutate } from '../shell/use-answered-mutate';
 import { useAppRouter } from '../shell/use-app-router';
 import { useWebPathname } from '../shell/use-web-pathname';
 import { isRefusal } from '../task-form/task-form-unanswered';
@@ -55,6 +56,7 @@ import {
   publishedPlan,
   weightBefore,
 } from './check-in-context';
+import { adjustmentFailedSave, checkInFailedSave, keptCheckIns } from './check-in-failed-save';
 import {
   checkInEditPayload,
   checkInEditValues,
@@ -130,9 +132,18 @@ export const useCheckInScreen = ({
     setSavedId(id);
   };
   const saved = useCheckIn(savedId);
-  const complete = useCompleteCheckIn(clientId);
-  const update = useUpdateCheckIn(clientId);
-  const apply = useApplyAdjustment(clientId);
+  const place =
+    savedId === null
+      ? `/clients/${clientId}/check-in`
+      : `/clients/${clientId}/check-ins/${savedId}`;
+  const keptAt = me.data === undefined ? undefined : { coachId: me.data.userId, place };
+  const complete = useAnsweredMutate(
+    useCompleteCheckIn(clientId, checkInFailedSave(place), keptCheckIns.saved),
+  );
+  const update = useAnsweredMutate(
+    useUpdateCheckIn(clientId, checkInFailedSave(place), keptCheckIns.saved),
+  );
+  const apply = useAnsweredMutate(useApplyAdjustment(clientId, adjustmentFailedSave(place)));
   const prefs = unitPrefsFrom(me.data, config.data);
   const units = { weight: prefs.weight, length: prefs.length };
   const form = useCheckInForm(units, reduced);
@@ -161,6 +172,9 @@ export const useCheckInScreen = ({
   const begin = (id: string | null) => {
     shownRef.current = id;
     setSavedId(id);
+    complete.drop();
+    update.drop();
+    apply.drop();
     form.reset(EMPTY_CHECK_IN_VALUES);
     setSent(null);
     setApplied(null);
@@ -248,6 +262,12 @@ export const useCheckInScreen = ({
     if (document.activeElement !== document.body) return;
     (mode === 'failed' ? againRef : headRef).current?.focus();
   }, [mode]);
+
+  useLayoutEffect(() => {
+    if (mode !== 'form' || form.dirty) return;
+    const typedBefore = keptCheckIns.read(keptAt);
+    if (typedBefore !== undefined) form.restore(typedBefore);
+  }, [mode, visit, me.data?.userId]);
 
   const around = checkInAround(target.items, row ?? null);
   const plan = publishedPlan(detail.data);
@@ -379,6 +399,7 @@ export const useCheckInScreen = ({
       ? checkInEditPayload(form.values, units, form.initial, openedKg.current)
       : null;
     const newBody = isEdit ? null : checkInPayload(form.values, units);
+    const values = form.values;
     const typed = JSON.stringify(newBody);
     const lastTry = newBody === null ? null : form.lastTry.current;
     const isSameTry = lastTry?.typed === typed;
@@ -386,6 +407,14 @@ export const useCheckInScreen = ({
     const tried = isSameTry || looksFirst ? lastTry : null;
     const newestBefore = tried === null ? newestCompleted(target.items)?.id : tried.newestBefore;
     const dueId = isEdit || isSameTry ? lastTry?.checkInId : target.due?.id;
+    const edit = body === null || savedId === null ? null : { checkInId: savedId, input: body };
+    const fresh =
+      newBody === null
+        ? null
+        : { ...newBody, ...(dueId === undefined ? {} : { checkInId: dueId }) };
+    const sending = edit ?? fresh;
+    if (sending === null) throw new Error('checkIn.save: an edit with no check-in on screen');
+    keptCheckIns.keep(keptAt, values, sending);
     form.setPhase('waiting');
     setSay(isEdit ? 'Re-running.' : 'Analyzing.');
     const fail = (f: CheckInFailure) => {
@@ -433,6 +462,7 @@ export const useCheckInScreen = ({
       if (!isEdit) target.refused(error);
     };
     const onAnswer = (data: { checkInId: string; verdict: Verdict }) => {
+      keptCheckIns.saved(sending);
       if (!isSameVisit()) return;
       form.setPhase('success');
       const id = data.checkInId;
@@ -514,19 +544,16 @@ export const useCheckInScreen = ({
           },
         );
     };
-    if (body !== null && savedId !== null)
-      update.mutate({ checkInId: savedId, input: body }, { onSuccess: onAnswer, onError });
-    else if (newBody !== null) {
+    const answers = { onSuccess: onAnswer, onError };
+    if (edit !== null) update.send(edit, answers);
+    else if (newBody !== null && fresh !== null) {
       const sendNew = () => {
         if (!isSameVisit()) return;
-        complete.mutate(
-          { ...newBody, ...(dueId === undefined ? {} : { checkInId: dueId }) },
-          { onSuccess: onAnswer, onError },
-        );
+        if (!complete.send(fresh, answers)) form.setPhase('idle');
       };
       if (looksFirst) showNewest(newBody, lastTry.failure, lastTry.isSaved ? undefined : sendNew);
       else sendNew();
-    } else throw new Error('checkIn.save: an edit with no check-in on screen');
+    }
   };
 
   const applying = applyPhase !== 'idle';
@@ -536,6 +563,8 @@ export const useCheckInScreen = ({
     // Every reading from the stored check-in, so a reload pre-fills the same as right after a save.
     form.reset(checkInEditValues(row, units));
     openedKg.current = row.weightKg ?? null;
+    const typedBefore = keptCheckIns.read(keptAt);
+    if (typedBefore !== undefined) form.restore(typedBefore);
     setDirection(-1);
     setEditing(true);
   };
@@ -551,9 +580,11 @@ export const useCheckInScreen = ({
     if (savedId === null || applying) return;
     const askedFor = savedId;
     setApplyError(null);
+    setAlert('');
     setApplyPhase('waiting');
     setSay('Re-solving the plan.');
-    apply.mutate(askedFor, {
+    const wasOnline = onlineManager.isOnline();
+    apply.send(askedFor, {
       onSuccess: (result) => {
         setApplyPhase('success');
         void settleApply(askedFor, result, () => shownRef.current, wait(AFTER_ANSWER_MS)).then(
@@ -573,7 +604,10 @@ export const useCheckInScreen = ({
         });
         setApplyPhase('idle');
         if (shownRef.current !== askedFor) return;
-        const words = applyFailure(error, applyError);
+        const words = applyFailure(
+          wasOnline ? error : new NotSentError('checkIn.apply: offline', true),
+          applyError,
+        );
         setApplyError(words);
         setAlert(words);
       },
@@ -586,6 +620,7 @@ export const useCheckInScreen = ({
     setDirection(dir);
     setApplied(null);
     setSent(null);
+    setAlert('');
     setShown(id);
     window.history.replaceState(
       null,
@@ -630,6 +665,9 @@ export const useCheckInScreen = ({
       const go = sheet?.go;
       setSheet(null);
       setAlert('');
+      keptCheckIns.forget(keptAt);
+      complete.drop();
+      update.drop();
       form.reset(form.initial);
       void list.refetch();
       go?.();
