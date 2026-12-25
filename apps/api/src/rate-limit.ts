@@ -22,7 +22,7 @@ const rowsOf = <T>(result: unknown): T[] => {
  */
 const logStoreFailure = (
   key: string,
-  operation: 'count' | 'attempt' | 'wait' | 'clear',
+  operation: 'count' | 'attempt' | 'wait' | 'clear' | 'read' | 'add',
   outcome: string,
   error: unknown,
 ): void => {
@@ -145,6 +145,42 @@ export const createAccountLimiter = (db: Db): AccountLimiter => ({
     } catch (error) {
       // The caller's sign-in or password reset already succeeded; the failures expire with the streak.
       logStoreFailure(key, 'clear', 'failures kept', error);
+    }
+  },
+});
+
+export type FailureCounter = {
+  count: (key: string, now?: number) => Promise<number>;
+  add: (key: string, now?: number) => Promise<void>;
+};
+
+export const createFailureCounter = (db: Db): FailureCounter => ({
+  count: async (key, now = Date.now()) => {
+    const streakStartIso = new Date(now - STREAK_MS).toISOString();
+    try {
+      const result = await db.execute(sql`
+        select r.count from rate_limits r
+        where r.key = ${key} and r.window_start >= ${streakStartIso}::timestamptz
+      `);
+      return rowsOf<{ count: number }>(result)[0]?.count ?? 0;
+    } catch (error) {
+      logStoreFailure(key, 'read', 'treating as no failures', error);
+      return 0;
+    }
+  },
+  add: async (key, now = Date.now()) => {
+    const nowIso = new Date(now).toISOString();
+    const streakStartIso = new Date(now - STREAK_MS).toISOString();
+    try {
+      await db.execute(sql`
+        insert into rate_limits as r (key, window_start, count)
+        values (${key}, ${nowIso}::timestamptz, 1)
+        on conflict (key) do update set
+          count = case when r.window_start < ${streakStartIso}::timestamptz then 1 else r.count + 1 end,
+          window_start = case when r.window_start < ${streakStartIso}::timestamptz then ${nowIso}::timestamptz else r.window_start end
+      `);
+    } catch (error) {
+      logStoreFailure(key, 'add', 'failure not counted', error);
     }
   },
 });
