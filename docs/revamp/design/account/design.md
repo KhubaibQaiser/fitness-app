@@ -520,7 +520,7 @@ Web `/settings` (the URL stays, named Account: S11 spec).
 
 ### 9.2 Announcements (polite)
 
-"Uploading your photo."; "Photo updated."; "Photo removed."; "Saved."; "Appearance: {choice}."; "Surfaces: {choice}."; "Changing your password."; "Password changed. Other devices were signed out."; "{N} problems." then the sentences; the status toast's words (shared 9.62); "Back online." "Opening Google."; "Google connected."; "Google disconnected."; "Password set."
+"Uploading your photo."; "Photo updated."; "Photo removed."; "Saved."; "Appearance: {choice}."; "Surfaces: {choice}."; "Changing your password."; "Password changed. Other devices were signed out."; "{N} problems." then the sentences; the status toast's words (shared 9.62); "Back online." (not after the coach closed the toast, shared 9.62) "Opening Google."; "Google connected."; "Google disconnected."; "Password set."
 
 ### 9.3 Focus order
 

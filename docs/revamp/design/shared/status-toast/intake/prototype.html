@@ -1300,6 +1300,10 @@ var css=document.createElement('style');css.textContent=[
 '.xt-stack{position:fixed;z-index:70;right:16px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;width:min(400px,calc(100% - 32px));pointer-events:none}',
 '.xt-toast{pointer-events:auto;position:relative;max-width:100%;border-radius:24px;background:linear-gradient(180deg,var(--sheen),transparent 42%),var(--g3);box-shadow:inset 0 0 0 1px var(--edge),var(--shadow-near);-webkit-backdrop-filter:blur(40px) saturate(1.7);backdrop-filter:blur(40px) saturate(1.7);font:500 15px/20px "Onest",system-ui,sans-serif;letter-spacing:0;color:var(--ink);opacity:0;transform:translateY(16px);transition:transform 492ms cubic-bezier(.3,1.3,.55,1),opacity 240ms;touch-action:pan-y}',
 '.xt-toast.on{opacity:1;transform:none}',
+/* near glass in full (shared design, section 4): the light edge, in both themes */
+'.xt-toast::before,.xt-stamp::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:linear-gradient(140deg,var(--edge-hi),transparent 34%,transparent 66%,var(--edge-lo));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}',
+/* in the dark the 1 px ring is rule in place of edge */
+'[data-theme=dark] .xt-toast:not(.fail),[data-theme=dark] .xt-stamp{box-shadow:inset 0 0 0 1px var(--rule),var(--shadow-near)}',
 '.xt-toast.fail{box-shadow:inset 0 0 0 1.5px var(--flag),var(--shadow-near)}',
 /* proposed for the toast that stays: the page colour under the glass, so a row behind it cannot be read through it */
 '.xt-toast:not(.fail){background:linear-gradient(180deg,var(--sheen),transparent 42%),linear-gradient(var(--g3),var(--g3)),var(--base)}',
@@ -1338,7 +1342,7 @@ var V={
  back:{ic:'check',b:'Back online.',short:1},fresh:{ic:'check',b:'Up to date.',short:1}};
 function $(s){return document.querySelector(s)}
 function vis(e){if(!e)return false;var r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.top<innerHeight}
-var stack,toast,stamp,save,live,part,cur='none',closed=false,timers=[],wide=innerWidth>=1024;
+var stack,toast,stamp,save,live,part,cur='none',closed=false,forced=false,timers=[],wide=innerWidth>=1024;
 function build(){
  stack=document.createElement('div');stack.className='xt-stack';document.body.appendChild(stack);
  live=document.createElement('p');live.className='xt-sr';live.setAttribute('role','status');document.body.appendChild(live);
@@ -1358,9 +1362,9 @@ function render(){
  seat();drop(toast);drop(stamp);toast=stamp=null;
  if(part)part.hidden=!(cur==='part');
  if(cur==='none'){place();report();return}
- var d=V[cur],folded=closed||(save&&!d.short);
+ var d=V[cur],folded=closed||(save&&!d.short&&!forced);
  if(folded&&!d.short){stamp=document.createElement('button');stamp.className='xt-stamp';stamp.setAttribute('aria-label',(cur==='offline'?'Offline. ':'')+'Last updated '+T+'. Show details');
-  stamp.innerHTML=sv(P[d.ic])+'<span>'+(timed?T:'Offline')+'</span>';stamp.onclick=function(){closed=false;if(save){drop(save);save=null}render();var b=toast&&toast.querySelector('button');if(b)b.focus()};}
+  stamp.innerHTML=sv(P[d.ic])+'<span>'+(timed?T:'Offline')+'</span>';stamp.onclick=function(){closed=false;forced=true;render();var b=toast&&toast.querySelector('button');if(b)b.focus()};}
  else if(!(closed&&d.short)){toast=mk(cur);live.textContent=d.b+(d.s?' '+d.s:'');
   var c=toast.querySelector('.xt-tc');if(c)c.onclick=close;
   toast.addEventListener('keydown',function(e){if(e.key==='Escape'&&c)close()});
@@ -1370,14 +1374,14 @@ function render(){
 }
 function place(){/* the status is the top card; a failed save sits under it, nearest the thumb */
  stack.textContent='';[stamp,toast,save].forEach(function(e){if(e){stack.appendChild(e);void e.offsetWidth;e.classList.add('on')}})}
-function close(){closed=true;say('Closed. A small sign with the time stays, so the old numbers do not look fresh. A press on it brings the toast back.');render();if(stamp)stamp.focus()}
+function close(){closed=true;forced=false;say('Closed. A small sign with the time stays, so the old numbers do not look fresh. A press on it brings the toast back.');render();if(stamp)stamp.focus()}
 function swipe(t){var x0=null;t.addEventListener('pointerdown',function(e){if(e.target.closest('button'))return;x0=e.clientX;t.setPointerCapture(e.pointerId);t.style.transition='none'});
  t.addEventListener('pointermove',function(e){if(x0===null)return;var dx=e.clientX-x0;t.style.transform='translateX('+dx+'px)';t.style.opacity=Math.max(.2,1-Math.abs(dx)/260)});
  t.addEventListener('pointerup',function(e){if(x0===null)return;var dx=e.clientX-x0;x0=null;t.style.transition='';if(Math.abs(dx)>72)close();else{t.style.transform='';t.style.opacity=''}})}
 function set(v){if(v==='none'||(cur==='none'&&v!=='back'&&v!=='fresh'))closed=v==='none'?false:closed;cur=v;render()}
 function saveFail(){save=document.createElement('div');save.className='xt-toast fail';save.setAttribute('role','alert');
  save.innerHTML='<div class="xt-tb"><span class="xt-disc">'+sv(P.alert)+'</span><div class="xt-tx"><b>The goal wasn\u2019t saved.</b></div><button class="xt-tc" aria-label="Close">'+sv(P.x)+'</button><button class="xt-ta">Try again</button></div>';
- save.querySelector('.xt-tc').onclick=function(){drop(save);save=null;render()};render()}
+ save.querySelector('.xt-tc').onclick=function(){drop(save);save=null;forced=false;render()};render()}
 function later(f,ms){timers.push(setTimeout(f,ms))}
 function stop(){timers.forEach(clearTimeout);timers=[]}
 function say(t){parent.postMessage({xp:'say',id:id,t:t},'*')}
@@ -1387,7 +1391,7 @@ var PLAY={
  long:[[0,'none','0 s. The connection drops. Silent for 4 s.'],[2600,'offline','After 4 s. One toast for the whole app. It stays until it is closed or the connection returns.'],[8000,'back','The connection is back. The reads go again by themselves.'],[10000,'fresh','They worked.'],[14000,'none','4 s later it leaves.']],
  part:[[0,'none','0 s. One part\u2019s refresh fails; the rest is fresh.'],[2600,'part','That part shows the time of its numbers; one toast offers the repeat.'],[9000,'fresh','It worked.'],[13000,'none','The time on the part and the toast leave.']],
  save:[[0,'old','The screen is old and its toast is open.'],[2200,'SAVE','Now a save fails. Its red toast takes the place nearest the thumb; the status folds to its small sign, so there are never three cards.']]};
-function play(sc){stop();closed=false;drop(save);save=null;set('none');(PLAY[sc]||[]).forEach(function(s){later(function(){if(s[1]==='SAVE')saveFail();else set(s[1]);say(s[2])},s[0]+300)})}
+function play(sc){stop();closed=false;forced=false;drop(save);save=null;set('none');(PLAY[sc]||[]).forEach(function(s){later(function(){if(s[1]==='SAVE')saveFail();else set(s[1]);say(s[2])},s[0]+300)})}
 function rc(e){var r=e.getBoundingClientRect();return {l:r.left,t:r.top,r:r.right,b:r.bottom}}
 function report(){setTimeout(function(){
  var items=[stamp,toast,save].filter(Boolean),hits=[],gap=null,rnd=function(n){return n===null?null:Math.round(n*10)/10};

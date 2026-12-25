@@ -423,7 +423,7 @@ Web `/notifications` (the URL stays, named Inbox: S12 spec). The file keeps the 
 
 ### 9.2 Announcements (polite)
 
-"{N} notices." / "1 notice." (filter); "Marked as read. {N} unread."; "{N} notices marked as read."; "New notice. {name}. {status line}."; the status toast's words (shared 9.62); "Back online.".
+"{N} notices." / "1 notice." (filter); "Marked as read. {N} unread."; "{N} notices marked as read."; "New notice. {name}. {status line}."; the status toast's words (shared 9.62); "Back online." (not after the coach closed the toast, shared 9.62).
 
 ### 9.3 Focus order
 
