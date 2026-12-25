@@ -6,8 +6,8 @@ export const MOST_CHANGES = 50;
 type OptionAt = { mealIndex: number; option: number };
 type PickedFood = Pick<Food, 'id' | 'name' | 'unit'>;
 type Portion = { amount: number; grams: number };
-type Step = { swap: PickedFood } | Portion;
-type SavedChange = 'removed' | readonly Step[];
+export type Step = { swap: PickedFood } | Portion;
+export type SavedChange = 'removed' | readonly Step[];
 export type AddedFood = OptionAt & {
   id: string;
   mealSlot: PlanItem['mealSlot'];
@@ -17,11 +17,12 @@ export type AddedFood = OptionAt & {
 export type PlanChanges = {
   saved: Readonly<Record<string, SavedChange>>;
   gone: readonly OptionAt[];
+  drops: readonly OptionAt[];
   added: readonly AddedFood[];
   next: number;
 };
 
-export const NO_CHANGES: PlanChanges = { saved: {}, gone: [], added: [], next: 1 };
+export const NO_CHANGES: PlanChanges = { saved: {}, gone: [], drops: [], added: [], next: 1 };
 
 const without = <T>(all: Readonly<Record<string, T>>, isOut: (id: string) => boolean) =>
   Object.fromEntries(Object.entries(all).filter(([id]) => !isOut(id)));
@@ -123,6 +124,25 @@ const numberNow = (c: PlanChanges, { mealIndex, day }: PlanItem): number | null 
     : day - gone.filter((g) => g.option < day).length;
 };
 
+export const canRemove = (
+  list: PlanChanges,
+  checked: PlanChanges,
+  saved: readonly PlanItem[],
+  id: string,
+): boolean => {
+  const staying = [
+    ...saved
+      .filter((i) => list.saved[i.id] !== 'removed')
+      .map((i) => ({ id: i.id, mealIndex: i.mealIndex, option: numberNow(list, i) })),
+    ...list.added.filter((a) => a.id === id || checked.added.some((c) => c.id === a.id)),
+  ];
+  const food = staying.find((f) => f.id === id);
+  return (
+    food !== undefined &&
+    staying.some((f) => f.id !== id && f.mealIndex === food.mealIndex && f.option === food.option)
+  );
+};
+
 export const withoutOption = (
   c: PlanChanges,
   saved: readonly PlanItem[],
@@ -133,6 +153,7 @@ export const withoutOption = (
   return {
     ...c,
     saved: without(c.saved, (id) => foods.some((i) => i.id === id)),
+    drops: [...c.drops, { mealIndex, option }],
     gone: day === undefined ? c.gone : [...c.gone, { mealIndex, option: day }],
     added: c.added
       .filter((a) => a.mealIndex !== mealIndex || a.option !== option)

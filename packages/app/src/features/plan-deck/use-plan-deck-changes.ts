@@ -12,6 +12,7 @@ import { useCheckPlan, useEditPlan, useMe } from '../../api';
 import { isAlreadySaved } from '../../api/lost-save';
 import { createKeptValues } from '../shell/kept-values';
 import {
+  canRemove,
   dropOption,
   MOST_CHANGES,
   NO_CHANGES,
@@ -27,6 +28,7 @@ import {
   type PlanChanges,
 } from './plan-deck-changes';
 import { changesFailure, type ChangesFailure, type RefusedFood } from './plan-deck-changes-failure';
+import { rebase } from './plan-deck-changes-rebase';
 import { planFailedSaves } from './plan-deck-failed-saves';
 import { shownPortions } from './plan-deck-shown';
 
@@ -36,12 +38,13 @@ const KEY_LASTS_MS = 3_600_000;
 
 type Waiting = {
   coachId: string | undefined;
-  base: PlanCheck;
+  base: SavedPlan;
   list: PlanChanges;
   checked: PlanChanges;
   page: PlanCheck;
   check: 'out' | 'idle' | 'failed';
   key: { id: string; at: number } | null;
+  tried: readonly { key: string; list: PlanChanges }[];
   failure: ChangesFailure | null;
   isKept: boolean;
 };
@@ -109,11 +112,62 @@ export const usePlanDeckChanges = ({
     void reload();
   };
 
-  const refusedByCheck = (asked: Waiting, cause: unknown) => {
+  const findOwnSave = async ({ base, tried }: Waiting) => {
+    for (const { key, list } of tried) {
+      try {
+        const answer = await savePlan.mutateAsync({
+          planId: base.plan.id,
+          ops: planOps(list),
+          shown: shownPortions(base.items),
+          idempotencyKey: key,
+        });
+        return { list, answer };
+      } catch (cause) {
+        console.error('[plan.find-save] failed', { clientId, planId: base.plan.id, cause });
+        if (changesFailure(cause).kind === 'unreached') return 'unreached';
+      }
+    }
+    return 'moved';
+  };
+
+  const moveToOwnSave = async (from: Waiting): Promise<SavedPlan | 'unreached' | 'moved'> => {
+    const found = await findOwnSave(from);
+    if (typeof found === 'string') return found;
+    const now = latest.current;
+    if (now?.base !== from.base) return now?.base ?? found.answer;
+    const { answer } = found;
+    const next = rebase({
+      list: now.list,
+      sent: found.list,
+      base: now.base.items,
+      answer: answer.items,
+    });
+    if (next === null) return 'moved';
+    const items = now.page.items.map((i) => ({ ...i, id: next.ids.get(i.id) ?? i.id }));
+    const moved: Waiting = {
+      ...now,
+      base: answer,
+      list: next.list,
+      checked: NO_CHANGES,
+      page: { ...now.page, items },
+      check: 'out',
+      key: null,
+      tried: [],
+      failure: null,
+    };
+    if (planOps(next.list).length === 0) drop(now);
+    else change(moved);
+    return answer;
+  };
+
+  const refusedByCheck = async (asked: Waiting, cause: unknown) => {
     console.error('[plan.check] failed', { clientId, planId: asked.base.plan.id, cause });
+    const isChanged = changesFailure(cause).kind === 'moved';
+    const own = isChanged ? await moveToOwnSave(asked) : null;
+    if (own !== null && typeof own !== 'string') return;
     const now = latest.current;
     if (now?.base !== asked.base) return;
-    const failure = changesFailure(cause);
+    const failure = own === 'unreached' ? { kind: own } : changesFailure(cause);
     if (failure.kind === 'gone') {
       gone(now);
       return;
@@ -149,7 +203,7 @@ export const usePlanDeckChanges = ({
           const items = placeAdded(answer.items, base.items, list);
           change({ ...now, checked: list, page: { ...answer, items }, check: 'idle' });
         } catch (cause) {
-          refusedByCheck(asked, cause);
+          await refusedByCheck(asked, cause);
         }
       }
     } finally {
@@ -178,6 +232,7 @@ export const usePlanDeckChanges = ({
           page: saved,
           check: 'idle',
           key: null,
+          tried: [],
           failure: null,
           isKept: false,
         };
@@ -208,28 +263,33 @@ export const usePlanDeckChanges = ({
   const canSwap = (w: Waiting | null, id: string): boolean =>
     w === null || w.list.added.every((a) => a.id !== id) || kcalOf(w, id) !== null;
 
-  const failedSave = (sent: Waiting, cause: unknown) => {
+  const mayRemove = (id: string): boolean => {
+    const now = current();
+    return now !== null && canRemove(now.list, now.checked, now.base.items, id);
+  };
+
+  const failedSave = (sent: Waiting, cause: unknown, failure: ChangesFailure) => {
     console.error('[plan.save] failed', { clientId, planId: sent.base.plan.id, cause });
-    const failure = changesFailure(cause);
     if (failure.kind === 'gone') {
       gone(sent);
       return;
     }
-    const failed = { ...sent, failure, isKept: true };
+    if (latest.current === null) return;
+    const failed = { ...latest.current, failure, isKept: true };
+    put(failed);
     keep(failed);
-    if (latest.current?.base === sent.base) put({ ...latest.current, failure, isKept: true });
   };
 
-  const save = async (): Promise<SavedPlan | null> => {
+  const send = async (): Promise<SavedPlan | null> => {
     const now = current();
-    if (now === null || saving.current || now.failure?.kind === 'moved') return null;
+    if (now === null || now.failure?.kind === 'moved') return null;
     const ops = planOps(now.list);
     if (ops.length === 0) return now.base;
     const isKeyGood = now.key !== null && Date.now() - now.key.at < KEY_LASTS_MS;
     const key = isKeyGood && now.key !== null ? now.key : { id: uuid(), at: Date.now() };
-    const sent: Waiting = { ...now, key, failure: null };
-    saving.current = true;
-    setIsSaving(true);
+    const before = now.tried.filter((t) => t.key !== key.id);
+    const tried = [...before, { key: key.id, list: now.list }];
+    const sent: Waiting = { ...now, key, tried, failure: null };
     put(sent);
     keep({ ...sent, isKept: true });
     try {
@@ -242,13 +302,25 @@ export const usePlanDeckChanges = ({
       drop(sent);
       return answer;
     } catch (cause) {
-      if (!isAlreadySaved(cause)) {
-        failedSave(sent, cause);
-        return null;
+      if (isAlreadySaved(cause)) {
+        const answer = await reload();
+        drop(sent);
+        return answer;
       }
-      const answer = await reload();
-      drop(sent);
-      return answer;
+      const isChanged = changesFailure(cause).kind === 'moved';
+      const own = isChanged ? await moveToOwnSave({ ...sent, tried: before }) : null;
+      if (own !== null && typeof own !== 'string') return latest.current === null ? own : send();
+      failedSave(sent, cause, own === 'unreached' ? { kind: own } : changesFailure(cause));
+      return null;
+    }
+  };
+
+  const save = async (): Promise<SavedPlan | null> => {
+    if (saving.current) return null;
+    saving.current = true;
+    setIsSaving(true);
+    try {
+      return await send();
     } finally {
       saving.current = false;
       setIsSaving(false);
@@ -291,7 +363,11 @@ export const usePlanDeckChanges = ({
     },
     add: (at: AddAt, food: PickedFood, amount: number) =>
       take((w) => withAdded(w.list, at, food, amount)),
-    removeFood: (id: string) => take((w) => withoutFood(w.list, id)),
+    canRemove: (id: string) => {
+      const from = mine ?? (saved && { list: NO_CHANGES, checked: NO_CHANGES, base: saved });
+      return from !== null && canRemove(from.list, from.checked, from.base.items, id);
+    },
+    removeFood: (id: string) => mayRemove(id) && take((w) => withoutFood(w.list, id)),
     removeOption: (at: OptionAt) =>
       take(
         (w) => withoutOption(w.list, w.base.items, at),

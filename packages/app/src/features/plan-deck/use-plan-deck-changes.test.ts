@@ -185,6 +185,26 @@ describe('the swap of a food that is not saved yet (O794)', () => {
   });
 });
 
+describe('the last food of an option', () => {
+  it('stays, and nothing is sent, also when the other food is refused after all', async () => {
+    hook().removeFood('a');
+    await last(m.checks).ok(pageOf(item('b')));
+    expect(hook().canRemove('b')).toBe(false);
+    expect(hook().removeFood('b')).toBe(false);
+    hook().add(AT, food('nut'), 100);
+    expect(hook().removeFood('b')).toBe(false);
+    await last(m.checks).fail(refusal('nut'));
+    expect(last(m.checks).body.ops).toEqual([{ op: 'remove', itemId: 'a' }]);
+  });
+  it('goes once the check has taken another food', async () => {
+    hook().removeFood('a');
+    await last(m.checks).ok(pageOf(item('b')));
+    hook().add(AT, food('rice'), 100);
+    await last(m.checks).ok(pageOf(item('b'), item('t', { foodId: 'rice', position: 2 })));
+    expect(hook().removeFood('b')).toBe(true);
+  });
+});
+
 describe('at most 50 changes (O792)', () => {
   it('takes no 51st change, while a food in the list still changes', () => {
     for (let i = 0; i < 50; i += 1) expect(hook().add(AT, food(`f${i}`), 100)).toBe(true);
@@ -271,6 +291,84 @@ describe('the save', () => {
   it('with nothing waiting there is nothing to send', async () => {
     expect(await hook().save()).toEqual(saved);
     expect(m.saves).toHaveLength(0);
+  });
+});
+
+describe('a save that arrived without an answer, then another change', () => {
+  const own = pageOf(item('a', { portionGrams: 110, amount: 110 }), item('b'));
+  const elsewhere = new ApiError(409, 'PLAN_CHANGED', 'x');
+  const loseAnswer = async () => {
+    hook().setAmount('a', 110, G);
+    await last(m.checks).ok(own);
+    void hook().save();
+    await last(m.saves).fail(lost);
+    hook().setAmount('b', 120, G);
+  };
+  const newer = [{ op: 'set-portion', itemId: 'b', portionGrams: 120 }];
+  it('the own save, asked for again with its key, becomes the base; the newer change waits', async () => {
+    await loseAnswer();
+    await last(m.checks).fail(elsewhere);
+    expect(m.saves).toHaveLength(2);
+    expect(m.saves[1]?.body).toEqual(m.saves[0]?.body);
+    await last(m.saves).ok(own);
+    expect(hook()).toMatchObject({ count: 1, failure: null });
+    expect(last(m.checks).body).toMatchObject({
+      ops: newer,
+      shown: [{ id: 'a', portionGrams: 110 }, { id: 'b' }],
+    });
+  });
+  it('really changed by somebody else: the repeat is refused, and the page says so', async () => {
+    await loseAnswer();
+    await last(m.checks).fail(elsewhere);
+    await last(m.saves).fail(elsewhere);
+    expect(hook()).toMatchObject({ count: 2, failure: { kind: 'moved' } });
+  });
+  it('a first save the server refuses that way is not asked for again', async () => {
+    hook().setAmount('a', 110, G);
+    await last(m.checks).ok(own);
+    void hook().save();
+    await last(m.saves).fail(elsewhere);
+    expect(m.saves).toHaveLength(1);
+    expect(hook()).toMatchObject({ count: 1, failure: { kind: 'moved' }, isSaving: false });
+  });
+  it('own save, then somebody else: the next check says so', async () => {
+    await loseAnswer();
+    await last(m.checks).fail(elsewhere);
+    await last(m.saves).ok(own);
+    await last(m.checks).fail(elsewhere);
+    expect(m.saves).toHaveLength(2);
+    expect(hook()).toMatchObject({ count: 1, failure: { kind: 'moved' } });
+  });
+  it('no answer to the repeat keeps everything, and "Try again" asks once more', async () => {
+    await loseAnswer();
+    await last(m.checks).fail(elsewhere);
+    await last(m.saves).fail(lost);
+    expect(hook()).toMatchObject({ count: 2, check: 'failed', failure: null });
+    hook().checkAgain();
+    await last(m.checks).fail(elsewhere);
+    await last(m.saves).ok(own);
+    expect(hook().count).toBe(1);
+  });
+  it('"Save" pressed before the check answered saves the newer change too', async () => {
+    await loseAnswer();
+    const done = hook().save();
+    await last(m.saves).fail(elsewhere);
+    await last(m.saves).ok(own);
+    expect(m.saves).toHaveLength(4);
+    expect(last(m.saves).body.ops).toEqual(newer);
+    await last(m.saves).ok(saved);
+    expect(await done).toEqual(saved);
+    expect(hook().count).toBe(0);
+  });
+  it('nothing newer: the plan is saved and nothing waits', async () => {
+    hook().setAmount('a', 110, G);
+    await last(m.checks).fail(lost);
+    void hook().save();
+    await last(m.saves).fail(lost);
+    hook().checkAgain();
+    await last(m.checks).fail(elsewhere);
+    await last(m.saves).ok(own);
+    expect(hook()).toMatchObject({ count: 0, failure: null });
   });
 });
 

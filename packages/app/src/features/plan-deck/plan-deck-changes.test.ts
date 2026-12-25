@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PlanDrift, PlanItem, PortionUnit } from '@gymos/contracts';
 import {
+  canRemove,
   dropOption,
   NO_CHANGES,
   placeAdded,
@@ -180,6 +181,41 @@ describe('the order (spec 2.4)', () => {
       { op: 'remove-option', mealIndex: 1, option: 1 },
       addOp('rice', 3),
     ]);
+  });
+});
+
+describe('an option always keeps a food (the server refuses a gap)', () => {
+  const taken = add(NO_CHANGES, 'rice', 2);
+  const rows: [string, PlanChanges, PlanChanges, string, boolean][] = [
+    ['one of two saved foods', NO_CHANGES, NO_CHANGES, 'a', true],
+    ['the only saved food', NO_CHANGES, NO_CHANGES, 'b', false],
+    ['the last after the other was removed', withoutFood(NO_CHANGES, 'a'), NO_CHANGES, 'a2', false],
+    ['a saved food beside an added one the check took', taken, taken, 'b', true],
+    ['a saved food beside an added one not checked yet', taken, NO_CHANGES, 'b', false],
+    [
+      'the added food once the saved one is removed',
+      withoutFood(taken, 'b'),
+      taken,
+      'new-1',
+      false,
+    ],
+    [
+      'the only food of an option built by hand',
+      add(NO_CHANGES, 'x', 4),
+      NO_CHANGES,
+      'new-1',
+      false,
+    ],
+    [
+      'the only food of an option that moved up',
+      withoutOption(NO_CHANGES, saved, at(1)),
+      NO_CHANGES,
+      'c',
+      false,
+    ],
+  ];
+  it.each(rows)('%s', (_name, list, checked, id, can) => {
+    expect(canRemove(list, checked, saved, id)).toBe(can);
   });
 });
 
