@@ -5,7 +5,7 @@ const LIVE_WEB = 'Production – gymos-pilot';
 const DATABASE = /^packages\/db\/migrations\/[^/]+\.sql$/;
 const HOSTING = /^(infra\/|scripts\/(infra|release)\/|\.github\/|apps\/[^/]+\/vercel\.json$)/;
 const SIGN_IN =
-  /^(apps\/api\/src\/(auth\/|routes\/(auth|password)\.ts$)|packages\/modules\/src\/identity\/)/;
+  /^(apps\/api\/src\/(auth\/|(auth-cookies|human-check|routes\/(auth|password))\.ts$)|packages\/(modules\/src\/identity|app\/src\/features\/auth)\/)/;
 
 const required = (name) => {
   const value = process.env[name];
@@ -108,18 +108,20 @@ const checks = await github('actions/workflows/ci.yml/runs', {
 });
 if (checks.total_count < 1) throw new Error(`CI is not green on main for ${sha}`);
 
-const live = (await lastRelease()) ?? (await newestLiveWeb());
-const livePosition = main.indexOf(live);
-if (livePosition === -1) throw new Error('The live version could not be found on main');
+const released = await lastRelease();
+const earlier = released ?? (await newestLiveWeb());
+const earlierName = released ? 'Last green release' : 'Newest web deployment';
+const earlierPosition = main.indexOf(earlier);
+if (earlierPosition === -1) throw new Error('No earlier version was found on main to compare with');
 
 const repository = `${required('GITHUB_SERVER_URL')}/${required('GITHUB_REPOSITORY')}`;
-const older = position > livePosition;
-const [from, to] = older ? [sha, live] : [live, sha];
+const older = position > earlierPosition;
+const [from, to] = older ? [sha, earlier] : [earlier, sha];
 const changes = mergedBetween(from, to, repository);
 const files = git('diff', '--name-only', '--no-renames', from, to).split('\n').filter(Boolean);
 
 const lead = older
-  ? 'This commit is **older than the live version**. The changes below are taken back. The database stays as it is.'
+  ? 'This commit is **older than the last green release**. The changes below are taken back. The database stays as it is.'
   : changes.length
     ? `New since the last release: ${changes.length}`
     : 'This is the same commit as the last release.';
@@ -131,7 +133,7 @@ appendFileSync(
       ? '## Only the database is brought up to date'
       : '## Release to production',
     '',
-    `Commit [${sha.slice(0, 9)}](${repository}/commit/${sha}). Live now: [${live.slice(0, 9)}](${repository}/commit/${live}).`,
+    `Commit [${sha.slice(0, 9)}](${repository}/commit/${sha}). ${earlierName}: [${earlier.slice(0, 9)}](${repository}/commit/${earlier}).`,
     '',
     lead,
     '',

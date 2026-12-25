@@ -7,12 +7,12 @@ sha=${2:?full commit}
 q="x=1${VERCEL_TEAM_ID:+&teamId=$VERCEL_TEAM_ID}"
 auth="Authorization: Bearer $VERCEL_API_TOKEN"
 api="https://api.vercel.com"
-id=$(curl -fsS -X POST -H "$auth" -H 'Content-Type: application/json' "$api/v13/deployments?forceNew=1&$q" \
+id=$(curl -fsS --max-time 60 -X POST -H "$auth" -H 'Content-Type: application/json' "$api/v13/deployments?forceNew=1&$q" \
   -d "$(jq -n --arg n "$project" --arg s "$sha" --arg i "$GITHUB_REPOSITORY_ID" \
     '{name:$n, project:$n, target:"production", gitSource:{type:"github", ref:"main", sha:$s, repoId:($i|tonumber)}}')" | jq -er .id)
 state=""
 for _ in $(seq 1 90); do
-  d=$(curl -fsS -H "$auth" "$api/v13/deployments/$id?$q")
+  d=$(curl -fsS --retry 5 --retry-all-errors --max-time 30 -H "$auth" "$api/v13/deployments/$id?$q")
   state=$(jq -r '[.readyState, .readySubstate // empty] | join(" ")' <<<"$d")
   echo "$project ${sha:0:9} deployment $id: $state"
   case "$state" in

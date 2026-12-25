@@ -145,7 +145,7 @@ psql -X -d gymos -c "ROLLBACK PREPARED '<gid>'"
 
 ## Open the app again
 
-1. Bring the schema up to date: `gh workflow run release.yml -f sha=<live commit> -f database_only=true`. The owner approves the run; then wait until it is green. The live commit is in the title of the last green [release](release.md). The restored database can be older than the last migration.
+1. Bring the schema up to date: `gh workflow run release.yml -f sha=<live commit> -f database_only=true`. The owner approves the run; then wait until it is green. The live commit is the one that Vercel shows on the Production Deployment of `gymos-api`. How a release works: [release](release.md). The restored database can be older than the last migration.
 2. Vercel dashboard → the API project → Settings → General → Resume Project.
 3. Sign in and open a client. Every coach must sign in again, and a password changed after the restored moment is the old one again.
 4. Make a new copy: `gh workflow run db-backup.yml`.

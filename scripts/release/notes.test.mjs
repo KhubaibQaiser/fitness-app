@@ -135,6 +135,26 @@ test('lists every pull request since the last release and names the database fil
   assert.match(result.summary, /Database changes: \*\*yes\*\*.*0001\\_table\.sql/);
   assert.match(result.summary, /Hosting or deploy files: \*\*yes\*\*.*infra\/paas\/main\.tf/);
   assert.match(result.summary, /Sign-in files: \*\*no\*\*/);
+  assert.match(result.summary, /Last green release: \[/);
+  assert.doesNotMatch(result.summary, /live now/i);
+});
+
+test('names every kind of sign-in file', async () => {
+  const files = [
+    'apps/api/src/auth-cookies.ts',
+    'apps/api/src/human-check.ts',
+    'packages/app/src/features/auth/auth-flow.ts',
+  ];
+  git('checkout', '-q', 'main');
+  for (const file of files) commit(file, `Change ${file}`);
+  const head = git('rev-parse', 'HEAD');
+  git('update-ref', 'refs/remotes/origin/main', head);
+  const result = await notes(head, answers({ releases: [`Release ${infra.merge}`] }));
+  git('reset', '-q', '--hard', infra.merge);
+  git('update-ref', 'refs/remotes/origin/main', infra.merge);
+  assert.equal(result.status, 0, result.stderr);
+  const line = /Sign-in files: \*\*yes\*\*.*/.exec(result.summary)?.[0];
+  for (const file of files) assert.ok(line?.includes(file), file);
 });
 
 test('shows a title as plain text', async () => {
@@ -161,6 +181,7 @@ test('starts the first release from the newest live web deployment', async () =>
   ];
   const result = await notes(infra.merge, answers({ live }));
   assert.equal(result.status, 0, result.stderr);
+  assert.match(result.summary, /Newest web deployment: \[/);
   assert.match(result.summary, /pull\/3\)/);
   assert.doesNotMatch(result.summary, /pull\/2\)/);
 });
@@ -168,7 +189,7 @@ test('starts the first release from the newest live web deployment', async () =>
 test('says plainly when an older version goes live, and what is taken back', async () => {
   const result = await notes(screens.merge, answers({ releases: [`Release ${infra.merge}`] }));
   assert.equal(result.status, 0, result.stderr);
-  assert.match(result.summary, /older than the live version/);
+  assert.match(result.summary, /older than the last green release/);
   assert.match(result.summary, /pull\/2\)/);
   assert.match(result.summary, /pull\/3\)/);
   assert.match(result.summary, /The database stays as it is/);
@@ -200,7 +221,7 @@ const refusals = [
     { reviewers: [] },
     /has no required reviewer/,
   ],
-  ['no known live version', () => infra.merge, {}, /live version/],
+  ['no known release or web deployment', () => infra.merge, {}, /no earlier version/i],
 ];
 for (const [name, sha, state, message] of refusals) {
   test(`refuses ${name}`, async () => {

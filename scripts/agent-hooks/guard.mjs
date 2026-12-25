@@ -243,7 +243,7 @@ const DENY = [
   [/\bchmod\b[^;&|\n]*\b0?777\b/, 'chmod 777'],
   [/\bdd\b[^;&|\n]*\bof=\/dev\//, 'writing to a block device'],
   [
-    /(?:^|[\s;&|(])vercel(?:@\S+)?\s[^;&|\n]*(?:--prod\b|\b(?:promote|rollback|redeploy)\b)/,
+    /(?:^|[\s;&|(/])vercel(?:@\S+)?\s[^;&|\n]*(?:--prod\b|--target[\s=]+production\b|\b(?:promote|rollback|redeploy|alias\s+set)\b)/,
     RELEASE,
   ],
 ];
@@ -252,9 +252,11 @@ const DENY = [
 const GH = String.raw`\bgh\s+(?:(?:-R|--repo)(?:\s+|=)\S+\s+)*`;
 const GITHUB_STATE = 'changing GitHub state (the owner decides)';
 const GH_API_WRITE = new RegExp(
-  `${GH}api\\b[^;&|\\n]*(?:(?:-X|--method)[\\s=]*(?:DELETE|PUT|PATCH|POST)\\b|\\s(?:-f|-F|--field|--raw-field|--input)\\b)`,
+  `${GH}api\\b[^;&|\\n]*(?:(?:-X|--method)[\\s=]*(?:DELETE|PUT|PATCH|POST)\\b|\\s(?:-f|--(?:raw-)?field\\b|--input\\b))`,
   'i',
 );
+const COMMENT_FIELD = /(["'])body=[\s\S]*?\1|\bbody=(?:"[^"]*"|'[^']*'|\S*)/g;
+const VERCEL_PROMOTE = /\bcurl\b[^;&|\n]*\bapi\.vercel\.com\/[^\s"']*\/(?:promote|rollback)\//;
 const RELEASE_RULES = /\/pending_deployments\b|\/environments\/|\b(?:approve|reject)Deployments\b/i;
 
 const ASK = [
@@ -498,7 +500,13 @@ const decide = ({ command: written, paths, globs = [], writing = false, cwd }, d
   if (GUARDRAIL_PATH.test(unquoted) && SHELL_WRITE.test(structural.replace(/\d*>&\d+/g, ''))) {
     return ['ask', 'changing the agent guardrails (hooks, agent settings, git hooks or workflows)'];
   }
-  if (GH_API_WRITE.test(structural) && RELEASE_RULES.test(plain)) return ['deny', RELEASE];
+  const withoutComment = raw.replace(COMMENT_FIELD, '').replace(/["'`\\]/g, '');
+  if (
+    (GH_API_WRITE.test(structural) && RELEASE_RULES.test(withoutComment)) ||
+    VERCEL_PROMOTE.test(plain)
+  ) {
+    return ['deny', RELEASE];
+  }
   // The GraphQL merge sits inside a quoted query, so look for it in the text as written.
   if (/\bgh\s+api\b/.test(structural) && /mergePullRequest/i.test(raw))
     return ['ask', GITHUB_STATE];

@@ -63,16 +63,20 @@ To answer: open the run → **Review deployments** → tick `production` → **A
 
 ## If something stops
 
-| What happened               | What is live                         | What to do                                                                |
-| --------------------------- | ------------------------------------ | ------------------------------------------------------------------------- |
-| Rejected                    | As before                            | Fix or revert on `main`, then a new release                               |
-| "What goes live" is red     | As before                            | Read its last line: wrong commit, CI not green, or no approval set up     |
-| "Check the settings" is red | As before                            | The named secret is missing in the environment `production`               |
-| "Run migrations" is red     | As before: all migrations or none    | Fix the migration on `main`                                               |
-| "Deploy the API" is red     | New tables, old API, old web app     | Open the build link in the log. Fix on `main`, or start the release again |
-| "Deploy the web app" is red | New tables, new API, old web app     | The same                                                                  |
-| "Check the live app" is red | Everything new, but something is ill | Roll back                                                                 |
-| "is built but not live"     | The project's old version            | The next section                                                          |
+After any red or cancelled run, look at both projects in Vercel first: a build that had started may have gone live after the run stopped.
+The summary of the next run compares with the last **green** release, which can be another version than the live one.
+
+| What happened               | What is live                             | What to do                                                                |
+| --------------------------- | ---------------------------------------- | ------------------------------------------------------------------------- |
+| Cancelled while it ran      | See the project in Vercel                | Start the release again                                                   |
+| Rejected                    | As before                                | Fix or revert on `main`, then a new release                               |
+| "What goes live" is red     | As before                                | Read its last line: wrong commit, CI not green, or no approval set up     |
+| "Check the settings" is red | As before                                | The named secret is missing in the environment `production`               |
+| "Run migrations" is red     | As before: all migrations or none        | Fix the migration on `main`                                               |
+| "Deploy the API" is red     | New tables, old web app, API: see Vercel | Open the build link in the log. Fix on `main`, or start the release again |
+| "Deploy the web app" is red | New tables, new API, web app: see Vercel | The same                                                                  |
+| "Check the live app" is red | Everything new, but something is ill     | Roll back                                                                 |
+| "is built but not live"     | The project's old version                | The next section                                                          |
 
 ## Built but not live
 
