@@ -8,7 +8,8 @@ export type FailedSavePlaceName =
   | 'client'
   | 'check-in'
   | 'plan'
-  | 'instructions';
+  | 'instructions'
+  | 'account';
 
 type FailedSaveWords = { failed: ToastMessage; unsure?: ToastMessage; saved: ToastMessage };
 
