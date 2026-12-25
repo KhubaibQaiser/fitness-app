@@ -209,9 +209,9 @@ const secretToken = (t) => {
 const ENV_PREFIX = String.raw`(?:(?:time|nohup|exec|command|builtin|sudo|xargs|npx)\s+|(?:pnpm|npm|yarn)\s+exec\s+)*\\?(?:\S*\/)?`;
 const STATEMENT = String.raw`(?:^|[;&|(\x60]\s*|\$\(\s*)`;
 
-const COMMAND_START = String.raw`(?:(?:^|[;&|({\n\x60])[^\S\n]*|\$\(\s*)(?:(?:\w+=\S*|-\S+|env|npx|bunx|sudo|command|exec|time|nohup|xargs|then|do|else|!)[^\S\n]+)*(?:(?:pnpm|npm|yarn|bun)[^\S\n]+(?:[^\s;&|]+[^\S\n]+)*?)?(?:[^\s;&|]*\/)?`;
+const COMMAND_START = String.raw`(?:(?:^|[;&|(){\n\x60]|\s-exec(?:dir)?\s)[^\S\n]*|\$\(\s*)(?:(?:\w+=\S*|-[uInt][^\S\n]+[^\s;&|]+|-\S+|\d+[smhd]?|\d*[<>][^\s;|]*|env|npx|bunx|sudo|command|builtin|exec|eval|time|timeout|nice|nohup|caffeinate|corepack|xargs|if|elif|while|until|then|do|else|!)[^\S\n]+)*(?:(?:pnpm|npm|yarn|bun)[^\S\n]+(?:[^\s;&|]+[^\S\n]+)*?)?(?:[^\s;&|]*\/)?`;
 const VERCEL_RELEASE = new RegExp(
-  `${COMMAND_START}${String.raw`vercel(?:@\S+)?\s+(?!\s*(?:ls|list|logs|inspect)(?:\s|$))[^;&|\n]*(?:--prod\b|--target[\s=]+production\b|\b(?:promote|rollback)\b(?!\s+status(?:[\s;&|)]|$))|\bredeploy\b|\balias\s+set\b)`}`,
+  `${COMMAND_START}${String.raw`vercel(?:@\S+)?\s(?!\s*(?:ls|list|logs|inspect)(?:\s|$))[^;&|\n]*(?:--prod\b|--target[\s=]+production\b|\b(?:promote|rollback)\b(?!\s+status(?:[\s;&|)]|$))|\bredeploy\b|\balias\s+set\b)`}`,
 );
 
 const RELEASE = 'changing what is live or who approves it (the owner does this, ADR-0035)';
@@ -259,7 +259,7 @@ const GH_API_WRITE = new RegExp(
 );
 const COMMENT_FIELD = /(["'])body=[\s\S]*?\1|\bbody=(?:"[^"]*"|'[^']*'|\S*)/g;
 const CURL = new RegExp(`${COMMAND_START}curl\\b`);
-const CURL_IN_QUOTES = /\$\(\s*curl\b/;
+const CURL_IN_QUOTES = /(?:\$\(\s*|\x60\s*)curl\b/;
 const VERCEL_PROMOTE = /\bapi\.vercel\.com\/[^\s"']*\/(?:promote|rollback)\//;
 const RELEASE_RULES = /\/pending_deployments\b|\/environments\/|\b(?:approve|reject)Deployments\b/i;
 
