@@ -444,7 +444,7 @@ What the file does: the card name wraps; the peek strip and the tab labels never
 Not drawn by the prototype. **Ruled (O200):**
 
 - **Cannot load:** the title and date stay; the ring, tabs, tokens and buttons are hidden; centred on the screen, the shared note (shared 9.7) with the `alert` disc: "Can't load today" (proposed default, O200; no approved file draws it), "Check your connection, then try again.", button "Try again". If the server answered with a fault, the line reads "GymOS is having trouble. Try again in a minute." (auth's notice words).
-- **Offline, or a failed refresh with data on screen:** everything stays; one quiet pill under the date with the `off` icon: "Offline. Showing the last update." (proposed default, O200; no approved file draws it). It leaves by itself when the connection returns. The pill's exact look is not drawn: the shared note pill (shared 9.18: `field` fill, `edge` ring, 13/20 `ink-2`) is the nearest approved part.
+- **Offline, or a failed refresh with data on screen:** everything stays, and the status toast says it (shared 9.62; owner, 2026-12-25, O769). It replaces the quiet pill under the date that this line named as a proposed default (O200). On the phone the toasts sit 8 above "Skip" and "Review check-in" (shared 9.59), so both buttons and the dock stay free. Nothing on the screen moves.
 
 ## 5. Motion, moment by moment
 

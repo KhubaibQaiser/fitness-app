@@ -6,7 +6,7 @@
 **"Connected accounts" has its own file.** [`connected-accounts/prototype.html`](connected-accounts/prototype.html) is the approved design for the "Connected accounts" well, its sheets, and the Security row of a coach who signs in with Google only (O585, O586, section 12), a byte-for-byte copy. It is this folder's prototype with those parts added, and for those parts it wins over this text. Its proto controls are not the design. Two things in it are out of date: see 14.3.
 
 - **State:** approved 2026-12-09 by the owner: v1 "Looks good just need to add the ui ux for allowing users to upload their avatar photo" (O271), then v2 "Approve as drawn" (O278), with O273, O279 and O280.
-- **Shared parts:** colour (with `veil`), sky, glass at the values that ship (4.2), type, spacing, radii, icons, the segmented control (9.1), buttons and press (9.2), the dock and its count (9.3), the avatar token's initials rule (9.4), the week ring's track and arc (9.5), the sheet (9.6), the empty note (9.7) in the flow (9.27), the field well (9.11), the password reveal (9.12), the primary that waits and succeeds (9.14), the shake (9.15), the menu (9.25), the well heading and the page quiet button (9.27), the offline pill (9.29), and the parts Account adds: the photo button (9.30), the position step (9.31) and the link row in a well (9.32); motion (10, with 10.13 for the photo), breakpoints and accessibility are in [`../shared/design.md`](../shared/design.md) ("shared" below). This file names them and adds only what is Account's.
+- **Shared parts:** colour (with `veil`), sky, glass at the values that ship (4.2), type, spacing, radii, icons, the segmented control (9.1), buttons and press (9.2), the dock and its count (9.3), the avatar token's initials rule (9.4), the week ring's track and arc (9.5), the sheet (9.6), the empty note (9.7) in the flow (9.27), the field well (9.11), the password reveal (9.12), the primary that waits and succeeds (9.14), the shake (9.15), the menu (9.25), the well heading and the page quiet button (9.27), the status toast (9.62), and the parts Account adds: the photo button (9.30), the position step (9.31) and the link row in a well (9.32); motion (10, with 10.13 for the photo), breakpoints and accessibility are in [`../shared/design.md`](../shared/design.md) ("shared" below). This file names them and adds only what is Account's.
 - **How values were found:** read from the file's CSS and JavaScript. "Measured" means read from the file's layout in headless Chromium (Playwright from `apps/web`) at the stated size, after the fonts had loaded (`document.fonts.check` true for Onest and Schibsted Grotesk), with no safe areas, on 2026-12-09 by the docs writer, with the file's demo account ("Demo Coach") unless a figure is credited to the designer's notes. "Computed" means worked out from the file's own CSS or script. Anything the file does not give says "not specified in the prototype" and is listed under [Open points](#16-open-points).
 - **Superseded:** the S11 spec's look ([`../../screens/s11-account.md`](../../screens/s11-account.md): inset groups, a Material list, a "Solid bars" switch, a toast for saving, a confirm dialog), where it conflicts with this file and the rulings (O182, O184, O271, O278). The spec's routes, owned paths, tests and budget stay the record.
 - **Glass.** The file opens with its tuner at the owner's values, opacity x0.50, blur x0.25, saturation x1.00 (O265), which are the app's own values (shared 4.2) except top glass, which the app draws at its full strength (O549). Its CSS holds the glass tokens before the multipliers; the tuner applies them on load, as the app does. Every contrast figure here is at those values.
@@ -50,7 +50,7 @@ One column that scrolls, inside the phone frame (max width 520, centred). The ti
 .col     position:absolute; inset: (safe-t + 12px) 16px 0        (16 px gutter, 12 px under the safe area; on web the 12 is padding inside #scroll, section 4)
 #scroll  position:absolute; inset:0; overflow: hidden auto; no scroll bar; overscroll-behavior: contain;
          padding-bottom: safe-b + 96px; border-radius: 28px 28px 0 0
-  head (title, min-height 52, 12 below) → offline pill (folds) → the pane
+  head (title, min-height 52, 12 below) → the pane
 .pane    mid glass g2, radius 28, padding 12, display grid, gap 8
 ```
 
@@ -159,9 +159,9 @@ Back to front: sky (0, with the veil and grain inside it); the app (1): the colu
 
 "Account" (shared type: screen title, `ink-sky`), alone in the head. No button, no back button (a dock screen).
 
-### 5.2 Offline pill
+### 5.2 No connection
 
-The shared offline pill (shared 9.29) between the head and the pane, 12 px under it on the phone and 8 on desktop. Measured: pill 16, 64, 238.5 × 24 at 390 wide, the pane moved to y 100; at 1440x1000 the pill 144, 88 and the pane at y 132. What changes with it is in state 7 (6).
+The offline pill that stood between the head and the pane is replaced by the status toast (shared 9.62; owner, 2026-12-25, O769), so the pane no longer moves down. What is switched off without a connection is in state 7 (6).
 
 ### 5.3 The pane
 
@@ -402,7 +402,7 @@ The shared five-item dock (shared 9.3), Account current (`aria-current="page"`),
 | 4   | Saving, saved, save failed              | 5.13                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | 5   | Long text                               | 5.4, 5.11                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | 6   | Solid surfaces                          | The same shapes with opaque fills and no blur (shared 4, the solid fallback)                                                                                                                                                                                                                                                                                                                                                   |
-| 7   | Offline, with the last data             | The offline pill (5.2); the unit choices at .4; the photo menu's choose and remove rows cannot run ("You are offline."); an upload already started fails when its answer is due, and "Try again" fails the same way (5.9); This device, "Sign out" and the password sheet stay on (the sheet answers "Can't reach GymOS"). Live region: "Offline. Showing the last update." and, back, "Back online."                          |
+| 7   | Offline, with the last data             | The status toast (shared 9.62); the unit choices at .4; the photo menu's choose and remove rows cannot run ("You are offline."); an upload already started fails when its answer is due, and "Try again" fails the same way (5.9); This device, "Sign out" and the password sheet stay on (the sheet answers "Can't reach GymOS"). Said politely: the status toast's words and, back, "Back online."                           |
 | 8   | No photo, a photo                       | Initials or the photo, and the button's name (5.5)                                                                                                                                                                                                                                                                                                                                                                             |
 | 9   | Photo: the menu open                    | 5.6                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | 10  | Photo: a file refused                   | 5.7                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -505,7 +505,7 @@ Web `/settings` (the URL stays, named Account: S11 spec).
 | Element         | Name or role                                                                                                                                                |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Column          | `main`, labelled by the title (as built: the sidebar shell draws the page's `main`; the column is a labelled group inside it, as Tools)                     |
-| Offline pill    | `role="status"`                                                                                                                                             |
+| Status toast    | shared 9.62                                                                                                                                                 |
 | Photo button    | "Add a photo", "Change your photo", "Uploading your photo"; `aria-haspopup="menu"`, `aria-expanded`, `aria-busy` while uploading; the disc and badge hidden |
 | Photo menu      | `role="menu"`, "Your photo"; rows `menuitem`; a row that cannot run `aria-disabled="true"`                                                                  |
 | Position window | a `group`, "Photo position. The arrow keys move the photo.", focusable                                                                                      |
@@ -520,7 +520,7 @@ Web `/settings` (the URL stays, named Account: S11 spec).
 
 ### 9.2 Announcements (polite)
 
-"Uploading your photo."; "Photo updated."; "Photo removed."; "Saved."; "Appearance: {choice}."; "Surfaces: {choice}."; "Changing your password."; "Password changed. Other devices were signed out."; "{N} problems." then the sentences; "Offline. Showing the last update."; "Back online." "Opening Google."; "Google connected."; "Google disconnected."; "Password set."
+"Uploading your photo."; "Photo updated."; "Photo removed."; "Saved."; "Appearance: {choice}."; "Surfaces: {choice}."; "Changing your password."; "Password changed. Other devices were signed out."; "{N} problems." then the sentences; the status toast's words (shared 9.62); "Back online." "Opening Google."; "Google connected."; "Google disconnected."; "Password set."
 
 ### 9.3 Focus order
 

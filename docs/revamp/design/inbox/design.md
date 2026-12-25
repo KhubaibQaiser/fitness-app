@@ -4,7 +4,7 @@
 **The proto controls are not the design.** The dashed "proto" pill and its panel (screen, theme, replay entrance, the states, long list, long text, a new notice arriving, dock count 120, slow motion, reduced motion, reset, time of day) and the dashed "glass" pill (the glass tuner, which scales the glass tints, blur and saturation and keeps its setting in the browser under `glass-tuning`; at its default every multiplier is x1.00) only exist to judge the prototype. Build none of it. The stand-in screens behind the dock items, a notice's link and the 404's buttons, with their "Back to Inbox" and "Back to the 404" buttons, are not the design either.
 
 - **State:** approved 2026-12-09 by the owner: v1 "Approve as drawn" (O257), v2 "Approve as drawn" (O261) with O258 to O260 and O262 to O264, and v3 "Final, go on" (O267).
-- **Shared parts:** colour (with `veil`), sky, glass, type, spacing, radii, icons, the segmented control, buttons and press, the dock and its count (9.3), the avatar token's initials rule (9.4), the empty note (9.7), skeletons (9.8), the list tray, row and lens (9.16), the search plate (9.17, here without its search well), the round header button's seat (9.21), the notice row, unread mark and swipe (9.28), the offline pill (9.29), motion (10, with 10.12 for the Inbox moments), breakpoints and accessibility are in [`../shared/design.md`](../shared/design.md) ("shared" below). This file names them and adds only what is the Inbox's and the 404's.
+- **Shared parts:** colour (with `veil`), sky, glass, type, spacing, radii, icons, the segmented control, buttons and press, the dock and its count (9.3), the avatar token's initials rule (9.4), the empty note (9.7), skeletons (9.8), the list tray, row and lens (9.16), the search plate (9.17, here without its search well), the round header button's seat (9.21), the notice row, unread mark and swipe (9.28), the status toast (9.62), motion (10, with 10.12 for the Inbox moments), breakpoints and accessibility are in [`../shared/design.md`](../shared/design.md) ("shared" below). This file names them and adds only what is the Inbox's and the 404's.
 - **How values were found:** read from the file's CSS and JavaScript. "Measured" means read from the file's layout in headless Chromium (Playwright from `apps/web`) at the stated size, after the fonts had loaded (`document.fonts.check` true for Onest and Schibsted Grotesk), with no safe areas, on 2026-12-09 by the docs writer unless a figure is credited to the designer's notes. "Computed" means worked out from the file's own CSS or script. Anything the file does not give says "not specified in the prototype" and is listed under [Open points](#16-open-points).
 - **Superseded:** the S12 spec's look and its Inbox rules 1 and 4 ([`../../screens/s12-inbox-404.md`](../../screens/s12-inbox-404.md): the Inbox reached from the bell inside Today's stack, opening it clearing the bell's count, one sentence per row, the F8 illustrations, and "Back to Today" and "View clients" on the signed-out 404), where they conflict with this file and the rulings (O182, O184, O257 to O264, O267). The spec's routes, owned paths, tests and performance budget stay the record.
 - **Glass.** Every value and contrast figure here is at the approved glass tokens as they stood before O265 (shared 4.1). O265's multipliers (opacity x0.50, blur x0.25, saturation x1.00) are applied by their own pull request, which recomputes the contrast table; this doc does not apply them.
@@ -50,7 +50,7 @@ One column that scrolls, inside the phone frame (max width 520, centred). The ti
 .col     position:absolute; inset: (safe-t + 12px) 16px 0       (16 px gutter, 12 px under the safe area)
 #scroll  position:absolute; inset:0; overflow: hidden auto; no scroll bar; overscroll-behavior: contain;
          padding-bottom: safe-b + 96px; border-radius: 24px 24px 0 0
-  head (title, min-height 52, 12 below) → offline pill (folds) → filter plate (sticky) → tray (12 below the plate)
+  head (title, min-height 52, 12 below) → filter plate (sticky) → tray (12 below the plate)
   → "The latest 50 notices" → note slot (in the flow)
 ```
 
@@ -155,9 +155,9 @@ Back to front: sky (0, with the veil and grain inside it); the app (1): the colu
 ## 4. Scrolling and pinning
 
 - The title scrolls away with the content. The plate is `position: sticky; top: 0` inside the scroller, so it pins at the column's top (12 below the safe area on the phone, 24 from the top on desktop).
-- The plate changes from far glass to near glass, and takes `shadow`, when `scrollTop > head height + offline pill height - 1` (shared 9.17; measured pinned at 360x780: plate at y 12, `blur(40px) saturate(1.7)`).
+- The plate changes from far glass to near glass, and takes `shadow`, when `scrollTop > head height - 1` (shared 9.17; measured pinned at 360x780: plate at y 12, `blur(40px) saturate(1.7)`).
 - The bottom of the list stays clear of the dock: the scroller's bottom padding is `safe-b + 96px` on the phone, 24 on desktop. A row scrolled into view by focus keeps `scroll-margin: 64px 0 20px`; with the shared scroller's 84 (shared 9.33) that is the prototype's 104 on the phone, and from 1024 the row keeps the 104 itself.
-- A filter change returns a scrolled list to its top with the plate still pinned: if `scrollTop` is past the head, it is set to the head's height plus the offline pill's.
+- A filter change returns a scrolled list to its top with the plate still pinned: if `scrollTop` is past the head, it is set to the head's height.
 - The list never holds more than 50 rows (the API's limit), so every row is in the page; there is no windowing and no paging.
 
 ## 5. Parts
@@ -166,9 +166,9 @@ Back to front: sky (0, with the veil and grain inside it); the app (1): the colu
 
 "Inbox" (shared type: screen title, `ink-sky`), alone in the head. No button, no back button (O258), no date.
 
-### 5.2 Offline pill
+### 5.2 No connection
 
-The shared offline pill (shared 9.29), between the head and the plate, with 12 px under it on the phone and 8 on desktop. Measured: the pill 16, 64, 238.5 × 24 at 390 wide, with the plate moved to y 100; at 1440x1000 the pill 144, 88 and the plate at y 120. While it shows, "Mark all read" and every mark button sit at opacity .4 and take no input, and the swipe does not start.
+The offline pill that stood between the head and the plate is replaced by the status toast (shared 9.62; owner, 2026-12-25, O769), so the plate no longer moves down. While there is no connection, "Mark all read" and every mark button sit at opacity .4 and take no input, and the swipe does not start, as before.
 
 ### 5.3 The filter plate
 
@@ -294,7 +294,7 @@ Opening a notice marks it read and goes to its `deep_link` (5.5), a pushed scree
 | 5   | All read, on All            | Every row quiet; no dots; no "Mark all read"; no dock count                                                                                                                                                                                          |
 | 6   | Inbox clear (no notices)    | Title, no plate, the note "Inbox clear" with "Go to Today" (5.10). Centred in the page's note box (shared 9.7, 2026-12-23)                                                                                                                           |
 | 7   | Error                       | Title, no plate, the error note (5.10). Centred in the page's note box (shared 9.7, 2026-12-23)                                                                                                                                                      |
-| 8   | Offline, with the last data | The offline pill (5.2); rows stay and can be opened; "Mark all read", the mark buttons and the swipe are off. Live region: "Offline. Showing the last update." and, when it returns, "Back online."                                                  |
+| 8   | Offline, with the last data | The status toast (shared 9.62); rows stay and can be opened; "Mark all read", the mark buttons and the swipe are off (5.2). Said politely: the toast's words and, when it returns, "Back online."                                                    |
 | 9   | Long list (50)              | 50 rows; "The latest 50 notices" after them; the plate pins while scrolling                                                                                                                                                                          |
 | 10  | Long text                   | A long name: one line, ellipsis, the full name in `title`. A long status (a long allergen list): wraps, the row grows (measured 132 on the phone, 76 on desktop)                                                                                     |
 | 11  | A new notice arrives        | 7.6                                                                                                                                                                                                                                                  |
@@ -351,9 +351,9 @@ The pulse's unread count changes, the list is fetched again, and the re-flow pla
 
 Shared 9.28: the row follows the finger after an 8 px dead zone, 1 to 1 up to 96 px, then a third as fast; the seat behind shows from 28 px and is whole at 56; at 72 px it turns to the lens and pops; on release the row returns over 440 ms on the card spring, and past 72 px the notice is marked read (7.4). A tap right after a swipe (within 400 ms) is ignored.
 
-### 7.8 Offline pill
+### 7.8 No connection
 
-It folds open: its row's height from 0 on the layout spring (492 ms), opacity over 240 ms (shared 9.29). It folds shut the same way; it is hidden after the fold.
+Nothing folds: the status toast comes and goes as a toast does (shared 9.59, 9.62). The switched-off controls change opacity over 240 ms.
 
 ### 7.9 The 404's entrance
 
@@ -410,7 +410,7 @@ Web `/notifications` (the URL stays, named Inbox: S12 spec). The file keeps the 
 | Element         | Name or role                                                                                                                           |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | Column          | `main`, labelled by the title                                                                                                          |
-| Offline pill    | `role="status"`                                                                                                                        |
+| Status toast    | shared 9.62                                                                                                                            |
 | Chips           | group "Show", buttons with `aria-pressed`                                                                                              |
 | "Mark all read" | its words                                                                                                                              |
 | List            | `role="list"`, "Notices, {N} shown"; rows `aria-posinset`, `aria-setsize`; group labels presentation                                   |
@@ -423,7 +423,7 @@ Web `/notifications` (the URL stays, named Inbox: S12 spec). The file keeps the 
 
 ### 9.2 Announcements (polite)
 
-"{N} notices." / "1 notice." (filter); "Marked as read. {N} unread."; "{N} notices marked as read."; "New notice. {name}. {status line}."; "Offline. Showing the last update."; "Back online.".
+"{N} notices." / "1 notice." (filter); "Marked as read. {N} unread."; "{N} notices marked as read."; "New notice. {name}. {status line}."; the status toast's words (shared 9.62); "Back online.".
 
 ### 9.3 Focus order
 
@@ -534,7 +534,7 @@ The file wins:
 
 ## 15. React Native equivalents, in one place
 
-The list: at most 50 rows of varying height, so a plain `ScrollView` or a `FlatList` without windowing; row entrance `entering` with `withDelay(i × 28, withSpring({stiffness: 260, damping: 28}))` for the first 16; re-flow `LinearTransition` (240 ms), `FadeOut.duration(90)`, `FadeIn.delay(150).duration(260)`; the tray's height an animated `height`; press `Pressable` with `unstable_pressDelay={70}` and `withSpring({stiffness: 380, damping: 32})`; the lens a shared `translateY` and `height` with the control spring; the plate a sticky header with the `BlurView` mounted only while pinned; the swipe a Gesture Handler `Pan` with `activeOffsetX(-8)` and `failOffsetY([-8, 8])`, the row's `translateX` a shared value, the return `withTiming(0, {duration: 440, easing: Easing.bezier(.3, 1.4, .5, 1)})`, the seat's opacity and scale interpolated from it; the mark's dot and check `withTiming` opacity and `withSpring` scale; the offline pill an animated height on the layout spring; counts two stacked `Animated.Text`; the dock count's pop `withSequence` of two `withTiming` steps (147 and 273 ms) on the control curve; the 404's deal `withDelay` per card, `withTiming(440, Easing.bezier(.3, 1.4, .5, 1))`; reduced motion `useReducedMotion()`. A font-weight change cannot animate on native (open point 7). Web-only techniques and their stand-ins: `backdrop-filter` → expo-blur `BlurView`; `color-mix` → pre-mixed constants; `linear()` → a real spring; `@property` → a shared value; `mask` (the pulled row's fade at the tray's edge) → a `MaskedView` or a `LinearGradient` overlay; `inert` → `importantForAccessibility` and `pointerEvents`.
+The list: at most 50 rows of varying height, so a plain `ScrollView` or a `FlatList` without windowing; row entrance `entering` with `withDelay(i × 28, withSpring({stiffness: 260, damping: 28}))` for the first 16; re-flow `LinearTransition` (240 ms), `FadeOut.duration(90)`, `FadeIn.delay(150).duration(260)`; the tray's height an animated `height`; press `Pressable` with `unstable_pressDelay={70}` and `withSpring({stiffness: 380, damping: 32})`; the lens a shared `translateY` and `height` with the control spring; the plate a sticky header with the `BlurView` mounted only while pinned; the swipe a Gesture Handler `Pan` with `activeOffsetX(-8)` and `failOffsetY([-8, 8])`, the row's `translateX` a shared value, the return `withTiming(0, {duration: 440, easing: Easing.bezier(.3, 1.4, .5, 1)})`, the seat's opacity and scale interpolated from it; the mark's dot and check `withTiming` opacity and `withSpring` scale; counts two stacked `Animated.Text`; the dock count's pop `withSequence` of two `withTiming` steps (147 and 273 ms) on the control curve; the 404's deal `withDelay` per card, `withTiming(440, Easing.bezier(.3, 1.4, .5, 1))`; reduced motion `useReducedMotion()`. A font-weight change cannot animate on native (open point 7). Web-only techniques and their stand-ins: `backdrop-filter` → expo-blur `BlurView`; `color-mix` → pre-mixed constants; `linear()` → a real spring; `@property` → a shared value; `mask` (the pulled row's fade at the tray's edge) → a `MaskedView` or a `LinearGradient` overlay; `inert` → `importantForAccessibility` and `pointerEvents`.
 
 ## 16. Open points
 
