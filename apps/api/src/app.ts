@@ -61,12 +61,15 @@ const PUBLIC_BODY_LIMIT_BYTES = 16 * 1024;
 const SIGNED_IN_BODY_LIMIT_BYTES = 2_250_000;
 
 export const buildApp = ({ db, manifest: bootstrapManifest, env, mail: mailOverride }: AppDeps) => {
-  const resolveTenantManifest = async (principal: Principal) => {
-    try {
-      return await getManifestForOrg(db, principal.orgId);
-    } catch {
-      return bootstrapManifest;
+  const orgsOnDefaults = new Set<string>();
+  const resolveTenantManifest = async ({ orgId }: Principal) => {
+    const own = await getManifestForOrg(db, orgId);
+    if (own !== null) return own;
+    if (!orgsOnDefaults.has(orgId)) {
+      orgsOnDefaults.add(orgId);
+      console.warn(JSON.stringify({ level: 'warn', event: 'default_settings_used', orgId }));
     }
+    return bootstrapManifest;
   };
 
   const resolveAiConfig = (tenant: Awaited<ReturnType<typeof resolveTenantManifest>>): AiConfig => {
