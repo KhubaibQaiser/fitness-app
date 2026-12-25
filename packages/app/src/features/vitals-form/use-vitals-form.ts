@@ -8,6 +8,7 @@ import {
   latestWaistOf,
 } from '../../components/body-fat-estimate/body-fat-estimate';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
+import { useReadsFailed } from '../../lib/use-reads-failed';
 import type { TaskFormAlertWords } from '../task-form/task-form-alert';
 import { leaveSent, leaveUnsent } from '../task-form/task-form-leaving';
 import { StoppedError } from '../task-form/task-form-send';
@@ -59,9 +60,8 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
   const primary = useRef<HTMLElement>(null);
   const pressedBefore = useRef<VitalsPress | null>(null);
 
-  const failed = me.isError || config.isError || detail.isError || vitals.isError;
-  const ready =
-    me.isSuccess && config.isSuccess && detail.data !== undefined && vitals.data !== undefined;
+  const failed = useReadsFailed(me, config, detail, vitals);
+  const ready = !failed && [me, config, detail, vitals].every((read) => read.data !== undefined);
   const name = detail.data?.client.name ?? '';
   const first = name.split(' ')[0] ?? name;
   const items = vitals.data?.items ?? [];
