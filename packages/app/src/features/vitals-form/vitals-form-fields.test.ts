@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { Vitals } from '@gymos/contracts';
 import {
   EMPTY_VITALS,
@@ -102,21 +102,11 @@ describe('vitalsPayload', () => {
     expect(body.hipCm).toBeCloseTo(101.6, 2);
   });
 
-  it.each(['Pacific/Honolulu', 'America/Los_Angeles', 'Asia/Karachi', 'Pacific/Auckland'])(
-    'an earlier day stays that day in the outlet, with the coach’s browser in %s',
-    (zone) => {
-      vi.stubEnv('TZ', zone);
-      const { recordedAt } = vitalsPayload(typed({ rhr: '60' }), KG, '2026-12-09', '2026-12-23');
-      vi.unstubAllEnvs();
-      const dayIn = (timeZone: string) =>
-        new Intl.DateTimeFormat('en-CA', { timeZone }).format(new Date(String(recordedAt)));
-      expect(['Asia/Karachi', 'Asia/Dubai', 'Europe/London'].map(dayIn)).toEqual([
-        '2026-12-09',
-        '2026-12-09',
-        '2026-12-09',
-      ]);
-    },
-  );
+  it('sends an earlier day as the day, for the server to place at the outlet', () =>
+    expect(vitalsPayload(typed({ rhr: '60' }), KG, '2026-12-09', '2026-12-23')).toEqual({
+      recordedOn: '2026-12-09',
+      restingHr: 60,
+    }));
 
   it('never sends a body fat', () => {
     const every = Object.fromEntries(Object.keys(EMPTY_VITALS).map((id) => [id, '60']));
