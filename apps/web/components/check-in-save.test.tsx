@@ -55,6 +55,7 @@ let edits: unknown[] = [];
 let lists = 0;
 let listFails = false;
 let listStatus = 500;
+let savedStatus = 200;
 let answers: (() => Response | Promise<Response>)[] = [];
 let held: Promise<void> | undefined;
 let asked: string[] = [];
@@ -99,7 +100,8 @@ const server = (url: string, init?: RequestInit) => {
   if (url.endsWith('/v1/check-ins/due')) return json({ items: [] });
   if (url.endsWith('/v1/clients/c1/vitals')) return json({ items: [] });
   const one = rows.find((r) => url.endsWith(`/v1/check-ins/${r.id}`));
-  if (one !== undefined) return json(one);
+  if (one !== undefined)
+    return savedStatus === 200 ? json(one) : problem(savedStatus, 'INTERNAL', 'x')();
   if (url.endsWith('/v1/clients/c1'))
     return json({ client: { id: 'c1', name: 'Test Client' }, goal: null, plans: [] });
   return json({});
@@ -160,6 +162,7 @@ beforeEach(async () => {
   answers = [];
   listFails = false;
   listStatus = 500;
+  savedStatus = 200;
   held = undefined;
   asked = [];
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -454,6 +457,24 @@ describe('the confirmation before a save (5.11.1)', () => {
     await until(() => expect(screen.mode).toBe('edit'));
     expect(screen.isConfirming).toBe(false);
     expect(screen.form.values.weight).toBe('84.5');
+  });
+
+  it('shows the note when the saved check-in is refused, not when its refresh breaks', async () => {
+    await doneWeekOne();
+    const refresh = async (status: number) => {
+      savedStatus = status;
+      asked = [];
+      await act(() => queryClient.invalidateQueries());
+      await until(() =>
+        expect(asked.some((url) => url.endsWith('/v1/check-ins/week-1'))).toBe(true),
+      );
+    };
+    await refresh(500);
+    expect(screen.mode).toBe('done');
+    await refresh(403);
+    expect(screen.mode).toBe('failed');
+    await refresh(200);
+    await until(() => expect(screen.mode).toBe('done'));
   });
 
   it('is closed after leaving the page and coming back', () => {
