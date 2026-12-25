@@ -1,8 +1,12 @@
 # Agents may propose; these paths need an explicit human review.
-* @KhubaibQaiser
-
 /packages/core/ @KhubaibQaiser
 /packages/ai/ @KhubaibQaiser
 /infra/ @KhubaibQaiser
 /scripts/infra/ @KhubaibQaiser
-/.github/workflows/infra-paas.yml @KhubaibQaiser
+/scripts/release/ @KhubaibQaiser
+/scripts/agent-hooks/ @KhubaibQaiser
+/apps/*/vercel.json @KhubaibQaiser
+/.github/ @KhubaibQaiser
+/.claude/ @KhubaibQaiser
+/.cursor/ @KhubaibQaiser
+/lefthook.yml @KhubaibQaiser

@@ -209,6 +209,8 @@ const secretToken = (t) => {
 const ENV_PREFIX = String.raw`(?:(?:time|nohup|exec|command|builtin|sudo|xargs|npx)\s+|(?:pnpm|npm|yarn)\s+exec\s+)*\\?(?:\S*\/)?`;
 const STATEMENT = String.raw`(?:^|[;&|(\x60]\s*|\$\(\s*)`;
 
+const RELEASE = 'changing what is live or who approves it (the owner does this, ADR-0035)';
+
 // Checked against the command with quoted strings blanked out, so a commit message or PR text that
 // mentions one of these does not trip it.
 const DENY = [
@@ -240,11 +242,20 @@ const DENY = [
   [/\b(ba|z|da|k)?sh\s+<\(/, 'running a script from a process substitution'],
   [/\bchmod\b[^;&|\n]*\b0?777\b/, 'chmod 777'],
   [/\bdd\b[^;&|\n]*\bof=\/dev\//, 'writing to a block device'],
+  [
+    /(?:^|[\s;&|(])vercel(?:@\S+)?\s[^;&|\n]*(?:--prod\b|\b(?:promote|rollback|redeploy)\b)/,
+    RELEASE,
+  ],
 ];
 
 // A gh command, allowing "-R owner/repo" or "--repo owner/repo" before the subcommand.
 const GH = String.raw`\bgh\s+(?:(?:-R|--repo)(?:\s+|=)\S+\s+)*`;
 const GITHUB_STATE = 'changing GitHub state (the owner decides)';
+const GH_API_WRITE = new RegExp(
+  `${GH}api\\b[^;&|\\n]*(?:(?:-X|--method)[\\s=]*(?:DELETE|PUT|PATCH|POST)\\b|\\s(?:-f|-F|--field|--raw-field|--input)\\b)`,
+  'i',
+);
+const RELEASE_RULES = /\/pending_deployments\b|\/environments\/|\b(?:approve|reject)Deployments\b/i;
 
 const ASK = [
   [/\bgit\s+reset\s+--hard\b/, 'git reset --hard discards local changes'],
@@ -260,7 +271,6 @@ const ASK = [
   [/\bkubectl\s+delete\b/, 'kubectl delete'],
   [/\bdocker\s+(system|volume|image)\s+prune\b/, 'docker prune'],
   [new RegExp(`${GH}(repo|release)\\s+delete\\b`), 'deleting a GitHub repo or release'],
-  [/\bvercel\b[^;&|\n]*--prod\b/, 'production deploy'],
   [/\bdrop\s+(table|database|schema)\b/i, 'SQL DROP'],
   [
     /\bgrep\s+(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)\b[^;&|\n]*\s\.\/?\s*($|[;&|>)])/,
@@ -488,6 +498,7 @@ const decide = ({ command: written, paths, globs = [], writing = false, cwd }, d
   if (GUARDRAIL_PATH.test(unquoted) && SHELL_WRITE.test(structural.replace(/\d*>&\d+/g, ''))) {
     return ['ask', 'changing the agent guardrails (hooks, agent settings, git hooks or workflows)'];
   }
+  if (GH_API_WRITE.test(structural) && RELEASE_RULES.test(plain)) return ['deny', RELEASE];
   // The GraphQL merge sits inside a quoted query, so look for it in the text as written.
   if (/\bgh\s+api\b/.test(structural) && /mergePullRequest/i.test(raw))
     return ['ask', GITHUB_STATE];

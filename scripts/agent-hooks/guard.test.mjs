@@ -90,7 +90,6 @@ test('destructive commands', () => {
   assert.equal(decision(shell('sudo rm x')), 'ask');
   assert.equal(decision(shell('cdk destroy')), 'ask');
   assert.equal(decision(shell('aws s3 rm s3://b --recursive')), 'ask');
-  assert.equal(decision(shell('vercel deploy --prod')), 'ask');
 });
 
 test('pushing to main or master is denied; feature branches are fine', () => {
@@ -521,4 +520,30 @@ test('GitHub state changes ask, with or without -R', () => {
     assert.equal(decision(shell(command)), 'ask', command);
   }
   assert.equal(decision(shell('gh pr checks 5')), 'allow');
+});
+
+test('releases and their rules are left to the owner', () => {
+  for (const command of [
+    'gh api -X POST repos/o/r/actions/runs/1/pending_deployments --input review.json',
+    "gh api 'repos/o/r/actions/runs/1/pending_deployments' -f state=approved",
+    "gh api graphql -f query='mutation{approveDeployments(input:{}){clientMutationId}}'",
+    "gh api graphql -f query='mutation{rejectDeployments(input:{}){clientMutationId}}'",
+    'gh -R o/r api --method PUT repos/o/r/environments/production --input rules.json',
+    'gh api -X DELETE "repos/o/r/environments/production"',
+    'vercel deploy --prod',
+    'vercel promote app.vercel.app',
+    'cd apps/web && vercel rollback',
+    'vercel redeploy app.vercel.app',
+  ]) {
+    assert.equal(decision(shell(command)), 'deny', command);
+  }
+  for (const command of [
+    'gh api repos/o/r/environments/production',
+    'gh api repos/o/r/actions/runs/1/pending_deployments',
+    'gh run view 1',
+    'cat scripts/infra/vercel-deploy.sh',
+    'git commit -m "docs: when to use vercel rollback"',
+  ]) {
+    assert.equal(decision(shell(command)), 'allow', command);
+  }
 });
