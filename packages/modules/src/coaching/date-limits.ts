@@ -72,5 +72,8 @@ const isBetween = (instant: string, back: DurationLike, ahead: DurationLike): bo
 export const isMeasuredAtInRange = (recordedAt: string): boolean =>
   isBetween(recordedAt, { years: 10 }, { minutes: 5 });
 
+export const isWrittenAtInRange = (writtenAt: string): boolean =>
+  DateTime.fromISO(writtenAt) >= DateTime.utc().minus({ years: 10 });
+
 export const isSignedAtInRange = (signedAt: string): boolean =>
   isBetween(signedAt, { years: 1 }, { hours: 24 });
