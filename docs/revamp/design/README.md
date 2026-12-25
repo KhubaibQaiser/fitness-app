@@ -22,6 +22,8 @@ The design language of the UI revamp from 2026-12-05 on. The owner locked it on 
 - [`account/connected-accounts/prototype.html`](account/connected-accounts/prototype.html): the approved file for Account's "Connected accounts" well and its sheets, a byte-for-byte copy. Its words and values are in [`account/design.md`](account/design.md) (5.18a, 5.19a, 5.19b).
 - [`intake/back-button/prototype.html`](intake/back-button/prototype.html): the drawing of New client's Back button (its point 5), a byte-for-byte copy. It also draws the four points ruled as O549 to O552. The words are in [`intake/design.md`](intake/design.md) (5.1).
 - [`shared/toast-search/prototype.html`](shared/toast-search/prototype.html): the approved file for the toast (look C) and the search window, a byte-for-byte copy. Their values are shared 9.59 and 9.60. Where a later ruling changed a value (O610, O612, O619), the shared doc wins over this file.
+- [`shared/request-fails/prototype.html`](shared/request-fails/prototype.html): the approved file for a failed request (ruled 2026-12-24 and 2026-12-25), a byte-for-byte copy with its "Look" switch at "Proposed". It draws the failure line in a dialog and in a sheet, the toast that stays, the mark on a part and the offline pill; the pages behind them are stand-ins. Their values are shared 9.61.
+- [`shared/request-fails/prototype-narrow.html`](shared/request-fails/prototype-narrow.html): the approved file for the mark on a narrow part (ruled 2026-12-25), a byte-for-byte copy. Its parts are stand-ins. Its values are shared 9.61.
 
 Building a screen from these docs: section 7. Writing a new screen's doc: section 8.
 

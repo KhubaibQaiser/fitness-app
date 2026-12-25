@@ -64,10 +64,15 @@ export const registerIntakeDraftRoutes = (app: GymosApp, bind: RouteBind): void 
     }),
     async (c) => {
       const owner = coach(c);
-      return idempotent(c, async (markSaved) => {
-        const result = await createIntakeDraft(db, owner, c.req.valid('json'), markSaved);
-        return result.ok ? c.json(result.value, 201) : fail(result.error);
-      });
+      const saved = await idempotent(
+        c,
+        async (markSaved) => {
+          const result = await createIntakeDraft(db, owner, c.req.valid('json'), markSaved);
+          return result.ok ? result.value : fail(result.error);
+        },
+        { status: 201 },
+      );
+      return c.json(saved, 201);
     },
   );
 

@@ -16,7 +16,9 @@ describe('units, from stored metric and the coach preference (bug 7)', () => {
   it('formats weight in kg or lb', () => {
     expect(formatBodyWeight(84.53, 'kg')).toBe(`84.5${NBSP}kg`);
     expect(formatBodyWeight(84.5, 'lb')).toBe(`186.3${NBSP}lb`);
-    expect(formatBodyWeight(88, 'kg')).toBe(`88${NBSP}kg`);
+    expect(formatBodyWeight(88, 'kg')).toBe(`88.0${NBSP}kg`);
+    expect(formatBodyWeight(77.04, 'kg')).toBe(`77.0${NBSP}kg`);
+    expect(formatBodyWeight(120.2, 'lb')).toBe(`265.0${NBSP}lb`);
   });
 
   it('keeps every decimal of a weight in a sentence', () => {
@@ -27,7 +29,10 @@ describe('units, from stored metric and the coach preference (bug 7)', () => {
   it('signs a change and never prints "−0.0" (bug 13)', () => {
     expect(formatWeightChange(-1.24, 'kg')).toBe(`${MINUS}1.2${NBSP}kg`);
     expect(formatWeightChange(0.4, 'kg')).toBe(`+0.4${NBSP}kg`);
+    expect(formatWeightChange(-45, 'kg')).toBe(`${MINUS}45.0${NBSP}kg`);
+    expect(formatWeightChange(50, 'lb')).toBe(`+110.2${NBSP}lb`);
     expect(formatWeightChange(-0.04, 'kg')).toBe(`0${NBSP}kg`);
+    expect(formatWeightChange(0.02, 'lb')).toBe(`0${NBSP}lb`);
   });
 
   it('formats height in cm or ft-in, and circumference in cm or in', () => {

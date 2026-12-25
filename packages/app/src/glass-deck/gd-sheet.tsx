@@ -1,7 +1,8 @@
 'use client';
 
+import { useRef } from 'react';
 import { View as RnView, Text, type ViewStyle } from 'react-native';
-import { View } from 'tamagui';
+import { View, type TamaguiElement } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { cssBezier, GD_SHEET, GdIcon } from '@gymos/ui';
 import { GdPressable } from './gd-pressable';
@@ -9,7 +10,9 @@ import type { GdSheetProps } from './gd-sheet-types';
 import { gdWebStyle } from './gd-web-style';
 import { useGdSheet } from './use-gd-sheet';
 import { useGdSheetFocus } from './use-gd-sheet-focus';
+import { useGdSheetHeldKey } from './use-gd-sheet-held-key';
 import { useGdSheetInert } from './use-gd-sheet-inert';
+import { useGdSheetPause } from './use-gd-sheet-pause';
 
 const { phone, desktop } = GD_SHEET;
 
@@ -27,6 +30,8 @@ export const GdSheet = ({
   title,
   titleMark,
   hint,
+  isQuestion = false,
+  noteId,
   wide = false,
   closeName,
   initialFocus,
@@ -42,6 +47,9 @@ export const GdSheet = ({
     ...(initialFocus === undefined ? {} : { initialFocus }),
     ...(returnFocus === undefined ? {} : { returnFocus }),
   });
+  useGdSheetHeldKey(ref, open && isQuestion);
+  const scrimRef = useRef<TamaguiElement | null>(null);
+  useGdSheetPause(scrimRef, open && isQuestion);
   if (!s.mounted) return null;
   const phoneLayout = s.layout === 'phone';
   const size = wide ? desktop.wide : desktop;
@@ -73,6 +81,7 @@ export const GdSheet = ({
     <View ref={hostRef} style={gdWebStyle({ display: 'contents' })}>
       <View
         aria-hidden
+        ref={scrimRef}
         onPress={onClose}
         style={gdWebStyle({
           position: 'fixed',
@@ -86,11 +95,13 @@ export const GdSheet = ({
       <GlassDeckSurface depth="near" radius={GD_SHEET.radius} style={glass}>
         <View
           ref={ref}
-          role="dialog"
+          role={isQuestion ? 'alertdialog' : 'dialog'}
           aria-modal
           aria-hidden={!open || undefined}
           aria-labelledby={s.titleId}
-          {...(hint === undefined ? {} : { 'aria-describedby': s.hintId })}
+          {...(hint === undefined
+            ? {}
+            : { 'aria-describedby': noteId === undefined ? s.hintId : `${s.hintId} ${noteId}` })}
           tabIndex={-1}
           style={gdWebStyle({
             flexGrow: 1,

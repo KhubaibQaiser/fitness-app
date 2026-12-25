@@ -47,7 +47,14 @@ import { useAppRouter } from '../shell/use-app-router';
 import { useWebPathname } from '../shell/use-web-pathname';
 import { isRefusal } from '../task-form/task-form-unanswered';
 import { checkInAddressed } from './check-in-address';
-import { checkInAround, goalPaceFor, newestCompleted, publishedPlan } from './check-in-context';
+import { checkInConfirmWords } from './check-in-confirm-words';
+import {
+  checkInAround,
+  goalPaceFor,
+  newestCompleted,
+  publishedPlan,
+  weightBefore,
+} from './check-in-context';
 import {
   checkInEditPayload,
   checkInEditValues,
@@ -72,6 +79,8 @@ import { useCheckInForm } from './use-check-in-form';
 import { useScreenTimeouts } from './use-screen-timeouts';
 
 export type CheckInMode = 'loading' | 'failed' | 'form' | 'done' | 'edit';
+
+type Focusable = { focus: (options?: FocusOptions) => void };
 
 /** The check draws, then the verdict replaces the form this long after the answer (design 7.4, 7.5). */
 const AFTER_ANSWER_MS = 520;
@@ -140,6 +149,12 @@ export const useCheckInScreen = ({
   const [applied, setApplied] = useState<ApplyResult | null>(null);
   const [applyPhase, setApplyPhase] = useState<'idle' | 'waiting' | 'success'>('idle');
   const [applyError, setApplyError] = useState<string | null>(null);
+  const [isAsked, setIsAsked] = useState(false);
+  const [question, setQuestion] = useState<{
+    words: ReturnType<typeof checkInConfirmWords>;
+    mode: CheckInMode;
+    checkInId: string | null;
+  } | null>(null);
   const [visit, setVisit] = useState(0);
   const visitRef = useRef(0);
   const addressed = checkInAddressed(useWebPathname('useCheckInScreen'), clientId);
@@ -155,6 +170,7 @@ export const useCheckInScreen = ({
     setDirection(1);
     setOpen(false);
     setSheet(null);
+    setIsAsked(false);
     setSay('');
     setAlert('');
     visitRef.current += 1;
@@ -164,20 +180,23 @@ export const useCheckInScreen = ({
     if (addressed !== undefined && addressed !== shownRef.current) begin(addressed);
   }, [addressed]);
   const titleRef = useRef<{ focus: () => void } | null>(null);
-  const primaryRef = useRef<{ focus: () => void } | null>(null);
+  const primaryRef = useRef<Focusable | null>(null);
   const headRef = useRef<{ focus: () => void } | null>(null);
-  const againRef = useRef<{ focus: () => void } | null>(null);
+  const againRef = useRef<Focusable | null>(null);
   const isRetrying = useRef(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const keepRef = useRef<{ focus: () => void } | null>(null);
+  const keepRef = useRef<Focusable | null>(null);
+  const checkAgainRef = useRef<Focusable | null>(null);
+  const confirmRef = useRef<Focusable | null>(null);
+  const saveBox = useRef<HTMLElement | null>(null);
+  const openedKg = useRef<number | null>(null);
   // GdButton keeps its element to itself: the box around it finds the button to focus.
-  const boxFocus =
-    (target: { current: { focus: () => void } | null }) => (el: HTMLElement | null) => {
-      target.current =
-        el === null
-          ? null
-          : { focus: () => el.querySelector<HTMLElement>('[role=button]')?.focus() };
-    };
+  const boxFocus = (target: { current: Focusable | null }) => (el: HTMLElement | null) => {
+    target.current =
+      el === null
+        ? null
+        : { focus: (o) => el.querySelector<HTMLElement>('[role=button]')?.focus(o) };
+  };
 
   const row: CheckIn | undefined = saved.data;
   const stored = useMemo(
@@ -216,6 +235,12 @@ export const useCheckInScreen = ({
         : editing
           ? 'edit'
           : 'done';
+
+  const isConfirming = isAsked && question?.mode === mode && question.checkInId === savedId;
+  useEffect(() => {
+    if (!isConfirming) setIsAsked(false);
+  }, [isConfirming]);
+  useEffect(() => () => setIsAsked(false), []);
 
   useEffect(() => {
     if (mode === 'loading' || !isRetrying.current) return;
@@ -315,6 +340,32 @@ export const useCheckInScreen = ({
       setAlert(p.alert);
       return;
     }
+    if (form.failure !== null) {
+      send();
+      return;
+    }
+    primaryRef.current?.focus();
+    setQuestion({
+      words: checkInConfirmWords({
+        weight: form.values.weight,
+        ref: weightBefore(around.before, goal),
+        saved: mode === 'edit' ? (row?.weightKg ?? null) : undefined,
+        units,
+        first,
+      }),
+      mode,
+      checkInId: savedId,
+    });
+    setIsAsked(true);
+  };
+
+  const confirm = () => {
+    if (!isConfirming) return;
+    setIsAsked(false);
+    send();
+  };
+
+  const send = () => {
     const isEdit = mode === 'edit';
     const savedIn = visitRef.current;
     const isSameVisit = () => visitRef.current === savedIn;
@@ -325,7 +376,7 @@ export const useCheckInScreen = ({
     }
     // Edit inputs sends only what changed; the server keeps every reading left out (fix round 1).
     const body = isEdit
-      ? checkInEditPayload(form.values, units, form.initial, row?.weightKg)
+      ? checkInEditPayload(form.values, units, form.initial, openedKg.current)
       : null;
     const newBody = isEdit ? null : checkInPayload(form.values, units);
     const typed = JSON.stringify(newBody);
@@ -466,15 +517,15 @@ export const useCheckInScreen = ({
     if (body !== null && savedId !== null)
       update.mutate({ checkInId: savedId, input: body }, { onSuccess: onAnswer, onError });
     else if (newBody !== null) {
-      const send = () => {
+      const sendNew = () => {
         if (!isSameVisit()) return;
         complete.mutate(
           { ...newBody, ...(dueId === undefined ? {} : { checkInId: dueId }) },
           { onSuccess: onAnswer, onError },
         );
       };
-      if (looksFirst) showNewest(newBody, lastTry.failure, lastTry.isSaved ? undefined : send);
-      else send();
+      if (looksFirst) showNewest(newBody, lastTry.failure, lastTry.isSaved ? undefined : sendNew);
+      else sendNew();
     } else throw new Error('checkIn.save: an edit with no check-in on screen');
   };
 
@@ -484,6 +535,7 @@ export const useCheckInScreen = ({
     if (row === undefined || applying) return;
     // Every reading from the stored check-in, so a reload pre-fills the same as right after a save.
     form.reset(checkInEditValues(row, units));
+    openedKg.current = row.weightKg ?? null;
     setDirection(-1);
     setEditing(true);
   };
@@ -586,6 +638,7 @@ export const useCheckInScreen = ({
     primaryRef,
     primaryBox: boxFocus(primaryRef),
     headRef,
+    againRef,
     againBox: boxFocus(againRef),
     keepRef,
     keepBox: boxFocus(keepRef),
@@ -594,6 +647,22 @@ export const useCheckInScreen = ({
     announce: setSay,
     phone: detail.data?.client.phone ?? null,
     save,
+    isConfirming,
+    confirmWords: question?.words ?? null,
+    confirm,
+    closeConfirm: () => setIsAsked(false),
+    checkAgain: () => {
+      setIsAsked(false);
+      form.checkWeight();
+    },
+    checkAgainRef,
+    checkAgainBox: boxFocus(checkAgainRef),
+    confirmRef,
+    saveBox,
+    confirmBox: (el: HTMLElement | null) => {
+      saveBox.current = el;
+      boxFocus(confirmRef)(el);
+    },
     startEdit,
     endEdit,
     leaveDone: () => ask(leave.done),

@@ -62,9 +62,8 @@ export const weightProblem = (
   const n = parseReading(text);
   const { lo, hi } = vitalRange(spec, units);
   if (!(n > 0)) return 'Enter a valid weight';
-  return n < lo || n > hi
-    ? `Enter a weight between ${lo} and ${hi} ${vitalUnit(spec, units)}`
-    : undefined;
+  if (n < lo || n > hi) return `Enter a weight between ${lo} and ${hi} ${vitalUnit(spec, units)}`;
+  return Number(n.toFixed(1)) === n ? undefined : 'Enter a weight with one decimal at most';
 };
 
 export const readingProblem = (

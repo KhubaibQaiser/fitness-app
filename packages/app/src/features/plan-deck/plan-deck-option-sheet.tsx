@@ -2,6 +2,7 @@
 
 import { View } from 'tamagui';
 import { GdSheet } from '../../glass-deck/gd-sheet';
+import { PlanDeckFit } from './plan-deck-fit';
 import { PlanDeckFoodSearch } from './plan-deck-food-search';
 import { PlanDeckLive } from './plan-deck-live';
 import { PlanDeckOptionFoods } from './plan-deck-option-foods';
@@ -76,6 +77,9 @@ export const PlanDeckOptionSheet = ({
               <>
                 <p className="sh-h">{`In option ${s.edit.letter}`}</p>
                 <PlanDeckOptionFoods sheet={s} edit={edit} />
+                {s.total.fitTo === undefined || s.rows.length === 0 ? null : (
+                  <PlanDeckFit kcal={s.total.fitTo} edit={edit} />
+                )}
               </>
             ) : (
               <p className="empty5">

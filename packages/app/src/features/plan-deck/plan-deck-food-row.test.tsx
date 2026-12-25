@@ -37,9 +37,9 @@ const html = (amount: number, over: { max?: null; allergen?: string; live?: true
 
 describe('a food row in its household unit (5.8)', () => {
   it('shows the amount, and the most for one meal only when one more press would pass it', () => {
-    expect(html(1.75)).toContain('>1¾ cups</output>');
+    expect(html(1.75)).toContain('>1¾\u00a0cups</output>');
     expect(html(1.75)).not.toContain('Most for one meal');
-    expect(html(2)).toContain('Most for one meal: 2 cups.');
+    expect(html(2)).toContain('Most for one meal: 2\u00a0cups.');
     expect(html(2)).toMatch(/aria-label="More Basmati rice" aria-disabled="true"/);
   });
   it('never claims a most the catalog doesn’t hold, and an allergen takes the line’s place', () => {
@@ -47,6 +47,6 @@ describe('a food row in its household unit (5.8)', () => {
     expect(html(2, { allergen: 'Contains milk.' })).not.toContain('Most for one meal');
   });
   it('a live plan shows the amount as text', () => {
-    expect(html(1, { live: true })).toContain('<span class="am">1 cup</span>');
+    expect(html(1, { live: true })).toContain('<span class="am">1\u00a0cup</span>');
   });
 });

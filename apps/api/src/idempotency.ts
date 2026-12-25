@@ -4,7 +4,7 @@ import { routePath } from 'hono/route';
 import { schema as s, type Db, type MarkSaved } from '@gymos/db';
 import { type AppContext } from './http';
 import { logApiError } from './log-api-error';
-import { ProblemError, problemErrorResponse, validationProblem } from './problems';
+import { problemBody, ProblemError, validationProblem } from './problems';
 
 const MAX_KEY_LENGTH = 255;
 const RETRY_AFTER_SECONDS = 2;
@@ -43,15 +43,15 @@ const inProgress = (): ProblemError =>
 const isKept = (error: unknown): error is ProblemError =>
   error instanceof ProblemError && error.status < 500 && error.status !== 429;
 
-export type Idempotent = <R extends Response>(
+export type Idempotent = <T extends object>(
   c: AppContext,
-  work: (markSaved?: MarkSaved) => Promise<R>,
-  checkReplay?: (body: unknown) => Promise<void>,
-) => Promise<R>;
+  work: (markSaved?: MarkSaved) => Promise<T>,
+  options?: { status?: 200 | 201; checkReplay?: (body: unknown) => Promise<void> },
+) => Promise<T>;
 
 export const createIdempotent =
   (db: Db): Idempotent =>
-  async (c, work, checkReplay) => {
+  async (c, work, { status = 200, checkReplay } = {}) => {
     const key = c.req.header('idempotency-key');
     if (key === undefined) return work();
     if (key.length > MAX_KEY_LENGTH) {
@@ -137,18 +137,17 @@ export const createIdempotent =
         });
       }
     };
-    const store = (answer: Response) =>
-      settle('idempotency: the answer was not stored', async () => {
-        const responseBody: unknown = await answer.clone().json();
-        await db.update(t).set({ responseStatus: answer.status, responseBody }).where(mine);
-      });
+    const store = (responseStatus: number, responseBody: object) =>
+      settle('idempotency: the answer was not stored', () =>
+        db.update(t).set({ responseStatus, responseBody }).where(mine),
+      );
 
-    let answer;
+    let result;
     try {
-      answer = await work(markSaved);
+      result = await work(markSaved);
     } catch (error) {
       if (isKept(error)) {
-        await store(problemErrorResponse(c, error));
+        await store(error.status, problemBody(c, error));
       } else {
         await settle('idempotency: the claim was not released', () =>
           db.delete(t).where(and(mine, isNull(t.savedAt))),
@@ -156,6 +155,6 @@ export const createIdempotent =
       }
       throw error;
     }
-    await store(answer);
-    return answer;
+    await store(status, result);
+    return result;
   };

@@ -98,7 +98,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'checkin.write', clientId);
       const coach = asCoach(c.get('principal'));
-      return idempotent(c, async (markSaved) => {
+      const saved = await idempotent(c, async (markSaved) => {
         const result = await completeCheckIn(db, coach, clientId, c.req.valid('json'), markSaved);
         if (!result.ok) {
           if (result.error.code === 'CLIENT_NOT_FOUND') {
@@ -112,8 +112,9 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
           }
           throw new ProblemError(422, result.error.code, 'Check-in cannot be completed');
         }
-        return c.json(result.value, 200);
+        return result.value;
       });
+      return c.json(saved, 200);
     },
     checkInBodyHook,
   );
@@ -188,7 +189,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       await authorizeClient(c, 'plan.generate', checkIn.clientId);
       const coach = asCoach(c.get('principal'));
 
-      return idempotent(c, async (markSaved) => {
+      const saved = await idempotent(c, async (markSaved) => {
         const verdict = checkIn.engineOutput as { type?: string; newTargets?: unknown } | null;
         if (verdict?.type !== 'ADJUST_TARGETS' || verdict.newTargets === undefined) {
           throw new ProblemError(422, 'NOT_ADJUSTABLE', 'This check-in has no adjustment to apply');
@@ -242,8 +243,9 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
             )
           : [];
 
-        return c.json({ plan: generated.value.plan, items: generated.value.items, diff }, 200);
+        return { plan: generated.value.plan, items: generated.value.items, diff };
       });
+      return c.json(saved, 200);
     },
   );
 };

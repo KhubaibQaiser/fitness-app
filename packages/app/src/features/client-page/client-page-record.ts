@@ -7,14 +7,13 @@ import { checkInVerdictView } from '../check-in-deck/check-in-verdict';
 import type { CheckInWords } from '../check-in-deck/weight-progress-words';
 import { measureWords } from './client-page-facts';
 import {
-  changeText,
   checkInsOf,
   plannedByNow,
   projectedDay,
   verdictText,
   weekdayDate,
 } from './client-page-progress';
-import { dateWords, dayNo, isoOf } from './client-page-view';
+import { changeText, dateWords, dayNo, isoOf } from './client-page-view';
 
 /** The record opens on its twelve newest check-ins (O403, open point 30). */
 export const RECORD_CUT = 12;
