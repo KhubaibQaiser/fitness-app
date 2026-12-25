@@ -12,6 +12,7 @@ import {
 import { formatWeight, type UnitPrefs } from '@gymos/core/units';
 import { ACTIVITY_LEVELS } from '../../lib/activity-levels';
 import { bmiCategory, bmiOf, type BmiCategory } from '../../lib/bmi';
+import { NBSP } from '../../lib/format/dates';
 import { parsePositive } from '../../lib/height-units';
 import { macroPreset, macroSplit } from '../../lib/macro-split';
 import { buildPaceControlView, type PaceControlView } from '../../lib/pace-control';
@@ -24,7 +25,6 @@ import { toolsBody } from './tools-fields';
 
 export const TOOLS_DASH = '–';
 const MINUS = '−';
-const NBSP = ' ';
 // The same grouping as `lib/format` and the pace value line (en-PK), not the runtime's locale.
 const KCAL = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
 const WEEKLY = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 2 });

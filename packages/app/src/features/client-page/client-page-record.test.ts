@@ -184,14 +184,18 @@ describe('Progress: the record (design 5.10)', () => {
       verdict: 'HOLD',
       verdictReasons: [{ code: 'ON_TRACK', actualKgPerWeek: -0.52, expectedKgPerWeek: -0.5 }],
     };
-    expect(words(LB, hold)).toBe('Losing 1.15 lb a week against a planned 1.10 lb a week.');
-    expect(words(KG, hold)).toBe('Losing 0.52 kg a week against a planned 0.50 kg a week.');
+    expect(words(LB, hold)).toBe(
+      'Losing 1.15\u00a0lb a week against a planned 1.10\u00a0lb a week.',
+    );
+    expect(words(KG, hold)).toBe(
+      'Losing 0.52\u00a0kg a week against a planned 0.50\u00a0kg a week.',
+    );
     const plateau = {
       verdict: 'PLATEAU_PROTOCOL',
       verdictReasons: [{ code: 'PLATEAU', trendChangeKg: 0.3, spanDays: 21.4, meanAdherence: 4.2 }],
     };
     expect(words(LB, plateau)).toBe(
-      'The trend moved 0.7 lb in 21 days with adherence at 4.2 of 5.',
+      'The trend moved 0.7\u00a0lb in 21 days with adherence at 4.2 of 5.',
     );
   });
 
