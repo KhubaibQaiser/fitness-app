@@ -3,6 +3,7 @@ import { readManifestFile, syncSingleOrgRegistryFromFile } from '@gymos/modules/
 import { buildApp } from './app';
 import { loadEnv } from './env';
 import { memoizeAsync } from './lazy-app';
+import { reportError } from './report-error';
 import { StartError } from './start-error';
 
 /**
@@ -16,7 +17,7 @@ const getApp = memoizeAsync(async () => {
   try {
     const manifest = readManifestFile(env.TENANT_MANIFEST_PATH);
     await syncSingleOrgRegistryFromFile(db, env.TENANT_MANIFEST_PATH);
-    return buildApp({ db, manifest, env });
+    return buildApp({ db, manifest, env, reportError });
   } catch (error) {
     await close(); // a failed cold start is retried; don't leak its pool
     throw error;

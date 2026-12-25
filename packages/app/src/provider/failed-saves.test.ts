@@ -22,6 +22,7 @@ const { createFailedSaves } = await import('./failed-saves');
 
 const serverError = () => new ApiError(500, 'INTERNAL', 'Internal Server Error');
 const refused = () => new ApiError(409, 'CONFLICT', 'Conflict');
+const busy = () => new ApiError(429, 'RATE_LIMITED', 'Too many requests');
 
 const goal: FailedSave = {
   words: {
@@ -30,6 +31,11 @@ const goal: FailedSave = {
     saved: 'Goal saved for Sara',
   },
   place: { name: 'goal', href: '/clients/1/goal/new' },
+  isRepeatSafe: true,
+};
+const otherGoal: FailedSave = {
+  words: { ...goal.words, saved: 'Goal saved for Omar' },
+  place: { name: 'goal', href: '/clients/2/goal/new' },
   isRepeatSafe: true,
 };
 const mark: FailedSave = {
@@ -92,7 +98,7 @@ describe('a save from a form', () => {
   });
 
   it('raises the toast once the coach has left, and can be tried again', async () => {
-    server.mockRejectedValueOnce(refused());
+    server.mockRejectedValueOnce(busy());
     const form = hook(goal);
     const answer = form.save('a');
     form.leave();
@@ -122,12 +128,49 @@ describe('a save from a form', () => {
   });
 
   it('opens the place when a repeat could double the data', async () => {
-    server.mockRejectedValueOnce(refused());
+    server.mockRejectedValueOnce(busy());
     const form = hook({ ...goal, isRepeatSafe: false });
     const answer = form.save('a');
     form.leave();
     await answer;
     expect(only().button.label).toBe('Open goal');
+  });
+
+  it.each([400, 403, 404, 409, 422])(
+    'opens the place after the server refused the values (%i), because a repeat gets the same answer',
+    async (status) => {
+      server.mockRejectedValueOnce(new ApiError(status, 'REFUSED', 'Refused'));
+      const form = hook(goal);
+      const answer = form.save('a');
+      form.leave();
+      await answer;
+      const toast = only();
+      expect(toast).toMatchObject({
+        kind: 'error',
+        message: "The goal wasn't saved.",
+        button: { label: 'Open goal', isBusy: false },
+      });
+      toast.button.onPress();
+      expect(open).toHaveBeenCalledExactlyOnceWith('/clients/1/goal/new');
+      expect(server).toHaveBeenCalledTimes(1);
+      expect(shown.size).toBe(0);
+    },
+  );
+
+  it('opens the account page for a save that must not be repeated from a toast', async () => {
+    server.mockRejectedValueOnce(busy());
+    const form = hook({
+      words: { failed: "The password wasn't changed.", saved: 'Password changed' },
+      place: { name: 'account', href: '/settings' },
+      isRepeatSafe: false,
+    });
+    const answer = form.save('a');
+    form.leave();
+    await answer;
+    const toast = only();
+    expect(toast.button.label).toBe('Open account');
+    toast.button.onPress();
+    expect(open).toHaveBeenCalledExactlyOnceWith('/settings');
   });
 
   it('is sure when there was no connection from the start', async () => {
@@ -167,7 +210,7 @@ describe('a save from a form', () => {
 
 describe('"Try again" on a save from a form', () => {
   const failLeft = async (values = 'a') => {
-    server.mockRejectedValueOnce(refused());
+    server.mockRejectedValueOnce(busy());
     const form = hook(goal);
     const answer = form.save(values);
     form.leave();
@@ -186,6 +229,17 @@ describe('"Try again" on a save from a form', () => {
     });
   });
 
+  it('opens the place when the server refuses the repeat', async () => {
+    await failLeft();
+    server.mockRejectedValueOnce(refused());
+    only().button.onPress();
+    await settle();
+    expect(only()).toMatchObject({
+      kind: 'error',
+      button: { label: 'Open goal', isBusy: false },
+    });
+  });
+
   it('says nothing about a repeat that fails after a newer save worked', async () => {
     await failLeft();
     const repeat = held();
@@ -194,6 +248,101 @@ describe('"Try again" on a save from a form', () => {
     server.mockResolvedValueOnce(undefined);
     await hook(goal).save('b');
     repeat.fail(refused());
+    await settle();
+    expect(shown.size).toBe(0);
+    expect(saved).not.toHaveBeenCalled();
+  });
+});
+
+describe('a newer save of the same form while an old toast shows', () => {
+  const failLeft = async (failedSave: FailedSave, values: string) => {
+    server.mockRejectedValueOnce(busy());
+    const form = hook(failedSave);
+    const answer = form.save(values);
+    form.leave();
+    await answer;
+  };
+  const labels = () => [...shown.values()].map(({ button }) => button.label);
+
+  it('takes the old toast away as soon as the newer one is sent', async () => {
+    await failLeft(goal, 'old');
+    only();
+    const newer = held();
+    const answer = hook(goal).save('new');
+    expect(shown.size).toBe(0);
+    newer.work();
+    await answer;
+    expect(shown.size).toBe(0);
+  });
+
+  it('never sends the old values again when the newer one fails on the open form', async () => {
+    await failLeft(goal, 'old');
+    const { onPress } = only().button;
+    server.mockRejectedValueOnce(refused());
+    await hook(goal).save('new');
+    expect(shown.size).toBe(0);
+    server.mockClear();
+    onPress();
+    await settle();
+    expect(server).not.toHaveBeenCalled();
+    expect(saved).not.toHaveBeenCalled();
+  });
+
+  it('takes the old toast away while its "Try again" is still out, and lets the newer one decide', async () => {
+    await failLeft(goal, 'old');
+    const [repeat, newer] = [held(), held()];
+    only().button.onPress();
+    await settle();
+    expect(labels()).toEqual(['Trying…']);
+    const form = hook(goal);
+    const answer = form.save('new');
+    expect(shown.size).toBe(0);
+    form.leave();
+    repeat.work();
+    await settle();
+    expect(shown.size).toBe(0);
+    expect(saved).not.toHaveBeenCalled();
+    newer.fail(busy());
+    await answer;
+    server.mockClear();
+    server.mockResolvedValueOnce(undefined);
+    only().button.onPress();
+    await settle();
+    expect(server.mock.calls.map(([values]) => values)).toEqual(['new']);
+    expect(saved).toHaveBeenCalledExactlyOnceWith('Goal saved for Sara');
+  });
+
+  it("leaves another client's toast alone", async () => {
+    await failLeft(goal, 'sara');
+    await failLeft(otherGoal, 'omar');
+    expect(shown.size).toBe(2);
+    const newer = held();
+    const answer = hook(goal).save('sara, newer');
+    only();
+    newer.work();
+    await answer;
+    server.mockClear();
+    server.mockResolvedValueOnce(undefined);
+    only().button.onPress();
+    await settle();
+    expect(server.mock.calls.map(([values]) => values)).toEqual(['omar']);
+    expect(saved).toHaveBeenCalledExactlyOnceWith('Goal saved for Omar');
+  });
+
+  it('says nothing when the coach signs out while the repeat and the newer one are out', async () => {
+    await failLeft(goal, 'old');
+    const [repeat, newer] = [held(), held()];
+    only().button.onPress();
+    await settle();
+    const form = hook(goal);
+    const answer = form.save('new');
+    form.leave();
+    expect(shown.size).toBe(0);
+    client.clear();
+    saves.clear();
+    repeat.work();
+    newer.fail(busy());
+    await answer;
     await settle();
     expect(shown.size).toBe(0);
     expect(saved).not.toHaveBeenCalled();
@@ -234,9 +383,9 @@ describe('two saves of one action that answer out of order', () => {
     const older = held();
     const first = sendAndLeave('a');
     await settle();
-    server.mockRejectedValueOnce(refused());
+    server.mockRejectedValueOnce(busy());
     await sendAndLeave('b');
-    older.fail(refused());
+    older.fail(busy());
     await first;
     server.mockClear();
     server.mockResolvedValueOnce(undefined);
@@ -251,10 +400,10 @@ describe('two saves of one action that answer out of order', () => {
     await settle();
     const second = sendAndLeave('b');
     await settle();
-    older.fail(refused());
+    older.fail(busy());
     await first;
     expect(shown.size).toBe(0);
-    newer.fail(refused());
+    newer.fail(busy());
     await second;
     server.mockClear();
     server.mockResolvedValueOnce(undefined);
@@ -326,7 +475,7 @@ describe('a screen that is drawn again while its save is out', () => {
       }),
     });
     leave();
-    save.fail(refused());
+    save.fail(busy());
     await answer;
     expect(only().message).toBe("The goal wasn't saved.");
     server.mockResolvedValueOnce(undefined);

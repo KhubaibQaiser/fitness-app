@@ -62,7 +62,10 @@ const req = async (
 ): Promise<Response> => {
   const headers = new Headers(init.headers);
   if (accessToken) headers.set('authorization', `Bearer ${accessToken}`);
-  if (authCookies) headers.set('cookie', authCookies);
+  if (authCookies) {
+    headers.set('cookie', authCookies);
+    headers.set('sec-fetch-site', 'same-origin');
+  }
   if (init.json !== undefined) headers.set('content-type', 'application/json');
   return await app.request(pathName, {
     ...init,

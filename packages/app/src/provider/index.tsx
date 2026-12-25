@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSignOutSync } from '../features/auth/use-sign-out-sync';
+import { clearKeptValues } from '../features/shell/kept-values';
 import { getSessionPresence, subscribeSessionPresence } from '../features/shell/session-presence';
 import { createFailedSaves } from './failed-saves';
 import { shouldRetryQuery } from './retry-query';
@@ -47,6 +48,7 @@ export const AppProviders = ({
         if (getSessionPresence()) return;
         queryClient.clear();
         failedSaves.clear();
+        clearKeptValues();
       }),
     [queryClient, failedSaves],
   );
