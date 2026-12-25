@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { downloadBlob } from '@gymos/platform';
-import { GD_COMPACT_MIN_PX, GD_MS, gdSpringCurve, useReducedMotion } from '@gymos/ui';
+import { GD_COMPACT_MIN_PX, GD_MS, gdSpringCurve, toast, useReducedMotion } from '@gymos/ui';
 import {
   useClientDetail,
   useClientProgress,
@@ -27,6 +27,7 @@ import {
   clientsSwitchSubscribe,
 } from '../clients/clients-switch';
 import { clientsInColumn } from '../clients/use-clients-keys';
+import { usePlanDeckShown } from '../plan-deck/use-plan-deck-shown';
 import { useAppRouter } from '../shell/use-app-router';
 import { useRoutePrefetch } from '../shell/use-route-prefetch';
 import { clientPageFacts } from './client-page-facts';
@@ -138,6 +139,7 @@ export const useClientPage = (
   const more = useRef<HTMLElement | null>(null);
   const menuEl = useRef<HTMLElement | null>(null);
   const menuShown = useRef(false);
+  const isShown = usePlanDeckShown();
   const handover = useClientPageMenuHandover(menuEl, () =>
     desktop ? note.show() : note.showFromMenu(),
   );
@@ -379,7 +381,8 @@ export const useClientPage = (
       setSay(PDF_READY);
     } catch (cause) {
       console.error('[client.intake-pdf] download failed', { clientId, cause });
-      setSay(pdfFailure(cause));
+      if (isShown.current && !menuShown.current) toast.error(pdfFailure(cause));
+      else setSay(pdfFailure(cause));
     }
   };
   const runStep = () => {

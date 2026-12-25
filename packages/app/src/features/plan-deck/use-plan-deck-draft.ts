@@ -18,7 +18,7 @@ import { planFailedSaves } from './plan-deck-failed-saves';
 import { generateHolds } from './plan-deck-view';
 import { usePlanDeckShown } from './use-plan-deck-shown';
 
-type PlanName = { title: string };
+type PlanName = { title: string; was: string };
 type KeptName = { at: KeptPlace; typed: PlanName };
 const planNames = createKeptValues<PlanName>();
 
@@ -129,7 +129,7 @@ export const usePlanDeckDraft = ({
     }
     const canHaveArrived = rename.failure?.isUnsure === true || onlineManager.isOnline();
     const at = nameAt(planId);
-    const kept = at === null ? null : { at, typed: { title } };
+    const kept = at === null ? null : { at, typed: { title, was: rename.was } };
     if (kept !== null) planNames.keep(kept.at, kept.typed);
     keptName.current = kept;
     const onSaved = () => {
@@ -197,7 +197,8 @@ export const usePlanDeckDraft = ({
         if (plan === null) return;
         const was = plan.title ?? '';
         const at = nameAt(plan.id);
-        const typed = at === null ? undefined : planNames.read(at);
+        const kept = at === null ? undefined : planNames.read(at);
+        const typed = kept?.was === was ? kept : undefined;
         setRename({
           ...NO_RENAME,
           open: true,

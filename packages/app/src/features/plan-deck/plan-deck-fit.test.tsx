@@ -19,7 +19,14 @@ const draw = (edit: Partial<PlanDeckEditModel>) =>
       edit={{ fitting: null, fitWaits: false, ...edit } as unknown as PlanDeckEditModel}
     />,
   );
-const fitting = { planId: 'p1', optionKey: '1.2', error: null, lost: false, retry: null };
+const fitting = {
+  planId: 'p1',
+  optionKey: '1.2',
+  error: null,
+  lost: false,
+  retry: null,
+  isAway: false,
+};
 
 it('names the calories it aims for', () => {
   expect(draw({})).toContain(

@@ -785,7 +785,13 @@ describe('a food for an option that moved to another number', () => {
   });
   it.each([
     ['the changed plan is not drawn yet', () => (outdated = true)],
-    ['another option is drawn in its place', () => (sheet = sheetOf(others))],
+    [
+      'another option is drawn in its place',
+      () => {
+        sheet = sheetOf(others);
+        read(itemsOf(others));
+      },
+    ],
   ])('Try again sends nothing when %s', async (_, change) => {
     hook().startAdd();
     hook().choose(chicken);
@@ -894,9 +900,14 @@ describe('the changes that failed while the page was left (ADR-0032, S16)', () =
     unmount();
     renewed().fail(isBusy);
     await settled();
-    read(itemsOf([{ ...rice, id: 'i7' }]));
+    read(itemsOf([rice, { ...rice, id: 'i7' }]));
     failures()[0]?.retry?.();
-    expect(m.renewed.at(-1)?.at).toMatchObject({ shown: [{ id: 'i7', foodId: 'f-i7' }] });
+    expect(m.renewed.at(-1)?.at).toMatchObject({
+      shown: [
+        { id: 'i1', foodId: 'f-i1' },
+        { id: 'i7', foodId: 'f-i7' },
+      ],
+    });
   });
   it('a new meal nobody knows about offers no repeat: the coach looks first', async () => {
     hook().newMeal();
@@ -909,5 +920,109 @@ describe('the changes that failed while the page was left (ADR-0032, S16)', () =
         retry: null,
       }),
     ]);
+  });
+  it('fitted amounts nobody knows about offer no repeat either', async () => {
+    hook().fit();
+    unmount();
+    sent(0).fail(lost);
+    await settled();
+    expect(failures()).toEqual([expect.objectContaining({ retry: null })]);
+  });
+  it('a repeat from the page leaves the focus where the coach is', async () => {
+    hook().step(rice, 1);
+    sent(0).fail(isBusy);
+    await settled();
+    failures()[0]?.retry?.();
+    expect(m.sent).toHaveLength(2);
+    expect(hook().refocus.current).toBeNull();
+  });
+  it('fitted amounts and a new meal count as unsaved, and as unsure when nobody knows', async () => {
+    hook().fit();
+    sent(0).fail(isBusy);
+    await settled();
+    expect(hook()).toMatchObject({ unsaved: 1, unsure: 0 });
+    hook().newMeal();
+    renewed().fail(lost);
+    await settled();
+    expect(hook()).toMatchObject({ unsaved: 0, unsure: 1 });
+    planId = 'p2';
+    expect(hook()).toMatchObject({ unsaved: 0, unsure: 0 });
+  });
+
+  const moved = 'This plan was changed somewhere else, so it was loaded again.';
+  const fails = async (press: () => void) => {
+    press();
+    unmount();
+    (m.sent.at(-1) ?? renewed()).fail(isBusy);
+    await settled();
+    expect(failures()).toHaveLength(1);
+    return failures()[0]?.retry;
+  };
+  const expectNothingSent = (sentBefore: number) => {
+    expect(m.sent.length + m.renewed.length).toBe(sentBefore);
+    expect(failures()).toEqual([]);
+    expect(hook().notice).toBe(moved);
+  };
+  const swap = () => {
+    hook().startSwap(rice);
+    hook().choose(chicken);
+  };
+  it.each([
+    [
+      'a new meal',
+      'holds the next option',
+      () => hook().newMeal(),
+      itemsOf([{ ...rice, id: 'c1' }]),
+    ],
+    ['a new meal', 'is gone', () => hook().newMeal(), []],
+    ['a fit', 'holds the next option', () => hook().fit(), itemsOf([{ ...rice, id: 'c1' }])],
+    ['a fit', 'is gone', () => hook().fit(), []],
+  ])('%s is not sent again once its number %s', async (_what, _why, press, now) => {
+    const retry = await fails(press);
+    read(now);
+    retry?.();
+    expectNothingSent(1);
+  });
+  it.each([
+    ['an amount', () => hook().step(rice, 1)],
+    ['a swap', swap],
+    ['a removal', () => hook().remove(rice)],
+  ])('%s is not sent again for a food that was swapped somewhere else', async (_what, press) => {
+    const retry = await fails(press);
+    read(itemsOf([rice, dal], { foodId: 'f-oil' }));
+    retry?.();
+    expectNothingSent(1);
+    expect(hook().amountOf(rice)).toBe(100);
+  });
+  it.each([
+    ['a swap', swap],
+    ['a removal', () => hook().remove(rice)],
+  ])('%s is sent again while the food is still the same', async (_what, press) => {
+    const retry = await fails(press);
+    retry?.();
+    expect(m.sent.map((s) => s.ops)).toEqual([sent(0).ops, sent(0).ops]);
+  });
+  it('a food is added again after the coach looked at the sheet of another option', async () => {
+    const retry = await fails(() => {
+      hook().startAdd();
+      hook().choose(chicken);
+    });
+    optionKey = '0.1';
+    sheet = {
+      ...sheetOf([{ ...rice, id: 'b1' }]),
+      edit: {
+        mealIndex: 0,
+        mealSlot: 'breakfast',
+        option: 1,
+        letter: 'A',
+        only: true,
+        blocked: {},
+      },
+    };
+    hook();
+    retry?.();
+    expect(m.sent).toHaveLength(2);
+    expect(sent(1).ops).toEqual(sent(0).ops);
+    expect(hook().notice).toBe('');
   });
 });

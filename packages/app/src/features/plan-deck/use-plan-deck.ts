@@ -110,7 +110,7 @@ export const usePlanDeck = (clientId: string) => {
   // A counter keys the live region, so the same words said twice are announced twice.
   const [said, setSaid] = useState({ text: '', n: 0 });
   const setSay = (text: string) => setSaid((p) => ({ text, n: p.n + 1 }));
-  const [pdfFailed, setPdfFailed] = useState(false);
+  const [pdfFailed, setPdfFailed] = useState<'here' | 'away' | null>(null);
   const scroller = useRef<HTMLElement | null>(null);
   const reasonRef = useRef<HTMLTextAreaElement | null>(null);
   // The reason the coach gave at the safety gate: Try again after a failure sends it again, so the gate stays passed.
@@ -312,12 +312,13 @@ export const usePlanDeck = (clientId: string) => {
   const onPdf = async () => {
     if (pdf.isPending || detail.data === undefined) return;
     const name = pdfName(detail.data.client.name);
-    setPdfFailed(false);
+    setPdfFailed(null);
     try {
       await pdf.mutateAsync((file) => downloadBlob(file, name));
     } catch (cause) {
       console.error('[plan.pdf] download failed', { planId, cause });
-      if (isShown.current || isRefusal(cause)) setPdfFailed(true);
+      if (isShown.current) setPdfFailed('here');
+      else if (isRefusal(cause)) setPdfFailed('away');
     }
   };
 
@@ -426,8 +427,8 @@ export const usePlanDeck = (clientId: string) => {
     reading: detail.isFetching || plan.isFetching,
     checking: plan.isFetching || drift.isFetching || diff.isFetching || owed,
     stale,
-    unsaved: edit.unsaved,
-    unsure: edit.unsure,
+    unsaved: edit.unsaved + adding.unsaved,
+    unsure: edit.unsure + adding.unsure,
     say: setSay,
     notify: edit.notify,
     reload: retry,
@@ -443,7 +444,8 @@ export const usePlanDeck = (clientId: string) => {
     },
   });
   const sheetShown = sheetOpen && shown !== null;
-  const pageNotice = edit.notice === '' && pdfFailed && !moreOpen ? PDF_FAILED : edit.notice;
+  const pageNotice =
+    edit.notice === '' && pdfFailed !== null && !moreOpen ? PDF_FAILED : edit.notice;
   const notice = pageNotice === '' || sheetShown ? null : pageNotice;
   useEffect(() => {
     if (notice !== null) scroller.current?.scrollTo({ top: 0 });
@@ -463,9 +465,9 @@ export const usePlanDeck = (clientId: string) => {
     setSheetOpen(false);
     version.close();
     setMoreOpen(false);
-    setPdfFailed(false);
+    setPdfFailed((f) => (f === 'away' ? f : null));
     stamp.drop();
-    edit.closed();
+    edit.hidden();
     adding.hide();
     publish.hide();
     draft.discard.keep();
@@ -532,7 +534,7 @@ export const usePlanDeck = (clientId: string) => {
     reduced,
     stuck,
     say: said,
-    pdfError: pdfFailed ? PDF_FAILED : null,
+    pdfError: pdfFailed !== null ? PDF_FAILED : null,
     stage,
     busy: state.kind === 'loading' || state.kind === 'generating',
     planName: { value: name, set: setName },
@@ -589,7 +591,7 @@ export const usePlanDeck = (clientId: string) => {
       },
       close: () => {
         setMoreOpen(false);
-        setPdfFailed(false);
+        setPdfFailed(null);
       },
       onRow: (id: PlanMenuRow['id']) => {
         if (id === 'pdf') {

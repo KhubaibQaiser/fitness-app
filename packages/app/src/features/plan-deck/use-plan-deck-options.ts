@@ -9,9 +9,17 @@ import { planFailedSaves } from './plan-deck-failed-saves';
 import { buildFailure, newestOption, optionCount, removeWords } from './plan-deck-options';
 import { shownOption, type OwnChange } from './plan-deck-shown';
 import { isNetworkError, type PlanDeckMeal } from './plan-deck-view';
+import { usePlanDeckShown } from './use-plan-deck-shown';
 
 type Building = { planId: string; mealKey: string; letter: string; key: string | null };
-type Failed = { planId: string; mealKey: string; letter: string; line: string; lost: boolean };
+type Failed = {
+  planId: string;
+  mealKey: string;
+  letter: string;
+  line: string;
+  lost: boolean;
+  isAway: boolean;
+};
 type Undo = {
   planId: string;
   mealKey: string;
@@ -22,6 +30,7 @@ type Undo = {
   busy: boolean;
   error: string;
   lost: boolean;
+  isAway: boolean;
 };
 
 type Ask = {
@@ -37,6 +46,7 @@ type Ask = {
   failure: GdFailure | null;
   busy: boolean;
   moved: boolean;
+  isAway: boolean;
 };
 const NOT_ASKED: Ask = {
   open: false,
@@ -51,6 +61,7 @@ const NOT_ASKED: Ask = {
   failure: null,
   busy: false,
   moved: false,
+  isAway: false,
 };
 
 const idsOf = (foods: readonly ShownFood[]): string =>
@@ -102,6 +113,7 @@ export const usePlanDeckOptions = ({
   const [failed, setFailed] = useState<Failed | null>(null);
   const [undo, setUndo] = useState<Undo | null>(null);
   const [ask, setAsk] = useState(NOT_ASKED);
+  const isShown = usePlanDeckShown();
   const focusAt = useRef<string | null>(null);
 
   const mealOf = (key: string) => meals.find((m) => m.key === key) ?? null;
@@ -141,6 +153,7 @@ export const usePlanDeckOptions = ({
       busy: false,
       error: '',
       lost: false,
+      isAway: false,
     });
     focusAt.current = `[data-meal="${mealKey}"] [aria-pressed="true"]`;
     say(
@@ -189,7 +202,14 @@ export const usePlanDeckOptions = ({
         focusAt.current = `[data-meal="${mealKey}"] :is([aria-pressed="true"],.op)`;
         return;
       }
-      setFailed({ planId, mealKey, letter, line: failure.line, lost: failure.lost });
+      setFailed({
+        planId,
+        mealKey,
+        letter,
+        line: failure.line,
+        lost: failure.lost,
+        isAway: !isShown.current,
+      });
       focusAt.current = `[data-meal="${mealKey}"] .fail5 button`;
       if (failure.lost) refetch();
     }
@@ -198,7 +218,21 @@ export const usePlanDeckOptions = ({
   const failedNow = failed?.planId === planId ? failed : null;
   const undoNow = undo?.planId === planId ? undo : null;
 
+  const failures = [
+    failedNow !== null &&
+    meals.some((m) => m.key === failedNow.mealKey && m.add?.letter === failedNow.letter)
+      ? failedNow
+      : null,
+    undoNow !== null &&
+    undoNow.error !== '' &&
+    meals.some((m) => m.options.some((o) => o.key === undoNow.key))
+      ? undoNow
+      : null,
+  ].filter((f) => f !== null);
+
   return {
+    unsaved: failures.filter((f) => !f.lost).length,
+    unsure: failures.filter((f) => f.lost).length,
     choice: {
       open: choice.open && choiceMeal !== null && choiceMeal.add !== null,
       meal: choiceMeal,
@@ -236,9 +270,9 @@ export const usePlanDeckOptions = ({
     hide: () => {
       focusAt.current = null;
       setChoice((c) => ({ ...c, open: false }));
-      setFailed(null);
-      setUndo(null);
-      if (!ask.busy) setAsk((a) => ({ ...a, open: false }));
+      setFailed((f) => (f?.isAway === true ? f : null));
+      setUndo((u) => (u?.isAway === true ? u : null));
+      setAsk((a) => (a.busy || a.isAway ? a : { ...a, open: false }));
     },
     show: (mealKey: string) => {
       if (building !== null || outdated) return;
@@ -296,7 +330,13 @@ export const usePlanDeckOptions = ({
         setUndo(
           failure.moved
             ? null
-            : { ...undoNow, busy: false, error: failure.line, lost: failure.lost },
+            : {
+                ...undoNow,
+                busy: false,
+                error: failure.line,
+                lost: failure.lost,
+                isAway: !isShown.current,
+              },
         );
       }
     },
@@ -377,6 +417,7 @@ export const usePlanDeckOptions = ({
                   attempt: (a.failure?.attempt ?? 0) + 1,
                 },
             moved: failure.moved || failure.lost,
+            isAway: !isShown.current,
           }));
         }
       },

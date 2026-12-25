@@ -182,6 +182,7 @@ describe('adding an option to a draft (17.7)', () => {
       failed: {
         planId: 'p1',
         lost: false,
+        isAway: false,
         mealKey: '0',
         letter: 'B',
         line: 'Why. Nothing was added.',
@@ -197,6 +198,7 @@ describe('adding an option to a draft (17.7)', () => {
     const undo = {
       planId: 'p1',
       lost: false,
+      isAway: false,
       mealKey: '0',
       key: '0.2',
       letter: 'B',
@@ -211,7 +213,14 @@ describe('adding an option to a draft (17.7)', () => {
     expect(h).not.toContain('<p class="undo5"');
   });
   it('no clear answer: "Check again" in place of "Try again", and no Undo that could take the next option', () => {
-    const failed = { planId: 'p1', mealKey: '0', letter: 'B', line: 'Why.', lost: true };
+    const failed = {
+      planId: 'p1',
+      mealKey: '0',
+      letter: 'B',
+      line: 'Why.',
+      lost: true,
+      isAway: false,
+    };
     const h = html(meal(1), '0.1', null, { failed });
     expect(h).toContain('Option B may not be added');
     expect(h).toContain('Check again');
@@ -227,6 +236,7 @@ describe('adding an option to a draft (17.7)', () => {
       busy: false,
       error: 'Why.',
       lost: true,
+      isAway: false,
     };
     expect(html(meal(2), '0.2', null, { undo })).not.toContain('>Undo<');
   });

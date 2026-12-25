@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { onlineManager } from '@tanstack/react-query';
-import { act, Activity } from 'react';
+import { act, Activity, Fragment, StrictMode, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Food } from '@gymos/contracts';
@@ -92,6 +92,7 @@ let held: ((answer: () => Response) => void)[] = [];
 let plan: Plan;
 let clientPage: ClientPage;
 let opened: string[] = [];
+let isStrict = false;
 
 const problem = (status: number, code: string) => () =>
   Response.json({ status, code, title: 'Internal Server Error' }, { status });
@@ -114,23 +115,26 @@ const PlanPage = () => {
 };
 const ClientPageProbe = () => {
   clientPage = useClientPage(CLIENT, 'overview');
-  return null;
+  return <b ref={clientPage.refs.more} />;
 };
 const pass = (ms = 500) =>
   act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
   });
-const draw = async (mode: 'visible' | 'hidden', Page = PlanPage) => {
+const draw = async (mode: 'visible' | 'hidden', Page: () => ReactNode = PlanPage) => {
+  const Mode = isStrict ? StrictMode : Fragment;
   act(() =>
     root.render(
-      <TamaguiProvider config={config} defaultTheme="light">
-        <AppProviders openPlace={(href) => opened.push(href)}>
-          <Activity mode={mode}>
-            <Page />
-          </Activity>
-          <ToastHost surface={GlassDeckSurface} />
-        </AppProviders>
-      </TamaguiProvider>,
+      <Mode>
+        <TamaguiProvider config={config} defaultTheme="light">
+          <AppProviders openPlace={(href) => opened.push(href)}>
+            <Activity mode={mode}>
+              <Page />
+            </Activity>
+            <ToastHost surface={GlassDeckSurface} />
+          </AppProviders>
+        </TamaguiProvider>
+      </Mode>,
     ),
   );
   await pass();
@@ -188,6 +192,7 @@ beforeEach(() => {
   sent = [];
   held = [];
   opened = [];
+  isStrict = false;
   files.saved.length = 0;
   host = document.createElement('div');
   document.body.append(host);
@@ -435,6 +440,29 @@ describe('back on the plan page', () => {
     ]);
     expect(failures.every((f) => f.retry !== null)).toBe(true);
   });
+  it('a change that failed stays in the toast when the next change is saved', async () => {
+    await draw('visible');
+    await doing(
+      openLunch,
+      () => plan.edit.step(foods().first, 1),
+      () => plan.edit.step(foods().second, 1),
+    );
+    await draw('hidden');
+    await answer(busy);
+    await answer(savedPlan);
+    expect(sent).toHaveLength(2);
+    expect(toasts()).toEqual([expect.stringContaining("The change to the plan wasn't saved.")]);
+  });
+  it('the publish sheet counts an option that was not added', async () => {
+    await failAway('an added option');
+    await draw('visible');
+    expect(plan.publish).toMatchObject({ unsaved: 1, unsure: 0 });
+  });
+  it('and one that may be there', async () => {
+    await failAway('an added option', lost);
+    await draw('visible');
+    expect(plan.publish).toMatchObject({ unsaved: 0, unsure: 1 });
+  });
   it.each([
     ['the plan name', () => plan.draft.rename],
     ['a discarded draft', () => plan.draft.discard],
@@ -445,11 +473,47 @@ describe('back on the plan page', () => {
     await draw('visible');
     expect(part()).toMatchObject({ open: true, failure: { isUnsure: false, attempt: 1 } });
   });
+  it('a line the coach did not answer is there after the next visit too, until the sheet closes', async () => {
+    const lines = () => plan.edit.failuresIn(mealAt(1)).map((f) => f.line);
+    await failAway('fitted amounts');
+    await draw('visible');
+    expect(lines()).toHaveLength(1);
+    await draw('hidden');
+    await draw('visible');
+    expect(lines()).toHaveLength(1);
+    await doing(openLunch, () => plan.sheet.close());
+    expect(lines()).toEqual([]);
+  });
   it('a refused plan PDF is said on the page', async () => {
     await failAway('the plan PDF', problem(403, 'FORBIDDEN'));
     await draw('visible');
     expect(plan.notice).toBe("Couldn't prepare the PDF. Try again.");
   });
+  it('and leaves when the coach closes the menu', async () => {
+    await failAway('the plan PDF', problem(403, 'FORBIDDEN'));
+    await draw('visible');
+    await doing(
+      () => plan.more.show({ top: 0, end: 0 }),
+      () => plan.more.close(),
+    );
+    expect(plan.notice).toBeNull();
+  });
+  it('a plan PDF the toast can repeat is not said a second time', async () => {
+    await failAway('the plan PDF');
+    await draw('visible');
+    expect(plan.notice).toBeNull();
+  });
+  it.each(['publish', 'the plan name'])(
+    '%s: a success nobody saw is not read out',
+    async (save) => {
+      await send(caseOf(save));
+      const before = plan.say.text;
+      await draw('hidden');
+      await answer(savedPlan);
+      await draw('visible');
+      expect(plan.say.text).toBe(before);
+    },
+  );
   it('a plan that was published after all closes the sheet and plays no stamp', async () => {
     await send(caseOf('publish'));
     await draw('hidden');
@@ -457,6 +521,51 @@ describe('back on the plan page', () => {
     await draw('visible');
     expect(plan.publish.open).toBe(false);
     expect(plan.stamped).toBe(false);
+  });
+});
+
+const onThePage = () => ({
+  state: plan.state.kind,
+  notice: plan.notice,
+  pdf: plan.pdfError,
+  gate: plan.state.kind === 'gate' ? plan.state.line : null,
+  rename: [plan.draft.rename.open, plan.draft.rename.failure],
+  discard: [plan.draft.discard.open, plan.draft.discard.failure],
+  publish: [plan.publish.open, plan.publish.failure],
+  removed: [plan.adding.remove.open, plan.adding.remove.failure],
+  meals: plan.view?.meals.map((meal) => ({
+    lines: plan.edit.failuresIn(meal).map((f) => f.line),
+    option: plan.adding.workOf(meal).failed?.line,
+  })),
+});
+describe('a page whose effects run twice (React Strict Mode)', () => {
+  const back = async (c: Case, isTwice: boolean, how: () => Response) => {
+    isStrict = isTwice;
+    await send(c);
+    await draw('hidden');
+    await answer(how);
+    await draw('visible');
+    return onThePage();
+  };
+  const again = async () => {
+    act(() => root.unmount());
+    act(() => setSessionPresence(false));
+    act(() => setSessionPresence(true));
+    root = createRoot(host);
+    sent = [];
+    held = [];
+    await pass();
+  };
+  const refusals = {
+    refused: problem(403, 'FORBIDDEN'),
+    'refused because the plan changed': problem(409, 'PLAN_CHANGED'),
+  };
+  describe.each(Object.entries(refusals))('%s after the coach left', (_why, how) => {
+    it.each(cases)('$save: the page says the same as with effects that run once', async (c) => {
+      const once = await back(c, false, how);
+      await again();
+      expect(await back(c, true, how)).toEqual(once);
+    });
   });
 });
 
@@ -492,6 +601,24 @@ describe('the plan name the coach typed', () => {
       () => plan.draft.rename.save(),
     );
     expect(sent).toHaveLength(1);
+    expect(await openAgain()).toBe('');
+  });
+  it('gives way to a name the plan got somewhere else', async () => {
+    await failAway('the plan name');
+    answers = JSON.parse(
+      JSON.stringify(answers).replaceAll('"title":null', '"title":"Bulk"'),
+    ) as typeof answers;
+    await draw('visible');
+    await doing(() => plan.retry());
+    await pass();
+    expect(await openAgain()).toBe('Bulk');
+  });
+  it('is not offered for another plan', async () => {
+    await failAway('the plan name');
+    answers = answersFor('live');
+    await draw('visible');
+    await doing(() => plan.retry());
+    await pass();
     expect(await openAgain()).toBe('');
   });
   it('and a late failure never reach the next coach', async () => {
@@ -532,12 +659,18 @@ describe('with no connection', () => {
     expect(plan.notice).toBe("Couldn't prepare the PDF. Try again.");
     expect(plan.pdfBusy).toBe(false);
   });
+  it('publish surely failed: it was never sent', async () => {
+    await draw('visible');
+    onlineManager.setOnline(false);
+    await doing(...caseOf('publish').steps);
+    expect(plan.publish.failure).toMatchObject({ isUnsure: false });
+  });
   it('the intake PDF fails at once', async () => {
     answers = answersFor('live');
     await draw('visible', ClientPageProbe);
     onlineManager.setOnline(false);
     await doing(() => askForPdf());
-    expect(clientPage.say).toBe("Couldn't prepare the PDF. Try again.");
+    expect(toasts()).toEqual([expect.stringContaining("Couldn't prepare the PDF. Try again.")]);
   });
 });
 
@@ -567,8 +700,15 @@ describe('the intake PDF (S24)', () => {
     expect(files.saved).toEqual(['client-adnan-demo-credentials.pdf']);
     expect(toasts()).toEqual([expect.stringContaining('The intake PDF is ready.')]);
   });
-  it('still on the page: no toast', async () => {
+  it('still on the page with the menu closed: one toast, read once', async () => {
     await ask();
+    await answer(busy);
+    expect(toasts()).toEqual([expect.stringContaining("Couldn't prepare the PDF. Try again.")]);
+    expect(clientPage.say).not.toContain("Couldn't");
+  });
+  it('still on the page with the menu open: the menu says it, no toast', async () => {
+    await ask();
+    await doing(() => clientPage.onMore());
     await answer(busy);
     expect(toasts()).toEqual([]);
     expect(clientPage.say).toBe("Couldn't prepare the PDF. Try again.");
