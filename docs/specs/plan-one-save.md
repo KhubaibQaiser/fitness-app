@@ -1,8 +1,6 @@
 # One "Save" for the whole plan
 
-**State: decided, not built.** Owner's rulings of 2026-12-25: O783, O785, O787, O788, O789, O790, O791, O792, O793 ([`docs/revamp/rulings.md`](../revamp/rulings.md)). The picture is [`docs/revamp/screens/plan-v6.html`](../revamp/screens/plan-v6.html); the sizes, words and states are in the plan design, section 18 ([`docs/revamp/design/plan/design.md`](../revamp/design/plan/design.md)). Web only. Until the pull requests below merge, the plan page saves each change by itself, as [`fr-c6-plan-publish.md`](fr-c6-plan-publish.md) says.
-
-One point is open and waits for a ruling: which amount is sent when a food that was added and not yet saved is swapped (section 2.4).
+**State: decided, not built.** Owner's rulings of 2026-12-25: O783, O785, O787, O788, O789, O790, O791, O792, O793, O794 ([`docs/revamp/rulings.md`](../revamp/rulings.md)). The picture is [`docs/revamp/screens/plan-v6.html`](../revamp/screens/plan-v6.html); the sizes, words and states are in the plan design, section 18 ([`docs/revamp/design/plan/design.md`](../revamp/design/plan/design.md)). Web only. Until the pull requests below merge, the plan page saves each change by itself, as [`fr-c6-plan-publish.md`](fr-c6-plan-publish.md) says.
 
 ## Invariant
 
@@ -100,6 +98,8 @@ The route is registered in `apps/api/src/routes/plans.ts`, and the committed Ope
 
 The body stays `{ ops }`, at most 50, saved in one transaction or not at all. New: an optional `shown` beside `ops`, the same field `publish` and `regenerate` take (`shownPlan`: every food of the plan on screen as last saved, by item id, food and amount to a tenth of a gram, in any order). The save compares it with what the plan holds, inside the transaction and before the first change. When they differ: 409 `PLAN_CHANGED`, nothing is saved. Without `shown` the save behaves as today.
 
+New as well (O794): an `add` takes exactly one of `portionGrams`, as today, or `kcal`, an energy. With `kcal` the server picks the food's amount for that energy, the way a `swap` picks the new food's amount (`portionForKcal`, in the food's unit, within its largest amount), in the save and in the check alike. A body with both, or with neither, answers 422 `VALIDATION_FAILED`. A body with `portionGrams` alone behaves as today.
+
 A whole-plan save sends the plan's `shown` and leaves out the `shown` of single changes (`add`, `remove-option`): that one names an option as the server holds it, and an earlier change in the same request may already have changed the option.
 
 ### 2.3 A refusal names the food
@@ -110,22 +110,22 @@ A whole-plan save sends the plan's `shown` and leaves out the `shown` of single 
 
 The page keeps the net change, not every tap:
 
-| What the coach did                            | What is sent                                                                                      |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| An amount changed several times               | one `set-portion` with the last amount; back at the saved amount, nothing                         |
-| A food added, then its amount changed         | one `add` with the last amount (the server has no id for it yet, so `set-portion` cannot name it) |
-| A food added, then swapped                    | one `add` of the new food. Which amount is sent is open (see below the table)                     |
-| A food added, then removed                    | nothing                                                                                           |
-| A saved food swapped, then its amount changed | `swap`, then `set-portion`                                                                        |
-| A saved food removed                          | `remove`                                                                                          |
-| An option built by hand, then removed         | nothing                                                                                           |
-| A saved option removed                        | one `remove-option`, and nothing for its foods                                                    |
+| What the coach did                            | What is sent                                                                                                                                                         |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| An amount changed several times               | one `set-portion` with the last amount; back at the saved amount, nothing                                                                                            |
+| A food added, then its amount changed         | one `add` with the last amount (the server has no id for it yet, so `set-portion` cannot name it)                                                                    |
+| A food added, then swapped                    | one `add` of the new food with `kcal`: the energy the check gave for the food it replaces (O794). Once the coach changes the amount: `portionGrams` with that amount |
+| A food added, then removed                    | nothing                                                                                                                                                              |
+| A saved food swapped, then its amount changed | `swap`, then `set-portion`                                                                                                                                           |
+| A saved food removed                          | `remove`                                                                                                                                                             |
+| An option built by hand, then removed         | nothing                                                                                                                                                              |
+| A saved option removed                        | one `remove-option`, and nothing for its foods                                                                                                                       |
 
-**Open: the amount when an added food is swapped.** It should behave as the swap of a saved food does: the new food gets the amount that gives the same energy. The server works that out (`portionForKcal` in `packages/modules`). The page cannot call it: it does not import `packages/modules`, and working the amount out in the page would be a nutrition sum of its own, which the invariant forbids. This waits for a ruling; until then the row above is not built.
+**Swapping a food that is not saved yet (O794, "Keep the energy, as today (Recommended)").** It behaves as the swap of a saved food does: the new food appears with the amount that gives about the same energy. The page works nothing out. It sends the energy the check gave for the food being replaced, as `kcal` (2.2), and the check answers with the new food's amount and energy. So "Swap" on an added food waits, at 45% opacity like the other waiting controls, until the check has answered for that food; when that check got no answer, it waits until "Try again" has one.
 
 Order in the request, so that every option number is right when its change runs. Each change carries the option number that is right at the moment it runs:
 
-1. Changes to saved foods (`swap`, `set-portion`, `remove`); they go by item id. One exception: a `remove` that would leave a saved option without any saved food, while added foods wait for that option, goes after that option's `add` changes.
+1. Changes to saved foods (`swap`, `set-portion`, `remove`); they go by item id. One exception: a `remove` that would leave a saved option without any saved food, while added foods wait for that option, goes after that option's `add` changes. The server counts a meal's options by the foods they hold, so an option emptied first would be missing while step 2 runs, and removing another option of that meal could then be refused with `LAST_OPTION`. With the adds first the option is never empty.
 2. `remove-option` changes, within a meal the highest number first. The server moves later options up. One exception: when the removals would take every saved option of a meal (the coach built a new one and removed the old ones), the last of them, by then option 1, is held back for step 4, since the server refuses to remove a meal's only option (`LAST_OPTION`).
 3. `add` changes, with option numbers as they are after the removals of step 2. An option built by hand takes the next free number, and several built options go in the order they were built (the server refuses a skipped number with `OPTION_GAP` and a fourth option with `OPTION_LIMIT`).
 4. The removal held back in step 2, if any. The built options then move up by one.
@@ -158,7 +158,7 @@ Server first. The web pull request merges only after the server one is live, sin
 
 **1. Server** (`apps/api`, `packages/modules`, `packages/contracts`, the OpenAPI file). The check route, `shown` on the save, the food in the allergen refusal, increasing positions for added foods. Tests:
 
-- `packages/modules/src/nutrition/plan-ops.test.ts`: a save with `shown` that matches saves; one that differs answers `PLAN_CHANGED` and stores nothing; a save without `shown` behaves as before; a request in the order of 2.4 lands every change on the right option, with the cases "three options, one removed, one built", "the only option removed, one built" and "the only saved food of an option removed, one added"; added foods keep the order sent (increasing positions); a check stores nothing (no item, no audit entry, no feedback event) and answers what the save then stores.
+- `packages/modules/src/nutrition/plan-ops.test.ts`: a save with `shown` that matches saves; one that differs answers `PLAN_CHANGED` and stores nothing; a save without `shown` behaves as before; a request in the order of 2.4 lands every change on the right option, with the cases "three options, one removed, one built", "the only option removed, one built" and "the only saved food of an option removed, one added"; added foods keep the order sent (increasing positions); an `add` with `kcal` gives the same amount as adding the first food, saving, and swapping it; an `add` with both `portionGrams` and `kcal`, or with neither, is refused; an `add` with `portionGrams` alone is unchanged; a check stores nothing (no item, no audit entry, no feedback event) and answers what the save then stores.
 - `apps/api/tests/plan-versions.test.ts`: the check answers the same energy, range and refusals as the save and the reads after it; every op but the five allowed ones answers `CHECK_NOT_SUPPORTED` in a check; the allergen refusal names the food.
 - `apps/api/tests/tenant-isolation.test.ts`, `org-scope.test.ts`, `joined-coach.test.ts`: the check refuses a coach without `plan.edit` on that client.
 - `apps/api/tests/idempotency.test.ts`: a repeated save with the same key adds a food once; a repeat after a stored first try answers `ALREADY_SAVED`; a check leaves no key record.
@@ -166,7 +166,7 @@ Server first. The web pull request merges only after the server one is live, sin
 
 **2. Web** (`packages/app/src/features/plan-deck`, `packages/app/src/api`, `packages/contracts/src/client.ts`). The list of waiting changes, the check, the bar, the leave sheet, "Save and review", the failures; the design docs' "not built yet" marks come off in the same pull request. The same pull request changes ADR-0032 point 4, which still names the plan as a page that saves each change by itself, to the text the owner accepted (O793): "On a page that saves each change by itself (the units, notes, vitals, and what the planner does on the plan), only a newer save of the same change replaces the older one. Since O783 the plan's own changes are saved together by one "Save", so they follow the rule for a form: the last values win." Tests:
 
-- `use-plan-deck-edit.test.ts` (rewritten): each row of 2.4's table; the order of 2.4; quick taps send one check at a time and then only the newest; a change the check refuses is not taken; at 50 waiting changes a new change is not taken and the bar says so, while a food already in the list can still be changed (2.6).
+- `use-plan-deck-edit.test.ts` (rewritten): each row of 2.4's table; the order of 2.4; quick taps send one check at a time and then only the newest; a change the check refuses is not taken; a swapped added food is sent with the `kcal` the check gave, and with `portionGrams` once its amount is changed; "Swap" on an added food waits for the check; at 50 waiting changes a new change is not taken and the bar says so, while a food already in the list can still be changed (2.6).
 - `use-plan-deck-options.test.ts`: an option built by hand sends nothing until "Save"; a planner action with changes waiting saves first and does not start when the save fails.
 - `use-plan-deck-publish.test.ts`: "Save and review" opens the review sheet only after a save that worked.
 - `use-plan-deck.test.ts`: the leave question with and without a failed save; the kept list after a failed save; `beforeunload` only while changes wait.
