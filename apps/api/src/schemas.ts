@@ -1,9 +1,9 @@
 import { z } from '@hono/zod-openapi';
 import { RELIGIOUS_CODES } from '@gymos/core/nutrition';
 import {
+  isAtMostTenYearsAgo,
   isMeasuredAtInRange,
   isSignedAtInRange,
-  isWrittenAtInRange,
   PROGRESS_LIMIT,
   ROSTER_PAGE_SIZE,
   ROSTER_PLAN_STATUSES,
@@ -312,6 +312,14 @@ export const recordVitalsBody = z.object({
 
 export const newVitalsBody = recordVitalsBody
   .extend({
+    recordedAt: z.iso
+      .datetime({ offset: true, abort: true })
+      .refine(isAtMostTenYearsAgo, 'Must be at most 10 years ago')
+      .optional()
+      .openapi({
+        description:
+          "When the reading was taken, if it is sent later. A time ahead of the server's is stored as the server's.",
+      }),
     recordedOn: z.iso.date().optional().openapi({
       description:
         "The day of the reading at the client's outlet, today or earlier. Send it instead of recordedAt when only the day is known.",
@@ -547,7 +555,7 @@ export const noteBody = z.object({
   body: z.string().min(1).max(4000),
   writtenAt: z.iso
     .datetime({ offset: true, abort: true })
-    .refine(isWrittenAtInRange, 'Must be at most 10 years ago')
+    .refine(isAtMostTenYearsAgo, 'Must be at most 10 years ago')
     .optional()
     .openapi({
       description:

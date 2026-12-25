@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lt, type SQL } from 'drizzle-orm';
+import { and, desc, eq, gte, lt, sql, type SQL } from 'drizzle-orm';
 import { DateTime, type DurationLike } from 'luxon';
 import { dbTimestampToMillis, iso, isoDate, schema as s, type Db, type DbOrTx } from '@gymos/db';
 import { outletToday } from './outlet-day';
@@ -72,8 +72,14 @@ const isBetween = (instant: string, back: DurationLike, ahead: DurationLike): bo
 export const isMeasuredAtInRange = (recordedAt: string): boolean =>
   isBetween(recordedAt, { years: 10 }, { minutes: 5 });
 
-export const isWrittenAtInRange = (writtenAt: string): boolean =>
-  DateTime.fromISO(writtenAt) >= DateTime.utc().minus({ years: 10 });
+export const isAtMostTenYearsAgo = (instant: string): boolean =>
+  DateTime.fromISO(instant) >= DateTime.utc().minus({ years: 10 });
+
+const forDatabase = (instant: string): string =>
+  iso(DateTime.min(DateTime.fromISO(instant), DateTime.utc().plus({ days: 1 })).toUTC());
+
+export const notAheadOfServer = (instant: string): SQL<string> =>
+  sql<string>`least(${forDatabase(instant)}::timestamptz, now())`;
 
 export const isSignedAtInRange = (signedAt: string): boolean =>
   isBetween(signedAt, { years: 1 }, { hours: 24 });
