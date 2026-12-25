@@ -1726,7 +1726,7 @@ A part of a screen whose refresh failed while its content is shown, after the ap
 - It leaves when that part's read works, by a press or by the app's own repeat. Nothing else changes on screen.
 - Motion (read): opacity over 240 ms both ways; the disc grows from `scale(.4)` and opacity 0 on the control spring (390 ms) after 80 ms. Reduced motion: no growth; the fade stays.
 - Measured, the same at 390x844 and 1440x900: 164.2 × 20; "Try again" 57.9 × 20, its target 73.9 × 44.
-- A part too narrow for the mark beside its title (owner, 2026-12-25: "Steps down by width"; "Tries again at once"). The form is picked from the part's inner width, read from layout, in this order. Source: [`request-fails/prototype-narrow.html`](request-fails/prototype-narrow.html); its parts are stand-ins.
+- A part too narrow for the mark beside its title (owner, 2026-12-24: "Steps down by width"; "Tries again at once"). The form is picked from the part's inner width, read from layout, in this order. Source: [`request-fails/prototype-narrow.html`](request-fails/prototype-narrow.html); its parts are stand-ins.
   - Beside the title, when the title, 8 and the mark (164.2) fit: as above.
   - Under the title, when they do not and the inner width is at least 164.2: the same mark on its own line, 4 under the title (the title row wraps, row gap 8), from the left edge. Measured: the part grows 28.
   - On two lines, when the inner width is 96.3 to 164.1: the disc and "Out of date" on the first line, "Try again" under the words (a grid, columns 20 and auto, column gap 6, no row gap). Measured: 149 × 40 in a 173 part; the part grows 48.
@@ -1745,7 +1745,7 @@ One fact about the whole app, shown once (owner, 2026-12-24, "Quiet first").
 
 #### Parts 3 and 4: approved, not built yet
 
-Owner, 2026-12-25 (O744 to O747).
+Owner, 2026-12-25 (O744 to O747, O749).
 
 Goal, vitals, dietary profile, date of birth, plan name and both PDFs keep the words they have. The new sentences (O745):
 
@@ -1767,6 +1767,7 @@ Goal, vitals, dietary profile, date of birth, plan name and both PDFs keep the w
 - On the Plan page, when the server didn't make the draft: "The server didn't make the draft. Try again."
 - On the dietary form, when what the change does to the live plan can't be read: "Couldn't check the live plan. Try again."
 - After a failed save the form still holds what was typed, on goal, vitals, dietary profile, note and check-in (O746). It is kept in the app's memory only, until saved or signed out; a reload clears it.
+- After the coach left the page (O749): plan changes get "Open plan", the unit choice "Try again", and password and "Sign out everywhere" a new button, "Open account". Quiet: the gym's colours, the client's name in the path at the top and "who is next" after a check-in. The number on the Inbox tab keeps its last value.
 - The designer draws seven places first (O747): the "Out of date" mark on Today, Inbox and Clients, and the offline line on the Plan page, New client, meal instructions and the targets guide.
 
 #### Data and platform
@@ -2225,5 +2226,5 @@ Values the prototype does not give. Each needs the owner's word or a designer's 
 57. Two arrivals: the Plan file's blocks rise 14 px over 440 ms on the `out` curve, 45 ms apart (10.16); the client page's rise 12 px on the layout spring (10.11).
 58. A failure line in a dialog, read aloud (9.61): ruled 2026-12-25 (O722): the line is the dialog's description and `role="alert"`.
 59. The toast that stays, when "Try again" fails again (9.61): ruled 2026-12-25 (O722): the button reads "Try again" again and the words do not change.
-60. The mark on a narrow part (9.61): ruled 2026-12-25 (steps down by width; the disc alone tries again at once).
+60. The mark on a narrow part (9.61): ruled 2026-12-24 (steps down by width; the disc alone tries again at once).
 61. A saved or plain toast with a button (9.59's 6 s): whether any is left once failures stay (9.61), and whether it keeps its timer.
