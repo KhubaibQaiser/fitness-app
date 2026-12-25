@@ -54,10 +54,11 @@ let saves: ReturnType<typeof createFailedSaves>;
 let client: QueryClient;
 const server = vi.fn<(ids: string) => Promise<void>>();
 
-const hook = (failedSave: FailedSave | undefined) => {
+const hook = (failedSave: FailedSave | undefined, onMutate?: () => unknown) => {
   const observer = new MutationObserver(client, {
     mutationFn: (ids: string) => server(ids),
     networkMode: 'always',
+    ...(onMutate === undefined ? {} : { onMutate }),
     ...(failedSave === undefined ? {} : { meta: failedSaveMeta(failedSave) }),
   });
   const leave = observer.subscribe(() => undefined);
@@ -443,6 +444,259 @@ describe('independent changes that share one place and one sentence', () => {
     await settle();
     expect(server.mock.calls.map(([change]) => change)).toEqual(['height in', 'weight kg']);
     expect(shown.size).toBe(0);
+  });
+});
+
+describe('one page that sends several changes', () => {
+  const plan: FailedSave = {
+    words: { failed: "The change to the plan wasn't saved.", saved: 'Saved' },
+    place: { name: 'plan', href: '/clients/1/plan' },
+    isRepeatSafe: false,
+    changeOf: (change) => String(change),
+  };
+
+  it('raises no toast for the first while the page is open and a second one is out', async () => {
+    const [rice, eggs] = [held(), held()];
+    const page = hook(plan);
+    const first = page.save('rice');
+    await settle();
+    const second = page.save('eggs');
+    rice.fail(busy());
+    await first;
+    expect(shown.size).toBe(0);
+    eggs.work();
+    await second;
+  });
+
+  it('raises the toast for the first once the page is left, although a second one was sent', async () => {
+    const [rice, eggs] = [held(), held()];
+    const page = hook(plan);
+    const first = page.save('rice');
+    await settle();
+    const second = page.save('eggs');
+    page.leave();
+    rice.fail(busy());
+    await first;
+    only();
+    eggs.work();
+    await second;
+  });
+
+  it('raises the toast for a save that the page sends after it was left', async () => {
+    const page = hook(plan);
+    page.leave();
+    server.mockRejectedValueOnce(busy());
+    await page.save('rice');
+    only();
+  });
+});
+
+describe('two hooks that share one place and one sentence', () => {
+  const words = {
+    failed: "The change to the plan wasn't saved.",
+    unsure: 'The change to the plan may not be saved.',
+    saved: 'Saved',
+  };
+  const place = { name: 'plan', href: '/clients/1/plan' } as const;
+  const ownChange = (kind: string) => (sent: unknown) => {
+    const text = String(sent);
+    if (!text.startsWith(kind)) throw new Error(`not a change of ${kind}`);
+    return text;
+  };
+  const amount: FailedSave = { words, place, isRepeatSafe: true, changeOf: ownChange('amount') };
+  const meal: FailedSave = { words, place, isRepeatSafe: true, changeOf: ownChange('meal') };
+  const sendAndLeave = (failedSave: FailedSave, change: string) => {
+    const page = hook(failedSave);
+    const answer = page.save(change);
+    page.leave();
+    return answer;
+  };
+  const sent = () => server.mock.calls.map(([change]) => change);
+
+  it('asks each hook only about its own save, after the first one failed', async () => {
+    server.mockRejectedValueOnce(busy()).mockResolvedValueOnce(undefined);
+    await sendAndLeave(amount, 'amount rice');
+    await sendAndLeave(meal, 'meal lunch');
+    expect(sent()).toEqual(['amount rice', 'meal lunch']);
+    only();
+  });
+
+  it('asks each hook only about its own save, while the first one is out', async () => {
+    const rice = held();
+    const first = sendAndLeave(amount, 'amount rice');
+    await settle();
+    server.mockResolvedValueOnce(undefined);
+    await sendAndLeave(meal, 'meal lunch');
+    expect(sent()).toEqual(['amount rice', 'meal lunch']);
+    rice.fail(busy());
+    await first;
+    only();
+  });
+
+  it('does not let a save that names no change silence one that does', async () => {
+    const whole: FailedSave = { words, place, isRepeatSafe: true };
+    const eggs = held();
+    const early = sendAndLeave(amount, 'amount eggs');
+    await settle();
+    server.mockRejectedValueOnce(busy()).mockResolvedValueOnce(undefined);
+    await sendAndLeave(amount, 'amount rice');
+    await sendAndLeave(whole, 'draft');
+    only();
+    eggs.fail(busy());
+    await early;
+    server.mockRejectedValueOnce(busy());
+    await sendAndLeave(whole, 'draft');
+    server.mockReset();
+    server.mockResolvedValue(undefined);
+    only().button.onPress();
+    await settle();
+    expect(sent()).toEqual(['amount rice', 'amount eggs', 'draft']);
+  });
+
+  it('opens the place when one of the failed changes must not be repeated', async () => {
+    server.mockRejectedValueOnce(busy()).mockRejectedValueOnce(busy());
+    await sendAndLeave({ ...amount, isRepeatSafe: false }, 'amount egg');
+    await sendAndLeave(meal, 'meal lunch');
+    server.mockClear();
+    const { button } = only();
+    expect(button.label).toBe('Open plan');
+    button.onPress();
+    await settle();
+    expect(server).not.toHaveBeenCalled();
+  });
+
+  it('opens the place when the server refused one of them and another can be repeated', async () => {
+    server.mockRejectedValueOnce(refused()).mockRejectedValueOnce(busy());
+    await sendAndLeave(amount, 'amount rice');
+    await sendAndLeave(meal, 'meal lunch');
+    expect(only().button.label).toBe('Open plan');
+  });
+
+  it('turns "may" into "wasn\'t" when a newer save replaces the only unsure one', async () => {
+    server.mockRejectedValueOnce(serverError()).mockRejectedValueOnce(busy());
+    await sendAndLeave(amount, 'amount rice');
+    await sendAndLeave(meal, 'meal lunch');
+    expect(only().message).toBe(words.unsure);
+    const newer = held();
+    const answer = hook(amount).save('amount rice');
+    expect(only()).toMatchObject({ kind: 'error', message: words.failed });
+    newer.work();
+    await answer;
+  });
+
+  it('keeps "Trying…" when a newer save replaces a change that failed meanwhile', async () => {
+    server.mockRejectedValueOnce(busy());
+    await sendAndLeave(amount, 'amount rice');
+    const repeat = held();
+    only().button.onPress();
+    await settle();
+    server.mockRejectedValueOnce(busy()).mockRejectedValueOnce(refused());
+    await sendAndLeave(meal, 'meal lunch');
+    await sendAndLeave(meal, 'meal dinner');
+    server.mockResolvedValueOnce(undefined);
+    await sendAndLeave(meal, 'meal lunch');
+    expect(only().button).toMatchObject({ label: 'Trying…', isBusy: true });
+    repeat.work();
+    await settle();
+    expect(only().button).toMatchObject({ label: 'Open plan', isBusy: false });
+  });
+
+  it('closes the toast when the last failed change is replaced after a "Try again"', async () => {
+    server.mockRejectedValueOnce(busy()).mockRejectedValueOnce(busy());
+    await sendAndLeave(amount, 'amount rice');
+    await sendAndLeave(meal, 'meal lunch');
+    server.mockResolvedValueOnce(undefined).mockRejectedValueOnce(busy());
+    only().button.onPress();
+    await settle();
+    only();
+    const newer = held();
+    const answer = hook(meal).save('meal lunch');
+    expect(shown.size).toBe(0);
+    newer.work();
+    await answer;
+  });
+});
+
+describe('a save that cannot say which change it is', () => {
+  const broken = (changeOf: () => string): FailedSave => ({
+    words: { failed: "The change to the plan wasn't saved.", saved: 'Saved' },
+    place: { name: 'plan', href: '/clients/1/plan' },
+    isRepeatSafe: true,
+    changeOf,
+  });
+  const isText = (value: unknown): value is string => value !== null;
+
+  it.each([
+    [
+      'throws',
+      () => {
+        throw new Error('no item');
+      },
+    ],
+    [
+      'gives no text',
+      () => {
+        const entry: unknown = undefined;
+        if (!isText(entry)) throw new Error('not reached');
+        return entry;
+      },
+    ],
+  ])('is sent and said on its own, and logs the fault, when changeOf %s', async (_, changeOf) => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const page = hook(broken(changeOf));
+    server.mockRejectedValueOnce(busy()).mockResolvedValueOnce(undefined);
+    const first = page.save('rice');
+    page.leave();
+    await first;
+    await hook(broken(changeOf)).save('eggs');
+    expect(server.mock.calls.map(([change]) => change)).toEqual(['rice', 'eggs']);
+    only();
+    expect(logged).toHaveBeenCalledTimes(2);
+    expect(logged).toHaveBeenCalledWith(
+      '[failed-saves.change] failed',
+      expect.objectContaining({ place: 'plan' }),
+    );
+    logged.mockRestore();
+  });
+});
+
+describe('a save that changes the screen before it is sent', () => {
+  const early = () => ({ before: 'old' });
+  const failLeft = async (values: string) => {
+    server.mockRejectedValueOnce(busy());
+    const form = hook(goal, early);
+    const answer = form.save(values);
+    form.leave();
+    await answer;
+  };
+
+  it('keeps its toast during "Try again", and says that the repeat worked', async () => {
+    await failLeft('a');
+    const repeat = held();
+    only().button.onPress();
+    await settle();
+    expect(only().button.label).toBe('Trying…');
+    repeat.work();
+    await settle();
+    expect(shown.size).toBe(0);
+    expect(saved).toHaveBeenCalledExactlyOnceWith('Goal saved for Sara');
+  });
+
+  it('does not take the toast of a newer failure away when it is late itself', async () => {
+    let ready: () => void = () => undefined;
+    const slow = hook(goal, () => new Promise((done) => (ready = () => done({ before: 'old' }))));
+    const older = slow.save('a');
+    slow.leave();
+    server.mockRejectedValueOnce(busy());
+    const form = hook(goal);
+    const newer = form.save('b');
+    form.leave();
+    await newer;
+    only();
+    server.mockResolvedValueOnce(undefined);
+    ready();
+    await older;
+    only();
   });
 });
 
