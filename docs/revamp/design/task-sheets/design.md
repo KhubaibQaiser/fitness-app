@@ -226,7 +226,7 @@ The last thing in the Body well: a row (the setting row's box), min-height 52, 8
 
 Ranges are the route's: weight 20 to 400 kg; waist, chest and hip 30 to 220 cm; arms 10 to 90; thighs 20 to 120; heart rate 25 to 220; systolic 60 to 260; diastolic 30 to 180. In pounds and inches each range is converted and rounded inward.
 
-- Under the field (9.11), checked in the form's order: "Enter a valid weight"; "Enter a weight between 20 and 400 kg" (pounds: 45 and 881); "Enter a number"; "Enter a whole number" (heart rate, systolic, diastolic); "Enter 30 to 220 cm"; "Enter both blood pressure numbers" on the empty one of the pair. Editing a field withdraws its error; editing either blood pressure field withdraws both.
+- Under the field (9.11), checked in the form's order: "Enter a valid weight"; "Enter a weight between 20 and 400 kg" (pounds: 45 and 881); "Enter a weight with one decimal at most" (O699); "Enter a number"; "Enter a whole number" (heart rate, systolic, diastolic); "Enter 30 to 220 cm"; "Enter both blood pressure numbers" on the empty one of the pair. Editing a field withdraws its error; editing either blood pressure field withdraws both.
 - **Submit with problems**: each is marked. If the first is inside a section, that section opens; if it is not, and no section is open, the first section holding a problem opens. The first failing field takes focus (120 ms later when a section had to open) and scrolls to the centre. The live region says "{n} problems. " before the sentences when there are two or more.
 - **Empty submit**: the alert well at the end of the form, "Enter at least one measurement" and "Fill in only what was measured."; focus goes to Weight.
 

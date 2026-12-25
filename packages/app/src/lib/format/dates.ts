@@ -7,7 +7,7 @@
 
 const LOCALE = 'en-PK';
 const DAY_MS = 86_400_000;
-const NBSP = ' ';
+export const NBSP = ' ';
 
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;

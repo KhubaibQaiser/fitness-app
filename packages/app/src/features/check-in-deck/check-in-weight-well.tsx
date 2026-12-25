@@ -5,7 +5,7 @@ import { Text, View } from 'tamagui';
 import { GdIcon, GdRoll } from '@gymos/ui';
 import { GdField } from '../../glass-deck/gd-field';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
-import { checkInDate } from './check-in-context';
+import { checkInDate, sinceWords, weightBefore } from './check-in-context';
 import { checkInWeightLine } from './check-in-fields';
 import type { CheckInModel } from './use-check-in-screen';
 
@@ -19,20 +19,9 @@ const SPOKEN = { kg: ', in kilograms', lb: ', in pounds' } as const;
 export const CheckInWeightWell = ({ m }: { m: CheckInModel }) => {
   const lineId = useId();
   const f = m.form;
-  const before = m.around.before;
-  const ref =
-    before?.weightKg != null
-      ? { kg: before.weightKg, date: before.scheduledFor, start: false }
-      : m.goal !== null
-        ? { kg: m.goal.startWeightKg, date: m.goal.startDate, start: true }
-        : null;
+  const ref = weightBefore(m.around.before, m.goal);
   const line = checkInWeightLine(f.values.weight, ref, m.units);
-  const since =
-    ref === null
-      ? ''
-      : ref.start
-        ? ` since the start, ${checkInDate(ref.date)}`
-        : ` since ${checkInDate(ref.date)}`;
+  const since = sinceWords(ref);
   const error = f.errors.weight;
   const edit = m.mode === 'edit';
   return (

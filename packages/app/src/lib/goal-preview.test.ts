@@ -93,8 +93,8 @@ describe('goal preview', () => {
   it('formats timelines without false precision', () => {
     expect(formatGoalEta(null)).toBe('Not available');
     expect(formatGoalEta(0)).toBe('Goal reached');
-    expect(formatGoalEta(5.2)).toBe('About 6 weeks');
-    expect(formatGoalEta(20)).toBe('About 5 months');
+    expect(formatGoalEta(5.2)).toBe('About 6\u00a0weeks');
+    expect(formatGoalEta(20)).toBe('About 5\u00a0months');
     expect(formatGoalEta(110)).toBe('More than 2 years');
   });
 

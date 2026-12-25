@@ -1,6 +1,6 @@
 import type { WeightProgress, WeightUnit } from '@gymos/contracts';
 import { formatWeight } from '@gymos/core/units';
-import { weightText } from '../../lib/format/units';
+import { NBSP } from '../../lib/format/dates';
 
 export type CheckInWords = readonly { t: string; b?: true }[];
 
@@ -10,7 +10,8 @@ type Pace = NonNullable<WeightProgress['pace']>;
 const rounded = (kg: number, unit: WeightUnit): number =>
   Math.sign(kg) * formatWeight(Math.abs(kg), unit, 1).value;
 
-const amount = (n: number, unit: WeightUnit): string => `${Math.abs(n).toFixed(1)} ${unit}`;
+const amount = (n: number, unit: WeightUnit, dp = 1): string =>
+  `${Math.abs(n).toFixed(dp)}${NBSP}${unit}`;
 
 const dayWords = (days: number): string => `${days} ${days === 1 ? 'day' : 'days'}`;
 
@@ -55,4 +56,4 @@ export const estimateWords = (kgPerWeek: number, unit: WeightUnit): string => {
 export const plannedWords = (kgPerWeek: number, unit: WeightUnit): string =>
   kgPerWeek === 0
     ? 'Planned: hold weight'
-    : `Planned: ${weightText(Math.abs(kgPerWeek), { weight: unit }, 2)} a week ${kgPerWeek < 0 ? 'down' : 'up'}`;
+    : `Planned: ${amount(formatWeight(Math.abs(kgPerWeek), unit, 2).value, unit, 2)} a week ${kgPerWeek < 0 ? 'down' : 'up'}`;

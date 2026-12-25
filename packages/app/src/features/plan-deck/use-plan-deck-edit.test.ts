@@ -155,7 +155,9 @@ describe('an amount step (5.8, 7.4)', () => {
       total: { tone: 'off', text: 'Over by 7%', kcal: 1300 },
     };
     hook();
-    expect(say).toHaveBeenCalledWith('Rice 110 g. Option total 1,300 kilocalories, out of range.');
+    expect(say).toHaveBeenCalledWith(
+      'Rice 110\u00a0g. Option total 1,300 kilocalories, out of range.',
+    );
   });
   it('a failed save keeps the amount, says so, reopens a closed sheet and tries again', async () => {
     hook().step(rice, -1);
@@ -196,7 +198,7 @@ describe('an amount step (5.8, 7.4)', () => {
     sent(0).ok();
     await settled();
     hook();
-    expect(say).toHaveBeenLastCalledWith(expect.stringContaining('Rice 1¼ cups.'));
+    expect(say).toHaveBeenLastCalledWith(expect.stringContaining('Rice 1¼\u00a0cups.'));
   });
   it('a food removed while its amount is still being saved: the later amount is never sent', async () => {
     hook().step(rice, 1);
@@ -304,7 +306,7 @@ describe('swap, remove and add', () => {
     sent(0).ok();
     await settled();
     expect(hook().adding).toBeNull();
-    expect(say).toHaveBeenCalledWith('Chicken breast, 1 fillet, added to option B. Saved.');
+    expect(say).toHaveBeenCalledWith('Chicken breast, 1\u00a0fillet, added to option B. Saved.');
   });
   it('an add the server refused outright can be sent again', async () => {
     hook().startAdd();
@@ -313,7 +315,7 @@ describe('swap, remove and add', () => {
     await settled();
     expect(hook().adding).toMatchObject({
       name: 'Chicken breast',
-      amount: '1 fillet',
+      amount: '1\u00a0fillet',
       error: 'Not saved: something went wrong.',
     });
     hook().adding?.retry?.();
@@ -424,7 +426,12 @@ describe('an edit with no clear answer (review of PR 646)', () => {
     hook().choose(chicken);
   };
   it.each([
-    ['amount', () => hook().step(rice, 1), itemsOf([{ ...rice, amount: 110 }, dal]), 'Rice 110 g.'],
+    [
+      'amount',
+      () => hook().step(rice, 1),
+      itemsOf([{ ...rice, amount: 110 }, dal]),
+      'Rice 110\u00a0g.',
+    ],
     ['swap', swap, itemsOf([rice, dal], { foodId: 'f9' }), 'Food swapped.'],
     ['remove', () => hook().remove(rice), itemsOf([dal]), 'Rice removed.'],
   ])('%s: the plan is read again, and a change it holds is saved', async (_, act, after, words) => {
