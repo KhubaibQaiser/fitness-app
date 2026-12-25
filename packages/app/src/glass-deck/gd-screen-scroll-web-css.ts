@@ -3,6 +3,14 @@ export const GD_SCREEN_SCROLL_STYLE_HREF = 'gd-screen-scroll';
 /** The gutter the `wide` scroller reaches into and pads back (shared 9.43). */
 export const GD_SCREEN_SCROLL_GUTTER = 16;
 
+export const gdEdgeScrollWebCss = (column: string): string => {
+  const S = `${column} [data-gd-scroll][data-gd-scroll]`;
+  return (
+    `${S}{margin-left:calc(-1*var(--edge-l));margin-right:calc(-1*var(--edge-r));}` +
+    `${S}>*{padding-top:var(--edge-t);padding-left:var(--edge-l);padding-right:var(--edge-r);}`
+  );
+};
+
 /**
  * Web: the one scroller a Glass Deck screen's column uses (shared 9.33; `GdScreenScroll`). It fills its column,
  * hides its bar, keeps its overscroll to itself and is square at all times, so nothing in a header can be cut by
@@ -21,13 +29,17 @@ export const gdScreenScrollWebCss = (): string => {
   return (
     `${S}{overscroll-behavior:contain;scrollbar-width:none;border-radius:0;}` +
     `${S}::-webkit-scrollbar{display:none;}` +
+    `${S}[data-gd-scroll=dock]{scroll-padding-bottom:calc(${SAFE} + 84px);}` +
     `${S}[data-gd-scroll=dock]>*{padding-bottom:calc(${SAFE} + 96px);}` +
     `${S}[data-gd-scroll=bar]>*{padding-bottom:calc(${SAFE} + 12px);}` +
+    `${S}[data-gd-scroll=none]{scroll-padding-bottom:calc(${SAFE} + 84px);}` +
     `${S}[data-gd-wide]{margin-left:-${G}px;margin-right:-${G}px;}` +
     `${S}[data-gd-wide]>*{padding-left:${G}px;padding-right:${G}px;}` +
     `@media (min-width:1024px){` +
+    `${S}[data-gd-scroll=dock]{scroll-padding-bottom:0;}` +
     `${S}[data-gd-scroll=dock]>*{padding-bottom:24px;}` +
     `${S}[data-gd-scroll=bar]>*{padding-bottom:16px;}` +
+    `${S}[data-gd-scroll=none]{scroll-padding-bottom:0;}` +
     `}`
   );
 };

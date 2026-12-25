@@ -1,7 +1,7 @@
 import { formatRestrictionLabel } from '@gymos/core/nutrition';
 import type { UnitPrefs } from '@gymos/core/units';
 import { ACTIVITY_LEVELS } from '../../lib/activity-levels';
-import { formatDateWithYear } from '../../lib/format/dates';
+import { formatDateWithYear, NBSP } from '../../lib/format/dates';
 import { formatBodyWeight, formatCircumference, formatHeight } from '../../lib/format/units';
 import { GOAL_PRESET_OPTIONS } from '../../lib/goal-options';
 import { ageYearsFromDob } from '../../lib/goal-preview';
@@ -21,7 +21,7 @@ export const buildReview = (
   prefs: UnitPrefs,
   today: Date,
 ): ReviewWell[] => {
-  const heightCm = intakeHeightCm(v);
+  const heightCm = intakeHeightCm(v, prefs);
   const weightKg = intakeWeightKg(v, prefs);
   const targetKg = intakeTargetKg(v, prefs);
   const level = ACTIVITY_LEVELS.find((a) => a.value === v.activity);
@@ -29,7 +29,9 @@ export const buildReview = (
   const pace = calc?.pace ?? null;
   const age = ageYearsFromDob(v.dob, today);
   const dob =
-    v.dob === '' ? '' : `${formatDateWithYear(v.dob)}${age === null ? '' : ` · ${age} yr`}`;
+    v.dob === ''
+      ? ''
+      : `${formatDateWithYear(v.dob).replaceAll(' ', NBSP)}${age === null ? '' : ` · ${age}${NBSP}yr`}`;
   const measures = INTAKE_MEASURES.flatMap(([key, label]) => {
     const cm = intakeMeasureCm(v, key, prefs);
     return cm === null ? [] : [{ name: label, value: formatCircumference(cm, prefs.length) }];
@@ -59,7 +61,7 @@ export const buildReview = (
       step: 2,
       title: 'Body and activity',
       rows: [
-        { name: 'Height', value: heightCm === null ? '' : formatHeight(heightCm, v.heightUnit) },
+        { name: 'Height', value: heightCm === null ? '' : formatHeight(heightCm, prefs.height) },
         {
           name: 'Weight',
           value: weightKg === null ? '' : formatBodyWeight(weightKg, prefs.weight),
@@ -85,6 +87,7 @@ export const buildReview = (
                 value: `${pace.label} · ${weeklyWords(pace.expectedWeeklyDeltaKg, prefs.weight)}`,
               },
             ]),
+        ...(v.sex === 'F' ? [{ name: 'Pregnant', value: v.pregnant ? 'Yes' : 'No' }] : []),
       ],
     },
     {

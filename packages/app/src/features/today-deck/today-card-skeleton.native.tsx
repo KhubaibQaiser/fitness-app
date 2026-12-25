@@ -20,8 +20,8 @@ export const TodayCardSkeleton = ({ bp, pad, fading, reduced, backs }: TodayCard
     importantForAccessibility="no-hide-descendants"
     style={[FILL, useTodayFade(fading ? 0 : 1, reduced)]}
   >
-    {backs ? <TodaySkeletonBack depth={2} pad={pad} /> : null}
-    {backs ? <TodaySkeletonBack depth={1} pad={pad} /> : null}
+    {backs > 1 ? <TodaySkeletonBack depth={2} pad={pad} /> : null}
+    {backs > 0 ? <TodaySkeletonBack depth={1} pad={pad} /> : null}
     <View testID="today-skeleton-card-0" style={FILL}>
       <GlassDeckSurface
         depth="far"

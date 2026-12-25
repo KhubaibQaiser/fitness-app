@@ -27,7 +27,7 @@ const mockedLoadAsync = jest.mocked(loadAsync);
 const mount = () =>
   // RNTL 14's render is async; a render error rejects and fails the test.
   render(
-    <MobileProviders>
+    <MobileProviders openPlace={() => undefined}>
       <Text>first screen</Text>
     </MobileProviders>,
   );

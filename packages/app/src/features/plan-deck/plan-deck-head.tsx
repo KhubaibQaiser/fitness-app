@@ -2,6 +2,7 @@
 
 import { Text, View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
+import { NBSP } from '../../lib/format/dates';
 import { PlanDeckNotSaved } from './plan-deck-not-saved';
 import { READ_FAILURE_LINE } from './plan-deck-view';
 import type { PlanDeckView } from './plan-deck-view';
@@ -52,11 +53,11 @@ export const PlanDeckHead = ({
       {v.macros.map((m) => (
         <span key={m.id}>
           <i style={{ '--a': SHADE[m.id] } as never} />
-          <b>{m.grams} g</b> {WORD[m.id]}
+          <b>{`${m.grams}${NBSP}g`}</b> {WORD[m.id]}
         </span>
       ))}
       <span>
-        <b>{v.fibreG} g</b> fibre
+        <b>{`${v.fibreG}${NBSP}g`}</b> fibre
       </span>
     </Text>
     {v.line === null ? null : v.line.warn ? (

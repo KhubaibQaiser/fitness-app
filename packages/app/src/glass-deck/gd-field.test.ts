@@ -76,6 +76,16 @@ describe.each([
     return GdField(props(extra)) as unknown as El;
   };
 
+  it.runIf(_name === 'web')('keeps the value clear of what sits at the well’s end', async () => {
+    const plain = findAll(await render(), 'TextInput')[0]?.props.style;
+    expect(plain).toMatchObject({ paddingEnd: 16 });
+    const tree = await render({
+      trailing: { node: { type: 'Link', props: {} }, inputPadEnd: 96 },
+    });
+    expect(findAll(tree, 'TextInput')[0]?.props.style).toMatchObject({ paddingEnd: 96 });
+    expect(findAll(findAll(tree, 'TView'), 'Link')).toHaveLength(1);
+  });
+
   it('gives its shakeTrigger to the well', async () => {
     const tree = await render({ shakeTrigger: 3 });
     const shakes = findAll(tree, 'Shake');

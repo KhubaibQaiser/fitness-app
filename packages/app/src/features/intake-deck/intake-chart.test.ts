@@ -11,7 +11,7 @@ const METRIC: UnitPrefs = { weight: 'kg', height: 'cm', length: 'cm' };
 const IMPERIAL: UnitPrefs = { weight: 'lb', height: 'ft_in', length: 'in' };
 
 const sara: IntakeValues = {
-  ...blankIntake('cm'),
+  ...blankIntake(),
   sex: 'F',
   dob: '1994-03-12',
   heightCm: '165',
@@ -35,7 +35,7 @@ const day = (iso: string | null | undefined) =>
 describe('the path chart (design 5.13)', () => {
   it("draws today to the goal with the preview's own date", () => {
     const { calc, view } = chart({});
-    expect(plain(view.model.name)).toBe('The path ahead: 78 kg today to 68 kg by 28 Jun 2027');
+    expect(plain(view.model.name)).toBe('The path ahead: 78.0 kg today to 68.0 kg by 28 Jun 2027');
     expect(calc.preview.estimatedTargetDate).toBe('2027-06-28');
     expect(view.model).toMatchObject({
       scale: { lo: 68, span: 10, low: 68, high: 78 },
@@ -54,8 +54,11 @@ describe('the path chart (design 5.13)', () => {
         { x: 100, text: '28 Jun 2027', align: 'end' },
       ],
     });
-    expect(plain(view.model.goalLabel)).toBe('Goal 68 kg');
-    expect([...view.start, view.end].map(plain)).toEqual(['78 kg today', '68 kg by 28 Jun 2027']);
+    expect(plain(view.model.goalLabel)).toBe('Goal 68.0 kg');
+    expect([...view.start, view.end].map(plain)).toEqual([
+      '78.0 kg today',
+      '68.0 kg by 28 Jun 2027',
+    ]);
     expect(view).toMatchObject({ kind: 'ink', note: null });
   });
 
@@ -73,7 +76,8 @@ describe('the path chart (design 5.13)', () => {
   });
 
   it("past the recommended pace: flagged, the goal by its date, the Aggressive pace's path beside it", () => {
-    const { calc, view } = chart({ targetKcal: 1300 });
+    const { calc, view: drawn } = chart({ targetKcal: 1300 });
+    const view = { ...drawn, start: drawn.start.map(plain) };
     expect(calc.preview.beyondRecommended).toBe(true);
     const aggressive = buildIntakeCalc({ ...sara, rate: 'AGGRESSIVE' }, METRIC, undefined, TODAY)
       ?.preview.estimatedTargetDate;
@@ -87,8 +91,15 @@ describe('the path chart (design 5.13)', () => {
       [100, 92],
     ]);
     expect(view.model.dates.map((d) => d.align)).toEqual(['start', undefined, 'end']);
-    expect(plain(view.start[0])).toMatch(/^68 kg by \d+ \w+ 2027$/);
+    expect(plain(view.start[0])).toMatch(/^68\.0 kg by \d+ \w+ 2027$/);
     expect(view.start[1]).toMatch(/^Aggressive pace: \d+ \w+ 2027$/);
+  });
+
+  it('keeps each date on one line', () => {
+    expect(chart({}).view.end).toMatch(/ by 28\u00a0Jun\u00a02027$/);
+    const { start } = chart({ targetKcal: 1300 }).view;
+    expect(start[0]).toMatch(/ by \d+\u00a0\w+\u00a02027$/);
+    expect(start[1]).toMatch(/^Aggressive pace: \d+\u00a0\w+\u00a02027$/);
   });
 
   it('under the floor is flagged too', () => {
@@ -106,9 +117,9 @@ describe('the path chart (design 5.13)', () => {
         dot: [0, 50],
         dates: [{ x: 0, text: 'Today' }],
       });
-      expect(view.start.map(plain)).toEqual(['78 kg today']);
+      expect(view.start.map(plain)).toEqual(['78.0 kg today']);
       expect(view.end).toBeNull();
-      expect(plain(view.model.name)).toBe('78 kg today. No goal date yet');
+      expect(plain(view.model.name)).toBe('78.0 kg today. No goal date yet');
       return view.note;
     };
     expect(none({ goal: 'MAINTAIN', targetWeight: '78' })).toBe(
@@ -139,9 +150,12 @@ describe('the path chart (design 5.13)', () => {
   });
 
   it("speaks and draws in the coach's unit", () => {
-    const { view } = chart({ weight: '172', targetWeight: '150' }, IMPERIAL);
-    expect(plain(view.model.name)).toMatch(/^The path ahead: 172 lb today to 150 lb by /);
-    expect(view.start.map(plain)).toEqual(['172 lb today']);
+    const { view } = chart(
+      { heightFt: '5', heightIn: '5', weight: '172', targetWeight: '150' },
+      IMPERIAL,
+    );
+    expect(plain(view.model.name)).toMatch(/^The path ahead: 172\.0 lb today to 150\.0 lb by /);
+    expect(view.start.map(plain)).toEqual(['172.0 lb today']);
     expect(view.model.scale.lo).toBeCloseTo(150);
     expect(view.model.scale.high).toBeCloseTo(172);
   });

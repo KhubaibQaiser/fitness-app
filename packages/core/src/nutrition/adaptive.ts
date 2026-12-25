@@ -95,6 +95,13 @@ export type WeightProgress = {
   readonly pace: WeeklyPace | null;
 };
 
+export type ProgressReading = {
+  readonly progress: WeightProgress;
+  readonly enoughData: boolean;
+  readonly tooEarlyToTell: boolean;
+  readonly rapidLoss: boolean;
+};
+
 export type RedFlag = 'BP_CRISIS' | 'BP_ELEVATED_WITH_MEDICAL' | 'RHR_SPIKE' | 'RAPID_LOSS';
 
 /**
@@ -262,6 +269,26 @@ export const weeklyPace = (weighIns: readonly WeighIn[], weightKg: number): Week
   };
 };
 
+const weightProgress = (sorted: readonly WeighIn[], weightKg: number): WeightProgress => {
+  const first = sorted.at(0);
+  const last = sorted.at(-1);
+  const spanDays = spanDaysOf(sorted);
+  return {
+    change:
+      first !== undefined && last !== undefined && spanDays >= ADAPTIVE.changeMinSpanDays
+        ? {
+            changeKg: round2(last.weightKg - first.weightKg),
+            days: round2(spanDays),
+            weighIns: sorted.length,
+          }
+        : null,
+    pace: weeklyPace(sorted, weightKg),
+  };
+};
+
+const isRapidLoss = (pace: WeeklyPace, weightKg: number): boolean =>
+  (-pace.kgPerWeek / weightKg) * 100 > ADAPTIVE.rapidLossPctPerWeek;
+
 /** Redistribute a kcal change into macros: protein untouched, carbs first, then fat to its floor. */
 export const retargetMacros = (
   current: MacroTargets,
@@ -308,7 +335,7 @@ const detectRedFlags = (input: AdaptiveInput, pace: WeeklyPace | null): RedFlag[
   ) {
     flags.push('RHR_SPIKE');
   }
-  if (pace !== null && (-pace.kgPerWeek / input.weightKg) * 100 > ADAPTIVE.rapidLossPctPerWeek) {
+  if (pace !== null && isRapidLoss(pace, input.weightKg)) {
     flags.push('RAPID_LOSS');
   }
   return flags;
@@ -339,6 +366,35 @@ const isTooEarlyToTell = (pace: WeeklyPace, expected: number): boolean => {
   );
 };
 
+export const readProgress = (
+  weighIns: readonly WeighIn[],
+  expectedWeeklyDeltaKg: number | null,
+): ProgressReading => {
+  const sorted = [...weighIns].sort((a, b) => a.t - b.t);
+  const last = sorted.at(-1);
+  if (last === undefined) {
+    return {
+      progress: { change: null, pace: null },
+      enoughData: false,
+      tooEarlyToTell: false,
+      rapidLoss: false,
+    };
+  }
+  const progress = weightProgress(sorted, last.weightKg);
+  const { pace } = progress;
+  const enoughData = hasEnoughData(sorted);
+  return {
+    progress,
+    enoughData,
+    tooEarlyToTell:
+      pace !== null &&
+      enoughData &&
+      expectedWeeklyDeltaKg !== null &&
+      isTooEarlyToTell(pace, expectedWeeklyDeltaKg),
+    rapidLoss: pace !== null && isRapidLoss(pace, last.weightKg),
+  };
+};
+
 type LookBack = {
   readonly weighIns: readonly WeighIn[];
   readonly adherenceRatings: readonly number[];
@@ -365,21 +421,9 @@ const judge = (
   input: AdaptiveInput,
   { weighIns: sorted, adherenceRatings }: LookBack,
 ): AdjustmentRecommendation => {
-  const first = sorted.at(0);
-  const last = sorted.at(-1);
   const spanDays = spanDaysOf(sorted);
-  const pace = weeklyPace(sorted, input.weightKg);
-  const progress: WeightProgress = {
-    change:
-      first !== undefined && last !== undefined && spanDays >= ADAPTIVE.changeMinSpanDays
-        ? {
-            changeKg: round2(last.weightKg - first.weightKg),
-            days: round2(spanDays),
-            weighIns: sorted.length,
-          }
-        : null,
-    pace,
-  };
+  const progress = weightProgress(sorted, input.weightKg);
+  const { pace } = progress;
 
   const confidence = confidenceScore(sorted.length, spanDays, adherenceRatings);
 

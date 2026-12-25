@@ -2,10 +2,10 @@
 
 import type { ReactNode } from 'react';
 import type { Restriction } from '@gymos/contracts';
-import { formatRestrictionLabel } from '@gymos/core/nutrition';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { IntakeChip } from '../intake-deck/intake-chip';
 import { IntakeIcon } from '../intake-deck/intake-icon';
+import { dietaryLabel } from './dietary-edits';
 import type { DietaryForm } from './use-dietary-form';
 
 export const DietaryChipsWell = ({
@@ -36,7 +36,7 @@ export const DietaryChipsWell = ({
         {items.map((r) => (
           <IntakeChip
             key={r.code}
-            label={r.note ?? formatRestrictionLabel(r.code)}
+            label={dietaryLabel(r)}
             on={m.has(r.code)}
             onToggle={() => onToggle(r)}
           />

@@ -1,4 +1,5 @@
 import type { PortionUnit } from '@gymos/contracts';
+import { NBSP } from '../../lib/format/dates';
 
 export const MAX_G = 3000;
 const START_G = 100;
@@ -37,8 +38,8 @@ export const amountText = (
   unit: Pick<PortionUnit, 'name'>,
 ): string => {
   const { name } = unit;
-  if (name === 'g') return `${amount} g`;
+  if (name === 'g') return `${amount}${NBSP}g`;
   if (name === 'piece' || food.toLowerCase().split(/\W+/).includes(name)) return count(amount);
   const many = amount > 1 && !SAME_FOR_MANY.has(name);
-  return `${count(amount)} ${name}${many ? (name.endsWith('s') ? 'es' : 's') : ''}`;
+  return `${count(amount)}${NBSP}${name}${many ? (name.endsWith('s') ? 'es' : 's') : ''}`;
 };

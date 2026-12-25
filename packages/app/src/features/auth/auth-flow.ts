@@ -37,6 +37,7 @@ export type AuthFlowDeps = {
   callOff: () => void;
   /** The screen is on its way out by itself (the hand-off's move), so its still showing is no fault. */
   leaving: () => boolean;
+  rememberEmail: (email: string) => void;
   /** Clears the stored "signed in" hint. Called only where a session could have been set. */
   clearSession: () => void;
   /** The answer was good, before the check draws: where Today's route can load under the screen, it starts now (O200). */
@@ -123,6 +124,7 @@ export const authSubmit = async (d: AuthFlowDeps): Promise<void> => {
   if (tokens === null || !still()) return;
   try {
     d.dispatch({ type: 'succeeded', from });
+    if (from === 'signin') d.rememberEmail(state.remember ? email : '');
     d.begin(tokens);
     await d.wait(from === 'reset' ? AUTH.leaveMs.reset : AUTH.leaveMs.default);
     if (!still()) return;

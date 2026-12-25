@@ -96,7 +96,8 @@ describe('useAppRouter', () => {
   });
 
   it('leaves back untyped, like the browser Back', () => {
-    expect(take().back).toBe(next.back);
+    take().back();
+    expect(next.back).toHaveBeenCalledExactlyOnceWith();
   });
 });
 

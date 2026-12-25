@@ -1,23 +1,14 @@
 import { gdBreakpoint, type GdBreakpoint } from '@gymos/ui';
-import { clientsAddressRead, clientsAddressWrite, type ClientsAddress } from './clients-address';
 import { CLIENTS_COLUMN_ID, CLIENTS_LIST_ID, clientsRowDomId } from './clients-ids';
 import { clientsMark, clientsMarked } from './clients-kept';
 
 /**
  * Web: the Clients model's reads and writes of the browser (the address, the history entry, the DOM).
- * Native: `.native.ts`, where the same state lives in the screen (design.md 8.3).
+ * Native: `.native.ts`, where there is no history entry to mark (design.md 8.3).
  */
 
-/** The chip and the order the address asks for. */
-export const clientsViewRead = (): ClientsAddress => clientsAddressRead(window.location.hash);
-
-/** Replaced in place: the chip and the order add no Back steps (8.3). */
-export const clientsViewWrite = (view: ClientsAddress): void =>
-  window.history.replaceState(
-    window.history.state,
-    '',
-    `${window.location.pathname}${window.location.search}${clientsAddressWrite(view)}`,
-  );
+export const clientsEntryState = (): Record<string, unknown> =>
+  clientsMark(null, clientsMarked(window.history.state));
 
 /** Marks the list's history entry with the client opened from it, or clears the mark (null). */
 export const clientsEntryMark = (id: string | null): void =>

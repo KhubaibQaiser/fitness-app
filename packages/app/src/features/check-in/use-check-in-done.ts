@@ -7,7 +7,7 @@ import { useAppRouter } from '../shell/use-app-router';
 /**
  * Web build: where the check-in's Done and Cancel go. `from` is a fixed word, never a destination:
  * only a single `from=today` counts, and it lands on the constant `/` (ruling O162). Anything else
- * is "no origin": Done replaces with the client's page and Cancel is the browser's back.
+ * is "no origin": Done replaces with the client's page and Cancel goes back, or there on a page opened from a link.
  * Native build: `use-check-in-done.native.ts`.
  */
 export const useCheckInDone = (clientId: string) => {

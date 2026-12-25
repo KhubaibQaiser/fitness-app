@@ -1,17 +1,16 @@
 'use client';
 
-import { View } from 'tamagui';
-import { GdIcon } from '../../glass-deck/gd-icon';
-import { useGdColors } from '../../glass-deck/use-gd-colors';
-import { toastBadgeBox, type ToastBadgeProps } from './toast-badge-props';
-import { useToastBadge } from './use-toast-badge';
+import { GdStatusDisc } from '../../glass-deck/gd-status-disc';
+import type { GdStatus } from '../../glass-deck/gd-status-disc-props';
+import { TOAST_LOOK } from '../toast-layout';
 
-export const ToastBadge = ({ mark, twoLine }: ToastBadgeProps) => {
-  const c = useGdColors();
-  const ref = useToastBadge();
-  return (
-    <View ref={ref} style={{ ...toastBadgeBox(twoLine), backgroundColor: c[mark.status] }}>
-      <GdIcon name={mark.icon} use="toast" color={c.base} />
-    </View>
-  );
-};
+const { size, marginStart, marginEnd } = TOAST_LOOK.badge;
+
+export const ToastBadge = ({ mark, top }: { mark: GdStatus; top: number }) => (
+  <GdStatusDisc
+    mark={mark}
+    size={size}
+    use="toast"
+    margins={{ marginStart, marginEnd, marginTop: top }}
+  />
+);

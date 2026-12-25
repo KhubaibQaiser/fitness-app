@@ -5,11 +5,13 @@ import { GdChartAxes } from './gd-chart-axes';
 import { GdChartLayers } from './gd-chart-layers';
 import {
   GD_CHART,
+  GD_CHART_KG,
   gdChartCaption,
   gdChartLatest,
   gdChartMode,
   gdChartName,
   gdChartScale,
+  type GdChartUnits,
   type GdWeighIn,
 } from './gd-chart-maths';
 import type { GdChartModel } from './gd-chart-model';
@@ -22,9 +24,15 @@ import { useGdChartDraw } from './use-gd-chart-draw';
 import { useGdColors } from './use-gd-colors';
 
 /** Today's and Clients' scale: the drawn weights (9.18). */
-const indexScale = (weighIns: readonly GdWeighIn[]) => {
+const indexScale = (weighIns: readonly GdWeighIn[], { perKg }: GdChartUnits) => {
   const w = weighIns.slice(-GD_CHART.maxPoints).map((x) => x.kg);
-  return { ...gdChartScale(w), low: Math.min(...w), high: Math.max(...w) };
+  const { lo, span } = gdChartScale(w);
+  return {
+    lo: lo * perKg,
+    span: span * perKg,
+    low: Math.min(...w) * perKg,
+    high: Math.max(...w) * perKg,
+  };
 };
 
 /** Today's and Clients' dates: one per drawn weigh-in, one step apart (O313). Drawn only in trend mode (two or more), so `w.length - 1` is never 0 (gd-chart-maths.test.ts: one weigh-in is mode "one"). */
@@ -39,6 +47,7 @@ export type GdWeighInChartProps = {
    * than two is a no-data state, more than eight keeps the latest eight.
    */
   weighIns: readonly GdWeighIn[];
+  units?: GdChartUnits;
   /** The kind's text colour for the end dot; `ink2` for an on-track client, `ink` with no family (9.18). */
   kind: 'flag' | 'over' | 'draft' | 'ink2' | 'ink';
   /** The plot's height in px; omit and it takes the free height of the card (Today). */
@@ -70,6 +79,7 @@ export type GdWeighInChartProps = {
  */
 export const GdWeighInChart = ({
   weighIns,
+  units = GD_CHART_KG,
   kind,
   plotHeight,
   drawn,
@@ -92,8 +102,8 @@ export const GdWeighInChart = ({
     below,
   );
   const label = gdTextStyle('smallLabel', 'phone');
-  const latest = gdChartLatest(weighIns);
-  const name = model === null ? gdChartName(weighIns) : model.name;
+  const latest = gdChartLatest(weighIns, units);
+  const name = model === null ? gdChartName(weighIns, units) : model.name;
   const { gutter, xAxis } = GD_CHART.axes;
   const dotColor = c[kind];
   return (
@@ -168,7 +178,7 @@ export const GdWeighInChart = ({
           </View>
           {size === null ? null : (
             <GdChartAxes
-              scale={model?.scale ?? indexScale(weighIns)}
+              scale={model?.scale ?? indexScale(weighIns, units)}
               dateLabels={model?.dates ?? indexDates(weighIns)}
               width={size.width}
               height={size.height}

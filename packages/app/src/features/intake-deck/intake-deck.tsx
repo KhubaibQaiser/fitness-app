@@ -47,7 +47,7 @@ export const IntakeDeck = ({ visit }: { visit: IntakeVisit }) => {
       </style>
       <GlassDeckSky veil />
       <View className="app">
-        <View render="main" aria-labelledby={titleId} className="col">
+        <View render="section" aria-labelledby={titleId} className="col">
           <GdScreenScroll ref={m.scrollRef} wide foot="bar">
             <IntakeHead m={m} titleId={titleId} />
             <Text render="p" className="who">

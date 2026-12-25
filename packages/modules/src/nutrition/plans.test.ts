@@ -2,12 +2,14 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
-import { and, eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { NARRATE_MAX_MS } from '@gymos/ai';
 import { schema as s, seed, type Db } from '@gymos/db';
 import { tenantManifestSchema } from '../tenancy';
+import { gramsMacros } from './plan-ops';
 import {
   diffPlanItems,
   generatePlan,
@@ -32,9 +34,13 @@ const manifestPath = path.resolve(
 
 let db: Db;
 let seeded: Awaited<ReturnType<typeof seed>>;
+const sql: string[] = [];
 
 beforeAll(async () => {
-  const pglite = drizzle(new PGlite(), { schema: s });
+  const pglite = drizzle(new PGlite(), {
+    schema: s,
+    logger: { logQuery: (query) => void sql.push(query) },
+  });
   await migrate(pglite, { migrationsFolder });
   db = pglite as unknown as Db;
   seeded = await seed(db, {});
@@ -406,6 +412,36 @@ describe('plan options', () => {
     return client.id;
   };
 
+  it('uses the weight saved last when two are for the same moment', async () => {
+    const first = { weightKg: 90, createdAt: '2026-12-09T08:00:00Z' };
+    const second = { weightKg: 60, createdAt: '2026-12-09T09:00:00Z' };
+    const kcalFor = async (name: string, rows: (typeof first)[]) => {
+      const clientId = await newClient(name);
+      for (const row of rows)
+        await db.insert(s.vitals).values({
+          ...row,
+          clientId,
+          outletId: seeded.outletId,
+          recordedBy: seeded.coachUserId,
+          recordedAt: '2026-12-08T07:00:00Z',
+        });
+      const result = await generatePlan(db, principal(), manifest(), clientId, {
+        kind: 'INITIAL',
+        ai,
+      });
+      if (!result.ok) throw new Error(result.error.code);
+      const [plan] = await db
+        .select({ targets: s.mealPlans.targets })
+        .from(s.mealPlans)
+        .where(eq(s.mealPlans.clientId, clientId));
+      return plan?.targets.kcal;
+    };
+    const onlySecond = await kcalFor('Only the second weight', [second]);
+    expect(onlySecond).toBeGreaterThan(0);
+    expect(await kcalFor('First, second', [first, second])).toBe(onlySecond);
+    expect(await kcalFor('Second, first', [second, first])).toBe(onlySecond);
+  });
+
   const generate = async (mealCount: 3 | 4 | 5, title?: string) => {
     const result = await generatePlan(
       db,
@@ -486,6 +522,114 @@ describe('plan options', () => {
     expect(refused.error.options).toEqual([{ mealIndex: 2, option: 1 }]);
   });
 
+  it("counts the gym's own plans in the monthly limit", async () => {
+    const [org] = await db.insert(s.organizations).values({ name: 'Second gym' }).returning();
+    if (!org) throw new Error('organization insert failed');
+    const [outlet] = await db
+      .insert(s.outlets)
+      .values({ orgId: org.id, name: 'Second gym', timezone: 'Asia/Karachi' })
+      .returning();
+    if (!outlet) throw new Error('outlet insert failed');
+    const draft = await generate(3);
+    const { id, clientId, generationId } = draft.plan;
+    const own = await db
+      .select({ id: s.planGenerations.id })
+      .from(s.planGenerations)
+      .where(eq(s.planGenerations.status, 'SUCCEEDED'));
+    const withLimit = (monthlyGenerationQuota: number) => ({
+      ...manifest(),
+      aiConfig: { ...manifest().aiConfig, monthlyGenerationQuota },
+    });
+    const madeAt = (outletId: string) => ({
+      clientId,
+      outletId,
+      coachId: seeded.coachId,
+      status: 'SUCCEEDED' as const,
+      inputs: {},
+      config: {},
+    });
+    await db.insert(s.planGenerations).values(Array.from({ length: 3 }, () => madeAt(outlet.id)));
+
+    const roomForTwo = withLimit(own.length + 2);
+    const made = await generatePlan(db, principal(), roomForTwo, clientId, { kind: 'INITIAL', ai });
+    expect(made).toMatchObject({ ok: true });
+    const input = { ai, expectedGenerationId: generationId };
+    expect(await replaceMeals(db, principal(), roomForTwo, id, input)).toMatchObject({ ok: true });
+
+    const [ownOutlet] = await db
+      .select({ orgId: s.outlets.orgId })
+      .from(s.outlets)
+      .where(eq(s.outlets.id, seeded.outletId));
+    if (!ownOutlet) throw new Error('outlet missing');
+    const [branch] = await db
+      .insert(s.outlets)
+      .values({ orgId: ownOutlet.orgId, name: 'Own branch', timezone: 'Asia/Karachi' })
+      .returning();
+    if (!branch) throw new Error('outlet insert failed');
+    await db.insert(s.planGenerations).values(madeAt(branch.id));
+    const full = { ok: false, error: { code: 'QUOTA_EXCEEDED', used: own.length + 3 } };
+    expect(
+      await generatePlan(db, principal(), withLimit(own.length + 3), clientId, {
+        kind: 'INITIAL',
+        ai,
+      }),
+    ).toMatchObject(full);
+  });
+
+  it('keeps the monthly limit for a new plan and for new meals', async () => {
+    vi.useFakeTimers({ now: new Date('2026-12-15T12:00:00Z'), toFake: ['Date'] });
+    onTestFinished(() => void vi.useRealTimers());
+    const plan = await generate(3);
+    const { id, clientId, generationId } = plan.plan;
+    const [{ used } = { used: 0 }] = await db
+      .select({ used: count() })
+      .from(s.planGenerations)
+      .innerJoin(s.outlets, eq(s.outlets.id, s.planGenerations.outletId))
+      .where(and(eq(s.outlets.orgId, seeded.orgId), eq(s.planGenerations.status, 'SUCCEEDED')));
+    const roomForOne = {
+      ...manifest(),
+      aiConfig: { ...manifest().aiConfig, monthlyGenerationQuota: used + 1 },
+    };
+    const [running] = await db
+      .insert(s.planGenerations)
+      .values({
+        clientId,
+        outletId: seeded.outletId,
+        coachId: seeded.coachId,
+        status: 'RUNNING',
+        inputs: {},
+        config: {},
+      })
+      .returning();
+    if (!running) throw new Error('generation insert failed');
+    const newMeals = () =>
+      replaceMeals(db, principal(), roomForOne, id, { ai, expectedGenerationId: generationId });
+    const refused = { ok: false, error: { code: 'QUOTA_EXCEEDED', used: used + 1 } };
+    expect(
+      await generatePlan(db, principal(), roomForOne, clientId, { kind: 'INITIAL', ai }),
+    ).toMatchObject(refused);
+    expect(await newMeals()).toMatchObject(refused);
+
+    const startedAgo = (ms: number) =>
+      db
+        .update(s.planGenerations)
+        .set({ createdAt: new Date(Date.now() - ms).toISOString() })
+        .where(eq(s.planGenerations.id, running.id));
+    await startedAgo(NARRATE_MAX_MS);
+    expect(await newMeals()).toMatchObject(refused);
+
+    await startedAgo(NARRATE_MAX_MS + 2 * 60_000);
+    sql.length = 0;
+    expect(await newMeals()).toMatchObject({ ok: true });
+    const gym = sql.findIndex((q) => q.includes('from "organizations"') && /for no key/i.test(q));
+    const started = sql.findIndex((q) => q.includes('insert into "plan_generations"'));
+    const counted = sql.findLastIndex(
+      (q, i) => i < started && /select count\(\*\).* from "plan_generations"/.test(q),
+    );
+    expect(gym).toBeGreaterThanOrEqual(0);
+    expect(counted).toBeGreaterThan(gym);
+  });
+
   it('counts new meals for a whole draft in the monthly limit, and still answers a repeat at the limit', async () => {
     const plan = await generate(3);
     const { id, generationId } = plan.plan;
@@ -521,7 +665,10 @@ describe('plan options', () => {
       [{ op: 'add-option', mealIndex: 1 }],
       solver,
     );
-    expect(refused).toEqual({ ok: false, error: { code: 'OPTION_LIMIT', mealIndex: 1 } });
+    expect(refused).toEqual({
+      ok: false,
+      error: { code: 'OPTION_LIMIT', mealIndex: 1, option: 4 },
+    });
     expect(optionsOf((await getPlanWithItems(db, plan.plan.id))?.items ?? [], 1)).toEqual([
       1, 2, 3,
     ]);
@@ -590,6 +737,55 @@ describe('plan options', () => {
     expect(optionsOf((await getPlanWithItems(db, plan.plan.id))?.items ?? [], 0)).toEqual([1]);
   });
 
+  it('edits and removes options 4 to 7 of an older draft, and still makes no option past the third', async () => {
+    const plan = await generate(3);
+    const { id } = plan.plan;
+    const breakfast = plan.items.filter((i) => i.mealIndex === 0 && i.day === 1);
+    await db.insert(s.mealPlanItems).values(
+      [3, 4, 5, 6, 7].flatMap((day) =>
+        breakfast.map((i) => ({
+          planId: id,
+          day,
+          mealIndex: 0,
+          mealSlot: i.mealSlot,
+          mealName: i.mealName,
+          foodId: i.foodId,
+          portionGrams: i.portionGrams,
+          macros: i.macros,
+          macrosSource: i.macrosSource,
+          position: i.position,
+        })),
+      ),
+    );
+    const foodId = breakfast[0]?.foodId ?? '';
+    const add = (day: number) =>
+      patchPlan(db, principal(), id, [
+        { op: 'add', day, mealIndex: 0, mealSlot: 'breakfast', foodId, portionGrams: 50 },
+      ]);
+    const added = await add(7);
+    if (!added.ok) throw new Error(JSON.stringify(added.error));
+    expect(added.value.items.filter((i) => i.mealIndex === 0 && i.day === 7)).toHaveLength(
+      breakfast.length + 1,
+    );
+    const renewed = await regenerateMeal(db, principal(), manifest(), ai, id, 5, 0);
+    if (!renewed.ok) throw new Error(JSON.stringify(renewed.error));
+    expect(optionsOf(renewed.value.items, 0)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+
+    const removed = await patchPlan(
+      db,
+      principal(),
+      id,
+      [7, 6, 5, 4].map((option) => ({ op: 'remove-option' as const, mealIndex: 0, option })),
+    );
+    if (!removed.ok) throw new Error(JSON.stringify(removed.error));
+    expect(optionsOf(removed.value.items, 0)).toEqual([1, 2, 3]);
+
+    const limit = { ok: false, error: { code: 'OPTION_LIMIT', mealIndex: 0, option: 4 } };
+    expect(await add(4)).toEqual(limit);
+    expect(await regenerateMeal(db, principal(), manifest(), ai, id, 4, 0)).toEqual(limit);
+    expect(optionsOf((await getPlanWithItems(db, id))?.items ?? [], 0)).toEqual([1, 2, 3]);
+  });
+
   it('add-option must be the only op of its request', async () => {
     const plan = await generate(3);
     const result = await patchPlan(
@@ -603,6 +799,109 @@ describe('plan options', () => {
       { manifest: manifest(), ai },
     );
     expect(result).toEqual({ ok: false, error: { code: 'ADD_OPTION_NOT_ALONE' } });
+  });
+
+  describe('fit-amounts', () => {
+    const lunchOf = (items: { mealIndex: number; day: number }[], day: number) =>
+      items.filter((i) => i.mealIndex === 1 && i.day === day);
+    const kcalOf = (items: { macros: { kcal: number } }[]) =>
+      items.reduce((total, i) => total + i.macros.kcal, 0);
+
+    it("moves the option's amounts to its meal's share, and nothing else", async () => {
+      const { plan, items } = await generate(3);
+      const solver = { manifest: manifest(), ai };
+      const lunch = items.filter((i) => i.mealIndex === 1 && i.day === 1);
+      const halved = await patchPlan(
+        db,
+        principal(),
+        plan.id,
+        lunch.map((i) => ({
+          op: 'set-portion' as const,
+          itemId: i.id,
+          portionGrams: i.unit.grams / 2,
+        })),
+      );
+      if (!halved.ok) throw new Error(JSON.stringify(halved.error));
+      const before = planDrift(halved.value.plan, halved.value.items, manifest().aiConfig);
+      expect(before.options.find((o) => o.mealIndex === 1 && o.option === 1)?.inRange).toBe(false);
+
+      const fitted = await patchPlan(
+        db,
+        principal(),
+        plan.id,
+        [{ op: 'fit-amounts', mealIndex: 1, option: 1 }],
+        solver,
+      );
+      if (!fitted.ok) throw new Error(JSON.stringify(fitted.error));
+      const now = fitted.value.items.filter((i) => i.mealIndex === 1 && i.day === 1);
+      const about = fitted.value.meals[1]?.aboutKcal ?? 0;
+      expect(Math.abs(kcalOf(now) - about) / about).toBeLessThanOrEqual(0.051);
+      expect(now.map((i) => [i.id, i.foodId])).toEqual(lunch.map((i) => [i.id, i.foodId]));
+      for (const i of now) {
+        const [food] = await db.select().from(s.foods).where(eq(s.foods.id, i.foodId));
+        if (!food) throw new Error('food missing');
+        expect(i.macros).toEqual(gramsMacros(food.per100g, i.portionGrams));
+      }
+      const rest = (all: typeof items) => all.filter((i) => !(i.mealIndex === 1 && i.day === 1));
+      expect(rest(fitted.value.items)).toEqual(rest(items));
+      expect(fitted.value.plan.targets).toEqual(plan.targets);
+    });
+
+    it('says why the amounts can not be fitted, and keeps them', async () => {
+      const { plan, items } = await generate(3);
+      const solver = { manifest: manifest(), ai };
+      const lunch = items.filter((i) => i.mealIndex === 1 && i.day === 1);
+      const [olive] = await db.select().from(s.foods).where(eq(s.foods.name, 'Olive oil'));
+      if (!olive) throw new Error('no olive oil');
+      const [first, ...others] = lunch;
+      if (!first) throw new Error('no lunch');
+      await patchPlan(db, principal(), plan.id, [
+        ...others.map((i) => ({ op: 'remove' as const, itemId: i.id })),
+        { op: 'swap', itemId: first.id, foodId: olive.id },
+      ]);
+      const held = lunchOf((await getPlanWithItems(db, plan.id))?.items ?? [], 1);
+      const refused = await patchPlan(
+        db,
+        principal(),
+        plan.id,
+        [{ op: 'fit-amounts', mealIndex: 1, option: 1 }],
+        solver,
+      );
+      expect(refused).toMatchObject({
+        ok: false,
+        error: { code: 'FIT_FAILED', error: { code: 'TARGET_OUT_OF_REACH' } },
+      });
+      expect(lunchOf((await getPlanWithItems(db, plan.id))?.items ?? [], 1)).toEqual(held);
+    });
+
+    it('refuses an option the meal does not have, and foods that are not the ones shown', async () => {
+      const { plan } = await generate(3);
+      const solver = { manifest: manifest(), ai };
+      const fit = (option: number, shown?: { id: string; foodId: string }[]) =>
+        patchPlan(
+          db,
+          principal(),
+          plan.id,
+          [{ op: 'fit-amounts', mealIndex: 1, option, shown }],
+          solver,
+        );
+      expect(await fit(3)).toEqual({
+        ok: false,
+        error: { code: 'OPTION_NOT_FOUND', mealIndex: 1, option: 3 },
+      });
+      expect(await fit(1, [])).toEqual({ ok: false, error: { code: 'PLAN_CHANGED' } });
+    });
+
+    it('refuses a plan that was not generated, which has no shares to fit to', async () => {
+      const { plan } = await generate(3);
+      await db.update(s.mealPlans).set({ generationId: null }).where(eq(s.mealPlans.id, plan.id));
+      const solver = { manifest: manifest(), ai };
+      const fit = [{ op: 'fit-amounts' as const, mealIndex: 1, option: 1 }];
+      expect(await patchPlan(db, principal(), plan.id, fit, solver)).toEqual({
+        ok: false,
+        error: { code: 'OPTION_NOT_FOUND', mealIndex: 1, option: 1 },
+      });
+    });
   });
 
   it('remove-option drops the option, moves later ones up, and refuses the last one', async () => {
