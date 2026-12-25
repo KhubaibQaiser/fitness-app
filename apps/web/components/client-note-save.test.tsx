@@ -19,6 +19,8 @@ const { useClientPageNoteSheet } =
 const { createFailedSaves } = await import('../../../packages/app/src/provider/failed-saves');
 const { clearKeptValues } = await import('../../../packages/app/src/features/shell/kept-values');
 const presence = await import('../../../packages/app/src/features/shell/session-presence');
+const { keptNotes, noteFailedSave } =
+  await import('../../../packages/app/src/features/client-page/client-page-note-kept');
 
 let coach = 'coach-1';
 let answers: (() => Promise<Response>)[] = [];
@@ -151,14 +153,29 @@ describe('a note that fails after the coach has left', () => {
     expect(sheet.first).toBe('<p>Slept well</p>');
   });
 
-  it('closes the sheet when the page is left, and says a failure after a return', async () => {
+  it('closes the sheet when the page is left, and opens it again for a failure after a return', async () => {
     await send('Slept well', problem(429));
     draw('hidden');
     draw('visible');
     await settle();
     expect(sheet.open).toBe(false);
     await fail();
-    expect(toast()).toMatchObject({ message: "The note wasn't saved." });
+    expect(sheet.open).toBe(true);
+    expect(sheet.first).toBe('<p>Slept well</p>');
+    expect(sheet.error).not.toBe('');
+    expect(toasts.size).toBe(0);
+  });
+
+  it('shows the note still being saved when Add note is pressed after a return', async () => {
+    await send('Slept well', problem(429));
+    draw('hidden');
+    draw('visible');
+    await settle();
+    act(() => sheet.show());
+    expect(sheet.saving).toBe(true);
+    expect(sheet.first).toBe('<p>Slept well</p>');
+    await fail();
+    expect(sheet.error).not.toBe('');
   });
 
   it('takes the toast away when the corrected note is saved', async () => {
@@ -226,5 +243,79 @@ describe('a note that fails after the coach has left', () => {
     expect(sheet.error).toBe("Couldn't save the note. Check your connection, then save again.");
     await openAnew();
     expect(sheet.first).toBe('<p>Slept well</p>');
+  });
+});
+
+describe('every unsaved note of a client', () => {
+  const kept = () => keptNotes.read({ coachId: 'coach-1', place: '/clients/c1' }) ?? [];
+  const at = (time: string) => vi.setSystemTime(new Date(`2026-12-25T${time}:00.000Z`));
+  const failTwo = async () => {
+    at('10:00');
+    await send('First', problem(429));
+    const failFirst = release;
+    await openAnew();
+    at('10:05');
+    await send('Second', problem(429));
+    draw('hidden');
+    await fail();
+    failFirst();
+    await settle();
+    await openAnew();
+  };
+  const saveAs = async (words: string) => {
+    write(words);
+    answers.push(() => Promise.resolve(ok()));
+    await press();
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('opens the oldest, and the next one after it is saved', async () => {
+    await failTwo();
+    expect(sheet.first).toBe('<p>First</p>');
+    await saveAs('First');
+    await openAnew();
+    expect(sheet.first).toBe('<p>Second</p>');
+    await saveAs('Second');
+    await openAnew();
+    expect(sheet.first).toBe('');
+  });
+
+  it('keeps them when the sheet is cancelled', async () => {
+    await failTwo();
+    act(() => sheet.close());
+    act(() => sheet.show());
+    expect(sheet.first).toBe('<p>First</p>');
+    expect(kept()).toHaveLength(2);
+  });
+
+  it('keeps the time a note was written, also when it is corrected and sent again', async () => {
+    await failTwo();
+    expect(kept().map((n) => n.writtenAt)).toEqual([
+      '2026-12-25T10:00:00.000Z',
+      '2026-12-25T10:05:00.000Z',
+    ]);
+    at('10:20');
+    write('First, corrected');
+    answers.push(held(problem(429)));
+    await press();
+    await fail();
+    expect(kept()[0]).toMatchObject({
+      html: '<p>First, corrected</p>',
+      writtenAt: '2026-12-25T10:00:00.000Z',
+    });
+  });
+
+  it('tells notes apart by their client and their entry', () => {
+    const change = (clientId: string, entry: string) =>
+      noteFailedSave(clientId).changeOf?.({ at: undefined, typed: { entry, html: '' } });
+    expect(change('c1', 'e1')).toBe(change('c1', 'e1'));
+    expect(change('c1', 'e1')).not.toBe(change('c1', 'e2'));
+    expect(change('c1', 'e1')).not.toBe(change('c2', 'e1'));
   });
 });

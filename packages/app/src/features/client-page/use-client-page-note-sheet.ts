@@ -20,7 +20,13 @@ import {
   noteFailureWords,
   noteText,
 } from './client-page-note';
-import { keptNotes, noteAnswered, noteFailedSave, notesStillOut } from './client-page-note-kept';
+import {
+  keepNote,
+  noteAnswered,
+  noteFailedSave,
+  notesStillOut,
+  oldestUnsavedNote,
+} from './client-page-note-kept';
 
 /** The rich text tools (shared 9.26, plus Link by the owner's ruling of 2026-12-11). */
 export const NOTE_TOOLS = [
@@ -53,6 +59,7 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
   const create = useCreateNote(clientId, noteFailedSave(clientId), noteAnswered);
   const [first, setFirst] = useState('');
   const entry = useRef('');
+  const writtenAt = useRef<string | undefined>(undefined);
   const [open, setOpen] = useState(false);
   const [dimmed, setDimmed] = useState(false);
   const [error, setError] = useState('');
@@ -92,19 +99,17 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
   const keptAt =
     me.data === undefined ? undefined : { coachId: me.data.userId, place: `/clients/${clientId}` };
 
-  useEffect(
-    () => () => {
-      setOpen(false);
-      create.reset();
-    },
-    [],
-  );
+  useEffect(() => () => setOpen(false), []);
 
   const start = (fromDimmed: boolean) => {
+    if (create.isPending) {
+      setOpen(true);
+      return;
+    }
     create.reset();
-    const held = keptAt === undefined ? undefined : keptNotes.read(keptAt);
-    const before = held !== undefined && !notesStillOut.has(held.entry) ? held : undefined;
+    const before = keptAt === undefined ? undefined : oldestUnsavedNote(keptAt);
     entry.current = before?.entry ?? uuid();
+    writtenAt.current = before?.writtenAt;
     const html = before?.html ?? '';
     setFirst(html);
     setError('');
@@ -206,8 +211,10 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
       }
       const wasOnline = onlineManager.isOnline();
       const at = keptAt;
+      const written = (writtenAt.current ??= new Date().toISOString());
       const failed = (err: unknown, sent: boolean) => {
         console.error('[notes.create] failed', noteFailure(clientId, err));
+        setOpen(true);
         setError(noteFailureWords(err, sent, error));
         ed.focus();
       };
@@ -219,9 +226,10 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
             ed.focus();
             return;
           }
-          const sent = { at, typed: { entry: entry.current, html: body } };
-          if (at !== undefined) keptNotes.keep(at, sent.typed);
+          const sent = { at, typed: { entry: entry.current, html: body, writtenAt: written } };
+          if (at !== undefined) keepNote(at, sent.typed);
           notesStillOut.add(sent.typed.entry);
+          setFirst(body);
           const landed = () => {
             setOpen(false);
             onSay('Note saved.');

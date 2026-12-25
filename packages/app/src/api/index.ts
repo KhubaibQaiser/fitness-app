@@ -32,7 +32,7 @@ import {
 } from '@gymos/contracts';
 import { ageYearsFromDob } from '../lib/goal-preview';
 import { failedSaveMeta, type FailedSave } from './failed-save';
-import { hasFirstTryArrived, isAlreadySaved } from './lost-save';
+import { hasFirstTryArrived, isAlreadySaved, lostSaveCause } from './lost-save';
 import { markNotices, unmarkNotices } from './notification-marks';
 import type { PulseSnapshot } from './pulse';
 import { qk } from './query-keys';
@@ -611,7 +611,7 @@ export const useCompleteCheckIn = (
     },
     onError: (error, sent) => {
       if (isAlreadySaved(error)) onSaved?.(sent);
-      if (error instanceof ApiError && error.status === 409)
+      if (lostSaveCause(error) !== null || (error instanceof ApiError && error.status === 409))
         invalidateClient(queryClient, clientId);
     },
   });

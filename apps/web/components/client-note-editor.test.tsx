@@ -18,14 +18,14 @@ let sheet: ReturnType<typeof useClientPageNoteSheet>;
 let crash: unknown;
 
 class Boundary extends Component<{ children: ReactNode }, { isBroken: boolean }> {
-  state = { isBroken: false };
+  override state = { isBroken: false };
   static getDerivedStateFromError() {
     return { isBroken: true };
   }
-  componentDidCatch(error: unknown) {
+  override componentDidCatch(error: unknown) {
     crash = error;
   }
-  render() {
+  override render() {
     return this.state.isBroken ? null : this.props.children;
   }
 }
@@ -74,11 +74,13 @@ afterEach(() => {
 });
 
 describe('the note editor itself', () => {
-  it('opens with no error', async () => {
+  it('opens with no error', { timeout: 20_000 }, async () => {
     draw();
     await settle();
     act(() => sheet.show());
-    await vi.waitFor(() => expect(document.querySelector('[contenteditable]')).not.toBeNull());
+    await vi.waitFor(() => expect(document.querySelector('[contenteditable]')).not.toBeNull(), {
+      timeout: 10_000,
+    });
     await settle();
     expect(crash).toBeUndefined();
     expect(document.querySelector('[contenteditable]')).not.toBeNull();

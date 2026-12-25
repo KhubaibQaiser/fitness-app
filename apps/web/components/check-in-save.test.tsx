@@ -1272,6 +1272,23 @@ describe('a failed save after the coach has left the check-in', () => {
     expect(screen.form.values.weight).toBe('');
   });
 
+  it('does not fill the next form with what may already be saved', async () => {
+    typedAll();
+    answers = [
+      hold(() => {
+        rows = [
+          doneRow('week-1', { completedAt: '2026-12-25T10:00:00.000Z' }),
+          dueRow('week-2', '2026-12-28'),
+        ];
+        return broken();
+      }),
+    ];
+    save();
+    await leaveAndFail();
+    await openedAnew();
+    expect(screen.form.values.weight).toBe('');
+  });
+
   it('forgets on sign-out', async () => {
     typedAll();
     answers = [hold(busy)];

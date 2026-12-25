@@ -1,11 +1,31 @@
+import { hashKey } from '@tanstack/react-query';
 import type { FailedSave } from '../../api/failed-save';
 import { createKeptValues, type KeptPlace } from '../shell/kept-values';
 
-type Note = { entry: string; html: string };
+type Note = { entry: string; html: string; writtenAt: string };
 export type SentNote = { at: KeptPlace | undefined; typed: Note };
 
-export const keptNotes = createKeptValues<Note>();
+export const keptNotes = createKeptValues<Note[]>();
 export const notesStillOut = new Set<string>();
+
+export const keepNote = (at: KeptPlace, note: Note): void => {
+  const others = (keptNotes.read(at) ?? []).filter((n) => n.entry !== note.entry);
+  keptNotes.keep(
+    at,
+    [...others, note].sort((a, b) => a.writtenAt.localeCompare(b.writtenAt)),
+  );
+};
+
+export const oldestUnsavedNote = (at: KeptPlace): Note | undefined =>
+  keptNotes.read(at)?.find((n) => !notesStillOut.has(n.entry));
+
+const forgetNote = (at: KeptPlace, entry: string): void => {
+  const notes = keptNotes.read(at);
+  if (notes === undefined) return;
+  const rest = notes.filter((n) => n.entry !== entry);
+  if (rest.length === 0) keptNotes.forget(at, notes);
+  else keptNotes.keep(at, rest);
+};
 
 const isSentNote = (sent: unknown): sent is SentNote =>
   typeof sent === 'object' && sent !== null && 'at' in sent && 'typed' in sent;
@@ -20,11 +40,11 @@ export const noteFailedSave = (clientId: string): FailedSave => ({
   isRepeatSafe: false,
   changeOf: (sent) => {
     if (!isSentNote(sent)) throw new Error('A note was sent without its entry');
-    return sent.typed.entry;
+    return hashKey(['note', clientId, sent.typed.entry]);
   },
 });
 
 export const noteAnswered = ({ at, typed }: SentNote, isSaved: boolean): void => {
   notesStillOut.delete(typed.entry);
-  if (isSaved && at !== undefined) keptNotes.forget(at, typed);
+  if (isSaved && at !== undefined) forgetNote(at, typed.entry);
 };

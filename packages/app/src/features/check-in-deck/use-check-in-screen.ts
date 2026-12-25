@@ -263,11 +263,16 @@ export const useCheckInScreen = ({
     (mode === 'failed' ? againRef : headRef).current?.focus();
   }, [mode]);
 
+  const restoredVisit = useRef<number | null>(null);
   useLayoutEffect(() => {
-    if (mode !== 'form' || form.dirty) return;
+    if (mode !== 'form' || list.isFetching || me.data === undefined) return;
+    if (restoredVisit.current === visit) return;
+    restoredVisit.current = visit;
+    if (form.dirty) return;
     const typedBefore = keptCheckIns.read(keptAt);
-    if (typedBefore !== undefined) form.restore(typedBefore);
-  }, [mode, visit, me.data?.userId]);
+    if (typedBefore !== undefined && typedBefore.newestBefore === newestCompleted(target.items)?.id)
+      form.restore(typedBefore.values);
+  }, [mode, visit, me.data?.userId, list.isFetching]);
 
   const around = checkInAround(target.items, row ?? null);
   const plan = publishedPlan(detail.data);
@@ -414,7 +419,7 @@ export const useCheckInScreen = ({
         : { ...newBody, ...(dueId === undefined ? {} : { checkInId: dueId }) };
     const sending = edit ?? fresh;
     if (sending === null) throw new Error('checkIn.save: an edit with no check-in on screen');
-    keptCheckIns.keep(keptAt, values, sending);
+    keptCheckIns.keep(keptAt, { values, newestBefore }, sending);
     form.setPhase('waiting');
     setSay(isEdit ? 'Re-running.' : 'Analyzing.');
     const fail = (f: CheckInFailure) => {
@@ -564,7 +569,7 @@ export const useCheckInScreen = ({
     form.reset(checkInEditValues(row, units));
     openedKg.current = row.weightKg ?? null;
     const typedBefore = keptCheckIns.read(keptAt);
-    if (typedBefore !== undefined) form.restore(typedBefore);
+    if (typedBefore !== undefined) form.restore(typedBefore.values);
     setDirection(-1);
     setEditing(true);
   };

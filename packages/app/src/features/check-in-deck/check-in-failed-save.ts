@@ -2,7 +2,10 @@ import type { FailedSave } from '../../api/failed-save';
 import { createKeptSends } from '../shell/kept-sends';
 import type { CheckInValues } from './check-in-fields';
 
-export const keptCheckIns = createKeptSends<CheckInValues>();
+export const keptCheckIns = createKeptSends<{
+  values: CheckInValues;
+  newestBefore: string | undefined;
+}>();
 
 export const checkInFailedSave = (href: string): FailedSave => ({
   place: { name: 'check-in', href },
