@@ -534,6 +534,12 @@ test('releases and their rules are left to the owner', () => {
     'vercel promote app.vercel.app',
     'cd apps/web && vercel rollback',
     'vercel redeploy app.vercel.app',
+    'gh api repos/o/r/actions/runs/1/pending_deployments -fstate=approved',
+    'vercel deploy --target production',
+    'vercel --target=production',
+    'vercel alias set a.vercel.app b.vercel.app',
+    './node_modules/.bin/vercel promote app.vercel.app',
+    'curl -X POST https://api.vercel.com/v10/projects/app/promote/dpl_1',
   ]) {
     assert.equal(decision(shell(command)), 'deny', command);
   }
@@ -543,7 +549,21 @@ test('releases and their rules are left to the owner', () => {
     'gh run view 1',
     'cat scripts/infra/vercel-deploy.sh',
     'git commit -m "docs: when to use vercel rollback"',
+    'vercel deploy --target preview',
   ]) {
     assert.equal(decision(shell(command)), 'allow', command);
   }
+});
+
+test('a comment that names an environment address is an ordinary GitHub write', () => {
+  for (const command of [
+    'gh api repos/o/r/issues/1/comments -f body="see /environments/ in the docs"',
+    "gh api repos/o/r/issues/1/comments -f 'body=see /environments/ in the docs'",
+  ]) {
+    assert.notEqual(decision(shell(command)), 'deny', command);
+  }
+  assert.equal(
+    decision(shell('gh api repos/o/r/environments/production -X PUT -f body="x"')),
+    'deny',
+  );
 });
