@@ -85,7 +85,7 @@ const html = (
   chosen = '0.1',
   slide: 'r' | 'l' | null = null,
   work: Partial<PlanDeckMealWork> = {},
-  failed: string | null = null,
+  failures: { id: string; line: string; retry: (() => void) | null }[] = [],
 ) =>
   renderToStaticMarkup(
     <PlanDeckMeal
@@ -93,7 +93,7 @@ const html = (
       chosen={chosen}
       slide={slide}
       work={{ ...idle, ...work }}
-      failed={failed}
+      failures={failures}
       onChoose={() => undefined}
       onOpen={() => undefined}
       onAdd={() => undefined}
@@ -117,10 +117,13 @@ const props = (h: string) => {
 };
 
 describe('a meal shows one option at a time (v5 17.6, O415 to O417)', () => {
-  it('a save that failed is named under the option, as an alert', () => {
-    expect(html(meal(2), '0.1', null, {}, 'Option B. Not saved.')).toMatch(
-      /role="alert"><span>Option B\. Not saved\.<\/span>/,
-    );
+  it('every save that failed is named under the option, as an alert of its own', () => {
+    const h = html(meal(2), '0.1', null, {}, [
+      { id: 'a', line: 'Option B. Not saved.', retry: () => undefined },
+      { id: 'b', line: 'Option A. Rice. Not saved.', retry: null },
+    ]);
+    expect(h).toMatch(/role="alert"><span>Option B\. Not saved\.<\/span><button[^>]*>Try again/);
+    expect(h).toMatch(/role="alert"><span>Option A\. Rice\. Not saved\.<\/span><\/span>/);
   });
   it('one option: no control, its option shown, the title is the name alone', () => {
     const h = html(meal(1));

@@ -99,6 +99,10 @@ const hook = () => {
   commit();
   return model;
 };
+const linesIn = (meal: PlanDeckMeal) =>
+  hook()
+    .failuresIn(meal)
+    .map((f) => f.line);
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 const sent = (at: number): Sent => {
   const call = m.sent[at];
@@ -224,10 +228,10 @@ describe('an amount step (5.8, 7.4)', () => {
       sheet: sheetOf(rows),
     });
     const meal = (options: object[]) => ({ options, add: null }) as unknown as PlanDeckMeal;
-    expect(hook().failedIn(meal([option('A', [dal]), option('B', [rice])]))).toBe(
+    expect(linesIn(meal([option('A', [dal]), option('B', [rice])]))).toEqual([
       'Option B. The connection dropped, so this may not be saved.',
-    );
-    expect(hook().failedIn(meal([option('A', [dal])]))).toBeNull();
+    ]);
+    expect(linesIn(meal([option('A', [dal])]))).toEqual([]);
   });
 });
 
@@ -602,18 +606,18 @@ describe('a new meal for the option (5.8)', () => {
   });
   it('a failure stays with its own plan: a newer draft never shows it (662-1)', async () => {
     const meal = { name: 'Lunch', options: [{ key: '1.2', letter: 'B', sheet }], add: null };
-    const failedIn = () => hook().failedIn(meal as unknown as PlanDeckMeal);
+    const failedIn = () => linesIn(meal as unknown as PlanDeckMeal);
     hook().newMeal();
     planId = 'p2';
     hook();
     renewed().fail(refusal('SOLVER_FAILED'));
     await settled();
     expect(hook().renew).toBeNull();
-    expect(failedIn()).toBeNull();
+    expect(failedIn()).toEqual([]);
     expect(reopen).not.toHaveBeenCalled();
     planId = 'p1';
     expect(hook().renew?.error).toContain('Nothing was changed.');
-    expect(failedIn()).toContain('Nothing was changed.');
+    expect(failedIn()).toEqual([expect.stringContaining('Nothing was changed.')]);
   });
   it('a failed food stays with its own plan too', async () => {
     hook().choose(chicken);
@@ -828,5 +832,82 @@ describe('a food for an option that moved to another number', () => {
     outdated = true;
     hook().choose(chicken);
     expect(m.sent).toHaveLength(1);
+  });
+});
+
+describe('the changes that failed while the page was left (ADR-0032, S16)', () => {
+  const lunch = () =>
+    ({
+      name: 'Lunch',
+      options: [
+        { key: '1.1', letter: 'A', sheet: sheetOf([]) },
+        { key: '1.2', letter: 'B', sheet },
+      ],
+      add: null,
+    }) as unknown as PlanDeckMeal;
+  const failures = () => hook().failuresIn(lunch());
+  const renewed = () => {
+    const call = m.renewed.at(-1);
+    if (call === undefined) throw new Error('no new meal');
+    return call;
+  };
+  const isBusy = new ApiError(429, 'RATE_LIMITED', 'x');
+
+  it('are each named by the page, the food too when there is more than one', async () => {
+    hook().step(rice, 1);
+    hook().step(dal, 1);
+    hook().newMeal();
+    unmount();
+    sent(0).fail(isBusy);
+    sent(1).fail(lost);
+    renewed().fail(isBusy);
+    await settled();
+    expect(failures().map((f) => f.line)).toEqual([
+      'Option B. Rice. Not saved: something went wrong.',
+      'Option B. Dal. The connection dropped, so this may not be saved.',
+      'Option B. Something went wrong. Nothing was changed.',
+    ]);
+  });
+  it('amounts that could not be fitted are named too', async () => {
+    hook().fit();
+    unmount();
+    sent(0).fail(isBusy);
+    await settled();
+    optionKey = '2.1';
+    expect(failures().map((f) => f.line)).toEqual([
+      'Option B. Something went wrong. Nothing was changed.',
+    ]);
+  });
+  it('"Try again" on the page sends the same change again, and its line leaves when it is saved', async () => {
+    hook().step(rice, 1);
+    unmount();
+    sent(0).fail(isBusy);
+    await settled();
+    failures()[0]?.retry?.();
+    expect(m.sent.map((s) => s.ops)).toEqual([sent(0).ops, sent(0).ops]);
+    sent(1).ok();
+    await settled();
+    expect(failures()).toEqual([]);
+  });
+  it('a new meal is asked for again with the foods the option holds now', async () => {
+    hook().newMeal();
+    unmount();
+    renewed().fail(isBusy);
+    await settled();
+    read(itemsOf([{ ...rice, id: 'i7' }]));
+    failures()[0]?.retry?.();
+    expect(m.renewed.at(-1)?.at).toMatchObject({ shown: [{ id: 'i7', foodId: 'f-i7' }] });
+  });
+  it('a new meal nobody knows about offers no repeat: the coach looks first', async () => {
+    hook().newMeal();
+    unmount();
+    renewed().fail(lost);
+    await settled();
+    expect(failures()).toEqual([
+      expect.objectContaining({
+        line: 'Option B. The connection dropped, so the meal may have changed. Check it before you try again.',
+        retry: null,
+      }),
+    ]);
   });
 });

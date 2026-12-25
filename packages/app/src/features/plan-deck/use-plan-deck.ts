@@ -21,7 +21,9 @@ import {
 } from '../../api';
 import { useAppRouter } from '../shell/use-app-router';
 import { useRoutePrefetch } from '../shell/use-route-prefetch';
+import { isRefusal } from '../task-form/task-form-unanswered';
 import { planMenuRows, type PlanMenuRow } from './plan-deck-draft';
+import { planFailedSaves } from './plan-deck-failed-saves';
 import type { PlanMenuPlace } from './plan-deck-menu';
 import { holdPlan } from './plan-deck-options';
 import { planReview } from './plan-deck-review';
@@ -44,6 +46,7 @@ import { usePlanDeckNotPublished } from './use-plan-deck-not-published';
 import { usePlanDeckOptions } from './use-plan-deck-options';
 import { usePlanDeckPublish } from './use-plan-deck-publish';
 import { usePlanDeckResults } from './use-plan-deck-results';
+import { usePlanDeckShown } from './use-plan-deck-shown';
 import { usePlanDeckStamp } from './use-plan-deck-stamp';
 import { usePlanDeckVersion } from './use-plan-deck-version';
 
@@ -85,8 +88,10 @@ export const usePlanDeck = (clientId: string) => {
   // A draft's changes from the live version, marked in its rows (5.5; direction A, O401).
   const diff = usePlanDiff(plan.data?.plan.status === 'DRAFT' ? planId : null);
   const went = usePlanDeckResults(clientId);
-  const generate = useGeneratePlan(clientId);
-  const pdf = useDownloadDietPlanPdf(planId ?? '');
+  const saves = planFailedSaves(clientId);
+  const generate = useGeneratePlan(clientId, saves.draft);
+  const pdf = useDownloadDietPlanPdf(planId ?? '', saves.pdf);
+  const isShown = usePlanDeckShown();
 
   const [name, setName] = useState('');
   const [reason, setReason] = useState('');
@@ -304,17 +309,16 @@ export const usePlanDeck = (clientId: string) => {
     run();
   };
 
-  const onPdf = () => {
+  const onPdf = async () => {
     if (pdf.isPending || detail.data === undefined) return;
-    const clientName = detail.data.client.name;
+    const name = pdfName(detail.data.client.name);
     setPdfFailed(false);
-    pdf.mutate(undefined, {
-      onSuccess: (blob) => downloadBlob(blob, pdfName(clientName)),
-      onError: (cause) => {
-        console.error('[plan.pdf] download failed', { planId, cause });
-        setPdfFailed(true);
-      },
-    });
+    try {
+      await pdf.mutateAsync((file) => downloadBlob(file, name));
+    } catch (cause) {
+      console.error('[plan.pdf] download failed', { planId, cause });
+      if (isShown.current || isRefusal(cause)) setPdfFailed(true);
+    }
   };
 
   const readAt = useRef(plan.dataUpdatedAt);
@@ -432,13 +436,15 @@ export const usePlanDeck = (clientId: string) => {
       setSent(id);
     },
     refused: notPublished.refused,
-    landed: () => {
+    landed: (isHere) => {
       edit.clear();
-      if (state.kind === 'plan' && client !== undefined) stamp.hold({ state, detail: client });
+      if (isHere && state.kind === 'plan' && client !== undefined)
+        stamp.hold({ state, detail: client });
     },
   });
   const sheetShown = sheetOpen && shown !== null;
-  const notice = edit.notice === '' || sheetShown ? null : edit.notice;
+  const pageNotice = edit.notice === '' && pdfFailed && !moreOpen ? PDF_FAILED : edit.notice;
+  const notice = pageNotice === '' || sheetShown ? null : pageNotice;
   useEffect(() => {
     if (notice !== null) scroller.current?.scrollTo({ top: 0 });
   }, [notice]);
@@ -581,10 +587,13 @@ export const usePlanDeck = (clientId: string) => {
         setMoreAt(at);
         setMoreOpen(true);
       },
-      close: () => setMoreOpen(false),
+      close: () => {
+        setMoreOpen(false);
+        setPdfFailed(false);
+      },
       onRow: (id: PlanMenuRow['id']) => {
         if (id === 'pdf') {
-          onPdf();
+          void onPdf();
           return;
         }
         setMoreOpen(false);

@@ -5,6 +5,7 @@ import type { Food, PlanItem, PlanOp, ShownFood } from '@gymos/contracts';
 import { useEditPlan, useRegenerateMeal } from '../../api';
 import { amountText, portionGrams, startAmount, stepped } from './plan-deck-amount';
 import { itemSaveFailure, PLAN_MOVED, unanswered, unsureAdd } from './plan-deck-draft';
+import { planFailedSaves } from './plan-deck-failed-saves';
 import { buildFailure } from './plan-deck-options';
 import { shownOption, type OwnChange } from './plan-deck-shown';
 import {
@@ -37,7 +38,14 @@ type Target = {
 type Picking = { to: Target } & (
   { kind: 'add'; known: ReadonlySet<string> } | { kind: 'swap'; row: PlanDeckSheetRow }
 );
-type Renew = { planId: string; optionKey: string; error: string | null; lost: boolean };
+type Renew = {
+  planId: string;
+  optionKey: string;
+  error: string | null;
+  lost: boolean;
+  retry: (() => void) | null;
+};
+export type PlanDeckMealFailure = { id: string; line: string; retry: (() => void) | null };
 type Adding = {
   to: Target;
   foodId: string;
@@ -98,8 +106,9 @@ export const usePlanDeckEdit = ({
   added: (optionKey: string) => void;
   confirmed: (own: OwnChange) => void;
 }) => {
-  const patch = useEditPlan(clientId);
-  const regenerate = useRegenerateMeal(clientId);
+  const { change } = planFailedSaves(clientId);
+  const patch = useEditPlan(clientId, change);
+  const regenerate = useRegenerateMeal(clientId, change);
   const [renew, setRenew] = useState<Renew | null>(null);
   const [fitted, setFitted] = useState<Renew | null>(null);
   const [amounts, setAmounts] = useState<Readonly<Record<string, number>>>({});
@@ -225,6 +234,9 @@ export const usePlanDeckEdit = ({
     refocus.current = focus;
     run();
   };
+
+  const nowShown = (to: Target): Target =>
+    drawn.current.outdated ? to : { ...to, shown: shownOption(lastItems.current, to.edit) };
 
   const forgetFit = () => setFitted((f) => (f !== null && f.error !== null ? null : f));
 
@@ -381,19 +393,7 @@ export const usePlanDeckEdit = ({
       show({
         ...row,
         error: failure.line,
-        retry: failure.retry
-          ? again(
-              'done',
-              () =>
-                void add(
-                  food,
-                  drawn.current.outdated
-                    ? to
-                    : { ...to, shown: shownOption(lastItems.current, to.edit) },
-                  known,
-                ),
-            )
-          : null,
+        retry: failure.retry ? again('done', () => void add(food, nowShown(to), known)) : null,
       });
     } finally {
       reshaping.current = false;
@@ -407,7 +407,7 @@ export const usePlanDeckEdit = ({
     refocus.current = 'new';
     begin();
     const wasLost = renewing?.optionKey === to.key && renewing.lost;
-    setRenew({ planId: to.planId, optionKey: to.key, error: null, lost: false });
+    setRenew({ planId: to.planId, optionKey: to.key, error: null, lost: false, retry: null });
     try {
       await regenerate.mutateAsync({
         planId: to.planId,
@@ -432,6 +432,7 @@ export const usePlanDeckEdit = ({
         optionKey: to.key,
         error: failure.line,
         lost: failure.lost,
+        retry: failure.lost ? null : () => void newMeal(nowShown(to)),
       });
       if (failure.lost) reload();
     } finally {
@@ -447,7 +448,7 @@ export const usePlanDeckEdit = ({
     edited();
     setNotice('');
     const wasLost = fitting?.lost === true;
-    setFitted({ planId: to.planId, optionKey: to.key, error: null, lost: false });
+    setFitted({ planId: to.planId, optionKey: to.key, error: null, lost: false, retry: null });
     try {
       await patch.mutateAsync({
         planId: to.planId,
@@ -473,7 +474,13 @@ export const usePlanDeckEdit = ({
         foods: items,
       });
       if (failure.kind === 'moved') return;
-      setFitted({ planId: to.planId, optionKey: to.key, error: failure.line, lost: failure.lost });
+      setFitted({
+        planId: to.planId,
+        optionKey: to.key,
+        error: failure.line,
+        lost: failure.lost,
+        retry: failure.lost ? null : () => void fit(nowShown(to), rows),
+      });
       if (failure.lost) reload();
     } finally {
       reshaping.current = false;
@@ -522,16 +529,38 @@ export const usePlanDeckEdit = ({
       if (target !== null && sheet !== null && !fitWaits) void fit(target, sheet.rows);
     },
     bumpAt: (key: string) => setBump((b) => ({ optionKey: key, n: (b?.n ?? 0) + 1 })),
-    failedIn: (meal: PlanDeckMeal): string | null => {
+    failuresIn: (meal: PlanDeckMeal): PlanDeckMealFailure[] => {
       const all = meal.add === null ? meal.options : [...meal.options, meal.add];
-      for (const o of all) {
-        const line =
-          o.sheet.rows.map((r) => saves[r.id]?.error).find((e) => typeof e === 'string') ??
-          (renewing?.optionKey === o.key ? renewing.error : null) ??
-          addOf(o.key)?.error;
-        if (typeof line === 'string') return all.length < 2 ? line : `Option ${o.letter}. ${line}`;
-      }
-      return null;
+      const found = all.flatMap((o) => {
+        const added = addOf(o.key);
+        const fit = fitted?.planId === planId && fitted.optionKey === o.key ? fitted : undefined;
+        const renewed = renewing?.optionKey === o.key ? renewing : undefined;
+        return [
+          ...o.sheet.rows.map((r) => ({ id: r.id, food: r.name, of: saves[r.id] })),
+          { id: 'new-meal', food: null, of: renewed },
+          { id: 'fit', food: null, of: fit },
+          { id: 'add', food: added?.name ?? null, of: added },
+        ].flatMap(({ id, food, of }) =>
+          typeof of?.error === 'string'
+            ? [{ id: `${o.key}.${id}`, letter: o.letter, food, line: of.error, retry: of.retry }]
+            : [],
+        );
+      });
+      return found.map(({ id, letter, food, line, retry }) => ({
+        id,
+        line: [
+          ...(all.length < 2 ? [] : [`Option ${letter}.`]),
+          ...(found.length < 2 || food === null ? [] : [`${food}.`]),
+          line,
+        ].join(' '),
+        retry:
+          retry === null
+            ? null
+            : () => {
+                retry();
+                refocus.current = null;
+              },
+      }));
     },
     amountOf: (row: PlanDeckSheetRow) => amounts[row.id] ?? row.amount,
     saveOf: (row: PlanDeckSheetRow) => saves[row.id] ?? null,

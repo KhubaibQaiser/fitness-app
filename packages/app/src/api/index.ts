@@ -452,9 +452,25 @@ export const forgetIntakeDraft = (queryClient: QueryClient, draftId: string) => 
 
 export const useDiscardIntakeDraft = () => useMutation(discardIntakeDraftOptions(useQueryClient()));
 
-export const useDownloadCredentialsPdf = (clientId: string) =>
+const heardWhenAway = (failedSave: FailedSave | undefined) =>
+  failedSave === undefined
+    ? {}
+    : { networkMode: 'always' as const, meta: failedSaveMeta(failedSave) };
+
+const readFile = async (
+  read: Promise<Blob>,
+  onFile: ((file: Blob) => void) | undefined,
+): Promise<Blob> => {
+  const file = await read;
+  onFile?.(file);
+  return file;
+};
+
+export const useDownloadCredentialsPdf = (clientId: string, failedSave?: FailedSave) =>
   useMutation({
-    mutationFn: () => api.clients.credentialsPdf(clientId),
+    ...heardWhenAway(failedSave),
+    mutationFn: (onFile?: (file: Blob) => void) =>
+      readFile(api.clients.credentialsPdf(clientId), onFile),
   });
 
 export const useRecordVitals = (clientId: string) => {
@@ -653,8 +669,11 @@ export const generatePlanOptions = (queryClient: QueryClient, clientId: string) 
   },
 });
 
-export const useGeneratePlan = (clientId: string) =>
-  useMutation(generatePlanOptions(useQueryClient(), clientId));
+export const useGeneratePlan = (clientId: string, failedSave?: FailedSave) =>
+  useMutation({
+    ...generatePlanOptions(useQueryClient(), clientId),
+    ...heardWhenAway(failedSave),
+  });
 
 const REFUSED_FOOD = new Set(['ALLERGEN_CONFLICT', 'FOOD_RULE_CONFLICT', 'FOOD_RULES_CHANGED']);
 
@@ -679,8 +698,20 @@ export const editPlanOptions = (queryClient: QueryClient, clientId: string) => (
   onError: rereadRefusedFood(queryClient, clientId),
 });
 
-export const useEditPlan = (clientId: string) =>
-  useMutation(editPlanOptions(useQueryClient(), clientId));
+export const useEditPlan = (clientId: string, failedSave?: FailedSave) => {
+  const options = editPlanOptions(useQueryClient(), clientId);
+  return useMutation({
+    ...options,
+    ...heardWhenAway(failedSave),
+    onSuccess: (
+      data: PlanWithItems,
+      sent: { planId: string; ops: PlanOp[]; onSaved?: () => void },
+    ) => {
+      sent.onSaved?.();
+      return options.onSuccess(data);
+    },
+  });
+};
 
 export const usePatchPlan = (planId: string, clientId: string) =>
   useMutation({
@@ -691,9 +722,10 @@ export const usePatchPlan = (planId: string, clientId: string) =>
 export const usePlanSaving = (clientId: string) =>
   useIsMutating({ predicate: (m) => m.options.scope?.id === `plan-edits:${clientId}` }) > 0;
 
-export const usePublishPlan = (clientId: string) => {
+export const usePublishPlan = (clientId: string, failedSave?: FailedSave) => {
   const queryClient = useQueryClient();
   return useMutation({
+    ...heardWhenAway(failedSave),
     networkMode: 'always',
     scope: { id: `plan-edits:${clientId}` },
     mutationFn: ({ planId, ...body }: PublishPlanBody & { planId: string }) =>
@@ -730,8 +762,11 @@ export const regenerateMealOptions = (queryClient: QueryClient, clientId: string
   onError: rereadRefusedFood(queryClient, clientId),
 });
 
-export const useRegenerateMeal = (clientId: string) =>
-  useMutation(regenerateMealOptions(useQueryClient(), clientId));
+export const useRegenerateMeal = (clientId: string, failedSave?: FailedSave) =>
+  useMutation({
+    ...regenerateMealOptions(useQueryClient(), clientId),
+    ...heardWhenAway(failedSave),
+  });
 
 export const replaceMealsOptions = (queryClient: QueryClient, clientId: string) => ({
   networkMode: 'always' as const,
@@ -765,8 +800,11 @@ export const replaceMealsOptions = (queryClient: QueryClient, clientId: string) 
   onError: rereadRefusedFood(queryClient, clientId),
 });
 
-export const useReplaceMeals = (clientId: string) =>
-  useMutation(replaceMealsOptions(useQueryClient(), clientId));
+export const useReplaceMeals = (clientId: string, failedSave?: FailedSave) =>
+  useMutation({
+    ...replaceMealsOptions(useQueryClient(), clientId),
+    ...heardWhenAway(failedSave),
+  });
 
 /** Discards a draft (F7.5); it leaves the version list, Today and the roster. */
 export const discardPlanOptions = (queryClient: QueryClient, clientId: string) => ({
@@ -779,12 +817,16 @@ export const discardPlanOptions = (queryClient: QueryClient, clientId: string) =
   },
 });
 
-export const useDiscardPlan = (clientId: string) =>
-  useMutation(discardPlanOptions(useQueryClient(), clientId));
-
-export const useDownloadDietPlanPdf = (planId: string) =>
+export const useDiscardPlan = (clientId: string, failedSave?: FailedSave) =>
   useMutation({
-    mutationFn: () => api.plans.dietPlanPdf(planId),
+    ...discardPlanOptions(useQueryClient(), clientId),
+    ...heardWhenAway(failedSave),
+  });
+
+export const useDownloadDietPlanPdf = (planId: string, failedSave?: FailedSave) =>
+  useMutation({
+    ...heardWhenAway(failedSave),
+    mutationFn: (onFile?: (file: Blob) => void) => readFile(api.plans.dietPlanPdf(planId), onFile),
   });
 
 export const useMarkAllRead = () => {

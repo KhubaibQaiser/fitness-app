@@ -395,7 +395,7 @@ describe('removing an option (17.8)', () => {
       open: true,
       busy: false,
       moved: false,
-      error: 'Something went wrong. Try again.',
+      failure: { words: 'Something went wrong. Try again.', isUnsure: false, attempt: 1 },
     });
   });
   it('with no clear answer the question only closes: a repeat would remove the next option', async () => {
@@ -404,8 +404,12 @@ describe('removing an option (17.8)', () => {
     void hook().remove.act();
     last().fail(new TypeError('Failed to fetch'));
     await settled();
-    expect(hook().remove).toMatchObject({ open: true, moved: true });
-    expect(hook().remove.error).toContain('so this may not be removed');
+    expect(hook().remove).toMatchObject({
+      open: true,
+      moved: true,
+      failure: { isUnsure: true },
+    });
+    expect(hook().remove.failure?.words).toContain('so this may not be removed');
     expect(spies.refetch).toHaveBeenCalledOnce();
     void hook().remove.act();
     expect(m.sent).toHaveLength(1);

@@ -10,6 +10,7 @@ import { PlanDeckNotSaved } from './plan-deck-not-saved';
 import { PlanDeckOptionRow } from './plan-deck-option-row';
 import { PlanDeckOptionTabs } from './plan-deck-option-tabs';
 import type { PlanDeckMeal as Meal } from './plan-deck-view';
+import type { PlanDeckMealFailure } from './use-plan-deck-edit';
 import type { PlanDeckMealWork } from './use-plan-deck-options';
 
 const BUILDING = 'building';
@@ -26,7 +27,7 @@ export const PlanDeckMeal = ({
   slide,
   bump = null,
   work,
-  failed = null,
+  failures = [],
   onChoose,
   onOpen,
   onAdd,
@@ -40,7 +41,7 @@ export const PlanDeckMeal = ({
   slide: 'r' | 'l' | null;
   bump?: { optionKey: string; n: number } | null;
   work: PlanDeckMealWork;
-  failed?: string | null;
+  failures?: readonly PlanDeckMealFailure[];
   onChoose: (key: string) => void;
   onOpen: (key: string) => void;
   onAdd: () => void;
@@ -139,7 +140,9 @@ export const PlanDeckMeal = ({
         ) : (
           <PlanDeckBuilding letter={work.building.letter} about={m.aimKcal} />
         )}
-        {failed === null ? null : <PlanDeckNotSaved line={failed} onRetry={null} />}
+        {failures.map((f) => (
+          <PlanDeckNotSaved key={f.id} line={f.line} onRetry={f.retry} />
+        ))}
       </View>
     </section>
   );

@@ -19,7 +19,7 @@ const show = (error: string | null) => {
   const model = render(() =>
     usePlanDeckOptionSheet(true, {
       refocus: { current: null },
-      renew: { planId: 'p1', optionKey: '1.2', error, lost: false },
+      renew: { planId: 'p1', optionKey: '1.2', error, lost: false, retry: null },
     }),
   );
   Object.assign(model.body, { current: sheet });

@@ -32,6 +32,7 @@ import { useRoutePrefetch } from '../shell/use-route-prefetch';
 import { clientPageFacts } from './client-page-facts';
 import { pressMenuItem } from './client-page-menu-press';
 import { clientPageMove } from './client-page-move';
+import { intakePdfFailedSave } from './client-page-pdf-failed-save';
 import { planBlock, planDietGroups, planGoalRows } from './client-page-plan';
 import {
   CLIENT_PAGE_SECTIONS,
@@ -111,7 +112,7 @@ export const useClientPage = (
   const config = usePublicConfig();
   // Overview's notes well (5.7); the page does not wait for it.
   const notes = useClientPageNotes(clientId);
-  const pdf = useDownloadCredentialsPdf(clientId);
+  const pdf = useDownloadCredentialsPdf(clientId, intakePdfFailedSave(clientId));
 
   // False on the server and during hydration, so markup that reads `desktop` matches before it switches.
   const hydrated = useInBrowser();
@@ -361,24 +362,25 @@ export const useClientPage = (
       setTimeout(() => (frontButton() ?? more.current)?.focus({ preventScroll: true }), 0);
     },
   });
-  const downloadPdf = (close: () => void) => {
+  const downloadPdf = async (close: () => void) => {
     const client = detail.data?.client;
     if (client === undefined) return;
+    const safe = client.name
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 40);
+    const name = `client-${safe || 'credentials'}-credentials.pdf`;
     setSay(PDF_PREPARING);
-    pdf.mutate(undefined, {
-      onSuccess: (blob) => {
-        const safe = client.name
-          .trim()
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-|-$/g, '')
-          .slice(0, 40);
-        if (menuShown.current) close();
-        downloadBlob(blob, `client-${safe || 'credentials'}-credentials.pdf`);
-        setSay(PDF_READY);
-      },
-      onError: (error) => setSay(pdfFailure(error)),
-    });
+    try {
+      await pdf.mutateAsync((file) => downloadBlob(file, name));
+      if (menuShown.current) close();
+      setSay(PDF_READY);
+    } catch (cause) {
+      console.error('[client.intake-pdf] download failed', { clientId, cause });
+      setSay(pdfFailure(cause));
+    }
   };
   const runStep = () => {
     const front = view?.steps[0];
@@ -498,7 +500,7 @@ export const useClientPage = (
         handing: handover.handing,
         closeMenu,
         addNote: handover.start,
-        downloadPdf,
+        downloadPdf: (close) => void downloadPdf(close),
         openOutside: (href) => window.open(href, '_blank', 'noopener'),
         go: (href) => router.push(href),
       });

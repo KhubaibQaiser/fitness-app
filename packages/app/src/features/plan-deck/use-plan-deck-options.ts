@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { PlanItem, ShownFood } from '@gymos/contracts';
 import { useEditPlan } from '../../api';
+import type { GdFailure } from '../../glass-deck/gd-failure-line/gd-failure-line-types';
 import { draftSaveFailure, PLAN_MOVED, unanswered } from './plan-deck-draft';
+import { planFailedSaves } from './plan-deck-failed-saves';
 import { buildFailure, newestOption, optionCount, removeWords } from './plan-deck-options';
 import { shownOption, type OwnChange } from './plan-deck-shown';
 import { isNetworkError, type PlanDeckMeal } from './plan-deck-view';
@@ -22,16 +24,31 @@ type Undo = {
   lost: boolean;
 };
 
-const NOT_ASKED = {
+type Ask = {
+  open: boolean;
+  planId: string;
+  mealKey: string;
+  key: string;
+  shown: ShownFood[];
+  title: string;
+  line: string;
+  removed: string;
+  error: string;
+  failure: GdFailure | null;
+  busy: boolean;
+  moved: boolean;
+};
+const NOT_ASKED: Ask = {
   open: false,
   planId: '',
   mealKey: '',
   key: '',
-  shown: [] as ShownFood[],
+  shown: [],
   title: '',
   line: '',
   removed: '',
   error: '',
+  failure: null,
   busy: false,
   moved: false,
 };
@@ -76,7 +93,7 @@ export const usePlanDeckOptions = ({
   build: (add: NonNullable<PlanDeckMeal['add']>) => void;
   leave: () => void;
 }) => {
-  const patch = useEditPlan(clientId);
+  const patch = useEditPlan(clientId, planFailedSaves(clientId).change);
   const [choice, setChoice] = useState<{ open: boolean; mealKey: string }>({
     open: false,
     mealKey: '',
@@ -323,10 +340,10 @@ export const usePlanDeckOptions = ({
           ask.planId !== planId ||
           idsOf(shownOption(items, option)) !== idsOf(ask.shown)
         ) {
-          setAsk((a) => ({ ...a, moved: true, error: PLAN_MOVED }));
+          setAsk((a) => ({ ...a, moved: true, error: PLAN_MOVED, failure: null }));
           return;
         }
-        setAsk((a) => ({ ...a, busy: true, error: '' }));
+        setAsk((a) => ({ ...a, busy: true }));
         try {
           await patch.mutateAsync({
             planId: ask.planId,
@@ -351,7 +368,14 @@ export const usePlanDeckOptions = ({
           setAsk((a) => ({
             ...a,
             busy: false,
-            error: failure.line,
+            error: failure.moved ? failure.line : '',
+            failure: failure.moved
+              ? null
+              : {
+                  words: failure.line,
+                  isUnsure: failure.lost,
+                  attempt: (a.failure?.attempt ?? 0) + 1,
+                },
             moved: failure.moved || failure.lost,
           }));
         }
