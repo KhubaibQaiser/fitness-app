@@ -14,6 +14,7 @@ import { AuthNotice } from './auth-notice';
 import { AUTH_HEADING_ID } from './auth-sentence';
 import { AuthSkeleton } from './auth-skeleton';
 import { AUTH } from './auth-spec';
+import { HumanCheckSlot } from './human-check/human-check-slot';
 import { ForgetEmail } from './remember-email/forget-email';
 import { SignInLinks } from './remember-email/sign-in-links';
 import type { AuthController } from './use-auth-screen';
@@ -74,6 +75,7 @@ export const AuthForm = ({ a }: { a: AuthController }) => {
                 rise={state.notice !== arrivedWith}
               />
             )}
+            <HumanCheckSlot check={a.humanCheck} />
             {/* The class is for the primary's focus ring. */}
             <View className="gd-auth-go">
               <GdButton
