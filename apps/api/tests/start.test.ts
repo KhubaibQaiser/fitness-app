@@ -26,3 +26,21 @@ it.each([
   expect(stderr).toContain("{ name: 'TypeError', code: 'ERR_INVALID_URL' }");
   expect(stdout + stderr).not.toContain('not an address');
 });
+
+it.each([
+  ['a project token', { POSTHOG_PROJECT_TOKEN: 'phc_made_up_project_token' }, 1],
+  ['no project token', {}, 0],
+])('a failed start with %s sends its report before the process ends', (_, token, reports) => {
+  const { status, stdout } = spawnSync(
+    process.execPath,
+    ['--import', 'tsx', '--import', './tests/stand-in-posthog.mjs', 'src/index.ts'],
+    {
+      cwd: path.resolve(import.meta.dirname, '..'),
+      env: { PATH: process.env.PATH, ...token },
+      encoding: 'utf8',
+      timeout: 20_000,
+    },
+  );
+  expect(status).toBe(1);
+  expect(stdout.match(/^SENT https:\/\/eu\.i\.posthog\.com\//gm) ?? []).toHaveLength(reports);
+});
