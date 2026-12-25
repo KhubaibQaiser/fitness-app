@@ -71,7 +71,7 @@ locals {
     RESEND_API_KEY       = var.api_resend_api_key
     TURNSTILE_SECRET_KEY = var.api_turnstile_secret_key
     CRON_SECRET          = random_password.api_cron[0].result
-    }, nonsensitive(var.api_posthog_project_token != "") ? {
+    }, var.api_posthog_project_token != "" ? {
     POSTHOG_PROJECT_TOKEN = var.api_posthog_project_token
   } : {}) : {}
 }

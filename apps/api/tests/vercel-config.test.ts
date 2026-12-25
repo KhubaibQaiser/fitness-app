@@ -62,7 +62,10 @@ describe('optional PostHog project token', () => {
 
   it('reaches the Vercel API as a sensitive setting only when it is not empty', () => {
     expect(read('infra/paas/vercel.tf')).toMatch(
-      /api_env_secret = var\.manage_vercel_api \? merge\(\{[^}]*\}, nonsensitive\(var\.api_posthog_project_token != ""\) \? \{\s*POSTHOG_PROJECT_TOKEN = var\.api_posthog_project_token\s*\} : \{\}\) : \{\}/,
+      /api_env_secret = var\.manage_vercel_api \? merge\(\{[^}]*\}, var\.api_posthog_project_token != "" \? \{\s*POSTHOG_PROJECT_TOKEN = var\.api_posthog_project_token\s*\} : \{\}\) : \{\}/,
+    );
+    expect(read('infra/paas/vercel.tf')).toMatch(
+      /for k, v in local\.api_env_secret : \{[^}]*sensitive = true \}/,
     );
   });
 
