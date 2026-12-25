@@ -148,13 +148,15 @@ export const sendTaskForm = async <Typed, Tried, Answer>(
         sent.onOut(false);
       },
     });
-    if (!progress.isOut && isUnwanted()) throw takenBack();
+    if (earlier === null && !progress.isOut && isUnwanted()) throw takenBack();
     return answer;
   } catch (error) {
-    if (error instanceof NotSentError && !error.isStillWanted) throw error;
     if (progress.isOut && isAlreadySaved(error)) return null;
-    const isTakenBack = (kept.isDropped && earlier === null) || error instanceof StoppedError;
-    if (!progress.isOut && isUnwanted() && isTakenBack) throw takenBack();
+    if (earlier === null) {
+      if (error instanceof NotSentError && !error.isStillWanted) throw error;
+      const isTakenBack = kept.isDropped || error instanceof StoppedError;
+      if (!progress.isOut && isUnwanted() && isTakenBack) throw takenBack();
+    }
     if (!(error instanceof StoppedError))
       console.error(`[${rules.operation}] failed`, {
         operation: rules.operation,

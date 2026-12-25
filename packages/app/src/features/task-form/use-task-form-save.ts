@@ -153,7 +153,9 @@ export const useTaskFormSave = <Typed extends object, Tried>({
     forgetTry: () => mark(null),
     drop: (isSent: boolean) => {
       if (last.current !== null && (checking || !isSent)) last.current.kept.isDropped = true;
-      if (!isSent) forget();
+      if (isSent) return;
+      forget();
+      settle.current = onTold ?? null;
     },
     restore: (kept: TaskFormKept<Typed, Tried>) => {
       last.current = { at, kept };

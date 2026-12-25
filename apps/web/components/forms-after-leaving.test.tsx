@@ -564,6 +564,56 @@ describe('a second try after a save that got no answer', () => {
 });
 
 describe('a check before the save that ends after the coach has left', () => {
+  const leaveDuringSecondCheck = async (form: Form, check: Form['sent']) => {
+    form.sent.mockImplementationOnce(() => Promise.reject(lost()));
+    await show(form.page);
+    await form.fill();
+    await press(form.save, 500);
+    const settle = hold(check);
+    await press('Try again');
+    act(() => void gdDockHeld(nav.back));
+    await pass(100);
+    return settle;
+  };
+  const dietaryOnFile = () => ({
+    profile: { version: file.version, restrictions: file.restrictions },
+  });
+
+  it.each([
+    ['goal', goal, readDetail, detailOnFile],
+    ['dietary profile', dietary, readDietary, dietaryOnFile],
+  ])(
+    'says that a %s may not be saved when "Leave" stops its second try',
+    async (_name, form, check, onFile) => {
+      const settle = await leaveDuringSecondCheck(form, check);
+      await press('Leave', 500);
+      await show(null);
+      await settle(Promise.resolve(onFile()));
+      expect(form.sent).toHaveBeenCalledOnce();
+      expect(toasts()).toEqual([form.unsure + form.opens]);
+      await show(form.page);
+      expect(form.isKept()).toBe(true);
+      expect(alertWords()).toContain(form.unsure);
+    },
+  );
+
+  it('says it on the form when the coach stays', async () => {
+    const settle = await leaveDuringSecondCheck(goal, readDetail);
+    await settle(Promise.resolve(detailOnFile()));
+    await press('Stay here', 300);
+    expect(goal.sent).toHaveBeenCalledOnce();
+    expect(alertWords()).toContain(goal.unsure);
+  });
+
+  it('says it when a colleague changed the goal before the second try', async () => {
+    const settle = await leaveDuringSecondCheck(goal, readDetail);
+    await press('Leave', 500);
+    await show(null);
+    file.goal = { ...GOAL, preset: 'GAIN', targetWeightKg: 84 };
+    await settle(Promise.resolve(detailOnFile()));
+    expect(toasts()).toEqual([goal.unsure + goal.opens]);
+  });
+
   it('says that a goal may not be saved when the check before its second try fails', async () => {
     goal.sent.mockImplementationOnce(() => Promise.reject(lost()));
     await show(goal.page);
@@ -877,12 +927,14 @@ describe('vitals, where a repeat could add a second reading', () => {
     expect(waiting()).toEqual([vitals.unsure + vitals.opens]);
   });
 
-  it('still open the second entry when the coach discards the first', async () => {
+  it('name and open the second entry when the coach discards the first', async () => {
     await leaveTwoUnsaved();
+    await press('Open vitals', 500);
     await show(vitals.page);
     await press('Cancel', 300);
     await press('Discard', 300);
     await show(null);
+    expect(waiting()).toEqual([vitals.failed + vitals.opens]);
     await show(vitals.page);
     expect(input('vitals-weight').value).toBe('80.1');
   });
