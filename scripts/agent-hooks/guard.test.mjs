@@ -567,3 +567,53 @@ test('a comment that names an environment address is an ordinary GitHub write', 
     'deny',
   );
 });
+
+test('reading about a release or its state is not a release', () => {
+  for (const command of [
+    'rg -n vercel docs/rollback.md',
+    'git grep -n vercel -- docs/runbooks/rollback.md',
+    'cat docs/vercel/promote.md',
+    'vercel ls --prod',
+    'vercel  list --prod',
+    'vercel logs app --prod',
+    'vercel inspect app.vercel.app --prod',
+    'vercel promote status',
+    'pnpm test\nrg -n vercel docs/promote.md',
+    'vercel rollback status | cat',
+    'git commit -m "docs: curl https://api.vercel.com/v10/projects/app/promote/dpl_1 is for the owner"',
+    "rg -n 'curl.*api.vercel.com/v10/projects/app/promote/' docs",
+    'gh pr comment 5 --body "curl https://api.vercel.com/v1/projects/app/rollback/dpl_1"',
+    "git commit -F - <<'MSG'\ndocs: say when vercel rollback is right\nMSG",
+    'curl https://api.vercel.com/v9/projects/app',
+  ]) {
+    assert.equal(decision(shell(command)), 'allow', command);
+  }
+});
+
+test('a release stays denied wherever the command starts', () => {
+  for (const command of [
+    'vercel --prod',
+    '  vercel --prod',
+    'npx vercel --prod',
+    'npx --yes vercel@latest deploy --prod',
+    'pnpm exec vercel promote app.vercel.app',
+    'pnpm --filter web exec vercel rollback',
+    'pnpm dlx vercel redeploy app.vercel.app',
+    'VERCEL_ORG_ID=team vercel deploy --prod',
+    'env CI=1 vercel promote app.vercel.app',
+    'pwd\nvercel promote app.vercel.app',
+    'if true; then vercel rollback; fi',
+    '{ vercel rollback; }',
+    'url=$(vercel deploy --prod)',
+    "sh -c 'vercel promote app.vercel.app'",
+    'vercel ls; vercel promote app.vercel.app',
+    'vercel promote status-page.vercel.app',
+    'vercel logs-app --prod',
+    'curl -X POST "https://api.vercel.com/v10/projects/app/promote/dpl_1"',
+    '/usr/bin/curl -X POST https://api.vercel.com/v1/projects/app/rollback/dpl_1',
+    'code=$(curl -X POST https://api.vercel.com/v10/projects/app/promote/dpl_1)',
+    'echo "$(curl -X POST https://api.vercel.com/v10/projects/app/promote/dpl_1)"',
+  ]) {
+    assert.equal(decision(shell(command)), 'deny', command);
+  }
+});
