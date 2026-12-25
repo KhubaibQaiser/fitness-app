@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CheckIn } from '@gymos/contracts';
-import { checkInAround, dueWords, goalPaceFor, plannedPace } from './check-in-context';
+import { checkInAround, dueWords, goalPaceFor, plannedPace, weightParts } from './check-in-context';
 
 const row = (
   id: string,
@@ -80,5 +80,12 @@ describe('the due line and the planned pace', () => {
   it('prints the planned pace with two decimals and a real minus', () => {
     expect(plannedPace(-0.5, 'kg')).toBe('−0.50\u00a0kg a week');
     expect(plannedPace(-0.5, 'lb')).toBe('−1.10\u00a0lb a week');
+  });
+});
+
+describe('the hero weight', () => {
+  it('splits the number from its unit, for the two sizes', () => {
+    expect(weightParts(83.1, 'kg')).toEqual({ n: '83.1', u: 'kg' });
+    expect(weightParts(83.1, 'lb')).toEqual({ n: '183.2', u: 'lb' });
   });
 });
