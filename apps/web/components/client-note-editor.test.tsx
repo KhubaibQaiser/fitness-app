@@ -95,7 +95,14 @@ describe('the note editor itself', () => {
       draw();
       await settle();
       keptNotes.keep({ coachId: 'coach-1', place: '/clients/c1' }, [
-        { entry: 'e1', html, writtenAt: '2026-12-25T10:00:00.000Z', key: 'k1', unsure: LINE },
+        {
+          entry: 'e1',
+          html,
+          writtenAt: '2026-12-25T10:00:00.000Z',
+          key: 'k1',
+          sentAs: new Map(),
+          unsure: LINE,
+        },
       ]);
       act(() => sheet.show());
       await vi.waitFor(() => expect(document.querySelector('[contenteditable]')).not.toBeNull(), {
