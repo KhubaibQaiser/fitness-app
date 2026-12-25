@@ -9,7 +9,7 @@ import type {
   OnLinkDetected,
 } from 'react-native-enriched-html';
 import type { TamaguiElement } from 'tamagui';
-import { uuid } from '@gymos/contracts';
+import { ApiError, uuid } from '@gymos/contracts';
 import { useClientNotes, useCreateNote, useMe } from '../../api';
 import { isAlreadySaved } from '../../api/lost-save';
 import { useSayFailedSave } from '../shell/say-failed-save';
@@ -60,6 +60,8 @@ const NO_RANGE: Range = { start: 0, end: 0, text: '' };
  * and too-long checks, and the save. A failed save keeps the sheet open with the note as typed and says so in the
  * error line; Save note tries again. Paste is the library's (DOMPurify on web); the API cleans every save.
  */
+const isSameText = (a: string, b: string): boolean => a.replace(/\s/g, '') === b.replace(/\s/g, '');
+
 export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) => void) => {
   const me = useMe();
   const create = useCreateNote(clientId, noteFailedSave(clientId), noteAnswered);
@@ -72,6 +74,8 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
   const writtenAt = useRef<string | undefined>(undefined);
   const known = useRef<ReadonlySet<string> | undefined>(undefined);
   const unsure = useRef<string | undefined>(undefined);
+  const keyed = useRef<{ body: string; key: string } | undefined>(undefined);
+  const stays = useRef({ words: '', line: '' });
   const [open, setOpen] = useState(false);
   const [dimmed, setDimmed] = useState(false);
   const [error, setError] = useState('');
@@ -128,12 +132,14 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
     writtenAt.current = before?.writtenAt;
     known.current = before?.known;
     unsure.current = before?.unsure;
+    keyed.current = before && { body: before.html, key: before.key };
     const html = before?.html ?? '';
     setFirst(html);
     setError(before?.unsure ?? '');
     setPressed(NONE);
     setForm(null);
     text.current = noteText(html);
+    stays.current = { words: text.current, line: before?.unsure ?? '' };
     setDimmed(fromDimmed);
     setOpen(true);
     onSay('Add note.');
@@ -166,7 +172,8 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
     },
     onChangeText: (e: { nativeEvent: { value: string } }) => {
       text.current = e.nativeEvent.value;
-      setError(text.current.length > NOTE_MAX ? NOTE_TOO_LONG : '');
+      const kept = isSameText(text.current, stays.current.words) ? stays.current.line : '';
+      setError(text.current.length > NOTE_MAX ? NOTE_TOO_LONG : kept);
     },
     onChangeState: (e: { nativeEvent: OnChangeStateEvent }) => {
       label();
@@ -244,7 +251,9 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
       const failed = (err: unknown, sent: boolean) => {
         console.error('[notes.create] failed', noteFailure(clientId, err));
         setOpen(true);
-        setError(noteFailureWords(err, sent, error));
+        const line = noteFailureWords(err, sent, error);
+        stays.current = { words: text.current, line };
+        setError(line);
         ed.focus();
       };
       const writing = entry.current;
@@ -256,12 +265,14 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
             ed.focus();
             return;
           }
+          if (keyed.current?.body !== body) keyed.current = { body, key: uuid() };
           const sent = {
             at,
             typed: {
               entry: writing,
               html: body,
               writtenAt: written,
+              key: keyed.current.key,
               known: known.current,
               unsure: unsure.current,
             },
@@ -281,9 +292,14 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
             }
             if (isRefusal(err)) notesRefused.add(writing);
             const line = noteFailureWords(err, wasOnline, sent.typed.unsure);
-            if (saysMayBeSaved(line) && mayBeSaved(err, wasOnline)) {
-              if (at !== undefined) keepNote(at, { ...sent.typed, unsure: line });
-              if (entry.current === writing) unsure.current = line;
+            const kept = { ...sent.typed };
+            if (saysMayBeSaved(line) && mayBeSaved(err, wasOnline)) kept.unsure = line;
+            if (err instanceof ApiError && isRefusal(err)) kept.key = uuid();
+            if (at !== undefined && keptNotes.read(at)?.some((note) => note.entry === writing))
+              keepNote(at, kept);
+            if (entry.current === writing) {
+              unsure.current = kept.unsure;
+              keyed.current = { body: kept.html, key: kept.key };
             }
             if (isAway.current) return;
             if (entry.current === writing) failed(err, wasOnline);

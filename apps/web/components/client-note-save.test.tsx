@@ -179,14 +179,14 @@ describe('a note with no answer', () => {
 
   it('is forgotten once the list holds it', async () => {
     await noAnswer();
-    rows = [row('n1', writtenAt().replace('Z', '+00:00'))];
+    rows = [row('listed-1', writtenAt().replace('Z', '+00:00'))];
     await openAnew();
     expect(sheet.first).toBe('');
   });
 
   it('is forgotten when the server stored it under its own earlier time', async () => {
     await noAnswer();
-    rows = [row('n1', '2020-01-01T00:00:00+00:00')];
+    rows = [row('listed-2', '2020-01-01T00:00:00+00:00')];
     await openAnew();
     expect(sheet.first).toBe('');
   });
@@ -219,6 +219,100 @@ describe('a note with no answer', () => {
     act(() => sheet.show());
     expect(sheet.first).toBe('');
     expect(sheet.error).toBe('');
+  });
+});
+
+describe('the key of a kept note', () => {
+  const lose = async (words: string) => {
+    await send(words, lost);
+    await fail();
+  };
+
+  it('is still its own after another note went out', async () => {
+    await lose('Slept well');
+    act(() => sheet.close());
+    act(() => sheet.show());
+    await send('Ate well', ok);
+    await fail();
+    act(() => sheet.show());
+    await openAnew();
+    await send('Slept well', ok);
+    await fail();
+    expect(keys[2]).toBe(keys[0]);
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
+  it('is new once its words change', async () => {
+    await lose('Slept');
+    await openAnew();
+    await send('Slept well', ok);
+    await fail();
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
+  it('is new after the server refused the note', async () => {
+    await send('Slept well', problem(422));
+    await fail();
+    act(() => sheet.close());
+    await openAnew();
+    await send('Slept well', ok);
+    await fail();
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
+  it('stays when the next try was pressed offline', async () => {
+    await lose('Slept well');
+    act(() => onlineManager.setOnline(false));
+    await send('Slept well', lost);
+    await fail();
+    act(() => onlineManager.setOnline(true));
+    await send('Slept well', ok);
+    await fail();
+    expect(new Set(keys).size).toBe(1);
+  });
+});
+
+describe('a kept note', () => {
+  const row = { id: 'n1', body: '<p>Slept well</p>', createdAt: '2020-01-01T00:00:00+00:00' };
+
+  it('stays when the list holds only the same words saved just before', async () => {
+    await send('Slept well', ok);
+    await fail();
+    act(() => sheet.show());
+    await send('Slept well', lost);
+    await fail();
+    rows = [row];
+    await openAnew();
+    expect(sheet.first).toBe('<p>Slept well</p>');
+  });
+
+  it('is not forgotten while it is still out', async () => {
+    await send('Slept well', lost);
+    const still = release;
+    rows = [row];
+    await openAnew();
+    still();
+    await settle();
+    await openAnew();
+    expect(sheet.first).toBe('<p>Slept well</p>');
+  });
+
+  it('is not kept again when it fails after sign-out', async () => {
+    await send('Slept well', lost);
+    clearKeptValues();
+    await fail();
+    await openAnew();
+    expect(sheet.first).toBe('');
+  });
+
+  it('says it may not be saved when the connection went after it was sent', async () => {
+    await send('Slept well', lost);
+    act(() => sheet.close());
+    write('');
+    act(() => onlineManager.setOnline(false));
+    draw('hidden');
+    await fail();
+    expect(toast()).toMatchObject({ message: 'The note may not be saved.' });
   });
 });
 

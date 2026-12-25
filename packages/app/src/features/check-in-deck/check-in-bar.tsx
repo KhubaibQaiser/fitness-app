@@ -21,6 +21,7 @@ export const CheckInBar = ({ m, leaving }: { m: CheckInModel; leaving: boolean }
             kind="cancel"
             todayRow
             label="Cancel"
+            disabled={m.saving}
             box={{ height, radius: 18, padX: m.desktop ? 28 : 20, type: { size: 15, line: 24 } }}
             onPress={edit ? m.endEdit : m.leaveDone}
           />

@@ -10,7 +10,7 @@ vi.mock('solito/navigation', () => ({ useSearchParams: () => undefined }));
 vi.mock('@tanstack/react-query', () => ({
   onlineManager: { subscribe: () => vi.fn(), isOnline: () => true },
   useQueryClient: () => ({}),
-  useMutationState: () => [],
+  useIsMutating: () => 0,
 }));
 vi.mock('@gymos/platform', () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
 vi.mock('@gymos/ui', () => ({

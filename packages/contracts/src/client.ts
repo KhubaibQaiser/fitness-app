@@ -823,12 +823,12 @@ export const api = {
     list: (clientId: string) =>
       request<{ items: T.CoachNote[] }>('GET', `/v1/clients/${clientId}/notes`),
     /** Needs notes.write; `body` is HTML, 1 to 4000 characters, cleaned by the API (422 NOTE_REFUSED when it cannot be). `writtenAt` is when it was written, if it is sent later. */
-    create: (clientId: string, body: string, writtenAt?: string) =>
+    create: (clientId: string, body: string, writtenAt?: string, idempotencyKey?: string) =>
       request<T.CoachNote>(
         'POST',
         `/v1/clients/${clientId}/notes`,
         { body, writtenAt },
-        { idempotent: true },
+        idempotencyKey === undefined ? {} : { idempotencyKey },
       ),
   },
 

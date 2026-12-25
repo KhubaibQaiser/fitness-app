@@ -1,6 +1,6 @@
 'use client';
 
-import { onlineManager, useMutationState, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useIsMutating, useQueryClient } from '@tanstack/react-query';
 import {
   useEffect,
   useLayoutEffect,
@@ -29,6 +29,7 @@ import {
   useUpdateCheckIn,
   useVitals,
 } from '../../api';
+import { failedSaveOf } from '../../api/failed-save';
 import { isAlreadySaved, lostSaveCause, NotSentError } from '../../api/lost-save';
 import {
   bodyFatEstimateWords,
@@ -117,10 +118,6 @@ export const useCheckInScreen = ({
   const later = useScreenTimeouts();
   const queryClient = useQueryClient();
   const raise = useSayFailedSave();
-  const beingSent = useMutationState({
-    filters: { status: 'pending' },
-    select: (mutation) => mutation.state.variables,
-  });
   const leave = useCheckInDone(clientId);
   const params = useSearchParams<{ from: string; next: string }>();
   const { width } = useWindowDimensions();
@@ -271,7 +268,11 @@ export const useCheckInScreen = ({
   }, [mode]);
 
   const typedBefore = keptCheckIns.read(keptAt);
-  const isStillOut = typedBefore !== undefined && beingSent.includes(typedBefore.sending);
+  const isStillOut =
+    useIsMutating({
+      predicate: (mutation) =>
+        typedBefore !== undefined && mutation.state.variables === typedBefore.sending,
+    }) > 0;
   const canRestore =
     typedBefore !== undefined && !isStillOut && isSameUnits(typedBefore.units, units);
   const restoredVisit = useRef<number | null>(null);
@@ -323,13 +324,33 @@ export const useCheckInScreen = ({
 
   // The phone dock is away and a press asks first while a form holds input (5.22, 5.23).
   const formOpen = mode === 'form' || mode === 'edit' || (mode === 'loading' && savedId === null);
-  const dirty = (mode === 'form' || mode === 'edit') && form.dirty;
+  const dirty = (mode === 'form' || mode === 'edit') && form.dirty && form.phase !== 'success';
   const ask = (go: () => void) => (dirty ? (setSheet({ go }), true) : (go(), false));
+  // A press on the dock while a save runs waits for the answer: saved, it goes there; not saved, the page stays.
+  const saving = form.phase === 'waiting';
+  const waiting = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    setGdDockHold({ away: formOpen, guard: dirty ? (go) => (setSheet({ go }), true) : null });
-  }, [formOpen, dirty]);
-  useEffect(() => releaseGdDockHold, []);
+    const guard = saving
+      ? (go: () => void) => ((waiting.current = go), true)
+      : dirty
+        ? (go: () => void) => (setSheet({ go }), true)
+        : null;
+    setGdDockHold({ away: formOpen, guard });
+  }, [formOpen, dirty, saving]);
+  useEffect(
+    () => () => {
+      waiting.current = null;
+      releaseGdDockHold();
+    },
+    [],
+  );
+  useEffect(() => {
+    if (saving) return;
+    const go = waiting.current;
+    if (!formOpen || form.phase === 'idle') waiting.current = null;
+    if (!formOpen) go?.();
+  }, [saving, formOpen, form.phase]);
 
   useEffect(() => {
     if (!dirty) return undefined;
@@ -451,6 +472,7 @@ export const useCheckInScreen = ({
       sending,
     );
     form.setPhase('waiting');
+    setSheet(null);
     setSay(isEdit ? 'Re-running.' : 'Analyzing.');
     const fail = (f: CheckInFailure) => {
       if (!isSameVisit()) return;
@@ -613,7 +635,19 @@ export const useCheckInScreen = ({
     failedSave: ReturnType<typeof checkInFailedSave>,
     error: unknown,
     wasOnline: boolean,
-  ) => raise({ ...failedSave, wasOnline, changeOf: () => 'unseen' }, undefined, error);
+  ) => {
+    // A newer save of this form is out: its own answer is the one to tell.
+    const isNewerOut = queryClient.isMutating({
+      predicate: (mutation) => {
+        const save = failedSaveOf(mutation.meta);
+        return (
+          save?.place?.href === failedSave.place.href &&
+          save.words.failed === failedSave.words.failed
+        );
+      },
+    });
+    if (isNewerOut === 0) raise({ ...failedSave, wasOnline }, undefined, error);
+  };
 
   const startEdit = () => {
     if (row === undefined || applying) return;
@@ -716,6 +750,7 @@ export const useCheckInScreen = ({
     formOpen,
     noteBox: gdPageNoteBox(desktop ? contentStart : null, insets.bottom),
     dirty,
+    saving,
     ask,
     say,
     alert,
@@ -725,10 +760,7 @@ export const useCheckInScreen = ({
       const go = sheet?.go;
       setSheet(null);
       setAlert('');
-      visitRef.current += 1;
-      if (form.phase !== 'waiting') keptCheckIns.forget(keptAt);
-      complete.drop();
-      update.drop();
+      keptCheckIns.forget(keptAt);
       form.reset(form.initial);
       void list.refetch();
       go?.();

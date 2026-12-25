@@ -7,6 +7,7 @@ type Note = {
   entry: string;
   html: string;
   writtenAt: string;
+  key: string;
   known?: ReadonlySet<string> | undefined;
   unsure?: string | undefined;
 };
@@ -16,6 +17,7 @@ export type SentNote = { at: KeptPlace | undefined; typed: Note };
 export const keptNotes = createKeptValues<Note[]>();
 export const notesStillOut = new Set<string>();
 export const notesRefused = new Set<string>();
+const savedHere = new Set<string>();
 
 export const keepNote = (at: KeptPlace, note: Note): void => {
   const others = (keptNotes.read(at) ?? []).filter((n) => n.entry !== note.entry);
@@ -27,6 +29,7 @@ export const keepNote = (at: KeptPlace, note: Note): void => {
 
 const isListed = ({ html, writtenAt, known }: Note, rows: readonly Listed[]): boolean =>
   rows.some((row) => {
+    if (savedHere.has(row.id)) return false;
     if (noteText(row.body) !== noteText(html)) return false;
     const stored = Date.parse(row.createdAt);
     const written = Date.parse(writtenAt);
@@ -66,7 +69,8 @@ export const noteFailedSave = (clientId: string): FailedSave => ({
   },
 });
 
-export const noteAnswered = ({ at, typed }: SentNote, isSaved: boolean): void => {
+export const noteAnswered = ({ at, typed }: SentNote, isSaved: boolean, savedId?: string): void => {
+  if (savedId !== undefined) savedHere.add(savedId);
   notesStillOut.delete(typed.entry);
   if (isSaved && at !== undefined) forgetNote(at, typed.entry);
 };

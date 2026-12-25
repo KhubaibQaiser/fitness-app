@@ -27,6 +27,13 @@ const { useCheckInScreen } =
 
 const { CheckInConfirmSheet } =
   await import('../../../packages/app/src/features/check-in-deck/check-in-confirm-sheet');
+const { CheckInBar } =
+  await import('../../../packages/app/src/features/check-in-deck/check-in-bar');
+const { CheckInHead } =
+  await import('../../../packages/app/src/features/check-in-deck/check-in-head');
+const { CheckInWho } =
+  await import('../../../packages/app/src/features/check-in-deck/check-in-who');
+const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
 const { TamaguiProvider } = await import('tamagui');
 const { createFailedSaves } = await import('../../../packages/app/src/provider/failed-saves');
 const { clearKeptValues } = await import('../../../packages/app/src/features/shell/kept-values');
@@ -76,6 +83,7 @@ let coach = 'coach-1';
 let prefs: object = {};
 let host: HTMLElement;
 let isSheetDrawn = false;
+let isChromeDrawn = false;
 let screen: ReturnType<typeof useCheckInScreen>;
 
 const json = (body: unknown, status = 200) =>
@@ -128,9 +136,16 @@ const server = (url: string, init?: RequestInit) => {
 
 const CheckIn = () => {
   screen = useCheckInScreen({ clientId: 'c1', checkInId: null });
-  return isSheetDrawn ? (
+  return isSheetDrawn || isChromeDrawn ? (
     <TamaguiProvider config={config} defaultTheme="light">
-      <CheckInConfirmSheet m={screen} />
+      {isSheetDrawn ? <CheckInConfirmSheet m={screen} /> : null}
+      {isChromeDrawn ? (
+        <>
+          <CheckInHead m={screen} titleId="t" />
+          <CheckInWho m={screen} />
+          <CheckInBar m={screen} leaving={false} />
+        </>
+      ) : null}
     </TamaguiProvider>
   ) : null;
 };
@@ -194,6 +209,7 @@ beforeEach(async () => {
   );
   coach = 'coach-1';
   prefs = {};
+  isChromeDrawn = false;
   toasts.clear();
   clearKeptValues();
   document.cookie = 'gymos_hint=9999999999.9999999999';
@@ -1412,15 +1428,27 @@ describe('a failed save after the coach has left the check-in', () => {
       expect(screen.form.values.weight).toBe('');
     });
 
-    it('stays when discarded while its save is out', async () => {
+    it('is not put back while its save is out, also when an earlier save ends first', async () => {
+      let endFirst = (): void => undefined;
+      const first = new Promise<void>((resolve) => {
+        endFirst = resolve;
+      });
       typedAll();
+      answers = [() => first.then(busy)];
+      save();
+      await sentOut();
+      await openedAnew();
+      typedAll();
+      act(() => screen.form.edit('weight', '83'));
       answers = [hold(busy)];
       save();
       await sentOut();
-      act(() => screen.discard());
-      await leaveAndFail();
       await openedAnew();
-      await until(() => expect(screen.form.values).toMatchObject(KEPT));
+      endFirst();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(screen.form.values.weight).toBe('');
+      release();
+      await until(() => expect(screen.form.values.weight).toBe('83'));
     });
 
     it('is not put back while its save is out, and is once that fails', async () => {
@@ -1498,6 +1526,156 @@ describe('a failed save after the coach has left the check-in', () => {
         button: { label: 'Open check-in' },
       }),
     );
+  });
+
+  describe('a message raised off screen, once the form is saved again', () => {
+    const ok = () => json({ checkInId: 'week-1', verdict: VERDICT });
+    const onAnotherCheckIn = async () => {
+      rows = [doneRow('old', {}), ...rows];
+      window.history.replaceState(null, '', '/clients/c1/check-ins/old');
+      page('visible');
+      await until(() => expect(screen.mode).toBe('done'));
+    };
+    const saveAgain = async () => {
+      window.history.replaceState(null, '', FORM);
+      page('visible');
+      await until(() => expect(screen.mode).toBe('form'));
+      typedAll();
+      answers = [ok];
+      save();
+    };
+
+    it('leaves, when another check-in was open', async () => {
+      typedAll();
+      answers = [hold(busy)];
+      save();
+      await sentOut();
+      await onAnotherCheckIn();
+      release();
+      await toasted();
+      await saveAgain();
+      await until(() => expect(toasts.size).toBe(0));
+    });
+
+    it('leaves, when nothing was sent after the look for a first try', async () => {
+      typedAll();
+      rows = [doneRow('week-1', {})];
+      await readAgain();
+      act(() => screen.form.edit('weight', '84.2'));
+      answers = [lost];
+      save();
+      await failed();
+      save();
+      rows = [doneRow('week-0', {}), dueRow('week-1', '2026-12-21')];
+      window.history.replaceState(null, '', '/clients/c1/check-ins/week-0');
+      page('visible');
+      await toasted();
+      await saveAgain();
+      await until(() => expect(toasts.size).toBe(0));
+    });
+
+    it('is not raised while a newer save of the form is out', async () => {
+      typedAll();
+      answers = [hold(busy)];
+      save();
+      await sentOut();
+      const endFirst = release;
+      await onAnotherCheckIn();
+      window.history.replaceState(null, '', FORM);
+      page('visible');
+      await until(() => expect(screen.mode).toBe('form'));
+      typedAll();
+      answers = [hold(ok)];
+      save();
+      await sentOut();
+      endFirst();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(toasts.size).toBe(0);
+      release();
+    });
+  });
+
+  describe.each([
+    ['the form', false],
+    ['Edit inputs', true],
+  ])('leaving %s while its save runs', (_name, isEdit) => {
+    const saved = () => json({ checkInId: 'week-1', verdict: VERDICT });
+    const go = vi.fn();
+    const start = async (answer: () => Response) => {
+      if (isEdit) {
+        await finished();
+        act(() => screen.startEdit());
+        act(() => screen.form.edit('weight', '85'));
+      } else typedAll();
+      isChromeDrawn = true;
+      page('visible');
+      answers = [hold(answer)];
+      save();
+      await sentOut();
+    };
+    const buttons = () =>
+      [...host.querySelectorAll<HTMLElement>('[role="button"], button')].filter((b) =>
+        /^(Cancel$|Back to )/.test(b.getAttribute('aria-label') ?? b.textContent),
+      );
+    const off = () =>
+      buttons().map(
+        (b) => b.getAttribute('aria-disabled') === 'true' || b.hasAttribute('disabled'),
+      );
+    const answer = async () => {
+      release();
+      await until(() => expect(screen.form.phase).not.toBe('waiting'));
+    };
+    beforeEach(() => go.mockClear());
+
+    it.each([
+      ['works', saved],
+      ['fails', busy],
+    ])('has Cancel and Back off until the save %s', async (_how, result) => {
+      await start(result);
+      expect(off()).toEqual([true, true, true]);
+      for (const button of buttons()) act(() => button.click());
+      expect(screen.sheet).toBeNull();
+      await answer();
+      expect(off()).not.toContain(true);
+    });
+
+    it('goes where the dock was pressed to once it is saved, asking nothing', async () => {
+      await start(saved);
+      let held = false;
+      act(() => {
+        held = gdDockHeld(go);
+      });
+      expect(held).toBe(true);
+      expect(go).not.toHaveBeenCalled();
+      await answer();
+      await until(() => expect(go).toHaveBeenCalledTimes(1));
+      expect(screen.sheet).toBeNull();
+    });
+
+    it('stays when the save fails after a dock press', async () => {
+      await start(busy);
+      act(() => void gdDockHeld(go));
+      expect(screen.sheet).toBeNull();
+      await answer();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(go).not.toHaveBeenCalled();
+      expect(screen.form.failure).not.toBeNull();
+    });
+
+    it('closes the question that was open when the save starts', async () => {
+      if (isEdit) {
+        await finished();
+        act(() => screen.startEdit());
+        act(() => screen.form.edit('weight', '85'));
+      } else typedAll();
+      act(() => void screen.leaveDone());
+      expect(screen.sheet).not.toBeNull();
+      answers = [hold(saved)];
+      save();
+      await sentOut();
+      expect(screen.sheet).toBeNull();
+      release();
+    });
   });
 
   it('forgets on sign-out', async () => {
