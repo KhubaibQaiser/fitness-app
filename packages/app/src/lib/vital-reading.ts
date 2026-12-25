@@ -5,6 +5,10 @@ import { formatBodyWeight, formatWeightChange } from './format/units';
 export const UNUSUAL_WEIGHT_SHARE = 0.05;
 
 export type VitalUnits = { weight: WeightUnit; length: LengthUnit };
+
+export const isSameUnits = (a: VitalUnits, b: VitalUnits): boolean =>
+  a.weight === b.weight && a.length === b.length;
+
 export type VitalSpec = {
   min: number;
   max: number;

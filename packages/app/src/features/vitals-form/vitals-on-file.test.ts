@@ -30,6 +30,10 @@ const saved = { weightKg: 77.11, waistCm: 101.6 };
 describe('vitalsOnFile', () => {
   it('finds the reading, rounded as the server stores it', () =>
     expect(vitalsOnFile([row(saved)], new Set(), body)).toBe(true));
+  it('does not compare the time, which the server writes in its own way', () =>
+    expect(
+      vitalsOnFile([row(saved)], new Set(), { ...body, recordedAt: '2026-12-09T08:00:00.000Z' }),
+    ).toBe(true));
   it('does not take a reading that was there before', () =>
     expect(vitalsOnFile([row(saved)], new Set(['new']), body)).toBe(false));
   it('does not take another value, day or a missing field', () => {
