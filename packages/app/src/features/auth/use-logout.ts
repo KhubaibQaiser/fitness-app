@@ -1,9 +1,7 @@
 'use client';
 
-import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { api, type Me } from '@gymos/contracts';
-import { qk } from '../../api/query-keys';
+import { api } from '@gymos/contracts';
 import { useAfterSessionChange } from '../shell/use-after-session-change';
 import { signOut } from './sign-out';
 import { deviceSignOutDeps } from './sign-out-deps';
@@ -17,7 +15,6 @@ type UseLogoutResult = {
 
 export const useLogout = (): UseLogoutResult => {
   const afterSessionChange = useAfterSessionChange();
-  const queryClient = useQueryClient();
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
@@ -25,10 +22,8 @@ export const useLogout = (): UseLogoutResult => {
     if (isPending) return;
     setIsPending(true);
     setError(null);
-    // Read before signing out: this device forgets the account's recent clients and inbox baseline.
-    const userId = queryClient.getQueryData<Me>(qk.me)?.userId;
     try {
-      setError(await signOut(action, everywhere, deviceSignOutDeps(userId, afterSessionChange)));
+      setError(await signOut(action, everywhere, deviceSignOutDeps(afterSessionChange)));
     } finally {
       setIsPending(false);
     }

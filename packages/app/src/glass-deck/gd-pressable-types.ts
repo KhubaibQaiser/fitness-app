@@ -20,6 +20,6 @@ export type GdPressableProps = Omit<
   /** Extra touch height above and below (the quiet tabs keep a 44 px target). */
   hitSlopY?: number;
   /** Read by assistive technology as the current page (the dock) or the current item (Today's token, 7). */
-  'aria-current'?: 'page' | 'true';
+  'aria-current'?: 'page' | 'step' | 'true';
   children: ReactNode;
 };

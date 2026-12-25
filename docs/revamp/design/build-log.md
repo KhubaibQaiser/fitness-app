@@ -1202,6 +1202,111 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 5. **Brought up to main on 2026-12-18.** The page moved from `(coach)/(panel)` to `(coach)/(viewport)` (shell v2, O362), with the client gate in the page as the check-in has it (O365); the screen no longer reads the theme mode (ADR-0028 Decision 5.3: dark comes from `html.t_dark`); navigation goes through `useAppRouter`, so it carries its transition type (PR 508).
 6. **Rows to direction A (O401, 2026-12-18).** Each option is a card with one food per line and the amount in its own column; from 1024 the meals stack in one column and a meal's options sit side by side; the option sheet's food names wrap. A draft with a live version marks its changes on the food from `GET /v1/meal-plans/{id}/diff` and is not shown until that read answers. `rows-v1/` is in the PR; `design.md` 3.2, 5.4, 5.5 and 5.8 follow it.
 
+### 2026-12-23, Plan (S06): foods that break a dietary rule (web)
+
+1. **A food that breaks one of the client's rules** (O501) stays in the food search, dimmed, and can't be picked, like an allergen. It says "Not marked halal", "Not marked vegetarian", "Not marked vegan", "Has beef", "Has pork" or "Has alcohol" (O529). When a food also holds an allergen, the allergen is named.
+2. **If the server still refuses one**, the row says "Not saved: this food breaks one of the client's food rules." with no "Try again".
+3. **Not built, because nothing is drawn:** a draft that already holds such a food. The server refuses to publish it, and the plan's checks don't say which food it is.
+
+### 2026-12-23, Plan (S06): older drafts close on publish (web)
+
+1. The review sheet's first line ends with "Draft version 29 will be closed." (O508). It names only drafts with a lower version than the one being published, from the plan list the page already has. It goes live after the server closes them.
+2. **After a publish the page stays on that plan**, also when a newer draft is still open. The newer draft shows the next time the page opens.
+
+### 2026-12-23, Plan (S06): a new plan after a discarded draft (web)
+
+1. The plan name and the safety reason were built in part 2 and match v5. Once a draft is made, both fields are emptied: a coach who discards that draft and generates again is asked for the reason again, and the audit log never gets a reason given for another plan.
+2. **A field's placeholder is `placeholder`** (O256), not `ink-2`: the plan name, the safety reason and the food search.
+3. **The override screen names the cause** the server returns (O509): a client under 16, a client who is pregnant, or a client with a medical restriction. Several are joined in the order age, medical restriction, pregnancy.
+4. **A lost answer whose draft still arrives** is let go like a normal one: the name, the reason and the request are cleared and the page says the draft is ready, so nothing old comes back after a discard.
+
+### 2026-12-23, Plan (S06) part 4: household amounts (web)
+
+1. **Every amount reads in the food's own unit** (O490): "1½ cups", "½ tbsp", "3 servings". Quarters are drawn as ¼, ½ and ¾, as in the file. An amount between quarters, such as one typed in grams, shows its two decimals: "2.53 cups".
+2. **A unit that is the food itself is only a number**, as in the file: "2" roti, "3" eggs. The rule: the unit is `piece`, or the food's name holds the unit's word. The food's name stays as the catalog has it; the file's "Omelettes" needs a plural the catalog doesn't hold.
+3. **One press moves to the next whole step**, not by a step from where the amount stands: 1½ eggs go to 2 or 1. When the next step would pass the food's most, + goes to the most (O506): 2½ with a most of 3 goes to 3. The file stops at 2½.
+4. **"Most for one meal: {n}."** shows once the amount is at the most. No line where the catalog holds no most, or where the food holds an allergen.
+5. **The changes read in the unit too:** what a food was in the live version, and foods the draft dropped, from the amounts the diff route returns (#649).
+
+### 2026-12-23, Plan (S06) options: the same review fixes on PR 638 (web)
+
+1. **Adding, undoing and removing an option keep their plan.** If another draft takes over the page, or the option's foods change behind the question, nothing is sent and the dialog says why, with "Close".
+2. **No clear answer means no repeat, for now.** "Remove option" is sent by position, so a repeat could take the next option. The question then only closes, and Undo goes away. A lost "Add option" offers "Check again" in place of "Try again" and "Build it yourself". "Try again" comes back once the Idempotency-Key header is repaired (O502).
+3. **"New meal for this option" keeps "Try again"** after a lost answer, because a repeat still leaves one meal. It no longer says "Nothing was changed."
+4. **A plan changed elsewhere** no longer closes the sheet of an option being built by hand; the line shows in it.
+
+### 2026-12-23, Plan (S06) editing: fixes from the review of PR 631 (web)
+
+1. **A late failure never replaces what is open.** The option's sheet opens again only when no sheet, menu or dialog is open. The option's card also says which option has a change that was not saved.
+2. **The search keeps its option.** The food goes to the option and the plan the search was opened for.
+3. **An added food with no clear answer has no "Try again".** Sending it again could add it twice, and reading the plan can't prove the first request is over. The plan is read again; the line goes once the food is there. "Try again" comes back when the API can recognise a repeat.
+4. **A plan changed elsewhere** is said in the open sheet, above the buttons, or under the version line when no sheet is open.
+5. **Remove drops a waiting amount**, so the server is never asked to change a food that is gone.
+6. **The total dims** while its range check is out, because the foods above it are already new.
+
+### 2026-12-23, Plan (S06) part 5: the draft's More menu, rename and discard (web)
+
+1. **Menu.** The More sheet is now shared 9.25's menu, placed by plan 5.7. A draft and a needs-review plan have Rename, "Edit in the classic editor" and Discard; a live plan has the PDF and the classic editor. "New meals for the whole draft" is not drawn: no API does it yet. The classic editor row stays until everything it does exists here (O404).
+2. **Discard names what stays.** "Version {n} stays live." only when a version is live; else "The client has no plan until you generate a new draft."
+3. **Failed saves (open point 11).** The sheet or dialog stays open with what was typed and one line: "The connection dropped. Try again." or "Something went wrong. Try again." A plan changed elsewhere is loaded again, with "This plan was changed somewhere else, so it was loaded again." These words are the build's.
+4. **No connection.** The rename and discard requests run with React Query's `networkMode: 'always'`. The default pauses a mutation while the browser is offline, so the screen would stay busy with no message.
+5. **The open sheet or dialog keeps its plan (review of PR 629).** A newer draft can take over the page while "Discard draft version 3?" is open. The request goes to the draft the dialog names.
+6. **A plan changed elsewhere is said on screen.** The sheet or dialog stays open with the line and one "Close" button.
+7. **Discard with no live version and an older draft:** "Draft version {n} stays. This draft's changes are lost."
+8. **A read that fails when the plan was already shown** no longer says "Nothing was changed.", because a save may have gone through: "The plan and its checks couldn't be read again. Saved changes are kept. Try again."
+
+### 2026-12-23, Plan (S06) part 5: editing an option in its sheet (web)
+
+1. **Amounts.** A press moves the grams at once. One request runs at a time per food; presses made meanwhile go out as one request with the last amount. Energy, total and range stay the server's. Household units and their steps wait for the API.
+2. **Swap and "Add a food" (open point 5).** Neither flow is drawn, so both use 17.7 B's search field and rows inside the same sheet, with "Back".
+3. **A blocked food names the real kind of allergy.** The server refuses severe and mild allergies and intolerances alike, so the line reads "a severe allergy", "a mild allergy" or "an intolerance". The file draws only the first.
+4. **Failed saves.** The food's row stays with "Not saved: the connection dropped." and "Try again" (17.7 B's line). A sheet closed before the failure opens again.
+5. **`GdSheet` has a new optional `pinnedFoot` (web).** The foods scroll and the buttons stay at the foot, as the file draws. Other sheets are unchanged; the native sheet ignores it.
+6. **Announcements while a sheet is open.** The page's live region is inert behind the sheet, so it can't speak. The option sheet carries its own (`PlanDeckLive`).
+
+### 2026-12-23, Plan (S06) part 6: adding and removing options (web)
+
+1. **While the planner builds.** The meal's other segments and every other meal's "Add option" are disabled: the server adds one option at a time and the letters depend on it. The file says nothing about either.
+2. **The new option appears once its range check has answered.** Until then the building row stays, so the page never shows an option without its energy or range, and never flashes the loading blocks.
+3. **A lost connection.** The line is 17.7's "Couldn't reach the server. Nothing was added." The plan is also read again, because the answer can be lost after the server did add it; then the option shows and the line goes.
+4. **"New meal for this option"** (5.8) builds in the sheet with the foods locked. New words: "Building a new meal…", "Nothing was changed."
+5. **"Fit the amounts" is not drawn.** It needs an API that does not exist yet.
+6. **A sheet with a dialog over it.** `useGdSheetFocus` read Escape and Tab for both, so Escape closed the two at once. A sheet that another one has made inert now leaves the keys alone. A sheet on its way out is `aria-hidden`, so the page behind it counts as open again and can take focus.
+7. **Shared kit, additive.** `GdSegmented` items take `mark` and `waits`; `GdSheet` takes `titleMark` (web), a chip beside the title.
+
+### 2026-12-23, Plan (S06): a draft with a food that breaks a food rule (web)
+
+1. **It follows the allergen's pattern**: a row mark "food rule", a line under the option, a line under the food in its sheet, "Replace" instead of "Swap", and no Publish in the review sheet. The look and the words are approved (O529). What a food breaks is said by `packages/app/src/lib/food-rule-words.ts`; the lines around it are in `plan-deck-rules.ts`.
+2. **The review sheet names each food**, one sentence for each rule, a food in two options once, and "and 2 more" from five foods, as the dietary form does.
+3. **An option with both** an allergen and a broken rule shows the allergen first. The review sheet says both.
+4. **A refused food is read again**: after a refusal the food search, the checks and the client refresh, so the food then shows why it can't be picked.
+
+### 2026-12-23, Plan (S06) review and publish: fixes from the stack review on PR 646 (web)
+
+1. **An edit with no clear answer is never called unsaved.** The plan is read again. If it holds the change, the failure clears. Until the read is back, Publish waits.
+2. **New words:** "1 change may not be saved. Check it before you publish." in the review sheet, and "The connection dropped, so this may not be saved." on the food's row. "1 change isn't saved, so it won't be published." stays for a clear refusal only.
+3. **A lost answer to Publish:** when the plan turns out to be live, the sheet closes, the version is announced and the stamp plays.
+4. **Two quick presses** send one publish request.
+5. **The two buttons** of the sheet are the same width, as in the file.
+6. **From PR 638:** after a lost "Remove option", focus goes to the meal's chosen option. The building line is a status (17.7).
+
+### 2026-12-23, Plan (S06) part 7: review and publish (web)
+
+1. **The stamp plays on the server's success** (open point 14, as proposed). Until then the button reads "Publishing…". The page stays under the stamp for 1,100 ms, and longer if the live plan has not been read yet, so the draft never shows again.
+2. **The sheet and the stamp overlap**, as in the file's script. Section 7.7 says "Then"; the file wins.
+3. **A tick covers the plan it was given for.** If the plan changes while the sheet is open, the boxes clear.
+4. **Publish waits for the last save** and its range check. The button reads "Checking…".
+5. **A failed publish** (open point 11, not drawn) keeps the sheet open with a line. New words: "Not published: the plan or its checks have changed. Look at it again.", "1 change isn't saved, so it won't be published."
+6. **Several options with an allergen** (open point 6): "2 options contain peanut and milk. Replace them first; a plan with an allergen cannot be published."
+7. **A plan with no range to check against** says "Not checked" and "Publish with {n} options not checked against a range".
+8. **Focus** goes to the plan's heading once the page is live, since the button that opened the sheet is gone.
+9. **The sheet publishes the plan it was opened for.** If another draft took over, or the plan was published somewhere else, the sheet closes, nothing is sent, and the page says so under the version line.
+10. **Shared kit, additive.** Two icon uses: `checkRow` (14, stroke 3) and `publishStamp` (34, stroke 2.4). The check row (9.53) lives in the Plan feature until a second screen needs it.
+11. **A plan that can't be read again stays on screen.** The page and the review sheet say "The plan and its checks couldn't be read again. Saved changes are kept. Try again.", and Publish waits until a read works.
+12. **Publish waits for every read that was asked for**, also while the connection is down, so a change with no clear answer is checked first.
+13. **A publish whose answer was lost is said when the plan turns out live**, also if the sheet was closed.
+14. **"Review and publish" fades while a sheet is open**, as the client page's button does, so it no longer shows through the sheet under a line of text. Corrected 2026-12-24: only below 1024, where the sheet lies over it. From 1024 the sheet is beside it and the button stays, as in `plan-v5.html`.
+
 ### 2026-12-12, instant tab switches, part 3: prefetch of the dock routes
 
 1. **What.** The coach shell (`useDockPrefetch`, `apps/web/app/(coach)/`) calls `router.prefetch` for the five dock routes and again on every route change, and again when Next says a prefetch went stale (`onInvalidate`). The dock sends a tap through `router.push`, not a link, so nothing prefetched before.

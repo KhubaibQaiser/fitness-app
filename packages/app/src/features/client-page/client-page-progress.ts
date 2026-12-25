@@ -6,7 +6,14 @@ import { verdictWords } from '../../lib/format/status';
 import { weightText } from '../../lib/format/units';
 import { TOO_EARLY } from '../check-in-deck/check-in-verdict';
 import { GOAL_RANGE_MIN, journeyEstimate } from './client-page-chart';
-import { dayNo, isoOf, paceSentence, type Sentence } from './client-page-view';
+import {
+  changeText,
+  dayNo,
+  isoOf,
+  paceSentence,
+  sinceGoalWords,
+  type Sentence,
+} from './client-page-view';
 
 export type ProgressRange = 'recent' | 'goal' | 'all';
 
@@ -27,11 +34,6 @@ const GOAL_NEAR = 1.2;
 const TODAY_CLEAR = { start: 88, end: 104 } as const;
 /** A check-in counts as in range a hundredth of a day past either end (the file's `inr`). */
 const EDGE = 0.01;
-const MINUS = '−';
-
-/** A change in the coach's unit: "−0.5 kg", "+0.2 kg", "no change" under 0.05 kg (5.10). */
-export const changeText = (kg: number, units: UnitPrefs): string =>
-  Math.abs(kg) < 0.05 ? 'no change' : `${kg < 0 ? MINUS : '+'}${weightText(Math.abs(kg), units)}`;
 
 /** "Sat 5 Dec", the year added when it is not this year (the file's `fD`). */
 export const weekdayDate = (iso: string, today: string): string =>
@@ -274,16 +276,13 @@ export const progressMetric = (s: ProgressSeries, units: UnitPrefs) => {
   if (g === null) return null;
   const last = weighedOf(s).at(-1);
   const w = formatWeight(last?.w ?? g.startWeightKg, units.weight);
-  const change = last === undefined ? 0 : Math.round((last.w - g.startWeightKg) * 10) / 10;
   return {
     num: w.value.toFixed(1),
     unit: w.unit,
     caption:
       last === undefined
         ? `at the goal's start, ${weekdayDate(g.startDate, s.today)}`
-        : change === 0
-          ? 'no change since the goal began'
-          : `${changeText(change, units)} since the goal began`,
+        : sinceGoalWords(last.w - g.startWeightKg, units),
   };
 };
 
@@ -292,9 +291,7 @@ export const progressPace = (s: ProgressSeries, units: UnitPrefs): Sentence | nu
   const g = s.goal;
   if (g === null) return null;
   const v = weighedOf(s);
-  return paceSentence(g, v.at(-1)?.w ?? g.startWeightKg, v.length, s.today, (kg) =>
-    weightText(kg, units),
-  );
+  return paceSentence(g, v.at(-1)?.w ?? g.startWeightKg, v.length, s.today, units);
 };
 
 /** The legend (5.8): the three path items only with a target; the crossing from two weighed check-ins. */

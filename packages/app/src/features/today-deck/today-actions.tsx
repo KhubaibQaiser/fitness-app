@@ -11,6 +11,7 @@ export type TodayActionsProps = {
   /** The primary's words, the top card's action; null with nobody up. */
   action: string | null;
   loading: boolean;
+  keySkips: boolean;
   bp: GdBreakpoint;
   reduced: boolean;
   skipRef: RefObject<ViewHandle | null>;
@@ -30,6 +31,7 @@ const SKIP_WIDTH = { phone: 84, compact: 56, desktop: 96 } as const;
 export const TodayActions = ({
   action,
   loading,
+  keySkips,
   bp,
   reduced,
   skipRef,
@@ -43,6 +45,7 @@ export const TodayActions = ({
     <View
       testID="today-block-actions"
       aria-hidden={idle}
+      {...{ inert: idle }}
       pointerEvents={loading || idle ? 'none' : 'auto'}
       style={[
         {
@@ -63,7 +66,7 @@ export const TodayActions = ({
           name="Skip: send this client to the back of the queue"
           icon="up"
           iconOnly={bp === 'compact'}
-          shortcuts="ArrowUp"
+          {...(keySkips ? { shortcuts: 'ArrowUp' } : {})}
           onPress={onSkip}
           todayRow={phone}
         />

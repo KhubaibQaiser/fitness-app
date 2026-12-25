@@ -7,6 +7,7 @@ import { GdFormPanel } from '../../glass-deck/gd-form-panel';
 import { GdOfflinePill } from '../../glass-deck/gd-offline-pill';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { CheckInBar } from './check-in-bar';
+import { CheckInConfirmSheet } from './check-in-confirm-sheet';
 import { CheckInFinished } from './check-in-finished';
 import { CheckInFinishedSkeleton } from './check-in-finished-skeleton';
 import { CheckInFormBody } from './check-in-form-body';
@@ -16,6 +17,7 @@ import { CheckInSky } from './check-in-sky';
 import { CheckInSummary } from './check-in-summary';
 import { CheckInWho } from './check-in-who';
 import { useCheckInBarLeave } from './use-check-in-bar-leave';
+import { useCheckInOfflineLine } from './use-check-in-offline-line';
 import { useCheckInScreen } from './use-check-in-screen';
 
 const HIDDEN = {
@@ -42,6 +44,7 @@ export const CheckInScreen = ({
   const m = useCheckInScreen({ clientId, checkInId });
   const titleId = useId();
   const leavingBar = useCheckInBarLeave(m.formOpen);
+  const offlineLine = useCheckInOfflineLine(m.offline, m.mode);
   const loading = m.mode === 'loading';
   const failed = m.mode === 'failed';
   const finished = m.mode === 'done';
@@ -50,20 +53,16 @@ export const CheckInScreen = ({
     <CheckInSky reduced={m.reduced}>
       {m.mounted ? (
         <View className="app">
-          <View render="main" aria-labelledby={titleId} className="col">
-            <GdScreenScroll ref={m.scrollRef} wide foot={m.formOpen ? 'bar' : 'dock'}>
-              <CheckInHead m={m} titleId={titleId} />
-              <CheckInWho m={m} />
-              <View role="status" className={m.offline && !failed ? 'offl on' : 'offl'}>
+          <View render="section" aria-labelledby={titleId} className="col">
+            <GdScreenScroll key={m.visit} ref={m.scrollRef} wide foot={m.formOpen ? 'bar' : 'dock'}>
+              <View className="hdr">
+                <CheckInHead m={m} titleId={titleId} />
+                <CheckInWho m={m} />
+              </View>
+              <View role="status" className={offlineLine.on ? 'offl on' : 'offl'}>
                 <View>
                   <View className="offl-in">
-                    <GdOfflinePill
-                      words={
-                        finished
-                          ? 'Offline. This check-in may be out of date.'
-                          : 'Offline. Fill it in now; the verdict needs a connection.'
-                      }
-                    />
+                    <GdOfflinePill words={offlineLine.words} />
                   </View>
                 </View>
               </View>
@@ -78,10 +77,8 @@ export const CheckInScreen = ({
                         labelledBy={titleId}
                         ready={!loading}
                       >
-                        {loading && checkInId !== null ? <CheckInFinishedSkeleton /> : null}
-                        {(loading && checkInId === null) ||
-                        m.mode === 'form' ||
-                        m.mode === 'edit' ? (
+                        {loading && !m.formOpen ? <CheckInFinishedSkeleton /> : null}
+                        {(loading && m.formOpen) || m.mode === 'form' || m.mode === 'edit' ? (
                           <CheckInFormBody m={m} />
                         ) : null}
                         {finished ? <CheckInFinished m={m} /> : null}
@@ -106,6 +103,7 @@ export const CheckInScreen = ({
         </View>
       ) : null}
       <CheckInLeaveSheet m={m} />
+      <CheckInConfirmSheet m={m} />
       <View aria-live="polite" style={HIDDEN}>
         <Text>{m.say}</Text>
       </View>

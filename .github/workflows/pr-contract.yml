@@ -1,13 +1,14 @@
 name: PR contract
 
-# Reads the pull request body, not the code: one Track ticked, a spec or ADR linked, and the
-# reviewer subagent's last line with no blockers (AGENTS.md, "Required outputs").
+# Reads the pull request body and the names of the changed files, not the code
+# (AGENTS.md, "Merge gates that exist").
 on:
   pull_request:
     types: [opened, edited, reopened, synchronize, ready_for_review]
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: pr-contract-${{ github.event.pull_request.number }}
@@ -16,8 +17,10 @@ concurrency:
 jobs:
   contract:
     name: PR contract
-    # Dependabot writes its own bodies.
-    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    # Dependabot writes its own bodies. Drafts cannot merge; ready_for_review runs the check.
+    if: >-
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -27,8 +30,15 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+      - name: List the changed files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILES_URL: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files?per_page=100
+        run: gh api --paginate "$FILES_URL" --jq '.[] | "\(.filename)\t\(.changes)"' > "$RUNNER_TEMP/pr-files.tsv"
       - name: Check the PR body
         env:
           # Passed through the environment, never interpolated into the script.
           PR_BODY: ${{ github.event.pull_request.body }}
+          PR_CREATED_AT: ${{ github.event.pull_request.created_at }}
+          PR_FILES_PATH: ${{ runner.temp }}/pr-files.tsv
         run: node scripts/pr-contract/check-pr-body.mjs

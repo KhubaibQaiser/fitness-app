@@ -22,7 +22,9 @@ export const qk = {
   checkIn: (id: string) => ['check-ins', 'one', id] as const,
   intakeDrafts: ['intake-drafts', 'list'] as const,
   intakeDraft: (id: string) => ['intake-drafts', 'one', id] as const,
+  draftClient: (id: string) => ['intake-drafts', 'client', id] as const,
   plans: (clientId: string) => ['plans', clientId] as const,
+  planResults: (clientId: string) => ['plans', clientId, 'results'] as const,
   /** Under the client's plans, so every write that invalidates them also refreshes the answer. */
   dietaryPreview: (clientId: string, restrictions: readonly Restriction[]) =>
     ['plans', clientId, 'dietary-preview', restrictions] as const,
@@ -32,7 +34,10 @@ export const qk = {
   /** Under the plan's key, so invalidating the plan also refreshes its drift and diff. */
   planDrift: (planId: string) => ['plan', planId, 'drift'] as const,
   planDiff: (planId: string) => ['plan', planId, 'diff'] as const,
-  foods: (q?: string) => ['foods', q ?? ''] as const,
+  foods: (q?: string, clientId?: string) =>
+    clientId === undefined
+      ? (['foods', q ?? ''] as const)
+      : (['plans', clientId, 'foods', q ?? ''] as const),
   notifications: ['notifications'] as const,
   unread: ['notifications', 'unread'] as const,
   /** Per scope; with no scope (the server's default) the key is also the prefix for every scope. */

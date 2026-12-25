@@ -7,6 +7,7 @@ import type {
   PlanItem,
   PlanOptionDrift,
   PlanWithItems,
+  PortionUnit,
   Restriction,
 } from '@gymos/contracts';
 import {
@@ -15,6 +16,7 @@ import {
   pdfName,
   planDeckState,
   planDeckView,
+  READ_FAILURE_LINE,
   signedPct,
 } from './plan-deck-view';
 
@@ -29,6 +31,7 @@ const detail = (over: Partial<ClientDetail> = {}, restrictions: Restriction[] = 
     ...over,
   }) as unknown as ClientDetail;
 
+const G = { name: 'g', grams: 1, step: 10, max: null, maxGrams: null };
 const item = (
   id: string,
   mealIndex: number,
@@ -46,7 +49,7 @@ const item = (
   foodName,
   foodId: `f-${foodName}`,
   portionGrams: grams,
-  unit: { name: 'g', grams: 1, step: 10, max: null, maxGrams: null },
+  unit: G,
   amount: grams,
   macros: { kcal, proteinG: 1, fatG: 1, carbsG: 1 },
   macrosSource: 'food_db',
@@ -61,6 +64,7 @@ const plan = (
   plan: {
     id: 'p3',
     clientId: 'c1',
+    generationId: 'g3',
     version: 3,
     title: null,
     status,
@@ -117,7 +121,7 @@ const drift = (conflicts: PlanDrift['allergens']['conflicts'] = []): PlanDrift =
     opt(2, 1, 94, 0, true),
   ],
   optionsInRange: 2,
-  allergens: { solvedWith: [], checkedAgainst: [], conflicts },
+  allergens: { solvedWith: [], checkedAgainst: conflicts.map((c) => c.allergen), conflicts },
   ruleConflicts: [],
 });
 
@@ -140,7 +144,6 @@ describe('planDeckView head (5.3, v5 17.3)', () => {
     expect(v.version).toBeNull();
     expect(v).not.toHaveProperty('caption');
     expect(v.line).toBeNull();
-    expect(v.pdf).toBe(true);
     expect(v.light).toBe('clear');
     expect(v.kcal).toBe('1,890');
   });
@@ -158,7 +161,6 @@ describe('planDeckView head (5.3, v5 17.3)', () => {
       text: 'The client cannot see this version until you publish.',
       warn: false,
     });
-    expect(v.pdf).toBe(false);
     expect(v.light).toBe('draft');
   });
   it('a draft started from the live version names it (17.3); a draft with no live version does not', () => {
@@ -178,13 +180,14 @@ describe('planDeckView head (5.3, v5 17.3)', () => {
       drift([
         {
           itemId: 'i5',
-          foodId: 'f',
+          foodId: 'f-peanut butter',
           foodName: 'peanut butter',
           day: 1,
           mealIndex: 2,
           allergen: 'peanut',
         },
       ]),
+      [restriction('ALLERGY_SEVERE', 'allergen:peanut')],
     );
     expect(v.chip).toEqual({ label: 'Needs review', tone: 'flag' });
     expect(v.light).toBe('flag');
@@ -217,14 +220,24 @@ describe('planDeckView meals and options (5.4, 5.5, v5 17.6)', () => {
     const [breakfast] = view({ ...p, items }, { ...drift(), options }).meals;
     expect(breakfast?.options.map((o) => o.letter)).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G']);
   });
+  it('a draft offers a new option up to three, never a fourth', () => {
+    const added = (count: number) => {
+      const p = plan('DRAFT');
+      const nos = Array.from({ length: count }, (_, i) => i + 1);
+      const items = nos.map((n) => item(`s${n}`, 0, n, 'eggs', 100, 144, 0));
+      const options = nos.map((n) => opt(0, n, 473, 0, true));
+      return view({ ...p, items }, { ...drift(), options }).meals[0]?.add?.letter ?? null;
+    };
+    expect([1, 2, 3, 7].map(added)).toEqual(['B', 'C', null, null]);
+  });
   it('options are lettered, their foods in position order, energy against its target and mark from the drift', () => {
     const [breakfast, lunch] = view(plan('PUBLISHED')).meals;
     const [a, b] = breakfast?.options ?? [];
     expect(a?.letter).toBe('A');
     // Direction A (O401): one food per line, the amount in its own column.
     expect(a?.foods).toEqual([
-      { key: 'i1', amount: '100 g', name: 'Eggs', change: null },
-      { key: 'i2', amount: '80 g', name: 'Paratha', change: null },
+      { key: 'i1', amount: '100\u00a0g', name: 'Eggs', change: null },
+      { key: 'i2', amount: '80\u00a0g', name: 'Paratha', change: null },
     ]);
     expect(a?.removed).toEqual([]);
     expect(a?.kcal).toBe('1,404');
@@ -232,7 +245,7 @@ describe('planDeckView meals and options (5.4, 5.5, v5 17.6)', () => {
     expect(a?.target).toBe('473');
     expect(a?.mark).toEqual({ tone: 'in', text: 'in range' });
     expect(a?.label).toBe(
-      'Breakfast, option A: 100 g eggs, 80 g paratha. 1,404 of about 473 kilocalories, in range',
+      'Breakfast, option A: 100\u00a0g eggs, 80\u00a0g paratha. 1,404 of about 473 kilocalories, in range',
     );
     expect(b?.mark).toEqual({ tone: 'off', text: '+7%' });
     expect(lunch?.options[0]?.mark).toEqual({ tone: 'off', text: '−12%' });
@@ -252,7 +265,7 @@ describe('planDeckView meals and options (5.4, 5.5, v5 17.6)', () => {
     const a = v.meals[0]?.options[0];
     expect(a?.target).toBeNull();
     expect(a?.label).toBe(
-      'Breakfast, option A: 100 g eggs, 80 g paratha. 1,404 kilocalories, in range',
+      'Breakfast, option A: 100\u00a0g eggs, 80\u00a0g paratha. 1,404 kilocalories, in range',
     );
   });
   it('an option with an allergen of the client says so in the row and its sheet', () => {
@@ -261,13 +274,14 @@ describe('planDeckView meals and options (5.4, 5.5, v5 17.6)', () => {
       drift([
         {
           itemId: 'i5',
-          foodId: 'f',
+          foodId: 'f-peanut butter',
           foodName: 'peanut butter',
           day: 1,
           mealIndex: 2,
           allergen: 'peanut',
         },
       ]),
+      [restriction('ALLERGY_SEVERE', 'allergen:peanut')],
     );
     const snack = v.meals[2]?.options[0];
     expect(snack?.mark).toEqual({ tone: 'allergy', text: 'allergy' });
@@ -277,6 +291,36 @@ describe('planDeckView meals and options (5.4, 5.5, v5 17.6)', () => {
     expect(snack?.sheet.rows[0]?.allergen).toBe(
       'Contains peanut, a severe allergy for this client.',
     );
+  });
+  it('an option with a food that breaks a rule says so in the row and its sheet, an allergen first (O501)', () => {
+    const item = {
+      itemId: 'i5',
+      foodId: 'f-peanut butter',
+      foodName: 'peanut butter',
+      day: 1,
+      mealIndex: 2,
+    };
+    const ruleConflicts = [{ ...item, rule: 'vegan' as const }];
+    const checked = (v: ReturnType<typeof view>) =>
+      v.keptOut.find((r) => r.label === 'Checked')?.value;
+    const v = view(plan('DRAFT'), { ...drift(), ruleConflicts });
+    const snack = v.meals[2]?.options[0];
+    expect(snack?.mark).toEqual({ tone: 'allergy', text: 'food rule' });
+    expect(snack?.sub).toBe("Peanut butter isn't marked as vegan. Replace it before you publish.");
+    expect(snack?.label.endsWith('breaks a food rule')).toBe(true);
+    expect(snack?.seg).toEqual({ name: 'Option A, breaks a food rule', alert: 'flag' });
+    expect(snack?.sheet.rows[0]?.allergen).toBe("Peanut butter isn't marked as vegan.");
+    expect(v.meals[0]?.options[0]?.mark?.text).toBe('in range');
+    expect(checked(v)).toBe('Failed on 1 option');
+    const both = view(plan('DRAFT'), {
+      ...drift([{ ...item, allergen: 'peanut' }]),
+      ruleConflicts,
+    });
+    expect(both.meals[2]?.options[0]).toMatchObject({
+      mark: { text: 'allergy' },
+      sub: 'Contains peanut. Replace it before you publish.',
+    });
+    expect(checked(both)).toBe('Failed on 1 option');
   });
   it('a plan without a pattern takes its meals from its items', () => {
     const v = view({ ...plan('PUBLISHED'), meals: [] });
@@ -306,26 +350,59 @@ describe('change marks in the rows (5.5, shared 9.55; direction A, O401)', () =>
     ...over,
   });
   const changes = diffOf([
-    entry({ kind: 'portion', foodId: 'f-eggs', fromGrams: 120, toGrams: 100 }),
+    entry({
+      kind: 'portion',
+      foodId: 'f-eggs',
+      fromGrams: 120,
+      fromAmount: 120,
+      unit: G,
+      toGrams: 100,
+    }),
     entry({ kind: 'added', foodId: 'f-paratha', foodName: 'paratha', toGrams: 80 }),
-    entry({ kind: 'removed', foodId: 'f-toast', foodName: 'toast', fromGrams: 40 }),
-    entry({ kind: 'removed', mealIndex: 1, foodId: 'f-rice', foodName: 'rice', fromGrams: 150 }),
+    entry({
+      kind: 'removed',
+      foodId: 'f-toast',
+      foodName: 'toast',
+      fromGrams: 40,
+      fromAmount: 40,
+      unit: G,
+    }),
+    entry({
+      kind: 'removed',
+      mealIndex: 1,
+      foodId: 'f-rice',
+      foodName: 'rice',
+      fromGrams: 150,
+      fromAmount: 150,
+      unit: G,
+    }),
   ]);
   it('a draft marks each changed food in place: "was", "new", and the removed food struck', () => {
     const v = view(plan('DRAFT', { publishedAt: null }), drift(), [], changes);
     const a = v.meals[0]?.options[0];
     expect(a?.foods).toEqual([
-      { key: 'i1', amount: '100 g', name: 'Eggs', change: { kind: 'was', was: '120 g' } },
-      { key: 'i2', amount: '80 g', name: 'Paratha', change: { kind: 'new' } },
+      { key: 'i1', amount: '100\u00a0g', name: 'Eggs', change: { kind: 'was', was: '120\u00a0g' } },
+      { key: 'i2', amount: '80\u00a0g', name: 'Paratha', change: { kind: 'new' } },
     ]);
-    expect(a?.removed).toEqual([{ key: 'f-toast', amount: '40 g', name: 'Toast' }]);
+    expect(a?.removed).toEqual([{ key: 'f-toast', amount: '40\u00a0g', name: 'Toast' }]);
     expect(a?.label).toBe(
-      'Breakfast, option A: 100 g eggs, 80 g paratha. 1,404 of about 473 kilocalories, in range. 3 changes from version 2',
+      'Breakfast, option A: 100\u00a0g eggs, 80\u00a0g paratha. 1,404 of about 473 kilocalories, in range. 3 changes from version 2',
     );
     expect(v.meals[0]?.options[1]?.foods[0]?.change).toBeNull();
     expect(v.meals[1]?.options[0]?.removed).toEqual([
-      { key: 'f-rice', amount: '150 g', name: 'Rice' },
+      { key: 'f-rice', amount: '150\u00a0g', name: 'Rice' },
     ]);
+  });
+  it('the amount before a change, and a removed food, read in the unit too (O490)', () => {
+    const unit: PortionUnit = { name: 'slice', grams: 40, step: 0.5, max: null, maxGrams: null };
+    const inSlices = diffOf([
+      entry({ kind: 'portion', fromGrams: 60, toGrams: 100, unit, fromAmount: 1.5, toAmount: 2.5 }),
+      entry({ kind: 'removed', foodId: 'f-toast', foodName: 'bread', unit, fromAmount: 2 }),
+    ]);
+    const a = view(plan('DRAFT', { publishedAt: null }), drift(), [], inSlices).meals[0]
+      ?.options[0];
+    expect(a?.foods[0]?.change).toEqual({ kind: 'was', was: '1½\u00a0slices' });
+    expect(a?.removed).toEqual([{ key: 'f-toast', amount: '2\u00a0slices', name: 'Bread' }]);
   });
   it('a live plan, and a draft with no live version, show no marks', () => {
     expect(view(plan('PUBLISHED'), drift(), [], changes).meals[0]?.options[0]?.removed).toEqual([]);
@@ -343,6 +420,8 @@ describe('change marks match on the slot and the food (server key mealIndex:slot
     foodName: 'eggs',
     kind: 'portion',
     fromGrams: 120,
+    fromAmount: 120,
+    unit: G,
     toGrams: 100,
     kcalDelta: 0,
     ...over,
@@ -386,7 +465,7 @@ describe('calories in range, a macro off (owner O404, 2b): no percentage', () =>
     expect(a?.label).toContain(
       '1,404 of about 473 kilocalories, calories in range, macros out of range',
     );
-    expect(a?.sheet.total).toEqual({ tone: 'off', text: 'Macros out of range', kcal: '1,404' });
+    expect(a?.sheet.total).toEqual({ tone: 'off', text: 'Macros out of range', kcal: 1404 });
     expect(v.meals[0]?.options[1]?.mark).toEqual({ tone: 'off', text: 'macros off' });
   });
   it('calories outside the tolerance still show their signed percentage', () => {
@@ -413,7 +492,7 @@ describe('an option with no range check (ADR-0001: no invented figure)', () => {
     expect(o?.label).toContain('1,404 of about 473 kilocalories, not checked against its range');
     expect(o?.seg).toEqual({ name: 'Option A, not checked against its range', alert: null });
     expect(o?.label).not.toContain('out of range');
-    expect(o?.sheet.total).toEqual({ tone: 'none', text: 'Not checked', kcal: '1,404' });
+    expect(o?.sheet.total).toEqual({ tone: 'none', text: 'Not checked', kcal: 1404 });
   });
 });
 
@@ -431,6 +510,8 @@ describe('the changes read aloud (design 9.1)', () => {
           foodName: 'eggs',
           kind: 'portion',
           fromGrams: 120,
+          fromAmount: 120,
+          unit: G,
           toGrams: 100,
           kcalDelta: 0,
         },
@@ -452,32 +533,47 @@ describe('the changes read aloud (design 9.1)', () => {
           foodName: 'toast',
           kind: 'removed',
           fromGrams: 40,
+          fromAmount: 40,
+          unit: G,
           kcalDelta: 0,
         },
       ],
     };
     const v = view(plan('DRAFT', { publishedAt: null }), drift(), [], d);
-    expect(v.meals[0]?.options[0]?.changes).toBe('Eggs, was 120 g. Paratha, new. Toast, removed.');
+    expect(v.meals[0]?.options[0]?.changes).toBe(
+      'Eggs, was 120\u00a0g. Paratha, new. Toast, removed.',
+    );
     expect(v.meals[0]?.options[1]?.changes).toBeNull();
   });
 });
 
-describe('the option sheet (5.8, read-only)', () => {
+describe('the option sheet (5.8)', () => {
   it('live: the meal target hint says a live plan cannot be edited; rows show the amount as text', () => {
     const s = view(plan('PUBLISHED')).meals[0]?.options[1]?.sheet;
     expect(s?.title).toBe('Breakfast, option B');
     expect(s?.hint).toBe(
-      'This meal should come to about 473 kcal, give or take 5%. A live plan cannot be edited. To change it, use Edit in the classic editor in the More menu.',
+      'This meal should come to about 473\u00a0kcal, give or take 5%. A live plan cannot be edited. To change it, use Edit in the classic editor in the More menu.',
     );
     expect(s?.rows).toEqual([
-      { id: 'i3', name: 'Oats', kcal: '190 kcal', amount: '50 g', allergen: null },
+      { id: 'i3', name: 'Oats', kcal: 190, amount: 50, unit: G, allergen: null },
     ]);
-    expect(s?.total).toEqual({ tone: 'off', text: 'Over by 7%', kcal: '1,190' });
+    expect(s?.total).toEqual({ tone: 'off', text: 'Over by 7%', kcal: 1190, fitTo: '473' });
+    expect(s?.edit).toBeNull();
+  });
+  it('a food with a household unit reads in it, on the card, in its label and in the sheet', () => {
+    const p = plan('DRAFT');
+    const cup = { name: 'cup', grams: 80, step: 0.25, max: 2, maxGrams: 160 };
+    const items = p.items.map((i) => (i.id === 'i3' ? { ...i, unit: cup, amount: 1.5 } : i));
+    const o = view({ ...p, items }).meals[0]?.options[1];
+    expect(o?.foods[0]).toMatchObject({ amount: '1½\u00a0cups', name: 'Oats' });
+    expect(o?.label).toContain('1½\u00a0cups oats');
+    expect(o?.sheet.rows[0]).toMatchObject({ amount: 1.5, unit: cup });
   });
   it('a draft keeps only the target sentence; under is "Under by"', () => {
     const s = view(plan('DRAFT')).meals[1]?.options[0]?.sheet;
-    expect(s?.hint).toBe('This meal should come to about 662 kcal, give or take 5%.');
-    expect(s?.total).toEqual({ tone: 'off', text: 'Under by 12%', kcal: '683' });
+    expect(s?.hint).toBe('This meal should come to about 662\u00a0kcal, give or take 5%.');
+    expect(s?.total).toEqual({ tone: 'off', text: 'Under by 12%', kcal: 683, fitTo: '662' });
+    expect(view(plan('DRAFT')).meals[0]?.add?.sheet.hint).toContain('about 473\u00a0kcal, give');
   });
 });
 
@@ -514,11 +610,88 @@ describe('Versions and their dates (5.6, v5 17.5)', () => {
         key: 'p3',
         name: 'Version 3',
         chip: { label: 'Live', tone: 'live' },
-        line: 'Since 6 Aug · 5 weeks',
+        line: 'Since 6\u00a0Aug · 5 weeks',
         draft: false,
       },
-      { key: 'p2', name: 'Version 2', chip: null, line: '2 Jul to 6 Aug · 5 weeks', draft: false },
-      { key: 'p1', name: 'Version 1', chip: null, line: '1 Jun to 2 Jul · 4 weeks', draft: false },
+      {
+        key: 'p2',
+        name: 'Version 2',
+        chip: null,
+        line: '2\u00a0Jul to 6\u00a0Aug · 5 weeks',
+        draft: false,
+      },
+      {
+        key: 'p1',
+        name: 'Version 1',
+        chip: null,
+        line: '1\u00a0Jun to 2\u00a0Jul · 4 weeks',
+        draft: false,
+      },
+    ]);
+  });
+  it('a row goes on with how its version went, once that is read (5.11.1)', () => {
+    const rows = planDeckView({
+      detail: detail({
+        plans: [
+          summary(3, 'PUBLISHED', '2026-08-06T09:00:00+05:00'),
+          summary(2, 'SUPERSEDED', '2026-07-02T09:00:00+05:00'),
+        ],
+      }),
+      plan: plan('PUBLISHED'),
+      drift: drift(),
+      now: NOW,
+      went: new Map([
+        [
+          'p2',
+          {
+            from: '2026-07-02',
+            to: '2026-08-06',
+            words: 'losing about 0.3 kg a week, planned 0.50 · adherence 4.0 of 5',
+          },
+        ],
+      ]),
+    }).versions;
+    expect(rows?.map((r) => r.line)).toEqual([
+      'Since 6\u00a0Aug · 5 weeks',
+      '2\u00a0Jul to 6\u00a0Aug · 5 weeks · losing about 0.3 kg a week, planned 0.50 · adherence 4.0 of 5',
+    ]);
+    expect(rows?.map((r) => r.hint)).toEqual([
+      undefined,
+      '2\u00a0Jul to 6\u00a0Aug, 5 weeks at 1,890\u00a0kcal a day.',
+    ]);
+  });
+  it('the live version opens on its dates to today (5.11)', () => {
+    const [live] =
+      planDeckView({
+        detail: detail({ plans: [summary(3, 'PUBLISHED', '2026-08-06T09:00:00+05:00')] }),
+        plan: plan('PUBLISHED'),
+        drift: drift(),
+        now: NOW,
+        went: new Map([
+          ['p3', { from: '2026-08-07', to: null, words: 'not enough weigh-ins yet' }],
+        ]),
+      }).versions ?? [];
+    expect(live?.hint).toBe('7\u00a0Aug to today, 4 weeks at 1,890\u00a0kcal a day.');
+  });
+  it("a row's dates are the result's own, in the gym's days", () => {
+    const rows = planDeckView({
+      detail: detail({
+        plans: [
+          summary(3, 'PUBLISHED', '2026-08-06T09:00:00+05:00'),
+          summary(2, 'SUPERSEDED', '2026-07-02T09:00:00+05:00'),
+        ],
+      }),
+      plan: plan('PUBLISHED'),
+      drift: drift(),
+      now: NOW,
+      went: new Map([
+        ['p3', { from: '2026-08-07', to: null, words: 'not enough weigh-ins yet' }],
+        ['p2', { from: '2026-07-04', to: '2026-08-07', words: 'not enough weigh-ins yet' }],
+      ]),
+    }).versions;
+    expect(rows?.map((r) => r.line)).toEqual([
+      'Since 7\u00a0Aug · 4 weeks · not enough weigh-ins yet',
+      '4\u00a0Jul to 7\u00a0Aug · 4 weeks · not enough weigh-ins yet',
     ]);
   });
   it('a live version 1 still shows, so its date is never lost; under a week counts days', () => {
@@ -531,7 +704,7 @@ describe('Versions and their dates (5.6, v5 17.5)', () => {
         key: 'p1',
         name: 'Version 1',
         chip: { label: 'Live', tone: 'live' },
-        line: 'Since 7 Sep · 3 days',
+        line: 'Since 7\u00a0Sep · 3 days',
         draft: false,
       },
     ]);
@@ -551,8 +724,8 @@ describe('Versions and their dates (5.6, v5 17.5)', () => {
       ],
     );
     expect(rows?.map((r) => [r.name, r.chip?.label ?? null, r.line, r.draft])).toEqual([
-      ['Version 4', 'Draft', 'From the 30 Jul check-in, not published yet', true],
-      ['Version 3', 'Live', 'Since 6 Aug · 5 weeks', false],
+      ['Version 4', 'Draft', 'From the 30\u00a0Jul check-in, not published yet', true],
+      ['Version 3', 'Live', 'Since 6\u00a0Aug · 5 weeks', false],
     ]);
   });
   it('a draft compared with a live version says "From version n" (17.5)', () => {
@@ -575,7 +748,7 @@ describe('Versions and their dates (5.6, v5 17.5)', () => {
       summary(3, 'NEEDS_REVIEW', '2026-08-06T09:00:00+05:00'),
     ]);
     expect(rows?.[0]?.chip).toEqual({ label: 'Needs review', tone: 'flag' });
-    expect(rows?.[0]?.line).toBe('Since 6 Aug · 5 weeks');
+    expect(rows?.[0]?.line).toBe('Since 6\u00a0Aug · 5 weeks');
   });
   it('nothing published yet: no Versions well', () => {
     expect(
@@ -672,6 +845,25 @@ describe('planDeckState (6)', () => {
     const gate = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'Safety gate', 'pregnant');
     expect(planDeckState({ ...base, generateError: gate }).kind).toBe('gate');
   });
+  it.each([
+    ['UNDER_16', 'a client under 16'],
+    ['PREGNANCY', 'a client who is pregnant'],
+    ['MEDICAL_RESTRICTION', 'a client with a medical restriction'],
+    ['MEDICAL_RESTRICTION, UNDER_16', 'a client under 16 with a medical restriction'],
+    [
+      'PREGNANCY, UNDER_16, MEDICAL_RESTRICTION',
+      'a client under 16 with a medical restriction who is pregnant',
+    ],
+    ['SOMETHING_NEW', 'this client'],
+    [undefined, 'this client'],
+  ])('names the real cause when a plan is not built by itself: %s (O509)', (detail, who) => {
+    expect(
+      generateOutcome(new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'Safety gate', detail)),
+    ).toEqual({
+      kind: 'gate',
+      line: `A plan is not built by itself for ${who}. Your reason is kept in the audit log.`,
+    });
+  });
   it('a plan read wins over an old generate answer', () => {
     const failed = new ApiError(422, 'SOLVER_FAILED', 'Plan generation failed');
     expect(
@@ -688,6 +880,32 @@ describe('planDeckState (6)', () => {
 });
 
 describe('generateOutcome (6, O346 item 10)', () => {
+  it.each([
+    ['ALREADY_SAVED', 409, 'This was already saved'],
+    ['IDEMPOTENCY_CONFLICT', 422, 'This key was already used for another request'],
+    ['IDEMPOTENCY_CONFLICT', 409, 'Same key, different request body'],
+  ])('%s (%i): a draft may be ready, never the title of the server', (code, status, title) => {
+    expect(generateOutcome(new ApiError(status, code, title))).toEqual({
+      kind: 'refused',
+      line: 'Something went wrong on the server. A new draft may be ready. Look at the plan before you try again.',
+      retry: true,
+    });
+  });
+  it('says when the food rules changed while the plan was being made, and offers to try again (O530)', () => {
+    expect(
+      generateOutcome(
+        new ApiError(
+          409,
+          'FOOD_RULES_CHANGED',
+          "The client's food rules changed while the plan was being made. Try again",
+        ),
+      ),
+    ).toEqual({
+      kind: 'refused',
+      line: "The client's food rules changed while the plan was being made. Try again.",
+      retry: true,
+    });
+  });
   it('maps each refusal to its state', () => {
     expect(generateOutcome(new ApiError(422, 'SOLVER_FAILED', 'Plan generation failed'))).toEqual({
       kind: 'failed',
@@ -723,13 +941,16 @@ describe('generateOutcome (6, O346 item 10)', () => {
       retry: false,
     });
   });
-  it('a dropped connection can be tried again', () => {
-    expect(generateOutcome(new TypeError('Failed to fetch'))).toEqual({
-      kind: 'refused',
-      line: 'The connection dropped before the draft arrived. Try again.',
-      retry: true,
-    });
-  });
+  it.each([new TypeError('Failed to fetch'), new DOMException('timed out', 'TimeoutError')])(
+    'a dropped connection or no answer in time can be tried again',
+    (error) => {
+      expect(generateOutcome(error)).toEqual({
+        kind: 'refused',
+        line: 'The connection dropped before the draft arrived. Try again.',
+        retry: true,
+      });
+    },
+  );
 });
 
 describe('review fixes', () => {
@@ -792,6 +1013,17 @@ describe('fix round 2: failures read by their cause (owner error rule)', () => {
     expect(failure(new ApiError(500, 'INTERNAL', 'Oops'))).toMatchObject({ failure: 'server' });
     expect(failure(new TypeError('Failed to fetch'))).toMatchObject({ failure: 'offline' });
     expect(failure(new Error('undefined is not a function'))).toMatchObject({ failure: 'bug' });
+  });
+  it('a read that fails after a save never says nothing was changed', () => {
+    const shown = { data: { plan: { id: 'p1' }, items: [] }, isError: false };
+    const state = planDeckState({
+      ...base,
+      planId: 'p1',
+      plan: shown as unknown as Parameters<typeof planDeckState>[0]['plan'],
+      detail: { data: undefined, isError: true, error: new ApiError(500, 'INTERNAL', 'Oops') },
+    });
+    expect(state).toMatchObject({ kind: 'error', failure: 'again' });
+    expect(READ_FAILURE_LINE.again).not.toContain('Nothing was changed');
   });
   it('a generate that fails in our code does not claim the connection dropped', () => {
     expect(generateOutcome(new Error('boom'))).toEqual({

@@ -108,7 +108,7 @@ Report back in .agent-notes/<task-id>-report-<n>.md (rulings O40), and reply wit
 
 - **Test first:** a test that fails before the change.
 - **Commits** are authored as the owner (`khubaibqaiser`, with the owner's commit email), with no `Co-Authored-By` trailer and no PR footer (owner's rule for this repo).
-- **The PR body** follows `.github/pull_request_template.md`. Tick exactly one Track box: "UI revamp" for code, "Docs-only" for a docs PR (the PR-contract check from #101 counts them). Under "Spec / ADR" link `docs/adr/0018-ui-revamp-program.md` as well as the task's spec, because the check looks for a `docs/specs/` or `docs/adr/` path. Before merging, the parent pastes the last clean reviewer's `BLOCKERS: 0, NON-BLOCKING: <n>` line under "## Review". The body names:
+- **The PR body** follows `.github/pull_request_template.md`. Tick exactly one Track box: "UI revamp" for code, "Docs-only" for a docs PR (the PR-contract check from #101 counts them). Under "Spec / ADR" link `docs/adr/0018-ui-revamp-program.md` as well as the task's spec, because the check looks for a `docs/specs/` or `docs/adr/` path. Before the PR opens as ready, or a draft is marked ready, the parent pastes the last clean reviewer's `BLOCKERS: 0, NON-BLOCKING: <n>` line under "## Review". The part above the fold is for the owner, at most 250 words, with the screenshots under "## Pictures"; the evidence goes in the fold. The body names:
   - the task id;
   - the spec section and the ADR;
   - the done conditions, each with its evidence;

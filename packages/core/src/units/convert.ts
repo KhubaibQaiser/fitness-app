@@ -14,7 +14,8 @@ export const inToCm = (inches: number): number => inches * CM_PER_IN;
 
 const roundTo = (value: number, decimals: number): number => {
   const factor = 10 ** decimals;
-  return Math.round(value * factor) / factor;
+  const size = Math.round(Number((Math.abs(value) * factor).toFixed(6))) / factor;
+  return value < 0 && size > 0 ? -size : size;
 };
 
 export type DisplayValue = { readonly value: number; readonly unit: string };

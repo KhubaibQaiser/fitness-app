@@ -6,11 +6,11 @@ import type * as UiKit from '@gymos/ui';
 import type * as AppScreenModule from '../../../packages/app/src/features/shell/app-screen';
 import type * as AppShellModule from '../../../packages/app/src/features/shell/app-shell';
 import type * as PaletteModule from '../../../packages/app/src/features/shell/command-palette';
-import type * as FocusTrapModule from '../../../packages/app/src/features/shell/focus-trap';
 import type * as FullViewportFrameModule from '../../../packages/app/src/features/shell/full-viewport-frame';
 import type * as PanelFrameModule from '../../../packages/app/src/features/shell/panel-frame';
 import type * as ShellStylesModule from '../../../packages/app/src/features/shell/shell-styles';
 import type * as StaticRouteModule from '../../../packages/app/src/features/shell/static-route';
+import type * as FocusTrapModule from '../../../packages/ui/src/components/focus-trap';
 
 // The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
 vi.mock('react-native', () => vi.importActual('react-native-web'));
@@ -108,7 +108,7 @@ beforeAll(async () => {
   screenModule = await import('../../../packages/app/src/features/shell/app-screen');
   staticRoute = await import('../../../packages/app/src/features/shell/static-route');
   palette = await import('../../../packages/app/src/features/shell/command-palette');
-  trap = await import('../../../packages/app/src/features/shell/focus-trap');
+  trap = await import('../../../packages/ui/src/components/focus-trap');
   styles = await import('../../../packages/app/src/features/shell/shell-styles');
 }, 60_000);
 
@@ -170,6 +170,18 @@ describe('the skip link and the main landmark (N5)', () => {
     expect(main?.id).not.toBe('');
     expect(skip?.getAttribute('href')).toBe(`#${main?.id}`);
     expect(main?.textContent).toBe('Page');
+  });
+
+  it('comes before everything else in the shell, on a Glass Deck screen too', async () => {
+    await mount(
+      <shell.AppShell>
+        <viewportFrame.FullViewportFrame>
+          <button type="button">First control</button>
+        </viewportFrame.FullViewportFrame>
+      </shell.AppShell>,
+    );
+    const main = document.querySelector('[role=main]');
+    expect(document.querySelector('a[href], button')?.getAttribute('href')).toBe(`#${main?.id}`);
   });
 
   // Cache Components keeps a page that was left in the document, hidden (`<Activity>`, Next
@@ -235,11 +247,8 @@ describe("the phone top bar's title (N3)", () => {
   // in the crumbs from its id. Every route of the `(panel)` group.
   it.each([
     ['/clients/new', 'New client', true],
-    ['/clients/c1/vitals/new', 'Vitals', true],
-    ['/clients/c1/goal/new', 'Goal', true],
-    ['/clients/c1/dietary', 'Dietary profile', true],
+    ['/clients/c1/plan/classic', 'Classic plan editor', true],
     ['/clients/c1/plan', 'Plan editor', true],
-    ['/settings/meal-planner', 'Meal planner', false],
   ])('%s: the title %s, Close %s', async (path, title, close) => {
     mockPathname = path;
     await mount(inPanel(null));
@@ -362,6 +371,10 @@ describe("a task screen's footer on web (B3)", () => {
 });
 
 describe('the palette keeps Tab inside it (N5)', () => {
+  beforeAll(() => {
+    Element.prototype.scrollIntoView = () => undefined;
+  });
+
   it('wraps from the last stop to the first and back, and lets steps inside pass', () => {
     const dialog = document.createElement('div');
     dialog.innerHTML = '<input id="a"><button id="b">B</button><button id="c">C</button>';
@@ -383,7 +396,7 @@ describe('the palette keeps Tab inside it (N5)', () => {
     await mount(
       <>
         <button type="button">Outside</button>
-        <palette.CommandPalette onClose={vi.fn()} />
+        <palette.CommandPalette open onClose={vi.fn()} />
       </>,
     );
     const field = document.querySelector<HTMLElement>('[role="combobox"]');

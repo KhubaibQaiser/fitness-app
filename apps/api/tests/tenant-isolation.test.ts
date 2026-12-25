@@ -25,7 +25,9 @@ let db: Db;
 let accessToken = '';
 let otherCoachToken = '';
 let otherOrgAdminToken = '';
+let adminOnlyToken = '';
 let orgId = '';
+let coachId = '';
 let demoClientId = '';
 let demoPlanId = '';
 let otherOrgClientId = '';
@@ -52,6 +54,7 @@ beforeAll(async () => {
     tenantSlug: manifest.slug,
   });
   orgId = seeded.orgId;
+  coachId = seeded.coachId;
   demoClientId = seeded.demoClientId;
   const [plan] = await db
     .insert(schema.mealPlans)
@@ -85,6 +88,20 @@ beforeAll(async () => {
     outletId: seeded.outletId,
   });
   await db.insert(schema.coaches).values({ userId: otherCoachUser.id });
+
+  const [adminOnlyUser] = await db
+    .insert(schema.users)
+    .values({
+      email: 'admin-only@pilot.local',
+      name: 'Admin Only',
+      locale: 'en',
+      passwordHash: await hashPassword(COACH_PASSWORD),
+    })
+    .returning();
+  if (!adminOnlyUser) throw new Error('admin insert failed');
+  await db
+    .insert(schema.memberships)
+    .values({ userId: adminOnlyUser.id, role: 'ORG_ADMIN', orgId });
 
   // Second org + outlet + client — must never appear in the pilot coach's roster.
   const [otherOrg] = await db
@@ -163,6 +180,7 @@ beforeAll(async () => {
   accessToken = await login('coach@pilot.local');
   otherCoachToken = await login('coach-b@pilot.local');
   otherOrgAdminToken = await login('admin@other.local');
+  adminOnlyToken = await login('admin-only@pilot.local');
 });
 
 /** Every GET the web client-route prefetch helpers (apps/web/lib/prefetch-client.ts) make. */
@@ -233,8 +251,8 @@ describe('tenant isolation', () => {
 
   it('tenant registry returns the seeded org manifest by orgId', async () => {
     const fromDb = await getManifestForOrg(db, orgId);
-    expect(fromDb.slug).toBe('pilot');
-    expect(fromDb.branding.appName).toBe(manifest.branding.appName);
+    expect(fromDb?.slug).toBe('pilot');
+    expect(fromDb?.branding.appName).toBe(manifest.branding.appName);
   });
 
   it('answers 404 to another coach on every read the client routes prefetch, with no body leak', async () => {
@@ -311,6 +329,42 @@ describe('tenant isolation', () => {
     // The whole row: adherence, notes, engine output and the linked vitals row.
     expect(after).toEqual(checkIn);
     expect(await vitalsCount()).toBe(vitalsBefore);
+  });
+
+  it('gives meal naming instructions to their own coach only', async () => {
+    const url = '/v1/me/meal-instructions';
+    const send = (bearer: string | null, body?: Record<string, string>) =>
+      app.request(url, {
+        method: body === undefined ? 'GET' : 'PUT',
+        headers: {
+          'content-type': 'application/json',
+          ...(bearer === null ? {} : { authorization: `Bearer ${bearer}` }),
+        },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      });
+    const wordsOf = async (bearer: string) => {
+      const res = await send(bearer);
+      expect(res.status).toBe(200);
+      const { instructions } = (await res.json()) as { instructions: { plainText: string } | null };
+      return instructions?.plainText ?? null;
+    };
+
+    for (const [bearer, status] of [
+      [null, 401],
+      [adminOnlyToken, 403],
+    ] as const) {
+      expect((await send(bearer)).status).toBe(status);
+      expect((await send(bearer, { text: 'Not theirs' })).status).toBe(status);
+    }
+
+    expect((await send(accessToken, { text: 'First coach' })).status).toBe(200);
+    expect(await wordsOf(otherCoachToken)).toBeNull();
+    expect(await wordsOf(otherOrgAdminToken)).toBeNull();
+
+    expect((await send(otherCoachToken, { text: 'Second coach', coachId })).status).toBe(200);
+    expect(await wordsOf(accessToken)).toBe('First coach');
+    expect(await wordsOf(otherCoachToken)).toBe('Second coach');
+    expect(await wordsOf(otherOrgAdminToken)).toBeNull();
   });
 
   it('public config resolves by slug from the registry', async () => {

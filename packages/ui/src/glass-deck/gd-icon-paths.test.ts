@@ -10,6 +10,11 @@ const SHARED_DOC = readFileSync(
   'utf8',
 );
 
+const PLAN_DOC = readFileSync(
+  new URL('../../../../docs/revamp/design/plan/design.md', import.meta.url),
+  'utf8',
+);
+
 /** The doc's `right` and `left`, renamed in code because the repo bans physical direction names as keys. */
 const DOC_NAME: Partial<Record<GdIconName, string>> = { rightArrow: 'right', leftArrow: 'left' };
 
@@ -29,16 +34,23 @@ const OUTSIDE_TABLE = [
   'ul',
   'ol',
   'trend',
+  'caution',
 ] as const satisfies readonly GdIconName[];
+
+const PLAN_ICONS = ['minus', 'swap'] as const satisfies readonly GdIconName[];
 
 describe('Glass Deck icons', () => {
   const rows = docRows('## 8.', '## 9.');
   it.each(OUTSIDE_TABLE)('%s is written in the shared doc, character for character', (name) => {
     expect(SHARED_DOC).toContain(`\`${GD_ICON_SHAPES[name]}\``);
   });
+  it.each(PLAN_ICONS)('%s is written in the Plan doc, character for character', (name) => {
+    const path = /d="([^"]+)"/.exec(GD_ICON_SHAPES[name])?.[1];
+    expect(PLAN_DOC).toContain(`\`${path}\``);
+  });
   it.each(
     (Object.keys(GD_ICON_SHAPES) as GdIconName[]).filter(
-      (name) => !(OUTSIDE_TABLE as readonly string[]).includes(name),
+      (name) => ![...OUTSIDE_TABLE, ...PLAN_ICONS].includes(name as never),
     ),
   )('%s is the doc string, character for character', (name) => {
     // The cell's backticked string; the `inbox` row carries a note after it in the same cell.
@@ -46,7 +58,7 @@ describe('Glass Deck icons', () => {
   });
   it('has the icons Today and auth use', () => {
     expect(Object.keys(GD_ICON_SHAPES).sort()).toEqual(
-      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off leftArrow mail lock sun moon search x plus sort inbox help down bolt target food chevronLeft dots edit phone dl path ul ol trend'
+      'flag clock doc check up rightArrow today users tools turn scale note ne se flat user alert warn off leftArrow mail lock sun moon search x plus sort inbox help down bolt target food chevronLeft dots edit phone dl path ul ol trend caution minus swap'
         .split(' ')
         .sort(),
     );

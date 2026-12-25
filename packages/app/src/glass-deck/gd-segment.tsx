@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { LayoutChangeEvent, TextStyle } from 'react-native';
 import { StyleSheet, Text, View } from 'react-native';
 import {
@@ -32,12 +32,16 @@ export type GdSegmentProps = {
   badge?: string | null;
   /** A 12 px `alert` after the label in that tone (Plan 17.6). */
   alert?: 'over' | 'flag';
+  disabled?: boolean;
+  done?: boolean;
+  mark?: ReactNode;
+  waits?: boolean;
   dim: boolean;
   /** Pushed to the foot of a column (`margin-top: auto`): the sidebar's Account (9.33). */
   foot: boolean;
   active: boolean;
   /** `pressed` for a filter, `current` for the dock's page. */
-  semantics: 'pressed' | 'current';
+  semantics: 'pressed' | 'current' | 'step';
   /** Equal widths (`flex: 1 1 0`): the tabs and the phone dock. */
   equal: boolean;
   /** Side padding and inner gap: the variant's, or the screen's override. */
@@ -64,6 +68,10 @@ export const GdSegment = ({
   name,
   badge,
   alert,
+  disabled = false,
+  done = false,
+  mark,
+  waits = false,
   dim,
   foot,
   active,
@@ -103,15 +111,19 @@ export const GdSegment = ({
       {...(semantics === 'pressed'
         ? { 'aria-pressed': active }
         : active
-          ? { 'aria-current': 'page' }
+          ? { 'aria-current': semantics === 'step' ? 'step' : 'page' }
           : {})}
+      disabled={disabled || waits}
       {...(names.ariaLabel === undefined ? {} : { 'aria-label': names.ariaLabel })}
       hitSlopY={spec.hitSlopY}
       onPress={onPress}
       onLayout={onLayout}
       // The content fills only a segment its track sizes; a content-sized one keeps its own size (#549).
       fill={equal || grow}
-      style={equal ? { flex: 1 } : grow ? { flexGrow: 1 } : foot ? { marginTop: 'auto' } : {}}
+      style={{
+        ...(equal ? { flex: 1 } : grow ? { flexGrow: 1 } : foot ? { marginTop: 'auto' } : {}),
+        ...(disabled ? { opacity: 0.45 } : {}),
+      }}
       contentStyle={{
         // The phone dock stacks its icon over its label; the sidebar's row runs from its start (9.33); a tab
         // puts its count after its label. The track's own direction does not decide it.
@@ -125,6 +137,7 @@ export const GdSegment = ({
         borderRadius: spec.buttonRadius,
       }}
     >
+      {done ? <GdIcon name="check" use="stepCheck" color={color} /> : null}
       {icon === undefined ? null : (
         <View>
           <GdIcon name={icon} use="dock" color={color} />
@@ -150,6 +163,7 @@ export const GdSegment = ({
         />
       )}
       {alert === undefined ? null : <GdIcon name="alert" use="mark" color={alertColor[alert]} />}
+      {mark}
       {badge === undefined || stacked ? null : <GdDockBadge badge={badge} onIcon={false} />}
     </GdPressable>
   );

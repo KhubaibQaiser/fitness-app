@@ -75,8 +75,11 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
         <PlanDeckNote
           icon="alert"
           title="This client needs your override"
-          line="A plan is not built by itself for a client with a medical restriction. Your reason is kept in the audit log."
+          line={s.line}
           action={{ label: 'Override and generate', onPress: m.onOverride }}
+          link={
+            m.meals.gate === null ? undefined : { label: 'Keep this draft', onPress: m.meals.keep }
+          }
         >
           <PlanDeckReasonField
             value={m.gate.value}
@@ -111,7 +114,16 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
       return (
         <>
           <View className="hd in" style={n(0)}>
-            <PlanDeckHead v={v} />
+            <PlanDeckHead
+              v={v}
+              notice={m.notice}
+              onReread={m.stale ? m.retry : null}
+              review={
+                m.publish.review === null
+                  ? null
+                  : { label: m.publish.review.label, onPress: m.publish.show }
+              }
+            />
           </View>
           <View className="r-main" style={n(1)}>
             <View className="meals">
@@ -122,7 +134,14 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
                   chosen={m.options.chosen(meal)}
                   slide={m.options.slide(meal.key)}
                   onChoose={(key) => m.options.choose(meal, key)}
+                  bump={m.edit.bump}
+                  work={m.adding.workOf(meal)}
+                  failed={m.edit.failedIn(meal)}
                   onOpen={m.sheet.show}
+                  onAdd={() => m.adding.show(meal.key)}
+                  onAgain={() => m.adding.again(meal.key)}
+                  onSelf={() => m.adding.self(meal.key)}
+                  onUndo={() => void m.adding.undo()}
                 />
               ))}
             </View>
@@ -132,6 +151,7 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
               rows={v.keptOut}
               versions={v.versions}
               onEdit={() => m.go(m.hrefs.diet)}
+              onVersion={m.version.show}
             />
           </aside>
         </>

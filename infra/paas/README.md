@@ -54,12 +54,41 @@ pnpm db:migrate && pnpm db:seed
 
 ## Day-2 changes (all from git)
 
-| Change                        | Edit                                                            |
-| ----------------------------- | --------------------------------------------------------------- |
-| Neon region / PG version / CU | `neon.tf` / `terraform.tfvars` → `tofu apply`                   |
-| Vercel build/root/API_ORIGIN  | `vercel.tf` / `variables.tf` → `tofu apply`                     |
-| API env, region               | `vercel.tf` / `variables.tf` → `tofu apply`                     |
-| Re-enable worker later        | abandon this path; use `infra/vm/` + set `PILOT_DEPLOY_ENABLED` |
+| Change                                                        | Edit                                                            |
+| ------------------------------------------------------------- | --------------------------------------------------------------- |
+| Neon CU                                                       | `neon.tf` / `terraform.tfvars` → `tofu apply`                   |
+| Delete/replace Neon project (also a new region or PG version) | first remove `prevent_destroy` in `neon.tf`, in its own PR      |
+| Vercel build/root/API_ORIGIN                                  | `vercel.tf` / `variables.tf` → `tofu apply`                     |
+| API env, region                                               | `vercel.tf` / `variables.tf` → `tofu apply`                     |
+| Re-enable worker later                                        | abandon this path; use `infra/vm/` + set `PILOT_DEPLOY_ENABLED` |
+
+## Database time limits
+
+Migration `0023_time_limits` sets three limits on the role that runs it: 5 seconds waiting for a
+lock, 20 seconds for a statement, 15 seconds for an idle transaction. A role setting is how
+[Neon's pooler](https://neon.com/docs/connect/connection-pooling) takes them, and it reaches a
+pooled connection when that connection is next opened. `pnpm db:migrate` asks for a connection
+without them, which the pooler refuses, so it needs the direct URL (a host without `-pooler`).
+Error code `08P01` from `pnpm db:migrate` means that the address is the pooled one.
+
+The API must sign in as the role that migrates, or the limits don't reach it. To check, run this in
+the Neon SQL editor while the app is open; no secret is shown:
+
+```sql
+-- the role that migrates owns the tables
+SELECT DISTINCT tableowner FROM pg_tables WHERE schemaname = 'public';
+-- the role the API uses is connected now; this session is left out
+SELECT usename, count(*) FROM pg_stat_activity
+WHERE datname = 'gymos' AND pid <> pg_backend_pid() GROUP BY 1;
+-- after the migration: the role that has the limits
+SELECT rolname, rolconfig FROM pg_roles WHERE rolconfig IS NOT NULL;
+```
+
+The first two must name the same role. No row from the second means that the API was not connected:
+open the app, load a page and run it again.
+
+To take a limit away, signed in as that role: `ALTER ROLE CURRENT_USER RESET statement_timeout;`
+(or `lock_timeout`, or `idle_in_transaction_session_timeout`).
 
 ## GitHub Actions
 

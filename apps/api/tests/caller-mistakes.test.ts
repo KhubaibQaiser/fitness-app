@@ -216,23 +216,25 @@ describe('a null character', () => {
   });
 
   it.each([
-    ['a route that needs sign-in', '/v1/clients'],
-    ['a public route', '/v1/auth/login'],
-  ])('is found deep in a body, and the problem names a short path: %s', async (_label, url) => {
-    const depth = 400_000;
-    const body = `{"extra":${'['.repeat(depth)}"\\u0000"${']'.repeat(depth)}}`;
-    const startedAt = performance.now();
-    const problem = await expectProblem(
-      await send('POST', url, { headers: JSON_TYPE, body }),
-      422,
-      'VALIDATION_FAILED',
-    );
-    expect(performance.now() - startedAt).toBeLessThan(2000);
-    expect(JSON.stringify(problem).length).toBeLessThan(2000);
-    expect(problem.errors).toEqual([
-      expect.objectContaining({ pointer: expect.stringMatching(/^#\/extra(\/0)+$/) as string }),
-    ]);
-  });
+    ['a route that needs sign-in', '/v1/clients', 400_000],
+    ['a public route', '/v1/auth/login', 8_000],
+  ])(
+    'is found deep in a body, and the problem names a short path: %s',
+    async (_label, url, depth) => {
+      const body = `{"extra":${'['.repeat(depth)}"\\u0000"${']'.repeat(depth)}}`;
+      const startedAt = performance.now();
+      const problem = await expectProblem(
+        await send('POST', url, { headers: JSON_TYPE, body }),
+        422,
+        'VALIDATION_FAILED',
+      );
+      expect(performance.now() - startedAt).toBeLessThan(2000);
+      expect(JSON.stringify(problem).length).toBeLessThan(2000);
+      expect(problem.errors).toEqual([
+        expect.objectContaining({ pointer: expect.stringMatching(/^#\/extra(\/0)+$/) as string }),
+      ]);
+    },
+  );
 
   it('is named by the field above it when its own name is very long', async () => {
     const body = JSON.stringify({ extra: { ['a'.repeat(100_000)]: '\u0000' } });

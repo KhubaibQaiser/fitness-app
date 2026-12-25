@@ -5,6 +5,7 @@ import {
   recordCircuitFailure,
   recordCircuitSuccess,
 } from './circuit';
+import { hasContactDetails } from './contact-details';
 import { assertDeidentified } from './deidentify';
 import { fallbackNarrative } from './fallback';
 import { runGuardrails, type GuardrailReason } from './guardrails';
@@ -36,6 +37,9 @@ export type NarrateOptions = {
 };
 
 const MAX_RETRIES = 2;
+const CALL_TIMEOUT_MS = 60_000;
+
+export const NARRATE_MAX_MS = (MAX_RETRIES + 1) * CALL_TIMEOUT_MS;
 
 /**
  * Layer-3 dispatcher. `fallback` is instant and always available; `local` /
@@ -83,10 +87,16 @@ export const narrate = async (
     return finishFallback({ fellBack: false, ...baseMeta });
   }
 
+  if (config.coachAddendum !== undefined && hasContactDetails(config.coachAddendum)) {
+    return finishFallback({ fellBack: true });
+  }
+
   const inputHash = hashNarrativeInput({
     promptVersion,
     modelId,
     ...(adapterVersion !== null ? { adapterVersion } : {}),
+    ...(config.promptPackId !== undefined ? { promptPackId: config.promptPackId } : {}),
+    ...(config.coachAddendum !== undefined ? { coachAddendum: config.coachAddendum } : {}),
     input,
   });
 
@@ -125,6 +135,7 @@ export const narrate = async (
   let lastGuardrail: GuardrailReason | null = null;
 
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt += 1) {
+    let event: FailureEvent = 'ai_naming_failed';
     try {
       const raw = await callOpenAiCompatible(input, config, promptVersion);
       lastRaw =
@@ -133,6 +144,7 @@ export const narrate = async (
       if (gated.ok) {
         recordCircuitSuccess();
         if (options.cache) {
+          event = 'ai_names_save_failed';
           await options.cache.set(inputHash, gated.output, modelId);
         }
         return {
@@ -154,6 +166,7 @@ export const narrate = async (
       break;
     } catch (error) {
       const status = httpStatusFromError(error);
+      logNamingFailure(event, error, attempt + 1, status);
       if (status !== null && status >= 400 && status < 500) break;
       recordCircuitFailure();
       if (attempt === MAX_RETRIES) break;
@@ -170,6 +183,33 @@ export const narrate = async (
   });
 };
 
+const errorCode = (error: unknown): string | undefined => {
+  if (!(error instanceof Error)) return undefined;
+  if ('code' in error && typeof error.code === 'string') return error.code;
+  return errorCode(error.cause);
+};
+
+type FailureEvent = 'ai_naming_failed' | 'ai_names_save_failed';
+
+const logNamingFailure = (
+  event: FailureEvent,
+  error: unknown,
+  attempt: number,
+  status: number | null,
+): void => {
+  const code = errorCode(error);
+  console.error(
+    JSON.stringify({
+      level: 'error',
+      event,
+      attempt,
+      name: error instanceof Error ? error.name : typeof error,
+      ...(code === undefined ? {} : { code }),
+      ...(status === null ? {} : { status }),
+    }),
+  );
+};
+
 const httpStatusFromError = (error: unknown): number | null => {
   if (!(error instanceof Error)) return null;
   const match = /^llm http (\d+)/.exec(error.message);
@@ -181,7 +221,9 @@ const callOpenAiCompatible = async (
   config: AiConfig,
   promptVersion: string,
 ): Promise<unknown> => {
-  if (!config.baseUrl) throw new Error('AI_BASE_URL not configured');
+  if (!config.baseUrl) {
+    throw Object.assign(new Error('AI_BASE_URL not configured'), { code: 'AI_BASE_URL_MISSING' });
+  }
   const pack = resolvePromptPack(config.promptPackId);
   // Coach addendum appended last (highest precedence on conflict) — never
   // prepended, so it can't reorder MEAL_NARRATIVE_SYSTEM's core constraints.
@@ -213,13 +255,15 @@ const callOpenAiCompatible = async (
       },
       temperature: 0.4,
     }),
-    signal: AbortSignal.timeout(60_000),
+    signal: AbortSignal.timeout(CALL_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`llm http ${response.status}`);
   const body = (await response.json()) as {
     choices?: { message?: { content?: string } }[];
   };
   const content = body.choices?.[0]?.message?.content;
-  if (typeof content !== 'string') throw new Error('llm returned no content');
+  if (typeof content !== 'string') {
+    throw Object.assign(new Error('llm returned no content'), { code: 'NO_CONTENT' });
+  }
   return JSON.parse(content) as unknown;
 };

@@ -5,7 +5,7 @@ import { GdField } from '../../glass-deck/gd-field';
 import type { ToolsFieldId } from './tools-fields';
 import type { ToolsModel } from './use-tools-screen';
 
-const SPOKEN: Record<string, string> = { yr: 'years', ft: 'feet', in: 'inches' };
+const SPOKEN: Record<string, string> = { yr: 'years' };
 
 /** One narrow field well in a group (Tools 5.5): the unit in its label row, described by the group's line. */
 export const ToolsField = ({

@@ -14,6 +14,7 @@ Report only:
 3. New logic or risky branches without a test that would have failed before the change.
 4. Violations of the AGENTS.md "Denied" list or the PR template safety sections: nutrition numbers outside Layers 1 and 2, Layer-3 payloads that are not de-identified, cross-tenant access, raw `fetch` or raw `<div>` in `packages/app`, `Platform.OS` in `packages/app`, `new Date()` in `packages/db` or `packages/modules`.
 5. Security issues: secrets, auth, injection, IAM scope.
+6. When you are given the PR description: can a person decide from the part above the fold alone, and does the diff bear it out? Name what is missing, unclear or untrue.
 
 Skip style, naming and refactor opinions unless they hide a bug. If a category has nothing, write "none". Do not edit files.
 End with: BLOCKERS: <n>, NON-BLOCKING: <n>.

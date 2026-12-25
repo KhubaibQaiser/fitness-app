@@ -96,7 +96,7 @@ describe('discarding a draft', () => {
   it('deletes it, drops its cache, and invalidates the list, Today and the pulse', async () => {
     const calls = stubFetch(204);
     const { queryClient, invalidatedKeys } = cachedClient();
-    await run(queryClient, discardIntakeDraftOptions(queryClient), 'draft-1');
+    await run(queryClient, discardIntakeDraftOptions(queryClient), { draftId: 'draft-1' });
     expect(calls).toEqual(['DELETE /v1/intake-drafts/draft-1']);
     expect(queryClient.getQueryData(qk.intakeDraft('draft-1'))).toBeUndefined();
     expect(invalidatedKeys()).toEqual([qk.intakeDrafts, qk.today(), qk.pulse()]);
@@ -106,7 +106,7 @@ describe('discarding a draft', () => {
     stubFetch(404, { type: 't', title: 'Resource not found', status: 404, code: 'NOT_FOUND' });
     const { queryClient, invalidatedKeys } = cachedClient();
     await expect(
-      run(queryClient, discardIntakeDraftOptions(queryClient), 'draft-1'),
+      run(queryClient, discardIntakeDraftOptions(queryClient), { draftId: 'draft-1' }),
     ).rejects.toMatchObject({ status: 404, code: 'NOT_FOUND' });
     expect(queryClient.getQueryData(qk.intakeDraft('draft-1'))).toEqual({});
     expect(invalidatedKeys()).toEqual([]);

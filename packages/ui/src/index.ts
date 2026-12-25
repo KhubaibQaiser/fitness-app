@@ -50,6 +50,8 @@ export type { PhoneCountry, PhoneFieldProps } from './components/phone-field-typ
 export { HeightField } from './components/height-field';
 export type { HeightFieldProps } from './components/height-field';
 export { SignaturePad } from './components/signature-pad';
+export { useSignatureCanvas } from './components/use-signature-canvas';
+export type { SignatureLook, Stroke as SignatureStroke } from './components/signature-strokes';
 export type {
   SignaturePadProps,
   SignatureSurface,
@@ -70,7 +72,9 @@ export {
   calendarDateYearsAgo,
   todayCalendarDate,
   toCalendarDate,
+  type DateFieldTrigger,
 } from './components/date-field';
+export { trapTab } from './components/focus-trap';
 export { IosSwitch } from './components/ios-switch';
 export { PageHeader } from './components/page-header';
 export { StickyFormFooter } from './components/sticky-form-footer';
@@ -106,8 +110,8 @@ export {
   gymosSheetTransition,
 } from './components/gymos-sheet-motion';
 export { Image } from 'react-native';
-export { ToastHost, dismissToasts, toast } from './components/toast-host';
-export type { ToastAction, ToastVariant } from './components/toast-host';
+export { ToastHost, dismissToast, dismissToasts, stayToast, toast } from './components/toast-host';
+export type { ToastAction, ToastMessage, ToastVariant } from './components/toast-host';
 export * as motion from './motion/tokens';
 export { useReducedMotion } from './motion/use-reduced-motion';
 export { RollingNumber } from './motion/rolling-number';
@@ -216,6 +220,7 @@ export {
 } from './glass-deck/type-roles';
 export type { GdBreakpoint, GdTypeRole } from './glass-deck/type-roles';
 export { gdSegmentLabelStyle, gdTextStyle } from './glass-deck/text-style';
+export { GD_UNDERLINE, gdTextProps } from './glass-deck/gd-text-props';
 export { gdFontFace } from './glass-deck/font-family';
 export { GD_SPACE, GD_PHONE_GUTTER, GD_CARD_PADDING, GD_TOUCH_TARGET } from './glass-deck/spacing';
 export { GD_RADIUS, GD_RADIUS_ROUND } from './glass-deck/radii';
@@ -228,6 +233,9 @@ export { GlassSurfaceBase } from './glass-deck/glass-surface-base';
 export type { GlassSurfaceBaseProps } from './glass-deck/glass-surface-base-types';
 export { GlassDeckRecipe } from './glass-deck/glass-deck-recipe';
 export { GdIcon } from './glass-deck/gd-icon';
+export { GdStatusDisc } from './glass-deck/gd-status-disc';
+export { GD_FAILED, GD_UNSURE } from './glass-deck/gd-status-disc-props';
+export type { GdStatus } from './glass-deck/gd-status-disc-props';
 export { GD_ICON_USES } from './glass-deck/gd-icon-strokes';
 export type { GdIconName } from './glass-deck/gd-icon-shapes';
 export { GD_BEZIER, GD_MS, GD_SPRINGS, cssBezier, scaleMs } from './glass-deck/gd-motion';
@@ -252,9 +260,10 @@ export type { GdWeekRingProps } from './glass-deck/gd-week-ring-props';
 export type { GdRingSize } from './glass-deck/gd-ring-maths';
 export { gdRingDiameter, gdRingFigureText } from './glass-deck/gd-ring-maths';
 export { insetRing } from './glass-deck/native-styles';
+export { gdChartY } from './glass-deck/gd-chart-maths';
 export { GdWeighInChart } from './glass-deck/gd-weigh-in-chart';
 export type { GdWeighInChartProps } from './glass-deck/gd-weigh-in-chart';
-export type { GdWeighIn, GdChartScale } from './glass-deck/gd-chart-maths';
+export type { GdWeighIn, GdChartScale, GdChartUnits } from './glass-deck/gd-chart-maths';
 export {
   gdChartModelMix,
   gdPacedChartModel,
@@ -371,7 +380,12 @@ export {
   GD_CHECK_D,
   GD_REVEAL_SHAPES,
 } from './glass-deck/gd-form-logic';
-export { gdWellShadowCss, gdWellShadowNative, gdWellShadowWith } from './glass-deck/gd-form-look';
+export {
+  gdErrorEdgeShadow,
+  gdWellShadowCss,
+  gdWellShadowNative,
+  gdWellShadowWith,
+} from './glass-deck/gd-form-look';
 export { GD_FORM_STYLE_HREF, gdFormWebCss } from './glass-deck/gd-form-web-css';
 export { GD_GLASS_CLASS, GD_GLASS_STYLE_HREF, glassDeckWebCss } from './glass-deck/glass-web-css';
 export type { GdBox, GdCodeCell, GdGoPhase } from './glass-deck/gd-form-logic';

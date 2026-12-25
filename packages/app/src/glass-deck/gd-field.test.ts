@@ -4,7 +4,8 @@ import { fakeReact, resetRuntime } from './fake-react-test-runtime';
 
 // The field is read as the element tree it returns; its parts and the ui package are stood in for.
 const colors = { ink: 'ink', ink2: 'ink2', flag: 'flag', well: 'well', focus: 'focus' };
-const field = {
+type FieldModel = { focused: boolean; edge: string | undefined };
+const field: FieldModel & Record<string, unknown> = {
   c: colors,
   fieldFill: 'fill',
   reduced: false,
@@ -29,7 +30,8 @@ vi.mock('@gymos/ui', () => ({
   GD_MS: { reduced: 120 },
   GD_FORM_STYLE_HREF: 'gd-form',
   gdFormWebCss: () => '',
-  gdWellShadowWith: () => '',
+  gdWellShadowWith: (_: unknown, edge?: string) => `well ${edge ?? 'no edge'}`,
+  gdErrorEdgeShadow: (color: string) => `edge ${color}`,
   gdWellShadowNative: () => [],
   useGlassDeckMode: () => 'light',
 }));
@@ -59,7 +61,10 @@ const props = (extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
-beforeEach(() => resetRuntime());
+beforeEach(() => {
+  resetRuntime();
+  Object.assign(field, { focused: false, edge: undefined });
+});
 
 describe.each([
   ['web', () => import('./gd-field')],
@@ -70,6 +75,16 @@ describe.each([
     fakeReact.useRef(null);
     return GdField(props(extra)) as unknown as El;
   };
+
+  it.runIf(_name === 'web')('keeps the value clear of what sits at the well’s end', async () => {
+    const plain = findAll(await render(), 'TextInput')[0]?.props.style;
+    expect(plain).toMatchObject({ paddingEnd: 16 });
+    const tree = await render({
+      trailing: { node: { type: 'Link', props: {} }, inputPadEnd: 96 },
+    });
+    expect(findAll(tree, 'TextInput')[0]?.props.style).toMatchObject({ paddingEnd: 96 });
+    expect(findAll(findAll(tree, 'TView'), 'Link')).toHaveLength(1);
+  });
 
   it('gives its shakeTrigger to the well', async () => {
     const tree = await render({ shakeTrigger: 3 });
@@ -139,5 +154,34 @@ describe('GdField on web, filled in by the browser (doc 9.11)', () => {
     const tree = GdField(props());
     const input = findAll(tree, 'TextInput')[0];
     expect(input?.props.style).toMatchObject({ borderRadius: GD_FORM.field.radius });
+  });
+
+  const drawn = async (state: Partial<FieldModel>) => {
+    Object.assign(field, state);
+    const { GdField } = await import('./gd-field');
+    fakeReact.useRef(null);
+    const tree = GdField(props());
+    const styleOf = (type: string) =>
+      findAll(tree, type)[0]?.props.style as Record<string, unknown>;
+    return { input: styleOf('TextInput'), well: styleOf('TView') };
+  };
+  it('draws the focus ring on the input, above the autofill colour, and not on the well under it (B20)', async () => {
+    const { input, well } = await drawn({ focused: true });
+    expect(input).toMatchObject({
+      outlineStyle: 'solid',
+      outlineWidth: GD_FORM.field.focusRing,
+      outlineOffset: GD_FORM.field.focusRingOffset,
+      outlineColor: 'focus',
+    });
+    expect(well.outlineStyle).toBeUndefined();
+  });
+  it('draws the error edge on the input too, and not on the well under it (B20)', async () => {
+    const { input, well } = await drawn({ edge: 'red' });
+    expect(input.boxShadow).toBe('edge red');
+    expect(well.boxShadow).toBe('well no edge');
+    expect((await drawn({ edge: undefined })).input.boxShadow).toBe('none');
+  });
+  it('has no ring without focus (B20)', async () => {
+    expect((await drawn({})).input.outlineStyle).toBe('none');
   });
 });

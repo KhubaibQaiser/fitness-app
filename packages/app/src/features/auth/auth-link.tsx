@@ -25,11 +25,13 @@ const underline = (rule: string) =>
  */
 export const AuthLink = ({
   label,
+  spoken,
   onPress,
   strong = false,
   icon,
 }: {
   label: string;
+  spoken?: string;
   onPress: () => void;
   strong?: boolean;
   icon?: 'rightArrow' | 'leftArrow' | undefined;
@@ -47,6 +49,7 @@ export const AuthLink = ({
   return (
     <GdPressable
       role="button"
+      {...(spoken === undefined ? {} : { 'aria-label': spoken })}
       onPress={onPress}
       onHoverIn={() => setHover(true)}
       onHoverOut={() => setHover(false)}

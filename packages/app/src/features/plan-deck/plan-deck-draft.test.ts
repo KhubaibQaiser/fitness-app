@@ -1,0 +1,154 @@
+import { describe, expect, it } from 'vitest';
+import { ApiError } from '@gymos/contracts';
+import type { PlanSummary } from '@gymos/contracts';
+import {
+  discardWords,
+  draftSaveFailure,
+  itemSaveFailure,
+  newMealsFailure,
+  planMenuRows,
+  renameWords,
+} from './plan-deck-draft';
+
+const ids = (status: Parameters<typeof planMenuRows>[0]) => planMenuRows(status).map((r) => r.id);
+const version = (n: number, status: PlanSummary['status']) =>
+  ({ id: `p${n}`, version: n, status }) as PlanSummary;
+
+describe('the More menu rows (design 5.7, 17.4; O404 keeps the classic editor)', () => {
+  it('a draft: rename, new meals, the classic editor, discard in red; no PDF', () => {
+    expect(planMenuRows('DRAFT')).toEqual([
+      { id: 'rename', icon: 'edit', label: 'Rename the plan' },
+      {
+        id: 'meals',
+        icon: 'swap',
+        label: 'New meals for the whole draft',
+        small: 'Keeps the targets and the rules',
+      },
+      { id: 'classic', icon: 'edit', label: 'Edit in the classic editor' },
+      { id: 'discard', icon: 'x', label: 'Discard this draft', danger: true },
+    ]);
+  });
+  it('needs review: discard is off and says why', () => {
+    expect(planMenuRows('NEEDS_REVIEW')[2]).toEqual({
+      id: 'discard',
+      icon: 'x',
+      label: 'Discard this draft',
+      small: 'Only a draft can be discarded',
+      disabled: true,
+    });
+  });
+  it('a live plan: the PDF and the classic editor, nothing that edits a draft', () => {
+    expect(ids('PUBLISHED')).toEqual(['pdf', 'classic']);
+  });
+  it('no plan on the page: the classic editor only', () => {
+    expect(ids(null)).toEqual(['classic']);
+  });
+});
+
+describe('the discard dialog names what the client keeps (5.12)', () => {
+  it('with a live version it names that version, not the number before the draft', () => {
+    expect(
+      discardWords(version(5, 'DRAFT'), [
+        version(5, 'DRAFT'),
+        version(4, 'SUPERSEDED'),
+        version(3, 'PUBLISHED'),
+      ]),
+    ).toEqual({
+      title: 'Discard draft version 5?',
+      line: "Version 3 stays live. The draft's changes are lost.",
+    });
+  });
+  it('without a live version it names the older draft that stays', () => {
+    expect(discardWords(version(4, 'DRAFT'), [version(4, 'DRAFT'), version(3, 'DRAFT')]).line).toBe(
+      "Draft version 3 stays. This draft's changes are lost.",
+    );
+  });
+  it('without one it says the client has no plan', () => {
+    expect(discardWords(version(1, 'DRAFT'), [version(1, 'DRAFT')]).line).toBe(
+      'The client has no plan until you generate a new draft.',
+    );
+  });
+});
+
+describe('rename words (9.2)', () => {
+  it('says the new name, or that it was cleared', () => {
+    expect(renameWords('Ramadan plan')).toBe('Plan named Ramadan plan.');
+    expect(renameWords('')).toBe('Plan name cleared.');
+  });
+});
+
+describe('a failed save (17.7: a plan changed elsewhere is loaded again)', () => {
+  it.each([
+    [422, 'PLAN_NOT_EDITABLE'],
+    [422, 'PLAN_NOT_DISCARDABLE'],
+    [404, 'NOT_FOUND'],
+    [409, 'PLAN_CHANGED'],
+  ])('%s %s: the plan moved on', (status, code) => {
+    expect(draftSaveFailure(new ApiError(status, code, 'x'))).toEqual({ kind: 'moved' });
+  });
+  it('a dropped connection and any other failure keep the work and say so', () => {
+    expect(draftSaveFailure(new TypeError('Failed to fetch'))).toEqual({
+      kind: 'failed',
+      line: 'The connection dropped. Try again.',
+    });
+    expect(draftSaveFailure(new ApiError(500, 'INTERNAL', 'x'))).toEqual({
+      kind: 'failed',
+      line: 'Something went wrong. Try again.',
+    });
+  });
+});
+
+describe('a food that breaks a dietary rule, refused by the server (O501)', () => {
+  it('says why and offers no retry', () => {
+    expect(itemSaveFailure(new ApiError(422, 'FOOD_RULE_CONFLICT', 'x'))).toEqual({
+      kind: 'failed',
+      line: "Not saved: this food breaks one of the client's food rules.",
+      retry: false,
+    });
+  });
+});
+
+describe('new meals that could not be made (10.2 item 7): the old ones stay', () => {
+  it.each([
+    [409, 'PLAN_CHANGED'],
+    [422, 'PLAN_NOT_EDITABLE'],
+    [404, 'NOT_FOUND'],
+  ])('%s %s: the plan moved on, so it is read again', (status, code) => {
+    expect(newMealsFailure(new ApiError(status, code, 'x'))).toEqual({
+      kind: 'failed',
+      line: 'This plan was changed somewhere else, so it was loaded again.',
+      reread: true,
+    });
+  });
+  it('the safety gate asks for a reason', () => {
+    expect(
+      newMealsFailure(new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'x', 'PREGNANCY')),
+    ).toEqual({
+      kind: 'gate',
+      line: 'A plan is not built by itself for a client who is pregnant. Your reason is kept in the audit log.',
+    });
+  });
+  it('foods that cannot reach the targets say so, with nothing about the goal, which this draft does not follow', () => {
+    expect(newMealsFailure(new ApiError(422, 'SOLVER_FAILED', 'x'))).toEqual({
+      kind: 'failed',
+      line: "The allowed foods cannot reach this goal's targets inside the portion limits. Try again for a different mix.",
+      reread: false,
+    });
+  });
+  it('a refusal says its title; a lost answer has the plan read again, as the meals may be there', () => {
+    expect(
+      newMealsFailure(
+        new ApiError(429, 'QUOTA_EXCEEDED', 'Monthly plan generation quota exceeded'),
+      ),
+    ).toEqual({
+      kind: 'failed',
+      line: 'Monthly plan generation quota exceeded.',
+      reread: false,
+    });
+    expect(newMealsFailure(new TypeError('Failed to fetch'))).toEqual({
+      kind: 'failed',
+      line: 'The connection dropped before the draft arrived. Try again.',
+      reread: true,
+    });
+  });
+});

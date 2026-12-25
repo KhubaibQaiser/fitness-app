@@ -1,4 +1,5 @@
 import { ApiError, type PlanDiffEntry } from '@gymos/contracts';
+import { DRAFT_MAY_BE_READY, lostSaveCause } from '../../api/lost-save';
 
 /**
  * What the alert well says when a save fails (design.md 5.12). Nothing typed is lost in any case. `open` is a
@@ -7,17 +8,25 @@ import { ApiError, type PlanDiffEntry } from '@gymos/contracts';
 export type CheckInFailure = { title: string; sentence: string; open?: string };
 
 const KEPT = 'Everything you entered is still here.';
+const MAY_BE_SAVED = 'The check-in may be saved.';
+
+export const mayBeSaved = (failure: CheckInFailure): boolean =>
+  failure.open !== undefined || failure.sentence === MAY_BE_SAVED;
 
 export const saveFailure = (
   error: unknown,
   mode: 'form' | 'edit',
   offline: boolean,
+  unclear: CheckInFailure | null = null,
 ): CheckInFailure => {
+  if (offline && unclear !== null) return unclear;
   if (offline)
     return {
       title: "You're offline.",
       sentence: 'Nothing was lost. Try again when you are back online.',
     };
+  const cause = lostSaveCause(error);
+  if (cause !== null) return { title: cause, sentence: MAY_BE_SAVED };
   if (error instanceof ApiError && error.status === 422) {
     // The server's own title; the reason is known only for a new check-in (open point 5).
     return {
@@ -26,9 +35,8 @@ export const saveFailure = (
         mode === 'form' ? `There is no due check-in or active goal for this client. ${KEPT}` : KEPT,
     };
   }
-  if (error instanceof ApiError)
-    return { title: "The check-in wasn't saved.", sentence: `The server didn't save it. ${KEPT}` };
-  return { title: "The check-in wasn't saved.", sentence: `The connection dropped. ${KEPT}` };
+  if (unclear !== null) return unclear;
+  return { title: "The check-in wasn't saved.", sentence: `The server didn't save it. ${KEPT}` };
 };
 
 export const isAlreadyCompleted = (error: unknown): boolean =>
@@ -58,7 +66,10 @@ export const settleApply = async <R>(
 };
 
 /** A failed Apply (5.16): the server's first sentence when it is the quota, else the shipped one. */
-export const applyFailure = (error: unknown): string => {
+export const applyFailure = (error: unknown, shown: string | null = null): string => {
+  const cause = lostSaveCause(error);
+  if (cause !== null) return `${cause} ${DRAFT_MAY_BE_READY}`;
+  if (shown?.endsWith(DRAFT_MAY_BE_READY) === true) return shown;
   if (error instanceof ApiError && error.code === 'FOOD_RULES_CHANGED') {
     return "The client's food rules changed while the plan was being made. The check-in is saved. Try again.";
   }

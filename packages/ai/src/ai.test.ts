@@ -4,10 +4,15 @@ import { CIRCUIT, isCircuitOpen, recordCircuitFailure, resetCircuit } from './ci
 import { assertDeidentified } from './deidentify';
 import { fallbackNarrative } from './fallback';
 import { isGrounded, runGuardrails } from './guardrails';
-import { narrate } from './narrate';
+import { narrate, type NarrateOptions } from './narrate';
 import { narrateAdjustment } from './narrate-adjustment';
 import { MEAL_NARRATIVE_SYSTEM, PROMPT_VERSION } from './prompts/meal-narrative.v1';
-import { containsNumericClaim, type NarrativeInput } from './types';
+import {
+  containsNumericClaim,
+  type AiConfig,
+  type NarrativeInput,
+  type NarrativeOutput,
+} from './types';
 
 const input: NarrativeInput = {
   locale: 'en',
@@ -313,5 +318,212 @@ describe('D2 smoke test — coach addendum appended last, after sanitization', (
     };
     const system = body.messages.find((m) => m.role === 'system')?.content ?? '';
     expect(system).toBe(MEAL_NARRATIVE_SYSTEM);
+  });
+});
+
+describe('remembered names and the coach instructions', () => {
+  beforeEach(() => resetCircuit());
+  afterEach(() => vi.restoreAllMocks());
+
+  const rememberingRun = () => {
+    const store = new Map<string, NarrativeOutput>();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((_url, init) => {
+      const system = JSON.stringify(init?.body);
+      const output = fallbackNarrative(input);
+      const style = system.includes('Style B') ? 'style B' : 'style A';
+      const days = output.days.map((day) => ({
+        ...day,
+        meals: day.meals.map((meal, i) =>
+          i === 0 ? { ...meal, name: `Chicken breast and Roti, ${style}` } : meal,
+        ),
+      }));
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            choices: [{ message: { content: JSON.stringify({ ...output, days }) } }],
+          }),
+        ),
+      );
+    });
+    const name = async (coachAddendum?: string, promptPackId?: string) => {
+      const result = await narrate(
+        input,
+        {
+          mode: 'local',
+          baseUrl: 'http://llm.local',
+          model: 'test-model',
+          verbosity: 'standard',
+          ...(coachAddendum === undefined ? {} : { coachAddendum }),
+          ...(promptPackId === undefined ? {} : { promptPackId }),
+        },
+        {
+          expectedMealCount: 2,
+          cache: {
+            get: (hash) => Promise.resolve(store.get(hash.toString('hex')) ?? null),
+            set: (hash, output) => {
+              store.set(hash.toString('hex'), output);
+              return Promise.resolve();
+            },
+          },
+        },
+      );
+      return { name: result.output.days[0]?.meals[0]?.name, cacheHit: result.cacheHit };
+    };
+    return { name, store, fetchSpy };
+  };
+
+  it('names the meals again after the instructions change', async () => {
+    const { name } = rememberingRun();
+    await name('Style A');
+    expect(await name('Style B')).toEqual({
+      name: 'Chicken breast and Roti, style B',
+      cacheHit: false,
+    });
+  });
+
+  it('keeps one entry for each of two coaches with different instructions', async () => {
+    const { name, store } = rememberingRun();
+    await name('Style A');
+    await name('Style B');
+    await name();
+    expect(store.size).toBe(3);
+    expect(await name('Style A')).toEqual({
+      name: 'Chicken breast and Roti, style A',
+      cacheHit: true,
+    });
+    expect(await name('Style B')).toEqual({
+      name: 'Chicken breast and Roti, style B',
+      cacheHit: true,
+    });
+  });
+
+  it('names the meals again under another prompt pack', async () => {
+    const { name, store } = rememberingRun();
+    await name('Style A', 'pakistani');
+    expect((await name('Style A', 'mediterranean')).cacheHit).toBe(false);
+    expect(store.size).toBe(2);
+    expect((await name('Style A', 'pakistani')).cacheHit).toBe(true);
+  });
+});
+
+describe('the log of a failed naming call', () => {
+  const PRIVATE = 'Private words from the answer';
+  let lines: string[] = [];
+
+  beforeEach(() => {
+    resetCircuit();
+    lines = [];
+    vi.spyOn(console, 'error').mockImplementation((line: string) => void lines.push(line));
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    resetCircuit();
+  });
+
+  const run = (config: Partial<AiConfig> = {}, options?: NarrateOptions) =>
+    narrate(
+      input,
+      {
+        mode: 'hosted',
+        baseUrl: 'http://naming.test/v1',
+        apiKey: 'demo-key',
+        verbosity: 'standard',
+        coachAddendum: 'Private words from the coach',
+        ...config,
+      },
+      options,
+    );
+
+  it.each([
+    {
+      failure: 'no connection',
+      answer: () =>
+        Promise.reject(
+          new TypeError('fetch failed', {
+            cause: Object.assign(new Error(PRIVATE), { code: 'ECONNREFUSED' }),
+          }),
+        ),
+      error: { name: 'TypeError', code: 'ECONNREFUSED' },
+      tries: 3,
+    },
+    {
+      failure: 'the time limit',
+      answer: () => Promise.reject(new DOMException(PRIVATE, 'TimeoutError')),
+      error: { name: 'TimeoutError' },
+      tries: 3,
+    },
+    {
+      failure: 'a refusal',
+      answer: () => Promise.resolve(new Response(PRIVATE, { status: 401 })),
+      error: { name: 'Error', status: 401 },
+      tries: 1,
+    },
+    {
+      failure: 'an answer that is not JSON',
+      answer: () =>
+        Promise.resolve(Response.json({ choices: [{ message: { content: PRIVATE } }] })),
+      error: { name: 'SyntaxError' },
+      tries: 3,
+    },
+    {
+      failure: 'an answer without content',
+      answer: () => Promise.resolve(Response.json({ choices: [], note: PRIVATE })),
+      error: { name: 'Error', code: 'NO_CONTENT' },
+      tries: 3,
+    },
+  ])('$failure: names the error and still falls back', async ({ answer, error, tries }) => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(answer);
+    const result = await run();
+    expect(result).toMatchObject({ fellBack: true, output: fallbackNarrative(input) });
+    expect(lines.map((line) => JSON.parse(line) as unknown)).toEqual(
+      Array.from({ length: tries }, (_, index) => ({
+        level: 'error',
+        event: 'ai_naming_failed',
+        attempt: index + 1,
+        ...error,
+      })),
+    );
+    expect(lines.join()).not.toMatch(/Private|Chicken|demo-key|naming\.test/);
+  });
+
+  it('says when no address is set', async () => {
+    await run({ baseUrl: '' });
+    expect(lines.map((line) => JSON.parse(line) as unknown)).toEqual(
+      [1, 2, 3].map((attempt) => ({
+        level: 'error',
+        event: 'ai_naming_failed',
+        attempt,
+        name: 'Error',
+        code: 'AI_BASE_URL_MISSING',
+      })),
+    );
+  });
+
+  it('names a failed save of good names as a save, not as a naming call', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.resolve(
+        Response.json({
+          choices: [{ message: { content: JSON.stringify(fallbackNarrative(input)) } }],
+        }),
+      ),
+    );
+    const result = await run(
+      {},
+      {
+        cache: {
+          get: () => Promise.resolve(null),
+          set: () => Promise.reject(new Error(PRIVATE)),
+        },
+      },
+    );
+    expect(result).toMatchObject({ fellBack: true, output: fallbackNarrative(input) });
+    expect(lines.map((line) => JSON.parse(line) as unknown)).toEqual(
+      [1, 2, 3].map((attempt) => ({
+        level: 'error',
+        event: 'ai_names_save_failed',
+        attempt,
+        name: 'Error',
+      })),
+    );
   });
 });

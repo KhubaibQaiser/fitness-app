@@ -1,7 +1,8 @@
 'use client';
 
+import { useRef } from 'react';
 import { View as RnView, Text, type ViewStyle } from 'react-native';
-import { View } from 'tamagui';
+import { View, type TamaguiElement } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { cssBezier, GD_SHEET, GdIcon } from '@gymos/ui';
 import { GdPressable } from './gd-pressable';
@@ -9,7 +10,9 @@ import type { GdSheetProps } from './gd-sheet-types';
 import { gdWebStyle } from './gd-web-style';
 import { useGdSheet } from './use-gd-sheet';
 import { useGdSheetFocus } from './use-gd-sheet-focus';
+import { useGdSheetHeldKey } from './use-gd-sheet-held-key';
 import { useGdSheetInert } from './use-gd-sheet-inert';
+import { useGdSheetPause } from './use-gd-sheet-pause';
 
 const { phone, desktop } = GD_SHEET;
 
@@ -22,15 +25,21 @@ const { phone, desktop } = GD_SHEET;
  */
 export const GdSheet = ({
   open,
+  dimmed = false,
   onClose,
   title,
+  titleMark,
   hint,
+  isQuestion = false,
+  noteId,
+  wide = false,
   closeName,
   initialFocus,
   returnFocus,
+  pinnedFoot = false,
   children,
 }: GdSheetProps) => {
-  const s = useGdSheet({ open });
+  const s = useGdSheet({ open, dimmed });
   const hostRef = useGdSheetInert(open);
   const { ref } = useGdSheetFocus({
     open,
@@ -38,8 +47,12 @@ export const GdSheet = ({
     ...(initialFocus === undefined ? {} : { initialFocus }),
     ...(returnFocus === undefined ? {} : { returnFocus }),
   });
+  useGdSheetHeldKey(ref, open && isQuestion);
+  const scrimRef = useRef<TamaguiElement | null>(null);
+  useGdSheetPause(scrimRef, open && isQuestion);
   if (!s.mounted) return null;
   const phoneLayout = s.layout === 'phone';
+  const size = wide ? desktop.wide : desktop;
   const { transformMs, opacityMs, bezier, moves } = s.motion;
   // Web-only keys (`position: fixed`, `transition`, calc and env lengths) that React Native's style type does not list.
   const glass = {
@@ -61,30 +74,34 @@ export const GdSheet = ({
           top: desktop.edge,
           end: desktop.edge,
           bottom: desktop.edge,
-          width: s.layout === 'compact' ? desktop.widthCompact : desktop.width,
+          width: s.layout === 'compact' ? size.widthCompact : size.width,
         }),
   } as unknown as ViewStyle;
   return (
     <View ref={hostRef} style={gdWebStyle({ display: 'contents' })}>
       <View
         aria-hidden
+        ref={scrimRef}
         onPress={onClose}
         style={gdWebStyle({
           position: 'fixed',
           inset: 0,
           zIndex: GD_SHEET.scrim.zIndex,
           backgroundColor: s.c.scrim,
-          opacity: s.shown ? 1 : 0,
+          opacity: s.scrimShown && (phoneLayout || !wide) ? 1 : 0,
           transition: `opacity ${s.reduced ? opacityMs : GD_SHEET.scrim.ms}ms ease`,
         })}
       />
       <GlassDeckSurface depth="near" radius={GD_SHEET.radius} style={glass}>
         <View
           ref={ref}
-          role="dialog"
+          role={isQuestion ? 'alertdialog' : 'dialog'}
           aria-modal
+          aria-hidden={!open || undefined}
           aria-labelledby={s.titleId}
-          {...(hint === undefined ? {} : { 'aria-describedby': s.hintId })}
+          {...(hint === undefined
+            ? {}
+            : { 'aria-describedby': noteId === undefined ? s.hintId : `${s.hintId} ${noteId}` })}
           tabIndex={-1}
           style={gdWebStyle({
             flexGrow: 1,
@@ -95,7 +112,15 @@ export const GdSheet = ({
             padding: phoneLayout ? phone.padding : desktop.padding,
           })}
         >
-          {closeName === undefined ? (
+          {titleMark !== undefined ? (
+            <RnView
+              nativeID={s.titleId}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+            >
+              <Text style={[s.text.title, { color: s.c.ink, flexShrink: 1 }]}>{title}</Text>
+              {titleMark}
+            </RnView>
+          ) : closeName === undefined ? (
             <Text nativeID={s.titleId} style={[s.text.title, { color: s.c.ink }]}>
               {title}
             </Text>
@@ -136,7 +161,11 @@ export const GdSheet = ({
             </Text>
           )}
           {/* Grows in the full-height desktop sheet, so a screen can hold its buttons at the foot. */}
-          <RnView style={{ flexGrow: 1 }}>{children}</RnView>
+          <RnView
+            style={pinnedFoot ? { flexGrow: 1, flexShrink: 1, minHeight: 0 } : { flexGrow: 1 }}
+          >
+            {children}
+          </RnView>
         </View>
       </GlassDeckSurface>
     </View>

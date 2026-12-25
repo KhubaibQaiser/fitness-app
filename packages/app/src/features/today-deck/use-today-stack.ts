@@ -33,6 +33,7 @@ export type StackEnv = {
   nudged: { current: number };
   reduced: boolean;
   busy: boolean;
+  scrolls: boolean;
   /** The week ring, where a done card flies (5.7). */
   ring: RefObject<HTMLElement | null>;
   light: RefObject<HTMLElement | null>;
@@ -191,6 +192,7 @@ export const useTodayStack = (env: StackEnv) => {
     reduced: env.reduced,
     canTurn: env.band !== 'three',
     canSkip: env.queue.length > 1,
+    scrolls: env.scrolls,
     light: env.light.current,
     skipButton: env.skipButton.current,
     goButton: env.goButton.current,

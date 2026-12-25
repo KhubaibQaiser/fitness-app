@@ -81,7 +81,16 @@ describe('GET /internal/cron/nightly', () => {
         { job: 'cleanup', ok: true },
       ],
     });
-    expect(log.mock.calls).toEqual([['Nightly job failed', 'checkins-roll', { errors }]]);
+    expect(log.mock.calls).toHaveLength(1);
+    expect(JSON.parse(String(log.mock.calls[0]?.[0]))).toMatchObject({
+      source: 'cron',
+      job: 'checkins-roll',
+      requestId: res.headers.get('x-request-id'),
+      method: 'GET',
+      route: '/internal/cron/nightly',
+      status: 500,
+      errors: [{ ...errors[0], query: 'update "check_ins" set "status" = $1' }, errors[1]],
+    });
     log.mockRestore();
   });
 });

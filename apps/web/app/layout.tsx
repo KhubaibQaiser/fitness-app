@@ -1,14 +1,16 @@
 import type { Metadata, Viewport } from 'next';
 import { Suspense, type ReactNode } from 'react';
-import { AppProviders } from '@gymos/app/provider';
 import { brandBootstrapScript, themeBootstrapScript } from '@gymos/platform';
+import { GLASS_DECK_COLORS } from '@gymos/ui/glass-deck-colors';
 import { AuthLayer } from '../components/auth-layer';
+import { BrandSplash } from '../components/brand-splash';
 import { NextTamaguiProvider } from '../components/next-tamagui-provider';
 import { TenantBrandSync } from '../components/tenant-brand-sync';
+import { WebAppProviders } from '../components/web-app-providers';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'GymOS Coach',
+  title: { default: 'GymOS Coach', template: '%s | GymOS Coach' },
   description:
     'Coaching-first client management: vitals, adaptive goals, coach-reviewed meal plans.',
   manifest: '/manifest.webmanifest',
@@ -21,8 +23,8 @@ export const viewport: Viewport = {
   // Installed to the home screen, the shell's glass bars pad by the safe-area insets (F6 requirement 2).
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#FFFFFF' },
-    { media: '(prefers-color-scheme: dark)', color: '#0A0A0A' },
+    { media: '(prefers-color-scheme: light)', color: GLASS_DECK_COLORS.light.base },
+    { media: '(prefers-color-scheme: dark)', color: GLASS_DECK_COLORS.dark.base },
   ],
 };
 
@@ -41,8 +43,9 @@ const RootLayout = ({ children }: { children: ReactNode }) => (
     </head>
     {/* The app inherits the theme's text colour, as it did from the theme element the provider no longer draws. */}
     <body style={{ margin: 0, WebkitFontSmoothing: 'antialiased', color: 'var(--color)' }}>
+      <BrandSplash />
       <NextTamaguiProvider>
-        <AppProviders>
+        <WebAppProviders>
           {children}
           <AuthLayer />
           {/* It reads the pathname, URL data on a `[clientId]` route: under Suspense so that route keeps a static
@@ -50,7 +53,7 @@ const RootLayout = ({ children }: { children: ReactNode }) => (
           <Suspense fallback={null}>
             <TenantBrandSync />
           </Suspense>
-        </AppProviders>
+        </WebAppProviders>
       </NextTamaguiProvider>
     </body>
   </html>

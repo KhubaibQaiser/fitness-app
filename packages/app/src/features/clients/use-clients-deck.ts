@@ -14,9 +14,16 @@ import { clientsClosingNow } from './clients-switch';
  */
 export const useClientsDeck = (pathname: string) => {
   const phone = useWindowDimensions().width < GD_COMPACT_MIN_PX;
-  const { deck, openId, section } = clientsDeckRoute(pathname);
-  const now: ClientsDeckShown | null = openId === null ? null : { id: openId, section };
-  const [last, setLast] = useState(now);
+  const { deck, openId, section, form } = clientsDeckRoute(pathname);
+  const [direct, setDirect] = useState(form !== null);
+  if (direct && form === null) setDirect(false);
+  const [last, setLast] = useState<ClientsDeckShown | null>(
+    openId === null ? null : { id: openId, section },
+  );
+  const now: ClientsDeckShown | null =
+    openId === null
+      ? null
+      : { id: openId, section: form !== null && last?.id === openId ? last.section : section };
   const [held, setHeld] = useState<ClientsDeckShown | null>(null);
   // Adjusted while rendering, so the frame the address leaves in already draws the held page.
   if (now?.id !== last?.id || now?.section !== last?.section) {
@@ -26,6 +33,8 @@ export const useClientsDeck = (pathname: string) => {
   return {
     deck,
     openId,
+    form,
+    direct,
     shown: now ?? held,
     /** The held page has shrunk into its row: it goes. */
     onGone: () => setHeld(null),

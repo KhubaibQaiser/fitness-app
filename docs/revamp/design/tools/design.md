@@ -81,12 +81,12 @@ Every well is 12 in from the pane (x 28 to 362) and its text 16 in from the well
 Shared 9.33's sidebar, brand and page header; Tools' content in two columns, left to right, 960 px at most.
 
 ```
-.col    position:absolute; inset: 24px 16px 0 248px; #scroll padding-bottom 24
+.col    position:absolute; inset: 0 16px 0 248px; #scroll reaches the screen's edges, padding 24px 16px 24px 248px (section 4)
 head    grid: auto auto 1fr; column-gap 12; min-height 76; the title, then the help button (column 2, margin-top 4), then the line under it (row 2)
 .deck   margin-top 16; max-width 960; columns minmax(0,1fr) 360px (320px from 1024 to 1279);
         areas "pl pl" / "in rs" / "gd rs" (the "gd" cell is empty in v2); gap 12px 16px; align-items: start
 .plate  grid-area pl; justify-self start; buttons flex none, padding 0 18px
-.res    grid-area rs; padding 24; stays in view (sticky, top 0) and never takes the pinned fill
+.res    grid-area rs; padding 24; stays in view (sticky, top 24) and never takes the pinned fill
 ```
 
 Measured at 1440x1000, TDEE:
@@ -122,7 +122,7 @@ The phone layout, centred at 520 wide (measured at 768x1024: column 140, 12, 488
 
 - **Under 375** (`max-width: 374px`): the Sex row stacks (Account 3.5's rule: name above, choice under it at full width, buttons sharing it, padding `10px 0 12px`).
 - **Under 360** (`max-width: 359px`): the section control's buttons padding `0 3px`, 12 px; the results pane's left padding 16; the BMR and TDEE beside the target are hidden (they are in the working); the big number 24/28 (the macro numbers 20/24); the setting choices 12 px.
-- **The field row wraps** when three 92 px wells and two 8 px gaps do not fit (`flex: 1 1 92px; flex-wrap: wrap`): measured at 360x780, Weight and Age share the first row (132 wide each) and Height takes the second (272 wide); the Body well is 290 tall. Feet and inches make four fields, two to a row on the phone (`flex-basis: 40%`), four in one row on desktop (`20%`).
+- **The field row wraps** when three 92 px wells and two 8 px gaps do not fit (`flex: 1 1 92px; flex-wrap: wrap`): measured at 360x780, Weight and Age share the first row (132 wide each) and Height takes the second (272 wide); the Body well is 290 tall. With feet and inches, Height is one well with two inputs (shared 9.36): the whole second row on the phone (`flex-basis: 100%`), and the width of two wells and their gap on desktop (`flex: 2 1 calc(40% + 8px)`, the others `20%`).
 - Measured at 360x780: results pane 16, 128, 328 × 97; plate buttons 106.7 wide; the pace value line wraps to two lines (40 tall); inputs pane 756 tall. At 320x700: column 288 wide; plate buttons 93.3; the side hidden; the number 32, 161, 216 × 28.
 
 ### 3.6 The sky and the veil
@@ -136,7 +136,8 @@ Back to front: sky (0, with the veil and grain inside it); the app (1): the colu
 ## 4. Scrolling
 
 - **Phone:** the whole column scrolls. The results pane is `position: sticky; top: 0`, so once the plate has passed it stays at the scroller's top (measured 16, 12, 358 × 97 after scrolling 400 at 390x844) while the inputs pass beneath it. It takes the pinned fill when `scrollTop` is greater than the plate's bottom plus 12 (computed from the script: `plate.offsetTop + plate.offsetHeight + 12`, 116 at 390x844) (9.34).
-- **Desktop:** the column scrolls when its content is taller than the window (3.3); the results pane stays in view (sticky, top 0) and never takes the fill: nothing passes beneath it.
+- **Desktop:** the column scrolls when its content is taller than the window (3.3); the results pane stays in view (sticky, top 24) and never takes the fill: nothing passes beneath it.
+- **Web (owner, 2026-12-24):** the scroller reaches both side edges of the screen at every width and pads its content back by the same amounts, so the panes' shadows are not cut in a line beside them (as Account, account doc 4). On desktop it also reaches the top of the screen, pads its content back by 24 and pins the results pane 24 down; scrolled, the inputs run up to the top edge. On the phone its top stays 12 under the safe area, so nothing shows above the pinned results pane. At rest nothing moves, and the measured boxes in section 3 give the content, not the scroller. The native screen is not changed.
 - The bottom stays clear of the dock: padding `safe-b + 96px` on the phone, 24 on desktop.
 - With the working open on the phone the pinned pane is 264 tall (measured at 390x844); on a short phone it covers more of the inputs (open point 4).
 - No list here, nothing is windowed.
@@ -184,21 +185,22 @@ Mid glass `g2`, radius 28, padding 12, a grid with an 8 px gap (Account 5.3). We
 
 - **Fields:** the shared field well (9.11) with the unit in its label row (9.36). In a row that wraps (3.5), 8 apart. No asterisk: every field is needed and the result says what is missing (v1 choice 10, kept by O284).
 
-| Field              | Label            | Unit (shown)                  | Unit (spoken)               | Keyboard              | Starts at (shipped) |
-| ------------------ | ---------------- | ----------------------------- | --------------------------- | --------------------- | ------------------- |
-| Weight             | "Weight"         | "kg" or "lb"                  | ", in kg" / ", in lb"       | `decimal`             | 75 kg or 165 lb     |
-| Age                | "Age"            | "yr"                          | ", in years"                | `numeric`             | 30                  |
-| Height (cm)        | "Height"         | "cm"                          | ", in cm"                   | `decimal`             | 175                 |
-| Height (ft and in) | "Height"         | "ft", then a second well "in" | ", in feet" / ", in inches" | `numeric` / `decimal` | 5 ft 9 in           |
-| Daily calories     | "Daily calories" | "kcal"                        | ", in kcal"                 | `numeric`             | 2200                |
+| Field              | Label            | Unit (shown)            | Unit (spoken)                                | Keyboard              | Starts at (shipped) |
+| ------------------ | ---------------- | ----------------------- | -------------------------------------------- | --------------------- | ------------------- |
+| Weight             | "Weight"         | "kg" or "lb"            | ", in kg" / ", in lb"                        | `decimal`             | 75 kg or 165 lb     |
+| Age                | "Age"            | "yr"                    | ", in years"                                 | `numeric`             | 30                  |
+| Height (cm)        | "Height"         | "cm"                    | ", in cm"                                    | `decimal`             | 175                 |
+| Height (ft and in) | "Height"         | "ft" and "in", one well | "Feet" / "Inches", in a group named "Height" | `numeric` / `decimal` | 5 ft 9 in           |
+| Daily calories     | "Daily calories" | "kcal"                  | ", in kcal"                                  | `numeric`             | 2200                |
 
-- Every keystroke works the numbers out again (no button). A value that is not a number above 0 is checked when the field is left, and again on each keystroke while it is marked; inches may be 0. The group's error line: shared 9.37, with these sentences:
+- When a unit changes on Account while Tools holds typed numbers, a typed weight and height are converted once to the new unit, to one decimal (80 kg to 176.4 lb, 6 ft 2 in to 188 cm). Untouched fields start at the numbers above in the new unit (Khubaib, 2026-12-24).
+- Every keystroke works the numbers out again (no button). A value that is not a number above 0 is checked when the field is left, and again on each keystroke while it is marked. Height goes from 100 to 305 cm, or from 3 ft 4 in to 8 ft 11.9 in: feet a whole number from 1 to 8, inches from 0 to 11.9, empty inches 0 (`lib/height-schema.ts`). The group's error line: shared 9.37, with these sentences:
 
-| Case                     | Sentence                                                                                    |
-| ------------------------ | ------------------------------------------------------------------------------------------- |
-| One field                | "{Field} needs a number above 0." ("Weight needs a number above 0.")                        |
-| Several                  | "{A}, {b} and {c} need a number above 0." ("Weight, age and height need a number above 0.") |
-| Only the inches, below 0 | "Height in inches can't be below 0."                                                        |
+| Case                               | Sentence                                                                                    |
+| ---------------------------------- | ------------------------------------------------------------------------------------------- |
+| One field                          | "{Field} needs a number above 0." ("Weight needs a number above 0.")                        |
+| Several                            | "{A}, {b} and {c} need a number above 0." ("Weight, age and height need a number above 0.") |
+| Only the inches, outside 0 to 11.9 | "Inches go from 0 to 11.9."                                                                 |
 
 Measured: the line 44, 341, 302 × 44 at 390x844 (two lines; the Body well grows to 236); 276, 288, 528 × 24 at 1440x1000.
 
@@ -281,7 +283,7 @@ The designer wrote the accordion's paragraphs; they are not the shipped guide's.
 | 6   | Invalid                                                              | A red edge on each bad well and one line under the group naming them (5.5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | 7   | Pace: suggested, custom, beyond Aggressive, below the floor          | Shared 9.42; the last two also in the hero (5.3)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | 8   | Goal: Lose fat, Recomp, Maintain, Gain                               | The calorie slider's range, stops and filled part change with the goal (shared 9.42), as shipped                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| 9   | Units: kg and cm; lb and ft, in                                      | From the coach's preferences; ft and in are two wells (3.5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 9   | Units: kg and cm; lb and ft, in                                      | From the coach's preferences; ft and in share one well (3.5)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | 10  | BMI: underweight, normal, overweight, obese                          | The word and its icon (5.3), the marker on the scale (9.38), the current row in the working                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | 11  | Macro split: three presets                                           | The bar's three parts resize (9.39)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | 12  | Long text and large numbers                                          | 5.3                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |

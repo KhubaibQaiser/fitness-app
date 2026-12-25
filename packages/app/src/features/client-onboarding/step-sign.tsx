@@ -1,5 +1,6 @@
 'use client';
 
+import { INTAKE_CONSENT_TEXT } from '@gymos/core';
 import type { UnitPrefs } from '@gymos/core/units';
 import {
   AlertBanner,
@@ -11,7 +12,7 @@ import {
   Text,
   YStack,
 } from '@gymos/ui';
-import type { GoalPreview } from '../../lib/goal-preview';
+import { ageYearsFromDob, type GoalPreview } from '../../lib/goal-preview';
 import { buildPreviewJourney } from '../client-journey/client-journey';
 import { ClientJourneyMap } from '../client-journey/client-journey-map';
 import { GoalEnergySummary } from './goal-energy-summary';
@@ -53,11 +54,15 @@ export const StepSign = ({
 
   return (
     <YStack gap="7">
+      <StaggerItem index={0}>
+        <OnboardingClientSummary
+          draft={draft}
+          prefs={prefs}
+          ageYears={ageYearsFromDob(draft.dob)}
+        />
+      </StaggerItem>
       {preview !== null ? (
         <>
-          <StaggerItem index={0}>
-            <OnboardingClientSummary draft={draft} prefs={prefs} ageYears={preview.ageYears} />
-          </StaggerItem>
           <StaggerItem index={1}>
             <OnboardingGoalSummary draft={draft} prefs={prefs} preview={preview} />
           </StaggerItem>
@@ -117,10 +122,7 @@ export const StepSign = ({
           <Text fontFamily="heading" fontSize={22} fontWeight="800" color="color">
             Review, then sign
           </Text>
-          <Body color="textMuted">
-            The signature confirms the intake details and acknowledges that targets are estimates
-            reviewed at every check-in.
-          </Body>
+          <Body color="textMuted">{INTAKE_CONSENT_TEXT}</Body>
         </YStack>
         <SignaturePad
           ref={padRef}

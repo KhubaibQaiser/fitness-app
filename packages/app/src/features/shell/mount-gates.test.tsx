@@ -12,10 +12,10 @@ const read = (rel: string) => readFileSync(`${src}${rel}`, 'utf8');
 const GATED = [
   'features/check-in-deck/use-check-in-screen.ts',
   'features/today-deck/use-today-screen.ts',
-  'features/inbox/use-inbox-screen.ts',
   'features/tools-deck/use-tools-screen.ts',
   'features/account/use-account-screen.ts',
   'features/not-found/use-not-found-screen.ts',
+  'features/meal-instructions-deck/meal-instructions-screen.tsx',
   'features/shell/use-shell-ready.ts',
 ];
 
@@ -30,6 +30,8 @@ const FLAG_EFFECT = new RegExp(
 
 // Effects the scan finds that are not mount gates, each with the reason.
 const NOT_GATES: Record<string, string> = {
+  'features/intake-deck/use-intake-screen.ts':
+    'tells the dock-hold store the intake is open, so the phone dock steps away (a store call, not a gate)',
   'features/handoff/use-handoff-gate.ts':
     'tells the hand-off store the route mounted (a store call, not state that gates a draw)',
   'features/today-deck/use-today-handoff-face.ts':
@@ -59,11 +61,12 @@ describe('mount gates (no two-pass `mounted` flag)', () => {
     expect(screen).toContain('{inBrowser ? <ClientsScreenBrowser');
     expect(hook).not.toMatch(/\[mounted|setMounted|setToday|setLastCounts|\bmounted &&/);
     expect(hook).toMatch(/\(\) =>\s*clientsCountsRead\(/);
-    // The address is the view's first state; on web `clientsViewRead` reads the hash (native: `.native.ts`).
-    expect(hook).toMatch(/useState<[^>]+>\(clientsViewRead\)/);
-    expect(read('features/clients/clients-platform.ts')).toContain(
-      'clientsAddressRead(window.location.hash)',
-    );
+    expect(hook).toContain('useAddressParams(CLIENTS_ADDRESS, clientsEntryState)');
+  });
+
+  it('gates Inbox on useInBrowser, so its address is read only in the browser', () => {
+    expect(read('features/inbox/inbox-screen.tsx')).toContain('{inBrowser ? <InboxScreenBrowser');
+    expect(read('features/inbox/use-inbox-screen.ts')).toContain('useAddressParams(INBOX_ADDRESS)');
   });
 
   it('reads the client page `hydrated` from useInBrowser', () => {

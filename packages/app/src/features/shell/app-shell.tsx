@@ -31,7 +31,7 @@ export const AppShell = ({ children }: { children: ReactNode }) => {
         <ShellPaletteContext value={palette}>
           <ShellFrame>{children}</ShellFrame>
         </ShellPaletteContext>
-        {palette.open ? <CommandPalette onClose={palette.hide} /> : null}
+        <CommandPalette open={palette.open} onClose={palette.hide} />
       </GlassProvider>
     </GestureRoot>
   );

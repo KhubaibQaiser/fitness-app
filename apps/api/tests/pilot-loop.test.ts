@@ -11,6 +11,7 @@ import {
   resetManifestCache,
   resetRegistryCache,
   tenantManifestSchema,
+  upsertTenantConfig,
 } from '@gymos/modules/tenancy';
 import { buildApp, type App } from '../src/app';
 
@@ -636,7 +637,32 @@ describe('the pilot core loop', () => {
       headers: { 'idempotency-key': key },
       json: { weightKg: 99 },
     });
-    expect(conflict.status).toBe(409);
+    expect(conflict.status).toBe(422);
+    expect(await conflict.json()).toMatchObject({ code: 'IDEMPOTENCY_CONFLICT' });
+  });
+
+  it('does not keep a refusal for too many plans, so the same save works once there is room', async () => {
+    const [tenant] = await db.select().from(schema.tenantConfigs);
+    if (!tenant) throw new Error('no tenant config');
+    const setQuota = (monthlyGenerationQuota: number) =>
+      upsertTenantConfig(db, {
+        orgId: tenant.orgId,
+        slug: tenant.slug,
+        manifest: { ...manifest, aiConfig: { ...manifest.aiConfig, monthlyGenerationQuota } },
+      });
+    const generate = () =>
+      req(`/v1/clients/${demoClientId}/meal-plans/generate`, {
+        method: 'POST',
+        headers: { 'idempotency-key': 'test-idempotency-key-quota' }, // gitleaks:allow — non-secret test fixture
+        json: {},
+      });
+    await setQuota(1);
+    expect((await generate()).status).toBe(429);
+    await setQuota(manifest.aiConfig.monthlyGenerationQuota);
+    const made = await generate();
+    expect(made.status).toBe(200);
+    expect(made.headers.get('x-idempotent-replay')).toBeNull();
+    expect((await generate()).headers.get('x-idempotent-replay')).toBe('true');
   });
 
   it('ADR-0015 D3: regenerates one meal without touching any other meal, day, or plan', async () => {
@@ -880,6 +906,52 @@ describe('the pilot core loop', () => {
     expect(((await after.json()) as { plan: { status: string } }).plan.status).toBe('DRAFT');
   });
 
+  it('ADR-0015 D2: keeps formatting, versions only real changes and refuses with 422', async () => {
+    type Saved = {
+      instructions: { version: number; richText: string; plainText: string; changed: boolean };
+    };
+    const put = (text: string) =>
+      req('/v1/me/meal-instructions', { method: 'PUT', json: { text } });
+    const save = async (text: string) => {
+      const res = await put(text);
+      expect(res.status).toBe(200);
+      return ((await res.json()) as Saved).instructions;
+    };
+
+    const first = await save('<h3>Tone</h3><p>Warm words</p>');
+    expect(first).toMatchObject({
+      richText: '<h3>Tone</h3><p>Warm words</p>',
+      plainText: 'Tone\nWarm words',
+      changed: true,
+    });
+    expect(await save('<h3>Tone</h3><p>Warm words</p>')).toMatchObject({
+      version: first.version,
+      changed: false,
+    });
+    expect(await save('<h3>Tone</h3><p><b>Warm</b> words</p>')).toMatchObject({
+      version: first.version + 1,
+      changed: false,
+    });
+
+    for (const [text, code] of [
+      [`<p>${'a'.repeat(2001)}</p>`, 'INSTRUCTIONS_TOO_LONG'],
+      ['<p>le&#8203;an</p>', 'INSTRUCTIONS_REFUSED'],
+      ['<p>Call 0300 1234567</p>', 'INSTRUCTIONS_CONTACT_DETAILS'],
+    ] as const) {
+      const refused = await put(text);
+      expect(refused.status).toBe(422);
+      expect(await refused.json()).toMatchObject({ code });
+    }
+
+    const fetched = await req('/v1/me/meal-instructions');
+    expect(((await fetched.json()) as Saved).instructions).toMatchObject({
+      version: first.version + 1,
+      richText: '<h3>Tone</h3><p><b>Warm</b> words</p>',
+    });
+
+    expect(await save('')).toMatchObject({ richText: '', plainText: '', changed: true });
+  });
+
   it('ADR-0015 D2: saves sanitized coach instructions and threads them into the next generation', async () => {
     const dirty = 'Prefer <img src=x onerror="steal()"> high-protein breakfasts.\u200B';
     const saved = await req('/v1/me/meal-instructions', { method: 'PUT', json: { text: dirty } });
@@ -892,7 +964,7 @@ describe('the pilot core loop', () => {
         changed: boolean;
       };
     };
-    expect(savedBody.instructions.richText).not.toMatch(/[<>]/);
+    expect(savedBody.instructions.richText).toBe('<p>Prefer high-protein breakfasts.</p>');
     expect(savedBody.instructions.plainText).toContain('high-protein breakfasts');
     expect(savedBody.instructions.changed).toBe(true);
 

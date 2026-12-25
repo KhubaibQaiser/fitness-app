@@ -49,7 +49,7 @@ Non-negotiable behaviors, all carried forward from v4 and still binding here:
 1. Link a spec under `docs/specs/` or an ADR in the PR body.
 2. A test that would have failed before the change.
 3. Scoped verification: `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, and `pnpm test` for touched packages (full workspace when `packages/contracts` or shared types change), plus `pnpm --filter @gymos/web build` when web, app, ui or platform change. Say in the PR body which checks you skipped and why.
-4. If the change touches UI (layout, styling, screens, or rendered content), the PR body includes screenshots of the affected states. Link each image with a direct `https://raw.githubusercontent.com/<owner>/<repo>/<branch>/...` URL or a GitHub-uploaded image. A relative path such as `docs/pr/shot.png` does not render on the pull request page.
+4. If the change touches UI (layout, styling, screens, or rendered content), the PR body includes screenshots of the affected states under "Pictures". Link each image with a direct `https://raw.githubusercontent.com/<owner>/<repo>/<branch>/...` URL or a GitHub-uploaded image. A relative path such as `docs/pr/shot.png` does not render on the pull request page.
 
 ## Definition of done
 
@@ -63,7 +63,15 @@ Do not dump the whole monorepo. Start from the owning package `index.ts` plus it
 
 CI (`.github/workflows/ci.yml`): gitleaks, format, lint (module boundaries), typecheck, OpenAPI drift, unit/integration tests, hook and PR-contract tests, the agent diff scorer's bans and `app.ts` line budget, web build, Playwright login smoke, prod audit, iOS Metro export, and a no-push build of the api and web Docker images on PRs that change install inputs or a Dockerfile.
 
-The "PR contract" check (`.github/workflows/pr-contract.yml`) reads the PR body and follows the PR template: exactly one Track ticked, a spec or ADR link under "Spec / ADR", and the reviewer's `BLOCKERS: 0, NON-BLOCKING: <n>` line under "Review". Docs-only PRs need only the Track.
+The "PR contract" check (`.github/workflows/pr-contract.yml`) reads the PR body and follows the PR template: exactly one Track ticked, a spec or ADR link under "Spec / ADR", and the reviewer's `BLOCKERS: 0, NON-BLOCKING: <n>` line under "Review". Docs-only PRs need only the Track. For PRs opened from 2026-12-26 (UTC) it also asks for what a person decides from (Khubaib, 2026-12-24):
+
+- "What changes and why", "Look here first" and "Risk and what was not checked" are filled in.
+- A PR that changes screen files shows a picture under "Pictures", or says "No visible change".
+- The part above the fold has at most 250 words. Checks, spec, tests and review go in the folded part.
+
+Any PR with over 1,000 changed lines gets a warning, not a failure. The lockfile, OpenAPI spec, migration snapshots and HTML mocks don't count.
+
+Drafts are not checked: the check runs when a PR is marked ready for review (Khubaib, 2026-12-24).
 
 Not CI-gated: Maestro (local device), Lighthouse, authenticated roster e2e (needs a running API). Do not claim those as merge gates.
 
@@ -76,4 +84,4 @@ The repo has one maintainer, so GitHub requires no approval and `CODEOWNERS` onl
 - `.claude/settings.json` denies reading or writing secret files with Claude's file tools (`.env*` except `.env.example`, keys, Terraform state and variables except the committed `ci.auto.tfvars`) and asks before `gh pr merge` and before edits to hooks, the PR-contract checker, Claude settings, workflows and `CODEOWNERS`. Cursor's copy of the hooks is `.cursor/hooks.json`.
 - The guard (`scripts/agent-hooks/guard.mjs`) runs before shell commands and file tools. It blocks reading secrets, force-push, pushing to `main` and adding dependencies. When it blocks something, ask the user to run it. Do not retry it in another form.
 - The stop hook runs `format:check`, `lint`, `typecheck` and `test` before you finish. Fix what it reports.
-- Run the `reviewer` subagent on your diff before you open a PR, and put its last line (`BLOCKERS: <n>, NON-BLOCKING: <n>`) in the PR body.
+- Run the `reviewer` subagent on your diff before you open a PR or mark a draft ready, and put its last line (`BLOCKERS: <n>, NON-BLOCKING: <n>`) in the PR body.
