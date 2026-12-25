@@ -16,7 +16,7 @@ export const ClientGate = ({
   placement,
   children,
 }: {
-  clientId: string;
+  clientId: string | null;
   checkInId?: string;
   /** Passed straight to the screen, which owns the default (the window): `panel` inside the old panel's frame. */
   placement?: NotFoundPlacement | undefined;

@@ -926,7 +926,11 @@ export const api = {
       ),
     replaceMeals: (
       planId: string,
-      body: { generationId: string | null; override?: { reason: string } },
+      body: {
+        generationId: string | null;
+        shown?: T.ShownPortion[];
+        override?: { reason: string };
+      },
     ) =>
       request<T.PlanWithItems>('POST', `/v1/meal-plans/${planId}/regenerate`, body, {
         idempotent: true,
@@ -943,7 +947,8 @@ export const api = {
 
   /** The signed-in coach's unfinished intakes (F7.9). */
   intakeDrafts: {
-    list: () => request<{ items: T.IntakeDraftSummary[] }>('GET', '/v1/intake-drafts'),
+    list: (signal?: AbortSignal) =>
+      request<{ items: T.IntakeDraftSummary[] }>('GET', '/v1/intake-drafts', undefined, { signal }),
     get: (draftId: string, signal?: AbortSignal) =>
       request<T.IntakeDraft>('GET', `/v1/intake-drafts/${draftId}`, undefined, { signal }),
     create: (input: T.IntakeDraftInput, idempotencyKey?: string, signal?: AbortSignal) =>

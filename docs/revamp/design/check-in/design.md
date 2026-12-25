@@ -286,11 +286,12 @@ Required marking: shared 9.11's red asterisk after "Today's weight" and after th
 - The change is the difference of two weights in the coach's unit, rounded to one decimal, worked out on the device (the one figure the UI computes; rule 2).
 - **Errors:**
 
-| Case                                   | Sentence                                                                                                            |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Empty                                  | "Enter today's weight"                                                                                              |
-| Not a number, or not above 0           | "Enter a valid weight" (shipped)                                                                                    |
-| Outside 20 to 400 kg (the API's range) | "Enter a weight between 20 and 400 kg" (lb: "between 45 and 881 lb", computed: the range converted, rounded inward) |
+| Case                                     | Sentence                                                                                                              |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Empty                                    | "Enter today's weight"                                                                                                |
+| Not a number, or not above 0             | "Enter a valid weight" (shipped)                                                                                      |
+| Outside 20 to 400 kg (the API's range)   | "Enter a weight between 20 and 400 kg" (lb: "between 45 and 881 lb", computed: the range converted, rounded inward)   |
+| More than one decimal, in the unit typed | "Enter a weight with one decimal at most"; "82.50" counts as 82.5 (O699, ruled 2026-12-25: "Field takes one decimal") |
 
 - Measured at 390x844: helper 44, 317, 302 × 16 empty; 24 tall with an error; 40 tall with the unusual-weight warning (two lines; the well grows to 148).
 
@@ -348,12 +349,14 @@ A press on the bar's primary ("Get verdict" or "Save and re-run") with a form th
 | Edit inputs, the weight not changed | "Save and re-run for Sana?" | "The weight stays **82.5 kg**. Re-running replaces this verdict. The plan isn't changed unless you apply again." | "Save and re-run" | the primary     |
 
 - **The last row** was drawn after the owner's first answers and confirmed on its own the same day: "As drawn (Recommended)" (12). A new check-in with the same weight as last week is not this row: it is "The form, no change", and it is saved like any other.
-- **The words.** The title holds the typed weight in the coach's unit, as the field shows it (one decimal), and the client's first name (ruled: "First name (Recommended)"). The change is 5.6's figure and words ("since Mon 30 Nov"; a first weigh-in: "since the start, Mon 2 Nov", measured against the starting weight); the bold part is 650. The quiet button is "Check again" in every state. "Re-running replaces this verdict. The plan isn't changed unless you apply again." is 5.5's sentence.
+- **The words.** The title holds the typed weight in the coach's unit, with exactly one decimal ("82.0 kg"; the field takes no more, 5.6, O699), and the client's first name (ruled: "First name (Recommended)"). The change is 5.6's figure and words ("since Mon 30 Nov"; a first weigh-in: "since the start, Mon 2 Nov", measured against the starting weight); the bold part is 650. The quiet button is "Check again" in every state. "Re-running replaces this verdict. The plan isn't changed unless you apply again." is 5.5's sentence.
 - **An unusual weight never asks twice.** The 5% rule of 5.6 (`UNUSUAL_WEIGHT_SHARE`) changes this one sheet and adds no second one: the change leaves the hint and moves into a note well (shared 9.50, as 5.5's: radius 16, `well` fill, padding `12px 16px`, the 16 px `alert` in `over`, 14/20), 16 below the hint: "**−45.0 kg** since Mon 30 Nov. That is more than 5% away from the last weight." Focus starts on "Check again", so Enter does not save by habit. The warning under the field (5.6) stays as it is.
+- **The weight stays.** On Edit inputs a weight that still reads as it opened is saved as it was stored (82.54 opens as 82.5 and stays 82.54).
 - **When it asks.** On the form: every time. On Edit inputs: every time (ruled: "Always"), also when only the notes or the adherence changed. After a failed save (5.12), "Try again" sends the same answers without asking again; once any answer changes it asks again.
 - **The buttons.** "Check again" (the sheet's quiet button) closes the sheet and puts focus in the weight field with its text selected, scrolled to the middle. The primary closes the sheet, returns focus to the bar's primary and starts the save (5.11, 7.4). Escape and the scrim close the sheet and return focus to the bar's primary. Nothing typed is lost in any case.
-- **Role.** `alertdialog`, `aria-modal`, labelled by the title and described by the hint (9.1); the page behind is `inert`; Tab stays in the sheet (8.2).
-- **Measured.** 390x844: the sheet 8, 640, 374 × 196; with the note 8, 560, 374 × 276; "Check again" 119 × 52, the primary 199 × 52. 1440x900: the side panel 1044, 24, 372 × 852 (24 from the top, the right and the bottom, as 5.22's), the buttons pinned to its foot, 119 × 52 and 181 × 52. A long first name wraps the title; the sheet grows.
+- **Role.** `alertdialog`, `aria-modal`, labelled by the title and described by the hint (9.1). On an unusual weight the note describes it too, so a screen reader also reads the warning aloud (ruled 2026-12-24: "Yes (Recommended)"). The page behind is `inert`; Tab stays in the sheet (8.2).
+- **The first half second.** For 500 ms after the sheet opens, its primary and the area outside the sheet ignore a press, so a quick double tap on the bar's primary doesn't save before the question is read (ruled 2026-12-24: "Yes, half a second (Recommended)"). A press counts by when it began, not when it ended. The key that opened the sheet doesn't save, however long it is held. "Check again" and Escape work at once. Nothing looks different, and reduced motion keeps the same 500 ms.
+- **Measured.** 390x844: the sheet 8, 640, 374 × 196; with the note, in the build, 8, 580, 374 × 256 (the note fits on two lines); "Check again" 119 × 52, the primary 199 × 52. 1440x900: the side panel 1044, 24, 372 × 852 (24 from the top, the right and the bottom, as 5.22's), the buttons pinned to its foot, 119 × 52 and 181 × 52. From 1024 to 1279 the build follows the shared design: the panel is 300 wide (the prototype draws 372). A long first name wraps the title; the sheet grows.
 - **Reduced motion, haptics, sound:** 7.8 and 7.10; no haptic and no sound on the sheet.
 - **Data:** the typed weight, the last weight and its date, the client's first name and, on Edit inputs, the saved weight. The form already holds all of them; no API or database change (10.1).
 - **Native:** the same sheet (shared 9.6's native form); nothing here is web only.
@@ -488,6 +491,8 @@ The optional rows on a later visit need the API change of rule 3 (until then onl
 ### 5.20 Edit inputs
 
 "Edit inputs" brings the form back in place (7.6) with the note well's warning first (5.5), the saved values filled in, "Weight" as the field's label, and the bar with "Save and re-run", which always asks first (5.11.1). Focus goes to the weight field 160 ms after. Cancel on an unchanged form goes back to the finished check-in; on a changed one it asks first (5.22). On the phone the dock leaves again.
+
+**An edit that leaves the weight as it was doesn't change the client's current weight** (O655, "Yes, stay at 80 (Recommended)"). A check-in has 90 kg and a later weigh-in for the same day corrected it to 80 kg: after an edit of only the note, the current weight stays 80. An edit that changes the weight counts as saved now.
 
 ### 5.21 Where the actions lead
 

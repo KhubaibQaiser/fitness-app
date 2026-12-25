@@ -1,4 +1,5 @@
 import {
+  hashKey,
   infiniteQueryOptions,
   keepPreviousData,
   queryOptions,
@@ -26,9 +27,11 @@ import {
   type Restriction,
   type RosterQuery,
   type ShownFood,
+  type ShownPortion,
   type SignedClientIntake,
 } from '@gymos/contracts';
 import { ageYearsFromDob } from '../lib/goal-preview';
+import { failedSaveMeta, type FailedSave } from './failed-save';
 import { hasFirstTryArrived } from './lost-save';
 import { markNotices, unmarkNotices } from './notification-marks';
 import type { PulseSnapshot } from './pulse';
@@ -55,7 +58,7 @@ export const meQueryOptions = () =>
     refetchOnWindowFocus: false,
   });
 
-export const useMe = () => useQuery(meQueryOptions());
+export const useMe = (enabled = true) => useQuery({ ...meQueryOptions(), enabled });
 
 export const publicConfigQueryOptions = () =>
   queryOptions({ queryKey: qk.config, queryFn: api.publicConfig, staleTime: 300_000 });
@@ -63,7 +66,8 @@ export const publicConfigQueryOptions = () =>
 export const freshPublicConfigQueryOptions = () =>
   queryOptions({ queryKey: qk.config, queryFn: api.freshPublicConfig, staleTime: 0 });
 
-export const usePublicConfig = () => useQuery(publicConfigQueryOptions());
+export const usePublicConfig = (enabled = true) =>
+  useQuery({ ...publicConfigQueryOptions(), enabled });
 
 export const useUpdateMe = () => {
   const queryClient = useQueryClient();
@@ -133,7 +137,8 @@ export const clientDetailQueryOptions = (clientId: string) =>
     queryFn: () => api.clients.detail(clientId),
   });
 
-export const useClientDetail = (clientId: string) => useQuery(clientDetailQueryOptions(clientId));
+export const useClientDetail = (clientId: string | null) =>
+  useQuery({ ...clientDetailQueryOptions(clientId ?? 'none'), enabled: clientId !== null });
 
 export const vitalsQueryOptions = (clientId: string) =>
   queryOptions({ queryKey: qk.vitals(clientId), queryFn: () => api.vitals.list(clientId) });
@@ -197,6 +202,11 @@ export const planVersionsQueryOptions = (clientId: string) =>
   queryOptions({ queryKey: qk.plans(clientId), queryFn: () => api.plans.list(clientId) });
 
 export const usePlanVersions = (clientId: string) => useQuery(planVersionsQueryOptions(clientId));
+
+export const planResultsQueryOptions = (clientId: string) =>
+  queryOptions({ queryKey: qk.planResults(clientId), queryFn: () => api.plans.results(clientId) });
+
+export const usePlanResults = (clientId: string) => useQuery(planResultsQueryOptions(clientId));
 
 /** Each day of the version against its targets, and the days within band (F7.5). */
 export const planDriftQueryOptions = (planId: string) =>
@@ -339,7 +349,7 @@ export const useCollectSignature = (clientId: string) =>
 export const intakeDraftsQueryOptions = () =>
   queryOptions({
     queryKey: qk.intakeDrafts,
-    queryFn: api.intakeDrafts.list,
+    queryFn: () => api.intakeDrafts.list(),
     networkMode: 'always',
     refetchOnReconnect: true,
   });
@@ -355,6 +365,24 @@ export const intakeDraftQueryOptions = (draftId: string) =>
     queryFn: () => api.intakeDrafts.get(draftId, intakeDraftTimeout()),
     networkMode: 'always',
   });
+
+export const findSavedDraft = async (
+  { step, data }: IntakeDraftInput,
+  signal: AbortSignal,
+): Promise<IntakeDraft | null> => {
+  const name = data.client?.name?.trim() ?? '';
+  const { items } = await api.intakeDrafts.list(signal);
+  for (const item of items) {
+    if (item.step !== step || (item.clientName ?? '') !== name) continue;
+    try {
+      const draft = await api.intakeDrafts.get(item.id, signal);
+      if (hashKey([draft.data]) === hashKey([data])) return draft;
+    } catch (error) {
+      if (!(error instanceof ApiError && error.code === 'NOT_FOUND')) throw error;
+    }
+  }
+  return null;
+};
 
 /** One draft with its fields, to resume it; idle while `draftId` is null. */
 export const useIntakeDraft = (draftId: string | null) =>
@@ -705,6 +733,41 @@ export const regenerateMealOptions = (queryClient: QueryClient, clientId: string
 export const useRegenerateMeal = (clientId: string) =>
   useMutation(regenerateMealOptions(useQueryClient(), clientId));
 
+export const replaceMealsOptions = (queryClient: QueryClient, clientId: string) => ({
+  networkMode: 'always' as const,
+  scope: { id: `plan-edits:${clientId}` },
+  mutationFn: ({
+    planId,
+    generationId,
+    shown,
+    reason,
+  }: {
+    planId: string;
+    generationId: string | null;
+    shown: ShownPortion[];
+    reason?: string;
+  }) =>
+    api.plans.replaceMeals(planId, {
+      generationId,
+      shown,
+      ...(reason === undefined ? {} : { override: { reason } }),
+    }),
+  onSuccess: async (data: PlanWithItems) => {
+    const at = data.plan.id;
+    await queryClient.cancelQueries({ queryKey: qk.plan(at), exact: true });
+    queryClient.setQueryData(qk.plan(at), data);
+    invalidateClient(queryClient, clientId);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: qk.planDrift(at) }),
+      queryClient.invalidateQueries({ queryKey: qk.planDiff(at) }),
+    ]);
+  },
+  onError: rereadRefusedFood(queryClient, clientId),
+});
+
+export const useReplaceMeals = (clientId: string) =>
+  useMutation(replaceMealsOptions(useQueryClient(), clientId));
+
 /** Discards a draft (F7.5); it leaves the version list, Today and the roster. */
 export const discardPlanOptions = (queryClient: QueryClient, clientId: string) => ({
   networkMode: 'always' as const,
@@ -739,12 +802,14 @@ export const useMarkAllRead = () => {
 /**
  * The Inbox's mark read (design.md 7.4, 7.5): one notice by id, or 'all'. The cached list and the pulse's unread
  * count change at once (`markNotices`), so the row, the chip and the dock change together; a failure puts both
- * back (only the notices this call turned), logs, tells `onFailed` the corrected unread count, and refetches.
+ * back (only the notices this call turned), logs, and refetches.
  */
-export const useMarkNotices = (onFailed?: (unread: number | null) => void) => {
+export const useMarkNotices = (failedSave: FailedSave) => {
   const queryClient = useQueryClient();
   type List = { items: Notification[] };
   return useMutation({
+    meta: failedSaveMeta(failedSave),
+    networkMode: 'always',
     mutationFn: (ids: { id: string } | 'all') =>
       ids === 'all' ? api.notifications.markAllRead() : api.notifications.markRead(ids.id),
     onMutate: async (ids) => {
@@ -774,7 +839,6 @@ export const useMarkNotices = (onFailed?: (unread: number | null) => void) => {
       );
       if (back.list !== undefined) queryClient.setQueryData(qk.notifications, back.list);
       if (back.pulse !== undefined) queryClient.setQueryData(qk.pulse(), back.pulse);
-      onFailed?.(back.pulse?.pulse.unreadCount ?? null);
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: qk.notifications });

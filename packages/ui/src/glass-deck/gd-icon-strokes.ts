@@ -17,6 +17,8 @@ export const GD_ICON_USES = {
   /** The `plus` in the header button ("New client"). */
   headerPlus: { size: 18, stroke: 2 },
   toast: { size: 18, stroke: 2.4 },
+  toastClose: { size: 16, stroke: 2.2 },
+  outOfDate: { size: 12, stroke: 2.8 },
   searchAction: { size: 18, stroke: 1.75 },
   /** The client page's `plus` in "Add note" (shared 9.27). */
   addNote: { size: 16, stroke: 1.75 },

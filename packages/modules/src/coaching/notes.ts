@@ -1,5 +1,5 @@
 import { and, desc, eq, isNull } from 'drizzle-orm';
-import { schema as s, type Db } from '@gymos/db';
+import { schema as s, type Db, type MarkSaved } from '@gymos/db';
 
 export const listNotes = async (db: Db, clientId: string, limit = 100) =>
   db
@@ -14,11 +14,14 @@ export const createNote = async (
   principal: { coachId: string; outletId: string },
   clientId: string,
   body: string,
-) => {
-  const [note] = await db
-    .insert(s.coachNotes)
-    .values({ clientId, outletId: principal.outletId, coachId: principal.coachId, body })
-    .returning();
-  if (!note) throw new Error('note insert failed');
-  return note;
-};
+  markSaved?: MarkSaved,
+) =>
+  db.transaction(async (tx) => {
+    const [note] = await tx
+      .insert(s.coachNotes)
+      .values({ clientId, outletId: principal.outletId, coachId: principal.coachId, body })
+      .returning();
+    if (!note) throw new Error('note insert failed');
+    await markSaved?.(tx);
+    return note;
+  });

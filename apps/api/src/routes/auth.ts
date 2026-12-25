@@ -1,5 +1,6 @@
 import {
   confirmCoachSignup,
+  liveSessionUserId,
   loginWithPassword,
   requestPasswordReset,
   resendCoachSignupOtp,
@@ -21,6 +22,7 @@ const LOGIN_FAILURES_BEFORE_CHECK = 3;
 export const registerAuthRoutes = (app: GymosApp, bind: RouteBind): void => {
   const {
     db,
+    readAccount,
     respondWithTokens,
     clientIp,
     loginLimiter,
@@ -131,14 +133,17 @@ export const registerAuthRoutes = (app: GymosApp, bind: RouteBind): void => {
       clearAuthCookies(c);
       return problemResponse(c, 401, 'AUTH_REQUIRED', 'Missing refresh token');
     }
-    const outcome = await rotateSessionByToken(db, refreshToken, {
+    const arrivedAt = Date.now();
+    const userId = await liveSessionUserId(db, refreshToken);
+    const account = userId === undefined ? undefined : await readAccount(userId);
+    const outcome = await rotateSessionByToken(db, refreshToken, arrivedAt, {
       userAgent: c.req.header('user-agent'),
       ip: clientIp(c) ?? undefined,
     });
 
     switch (outcome.kind) {
       case 'rotated':
-        return respondWithTokens(c, outcome.userId, outcome.session);
+        return respondWithTokens(c, outcome.userId, outcome.session, account);
       case 'reuse-grace':
         // Benign race (concurrent request already rotated this token) —
         // fail this one call without tearing down the session.

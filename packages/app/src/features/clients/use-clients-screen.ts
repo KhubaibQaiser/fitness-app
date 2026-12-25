@@ -22,8 +22,11 @@ import type { GdInputInstance } from '../../glass-deck/gd-field-types';
 import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
 import { useGdListWindow } from '../../glass-deck/use-gd-list-window';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
+import { onLeaving } from '../../lib/leaving';
+import { useAddressParams } from '../../lib/use-address-params';
 import { useAppRouter } from '../shell/use-app-router';
 import { useRoutePrefetch } from '../shell/use-route-prefetch';
+import { CLIENTS_ADDRESS, clientsKeepsChoices } from './clients-address';
 import { clientsFocusAfterClose, clientsIndexOf } from './clients-card-data';
 import {
   CLIENTS_PICK,
@@ -49,11 +52,10 @@ import {
   clientsBreakpoint,
   clientsColumnInert,
   clientsEntryMark,
+  clientsEntryState,
   clientsEntryUnmark,
   clientsFocusRow,
   clientsRowBox,
-  clientsViewRead,
-  clientsViewWrite,
 } from './clients-platform';
 import { createClientsScrollStore } from './clients-scroll-store';
 import {
@@ -106,14 +108,15 @@ export const useClientsScreen = (openId: string | null = null) => {
   const router = useAppRouter();
 
   // Runs only in the browser (`ClientsScreen` mounts it after the server-safe gate), so the reads that the server
-  // cannot make are state's first value: the address, the day, the last counts. No frame draws their defaults.
+  // cannot make are state's first value: the day, the last counts. No frame draws their defaults.
   const [today] = useState(localDay);
-  // Back from a client's page the list starts as it was left: the search, the cursor, and (once its rows are
-  // drawn) where it was scrolled (section 4). The server draws the sky alone, so its markup agrees.
+  // Back from a client's page the list starts as it was left: the cursor, and (once its rows are drawn) where it
+  // was scrolled (section 4). The server draws the sky alone, so its markup agrees.
   const [back] = useState(clientsKept);
-  const [typed, setTyped] = useState(back?.typed ?? '');
-  const [q, setQ] = useState(back?.typed.trim() ?? '');
-  const [view, setView] = useState<{ show: ClientsShow; sort: ClientsSort }>(clientsViewRead);
+  const address = useAddressParams(CLIENTS_ADDRESS, clientsEntryState, clientsKeepsChoices);
+  const { q, ...view } = address.value;
+  const [typed, setTyped] = useState(q);
+  const asked = useRef(q);
   const [lastCounts] = useState<Record<ClientsShow, number> | null>(() =>
     clientsCountsRead(storage.getItem(CLIENTS_COUNTS_KEY)),
   );
@@ -149,19 +152,26 @@ export const useClientsScreen = (openId: string | null = null) => {
     clientsEntryUnmark();
     clientsForget();
   }, []);
-  useEffect(() => {
-    // A client's page owns the address while it is open; the list writes its own when the page closes.
-    if (openId !== null) return;
-    clientsViewWrite(view);
-  }, [view, openId]);
-
   // The search runs 250 ms after the last key, at once on Enter or a clear (7.3).
+  const ask = (text: string) => {
+    asked.current = CLIENTS_ADDRESS.q.read(text) ?? '';
+    address.set({ q: asked.current });
+  };
   useEffect(() => {
-    const next = typed.trim();
-    if (next === q) return undefined;
-    const timer = setTimeout(() => setQ(next), CLIENTS_MOTION.searchWaitMs);
-    return () => clearTimeout(timer);
-  }, [typed, q]);
+    if (asked.current === q) return;
+    asked.current = q;
+    setTyped(q);
+  }, [q]);
+  useEffect(() => {
+    if (CLIENTS_ADDRESS.q.read(typed) === q) return undefined;
+    const timer = setTimeout(() => ask(typed), CLIENTS_MOTION.searchWaitMs);
+    const stop = () => clearTimeout(timer);
+    const forget = onLeaving(stop);
+    return () => {
+      stop();
+      forget();
+    };
+  }, [typed, q, openId]);
 
   const [say, setSay] = useState('');
   const [held, setHeld] = useState(false);
@@ -345,9 +355,11 @@ export const useClientsScreen = (openId: string | null = null) => {
     setPressed(index);
     pressTimer.current = setTimeout(release, gdMoveLensHoldMs(layout.list, reduced));
   };
+  const hrefOf = (id: string) =>
+    address.href(`/clients/${id}`, { q: CLIENTS_ADDRESS.q.read(typed) ?? '' });
   /** Asks for the client's page; if it has not replaced the list after `LAND_WAIT_MS`, the list comes back. */
   const go = (id: string) => {
-    router.push(`/clients/${id}`);
+    router.push(hrefOf(id));
     landTimer.current = setTimeout(() => {
       opening.current = false;
       clientsEntryMark(null);
@@ -376,10 +388,10 @@ export const useClientsScreen = (openId: string | null = null) => {
     setGoingTo(row.id);
     clientsSwitchSet({ from: openId, to: row.id });
     // The coming page marks its own entry from this keep, so its Back button can use the history (7.3).
-    clientsKeep({ top: store.get().top, typed, cursor: index, openId: row.id });
+    clientsKeep({ top: store.get().top, cursor: index, openId: row.id });
     const replace = () => {
       switchTimer.current = null;
-      router.replace(`/clients/${row.id}`);
+      router.replace(hrefOf(row.id));
     };
     if (reduced) replace();
     else switchTimer.current = setTimeout(replace, CLIENTS_STAGE.swap.atMs);
@@ -397,7 +409,7 @@ export const useClientsScreen = (openId: string | null = null) => {
     if (row === null || away || opening.current) return;
     opening.current = true;
     clientsEntryMark(row.id);
-    clientsKeep({ top: store.get().top, typed, cursor: desktop ? index : cursor, openId: row.id });
+    clientsKeep({ top: store.get().top, cursor: desktop ? index : cursor, openId: row.id });
     if (desktop) {
       setGoingTo(row.id);
       go(row.id);
@@ -467,7 +479,7 @@ export const useClientsScreen = (openId: string | null = null) => {
   };
   const applySearch = (text: string) => {
     setTyped(text);
-    setQ(text.trim());
+    ask(text);
   };
 
   const chips = useClientsChipCounts(roster.counts, lastCounts);
@@ -551,17 +563,17 @@ export const useClientsScreen = (openId: string | null = null) => {
       else setTyped(text);
     },
     onSubmit: () => {
-      if (typed.trim() !== q) applySearch(typed);
+      if (CLIENTS_ADDRESS.q.read(typed) !== q) applySearch(typed);
       else if (roster.count > 0 && !desktop) open(held && cursor !== null ? cursor : 0);
     },
     onChip: (id: string) => {
       const show = id as ClientsShow;
-      setView((v) => ({ ...v, show }));
+      address.set({ show });
       if (roster.counts !== null) setSay(clientsCountLine(roster.counts[show], q));
     },
     onSort: () => {
       const sort: ClientsSort = view.sort === 'status' ? 'name' : 'status';
-      setView((v) => ({ ...v, sort }));
+      address.set({ sort });
       setSay(`Order: ${CLIENTS_SORT[sort]}`);
     },
     onRow: open,

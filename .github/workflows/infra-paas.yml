@@ -3,10 +3,14 @@ name: Infra PaaS
 # OpenTofu for infra/paas (Neon, Vercel web + API). Nothing is applied from a laptop.
 # State: Cloudflare R2 (client-side encrypted). Docs: docs/specs/vercel-api-hosting.md
 #
-# One-time setup (GitHub → Settings):
-#   secrets: NEON_API_KEY, VERCEL_API_TOKEN, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, TF_STATE_PASSPHRASE (>=16),
-#            API_JWT_ACCESS_SECRET (>=32), API_OTP_PEPPER, RESEND_API_KEY
-#   vars:    CLOUDFLARE_ACCOUNT_ID, NEON_ORG_ID, EMAIL_FROM, PAAS_IAC_ENABLED=true, VERCEL_TEAM_ID (team accounts only),
+# Infra jobs use their own environment, `production-infra`, limited to main. PRs only run `validate`, which needs no secret.
+#
+# One-time setup (GitHub → Settings, steps in infra/paas/README.md):
+#   secrets in production-infra: NEON_API_KEY, VERCEL_API_TOKEN, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
+#            GYMOS_STATE_PASSPHRASE (>=16, letters and digits only), API_JWT_ACCESS_SECRET (>=32), API_OTP_PEPPER, RESEND_API_KEY,
+#            TURNSTILE_SECRET_KEY
+#   TF_STATE_PASSPHRASE (the previous passphrase) stays required until the fallback leaves scripts/infra/tf-env.sh.
+#   vars:    CLOUDFLARE_ACCOUNT_ID, NEON_ORG_ID, EMAIL_FROM, TURNSTILE_SITE_KEY, PAAS_IAC_ENABLED=true, VERCEL_TEAM_ID (team accounts only),
 #            PAAS_API_ORIGIN (required: the API origin the web app proxies to)
 
 on:
@@ -30,8 +34,8 @@ permissions:
   contents: read
 
 concurrency:
-  # PR plans must never queue-replace a pending main apply, so they get their own group.
-  group: infra-paas-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  # Runs from a PR or another branch must never queue-replace a pending main run, so each ref gets its own group.
+  group: infra-paas-${{ github.ref }}
   cancel-in-progress: false
 
 env:
@@ -48,13 +52,17 @@ jobs:
         with: { tofu_version: '${{ env.TOFU_VERSION }}', tofu_wrapper: false }
       - run: tofu -chdir=infra/paas fmt -check -recursive
       - run: tofu -chdir=infra/paas init -backend=false -input=false && tofu -chdir=infra/paas validate
+      - run: node --test scripts/infra/tf-env.test.mjs
 
   plan:
     name: Plan
     needs: validate
-    if: ${{ vars.PAAS_IAC_ENABLED == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    if: ${{ vars.PAAS_IAC_ENABLED == 'true' && github.event_name != 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    environment:
+      name: production-infra
+      deployment: false
     outputs:
       changes: ${{ steps.plan.outputs.changes }}
     env: &tofu-env
@@ -65,6 +73,7 @@ jobs:
       VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
       NEON_PROJECT_ID: ${{ vars.NEON_PROJECT_ID }}
       TF_VAR_vercel_team_id: ${{ vars.VERCEL_TEAM_ID }}
+      GYMOS_STATE_PASSPHRASE: ${{ secrets.GYMOS_STATE_PASSPHRASE }}
       TF_STATE_PASSPHRASE: ${{ secrets.TF_STATE_PASSPHRASE }}
       TF_VAR_neon_org_id: ${{ vars.NEON_ORG_ID }}
       TF_VAR_api_email_from: ${{ vars.EMAIL_FROM }}
@@ -75,6 +84,8 @@ jobs:
       TF_VAR_api_jwt_access_secret: ${{ secrets.API_JWT_ACCESS_SECRET }}
       TF_VAR_api_otp_pepper: ${{ secrets.API_OTP_PEPPER }}
       TF_VAR_api_resend_api_key: ${{ secrets.RESEND_API_KEY }}
+      TF_VAR_api_turnstile_site_key: ${{ vars.TURNSTILE_SITE_KEY }}
+      TF_VAR_api_turnstile_secret_key: ${{ secrets.TURNSTILE_SECRET_KEY }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
@@ -88,9 +99,7 @@ jobs:
           . scripts/infra/tf-env.sh
           printf 'endpoints = { s3 = "https://%s.r2.cloudflarestorage.com" }\n' "$CLOUDFLARE_ACCOUNT_ID" > infra/paas/backend.hcl
           tofu -chdir=infra/paas init -input=false -backend-config=backend.hcl
-      # Writes to the shared state, so never from a PR; the first PR plan before the first apply shows existing resources as creates.
       - name: Adopt existing resources (idempotent)
-        if: ${{ github.event_name != 'pull_request' }}
         run: . scripts/infra/tf-env.sh && scripts/infra/paas-import.sh
       - name: Plan
         id: plan
@@ -108,11 +117,14 @@ jobs:
     name: Apply
     needs: plan
     # Push to main only applies when the repo variable PAAS_IAC_AUTO_APPLY is 'true'; otherwise run the workflow manually with apply=true after reading the plan.
+    # Skipped when the plan shows no change, even with apply=true. TF_STATE_PASSPHRASE may go only after this job itself is green;
+    # once it has started, don't go back to a tf-env.sh without GYMOS_STATE_PASSPHRASE.
     if: ${{ needs.plan.outputs.changes == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.apply) || (github.event_name == 'push' && vars.PAAS_IAC_AUTO_APPLY == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # No `environment:` — GitHub returned an internal error creating this job once Vercel added
-    # similarly named environments, and the old one had no protection rules. Apply is gated by apply=true.
+    environment:
+      name: production-infra
+      deployment: false
     env: *tofu-env
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -136,6 +148,9 @@ jobs:
     if: ${{ always() && github.event_name != 'pull_request' && needs.plan.result == 'success' && (needs.apply.result == 'success' || (needs.apply.result == 'skipped' && needs.plan.outputs.changes == 'false')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment:
+      name: production-infra
+      deployment: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Deploy if needed, then check /health/live, /health/ready, cron auth
@@ -156,6 +171,9 @@ jobs:
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.redeploy_web && needs.apply.result == 'success' && needs.smoke.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment:
+      name: production-infra
+      deployment: false
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Rebuild production web so it picks up the new API_ORIGIN

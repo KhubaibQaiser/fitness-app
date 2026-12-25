@@ -6,7 +6,12 @@
  */
 
 import { type ClientIntake, type SignedClientIntake } from '@gymos/core';
-import { type ReligiousCode, type VerdictReason, type WeightProgress } from '@gymos/core/nutrition';
+import {
+  type ProgressReading,
+  type ReligiousCode,
+  type VerdictReason,
+  type WeightProgress,
+} from '@gymos/core/nutrition';
 
 export type { ClientIntake, SignedClientIntake, VerdictReason, WeightProgress };
 
@@ -410,6 +415,7 @@ export type PlanItem = {
 /** A version as the versions list and the plan reads send it (F7.5). */
 export type PlanVersion = PlanSummary & {
   clientId: string;
+  generationId: string | null;
   /** ISO 8601 with 'T' and an offset, as publishedAt here. */
   createdAt: string;
   /** Meals per day, from the version's generation; null without one. */
@@ -418,7 +424,7 @@ export type PlanVersion = PlanSummary & {
   checkIn: { id: string; scheduledFor: string } | null;
 };
 
-export type PlanResult = {
+export type PlanResult = ProgressReading & {
   planId: string;
   version: number;
   from: string;
@@ -433,6 +439,8 @@ export type PlanResult = {
   } | null;
   checkIns: { done: number; expected: number };
   adherence: number | null;
+  weighIns: { date: string; weightKg: number }[];
+  ratings: number[];
 };
 
 /** One meal of a plan's pattern: its share of the day's energy and "about N kcal". */
@@ -577,7 +585,7 @@ export type ProgressEvent = ProgressCheckIn | ProgressVitals | ProgressPlanPubli
 
 /**
  * GET /v1/clients/{clientId}/progress (F7.4). Dates are YYYY-MM-DD in the client's outlet.
- * Events come oldest first; on one day, plan publishes, then vitals, then check-ins.
+ * Events come oldest first; on one day, plan publishes, then readings as measured and saved, then check-ins without one.
  */
 export type ProgressSeries = {
   /** Today in the client's outlet, for the Today rule and overdue check-ins. */
@@ -642,7 +650,7 @@ export type TodayItem = {
   /** Latest weigh-in (`at` is ISO 8601 with an offset); null when none or no vitals.read. */
   lastWeight: { kg: number; at: string } | null;
   /** The newest 8 weigh-ins, oldest first; empty when none or no vitals.read. */
-  weights: { kg: number; at: string }[];
+  weights: { kg: number; at: string; recordedOn?: string }[];
   /** The newest 3 coach notes, newest first; empty without notes.read. */
   notes: { id: string; body: string; createdAt: string }[];
   /** The published plan; null when there is none or no plan.read. */
@@ -841,6 +849,7 @@ export type Problem = {
 };
 
 export type ShownFood = { id: string; foodId: string };
+export type ShownPortion = ShownFood & { portionGrams: number };
 
 export type PlanOp =
   | { op: 'set-portion'; itemId: string; portionGrams: number }
@@ -866,10 +875,11 @@ export type PlanOp =
   /** The solver fills the next option of the meal; the only op of its request; at most 3 options. */
   | { op: 'add-option'; mealIndex: number }
   /** The later options move up; refused for the meal's last one. */
-  | { op: 'remove-option'; mealIndex: number; option: number; shown?: ShownFood[] };
+  | { op: 'remove-option'; mealIndex: number; option: number; shown?: ShownFood[] }
+  | { op: 'fit-amounts'; mealIndex: number; option: number; shown?: ShownFood[] };
 
 export type PublishPlanBody = {
   reviewed: true;
   acknowledgeDrift?: boolean;
-  shown?: (ShownFood & { portionGrams: number })[];
+  shown?: ShownPortion[];
 };

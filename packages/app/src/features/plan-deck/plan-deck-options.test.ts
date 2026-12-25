@@ -65,6 +65,14 @@ describe('removeWords (17.8)', () => {
       removed: 'Dinner option B removed.',
     });
   });
+
+  it('promises a new option only when the meal then has room for one (#737)', () => {
+    const line = (letters: string[], key: string) => removeWords(meal(...letters), key).line;
+    expect(line(['A', 'B', 'C', 'D'], '3.4')).toBe('Dinner will have 3 options left.');
+    expect(line(['A', 'B', 'C', 'D', 'E', 'F', 'G'], '3.3')).toBe(
+      'Dinner will have 6 options left. Options D, E, F and G become C, D, E and F.',
+    );
+  });
 });
 
 describe('buildFailure (17.7 A)', () => {
@@ -85,6 +93,34 @@ describe('buildFailure (17.7 A)', () => {
     });
     expect(buildFailure(new ApiError(422, 'OPTION_LIMIT', 'x'), lunch, words)).toEqual({
       kind: 'moved',
+    });
+  });
+  it.each([
+    [
+      'TARGET_OUT_OF_REACH',
+      "These foods can't reach about 890 kcal for lunch inside the portion limits.",
+    ],
+    [
+      'NO_AMOUNTS_IN_RANGE',
+      "These foods can't reach about 890 kcal for lunch inside the portion limits.",
+    ],
+    [
+      'DUPLICATE_FOOD, foodId=f1',
+      'Rice is in this option twice. Remove one, then fit the amounts.',
+    ],
+    ['TOO_MANY_FOODS', 'This option has more than 8 foods. Remove some, then fit the amounts.'],
+    [
+      'SEARCH_LIMIT',
+      "Couldn't find amounts for these foods in time. Change an amount yourself or swap a food.",
+    ],
+    ['SOMETHING_NEW', 'Something went wrong.'],
+  ])('why the amounts could not be fitted: %s (O649, O664)', (reason, line) => {
+    const cause = new ApiError(422, 'FIT_FAILED', 'x', `reason=${reason}`);
+    const foods = [{ foodId: 'f1', foodName: 'rice' }];
+    expect(buildFailure(cause, lunch, { ...words, no: 'Nothing was changed.', foods })).toEqual({
+      kind: 'failed',
+      line: `${line} Nothing was changed.`,
+      lost: false,
     });
   });
   it.each([

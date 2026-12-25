@@ -21,7 +21,13 @@ import { useFontGate } from './use-font-gate';
 // the API.
 configureMobileApiClient();
 
-export const MobileProviders = ({ children }: { children: ReactNode }) => {
+export const MobileProviders = ({
+  children,
+  openPlace,
+}: {
+  children: ReactNode;
+  openPlace: (href: string) => void;
+}) => {
   const fonts = useFontGate();
   const { brand, queries } = useTenantBrand();
   // The first screen mounts only with the tenant's brand applied and the fonts loaded (F2's font gate).
@@ -33,7 +39,7 @@ export const MobileProviders = ({ children }: { children: ReactNode }) => {
     <TamaguiProvider key={brand ?? 'pending'} config={tamaguiConfig} defaultTheme="dark">
       <ThemeModeProvider>
         <ToastHost surface={GlassDeckSurface} />
-        <AppProviders dehydratedState={queries}>
+        <AppProviders dehydratedState={queries} openPlace={openPlace}>
           {ready ? children : null}
           {ready ? null : (
             <YStack

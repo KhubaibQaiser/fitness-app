@@ -62,12 +62,23 @@ describe('a refused publish, when the page moves to another version (O580)', () 
     shownId = 'p40';
     expect(show().line).toBe(LINE);
   });
-  it('is gone once something is published', () => {
+  it('is gone once it is forgotten: a new publish starts, or the coach leaves', () => {
     show().refused('p42');
     shownId = 'p40';
     show();
-    show().published();
+    show().forget();
     expect(show().line).toBeNull();
+  });
+  it('a refusal right after one was forgotten is still said', () => {
+    show().refused('p42');
+    shownId = 'p40';
+    show();
+    show().forget();
+    shownId = 'p42';
+    show().refused('p42');
+    show();
+    shownId = 'p40';
+    expect(show().line).toBe(LINE);
   });
   it('is not said when the draft no longer exists', () => {
     show().refused('p42');

@@ -21,21 +21,32 @@ import {
   todayForClient,
   updateClient,
 } from '@gymos/modules/coaching';
+import { resolvePrincipal } from '@gymos/modules/identity';
 import { getActiveProfile, listPlans } from '@gymos/modules/nutrition';
 import { credentialsFilename, renderCredentialsPdf } from '../credentials-pdf';
 import { requireDatesInRange } from '../date-limits';
-import { json, jsonBody, problemDocs, type GymosApp } from '../http';
+import { json, jsonBody, problemDocs, type AppContext, type GymosApp } from '../http';
 import { ProblemError, targetWeightTooLow } from '../problems';
 import { allClientsScope, authorizeCreateClient, authorizeList, notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
 import { UnreadableSignatureError } from '../signature';
 
+const createdClient = z.object({ id: z.uuid() });
+const onboardedClient = z.object({ client: createdClient });
+
 const alreadySigned = () =>
   new ProblemError(409, 'ALREADY_SIGNED', "This client's intake is already signed");
 
 export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
-  const { db, authorizeClient, asCoach, resolveTenantManifest } = bind;
+  const { db, authorizeClient, asCoach, resolveTenantManifest, idempotent } = bind;
+
+  const authorizeNewClient = async (c: AppContext, clientId: string) => {
+    const { userId, orgId } = c.get('principal');
+    c.set('principal', await resolvePrincipal(db, userId, orgId));
+    await authorizeClient(c, 'client.read', clientId);
+  };
+
   app.openapi(
     createRoute({
       method: 'get',
@@ -109,12 +120,19 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
     async (c) => {
       authorizeCreateClient(c);
       const coach = asCoach(c.get('principal'));
-      const body = c.req.valid('json');
-      await requireDatesInRange({ dob: { path: ['dob'], value: body.dob } }, () =>
-        todayAtOutlet(db, coach.outletId),
+      const saved = await idempotent(
+        c,
+        async (markSaved) => {
+          const body = c.req.valid('json');
+          await requireDatesInRange({ dob: { path: ['dob'], value: body.dob } }, () =>
+            todayAtOutlet(db, coach.outletId),
+          );
+          const client = await createClient(db, coach, body, markSaved);
+          return client;
+        },
+        { checkReplay: (body) => authorizeNewClient(c, createdClient.parse(body).id) },
       );
-      const client = await createClient(db, coach, body);
-      return c.json(client);
+      return c.json(saved, 200);
     },
   );
 
@@ -132,59 +150,67 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
     async (c) => {
       authorizeCreateClient(c);
       const coach = asCoach(c.get('principal'));
-      const body = c.req.valid('json');
-      await requireDatesInRange(
-        {
-          dob: { path: ['client', 'dob'], value: body.client.dob },
-          targetDate: { path: ['goal', 'targetDate'], value: body.goal.targetDate },
-        },
-        () => todayAtOutlet(db, coach.outletId),
-      );
-      const tenant = await resolveTenantManifest(c.get('principal'));
-      const result = await onboardClient(
-        db,
-        coach,
-        {
-          client: {
-            name: body.client.name,
-            sex: body.client.sex,
-            ...(body.client.dob !== undefined ? { dob: body.client.dob } : {}),
-            ...(body.client.phone !== undefined ? { phone: body.client.phone } : {}),
-            ...(body.client.email !== undefined ? { email: body.client.email } : {}),
-            heightCm: body.client.heightCm,
-            activityLevel: body.client.activityLevel,
-            ...(body.client.medicalFlags !== undefined
-              ? { medicalFlags: body.client.medicalFlags }
-              : {}),
-            intake: {
-              signaturePngBase64: body.client.intake.signaturePngBase64,
-              signedAt: body.client.intake.signedAt,
-              ...(body.client.intake.heightDisplayUnit !== undefined
-                ? { heightDisplayUnit: body.client.intake.heightDisplayUnit }
-                : {}),
+      const saved = await idempotent(
+        c,
+        async (markSaved) => {
+          const body = c.req.valid('json');
+          await requireDatesInRange(
+            {
+              dob: { path: ['client', 'dob'], value: body.client.dob },
+              targetDate: { path: ['goal', 'targetDate'], value: body.goal.targetDate },
             },
-          },
-          vitals: body.vitals,
-          goal: body.goal,
-          ...(body.dietary !== undefined ? { dietary: body.dietary } : {}),
-          ...(body.draftId !== undefined ? { draftId: body.draftId } : {}),
+            () => todayAtOutlet(db, coach.outletId),
+          );
+          const tenant = await resolveTenantManifest(c.get('principal'));
+          const result = await onboardClient(
+            db,
+            coach,
+            {
+              client: {
+                name: body.client.name,
+                sex: body.client.sex,
+                ...(body.client.dob !== undefined ? { dob: body.client.dob } : {}),
+                ...(body.client.phone !== undefined ? { phone: body.client.phone } : {}),
+                ...(body.client.email !== undefined ? { email: body.client.email } : {}),
+                heightCm: body.client.heightCm,
+                activityLevel: body.client.activityLevel,
+                ...(body.client.medicalFlags !== undefined
+                  ? { medicalFlags: body.client.medicalFlags }
+                  : {}),
+                intake: {
+                  signaturePngBase64: body.client.intake.signaturePngBase64,
+                  signedAt: body.client.intake.signedAt,
+                  ...(body.client.intake.heightDisplayUnit !== undefined
+                    ? { heightDisplayUnit: body.client.intake.heightDisplayUnit }
+                    : {}),
+                },
+              },
+              vitals: body.vitals,
+              goal: body.goal,
+              ...(body.dietary !== undefined ? { dietary: body.dietary } : {}),
+              ...(body.draftId !== undefined ? { draftId: body.draftId } : {}),
+            },
+            tenant,
+            markSaved,
+          );
+          if (!result.ok) {
+            if (result.error.code === 'DRAFT_GONE') {
+              throw new ProblemError(409, 'DRAFT_GONE', 'This draft is no longer available');
+            }
+            if (result.error.code === 'TARGET_WEIGHT_TOO_LOW')
+              throw targetWeightTooLow(['goal', 'targetWeightKg']);
+            throw new ProblemError(
+              422,
+              result.error.code,
+              'Onboarding could not complete',
+              JSON.stringify(result.error),
+            );
+          }
+          return result.value;
         },
-        tenant,
+        { checkReplay: (body) => authorizeNewClient(c, onboardedClient.parse(body).client.id) },
       );
-      if (!result.ok) {
-        if (result.error.code === 'DRAFT_GONE') {
-          throw new ProblemError(409, 'DRAFT_GONE', 'This draft is no longer available');
-        }
-        if (result.error.code === 'TARGET_WEIGHT_TOO_LOW')
-          throw targetWeightTooLow(['goal', 'targetWeightKg']);
-        throw new ProblemError(
-          422,
-          result.error.code,
-          'Onboarding could not complete',
-          JSON.stringify(result.error),
-        );
-      }
-      return c.json(result.value);
+      return c.json(saved, 200);
     },
   );
 
@@ -367,15 +393,19 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
     async (c) => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'notes.write', clientId);
-      // Stored as HTML cleaned to an allow-list (`cleanNoteHtml`); the message names no rule.
-      const body = cleanNoteHtml(c.req.valid('json').body);
-      if (body === null)
-        throw new ProblemError(
-          422,
-          'NOTE_REFUSED',
-          'The note has formatting or a link that cannot be saved.',
-        );
-      return c.json(await createNote(db, asCoach(c.get('principal')), clientId, body));
+      const coach = asCoach(c.get('principal'));
+      const saved = await idempotent(c, async (markSaved) => {
+        // Stored as HTML cleaned to an allow-list (`cleanNoteHtml`); the message names no rule.
+        const body = cleanNoteHtml(c.req.valid('json').body);
+        if (body === null)
+          throw new ProblemError(
+            422,
+            'NOTE_REFUSED',
+            'The note has formatting or a link that cannot be saved.',
+          );
+        return createNote(db, coach, clientId, body, markSaved);
+      });
+      return c.json(saved, 200);
     },
   );
 };

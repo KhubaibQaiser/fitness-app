@@ -14,6 +14,8 @@ export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 /** Accepted by helpers that work identically inside or outside a transaction. */
 export type DbOrTx = Db | Tx;
 
+export type MarkSaved = (tx: DbOrTx) => Promise<void>;
+
 export type DbConnection = { db: Db; close: () => Promise<void> };
 
 export type DbOptions = {
