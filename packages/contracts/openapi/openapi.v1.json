@@ -1471,6 +1471,113 @@
         },
         "required": ["planId", "live", "entries"]
       },
+      "PlanCheck": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "$ref": "#/components/schemas/PlanVersion"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "planId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "day": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 7,
+                  "description": "The option's number within its meal."
+                },
+                "mealIndex": {
+                  "type": "integer"
+                },
+                "mealSlot": {
+                  "type": "string",
+                  "enum": ["breakfast", "lunch", "dinner", "snack"]
+                },
+                "mealName": {
+                  "type": "string"
+                },
+                "foodId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "foodName": {
+                  "type": "string"
+                },
+                "portionGrams": {
+                  "type": "number"
+                },
+                "unit": {
+                  "$ref": "#/components/schemas/PortionUnit"
+                },
+                "amount": {
+                  "type": "number",
+                  "description": "`portionGrams` in `unit`, to two decimal places."
+                },
+                "macros": {
+                  "type": "object",
+                  "properties": {
+                    "kcal": {
+                      "type": "number"
+                    },
+                    "proteinG": {
+                      "type": "number"
+                    },
+                    "fatG": {
+                      "type": "number"
+                    },
+                    "carbsG": {
+                      "type": "number"
+                    }
+                  },
+                  "required": ["kcal", "proteinG", "fatG", "carbsG"]
+                },
+                "macrosSource": {
+                  "type": "string",
+                  "enum": ["food_db", "coach_override"]
+                },
+                "prepNotes": {
+                  "type": ["string", "null"]
+                },
+                "position": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "id",
+                "planId",
+                "day",
+                "mealIndex",
+                "mealSlot",
+                "mealName",
+                "foodId",
+                "foodName",
+                "portionGrams",
+                "unit",
+                "amount",
+                "macros",
+                "macrosSource",
+                "prepNotes",
+                "position"
+              ]
+            }
+          },
+          "drift": {
+            "$ref": "#/components/schemas/PlanDrift"
+          }
+        },
+        "required": ["plan", "items", "drift"],
+        "description": "The plan, its items and its drift as the reads would give them after the save. Nothing is stored. An added food has an id that is valid in this answer only: never send it back. Added foods come after the saved ones of their option, in the order sent."
+      },
       "ProgressSeries": {
         "type": "object",
         "properties": {
@@ -5813,6 +5920,28 @@
                     },
                     "minItems": 1,
                     "maxItems": 50
+                  },
+                  "shown": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "foodId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "portionGrams": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["id", "foodId", "portionGrams"]
+                    },
+                    "maxItems": 1050,
+                    "description": "Every food of the plan on screen as last saved, in any order, with the amounts this API returned. When the plan holds anything else, nothing is saved: 409 PLAN_CHANGED. Without it the plan is not compared."
                   }
                 },
                 "required": ["ops"]
@@ -5843,7 +5972,7 @@
             }
           },
           "409": {
-            "description": "Problem details. PLAN_CHANGED: what the edit names is not in the plan as it was, or `shown` is not what the option holds. FOOD_RULES_CHANGED: the client food rules were saved while an option was being made. Nothing is saved.",
+            "description": "Problem details. PLAN_CHANGED: what the edit names is not in the plan as it was, or `shown` is not what the plan or the option holds. FOOD_RULES_CHANGED: the client food rules were saved while an option was being made. Nothing is saved.",
             "content": {
               "application/json": {
                 "schema": {
@@ -5853,7 +5982,7 @@
             }
           },
           "422": {
-            "description": "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back); FOOD_RULE_CONFLICT when it breaks one of the client's dietary rules, such as halal (the batch is rolled back too; detail names the rule and the food); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE, SOLVER_FAILED or FIT_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
+            "description": "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back; detail names the allergen and the food); FOOD_RULE_CONFLICT when it breaks one of the client's dietary rules, such as halal (the batch is rolled back too; detail names the rule and the food); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE, SOLVER_FAILED or FIT_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6139,6 +6268,391 @@
           },
           "404": {
             "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meal-plans/{id}/check": {
+      "post": {
+        "operationId": "checkPlan",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ops": {
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": ["set-portion"]
+                            },
+                            "itemId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "portionGrams": {
+                              "type": "number",
+                              "minimum": 1,
+                              "maximum": 3000
+                            }
+                          },
+                          "required": ["op", "itemId", "portionGrams"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": ["swap"]
+                            },
+                            "itemId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "foodId": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "required": ["op", "itemId", "foodId"],
+                          "description": "The new food starts at the whole number of steps of its unit with the calories closest to the old item's, at least one step and never over the unit's max."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": ["remove"]
+                            },
+                            "itemId": {
+                              "type": "string",
+                              "format": "uuid"
+                            }
+                          },
+                          "required": ["op", "itemId"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": ["add"]
+                            },
+                            "day": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 7,
+                              "description": "The option's number: one the meal holds, or the next one up to 3. A new one past 3 is refused with OPTION_LIMIT."
+                            },
+                            "mealIndex": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 6
+                            },
+                            "mealSlot": {
+                              "type": "string",
+                              "enum": ["breakfast", "lunch", "dinner", "snack"]
+                            },
+                            "foodId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "portionGrams": {
+                              "type": "number",
+                              "minimum": 1,
+                              "maximum": 3000
+                            },
+                            "shown": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "foodId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  }
+                                },
+                                "required": ["id", "foodId"]
+                              },
+                              "maxItems": 50,
+                              "description": "The option's foods on screen, in any order; empty for an option that does not exist yet. When they are not the option's foods any more, nothing is saved: 409 PLAN_CHANGED. Without it the option is not compared."
+                            }
+                          },
+                          "required": [
+                            "op",
+                            "day",
+                            "mealIndex",
+                            "mealSlot",
+                            "foodId",
+                            "portionGrams"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": ["override-macros"]
+                            },
+                            "itemId": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "macros": {
+                              "type": "object",
+                              "properties": {
+                                "kcal": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 10000
+                                },
+                                "proteinG": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1000
+                                },
+                                "fatG": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1000
+                                },
+                                "carbsG": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1000
+                                }
+                              },
+                              "required": ["kcal", "proteinG", "fatG", "carbsG"]
+                            },
+                            "reason": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
+                            }
+                          },
+                          "required": ["op", "itemId", "macros"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": ["apply-day-to-week"]
+                            },
+                            "day": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 3,
+                              "description": "Copies this option onto the other options (1 to 3) of every meal."
+                            }
+                          },
+                          "required": ["op", "day"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": ["set-title"]
+                            },
+                            "title": {
+                              "type": "string",
+                              "maxLength": 50
+                            }
+                          },
+                          "required": ["op", "title"]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": ["add-option"]
+                            },
+                            "mealIndex": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 4
+                            }
+                          },
+                          "required": ["op", "mealIndex"],
+                          "description": "Adds the next option to a meal; the solver fills it like regenerate-meal. Must be the only op of its request. Refused with OPTION_LIMIT when the meal has three."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": ["remove-option"]
+                            },
+                            "mealIndex": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 4
+                            },
+                            "option": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 7
+                            },
+                            "shown": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "foodId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  }
+                                },
+                                "required": ["id", "foodId"]
+                              },
+                              "maxItems": 50,
+                              "description": "The option's foods on screen, in any order; empty for an option that does not exist yet. When they are not the option's foods any more, nothing is saved: 409 PLAN_CHANGED. Without it the option is not compared."
+                            }
+                          },
+                          "required": ["op", "mealIndex", "option"],
+                          "description": "Removes an option; the later ones move up. Refused with LAST_OPTION when it is the meal's only one, and OPTION_NOT_FOUND when the meal has none with that number."
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "op": {
+                              "type": "string",
+                              "enum": ["fit-amounts"]
+                            },
+                            "mealIndex": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 4
+                            },
+                            "option": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 7
+                            },
+                            "shown": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  },
+                                  "foodId": {
+                                    "type": "string",
+                                    "format": "uuid"
+                                  }
+                                },
+                                "required": ["id", "foodId"]
+                              },
+                              "maxItems": 50,
+                              "description": "The option's foods on screen, in any order; empty for an option that does not exist yet. When they are not the option's foods any more, nothing is saved: 409 PLAN_CHANGED. Without it the option is not compared."
+                            }
+                          },
+                          "required": ["op", "mealIndex", "option"],
+                          "description": "Changes the amounts of the option's foods, in half units, so its calories come within the tolerance of the meal's share; protein, fat and carbs get as close as they can. The foods stay. One request fits one option. Refused with OPTION_NOT_FOUND when the meal has no such option or the plan was not generated, and FIT_FAILED otherwise. The detail of FIT_FAILED starts with the reason: reason=TARGET_OUT_OF_REACH or reason=NO_AMOUNTS_IN_RANGE when no amounts reach the share; reason=DUPLICATE_FOOD when the option holds a food twice, followed by its foodId; reason=TOO_MANY_FOODS above eight foods; reason=SEARCH_LIMIT when the search ended without an answer."
+                        }
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 50
+                  },
+                  "shown": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "foodId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "portionGrams": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["id", "foodId", "portionGrams"]
+                    },
+                    "maxItems": 1050,
+                    "description": "Every food of the plan on screen as last saved, in any order, with the amounts this API returned. When the plan holds anything else, nothing is saved: 409 PLAN_CHANGED. Without it the plan is not compared."
+                  }
+                },
+                "required": ["ops"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What PATCH /v1/meal-plans/{id} would save for the same body. Nothing is stored, and an idempotency key is ignored.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanCheck"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem details. PLAN_CHANGED: what a change names is not in the plan as it was, or `shown` is not what the plan or the option holds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem details. CHECK_NOT_SUPPORTED: only set-portion, swap, remove, add and remove-option can be checked (detail names the op). Otherwise the refusals of the save: ALLERGEN_CONFLICT, FOOD_RULE_CONFLICT, ITEM_NOT_FOUND, FOOD_NOT_FOUND, OPTION_NOT_FOUND, OPTION_GAP, OPTION_LIMIT, LAST_OPTION, PLAN_NOT_EDITABLE, or an invalid body.",
             "content": {
               "application/json": {
                 "schema": {

@@ -39,6 +39,7 @@ import {
   type ReligiousCode,
   type SolvedDay,
   type SolverError,
+  type Tolerances,
 } from '@gymos/core/nutrition';
 import {
   iso,
@@ -78,12 +79,13 @@ import {
   PatchPlanNotEditable,
   PlanChanged,
   sameOption,
+  type CheckableOp,
   type PlanOp,
 } from './plan-ops';
 import { sameShownOption, sameShownPlan, type ShownFood, type ShownPortion } from './plan-shown';
 import { amountIn, portionUnitOf, type PortionUnit } from './portion-units';
 
-export type { PlanOp } from './plan-ops';
+export { isCheckableOp, type CheckableOp, type PlanOp } from './plan-ops';
 
 /** A new draft starts with two options per meal; the coach adds a third (ruling O346). */
 export const NEW_DRAFT_OPTIONS = 2;
@@ -748,6 +750,7 @@ export const getPlanWithItems = async (db: DbOrTx, planId: string) => {
       asc(s.mealPlanItems.day),
       asc(s.mealPlanItems.mealIndex),
       asc(s.mealPlanItems.position),
+      asc(s.mealPlanItems.id),
     );
   const units = await unitsForFoods(db, [...new Set(rows.map(({ item }) => item.foodId))]);
   return {
@@ -889,11 +892,15 @@ export const patchPlan = async (
   ops: PlanOp[],
   solver?: PatchSolver,
   markSaved?: MarkSaved,
+  shown?: readonly ShownPortion[],
 ): Promise<Result<PlanWithItems, PatchError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
   if (!isPlanEditable(existing.plan.status)) {
     return err({ code: 'PLAN_NOT_EDITABLE', status: existing.plan.status });
+  }
+  if (shown !== undefined && !sameShownPlan(shown, existing.items)) {
+    return err({ code: 'PLAN_CHANGED' });
   }
 
   const adding = ops.find((op) => op.op === 'add-option');
@@ -908,6 +915,7 @@ export const patchPlan = async (
       planId,
       adding.mealIndex,
       markSaved,
+      shown,
     );
   }
 
@@ -929,7 +937,16 @@ export const patchPlan = async (
   }
 
   try {
-    await applyPlanOps(db, principal, planId, existing, ops, solver?.manifest.aiConfig, markSaved);
+    await applyPlanOps(
+      db,
+      principal,
+      planId,
+      existing,
+      ops,
+      solver?.manifest.aiConfig,
+      markSaved,
+      shown,
+    );
   } catch (error) {
     if (error instanceof PatchFoodMissing) {
       return err({ code: 'FOOD_NOT_FOUND', foodId: error.foodId });
@@ -954,6 +971,40 @@ export const patchPlan = async (
   const updated = await getPlanWithItems(db, planId);
   if (!updated) return err({ code: 'PLAN_NOT_FOUND' });
   return ok(updated);
+};
+
+type PlanCheck = Pick<PlanWithItems, 'plan' | 'items'> & {
+  drift: Awaited<ReturnType<typeof planDriftReport>>;
+};
+
+class PlanChecked extends Error {
+  constructor(readonly answer: PlanCheck) {
+    super('a check is rolled back');
+  }
+}
+
+export const checkPlan = async (
+  db: Db,
+  principal: { userId: string; coachId: string },
+  planId: string,
+  ops: CheckableOp[],
+  tolerances: Tolerances,
+  shown?: readonly ShownPortion[],
+): Promise<Result<PlanCheck, PatchError>> => {
+  const answerAndRollBack = async (tx: DbOrTx): Promise<never> => {
+    const changed = await getPlanWithItems(tx, planId);
+    if (!changed) throw new Error(`checkPlan: plan ${planId} missing in its own check`);
+    const { plan, items } = changed;
+    throw new PlanChecked({ plan, items, drift: await planDriftReport(tx, changed, tolerances) });
+  };
+  try {
+    const result = await patchPlan(db, principal, planId, ops, undefined, answerAndRollBack, shown);
+    if (result.ok) throw new Error(`checkPlan: the check of plan ${planId} was saved`);
+    return result;
+  } catch (error) {
+    if (error instanceof PlanChecked) return ok(error.answer);
+    throw error;
+  }
 };
 
 export type DiscardError =
@@ -1010,6 +1061,7 @@ export const regenerateMeal = async (
   mealIndex: number,
   shown?: readonly ShownFood[],
   markSaved?: MarkSaved,
+  shownPlan?: readonly ShownPortion[],
 ): Promise<Result<PlanWithItems, RegenerateMealError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
@@ -1129,7 +1181,12 @@ export const regenerateMeal = async (
     if (!isPlanEditable(plan.status)) return { code: 'PLAN_NOT_EDITABLE', status: plan.status };
     if (plan.generationId !== existing.plan.generationId) return { code: 'PLAN_CHANGED' };
     const items = await tx.select().from(s.mealPlanItems).where(eq(s.mealPlanItems.planId, planId));
-    if (!sameOption(existing.items, items, mealIndex, day)) return { code: 'PLAN_CHANGED' };
+    if (
+      !sameOption(existing.items, items, mealIndex, day) ||
+      (shownPlan !== undefined && !sameShownPlan(shownPlan, items))
+    ) {
+      return { code: 'PLAN_CHANGED' };
+    }
     if ((await getActiveProfile(tx, plan.clientId))?.id !== profile?.id) {
       return { code: 'FOOD_RULES_CHANGED' };
     }
@@ -1193,6 +1250,7 @@ export const addOption = async (
   planId: string,
   mealIndex: number,
   markSaved?: MarkSaved,
+  shown?: readonly ShownPortion[],
 ): Promise<Result<PlanWithItems, RegenerateMealError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
@@ -1201,7 +1259,18 @@ export const addOption = async (
   }
   const next =
     Math.max(0, ...existing.items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day)) + 1;
-  return regenerateMeal(db, principal, manifest, ai, planId, next, mealIndex, undefined, markSaved);
+  return regenerateMeal(
+    db,
+    principal,
+    manifest,
+    ai,
+    planId,
+    next,
+    mealIndex,
+    undefined,
+    markSaved,
+    shown,
+  );
 };
 
 export type ReplaceMealsInput = {
@@ -1464,7 +1533,10 @@ export type OptionDrift = {
 const optionFiberKey = (mealIndex: number, option: number) => `${mealIndex}:${option}`;
 
 /** Each option's fiber from the catalog (items carry no fiber), in one aggregate query. */
-export const planFiberByOption = async (db: Db, planId: string): Promise<Map<string, number>> => {
+export const planFiberByOption = async (
+  db: DbOrTx,
+  planId: string,
+): Promise<Map<string, number>> => {
   const rows = await db
     .select({
       mealIndex: s.mealPlanItems.mealIndex,
@@ -1501,7 +1573,7 @@ export const planDrift = (
     mealSlot: PlanMeal['mealSlot'];
     macros: s.ItemMacros;
   }[],
-  { kcalTolerancePct, macroTolerancePct }: { kcalTolerancePct: number; macroTolerancePct: number },
+  { kcalTolerancePct, macroTolerancePct }: Tolerances,
   fiberByOption: ReadonlyMap<string, number> = new Map(),
 ): PlanDrift => {
   // The targets the engine aims each meal at (core `mealTargets`), checked with the engine's band.
@@ -1565,6 +1637,23 @@ export const planDrift = (
     macroTolerancePct,
     options,
     optionsInRange: options.filter((o) => o.inRange).length,
+  };
+};
+
+export const planDriftReport = async (
+  db: DbOrTx,
+  { plan, items }: Pick<PlanWithItems, 'plan' | 'items'>,
+  tolerances: Tolerances,
+) => {
+  const [fiberByOption, { ruleConflicts, ...allergens }] = await Promise.all([
+    planFiberByOption(db, plan.id),
+    planRestrictionCheck(db, plan, items),
+  ]);
+  return {
+    planId: plan.id,
+    ...planDrift(plan, items, tolerances, fiberByOption),
+    allergens,
+    ruleConflicts,
   };
 };
 

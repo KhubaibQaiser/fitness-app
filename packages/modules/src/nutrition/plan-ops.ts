@@ -18,7 +18,7 @@ import {
   type DietaryProfile,
 } from './dietary';
 import { foodGroupOf, foodsById, unitsForFoods } from './foods';
-import { sameShownOption, type ShownFood } from './plan-shown';
+import { sameShownOption, sameShownPlan, type ShownFood, type ShownPortion } from './plan-shown';
 import { portionForKcal, portionUnitOf } from './portion-units';
 
 /** The most options a new one can make; an older plan can hold up to seven (ADR-0018, Plan 5.4). */
@@ -59,6 +59,18 @@ export type PlanOp =
       option: number;
       shown?: readonly ShownFood[] | undefined;
     };
+
+export type CheckableOp = Extract<
+  PlanOp,
+  { op: 'set-portion' | 'swap' | 'remove' | 'add' | 'remove-option' }
+>;
+
+export const isCheckableOp = (op: PlanOp): op is CheckableOp =>
+  op.op === 'set-portion' ||
+  op.op === 'swap' ||
+  op.op === 'remove' ||
+  op.op === 'add' ||
+  op.op === 'remove-option';
 
 export type PlanItemRow = typeof s.mealPlanItems.$inferSelect & { foodName?: string };
 
@@ -196,6 +208,7 @@ type ApplyCtx = {
   readonly coachId: string;
   readonly generationId: string | null;
   readonly working: { items: PlanItemRow[] };
+  readonly savedIds: ReadonlySet<string>;
   readonly restrictions: DietaryProfile['restrictions'];
   readonly pattern: PlanPattern;
   readonly tolerances: Tolerances | undefined;
@@ -329,7 +342,9 @@ const assertOptionShown = (
   shown: readonly ShownFood[] | undefined,
 ): void => {
   if (shown === undefined) return;
-  const held = ctx.working.items.filter((i) => i.mealIndex === mealIndex && i.day === option);
+  const held = ctx.working.items.filter(
+    (i) => i.mealIndex === mealIndex && i.day === option && ctx.savedIds.has(i.id),
+  );
   if (!sameShownOption(shown, held)) throw new PlanChanged(ctx.planId);
 };
 
@@ -423,6 +438,8 @@ const applySetTitle = async (
     .where(eq(s.mealPlans.id, ctx.planId));
 };
 
+const FIRST_ADDED_POSITION = 99;
+
 const applyAdd = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'add' }>): Promise<void> => {
   assertOptionShown(ctx, op.mealIndex, op.day, op.shown);
   // Options stay 1..k: a new option can only be the next one.
@@ -437,18 +454,25 @@ const applyAdd = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'add' }>): Prom
   const per100g = food.get(op.foodId)?.per100g;
   if (!per100g) throw new PatchFoodMissing(op.foodId);
   assertFoodsAllowed(ctx, [{ foodId: op.foodId }], food);
-  await ctx.tx.insert(s.mealPlanItems).values({
-    planId: ctx.planId,
-    day: op.day,
-    mealIndex: op.mealIndex,
-    mealSlot: op.mealSlot,
-    mealName: `${op.mealSlot}, day ${op.day}`,
-    foodId: op.foodId,
-    portionGrams: op.portionGrams,
-    macros: gramsMacros(per100g, op.portionGrams),
-    macrosSource: 'food_db',
-    position: 99,
-  });
+  const positions = ctx.working.items
+    .filter((i) => i.mealIndex === op.mealIndex && i.day === op.day)
+    .map((i) => i.position);
+  const added = await ctx.tx
+    .insert(s.mealPlanItems)
+    .values({
+      planId: ctx.planId,
+      day: op.day,
+      mealIndex: op.mealIndex,
+      mealSlot: op.mealSlot,
+      mealName: `${op.mealSlot}, day ${op.day}`,
+      foodId: op.foodId,
+      portionGrams: op.portionGrams,
+      macros: gramsMacros(per100g, op.portionGrams),
+      macrosSource: 'food_db',
+      position: Math.max(FIRST_ADDED_POSITION, ...positions.map((p) => p + 1)),
+    })
+    .returning();
+  ctx.working.items = [...ctx.working.items, ...added];
 };
 
 /** Dispatch one op — exhaustive switch, no if/else ladder. */
@@ -564,6 +588,7 @@ export const applyPlanOps = async (
   ops: PlanOp[],
   tolerances?: Tolerances,
   markSaved?: MarkSaved,
+  shown?: readonly ShownPortion[],
 ): Promise<void> => {
   await db.transaction(async (tx) => {
     const plan = await lockPlan(tx, planId);
@@ -571,6 +596,7 @@ export const applyPlanOps = async (
     if (!isPlanEditable(plan.status)) throw new PatchPlanNotEditable(plan.status);
     if (plan.generationId !== existing.plan.generationId) throw new PlanChanged(planId);
     const items = await tx.select().from(s.mealPlanItems).where(eq(s.mealPlanItems.planId, planId));
+    if (shown !== undefined && !sameShownPlan(shown, items)) throw new PlanChanged(planId);
     if (!ops.every((op) => samePart(op, existing.items, items))) throw new PlanChanged(planId);
     const profile = await getActiveProfile(tx, plan.clientId);
     const ctx: ApplyCtx = {
@@ -579,6 +605,7 @@ export const applyPlanOps = async (
       coachId: principal.coachId,
       generationId: plan.generationId,
       working: { items },
+      savedIds: new Set(items.map((i) => i.id)),
       restrictions: profile?.restrictions ?? [],
       pattern: existing.plan,
       tolerances,

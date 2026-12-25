@@ -527,6 +527,10 @@ export const patchPlanBody = z.object({
       (ops) => ops.filter((op) => op.op === 'fit-amounts').length <= 1,
       'One request fits one option.',
     ),
+  shown: shownPlan.openapi({
+    description:
+      'Every food of the plan on screen as last saved, in any order, with the amounts this API returned. When the plan holds anything else, nothing is saved: 409 PLAN_CHANGED. Without it the plan is not compared.',
+  }),
 });
 
 export const publishBody = z.object({
@@ -1445,6 +1449,14 @@ export const planDriftResponse = z
   .openapi('PlanDrift', {
     description:
       "Each option of each meal against its meal's share of the plan's energy. Publish needs acknowledgeDrift while any option is out of range.",
+  });
+
+export const planCheckResponse = planWithItems
+  .pick({ plan: true, items: true })
+  .extend({ drift: planDriftResponse })
+  .openapi('PlanCheck', {
+    description:
+      'The plan, its items and its drift as the reads would give them after the save. Nothing is stored. An added food has an id that is valid in this answer only: never send it back. Added foods come after the saved ones of their option, in the order sent.',
   });
 
 /** Matches the contracts' `DietaryPreview`. */
