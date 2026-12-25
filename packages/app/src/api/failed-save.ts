@@ -8,19 +8,22 @@ export type FailedSavePlaceName =
   | 'client'
   | 'check-in'
   | 'plan'
-  | 'instructions';
+  | 'instructions'
+  | 'account';
 
 type FailedSaveWords = { failed: ToastMessage; unsure?: ToastMessage; saved: ToastMessage };
 
 type FailedForm = {
   place: { name: FailedSavePlaceName; href: string };
   isRepeatSafe: boolean;
+  changeOf?: (variables: unknown) => string;
   isAllSaved?: undefined;
 };
 
 type FailedTap = {
   place?: undefined;
   isRepeatSafe: true;
+  changeOf?: undefined;
   isAllSaved?: (variables: unknown) => boolean;
 };
 
