@@ -1,0 +1,172 @@
+# One "Save" for the whole plan
+
+**State: decided, not built.** Owner's rulings of 2026-12-25: O783, O785, O787, O788, O789, O790, O791 ([`docs/revamp/rulings.md`](../revamp/rulings.md)). The picture is [`docs/revamp/screens/plan-v6.html`](../revamp/screens/plan-v6.html); the sizes, words and states are in the plan design, section 18 ([`docs/revamp/design/plan/design.md`](../revamp/design/plan/design.md)). Web only. Until the pull requests below merge, the plan page saves each change by itself, as [`fr-c6-plan-publish.md`](fr-c6-plan-publish.md) says.
+
+One point is still open and waits for the owner: what happens at 50 waiting changes (section 2.6).
+
+## Invariant
+
+A coach's changes to a draft are stored only when the coach presses "Save", and then all of them or none. Energy, macros and "in range" come from the server before and after "Save" (ADR-0001); the page sums nothing. An allergen or a food rule is checked by the server at the same moments as today: when the food is chosen, and again at "Save".
+
+## 1. The behaviour, in plain words
+
+```
+ the coach changes a draft            the page keeps a list of waiting changes
+        |                             and asks the server to check them (nothing stored)
+        v
+  "2 unsaved changes"  ->  [ Save ]  ->  one request, all changes
+                                           |
+                 +-------------------------+--------------------------+
+                 v                         v                          v
+              saved                    not saved               refused, or the plan
+          "Saved." 4 s           everything stays,             is no longer the one
+                                   "Try again"                    on screen
+```
+
+### 1.1 What waits for "Save"
+
+| Action                               | Waits? | Request                                                                  |
+| ------------------------------------ | ------ | ------------------------------------------------------------------------ |
+| Change an amount                     | yes    | `set-portion`                                                            |
+| Swap a food                          | yes    | `swap`                                                                   |
+| Add a food                           | yes    | `add`                                                                    |
+| Remove a food                        | yes    | `remove`                                                                 |
+| Remove an option (after its confirm) | yes    | `remove-option`                                                          |
+| Build an option by hand              | yes    | its foods are `add` changes; the server has the option only after "Save" |
+| Plan name                            | no     | its own sheet, its own "Save" and failure line, live today (shared 9.61) |
+| The planner builds an option         | no     | `add-option`, alone in its request                                       |
+| "Fit the amounts"                    | no     | `fit-amounts`; the amounts come from the server                          |
+| "New meal for this option"           | no     | `POST …/days/{day}/meals/{mealIndex}/regenerate`                         |
+| "New meals for the whole draft"      | no     | `POST …/regenerate`                                                      |
+| Publish, discard the draft, the PDF  | no     | their own requests                                                       |
+
+Not on the new plan page today, so not part of this work: adding and removing a snack (drawn in the mock only; when built they are planner actions, as the server refits the other meals), and `override-macros` and `apply-day-to-week`, which only the classic editor sends. The classic editor keeps saving each change by itself. A proposal card of ADR-0024, once built, is a coach edit through the same path, so accepting one is a waiting change.
+
+### 1.2 A planner action or "Review and publish" while changes wait (O787)
+
+The page saves the waiting changes first and says so ("Saving 2 changes…", then "Saved."), then starts the action. When that save fails, the action does not start and the bar shows the failure. The "Add option" sheet says it before the press: "Your 2 unsaved changes are saved first." While changes wait, "Review and publish" reads "Save and review". What the planner makes is stored by the planner's own request and never counts as a waiting change; its "Undo" works as today.
+
+### 1.3 Numbers before "Save" (O791)
+
+After each change the page sends the whole list of waiting changes to a check on the server that stores nothing (section 2.1). The answer carries the energy of every food, each option's total and "in range", and any refusal. Quick taps are joined as today: one check at a time, then only the newest list. While a check is out, the changed food's energy and the option's total wait at 45% opacity. A check that fails for the network leaves the changes in the list, shows "– kcal" for that food and "Not checked: couldn't reach the server." with "Try again"; "Save" still works, because the save checks again.
+
+A change the check refuses is not taken: the food is not added or swapped, and the page says why where the coach is, as today ("Contains {peanut}, a severe allergy for this client."). The food search still marks and blocks such a food before any request.
+
+### 1.4 "Save" (O785)
+
+A bar at the bottom of the plan, only while changes wait: "{2} unsaved changes" / "Saved together when you press Save.", "Discard changes" and "Save". Busy: "Saving {2} changes…". Saved: "Saved. The client sees nothing until you publish." for 4 seconds, then the bar leaves. With nothing to save there is no bar.
+
+"Discard changes" asks first ("Discard {2} unsaved changes?" / "The draft goes back to how it was last saved. The draft itself stays.") and then drops the list. "Discard this draft" in the More menu is unchanged and deletes the draft.
+
+### 1.5 When "Save" does not work
+
+One message, in the bar. Everything the coach changed stays.
+
+| Case                                                            | The page                                                                                                                                                                                                |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No answer, no connection, a server error                        | "Not saved: couldn't reach the server." / "Your {2} changes are still here." with "Try again". The repeat carries the same request key, so a save that did arrive is not applied twice (section 2.7).   |
+| A refused food (`ALLERGEN_CONFLICT`, `FOOD_RULE_CONFLICT`)      | "Not saved: {Peanut butter} in {Breakfast}, option {B} contains {peanut}, a severe allergy for this client." / "Nothing was saved. Swap or remove it, then save." with "Show the food". No "Try again". |
+| The plan is no longer the one on screen (`PLAN_CHANGED`) (O788) | "This plan was changed somewhere else" / "Your {2} unsaved changes can't be saved on top of it. Loading the plan again drops them." with "Look first" and "Load the plan again".                        |
+| The plan was published or discarded (`PLAN_NOT_EDITABLE`, 404)  | The page loads the plan again, as today.                                                                                                                                                                |
+
+The server stops at the first refused food, so two refused foods are shown one after the other.
+
+### 1.6 Leaving
+
+- Back, the dock, the sidebar, with changes waiting: the leave sheet the forms use. "Discard your changes?" / "{2} unsaved changes to this draft have not been saved. The draft itself stays as it was last saved." with "Keep editing" (focus) and "Discard changes".
+- After a save that failed: "Leave with unsaved changes?" with "Keep editing" and "Leave". The list is kept in the app's memory until sign-out or a reload (shared 9.61, O746), the toast offers "Open plan" (O749), and the page comes back with the list.
+- A reload or a closed tab (O789): the browser asks first; after that the waiting changes are lost. The last saved draft is not touched. Nothing is stored on the device.
+
+## 2. The contract
+
+Old clients keep working at every step: every addition below is a new route or an optional field, and no answer loses a field.
+
+### 2.1 The check: `POST /v1/meal-plans/{id}/check` (new)
+
+|              |                                                                                                                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Who          | The same callers as `PATCH /v1/meal-plans/{id}`: `plan.edit` on the plan's client, enforced on the server, with a negative test for another coach and another organisation.                                                                                |
+| Input        | `{ ops, shown? }`, the same shapes as the save (2.2). Allowed ops: `set-portion`, `swap`, `remove`, `add`, `remove-option`. `add-option` and `fit-amounts` are refused with 422 `CHECK_NOT_SUPPORTED`.                                                     |
+| What it does | Runs the changes exactly as the save would, in the same order, with the same refusals, and stores nothing: no plan change, no audit entry, no feedback event, no request-key record. A request key sent with it is ignored.                                |
+| Answer, 200  | `{ plan, items, drift }`: `plan` and `items` as `GET /v1/meal-plans/{id}` would give them after the save, and `drift` as `GET /v1/meal-plans/{id}/drift` would. An added food carries an id that is valid in this answer only and must never be sent back. |
+| Order        | An option's foods come back in their saved order, added foods after them in the order sent. The page matches an added food by meal, option, food and that order.                                                                                           |
+| Errors       | Those of the save: 404; 409 `PLAN_CHANGED`; 422 `ALLERGEN_CONFLICT`, `FOOD_RULE_CONFLICT`, `ITEM_NOT_FOUND`, `FOOD_NOT_FOUND`, `OPTION_NOT_FOUND`, `OPTION_GAP`, `OPTION_LIMIT`, `LAST_OPTION`, `PLAN_NOT_EDITABLE`, `VALIDATION_FAILED`.                  |
+| Numbers      | Every energy and macro is `per100g x grams` from the food record, and the range is the rule publish applies (`planDrift`). A swapped food's amount is the one the server picks for the same energy, as in a save.                                          |
+
+The route is registered in `apps/api/src/routes/plans.ts`, and the committed OpenAPI file is regenerated.
+
+### 2.2 The save: `PATCH /v1/meal-plans/{id}` (one optional field more)
+
+The body stays `{ ops }`, at most 50, saved in one transaction or not at all. New: an optional `shown` beside `ops`, the same field `publish` and `regenerate` take (`shownPlan`: every food of the plan on screen as last saved, by item id, food and amount to a tenth of a gram, in any order). The save compares it with what the plan holds, inside the transaction and before the first change. When they differ: 409 `PLAN_CHANGED`, nothing is saved. Without `shown` the save behaves as today.
+
+A whole-plan save sends the plan's `shown` and leaves out the `shown` of single changes (`add`, `remove-option`): that one names an option as the server holds it, and an earlier change in the same request may already have changed the option.
+
+### 2.3 A refusal names the food
+
+422 `ALLERGEN_CONFLICT` today carries `detail: "allergen={code}"`. It becomes `allergen={code}, foodId={id}`, as `FOOD_RULE_CONFLICT` already carries `rule={rule}, foodId={id}`. The page reads the food's name and place from its own list. No shipped client reads this detail text (checked: the pages read the code only).
+
+### 2.4 The list of waiting changes, and its order
+
+The page keeps the net change, not every tap:
+
+| What the coach did                            | What is sent                                                                                      |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| An amount changed several times               | one `set-portion` with the last amount; back at the saved amount, nothing                         |
+| A food added, then its amount changed         | one `add` with the last amount (the server has no id for it yet, so `set-portion` cannot name it) |
+| A food added, then swapped                    | one `add` of the new food                                                                         |
+| A food added, then removed                    | nothing                                                                                           |
+| A saved food swapped, then its amount changed | `swap`, then `set-portion`                                                                        |
+| A saved food removed                          | `remove`                                                                                          |
+| An option built by hand, then removed         | nothing                                                                                           |
+| A saved option removed                        | one `remove-option`, and nothing for its foods                                                    |
+
+Order in the request, so that every option number is right when its change runs:
+
+1. Changes to saved foods (`swap`, `set-portion`, `remove`); they go by item id.
+2. `add` changes, with option numbers as the server holds them before any removal; a new option takes the next number.
+3. `remove-option` changes, within a meal the highest number first. The server moves later options up.
+
+The check and the save get the same list in the same order.
+
+### 2.5 The request key, and a repeat
+
+The save is sent with a request key (`idempotent: true` in the client, the `idempotency-key` header), as generate is. The server's rules exist today (`apps/api/src/idempotency.ts`):
+
+- The same key with the same body after the save succeeded: the stored answer comes back and nothing runs again, so "Try again" after an answer that was lost cannot add a food twice.
+- The same key while the first is still running: 409 `IDEMPOTENCY_IN_PROGRESS` with `retryAfterSeconds`; the client waits and asks again.
+- The same key with another body: 422 `IDEMPOTENCY_CONFLICT`. The client makes a new key whenever the list changes, and after one hour.
+- A refusal the coach can act on (4xx, not 429) is stored too; a server error is not, so the repeat runs.
+
+Keys are kept for 24 hours. A client that sends no key is served as today.
+
+### 2.6 The limit of 50 (open: the owner's ruling)
+
+A request takes at most 50 changes. The page counts net changes (2.4), so 50 is rarely reached. Two things are ruled out by the decision itself: the page does not save by itself (the coach presses "Save"), and it does not split one save into two requests (the first could be saved and the second refused, which breaks "all or none").
+
+Proposed: at 50 waiting changes the page takes no further new change and says so in the bar, "50 changes are waiting. Save them before you change more."; changing a food that is already in the list still works. The other way is to raise the server's limit until a whole plan fits, which changes the contract for no shown need.
+
+## 3. Pull requests
+
+Server first. The web pull request merges only after the server one is live, since it calls the new route.
+
+**1. Server** (`apps/api`, `packages/modules`, `packages/contracts`, the OpenAPI file). The check route, `shown` on the save, the food in the allergen refusal. Tests:
+
+- `packages/modules/src/nutrition/plan-ops.test.ts`: a save with `shown` that matches saves; one that differs answers `PLAN_CHANGED` and stores nothing; a save without `shown` behaves as before; a request in the order of 2.4 with a removed option lands every change on the right option; a check stores nothing (no item, no audit entry, no feedback event) and answers what the save then stores.
+- `apps/api/tests/plan-versions.test.ts`: the check answers the same energy, range and refusals as the save and the reads after it; `add-option` and `fit-amounts` in a check answer `CHECK_NOT_SUPPORTED`; the allergen refusal names the food.
+- `apps/api/tests/tenant-isolation.test.ts`, `org-scope.test.ts`, `joined-coach.test.ts`: the check refuses a coach without `plan.edit` on that client.
+- `apps/api/tests/idempotency.test.ts`: a repeated save with the same key adds a food once; a check leaves no key record.
+- `apps/api/tests/caller-mistakes.test.ts`: a check with a bad body answers `VALIDATION_FAILED`.
+
+**2. Web** (`packages/app/src/features/plan-deck`, `packages/app/src/api`, `packages/contracts/src/client.ts`). The list of waiting changes, the check, the bar, the leave sheet, "Save and review", the failures; the design docs' "not built yet" marks come off in the same pull request. Tests:
+
+- `use-plan-deck-edit.test.ts` (rewritten): each row of 2.4's table; the order of 2.4; quick taps send one check at a time and then only the newest; a change the check refuses is not taken; the 50th change (after the owner's ruling).
+- `use-plan-deck-options.test.ts`: an option built by hand sends nothing until "Save"; a planner action with changes waiting saves first and does not start when the save fails.
+- `use-plan-deck-publish.test.ts`: "Save and review" opens the review sheet only after a save that worked.
+- `use-plan-deck.test.ts`: the leave question with and without a failed save; the kept list after a failed save; `beforeunload` only while changes wait.
+- `apps/web/components/plan-failed-saves.test.tsx`: one message for a failed save, "Try again" sends the same key, a refused food opens its option, `PLAN_CHANGED` asks and loads the plan again.
+- `plan-deck-web-css.test.ts`: the bar's sizes and motion values of plan design 18.
+- Screenshots at 390 and 1440, light and dark, beside `plan-v6.html`.
+
+The half of pull request #903 that does not depend on saving each change (publish, discard, the PDF, the plan name, making a draft) goes live before both, by itself (O790).
+
+**The phone app:** not part of this work; it needs its own leave question on the back gesture and its own bar above the tab bar, and it keeps saving each change by itself until then.

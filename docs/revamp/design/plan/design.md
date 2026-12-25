@@ -4,6 +4,7 @@
 **Except the rows.** For the meal and option rows (3.2, 5.4, 5.5) and the option sheet's food names (5.8), [`rows-v1/direction-a.html`](rows-v1/direction-a.html) wins over the prototype: the owner picked direction A on 2026-12-18 (O401).
 **Except the layout, once approved (v4).** For the page's layout from 1024 (3.2, 3.3, 3.8) and where the "Kept out" and "Versions" wells sit (5.6), [`../../screens/plan-v4.html`](../../screens/plan-v4.html) is the proposed file: direction A with the side column removed, after the owner's words "Drop Plan's side column too" (O412, 2026-12-18). **Superseded before approval by v5 (O415, 2026-12-19).**
 **Except the layout, the options and the head (v5, approved).** For the layout from 1024, the meal's options, adding and removing options, the head's caption and actions, the More menu and the side wells, [`../../screens/plan-v5.html`](../../screens/plan-v5.html) and section 17 are the design, after his review of v4 (O415). **State: approved 2026-12-19 (O416), with compact meal tabs; open points 34 to 47 ruled as recommended.** PR 440 is rebuilt to match (17.14).
+**Except saving (v6, decided, not built yet).** One "Save" for the whole plan (owner, 2026-12-25: O783, O785, O787 to O791): [`../../screens/plan-v6.html`](../../screens/plan-v6.html) and section 18 are the design for how a draft's changes are saved, and replace "saved at once" in 5.8 and 17.7 once built. Until then the page saves each change by itself, as those sections say. The contract is [`docs/specs/plan-one-save.md`](../../../specs/plan-one-save.md).
 **The proto controls are not the design.** The dashed "proto" pill and its panel (theme, replay the arrival, slow motion, reduced motion, long name, phase marks, reset, the four goal types, the thirteen states) and the dashed "glass" pill (the glass tuner) only exist to judge the prototype. Build none of it. Not the design either: the dashed monospace "phase 2" marks; the stand-in sheet that every flow with its own screen opens ("Stand-in. This flow is its own screen and gets its own prototype. Nothing is saved." with Back); the scripted chat; the timed generation; the in-page refit after a snack change (it stands in for the solver); every food, amount, date, weight and adherence figure (demo data).
 
 - **State:** approved 2026-12-09 by the owner as the v3 file stands (O315): "rest looks good to me. approved from my side", after his two changes to v2 ("client name shouldnt be that highlighted at the top. it can go in the header"; "the UI shouldnt be specific to weight loss"), which v3 draws.
@@ -245,6 +246,8 @@ Shared 9.6's sheet. On desktop it is 372 wide, as shared 9.6 says (O581: "Keep 3
 - Buttons: on a draft with more than one option, "Remove option" (the danger button, shared 9.54; it opens the confirm, 5.12) and the primary "Done"; on a live plan a quiet "Done". Focus starts on "Done". "Remove option", "Add a food", "New meal for this option" and the page's "Add option" wait while the page still draws the options from before a change (the range check is being read again), so they never act on another option, and they look it: 45% opacity. A "Remove option" question, a food search, a food's "Try again" or an Undo that was already open then sends nothing and says "This plan was changed somewhere else, so it was loaded again."
 
 Measured at 390x844 (Lunch A on a draft): sheet 8, 172, 374 × 664; food rows 88 or 89 tall; stepper 32, 318, 229.2 × 44 (its buttons 44 × 44, the amount 76 wide); total 32, 651, 326 × 41; buttons 159 × 56 each at y 756. At 1440x1000: sheet 1016, 24, 400 × 952; stepper 239.2 wide; buttons 164 × 56 at y 888.
+
+**v6 (decided 2026-12-25, not built yet; section 18).** The sheet's changes (amount, Swap, the `x`, "Add a food", "Remove option" after its confirm) are no longer saved one by one: they wait for the page's "Save". Under the total, while changes wait: "Not saved yet. Press Done, then Save." (18.3). "New meal for this option" saves the waiting changes first (18.4). "Done" closes the sheet and saves nothing.
 
 ### 5.9 Review and publish
 
@@ -754,6 +757,8 @@ This choice sheet, not one tap straight to the planner (open point 38, ruled O41
 - A food whose save failed: its row stays, its energy "– kcal", the amount as text, and "Not saved: the connection dropped." (12/16 500 `flag`, a 12 px `alert`, `role="alert"`) with "Try again". The total stays the server's last answer and does not count it.
 - Buttons: "Remove option" (the danger button; 17.8's confirm) and "Done" (primary). Closing by the scrim or Escape is the same as "Done": what is saved stays. An out-of-range option is allowed on the draft; the review sheet (5.9) asks for the out-of-range box before publish.
 
+**v6 (decided 2026-12-25, not built yet; section 18).** In B, "It saves at once", "each change saved as it is made", "Option {C} is saved with the first food you add", the announced "Saved." and the row "A food whose save failed" describe the page as built today. With one "Save" the foods of a hand-built option wait like every other change, the empty state reads "Option {C} is added when you press Save; the client sees nothing until you publish.", and a failed save is one message in the bar (18.2). In A, the planner's request is still sent at once, after the waiting changes are saved (18.4); "Fit the amounts" the same.
+
 ### 17.8 Removing an option (draft only)
 
 From the option sheet's "Remove option" (5.8; shown only while the meal has more than one option, the server refuses the last with `LAST_OPTION`). The confirm (5.12) says what moves: "Remove {Dinner} option {B}?" / "{Dinner} will have {2} options left. Option {C} becomes {B}. You can add one again later." (two later options: "Options {B} and {C} become {A} and {B}."; more, in an older plan with up to seven: "Options {D}, {E} and {F} become {C}, {D} and {E}."; the last option: no middle sentence; three or more left: no "You can add one again later.", because Add option hides). Buttons "Keep option" and "Remove option". `remove-option {mealIndex, option}`; the server moves the later ones up. After it the sheet closes, the option now in that place is chosen, and "{Dinner} option {B} removed." is announced.
@@ -822,3 +827,86 @@ PR 440 is the read-only part; the add and remove flows (17.7, 17.8) and the menu
 - Screenshots beside `plan-v5.html` at 390, 1100 and 1440, light and dark (O149).
 
 **Truth check.** Every measured value in this section was read from `plan-v5.html` in installed Chrome on 2026-12-19. The API claims were read on `design/plan-v4` at d84eb55c: `apps/api/src/schemas.ts` 323 to 391 (the ops), `apps/api/src/routes/plans.ts` (foods, the PATCH errors, regenerate), `packages/modules/src/nutrition/plans.ts` (`addOption`, `patchPlan`) and `plan-ops.ts` (`applyAdd`, `remove-option`). The demo numbers in the file are summed in its script, never the engine's.
+
+## 18. Plan v6: one "Save" for the whole plan (decided 2026-12-25, not built yet)
+
+Source: [`../../screens/plan-v6.html`](../../screens/plan-v6.html), which is `plan-v5.html` with one style block and one script block marked "V6" at the end, and without the web font link (it makes no outside request, so system fonts stand in for Onest and Schibsted Grotesk; sizes and spacing are v5's). Measured on 2026-12-25 in headless Chromium (Playwright), `#rm=1`, at 390x844 and 1440x1000. **State: decided by the owner on 2026-12-25 and not built: O783 ("One "Save" for the whole plan"), O785 ("The bar, as drawn (Recommended)"), O787 ("Save first, and say so (Recommended)"), O788 ("Say so and load it again (Recommended)"), O789 ("Browser asks, then lost (Recommended)"), O791 ("Ask the server, as today (Recommended)").** Everything not named here is sections 3 to 17 unchanged. The contract for builders is [`docs/specs/plan-one-save.md`](../../../specs/plan-one-save.md).
+
+The file's proto panel has a group "v6: one Save": "Change two amounts", "The next save fails", "The next save: changed somewhere else", "Add a food the server refuses". Review addresses: `#v6=dirty`, `saving`, `saved`, `fail`, `refuse` (with `&show=1`), `moved` (with `&dlg=1`), `leave`, `review`, `discard`; `&theme=dark`. The file also adds one rule so the proto panel starts closed; that is a control, not design.
+
+### 18.1 What waits and what does not
+
+A draft's changes (an amount, a swap, an added or removed food, a removed option, an option built by hand) are kept by the page and sent together when the coach presses "Save". The plan name keeps its own sheet and save (5.10). The planner's actions ("Let the planner build it", "Fit the amounts", "New meal for this option", "New meals for the whole draft") are requests of their own (18.4). Every energy, total and "in range" on screen still comes from the server: after each change the page asks the server to check the waiting changes without storing them (O791; spec 2.1). The file sums them in its script, as v5 does.
+
+### 18.2 The save bar
+
+A bar at the bottom of the plan, in the pane's scroller after the page's content, shown only while changes wait, while a save runs, and for 4 s after a save (O785). With nothing to save there is no bar. It floats over the meals (`position: sticky`), so the page does not move when it comes or goes.
+
+- Box: top glass `g3` over solid `base` (shared 9.59's "a toast that stays", so the rows behind never show through the words), the light edge of `.glass`, radius 26, padding 8, `z-index: 7`, `margin-top: 12px`. Phone: `bottom: 12px` (the pane already ends above the dock), a column, gap 8. From 1024: `bottom: 24px`, one row, text at the left and buttons at the right, gap 16.
+- Text (`.b6t`): 14/20 500 `ink`, `text-wrap: pretty`, padding `4px 8px 0` (from 1024 `0 12px`); a second line 13/18 400 `ink-2`. A failure: the first line in `flag` after a 16 px `alert` (stroke 2.2, 8 before the words); the second line stays `ink-2`.
+- Buttons (`.b6a`, gap 8): the way back, quiet (`field`, `inset 0 0 0 1px rule`, `flex: none`, padding `0 20px`), and the main one (`.a-go`, the lens fill, 650), which takes the rest on a phone and is 240 wide from 1024. 48 tall on a phone, 56 from 1024, radius 18, 15 px. A waiting button: `aria-disabled`, opacity .4.
+- Measured, changes waiting: 28, 614, 334 × 114 at 390x844 (text 318 × 42; "Discard changes" 156.9 × 48; "Save" 153.1 × 48 at 200.9, 672); 260, 864, 1152 × 72 at 1440x1000 ("Discard changes" 156.9 × 56 at 999.1, 872; "Save" 240 × 56 at 1164, 872). Saving: 334 × 96 at 390. Saved: 334 × 68 at 390 (padding `10px 12px 14px`); 1152 × 56 at 1440 (padding `18px 12px`). A refused food, three lines of words at 390: 334 × 172.
+
+| State                   | Words                                                                                                                                                             | Buttons                                              |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Changes wait            | "{2} unsaved changes" ("1 unsaved change") / "Saved together when you press Save."                                                                                | "Discard changes", "Save"                            |
+| Saving                  | a 6 px dot, then "Saving {2} changes…"                                                                                                                            | "Discard changes" (waiting), "Saving…" (`aria-busy`) |
+| Saved                   | a 16 px `check`, "Saved. The client sees nothing until you publish."; leaves after 4 s (shared 9.59's time for a toast without a button)                          | none                                                 |
+| Not saved, no answer    | "Not saved: couldn't reach the server." / "Your {2} changes are still here."                                                                                      | "Discard changes", "Try again"                       |
+| Not saved, refused food | "Not saved: {Peanut butter} in {Breakfast}, option {B} contains {peanut}, a severe allergy for this client." / "Nothing was saved. Swap or remove it, then save." | "Discard changes", "Show the food"                   |
+| Changed somewhere else  | "This plan was changed somewhere else." / "Your {2} changes can't be saved on top of it."                                                                         | "Load the plan again"                                |
+
+A food rule in place of an allergy: the server's title for the rule in place of "contains {peanut}, a severe allergy for this client" (not drawn).
+
+**Motion.** Taken from the bar of the meal instructions page as built (`meal-instructions-web-css.ts`), which rises with its page and never leaves.
+
+| Moment           | Values                                                                                                                                                                                                                                                                                   |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| In               | That bar's rise: from opacity 0 and `translateY(12px)`, 492 ms, on the layout spring (stiffness 260, damping 28, mass 1) as `linear()`, with the fallback `cubic-bezier(.3, 1.3, .55, 1)`. No delay (that bar's 40 ms belongs to its page's arrival). The file draws the fallback curve. |
+| Out              | Not built on that bar. Shared 9.54's leave: 180 ms, `cubic-bezier(.5, 0, .9, .4)`, to opacity 0 and `translateY(12px)`; no presses while it goes; then hidden.                                                                                                                           |
+| Saving           | That page's dot: 6 px, `currentColor`, breathing to opacity .35 over 600 ms, `ease-in-out`, back and forth.                                                                                                                                                                              |
+| Saved, not saved | The words and buttons change in place; nothing moves.                                                                                                                                                                                                                                    |
+| Reduced motion   | No animation: the bar shows and leaves at once and the dot stands still (`.rm` and `prefers-reduced-motion: reduce`).                                                                                                                                                                    |
+
+### 18.3 The option sheet
+
+5.8 and 17.7 B, with these changes. Under the total, while changes wait, a line 13/20 400 `ink-2`, 8 below: "Not saved yet. Press Done, then Save." "Done" closes the sheet and saves nothing. The hand-built option's empty state reads "No foods yet. Option {C} is added when you press Save; the client sees nothing until you publish." A food the save refused carries, across both columns, 12/16 500 `flag`: "Refused: contains {peanut}, a severe allergy for this client."; "Show the food" (18.2) chooses that option, opens its sheet and scrolls that row to the middle of the sheet, above the buttons.
+
+While a check is out (18.1), the changed food's energy and the option's total wait at 45% opacity with `aria-busy`. A check that got no answer: the food's energy reads "– kcal", the total keeps the server's last answer, and under the row, in 17.7 B's failed-row recipe (12/16 500 `flag`, a 12 px `alert`, `role="alert"`): "Not checked: couldn't reach the server." with "Try again". Neither is drawn in the file.
+
+### 18.4 The head's button, and the planner's actions (O787)
+
+While changes wait, "Review and publish" reads "Save and review" (the same button, 5.3). One press saves and, when the save worked, opens the review sheet (5.9); when it failed the sheet does not open and the bar says why. A planner action pressed while changes wait does the same: the waiting changes are saved first, the bar shows "Saving {2} changes…" then "Saved.", then the action starts; a failed save stops it. The "Add option" sheet's first row adds to its line: "Your {2} unsaved changes are saved first." What the planner makes is saved by its own request and is never counted as a waiting change; its "Undo" (17.7 A) is unchanged.
+
+### 18.5 Leaving
+
+With changes waiting, Back, the dock and the sidebar open the forms' leave sheet (shared 9.6; the check-in screen's is the model): "Discard your changes?" / "{2} unsaved changes to this draft have not been saved. The draft itself stays as it was last saved." Buttons "Keep editing" (focus) and "Discard changes", both quiet. After a save that failed: "Leave with unsaved changes?" / "The save didn't work. Your {2} unsaved changes are kept until you sign out or reload, and "Open plan" brings you back to them." with "Keep editing" and "Leave"; the changes stay in the app's memory and the page comes back with them (shared 9.61, O746, O749). A reload or a closed tab: the browser's own question, then the waiting changes are lost (O789). Measured at 390x844: the sheet 8, 636, 374 × 200.
+
+### 18.6 Dialogs
+
+Shared 9.54's dialog.
+
+- "Discard changes" in the bar: "Discard {2} unsaved changes?" / "The draft goes back to how it was last saved. The draft itself stays." Buttons "Keep changes" and "Discard changes". Afterwards "Changes discarded. The draft is as it was last saved." is announced. "Discard this draft" in the More menu (5.7, 5.12) is unchanged and deletes the draft; the two never share a word: "changes" here, "draft" there.
+- The plan was changed somewhere else (O788): "This plan was changed somewhere else" / "Your {2} unsaved changes can't be saved on top of it. Loading the plan again drops them." Buttons "Look first" (the way back: the dialog closes and the bar holds only "Load the plan again", so the coach can read the changes before they go) and "Load the plan again". After loading, "This plan was changed somewhere else, so it was loaded again." is announced, the sentence of 5.8 (O781).
+- "Remove option" keeps 17.8's confirm; the removal then waits for "Save".
+
+Measured: the discard dialog 358 × 194 at 390x844 and 360 × 194 at 1440x1000; the "changed somewhere else" dialog 358 × 222 and 360 × 222.
+
+### 18.7 Focus, keys and the screen reader
+
+- The bar is a `region` named "Unsaved changes"; its words are a `status` (polite). It is said when the bar appears, when a save starts, and when it is saved or not saved. A change of the count while the bar is open is not said again: the amount's own announcement (7.4, 9.2) stands. The file says every count; that is not the design.
+- The bar's appearing moves no focus. In reading order it comes after the page's content.
+- "Save" pressed: focus stays on the button while it reads "Saving…". Saved: when focus was in the bar, it moves to "Review and publish" before the bar leaves. Not saved: focus stays on the main button, now "Try again", "Show the food" or "Load the plan again" (shared 9.61's rule for a sheet).
+- "Show the food": focus goes to that food's "Swap". The file leaves it on "Done"; that is not the design.
+- The leave sheet starts on "Keep editing"; the dialogs on their way back; Escape or the scrim takes the way back (shared 9.6, 9.54).
+- Buttons are 48 tall on a phone and 56 from 1024. No key of its own for "Save".
+- Contrast, worked out from the file's own colour values on the bar's solid fill: the failure line (`flag`) 11.46:1 in the dark theme (9.79:1 at the lighter top edge) and 6.41:1 in the light; the second line (`ink-2`) 9.92:1 or more in the dark and 8.54:1 or more in the light.
+
+### 18.8 Not drawn, and open
+
+- **Open, the owner's ruling:** what the page does at 50 waiting changes, the most one request takes (spec 2.6).
+- Not drawn: the waiting and failed check of 18.3; a food rule's refusal; two refused foods in one save (shown one after the other); the bar between 391 and 1439 wide.
+- The count in the file's bar is a demo count: after an option is removed it also counts the options behind it. The build counts its own list (spec 2.4).
+- The phone app is not designed here (15): it needs its own leave question on the back gesture and its own bar above the tab bar.
+
+**Truth check.** The measured boxes and the motion values were read from `plan-v6.html` in headless Chromium on 2026-12-25 at 390x844 and 1440x1000, light and dark, with 0 script errors and 0 outside requests, and every flow of this section was clicked through at both sizes with and without reduced motion. The meal instructions bar's values were read from `packages/app/src/features/meal-instructions-deck/meal-instructions-web-css.ts` and `packages/ui/src/glass-deck/gd-motion.ts` on `main` at f2d5a954. Not checked: Safari and Firefox, a real phone, the motion frame by frame, contrast on a real screen.
