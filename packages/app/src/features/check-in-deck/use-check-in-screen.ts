@@ -328,6 +328,7 @@ export const useCheckInScreen = ({
   const ask = (go: () => void) => (dirty ? (setSheet({ go }), true) : (go(), false));
   const saving = form.phase === 'waiting';
   const waiting = useRef<(() => void) | null>(null);
+  const hasHeldPressGone = useRef(false);
 
   useEffect(() => {
     const guard = saving
@@ -348,7 +349,9 @@ export const useCheckInScreen = ({
     if (saving) return;
     const go = waiting.current;
     waiting.current = null;
-    if (form.phase === 'success') go?.();
+    if (form.phase !== 'success' || go === null) return;
+    hasHeldPressGone.current = true;
+    go();
   }, [saving, form.phase]);
 
   useEffect(() => {
@@ -470,6 +473,7 @@ export const useCheckInScreen = ({
       },
       sending,
     );
+    hasHeldPressGone.current = false;
     form.setPhase('waiting');
     setSheet(null);
     setSay(isEdit ? 'Re-running.' : 'Analyzing.');
@@ -528,7 +532,8 @@ export const useCheckInScreen = ({
       const id = data.checkInId;
       // The address becomes the finished check-in's, so a reload keeps it (S07 bug 23); `from` stays.
       const moveAddress = () => {
-        if (!isEdit && checkInAddressed(window.location.pathname, clientId) === null)
+        if (hasHeldPressGone.current || isEdit) return;
+        if (checkInAddressed(window.location.pathname, clientId) === null)
           window.history.replaceState(
             null,
             '',
@@ -576,12 +581,10 @@ export const useCheckInScreen = ({
       otherwise: CheckInFailure,
       onNone = () => unconfirmed(otherwise),
     ) => {
+      const options = clientCheckInsQueryOptions(clientId);
       queryClient
-        .query({
-          ...clientCheckInsQueryOptions(clientId),
-          staleTime: 0,
-          networkMode: 'always',
-        })
+        .cancelQueries({ queryKey: options.queryKey, exact: true })
+        .then(() => queryClient.query({ ...options, staleTime: 0, networkMode: 'always' }))
         .then(
           ({ items }) => {
             const newest = newestCompleted(items);

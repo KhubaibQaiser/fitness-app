@@ -1733,6 +1733,18 @@ describe('a failed save after the coach has left the check-in', () => {
       expect(go).not.toHaveBeenCalled();
     });
 
+    it('leaves the address alone once a held press has gone', async () => {
+      await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+      if (!isEdit) window.history.replaceState(null, '', FORM);
+      await start(saved);
+      const path = window.location.pathname;
+      act(() => void gdDockHeld(go));
+      release();
+      await until(() => expect(screen.mode).toBe('done'));
+      expect(go).toHaveBeenCalledTimes(1);
+      expect(window.location.pathname).toBe(path);
+    });
+
     it('asks nothing about a press once the save is answered', async () => {
       await start(saved);
       release();
@@ -1790,6 +1802,38 @@ describe('a failed save after the coach has left the check-in', () => {
       await lostOnce();
       isGoneAfterList = true;
       listFails = true;
+      save();
+      await ends();
+    });
+
+    it('ends with its message when a refresh of the list was still running', async () => {
+      queryClient.setDefaultOptions({
+        queries: { retry: 1, retryDelay: 100, staleTime: 15_000 },
+      });
+      rows = [week0()];
+      await readAgain();
+      await until(() => expect(screen.around.due).toBeNull());
+      fillIn();
+      listFails = true;
+      answers = [lost];
+      save();
+      await failed();
+      save();
+      act(() => onlineManager.setOnline(false));
+      await ends();
+    });
+
+    it('ends with its message when it was already saved', async () => {
+      rows = [week0()];
+      await readAgain();
+      await until(() => expect(screen.around.due).toBeNull());
+      fillIn();
+      answers = [
+        () => {
+          onlineManager.setOnline(false);
+          return problem(409, 'ALREADY_SAVED', 'This was already saved')();
+        },
+      ];
       save();
       await ends();
     });
