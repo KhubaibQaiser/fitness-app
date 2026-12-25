@@ -1,5 +1,6 @@
-import { and, desc, eq } from 'drizzle-orm';
+import { and, desc, eq, type SQL } from 'drizzle-orm';
 import { nowIso, schema as s, toStrictIso, type Db, type DbOrTx, type MarkSaved } from '@gymos/db';
+import { measuredAtForClient, notAheadOfServer } from './date-limits';
 import { outletDayOf } from './outlet-day';
 
 export type RecordVitalsInput = {
@@ -44,7 +45,7 @@ export const recordVitals = async (
   db: DbOrTx,
   principal: { userId: string; outletId: string },
   clientId: string,
-  input: RecordVitalsInput,
+  input: Omit<RecordVitalsInput, 'recordedAt'> & { recordedAt?: string | SQL | undefined },
   /** The row this reading replaces (a check-in re-run); that row is left as it is. */
   replacesId: string | null = null,
   savedAt?: string,
@@ -85,11 +86,16 @@ export const saveVitals = async (
   db: Db,
   principal: { userId: string; outletId: string },
   clientId: string,
-  input: RecordVitalsInput,
+  { recordedAt, recordedOn, ...readings }: RecordVitalsInput & { recordedOn?: string | undefined },
   markSaved?: MarkSaved,
 ) =>
   db.transaction(async (tx) => {
-    const row = await recordVitals(tx, principal, clientId, input);
+    const sentAt = recordedAt === undefined ? undefined : notAheadOfServer(recordedAt);
+    const row = await recordVitals(tx, principal, clientId, {
+      ...readings,
+      recordedAt:
+        recordedOn === undefined ? sentAt : await measuredAtForClient(tx, clientId, recordedOn),
+    });
     await markSaved?.(tx);
     return row;
   });
