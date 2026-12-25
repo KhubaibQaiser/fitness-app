@@ -1,0 +1,360 @@
+// @vitest-environment jsdom
+import { onlineManager, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { act, Activity } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.hoisted(() => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+});
+vi.mock('react-native', () => vi.importActual('react-native-web'));
+vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
+vi.mock('solito/navigation', () => ({
+  useRouter: () => ({ push: () => undefined, replace: () => undefined, back: () => undefined }),
+}));
+vi.mock('../../../packages/app/src/features/auth/use-sign-out-sync', () => ({
+  useSignOutSync: () => undefined,
+}));
+vi.mock('../../../packages/app/src/features/shell/load-login', () => ({
+  loadLogin: () => undefined,
+}));
+
+const { TamaguiProvider } = await import('tamagui');
+const { config } = await import('@gymos/ui/tamagui-config');
+const { api, ApiError, SESSION_HINT_COOKIE } = await import('@gymos/contracts');
+const { GlassDeckSurface, ThemeModeProvider } = await import('@gymos/platform');
+const { ToastHost } = await import('@gymos/ui');
+const { AppProviders } = await import('../../../packages/app/src/provider');
+const { setSessionPresence } =
+  await import('../../../packages/app/src/features/shell/session-presence');
+const { useAccountDeck } =
+  await import('../../../packages/app/src/features/account/use-account-deck');
+const { useAccountScreen } =
+  await import('../../../packages/app/src/features/account/use-account-screen');
+const { useAccountPassword } =
+  await import('../../../packages/app/src/features/account/use-account-password');
+
+const COACH = {
+  userId: 'coach-1',
+  name: 'Demo Coach',
+  email: 'coach@demo.example',
+  orgName: 'Demo Gym',
+  roles: ['coach'],
+  unitPrefs: { weight: 'kg', height: 'cm', length: 'cm' },
+} as unknown as Awaited<ReturnType<typeof api.me.get>>;
+const CURRENT = 'made-up-current-1';
+const NEXT = 'made-up-next-22';
+
+let root: Root;
+let client: QueryClient;
+let screen: ReturnType<typeof useAccountScreen>;
+let password: ReturnType<typeof useAccountPassword>;
+let coach = COACH;
+
+const Web = () => {
+  screen = useAccountDeck().m;
+  password = useAccountPassword();
+  client = useQueryClient();
+  return null;
+};
+const Phone = () => {
+  screen = useAccountScreen();
+  client = useQueryClient();
+  return null;
+};
+
+const me = vi.spyOn(api.me, 'get');
+const update = vi.spyOn(api.me, 'update');
+const change = vi.spyOn(api, 'changePassword');
+const logoutAll = vi.spyOn(api, 'logoutAll');
+
+const pass = (ms = 500) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+const run = async (action: () => void) => {
+  act(action);
+  await pass();
+};
+const draw = async (mode: 'visible' | 'hidden', Screen = Web) => {
+  act(() =>
+    root.render(
+      <TamaguiProvider config={config} defaultTheme="light">
+        <ThemeModeProvider>
+          <AppProviders openPlace={() => undefined}>
+            <Activity mode={mode}>
+              <Screen />
+            </Activity>
+            <ToastHost surface={GlassDeckSurface} />
+          </AppProviders>
+        </ThemeModeProvider>
+      </TamaguiProvider>,
+    ),
+  );
+  await pass();
+};
+const toasts = () =>
+  [...document.querySelectorAll('[data-testid="gymos-toast"]')].map((card) => card.textContent);
+const press = async (label: string) => {
+  const button = [...document.querySelectorAll<HTMLElement>('[data-testid="gymos-toast"] *')].find(
+    (el) => el.textContent === label && el.closest('button,[role="button"]') !== null,
+  );
+  if (button === undefined) throw new Error(`no ${label} button`);
+  await run(() => button.click());
+};
+const held = <T,>() => {
+  const waiting: { resolve: (v: T) => void; reject: (e: unknown) => void }[] = [];
+  const next = () =>
+    new Promise<T>((resolve, reject) => {
+      waiting.push({ resolve, reject });
+    });
+  const settle = async (how: (w: (typeof waiting)[number]) => void) => {
+    const first = waiting.shift();
+    if (first === undefined) throw new Error('nothing waiting');
+    await act(async () => {
+      how(first);
+      await vi.advanceTimersByTimeAsync(500);
+    });
+  };
+  return {
+    next,
+    fail: (error: unknown) => settle((w) => w.reject(error)),
+    ok: (value: T) => settle((w) => w.resolve(value)),
+  };
+};
+const submitPassword = async () => {
+  await run(() => password.show());
+  await run(() => {
+    password.edit('currentPassword')(CURRENT);
+    password.edit('newPassword')(NEXT);
+  });
+  await run(() => password.submit());
+};
+const server500 = new ApiError(500, 'INTERNAL', 'x');
+const busy = new ApiError(429, 'RATE_LIMITED', 'x');
+const refused = new ApiError(422, 'VALIDATION_FAILED', 'x');
+const noAnswer = new TypeError('Failed to fetch');
+const signOutAndInAsAnother = async () => {
+  await run(() => setSessionPresence(false));
+  coach = { ...COACH, userId: 'coach-2' };
+  await run(() => setSessionPresence(true));
+};
+
+beforeEach(async () => {
+  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+  Reflect.set(Element.prototype, 'animate', () =>
+    Object.assign(new EventTarget(), { finished: Promise.resolve(), cancel: () => undefined }),
+  );
+  vi.useFakeTimers();
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  coach = COACH;
+  me.mockReset().mockImplementation(() => Promise.resolve(coach));
+  update.mockReset();
+  change.mockReset();
+  logoutAll.mockReset();
+  document.cookie = `${SESSION_HINT_COOKIE}=1.9999999999; path=/`;
+  setSessionPresence(true);
+  const host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+  await draw('visible');
+});
+afterEach(async () => {
+  act(() => setSessionPresence(false));
+  await pass(1000);
+  act(() => root.unmount());
+  document.body.innerHTML = '';
+  onlineManager.setOnline(true);
+  vi.useRealTimers();
+});
+
+describe('the unit choice', () => {
+  const UNSURE = 'The unit may not be changed.';
+  const FAILED = "The unit wasn't changed.";
+  const saved = (unitPrefs: Partial<typeof COACH.unitPrefs>) => ({
+    ...COACH,
+    unitPrefs: { ...COACH.unitPrefs, ...unitPrefs },
+  });
+  const pickThenLeave = async (error: unknown) => {
+    const answer = held<typeof COACH>();
+    update.mockImplementation(answer.next);
+    await run(() => screen.choose('weight', 'lb'));
+    await draw('hidden');
+    await answer.fail(error);
+  };
+
+  it.each([
+    [refused, FAILED, 'Open account'],
+    [server500, UNSURE, 'Open account'],
+    [noAnswer, UNSURE, 'Open account'],
+    [busy, FAILED, 'Try again'],
+  ])('is said after the coach left (%s)', async (error, words, button) => {
+    await pickThenLeave(error);
+    expect(toasts()).toEqual([expect.stringContaining(words)]);
+    expect(toasts()[0]).toContain(button);
+  });
+
+  it('says nothing while the coach is on the page', async () => {
+    update.mockRejectedValue(server500);
+    await run(() => screen.choose('weight', 'lb'));
+    expect(screen.errors.weight).toBeDefined();
+    expect(toasts()).toEqual([]);
+  });
+
+  it('tries again with the other units as they are now', async () => {
+    await pickThenLeave(busy);
+    act(() => {
+      client.setQueryData(['me'], saved({ height: 'ft_in' }));
+    });
+    update.mockReset().mockResolvedValue(saved({ weight: 'lb', height: 'ft_in' }));
+    await press('Try again');
+    expect(update.mock.calls[0]?.[0]).toEqual({
+      unitPrefs: { weight: 'lb', height: 'ft_in', length: 'cm' },
+    });
+    expect(toasts()).toEqual([expect.stringContaining('Saved')]);
+  });
+
+  it('hears a pick still waiting its turn when the coach left', async () => {
+    const answer = held<typeof COACH>();
+    update.mockImplementation(answer.next);
+    await run(() => screen.choose('weight', 'lb'));
+    await run(() => screen.choose('height', 'ft_in'));
+    await draw('hidden');
+    await answer.ok(saved({ weight: 'lb' }));
+    await answer.fail(busy);
+    expect(toasts()).toEqual([expect.stringContaining(FAILED)]);
+  });
+
+  it('shows nothing when it fails after another coach signed in', async () => {
+    const answer = held<typeof COACH>();
+    update.mockImplementation(answer.next);
+    await run(() => screen.choose('weight', 'lb'));
+    await run(() => screen.choose('height', 'ft_in'));
+    await draw('hidden');
+    await signOutAndInAsAnother();
+    await draw('visible');
+    await draw('hidden');
+    await answer.fail(server500);
+    expect(toasts()).toEqual([]);
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it('raises nothing for the phone screen, which states no failed save', async () => {
+    await draw('visible', Phone);
+    const answer = held<typeof COACH>();
+    update.mockImplementation(answer.next);
+    await run(() => screen.choose('weight', 'lb'));
+    await draw('hidden', Phone);
+    await answer.fail(server500);
+    expect(toasts()).toEqual([]);
+  });
+});
+
+describe('the password change', () => {
+  const UNSURE = "The password may have changed. If you're signed out, try the new one first.";
+  const submitThenLeave = async (error: unknown) => {
+    const answer = held<Awaited<ReturnType<typeof api.changePassword>>>();
+    change.mockImplementation(answer.next);
+    await submitPassword();
+    await draw('hidden');
+    await answer.fail(error);
+  };
+
+  it.each([
+    [new ApiError(422, 'WRONG_CURRENT_PASSWORD', 'x'), "The password wasn't changed."],
+    [busy, "The password wasn't changed."],
+    [server500, UNSURE],
+    [noAnswer, UNSURE],
+  ])('is said after the coach left (%s)', async (error, words) => {
+    await submitThenLeave(error);
+    expect(toasts()).toEqual([expect.stringContaining(words)]);
+    expect(toasts()[0]).toContain('Open account');
+  });
+
+  it('says nothing while the coach is on the page', async () => {
+    change.mockRejectedValue(server500);
+    await submitPassword();
+    expect(password.state.notice).not.toBeNull();
+    expect(toasts()).toEqual([]);
+  });
+
+  it('leaves no password in the query cache, while it waits and after it fails', async () => {
+    const answer = held<Awaited<ReturnType<typeof api.changePassword>>>();
+    change.mockImplementation(answer.next);
+    await submitPassword();
+    const cached = () =>
+      JSON.stringify(
+        client
+          .getMutationCache()
+          .getAll()
+          .map((m) => [m.state, m.options.meta]),
+      );
+    expect(client.getMutationCache().getAll()).toHaveLength(1);
+    expect(cached()).not.toContain(CURRENT);
+    expect(cached()).not.toContain(NEXT);
+    await draw('hidden');
+    await answer.fail(server500);
+    expect(cached()).not.toContain(CURRENT);
+    expect(cached()).not.toContain(NEXT);
+    expect(change).toHaveBeenCalledWith({ currentPassword: CURRENT, newPassword: NEXT });
+  });
+
+  it('shows nothing when it fails after another coach signed in', async () => {
+    const answer = held<Awaited<ReturnType<typeof api.changePassword>>>();
+    change.mockImplementation(answer.next);
+    await submitPassword();
+    await draw('hidden');
+    await signOutAndInAsAnother();
+    await answer.fail(server500);
+    expect(toasts()).toEqual([]);
+  });
+});
+
+describe('sign out everywhere', () => {
+  const signOutThenLeave = async () => {
+    const answer = held<undefined>();
+    logoutAll.mockImplementation(answer.next);
+    await run(() => screen.signOutAll());
+    await draw('hidden');
+    return answer;
+  };
+
+  it.each([
+    [busy, "The other devices weren't signed out."],
+    [server500, 'The other devices may still be signed in.'],
+    [noAnswer, 'The other devices may still be signed in.'],
+  ])('is said after the coach left (%s)', async (error, words) => {
+    const answer = await signOutThenLeave();
+    await answer.fail(error);
+    expect(toasts()).toEqual([expect.stringContaining(words)]);
+    expect(toasts()[0]).toContain('Open account');
+  });
+
+  it('says nothing when it works', async () => {
+    const answer = await signOutThenLeave();
+    await answer.ok(undefined);
+    expect(toasts()).toEqual([]);
+  });
+
+  it('keeps the line in the sheet and no toast while the coach is there', async () => {
+    logoutAll.mockRejectedValue(server500);
+    await run(() => screen.signOutAll());
+    expect(screen.signOutError).not.toBe('');
+    expect(screen.signingOut).toBe(false);
+    expect(toasts()).toEqual([]);
+  });
+
+  it('shows nothing when it fails after another coach signed in', async () => {
+    const answer = await signOutThenLeave();
+    await signOutAndInAsAnother();
+    await answer.fail(server500);
+    expect(toasts()).toEqual([]);
+  });
+});

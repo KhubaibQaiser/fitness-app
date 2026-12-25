@@ -261,12 +261,12 @@ const App = () => {
   );
 };
 
+type Raised = { message: unknown; kind: string; button: { label: string; onPress: () => void } };
 const toasts = () =>
-  stayed.mock.calls.map(([t]: [{ message: unknown; kind: string; button: { label: string } }]) => [
-    t.kind,
-    t.message,
-    t.button.label,
-  ]);
+  stayed.mock.calls.map((call) => {
+    const [t] = call as [Raised];
+    return [t.kind, t.message, t.button.label];
+  });
 const NOT_ANSWERED_LINE =
   'The server did not answer, so the draft may not be discarded. Check your connection, then try again.';
 const NOT_DISCARDED_LINE = 'The draft was not discarded. Check your connection, then try again.';

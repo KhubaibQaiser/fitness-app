@@ -1,7 +1,9 @@
 'use client';
 
+import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@gymos/contracts';
+import { failedSaveMeta, type FailedSave } from '../../api/failed-save';
 import { useAfterSessionChange } from '../shell/use-after-session-change';
 import { signOut } from './sign-out';
 import { deviceSignOutDeps } from './sign-out-deps';
@@ -13,25 +15,45 @@ type UseLogoutResult = {
   error: Error | null;
 };
 
-export const useLogout = (): UseLogoutResult => {
+export const useLogout = (everywhereFailed?: FailedSave): UseLogoutResult => {
   const afterSessionChange = useAfterSessionChange();
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  const run = async (action: () => Promise<void>, everywhere: boolean): Promise<void> => {
+  const { mutateAsync: signOutEverywhere } = useMutation({
+    mutationFn: async () => {
+      const failed = await signOut(
+        () => api.logoutAll(),
+        true,
+        deviceSignOutDeps(afterSessionChange),
+      );
+      if (failed !== null) throw failed;
+    },
+    ...(everywhereFailed === undefined ? {} : { meta: failedSaveMeta(everywhereFailed) }),
+    networkMode: 'always',
+  });
+
+  const run = async (sendOut: () => Promise<Error | null>): Promise<void> => {
     if (isPending) return;
     setIsPending(true);
     setError(null);
     try {
-      setError(await signOut(action, everywhere, deviceSignOutDeps(afterSessionChange)));
+      setError(await sendOut());
     } finally {
       setIsPending(false);
     }
   };
 
   return {
-    logout: () => run(() => api.logout(), false),
-    logoutAll: () => run(() => api.logoutAll(), true),
+    logout: () =>
+      run(() => signOut(() => api.logout(), false, deviceSignOutDeps(afterSessionChange))),
+    logoutAll: () =>
+      run(() =>
+        signOutEverywhere().then(
+          () => null,
+          (failed: unknown) => (failed instanceof Error ? failed : new Error('Sign out failed')),
+        ),
+      ),
     isPending,
     error,
   };
