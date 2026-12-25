@@ -365,6 +365,7 @@ export const useCheckInScreen = ({
       setAlert(p.alert);
       return;
     }
+    setAlert('');
     if (form.failure !== null) {
       send();
       return;
