@@ -243,19 +243,19 @@ describe('what leaves the server', () => {
   });
 });
 
-describe('a save whose answer was not stored', () => {
-  const addNote = (headers: Record<string, string> = {}) =>
-    appWith(PROJECT_TOKEN).request(`/v1/clients/${clientId}/notes`, {
-      method: 'POST',
-      headers: {
-        ...JSON_TYPE,
-        authorization: `Bearer ${token}`,
-        'idempotency-key': randomUUID(),
-        ...headers,
-      },
-      body: JSON.stringify({ body: `<p>${NAME} ${HEALTH}</p>` }),
-    });
+const addNote = (headers: Record<string, string> = {}, body = `<p>${NAME} ${HEALTH}</p>`) =>
+  appWith(PROJECT_TOKEN).request(`/v1/clients/${clientId}/notes`, {
+    method: 'POST',
+    headers: {
+      ...JSON_TYPE,
+      authorization: `Bearer ${token}`,
+      'idempotency-key': randomUUID(),
+      ...headers,
+    },
+    body: JSON.stringify({ body }),
+  });
 
+describe('a save whose answer was not stored', () => {
   beforeEach(async () => {
     await db.execute(
       sql.raw(`
@@ -293,6 +293,47 @@ describe('a save whose answer was not stored', () => {
     expect((await addNote({ 'x-request-id': chosen })).status).toBe(200);
     expect(await sentEvents()).toHaveLength(1);
     expect(await sentText()).not.toContain(chosen);
+  });
+
+  it('logs a save that was refused', async () => {
+    const res = await addNote({}, '<a href="javascript:void(0)">x</a>');
+    expect(res.status).toBe(422);
+    expect(await sentEvents()).toEqual([]);
+    expect(lines()).toMatchObject([
+      { event: 'api_error', note: 'idempotency: the answer was not stored' },
+    ]);
+  });
+});
+
+describe('a database that fails during a save and stays down', () => {
+  beforeEach(async () => {
+    await db.execute(
+      sql.raw(`
+        create function refuse_all() returns trigger language plpgsql as
+        $$ begin raise exception 'refused'; end $$
+      `),
+    );
+    await db.execute(
+      sql`create trigger refuse_note before insert on coach_notes for each row execute function refuse_all()`,
+    );
+    await db.execute(
+      sql`create trigger refuse_release before delete on idempotency_keys for each row execute function refuse_all()`,
+    );
+  });
+  afterEach(async () => {
+    await db.execute(sql`drop function refuse_all cascade`);
+  });
+
+  it('sends one report, with a log line for each failure', async () => {
+    expect((await addNote()).status).toBe(500);
+    const events = await sentEvents();
+    expect(events.map(({ properties }) => [properties.route, properties.status])).toEqual([
+      ['/v1/clients/:clientId/notes', 500],
+    ]);
+    expect(lines()).toMatchObject([
+      { event: 'api_error', note: 'idempotency: the claim was not released' },
+      { event: 'api_error', status: 500 },
+    ]);
   });
 });
 

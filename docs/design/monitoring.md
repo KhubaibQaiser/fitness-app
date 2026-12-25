@@ -8,11 +8,11 @@ with no token, nothing is sent. The decision record is ADR-0033.
 
 ## What is sent
 
-| From    | Built   | When                                            | Holds                                                                                                                                                     |
-| ------- | ------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| API     | yes     | a request, a nightly job or a start fails       | error type, places in the code with their source lines, route pattern, method, status, job name, database error code and names, a request id the API made |
-| Web app | not yet | an error in the browser, or the whole app fails | error type, places in the code, route pattern, browser and system name and version                                                                        |
-| Web app | not yet | one of six actions succeeds                     | the action's name                                                                                                                                         |
+| From    | Built   | When                                                                                                         | Holds                                                                                                                                                     |
+| ------- | ------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API     | yes     | a request, a nightly job or a start fails, or a saved request's answer could not be stored for a safe repeat | error type, places in the code with their source lines, route pattern, method, status, job name, database error code and names, a request id the API made |
+| Web app | not yet | an error in the browser, or the whole app fails                                                              | error type, places in the code, route pattern, browser and system name and version                                                                        |
+| Web app | not yet | one of six actions succeeds                                                                                  | the action's name                                                                                                                                         |
 
 Every report is built from a short list of fields. Error messages, names, contact details, health
 data, ids of clients, coaches and gyms, page addresses with their query, form contents, headers and

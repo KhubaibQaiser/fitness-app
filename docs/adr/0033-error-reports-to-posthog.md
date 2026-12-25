@@ -14,7 +14,8 @@ leave GymOS.
 1. When a token is set, the API sends unhandled request errors, failed nightly jobs and failed
    starts to PostHog Cloud EU, on the free plan. An hourly alert in PostHog, set up by hand, emails
    the owner. The web app follows in a later change. This covers errors our code catches and does
-   not replace uptime checks.
+   not replace uptime checks. A save that worked but whose answer could not be stored for a safe
+   repeat is reported too. (accepted by Khubaib, 2026-12-25)
 2. A report holds the error's type, the places in the code with the source lines around them, and a
    short list of fields. The source lines are lines of our public code and of packages, sent as
    written. Error messages, web addresses, request data and the text of the queries run are never
