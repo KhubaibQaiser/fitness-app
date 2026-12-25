@@ -3,11 +3,13 @@ import type { FailedSave } from '../../api/failed-save';
 import { createKeptValues, type KeptPlace } from '../shell/kept-values';
 import { noteText } from './client-page-note';
 
+type Wordings = ReadonlyMap<string, { key: string; line?: string | undefined }>;
 type Note = {
   entry: string;
   html: string;
   writtenAt: string;
   key: string;
+  sentAs: Wordings;
   known?: ReadonlySet<string> | undefined;
   unsure?: string | undefined;
 };

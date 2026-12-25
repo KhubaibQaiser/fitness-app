@@ -62,6 +62,8 @@ beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   crash = undefined;
   document.body.append(host);
+  Reflect.set(Range.prototype, 'getClientRects', () => []);
+  Reflect.set(Range.prototype, 'getBoundingClientRect', () => new DOMRect());
   root = createRoot(host);
   document.cookie = 'gymos_hint=9999999999.9999999999';
   presence.setSessionPresence(true);

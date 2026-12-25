@@ -260,6 +260,19 @@ describe('the key of a kept note', () => {
     expect(keys[1]).not.toBe(keys[0]);
   });
 
+  it('is its own for each wording with no answer, and so is the line', async () => {
+    await lose('Slept');
+    await openAnew();
+    await lose('Slept well');
+    write('Slept');
+    expect(sheet.error).toContain('The note may be saved.');
+    await openAnew();
+    await send('Slept', ok);
+    await fail();
+    expect(keys[2]).toBe(keys[0]);
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+
   it('stays when the next try was pressed offline', async () => {
     await lose('Slept well');
     act(() => onlineManager.setOnline(false));
@@ -289,8 +302,9 @@ describe('a kept note', () => {
   it('is not forgotten while it is still out', async () => {
     await send('Slept well', lost);
     const still = release;
-    rows = [row];
+    rows = [{ ...row, id: 'never-saved-here' }];
     await openAnew();
+    rows = [];
     still();
     await settle();
     await openAnew();
@@ -303,6 +317,15 @@ describe('a kept note', () => {
     await fail();
     await openAnew();
     expect(sheet.first).toBe('');
+  });
+
+  it('raises may not for the note left behind, when the connection went after it was sent', async () => {
+    await send('Slept well', lost);
+    act(() => sheet.close());
+    act(() => sheet.show());
+    act(() => onlineManager.setOnline(false));
+    await fail();
+    expect(toast()).toMatchObject({ message: 'The note may not be saved.' });
   });
 
   it('says it may not be saved when the connection went after it was sent', async () => {

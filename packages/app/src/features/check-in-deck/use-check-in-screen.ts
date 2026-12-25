@@ -326,7 +326,6 @@ export const useCheckInScreen = ({
   const formOpen = mode === 'form' || mode === 'edit' || (mode === 'loading' && savedId === null);
   const dirty = (mode === 'form' || mode === 'edit') && form.dirty && form.phase !== 'success';
   const ask = (go: () => void) => (dirty ? (setSheet({ go }), true) : (go(), false));
-  // A press on the dock while a save runs waits for the answer: saved, it goes there; not saved, the page stays.
   const saving = form.phase === 'waiting';
   const waiting = useRef<(() => void) | null>(null);
 
@@ -348,9 +347,9 @@ export const useCheckInScreen = ({
   useEffect(() => {
     if (saving) return;
     const go = waiting.current;
-    if (!formOpen || form.phase === 'idle') waiting.current = null;
-    if (!formOpen) go?.();
-  }, [saving, formOpen, form.phase]);
+    waiting.current = null;
+    if (form.phase === 'success') go?.();
+  }, [saving, form.phase]);
 
   useEffect(() => {
     if (!dirty) return undefined;
@@ -577,26 +576,37 @@ export const useCheckInScreen = ({
       otherwise: CheckInFailure,
       onNone = () => unconfirmed(otherwise),
     ) => {
-      queryClient.query({ ...clientCheckInsQueryOptions(clientId), staleTime: 0 }).then(
-        ({ items }) => {
-          const newest = newestCompleted(items);
-          if (newest === null || newest.id === newestBefore) onNone();
-          else showCompleted(newest.id, body);
-        },
-        (error: unknown) => {
-          console.error('[checkIn.save] may be saved, but the check-ins did not load', {
-            operation: 'checkIn.list',
-            clientId,
-            error,
-          });
-          unconfirmed(otherwise);
-        },
-      );
+      queryClient
+        .query({
+          ...clientCheckInsQueryOptions(clientId),
+          staleTime: 0,
+          networkMode: 'always',
+        })
+        .then(
+          ({ items }) => {
+            const newest = newestCompleted(items);
+            if (newest === null || newest.id === newestBefore) onNone();
+            else showCompleted(newest.id, body);
+          },
+          (error: unknown) => {
+            console.error('[checkIn.save] may be saved, but the check-ins did not load', {
+              operation: 'checkIn.list',
+              clientId,
+              error,
+            });
+            unconfirmed(otherwise);
+          },
+        );
     };
     const showCompleted = (id: string, body: CheckInBody) => {
       const otherwise = alreadyCompletedFailure(id);
       queryClient
-        .query({ queryKey: qk.checkIn(id), queryFn: () => api.checkIns.get(id), staleTime: 0 })
+        .query({
+          queryKey: qk.checkIn(id),
+          queryFn: () => api.checkIns.get(id),
+          staleTime: 0,
+          networkMode: 'always',
+        })
         .then(
           (done) => {
             const was = parseStoredVerdict(done.engineOutput);
@@ -636,7 +646,6 @@ export const useCheckInScreen = ({
     error: unknown,
     wasOnline: boolean,
   ) => {
-    // A newer save of this form is out: its own answer is the one to tell.
     const isNewerOut = queryClient.isMutating({
       predicate: (mutation) => {
         const save = failedSaveOf(mutation.meta);
@@ -760,7 +769,7 @@ export const useCheckInScreen = ({
       const go = sheet?.go;
       setSheet(null);
       setAlert('');
-      keptCheckIns.forget(keptAt);
+      if (!isStillOut) keptCheckIns.forget(keptAt);
       form.reset(form.initial);
       void list.refetch();
       go?.();

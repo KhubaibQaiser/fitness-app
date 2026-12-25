@@ -84,6 +84,8 @@ let prefs: object = {};
 let host: HTMLElement;
 let isSheetDrawn = false;
 let isChromeDrawn = false;
+let isGoneAfterList = false;
+let isOneGone = false;
 let screen: ReturnType<typeof useCheckInScreen>;
 
 const json = (body: unknown, status = 200) =>
@@ -115,6 +117,7 @@ const server = (url: string, init?: RequestInit) => {
   }
   if (url.endsWith('/v1/clients/c1/check-ins')) {
     lists += 1;
+    if (isGoneAfterList) onlineManager.setOnline(false);
     if (listFails) return problem(listStatus, 'INTERNAL', 'x')();
     return json({ items: rows });
   }
@@ -127,6 +130,7 @@ const server = (url: string, init?: RequestInit) => {
   if (url.endsWith('/v1/check-ins/due')) return json({ items: [] });
   if (url.endsWith('/v1/clients/c1/vitals')) return json({ items: [] });
   const one = rows.find((r) => url.endsWith(`/v1/check-ins/${r.id}`));
+  if (one !== undefined && isOneGone) return lost();
   if (one !== undefined)
     return savedStatus === 200 ? json(one) : problem(savedStatus, 'INTERNAL', 'x')();
   if (url.endsWith('/v1/clients/c1'))
@@ -210,6 +214,11 @@ beforeEach(async () => {
   coach = 'coach-1';
   prefs = {};
   isChromeDrawn = false;
+  isGoneAfterList = false;
+  isOneGone = false;
+  Reflect.set(Element.prototype, 'animate', () =>
+    Object.assign(new EventTarget(), { finished: Promise.resolve(), cancel: () => undefined }),
+  );
   toasts.clear();
   clearKeptValues();
   document.cookie = 'gymos_hint=9999999999.9999999999';
@@ -1470,6 +1479,21 @@ describe('a failed save after the coach has left the check-in', () => {
       expect(screen.form.values.weight).toBe('');
     });
 
+    it('stays for a save still out when a form opened anew is discarded', async () => {
+      typedAll();
+      answers = [hold(busy)];
+      save();
+      await sentOut();
+      await openedAnew();
+      act(() => screen.form.edit('weight', '90'));
+      act(() => void screen.leaveDone());
+      act(() => screen.discard());
+      release();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      await openedAnew();
+      expect(screen.form.values).toMatchObject(KEPT);
+    });
+
     it('looks for the first try before it sends again, on a page opened anew', async () => {
       const week0 = doneRow('week-0', { completedAt: '2026-12-14T09:00:00Z' });
       rows = [week0];
@@ -1662,6 +1686,64 @@ describe('a failed save after the coach has left the check-in', () => {
       expect(screen.form.failure).not.toBeNull();
     });
 
+    it('waits for the answer also when a read is refused meanwhile', async () => {
+      await start(busy);
+      act(() => void gdDockHeld(go));
+      listFails = true;
+      listStatus = 403;
+      await act(() => queryClient.invalidateQueries());
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(go).not.toHaveBeenCalled();
+      await answer();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(go).not.toHaveBeenCalled();
+    });
+
+    it('forgets the dock press once the browser has gone to another check-in', async () => {
+      await start(saved);
+      act(() => void gdDockHeld(go));
+      rows = [doneRow('old', {}), ...rows];
+      window.history.replaceState(null, '', '/clients/c1/check-ins/old');
+      page('visible');
+      await until(() => expect(screen.mode).toBe('done'));
+      release();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
+      expect(go).not.toHaveBeenCalled();
+    });
+
+    it('forgets the dock press once the page is left', async () => {
+      await start(saved);
+      act(() => void gdDockHeld(go));
+      page('hidden');
+      release();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      page('visible');
+      await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+      expect(go).not.toHaveBeenCalled();
+    });
+
+    it('forgets the dock press when the save did not work, also after a later one does', async () => {
+      await start(busy);
+      act(() => void gdDockHeld(go));
+      await answer();
+      answers = [saved];
+      save();
+      await until(() => expect(screen.form.phase).toBe('success'));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(go).not.toHaveBeenCalled();
+    });
+
+    it('asks nothing about a press once the save is answered', async () => {
+      await start(saved);
+      release();
+      await until(() => expect(screen.form.phase).toBe('success'));
+      let held = true;
+      act(() => {
+        held = gdDockHeld(go);
+      });
+      expect(held).toBe(false);
+    });
+
     it('closes the question that was open when the save starts', async () => {
       if (isEdit) {
         await finished();
@@ -1675,6 +1757,54 @@ describe('a failed save after the coach has left the check-in', () => {
       await sentOut();
       expect(screen.sheet).toBeNull();
       release();
+    });
+  });
+
+  describe('the connection goes during a read the save waits for', () => {
+    beforeEach(() =>
+      queryClient.setDefaultOptions({
+        queries: { retry: 1, retryDelay: 0, staleTime: 15_000 },
+      }),
+    );
+    afterEach(() => {
+      isGoneAfterList = false;
+      onlineManager.setOnline(true);
+    });
+    const week0 = () => doneRow('week-0', { completedAt: '2026-12-14T09:00:00Z' });
+    const lostOnce = async () => {
+      rows = [week0()];
+      await readAgain();
+      await until(() => expect(screen.around.due).toBeNull());
+      fillIn();
+      answers = [lost];
+      save();
+      await failed();
+    };
+    const ends = async () => {
+      await until(() => expect(screen.form.phase).toBe('idle'));
+      expect(screen.form.failure).not.toBeNull();
+      expect(screen.saving).toBe(false);
+    };
+
+    it('ends with its message when the look for the first try cannot go out', async () => {
+      await lostOnce();
+      isGoneAfterList = true;
+      listFails = true;
+      save();
+      await ends();
+    });
+
+    it('ends with its message when the check-in it found cannot be read', async () => {
+      await lostOnce();
+      rows = [
+        week0(),
+        doneRow('week-1', { completedAt: '2026-12-21T09:00:00Z' }),
+        dueRow('week-2', '2026-12-28'),
+      ];
+      isGoneAfterList = true;
+      isOneGone = true;
+      save();
+      await ends();
     });
   });
 
