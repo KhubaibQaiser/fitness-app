@@ -286,7 +286,7 @@ In order, each fact once: the strip says the kind, the figure says how much, the
 3. **Reason**, 8 below, 16/24 `ink-2`, at most 36 characters wide, `text-wrap: pretty`.
 4. **Figure row**, 16 below, baseline-aligned, gap 8: the figure (shared: card figure), the unit (display 650 20/24), the caption (14/20 `ink-2`).
 5. **Trend**, 16 below, takes the free height (at least 48): the chart's caption line, then the chart (both shared 9.18, Today's column).
-6. **Last note**, 12 below, 14/20, at most two lines: "Last note, {date}." in `ink-2`, then the note in `ink`.
+6. **Last note**, 12 below, 14/20: "Last note, {date}." in `ink-2` on its own line, then one line of the note in `ink`, cut with an ellipsis. Bold, italic and lists show as on the client's page (shared 9.26). A link is plain words here, because the card is dragged. (Owner, 2026-12-25: "A: one line", "Open in Earlier notes (Recommended)".)
 
 **Copy per kind** (from the file):
 
@@ -327,7 +327,7 @@ Dates read as day and short month ("18 Aug").
 One design, two places: the back of the card on a phone, the right pane on desktop (ruling O181, "No flip on desktop" and "Recessed glass sections"). Only what the front does not say. Three recessed wells (shared 4), 8 apart:
 
 1. **Earlier weigh-ins** (`scale` icon): four rows, newest first, each against the week before: the date (`ink-2`, pushed left), a mark, the weight ("83.6 kg", 500, at least 7 characters wide, right-aligned). Rows at least 32 tall (30 on the card back), 14/20, gap 8, a 1 px `rule` between rows. The mark is a direction glyph (12 px, stroke 2.75: `ne` up, `se` down, `flat` level), then a 20 by 3 px bar (radius 2) after it (the bar has `order: 1`) filled in `ink-2` by how far it moved against the largest move shown (the rest in `rule`), gap 4. The direction is also said in words for screen readers ("up on the week before", "down on the week before", "level with the week before"). No second column of figures.
-2. **Earlier notes** (`note` icon): a dated rail: a 1 px line (`rule`, fading out at 70%) 3 px from the left, a 7 px `ink-2` dot per note, the date 12/16 500 `ink-2`, the text 14/20, 2 below. Gap 8, 20 px text inset.
+2. **Earlier notes** (`note` icon): a dated rail: a 1 px line (`rule`, fading out at 70%) 3 px from the left, a 7 px `ink-2` dot per note, the date 12/16 500 `ink-2`, the text 14/20, 2 below. Gap 8, 20 px text inset. The note keeps its formatting (shared 9.26): on the web the first press on a link shows its address under the note and the second opens it, and pressing a link neither drags nor turns the card. When a long note runs past the card, the address stays 12 px above the card's edge. It sits on a solid label (`solid-mid-near`, radius 8, padding 2 8), so it reads over the note, and lets a press through to a link under it. Keyboard focus on a link past the card scrolls the wells, not the name or the turn button, until the card turns back. The phone app shows the note's words without formatting for now.
 3. **Plan** (`doc` icon): one line, 14/20, and the raised chip (shared 4): "Live" with a 6 px filled dot, or "Not live" with a hollow dot (1.5 px ring). The chip's text is `ink` (inherited) and the dot draws in the text's colour (`currentColor`), so the dot and the ring are `ink` in both themes. The line reads "Plan v{n}, published {date}"; for a first draft with no earlier version, "No earlier version" and "Not live".
 
 Well headings: 12/16 500 `ink-2`, the icon 14 px stroke 2.2, gap 6, 4 above the content.
@@ -336,7 +336,7 @@ Well headings: 12/16 500 `ink-2`, the icon 14 px stroke 2.2, gap 6, 4 above the 
 
 **Desktop pane:** far glass, radius 28, padding 12 (so the wells' 16 radius is concentric), wells padded 16. It holds four weigh-ins, two notes and the plan. When the client changes, its content fades toward 0 (opacity, 240 ms, default `ease`); 120 ms in, when it has reached about .2 (computed), it is replaced, and the new content shows at once at full opacity: it is inserted new, and a new element does not transition, so there is no fade in. With nobody up it is not shown.
 
-**Card back:** padding `0 12px 12px`; its strip (margin `0 12px`) carries the client's name (display 650 16/20, `−.01em`) and the turn button. The notes well takes the free height. A note has no line clamp: the well keeps its content's height (it never shrinks below it), so a long note pushes the plan well down and the card's edge clips both (`overflow: hidden`), with no fade. Only the card's height drops parts (table below). The desktop pane scrolls instead (`overflow: auto`); the front's last note is clamped to two lines. At 390x844 (card 442 tall) it holds four weigh-ins, one note and the plan. A shorter card drops parts:
+**Card back:** padding `0 12px 12px`; its strip (margin `0 12px`) carries the client's name (display 650 16/20, `−.01em`) and the turn button. The notes well takes the free height. A note has no line clamp: the well keeps its content's height (it never shrinks below it), so a long note pushes the plan well down and the card's edge clips both (`overflow: hidden`), with no fade. Only the card's height drops parts (table below). The desktop pane scrolls instead (`overflow: auto`); the front's last note is clamped to one line. At 390x844 (card 442 tall) it holds four weigh-ins, one note and the plan. A shorter card drops parts:
 
 | Card height ≤ | Hidden on the back  |
 | ------------- | ------------------- |
@@ -487,7 +487,7 @@ When a card becomes the top card its chart draws in: shared 9.18 (520 ms after 1
 
 Right acts, up skips. Left and down are not actions: they rubber-band at 22% of the finger's travel.
 
-- **Start:** a press on the top card (not on a button). Under 8 px of travel it is still a tap. Past 8 px it becomes a drag; a turn in progress lands at once so the card can be thrown.
+- **Start:** a press on the top card (not on a button or a link). Under 8 px of travel it is still a tap. Past 8 px it becomes a drag; a turn in progress lands at once so the card can be thrown.
 - **While dragging:** the card follows the finger 1:1 (after rubber-banding), grows to 1.02 at once (the face's transitions are off while dragged, so the growth is a cut at the 8 px mark), and tilts `clamp(dx / 16, −11°, 11°)`, the other way if the press started in the card's bottom 40% (rotation origin 50% 80%). It keeps its blur. The stage light follows at 60%. Progress is `dx / 96` (right) or `−dy / 96` (up), clamped to 0..1; the matching stamp's opacity and button swell follow it. Direction is horizontal when `|dx| ≥ |dy|`. `will-change: transform` only while dragging.
 - **Release:** speed is measured over the last five pointer samples. A throw commits when progress ≥ 1 (96 px), or when the speed along the throw is above .55 px/ms and progress is above .25 (24 px). A cancelled pointer never commits.
   - **Right, committed:** the card snaps back on the card spring and the sheet opens (act).
