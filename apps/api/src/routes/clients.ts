@@ -396,14 +396,15 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       const coach = asCoach(c.get('principal'));
       const saved = await idempotent(c, async (markSaved) => {
         // Stored as HTML cleaned to an allow-list (`cleanNoteHtml`); the message names no rule.
-        const body = cleanNoteHtml(c.req.valid('json').body);
+        const { body: sent, writtenAt } = c.req.valid('json');
+        const body = cleanNoteHtml(sent);
         if (body === null)
           throw new ProblemError(
             422,
             'NOTE_REFUSED',
             'The note has formatting or a link that cannot be saved.',
           );
-        return createNote(db, coach, clientId, body, markSaved);
+        return createNote(db, coach, clientId, body, markSaved, writtenAt);
       });
       return c.json(saved, 200);
     },

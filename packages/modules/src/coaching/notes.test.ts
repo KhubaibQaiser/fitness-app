@@ -23,13 +23,18 @@ beforeAll(async () => {
   seeded = await seed(db);
 });
 
+const newClient = async () => {
+  const [client] = await db
+    .insert(s.clients)
+    .values({ outletId: seeded.outletId, name: 'Notes client', sex: 'F' })
+    .returning();
+  if (!client) throw new Error('client insert failed');
+  return client;
+};
+
 describe('listNotes', () => {
   it('does not list a soft-deleted note', async () => {
-    const [client] = await db
-      .insert(s.clients)
-      .values({ outletId: seeded.outletId, name: 'Notes client', sex: 'F' })
-      .returning();
-    if (!client) throw new Error('client insert failed');
+    const client = await newClient();
     const principal = { coachId: seeded.coachId, outletId: seeded.outletId };
     const kept = await createNote(db, principal, client.id, 'kept');
     const gone = await createNote(db, principal, client.id, 'gone');
@@ -38,5 +43,32 @@ describe('listNotes', () => {
       .set({ deletedAt: new Date().toISOString() })
       .where(eq(s.coachNotes.id, gone.id));
     expect((await listNotes(db, client.id)).map((n) => n.id)).toEqual([kept.id]);
+  });
+
+  it('orders equal written times by when each was stored, the newest first', async () => {
+    const client = await newClient();
+    const note = (body: string, createdAt: string, writtenAt: string | null) => ({
+      clientId: client.id,
+      outletId: seeded.outletId,
+      coachId: seeded.coachId,
+      body,
+      createdAt,
+      writtenAt,
+    });
+    const at = '2026-12-01T10:00:00Z';
+    await db
+      .insert(s.coachNotes)
+      .values([
+        note('stored last', '2026-12-01T10:30:00Z', at),
+        note('stored first', at, null),
+        note('written earlier, stored after all', '2026-12-01T11:00:00Z', '2026-12-01T09:00:00Z'),
+        note('stored between', '2026-12-01T10:20:00Z', at),
+      ]);
+    expect((await listNotes(db, client.id)).map((n) => n.body)).toEqual([
+      'stored last',
+      'stored between',
+      'stored first',
+      'written earlier, stored after all',
+    ]);
   });
 });

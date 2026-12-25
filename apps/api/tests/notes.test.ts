@@ -6,7 +6,15 @@ import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { TOKEN_TRANSPORT_BODY, TOKEN_TRANSPORT_HEADER } from '@gymos/core';
-import { schema as s, seed, type Db } from '@gymos/db';
+import {
+  dbTimestampToMillis,
+  iso,
+  nowIso,
+  parseDbTimestamp,
+  schema as s,
+  seed,
+  type Db,
+} from '@gymos/db';
 import { hashPassword, resetPrincipalCache } from '@gymos/modules/identity';
 import {
   resetManifestCache,
@@ -29,12 +37,36 @@ let db: Db;
 let token = '';
 let clientId = '';
 
-const post = (body: unknown) =>
+const post = (body: unknown, headers: Record<string, string> = {}) =>
   app.request(`/v1/clients/${clientId}/notes`, {
     method: 'POST',
-    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    headers: {
+      authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+      ...headers,
+    },
     body: JSON.stringify(body),
   });
+
+type Note = { id: string; body: string; createdAt: string };
+
+const noteOf = async (res: Response) => {
+  expect(res.status).toBe(200);
+  return (await res.json()) as Note;
+};
+
+const listed = async () => {
+  const res = await app.request(`/v1/clients/${clientId}/notes`, {
+    headers: { authorization: `Bearer ${token}` },
+  });
+  return ((await res.json()) as { items: Note[] }).items;
+};
+
+const rowOf = async (id: string) =>
+  (await db.select().from(s.coachNotes).where(eq(s.coachNotes.id, id)))[0];
+
+const fromNow = (by: { minutes?: number; days?: number; years?: number }) =>
+  iso(parseDbTimestamp(nowIso()).plus(by).toUTC());
 
 const stored = async () =>
   (await db.select().from(s.coachNotes).where(eq(s.coachNotes.clientId, clientId))).map(
@@ -105,5 +137,56 @@ describe('POST /v1/clients/{clientId}/notes', () => {
 
   it('refuses a note over 4000 characters', async () => {
     expect((await post({ body: 'a'.repeat(4001) })).status).toBe(422);
+  });
+});
+
+describe('the time a note was written', () => {
+  it('places a note sent late under a newer one, at the time it was written', async () => {
+    const newer = await noteOf(await post({ body: 'written second' }));
+    const writtenAt = fromNow({ minutes: -20 });
+    const late = await noteOf(await post({ body: 'written first', writtenAt }));
+    expect(dbTimestampToMillis(late.createdAt)).toBe(dbTimestampToMillis(writtenAt));
+    const ids = (await listed()).map((n) => n.id);
+    expect(ids.indexOf(newer.id)).toBeLessThan(ids.indexOf(late.id));
+    expect((await listed()).find((n) => n.id === late.id)).toEqual(late);
+  });
+
+  it.each([{ minutes: 2 }, { days: 1 }])(
+    'stores the server time for a time %j ahead',
+    async (ahead) => {
+      const note = await noteOf(await post({ body: 'ahead', writtenAt: fromNow(ahead) }));
+      expect(dbTimestampToMillis(note.createdAt)).toBeLessThanOrEqual(
+        dbTimestampToMillis(nowIso()),
+      );
+      const row = await rowOf(note.id);
+      expect(row?.writtenAt).toBe(row?.createdAt);
+    },
+  );
+
+  it('keeps the stored time when none is sent', async () => {
+    const note = await noteOf(await post({ body: 'no time' }));
+    const row = await rowOf(note.id);
+    expect(row?.writtenAt).toBeNull();
+    expect(note.createdAt).toBe(row?.createdAt);
+  });
+
+  it.each(['yesterday', '2026-12-25T10:00:00', '2026-12-25', null, fromNow({ years: -11 })])(
+    'refuses %j and stores nothing',
+    async (writtenAt) => {
+      const before = (await stored()).length;
+      expect((await post({ body: 'bad time', writtenAt })).status).toBe(422);
+      expect((await stored()).length).toBe(before);
+    },
+  );
+
+  it('keeps a repeat of the same key one note, and refuses the key with another time', async () => {
+    const headers = { 'idempotency-key': 'note-written-at-repeat' };
+    const writtenAt = fromNow({ minutes: -5 });
+    const body = { body: 'sent twice', writtenAt };
+    const first = await noteOf(await post(body, headers));
+    expect(await noteOf(await post(body, headers))).toEqual(first);
+    const other = { ...body, writtenAt: fromNow({ minutes: -4 }) };
+    expect((await post(other, headers)).status).toBe(422);
+    expect((await stored()).filter((b) => b === '<p>sent twice</p>')).toHaveLength(1);
   });
 });

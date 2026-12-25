@@ -3833,6 +3833,11 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 4000
+                  },
+                  "writtenAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "When the note was written, if it is sent later. A time ahead of the server's is stored as the server's."
                   }
                 },
                 "required": ["body"]

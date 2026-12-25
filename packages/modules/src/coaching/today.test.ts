@@ -827,7 +827,7 @@ describe('the data each card carries (Today 8.2)', () => {
       .insert(s.coachNotes)
       .values([
         note('first', 1),
-        note('second', 2),
+        { ...note('second', 9), writtenAt: NOTE_AT(2) },
         note('third', 3),
         note('fourth', 4),
         note('gone', 5, true),

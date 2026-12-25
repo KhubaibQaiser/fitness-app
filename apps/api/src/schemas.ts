@@ -3,6 +3,7 @@ import { RELIGIOUS_CODES } from '@gymos/core/nutrition';
 import {
   isMeasuredAtInRange,
   isSignedAtInRange,
+  isWrittenAtInRange,
   PROGRESS_LIMIT,
   ROSTER_PAGE_SIZE,
   ROSTER_PLAN_STATUSES,
@@ -542,7 +543,17 @@ export const regenerateMealParam = z.object({
   mealIndex: z.coerce.number().int().min(0).max(4),
 });
 
-export const noteBody = z.object({ body: z.string().min(1).max(4000) });
+export const noteBody = z.object({
+  body: z.string().min(1).max(4000),
+  writtenAt: z.iso
+    .datetime({ offset: true, abort: true })
+    .refine(isWrittenAtInRange, 'Must be at most 10 years ago')
+    .optional()
+    .openapi({
+      description:
+        "When the note was written, if it is sent later. A time ahead of the server's is stored as the server's.",
+    }),
+});
 
 export const enterBody = z.object({ key: z.string().min(8).max(200) });
 const HUMAN_TOKEN_MAX = 2048;
