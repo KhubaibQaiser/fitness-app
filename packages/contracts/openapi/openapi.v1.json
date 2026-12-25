@@ -5716,6 +5716,12 @@
                               "minimum": 1,
                               "maximum": 3000
                             },
+                            "kcal": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 27000,
+                              "description": "In place of portionGrams: the amount is the one a swap picks for this energy, on whole steps of the food's unit and never over its max."
+                            },
                             "shown": {
                               "type": "array",
                               "items": {
@@ -5736,14 +5742,8 @@
                               "description": "The option's foods on screen, in any order; empty for an option that does not exist yet. When they are not the option's foods any more, nothing is saved: 409 PLAN_CHANGED. Without it the option is not compared."
                             }
                           },
-                          "required": [
-                            "op",
-                            "day",
-                            "mealIndex",
-                            "mealSlot",
-                            "foodId",
-                            "portionGrams"
-                          ]
+                          "required": ["op", "day", "mealIndex", "mealSlot", "foodId"],
+                          "description": "Takes exactly one of portionGrams and kcal."
                         },
                         {
                           "type": "object",
@@ -6387,6 +6387,12 @@
                               "minimum": 1,
                               "maximum": 3000
                             },
+                            "kcal": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 27000,
+                              "description": "In place of portionGrams: the amount is the one a swap picks for this energy, on whole steps of the food's unit and never over its max."
+                            },
                             "shown": {
                               "type": "array",
                               "items": {
@@ -6407,14 +6413,8 @@
                               "description": "The option's foods on screen, in any order; empty for an option that does not exist yet. When they are not the option's foods any more, nothing is saved: 409 PLAN_CHANGED. Without it the option is not compared."
                             }
                           },
-                          "required": [
-                            "op",
-                            "day",
-                            "mealIndex",
-                            "mealSlot",
-                            "foodId",
-                            "portionGrams"
-                          ]
+                          "required": ["op", "day", "mealIndex", "mealSlot", "foodId"],
+                          "description": "Takes exactly one of portionGrams and kcal."
                         },
                         {
                           "type": "object",

@@ -343,6 +343,33 @@ describe('a whole-plan save and its check', () => {
     expect(optionOf(now, 0, 2).at(-1)).toMatchObject({ foodId: foodA, position: 99 });
   });
 
+  it.each([
+    ['a usual amount', 180],
+    ['the largest amount', 3000],
+  ])('adds by energy what adding, saving and swapping gives, from %s', async (_name, grams) => {
+    const foods = await db.select({ id: s.foods.id }).from(s.foods);
+    const from = await save(await newPlan(), [add(1, foodA, grams)]);
+    if (!from.ok) throw new Error(JSON.stringify(from.error));
+    const source = optionOf(from.value, 0, 1).at(-1);
+    if (!source) throw new Error('nothing added');
+    for (const { id: foodId } of foods) {
+      const swapped = await check(from.value, [{ op: 'swap', itemId: source.id, foodId }]);
+      const added = await check(from.value, [
+        { op: 'remove', itemId: source.id },
+        {
+          op: 'add',
+          day: 1,
+          mealIndex: 0,
+          mealSlot: 'breakfast',
+          foodId,
+          kcal: source.macros.kcal,
+        },
+      ]);
+      if (!swapped.ok || !added.ok) throw new Error('a check was refused');
+      expect(contentOf(added.value.items)).toEqual(contentOf(swapped.value.items));
+    }
+  });
+
   it('keeps added foods in the order sent after an amount of one changes', async () => {
     const plan = await newPlan();
     expect((await save(plan, [add(1, foodA), add(1, foodB), add(1, foodA)])).ok).toBe(true);

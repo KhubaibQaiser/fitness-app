@@ -34,7 +34,8 @@ export type PlanOp =
       mealIndex: number;
       mealSlot: 'breakfast' | 'lunch' | 'dinner' | 'snack';
       foodId: string;
-      portionGrams: number;
+      portionGrams?: number | undefined;
+      kcal?: number | undefined;
       shown?: readonly ShownFood[] | undefined;
     }
   | {
@@ -261,6 +262,20 @@ const applySetPortion = async (
   item.macrosSource = 'food_db';
 };
 
+const gramsForKcal = async (
+  ctx: ApplyCtx,
+  foodId: string,
+  food: { maxUnits: number | null; per100g: s.Per100g },
+  kcal: number,
+): Promise<number> => {
+  const units = await unitsForFoods(ctx.tx, [foodId]);
+  return portionForKcal(
+    portionUnitOf(units.get(foodId)?.[0], food.maxUnits),
+    food.per100g.kcal,
+    kcal,
+  );
+};
+
 const applySwap = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'swap' }>): Promise<void> => {
   const item = requireItem(ctx, op.itemId);
   if (!item) return;
@@ -268,9 +283,7 @@ const applySwap = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'swap' }>): Pr
   const food = foods.get(op.foodId);
   if (!food) throw new PatchFoodMissing(op.foodId);
   assertFoodsAllowed(ctx, [{ foodId: op.foodId }], foods);
-  const units = await unitsForFoods(ctx.tx, [op.foodId]);
-  const unit = portionUnitOf(units.get(op.foodId)?.[0], food.maxUnits);
-  const portionGrams = portionForKcal(unit, food.per100g.kcal, item.macros.kcal);
+  const portionGrams = await gramsForKcal(ctx, op.foodId, food, item.macros.kcal);
   const macros = gramsMacros(food.per100g, portionGrams);
   await ctx.tx
     .update(s.mealPlanItems)
@@ -440,6 +453,16 @@ const applySetTitle = async (
 
 const FIRST_ADDED_POSITION = 99;
 
+const addedGrams = async (
+  ctx: ApplyCtx,
+  op: Extract<PlanOp, { op: 'add' }>,
+  food: { maxUnits: number | null; per100g: s.Per100g },
+): Promise<number> => {
+  if (op.portionGrams !== undefined) return op.portionGrams;
+  if (op.kcal === undefined) throw new Error('add needs portionGrams or kcal');
+  return gramsForKcal(ctx, op.foodId, food, op.kcal);
+};
+
 const applyAdd = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'add' }>): Promise<void> => {
   assertOptionShown(ctx, op.mealIndex, op.day, op.shown);
   // Options stay 1..k: a new option can only be the next one.
@@ -450,10 +473,11 @@ const applyAdd = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'add' }>): Prom
     if (op.day > held.size + 1) throw new PatchOptionRefused('OPTION_GAP', op.mealIndex, op.day);
     if (op.day > MAX_OPTIONS) throw new PatchOptionRefused('OPTION_LIMIT', op.mealIndex, op.day);
   }
-  const food = await foodsById(ctx.tx, [op.foodId]);
-  const per100g = food.get(op.foodId)?.per100g;
-  if (!per100g) throw new PatchFoodMissing(op.foodId);
-  assertFoodsAllowed(ctx, [{ foodId: op.foodId }], food);
+  const foods = await foodsById(ctx.tx, [op.foodId]);
+  const food = foods.get(op.foodId);
+  if (!food) throw new PatchFoodMissing(op.foodId);
+  assertFoodsAllowed(ctx, [{ foodId: op.foodId }], foods);
+  const portionGrams = await addedGrams(ctx, op, food);
   const positions = ctx.working.items
     .filter((i) => i.mealIndex === op.mealIndex && i.day === op.day)
     .map((i) => i.position);
@@ -466,8 +490,8 @@ const applyAdd = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'add' }>): Prom
       mealSlot: op.mealSlot,
       mealName: `${op.mealSlot}, day ${op.day}`,
       foodId: op.foodId,
-      portionGrams: op.portionGrams,
-      macros: gramsMacros(per100g, op.portionGrams),
+      portionGrams,
+      macros: gramsMacros(food.per100g, portionGrams),
       macrosSource: 'food_db',
       position: Math.max(FIRST_ADDED_POSITION, ...positions.map((p) => p + 1)),
     })
