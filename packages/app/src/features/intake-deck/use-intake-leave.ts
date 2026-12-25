@@ -5,16 +5,21 @@ import { useEffect, useRef, useState } from 'react';
 import { isUnanswered } from '@gymos/contracts';
 import { toast } from '@gymos/ui';
 import { setGdDockHold } from '../../glass-deck/gd-dock-hold';
+import type { GdFailure } from '../../glass-deck/gd-failure-line/gd-failure-line-types';
 import { mayBeSaved } from '../task-form/task-form-unanswered';
-import { INTAKE_WARNING_MS } from './intake-values';
+import {
+  DRAFT_MAY_NOT_BE_DISCARDED,
+  DRAFT_MAY_NOT_BE_SAVED,
+  DRAFT_NOT_SAVED,
+} from './intake-failed-saves';
 import type { useIntakeSave } from './use-intake-save';
 
 const NOT_DISCARDED = 'The draft was not discarded. Check your connection, then try again.';
-const NOT_ANSWERED = {
-  title: 'The server did not answer, so the draft may not be discarded.',
-  detail: 'Check your connection, then try again.',
-};
+const NOT_ANSWERED =
+  'The server did not answer, so the draft may not be discarded. Check your connection, then try again.';
 const OWN_BACK = 'intake-leave';
+
+type LeaveAct = 'keep' | 'discard';
 
 type Traverser = EventTarget & {
   traverseTo: (key: unknown, options: { info: string }) => unknown;
@@ -37,7 +42,9 @@ export const useIntakeLeave = ({
   leave: () => void;
 }) => {
   const [isAsking, setIsAsking] = useState(false);
-  const [busy, setBusy] = useState<'keep' | 'discard' | null>(null);
+  const [busy, setBusy] = useState<LeaveAct | null>(null);
+  const [failure, setFailure] = useState<(GdFailure & { act: LeaveAct }) | null>(null);
+  const failures = useRef(0);
   const keepRef = useRef<HTMLButtonElement | null>(null);
   const goRef = useRef(leave);
 
@@ -48,7 +55,13 @@ export const useIntakeLeave = ({
   };
   const close = () => {
     setBusy(null);
+    setFailure(null);
     setIsAsking(false);
+  };
+  const fail = (act: LeaveAct, words: string, isUnsure: boolean) => {
+    failures.current += 1;
+    setBusy(null);
+    setFailure({ act, words, isUnsure, attempt: failures.current });
   };
 
   useEffect(() => {
@@ -80,6 +93,7 @@ export const useIntakeLeave = ({
   return {
     isAsking,
     busy,
+    failure,
     keepRef,
     close: () => {
       if (isEntered) {
@@ -96,12 +110,20 @@ export const useIntakeLeave = ({
         setBusy(null);
       }
       goRef.current = leave;
+      setFailure(null);
       setIsAsking(false);
     },
     keep: () => {
       if (busy !== null) return;
       setBusy('keep');
-      saving.keep((isKept) => {
+      setFailure(null);
+      const wasOnline = onlineManager.isOnline();
+      saving.keep((isKept, error) => {
+        if (error !== null) {
+          const isUnsure = mayBeSaved(error, wasOnline);
+          fail('keep', isUnsure ? DRAFT_MAY_NOT_BE_SAVED : DRAFT_NOT_SAVED, isUnsure);
+          return;
+        }
         close();
         if (!isKept) return;
         toast.success('Draft kept');
@@ -111,15 +133,17 @@ export const useIntakeLeave = ({
     discard: () => {
       if (busy !== null) return;
       setBusy('discard');
+      setFailure(null);
       const wasOnline = onlineManager.isOnline();
       saving.discard((error, onScreen) => {
-        if (onScreen) close();
         if (error !== null) {
-          if (isUnanswered(error) && mayBeSaved(error, wasOnline))
-            toast.warning(NOT_ANSWERED, undefined, INTAKE_WARNING_MS);
-          else toast.error(NOT_DISCARDED);
+          if (!onScreen) return;
+          const isUnsure = mayBeSaved(error, wasOnline);
+          const unsureWords = isUnanswered(error) ? NOT_ANSWERED : DRAFT_MAY_NOT_BE_DISCARDED;
+          fail('discard', isUnsure ? unsureWords : NOT_DISCARDED, isUnsure);
           return;
         }
+        if (onScreen) close();
         toast.success('Draft discarded');
         if (onScreen) goRef.current();
       });

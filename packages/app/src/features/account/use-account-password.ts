@@ -1,12 +1,15 @@
 'use client';
 
-import { onlineManager, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import type { TextInputKeyPressEvent } from 'react-native';
-import { api } from '@gymos/contracts';
+import { api, type ChangePasswordInput, type Me } from '@gymos/contracts';
 import { useReducedMotion } from '@gymos/ui';
 import { qk } from '../../api';
+import { failedSaveMeta } from '../../api/failed-save';
+import { NotSentError } from '../../api/lost-save';
 import type { GdInputInstance } from '../../glass-deck/gd-field-types';
+import { passwordFailedSave } from './account-failed-saves';
 import {
   PASSWORD_FIELDS,
   PASSWORD_OFFLINE,
@@ -35,6 +38,24 @@ export const useAccountPassword = () => {
   const newPassword = useRef<GdInputInstance>(null);
   const inputs = { currentPassword, newPassword };
   const sending = useRef<symbol>(undefined);
+  const typed = useRef<ChangePasswordInput>(undefined);
+  const { mutateAsync } = useMutation({
+    mutationFn: async () => {
+      const values = typed.current;
+      if (values === undefined) throw new NotSentError('Account: no password to send', false);
+      try {
+        return await api.changePassword(values);
+      } finally {
+        typed.current = undefined;
+      }
+    },
+    meta: failedSaveMeta(passwordFailedSave),
+    networkMode: 'always',
+    gcTime: 0,
+    onSuccess: ({ me }) => {
+      queryClient.setQueryData<Me>(qk.me, (held) => (held?.userId === me.userId ? me : held));
+    },
+  });
 
   useLayoutEffect(
     () => () => {
@@ -87,8 +108,8 @@ export const useAccountPassword = () => {
     sending.current = attempt;
     dispatch({ type: 'send' });
     try {
-      const { me } = await api.changePassword(values);
-      queryClient.setQueryData(qk.me, me);
+      typed.current = values;
+      await mutateAsync();
       if (sending.current === attempt) dispatch({ type: 'changed' });
     } catch (error) {
       const outcome = passwordFailure(error);

@@ -77,11 +77,11 @@ describe('the change-password form after an answer (Account 5.17)', () => {
     '%s: the change may be saved, so it says to use the new password',
     (_name, error, reference) => {
       const { notice, retry } = failed(error);
+      expect(retry).toBe(true);
       expect(notice?.text).toBe(
         "We couldn't confirm the change. It may have been saved, so if you're signed out, try your new password first.",
       );
       expect(notice?.reference).toBe(reference);
-      expect(retry).toBe(false);
     },
   );
 

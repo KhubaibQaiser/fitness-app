@@ -10,6 +10,7 @@ import {
   useDownloadCredentialsPdf,
   useVitals,
 } from '../../api';
+import { useReadsFailed } from '../../lib/use-reads-failed';
 import { AppScreen } from '../shell/app-screen';
 import { ScreenBody } from '../shell/screen-body';
 import { useAppRouter } from '../shell/use-app-router';
@@ -71,6 +72,8 @@ export const ClientDetailScreen = ({
   const detail = useClientDetail(clientId);
   const vitals = useVitals(clientId);
   const checkIns = useClientCheckIns(clientId);
+  const hasFailed = useReadsFailed(detail);
+  const hasHistoryFailed = useReadsFailed(checkIns);
   const downloadPdf = useDownloadCredentialsPdf(clientId);
   const onTabChange = (id: string) => {
     if (!isClientHubTabId(id) || id === tab) return;
@@ -86,7 +89,7 @@ export const ClientDetailScreen = ({
       </HubLayout>
     );
   }
-  if (detail.isError) {
+  if (hasFailed || detail.data === undefined) {
     return (
       <AppScreen>
         <ErrorState message="Could not load this client." retry={() => void detail.refetch()} />
@@ -191,7 +194,7 @@ export const ClientDetailScreen = ({
           <ClientHubHistory
             clientId={clientId}
             isPending={checkIns.isPending}
-            isError={checkIns.isError}
+            isError={hasHistoryFailed}
             items={checkIns.data?.items ?? []}
             onRetry={() => void checkIns.refetch()}
           />

@@ -14,6 +14,7 @@ import {
 } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
+import { useReadsFailed } from '../../lib/use-reads-failed';
 import { useBirthDate } from '../client-birth-date/use-birth-date';
 import { clientsLanded, clientsMark, clientsMarked } from '../clients/clients-kept';
 import { CLIENTS_STAGE } from '../clients/clients-motion';
@@ -143,10 +144,12 @@ export const useClientPage = (
 
   // The vitals list waits with the rest, so the details well arrives whole (no row popping in later).
   // A progress refetch that fails keeps its data: Progress shows its own error then, not the page (6, row 21).
-  const failed =
-    detail.isError || (progress.isError && progress.data === undefined) || vitals.isError;
+  const failed = useReadsFailed(detail, progress, vitals);
   const ready =
-    detail.data !== undefined && progress.data !== undefined && vitals.data !== undefined;
+    !failed &&
+    detail.data !== undefined &&
+    progress.data !== undefined &&
+    vitals.data !== undefined;
   const units = unitPrefsFrom(me.data, config.data);
   const view = ready ? clientPageView(detail.data, progress.data, units) : null;
   // The page's goal, plan and dietary controls and its menu go to panel routes: ready when the page draws (O400).
