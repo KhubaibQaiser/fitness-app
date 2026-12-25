@@ -9,6 +9,7 @@ name: Infra PaaS
 #   secrets in production-infra: NEON_API_KEY, VERCEL_API_TOKEN, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY,
 #            GYMOS_STATE_PASSPHRASE (>=16, letters and digits only), API_JWT_ACCESS_SECRET (>=32), API_OTP_PEPPER, RESEND_API_KEY,
 #            TURNSTILE_SECRET_KEY
+#            optional: POSTHOG_PROJECT_TOKEN
 #   TF_STATE_PASSPHRASE (the previous passphrase) stays required until the fallback leaves scripts/infra/tf-env.sh.
 #   vars:    CLOUDFLARE_ACCOUNT_ID, NEON_ORG_ID, EMAIL_FROM, TURNSTILE_SITE_KEY, PAAS_IAC_ENABLED=true, VERCEL_TEAM_ID (team accounts only),
 #            PAAS_API_ORIGIN (required: the API origin the web app proxies to)
@@ -86,6 +87,7 @@ jobs:
       TF_VAR_api_resend_api_key: ${{ secrets.RESEND_API_KEY }}
       TF_VAR_api_turnstile_site_key: ${{ vars.TURNSTILE_SITE_KEY }}
       TF_VAR_api_turnstile_secret_key: ${{ secrets.TURNSTILE_SECRET_KEY }}
+      TF_VAR_api_posthog_project_token: ${{ secrets.POSTHOG_PROJECT_TOKEN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
