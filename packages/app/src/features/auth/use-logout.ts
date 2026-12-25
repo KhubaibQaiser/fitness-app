@@ -1,10 +1,11 @@
 'use client';
 
-import { useMutation } from '@tanstack/react-query';
+import { onlineManager, useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { api } from '@gymos/contracts';
 import { failedSaveMeta, type FailedSave } from '../../api/failed-save';
 import { useAfterSessionChange } from '../shell/use-after-session-change';
+import { mayBeSaved } from '../task-form/task-form-unanswered';
 import { signOut } from './sign-out';
 import { deviceSignOutDeps } from './sign-out-deps';
 
@@ -13,12 +14,15 @@ type UseLogoutResult = {
   logoutAll: () => Promise<void>;
   isPending: boolean;
   error: Error | null;
+  everywhereFailure: { isUnsure: boolean } | null;
 };
 
 export const useLogout = (everywhereFailed?: FailedSave): UseLogoutResult => {
   const afterSessionChange = useAfterSessionChange();
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  const [everywhereFailure, setEverywhereFailure] =
+    useState<UseLogoutResult['everywhereFailure']>(null);
 
   const { mutateAsync: signOutEverywhere } = useMutation({
     mutationFn: async () => {
@@ -37,6 +41,7 @@ export const useLogout = (everywhereFailed?: FailedSave): UseLogoutResult => {
     if (isPending) return;
     setIsPending(true);
     setError(null);
+    setEverywhereFailure(null);
     try {
       setError(await sendOut());
     } finally {
@@ -48,13 +53,18 @@ export const useLogout = (everywhereFailed?: FailedSave): UseLogoutResult => {
     logout: () =>
       run(() => signOut(() => api.logout(), false, deviceSignOutDeps(afterSessionChange))),
     logoutAll: () =>
-      run(() =>
-        signOutEverywhere().then(
+      run(() => {
+        const wasOnline = onlineManager.isOnline();
+        return signOutEverywhere().then(
           () => null,
-          (failed: unknown) => (failed instanceof Error ? failed : new Error('Sign out failed')),
-        ),
-      ),
+          (failed: unknown) => {
+            setEverywhereFailure({ isUnsure: mayBeSaved(failed, wasOnline) });
+            return failed instanceof Error ? failed : new Error('Sign out failed');
+          },
+        );
+      }),
     isPending,
     error,
+    everywhereFailure,
   };
 };

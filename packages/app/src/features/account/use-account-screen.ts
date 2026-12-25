@@ -18,6 +18,7 @@ import {
   accountUnitError,
   type AccountUnit,
 } from './account-copy';
+import { SIGN_OUT_ALL_UNSURE } from './account-failed-saves';
 import { createUnitSaveQueue } from './unit-save-queue';
 import { useHasLeft } from './use-has-left';
 
@@ -53,6 +54,7 @@ export const useAccountScreen = (
     logoutAll,
     isPending: signingOut,
     error: signOutError,
+    everywhereFailure,
   } = useLogout(failedSaves.signOutAll);
 
   // The server knows neither the window nor the theme: the screen draws after hydration on a hard load, and on the first commit of a client navigation.
@@ -166,6 +168,16 @@ export const useAccountScreen = (
     offline: !isOnline,
     signingOut,
     signOutError: accountSignOutError(signOutError),
+    signOutAllFailure:
+      everywhereFailure === null
+        ? undefined
+        : {
+            words: everywhereFailure.isUnsure
+              ? SIGN_OUT_ALL_UNSURE
+              : accountSignOutError(signOutError),
+            isUnsure: everywhereFailure.isUnsure,
+            attempt: 1,
+          },
     openMeals: () => router.push('/settings/meal-planner'),
     signOut: () => void logout(),
     sheetOpen,

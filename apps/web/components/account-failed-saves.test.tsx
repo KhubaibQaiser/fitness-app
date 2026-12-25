@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { onlineManager, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { act, Activity } from 'react';
+import { act, Activity, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -39,6 +39,12 @@ const { useAccountScreen } =
   await import('../../../packages/app/src/features/account/use-account-screen');
 const { useAccountPassword } =
   await import('../../../packages/app/src/features/account/use-account-password');
+const { AccountPasswordSheet } =
+  await import('../../../packages/app/src/features/account/account-password-sheet');
+const { AccountSignOutSheet } =
+  await import('../../../packages/app/src/features/account/account-sign-out-sheet');
+const { unitFailedSave } =
+  await import('../../../packages/app/src/features/account/account-failed-saves');
 
 const COACH = {
   userId: 'coach-1',
@@ -61,7 +67,12 @@ const Web = () => {
   screen = useAccountDeck().m;
   password = useAccountPassword();
   client = useQueryClient();
-  return null;
+  return (
+    <>
+      <AccountPasswordSheet pw={password} email="coach@demo.example" />
+      <AccountSignOutSheet m={screen} />
+    </>
+  );
 };
 const Phone = () => {
   screen = useAccountScreen();
@@ -82,7 +93,7 @@ const run = async (action: () => void) => {
   act(action);
   await pass();
 };
-const draw = async (mode: 'visible' | 'hidden', Screen = Web) => {
+const draw = async (mode: 'visible' | 'hidden', Screen: () => ReactNode = Web) => {
   act(() =>
     root.render(
       <TamaguiProvider config={config} defaultTheme="light">
@@ -246,6 +257,27 @@ describe('the unit choice', () => {
     expect(update).toHaveBeenCalledTimes(1);
   });
 
+  it('counts each unit as its own change, whatever value was picked', () => {
+    const change = (variables: unknown) => unitFailedSave.changeOf?.(variables);
+    expect(change({ unit: 'weight', value: 'lb' })).toBe(change({ unit: 'weight', value: 'kg' }));
+    expect(change({ unit: 'weight', value: 'lb' })).not.toBe(
+      change({ unit: 'height', value: 'ft_in' }),
+    );
+    expect(() => change({ unitPrefs: {} })).toThrow('without its unit');
+  });
+
+  it('keeps one unit that may be changed when another surely was not', async () => {
+    const answer = held<typeof COACH>();
+    update.mockImplementation(answer.next);
+    await run(() => screen.choose('weight', 'lb'));
+    await run(() => screen.choose('height', 'ft_in'));
+    await draw('hidden');
+    await answer.fail(server500);
+    await answer.fail(busy);
+    expect(toasts()).toEqual([expect.stringContaining(UNSURE)]);
+    expect(toasts()[0]).toContain('Open account');
+  });
+
   it('raises nothing for the phone screen, which states no failed save', async () => {
     await draw('visible', Phone);
     const answer = held<typeof COACH>();
@@ -356,5 +388,48 @@ describe('sign out everywhere', () => {
     await signOutAndInAsAnother();
     await answer.fail(server500);
     expect(toasts()).toEqual([]);
+  });
+});
+
+describe('a failed request with the coach still on the sheet (shared 9.61)', () => {
+  const lines = () =>
+    [...document.querySelectorAll('[role="alert"]')]
+      .map((el) => el.textContent)
+      .filter((line) => line !== '');
+  const buttons = () =>
+    [...document.querySelectorAll('button')].map((el) => el.textContent).join('|');
+
+  it.each([
+    [
+      server500,
+      "We couldn't confirm the change. It may have been saved, so if you're signed out, try your new password first.",
+    ],
+    [busy, 'Too many attempts. Try again in a few minutes.'],
+  ])('says it in the failure line of the password sheet (%s)', async (error, words) => {
+    change.mockRejectedValue(error);
+    await submitPassword();
+    expect(lines()).toEqual([words]);
+    expect(buttons()).toContain('Try again');
+    expect(buttons()).not.toContain('Change password');
+  });
+
+  it("keeps a wrong current password on the field's own line", async () => {
+    change.mockRejectedValue(new ApiError(422, 'WRONG_CURRENT_PASSWORD', 'x'));
+    await submitPassword();
+    expect(password.state.notice).toBeNull();
+    expect(buttons()).toContain('Change password');
+  });
+
+  it.each([
+    [server500, 'The other devices may still be signed in.'],
+    [noAnswer, 'The other devices may still be signed in.'],
+    [busy, "Couldn't sign out. Check your connection, then try again."],
+  ])('says it in the failure line of the sign-out sheet (%s)', async (error, words) => {
+    logoutAll.mockRejectedValue(error);
+    await run(() => screen.openSheet());
+    await run(() => screen.signOutAll());
+    expect(lines()).toEqual([words]);
+    expect(buttons()).toContain('Try again');
+    expect(buttons()).not.toContain('Sign out everywhere');
   });
 });

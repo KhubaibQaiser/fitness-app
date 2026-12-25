@@ -1,3 +1,4 @@
+import { hashKey } from '@tanstack/react-query';
 import type { UnitPick } from '../../api';
 import type { FailedSave } from '../../api/failed-save';
 
@@ -16,7 +17,7 @@ export const unitFailedSave: FailedSave = {
   isRepeatSafe: true,
   changeOf: (variables: unknown) => {
     if (!isUnitPick(variables)) throw new Error('Account: a unit save without its unit');
-    return variables.unit;
+    return hashKey(['unit', variables.unit]);
   },
 };
 
@@ -30,11 +31,13 @@ export const passwordFailedSave: FailedSave = {
   isRepeatSafe: false,
 };
 
+export const SIGN_OUT_ALL_UNSURE = 'The other devices may still be signed in.';
+
 export const signOutAllFailedSave: FailedSave = {
   place,
   words: {
     failed: "The other devices weren't signed out.",
-    unsure: 'The other devices may still be signed in.',
+    unsure: SIGN_OUT_ALL_UNSURE,
     saved: 'Signed out everywhere',
   },
   isRepeatSafe: false,
