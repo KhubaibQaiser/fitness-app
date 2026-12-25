@@ -156,7 +156,7 @@ Back to front: sky (0, with the veil and grain inside it); the app (1): the colu
 
 - The title scrolls away with the content. The plate is `position: sticky; top: 0` inside the scroller, so it pins at the column's top (12 below the safe area on the phone, 24 from the top on desktop).
 - The plate changes from far glass to near glass, and takes `shadow`, when `scrollTop > head height + offline pill height - 1` (shared 9.17; measured pinned at 360x780: plate at y 12, `blur(40px) saturate(1.7)`).
-- The bottom of the list stays clear of the dock: the scroller's bottom padding is `safe-b + 96px` on the phone, 24 on desktop. A row scrolled into view by focus keeps `scroll-margin: 64px 0 104px`.
+- The bottom of the list stays clear of the dock: the scroller's bottom padding is `safe-b + 96px` on the phone, 24 on desktop. A row scrolled into view by focus keeps `scroll-margin: 64px 0 20px`; with the shared scroller's 84 (shared 9.33) that is the prototype's 104 on the phone, and from 1024 the row keeps the 104 itself.
 - A filter change returns a scrolled list to its top with the plate still pinned: if `scrollTop` is past the head, it is set to the head's height plus the offline pill's.
 - The list never holds more than 50 rows (the API's limit), so every row is in the page; there is no windowing and no paging.
 
@@ -401,7 +401,7 @@ The file's 5x control multiplies every duration and delay. A judging tool only.
 
 ### 8.3 The page address
 
-Web `/notifications` (the URL stays, named Inbox: S12 spec). The filter is not kept in the address and is "Needs action" on every arrival (the file keeps it in memory only). The 404 is whatever address did not match.
+Web `/notifications` (the URL stays, named Inbox: S12 spec). The file keeps the filter in memory only. **As built (owner, 2026-12-25, B34):** "All" is `/notifications?show=all`, replaced in place, so a refresh or the browser's Back keeps it; "Needs action" is the default and is left out, and the menu always opens on it. The same hook as Clients (Clients doc 8.3). The 404 is whatever address did not match.
 
 ## 9. Accessibility
 

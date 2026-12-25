@@ -7,21 +7,21 @@ import {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { GD_MS, GD_SPRINGS } from '../../glass-deck/gd-motion';
-import { useReducedMotion } from '../../motion/use-reduced-motion';
-import { TOAST_MOTION } from '../toast-layout';
+import { useReducedMotion } from '../motion/use-reduced-motion';
+import { GD_MS, GD_SPRINGS } from './gd-motion';
+import { GD_DISC_GROW } from './gd-status-disc-props';
 
-export const useToastBadge = () => {
+export const useGdStatusDisc = () => {
   const reduced = useReducedMotion();
-  const scale = useSharedValue<number>(reduced ? 1 : TOAST_MOTION.badgeFrom);
+  const scale = useSharedValue<number>(reduced ? 1 : GD_DISC_GROW.from);
   const opacity = useSharedValue(0);
   useEffect(() => {
     if (reduced) {
       opacity.value = withTiming(1, { duration: GD_MS.reduced, reduceMotion: ReduceMotion.Never });
       return;
     }
-    scale.value = withDelay(TOAST_MOTION.badgeDelayMs, withSpring(1, GD_SPRINGS.control));
-    opacity.value = withDelay(TOAST_MOTION.badgeDelayMs, withSpring(1, GD_SPRINGS.control));
+    scale.value = withDelay(GD_DISC_GROW.delayMs, withSpring(1, GD_SPRINGS.control));
+    opacity.value = withDelay(GD_DISC_GROW.delayMs, withSpring(1, GD_SPRINGS.control));
   }, []);
   return useAnimatedStyle(() => ({
     opacity: opacity.value,

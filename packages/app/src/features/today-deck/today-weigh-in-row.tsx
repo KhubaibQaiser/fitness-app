@@ -68,7 +68,7 @@ export const TodayWeighInRow = ({
         webStyle({ minWidth: '7ch' }),
       ]}
     >
-      {`${row.kg.toFixed(1)} kg`}
+      {row.weight}
     </Text>
   </View>
 );

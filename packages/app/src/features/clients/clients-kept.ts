@@ -1,10 +1,9 @@
 import type { RosterCounts } from '@gymos/contracts';
 import type { ClientsShow } from './clients-copy';
 
-/** The list as it was when a client was opened: where it was scrolled, the search text, the cursor. */
+/** The list as it was when a client was opened: where it was scrolled, the cursor. */
 export type ClientsKept = {
   top: number;
-  typed: string;
   cursor: number | null;
   /** The client whose page was opened: the back move returns to its row. */
   openId: string;
@@ -12,7 +11,6 @@ export type ClientsKept = {
   landed?: boolean;
 };
 
-// In memory only: the search is usually a client's name, which does not belong in an address or in storage (8.3).
 let kept: ClientsKept | null = null;
 
 /** Called as a client's page opens, so coming back finds the list exactly where it was (section 4). */

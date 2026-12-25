@@ -110,6 +110,6 @@ describe('an amount in words', () => {
     ['Egg (whole, boiled)', 2, 'piece', '2'],
     ['Roti (whole wheat)', 1.5, 'roti', '1½'],
   ])('%s, %s %s: %s', (food, amount, name, words) => {
-    expect(amountText(food, amount, { name })).toBe(words);
+    expect(amountText(food, amount, { name })).toBe(words.replace(' ', '\u00a0'));
   });
 });

@@ -3,6 +3,7 @@ import { GLASS_DECK_COLORS } from '@gymos/ui';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { TodayCardSkeleton } from './today-card-skeleton.native';
 import { emptyFilterNote, ERROR_COPY, KIND_COPY } from './today-deck-copy';
+import { deckInset } from './today-deck-layout';
 import { TodayHero } from './today-hero.native';
 import { TodayStack } from './today-stack.native';
 import { TodayStageLight } from './today-stage-light.native';
@@ -24,7 +25,13 @@ export const TodayStage = ({ m }: { m: TodayNativeModel }) => {
       : hero
         ? 'clear'
         : null;
-  const deckBox = { position: 'absolute', top: layout.top, start: 16, end: 16, bottom: 8 } as const;
+  const deckBox = {
+    position: 'absolute',
+    top: deckInset(2),
+    start: 16,
+    end: 16,
+    bottom: 8,
+  } as const;
   const openClients = () => m.navigate('/clients');
   const filter = m.deck?.filter ?? 'all';
   return (
@@ -78,7 +85,7 @@ export const TodayStage = ({ m }: { m: TodayNativeModel }) => {
               pad={layout.cardPad}
               fading={m.skeletonFading}
               reduced={reduced}
-              backs
+              backs={2}
             />
           ) : null}
           {m.deck === null ? null : (

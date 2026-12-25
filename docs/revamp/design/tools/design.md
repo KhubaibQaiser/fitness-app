@@ -81,12 +81,12 @@ Every well is 12 in from the pane (x 28 to 362) and its text 16 in from the well
 Shared 9.33's sidebar, brand and page header; Tools' content in two columns, left to right, 960 px at most.
 
 ```
-.col    position:absolute; inset: 24px 16px 0 248px; #scroll padding-bottom 24
+.col    position:absolute; inset: 0 16px 0 248px; #scroll reaches the screen's edges, padding 24px 16px 24px 248px (section 4)
 head    grid: auto auto 1fr; column-gap 12; min-height 76; the title, then the help button (column 2, margin-top 4), then the line under it (row 2)
 .deck   margin-top 16; max-width 960; columns minmax(0,1fr) 360px (320px from 1024 to 1279);
         areas "pl pl" / "in rs" / "gd rs" (the "gd" cell is empty in v2); gap 12px 16px; align-items: start
 .plate  grid-area pl; justify-self start; buttons flex none, padding 0 18px
-.res    grid-area rs; padding 24; stays in view (sticky, top 0) and never takes the pinned fill
+.res    grid-area rs; padding 24; stays in view (sticky, top 24) and never takes the pinned fill
 ```
 
 Measured at 1440x1000, TDEE:
@@ -136,7 +136,8 @@ Back to front: sky (0, with the veil and grain inside it); the app (1): the colu
 ## 4. Scrolling
 
 - **Phone:** the whole column scrolls. The results pane is `position: sticky; top: 0`, so once the plate has passed it stays at the scroller's top (measured 16, 12, 358 × 97 after scrolling 400 at 390x844) while the inputs pass beneath it. It takes the pinned fill when `scrollTop` is greater than the plate's bottom plus 12 (computed from the script: `plate.offsetTop + plate.offsetHeight + 12`, 116 at 390x844) (9.34).
-- **Desktop:** the column scrolls when its content is taller than the window (3.3); the results pane stays in view (sticky, top 0) and never takes the fill: nothing passes beneath it.
+- **Desktop:** the column scrolls when its content is taller than the window (3.3); the results pane stays in view (sticky, top 24) and never takes the fill: nothing passes beneath it.
+- **Web (owner, 2026-12-24):** the scroller reaches both side edges of the screen at every width and pads its content back by the same amounts, so the panes' shadows are not cut in a line beside them (as Account, account doc 4). On desktop it also reaches the top of the screen, pads its content back by 24 and pins the results pane 24 down; scrolled, the inputs run up to the top edge. On the phone its top stays 12 under the safe area, so nothing shows above the pinned results pane. At rest nothing moves, and the measured boxes in section 3 give the content, not the scroller. The native screen is not changed.
 - The bottom stays clear of the dock: padding `safe-b + 96px` on the phone, 24 on desktop.
 - With the working open on the phone the pinned pane is 264 tall (measured at 390x844); on a short phone it covers more of the inputs (open point 4).
 - No list here, nothing is windowed.
@@ -192,6 +193,7 @@ Mid glass `g2`, radius 28, padding 12, a grid with an 8 px gap (Account 5.3). We
 | Height (ft and in) | "Height"         | "ft" and "in", one well | "Feet" / "Inches", in a group named "Height" | `numeric` / `decimal` | 5 ft 9 in           |
 | Daily calories     | "Daily calories" | "kcal"                  | ", in kcal"                                  | `numeric`             | 2200                |
 
+- When a unit changes on Account while Tools holds typed numbers, a typed weight and height are converted once to the new unit, to one decimal (80 kg to 176.4 lb, 6 ft 2 in to 188 cm). Untouched fields start at the numbers above in the new unit (Khubaib, 2026-12-24).
 - Every keystroke works the numbers out again (no button). A value that is not a number above 0 is checked when the field is left, and again on each keystroke while it is marked. Height goes from 100 to 305 cm, or from 3 ft 4 in to 8 ft 11.9 in: feet a whole number from 1 to 8, inches from 0 to 11.9, empty inches 0 (`lib/height-schema.ts`). The group's error line: shared 9.37, with these sentences:
 
 | Case                               | Sentence                                                                                    |

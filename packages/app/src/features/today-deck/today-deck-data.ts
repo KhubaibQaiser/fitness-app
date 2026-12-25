@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { formatRestrictionLabel } from '@gymos/core/nutrition';
+import { formatWeight, type WeightUnit } from '@gymos/core/units';
 import { formatShortDate } from '../../lib/format';
+import { weightText } from '../../lib/format/units';
 import { ROUTES_ON_WEB } from '../shell/route-on-web';
 
 /**
@@ -15,7 +17,7 @@ export type DeckFigure = { num: string; unit: string; caption: string };
 export type DeckNote = { date: string; body: string };
 export type DeckWeighIn = {
   date: string;
-  kg: number;
+  weight: string;
   dir: 'up' | 'down' | 'flat';
   /** How far it moved against the largest move shown, 0 to 1 (the mark's bar). */
   move: number;
@@ -36,6 +38,7 @@ export type DeckClient = {
   startsCheckIn: boolean;
   /** Weigh-ins oldest first, at most 8: the weight in kg and the date as the chart's axis prints it (O313). */
   weights: { kg: number; date: string }[];
+  unit: WeightUnit;
   lastNote: DeckNote | null;
   earlierNotes: DeckNote[];
   weighIns: DeckWeighIn[];
@@ -61,7 +64,7 @@ const reading = z.discriminatedUnion('flag', [
 const item = z.object({
   clientId: z.string().min(1),
   clientName: z.string(),
-  weights: z.array(z.object({ kg, at: day })),
+  weights: z.array(z.object({ kg, at: day, recordedOn: day.optional() })),
   notes: z.array(z.object({ id: z.string(), body: z.string(), createdAt: day })),
   livePlan: z.object({ version: count, publishedAt: day }).nullable(),
   reason: z.discriminatedUnion('kind', [
@@ -140,16 +143,17 @@ export const localDay = (now: Date): string =>
 /** Days in full up to 999, then "999+" (Today 4.6). */
 export const daysText = (n: number): string => (n > 999 ? '999+' : String(n));
 
-/** One decimal, a real minus sign, never more than five characters ("−12.5"). */
-export const signedKg = (n: number): string => {
-  const text = `${n < 0 ? '−' : n > 0 ? '+' : ''}${Math.abs(n).toFixed(1)}`;
-  // A change of 100 kg or more drops the decimal to stay inside five characters.
-  return text.length > 5 ? `${text.slice(0, 1)}${Math.abs(n).toFixed(0)}` : text;
+/** A change in the coach's unit: one decimal, a real minus sign, never more than five characters ("−12.5"). */
+const signedWeight = (kg: number, unit: WeightUnit): string => {
+  const { value } = formatWeight(kg, unit);
+  const text = `${value < 0 ? '−' : value > 0 ? '+' : ''}${Math.abs(value).toFixed(1)}`;
+  // A change of 100 or more, in kg or lb, drops the decimal to stay inside five characters.
+  return text.length > 5 ? `${text.slice(0, 1)}${formatWeight(Math.abs(kg), unit, 0).value}` : text;
 };
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 export const NOBODY = ' Nobody has reviewed it yet.';
-export const FLAG_SENTENCE: Record<string, string> = {
+const FLAG_SENTENCE: Record<string, string> = {
   RAPID_LOSS: 'Rapid weight loss at the {date} check-in',
   BP_CRISIS: 'Very high blood pressure at the {date} check-in',
   BP_ELEVATED_WITH_MEDICAL:
@@ -157,14 +161,23 @@ export const FLAG_SENTENCE: Record<string, string> = {
   RHR_SPIKE: 'Resting heart rate jumped at the {date} check-in',
 };
 // Not drawn or ruled: a flag code the copy table does not know, or a red flag the role may not read (build-log).
-export const FLAG_FALLBACK = 'Red flag at the {date} check-in';
+const FLAG_FALLBACK = 'Red flag at the {date} check-in';
 
-const redFlag = (it: Item, since: string): Pick<DeckClient, 'figure' | 'reason' | 'href'> => {
+export const flagSentence = (code: string | undefined, date: string): string =>
+  ((code === undefined ? undefined : FLAG_SENTENCE[code]) ?? FLAG_FALLBACK).replace(
+    'the {date}',
+    /\d/.test(date) ? `the ${date}` : `${date}'s`,
+  );
+
+const redFlag = (
+  it: Item,
+  since: string,
+  unit: WeightUnit,
+): Pick<DeckClient, 'figure' | 'reason' | 'href'> => {
   const detail = it.detail?.kind === 'RED_FLAG' ? it.detail : null;
   const r = detail?.reading ?? null;
   const code = r?.flag ?? detail?.flags[0];
   const date = shortDate(detail?.scheduledFor ?? since);
-  const sentence = (code === undefined ? undefined : FLAG_SENTENCE[code]) ?? FLAG_FALLBACK;
   const more = detail?.moreFlags ?? 0;
   const tail = more > 0 ? ` and ${more} more ${plural(more, 'flag', 'flags')}` : '';
   const figure: DeckFigure | null =
@@ -172,8 +185,8 @@ const redFlag = (it: Item, since: string): Pick<DeckClient, 'figure' | 'reason' 
       ? null
       : r.flag === 'RAPID_LOSS'
         ? {
-            num: signedKg(r.changeKg),
-            unit: 'kg',
+            num: signedWeight(r.changeKg, unit),
+            unit,
             caption: `in ${r.days} ${plural(r.days, 'day', 'days')}`,
           }
         : r.flag === 'RHR_SPIKE'
@@ -181,7 +194,7 @@ const redFlag = (it: Item, since: string): Pick<DeckClient, 'figure' | 'reason' 
           : { num: `${r.systolic}/${r.diastolic}`, unit: 'mmHg', caption: '' };
   return {
     figure,
-    reason: `${sentence.replace('{date}', date)}${tail}.${NOBODY}`,
+    reason: `${flagSentence(code, date)}${tail}.${NOBODY}`,
     href:
       detail === null
         ? // Native has History, not Progress, until PR D (O407); web has only Progress (O406).
@@ -190,25 +203,29 @@ const redFlag = (it: Item, since: string): Pick<DeckClient, 'figure' | 'reason' 
   };
 };
 
-const weighIns = (weights: { kg: number; at: string }[]): DeckWeighIn[] => {
+type Weight = Item['weights'][number];
+
+const dayOf = (w: Weight): string => w.recordedOn ?? w.at.slice(0, 10);
+
+const weighIns = (weights: Weight[], unit: WeightUnit): DeckWeighIn[] => {
   // The four before the latest, newest first, each against the one before it (Today 3.7).
   const rows: { at: string; kg: number; delta: number }[] = [];
   for (let k = weights.length - 2; k >= 1 && rows.length < 4; k -= 1) {
     const now = weights[k];
     const before = weights[k - 1];
     if (now === undefined || before === undefined) break;
-    rows.push({ at: now.at, kg: now.kg, delta: +(now.kg - before.kg).toFixed(1) });
+    rows.push({ at: dayOf(now), kg: now.kg, delta: formatWeight(now.kg - before.kg, unit).value });
   }
   const largest = Math.max(0.1, ...rows.map((r) => Math.abs(r.delta)));
   return rows.map((r) => ({
     date: shortDate(r.at),
-    kg: r.kg,
+    weight: weightText(r.kg, { weight: unit }),
     dir: r.delta > 0 ? 'up' : r.delta < 0 ? 'down' : 'flat',
     move: Math.abs(r.delta) / largest,
   }));
 };
 
-const toClient = (it: Item, today: string): DeckClient => {
+const toClient = (it: Item, today: string, unit: WeightUnit): DeckClient => {
   const hub = `/clients/${it.clientId}`;
   const latest = it.weights[it.weights.length - 1]?.kg ?? null;
   const notes = it.notes.map((n) => ({ date: shortDate(n.createdAt), body: n.body }));
@@ -224,11 +241,12 @@ const toClient = (it: Item, today: string): DeckClient => {
     // The date part only, so the chart prints the outlet's day as the rows do (`shortDate`).
     weights: it.weights
       .slice(-8)
-      .map((w) => ({ kg: w.kg, date: formatShortDate(w.at.slice(0, 10), today) })),
+      .map((w) => ({ kg: w.kg, date: formatShortDate(dayOf(w), today) })),
     lastNote: notes[0] ?? null,
     earlierNotes: notes.slice(1, 3),
-    weighIns: weighIns(it.weights.slice(-8)),
+    weighIns: weighIns(it.weights.slice(-8), unit),
     plan: livePlan,
+    unit,
     startsCheckIn: false,
   };
   const r = it.reason;
@@ -239,7 +257,7 @@ const toClient = (it: Item, today: string): DeckClient => {
         kind: 'flag',
         days: daysBetween(r.since, today),
         peek: 'Red flag',
-        ...redFlag(it, r.since),
+        ...redFlag(it, r.since, unit),
       };
     case 'CHECKIN_OVERDUE':
       return {
@@ -264,7 +282,11 @@ const toClient = (it: Item, today: string): DeckClient => {
         figure:
           latest === null
             ? null
-            : { num: latest.toFixed(1), unit: 'kg', caption: 'latest weigh-in' },
+            : {
+                num: formatWeight(latest, unit).value.toFixed(1),
+                unit,
+                caption: 'latest weigh-in',
+              },
         reason: 'The check-in is due today.',
         peek: 'Due today',
         href: `${hub}/check-in`,
@@ -326,7 +348,7 @@ export type DeckParse = { ok: true; data: DeckData } | { ok: false; error: z.Zod
  * overdue (longest first, as the API sorts), due today, drafts. A client is in the deck once, at its
  * most urgent place. `now` is the local clock, for the days a draft has waited.
  */
-export const parseTodayDeck = (raw: unknown, now: Date): DeckParse => {
+export const parseTodayDeck = (raw: unknown, now: Date, unit: WeightUnit): DeckParse => {
   const parsed = todaySchema.safeParse(raw);
   if (!parsed.success) return { ok: false, error: parsed.error };
   const g = parsed.data.groups;
@@ -336,7 +358,7 @@ export const parseTodayDeck = (raw: unknown, now: Date): DeckParse => {
   for (const it of [...g.redFlags, ...g.plansBlocked, ...g.overdue, ...g.dueToday, ...g.drafts]) {
     if (seen.has(it.clientId)) continue;
     seen.add(it.clientId);
-    clients.push(toClient(it, today));
+    clients.push(toClient(it, today, unit));
   }
   const w = parsed.data.week;
   return {

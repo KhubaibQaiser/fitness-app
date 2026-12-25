@@ -22,7 +22,7 @@ const PEANUT: Restriction = { type: 'ALLERGY_SEVERE', code: 'allergen:peanut' };
 const LENTILS: Restriction = { type: 'PREFERRED', code: 'preferred:f1', note: 'Daal masoor' };
 
 const intake: IntakeValues = {
-  ...blankIntake('cm'),
+  ...blankIntake(),
   name: ' Test Client ',
   sex: 'F',
   dob: '1994-03-12',
@@ -71,7 +71,6 @@ const CASES: [string, UnitPrefs, Partial<IntakeValues>, Partial<OnboardingDraft>
     'pounds, feet and inches',
     IMPERIAL,
     {
-      heightUnit: 'ft_in',
       heightCm: '',
       heightFt: '5',
       heightIn: '5',
@@ -131,15 +130,21 @@ describe('what the intake creates (design 10.1)', () => {
     });
   });
 
-  it('keeps the height unit chosen for this client', () => {
+  it('sends "not pregnant" for a female client, and nothing for a male one', () => {
+    const flags = (sex: 'F' | 'M') =>
+      intakeToCreate({ ...intake, sex }, METRIC, 'PK', SIGNED, 'd1').client.medicalFlags;
+    expect(flags('F')).toEqual({ physicianClearanceRequired: false, pregnant: false });
+    expect(flags('M')).toEqual({ physicianClearanceRequired: false });
+  });
+
+  it("signs the height in the coach's unit", () => {
     const v: IntakeValues = {
       ...intake,
-      heightUnit: 'ft_in',
       heightCm: '',
       heightFt: '5',
       heightIn: '5',
     };
-    const { client } = intakeToCreate(v, METRIC, 'PK', SIGNED, 'd1');
+    const { client } = intakeToCreate(v, IMPERIAL, 'PK', SIGNED, 'd1');
     expect(client.intake.heightDisplayUnit).toBe('ft_in');
     expect(client.heightCm).toBe(165.1);
   });

@@ -135,6 +135,7 @@ export const ClientPageScreen = ({
                     <ClientPageFigure
                       v={v}
                       series={s.series}
+                      units={m.units}
                       desktop={m.desktop}
                       rise={m.entrance}
                       reduced={m.reduced}

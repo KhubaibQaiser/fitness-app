@@ -4,8 +4,9 @@ import {
   getGoal,
   listGoals,
   listVitals,
-  recordVitals,
+  measuredAtForClient,
   saveActiveGoal,
+  saveVitals,
   setGoalStatus,
   todayForClient,
 } from '@gymos/modules/coaching';
@@ -36,7 +37,7 @@ const unknownRestrictionsProblem = (unknown: { index: number; code: string }[]):
   );
 
 export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void => {
-  const { db, authorizeClient, asCoach, requireCoachId, resolveTenantManifest } = bind;
+  const { db, authorizeClient, asCoach, requireCoachId, resolveTenantManifest, idempotent } = bind;
   app.openapi(
     createRoute({
       method: 'get',
@@ -72,9 +73,21 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
     async (c) => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'vitals.write', clientId);
-      return c.json(
-        await recordVitals(db, asCoach(c.get('principal')), clientId, c.req.valid('json')),
-      );
+      const coach = asCoach(c.get('principal'));
+      const saved = await idempotent(c, async (markSaved) => {
+        const { recordedOn, ...vitals } = c.req.valid('json');
+        await requireDatesInRange({ recordedOn: { path: ['recordedOn'], value: recordedOn } }, () =>
+          todayForClient(db, clientId),
+        );
+        const input = {
+          ...vitals,
+          ...(recordedOn === undefined
+            ? {}
+            : { recordedAt: await measuredAtForClient(db, clientId, recordedOn) }),
+        };
+        return saveVitals(db, coach, clientId, input, markSaved);
+      });
+      return c.json(saved, 200);
     },
   );
 
@@ -175,28 +188,33 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
     async (c) => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'goal.manage', clientId);
-      const tenant = await resolveTenantManifest(c.get('principal'));
-      const result = await saveActiveGoal(
-        db,
-        asCoach(c.get('principal')),
-        clientId,
-        c.req.valid('json'),
-        tenant,
-      );
-      if (!result.ok) {
-        if (result.error.code === 'CLIENT_NOT_FOUND') {
-          throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
-        }
-        if (result.error.code === 'TARGET_WEIGHT_TOO_LOW')
-          throw targetWeightTooLow(['targetWeightKg']);
-        throw new ProblemError(
-          422,
-          result.error.code,
-          'Goal cannot be saved',
-          JSON.stringify(result.error),
+      const coach = asCoach(c.get('principal'));
+      const saved = await idempotent(c, async (markSaved) => {
+        const tenant = await resolveTenantManifest(c.get('principal'));
+        const result = await saveActiveGoal(
+          db,
+          coach,
+          clientId,
+          c.req.valid('json'),
+          tenant,
+          markSaved,
         );
-      }
-      return c.json(result.value);
+        if (!result.ok) {
+          if (result.error.code === 'CLIENT_NOT_FOUND') {
+            throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
+          }
+          if (result.error.code === 'TARGET_WEIGHT_TOO_LOW')
+            throw targetWeightTooLow(['targetWeightKg']);
+          throw new ProblemError(
+            422,
+            result.error.code,
+            'Goal cannot be saved',
+            JSON.stringify(result.error),
+          );
+        }
+        return result.value;
+      });
+      return c.json(saved, 200);
     },
   );
 
@@ -229,27 +247,31 @@ export const registerVitalsGoalRoutes = (app: GymosApp, bind: RouteBind): void =
     async (c) => {
       const { clientId } = c.req.valid('param');
       await authorizeClient(c, 'goal.manage', clientId);
-      const body = c.req.valid('json');
-      await requireDatesInRange(
-        { targetDate: { path: ['targetDate'], value: body.targetDate } },
-        () => todayForClient(db, clientId),
-      );
-      const tenant = await resolveTenantManifest(c.get('principal'));
-      const result = await createGoal(db, asCoach(c.get('principal')), clientId, body, tenant);
-      if (!result.ok) {
-        if (result.error.code === 'CLIENT_NOT_FOUND') {
-          throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
-        }
-        if (result.error.code === 'TARGET_WEIGHT_TOO_LOW')
-          throw targetWeightTooLow(['targetWeightKg']);
-        throw new ProblemError(
-          422,
-          result.error.code,
-          'Goal cannot be created',
-          JSON.stringify(result.error),
+      const coach = asCoach(c.get('principal'));
+      const saved = await idempotent(c, async (markSaved) => {
+        const body = c.req.valid('json');
+        await requireDatesInRange(
+          { targetDate: { path: ['targetDate'], value: body.targetDate } },
+          () => todayForClient(db, clientId),
         );
-      }
-      return c.json(result.value);
+        const tenant = await resolveTenantManifest(c.get('principal'));
+        const result = await createGoal(db, coach, clientId, body, tenant, markSaved);
+        if (!result.ok) {
+          if (result.error.code === 'CLIENT_NOT_FOUND') {
+            throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
+          }
+          if (result.error.code === 'TARGET_WEIGHT_TOO_LOW')
+            throw targetWeightTooLow(['targetWeightKg']);
+          throw new ProblemError(
+            422,
+            result.error.code,
+            'Goal cannot be created',
+            JSON.stringify(result.error),
+          );
+        }
+        return result.value;
+      });
+      return c.json(saved, 200);
     },
   );
 

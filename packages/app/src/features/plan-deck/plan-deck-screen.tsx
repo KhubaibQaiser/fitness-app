@@ -14,6 +14,7 @@ import { PlanDeckRenameSheet } from './plan-deck-rename-sheet';
 import { PlanDeckReviewSheet } from './plan-deck-review-sheet';
 import { PlanDeckStamp } from './plan-deck-stamp';
 import { PlanDeckStrip } from './plan-deck-strip';
+import { PlanDeckVersionSheet } from './plan-deck-version-sheet';
 import { usePlanDeck } from './use-plan-deck';
 
 /** The light behind the glass by state (3.6). */
@@ -93,6 +94,20 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
         onKeep={m.draft.discard.keep}
         onAct={m.draft.discard.act}
       />
+      <PlanDeckConfirm
+        open={m.meals.open}
+        title="Replace all the meals?"
+        line="Your changes to this draft will be lost. The targets and the rules stay."
+        error={m.meals.error}
+        busy={false}
+        waits={m.meals.waits}
+        moved={false}
+        keepLabel="Keep this draft"
+        actLabel="Replace meals"
+        busyLabel="Replace meals"
+        onKeep={m.meals.keep}
+        onAct={m.meals.act}
+      />
       <PlanDeckAddSheet c={m.adding.choice} />
       <PlanDeckOptionSheet
         sheet={m.sheet.shown}
@@ -117,6 +132,7 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
         onKeep={m.adding.remove.keep}
         onAct={() => void m.adding.remove.act()}
       />
+      <PlanDeckVersionSheet v={m.version} />
       <PlanDeckReviewSheet p={m.publish} say={m.say} />
       <PlanDeckLive say={m.say} />
     </PlanDeckGround>

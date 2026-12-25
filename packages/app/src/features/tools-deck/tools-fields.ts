@@ -1,5 +1,6 @@
 import { kgToLb, parseWeight, type UnitPrefs } from '@gymos/core/units';
 import { HEIGHT_ENDS, INCHES_RANGE, INCHES_SENTENCE, readHeight } from '../../lib/height-schema';
+import { heightInUnit, weightInUnit } from '../../lib/typed-units';
 
 /** Every number field on the Tools screen (Tools 5.5, 5.8). */
 export type ToolsFieldId = 'weight' | 'age' | 'heightCm' | 'heightFt' | 'heightIn' | 'kcal';
@@ -18,6 +19,52 @@ const ORDER: readonly ToolsFieldId[] = [
 // The API's ranges for a client's weight (`apps/api/src/schemas.ts`); age has none there.
 const WEIGHT_KG = { min: 20, max: 400 };
 const AGE = { min: 10, max: 120 };
+
+const STARTS = { age: '30', heightCm: '175', heightFt: '5', heightIn: '9', kcal: '2200' };
+const WEIGHT_STARTS = { kg: '75', lb: '165' };
+
+export type ToolsTyped = Partial<ToolsFieldValues>;
+
+export const toolsValues = (typed: ToolsTyped, units: UnitPrefs): ToolsFieldValues => ({
+  ...STARTS,
+  weight: WEIGHT_STARTS[units.weight],
+  ...typed,
+});
+
+export const toolsInUnits = (typed: ToolsTyped, from: UnitPrefs, to: UnitPrefs): ToolsTyped => {
+  const { heightCm, heightFt, heightIn, ...rest } = typed;
+  const next: ToolsTyped = { ...rest };
+  if (rest.weight !== undefined) next.weight = weightInUnit(rest.weight, from.weight, to.weight);
+  if (from.height === to.height) return { ...typed, ...next };
+  const wasTyped =
+    from.height === 'cm'
+      ? heightCm !== undefined
+      : heightFt !== undefined || heightIn !== undefined;
+  if (!wasTyped) return next;
+  const shown = toolsValues(typed, from);
+  const height = heightInUnit(
+    { cm: shown.heightCm, ft: shown.heightFt, inches: shown.heightIn },
+    from.height,
+    to.height,
+  );
+  return to.height === 'cm'
+    ? { ...next, heightCm: height.cm }
+    : { ...next, heightFt: height.ft, heightIn: height.inches };
+};
+
+const HEIGHT_IDS: Record<UnitPrefs['height'], readonly ToolsFieldId[]> = {
+  cm: ['heightCm'],
+  ft_in: ['heightFt', 'heightIn'],
+};
+
+export const toolsMarksIn = (
+  marked: readonly ToolsFieldId[],
+  from: UnitPrefs,
+  to: UnitPrefs,
+): readonly ToolsFieldId[] =>
+  marked.some((id) => HEIGHT_IDS[from.height].includes(id))
+    ? [...marked, ...HEIGHT_IDS[to.height]]
+    : marked;
 
 const num = (raw: string): number => (raw.trim() === '' ? Number.NaN : Number(raw));
 const within = (n: number, r: { min: number; max: number }) => n >= r.min && n <= r.max;

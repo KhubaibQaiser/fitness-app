@@ -1,4 +1,4 @@
-import type { ComponentRef, Ref } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import type { TextInput, TextInputProps } from 'react-native';
 
 /** What a ref to a `TextInput` holds. */
@@ -19,6 +19,7 @@ export type GdFieldProps = {
   error?: string | undefined;
   /** A password field: the text is hidden and the reveal button sits in the well (9.12). */
   password?: boolean;
+  trailing?: { node: ReactNode; inputPadEnd: number };
   /** The well shakes once each time this goes up (a wrong password, 9.15). */
   shakeTrigger?: number;
   /** The unit at the right end of the label row, and its spoken words for the label (", in kg"; 9.36). */

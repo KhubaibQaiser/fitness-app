@@ -9,6 +9,7 @@ import {
 import {
   discardIntakeDraftOptions,
   findDraftClient,
+  findSavedDraft,
   intakeDraftTimeout,
   onboardClientOptions,
   saveIntakeDraftOptions,
@@ -85,6 +86,21 @@ const NOT_HANDLED = [401, 408, 429];
 const wasRefused = (error: unknown): boolean =>
   error instanceof ApiError && error.status < 500 && !NOT_HANDLED.includes(error.status);
 
+const sendCreate = async (
+  queryClient: QueryClient,
+  { input, idempotencyKey }: { input: IntakeDraftInput; idempotencyKey: string },
+  signal: AbortSignal,
+): Promise<IntakeDraft> => {
+  try {
+    const { mutationFn } = saveIntakeDraftOptions(queryClient);
+    return await mutationFn({ ...input, idempotencyKey, signal });
+  } catch (error) {
+    const saved = isAlreadySaved(error) ? await findSavedDraft(input, signal) : null;
+    if (saved === null) throw error;
+    return saved;
+  }
+};
+
 export const intakeSaveOptions = (
   queryClient: QueryClient,
   draft: IntakeSavedDraft,
@@ -104,9 +120,9 @@ export const intakeSaveOptions = (
 
   const create = async ({ input: latest, signal }: IntakeSaveVars) => {
     draft.unanswered ??= { input: latest, idempotencyKey: uuid() };
-    const { input, idempotencyKey } = draft.unanswered;
+    const { input } = draft.unanswered;
     try {
-      const made = await shared.mutationFn({ ...input, idempotencyKey, signal });
+      const made = await sendCreate(queryClient, draft.unanswered, signal);
       draft.id = made.id;
       draft.unanswered = null;
       return { made, isLatest: JSON.stringify(input) === JSON.stringify(latest) };
@@ -151,15 +167,16 @@ export const intakeDiscardOptions = (
   isSameCoach: () => boolean,
 ) => {
   const discard = discardIntakeDraftOptions(queryClient);
-  const { mutationFn: save } = saveIntakeDraftOptions(queryClient);
 
   const storedId = async (signal: AbortSignal) => {
     if (draft.id !== null || draft.unanswered === null) return draft.id;
-    const { input, idempotencyKey } = draft.unanswered;
-    const made = await save({ ...input, idempotencyKey, signal });
-    draft.id = made.id;
+    try {
+      draft.id = (await sendCreate(queryClient, draft.unanswered, signal)).id;
+    } catch (error) {
+      if (!isAlreadySaved(error)) throw error;
+    }
     draft.unanswered = null;
-    return made.id;
+    return draft.id;
   };
 
   return {

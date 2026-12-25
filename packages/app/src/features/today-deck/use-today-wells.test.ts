@@ -20,6 +20,7 @@ const bare: DeckClient = {
   href: '/clients/a',
   startsCheckIn: false,
   weights: [{ kg: 82.4, date: '1 Dec' }],
+  unit: 'kg',
   lastNote: null,
   earlierNotes: [],
   weighIns: [],
@@ -36,9 +37,9 @@ const full: DeckClient = {
     { date: '21 Nov', body: 'Old one.' },
   ],
   weighIns: [
-    { date: '10 Dec', kg: 81.2, dir: 'down', move: 0.6 },
-    { date: '3 Dec', kg: 81.9, dir: 'down', move: 1 },
-    { date: '26 Nov', kg: 82.4, dir: 'flat', move: 0 },
+    { date: '10 Dec', weight: '81.2 kg', dir: 'down', move: 0.6 },
+    { date: '3 Dec', weight: '81.9 kg', dir: 'down', move: 1 },
+    { date: '26 Nov', weight: '82.4 kg', dir: 'flat', move: 0 },
   ],
   plan: { line: 'Plan v3', live: true },
 };
