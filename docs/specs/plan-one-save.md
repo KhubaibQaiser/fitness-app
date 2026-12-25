@@ -98,6 +98,8 @@ The route is registered in `apps/api/src/routes/plans.ts`, and the committed Ope
 
 The body stays `{ ops }`, at most 50, saved in one transaction or not at all. New: an optional `shown` beside `ops`, the same field `publish` and `regenerate` take (`shownPlan`: every food of the plan on screen as last saved, by item id, food and amount to a tenth of a gram, in any order). The save compares it with what the plan holds, inside the transaction and before the first change. When they differ: 409 `PLAN_CHANGED`, nothing is saved. Without `shown` the save behaves as today.
 
+A meal must hold at least one option when the request is finished; otherwise 422 `LAST_OPTION` and nothing is saved. The server judges this at the end of the request, inside the transaction, not after each change, so a request may remove a meal's saved options and build new ones in any number up to three. A request that only removes the last option is refused as today. The check follows the same rule.
+
 New as well (O794): an `add` takes exactly one of `portionGrams`, as today, or `kcal`, an energy. With `kcal` the server picks the food's amount for that energy, the way a `swap` picks the new food's amount (`portionForKcal`, in the food's unit, within its largest amount), in the save and in the check alike. A body with both, or with neither, answers 422 `VALIDATION_FAILED`. A body with `portionGrams` alone behaves as today.
 
 A whole-plan save sends the plan's `shown` and leaves out the `shown` of single changes (`add`, `remove-option`): that one names an option as the server holds it, and an earlier change in the same request may already have changed the option.
@@ -123,16 +125,15 @@ The page keeps the net change, not every tap:
 
 **Swapping a food that is not saved yet (O794, "Keep the energy, as today (Recommended)").** It behaves as the swap of a saved food does: the new food appears with the amount that gives about the same energy. The page works nothing out. It sends the energy the check gave for the food being replaced, as `kcal` (2.2), and the check answers with the new food's amount and energy. So "Swap" on an added food waits, at 45% opacity like the other waiting controls, until the check has answered for that food; when that check got no answer, it waits until "Try again" has one.
 
-Order in the request, so that every option number is right when its change runs. Each change carries the option number that is right at the moment it runs:
+Order in the request. Each change carries the option number that is right at the moment it runs:
 
-1. Changes to saved foods (`swap`, `set-portion`, `remove`); they go by item id. One exception: a `remove` that would leave a saved option without any saved food, while added foods wait for that option, goes after that option's `add` changes. The server counts a meal's options by the foods they hold, so an option emptied first would be missing while step 2 runs, and removing another option of that meal could then be refused with `LAST_OPTION`. With the adds first the option is never empty.
-2. `remove-option` changes, within a meal the highest number first. The server moves later options up. One exception: when the removals would take every saved option of a meal (the coach built a new one and removed the old ones), the last of them, by then option 1, is held back for step 4, since the server refuses to remove a meal's only option (`LAST_OPTION`).
-3. `add` changes, with option numbers as they are after the removals of step 2. An option built by hand takes the next free number, and several built options go in the order they were built (the server refuses a skipped number with `OPTION_GAP` and a fourth option with `OPTION_LIMIT`).
-4. The removal held back in step 2, if any. The built options then move up by one.
+1. Changes to saved foods (`swap`, `set-portion`, `remove`); they go by item id.
+2. `remove-option` changes, within a meal the highest number first. The server moves later options up.
+3. `add` changes, with option numbers as they are after those removals. An option built by hand takes the next free number, and several built options go in the order they were built (the server refuses a skipped number with `OPTION_GAP` and a fourth option with `OPTION_LIMIT`).
 
-Two cases this order exists for. A meal with options A, B and C, where the coach removed B and built a new one: the removal runs first and leaves two options, then the new one is added as the third; with the adds first the server would answer `OPTION_LIMIT`. A meal with option A only, where the coach built B and then removed A: B's foods are added as option 2, then option 1 is removed and B becomes option 1; with the removal first the server would answer `LAST_OPTION`.
+There are no exceptions, because the server judges a meal's last option on the result of the whole request (2.2). Two examples. Options A, B and C, B removed and a new one built: the removal leaves two options, and the new one is added as option 3. Only option A, removed, and three built: A is removed first, and the new ones are added as options 1, 2 and 3.
 
-Every row of the table holds under this order: changes to saved foods go by item id and do not depend on option numbers; nothing is sent for the foods of a removed option, so step 1 never names a food that step 2 removes; an added food is one `add` in step 3.
+Nothing is sent for the foods of a removed option, so step 1 never names a food that step 2 removes. A saved option whose saved foods were all removed while added foods wait for it is filled again in step 3 under its number.
 
 The check and the save get the same list in the same order.
 
@@ -156,9 +157,9 @@ A request takes at most 50 changes. The page counts net changes (2.4), so 50 is 
 
 Server first. The web pull request merges only after the server one is live, since it calls the new route.
 
-**1. Server** (`apps/api`, `packages/modules`, `packages/contracts`, the OpenAPI file). The check route, `shown` on the save, the food in the allergen refusal, increasing positions for added foods. Tests:
+**1. Server** (`apps/api`, `packages/modules`, `packages/contracts`, the OpenAPI file). The check route, `shown` on the save, the food in the allergen refusal, increasing positions for added foods, `kcal` on `add` (O794), and `LAST_OPTION` judged on the result of the request. Tests:
 
-- `packages/modules/src/nutrition/plan-ops.test.ts`: a save with `shown` that matches saves; one that differs answers `PLAN_CHANGED` and stores nothing; a save without `shown` behaves as before; a request in the order of 2.4 lands every change on the right option, with the cases "three options, one removed, one built", "the only option removed, one built" and "the only saved food of an option removed, one added"; added foods keep the order sent (increasing positions); an `add` with `kcal` gives the same amount as adding the first food, saving, and swapping it; an `add` with both `portionGrams` and `kcal`, or with neither, is refused; an `add` with `portionGrams` alone is unchanged; a check stores nothing (no item, no audit entry, no feedback event) and answers what the save then stores.
+- `packages/modules/src/nutrition/plan-ops.test.ts`: a save with `shown` that matches saves; one that differs answers `PLAN_CHANGED` and stores nothing; a save without `shown` behaves as before; a request in the order of 2.4 lands every change on the right option, with the cases "three options, one removed, one built", "the only saved option removed, three built", "A, B and C, all three replaced" and "an emptied and refilled option together with a removed and a built one"; the last option removed with nothing built is refused with `LAST_OPTION` and nothing is saved; added foods keep the order sent (increasing positions); an `add` with `kcal` gives the same amount as adding the first food, saving, and swapping it; an `add` with both `portionGrams` and `kcal`, or with neither, is refused; an `add` with `portionGrams` alone is unchanged; a check stores nothing (no item, no audit entry, no feedback event) and answers what the save then stores.
 - `apps/api/tests/plan-versions.test.ts`: the check answers the same energy, range and refusals as the save and the reads after it; every op but the five allowed ones answers `CHECK_NOT_SUPPORTED` in a check; the allergen refusal names the food.
 - `apps/api/tests/tenant-isolation.test.ts`, `org-scope.test.ts`, `joined-coach.test.ts`: the check refuses a coach without `plan.edit` on that client.
 - `apps/api/tests/idempotency.test.ts`: a repeated save with the same key adds a food once; a repeat after a stored first try answers `ALREADY_SAVED`; a check leaves no key record.
