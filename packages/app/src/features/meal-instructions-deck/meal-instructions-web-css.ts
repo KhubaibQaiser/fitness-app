@@ -8,6 +8,7 @@ import {
   gdSideMoveCss,
   gdSpringCurve,
 } from '@gymos/ui';
+import { gdBarClear, gdBarRest } from '../../glass-deck/gd-screen-scroll-web-css';
 
 export const MEAL_INSTRUCTIONS_STYLE_HREF = 'gd-meal';
 
@@ -62,7 +63,7 @@ export const mealInstructionsWebCss = (): string => {
     `${T} .hlp{margin-top:8px;min-height:16px;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);text-wrap:pretty;}` +
     `${T} .ban{display:grid;gap:8px;}${T} .ban:empty{display:none;}${T} .after.none{display:none;}` +
     `${T} .app [data-gd-scroll][data-gd-scroll]{scroll-padding-bottom:0;}` +
-    `${T} .after{scroll-margin:24px 0 184px;}${T} .after .msg{margin-top:8px;}` +
+    `${T} .after{scroll-margin:24px 0 ${gdBarClear('dock-bar')};}${T} .after .msg{margin-top:8px;}` +
     `${T} .msg{display:flex;flex-direction:row;gap:8px;border-radius:16px;padding:12px 16px;background:var(--gd-well);box-shadow:var(--wellbox);font:400 14px/20px var(--f-ui);text-wrap:pretty;}` +
     `${T} .msg .ic{display:flex;flex:none;margin-top:2px;color:var(--gd-flag);}` +
     `${T} .msg b{display:block;font-weight:650;color:var(--gd-flag);}${T} .msg.alert b{font-weight:500;}` +
@@ -72,7 +73,7 @@ export const mealInstructionsWebCss = (): string => {
     `${T} .msg.note{gap:10px;}${T} .msg.note .ic{color:var(--gd-over);}` +
     `${T} .sk{background:var(--gd-field);animation:gd-meal-breathe 1.3s ease-in-out infinite alternate;}` +
     `${T} .sk.lb{width:120px;height:20px;margin-bottom:8px;border-radius:8px;}${T} .sk.bx{height:228px;border-radius:16px;}` +
-    `${T} .bar{position:sticky;bottom:calc(var(--safe-b) + 108px);z-index:7;border-radius:26px;}` +
+    `${T} .bar{position:sticky;bottom:${gdBarRest('dock-bar')};z-index:7;border-radius:26px;}` +
     `${T} .bar-in{display:flex;flex-direction:row;gap:8px;padding:8px;border-radius:26px;}` +
     `${T} .a-qb{flex:none;}${T} .a-go{flex:1;min-width:0;}` +
     `@media (min-width:1024px){` +

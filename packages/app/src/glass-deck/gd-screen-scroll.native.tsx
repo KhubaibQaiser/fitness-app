@@ -2,7 +2,7 @@ import type { ComponentRef, ReactNode, Ref } from 'react';
 import { ScrollView, type ScrollViewProps } from 'react-native';
 import { useGdScreenScroll } from './use-gd-screen-scroll.native';
 
-export type GdScreenScrollFoot = 'dock' | 'bar' | 'none';
+export type GdScreenScrollFoot = 'dock' | 'bar' | 'dock-bar' | 'none';
 
 type GdScreenScrollProps = Pick<
   ScrollViewProps,
