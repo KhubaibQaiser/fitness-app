@@ -10,7 +10,7 @@ import {
   ROSTER_SORTS,
   ROSTER_STATUS_FILTERS,
 } from '@gymos/modules/coaching';
-import { isKnownRestriction, MAX_PORTION_GRAMS } from '@gymos/modules/nutrition';
+import { isKnownRestriction, MAX_PORTION_GRAMS, MAX_PORTION_KCAL } from '@gymos/modules/nutrition';
 import { CURRENCY_CODES, LOCALE_CODES } from '@gymos/modules/tenancy';
 import { unknownFoodRuleCode } from './problems';
 import { readSignature, UnreadableSignatureError } from './signature';
@@ -452,18 +452,28 @@ export const planOpSchema = z.discriminatedUnion('op', [
       "The new food starts at the whole number of steps of its unit with the calories closest to the old item's, at least one step and never over the unit's max.",
   }),
   z.object({ op: z.literal('remove'), itemId: z.uuid() }),
-  z.object({
-    op: z.literal('add'),
-    day: optionNumber.openapi({
-      description:
-        "The option's number: one the meal holds, or the next one up to 3. A new one past 3 is refused with OPTION_LIMIT.",
-    }),
-    mealIndex: z.number().int().min(0).max(6),
-    mealSlot: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
-    foodId: z.uuid(),
-    portionGrams: z.number().min(1).max(MAX_PORTION_GRAMS),
-    shown: shownOption,
-  }),
+  z
+    .object({
+      op: z.literal('add'),
+      day: optionNumber.openapi({
+        description:
+          "The option's number: one the meal holds, or the next one up to 3. A new one past 3 is refused with OPTION_LIMIT.",
+      }),
+      mealIndex: z.number().int().min(0).max(6),
+      mealSlot: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
+      foodId: z.uuid(),
+      portionGrams: z.number().min(1).max(MAX_PORTION_GRAMS).optional(),
+      kcal: z.number().min(0).max(MAX_PORTION_KCAL).optional().openapi({
+        description:
+          "In place of portionGrams: the amount is the one a swap picks for this energy, on whole steps of the food's unit and never over its max.",
+      }),
+      shown: shownOption,
+    })
+    .refine(
+      ({ portionGrams, kcal }) => (portionGrams === undefined) !== (kcal === undefined),
+      'Send exactly one of portionGrams and kcal.',
+    )
+    .openapi({ description: 'Takes exactly one of portionGrams and kcal.' }),
   z.object({
     op: z.literal('override-macros'),
     itemId: z.uuid(),
@@ -503,7 +513,7 @@ export const planOpSchema = z.discriminatedUnion('op', [
     })
     .openapi({
       description:
-        "Removes an option; the later ones move up. Refused with LAST_OPTION when it is the meal's only one, and OPTION_NOT_FOUND when the meal has none with that number.",
+        'Removes an option; the later ones move up. Refused with LAST_OPTION when the meal has no option left after all the changes of the request, and OPTION_NOT_FOUND when the meal has none with that number.',
     }),
   z
     .object({
@@ -527,6 +537,10 @@ export const patchPlanBody = z.object({
       (ops) => ops.filter((op) => op.op === 'fit-amounts').length <= 1,
       'One request fits one option.',
     ),
+  shown: shownPlan.openapi({
+    description:
+      'Every food of the plan on screen as last saved, in any order, with the amounts this API returned. When the plan holds anything else, nothing is saved: 409 PLAN_CHANGED. Without it the plan is not compared.',
+  }),
 });
 
 export const publishBody = z.object({
@@ -1445,6 +1459,14 @@ export const planDriftResponse = z
   .openapi('PlanDrift', {
     description:
       "Each option of each meal against its meal's share of the plan's energy. Publish needs acknowledgeDrift while any option is out of range.",
+  });
+
+export const planCheckResponse = planWithItems
+  .pick({ plan: true, items: true })
+  .extend({ drift: planDriftResponse })
+  .openapi('PlanCheck', {
+    description:
+      'The plan, its items and its drift as the reads would give them after the save. Nothing is stored. An added food has an id that is valid in this answer only: never send it back. Added foods come after the saved ones of their option, in the order sent.',
   });
 
 /** Matches the contracts' `DietaryPreview`. */
