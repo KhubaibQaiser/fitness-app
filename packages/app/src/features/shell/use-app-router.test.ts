@@ -19,13 +19,17 @@ beforeEach(() => {
   vi.stubGlobal('window', { location: { pathname: '/clients' } });
 });
 
-it.each(['push', 'replace', 'back'] as const)(
-  'tells a waiting address write to stop before it starts to %s',
-  (move) => {
-    const stop = onLeaving(() => calls.push('leaving'));
+it.each([
+  ['push', '/clients/c1'],
+  ['replace', '/clients/c1'],
+  ['back', null],
+] as const)(
+  'says where it goes, so a waiting address write stops, before it starts to %s',
+  (move, told) => {
+    const stop = onLeaving((to) => calls.push(`leaving ${to}`));
     render(useAppRouter)[move]('/clients/c1');
     stop();
     render(useAppRouter)[move]('/clients/c1');
-    expect(calls).toEqual(['leaving', move, move]);
+    expect(calls).toEqual([`leaving ${told}`, move, move]);
   },
 );

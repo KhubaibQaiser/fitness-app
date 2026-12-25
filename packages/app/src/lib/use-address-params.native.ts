@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { useRoute } from 'solito/build/params/use-route';
 import { useNavigation } from 'solito/build/router/use-navigation';
-import { addressRead, addressWrite, type AddressSpec } from './address-params';
+import { addressRead, addressWrite, type AddressMove, type AddressSpec } from './address-params';
 
 export type AddressParams<T> = {
   value: T;
@@ -17,6 +17,7 @@ type Navigation = { setParams: (params: Record<string, string | undefined>) => v
 export const useAddressParams = <T extends Record<keyof T, string>>(
   spec: AddressSpec<T>,
   _entryState?: () => Record<string, unknown> | null,
+  _keepsChoices?: (move: AddressMove) => boolean,
 ): AddressParams<T> => {
   const params = (useRoute() as Route | undefined)?.params;
   const navigation = useNavigation() as Navigation;

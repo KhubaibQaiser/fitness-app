@@ -151,7 +151,7 @@ describe('the Clients model on native (design.md 8.3: the parameters of its rout
     const frame = await mount();
     frame().onType('adn');
     frame();
-    tellLeaving();
+    tellLeaving('/clients/c2');
     vi.advanceTimersByTime(1000);
     frame();
     expect(mocks.query?.q).toBe('');
@@ -167,7 +167,7 @@ describe('the Clients model on native (design.md 8.3: the parameters of its rout
     };
     frame().onType('adn');
     frame();
-    tellLeaving();
+    tellLeaving('/clients/c2');
     openId = 'c2';
     frame();
     vi.advanceTimersByTime(250);
