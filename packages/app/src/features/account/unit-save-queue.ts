@@ -4,7 +4,11 @@ import type { AccountUnit } from './account-copy';
 type Hooks = {
   /** The latest server data, or undefined before the first load. */
   read: () => UnitPrefs | undefined;
-  send: (prefs: UnitPrefs) => Promise<unknown>;
+  send: (
+    prefs: UnitPrefs,
+    pick: { unit: AccountUnit; value: UnitPrefs[AccountUnit] },
+  ) => Promise<unknown>;
+  owner?: (() => string | undefined) | undefined;
   onStart: (unit: AccountUnit) => void;
   onOk: (unit: AccountUnit) => void;
   /** The save failed: the caller shows the unit's error line. The cause is rethrown to the console here. */
@@ -30,11 +34,13 @@ export const createUnitSaveQueue = (h: Hooks) => {
       if (off || h.read() === undefined) return null;
       open[unit] += 1;
       h.onStart(unit);
+      const owner = h.owner?.();
       chain = chain.then(async () => {
         try {
+          if (h.owner?.() !== owner) return;
           const base = h.read();
           if (base === undefined) throw new Error('Account: unit save without loaded data');
-          await h.send({ ...base, [unit]: value });
+          await h.send({ ...base, [unit]: value }, { unit, value });
           h.onOk(unit);
         } catch (cause) {
           h.onFail(unit, cause);

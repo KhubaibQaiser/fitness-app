@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useDebouncedValue } from '@gymos/platform';
 import { useFoods } from '../../api';
+import { useReadsFailed } from '../../lib/use-reads-failed';
 
 export const useIntakeFoodSheet = () => {
   const [q, setQ] = useState('');
@@ -14,7 +15,7 @@ export const useIntakeFoodSheet = () => {
     setQ,
     term,
     items: foods.data?.items ?? [],
-    failed: foods.isError,
+    failed: useReadsFailed(foods),
     waiting: foods.isPending,
     fetching: foods.isFetching,
     retry: () => void foods.refetch(),
