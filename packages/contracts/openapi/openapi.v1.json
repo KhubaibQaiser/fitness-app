@@ -5874,7 +5874,7 @@
                             }
                           },
                           "required": ["op", "mealIndex", "option"],
-                          "description": "Removes an option; the later ones move up. Refused with LAST_OPTION when it is the meal's only one, and OPTION_NOT_FOUND when the meal has none with that number."
+                          "description": "Removes an option; the later ones move up. Refused with LAST_OPTION when the meal has no option left after all the changes of the request, and OPTION_NOT_FOUND when the meal has none with that number."
                         },
                         {
                           "type": "object",
@@ -5982,7 +5982,7 @@
             }
           },
           "422": {
-            "description": "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back; detail names the allergen and the food); FOOD_RULE_CONFLICT when it breaks one of the client's dietary rules, such as halal (the batch is rolled back too; detail names the rule and the food); OPTION_LIMIT (a fourth option), LAST_OPTION (removing a meal's only option), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE, SOLVER_FAILED or FIT_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
+            "description": "Problem details. ALLERGEN_CONFLICT when an added, swapped or copied food carries one of the client allergens (the whole batch is rolled back; detail names the allergen and the food); FOOD_RULE_CONFLICT when it breaks one of the client's dietary rules, such as halal (the batch is rolled back too; detail names the rule and the food); OPTION_LIMIT (a fourth option), LAST_OPTION (a removal leaves a meal without an option after all the changes), OPTION_NOT_FOUND, OPTION_GAP, ADD_OPTION_NOT_ALONE, SOLVER_FAILED or FIT_FAILED for option edits; PLAN_NOT_EDITABLE, ITEM_NOT_FOUND, FOOD_NOT_FOUND, MEAL_NOT_FOUND or DAY_NOT_FOUND for other refused edits; or an invalid body.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6545,7 +6545,7 @@
                             }
                           },
                           "required": ["op", "mealIndex", "option"],
-                          "description": "Removes an option; the later ones move up. Refused with LAST_OPTION when it is the meal's only one, and OPTION_NOT_FOUND when the meal has none with that number."
+                          "description": "Removes an option; the later ones move up. Refused with LAST_OPTION when the meal has no option left after all the changes of the request, and OPTION_NOT_FOUND when the meal has none with that number."
                         },
                         {
                           "type": "object",

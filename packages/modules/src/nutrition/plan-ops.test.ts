@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -290,7 +290,19 @@ describe('a whole-plan save and its check', () => {
     return read(plan.plan.id);
   };
 
-  type Case = [string, () => Promise<Plan>, () => CheckableOp[], (plan: Plan) => string[][]];
+  type Case = [
+    string,
+    () => Promise<Plan>,
+    (plan: Plan) => CheckableOp[],
+    (plan: Plan) => string[][],
+  ];
+  const removeOption = (option: number, mealIndex = 0): CheckableOp => ({
+    op: 'remove-option',
+    mealIndex,
+    option,
+  });
+  const emptied = (plan: Plan, option: number): CheckableOp[] =>
+    optionOf(plan, 0, option).map(({ id }) => ({ op: 'remove', itemId: id }));
   it.each<Case>([
     [
       'three options, one removed, one built',
@@ -312,9 +324,60 @@ describe('a whole-plan save and its check', () => {
       ],
       () => [[foodB, foodA], [], []],
     ],
+    [
+      'the only option removed first, three built',
+      oneOption,
+      () => [removeOption(1), add(1, foodB), add(2, foodA), add(3, foodB)],
+      () => [[foodB], [foodA], [foodB]],
+    ],
+    [
+      'all three options removed, three built',
+      threeOptions,
+      () => [
+        removeOption(3),
+        removeOption(2),
+        removeOption(1),
+        add(1, foodB),
+        add(2, foodA),
+        add(3, foodA),
+      ],
+      () => [[foodB], [foodA], [foodA]],
+    ],
+    [
+      'an option emptied and refilled, one before it removed, one built',
+      threeOptions,
+      (plan) => [...emptied(plan, 2), removeOption(1), add(1, foodB), add(3, foodB)],
+      () => [[foodB], [foodA], [foodB]],
+    ],
+    [
+      'an option emptied and refilled, one after it removed, one built',
+      threeOptions,
+      (plan) => [...emptied(plan, 2), removeOption(3), add(2, foodB), add(3, foodA)],
+      (plan) => [optionOf(plan, 0, 1).map((i) => i.foodId), [foodB], [foodA]],
+    ],
+    [
+      'two options emptied, the higher one first, and refilled from the lowest',
+      threeOptions,
+      (plan) => [
+        ...emptied(plan, 2),
+        ...emptied(plan, 1),
+        removeOption(3),
+        add(1, foodA),
+        add(1, foodB),
+        add(2, foodB),
+        add(2, foodA),
+      ],
+      () => [[foodA, foodB], [foodB, foodA], []],
+    ],
+    [
+      'the first option emptied and refilled, the next one removed, one built',
+      threeOptions,
+      (plan) => [...emptied(plan, 1), removeOption(2), add(1, foodB), add(3, foodB)],
+      () => [[foodB], [foodA], [foodB]],
+    ],
   ])('checks and saves %s', async (_name, make, list, expected) => {
     const plan = await make();
-    const ops = list();
+    const ops = list(plan);
     const foods = ({ items }: Pick<Plan, 'items'>) =>
       [1, 2, 3].map((option) => optionOf({ items }, 0, option).map((i) => i.foodId));
     const checked = await check(plan, ops, shownOf(plan));
@@ -324,6 +387,62 @@ describe('a whole-plan save and its check', () => {
     const saved = await save(plan, ops, shownOf(plan));
     if (!saved.ok) throw new Error(JSON.stringify(saved.error));
     expect(foods(saved.value)).toEqual(expected(plan));
+  });
+
+  it.each<[string, () => Promise<Plan>, (plan: Plan) => CheckableOp[], number, number]>([
+    ['the only option', oneOption, () => [removeOption(1)], 0, 1],
+    ['both options', newPlan, () => [removeOption(2), removeOption(1)], 0, 1],
+    [
+      'the last option beside one it emptied',
+      newPlan,
+      (plan) => [...emptied(plan, 1), removeOption(2)],
+      0,
+      2,
+    ],
+    [
+      'both options of one meal, while another is built again',
+      newPlan,
+      () => [
+        removeOption(2),
+        removeOption(1),
+        removeOption(2, 1),
+        removeOption(1, 1),
+        add(1, foodA),
+      ],
+      1,
+      1,
+    ],
+  ])('refuses to remove %s, and stores nothing', async (_name, make, list, mealIndex, option) => {
+    const plan = await make();
+    const before = await stored(plan);
+    const refused = { ok: false, error: { code: 'LAST_OPTION', mealIndex, option } };
+    expect(await check(plan, list(plan), shownOf(plan))).toEqual(refused);
+    expect(await save(plan, list(plan), shownOf(plan))).toEqual(refused);
+    expect(await stored(plan)).toEqual(before);
+  });
+
+  it('removes an option while another meal has no food yet', async () => {
+    const made = await newPlan();
+    await db
+      .delete(s.mealPlanItems)
+      .where(and(eq(s.mealPlanItems.planId, made.plan.id), eq(s.mealPlanItems.mealIndex, 1)));
+    const plan = await read(made.plan.id);
+    expect((await check(plan, [removeOption(2)], shownOf(plan))).ok).toBe(true);
+    const saved = await save(plan, [removeOption(2)], shownOf(plan));
+    if (!saved.ok) throw new Error(JSON.stringify(saved.error));
+    expect(optionOf(saved.value, 0, 2)).toEqual([]);
+    expect(saved.value.items.filter((i) => i.mealIndex === 1)).toEqual([]);
+  });
+
+  it('empties a meal food by food, beside an option removed from another meal', async () => {
+    for (const others of [[], [removeOption(2, 1)]]) {
+      const plan = await newPlan();
+      const ops = [...emptied(plan, 1), ...emptied(plan, 2), ...others];
+      expect((await check(plan, ops, shownOf(plan))).ok).toBe(true);
+      const saved = await save(plan, ops, shownOf(plan));
+      if (!saved.ok) throw new Error(JSON.stringify(saved.error));
+      expect(saved.value.items.filter((i) => i.mealIndex === 0)).toEqual([]);
+    }
   });
 
   it('gives added foods increasing positions within their option, over several saves', async () => {

@@ -513,7 +513,7 @@ export const planOpSchema = z.discriminatedUnion('op', [
     })
     .openapi({
       description:
-        "Removes an option; the later ones move up. Refused with LAST_OPTION when it is the meal's only one, and OPTION_NOT_FOUND when the meal has none with that number.",
+        'Removes an option; the later ones move up. Refused with LAST_OPTION when the meal has no option left after all the changes of the request, and OPTION_NOT_FOUND when the meal has none with that number.',
     }),
   z
     .object({

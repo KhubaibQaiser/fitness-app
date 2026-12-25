@@ -210,6 +210,7 @@ type ApplyCtx = {
   readonly generationId: string | null;
   readonly working: { items: PlanItemRow[] };
   readonly savedIds: ReadonlySet<string>;
+  readonly lastRemoved: Map<number, number>;
   readonly restrictions: DietaryProfile['restrictions'];
   readonly pattern: PlanPattern;
   readonly tolerances: Tolerances | undefined;
@@ -371,7 +372,6 @@ const applyRemoveOption = async (
   if (!options.includes(op.option)) {
     throw new PatchOptionRefused('OPTION_NOT_FOUND', op.mealIndex, op.option);
   }
-  if (options.length === 1) throw new PatchOptionRefused('LAST_OPTION', op.mealIndex, op.option);
   const meal = and(
     eq(s.mealPlanItems.planId, ctx.planId),
     eq(s.mealPlanItems.mealIndex, op.mealIndex),
@@ -385,6 +385,15 @@ const applyRemoveOption = async (
   ctx.working.items = ctx.working.items
     .filter((i) => !(i.mealIndex === op.mealIndex && i.day === op.option))
     .map((i) => (i.mealIndex === op.mealIndex && i.day > op.option ? { ...i, day: i.day - 1 } : i));
+  ctx.lastRemoved.set(op.mealIndex, op.option);
+};
+
+const assertMealsKeepAnOption = ({ lastRemoved, working }: ApplyCtx): void => {
+  for (const [mealIndex, option] of lastRemoved) {
+    if (!working.items.some((i) => i.mealIndex === mealIndex)) {
+      throw new PatchOptionRefused('LAST_OPTION', mealIndex, option);
+    }
+  }
 };
 
 const applyFitAmounts = async (
@@ -630,6 +639,7 @@ export const applyPlanOps = async (
       generationId: plan.generationId,
       working: { items },
       savedIds: new Set(items.map((i) => i.id)),
+      lastRemoved: new Map(),
       restrictions: profile?.restrictions ?? [],
       pattern: existing.plan,
       tolerances,
@@ -637,6 +647,7 @@ export const applyPlanOps = async (
     for (const op of ops) {
       await applyPlanOp(ctx, op);
     }
+    assertMealsKeepAnOption(ctx);
     await tx.insert(s.aiFeedbackEvents).values({
       planId,
       coachId: principal.coachId,
