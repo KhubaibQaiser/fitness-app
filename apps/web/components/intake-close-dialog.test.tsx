@@ -40,6 +40,7 @@ beforeEach(() => {
   leaving = {
     isAsking: false,
     busy: null,
+    failure: null,
     keepRef: { current: null },
     close: vi.fn(),
     stay: vi.fn(),

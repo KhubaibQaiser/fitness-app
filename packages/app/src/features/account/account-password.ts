@@ -33,7 +33,7 @@ export type PasswordErrors = Partial<Record<PasswordField, string>>;
 
 export type PasswordOutcome =
   | { kind: 'fields'; errors: PasswordErrors; wrongCurrent: boolean }
-  | { kind: 'notice'; notice: AuthNotice; retry: boolean };
+  | { kind: 'notice'; notice: AuthNotice };
 
 const MIN = 8;
 const MAX = 200;
@@ -52,22 +52,17 @@ export const passwordProblems = (values: ChangePasswordInput): PasswordErrors =>
   };
 };
 
-const notice = (
-  icon: AuthNotice['icon'],
-  text: string,
-  { retry = false, requestId }: { retry?: boolean; requestId?: string | undefined } = {},
-): PasswordOutcome => ({
+const notice = (icon: AuthNotice['icon'], text: string, requestId?: string): PasswordOutcome => ({
   kind: 'notice',
   notice: { icon, text, ...(requestId ? { reference: `Reference: ${requestId}` } : {}) },
-  retry,
 });
 
-export const PASSWORD_OFFLINE = notice('off', PASSWORD_COPY.offline, { retry: true });
+export const PASSWORD_OFFLINE = notice('off', PASSWORD_COPY.offline);
 
 export const passwordFailure = (error: unknown): PasswordOutcome => {
   if (!(error instanceof ApiError)) return notice('off', PASSWORD_COPY.unconfirmed);
-  if (error.status >= 500 || error.status === 401)
-    return notice('warn', PASSWORD_COPY.unconfirmed, { requestId: error.requestId });
+  if (error.status >= 500 || error.status === 401 || error.status === 408)
+    return notice('warn', PASSWORD_COPY.unconfirmed, error.requestId);
   if (error.code === 'WRONG_CURRENT_PASSWORD')
     return {
       kind: 'fields',
@@ -76,7 +71,7 @@ export const passwordFailure = (error: unknown): PasswordOutcome => {
     };
   if (error.status === 429) return notice('clock', PASSWORD_COPY.tooMany);
   if (error.code === 'NO_PASSWORD') return notice('warn', PASSWORD_COPY.noPassword);
-  return notice('warn', AUTH_TROUBLE, { requestId: error.requestId });
+  return notice('warn', AUTH_TROUBLE, error.requestId);
 };
 
 export type PasswordState = {
@@ -142,7 +137,13 @@ export const passwordReducer = (s: PasswordState, action: PasswordAction): Passw
       const { outcome } = action;
       const next = { ...s, phase: 'idle' as const, answers: s.answers + 1 };
       return outcome.kind === 'notice'
-        ? { ...next, errors: {}, notice: outcome.notice, retry: outcome.retry, say: '' }
+        ? {
+            ...next,
+            errors: {},
+            notice: outcome.notice,
+            retry: outcome.notice.text !== PASSWORD_COPY.noPassword,
+            say: '',
+          }
         : {
             ...next,
             errors: outcome.errors,

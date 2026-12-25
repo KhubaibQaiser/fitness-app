@@ -2,6 +2,7 @@
 
 import { View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
+import { GdFailureLine } from '../../glass-deck/gd-failure-line/gd-failure-line';
 import { gdWebStyle } from '../../glass-deck/gd-web-style';
 import { intakeCalled, type IntakeStep } from './intake-values';
 import { useIntakeCloseDialog } from './use-intake-close-dialog';
@@ -36,9 +37,18 @@ export const IntakeCloseDialog = ({
           <h2 id={d.titleId} className="ask-t">
             Keep this draft?
           </h2>
-          <p id={d.lineId} className="ask-p">
-            {`${intakeCalled(name)} is at step ${step} of 5. A draft waits under New client for 30 days.${isSigned ? ' The signature is not kept.' : ''}`}
-          </p>
+          {leaving.failure === null ? (
+            <p id={d.lineId} className="ask-p">
+              {`${intakeCalled(name)} is at step ${step} of 5. A draft waits under New client for 30 days.${isSigned ? ' The signature is not kept.' : ''}`}
+            </p>
+          ) : (
+            <GdFailureLine
+              key={leaving.failure.attempt}
+              id={d.lineId}
+              failure={leaving.failure}
+              place="dialog"
+            />
+          )}
           <span className="ask-b">
             <button
               ref={leaving.keepRef}
@@ -49,7 +59,7 @@ export const IntakeCloseDialog = ({
               aria-disabled={leaving.busy === 'discard'}
               onClick={leaving.keep}
             >
-              Keep draft
+              {leaving.failure?.act === 'keep' ? 'Try again' : 'Keep draft'}
             </button>
             <button
               type="button"
@@ -59,7 +69,11 @@ export const IntakeCloseDialog = ({
               aria-disabled={leaving.busy === 'keep'}
               onClick={leaving.discard}
             >
-              {leaving.busy === 'discard' ? 'Discarding…' : 'Discard draft'}
+              {leaving.busy === 'discard'
+                ? 'Discarding…'
+                : leaving.failure?.act === 'discard'
+                  ? 'Try again'
+                  : 'Discard draft'}
             </button>
           </span>
         </View>

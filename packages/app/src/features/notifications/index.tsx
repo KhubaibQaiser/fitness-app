@@ -13,6 +13,7 @@ import {
   YStack,
 } from '@gymos/ui';
 import { useMarkAllRead, useNotifications } from '../../api';
+import { useReadsFailed } from '../../lib/use-reads-failed';
 import { AppLink } from '../shell/app-link';
 import { AppScreen } from '../shell/app-screen';
 import { alertRows } from './alert-time';
@@ -31,6 +32,7 @@ const TYPE_LABEL: Record<string, string> = {
 
 export const NotificationsScreen = () => {
   const notifications = useNotifications();
+  const hasFailed = useReadsFailed(notifications);
   const markAll = useMarkAllRead();
 
   if (notifications.isPending) {
@@ -41,7 +43,8 @@ export const NotificationsScreen = () => {
     );
   }
   // A failed fetch and an alert time that breaks the contract both get the retry state.
-  const alerts = notifications.isError ? null : alertRows(notifications.data.items);
+  const alerts =
+    hasFailed || notifications.data === undefined ? null : alertRows(notifications.data.items);
   if (!alerts?.ok) {
     return (
       <AppScreen>

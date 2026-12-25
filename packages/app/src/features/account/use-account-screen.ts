@@ -7,6 +7,7 @@ import type { Me, UnitPrefs } from '@gymos/contracts';
 import { setSolidBars, useSolidBars, useThemeMode } from '@gymos/platform';
 import { gdInitials, useReducedMotion } from '@gymos/ui';
 import { qk, useMe, useUpdateMe } from '../../api';
+import type { FailedSave } from '../../api/failed-save';
 import { useInBrowser } from '../../components/use-in-browser';
 import { useLogout } from '../auth/use-logout';
 import { useAppRouter } from '../shell/use-app-router';
@@ -17,7 +18,9 @@ import {
   accountUnitError,
   type AccountUnit,
 } from './account-copy';
+import { SIGN_OUT_ALL_UNSURE } from './account-failed-saves';
 import { createUnitSaveQueue } from './unit-save-queue';
+import { useHasLeft } from './use-has-left';
 
 /** "Saved" rolls away this long after the last save lands (5.13). */
 const SAVED_MS = 1600;
@@ -33,16 +36,26 @@ type Errors = Partial<Record<AccountUnit, string>>;
  * choices that save at once with the heading's status word and an error line per row, the device's theme and
  * "Solid bars" preferences, the offline pill, sign out and the sign-out-all sheet, and the live region's words.
  */
-export const useAccountScreen = () => {
+export const useAccountScreen = (
+  failedSaves: { unit?: FailedSave; signOutAll?: FailedSave } = {},
+) => {
   const { width } = useWindowDimensions();
   const router = useAppRouter();
   const reduced = useReducedMotion();
   const me = useMe();
   const queryClient = useQueryClient();
-  const { mutateAsync } = useUpdateMe();
+  const { mutateAsync, reset } = useUpdateMe(failedSaves.unit);
+  const hasLeft = useHasLeft();
+  const isUnitHeard = failedSaves.unit !== undefined;
   const themeMode = useThemeMode();
   const solid = useSolidBars();
-  const { logout, logoutAll, isPending: signingOut, error: signOutError } = useLogout();
+  const {
+    logout,
+    logoutAll,
+    isPending: signingOut,
+    error: signOutError,
+    everywhereFailure,
+  } = useLogout(failedSaves.signOutAll);
 
   // The server knows neither the window nor the theme: the screen draws after hydration on a hard load, and on the first commit of a client navigation.
   const mounted = useInBrowser();
@@ -83,7 +96,13 @@ export const useAccountScreen = () => {
   const [queue] = useState(() =>
     createUnitSaveQueue({
       read: () => queryClient.getQueryData<Me>(qk.me)?.unitPrefs,
-      send: (unitPrefs) => mutateAsync({ unitPrefs }),
+      send: (unitPrefs, pick) => {
+        if (!isUnitHeard) return mutateAsync({ unitPrefs });
+        const answer = mutateAsync(pick);
+        if (hasLeft.current) reset();
+        return answer;
+      },
+      owner: isUnitHeard ? () => queryClient.getQueryData<Me>(qk.me)?.userId : undefined,
       onStart: () => dispatch('start'),
       onOk: (unit) => {
         dispatch('ok');
@@ -149,6 +168,16 @@ export const useAccountScreen = () => {
     offline: !isOnline,
     signingOut,
     signOutError: accountSignOutError(signOutError),
+    signOutAllFailure:
+      everywhereFailure === null
+        ? undefined
+        : {
+            words: everywhereFailure.isUnsure
+              ? SIGN_OUT_ALL_UNSURE
+              : accountSignOutError(signOutError),
+            isUnsure: everywhereFailure.isUnsure,
+            attempt: 1,
+          },
     openMeals: () => router.push('/settings/meal-planner'),
     signOut: () => void logout(),
     sheetOpen,

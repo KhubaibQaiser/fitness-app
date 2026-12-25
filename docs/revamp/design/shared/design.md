@@ -1,6 +1,6 @@
 # Glass Deck: shared parts
 
-Every part that more than one screen uses, with the values needed to rebuild it pixel for pixel, motion included. Today is the first screen in this language ([`../today/design.md`](../today/design.md)); later screens reuse what is here and add their own parts to this file when the owner approves them. Auth ([`../auth/design.md`](../auth/design.md)) added the form parts in sections 9.10 to 9.15 and their motion in section 10.8. Clients ([`../clients/design.md`](../clients/design.md)) added the app-wide spacing rules (section 6), the list tray, row and lens, the search plate, the weigh-in chart, the scrubber and the open-client move (9.16 to 9.20) and their motion (10.9). The client page ([`../client-page/design.md`](../client-page/design.md)) added the `bar` token, the weigh-in chart's time axis, goal line, range control and path ahead (9.18, "On the client page"), the round header button, the pinned bar, the section control inside a pane, the next-steps stack, the menu, the rich text field and the note body, and the smaller page parts (9.21 to 9.27), eleven icons, and their motion (10.11). The Inbox ([`../inbox/design.md`](../inbox/design.md)) added the fifth dock item and its count (9.3), the filter plate without a search well (9.17), the notice row, unread mark and swipe to mark read (9.28), the offline pill (9.29), three icons, and their motion (10.12). Account ([`../account/design.md`](../account/design.md)) added the photo button with its badge and upload ring (9.30), the position step (9.31), the link row in a well (9.32), its use of the menu (9.25, "On Account"), three icons, and their motion (10.13). Today drawn in the sidebar shell added the desktop shell for every screen: the sidebar, the page header, the content's edges and the wide-window rule (9.33, rulings O281 to O283).
+Every part that more than one screen uses, with the values needed to rebuild it pixel for pixel, motion included. Today is the first screen in this language ([`../today/design.md`](../today/design.md)); later screens reuse what is here and add their own parts to this file when the owner approves them. Auth ([`../auth/design.md`](../auth/design.md)) added the form parts in sections 9.10 to 9.15 and their motion in section 10.8. Clients ([`../clients/design.md`](../clients/design.md)) added the app-wide spacing rules (section 6), the list tray, row and lens, the search plate, the weigh-in chart, the scrubber and the open-client move (9.16 to 9.20) and their motion (10.9). The client page ([`../client-page/design.md`](../client-page/design.md)) added the `bar` token, the weigh-in chart's time axis, goal line, range control and path ahead (9.18, "On the client page"), the round header button, the pinned bar, the section control inside a pane, the next-steps stack, the menu, the rich text field and the note body, and the smaller page parts (9.21 to 9.27), eleven icons, and their motion (10.11). The Inbox ([`../inbox/design.md`](../inbox/design.md)) added the fifth dock item and its count (9.3), the filter plate without a search well (9.17), the notice row, unread mark and swipe to mark read (9.28), the offline pill (9.29; its offline use was replaced by the status toast, 9.62), three icons, and their motion (10.12). Account ([`../account/design.md`](../account/design.md)) added the photo button with its badge and upload ring (9.30), the position step (9.31), the link row in a well (9.32), its use of the menu (9.25, "On Account"), three icons, and their motion (10.13). Today drawn in the sidebar shell added the desktop shell for every screen: the sidebar, the page header, the content's edges and the wide-window rule (9.33, rulings O281 to O283).
 
 **Source of truth.** The locked prototype, [`../today/prototype.html`](../today/prototype.html), wins wherever this text and the file disagree. For the form parts (9.10 to 9.15, 10.8) the source is the approved auth prototype, [`../auth/prototype.html`](../auth/prototype.html), which copies the Today tokens unchanged. Section 4.1 (tuning the glass) records the owner's O196 and the token values all three files share. For 9.16 to 9.20 and 10.9 the source is the approved Clients prototype, [`../clients/prototype.html`](../clients/prototype.html), which copies the Today tokens unchanged and adds one (`veil`); where a part is drawn in both Today and Clients, both files are read and a difference between them is stated, never settled by choice. For 9.21 to 9.27, 10.11 and the client page's additions to 9.18 the source is the approved client page prototype, [`../client-page/prototype.html`](../client-page/prototype.html) (v3, O206), which copies the Clients tokens unchanged and adds one (`bar`). For the five-item dock and its count (9.3), 9.28, 9.29, 10.12 and the Inbox's additions to 9.17 the source is the approved Inbox prototype, [`../inbox/prototype.html`](../inbox/prototype.html) (v3, O267), which copies the Clients tokens unchanged. Every value below is read from its CSS or JavaScript, or from the designers' notes where the file agrees. "Computed" means worked out from the file's own CSS or script (for example the settle time of a spring the script samples). "Measured" means read from the file's layout in a browser at the stated size. Nothing is estimated from a screenshot. Where the file gives no value, the text says "not specified in the prototype" and the point is listed under [Open points](#open-points). For 9.30 to 9.32, 10.13 and the menu's use on Account (9.25) the source is the approved Account prototype, [`../account/prototype.html`](../account/prototype.html) (v2, O278), which copies the Clients tokens unchanged and opens its glass tuner at the values that ship (4.2). For the desktop shell (9.33) the source is the approved drawing of Today in the sidebar shell, [`../today/desktop-shell/prototype.html`](../today/desktop-shell/prototype.html) (O281), read with its switches at the ruled values (Header 48/52, Wide window "leave sky").
 
@@ -382,28 +382,28 @@ Exceptions kept from the two source prototypes, all in the file: segmented contr
 
 Inline SVG symbols on a 24-unit view box, `fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round`. The stroke grows as the icon shrinks so the drawn weight stays near 1.5 px, the stem weight of Onest 500 at 14 px.
 
-| Size  | Stroke | Used for                                                                                        |
-| ----- | ------ | ----------------------------------------------------------------------------------------------- |
-| 48 px | 2.4    | The check in the done stamp                                                                     |
-| 24 px | 2.4    | The check drawn in a primary button on success (9.14)                                           |
-| 24 px | 1.75   | The check in the empty note's disc                                                              |
-| 22 px | 1.75   | Dock icons                                                                                      |
-| 20 px | 1.75   | Default: buttons, token state icons, the reveal eye (9.12), the notice icon (auth)              |
-| 16 px | 2.2    | Kind icon in the card strip, the turn glyph, the field error icon (9.11), auth's links and mail |
-| 14 px | 2.2    | Well headings                                                                                   |
-| 12 px | 2.75   | Token badge, weigh-in direction glyph                                                           |
-| 24 px | 1.75   | Icons in an empty or error note's disc (`check`, `search`, `users`, `alert`)                    |
-| 20 px | 1.75   | The search well's `search` icon                                                                 |
-| 18 px | 2      | `plus` in the header button ("New client")                                                      |
-| 16 px | 2.2    | `x` in the client page's back button                                                            |
-| 14 px | 2.2    | List row status icons (`flag`, `clock`, `se`), the order button's `sort`                        |
-| 14 px | 2.4    | `x` in the search well's clear button                                                           |
-| 14 px | 2.2    | The notice row's status icons and its action's `right`, the offline pill's `off` (Inbox)        |
-| 16 px | 2.2    | `check` in the mark button, the swipe's seat and "Mark all read" (Inbox)                        |
-| 20 px | 1.75   | `sun` and `moon` in the theme button (Inbox's signed-out 404, auth's toggle)                    |
-| 14 px | 2.2    | `camera` in the photo button's badge (Account)                                                  |
-| 20 px | 1.75   | `image`, `camera` and `trash` in the photo menu's rows (Account)                                |
-| 20 px | 1.75   | `help`, `x` and `down` in the help button, the guides' close and the accordion (Tools)          |
+| Size  | Stroke | Used for                                                                                                                      |
+| ----- | ------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| 48 px | 2.4    | The check in the done stamp                                                                                                   |
+| 24 px | 2.4    | The check drawn in a primary button on success (9.14)                                                                         |
+| 24 px | 1.75   | The check in the empty note's disc                                                                                            |
+| 22 px | 1.75   | Dock icons                                                                                                                    |
+| 20 px | 1.75   | Default: buttons, token state icons, the reveal eye (9.12), the notice icon (auth)                                            |
+| 16 px | 2.2    | Kind icon in the card strip, the turn glyph, the field error icon (9.11), auth's links and mail                               |
+| 14 px | 2.2    | Well headings                                                                                                                 |
+| 12 px | 2.75   | Token badge, weigh-in direction glyph                                                                                         |
+| 24 px | 1.75   | Icons in an empty or error note's disc (`check`, `search`, `users`, `alert`)                                                  |
+| 20 px | 1.75   | The search well's `search` icon                                                                                               |
+| 18 px | 2      | `plus` in the header button ("New client")                                                                                    |
+| 16 px | 2.2    | `x` in the client page's back button                                                                                          |
+| 14 px | 2.2    | List row status icons (`flag`, `clock`, `se`), the order button's `sort`                                                      |
+| 14 px | 2.4    | `x` in the search well's clear button                                                                                         |
+| 14 px | 2.2    | The notice row's status icons and its action's `right`, the small sign's icon (9.62), the resumed note's `clock` (New client) |
+| 16 px | 2.2    | `check` in the mark button, the swipe's seat and "Mark all read" (Inbox)                                                      |
+| 20 px | 1.75   | `sun` and `moon` in the theme button (Inbox's signed-out 404, auth's toggle)                                                  |
+| 14 px | 2.2    | `camera` in the photo button's badge (Account)                                                                                |
+| 20 px | 1.75   | `image`, `camera` and `trash` in the photo menu's rows (Account)                                                              |
+| 20 px | 1.75   | `help`, `x` and `down` in the help button, the guides' close and the accordion (Tools)                                        |
 
 Every symbol, as the files write it (view box `0 0 24 24`; the strokes and caps above; no fill). Today's sixteen, then the five Clients added (it uses `se` for "Off track"), then the five auth added and its inline eye (9.12). Icons beside text are hidden from assistive technology.
 
@@ -1123,15 +1123,14 @@ No velocity rule: only the distance commits. No haptic (10.7).
 
 React Native: rows in a `ScrollView` or an unwindowed `FlatList` (at most 50); the swipe a Gesture Handler `Pan` (`activeOffsetX(-8)`, `failOffsetY([-8, 8])`) driving a shared `translateX`, the return `withTiming(0, {duration: 440, easing: Easing.bezier(.3, 1.4, .5, 1)})`; the seat's opacity and scale interpolated from it; the edge fade a `MaskedView` or a gradient overlay. A weight change does not animate on native (Inbox doc, open point 7).
 
-### 9.29 The offline pill
+### 9.29 The note pill that folds open
 
-Introduced by the Inbox, which draws the quiet pill that Today's doc (4.7) and the Clients doc (6, "Not drawn") name as a proposed default (O200). With data on screen and no connection, the screen keeps the last data and says so in one pill: "Offline. Showing the last update."
+**Its offline use is replaced (owner, 2026-12-25, O769).** No screen shows "Offline. Showing the last update." in a row of its own any more: no connection is said by the status toast (9.62), once, for the whole app. What follows stays for the one use left, the resumed note of New client (intake doc 5), and for nothing else.
 
-- Look: inline flex, items centred, gap 6, padding `2px 12px 2px 8px`, radius 10, `field` with `inset 0 0 0 1px edge`, 13/20 `ink-2`; the `off` icon 14 px, stroke 2.2. Measured 238.5 × 24. Long words wrap; the icon stays on the first row (O635).
-- Place (Inbox): its own row under the title, above the plate, 12 below it on the phone and 8 on desktop; `role="status"`.
+- Look: inline flex, items centred, gap 6, padding `2px 12px 2px 8px`, radius 10, `field` with `inset 0 0 0 1px edge`, 13/20 `ink-2`; a 14 px icon, stroke 2.2. Long words wrap; the icon stays on the first row (O635).
 - Motion: the row folds open (`grid-template-rows: 0fr` to `1fr`, its content clipped) on the layout spring (492 ms), opacity over 240 ms; it folds shut the same way and is hidden at the end. Reduced motion: a 120 ms fade, no fold.
-- What changes with it (Inbox): controls that need the server ("Mark all read", the mark buttons) sit at opacity .4 with no input; the swipe does not start. The live region says "Offline. Showing the last update." and, back online, "Back online."
 - React Native: an animated height on the layout spring, measured from `onLayout`.
+- What a screen switches off while there is no connection (Inbox: "Mark all read", the mark buttons and the swipe; Account: the unit choices) is that screen's own and does not change: 9.62, "While there is no connection".
 
 ### 9.30 The photo button
 
@@ -1611,6 +1610,9 @@ The app's one toast, on web, iPhone and Android (ADR-0030). Source: [`toast-sear
 - The disc's margins are `0 2px 0 -6px`, and 5 on top beside two parts (the check: 1 on top). The words stay `ink` in every kind.
 - **Button:** underlined words (1 px, 4 below), 650 14/20 `ink`, a 44 px target, padding `0 10px`, margins `-8px -10px -8px 4px`, centred in the height.
 - **Place:** 16 from the right; 100 above the safe area on the phone, 16 from the bottom on desktop. At most two, 8 apart, the newest at the bottom. A third waits until one is gone.
+- **Place on a phone, above a screen's own buttons (owner, 2026-12-25, O769):** where a screen has its own fixed row of buttons above the dock, or in the dock's place (Today's "Skip" and "Review check-in", New client's action bar), the whole stack sits 8 above the top of that row when that is higher than the 100 rule, for every kind of toast. On the check-in form the 100 rule is the higher one and leaves 20 to its action bar (measured). Measured at 390x844: on Today the lowest toast ends at 698 and the buttons start at 706, which is 46 higher than the 100 rule; on New client it ends 16 above the bar's button; on Clients and the Plan page the 100 rule holds and leaves 28 to the dock.
+- **The status toast is not one of the two (O769):** the status toast of 9.62 is the top card of the stack and does not count toward the two. While a failed or warning toast shows, it is folded to its small sign (9.62), so a save's toast is always nearest the bottom.
+- **A toast that stays (O769):** a toast with no timer (9.61's toast that stays, 9.62's status toast) has the page colour under its glass: `g3` over solid `base`, with the same sheen, ring and shadow, so what is behind it cannot be read through it. Computed from the tokens: `ink` on that fill 15.17:1 light and 15.93:1 dark; `ink-2` 8.51:1 and 11.62:1. A toast with a timer keeps the glass alone.
 - **Time:** 4 s, 6 s with a button. A failed or warning toast with a button has no timer and a close button: the toast that stays (9.61). A mouse on it, keyboard focus in it, a press on its button, a drag or a hidden tab holds it, and it goes on with the time that was left. Escape closes the focused one and nothing under it. When a toast with keyboard focus leaves, focus goes to the other toast, else back to where it came from.
 - **Read aloud:** one hidden polite region is always there, empty until a saved, plain or warning toast shows; it gets that toast's words, and the toast itself has no role (on native: role `none`, `aria-live` off). An open sheet does not silence the region (9.6). A failed toast has `role="alert"` and is not in the region. So nothing is read twice.
 - **In:** from 16 px lower on the layout spring (492 ms), opacity over 240 ms. **Out:** the same way in 180 ms `cubic-bezier(.5,0,.9,.4)`. The other toast moves by the height plus 8 on the layout spring.
@@ -1641,23 +1643,23 @@ The window `⌘K` (`Ctrl K`), `/` and the search field open, from 744 px (ruling
 
 ### 9.61 When a request fails
 
-One rule for every request to the server that fails, reads and saves, on every screen (owner rulings, 2026-12-24: "that should be globally handled on every api in a suitable ui ux for get vs post/patch (mutations) apis failures"; "Yes, reads and saves"; "Every place"; "Quiet first"; "Each part its own"). A screen doc says "shared 9.61" and states only its own words. Source for the four drawn parts (the failure line in a dialog, the failure line in a sheet, the toast that stays, the mark on a part): [`request-fails/prototype.html`](request-fails/prototype.html), with its "Look" switch at "Proposed"; the pages and the sheet's form in that file are stand-ins, not designs. Where a value came from: "read" is from the file's CSS or script, "measured" is from its layout in Chromium at 390x844 and 1440x900, "proposed default" is not drawn and not ruled, and "not specified" has an open point.
+One rule for every request to the server that fails, reads and saves, on every screen (owner rulings, 2026-12-24: "that should be globally handled on every api in a suitable ui ux for get vs post/patch (mutations) apis failures"; "Yes, reads and saves"; "Every place"; "Quiet first"; "Each part its own"). A screen doc says "shared 9.61" and states only its own words. Source for the four drawn parts (the failure line in a dialog, the failure line in a sheet, the toast that stays, the mark on a part): [`request-fails/prototype.html`](request-fails/prototype.html); the mark on a part and the offline line were replaced on 2026-12-25 by the status toast (9.62, O769), so of that file only the first three parts still stand, with its "Look" switch at "Proposed"; the pages and the sheet's form in that file are stand-ins, not designs. Where a value came from: "read" is from the file's CSS or script, "measured" is from its layout in Chromium at 390x844 and 1440x900, "proposed default" is not drawn and not ruled, and "not specified" has an open point.
 
-**Parts 1 and 2 are live** (pull requests #874 and #876, merged in #878): the shared parts, each connected to one real place: the toast that stays (Inbox, mark as read), the failure line in a dialog (client page, date of birth), the failure line in a sheet (Plan, "Plan name") and the mark on a part with its narrow forms (client page, Notes). **Not built yet:** the other places; there each screen still handles its own failures. The classic plan editor is left out of this rule (owner, 2026-12-24).
+**Parts 1 and 2 are live** (pull requests #874 and #876, merged in #878): the shared parts, each connected to one real place: the toast that stays (Inbox, mark as read), the failure line in a dialog (client page, date of birth), the failure line in a sheet (Plan, "Plan name") and the mark on a part with its narrow forms (client page, Notes; to be replaced by the status toast, 9.62). **Not built yet:** the status toast; the other places; there each screen still handles its own failures. The classic plan editor is left out of this rule (owner, 2026-12-24).
 
 #### The rule
 
 Two things decide what shows: did the coach ask for it, and is the coach still at the place that asked.
 
-| Request                                                  | The coach is still there                                                                                                               | The coach has left                        |
-| -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Read, first load                                         | The error note in place of the content (9.7), with "Try again". Each part that failed shows its own; the others show normally          | Nothing. It loads again when they return. |
-| Read, a refresh in the background while content is shown | The content stays. The app repeats by itself. A part still old after that carries its own mark (below, "The mark on a part"). No toast | Nothing                                   |
-| Read, "load more"                                        | A row in the list: "Couldn't load more." with "Try again" (Clients doc 6)                                                              | Nothing                                   |
-| No connection                                            | The offline pill (9.29), once, on every screen. No marks on parts, no toast. It goes by itself                                         | The same on the next screen               |
-| Save from a form                                         | The alert well in the form (9.50); the form's main button reads "Try again" (as the check-in, 5.12)                                    | The toast that stays (below)              |
-| Save asked in a dialog or a sheet                        | It stays open with the failure line and its mark (below); its act button reads "Try again"                                             | The toast that stays                      |
-| Save with no form (a tap, a switch)                      | The control goes back to what it was, and the toast that stays, failed, with "Try again"                                               | The same toast                            |
+| Request                                                  | The coach is still there                                                                                                                                                            | The coach has left                        |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Read, first load                                         | The error note in place of the content (9.7), with "Try again". Each part that failed shows its own; the others show normally                                                       | Nothing. It loads again when they return. |
+| Read, a refresh in the background while content is shown | The content stays. The app repeats by itself. If it is still old after that, the status toast (9.62) says so once, with the time of the last update; an old part shows its own time | Nothing                                   |
+| Read, "load more"                                        | A row in the list: "Couldn't load more." with "Try again" (Clients doc 6)                                                                                                           | Nothing                                   |
+| No connection                                            | The status toast (9.62), once, for the whole app, after 4 s without a connection. It leaves by itself when the connection is back                                                   | The same on the next screen               |
+| Save from a form                                         | The alert well in the form (9.50); the form's main button reads "Try again" (as the check-in, 5.12)                                                                                 | The toast that stays (below)              |
+| Save asked in a dialog or a sheet                        | It stays open with the failure line and its mark (below); its act button reads "Try again"                                                                                          | The toast that stays                      |
+| Save with no form (a tap, a switch)                      | The control goes back to what it was, and the toast that stays, failed, with "Try again"                                                                                            | The same toast                            |
 
 Always true:
 
@@ -1667,8 +1669,8 @@ Always true:
 4. When nobody knows whether it was saved (no answer came), the mark is amber and the words say "may": the warning kind of 9.59 (O610).
 5. A failure message that carries a button does not leave on a timer.
 6. A read that fails while the coach is away shows nothing: there is nothing they asked for on screen.
-7. Quiet first: a refresh the coach did not ask for never raises a toast. The app repeats it by itself (up to two more tries, again when the window gets focus, again when the connection returns); only a part that is still old after that says so, on the part.
-8. No count is shown anywhere. With 2 of 6 parts old, two parts carry a mark.
+7. Quiet first: a refresh the coach did not ask for never raises a failed or warning toast. The app repeats it by itself (up to two more tries, again when the window gets focus, again when the connection returns, and every 30 s while it is still old); only when the screen is still old after that does the status toast say so (9.62), in the plain kind, said politely.
+8. No count is shown anywhere. With 2 of 6 parts old, two parts show their time and one status toast offers the repeat.
 
 #### The failure line in a dialog
 
@@ -1716,35 +1718,9 @@ The toast of 9.59 for an answer that arrives after the coach left the place, and
 - Reduced motion: as 9.59.
 - React Native: not drawn. On iPhone, VoiceOver may not reach a button inside a toast (not solved), so the words always name the place ("Open New client to try again.") and the place shows its state on return.
 
-#### The mark on a part
+#### An old screen, an old part, no connection
 
-A part of a screen whose refresh failed while its content is shown, after the app's own repeats. Ruled "Quiet first", "Each part its own" and "Out of date" (owner, 2026-12-24). The file draws it on three stand-in parts.
-
-- The part keeps its content and stays usable. It is never replaced by the error note.
-- Place: in the part's header row, at the end, on the title's line (`margin-left: auto`).
-- Read: inline flex, items centred, gap 6, 500 13/20 `ink`; `role="status"`.
-- The disc: round 20 px, `over` fill, the 12 px `caution` (stroke 2.8) in `base`. Amber, not red: the content may be old, nothing was lost.
-- Words: "Out of date".
-- "Try again": 650 13/20 `ink`, underlined (1 px, 3 below), 4 after the words, a 44 px target (the file: 12 above and below, 8 each side). It repeats that part's read only. While it repeats it reads "Trying…", is `aria-disabled`, loses its underline and turns `ink-2`.
-- It leaves when that part's read works, by a press or by the app's own repeat. Nothing else changes on screen.
-- Motion (read): opacity over 240 ms both ways; the disc grows from `scale(.4)` and opacity 0 on the control spring (390 ms) after 80 ms. Reduced motion: no growth; the fade stays.
-- Measured, the same at 390x844 and 1440x900: 164.2 × 20; "Try again" 57.9 × 20, its target 73.9 × 44.
-- A part too narrow for the mark beside its title (owner, 2026-12-24: "Steps down by width"; "Tries again at once"). The form is picked from the part's inner width, read from layout, in this order. Source: [`request-fails/prototype-narrow.html`](request-fails/prototype-narrow.html); its parts are stand-ins.
-  - Beside the title, when the title, 8 and the mark (164.2) fit: as above.
-  - Under the title, when they do not and the inner width is at least 164.2: the same mark on its own line, 4 under the title (the title row wraps, row gap 8), from the left edge. Measured: the part grows 28.
-  - On two lines, when the inner width is 96.3 to 164.1: the disc and "Out of date" on the first line, "Try again" under the words (a grid, columns 20 and auto, column gap 6, no row gap). Measured: 149 × 40 in a 173 part; the part grows 48.
-  - The disc alone, when the part is narrower still or has no title row: the 20 px disc is the button, with a 44 × 44 target (12 beyond it on every side). With a title row it sits at the end of the title's line. With no title row it sits on the part's top right corner, 6 outside the part on both edges. Named "Out of date. Try again". A press repeats that part's read at once; while it repeats the disc is at opacity .5, `aria-disabled`, named "Trying…".
-  - The mark comes and goes as above in every form. The part's height change is not animated in the file (proposed default: the layout spring, 492 ms, as the offline pill's fold).
-- React Native: not drawn.
-
-#### No connection
-
-One fact about the whole app, shown once (owner, 2026-12-24, "Quiet first").
-
-- The offline pill of 9.29, unchanged, with its words "Offline. Showing the last update." Measured in this file as in 9.29: 238.5 × 24.
-- On every screen, in its own row under the title (the file: 12 below it). Its exact place on each screen is that screen's (open point 40).
-- No button. It folds away by itself when the connection is back, the reads go again, and "Back online." is said (9.29).
-- While it shows, no part carries a mark and no toast is raised for a read.
+Replaced on 2026-12-25 (owner, O769: "How about a right toast that stays and user can dismiss it?", then "As drawn (Recommended)"). The "Out of date" mark on a part, its narrow forms (open point 60) and the offline line in a row of its own are no longer the design. All three are now the status toast: 9.62. The mark that is live on the client page's Notes is to be replaced with it.
 
 #### Parts 3 and 4: approved, not built yet
 
@@ -1775,37 +1751,141 @@ Goal, vitals, dietary profile and date of birth keep the words they have. The pl
 - On the dietary form, when what the change does to the live plan can't be read: "Couldn't check the live plan. Try again."
 - After a failed save the form still holds what was typed, on goal, vitals, dietary profile, note and check-in (O746). It is kept in the app's memory only, until saved or signed out; a reload clears it. Every unsaved note and vitals entry is kept, each with its time, the time it was written; "Add note" opens the oldest unsaved one first (O753, O754).
 - After the coach left the page (O749): plan changes get "Open plan", the unit choice "Try again", and password and "Sign out everywhere" a new button, "Open account". Quiet: the gym's colours, the client's name in the path at the top and "who is next" after a check-in. The number on the Inbox tab keeps its last value.
-- The designer draws seven places first (O747): the "Out of date" mark on Today, Inbox and Clients, and the offline line on the Plan page, New client, meal instructions and the targets guide.
+- The seven places named in O747 (the "Out of date" mark on Today, Inbox and Clients, and the offline line on the Plan page, New client, meal instructions and the targets guide) are no longer drawn: the status toast (9.62, O769) covers them.
 
 #### Data and platform
 
 - Which requests count: every read and every save the app sends. A failed sign-in answer, a field the server refuses (a 422 shown on its field) and a session that ended ("Your session ended. Sign in again.", 9.59) keep their own handling.
 - The app repeats a failed read on its own before it shows a failure (up to two more tries; none after a timeout, or when the server says the coach may not see it or it isn't there). That stays, and rule 7 depends on it.
 - How one handler serves every failed save is [ADR-0032](../../../adr/0032-one-place-that-hears-failed-saves.md) (accepted 2026-12-25). It is not part of this doc.
-- Not in this rule, named so it is not lost: showing how old a part is ("Updated 10:42").
+- How old the content is: the status toast and the time on an old part (9.62).
 - No haptics and no sound beyond 9.59's.
 
 #### Accessibility
 
-| Part                     | Name                        | Role and state                                                             | Target |
-| ------------------------ | --------------------------- | -------------------------------------------------------------------------- | ------ |
-| Dialog failure line      | its sentence                | `role="alert"`; the dialog's description                                   | n/a    |
-| Dialog act button        | "Try again"                 | `aria-busy` while it waits                                                 | 48     |
-| Sheet failure line       | its sentence                | `role="alert"`                                                             | n/a    |
-| Sheet main button        | "Try again"                 | `aria-busy` while it waits                                                 | 56     |
-| Toast that stays, failed | its words                   | `role="alert"`                                                             | n/a    |
-| Its button               | "Try again", "Open {place}" | `aria-disabled` and "Trying…" while it repeats                             | 44     |
-| Its close button         | "Close"                     | button                                                                     | 44     |
-| Mark on a part           | "Out of date"               | `role="status"`                                                            | n/a    |
-| Its button               | "Try again"                 | `aria-disabled` and "Trying…" while it repeats                             | 44     |
-| The disc alone           | "Out of date. Try again"    | `button` inside the `role="status"` mark; `aria-disabled` while it repeats | 44     |
-| Offline pill             | its words                   | `role="status"` (9.29)                                                     | n/a    |
+| Part                     | Name                        | Role and state                                 | Target |
+| ------------------------ | --------------------------- | ---------------------------------------------- | ------ |
+| Dialog failure line      | its sentence                | `role="alert"`; the dialog's description       | n/a    |
+| Dialog act button        | "Try again"                 | `aria-busy` while it waits                     | 48     |
+| Sheet failure line       | its sentence                | `role="alert"`                                 | n/a    |
+| Sheet main button        | "Try again"                 | `aria-busy` while it waits                     | 56     |
+| Toast that stays, failed | its words                   | `role="alert"`                                 | n/a    |
+| Its button               | "Try again", "Open {place}" | `aria-disabled` and "Trying…" while it repeats | 44     |
+| Its close button         | "Close"                     | button                                         | 44     |
 
-Contrast of the marks and words is 9.59's, 9.54's and 9.29's; no new colour is used. Not measured again here.
+The status toast's names, roles and targets are in 9.62. Contrast of the marks and words is 9.59's and 9.54's; no new colour is used. Not measured again here.
 
-**Acceptance.** A place follows this section when each of its requests has a row in the rule's table, its failure can be seen and repeated as that row says, nothing it shows leaves on a timer while it carries a button, and a refresh the coach did not ask for raises no toast.
+**Acceptance.** A place follows this section when each of its requests has a row in the rule's table, its failure can be seen and repeated as that row says, nothing it shows leaves on a timer while it carries a button, and a refresh the coach did not ask for raises no failed or warning toast.
 
 **Truth check.** The read values were compared with the file's CSS and script line by line on 2026-12-25, and the measured boxes were taken from the file in headless Chromium at 390x844 and 1440x900, light theme, with 0 script errors. Not checked: dark theme boxes, Safari and Firefox, a real phone, the motion frame by frame.
+
+### 9.62 The status toast
+
+How a coach learns that the screen is old or the connection is gone, on every screen (owner, 2026-12-25, O769: "How about a right toast that stays and user can dismiss it?", then "As drawn (Recommended)"). It replaces the "Out of date" mark on a part and the offline line (9.61, 9.29). Source: [`status-toast/prototype.html`](status-toast/prototype.html); its four screens are copies of those screens' approved files with the toast put in, stand-ins for the place and not designs of the screens. Where a value came from: "read" is from the file's CSS or script, "measured" is from its layout in headless Chromium, "proposed default" is not drawn and not ruled, and "not specified" has an open point.
+
+**Not built yet.** It is for the signed-in screens; the sign-in pages keep their own notice, and the classic plan editor is left out as in 9.61: proposed default.
+
+#### When it speaks
+
+| What happened                                                            | What the app does by itself                                                    | What the coach sees                                                 |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| A refresh fails while content is shown                                   | Its own repeats (9.61, "Data and platform")                                    | Nothing                                                             |
+| It still fails after those                                               | Repeats every 30 s, when the window gets focus and when the connection returns | The toast, "Couldn't refresh."                                      |
+| The same, for one part or some parts of a screen while the rest is fresh | The same                                                                       | Each old part's time, and the toast, "Couldn't refresh everything." |
+| No connection for under 4 s                                              | Waits                                                                          | Nothing                                                             |
+| No connection for 4 s or more                                            | Waits                                                                          | The toast, "Offline."                                               |
+| The connection returns                                                   | Sends every read again                                                         | "Back online.", then "Up to date."                                  |
+| A repeat works                                                           | Nothing more                                                                   | "Up to date."                                                       |
+
+The 4 s and the 30 s are proposed defaults; the file's captions state them and play them shortened. A first load that fails, and every save, are 9.61's and do not change.
+
+#### The toast
+
+It is the toast of 9.59 in its plain kind, laid out as 9.61's toast that stays: the icon, the words in two parts, the close button at the top right, the button under the words. It has no timer.
+
+| State         | Icon    | First line (650 15/20 `ink`)   | Second line (400 13/18 `ink-2`)    | Button      | Close |
+| ------------- | ------- | ------------------------------ | ---------------------------------- | ----------- | ----- |
+| Old screen    | `clock` | "Couldn't refresh."            | "Last updated {time}."             | "Try again" | yes   |
+| Old parts     | `clock` | "Couldn't refresh everything." | "The older parts show their time." | "Try again" | yes   |
+| No connection | `off`   | "Offline."                     | "Last updated {time}."             | none        | yes   |
+| Back          | `check` | "Back online."                 | none                               | none        | none  |
+| Fresh         | `check` | "Up to date."                  | none                               | none        | none  |
+
+- The icon is 18 px, stroke 2.4, `ink`, 5 from the top beside two parts (read). No disc and no coloured ring: the ring is the glass's 1 px `edge`. That is how it differs from a save's toast, which has a `flag` or `over` disc and a ring of that colour (9.59).
+- The surface is 9.59's "A toast that stays": `g3` over solid `base`. It is near glass in full: it has the light edge of section 4, in both themes, and so does the small sign. In the dark its 1 px ring is `rule` in place of `edge`; in the light theme the ring stays `edge` (owner, 2026-12-25, O771: "C: light edge and stronger ring (Recommended)"). Read from the file's pixels over the Clients rows in the dark, at the middle of the edge against the row behind: 1.93:1 at the top and 1.75:1 at the bottom, where `edge` gave 1.55:1 and 1.42:1. It still does not reach 3:1, because the fill itself is 1.12:1 against the rows; no existing token gives more. The light theme, read the same way: 1.01:1 at the top and 1.35:1 at the bottom, the fill 1.16:1 against the rows; there the shadow carries the outline, and the ruling leaves it as it is.
+- `{time}` is when the content on screen was fetched: "10:42" for today, "yesterday 18:10", and before that the day and the date, "Mon 21 Dec" (read; the file shows these three). Whether the hours are written in 12 or 24 is the app's own time format: proposed default.
+- Where a screen has several reads, the toast and the small sign show the oldest time among the old reads (without a connection, among all reads on screen); each old part shows its own: proposed default.
+- Where the screen shows no fetched content (New client: read; an error note or loading blocks: proposed default), "Offline." has no second line. No status toast is raised for a first load that fails: that is 9.61's error note.
+- The words are the same on every screen (owner, 2026-12-25, O772: ""Last updated 10:42." everywhere"). The check-in's and Tools' own offline sentences, drawn for the offline row (the check-in's three were O591), are replaced by them and go.
+- "Try again" repeats every old read of the screen at once. While it repeats it reads "Trying…", is `aria-disabled`, loses its underline and turns `ink-2`, as in 9.61. When it fails again the button reads "Try again" again and the words do not change: proposed default, as 9.61's toast that stays (open point 59). It is not offered without a connection: there is nothing to press.
+- "Back" and "Fresh" are the one-line toast of 9.59 (`min-height: 48px`, padding `10px 20px 10px 16px`) with the `check`. "Fresh" leaves after 4 s, 9.59's time for a toast without a button. "Back online." shows while the reads go again and becomes "Up to date." when they have worked; if one fails, the toast goes to "Old screen" instead.
+- Measured at 390x844 and 1440x900, the same in light and dark: old screen 218.3 × 92; with "yesterday 18:10" 280.4 × 92; with "Mon 21 Dec" 255.5 × 92; old parts 299.7 × 92; no connection 218.3 × 58, and 150.2 × 52 without its second line. "Try again" 82.4 × 44, Close 44 × 44, both inside the toast. "Back" and "Fresh": not measured.
+
+#### Closing it, and the small sign
+
+- Close, Escape with the focus in it, and 9.59's sideways drag close it (read).
+- Closed is closed for this trouble. It does not come back on another screen or after a time. It comes back by itself only for a new trouble: a refresh that fails after one that worked, or the connection dropping again.
+- While the content is still old, a small sign stays at the toast's place, so an old number never looks fresh: a button 28 high, radius 14, padding `5px 12px 5px 8px`, gap 6, the toast-that-stays surface with its light edge, the 1 px ring (`edge`; `rule` in the dark) and `shadow-near`, a 14 px icon (stroke 2.2, `ink-2`; `clock`, or `off` without a connection) and the time in 500 13/18 `ink`; where there is no time (New client offline), the word "Offline". Its target is 44 high (8 above and below). Measured: 72.5 × 28 with "10:42", 80.8 × 28 with "Offline".
+- A press on the sign opens the toast again.
+- The sign leaves at once when the content is fresh. A coach who closed the toast gets no "Back online." and no "Up to date.", on screen or read aloud (read).
+- Motion: the sign's opacity over 240 ms (read). Reduced motion: 120 ms: proposed default, the file sets none of its own.
+
+#### Place, and next to the other toasts
+
+- It is in the toasts' stack, in the toasts' place: 9.59's "Place" and "Place on a phone, above a screen's own buttons".
+- It is the top card and does not count toward the two toasts (9.59). A save's toast is below it, nearest the bottom.
+- While a failed or warning toast shows, the status toast is folded to its small sign, so there are never three cards by themselves (read). When that toast leaves, the status toast opens again unless the coach had closed it.
+- Measured at 390x844: on Today the toast ends 8 above "Skip" and "Review check-in"; with a save's toast, the sign (72.5 × 28) stands 8 above the save's toast (268.9 × 86). On Clients and the Plan page the toast ends 28 above the dock. In 150 runs (Today, Clients, Plan page and New client at 390, 1440, 360, 720 and 195 wide, light and dark, open, closed, with a save's toast, fresh) nothing of the stack lay over a button of the screen or of the dock.
+- On Today on a phone the toast lies over the lower right of the client card until it is closed (measured: 218.3 × 92 at 155.7, 606). That is accepted with the design.
+- A press on the sign while a save's toast shows opens the status toast above the save's toast, and that toast stays (owner, 2026-12-25, O773: "Opens above the failed save (Recommended)"; read). Two cards then show by the coach's own press. When the status toast is closed again, or the save's toast leaves, the folding rule above holds again.
+
+#### One for the whole app
+
+- There is one status toast, never one per screen or part. No connection wins over a failed refresh.
+- Going to another screen keeps it, or its sign, as it was: open stays open, closed stays closed. Its time becomes the new screen's. If the new screen has nothing old and there is a connection, it leaves without "Up to date.": proposed default.
+- An old part shows its own time after its title, 8 after it: a 12 px `clock` (stroke 2.2) and the time, 500 12/16 `ink-2`, gap 4, with no button; opacity over 240 ms (read). It is not a control and takes no press. A part with no title row shows its time at its top right: proposed default.
+- Without a connection no part shows its own time: the toast or the sign says it once (read).
+- Sign-out removes the toast and the sign with everything else: proposed default, not asked.
+- Several tabs: each tab has its own, from its own reads; closing it in one tab does not close it in another (owner, 2026-12-25, O774: "Each tab has its own (Recommended)").
+
+#### While there is no connection
+
+What a screen switches off does not change with this section: Inbox's "Mark all read", mark buttons and swipe (Inbox 5.2), Account's unit choices (Account, state 7), the check-in's "Get verdict" alert (check-in 5.12). Nothing on any page moves when the toast comes or goes: there is no offline row any more.
+
+#### Motion
+
+- In and out: the toast's own (9.59): from 16 px lower on the layout spring (492 ms), opacity over 240 ms; out the same way in 180 ms. A change of state swaps the toast in place (read: no cross-fade in the file).
+- The stack's move when a toast or the sign comes or goes: 9.59's, by the height plus 8 on the layout spring.
+- Reduced motion: 9.59's, opacity fades of 120 ms, no slide and no drag travel.
+- No haptics and no sound of its own. It is a plain toast, so 9.59's Sounds switch applies to it as to every toast; it never vibrates.
+
+#### Keyboard and reading aloud
+
+| Part               | Name                                                                                                   | Role and state                                                        | Target  |
+| ------------------ | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- | ------- |
+| The toast          | its two lines                                                                                          | no role; its words go to 9.59's hidden polite region, once per change | n/a     |
+| "Try again"        | "Try again"                                                                                            | button; `aria-disabled` and "Trying…" while it repeats                | 44      |
+| Close              | "Close"                                                                                                | button                                                                | 44      |
+| The small sign     | "Last updated {time}. Show details"; without a connection "Offline. Last updated {time}. Show details" | button                                                                | 44 high |
+| The time on a part | "Last updated {time}" (proposed default; the file has the bare time)                                   | none; the clock is hidden from reading                                | n/a     |
+
+- It never takes the focus when it comes or changes (read; tried in the file).
+- In the Tab order it is in the toasts' region, before a save's toast; inside it, Close comes before "Try again" (read: the file's order).
+- Escape with the focus in it closes it and the focus goes to the small sign (tried). Enter or Space on the sign opens the toast and the focus goes to its first button (tried).
+- When it leaves by itself while it has the focus, the focus goes as 9.59 says. If it folds to the sign while it holds the focus, the focus goes to the sign; if it becomes "Back online." or "Up to date.", the focus goes back to where it came from: proposed default.
+- Text at 200% (drawn as the browser's zoom on a 390 wide phone, 195 wide): the words wrap, measured 163 × 148 for an old screen, 163 × 94 for no connection and 163 × 186 for old parts; still 8 above Today's buttons and no sideways scroll. The screens themselves are not drawn under 360.
+- Contrast: 9.59's "A toast that stays". The sign uses the same fill and `ink`.
+
+#### Data and platform
+
+- The time is when that read last worked in this app session. It is not kept across a reload: after a reload, with nothing fetched, the screen is a first load (9.61): proposed default (open point 65).
+- Which reads count, and the app's own repeats before anything shows: 9.61, "Data and platform".
+- React Native: not drawn. The toast is 9.59's on native (`@tamagui/toast`, swipe down); the sign is a pressable view at the stack's place.
+- Not to copy from the file: its fixed time "10:42"; the shortened times of its Play buttons; Clients on a computer with the older narrow rail; the save's toast drawn without the page colour under its glass; the page colour under "Back" and "Fresh", which keep the glass alone (9.59).
+
+**Acceptance.** A screen follows this section when a refresh that still fails after the app's own repeats, and a lost connection of 4 s or more, are said by this one toast, its small sign and an old part's time, and by nothing else; when closing it leaves the small sign for as long as the content is old; when no old number is on screen without the toast, the sign or its own time beside it; and when nothing on the page moves as it comes and goes.
+
+**Truth check.** The read values were compared with the file's script and CSS on 2026-12-25. The measured boxes are from the file in headless Chromium at 390x844, 1440x900, 360x780, 720x450 and 195x422, light and dark, with 0 script errors and no sideways scroll. Close, Escape, the sign and "Try again" were tried in the file with the keyboard. Not checked: a real phone, Safari and Firefox, a screen reader, the drag with a finger, the motion frame by frame, the words' contrast read from pixels (it is computed from the tokens; only the edge in the dark was read from pixels).
 
 ## 10. Motion system
 
@@ -1963,7 +2043,7 @@ Introduced by the Inbox. Each part's look is in 9.3, 9.28 and 9.29; the order of
 | Mark button, hovered or focused | seat fill and edge 240 ms; dot and check opacity 240 ms, scale over 390 ms on the control spring curve                                                                                                                                             | `withTiming`, `withSpring({stiffness: 380, damping: 32})`                     |
 | Swipe                           | follows the finger; seat by formula; armed pop 1.16 at 35% over 420 ms (control curve, per segment); return 440 ms card spring (9.28)                                                                                                              | `Pan`, `withTiming(440, Easing.bezier(.3, 1.4, .5, 1))`                       |
 | Dock count                      | roll (10.4); in and out opacity 240 ms, scale .4 → 1 over 390 ms (control curve); pop on a rise 1.16 at 35% over 420 ms (9.3)                                                                                                                      | two stacked `Animated.Text`; `withSequence`                                   |
-| Offline pill                    | fold on the layout spring (492 ms), opacity 240 ms (9.29)                                                                                                                                                                                          | animated height                                                               |
+| Status toast                    | the toast's own way in and out (9.59); nothing folds and nothing on the page moves (9.62)                                                                                                                                                          |
 | 404 deal                        | each card from `translateY(46%) scale(.94)`, opacity 0, on the card spring (440 ms), opacity on the same curve (one Web Animation), at 80, 150 and 220 ms; the words rise 12 px on the layout spring at 300, 340, 380 ms (Inbox doc 7.9)           | `withDelay` per part                                                          |
 
 Reduced motion (10.6): no entrance, slide, fold, pop or deal; rows that leave go at once; colours fade over 120 ms with no stagger; the swipe's return is a cut; the 404 fades in as one block over 120 ms.
@@ -2213,7 +2293,7 @@ Values the prototype does not give. Each needs the owner's word or a designer's 
 37. The rich text editor on iPhone and Android: it may need a new package, which needs the owner's word when the page is built; the web can use `contenteditable` (9.26).
 38. The five-item dock in a short window: the desktop column is 368 px tall; a window shorter than that (plus room above and below) was not tested, and what the dock does then is not specified in the prototype (9.3).
 39. Today, Clients and the client page with five dock items: only the dock itself was measured, on the Inbox file; those screens' own layouts were not re-opened (9.3).
-40. The offline pill on Today and Clients: drawn only on the Inbox (9.29); its place on those screens stays their docs' proposed default (O200).
+40. The offline pill on Today and Clients: closed 2026-12-25 (O769). No screen has an offline row any more; the status toast says it (9.62).
 41. The photo button on iPhone and Android: the photo library and camera pickers, a refused permission, HEIC photos, and whether picking and cropping need new packages (9.30, 9.31; Account doc, open point 4).
 42. The upload ring: whether it follows the upload's real progress or fixed steps (the Account file fills it in three timed steps) (9.30; Account doc, open point 1).
 43. The sidebar's brand: the drawing shows the word "GymOS"; whether it shows the coach's gym name (`Me.orgName`, shown by the shipped F6 sidebar, F7.11) or a tenant's brand instead is not specified in the prototype (9.33).
@@ -2233,5 +2313,9 @@ Values the prototype does not give. Each needs the owner's word or a designer's 
 57. Two arrivals: the Plan file's blocks rise 14 px over 440 ms on the `out` curve, 45 ms apart (10.16); the client page's rise 12 px on the layout spring (10.11).
 58. A failure line in a dialog, read aloud (9.61): ruled 2026-12-25 (O722): the line is the dialog's description and `role="alert"`.
 59. The toast that stays, when "Try again" fails again (9.61): ruled 2026-12-25 (O722): the button reads "Try again" again and the words do not change.
-60. The mark on a narrow part (9.61): ruled 2026-12-24 (steps down by width; the disc alone tries again at once).
+60. The mark on a narrow part (9.61): no longer applies. Ruled 2026-12-24 (steps down by width), then the mark itself was replaced by the status toast on 2026-12-25 (O769, 9.62).
 61. A saved or plain toast with a button (9.59's 6 s): whether any is left once failures stay (9.61), and whether it keeps its timer.
+62. The status toast's edge in the dark (9.62): ruled 2026-12-25 (O771): near glass in full, and the ring is `rule` in the dark. It still does not reach 3:1 (9.62, "The toast").
+63. A screen's own offline sentence (9.62): ruled 2026-12-25 (O772): the fixed words everywhere; the check-in's and Tools' own offline sentences go.
+64. The status toast at sign-out, with several tabs, and a press on the small sign while a save's toast shows (9.62): ruled 2026-12-25 (O773, O774): the press opens it above the save's toast; each tab has its own. Sign-out clearing everything is a proposed default, not asked.
+65. The status toast's time after a reload (9.62): whether the time of the last update is kept across a reload is not specified. Proposed default: it is not kept.

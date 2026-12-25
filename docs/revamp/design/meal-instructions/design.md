@@ -152,7 +152,7 @@ Back, Cancel, the dock or the sidebar, with unsaved text: the confirm dialog (sh
 | Failed                | The chip "Not saved", or "Not confirmed" when it is unclear (O590); the alert of 5.6; the button's label rolls to "Try again" and takes focus; the text is kept; editing rolls the label back to "Save"                                                                                                     |
 | Newer version         | 5.5                                                                                                                                                                                                                                                                                                         |
 | At or over the limit  | 5.4                                                                                                                                                                                                                                                                                                         |
-| Offline               | Not specified (open point 5)                                                                                                                                                                                                                                                                                |
+| Offline               | With the page loaded: the status toast (shared 9.62; owner, 2026-12-25, O769). A save pressed without a connection: the failed state as drawn (open point 5)                                                                                                                                                |
 | A role without access | Not specified (open point 6)                                                                                                                                                                                                                                                                                |
 
 Live region sentences: "Loading your instructions.", "Meal naming instructions." when loaded, "Could not load your instructions.", "Saving", "Saved.", and the failed alert's own words.
@@ -264,7 +264,7 @@ For the owner. Each gives the file's current choice.
 2. Stopping input at 2,000 or refusing the save over it (14.3): refusing, in the file.
 3. The saved notes' words are new, shortened from the shipped card's. The file's, until he rules.
 4. The "Saved" chip stays until the next edit; whether it should fade after a time: stays, in the file.
-5. Offline (typing while offline, a save while offline): not specified. The failed state as drawn, until ruled.
+5. Offline: what the page shows is ruled 2026-12-25 (O769): the status toast (shared 9.62). A save while offline: not specified; the failed state as drawn, until ruled.
 6. A role that may not read or write the instructions: not specified.
 7. The tools are 44 × 40 (client page open point 8).
 8. The soft keyboard over the field and the bar on a phone: not checked on a device.

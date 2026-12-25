@@ -15,20 +15,13 @@ import {
 import { intakeToDraft } from './intake-draft-data';
 import type { IntakeCreated, IntakeCreateOutcome } from './intake-save-options';
 import type { IntakeErrors } from './intake-validate';
-import {
-  INTAKE_WARNING_MS,
-  intakeCalled,
-  intakeMayBeAdded,
-  type IntakeValues,
-} from './intake-values';
+import { intakeCalled, type IntakeValues } from './intake-values';
 import type { useIntakeSave } from './use-intake-save';
 
 const CHECK_MS = 520;
 export const SIGN_AGAIN = 'The answers changed. Please sign again.';
 
 type Signed = { png: string; strokes: SignatureStroke[]; answers: string };
-
-const NOT_CREATED_AWAY = "The client wasn't created. Open New client to try again.";
 
 export const useIntakeCreate = ({
   saving,
@@ -75,7 +68,7 @@ export const useIntakeCreate = ({
 
   const land = (
     result: IntakeCreated | Error,
-    { isOnScreen, unsure, isUnanswered }: IntakeCreateOutcome,
+    { isOnScreen, unsure }: IntakeCreateOutcome,
     pressed: { name: string; refusal: string | null },
   ) => {
     if (!(result instanceof Error)) {
@@ -98,16 +91,12 @@ export const useIntakeCreate = ({
     const refused = refusedFields(result, pressed.refusal);
     if (refused !== null && !isOnScreen) {
       missed.current = refused;
-      toast.error(NOT_CREATED_AWAY);
       return;
     }
     if (refused !== null && showProblems(refused)) return;
     const failed = createFailure(result, unsure);
     setFailure(failed);
     if (isOnScreen) onFailed(failed);
-    else if (isUnanswered && unsure !== null)
-      toast.warning(intakeMayBeAdded(unsure.name), undefined, INTAKE_WARNING_MS);
-    else toast.error(NOT_CREATED_AWAY);
   };
 
   const latest = useRef(land);

@@ -7,6 +7,13 @@ const dayMonth = new Intl.DateTimeFormat('en-GB', {
   month: 'long',
 });
 
+export type VitalsPress = { day: string; at: string };
+
+export const vitalsWhen = (day: string, now: VitalsPress, before: VitalsPress | null) => {
+  const pressed = before?.day === day ? before : now;
+  return { pressed, when: pressed.day === day ? { recordedAt: pressed.at } : { recordedOn: day } };
+};
+
 export const measuredOnLine = (day: string, now: Date = new Date()): string => {
   const date = calendarDateOf(day);
   if (date === null) throw new Error(`measuredOnLine: expected YYYY-MM-DD, got "${day}"`);
