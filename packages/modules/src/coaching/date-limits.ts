@@ -33,8 +33,9 @@ export const measuredAtForClient = async (
 ): Promise<string> => {
   const zone = await zoneForClient(db, clientId);
   const now = DateTime.utc();
-  const day = DateTime.fromISO(measuredOn, { zone });
-  const moment = measuredOn === outletToday(now)(zone) ? now : day.set({ hour: 12 });
+  const today = outletToday(now)(zone);
+  const day = DateTime.fromISO(measuredOn < today ? measuredOn : today, { zone });
+  const moment = measuredOn < today ? day.set({ hour: 12 }) : now;
   const [latest] = await db
     .select({ recordedAt: s.vitals.recordedAt })
     .from(s.vitals)
