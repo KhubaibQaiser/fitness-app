@@ -84,11 +84,13 @@ const NOTE_FAILED = "Couldn't save the note. Check your connection, then save ag
 const NOTE_MAY_BE_SAVED = 'The note may be saved. Look at the notes before you save it again.';
 const NOTE_REFUSED = 'Use only http, https or mailto links. Then save.';
 
+export const saysMayBeSaved = (line: string): boolean => line.endsWith(NOTE_MAY_BE_SAVED);
+
 export const noteFailureWords = (error: unknown, sent: boolean, shown = ''): string => {
   if (isRefusedNote(error)) return NOTE_REFUSED;
   const cause = sent ? lostSaveCause(error) : null;
   if (cause !== null) return `${cause} ${NOTE_MAY_BE_SAVED}`;
-  return shown.endsWith(NOTE_MAY_BE_SAVED) ? shown : NOTE_FAILED;
+  return saysMayBeSaved(shown) ? shown : NOTE_FAILED;
 };
 
 /** The log context for a failed save: the operation, client, status and code, never the note's text. */

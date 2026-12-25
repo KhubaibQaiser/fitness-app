@@ -6,10 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Stay = { kind: string; message: unknown; button: { label: string } };
 const toasts = vi.hoisted(() => new Map<string, unknown>());
-const said = vi.hoisted(() => ({ error: vi.fn(), warning: vi.fn() }));
 vi.mock('@gymos/ui', async (actual) => ({
   ...(await actual<object>()),
-  toast: said,
   stayToast: (toast: { id: string }) => toasts.set(toast.id, toast),
   dismissToast: (id: string) => toasts.delete(id),
 }));
@@ -73,6 +71,7 @@ let root: Root | undefined;
 let queryClient: QueryClient;
 let saves: ReturnType<typeof createFailedSaves>;
 let coach = 'coach-1';
+let prefs: object = {};
 let host: HTMLElement;
 let isSheetDrawn = false;
 let screen: ReturnType<typeof useCheckInScreen>;
@@ -109,7 +108,7 @@ const server = (url: string, init?: RequestInit) => {
     if (listFails) return problem(500, 'INTERNAL', 'x')();
     return json({ items: rows });
   }
-  if (url.endsWith('/v1/me')) return json({ userId: coach });
+  if (url.endsWith('/v1/me')) return json({ userId: coach, unitPrefs: prefs });
   if (init?.method === 'POST' && url.endsWith('/apply')) {
     const answer = answers.shift();
     if (answer === undefined) throw new Error('no answer left');
@@ -189,9 +188,8 @@ beforeEach(async () => {
     }),
   );
   coach = 'coach-1';
+  prefs = {};
   toasts.clear();
-  said.error.mockClear();
-  said.warning.mockClear();
   clearKeptValues();
   document.cookie = 'gymos_hint=9999999999.9999999999';
   presence.setSessionPresence(true);
@@ -1313,7 +1311,11 @@ describe('a failed save after the coach has left the check-in', () => {
   });
 
   describe('the look for a lost first try', () => {
-    const MAYBE = 'The check-in may not be saved.';
+    const MAYBE = {
+      kind: 'warning',
+      message: 'The check-in may not be saved.',
+      button: { label: 'Open check-in' },
+    };
     beforeEach(async () => {
       rows = [doneRow('week-0', { completedAt: '2026-12-14T09:00:00Z' })];
       await readAgain();
@@ -1328,14 +1330,14 @@ describe('a failed save after the coach has left the check-in', () => {
       listFails = true;
       save();
       page('hidden');
-      await until(() => expect(said.warning).toHaveBeenCalledWith(MAYBE));
+      await until(() => expect(toast()).toMatchObject(MAYBE));
     });
 
     it('says so when the page moved on and nothing was sent', async () => {
       save();
       window.history.replaceState(null, '', '/clients/c1/check-ins/week-0');
       page('visible');
-      await until(() => expect(said.warning).toHaveBeenCalledWith(MAYBE));
+      await until(() => expect(toast()).toMatchObject(MAYBE));
       expect(sent).toHaveLength(1);
     });
 
@@ -1344,7 +1346,7 @@ describe('a failed save after the coach has left the check-in', () => {
       save();
       await failed();
       await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
-      expect(said.warning).not.toHaveBeenCalled();
+      expect(toasts.size).toBe(0);
     });
 
     it('is quiet after sign-out', async () => {
@@ -1354,7 +1356,105 @@ describe('a failed save after the coach has left the check-in', () => {
       clearKeptValues();
       page('hidden');
       await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
-      expect(said.warning).not.toHaveBeenCalled();
+      expect(toasts.size).toBe(0);
+    });
+  });
+
+  describe('what is kept', () => {
+    const ok = () => json({ checkInId: 'week-1', verdict: VERDICT });
+    const refusedOnce = async () => {
+      typedAll();
+      answers = [busy];
+      save();
+      await failed();
+    };
+
+    it('is gone once the coach discards it', async () => {
+      await refusedOnce();
+      act(() => screen.discard());
+      await openedAnew();
+      expect(screen.form.values.weight).toBe('');
+    });
+
+    it('is gone once a save the coach left behind succeeds', async () => {
+      typedAll();
+      answers = [hold(ok)];
+      save();
+      await sentOut();
+      page('hidden');
+      release();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      await openedAnew();
+      expect(screen.form.values.weight).toBe('');
+    });
+
+    it('stays when discarded while its save is out', async () => {
+      typedAll();
+      answers = [hold(busy)];
+      save();
+      await sentOut();
+      act(() => screen.discard());
+      await leaveAndFail();
+      await openedAnew();
+      await until(() => expect(screen.form.values).toMatchObject(KEPT));
+    });
+
+    it('is not put back while its save is out, and is once that fails', async () => {
+      typedAll();
+      answers = [hold(busy)];
+      save();
+      await sentOut();
+      await openedAnew();
+      expect(screen.form.values.weight).toBe('');
+      release();
+      await until(() => expect(screen.form.values).toMatchObject(KEPT));
+    });
+
+    it('is not put back in another unit', async () => {
+      await refusedOnce();
+      prefs = { weight: 'lb' };
+      queryClient.clear();
+      await openedAnew();
+      expect(screen.form.values.weight).toBe('');
+    });
+
+    it('looks for the first try before it sends again, on a page opened anew', async () => {
+      const week0 = doneRow('week-0', { completedAt: '2026-12-14T09:00:00Z' });
+      rows = [week0];
+      await readAgain();
+      await until(() => expect(screen.around.due).toBeNull());
+      fillIn();
+      answers = [lost];
+      save();
+      await failed();
+      await openedAnew();
+      expect(screen.form.values.weight).toBe('84.2');
+      rows = [
+        week0,
+        doneRow('week-1', { completedAt: '2026-12-21T09:00:00Z' }),
+        dueRow('week-2', '2026-12-28'),
+      ];
+      save();
+      await until(() => expect(screen.mode).toBe('done'));
+      expect(sent).toHaveLength(1);
+    });
+
+    it('puts only what the coach changed on top of the stored check-in', async () => {
+      await finished();
+      act(() => screen.startEdit());
+      act(() => screen.form.edit('weight', '85'));
+      answers = [busy];
+      save();
+      await failed();
+      rows = [doneRow('week-1', { coachNotes: 'From the other phone' })];
+      act(() => root?.unmount());
+      queryClient.clear();
+      window.history.replaceState(null, '', '/clients/c1/check-ins/week-1');
+      root = createRoot(host);
+      page('visible');
+      await until(() => expect(screen.mode).toBe('done'));
+      act(() => screen.startEdit());
+      expect(screen.form.values).toMatchObject({ weight: '85', notes: 'From the other phone' });
     });
   });
 
@@ -1368,7 +1468,12 @@ describe('a failed save after the coach has left the check-in', () => {
     page('visible');
     await until(() => expect(screen.mode).toBe('done'));
     release();
-    await until(() => expect(said.error).toHaveBeenCalledWith("The check-in wasn't saved."));
+    await until(() =>
+      expect(toast()).toMatchObject({
+        message: "The check-in wasn't saved.",
+        button: { label: 'Open check-in' },
+      }),
+    );
   });
 
   it('forgets on sign-out', async () => {

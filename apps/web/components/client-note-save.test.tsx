@@ -6,10 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type Stay = { id: string; kind: string; message: unknown; button: { label: string } };
 const toasts = vi.hoisted(() => new Map<string, unknown>());
-const said = vi.hoisted(() => ({ error: vi.fn(), warning: vi.fn() }));
 vi.mock('@gymos/ui', async (actual) => ({
   ...(await actual<object>()),
-  toast: said,
   stayToast: (toast: { id: string }) => toasts.set(toast.id, toast),
   dismissToast: (id: string) => toasts.delete(id),
 }));
@@ -27,6 +25,8 @@ const { keptNotes, noteFailedSave } =
 let coach = 'coach-1';
 let answers: (() => Promise<Response>)[] = [];
 let bodies: unknown[] = [];
+let keys: (string | null)[] = [];
+let rows: unknown[] = [];
 let release: () => void = () => undefined;
 let sheet: ReturnType<typeof useClientPageNoteSheet>;
 let saves: ReturnType<typeof createFailedSaves>;
@@ -103,15 +103,16 @@ beforeEach(async () => {
   coach = 'coach-1';
   answers = [];
   bodies = [];
+  keys = [];
+  rows = [];
   toasts.clear();
-  said.error.mockClear();
-  said.warning.mockClear();
   clearKeptValues();
   document.cookie = 'gymos_hint=9999999999.9999999999';
   presence.setSessionPresence(true);
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url.endsWith('/v1/me')) return json({ userId: coach });
-    if (init?.method !== 'POST') return json({ items: [] });
+    if (init?.method !== 'POST') return json({ items: rows });
+    keys.push(new Headers(init.headers).get('idempotency-key'));
     bodies.push(JSON.parse(typeof init.body === 'string' ? init.body : ''));
     const answer = answers.shift();
     if (answer === undefined) throw new TypeError('Failed to fetch');
@@ -155,6 +156,72 @@ describe('the time a note was written', () => {
   });
 });
 
+describe('a note with no answer', () => {
+  const writtenAt = () => (bodies[0] as { writtenAt: string }).writtenAt;
+  const row = (id: string, createdAt: string, body = '<p>Slept well</p>') => ({
+    id,
+    body,
+    createdAt,
+  });
+  const noAnswer = async () => {
+    await send('Slept well', lost);
+    await fail();
+  };
+
+  it('goes again with the same request key', async () => {
+    await noAnswer();
+    await openAnew();
+    await send('Slept well', ok);
+    await fail();
+    expect(keys[0]).toEqual(expect.any(String));
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it('is forgotten once the list holds it', async () => {
+    await noAnswer();
+    rows = [row('n1', writtenAt().replace('Z', '+00:00'))];
+    await openAnew();
+    expect(sheet.first).toBe('');
+  });
+
+  it('is forgotten when the server stored it under its own earlier time', async () => {
+    await noAnswer();
+    rows = [row('n1', '2020-01-01T00:00:00+00:00')];
+    await openAnew();
+    expect(sheet.first).toBe('');
+  });
+
+  it('is kept when the earlier note with its words was there before', async () => {
+    act(() => root.unmount());
+    rows = [row('n0', '2020-01-01T00:00:00+00:00')];
+    client.clear();
+    root = createRoot(host);
+    draw('visible');
+    await settle();
+    act(() => sheet.show());
+    await noAnswer();
+    await openAnew();
+    expect(sheet.first).toBe('<p>Slept well</p>');
+  });
+
+  it('is kept when the coach changed its words since', async () => {
+    await noAnswer();
+    rows = [row('n1', writtenAt(), '<p>Slept</p>')];
+    await openAnew();
+    expect(sheet.first).toBe('<p>Slept well</p>');
+  });
+
+  it('says it may be saved when opened again, and steps aside on Cancel', async () => {
+    await noAnswer();
+    await openAnew();
+    expect(sheet.error).toContain('The note may be saved.');
+    act(() => sheet.close());
+    act(() => sheet.show());
+    expect(sheet.first).toBe('');
+    expect(sheet.error).toBe('');
+  });
+});
+
 describe('a note the server refuses', () => {
   const refused = () =>
     json({ type: 'about:blank', status: 422, code: 'NOTE_REFUSED', title: 'x' }, 422);
@@ -170,6 +237,10 @@ describe('a note the server refuses', () => {
     expect(sheet.first).toBe('');
     await send('Second', lost);
     await fail();
+    cancelAndAddNote();
+    expect(sheet.first).toBe('<p>First</p>');
+    cancelAndAddNote();
+    expect(sheet.first).toBe('');
     cancelAndAddNote();
     expect(sheet.first).toBe('<p>First</p>');
     cancelAndAddNote();
@@ -240,7 +311,7 @@ describe('a note that fails after the coach has left', () => {
     async (_how, answer, kind, message) => {
       await openSecondWhileFirstIsOut(answer);
       await fail();
-      expect(said[kind]).toHaveBeenCalledWith(message);
+      expect(toast()).toMatchObject({ kind, message, button: { label: 'Open client' } });
       expect(sheet.open).toBe(true);
       expect(sheet.error).toBe('');
       await openAnew();
@@ -259,7 +330,6 @@ describe('a note that fails after the coach has left', () => {
     await send('Slept well', problem(429));
     draw('hidden');
     await fail();
-    expect(said.error).not.toHaveBeenCalled();
     expect(toasts.size).toBe(1);
   });
 

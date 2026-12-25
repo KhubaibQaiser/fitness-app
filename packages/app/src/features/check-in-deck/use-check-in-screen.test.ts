@@ -10,6 +10,7 @@ vi.mock('solito/navigation', () => ({ useSearchParams: () => undefined }));
 vi.mock('@tanstack/react-query', () => ({
   onlineManager: { subscribe: () => vi.fn(), isOnline: () => true },
   useQueryClient: () => ({}),
+  useMutationState: () => [],
 }));
 vi.mock('@gymos/platform', () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
 vi.mock('@gymos/ui', () => ({
@@ -46,6 +47,7 @@ vi.mock('../check-in/use-check-in-target', () => ({
   useCheckInTarget: () => ({ ready: true, due: null, items: [] }),
 }));
 vi.mock('../shell/use-app-router', () => ({ useAppRouter: () => ({}) }));
+vi.mock('../shell/say-failed-save', () => ({ useSayFailedSave: () => vi.fn() }));
 vi.mock('../shell/use-web-pathname', () => ({ useWebPathname: () => '/clients/c1/check-in' }));
 
 const { useCheckInScreen } = await import('./use-check-in-screen');

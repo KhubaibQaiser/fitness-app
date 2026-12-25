@@ -10,10 +10,10 @@ import type {
 } from 'react-native-enriched-html';
 import type { TamaguiElement } from 'tamagui';
 import { uuid } from '@gymos/contracts';
-import { useCreateNote, useMe } from '../../api';
+import { useClientNotes, useCreateNote, useMe } from '../../api';
 import { isAlreadySaved } from '../../api/lost-save';
-import { sayFailedSave } from '../shell/say-failed-save';
-import { isRefusal } from '../task-form/task-form-unanswered';
+import { useSayFailedSave } from '../shell/say-failed-save';
+import { isRefusal, mayBeSaved } from '../task-form/task-form-unanswered';
 import {
   editorNoteHtml,
   linkProblem,
@@ -21,9 +21,12 @@ import {
   noteFailure,
   noteFailureWords,
   noteText,
+  saysMayBeSaved,
 } from './client-page-note';
 import {
+  forgetListedNotes,
   keepNote,
+  keptNotes,
   noteAnswered,
   noteFailedSave,
   notesRefused,
@@ -60,11 +63,15 @@ const NO_RANGE: Range = { start: 0, end: 0, text: '' };
 export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) => void) => {
   const me = useMe();
   const create = useCreateNote(clientId, noteFailedSave(clientId), noteAnswered);
+  const listed = useClientNotes(clientId).data?.items;
+  const say = useSayFailedSave();
   const isAway = useRef(false);
   const aside = useRef(new Set<string>());
   const [first, setFirst] = useState('');
   const entry = useRef('');
   const writtenAt = useRef<string | undefined>(undefined);
+  const known = useRef<ReadonlySet<string> | undefined>(undefined);
+  const unsure = useRef<string | undefined>(undefined);
   const [open, setOpen] = useState(false);
   const [dimmed, setDimmed] = useState(false);
   const [error, setError] = useState('');
@@ -114,13 +121,16 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
 
   const start = (fromDimmed: boolean) => {
     create.reset();
+    if (keptAt !== undefined && listed !== undefined) forgetListedNotes(keptAt, listed);
     const before = keptAt === undefined ? undefined : oldestUnsavedNote(keptAt, aside.current);
     if (before === undefined) aside.current.clear();
     entry.current = before?.entry ?? uuid();
     writtenAt.current = before?.writtenAt;
+    known.current = before?.known;
+    unsure.current = before?.unsure;
     const html = before?.html ?? '';
     setFirst(html);
-    setError('');
+    setError(before?.unsure ?? '');
     setPressed(NONE);
     setForm(null);
     text.current = noteText(html);
@@ -146,7 +156,12 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
     // A save in flight finishes first, so its answer is never lost.
     close: () => {
       if (create.isPending) return;
-      if (notesRefused.has(entry.current)) aside.current.add(entry.current);
+      const isUnsure =
+        keptAt !== undefined &&
+        keptNotes
+          .read(keptAt)
+          ?.some((note) => note.entry === entry.current && note.unsure !== undefined);
+      if (notesRefused.has(entry.current) || isUnsure) aside.current.add(entry.current);
       setOpen(false);
     },
     onChangeText: (e: { nativeEvent: { value: string } }) => {
@@ -221,7 +236,11 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
       }
       const wasOnline = onlineManager.isOnline();
       const at = keptAt;
-      const written = (writtenAt.current ??= new Date().toISOString());
+      if (writtenAt.current === undefined) {
+        writtenAt.current = new Date().toISOString();
+        known.current = listed === undefined ? undefined : new Set(listed.map((note) => note.id));
+      }
+      const written = writtenAt.current;
       const failed = (err: unknown, sent: boolean) => {
         console.error('[notes.create] failed', noteFailure(clientId, err));
         setOpen(true);
@@ -237,7 +256,16 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
             ed.focus();
             return;
           }
-          const sent = { at, typed: { entry: writing, html: body, writtenAt: written } };
+          const sent = {
+            at,
+            typed: {
+              entry: writing,
+              html: body,
+              writtenAt: written,
+              known: known.current,
+              unsure: unsure.current,
+            },
+          };
           if (at !== undefined) keepNote(at, sent.typed);
           notesStillOut.add(sent.typed.entry);
           notesRefused.delete(sent.typed.entry);
@@ -252,9 +280,14 @@ export const useClientPageNoteSheet = (clientId: string, onSay: (words: string) 
               return;
             }
             if (isRefusal(err)) notesRefused.add(writing);
+            const line = noteFailureWords(err, wasOnline, sent.typed.unsure);
+            if (saysMayBeSaved(line) && mayBeSaved(err, wasOnline)) {
+              if (at !== undefined) keepNote(at, { ...sent.typed, unsure: line });
+              if (entry.current === writing) unsure.current = line;
+            }
             if (isAway.current) return;
             if (entry.current === writing) failed(err, wasOnline);
-            else sayFailedSave(noteFailedSave(clientId), err, wasOnline);
+            else say({ ...noteFailedSave(clientId), wasOnline }, sent, err);
           });
         },
         (err: unknown) => failed(err, false),

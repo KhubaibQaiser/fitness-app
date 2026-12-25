@@ -1,8 +1,16 @@
 import { hashKey } from '@tanstack/react-query';
 import type { FailedSave } from '../../api/failed-save';
 import { createKeptValues, type KeptPlace } from '../shell/kept-values';
+import { noteText } from './client-page-note';
 
-type Note = { entry: string; html: string; writtenAt: string };
+type Note = {
+  entry: string;
+  html: string;
+  writtenAt: string;
+  known?: ReadonlySet<string> | undefined;
+  unsure?: string | undefined;
+};
+type Listed = { id: string; body: string; createdAt: string };
 export type SentNote = { at: KeptPlace | undefined; typed: Note };
 
 export const keptNotes = createKeptValues<Note[]>();
@@ -15,6 +23,19 @@ export const keepNote = (at: KeptPlace, note: Note): void => {
     at,
     [...others, note].sort((a, b) => a.writtenAt.localeCompare(b.writtenAt)),
   );
+};
+
+const isListed = ({ html, writtenAt, known }: Note, rows: readonly Listed[]): boolean =>
+  rows.some((row) => {
+    if (noteText(row.body) !== noteText(html)) return false;
+    const stored = Date.parse(row.createdAt);
+    const written = Date.parse(writtenAt);
+    return stored === written || (known !== undefined && !known.has(row.id) && stored < written);
+  });
+
+export const forgetListedNotes = (at: KeptPlace, rows: readonly Listed[]): void => {
+  for (const note of keptNotes.read(at) ?? [])
+    if (!notesStillOut.has(note.entry) && isListed(note, rows)) forgetNote(at, note.entry);
 };
 
 export const oldestUnsavedNote = (at: KeptPlace, aside: Set<string>): Note | undefined =>

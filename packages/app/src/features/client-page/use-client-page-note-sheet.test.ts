@@ -10,9 +10,10 @@ vi.mock('react', async () => ({
   useId: () => 'note',
 }));
 vi.mock('../shell/session-presence', () => ({ getSessionPresence: () => true }));
-vi.mock('../shell/say-failed-save', () => ({ sayFailedSave: vi.fn() }));
+vi.mock('../shell/say-failed-save', () => ({ useSayFailedSave: () => vi.fn() }));
 vi.mock('../../api', () => ({
   useMe: () => ({ data: undefined }),
+  useClientNotes: () => ({ data: undefined }),
   useCreateNote: () => ({
     isPending: false,
     reset: vi.fn(),
