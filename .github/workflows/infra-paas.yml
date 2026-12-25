@@ -183,4 +183,4 @@ jobs:
           VERCEL_API_TOKEN: ${{ secrets.VERCEL_API_TOKEN }}
           VERCEL_TEAM_ID: ${{ vars.VERCEL_TEAM_ID }}
           GITHUB_REPOSITORY_ID: ${{ github.repository_id }}
-        run: scripts/infra/vercel-redeploy.sh gymos-pilot
+        run: scripts/infra/vercel-deploy.sh gymos-pilot "$GITHUB_SHA"

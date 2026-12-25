@@ -1,0 +1,55 @@
+name: Release
+run-name: ${{ inputs.database_only && 'Database only' || 'Release' }} ${{ inputs.sha || github.sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 'Commit of main to put live, 40 characters. Empty = the newest'
+        type: string
+        default: ''
+      database_only:
+        description: 'Only bring the database up to date (after a restore)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+  deployments: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  notes:
+    name: What goes live
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.notes.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check the commit and write the summary
+        id: notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_SHA: ${{ inputs.sha || github.sha }}
+          DATABASE_ONLY: ${{ inputs.database_only }}
+        run: node scripts/release/notes.mjs
+
+  production:
+    name: Production
+    needs: notes
+    uses: ./.github/workflows/deploy-paas.yml
+    with:
+      environment: production
+      sha: ${{ needs.notes.outputs.sha }}
+      api_project: gymos-api
+      web_project: gymos-pilot
+      web_url: https://gymos-pilot.vercel.app
+      database_only: ${{ inputs.database_only }}
+    secrets: inherit
