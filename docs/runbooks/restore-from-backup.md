@@ -145,7 +145,7 @@ psql -X -d gymos -c "ROLLBACK PREPARED '<gid>'"
 
 ## Open the app again
 
-1. Bring the schema up to date: `gh workflow run deploy-paas.yml`, and wait until it is green. The restored database can be older than the last migration.
+1. Bring the schema up to date: `gh workflow run release.yml -f sha=<live commit> -f database_only=true`. The owner approves the run; then wait until it is green. The live commit is in the title of the last green [release](release.md). The restored database can be older than the last migration.
 2. Vercel dashboard → the API project → Settings → General → Resume Project.
 3. Sign in and open a client. Every coach must sign in again, and a password changed after the restored moment is the old one again.
 4. Make a new copy: `gh workflow run db-backup.yml`.
@@ -166,7 +166,7 @@ This has not been rehearsed, and it takes longer.
 
 1. Create a new Neon project: PostgreSQL 17, Singapore, role `gymos`, database `gymos`.
 2. Connect to it and restore the newest copy straight into the empty `gymos`. No swap is needed. End all sessions with the command under "Neon instant restore".
-3. Repeat setup steps 5 and 6 below, for the backup role and the new host. Set the migrate job's `DATABASE_URL` secret to the new direct address.
+3. Repeat setup steps 5 and 6 below, for the backup role and the new host. Set the `DATABASE_URL` secret of the GitHub environment `production` to the new direct address.
 4. The API's address comes from OpenTofu, whose state still describes the lost project. The new project has to be imported into that state first. Read the plan line by line, and apply only when it neither creates nor deletes a Neon project.
 5. Go to "Open the app again".
 

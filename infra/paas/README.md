@@ -92,12 +92,11 @@ To take a limit away, signed in as that role: `ALTER ROLE CURRENT_USER RESET sta
 
 ## GitHub Actions
 
-Workflow `.github/workflows/deploy-paas.yml` runs migrations when
-`vars.PILOT_PAAS_DEPLOY_ENABLED=true`: the CI workflow calls it on `main` only after
-every CI check has passed, and it can also be run by hand. App deploys are Git-driven
-(Vercel); for them to wait for CI and the migration, Vercel's Deployment Checks must
-require those checks (ADR-0023). Keep `PILOT_DEPLOY_ENABLED` (VM) **false** while on
-PaaS so the two paths do not fight.
+`.github/workflows/release.yml` is the only way code goes live ([ADR-0035](../../docs/adr/0035-staging-and-approved-releases.md)).
+It is started by hand, waits for the owner's approval, and then calls `deploy-paas.yml`: migrations, API, web, check.
+A push deploys nothing (`git.deploymentEnabled` is `false` in both `vercel.json` files). Steps, rollback and problems:
+[`docs/runbooks/release.md`](../../docs/runbooks/release.md). Keep `PILOT_DEPLOY_ENABLED` (VM) **false** while on PaaS
+so the two paths do not fight.
 
 ## Tradeoffs (intentional)
 

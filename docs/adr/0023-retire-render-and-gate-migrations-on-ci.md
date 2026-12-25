@@ -20,7 +20,8 @@ could still migrate the production database. Vercel deploys from git outside thi
    `apps/api/Dockerfile` and the VM path stay: `deploy.yml` builds that image for the Oracle/Hetzner option.
 2. Terraform: drop `render_api_url`; `api_origin` has no default and must be an `https://` origin, so a plan without
    `PAAS_API_ORIGIN` fails instead of pointing the web app at nothing. Edited only; nothing was planned or applied.
-3. Migrations: `ci.yml` calls `deploy-paas.yml` (now `workflow_call` plus `workflow_dispatch`) on `main` after the
+3. **Replaced by [ADR-0035](0035-staging-and-approved-releases.md) (2026-12-25): migrations run in an approved release.**
+   Migrations: `ci.yml` calls `deploy-paas.yml` (now `workflow_call` plus `workflow_dispatch`) on `main` after the
    aggregate `CI OK` job passes. A running CI run on `main` is never cancelled, so a started migration finishes;
    GitHub keeps one pending run per concurrency group, so a waiting `main` run can be replaced by a newer push,
    whose migration then covers both commits.
@@ -42,7 +43,8 @@ could still migrate the production database. Vercel deploys from git outside thi
 
 - Shutting down the live Render service, and removing Render state from Terraform if any exists, stay with the owner.
 - Branch protection must require `CI OK` in place of the old `Format · lint · typecheck · test` check.
-- For app deploys to wait for CI and the migration, both Vercel projects need Deployment Checks requiring `CI OK` and
+- **Changed by ADR-0035: the only required check is `CI OK`, because a release runs the migration before it deploys.**
+  For app deploys to wait for CI and the migration, both Vercel projects need Deployment Checks requiring `CI OK` and
   `Migrate / Migrate Neon (PaaS pilot)`. Until then Vercel can promote a deploy before the migration runs, and the
   migration now starts later than before (after CI), so a schema change must work with the app version already
   serving until the migration lands.

@@ -61,7 +61,7 @@ Do not dump the whole monorepo. Start from the owning package `index.ts` plus it
 
 ## Merge gates that exist
 
-CI (`.github/workflows/ci.yml`): gitleaks, format, lint (module boundaries), typecheck, OpenAPI drift, unit/integration tests, hook and PR-contract tests, the agent diff scorer's bans and `app.ts` line budget, web build, Playwright login smoke, prod audit, iOS Metro export, and a no-push build of the api and web Docker images on PRs that change install inputs or a Dockerfile.
+CI (`.github/workflows/ci.yml`): gitleaks, format, lint (module boundaries), typecheck, OpenAPI drift, unit/integration tests, hook, PR-contract, release and infra script tests, the agent diff scorer's bans and `app.ts` line budget, web build, Playwright login smoke, prod audit, iOS Metro export, and a no-push build of the api and web Docker images on PRs that change install inputs or a Dockerfile.
 
 The "PR contract" check (`.github/workflows/pr-contract.yml`) reads the PR body and follows the PR template: exactly one Track ticked, a spec or ADR link under "Spec / ADR", and the reviewer's `BLOCKERS: 0, NON-BLOCKING: <n>` line under "Review". Docs-only PRs need only the Track. For PRs opened from 2026-12-26 (UTC) it also asks for what a person decides from (Khubaib, 2026-12-24):
 
@@ -75,13 +75,23 @@ Drafts are not checked: the check runs when a PR is marked ready for review (Khu
 
 Not CI-gated: Maestro (local device), Lighthouse, authenticated roster e2e (needs a running API). Do not claim those as merge gates.
 
+## Going live
+
+A merge does not go live. Production changes only through the `Release` workflow, and every release needs the owner's approval ([ADR-0035](docs/adr/0035-staging-and-approved-releases.md)). How to do it: [`docs/runbooks/release.md`](docs/runbooks/release.md).
+
+- **Only the owner approves or rejects** a release, an infra run or a mobile release. An agent never does, and never promotes, rolls back or changes an environment, by any route (shell, API, connector or browser).
+- **Who starts a release:** the coordinating agent, once a day when something new is merged, CI is green and the runbook's checks are done. An urgent fix is asked for at once.
+- **Until staging exists**, nobody sees a merge before its release. The agent checks the exact commit on this machine first and shows the owner the results and pictures.
+- **Migrations** must work with the version that is live: add first, remove one release later. A risky one goes in a release of its own.
+- **Not wanted after all?** Revert it on `main` first, because a release carries everything before it.
+
 ## Human gate
 
-The repo has one maintainer, so GitHub requires no approval and `CODEOWNERS` only records who owns `packages/core`, `packages/ai` and `infra/`. The human gate is the merge: agents open the pull request, a fresh-context review runs, CI must be green, and the owner decides to merge. Never merge without the owner's word in the session. In Claude Code, `gh pr merge` always asks. **Since 2026-12-13 the owner reviews every pull request before it merges ("For the next prs wait for my review dont automwrge"): the standing exception below is suspended and no PR merges on green alone.** One standing exception, the UI revamp track ([`docs/revamp/`](docs/revamp/README.md), rulings R9 and O12): the owner's word is "feel free to merge once you have the confidence and CI is green", so the parent agent merges a revamp PR when its fresh review is clean and CI is green, except for a PR that carries an ADR, a PR that touches a CODEOWNERS path, and the other exceptions in rulings O149 (among them the sign-in proxy and any file under `packages/db/migrations/`). A screen PR is never covered by this exception: it merges only on the owner's approval of the built screen's screenshots, shown beside its approved mock (O149).
+The repo has one maintainer, so GitHub requires no approval on a pull request and `CODEOWNERS` only records which paths the owner looks at. There are two human gates: the merge, and the release ("Going live"). For the merge, agents open the pull request, a fresh-context review runs, CI must be green, and the owner decides to merge. Never merge without the owner's word in the session. In Claude Code, `gh pr merge` always asks. **Since 2026-12-13 the owner reviews every pull request before it merges ("For the next prs wait for my review dont automwrge"): the standing exception below is suspended and no PR merges on green alone.** One standing exception, the UI revamp track ([`docs/revamp/`](docs/revamp/README.md), rulings R9 and O12): the owner's word is "feel free to merge once you have the confidence and CI is green", so the parent agent merges a revamp PR when its fresh review is clean and CI is green, except for a PR that carries an ADR, a PR that touches a CODEOWNERS path, and the other exceptions in rulings O149 (among them the sign-in proxy and any file under `packages/db/migrations/`). A screen PR is never covered by this exception: it merges only on the owner's approval of the built screen's screenshots, shown beside its approved mock (O149).
 
 ## Agent hooks and permissions
 
 - `.claude/settings.json` denies reading or writing secret files with Claude's file tools (`.env*` except `.env.example`, keys, Terraform state and variables except the committed `ci.auto.tfvars`) and asks before `gh pr merge` and before edits to hooks, the PR-contract checker, Claude settings, workflows and `CODEOWNERS`. Cursor's copy of the hooks is `.cursor/hooks.json`.
-- The guard (`scripts/agent-hooks/guard.mjs`) runs before shell commands and file tools. It blocks reading secrets, force-push, pushing to `main` and adding dependencies. When it blocks something, ask the user to run it. Do not retry it in another form.
+- The guard (`scripts/agent-hooks/guard.mjs`) runs before shell commands and file tools. It blocks reading secrets, force-push, pushing to `main`, adding dependencies, and commands that approve a release or change what is live. When it blocks something, ask the user to run it. Do not retry it in another form.
 - The stop hook runs `format:check`, `lint`, `typecheck` and `test` before you finish. Fix what it reports.
 - Run the `reviewer` subagent on your diff before you open a PR or mark a draft ready, and put its last line (`BLOCKERS: <n>, NON-BLOCKING: <n>`) in the PR body.

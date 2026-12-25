@@ -34,13 +34,15 @@ Find `neon_org_id` in Neon Console → your org → **Settings** → **General**
 
 ## 3. GitHub
 
-Repo → Settings → Environments → `production` (or repo Variables):
+Repo → Settings → Environments → `production`, limited to `main`, with the owner as required reviewer. A release refuses to start
+without a reviewer. How a release works: [`runbooks/release.md`](runbooks/release.md).
 
-| Kind     | Name                        | Value                                                        |
-| -------- | --------------------------- | ------------------------------------------------------------ |
-| Secret   | `DATABASE_URL`              | Neon **direct** URL (`tofu output -raw database_url_direct`) |
-| Variable | `PILOT_PAAS_DEPLOY_ENABLED` | `true`                                                       |
-| Variable | `PILOT_DEPLOY_ENABLED`      | `false` (keep VM deploy off)                                 |
+| Kind     | Name                   | Value                                                        |
+| -------- | ---------------------- | ------------------------------------------------------------ |
+| Secret   | `DATABASE_URL`         | Neon **direct** URL (`tofu output -raw database_url_direct`) |
+| Secret   | `VERCEL_TOKEN_API`     | Vercel token limited to the project `gymos-api`              |
+| Secret   | `VERCEL_TOKEN_WEB`     | Vercel token limited to the project `gymos-pilot`            |
+| Variable | `PILOT_DEPLOY_ENABLED` | `false` (keep VM deploy off)                                 |
 
 ## 4. Data + smoke
 
@@ -55,5 +57,5 @@ DATABASE_URL=<direct> PILOT_COACH_PASSWORD=<your own, 12+ characters> pnpm db:se
 ## 5. Leaving this path
 
 When you get a VM (Oracle / Hetzner): follow [`pilot-go-live.md`](./pilot-go-live.md),
-set `PILOT_DEPLOY_ENABLED=true`, turn `PILOT_PAAS_DEPLOY_ENABLED` off, and tear
+set `PILOT_DEPLOY_ENABLED=true`, start no more releases, and tear
 down or idle the Vercel free services.
