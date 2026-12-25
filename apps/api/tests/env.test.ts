@@ -13,6 +13,7 @@ const productionOk = {
   OTP_PEPPER: 'test-otp-pepper-at-least-32-characters!!',
   RESEND_API_KEY: 're_test',
   EMAIL_FROM: 'GymOS <onboarding@khubaibqaiesr.com>',
+  WEB_ORIGIN: 'https://web.gymos.test',
 };
 
 describe('loadEnv production mail config', () => {
@@ -42,12 +43,25 @@ describe('loadEnv production mail config', () => {
 });
 
 describe('loadEnv names the setting that is wrong', () => {
-  it.each(['OTP_PEPPER', 'RESEND_API_KEY', 'EMAIL_FROM'])('%s', (name) => {
+  it.each(['OTP_PEPPER', 'RESEND_API_KEY', 'EMAIL_FROM', 'WEB_ORIGIN'])('%s', (name) => {
     expect(() => loadEnv({ ...productionOk, [name]: undefined })).toThrow(
       expect.objectContaining({
         issues: [expect.objectContaining({ path: [name] })],
       }) as Error,
     );
+  });
+});
+
+describe('WEB_ORIGIN', () => {
+  it.each(['web.gymos.test', 'https://web.gymos.test/', 'https://web.gymos.test/login'])(
+    'refuses %s, which is not a bare address',
+    (value) => {
+      expect(() => loadEnv({ ...productionOk, WEB_ORIGIN: value })).toThrow(/WEB_ORIGIN/);
+    },
+  );
+
+  it('may be left out locally', () => {
+    expect(loadEnv(base).WEB_ORIGIN).toBeUndefined();
   });
 });
 
