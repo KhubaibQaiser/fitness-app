@@ -1,15 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { commit, render, resetRuntime, unmount } from '../../glass-deck/fake-react-test-runtime';
+import { tellLeaving } from '../../lib/leaving';
 
 const mocks = vi.hoisted(() => {
   const state: {
     query: { q: string; show: string; sort: string } | null;
     push: ReturnType<typeof vi.fn>;
     offline: boolean;
+    params: Record<string, string | undefined>;
   } = {
     query: null,
     push: vi.fn(),
     offline: false,
+    params: {},
   };
   return state;
 });
@@ -23,6 +26,15 @@ vi.mock('react', async () => ({
 // https://reactnative.dev/docs/platform-specific-code#platform-specific-extensions); Vitest does not, so each
 // web-only split points at its native file here, as the iPhone bundle resolves it.
 vi.mock('./clients-platform', () => import('./clients-platform.native'));
+vi.mock('../../lib/use-address-params', () => import('../../lib/use-address-params.native'));
+vi.mock('solito/build/params/use-route', () => ({ useRoute: () => ({ params: mocks.params }) }));
+vi.mock('solito/build/router/use-navigation', () => ({
+  useNavigation: () => ({
+    setParams: (params: Record<string, string | undefined>) => {
+      mocks.params = { ...mocks.params, ...params };
+    },
+  }),
+}));
 vi.mock('./use-clients-keys', () => import('./use-clients-keys.native'));
 vi.mock('./use-clients-wheel', () => import('./use-clients-wheel.native'));
 vi.mock('react-native', () => ({ useWindowDimensions: () => ({ width: 390, height: 844 }) }));
@@ -85,6 +97,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   mocks.query = null;
   mocks.offline = false;
+  mocks.params = {};
   mocks.push.mockReset();
 });
 afterEach(() => {
@@ -102,7 +115,7 @@ const mount = async () => {
   return frame;
 };
 
-describe('the Clients model on native (design.md 8.3: screen state, no address, no keys)', () => {
+describe('the Clients model on native (design.md 8.3: the parameters of its route, no keys)', () => {
   it('runs with no browser: no window, no document, no history', async () => {
     expect(typeof window).toBe('undefined');
     expect(typeof document).toBe('undefined');
@@ -111,7 +124,58 @@ describe('the Clients model on native (design.md 8.3: screen state, no address, 
     expect(mocks.query).toEqual({ q: '', show: 'all', sort: 'status' });
   });
 
-  it('keeps the chip and the order in the screen, not in an address', async () => {
+  it('opens a link on its chip, order and search, and follows a later link', async () => {
+    mocks.params = { show: 'attention', sort: 'name', q: 'adn' };
+    const frame = await mount();
+    expect(frame().typed).toBe('adn');
+    expect(mocks.query).toEqual({ q: 'adn', show: 'attention', sort: 'name' });
+    mocks.params = { q: 'bil' };
+    frame();
+    expect(frame().typed).toBe('bil');
+    vi.advanceTimersByTime(1000);
+    frame();
+    expect(mocks.query).toEqual({ q: 'bil', show: 'all', sort: 'status' });
+  });
+
+  it('asks for a typed search 250 ms after the last key', async () => {
+    const frame = await mount();
+    frame().onType('adn');
+    frame();
+    expect(mocks.query?.q).toBe('');
+    vi.advanceTimersByTime(250);
+    expect(frame().typed).toBe('adn');
+    expect(mocks.query?.q).toBe('adn');
+  });
+
+  it('drops a search still waiting when the coach leaves, so it cannot cancel the move', async () => {
+    const frame = await mount();
+    frame().onType('adn');
+    frame();
+    tellLeaving();
+    vi.advanceTimersByTime(1000);
+    frame();
+    expect(mocks.query?.q).toBe('');
+  });
+
+  it('asks for a dropped search again once the other client is open', async () => {
+    const { useClientsScreen } = await import('./use-clients-screen');
+    let openId = 'c1';
+    const frame = () => {
+      const model = render(() => useClientsScreen(openId));
+      commit();
+      return model;
+    };
+    frame().onType('adn');
+    frame();
+    tellLeaving();
+    openId = 'c2';
+    frame();
+    vi.advanceTimersByTime(250);
+    frame();
+    expect(mocks.query?.q).toBe('adn');
+  });
+
+  it('keeps the chip and the order in the route', async () => {
     const frame = await mount();
     frame().onChip('attention');
     frame().onSort();

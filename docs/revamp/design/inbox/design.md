@@ -401,7 +401,7 @@ The file's 5x control multiplies every duration and delay. A judging tool only.
 
 ### 8.3 The page address
 
-Web `/notifications` (the URL stays, named Inbox: S12 spec). The filter is not kept in the address and is "Needs action" on every arrival (the file keeps it in memory only). The 404 is whatever address did not match.
+Web `/notifications` (the URL stays, named Inbox: S12 spec). The file keeps the filter in memory only. **As built (owner, 2026-12-25, B34):** "All" is `/notifications?show=all`, replaced in place, so a refresh or the browser's Back keeps it; "Needs action" is the default and is left out, and the menu always opens on it. The same hook as Clients (Clients doc 8.3). The 404 is whatever address did not match.
 
 ## 9. Accessibility
 

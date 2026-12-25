@@ -1,15 +1,10 @@
 import type { GdBreakpoint } from '@gymos/ui';
-import { clientsAddressRead, type ClientsAddress } from './clients-address';
 
 /**
- * Native: the phone apps keep the chip and the order in the screen's state, with no address (design.md 8.3).
- * There is no history entry to mark, no DOM and no keys. Web: `clients-platform.ts`.
+ * Native: there is no history entry to mark, no DOM and no keys. Web: `clients-platform.ts`.
  */
 
-/** The defaults: no address to read. */
-export const clientsViewRead = (): ClientsAddress => clientsAddressRead('');
-
-export const clientsViewWrite = (_view: ClientsAddress): void => undefined;
+export const clientsEntryState = (): Record<string, unknown> => ({});
 
 export const clientsEntryMark = (_id: string | null): void => undefined;
 
