@@ -1608,7 +1608,7 @@ The app's one toast, on web, iPhone and Android (ADR-0030). Source: [`toast-sear
 - The disc's margins are `0 2px 0 -6px`, and 5 on top beside two parts (the check: 1 on top). The words stay `ink` in every kind.
 - **Button:** underlined words (1 px, 4 below), 650 14/20 `ink`, a 44 px target, padding `0 10px`, margins `-8px -10px -8px 4px`, centred in the height.
 - **Place:** 16 from the right; 100 above the safe area on the phone, 16 from the bottom on desktop. At most two, 8 apart, the newest at the bottom. A third waits until one is gone.
-- **Place on a phone, above a screen's own buttons (owner, 2026-12-25, O769):** where a screen has its own fixed row of buttons above the dock, or in the dock's place (Today's "Skip" and "Review check-in", New client's action bar), the whole stack sits 8 above the top of that row instead, for every kind of toast. Measured at 390x844: on Today the lowest toast ends at 698 and the buttons start at 706, which is 46 higher than the 100 rule; on New client it ends 16 above the bar's button; on Clients and the Plan page the 100 rule holds and leaves 28 to the dock.
+- **Place on a phone, above a screen's own buttons (owner, 2026-12-25, O769):** where a screen has its own fixed row of buttons above the dock, or in the dock's place (Today's "Skip" and "Review check-in", New client's action bar), the whole stack sits 8 above the top of that row when that is higher than the 100 rule, for every kind of toast. On the check-in form the 100 rule is the higher one and leaves 20 to its action bar (measured). Measured at 390x844: on Today the lowest toast ends at 698 and the buttons start at 706, which is 46 higher than the 100 rule; on New client it ends 16 above the bar's button; on Clients and the Plan page the 100 rule holds and leaves 28 to the dock.
 - **The status toast is not one of the two (O769):** the status toast of 9.62 is the top card of the stack and does not count toward the two. While a failed or warning toast shows, it is folded to its small sign (9.62), so a save's toast is always nearest the bottom.
 - **A toast that stays (O769):** a toast with no timer (9.61's toast that stays, 9.62's status toast) has the page colour under its glass: `g3` over solid `base`, with the same sheen, ring and shadow, so what is behind it cannot be read through it. Computed from the tokens: `ink` on that fill 15.17:1 light and 15.93:1 dark; `ink-2` 8.51:1 and 11.62:1. A toast with a timer keeps the glass alone.
 - **Time:** 4 s, 6 s with a button. A failed or warning toast with a button has no timer and a close button: the toast that stays (9.61). A mouse on it, keyboard focus in it, a press on its button, a drag or a hidden tab holds it, and it goes on with the time that was left. Escape closes the focused one and nothing under it. When a toast with keyboard focus leaves, focus goes to the other toast, else back to where it came from.
@@ -1667,7 +1667,7 @@ Always true:
 4. When nobody knows whether it was saved (no answer came), the mark is amber and the words say "may": the warning kind of 9.59 (O610).
 5. A failure message that carries a button does not leave on a timer.
 6. A read that fails while the coach is away shows nothing: there is nothing they asked for on screen.
-7. Quiet first: a refresh the coach did not ask for never raises a failed or warning toast. The app repeats it by itself (up to two more tries, again when the window gets focus, again when the connection returns); only when the screen is still old after that does the status toast say so (9.62), in the plain kind, said politely.
+7. Quiet first: a refresh the coach did not ask for never raises a failed or warning toast. The app repeats it by itself (up to two more tries, again when the window gets focus, again when the connection returns, and every 30 s while it is still old); only when the screen is still old after that does the status toast say so (9.62), in the plain kind, said politely.
 8. No count is shown anywhere. With 2 of 6 parts old, two parts show their time and one status toast offers the repeat.
 
 #### The failure line in a dialog
@@ -1749,14 +1749,14 @@ Goal, vitals, dietary profile and date of birth keep the words they have. The pl
 - On the dietary form, when what the change does to the live plan can't be read: "Couldn't check the live plan. Try again."
 - After a failed save the form still holds what was typed, on goal, vitals, dietary profile, note and check-in (O746). It is kept in the app's memory only, until saved or signed out; a reload clears it. Every unsaved note and vitals entry is kept, each with its time, the time it was written; "Add note" opens the oldest unsaved one first (O753, O754).
 - After the coach left the page (O749): plan changes get "Open plan", the unit choice "Try again", and password and "Sign out everywhere" a new button, "Open account". Quiet: the gym's colours, the client's name in the path at the top and "who is next" after a check-in. The number on the Inbox tab keeps its last value.
-- The designer draws seven places first (O747): the "Out of date" mark on Today, Inbox and Clients, and the offline line on the Plan page, New client, meal instructions and the targets guide.
+- The seven places named in O747 (the "Out of date" mark on Today, Inbox and Clients, and the offline line on the Plan page, New client, meal instructions and the targets guide) are no longer drawn: the status toast (9.62, O769) covers them.
 
 #### Data and platform
 
 - Which requests count: every read and every save the app sends. A failed sign-in answer, a field the server refuses (a 422 shown on its field) and a session that ended ("Your session ended. Sign in again.", 9.59) keep their own handling.
 - The app repeats a failed read on its own before it shows a failure (up to two more tries; none after a timeout, or when the server says the coach may not see it or it isn't there). That stays, and rule 7 depends on it.
 - How one handler serves every failed save is [ADR-0032](../../../adr/0032-one-place-that-hears-failed-saves.md) (accepted 2026-12-25). It is not part of this doc.
-- Not in this rule, named so it is not lost: showing how old a part is ("Updated 10:42").
+- How old the content is: the status toast and the time on an old part (9.62).
 - No haptics and no sound beyond 9.59's.
 
 #### Accessibility
@@ -1781,7 +1781,7 @@ The status toast's names, roles and targets are in 9.62. Contrast of the marks a
 
 How a coach learns that the screen is old or the connection is gone, on every screen (owner, 2026-12-25, O769: "How about a right toast that stays and user can dismiss it?", then "As drawn (Recommended)"). It replaces the "Out of date" mark on a part and the offline line (9.61, 9.29). Source: [`status-toast/prototype.html`](status-toast/prototype.html); its four screens are copies of those screens' approved files with the toast put in, stand-ins for the place and not designs of the screens. Where a value came from: "read" is from the file's CSS or script, "measured" is from its layout in headless Chromium, "proposed default" is not drawn and not ruled, and "not specified" has an open point.
 
-**Not built yet.**
+**Not built yet.** It is for the signed-in screens; the sign-in pages keep their own notice, and the classic plan editor is left out as in 9.61: proposed default.
 
 #### When it speaks
 
@@ -1795,7 +1795,7 @@ How a coach learns that the screen is old or the connection is gone, on every sc
 | The connection returns                                                   | Sends every read again                                                         | "Back online.", then "Up to date."                                  |
 | A repeat works                                                           | Nothing more                                                                   | "Up to date."                                                       |
 
-The 4 s and the 30 s are read from the file's captions; the file plays them shortened. A first load that fails, and every save, are 9.61's and do not change.
+The 4 s and the 30 s are proposed defaults; the file's captions state them and play them shortened. A first load that fails, and every save, are 9.61's and do not change.
 
 #### The toast
 
@@ -1812,9 +1812,10 @@ It is the toast of 9.59 in its plain kind, laid out as 9.61's toast that stays: 
 - The icon is 18 px, stroke 2.4, `ink`, 5 from the top beside two parts (read). No disc and no coloured ring: the ring is the glass's 1 px `edge`. That is how it differs from a save's toast, which has a `flag` or `over` disc and a ring of that colour (9.59).
 - The surface is 9.59's "A toast that stays": `g3` over solid `base`.
 - `{time}` is when the content on screen was fetched: "10:42" for today, "yesterday 18:10", and before that the day and the date, "Mon 21 Dec" (read; the file shows these three). Whether the hours are written in 12 or 24 is the app's own time format: proposed default.
-- Where the screen shows no fetched content of its own (New client), "Offline." has no second line (read).
+- Where a screen has several reads, the toast and the small sign show the oldest time among the old reads (without a connection, among all reads on screen); each old part shows its own: proposed default.
+- Where the screen shows no fetched content (New client: read; an error note or loading blocks: proposed default), "Offline." has no second line. No status toast is raised for a first load that fails: that is 9.61's error note.
 - A screen that had its own offline sentence (check-in, Tools): proposed default, that sentence is the second line there (open point 63).
-- "Try again" repeats every old read of the screen at once. While it repeats it reads "Trying…", is `aria-disabled`, loses its underline and turns `ink-2`, as in 9.61. It is not offered without a connection: there is nothing to press.
+- "Try again" repeats every old read of the screen at once. While it repeats it reads "Trying…", is `aria-disabled`, loses its underline and turns `ink-2`, as in 9.61. When it fails again the button reads "Try again" again and the words do not change: proposed default, as 9.61's toast that stays (open point 59). It is not offered without a connection: there is nothing to press.
 - "Back" and "Fresh" are the one-line toast of 9.59 (`min-height: 48px`, padding `10px 20px 10px 16px`) with the `check`. "Fresh" leaves after 4 s, 9.59's time for a toast without a button. "Back online." shows while the reads go again and becomes "Up to date." when they have worked; if one fails, the toast goes to "Old screen" instead.
 - Measured at 390x844 and 1440x900, the same in light and dark: old screen 218.3 × 92; with "yesterday 18:10" 280.4 × 92; with "Mon 21 Dec" 255.5 × 92; old parts 299.7 × 92; no connection 218.3 × 58, and 150.2 × 52 without its second line. "Try again" 82.4 × 44, Close 44 × 44, both inside the toast. "Back" and "Fresh": not measured.
 
@@ -1824,7 +1825,7 @@ It is the toast of 9.59 in its plain kind, laid out as 9.61's toast that stays: 
 - Closed is closed for this trouble. It does not come back on another screen or after a time. It comes back by itself only for a new trouble: a refresh that fails after one that worked, or the connection dropping again.
 - While the content is still old, a small sign stays at the toast's place, so an old number never looks fresh: a button 28 high, radius 14, padding `5px 12px 5px 8px`, gap 6, the toast-that-stays surface with the 1 px `edge` ring and `shadow-near`, a 14 px icon (stroke 2.2, `ink-2`; `clock`, or `off` without a connection) and the time in 500 13/18 `ink`; where there is no time (New client offline), the word "Offline". Its target is 44 high (8 above and below). Measured: 72.5 × 28 with "10:42", 80.8 × 28 with "Offline".
 - A press on the sign opens the toast again.
-- The sign leaves at once when the content is fresh; no "Up to date." toast is raised for a coach who closed it (read).
+- The sign leaves at once when the content is fresh. A coach who closed the toast gets no "Back online." and no "Up to date.", on screen or read aloud (read).
 - Motion: the sign's opacity over 240 ms (read). Reduced motion: 120 ms: proposed default, the file sets none of its own.
 
 #### Place, and next to the other toasts
@@ -1840,7 +1841,8 @@ It is the toast of 9.59 in its plain kind, laid out as 9.61's toast that stays: 
 
 - There is one status toast, never one per screen or part. No connection wins over a failed refresh.
 - Going to another screen keeps it, or its sign, as it was: open stays open, closed stays closed. Its time becomes the new screen's. If the new screen has nothing old and there is a connection, it leaves without "Up to date.": proposed default.
-- An old part shows its own time after its title, 8 after it: a 12 px `clock` (stroke 2.2) and the time, 500 12/16 `ink-2`, gap 4, with no button; opacity over 240 ms (read). It is not a control and takes no press.
+- An old part shows its own time after its title, 8 after it: a 12 px `clock` (stroke 2.2) and the time, 500 12/16 `ink-2`, gap 4, with no button; opacity over 240 ms (read). It is not a control and takes no press. A part with no title row shows its time at its top right: proposed default.
+- Without a connection no part shows its own time: the toast or the sign says it once (read).
 - Sign-out removes the toast and the sign with everything else: proposed default (open point 64).
 - Several tabs: each tab has its own, from its own reads; closing it in one tab does not close it in another: proposed default (open point 64).
 
@@ -1863,12 +1865,12 @@ What a screen switches off does not change with this section: Inbox's "Mark all 
 | "Try again"        | "Try again"                                                                                            | button; `aria-disabled` and "Trying…" while it repeats                | 44      |
 | Close              | "Close"                                                                                                | button                                                                | 44      |
 | The small sign     | "Last updated {time}. Show details"; without a connection "Offline. Last updated {time}. Show details" | button                                                                | 44 high |
-| The time on a part | its text                                                                                               | none; the clock is hidden from reading                                | n/a     |
+| The time on a part | "Last updated {time}" (proposed default; the file has the bare time)                                   | none; the clock is hidden from reading                                | n/a     |
 
 - It never takes the focus when it comes or changes (read; tried in the file).
 - In the Tab order it is in the toasts' region, before a save's toast; inside it, Close comes before "Try again" (read: the file's order).
 - Escape with the focus in it closes it and the focus goes to the small sign (tried). Enter or Space on the sign opens the toast and the focus goes to its first button (tried).
-- When it leaves by itself while it has the focus, the focus goes as 9.59 says.
+- When it leaves by itself while it has the focus, the focus goes as 9.59 says. If it folds to the sign while it holds the focus, the focus goes to the sign; if it becomes "Back online." or "Up to date.", the focus goes back to where it came from: proposed default.
 - Text at 200% (drawn as the browser's zoom on a 390 wide phone, 195 wide): the words wrap, measured 163 × 148 for an old screen, 163 × 94 for no connection and 163 × 186 for old parts; still 8 above Today's buttons and no sideways scroll. The screens themselves are not drawn under 360.
 - Contrast: 9.59's "A toast that stays". The sign uses the same fill and `ink`.
 
@@ -1877,9 +1879,9 @@ What a screen switches off does not change with this section: Inbox's "Mark all 
 - The time is when that read last worked in this app session. Whether it is kept across a reload: not specified (open point 64).
 - Which reads count, and the app's own repeats before anything shows: 9.61, "Data and platform".
 - React Native: not drawn. The toast is 9.59's on native (`@tamagui/toast`, swipe down); the sign is a pressable view at the stack's place.
-- Not to copy from the file: its fixed time "10:42"; the shortened times of its Play buttons; Clients on a computer with the older narrow rail; a press on the sign removing the save's toast.
+- Not to copy from the file: its fixed time "10:42"; the shortened times of its Play buttons; Clients on a computer with the older narrow rail; a press on the sign removing the save's toast; the save's toast drawn without the page colour under its glass; the page colour under "Back" and "Fresh", which have a timer and keep the glass alone (9.59).
 
-**Acceptance.** A screen follows this section when a refresh that still fails after the app's own repeats, and a lost connection of 4 s or more, are said by this one toast and by nothing on the page; when closing it leaves the small sign for as long as the content is old; when no old number is on screen without the toast, the sign or its own time beside it; and when nothing on the page moves as it comes and goes.
+**Acceptance.** A screen follows this section when a refresh that still fails after the app's own repeats, and a lost connection of 4 s or more, are said by this one toast, its small sign and an old part's time, and by nothing else; when closing it leaves the small sign for as long as the content is old; when no old number is on screen without the toast, the sign or its own time beside it; and when nothing on the page moves as it comes and goes.
 
 **Truth check.** The read values were compared with the file's script and CSS on 2026-12-25. The measured boxes are from the file in headless Chromium at 390x844, 1440x900, 360x780, 720x450 and 195x422, light and dark, with 0 script errors and no sideways scroll. Close, Escape, the sign and "Try again" were tried in the file with the keyboard. Not checked: a real phone, Safari and Firefox, a screen reader, the drag with a finger, the motion frame by frame, contrast read from pixels (it is computed from the tokens).
 
@@ -2312,5 +2314,5 @@ Values the prototype does not give. Each needs the owner's word or a designer's 
 60. The mark on a narrow part (9.61): no longer applies. Ruled 2026-12-24 (steps down by width), then the mark itself was replaced by the status toast on 2026-12-25 (O769, 9.62).
 61. A saved or plain toast with a button (9.59's 6 s): whether any is left once failures stay (9.61), and whether it keeps its timer.
 62. The status toast's edge in the dark (9.62): over the Clients rows the approved 1 px `edge` ring and `shadow-near` give a weak outline (the ring against the toast's own fill is 1.33:1, computed). No other value is approved; not changed.
-63. A screen's own offline sentence (9.62): the check-in's three (O591) and Tools' "Offline. The calculators still work." were drawn for the offline row. Proposed default: they are the status toast's second line on that screen. Not drawn, not ruled.
+63. A screen's own offline sentence (9.62): the check-in's three (O591) and Tools' "Offline. The calculators still work." were drawn for the offline row. Proposed default: they are the status toast's second line on that screen. This default leaves no time in the toast on those two screens. Not drawn, not ruled.
 64. The status toast at sign-out, with several tabs, and a press on the small sign while a save's toast shows (9.62): not drawn. The proposed defaults are in 9.62.
