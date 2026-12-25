@@ -2,6 +2,7 @@ import { type Db } from '@gymos/db';
 import { type EmailSender } from '@gymos/modules/identity';
 import { type TenantManifest } from '@gymos/modules/tenancy';
 import { type Env } from './env';
+import { type ReportError } from './error-reporter';
 import { type HumanCheck } from './human-check';
 
 export type AppDeps = {
@@ -34,4 +35,5 @@ export type AppDeps = {
   /** Test seam — inject a memory mailer. */
   mail?: EmailSender | undefined;
   humanCheck?: HumanCheck | undefined;
+  reportError?: ReportError | undefined;
 };

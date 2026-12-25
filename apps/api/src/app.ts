@@ -39,7 +39,7 @@ import {
 } from './problems';
 import { createAccountLimiter, createDbRateLimiter, createFailureCounter } from './rate-limit';
 import { asCoach, authorize, authorizeClient, requireCoachId } from './rbac-http';
-import { resolveRequestId } from './request-id';
+import { madeRequestId, resolveRequestId } from './request-id';
 import { type Account, type RouteBind } from './route-bind';
 import { registerAuthRoutes } from './routes/auth';
 import { registerCheckInRoutes } from './routes/check-ins';
@@ -67,6 +67,7 @@ export const buildApp = ({
   env,
   mail: mailOverride,
   humanCheck: humanCheckOverride,
+  reportError = logApiError,
 }: AppDeps) => {
   const orgsOnDefaults = new Set<string>();
   const resolveTenantManifest = async ({ orgId }: Principal) => {
@@ -178,9 +179,10 @@ export const buildApp = ({
     const handlerRoute = matchedRoutes(c)
       .slice(c.req.routeIndex)
       .find((route) => !route.path.includes('*'))?.path;
-    logApiError(error, {
+    reportError(error, {
       source: 'request',
       requestId: c.get('requestId'),
+      requestIdMadeHere: madeRequestId(c.req.header('x-request-id'), c.get('requestId')),
       method: c.req.method,
       route: handlerRoute ?? routePath(c),
       status: response.status,
@@ -261,7 +263,7 @@ export const buildApp = ({
     asCoach,
     requireCoachId,
     readAccount,
-    idempotent: createIdempotent(db),
+    idempotent: createIdempotent(db, reportError),
     respondWithTokens,
     clientIp,
     loginLimiter,
@@ -277,6 +279,7 @@ export const buildApp = ({
     otpDeps,
     signupDeps,
     resetDeps,
+    reportError,
   };
 
   const limitBody = (maxSize: number) =>

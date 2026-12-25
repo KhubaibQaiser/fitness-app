@@ -2,9 +2,11 @@ import { createHash, randomUUID } from 'node:crypto';
 import { and, eq, isNull, lte, sql } from 'drizzle-orm';
 import { routePath } from 'hono/route';
 import { schema as s, type Db, type MarkSaved } from '@gymos/db';
+import { type ReportError } from './error-reporter';
 import { type AppContext } from './http';
 import { logApiError } from './log-api-error';
 import { problemBody, ProblemError, validationProblem } from './problems';
+import { madeRequestId } from './request-id';
 
 const MAX_KEY_LENGTH = 255;
 const RETRY_AFTER_SECONDS = 2;
@@ -50,7 +52,7 @@ export type Idempotent = <T extends object>(
 ) => Promise<T>;
 
 export const createIdempotent =
-  (db: Db): Idempotent =>
+  (db: Db, reportError: ReportError): Idempotent =>
   async (c, work, { status = 200, checkReplay } = {}) => {
     const key = c.req.header('idempotency-key');
     if (key === undefined) return work();
@@ -124,22 +126,29 @@ export const createIdempotent =
       if (marked.length === 0) throw inProgress();
     };
 
-    const settle = async (note: string, write: () => Promise<unknown>): Promise<void> => {
+    const settle = async (
+      note: string,
+      write: () => Promise<unknown>,
+      report: ReportError,
+    ): Promise<void> => {
       try {
         await write();
       } catch (error) {
-        logApiError(error, {
+        report(error, {
           source: 'request',
           requestId: c.get('requestId'),
+          requestIdMadeHere: madeRequestId(c.req.header('x-request-id'), c.get('requestId')),
           method: c.req.method,
           route: routePath(c),
           note,
         });
       }
     };
-    const store = (responseStatus: number, responseBody: object) =>
-      settle('idempotency: the answer was not stored', () =>
-        db.update(t).set({ responseStatus, responseBody }).where(mine),
+    const store = (responseStatus: number, responseBody: object, report: ReportError) =>
+      settle(
+        'idempotency: the answer was not stored',
+        () => db.update(t).set({ responseStatus, responseBody }).where(mine),
+        report,
       );
 
     let result;
@@ -147,14 +156,16 @@ export const createIdempotent =
       result = await work(markSaved);
     } catch (error) {
       if (isKept(error)) {
-        await store(error.status, problemBody(c, error));
+        await store(error.status, problemBody(c, error), logApiError);
       } else {
-        await settle('idempotency: the claim was not released', () =>
-          db.delete(t).where(and(mine, isNull(t.savedAt))),
+        await settle(
+          'idempotency: the claim was not released',
+          () => db.delete(t).where(and(mine, isNull(t.savedAt))),
+          logApiError,
         );
       }
       throw error;
     }
-    await store(status, result);
+    await store(status, result, reportError);
     return result;
   };
