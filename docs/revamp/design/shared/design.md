@@ -1639,9 +1639,9 @@ The window `⌘K` (`Ctrl K`), `/` and the search field open, from 744 px (ruling
 
 ### 9.61 When a request fails
 
-One rule for every request to the server that fails, reads and saves, on every screen (owner rulings, 2026-12-24 and 2026-12-25: "that should be globally handled on every api in a suitable ui ux for get vs post/patch (mutations) apis failures"; "Yes, reads and saves"; "Every place"; "Quiet first"; "Each part its own"). A screen doc says "shared 9.61" and states only its own words. Source for the four drawn parts (the failure line in a dialog, the failure line in a sheet, the toast that stays, the mark on a part): [`request-fails/prototype.html`](request-fails/prototype.html), with its "Look" switch at "Proposed"; the pages and the sheet's form in that file are stand-ins, not designs. Where a value came from: "read" is from the file's CSS or script, "measured" is from its layout in Chromium at 390x844 and 1440x900, "proposed default" is not drawn and not ruled, and "not specified" has an open point.
+One rule for every request to the server that fails, reads and saves, on every screen (owner rulings, 2026-12-24: "that should be globally handled on every api in a suitable ui ux for get vs post/patch (mutations) apis failures"; "Yes, reads and saves"; "Every place"; "Quiet first"; "Each part its own"). A screen doc says "shared 9.61" and states only its own words. Source for the four drawn parts (the failure line in a dialog, the failure line in a sheet, the toast that stays, the mark on a part): [`request-fails/prototype.html`](request-fails/prototype.html), with its "Look" switch at "Proposed"; the pages and the sheet's form in that file are stand-ins, not designs. Where a value came from: "read" is from the file's CSS or script, "measured" is from its layout in Chromium at 390x844 and 1440x900, "proposed default" is not drawn and not ruled, and "not specified" has an open point.
 
-**Parts 1 and 2 are live** (pull requests #874 and #876, merged in #878): the shared parts, each connected to one real place: the toast that stays (Inbox, mark as read), the failure line in a dialog (client page, date of birth), the failure line in a sheet (Plan, "Plan name") and the mark on a part with its narrow forms (client page, Notes). **Not built yet:** the other places; there each screen still handles its own failures. The classic plan editor is left out of this rule (owner, 2026-12-25).
+**Parts 1 and 2 are live** (pull requests #874 and #876, merged in #878): the shared parts, each connected to one real place: the toast that stays (Inbox, mark as read), the failure line in a dialog (client page, date of birth), the failure line in a sheet (Plan, "Plan name") and the mark on a part with its narrow forms (client page, Notes). **Not built yet:** the other places; there each screen still handles its own failures. The classic plan editor is left out of this rule (owner, 2026-12-24).
 
 #### The rule
 
@@ -1684,7 +1684,7 @@ The confirm dialog (9.54) when its act fails. Ruled "Stays open, red mark" (owne
 
 #### The failure line in a sheet
 
-A sheet (9.6) whose save fails. Ruled "With the red mark" (owner, 2026-12-25). The sheet stays open. The file draws it on the Plan name sheet as a stand-in.
+A sheet (9.6) whose save fails. Ruled "With the red mark" (owner, 2026-12-24). The sheet stays open. The file draws it on the Plan name sheet as a stand-in.
 
 - The line sits where the sheet's own error line sits, and that small line is not drawn while this one shows. A field's own check (a value the form refuses) keeps the sheet's small line; this line is for a failed request.
 - Read: flex, gap 10, items at the top, 400 14/20 `ink`, `text-wrap: pretty`, 12 below the part above it; `role="alert"`.
@@ -1702,11 +1702,11 @@ The toast of 9.59 for an answer that arrives after the coach left the place, and
 - No timer. It leaves when its close button is pressed, when its own button has done its work, when it is swiped away (9.59), or on Escape while focus is in it.
 - Layout (read): a grid of three columns (`auto minmax(0, 1fr) auto`), items at the top, column gap 8, padding `10px 8px 6px 16px`. The disc first (margins `0 2px 0 -6px`); the words second, 4 px down; the close button third. The toast's own button sits on a second row under the words, at the start (margins `-8px 0 -2px -10px`), so a long label never squeezes the words.
 - Words: one sentence, or two parts as 9.59 (O610). The file's three: "The goal wasn't saved."; "The vitals may not be saved."; "The client wasn't created." with "Open New client to try again." under it.
-- Its button: one, the button of 9.59 (underlined, 650 14/20, a 44 px target). "Try again" under rule 3, else "Open {place}". The places (owner, 2026-12-25): "Open New client", "Open goal", "Open vitals", "Open dietary profile", "Open client", "Open check-in", "Open plan", "Open instructions".
+- Its button: one, the button of 9.59 (underlined, 650 14/20, a 44 px target). "Try again" under rule 3, else "Open {place}". The places (owner, 2026-12-24): "Open New client", "Open goal", "Open vitals", "Open dietary profile", "Open client", "Open check-in", "Open plan", "Open instructions".
 - "Try again", pressed: the button reads "Trying…", is `aria-disabled`, loses its underline and turns `ink-2`; the toast stays. On success the toast leaves and a saved toast says what was saved (the file: "Goal saved for Sara"). A second failure (not drawn; ruled 2026-12-25, O722): the button reads "Try again" again and the words do not change; when nobody knows whether that try was saved, rule 4 applies.
 - "Open {place}", pressed: the toast leaves and the place opens. The place shows its own state (its alert well, its unsaved values).
 - Close button: 44 × 44, round, `ink-2`, the 16 px `x` (stroke 2.2), margins `-8px -4px 0 0`, name "Close". From the toast's edge to the icon is 18 px (computed: 8 − 4 + 14).
-- Several at once (owner, 2026-12-25, "One per action"): one toast per failed action, and the same action never twice; when it fails again its toast is replaced. Different actions each get one; two show and the rest wait (9.59). Many taps of one kind (five notices marked read with no connection) share one toast, and its "Try again" repeats them all.
+- Several at once (owner, 2026-12-24, "One per action"): one toast per failed action, and the same action never twice; when it fails again its toast is replaced. Different actions each get one; two show and the rest wait (9.59). Many taps of one kind (five notices marked read with no connection) share one toast, and its "Try again" repeats them all.
 - Keys: Tab reaches the toast, its button, then the close button. Escape closes the focused toast and nothing under it (9.59).
 - Read aloud: as 9.59. Failed is `role="alert"`; a warning goes to the hidden polite region.
 - Measured, the same at 390x844 and 1440x900: 265.6 × 94 ("The goal wasn't saved.", "Try again"); 305.4 × 94 ("The vitals may not be saved.", "Open vitals"); 290.4 × 100 (two parts, "Open New client"). The button's row is 44 high.
@@ -1715,7 +1715,7 @@ The toast of 9.59 for an answer that arrives after the coach left the place, and
 
 #### The mark on a part
 
-A part of a screen whose refresh failed while its content is shown, after the app's own repeats. Ruled "Quiet first", "Each part its own" and "Out of date" (owner, 2026-12-25). The file draws it on three stand-in parts.
+A part of a screen whose refresh failed while its content is shown, after the app's own repeats. Ruled "Quiet first", "Each part its own" and "Out of date" (owner, 2026-12-24). The file draws it on three stand-in parts.
 
 - The part keeps its content and stays usable. It is never replaced by the error note.
 - Place: in the part's header row, at the end, on the title's line (`margin-left: auto`).
@@ -1736,12 +1736,38 @@ A part of a screen whose refresh failed while its content is shown, after the ap
 
 #### No connection
 
-One fact about the whole app, shown once (owner, 2026-12-25, "Quiet first").
+One fact about the whole app, shown once (owner, 2026-12-24, "Quiet first").
 
 - The offline pill of 9.29, unchanged, with its words "Offline. Showing the last update." Measured in this file as in 9.29: 238.5 × 24.
 - On every screen, in its own row under the title (the file: 12 below it). Its exact place on each screen is that screen's (open point 40).
 - No button. It folds away by itself when the connection is back, the reads go again, and "Back online." is said (9.29).
 - While it shows, no part carries a mark and no toast is raised for a read.
+
+#### Parts 3 and 4: approved, not built yet
+
+Owner, 2026-12-25 (O744 to O747).
+
+Goal, vitals, dietary profile, date of birth, plan name and both PDFs keep the words they have. The new sentences (O745):
+
+| Save                               | Surely failed                           | Nobody knows                                                                  |
+| ---------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------- |
+| Check-in                           | "The check-in wasn't saved."            | "The check-in may not be saved."                                              |
+| Adjustment                         | "The adjustment wasn't applied."        | "The adjustment may not be applied."                                          |
+| Note                               | "The note wasn't saved."                | "The note may not be saved."                                                  |
+| Make a plan, new meals for a draft | "The draft wasn't made."                | "The draft may not be ready."                                                 |
+| Change in a plan                   | "The change to the plan wasn't saved."  | "The change to the plan may not be saved."                                    |
+| Discard a plan draft               | "The draft wasn't discarded."           | "The draft may not be discarded."                                             |
+| Publish                            | "The plan wasn't published."            | "The plan may not be published."                                              |
+| Meal instructions                  | "The instructions weren't saved."       | "The instructions may not be saved."                                          |
+| New client draft                   | "The draft wasn't saved."               | "The draft may not be saved."                                                 |
+| Unit                               | "The unit wasn't changed."              | "The unit may not be changed."                                                |
+| Password                           | "The password wasn't changed."          | "The password may have changed. If you're signed out, try the new one first." |
+| Sign out everywhere                | "The other devices weren't signed out." | "The other devices may still be signed in."                                   |
+
+- On the Plan page, when the server didn't make the draft: "The server didn't make the draft. Try again."
+- On the dietary form, when what the change does to the live plan can't be read: "Couldn't check the live plan. Try again."
+- After a failed save the form still holds what was typed, on goal, vitals, dietary profile, note and check-in (O746). It is kept in the app's memory only, until saved or signed out; a reload clears it.
+- The designer draws seven places first (O747): the "Out of date" mark on Today, Inbox and Clients, and the offline line on the Plan page, New client, meal instructions and the targets guide.
 
 #### Data and platform
 
