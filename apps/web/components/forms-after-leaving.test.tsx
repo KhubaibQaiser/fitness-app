@@ -1,0 +1,584 @@
+// @vitest-environment jsdom
+import { onlineManager } from '@tanstack/react-query';
+import { act, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
+vi.hoisted(() => {
+  vi.stubGlobal('matchMedia', () => ({
+    matches: false,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe = () => undefined;
+      unobserve = () => undefined;
+      disconnect = () => undefined;
+    },
+  );
+});
+vi.mock('react-native', async () => ({
+  ...(await vi.importActual<object>('react-native-web')),
+  useWindowDimensions: () => ({ width: 1440, height: 900, scale: 1, fontScale: 1 }),
+}));
+vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
+vi.mock('solito/navigation', () => ({ useRouter: () => nav, usePathname: () => '/' }));
+vi.mock('../../../packages/app/src/features/auth/use-sign-out-sync', () => ({
+  useSignOutSync: () => undefined,
+}));
+
+const { TamaguiProvider } = await import('tamagui');
+const { config } = await import('@gymos/ui/tamagui-config');
+const { api, ApiError, SESSION_HINT_COOKIE } = await import('@gymos/contracts');
+const { GlassDeckSurface } = await import('@gymos/platform');
+const { ToastHost } = await import('@gymos/ui');
+const { useClientDetail } = await import('../../../packages/app/src/api');
+const { AppProviders } = await import('../../../packages/app/src/provider');
+const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
+const { setSessionPresence } =
+  await import('../../../packages/app/src/features/shell/session-presence');
+const { GoalForm } = await import('../../../packages/app/src/features/goal-deck/goal-form');
+const { VitalsForm } = await import('../../../packages/app/src/features/vitals-form/vitals-form');
+const { DietaryForm } =
+  await import('../../../packages/app/src/features/dietary-deck/dietary-form');
+const { useBirthDate } =
+  await import('../../../packages/app/src/features/client-birth-date/use-birth-date');
+const { BirthDateConfirm } =
+  await import('../../../packages/app/src/features/client-birth-date/birth-date-confirm');
+
+const open = vi.fn();
+const GOAL = {
+  preset: 'LOSE',
+  rate: 'STANDARD',
+  startWeightKg: 78,
+  targetWeightKg: 68,
+  targetKcal: null,
+  tdeeEstimate: null,
+};
+const file = {
+  coach: 'coach-1',
+  units: { weight: 'kg', length: 'cm', height: 'cm' },
+  dob: '1994-03-12',
+  goal: GOAL,
+  restrictions: [] as object[],
+  version: 2,
+  vitals: [] as object[],
+  plan: null as object | null,
+};
+const connection = { isLost: false };
+const serve = (at: object, name: string, answer: () => object) => {
+  const spy = vi.fn((..._sent: unknown[]): Promise<object> =>
+    connection.isLost
+      ? Promise.reject(new TypeError('Failed to fetch'))
+      : Promise.resolve(answer()),
+  );
+  Reflect.set(at, name, spy);
+  return spy;
+};
+const detailOnFile = () => ({
+  client: {
+    name: 'Demo Client',
+    sex: 'F',
+    dob: file.dob,
+    heightCm: 165,
+    activityLevel: 1.375,
+    medicalFlags: null,
+  },
+  goal: file.goal,
+  latestWeightKg: 78,
+  dietaryProfile: { version: file.version, restrictions: file.restrictions },
+  plans: [],
+});
+const planCheck = () => ({
+  planFlagged: file.plan !== null,
+  plan: file.plan,
+  conflicts: [],
+  ruleConflicts: [],
+});
+const readDetail = serve(api.clients, 'detail', detailOnFile);
+const readDietary = serve(api.dietary, 'get', () => ({
+  profile: { version: file.version, restrictions: file.restrictions },
+}));
+const readPlan = serve(api.dietary, 'preview', planCheck);
+serve(api.vitals, 'list', () => ({ items: file.vitals }));
+serve(api.me, 'get', () => ({ userId: file.coach, unitPrefs: file.units }));
+serve(api, 'publicConfig', () => ({}));
+const goalSaved = serve(api.goals, 'saveActive', () => ({}));
+const vitalsSaved = serve(api.vitals, 'record', () => ({}));
+const dietarySaved = serve(api.dietary, 'put', () => ({ planFlagged: false }));
+const dateSaved = serve(api.clients, 'update', () => ({}));
+
+const BirthDatePage = () => {
+  const m = useBirthDate({
+    clientId: 'c1',
+    onFile: useClientDetail('c1').data?.client.dob ?? null,
+    goalHref: null,
+    onAdded: () => undefined,
+    onGo: () => undefined,
+  });
+  return (
+    <>
+      <button type="button" onClick={() => m.pick('1990-12-20')}>
+        Pick
+      </button>
+      <BirthDateConfirm m={m} />
+    </>
+  );
+};
+
+let root: Root;
+let host: HTMLElement;
+const pass = (ms: number) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+const draw = (page: ReactNode) =>
+  act(() =>
+    root.render(
+      <TamaguiProvider config={config} defaultTheme="light">
+        <AppProviders openPlace={open}>
+          <main key="page">{page}</main>
+          <ToastHost surface={GlassDeckSurface} />
+        </AppProviders>
+      </TamaguiProvider>,
+    ),
+  );
+const show = async (page: ReactNode) => {
+  draw(page);
+  await pass(1000);
+};
+const named = (name: string) =>
+  [...document.querySelectorAll<HTMLElement>('button,[role=button]')].find(
+    (b) => (b.getAttribute('aria-label') ?? b.textContent) === name,
+  );
+const press = async (name: string, wait = 100) => {
+  const el = named(name);
+  if (el === undefined) throw new Error(`no button "${name}"`);
+  act(() => el.click());
+  await pass(wait);
+};
+const input = (id: string) => {
+  const el = document.getElementById(id);
+  if (!(el instanceof HTMLInputElement)) throw new Error(`no field "${id}"`);
+  return el;
+};
+const type = (id: string, text: string) =>
+  act(() => {
+    const el = input(id);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(el, text);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+const toasts = () =>
+  [...document.querySelectorAll('[data-testid="gymos-toast"]')].map((card) => card.textContent);
+const question = () => document.querySelector('[role=alertdialog]')?.textContent;
+const alertWords = () => document.querySelector('.alert')?.textContent;
+const signIn = () => {
+  document.cookie = `${SESSION_HINT_COOKIE}=1.${Math.floor(Date.now() / 1000) + 3600}; path=/`;
+  act(() => setSessionPresence(true));
+};
+const signOut = async () => {
+  act(() => setSessionPresence(false));
+  await pass(1000);
+};
+
+const goal = {
+  name: 'goal',
+  page: <GoalForm clientId="c1" direct={false} />,
+  sent: goalSaved,
+  fill: async () => {
+    type('goal-target', '66');
+    await pass(10);
+  },
+  save: 'Save goal',
+  isKept: () => input('goal-target').value === '66',
+  failed: "The goal wasn't saved.",
+  unsure: 'The goal may not be saved.',
+  opens: 'Open goal',
+  again: 'Try again',
+  href: '/clients/c1/goal/new',
+};
+type Form = typeof goal;
+const vitals: Form = {
+  name: 'vitals',
+  page: <VitalsForm clientId="c1" direct={false} />,
+  sent: vitalsSaved,
+  fill: async () => {
+    type('vitals-weight', '77.4');
+    await pass(10);
+  },
+  save: 'Save vitals',
+  isKept: () => input('vitals-weight').value === '77.4',
+  failed: "The vitals weren't saved.",
+  unsure: 'The vitals may not be saved.',
+  opens: 'Open vitals',
+  again: 'Open vitals',
+  href: '/clients/c1/vitals/new',
+};
+const dietary: Form = {
+  name: 'dietary profile',
+  page: <DietaryForm clientId="c1" direct={false} />,
+  sent: dietarySaved,
+  fill: () => press('Milk'),
+  save: 'Save profile',
+  isKept: () => named('Milk')?.getAttribute('aria-pressed') === 'true',
+  failed: "The dietary profile wasn't saved.",
+  unsure: 'The dietary profile may not be saved.',
+  opens: 'Open dietary profile',
+  again: 'Try again',
+  href: '/clients/c1/dietary',
+};
+const birthDate: Form = {
+  name: 'date of birth',
+  page: <BirthDatePage />,
+  sent: dateSaved,
+  fill: () => press('Pick', 1000),
+  save: 'Save',
+  isKept: () => question()?.includes('Born 20 December 1990') === true,
+  failed: "The date of birth wasn't saved.",
+  unsure: 'The date of birth may not be saved.',
+  opens: 'Open client',
+  again: 'Try again',
+  href: '/clients/c1',
+};
+const FORMS = [goal, vitals, dietary, birthDate];
+
+const refused = () => new ApiError(403, 'FORBIDDEN', 'No');
+const busy = () => new ApiError(429, 'RATE_LIMITED', 'No');
+const broken = () => new ApiError(500, 'INTERNAL', 'No');
+const lost = () => new TypeError('Failed to fetch');
+
+const hold = (spy: Form['sent']) => {
+  let settle = (_answer: Promise<object>): void => undefined;
+  spy.mockImplementationOnce(() => new Promise((resolve) => (settle = resolve)));
+  return async (answer: Promise<object>) => {
+    settle(answer);
+    await pass(500);
+  };
+};
+const sendAndLeave = async (form: Form) => {
+  const settle = hold(form.sent);
+  await show(form.page);
+  await form.fill();
+  await press(form.save);
+  expect(form.sent).toHaveBeenCalledOnce();
+  await show(null);
+  return (error: Error) => settle(Promise.reject(error));
+};
+const sendAndLeaveWhile = async (form: Form, check: Form['sent']) => {
+  await show(form.page);
+  await form.fill();
+  const settle = hold(check);
+  await press(form.save);
+  await show(null);
+  expect(form.sent).not.toHaveBeenCalled();
+  return settle;
+};
+
+beforeEach(() => {
+  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+  Reflect.set(Element.prototype, 'scrollIntoView', () => undefined);
+  Reflect.set(Element.prototype, 'animate', () => ({
+    finished: Promise.resolve(),
+    cancel: () => undefined,
+  }));
+  vi.useFakeTimers({ now: new Date(2026, 11, 25, 9) });
+  vi.clearAllMocks();
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  connection.isLost = false;
+  file.coach = 'coach-1';
+  file.units = { weight: 'kg', length: 'cm', height: 'cm' };
+  file.dob = '1994-03-12';
+  file.goal = GOAL;
+  file.vitals = [];
+  file.plan = null;
+  signIn();
+  host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+});
+afterEach(async () => {
+  await signOut();
+  act(() => root.unmount());
+  host.remove();
+  document.cookie = `${SESSION_HINT_COOKIE}=; max-age=0; path=/`;
+  onlineManager.setOnline(true);
+  vi.useRealTimers();
+});
+
+describe.each(FORMS)('the $name, when its save fails after the coach has left', (form) => {
+  it.each([
+    ['the server refused it', refused, form.failed + form.opens],
+    ['the server is busy', busy, form.failed + form.again],
+    ['the server broke', broken, form.unsure + form.opens],
+    ['no answer came', lost, form.unsure + form.opens],
+  ])('says so in a toast that stays: %s', async (_why, error, words) => {
+    const fail = await sendAndLeave(form);
+    await fail(error());
+    await pass(60_000);
+    expect(toasts()).toEqual([words]);
+  });
+
+  it('says so at once with no connection', async () => {
+    await show(form.page);
+    await form.fill();
+    onlineManager.setOnline(false);
+    connection.isLost = true;
+    act(() => named(form.save)?.click());
+    await show(null);
+    expect(toasts()).toEqual([form.failed + form.again]);
+  });
+
+  it('opens with what was typed, and with its own words', async () => {
+    const fail = await sendAndLeave(form);
+    await fail(broken());
+    await press(form.opens);
+    expect(open).toHaveBeenCalledExactlyOnceWith(form.href);
+    await show(form.page);
+    expect(form.isKept()).toBe(true);
+    expect(alertWords() ?? question()).toContain(form.unsure);
+  });
+
+  it('has no toast while the coach is still there', async () => {
+    form.sent.mockImplementationOnce(() => Promise.reject(refused()));
+    await show(form.page);
+    await form.fill();
+    await press(form.save);
+    expect(toasts()).toEqual([]);
+    expect(alertWords() ?? question()).toContain(form.failed);
+  });
+
+  it('forgets what was typed once it is saved', async () => {
+    const settle = hold(form.sent);
+    await show(form.page);
+    await form.fill();
+    await press(form.save);
+    await show(null);
+    await settle(Promise.resolve({ planFlagged: false }));
+    await show(form.page);
+    expect(form.isKept()).toBe(false);
+  });
+
+  it('forgets what was typed when the coach signs out', async () => {
+    const fail = await sendAndLeave(form);
+    await fail(broken());
+    await signOut();
+    expect(toasts()).toEqual([]);
+    signIn();
+    await show(form.page);
+    expect(form.isKept()).toBe(false);
+  });
+
+  it('keeps and shows nothing when it fails after another coach has signed in', async () => {
+    const fail = await sendAndLeave(form);
+    await signOut();
+    file.coach = 'coach-2';
+    signIn();
+    await show(null);
+    await fail(broken());
+    expect(toasts()).toEqual([]);
+    await show(form.page);
+    expect(form.isKept()).toBe(false);
+    await show(null);
+    await signOut();
+    file.coach = 'coach-1';
+    signIn();
+    await show(form.page);
+    expect(form.isKept()).toBe(false);
+  });
+});
+
+describe('"Try again" on the toast', () => {
+  it.each([goal, dietary, birthDate])(
+    'sends the same $name again, says it is saved and reads the client again',
+    async (form) => {
+      const fail = await sendAndLeave(form);
+      await fail(busy());
+      await press('Try again', 500);
+      expect(form.sent).toHaveBeenCalledTimes(2);
+      expect(form.sent.mock.calls[1]).toEqual(form.sent.mock.calls[0]);
+      expect(toasts()).toHaveLength(1);
+      expect(toasts()[0]).toContain('saved');
+      expect(toasts()[0]).not.toContain('Try again');
+      const reads = readDetail.mock.calls.length;
+      await show(form.page);
+      expect(form.isKept()).toBe(false);
+      expect(readDetail.mock.calls.length).toBeGreaterThan(reads);
+    },
+  );
+
+  it('still works for a goal that the coach left with "Leave"', async () => {
+    const settle = hold(goal.sent);
+    await show(goal.page);
+    await goal.fill();
+    await press(goal.save);
+    act(() => void gdDockHeld(nav.back));
+    await press('Leave', 500);
+    await show(null);
+    await settle(Promise.reject(busy()));
+    expect(toasts()).toEqual([`${goal.failed}Try again`]);
+    await press('Try again', 500);
+    expect(goal.sent).toHaveBeenCalledTimes(2);
+  });
+
+  it('never saves over a goal that a colleague changed since', async () => {
+    const fail = await sendAndLeave(goal);
+    await fail(busy());
+    file.goal = { ...GOAL, preset: 'GAIN', targetWeightKg: 84 };
+    await press('Try again', 500);
+    expect(goal.sent).toHaveBeenCalledOnce();
+    expect(toasts()).toEqual([goal.failed + goal.opens]);
+    await show(goal.page);
+    expect(goal.isKept()).toBe(true);
+    expect(alertWords()).toContain('The details changed since you opened this form.');
+  });
+});
+
+describe('a second try after a save that got no answer', () => {
+  it.each([goal, dietary, birthDate])(
+    'still says that the $name may be saved when it is refused after the coach has left',
+    async (form) => {
+      form.sent.mockImplementationOnce(() => Promise.reject(lost()));
+      await show(form.page);
+      await form.fill();
+      await press(form.save, 500);
+      const settle = hold(form.sent);
+      await press('Try again');
+      expect(form.sent).toHaveBeenCalledTimes(2);
+      await show(null);
+      await settle(Promise.reject(refused()));
+      expect(toasts()).toEqual([
+        form === birthDate ? form.failed + form.opens : form.unsure + form.opens,
+      ]);
+    },
+  );
+});
+
+describe('a check before the save that ends after the coach has left', () => {
+  it('says a goal was not saved when a colleague changed it first', async () => {
+    const settle = await sendAndLeaveWhile(goal, readDetail);
+    file.goal = { ...GOAL, preset: 'GAIN', targetWeightKg: 84 };
+    await settle(Promise.resolve(detailOnFile()));
+    expect(goal.sent).not.toHaveBeenCalled();
+    expect(toasts()).toEqual([goal.failed + goal.opens]);
+  });
+
+  it.each([
+    ['goal', goal, readDetail],
+    ['dietary profile', dietary, readDietary],
+    ['date of birth', birthDate, readDetail],
+  ])('does not say "may" about a %s that was never sent', async (_name, form, check) => {
+    const settle = await sendAndLeaveWhile(form, check);
+    await settle(Promise.reject(lost()));
+    expect(form.sent).not.toHaveBeenCalled();
+    expect(toasts()).toEqual([form.failed + form.opens]);
+  });
+
+  it('does not put a plan on hold when nobody could be asked', async () => {
+    const settle = await sendAndLeaveWhile(dietary, readDietary);
+    file.plan = { id: 'p', version: 3 };
+    readPlan.mockImplementationOnce(() =>
+      Promise.resolve({ ...planCheck(), conflicts: [{ foodId: 'l', foodName: 'Lassi' }] }),
+    );
+    await settle(
+      Promise.resolve({ profile: { version: file.version, restrictions: file.restrictions } }),
+    );
+    expect(readPlan).toHaveBeenCalled();
+    expect(dietary.sent).not.toHaveBeenCalled();
+    expect(toasts()).toEqual([dietary.failed + dietary.opens]);
+    await show(dietary.page);
+    expect(dietary.isKept()).toBe(true);
+  });
+
+  it('says on the client page that another date was saved first', async () => {
+    const settle = await sendAndLeaveWhile(birthDate, readDetail);
+    file.dob = '1971-01-02';
+    await settle(Promise.resolve(detailOnFile()));
+    expect(birthDate.sent).not.toHaveBeenCalled();
+    expect(toasts()).toEqual([birthDate.failed + birthDate.opens]);
+    await show(birthDate.page);
+    expect(question()).toBe(
+      'Born 20 December 1990, age 36Your date was not saved. Another one was saved first: 2 January 1971, age 55.CancelSave',
+    );
+    await press('Cancel', 500);
+    await show(null);
+    await show(birthDate.page);
+    expect(question()).toBeUndefined();
+  });
+});
+
+describe('vitals, where a repeat could add a second reading', () => {
+  const ON_FILE = [{ id: 'new', weightKg: 77.4, recordedOn: '2026-12-25' }];
+
+  it('are saved when the reading is in the history after all', async () => {
+    const fail = await sendAndLeave(vitals);
+    file.vitals = ON_FILE;
+    await fail(lost());
+    expect(toasts()).toEqual(['Vitals saved for Demo']);
+    await show(vitals.page);
+    expect(vitals.isKept()).toBe(false);
+  });
+
+  it('are looked for in the history before the opened form sends them again', async () => {
+    const fail = await sendAndLeave(vitals);
+    await fail(lost());
+    await show(vitals.page);
+    expect(vitals.isKept()).toBe(true);
+    file.vitals = ON_FILE;
+    await press('Try again', 1000);
+    expect(vitals.sent).toHaveBeenCalledOnce();
+  });
+
+  it('start empty while the last ones are still being sent, and never hide that those failed', async () => {
+    const fail = await sendAndLeave(vitals);
+    await show(vitals.page);
+    expect(vitals.isKept()).toBe(false);
+    type('vitals-weight', '80.1');
+    await press('Save vitals', 1000);
+    expect(vitals.sent).toHaveBeenCalledTimes(2);
+    await show(null);
+    await fail(busy());
+    expect(toasts()).toContain(vitals.failed + vitals.opens);
+  });
+
+  it('take their own old toast away when they are corrected and sent again', async () => {
+    const fail = await sendAndLeave(vitals);
+    await fail(busy());
+    expect(toasts()).toHaveLength(1);
+    await show(vitals.page);
+    type('vitals-weight', '77.5');
+    const settle = hold(vitals.sent);
+    await press('Save vitals', 1000);
+    expect(toasts()).toEqual([]);
+    await settle(Promise.resolve({}));
+    expect(vitals.sent.mock.calls[1]).toEqual(['c1', { weightKg: 77.5 }]);
+  });
+});
+
+describe('what was typed', () => {
+  it('is forgotten when the coach discards it', async () => {
+    goal.sent.mockImplementationOnce(() => Promise.reject(refused()));
+    await show(goal.page);
+    await goal.fill();
+    await press(goal.save);
+    await press('Cancel', 300);
+    await press('Discard', 300);
+    await show(null);
+    await show(goal.page);
+    expect(goal.isKept()).toBe(false);
+  });
+
+  it.each([goal, vitals])('is never read in another unit: $name', async (form) => {
+    const fail = await sendAndLeave(form);
+    await fail(broken());
+    file.units = { weight: 'lb', length: 'in', height: 'in' };
+    await pass(31 * 60_000);
+    await show(form.page);
+    expect(document.body.textContent).toContain('lb');
+    expect(form.isKept()).toBe(false);
+  });
+});

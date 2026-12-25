@@ -8,8 +8,10 @@ import {
   latestWaistOf,
 } from '../../components/body-fat-estimate/body-fat-estimate';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
+import { isSameUnits } from '../../lib/vital-reading';
 import type { TaskFormAlertWords } from '../task-form/task-form-alert';
 import { leaveSent, leaveUnsent } from '../task-form/task-form-leaving';
+import { StoppedError } from '../task-form/task-form-send';
 import { useTaskForm } from '../task-form/use-task-form';
 import { useTaskFormSave } from '../task-form/use-task-form-save';
 import { useVitalsValues } from './use-vitals-values';
@@ -24,7 +26,7 @@ import {
   vitalsWeightLine,
   type VitalsFieldId,
 } from './vitals-form-fields';
-import { vitalsOnFile } from './vitals-on-file';
+import { newVitalsEntry, VITALS_WORDS, vitalsEntryOf, vitalsHeld, vitalsKept } from './vitals-save';
 
 const READY_FOCUS_MS = 60;
 const YEARS_BACK = 5;
@@ -44,6 +46,8 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
   const [say, setSay] = useState('');
   const [alert, setAlert] = useState('');
   const [phase, setPhase] = useState<GdGoPhase>('idle');
+  const [entry, setEntry] = useState(newVitalsEntry);
+  const [isOpened, setIsOpened] = useState(false);
   const { weight, length } = unitPrefsFrom(me.data, config.data);
   const units = { weight, length };
   const primary = useRef<HTMLElement>(null);
@@ -64,26 +68,39 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
     direct,
     dirty: changed && phase !== 'success',
     saving: phase === 'waiting',
+    onDiscard: () => save.drop(isSent),
   });
-  const { record, onFile, refresh } = useRecordVitalsHeld(clientId);
-  const save = useTaskFormSave({
-    operation: 'vitals.record',
-    clientId,
-    request: record,
-    checkFor: (body) => {
-      const known = new Set(items.map((row) => row.id));
-      return async () => vitalsOnFile(await onFile(), known, body);
-    },
-    refresh,
+  const place = `/clients/${clientId}/vitals/new`;
+  const at = me.data === undefined ? null : { coachId: me.data.userId, place };
+  const held = useRecordVitalsHeld(clientId, vitalsHeld, {
+    place: { name: 'vitals', href: place },
     words: {
-      notSaved: "The vitals weren't saved.",
-      maybeSaved: 'The vitals may not be saved.',
-      serverRefused: "The server didn't save them.",
+      failed: VITALS_WORDS.notSaved,
+      unsure: VITALS_WORDS.maybeSaved,
       saved: `Vitals saved for ${first}`,
     },
+    isRepeatSafe: false,
+    changeOf: vitalsEntryOf,
+  });
+  const save = useTaskFormSave({
+    clientId,
+    at,
+    store: vitalsKept,
+    refresh: held.refresh,
     form,
     setPhase,
   });
+  const isSent = phase === 'waiting' || form.unsure;
+  if (ready && !isOpened) {
+    setIsOpened(true);
+    const kept = at === null ? undefined : vitalsKept.read(at);
+    if (kept?.alert != null && isSameUnits(kept.typed.units, units)) {
+      setEntry(kept.typed.entry);
+      setDay(kept.typed.day);
+      fields.restore(kept.typed.values);
+      save.restore(kept);
+    }
+  }
 
   useEffect(() => {
     if (!ready || !form.desktop) return undefined;
@@ -106,7 +123,18 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
     setAlert(problems.alert);
     if (problems.first !== null) return;
     setSay('Saving');
-    const saved = await save.send(vitalsPayload(fields.values, units, day, todayCalendarDate()));
+    const now = {
+      body: vitalsPayload(fields.values, units, day, todayCalendarDate()),
+      known: new Set(items.map((row) => row.id)),
+    };
+    const saved = await save.send({
+      typed: { entry, values: fields.values, day, units },
+      request: (sent) => held.save({ ...sent, now }),
+      said: () => `Vitals saved for ${first}`,
+      onStopped: (error) => {
+        if (error instanceof StoppedError) held.refresh();
+      },
+    });
     setSay(saved ? 'Saved' : '');
     if (!saved)
       setTimeout(() => primary.current?.querySelector<HTMLElement>('[role=button]')?.focus(), 0);
@@ -129,10 +157,9 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
       for (const query of [me, config, detail, vitals]) if (query.isError) void query.refetch();
     },
     submit: () => void submit(),
-    leaving:
-      phase === 'waiting' || form.unsure
-        ? leaveSent(vitalsSentLine(fields.values, first))
-        : leaveUnsent(vitalsLeaveLine(fields.values, first)),
+    leaving: isSent
+      ? leaveSent(vitalsSentLine(fields.values, first))
+      : leaveUnsent(vitalsLeaveLine(fields.values, first)),
     date: {
       value: day,
       min: calendarDateYearsAgo(YEARS_BACK),

@@ -1,52 +1,33 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ApiError, type DietaryPreview, type Food, type Restriction } from '@gymos/contracts';
+import type { DietaryPreview, Food, Restriction } from '@gymos/contracts';
 import { useDebouncedValue } from '@gymos/platform';
 import type { GdGoPhase } from '@gymos/ui';
-import { useClientDetail, useDietaryPreview, usePutDietaryHeld } from '../../api';
-import type { TaskFormAlertWords } from '../task-form/task-form-alert';
+import { useClientDetail, useDietaryPreview, useMe, usePutDietaryHeld } from '../../api';
 import { leaveSent, leaveUnsent } from '../task-form/task-form-leaving';
 import { useTaskForm } from '../task-form/use-task-form';
 import { useTaskFormSave } from '../task-form/use-task-form-save';
 import {
   dietaryApplied,
   dietaryChanged,
-  dietaryLabel,
-  dietaryMayBeTakenOff,
-  dietaryPutBack,
-  dietaryRebased,
   dietaryToggled,
-  dietaryUnsaved,
   NO_EDITS,
   type DietaryEdits,
-  type DietaryTry,
 } from './dietary-edits';
-import { andList, dietaryHoldWords, dietaryImpactBanner, isSameImpact } from './dietary-impact';
+import { dietaryHoldWords, dietaryImpactBanner } from './dietary-impact';
+import {
+  DIETARY_WORDS,
+  dietaryHeld,
+  dietaryKept,
+  DietaryRebasedError,
+  isDietaryChangedElsewhere,
+  PlanHoldError,
+  type DietaryAnswer,
+} from './dietary-save';
 
 const READY_FOCUS_MS = 60;
 const PREVIEW_PAUSE_MS = 250;
-const CHANGED_ELSEWHERE: TaskFormAlertWords = {
-  title: "The dietary profile wasn't saved.",
-  sentence: 'Someone else is changing it too. Everything you entered is still here.',
-  retry: true,
-};
-const isChangedElsewhere = (error: unknown): boolean =>
-  error instanceof ApiError && error.code === 'DIETARY_PROFILE_CHANGED';
-const DETAILS_CHANGED: TaskFormAlertWords = {
-  title: 'The details changed since you opened this form.',
-  sentence: 'The form shows the newest ones. Check them, then save again.',
-  retry: false,
-};
-const detailsChanged = (unsaved: readonly Restriction[]): TaskFormAlertWords =>
-  unsaved.length === 0
-    ? DETAILS_CHANGED
-    : {
-        ...DETAILS_CHANGED,
-        sentence: `${andList.format(unsaved.map(dietaryLabel))} ${
-          unsaved.length === 1 ? "isn't" : "aren't"
-        } saved yet. Check the list, then save again.`,
-      };
 const SAVED = 'Dietary profile saved';
 const savedAndHeld = (plan: DietaryPreview['plan']) =>
   plan === null ? SAVED : `${SAVED}. Plan v${plan.version} now needs review.`;
@@ -68,7 +49,7 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
   const [say, setSay] = useState('');
   const primary = useRef<HTMLElement>(null);
   const addFood = useRef<HTMLButtonElement>(null);
-  const held = useRef<DietaryPreview['plan']>(null);
+  const [isOpened, setIsOpened] = useState(false);
 
   const ready = detail.data !== undefined;
   const profile = detail.data?.dietaryProfile ?? null;
@@ -87,34 +68,43 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
     direct,
     dirty: changed && phase !== 'success',
     saving: phase === 'waiting',
+    onDiscard: () => save.drop(isSent),
   });
-  const request = usePutDietaryHeld(clientId);
-  const saidOf = async ({ planFlagged }: { planFlagged: boolean }, said: string) => {
-    if (!planFlagged) return SAVED;
+  const me = useMe();
+  const place = `/clients/${clientId}/dietary`;
+  const at = me.data === undefined ? null : { coachId: me.data.userId, place };
+  const request = usePutDietaryHeld(clientId, dietaryHeld, {
+    place: { name: 'dietary profile', href: place },
+    words: { failed: DIETARY_WORDS.notSaved, unsure: DIETARY_WORDS.maybeSaved, saved: SAVED },
+    isRepeatSafe: true,
+  });
+  const saidOf = async (answer: DietaryAnswer) => {
+    if (answer === null) return SAVED;
+    if (!answer.mustReadPlan) return savedAndHeld(answer.plan);
     try {
       return savedAndHeld(await request.heldPlan());
     } catch (error) {
       console.error('[dietary.put] held plan not read', { clientId, error });
-      return said;
+      return savedAndHeld(answer.plan);
     }
   };
   const save = useTaskFormSave({
-    operation: 'dietary.put',
     clientId,
-    request: ({ restrictions, version }: DietaryTry) =>
-      request.save({ restrictions: [...restrictions], version }),
+    at,
+    store: dietaryKept,
     refresh: request.refresh,
-    words: {
-      notSaved: "The dietary profile wasn't saved.",
-      maybeSaved: 'The dietary profile may not be saved.',
-      serverRefused: "The server didn't save it.",
-      saved: SAVED,
-    },
-    refusal: (error) => (isChangedElsewhere(error) ? CHANGED_ELSEWHERE : null),
-    saidOf,
     form,
     setPhase,
   });
+  const isSent = (phase === 'waiting' && !save.checking) || form.unsure;
+  if (ready && at !== null && !isOpened) {
+    setIsOpened(true);
+    const kept = dietaryKept.read(at);
+    if (kept !== undefined && edits === NO_EDITS) {
+      setEdits(kept.typed.edits);
+      save.restore(kept);
+    }
+  }
 
   useEffect(() => {
     if (!ready || !form.desktop) return undefined;
@@ -129,89 +119,33 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
   const focusSave = () =>
     setTimeout(() => primary.current?.querySelector<HTMLElement>('[role=button]')?.focus(), 0);
 
-  const lookAtNewest = async () => {
-    const { version, restrictions: newest } = await request.filed();
-    const tried = save.unsureBody();
-    const isStillOut = tried !== null && tried.version === version;
-    const hasMoved = tried !== null && !isStillOut;
-    const putBack = hasMoved ? dietaryPutBack(newest, edits, tried.restrictions) : [];
-    const mustCheck =
-      putBack.length > 0 ||
-      (hasMoved && dietaryMayBeTakenOff({ version, restrictions: newest }, edits, tried));
-    const isNew = isStillOut || dietaryChanged(newest, edits);
-    const next = dietaryApplied(newest, edits);
-    return {
-      next,
-      newest,
-      version,
-      isNew,
-      rebased: mustCheck ? dietaryRebased(newest, edits, putBack) : null,
-      impact: !mustCheck && (isNew || form.unsure) ? await request.preview(next) : null,
-    };
-  };
-
-  const isOpen = () => save.isHere() && !form.isLeaving() && !form.isAskingToLeave();
-
-  const attempt = async (agreed: DietaryPreview | null, isFirst: boolean): Promise<boolean> => {
-    const found = await save.read(lookAtNewest);
-    if (found === null) {
-      setSay('');
-      if (isOpen()) focusSave();
-      return false;
-    }
-    const { next, newest, version, isNew, rebased, impact } = found;
-    if (rebased !== null) {
-      setSay('');
-      if (!save.isHere()) return save.stop(new Error('left before a changed list was checked'));
-      setEdits(rebased);
-      request.refresh();
-      save.refuse(detailsChanged(dietaryUnsaved(newest, rebased)));
-      focusSave();
-      return false;
-    }
-    const flags = impact?.planFlagged === true;
-    if (!isNew && !flags) {
-      setSay('Saved');
-      return save.succeed(savedAndHeld(impact?.plan === null ? held.current : null));
-    }
-    if (impact !== null && flags && (agreed === null || !isSameImpact(agreed, impact))) {
-      if (!save.isHere()) return save.stop(new Error('left before the plan hold was confirmed'));
-      setPhase('idle');
-      setSay('');
-      setHoldWords(dietaryHoldWords(impact));
-      setHold(impact);
-      return false;
-    }
-    if (!form.unsure) held.current = null;
-    if (impact !== null && flags) held.current = impact.plan;
-    const turn = { isRepeated: false };
-    const saved = await save.send(
-      { restrictions: next, version, madeFrom: newest },
-      savedAndHeld(flags ? held.current : null),
-      (error) => {
-        if (!isChangedElsewhere(error)) return null;
-        if (!isFirst || !isOpen()) {
-          request.refresh();
-          return null;
-        }
-        turn.isRepeated = true;
-        return attempt(agreed, false);
-      },
-    );
-    if (turn.isRepeated) return saved;
-    setSay(saved ? 'Saved' : '');
-    if (!saved) focusSave();
-    return saved;
-  };
-
   const submit = async (agreed: DietaryPreview | null) => {
     if (phase !== 'idle') return;
     if (!changed && !form.unsure) {
+      save.forget();
       form.leave(() => undefined);
       return;
     }
     setSay('Saving');
-    await attempt(agreed, true);
+    const question = { isAsked: false };
+    const saved = await save.send({
+      typed: { edits },
+      request: (sent) => request.save({ ...sent, agreed }),
+      said: saidOf,
+      onStopped: (error) => {
+        if (error instanceof PlanHoldError) {
+          question.isAsked = true;
+          setHoldWords(dietaryHoldWords(error.impact));
+          setHold(error.impact);
+        } else if (error instanceof DietaryRebasedError) {
+          setEdits(error.edits);
+          save.forgetTry();
+          request.refresh();
+        } else if (isDietaryChangedElsewhere(error)) request.refresh();
+      },
+    });
+    setSay(saved ? 'Saved' : '');
+    if (!saved && !question.isAsked && !form.isLeaving() && !form.isAskingToLeave()) focusSave();
   };
 
   const toggle = (item: Restriction) => {
@@ -235,10 +169,9 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
     has: (code: string) => list.some((r) => r.code === code),
     toggle,
     submit: () => void submit(null),
-    leaving:
-      (phase === 'waiting' && !save.checking) || form.unsure
-        ? leaveSent(`The changes to ${first}'s dietary profile may still be saved.`)
-        : leaveUnsent(`The changes to ${first}'s dietary profile will not be saved.`),
+    leaving: isSent
+      ? leaveSent(`The changes to ${first}'s dietary profile may still be saved.`)
+      : leaveUnsent(`The changes to ${first}'s dietary profile will not be saved.`),
     impact: dietaryImpactBanner(changed ? (preview.data ?? null) : null),
     foods: {
       items: preferred,
