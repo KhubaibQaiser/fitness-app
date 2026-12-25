@@ -1,5 +1,6 @@
 import { ApiError, isTimeout } from '@gymos/contracts';
 import type { AuthField } from './auth-copy';
+import { HumanCheckError } from './human-check/human-check-error';
 
 export type AuthOp =
   'signin' | 'signupStart' | 'signupConfirm' | 'signupResend' | 'forgot' | 'reset' | 'resetResend';
@@ -28,6 +29,13 @@ const notice = (icon: AuthNotice['icon'], text: string, retry = false): AuthOutc
   notice: { icon, text },
   retry,
 });
+
+export const AUTH_NOT_CHECKED = "We couldn't check that you're a person. Try again.";
+const HUMAN_CHECK_CODES: ReadonlySet<string> = new Set([
+  'HUMAN_CHECK_REQUIRED',
+  'HUMAN_CHECK_FAILED',
+  'HUMAN_CHECK_UNAVAILABLE',
+]);
 
 /** The notice for anything that is not a known answer (10.3). */
 export const AUTH_TROUBLE = 'GymOS is having trouble. Try again in a minute.';
@@ -128,6 +136,8 @@ export const describeAuthFailure = (op: AuthOp, error: unknown): AuthOutcome => 
     code: api?.code ?? null,
     cause: error,
   });
+  if (error instanceof HumanCheckError || (api !== null && HUMAN_CHECK_CODES.has(api.code)))
+    return notice('warn', AUTH_NOT_CHECKED);
   if (noAnswer(error))
     return notice('off', "Can't reach GymOS. Check your connection.", op === 'signin');
   if (op === 'signin' && api?.code === 'ACCOUNT_LOCKED') return lockedOut(api.retryAfterSeconds);

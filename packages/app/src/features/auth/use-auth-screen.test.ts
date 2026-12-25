@@ -8,6 +8,7 @@ import { AUTH_TROUBLE } from './auth-outcomes';
 const mocks = vi.hoisted(() => ({
   login: vi.fn(),
   /** What the screen's submit runs; the real flow unless a test replaces it. */
+  box: null as ((box: { shown: boolean; heldFocus: boolean }) => void) | null,
   submit: null as ((d: AuthFlowDeps) => Promise<void>) | null,
   kept: new Map<string, string>(),
 }));
@@ -46,6 +47,12 @@ vi.mock('./use-auth-load', () => ({ useAuthLoad: () => ({ phase: 'form', leaving
 vi.mock('./use-auth-fit', () => ({
   useAuthFit: () => ({ form: { current: null }, brand: { current: null } }),
 }));
+vi.mock('./human-check/use-human-check', () => ({
+  useHumanCheck: (_view: unknown, onBox: typeof mocks.box) => {
+    mocks.box = onBox;
+    return { shown: null, ask: () => Promise.resolve(undefined) };
+  },
+}));
 vi.mock('./use-auth-form-element', () => ({ useAuthFormElement: vi.fn() }));
 vi.mock('./use-auth-handoff', () => ({ useAuthHandoff: () => ({ callOff: vi.fn() }) }));
 vi.mock('./auth-flow', async (original) => {
@@ -77,6 +84,20 @@ describe('the auth screen (#562)', () => {
     a.submit();
     await settle();
     expect(mocks.login).toHaveBeenCalledWith('coach@example.com', 'correct-horse');
+  });
+
+  it('a link in the panel works while the box waits for a person, and not while the call does', async () => {
+    mocks.login.mockReturnValue(new Promise(() => undefined));
+    const a = screen();
+    a.field('email').onChangeText('coach@example.com');
+    a.field('password').onChangeText('correct-horse');
+    a.submit();
+    await settle();
+    a.go('forgot');
+    expect(screen().state.view).toBe('signin');
+    mocks.box?.({ shown: true, heldFocus: false });
+    a.go('forgot');
+    expect(screen().state).toMatchObject({ view: 'forgot', phase: 'idle' });
   });
 
   it('a fault of the app in a submit is logged and shown as the trouble notice, never left waiting', async () => {

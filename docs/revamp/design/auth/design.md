@@ -336,6 +336,15 @@ On sign in and on create account, in this order: the primary, the "or" line, the
 
 New with the person who arrives from Google (shared open point 25 has no read-only look). No well. A 1 px `rule` edge, the value in `ink-2`, a 20 px `lock` icon 16 from the right, and the helper line "From your Google account" under it. It takes no input and no focus ring of its own; whether it is in the tab order is not specified (open point 18).
 
+### 5.12 The check that a person is there
+
+Cloudflare Turnstile, approved by Khubaib on 2026-12-25 ("Only when needed", "Rounded").
+
+- Asked on submit at create account and forgot password (and "Resend code" after it). At sign in only when the server asks for it. Its script loads then, not with the page.
+- Most coaches see nothing: the primary shows its waiting state while the check runs. The box appears only when Cloudflare needs a tick, directly above the primary: full width by 65, or 150 by 140 centred where there is less than 300 of room. Radius 16, clipped, with 8 more above and below than the panel's gap (16 above, 20 below; Khubaib, 2026-12-25). Its theme follows the app's.
+- When it appears the polite region says "Confirm you're a person to go on." The box is a group named "Check that you're a person", before the primary in the tab order. While it shows, the links to another form work, and moving there takes it away. The one exception: a reset sent while the box of "Resend code" shows keeps them off until it is answered. It also goes away once answered; if the keyboard focus was in it, focus goes to the panel.
+- It fails when Cloudflare reports an error, when a shown box is not answered, or after 20 seconds with no answer. The notice then shows (10.3) and what was typed stays.
+
 ## 6. States
 
 The panel boxes 316 and 504 here are from before the Google button; 5.9 has the new ones.
@@ -506,7 +515,8 @@ Haptics and sound: none.
 | Tap     | "Resend code"                 | Resend (5.7); ignored while resending                            |
 | Paste   | Code input                    | Digits only, the first six, cells fill 28 ms apart (shared 9.13) |
 
-While a submit waits, every button and link in the panel does nothing.
+While a submit waits, every button and link in the panel does nothing, except while the check's box
+shows: then the links to another form work (5.12).
 
 ### 8.2 Keyboard
 
@@ -605,6 +615,7 @@ A code lives 10 minutes and allows 5 tries (`packages/modules/src/identity/otp.t
 | `USER_NOT_FOUND` at reset                      | under the cells     | "That code doesn't match. Check it and try again." (never says whether an account exists) |
 | 429 at sign-up, confirm, resend, forgot, reset | notice, `clock`     | "Too many attempts. Try again in a few minutes."                                          |
 | A failed resend                                | notice              | "We couldn't send a new code. Try again."                                                 |
+| The check failed or couldn't run               | notice, `warn`      | "We couldn't check that you're a person. Try again."                                      |
 | 422 `VALIDATION_FAILED`, 400 `INVALID_PAYLOAD` | notice              | "Something in the form wasn't accepted. Check it and try again."                          |
 | Any other error                                | notice, `warn`      | "GymOS is having trouble. Try again in a minute." with the reference line                 |
 | `EMAIL_TAKEN` or `PHONE_TAKEN` at confirm      | back to the details | that field's existing "already exists" sentence                                           |
