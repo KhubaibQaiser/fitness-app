@@ -5,7 +5,7 @@ Two ways back. Pick by how old the damage is.
 | Damage                                        | Use                     | You get back                      |
 | --------------------------------------------- | ----------------------- | --------------------------------- |
 | Less than 6 hours old, Neon account works     | Neon instant restore    | Any minute of the last 6 hours    |
-| Older, or the Neon project or account is lost | Nightly copy (ADR-0032) | The database as it was that night |
+| Older, or the Neon project or account is lost | Nightly copy (ADR-0034) | The database as it was that night |
 
 Changes made after the chosen moment are lost, and records deleted after it come back.
 
@@ -220,11 +220,15 @@ Do this before the workflow reaches `main`, or the first night fails.
    echo gymos-db-backups | gh variable set BACKUP_R2_BUCKET --env database-backup
    ```
 
-4. **Upload key**. Cloudflare dashboard → R2 → Manage API tokens → create one with "Object Read & Write" on `gymos-db-backups` only. Copy each value, then run its line:
+4. **Upload key**. Cloudflare dashboard → R2 → Manage API tokens → create one with "Object Read & Write" on `gymos-db-backups` only.
+
+   Save its two values, and those of steps 5 to 7, with this block in zsh, the Mac's default shell. It asks for each value by name. Paste the value and press Enter: nothing shows. Enter alone skips a name, so you can run the block again for a later step:
 
    ```bash
-   pbpaste | gh secret set BACKUP_R2_ACCESS_KEY_ID --env database-backup
-   pbpaste | gh secret set BACKUP_R2_SECRET_ACCESS_KEY --env database-backup
+   for name in BACKUP_R2_ACCESS_KEY_ID BACKUP_R2_SECRET_ACCESS_KEY BACKUP_PGPASSWORD BACKUP_PGHOST BACKUP_PING_URL; do
+     read -rs "value?$name: "; echo
+     if [[ -n "$value" ]]; then printf %s "$value" | gh secret set "$name" --env database-backup; fi
+   done; unset value name
    ```
 
 5. **Read-only database role**. Connect to `main` as in "Connect" above, then start `psql -X`. The password here is a throwaway: the role cannot sign in with it, and the next step replaces it.
@@ -235,25 +239,13 @@ Do this before the workflow reaches `main`, or the first night fails.
    \i scripts/backup/grants.sql
    ```
 
-   In the Neon Console, reset the password of `gymos_backup` and copy the new one:
-
-   ```bash
-   pbpaste | gh secret set BACKUP_PGPASSWORD --env database-backup
-   ```
+   In the Neon Console, reset the password of `gymos_backup` and save the new one as `BACKUP_PGPASSWORD` with the block from step 4.
 
    Then allow sign-in: `ALTER ROLE gymos_backup LOGIN;`
 
-6. **Host**. Copy the direct host (no `-pooler`) of `main`, found as in "Connect" above:
+6. **Host**. Copy the direct host (no `-pooler`) of `main`, found as in "Connect" above, and save it as `BACKUP_PGHOST` with the block from step 4.
 
-   ```bash
-   pbpaste | gh secret set BACKUP_PGHOST --env database-backup
-   ```
-
-7. **Alarm for a missing copy**. Create a free [Healthchecks.io](https://healthchecks.io) account and a check with a period of 1 day and a grace time of 6 hours, which mails you. A successful run pings it, with no data. Copy its ping URL. It is a secret, because anyone who has it can fake a success:
-
-   ```bash
-   pbpaste | gh secret set BACKUP_PING_URL --env database-backup
-   ```
+7. **Alarm for a missing copy**. Create a free [Healthchecks.io](https://healthchecks.io) account and a check with a period of 1 day and a grace time of 6 hours, which mails you. A successful run pings it, with no data. Copy its ping URL and save it as `BACKUP_PING_URL` with the block from step 4. It is a secret, because anyone who has it can fake a success.
 
    Then clear the clipboard, and the history of a clipboard manager if you use one: `pbcopy < /dev/null`. Run `unset PGPASSWORD` too.
 

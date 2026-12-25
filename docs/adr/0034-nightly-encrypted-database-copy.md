@@ -1,4 +1,4 @@
-# ADR-0032: Nightly encrypted database copy on R2
+# ADR-0034: Nightly encrypted database copy on R2
 
 - **Status**: Accepted (owner, 2026-12-24)
 - **Date**: 2026-12-24
