@@ -64,14 +64,16 @@ locals {
     TURNSTILE_SITE_KEY   = var.api_turnstile_site_key
     WEB_ORIGIN           = local.web_origin
   }
-  api_env_secret = var.manage_vercel_api ? {
+  api_env_secret = var.manage_vercel_api ? merge({
     DATABASE_URL         = local.api_database_url
     JWT_ACCESS_SECRET    = var.api_jwt_access_secret
     OTP_PEPPER           = var.api_otp_pepper
     RESEND_API_KEY       = var.api_resend_api_key
     TURNSTILE_SECRET_KEY = var.api_turnstile_secret_key
     CRON_SECRET          = random_password.api_cron[0].result
-  } : {}
+    }, nonsensitive(var.api_posthog_project_token != "") ? {
+    POSTHOG_PROJECT_TOKEN = var.api_posthog_project_token
+  } : {}) : {}
 }
 
 resource "vercel_project" "api" {
