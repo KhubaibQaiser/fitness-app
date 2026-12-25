@@ -2779,17 +2779,75 @@ describe('a New client save that fails after the coach left (shared 9.61, ADR-00
     expect(names()).toEqual(['Sara', 'Zed']);
   });
 
-  it.each([
-    ['clearing the name first', ['', 'Zed']],
-    ['typing over the name', ['Zed']],
-    ['typing a longer name that starts the same', ['Sarah']],
-  ])('gives another client their own draft after %s', async (_how, typed) => {
-    await lostFirstSave();
-    for (const name of typed) {
-      await type(name);
+  const typedOnAfterTheLostSave = {
+    'sex chosen before the name': [
+      () => shown.edit({ sex: 'F' }),
+      () => shown.edit({ name: 'Sara' }),
+    ],
+    'a misspelt name corrected': [
+      () => shown.edit({ name: 'Sra' }),
+      () => shown.edit({ name: 'Sara' }),
+    ],
+  };
+  const reopenedAfter = async (edits: (() => void)[]) => {
+    await open('/clients/new');
+    server.answer = (r) => (r.method === 'POST' ? 'lose reply' : 200);
+    for (const edit of edits) {
+      await press(edit);
       await leaveField();
     }
-    expect(names()).toEqual(['Sara', typed.at(-1)]);
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh();
+  };
+
+  it.each(Object.entries(typedOnAfterTheLostSave))(
+    'keeps one draft when the form is opened again after %s',
+    async (_what, edits) => {
+      await reopenedAfter(edits);
+      await type('Sara Ahmed');
+      await leaveField();
+      expect(names()).toEqual(['Sara Ahmed']);
+    },
+  );
+
+  it.each(Object.entries(typedOnAfterTheLostSave))(
+    'leaves no draft when the form opened again after %s is discarded',
+    async (_what, edits) => {
+      await reopenedAfter(edits);
+      await askToLeave();
+      await discard();
+      expect(names()).toEqual([]);
+      expect(done.mock.calls).toEqual([['Draft discarded']]);
+    },
+  );
+
+  it('leaves no draft when the opened form is renamed and then discarded', async () => {
+    await lostFirstSave();
+    await type('Zed');
+    await askToLeave();
+    await discard();
+    expect(names()).toEqual([]);
+  });
+
+  it('gives a second client of the same name their own draft on a blank form', async () => {
+    await open('/clients/new');
+    let release: (how: 'lose reply') => void = () => undefined;
+    server.answer = (r) =>
+      r.method === 'POST'
+        ? new Promise((resolve) => {
+            release = resolve;
+          })
+        : 200;
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh();
+    await type('Sara');
+    await press(() => release('lose reply'));
+    await leaveField();
+    expect(names()).toEqual(['Sara', 'Sara']);
   });
 
   it('deletes the draft whose first answer was lost when the coach discards it', async () => {
@@ -2800,12 +2858,48 @@ describe('a New client save that fails after the coach left (shared 9.61, ADR-00
     expect(done.mock.calls).toEqual([['Draft discarded']]);
   });
 
-  it('leaves the other draft alone when a renamed form is discarded', async () => {
+  it('forgets the answers once their draft is saved after a discard that failed', async () => {
     await lostFirstSave();
-    await type('Zed');
+    server.answer = (r) => (r.method === 'DELETE' ? 500 : 200);
     await askToLeave();
     await discard();
-    expect(names()).toEqual(['Sara']);
+    await press(() => shown.leaving.stay());
+    server.answer = () => 200;
+    await type('Sara Ahmed');
+    await leaveField();
+    await visit('/clients');
+    await comeBackFresh();
+    expect(shown.values.name).toBe('');
+  });
+
+  it('keeps the unsaved New client answers when another draft is discarded', async () => {
+    server.drafts.set('d9', draftOf('d9', 'Bo'));
+    await open('/clients/new');
+    server.answer = offline;
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh('/clients/new?draft=d9');
+    await askToLeave();
+    await discard();
+    await comeBackFresh();
+    expect(shown.values.name).toBe('Sara');
+  });
+
+  it('sends a new key after the kept first save was refused', async () => {
+    const keys = () => server.sent.filter((r) => r.method === 'POST').map((r) => r.key);
+    await open('/clients/new');
+    server.answer = (r) => (r.method === 'POST' ? 422 : 200);
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    const refusedKeys = keys();
+    server.answer = () => 200;
+    await comeBackFresh();
+    await type('Sara Ahmed');
+    await leaveField();
+    expect(refusedKeys).not.toContain(keys().at(-1));
   });
 
   it('creates the client from the draft whose first answer was lost', async () => {

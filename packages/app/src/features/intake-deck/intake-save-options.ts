@@ -18,7 +18,7 @@ import { isAlreadySaved, lostSaveCause, NotSentError } from '../../api/lost-save
 import type { KeptPlace } from '../shell/kept-values';
 import { mayBeSaved } from '../task-form/task-form-unanswered';
 import { refusedFields, type IntakeUnsure } from './intake-create';
-import { intakeFirstSends, type IntakeFirstSend } from './intake-failed-saves';
+import type { IntakeFirstSend, IntakeKept } from './intake-failed-saves';
 
 export type IntakeCreated = { clientId: string };
 
@@ -41,6 +41,7 @@ export type IntakeSaveVars = {
   input: IntakeDraftInput;
   signal: AbortSignal;
   at?: KeptPlace | undefined;
+  kept?: IntakeKept | undefined;
 };
 
 export type IntakeSavedDraft = {
@@ -48,7 +49,6 @@ export type IntakeSavedDraft = {
   gone: boolean;
   discarded: boolean;
   unanswered: IntakeFirstSend | null;
-  recalled: IntakeFirstSend | null;
   creating: IntakeCreateRequest | null;
   isUnanswered: boolean;
   created: boolean;
@@ -61,30 +61,24 @@ export type IntakeSavedDraft = {
   found: IntakeFound | null;
 };
 
+export const intakeFirstSend = (input: IntakeDraftInput): IntakeFirstSend => ({
+  input,
+  idempotencyKey: uuid(),
+  draftId: null,
+  isRefused: false,
+});
+
 export const intakeSavedDraft = (id: string | null): IntakeSavedDraft => ({
   id,
   gone: false,
   discarded: false,
   unanswered: null,
-  recalled: null,
   creating: null,
   isUnanswered: false,
   created: false,
   attempt: null,
   found: null,
 });
-
-const nameOf = (input: IntakeDraftInput): string =>
-  (input.data.client?.name ?? '').trim().toLocaleLowerCase();
-
-export const takeRecalled = (draft: IntakeSavedDraft, shown: IntakeDraftInput): void => {
-  const { recalled } = draft;
-  if (recalled === null) return;
-  draft.recalled = null;
-  const [was, is] = [nameOf(recalled.input), nameOf(shown)];
-  const isSameClient = was === is || was.startsWith(`${is} `) || is.startsWith(`${was} `);
-  if (was !== '' && is !== '' && isSameClient) draft.unanswered ??= recalled;
-};
 
 const isDraftMissing = (error: unknown): boolean =>
   error instanceof ApiError && error.status === 404 && error.code === 'NOT_FOUND';
@@ -141,10 +135,9 @@ export const intakeSaveOptions = (
     if (draft.created) throw notWanted('its client is created');
   };
 
-  const create = async ({ input: latest, signal, at }: IntakeSaveVars) => {
-    draft.unanswered ??= { input: latest, idempotencyKey: uuid(), draftId: null };
+  const create = async ({ input: latest, signal }: IntakeSaveVars) => {
+    draft.unanswered ??= intakeFirstSend(latest);
     const first = draft.unanswered;
-    if (at !== undefined) intakeFirstSends.keep(at, first);
     const { input } = first;
     try {
       const made = await sendCreate(queryClient, first, signal);
@@ -154,7 +147,7 @@ export const intakeSaveOptions = (
       return { made, isLatest: JSON.stringify(input) === JSON.stringify(latest) };
     } catch (error) {
       if (wasRefused(error)) {
-        if (at !== undefined) intakeFirstSends.forget(at, first);
+        first.isRefused = true;
         draft.unanswered = null;
       }
       throw error;

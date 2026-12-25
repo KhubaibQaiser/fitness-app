@@ -477,8 +477,9 @@ describe('a failed request with the coach still on the sheet (shared 9.61)', () 
     await run(() => screen.openSheet());
     await run(() => screen.signOutAll());
     await run(() => screen.closeSheet());
-    const page = document.querySelector('.msg')?.textContent;
-    expect(page).toBe('The other devices may still be signed in.');
+    const page = document.querySelector('[role="alert"]');
+    expect(page?.textContent).toBe('The other devices may still be signed in.');
+    expect(page?.id).toBe('account-security-line');
   });
 
   it("keeps a wrong current password on the field's own line", async () => {

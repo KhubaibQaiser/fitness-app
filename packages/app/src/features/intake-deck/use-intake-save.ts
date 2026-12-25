@@ -11,17 +11,17 @@ import {
   createFailedSave,
   discardFailedSave,
   draftFailedSave,
-  intakeFirstSends,
   intakeHref,
   intakeKept,
   settleNewClient,
+  type IntakeKept,
 } from './intake-failed-saves';
 import {
   intakeCreateOptions,
   intakeDiscardOptions,
+  intakeFirstSend,
   intakeSavedDraft,
   intakeSaveOptions,
-  takeRecalled,
   type IntakeCreated,
   type IntakeCreateRequest,
   type IntakeSaveVars,
@@ -39,7 +39,7 @@ const textOf = (input: IntakeDraftInput | null) => (input === null ? null : JSON
 
 type DiscardDone = (error: Error | null, onScreen: boolean) => void;
 type KeepDone = (isKept: boolean, error: Error | null) => void;
-type Held = { at: KeptPlace; input: IntakeDraftInput };
+type Held = { at: KeptPlace; kept: IntakeKept };
 export type IntakeGone =
   | { is: 'gone' }
   | { is: 'found'; clientId: string; name: string }
@@ -117,9 +117,9 @@ export const useIntakeSave = (
   const mutation = useMutation({
     ...options,
     meta: failedSaveMeta(draftFailedSave(draft.id)),
-    onSuccess: (made: IntakeDraft, { input, at }: IntakeSaveVars) => {
-      if (at !== undefined) {
-        intakeKept.forget(at, input);
+    onSuccess: (made: IntakeDraft, { input, at, kept }: IntakeSaveVars) => {
+      if (at !== undefined && kept !== undefined) {
+        intakeKept.forget(at, kept);
         settleNewClient(at.coachId, made.id, at.place);
       }
       if (!isSameCoach()) return;
@@ -150,7 +150,7 @@ export const useIntakeSave = (
     ...intakeDiscardOptions(queryClient, draft, scope, isSameCoach),
     meta: failedSaveMeta(discardFailedSave(draft.id)),
     onSuccess: (_: unknown, { done, held }: DiscardVars) => {
-      for (const { at, input } of held) intakeKept.forget(at, input);
+      for (const { at, kept } of held) intakeKept.forget(at, kept);
       if (coachId !== null && draft.id !== null) settleNewClient(coachId, draft.id);
       if (isSameCoach()) done(null, !away.current);
     },
@@ -178,7 +178,8 @@ export const useIntakeSave = (
       setSending(null);
       setIsInDoubt(false);
       const at = placeNow(made.id);
-      if (at !== undefined) intakeKept.forget(at, answers);
+      const kept = at === undefined ? undefined : intakeKept.read(at);
+      if (at !== undefined && kept?.input === answers) intakeKept.forget(at, kept);
       setSaved(textOf(answers));
       onSaved(made.id, !away.current && !closing.current);
     },
@@ -209,7 +210,7 @@ export const useIntakeSave = (
     ...createOptions,
     meta: failedSaveMeta(createFailedSave(draft.id, current?.data.client?.name ?? '')),
     onSuccess: (result: IntakeCreated, held: Held | undefined) => {
-      if (held !== undefined) intakeKept.forget(held.at, held.input);
+      if (held !== undefined) intakeKept.forget(held.at, held.kept);
       if (coachId !== null && draft.id !== null) settleNewClient(coachId, draft.id);
       endCreate(result);
     },
@@ -233,15 +234,20 @@ export const useIntakeSave = (
   const visitHold = hold === 'unsaved' && isSentToCreate ? 'nothing' : hold;
 
   const isCreateOn = () => draft.creating !== null || draft.created;
+  const keepAnswers = (input: IntakeDraftInput): Held | undefined => {
+    const at = placeNow();
+    if (at === undefined) return undefined;
+    if (draft.id === null) draft.unanswered ??= intakeFirstSend(input);
+    const kept = { input, first: draft.unanswered };
+    intakeKept.keep(at, kept);
+    return { at, kept };
+  };
   const send = (input: IntakeDraftInput) => {
-    takeRecalled(draft, input);
     setEnding(away.current);
     setSending(textOf(input));
     unsettled.current.add(input);
     if (live.current !== null) live.current.hold = 'saving';
-    const at = placeNow();
-    if (at !== undefined) intakeKept.keep(at, input);
-    mutation.mutate({ input, signal: intakeDraftTimeout(), at });
+    mutation.mutate({ input, signal: intakeDraftTimeout(), ...keepAnswers(input) });
   };
   const save = (input: IntakeDraftInput) => {
     if (current === null || isGone || isCreateOn()) return;
@@ -359,26 +365,22 @@ export const useIntakeSave = (
     discard: (done: DiscardDone) => {
       closing.current = true;
       draft.discarded = true;
-      if (current !== null) takeRecalled(draft, current);
-      const held = [placeNow(), placeNow(null)].flatMap((at) => {
-        const input = at === undefined ? undefined : intakeKept.read(at);
-        return at === undefined || input === undefined ? [] : [{ at, input }];
-      });
+      const at = placeNow();
+      const kept = at === undefined ? undefined : intakeKept.read(at);
+      const held = at === undefined || kept === undefined ? [] : [{ at, kept }];
       discarding.mutate({ done, signal: intakeDraftTimeout(), held });
     },
     create: (request: Omit<IntakeCreateRequest, 'signal'>): boolean => {
       if (current === null || isGone || isCreateOn()) return false;
-      takeRecalled(draft, request.answers);
       draft.creating = { ...request, signal: intakeDraftTimeout() };
-      const at = placeNow();
-      if (at !== undefined) intakeKept.keep(at, request.answers);
-      creating.mutate(at === undefined ? undefined : { at, input: request.answers });
+      creating.mutate(keepAnswers(request.answers));
       return true;
     },
     resumed: (input: IntakeDraftInput) => setSaved(textOf(input)),
     recalled: () => {
       const at = placeNow();
-      draft.recalled = at === undefined ? null : (intakeFirstSends.read(at) ?? null);
+      const first = at === undefined ? undefined : intakeKept.read(at)?.first;
+      if (first && !first.isRefused) draft.unanswered ??= first;
       setIsInDoubt(true);
     },
   };

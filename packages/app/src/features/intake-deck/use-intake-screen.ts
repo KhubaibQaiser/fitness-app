@@ -126,7 +126,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const keptFor = (draftId: string | null) =>
     visit.coachId === null
       ? undefined
-      : intakeKept.read({ coachId: visit.coachId, place: intakeHref(draftId) });
+      : intakeKept.read({ coachId: visit.coachId, place: intakeHref(draftId) })?.input;
   const show = (shownValues: IntakeValues, at: IntakeStep) => {
     setDraft(shownValues);
     setStep(at);

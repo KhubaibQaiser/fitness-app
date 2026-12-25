@@ -338,7 +338,7 @@ The shared sheet (9.6), buttons stacked:
 
 - Title "Sign out of all devices?"; hint "Every session ends at once, on this device too. You will sign in again here."
 - "Stay signed in" (Cancel, first) and "Sign out everywhere" (`a-go`), each full width.
-- A press on "Sign out everywhere": its words roll to "Signing out…", then the sign-in screen. If it fails, the failure line of shared 9.61 shows under the hint and the button reads "Try again": "Couldn't sign out. Check your connection, then try again.", or, when nobody knows whether it happened, "The other devices may still be signed in." with the amber mark. On the web the line on the page (5.16) then says the same.
+- A press on "Sign out everywhere": its words roll to "Signing out…", then the sign-in screen. If it fails, the failure line of shared 9.61 shows under the hint and the button reads "Try again": "Couldn't sign out. Check your connection, then try again.", or, when nobody knows whether it happened, "The other devices may still be signed in." with the amber mark. On the web the line on the page (5.16) then says the same, and after an unsure answer it is the amber line with its mark.
 - Focus goes to "Stay signed in" when it opens.
 
 Measured at 390x844: sheet 8, 572, 374 × 264; title 32, 596; hint 32, 628 (two lines); buttons 32, 692 and 32, 756, 326 × 56. At 1100x760 the title wraps to two lines.
