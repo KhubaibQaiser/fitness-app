@@ -309,28 +309,28 @@ In this order:
 The shared sheet (9.6) holding the sign-in screens' form parts, its two buttons stacked (`stack`): Cancel above, the primary below, each full width. Desktop: the shared full-height sheet (v2 choice 11).
 
 - Title "Change password"; hint "Other devices will be signed out. This one stays signed in."
-- A notice slot (`role="alert"`), 16 below the hint, empty unless a failure belongs to no field: the auth notice well (radius 16, `well`, the well shadow, padding `12px 16px`, gap 12, 14/20, its icon in `over`).
+- A slot 16 below the hint, empty unless a failure belongs to no field: then the failure line of shared 9.61 (in a sheet), with its mark, amber when nobody knows whether the password changed. A request reference, when there is one, ends the line.
 - **"Current password"**, required: the field well (shared 9.11) with its asterisk, `type="password"`, `autocomplete="current-password"`, the reveal (shared 9.12) at `right: 4px; top: 6px`, the input's right padding 52.
 - **"New password"**, required: the same, `autocomplete="new-password"`, with the helper line "At least 8 characters".
 - Fields 16 apart. Buttons 24 below the last field: "Cancel" and "Change password" (`a-go` with the `right` arrow, the waiting and success look of shared 9.14). The primary is never disabled (shared 9.11).
 - No "confirm new password" field: the reveal lets the coach check what was typed (v2 choice 8). No strength meter: the server's only rule is the length.
 
-| Outcome                          | What shows                                                                                                                                                           |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Current password empty           | "Enter your current password." under its well                                                                                                                        |
-| New password under 8 characters  | "Use at least 8 characters." (in place of the helper)                                                                                                                |
-| New password over 200 characters | "Use 200 characters or fewer."                                                                                                                                       |
-| New the same as current          | "The new password is the same as the current one. Choose a different one."                                                                                           |
-| More than one                    | each under its own well; focus on the first field with a problem; live region "2 problems." then the sentences                                                       |
-| Wrong current password           | "That isn't your current password." under its well; the well shakes once (shared 9.15); focus back there with the text selected                                      |
-| Too many attempts                | the notice with `clock`: "Too many attempts. Try again in a few minutes."                                                                                            |
-| No connection                    | the notice with `off`: "Can't reach GymOS. Check your connection."; the button reads "Try again" until a field is edited                                             |
-| Waiting                          | the button reads "Changing…" with the band of light; live region "Changing your password."; "Cancel" is off and faded until the answer (O532)                        |
-| Success                          | the check draws in the button; live region "Password changed. Other devices were signed out."; the sheet closes 900 ms later and the row's small line changes (5.16) |
+| Outcome                          | What shows                                                                                                                                                                                                                 |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Current password empty           | "Enter your current password." under its well                                                                                                                                                                              |
+| New password under 8 characters  | "Use at least 8 characters." (in place of the helper)                                                                                                                                                                      |
+| New password over 200 characters | "Use 200 characters or fewer."                                                                                                                                                                                             |
+| New the same as current          | "The new password is the same as the current one. Choose a different one."                                                                                                                                                 |
+| More than one                    | each under its own well; focus on the first field with a problem; live region "2 problems." then the sentences                                                                                                             |
+| Wrong current password           | "That isn't your current password." under its well; the well shakes once (shared 9.15); focus back there with the text selected                                                                                            |
+| Too many attempts                | the failure line: "Too many attempts. Try again in a few minutes."; the button reads "Try again" until a field is edited                                                                                                   |
+| No connection                    | the failure line: "Can't reach GymOS. Check your connection."; the button reads "Try again" until a field is edited. Every failed request does the same, except an account with no password, which keeps "Change password" |
+| Waiting                          | the button reads "Changing…" with the band of light; live region "Changing your password."; "Cancel" is off and faded until the answer (O532)                                                                              |
+| Success                          | the check draws in the button; live region "Password changed. Other devices were signed out."; the sheet closes 900 ms later and the row's small line changes (5.16)                                                       |
 
 Editing a field clears its error. The field errors use the 16 px `alert` icon (shared 9.11 names `warn`; the two differ only in the dot, shared 8). The red error sentence reads 4.34:1 in light at the app's glass values; the owner left it (O280).
 
-Measured at 390x844: sheet 8, 408, 374 × 428; title 32, 432; hint 32, 464, 326 × 40; wells 32, 520 and 32, 592, 326 × 56; labels at x 48; reveals 310, 526 and 310, 598, 44 × 44; helper 32, 648, 326 × 20; buttons 32, 692 and 32, 756, 326 × 56. Both fields empty: the wells at y 492 and 588, each error 24 tall (the phone sheet grows upward). Too many attempts: the notice 32, 440, 326 × 64. At 1440x1000: sheet 1044, 24, 372 × 952; wells 1076, 144 and 1076, 216, 308 × 56; buttons 1076, 824 and 1076, 888, 308 × 56. At 1100x760 (300 wide): "Enter your current password." wraps to two lines (44).
+Measured at 390x844: sheet 8, 408, 374 × 428; title 32, 432; hint 32, 464, 326 × 40; wells 32, 520 and 32, 592, 326 × 56; labels at x 48; reveals 310, 526 and 310, 598, 44 × 44; helper 32, 648, 326 × 20; buttons 32, 692 and 32, 756, 326 × 56. Both fields empty: the wells at y 492 and 588, each error 24 tall (the phone sheet grows upward). At 1440x1000: sheet 1044, 24, 372 × 952; wells 1076, 144 and 1076, 216, 308 × 56; buttons 1076, 824 and 1076, 888, 308 × 56. At 1100x760 (300 wide): "Enter your current password." wraps to two lines (44).
 
 ### 5.18 The sign-out-all sheet
 
@@ -338,7 +338,7 @@ The shared sheet (9.6), buttons stacked:
 
 - Title "Sign out of all devices?"; hint "Every session ends at once, on this device too. You will sign in again here."
 - "Stay signed in" (Cancel, first) and "Sign out everywhere" (`a-go`), each full width.
-- A press on "Sign out everywhere": its words roll to "Signing out…", then the sign-in screen. If it fails: "Couldn't sign out. Check your connection, then try again." under the hint (12 above it).
+- A press on "Sign out everywhere": its words roll to "Signing out…", then the sign-in screen. If it fails, the failure line of shared 9.61 shows under the hint and the button reads "Try again": "Couldn't sign out. Check your connection, then try again.", or, when nobody knows whether it happened, "The other devices may still be signed in." with the amber mark. On the web the line on the page (5.16) then says the same, and after an unsure answer it is the amber line with its mark.
 - Focus goes to "Stay signed in" when it opens.
 
 Measured at 390x844: sheet 8, 572, 374 × 264; title 32, 596; hint 32, 628 (two lines); buttons 32, 692 and 32, 756, 326 × 56. At 1100x760 the title wraps to two lines.

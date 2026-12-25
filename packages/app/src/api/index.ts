@@ -21,6 +21,7 @@ import {
   type DietaryPreview,
   type IntakeDraft,
   type IntakeDraftInput,
+  type Me,
   type Notification,
   type OnboardClientInput,
   type OnboardClientResult,
@@ -33,11 +34,13 @@ import {
   type ShownFood,
   type ShownPortion,
   type SignedClientIntake,
+  type UnitPrefs,
+  type UpdateMeInput,
   type Vitals,
 } from '@gymos/contracts';
 import { ageYearsFromDob } from '../lib/goal-preview';
 import { failedSaveMeta, type FailedSave } from './failed-save';
-import { hasFirstTryArrived } from './lost-save';
+import { hasFirstTryArrived, NotSentError } from './lost-save';
 import { markNotices, unmarkNotices } from './notification-marks';
 import type { PulseSnapshot } from './pulse';
 import { qk } from './query-keys';
@@ -74,10 +77,25 @@ export const freshPublicConfigQueryOptions = () =>
 export const usePublicConfig = (enabled = true) =>
   useQuery({ ...publicConfigQueryOptions(), enabled });
 
-export const useUpdateMe = () => {
+export type UnitPick = { unit: keyof UnitPrefs; value: UnitPrefs[keyof UnitPrefs] };
+
+export const useUpdateMe = (failedSave?: FailedSave) => {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: api.me.update,
+    ...(failedSave === undefined
+      ? {}
+      : {
+          networkMode: 'always' as const,
+          scope: { id: 'account-units' },
+          meta: failedSaveMeta(failedSave),
+        }),
+    mutationFn: (sent: UpdateMeInput | UnitPick) => {
+      if (!('unit' in sent)) return api.me.update(sent);
+      const held = queryClient.getQueryData<Me>(qk.me);
+      if (held === undefined)
+        throw new NotSentError('Account: unit save without loaded data', false);
+      return api.me.update({ unitPrefs: { ...held.unitPrefs, [sent.unit]: sent.value } });
+    },
     onSuccess: (data) => {
       queryClient.setQueryData(qk.me, data);
     },
