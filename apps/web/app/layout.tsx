@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from 'next';
 import { Suspense, type ReactNode } from 'react';
-import { AppProviders } from '@gymos/app/provider';
 import { brandBootstrapScript, themeBootstrapScript } from '@gymos/platform';
 import { GLASS_DECK_COLORS } from '@gymos/ui/glass-deck-colors';
 import { AuthLayer } from '../components/auth-layer';
 import { BrandSplash } from '../components/brand-splash';
 import { NextTamaguiProvider } from '../components/next-tamagui-provider';
 import { TenantBrandSync } from '../components/tenant-brand-sync';
+import { WebAppProviders } from '../components/web-app-providers';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -45,7 +45,7 @@ const RootLayout = ({ children }: { children: ReactNode }) => (
     <body style={{ margin: 0, WebkitFontSmoothing: 'antialiased', color: 'var(--color)' }}>
       <BrandSplash />
       <NextTamaguiProvider>
-        <AppProviders>
+        <WebAppProviders>
           {children}
           <AuthLayer />
           {/* It reads the pathname, URL data on a `[clientId]` route: under Suspense so that route keeps a static
@@ -53,7 +53,7 @@ const RootLayout = ({ children }: { children: ReactNode }) => (
           <Suspense fallback={null}>
             <TenantBrandSync />
           </Suspense>
-        </AppProviders>
+        </WebAppProviders>
       </NextTamaguiProvider>
     </body>
   </html>

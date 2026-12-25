@@ -14,6 +14,7 @@ import {
   toastRightOffset,
   type ToastVariant,
 } from './toast-layout';
+import type { ToastStayButtonState } from './toast/toast-content';
 import { ToastLive } from './toast/toast-live';
 import { ToastStack } from './toast/toast-stack';
 
@@ -48,6 +49,28 @@ export const toast: ShowToast & Record<ToastVariant, ShowToast> = Object.assign(
   error: showAs('error'),
   success: showAs('success'),
 });
+
+export const stayToast = ({
+  id,
+  kind,
+  message,
+  button,
+  onLeave,
+}: {
+  id: string;
+  kind: 'warning' | 'error';
+  message: ToastMessage;
+  button: ToastStayButtonState;
+  onLeave: () => void;
+}): void => {
+  const { title, detail } =
+    typeof message === 'string' ? { title: message, detail: undefined } : message;
+  show[kind](title, { id, description: detail, data: { ...button, onLeave } });
+};
+
+export const dismissToast = (id: string): void => {
+  show.dismiss(id);
+};
 
 export const dismissToasts = (): void => {
   show.dismiss();

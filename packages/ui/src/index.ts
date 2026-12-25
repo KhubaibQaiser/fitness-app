@@ -110,8 +110,8 @@ export {
   gymosSheetTransition,
 } from './components/gymos-sheet-motion';
 export { Image } from 'react-native';
-export { ToastHost, dismissToasts, toast } from './components/toast-host';
-export type { ToastAction, ToastVariant } from './components/toast-host';
+export { ToastHost, dismissToast, dismissToasts, stayToast, toast } from './components/toast-host';
+export type { ToastAction, ToastMessage, ToastVariant } from './components/toast-host';
 export * as motion from './motion/tokens';
 export { useReducedMotion } from './motion/use-reduced-motion';
 export { RollingNumber } from './motion/rolling-number';
@@ -233,6 +233,9 @@ export { GlassSurfaceBase } from './glass-deck/glass-surface-base';
 export type { GlassSurfaceBaseProps } from './glass-deck/glass-surface-base-types';
 export { GlassDeckRecipe } from './glass-deck/glass-deck-recipe';
 export { GdIcon } from './glass-deck/gd-icon';
+export { GdStatusDisc } from './glass-deck/gd-status-disc';
+export { GD_FAILED, GD_UNSURE } from './glass-deck/gd-status-disc-props';
+export type { GdStatus } from './glass-deck/gd-status-disc-props';
 export { GD_ICON_USES } from './glass-deck/gd-icon-strokes';
 export type { GdIconName } from './glass-deck/gd-icon-shapes';
 export { GD_BEZIER, GD_MS, GD_SPRINGS, cssBezier, scaleMs } from './glass-deck/gd-motion';

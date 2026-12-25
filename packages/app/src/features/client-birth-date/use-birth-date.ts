@@ -6,6 +6,7 @@ import { ApiError } from '@gymos/contracts';
 import { calendarDateYearsAgo, toast, todayCalendarDate } from '@gymos/ui';
 import { useSaveBirthDateHeld } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
+import type { GdFailure } from '../../glass-deck/gd-failure-line/gd-failure-line-types';
 import { ageOn } from '../../lib/age-on';
 import { formatDateWithYear } from '../../lib/format/dates';
 import { mayBeSaved } from '../task-form/task-form-unanswered';
@@ -51,7 +52,7 @@ export const useBirthDate = ({
   const [from, setFrom] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const [question, setQuestion] = useState<BirthDateQuestion | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<GdFailure | null>(null);
   const [saving, setSaving] = useState(false);
   const wasMissing = useRef(false);
   const unsureOf = useRef<string | null>(null);
@@ -86,6 +87,7 @@ export const useBirthDate = ({
   };
   const finish = (saved: { dob: string; isPicked: boolean }) => {
     unsureOf.current = null;
+    setFailure(null);
     show(saved.dob);
     const today = todayCalendarDate();
     if (!saved.isPicked) {
@@ -110,18 +112,22 @@ export const useBirthDate = ({
     if (wasMissing.current) onAdded();
   };
   const fail = (title: typeof NOT_SAVED | typeof MAYBE_SAVED, detail: string) => {
+    const isUnsure = title === MAYBE_SAVED;
     if (!here.current) {
-      toast[title === MAYBE_SAVED ? 'warning' : 'error']({ title, detail });
+      toast[isUnsure ? 'warning' : 'error']({ title, detail });
       return;
     }
-    setFailure(`${title} ${detail}`);
+    setFailure((last) => ({
+      words: `${title} ${detail}`,
+      isUnsure,
+      attempt: (last?.attempt ?? 0) + 1,
+    }));
     setAsking(true);
   };
 
   const save = async () => {
     if (saving) return;
     setSaving(true);
-    setFailure(null);
     const wasOnline = onlineManager.isOnline();
     let isSent = false;
     try {

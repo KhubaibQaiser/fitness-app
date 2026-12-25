@@ -35,7 +35,7 @@ const setReduced = (value: boolean) =>
 const { TamaguiProvider } = await import('tamagui');
 const { config } = await import('@gymos/ui/tamagui-config');
 const { GlassDeckSurface } = await import('@gymos/platform');
-const { ToastHost, dismissToasts, toast } =
+const { ToastHost, dismissToast, dismissToasts, stayToast, toast } =
   await import('../../../packages/ui/src/components/toast-host');
 
 const { GdSheet } = await import('../../../packages/app/src/glass-deck/gd-sheet');
@@ -485,5 +485,108 @@ describe('ToastHost (ADR-0030)', () => {
       expect(options.duration).toBe(120);
     }
     setReduced(false);
+  });
+});
+
+describe('the toast that stays (shared 9.61)', () => {
+  let root: Root | undefined;
+  const onLeave = vi.fn();
+  const onPress = vi.fn();
+  const stay = (over: Partial<Parameters<typeof stayToast>[0]> = {}) =>
+    act(() => {
+      stayToast({
+        id: 'goal',
+        kind: 'error',
+        message: "The goal wasn't saved.",
+        button: { label: 'Try again', isBusy: false, onPress },
+        onLeave,
+        ...over,
+      });
+    });
+  const button = (name: string): HTMLElement => {
+    const found = [...card().querySelectorAll<HTMLElement>('[role="button"]')].find(
+      (el) => (el.getAttribute('aria-label') ?? el.textContent) === name,
+    );
+    if (found === undefined) throw new Error(`no ${name}`);
+    return found;
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    onLeave.mockClear();
+    onPress.mockClear();
+    root = mount(<ToastHost surface={GlassDeckSurface} />);
+  });
+  afterEach(async () => {
+    act(() => {
+      dismissToasts();
+    });
+    await pass(1000);
+    act(() => root?.unmount());
+    document.body.innerHTML = '';
+    vi.useRealTimers();
+  });
+
+  it('is still there after an hour, held and let go or not', async () => {
+    stay();
+    act(() => pointer('pointerenter', 0, 'mouse'));
+    act(() => pointer('pointerleave', 0, 'mouse'));
+    await pass(3_600_000);
+    expect(words()).toEqual(["The goal wasn't saved.Try again"]);
+    expect(card().getAttribute('role')).toBe('alert');
+    expect(onLeave).not.toHaveBeenCalled();
+  });
+
+  it('keeps standing when its button is pressed, and takes a second press', async () => {
+    stay();
+    act(() => button('Try again').click());
+    act(() => button('Try again').click());
+    await pass(1000);
+    expect(onPress).toHaveBeenCalledTimes(2);
+    expect(cards()).toHaveLength(1);
+  });
+
+  it('is updated in place, and takes no press while it tries', () => {
+    stay();
+    stay({ button: { label: 'Trying…', isBusy: true, onPress } });
+    expect(words()).toEqual(["The goal wasn't saved.Trying…"]);
+    expect(button('Trying…').getAttribute('aria-disabled')).toBe('true');
+    act(() => button('Trying…').click());
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('leaves by its close button and says so once', async () => {
+    stay();
+    act(() => button('Close').click());
+    expect(onLeave).toHaveBeenCalledTimes(1);
+    await pass(300);
+    expect(cards()).toHaveLength(0);
+    expect(onLeave).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves on Escape and by a swipe', async () => {
+    stay();
+    act(() => {
+      button('Close').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    });
+    await pass(300);
+    expect(cards()).toHaveLength(0);
+    stay();
+    act(() => pointer('pointerdown', 0));
+    act(() => pointer('pointermove', 200));
+    act(() => pointer('pointerup', 200));
+    await pass(300);
+    expect(cards()).toHaveLength(0);
+    expect(onLeave).toHaveBeenCalledTimes(2);
+  });
+
+  it('can be taken away by its id, alone', async () => {
+    stay();
+    stay({ id: 'vitals', kind: 'warning', message: 'The vitals may not be saved.' });
+    act(() => {
+      dismissToast('goal');
+    });
+    await pass(300);
+    expect(words()).toEqual(['The vitals may not be saved.Try again']);
   });
 });
