@@ -1,8 +1,8 @@
-import { onlineManager } from '@tanstack/react-query';
+import { hashKey, onlineManager } from '@tanstack/react-query';
 import type { HeldVitalsCalls } from '../../api';
 import { isAlreadySaved } from '../../api/lost-save';
-import type { VitalUnits } from '../../lib/vital-reading';
-import { createKeptValues } from '../shell/kept-values';
+import { isSameUnits, type VitalUnits } from '../../lib/vital-reading';
+import { createKeptValues, type KeptPlace } from '../shell/kept-values';
 import {
   sendTaskForm,
   StoppedError,
@@ -42,17 +42,38 @@ const isSame = (a: VitalsBody, b: VitalsBody) => {
 };
 
 const isSentVitals = (sent: unknown): sent is SentVitals =>
-  typeof sent === 'object' && sent !== null && 'kept' in sent && 'now' in sent;
+  typeof sent === 'object' && sent !== null && 'clientId' in sent && 'kept' in sent;
 
-export const vitalsEntryOf = (sent: unknown): string => {
+export const vitalsChangeOf = (sent: unknown): string => {
   if (!isSentVitals(sent)) throw new Error('Vitals were sent without their entry');
-  return sent.kept.typed.entry;
+  return hashKey(['vitals', sent.clientId, sent.kept.typed.entry]);
 };
 
 const entries = { made: 0 };
 export const newVitalsEntry = (): string => `vitals-${(entries.made += 1)}`;
 
-export const vitalsKept = createKeptValues<TaskFormKept<VitalsTyped, VitalsTry>>();
+type KeptEntry = TaskFormKept<VitalsTyped, VitalsTry>;
+const unsaved = createKeptValues<{ entries: readonly KeptEntry[] }>();
+
+export const vitalsKept = {
+  keep: (at: KeptPlace, kept: KeptEntry): void => {
+    const entries = unsaved.read(at)?.entries ?? [];
+    const isCorrected = entries.some((one) => one.typed.entry === kept.typed.entry);
+    unsaved.keep(at, {
+      entries: isCorrected
+        ? entries.map((one) => (one.typed.entry === kept.typed.entry ? kept : one))
+        : [...entries, kept],
+    });
+  },
+  oldest: (at: KeptPlace, units: VitalUnits): KeptEntry | undefined =>
+    unsaved
+      .read(at)
+      ?.entries.find((one) => one.alert !== null && isSameUnits(one.typed.units, units)),
+  forget: (at: KeptPlace, kept: KeptEntry): void => {
+    const now = unsaved.read(at);
+    if (now !== undefined) unsaved.keep(at, { entries: now.entries.filter((one) => one !== kept) });
+  },
+};
 
 export const vitalsHeld = {
   send: ({ record, onFile }: HeldVitalsCalls, sent: SentVitals) => {

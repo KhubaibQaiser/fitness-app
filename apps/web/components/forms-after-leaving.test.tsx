@@ -38,6 +38,7 @@ const { api, ApiError, SESSION_HINT_COOKIE } = await import('@gymos/contracts');
 const { GlassDeckSurface } = await import('@gymos/platform');
 const { ToastHost } = await import('@gymos/ui');
 const { useClientDetail } = await import('../../../packages/app/src/api');
+const { useAppRouter } = await import('../../../packages/app/src/features/shell/use-app-router');
 const { AppProviders } = await import('../../../packages/app/src/provider');
 const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
 const { setSessionPresence } =
@@ -113,21 +114,36 @@ const vitalsSaved = serve(api.vitals, 'record', () => ({}));
 const dietarySaved = serve(api.dietary, 'put', () => ({ planFlagged: false }));
 const dateSaved = serve(api.clients, 'update', () => ({}));
 
-const BirthDatePage = () => {
+const BirthDatePage = ({ isPlace = true }: { isPlace?: boolean }) => {
   const m = useBirthDate({
     clientId: 'c1',
     onFile: useClientDetail('c1').data?.client.dob ?? null,
     goalHref: null,
     onAdded: () => undefined,
     onGo: () => undefined,
+    isPlace,
   });
   return (
     <>
       <button type="button" onClick={() => m.pick('1990-12-20')}>
-        Pick
+        {isPlace ? 'Pick' : 'Pick in the goal form'}
       </button>
       <BirthDateConfirm m={m} />
     </>
+  );
+};
+
+const Providers = ({ children }: { children: ReactNode }) => {
+  const router = useAppRouter();
+  return (
+    <AppProviders
+      openPlace={(href) => {
+        open(href);
+        router.push(href);
+      }}
+    >
+      {children}
+    </AppProviders>
   );
 };
 
@@ -141,10 +157,10 @@ const draw = (page: ReactNode) =>
   act(() =>
     root.render(
       <TamaguiProvider config={config} defaultTheme="light">
-        <AppProviders openPlace={open}>
+        <Providers>
           <main key="page">{page}</main>
           <ToastHost surface={GlassDeckSurface} />
-        </AppProviders>
+        </Providers>
       </TamaguiProvider>,
     ),
   );
@@ -392,6 +408,67 @@ describe.each(FORMS)('the $name, when its save fails after the coach has left', 
   });
 });
 
+it.each(FORMS)('$name: a late answer after sign-out shows nothing', async (form) => {
+  const settle = hold(form.sent);
+  await show(form.page);
+  await form.fill();
+  await press(form.save);
+  await show(null);
+  await signOut();
+  file.coach = 'coach-2';
+  signIn();
+  await show(null);
+  await settle(Promise.resolve({ planFlagged: false }));
+  expect(toasts()).toEqual([]);
+});
+
+it('dietary profile: a late answer after sign-out reads nothing', async () => {
+  const settle = hold(dietary.sent);
+  await show(dietary.page);
+  await dietary.fill();
+  await press(dietary.save);
+  await show(null);
+  await signOut();
+  file.coach = 'coach-2';
+  signIn();
+  await show(null);
+  const reads = readDetail.mock.calls.length;
+  await settle(Promise.resolve({ planFlagged: true }));
+  expect(readDetail).toHaveBeenCalledTimes(reads);
+});
+
+it('a sign-out right after the save shows nothing', async () => {
+  await show(goal.page);
+  await goal.fill();
+  await press(goal.save, 200);
+  expect(goal.sent).toHaveBeenCalledOnce();
+  act(() => setSessionPresence(false));
+  await show(null);
+  expect(toasts()).toEqual([]);
+});
+
+describe('"Open client" while the client page is already open', () => {
+  it('shows the date that was typed in the goal form', async () => {
+    const both = (isGoalOpen: boolean) => (
+      <>
+        <BirthDatePage key="page" />
+        {isGoalOpen && <BirthDatePage key="goal" isPlace={false} />}
+      </>
+    );
+    const settle = hold(dateSaved);
+    await show(both(true));
+    await press('Pick in the goal form', 1000);
+    await press('Save');
+    expect(dateSaved).toHaveBeenCalledOnce();
+    await show(both(false));
+    await settle(Promise.reject(broken()));
+    expect(question()).toBeUndefined();
+    await press('Open client', 500);
+    expect(question()).toContain('Born 20 December 1990');
+    expect(question()).toContain(birthDate.unsure);
+  });
+});
+
 describe('"Try again" on the toast', () => {
   it.each([goal, dietary, birthDate])(
     'sends the same $name again, says it is saved and reads the client again',
@@ -410,6 +487,28 @@ describe('"Try again" on the toast', () => {
       expect(readDetail.mock.calls.length).toBeGreaterThan(reads);
     },
   );
+
+  it('says that the plan needs review when the coach agreed to that', async () => {
+    file.plan = { id: 'p', version: 3 };
+    readPlan.mockImplementation(() =>
+      Promise.resolve({
+        ...planCheck(),
+        conflicts: [{ foodId: 'l', foodName: 'Lassi', allergen: 'milk' }],
+      }),
+    );
+    const settle = hold(dietary.sent);
+    await show(dietary.page);
+    await dietary.fill();
+    await press(dietary.save, 500);
+    await press('Save and hold');
+    expect(dietary.sent).toHaveBeenCalledOnce();
+    await show(null);
+    await settle(Promise.reject(busy()));
+    dietary.sent.mockImplementationOnce(() => Promise.resolve({ planFlagged: true }));
+    await press('Try again', 500);
+    expect(toasts()).toEqual(['Dietary profile saved. Plan v3 now needs review.']);
+    readPlan.mockImplementation(() => Promise.resolve(planCheck()));
+  });
 
   it('still works for a goal that the coach left with "Leave"', async () => {
     const settle = hold(goal.sent);
@@ -543,6 +642,59 @@ describe('vitals, where a repeat could add a second reading', () => {
     await show(null);
     await fail(busy());
     expect(toasts()).toContain(vitals.failed + vitals.opens);
+  });
+
+  const leaveTwoUnsaved = async () => {
+    const failFirst = await sendAndLeave(vitals);
+    await show(vitals.page);
+    type('vitals-weight', '80.1');
+    const settleSecond = hold(vitals.sent);
+    await press('Save vitals', 1000);
+    await show(null);
+    await settleSecond(Promise.reject(busy()));
+    await failFirst(busy());
+  };
+  const saveTheOpened = async () => {
+    await press('Try again', 2000);
+    await show(null);
+    return vitals.sent.mock.lastCall;
+  };
+
+  it('keep every unsaved entry with its own day, and open the oldest one first', async () => {
+    await leaveTwoUnsaved();
+    vi.setSystemTime(new Date(2026, 11, 26, 9));
+    signIn();
+    await show(vitals.page);
+    expect(await saveTheOpened()).toEqual(['c1', { recordedOn: '2026-12-25', weightKg: 77.4 }]);
+    await show(vitals.page);
+    expect(await saveTheOpened()).toEqual(['c1', { recordedOn: '2026-12-25', weightKg: 80.1 }]);
+    await show(vitals.page);
+    expect(input('vitals-weight').value).toBe('');
+  });
+
+  it('still open the second entry when the coach discards the first', async () => {
+    await leaveTwoUnsaved();
+    await show(vitals.page);
+    await press('Cancel', 300);
+    await press('Discard', 300);
+    await show(null);
+    await show(vitals.page);
+    expect(input('vitals-weight').value).toBe('80.1');
+  });
+
+  it('open the second entry when the first one is in another unit', async () => {
+    const failFirst = await sendAndLeave(vitals);
+    await failFirst(busy());
+    file.units = { weight: 'lb', length: 'in', height: 'in' };
+    await pass(31 * 60_000);
+    await show(vitals.page);
+    expect(input('vitals-weight').value).toBe('');
+    type('vitals-weight', '176');
+    vitals.sent.mockImplementationOnce(() => Promise.reject(busy()));
+    await press('Save vitals', 1000);
+    await show(null);
+    await show(vitals.page);
+    expect(input('vitals-weight').value).toBe('176');
   });
 
   it('take their own old toast away when they are corrected and sent again', async () => {

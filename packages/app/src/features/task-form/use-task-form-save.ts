@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast, type GdGoPhase } from '@gymos/ui';
 import { NotSentError } from '../../api/lost-save';
 import type { createKeptValues, KeptPlace } from '../shell/kept-values';
+import { watchSession } from '../shell/watch-session';
 import type { TaskFormAlertWords } from './task-form-alert';
 import {
   EarlierTryError,
@@ -33,7 +34,7 @@ export const useTaskFormSave = <Typed extends object, Tried>({
 }: {
   clientId: string;
   at: KeptPlace | null;
-  store: ReturnType<typeof createKeptValues<TaskFormKept<Typed, Tried>>>;
+  store: Pick<ReturnType<typeof createKeptValues<TaskFormKept<Typed, Tried>>>, 'keep' | 'forget'>;
   refresh: () => void;
   form: TaskForm;
   setPhase: (phase: GdGoPhase) => void;
@@ -62,14 +63,17 @@ export const useTaskFormSave = <Typed extends object, Tried>({
     };
   }, []);
 
-  const succeed = (said: string) => {
+  const succeed = (said: string, isSameSession: () => boolean) => {
+    const tell = () => {
+      if (isSameSession()) toast.success(said, undefined, TOAST_MS);
+    };
     if (!here.current) {
-      toast.success(said, undefined, TOAST_MS);
+      tell();
       return true;
     }
     settle.current = () => {
       refresh();
-      toast.success(said, undefined, TOAST_MS);
+      tell();
     };
     mark(null);
     setPhase('success');
@@ -95,6 +99,7 @@ export const useTaskFormSave = <Typed extends object, Tried>({
   }): Promise<boolean> => {
     const kept: TaskFormKept<Typed, Tried> = { typed, tried: unsure.current, alert: null };
     const press = { at, kept, isDropped: false };
+    const isSameSession = watchSession();
     last.current = press;
     if (at !== null) store.keep(at, kept);
     setFailure(null);
@@ -124,7 +129,8 @@ export const useTaskFormSave = <Typed extends object, Tried>({
       return false;
     }
     setChecking(false);
-    return succeed(await said(answer));
+    if (!isSameSession()) return false;
+    return succeed(await said(answer), isSameSession);
   };
 
   const forget = () => {

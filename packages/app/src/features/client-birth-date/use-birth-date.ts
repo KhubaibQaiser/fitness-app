@@ -7,7 +7,9 @@ import { useInBrowser } from '../../components/use-in-browser';
 import type { GdFailure } from '../../glass-deck/gd-failure-line/gd-failure-line-types';
 import { ageOn } from '../../lib/age-on';
 import { formatDateWithYear } from '../../lib/format/dates';
+import { onLeaving } from '../../lib/leaving';
 import type { KeptPlace } from '../shell/kept-values';
+import { watchSession } from '../shell/watch-session';
 import {
   BIRTH_DATE_MAYBE_SAVED,
   BIRTH_DATE_NOT_SAVED,
@@ -84,9 +86,8 @@ export const useBirthDate = ({
     };
   }, []);
 
-  useEffect(() => {
-    if (!isPlace || !isLoaded || at === null || isOpened.current) return;
-    isOpened.current = true;
+  const openKept = () => {
+    if (at === null || asking || saving) return;
     const kept = birthDateKept.read(at);
     if (kept === undefined || (kept.savedFirst === null && kept.failure === null)) return;
     if (kept.picked === filed) {
@@ -106,7 +107,18 @@ export const useBirthDate = ({
         : birthDateSavedFirst(kept.picked, kept.savedFirst, today),
     );
     setAsking(true);
+  };
+  useEffect(() => {
+    if (!isPlace || !isLoaded || at === null || isOpened.current) return;
+    isOpened.current = true;
+    openKept();
   }, [isPlace, isLoaded, at === null]);
+  useEffect(() => {
+    if (!isPlace) return undefined;
+    return onLeaving((to) => {
+      if (to === place) openKept();
+    });
+  });
 
   const pick = (dob: string) => {
     if (saving || dob === filed) return;
@@ -154,6 +166,7 @@ export const useBirthDate = ({
   const save = async () => {
     if (saving) return;
     setSaving(true);
+    const isSameSession = watchSession();
     const kept = { picked, savedFirst: null, failure: null };
     const sent: Parameters<typeof request>[0] = {
       clientId,
@@ -169,6 +182,7 @@ export const useBirthDate = ({
     }
     try {
       const { dob } = await request(sent);
+      if (!isSameSession()) return;
       setFailure(null);
       finish(dob);
     } catch (error) {

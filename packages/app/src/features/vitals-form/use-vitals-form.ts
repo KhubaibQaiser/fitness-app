@@ -8,7 +8,6 @@ import {
   latestWaistOf,
 } from '../../components/body-fat-estimate/body-fat-estimate';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
-import { isSameUnits } from '../../lib/vital-reading';
 import type { TaskFormAlertWords } from '../task-form/task-form-alert';
 import { leaveSent, leaveUnsent } from '../task-form/task-form-leaving';
 import { StoppedError } from '../task-form/task-form-send';
@@ -26,7 +25,13 @@ import {
   vitalsWeightLine,
   type VitalsFieldId,
 } from './vitals-form-fields';
-import { newVitalsEntry, VITALS_WORDS, vitalsEntryOf, vitalsHeld, vitalsKept } from './vitals-save';
+import {
+  newVitalsEntry,
+  VITALS_WORDS,
+  vitalsChangeOf,
+  vitalsHeld,
+  vitalsKept,
+} from './vitals-save';
 
 const READY_FOCUS_MS = 60;
 const YEARS_BACK = 5;
@@ -80,7 +85,7 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
       saved: `Vitals saved for ${first}`,
     },
     isRepeatSafe: false,
-    changeOf: vitalsEntryOf,
+    changeOf: vitalsChangeOf,
   });
   const save = useTaskFormSave({
     clientId,
@@ -93,8 +98,8 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
   const isSent = phase === 'waiting' || form.unsure;
   if (ready && !isOpened) {
     setIsOpened(true);
-    const kept = at === null ? undefined : vitalsKept.read(at);
-    if (kept?.alert != null && isSameUnits(kept.typed.units, units)) {
+    const kept = at === null ? undefined : vitalsKept.oldest(at, units);
+    if (kept !== undefined) {
       setEntry(kept.typed.entry);
       setDay(kept.typed.day);
       fields.restore(kept.typed.values);

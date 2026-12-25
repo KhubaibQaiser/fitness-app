@@ -75,7 +75,11 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
   const at = me.data === undefined ? null : { coachId: me.data.userId, place };
   const request = usePutDietaryHeld(clientId, dietaryHeld, {
     place: { name: 'dietary profile', href: place },
-    words: { failed: DIETARY_WORDS.notSaved, unsure: DIETARY_WORDS.maybeSaved, saved: SAVED },
+    words: {
+      failed: DIETARY_WORDS.notSaved,
+      unsure: DIETARY_WORDS.maybeSaved,
+      saved: savedAndHeld(hold?.plan ?? null),
+    },
     isRepeatSafe: true,
   });
   const saidOf = async (answer: DietaryAnswer) => {
