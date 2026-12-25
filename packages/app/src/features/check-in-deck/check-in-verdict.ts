@@ -1,6 +1,7 @@
 import type { MacroTargets, Verdict, VerdictReason, WeightUnit } from '@gymos/contracts';
 import { ADAPTIVE } from '@gymos/core/nutrition';
 import type { GdIconName } from '@gymos/ui';
+import { NBSP } from '../../lib/format/dates';
 import { weightText } from '../../lib/format/units';
 import { FLAG_WORDS } from '../home/today-queue';
 import {
@@ -107,7 +108,8 @@ export const checkInVerdictView = (
   plan: { version: number; targets: MacroTargets } | null,
   { unit, goalWeeklyKg }: { unit: WeightUnit; goalWeeklyKg: number | null },
 ): CheckInVerdictView => {
-  const rate = (kg: number) => `${weightText(Math.abs(kg), { weight: unit }, 2)} a week`;
+  const rate = (kg: number) =>
+    `${weightText(Math.abs(kg), { weight: unit }, 2).replace(' ', NBSP)} a week`;
   const signedRate = (kg: number) => `${kg < 0 ? MINUS : ''}${rate(kg)}`;
   const view: CheckInVerdictView = {
     state: STATES[v.type],
@@ -214,7 +216,7 @@ export const checkInVerdictView = (
               [
                 { t: 'The trend moved ' },
                 {
-                  t: `${weightText(r.trendChangeKg, { weight: unit }, 1)} in ${Math.floor(r.spanDays)} days`,
+                  t: `${weightText(r.trendChangeKg, { weight: unit }, 1).replace(' ', NBSP)} in ${Math.floor(r.spanDays)} days`,
                   b: true,
                 },
                 { t: ' with adherence at ' },
