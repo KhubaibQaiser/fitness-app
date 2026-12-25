@@ -19,15 +19,15 @@ export const useAppRouter = () => {
     });
     return {
       push: (href: string) => {
-        tellLeaving();
+        tellLeaving(href);
         router.push(href, types(href));
       },
       replace: (href: string) => {
-        tellLeaving();
+        tellLeaving(href);
         router.replace(href, types(href));
       },
       back: () => {
-        tellLeaving();
+        tellLeaving(null);
         router.back();
       },
     };

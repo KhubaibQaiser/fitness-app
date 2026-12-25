@@ -152,3 +152,101 @@ test.describe('a client opens without waiting for the server, prefetched or not 
     );
   });
 });
+
+test('a filter chosen beside an open client stays when the client closes (B35)', async ({
+  page,
+}) => {
+  await page.setViewportSize(DESKTOP);
+  await openWithNoAnswerForTheMove(page, '/clients');
+  await page.getByRole('button', { name: /^Bilal/ }).click();
+  await expectSecondClient(page);
+  const filter = page.getByRole('button', { name: /^Needs you/ });
+  await filter.click();
+  await expect(page).toHaveURL(new RegExp(`/clients/${SECOND}\\?show=attention$`));
+  await page.goBack();
+  await expect(page).toHaveURL(/\/clients\?show=attention$/);
+  await expect(filter).toHaveAttribute('aria-pressed', 'true');
+});
+
+for (const [label, viewport] of [
+  ['phone', PHONE],
+  ['desktop', DESKTOP],
+] as const) {
+  test(`focus returns to the client's row after the browser's Back, ${label}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await openWithNoAnswerForTheMove(page, '/clients');
+    const row = page.getByRole('button', { name: /^Bilal/ });
+    await row.click();
+    await expectSecondClient(page);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/clients$/);
+    await expect(page.getByRole('heading', { level: 1, name: SECOND_NAME })).toHaveCount(0);
+    await expect(row).toBeFocused();
+  });
+}
+
+const pressMenu = (page: Page, name: string) =>
+  page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name }).click();
+
+for (const opened of [true, false]) {
+  test(`Clients in the menu starts fresh, ${opened ? 'with a client open' : 'on the filtered list'}, and Back returns to the filter`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESKTOP);
+    await openWithNoAnswerForTheMove(page, '/clients');
+    const filter = page.getByRole('button', { name: /^Needs you/ });
+    await filter.click();
+    await expect(page).toHaveURL(/\/clients\?show=attention$/);
+    if (opened) {
+      await page.getByRole('button', { name: /^Adnan/ }).click();
+      await expect(page).toHaveURL(new RegExp(`/clients/${FIRST}\\?show=attention$`));
+    }
+    await pressMenu(page, 'Clients');
+    await expect(page).toHaveURL(/\/clients$/);
+    await expect(filter).toHaveAttribute('aria-pressed', 'false');
+    await page.goBack();
+    await expect(page).toHaveURL(/\?show=attention$/);
+    await expect(filter).toHaveAttribute('aria-pressed', 'true');
+  });
+}
+
+test('a filter chosen beside a client stays on Back when the visit began on Today', async ({
+  page,
+}) => {
+  await page.setViewportSize(DESKTOP);
+  await openWithNoAnswerForTheMove(page, '/');
+  await pressMenu(page, 'Clients');
+  await page
+    .getByRole('list', { name: /^Clients/ })
+    .getByRole('button', { name: /^Bilal/ })
+    .click();
+  await expectSecondClient(page);
+  const filter = page.getByRole('button', { name: /^Needs you/ });
+  await filter.click();
+  await expect(page).toHaveURL(new RegExp(`/clients/${SECOND}\\?show=attention$`));
+  await page.goBack();
+  await expect(page).toHaveURL(/\/clients\?show=attention$/);
+  await expect(filter).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the skip link beside a client does not make the menu press keep the filter', async ({
+  page,
+}) => {
+  await page.setViewportSize(DESKTOP);
+  await openWithNoAnswerForTheMove(page, '/clients');
+  await page.getByRole('button', { name: /^Needs you/ }).click();
+  await page.getByRole('button', { name: /^Adnan/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/clients/${FIRST}\\?show=attention$`));
+  await page.getByRole('link', { name: 'Skip to main content' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/show=attention#/);
+  await pressMenu(page, 'Clients');
+  await expect(page).toHaveURL(/\/clients$/);
+});
+
+test('Inbox in the menu starts fresh on the filtered Inbox', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await openWithNoAnswerForTheMove(page, '/notifications?show=all');
+  await pressMenu(page, 'Inbox');
+  await expect(page).toHaveURL(/\/notifications$/);
+});
