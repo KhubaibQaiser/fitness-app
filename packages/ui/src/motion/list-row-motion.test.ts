@@ -3,18 +3,15 @@ import type { LayoutAnimationsValues } from 'react-native-reanimated';
 import { describe, expect, it, vi } from 'vitest';
 import { ListRowMotion } from './list-row-motion';
 import { easing } from './tokens';
+import type { useListRowExit } from './use-list-row-exit';
 import { useGroupLineFade, useListRowMotion } from './use-list-row-motion.native';
 
 const motion = vi.hoisted(() => ({ reduced: false }));
 
 vi.mock('./use-reduced-motion', () => ({ useReducedMotion: () => motion.reduced }));
 // The exit timer needs a render; apps/web's kit-f5e test runs it for real with fake timers.
-const exitTimer = vi.hoisted(() => ({ calls: [] as unknown[][] }));
-vi.mock('./use-list-row-exit', () => ({
-  useListRowExit: (...args: unknown[]) => {
-    exitTimer.calls.push(args);
-  },
-}));
+const exitTimer = vi.hoisted(() => vi.fn<typeof useListRowExit>());
+vi.mock('./use-list-row-exit', () => ({ useListRowExit: exitTimer }));
 // The hook is called outside a render here, so its memo just runs.
 vi.mock('react', async (original) => ({
   ...(await original<typeof React>()),
@@ -35,7 +32,8 @@ vi.mock('react-native-reanimated', () => ({
 describe('ListRowMotion on web (F5e)', () => {
   const props = (reduced: boolean) => {
     motion.reduced = reduced;
-    return ListRowMotion({ children: 'row' }).props as Record<string, unknown>;
+    const transition: React.ReactElement = ListRowMotion({ children: 'row' });
+    return transition.props;
   };
 
   it('fades a leaving row out and moves the rows below with view transitions', () => {
@@ -53,39 +51,63 @@ describe('ListRowMotion on web (F5e)', () => {
   // Round 7: the exit plays alone, in place, and the caller removes the row when its fade ends.
   const leavingRow = (reduced: boolean, onExited: () => void) => {
     motion.reduced = reduced;
-    const transition = ListRowMotion({ children: 'row', leaving: true, onExited });
-    const wrapper = (transition.props as { children: React.ReactElement }).children;
-    return { transition: transition.props as Record<string, unknown>, wrapper };
+    const transition: React.ReactElement = ListRowMotion({
+      children: 'row',
+      leaving: true,
+      onExited,
+    });
+    return transition.props;
   };
 
   it('keeps a leaving row mounted, fading in place, with no exit of its own', () => {
-    const { transition, wrapper } = leavingRow(false, vi.fn());
-    expect(transition).toMatchObject({ exit: 'none', update: 'gymos-row-move' });
-    expect(wrapper.props).toMatchObject({ className: 'gymos-row-leaving', children: 'row' });
+    expect(leavingRow(false, vi.fn())).toMatchObject({
+      exit: 'none',
+      update: 'gymos-row-move',
+      children: { props: { className: 'gymos-row-leaving', children: 'row' } },
+    });
   });
 
   // Round 7c: a timer at the exit leg's length, as on native, never the fade's end event (motion.md §1).
   it("times the caller's onExited by the exit leg: 140 ms, or 120 ms under reduced motion", () => {
     const onExited = vi.fn();
-    exitTimer.calls.length = 0;
+    exitTimer.mockClear();
     leavingRow(false, onExited);
     leavingRow(true, onExited);
-    expect(exitTimer.calls).toEqual([
+    expect(exitTimer.mock.calls).toEqual([
       [true, 140, onExited],
       [true, 120, onExited],
     ]);
   });
 
   it('under reduced motion: the leaving fade, then no transition at all (a snap)', () => {
-    const { transition, wrapper } = leavingRow(true, vi.fn());
-    expect(transition).toMatchObject({ exit: 'none', update: 'none' });
-    expect(wrapper.props).toMatchObject({ className: 'gymos-row-leaving' });
+    expect(leavingRow(true, vi.fn())).toMatchObject({
+      exit: 'none',
+      update: 'none',
+      children: { props: { className: 'gymos-row-leaving' } },
+    });
   });
 });
 
 describe('useListRowMotion on native (F5e)', () => {
   // A row that was 60 px lower and moves up into the gap.
-  const values = { currentOriginY: 100, targetOriginY: 40 } as LayoutAnimationsValues;
+  const values: LayoutAnimationsValues = {
+    currentOriginX: 16,
+    currentOriginY: 100,
+    currentWidth: 320,
+    currentHeight: 60,
+    currentBorderRadius: 0,
+    currentGlobalOriginX: 16,
+    currentGlobalOriginY: 100,
+    targetOriginX: 16,
+    targetOriginY: 40,
+    targetWidth: 320,
+    targetHeight: 60,
+    targetBorderRadius: 0,
+    targetGlobalOriginX: 16,
+    targetGlobalOriginY: 40,
+    windowWidth: 352,
+    windowHeight: 640,
+  };
 
   it('slides a moved row from where it was, at base with standard easing', () => {
     motion.reduced = false;
