@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { isValidElement, type ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { RollingNumber as WebRollingNumber } from './rolling-number';
 import { toRollColumns } from './rolling-number-columns';
@@ -20,13 +20,14 @@ vi.mock('./use-rolling-number.native', () => ({
   useRollingNumber: () => ({ ...state, glyph: {}, washStyle: {} }),
 }));
 
-type Element = ReactElement<Record<string, unknown> & { children?: unknown }>;
-
-const walk = (node: unknown, found: Element[] = []): Element[] => {
+const walk = (node: unknown, found: ReactElement[] = []): ReactElement[] => {
   if (Array.isArray(node)) node.forEach((child) => walk(child, found));
-  else if (node !== null && typeof node === 'object' && 'props' in node) {
-    found.push(node as Element);
-    walk((node as Element).props.children, found);
+  else if (isValidElement(node)) {
+    found.push(node);
+    const { props } = node;
+    if (props !== null && typeof props === 'object' && 'children' in props) {
+      walk(props.children, found);
+    }
   }
   return found;
 };
@@ -34,19 +35,25 @@ const walk = (node: unknown, found: Element[] = []): Element[] => {
 describe('RollingNumber in right-to-left layouts', () => {
   it('web: pins the digit row to left-to-right, in the number’s own order', () => {
     const row = walk(WebRollingNumber({ value: 128 })).find(
-      (element) => element.type === 'XStack' && element.props['aria-hidden'] === true,
+      ({ type, props }) =>
+        type === 'XStack' &&
+        props !== null &&
+        typeof props === 'object' &&
+        'aria-hidden' in props &&
+        props['aria-hidden'] === true,
     );
-    expect(row?.props.direction).toBe('ltr');
-    expect((row?.props.children as Element[]).map((element) => element.key)).toEqual([
-      'd2',
-      'd1',
-      'd0',
-    ]);
+    expect(row).toMatchObject({
+      props: {
+        direction: 'ltr',
+        children: [{ key: 'd2' }, { key: 'd1' }, { key: 'd0' }],
+      },
+    });
   });
 
   it("native: the digit row's style sets direction 'ltr'", () => {
-    const root = NativeRollingNumber({ value: 128 }) as Element;
-    expect(root.type).toBe('View');
-    expect((root.props.style as { direction?: string }).direction).toBe('ltr');
+    expect(NativeRollingNumber({ value: 128 })).toMatchObject({
+      type: 'View',
+      props: { style: { direction: 'ltr' } },
+    });
   });
 });
