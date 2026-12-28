@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, useId } from 'react';
+import { useId, type Ref } from 'react';
 import { Input, isWeb, TextArea, YStack } from 'tamagui';
 import { FieldBox } from './field-box';
 import { describedByIds, inputText, nativeHint } from './field-css';
@@ -26,6 +26,7 @@ export type { FormFieldHandle } from './form-field-handle';
 export { FormSection } from './form-section';
 
 export type FormFieldProps = {
+  ref?: Ref<FormFieldHandle> | undefined;
   label: string;
   value: string;
   onChangeText: (text: string) => void;
@@ -61,37 +62,35 @@ export type FormFieldProps = {
  * role, with an icon) or the helper (caption role). The accessible name stays the label; the unit is read
  * first in the description (O66).
  */
-export const FormField = forwardRef<FormFieldHandle, FormFieldProps>(function FormField(
-  {
-    label,
-    value,
-    onChangeText,
-    error = null,
-    hint = null,
-    placeholder,
-    required = false,
-    secureTextEntry = false,
-    autoCapitalize,
-    autoCorrect,
-    inputMode,
-    autoComplete: autoCompleteProp,
-    multiline = false,
-    numberOfLines = 3,
-    onSubmitEditing,
-    onFocus,
-    disabled = false,
-    unit,
-    returnKeyType,
-    enterKeyHint: enterKeyHintProp,
-    blurOnSubmit,
-    inputAccessoryViewID,
-    autoFocus,
-    maxLength,
-    accessibilityLabel,
-    hideLabel = false,
-  },
-  ref,
-) {
+export const FormField = ({
+  ref = null,
+  label,
+  value,
+  onChangeText,
+  error = null,
+  hint = null,
+  placeholder,
+  required = false,
+  secureTextEntry = false,
+  autoCapitalize,
+  autoCorrect,
+  inputMode,
+  autoComplete: autoCompleteProp,
+  multiline = false,
+  numberOfLines = 3,
+  onSubmitEditing,
+  onFocus,
+  disabled = false,
+  unit,
+  returnKeyType,
+  enterKeyHint: enterKeyHintProp,
+  blurOnSubmit,
+  inputAccessoryViewID,
+  autoFocus,
+  maxLength,
+  accessibilityLabel,
+  hideLabel = false,
+}: FormFieldProps) => {
   const id = useId();
   const inputRef = useFieldFocusHandle(ref);
   const ids = { unit: `${id}-unit`, error: `${id}-error`, hint: `${id}-hint` };
@@ -206,4 +205,4 @@ export const FormField = forwardRef<FormFieldHandle, FormFieldProps>(function Fo
       <FieldMessage errorId={ids.error} hintId={ids.hint} error={error} hint={hint} />
     </YStack>
   );
-});
+};
