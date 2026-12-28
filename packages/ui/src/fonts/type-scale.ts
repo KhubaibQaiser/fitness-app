@@ -5,20 +5,23 @@
  * (Android with the sp font scale). `type-scale.test.ts` checks every value against the token JSON.
  */
 
-export type TypeRole =
-  | 'displayHero'
-  | 'displayTitle'
-  | 'title'
-  | 'headline'
-  | 'body'
-  | 'bodyStrong'
-  | 'label'
-  | 'chip'
-  | 'caption'
-  | 'input'
-  | 'statLarge'
-  | 'statMedium'
-  | 'data';
+const typeRoles = [
+  'displayHero',
+  'displayTitle',
+  'title',
+  'headline',
+  'body',
+  'bodyStrong',
+  'label',
+  'chip',
+  'caption',
+  'input',
+  'statLarge',
+  'statMedium',
+  'data',
+] as const;
+
+export type TypeRole = (typeof typeRoles)[number];
 
 export type TypePlatform = 'desktop' | 'phone' | 'ios' | 'android';
 type Metric = readonly [size: number, lineHeight: number];
@@ -153,7 +156,7 @@ export const TYPE_SCALE: Readonly<Record<TypeRole, RoleSpec>> = {
   },
 };
 
-export const TYPE_ROLES = Object.keys(TYPE_SCALE) as TypeRole[];
+export const TYPE_ROLES: TypeRole[] = [...typeRoles];
 
 /** Urdu's line-height styles (tokens.md §10.2): Nastaliq for headings and reading, Naskh for dense UI. */
 type UrduStyle = { family: 'nastaliq' | 'naskh'; lineHeight: number };

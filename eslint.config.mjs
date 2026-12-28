@@ -283,6 +283,7 @@ export default tseslint.config(
       'packages/app/src/features/guides-deck/**',
       'packages/platform/src/theme-mode-hooks/**',
       'packages/ui/src/components/calendar-deck/**',
+      'packages/ui/src/fonts/**',
     ],
     tailwind: false,
   }),
