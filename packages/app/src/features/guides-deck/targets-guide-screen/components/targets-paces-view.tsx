@@ -1,8 +1,8 @@
 'use client';
 
 import { View } from 'tamagui';
-import { GuideFormula } from './guide-formula';
-import type { TargetsPaces } from './targets-guide-paces';
+import { GuideFormula } from '../../components/guide-formula';
+import type { TargetsPaces } from '../targets-guide-paces';
 
 export const TargetsPacesView = ({ view, loading }: { view: TargetsPaces; loading: boolean }) => (
   <View className={loading ? 'loading' : ''} aria-busy={loading}>

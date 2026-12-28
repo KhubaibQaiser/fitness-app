@@ -1,9 +1,9 @@
 import { Text } from 'tamagui';
+import type { GuideBlock } from '../../../guide-types';
+import { GuideFormula } from '../../guide-formula';
 import { GuideExample } from './guide-example';
-import { GuideFormula } from './guide-formula';
 import { GuideRows } from './guide-rows';
 import { GuideTags } from './guide-tags';
-import type { GuideBlock } from './guide-types';
 
 const TONE = { quiet: 'p q', small: 'p s' } as const;
 

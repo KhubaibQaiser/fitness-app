@@ -2,9 +2,9 @@ import { useId, type ReactNode } from 'react';
 import { View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GdIcon } from '@gymos/ui';
+import type { GuideInfo, GuideSection } from '../../../guide-types';
+import type { GuidePage } from '../../../use-guide-page';
 import { GuideContents } from './guide-contents';
-import type { GuideInfo, GuideSection } from './guide-types';
-import type { GuidePage } from './use-guide-page';
 
 export const GuidePane = ({
   page,

@@ -2,9 +2,12 @@
 
 import { View } from 'tamagui';
 import { GdRoll } from '@gymos/ui';
-import { GdSegmented } from '../../glass-deck/gd-segmented';
-import { GOAL_PRESET_OPTIONS } from '../../lib/goal-options';
-import { GuideScreen } from './guide-screen';
+import { GdSegmented } from '../../../glass-deck/gd-segmented';
+import { GOAL_PRESET_OPTIONS } from '../../../lib/goal-options';
+import { GuideScreen } from '../components/guide-screen/guide-screen';
+import { useGuidePage } from '../use-guide-page';
+import { TargetsPacesFailed } from './components/targets-paces-failed';
+import { TargetsPacesView } from './components/targets-paces-view';
 import { TARGETS_GUIDE, targetsGuideSections } from './targets-guide-content';
 import {
   TARGETS_EXAMPLE_LABEL,
@@ -12,9 +15,6 @@ import {
   targetsExampleKcal,
   targetsExampleLines,
 } from './targets-guide-example';
-import { TargetsPacesFailed } from './targets-paces-failed';
-import { TargetsPacesView } from './targets-paces-view';
-import { useGuidePage } from './use-guide-page';
 import { useTargetsGuide } from './use-targets-guide';
 
 const IDS = targetsGuideSections(targetsExampleLines('LOSE'), null).map((s) => s.id);

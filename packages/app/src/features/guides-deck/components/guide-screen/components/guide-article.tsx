@@ -1,7 +1,7 @@
 import { View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
+import type { GuideSection } from '../../../guide-types';
 import { GuideSectionView } from './guide-section-view';
-import type { GuideSection } from './guide-types';
 
 export const GuideArticle = ({
   articleRef,

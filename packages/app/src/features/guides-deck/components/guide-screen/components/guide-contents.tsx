@@ -1,4 +1,4 @@
-import type { GuideSection } from './guide-types';
+import type { GuideSection } from '../../../guide-types';
 
 export const GuideContents = ({
   sections,

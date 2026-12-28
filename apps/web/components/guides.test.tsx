@@ -4,8 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PublicConfig } from '@gymos/contracts';
 import type * as UiKit from '@gymos/ui';
-import type * as MealsModule from '../../../packages/app/src/features/guides-deck/meals-guide-screen';
-import type * as TargetsModule from '../../../packages/app/src/features/guides-deck/targets-guide-screen';
+import type * as MealsModule from '../../../packages/app/src/features/guides-deck/meals-guide-screen/meals-guide-screen';
+import type * as TargetsModule from '../../../packages/app/src/features/guides-deck/targets-guide-screen/targets-guide-screen';
 
 const dims = vi.hoisted(() => ({ width: 1440, height: 900, scale: 1, fontScale: 1 }));
 vi.mock('react-native', async () => ({
@@ -64,8 +64,10 @@ beforeAll(async () => {
   Element.prototype.scroll = scrolled;
   Object.defineProperty(document, 'fonts', { value: { ready: fontsReady } });
   ui = await import('@gymos/ui');
-  targets = await import('../../../packages/app/src/features/guides-deck/targets-guide-screen');
-  meals = await import('../../../packages/app/src/features/guides-deck/meals-guide-screen');
+  targets =
+    await import('../../../packages/app/src/features/guides-deck/targets-guide-screen/targets-guide-screen');
+  meals =
+    await import('../../../packages/app/src/features/guides-deck/meals-guide-screen/meals-guide-screen');
 }, 60_000);
 
 let unmount: () => void = () => undefined;

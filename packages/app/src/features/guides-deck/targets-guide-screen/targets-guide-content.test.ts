@@ -18,8 +18,8 @@ import {
   PROTEIN_G_PER_KG,
   PROTEIN_G_PER_KG_MIN,
 } from '@gymos/core/nutrition';
-import { OVERVIEW_STEPS } from '../nutrition-criteria/overview-steps';
-import type { GuideBlock } from './guide-types';
+import { OVERVIEW_STEPS } from '../../nutrition-criteria/overview-steps';
+import type { GuideBlock } from '../guide-types';
 import { TARGETS_GUIDE, targetsGuideSections } from './targets-guide-content';
 import { targetsExampleLines } from './targets-guide-example';
 

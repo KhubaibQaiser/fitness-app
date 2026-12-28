@@ -1,8 +1,8 @@
 'use client';
 
 import { View } from 'tamagui';
-import { mealsDay, type MealCount } from './meals-guide-day';
-import { useRiseOnChange } from './use-rise-on-change';
+import { useRiseOnChange } from '../../use-rise-on-change';
+import { mealsDay, type MealCount } from '../meals-guide-day';
 
 export const MealsDayBar = ({ count }: { count: MealCount }) => {
   const day = mealsDay(count);

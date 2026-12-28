@@ -1,5 +1,5 @@
 import { BREAKFAST_FOOD_NAMES, PREP_PREFERENCES } from '@gymos/core/nutrition';
-import type { GuideBlock, GuideInfo, GuideSection } from './guide-types';
+import type { GuideBlock, GuideInfo, GuideSection } from '../guide-types';
 import { MEAL_COUNTS, MEALS_DAY_NAME, mealsDay, type MealCount } from './meals-guide-day';
 
 export const MEALS_GUIDE: GuideInfo = {

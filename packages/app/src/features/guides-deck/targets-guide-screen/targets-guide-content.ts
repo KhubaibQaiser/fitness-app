@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { OVERVIEW_STEPS } from '../nutrition-criteria/overview-steps';
-import type { GuideBlock, GuideInfo, GuideRow, GuideSection } from './guide-types';
+import { OVERVIEW_STEPS } from '../../nutrition-criteria/overview-steps';
+import type { GuideBlock, GuideInfo, GuideRow, GuideSection } from '../guide-types';
 import type { targetsExampleLines } from './targets-guide-example';
 
 export const TARGETS_GUIDE: GuideInfo = {

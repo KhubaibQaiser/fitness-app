@@ -2,9 +2,9 @@
 
 import { useState } from 'react';
 import type { GoalPreset } from '@gymos/core/nutrition';
-import { usePublicConfig } from '../../api';
+import { usePublicConfig } from '../../../api';
+import { guideHeadingId } from '../use-guide-page';
 import { targetsPaces } from './targets-guide-paces';
-import { guideHeadingId } from './use-guide-page';
 
 export const useTargetsGuide = () => {
   const [goal, setGoal] = useState<GoalPreset>('LOSE');

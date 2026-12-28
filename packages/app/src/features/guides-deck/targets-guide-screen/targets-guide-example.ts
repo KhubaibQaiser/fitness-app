@@ -1,6 +1,6 @@
 import { GOAL_DELTA, PROTEIN_G_PER_KG, type GoalPreset } from '@gymos/core/nutrition';
-import { GOAL_PRESET_OPTIONS } from '../../lib/goal-options';
-import type { GuideExampleLine } from './guide-types';
+import { GOAL_PRESET_OPTIONS } from '../../../lib/goal-options';
+import type { GuideExampleLine } from '../guide-types';
 
 export const TARGETS_EXAMPLE = {
   sex: 'F',

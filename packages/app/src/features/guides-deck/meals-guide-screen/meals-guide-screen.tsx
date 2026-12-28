@@ -2,12 +2,12 @@
 
 import { useState } from 'react';
 import { View } from 'tamagui';
-import { GdSegmented } from '../../glass-deck/gd-segmented';
-import { GuideScreen } from './guide-screen';
-import { MealsDayBar } from './meals-day-bar';
+import { GdSegmented } from '../../../glass-deck/gd-segmented';
+import { GuideScreen } from '../components/guide-screen/guide-screen';
+import { useGuidePage } from '../use-guide-page';
+import { MealsDayBar } from './components/meals-day-bar';
 import { MEALS_GUIDE, mealsGuideSections } from './meals-guide-content';
 import { MEAL_COUNTS, MEALS_DAY_NEW_PLAN } from './meals-guide-day';
-import { useGuidePage } from './use-guide-page';
 
 const IDS = mealsGuideSections(MEALS_DAY_NEW_PLAN).map((s) => s.id);
 const COUNTS = MEAL_COUNTS.map((n) => ({ id: String(n), label: `${n} meals` }));

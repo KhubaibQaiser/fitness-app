@@ -3,13 +3,13 @@
 import { useId, type ReactNode } from 'react';
 import { View } from 'tamagui';
 import { GD_GLASS_STYLE_HREF, GlassDeckSky, glassDeckWebCss } from '@gymos/ui';
-import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
-import { GuideArticle } from './guide-article';
-import { GuideHead } from './guide-head';
-import { GuidePane } from './guide-pane';
-import type { GuideInfo, GuideSection } from './guide-types';
+import { GdScreenScroll } from '../../../../glass-deck/gd-screen-scroll';
+import type { GuideInfo, GuideSection } from '../../guide-types';
+import type { GuidePage } from '../../use-guide-page';
+import { GuideArticle } from './components/guide-article';
+import { GuideHead } from './components/guide-head';
+import { GuidePane } from './components/guide-pane';
 import { GUIDE_STYLE_HREF, guideWebCss } from './guide-web-css';
-import type { GuidePage } from './use-guide-page';
 
 export const GuideScreen = ({
   page,
