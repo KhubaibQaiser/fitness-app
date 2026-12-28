@@ -10,13 +10,16 @@ import { duration } from './tokens';
  */
 export const usePresence = (visible: boolean) => {
   const [mounted, setMounted] = useState(visible);
-  useEffect(() => {
-    if (visible) {
-      setMounted(true);
-      return;
-    }
-    const timer = setTimeout(() => setMounted(false), duration.fast);
-    return () => clearTimeout(timer);
-  }, [visible]);
+  useEffect(
+    function syncPresence() {
+      if (visible) {
+        setMounted(true);
+        return;
+      }
+      const timer = setTimeout(() => setMounted(false), duration.fast);
+      return () => clearTimeout(timer);
+    },
+    [visible],
+  );
   return { mounted: visible || mounted, leaving: !visible && mounted };
 };
