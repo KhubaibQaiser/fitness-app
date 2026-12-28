@@ -20,7 +20,7 @@ export const useThemePreference = (): ThemeModeState => {
   const [preference, setPreference] = useState<ThemePreference>('system');
   const [prefersDark, setPrefersDark] = useState(false);
 
-  useLayoutEffect(() => {
+  useLayoutEffect(function readThemePreferenceAndWatchSystemScheme() {
     setPreference(themePreferenceFromCookies(document.cookie));
     const query = window.matchMedia(DARK_QUERY);
     setPrefersDark(query.matches);
@@ -31,9 +31,12 @@ export const useThemePreference = (): ThemeModeState => {
 
   const mode = resolveThemeMode({ preference, prefersDark });
 
-  useLayoutEffect(() => {
-    applyThemeToDocument(mode);
-  }, [mode]);
+  useLayoutEffect(
+    function syncDocumentTheme() {
+      applyThemeToDocument(mode);
+    },
+    [mode],
+  );
 
   const setMode = useCallback((next: ThemePreference) => {
     setPreference(next);
