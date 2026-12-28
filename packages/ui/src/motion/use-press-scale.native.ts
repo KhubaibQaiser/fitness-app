@@ -28,10 +28,10 @@ export const usePressScale = (variant: 'button' | 'card') => {
     style,
     ripple: android ? { color: `rgba(${r}, ${g}, ${b}, ${RIPPLE_ALPHA})` } : undefined,
     onPressIn: () => {
-      if (scales) scale.value = withTiming(pressScale[variant], { duration: duration.instant });
+      if (scales) scale.set(withTiming(pressScale[variant], { duration: duration.instant }));
     },
     onPressOut: () => {
-      if (scales) scale.value = withSpring(1, spring.snappy);
+      if (scales) scale.set(withSpring(1, spring.snappy));
     },
   };
 };
