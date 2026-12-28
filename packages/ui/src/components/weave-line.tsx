@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated } from 'react-native';
+import { Animated } from 'react-native';
 import { Defs, LinearGradient, Path, Stop, Svg } from 'react-native-svg';
 import { YStack } from 'tamagui';
 import { gdSvgPaint } from '../glass-deck/gd-svg-paint';
+import { useReducedMotion } from '../motion/use-reduced-motion';
 import { useThemeColours } from './use-theme-colours';
 
 export type WeaveLineMode = 'splash' | 'loading' | 'idle' | 'lost-signal';
@@ -47,57 +48,52 @@ export const WeaveLine = ({
   clientVividness = 1,
 }: WeaveLineProps) => {
   const colours = useThemeColours(WEAVE_KEYS);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const drawSplash = mode === 'splash' && !reduceMotion;
   const [drawn, setDrawn] = useState(1);
   const pulse = useRef(new Animated.Value(1)).current;
 
-  useEffect(() => {
-    let cancelled = false;
-    void AccessibilityInfo.isReduceMotionEnabled().then((value) => {
-      if (!cancelled) setReduceMotion(value);
-    });
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
-    return () => {
-      cancelled = true;
-      sub.remove();
-    };
-  }, []);
-
   // Splash: the threads draw themselves in once.
-  useEffect(() => {
-    if (mode !== 'splash' || reduceMotion) {
-      setDrawn(1);
-      return;
-    }
-    setDrawn(0);
-    let frame: number | null = null;
-    const start = Date.now();
-    const tick = () => {
-      const elapsed = Math.min(1, (Date.now() - start) / DRAW_MS);
-      setDrawn(easeOutCubic(elapsed));
-      if (elapsed < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => {
-      if (frame !== null) cancelAnimationFrame(frame);
-    };
-  }, [mode, reduceMotion]);
+  useEffect(
+    function animateSplashDraw() {
+      if (!drawSplash) {
+        setDrawn(1);
+        return;
+      }
+      setDrawn(0);
+      let frame: number | null = null;
+      const start = Date.now();
+      const tick = () => {
+        const elapsed = Math.min(1, (Date.now() - start) / DRAW_MS);
+        setDrawn(easeOutCubic(elapsed));
+        if (elapsed < 1) frame = requestAnimationFrame(tick);
+      };
+      frame = requestAnimationFrame(tick);
+      return () => {
+        if (frame !== null) cancelAnimationFrame(frame);
+      };
+    },
+    [drawSplash],
+  );
 
   // Loading: the whole weave pulses, so per-side vividness still reads through.
-  useEffect(() => {
-    if (mode !== 'loading' || reduceMotion) {
-      pulse.setValue(1);
-      return;
-    }
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 0.45, duration: PULSE_MS, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 1, duration: PULSE_MS, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [mode, pulse, reduceMotion]);
+  useEffect(
+    function animateLoadingPulse() {
+      if (mode !== 'loading' || reduceMotion) {
+        pulse.setValue(1);
+        return;
+      }
+      const loop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulse, { toValue: 0.45, duration: PULSE_MS, useNativeDriver: true }),
+          Animated.timing(pulse, { toValue: 1, duration: PULSE_MS, useNativeDriver: true }),
+        ]),
+      );
+      loop.start();
+      return () => loop.stop();
+    },
+    [mode, pulse, reduceMotion],
+  );
 
   const coachStart = colours.weaveStroke1;
   const coachEnd = colours.weaveStroke2;
@@ -107,7 +103,7 @@ export const WeaveLine = ({
 
   const coachOpacity = clamp(coachVividness);
   const clientOpacity = clamp(clientVividness);
-  const dashOffset = PATH_LENGTH * (1 - drawn);
+  const dashOffset = drawSplash ? PATH_LENGTH * (1 - drawn) : 0;
   const coachId = `weave-k-${id}`;
   const clientId = `weave-c-${id}`;
 

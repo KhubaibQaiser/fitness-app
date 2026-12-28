@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, type LayoutChangeEvent } from 'react-native';
+import type { LayoutChangeEvent } from 'react-native';
 import {
   Circle,
   Defs,
@@ -14,6 +14,7 @@ import {
 } from 'react-native-svg';
 import { Text, XStack, YStack } from 'tamagui';
 import { gdSvgPaint } from '../glass-deck/gd-svg-paint';
+import { useReducedMotion } from '../motion/use-reduced-motion';
 import { HitTarget } from './hit-target';
 import { Muted } from './typography';
 import { useThemeColours } from './use-theme-colours';
@@ -189,10 +190,11 @@ export const WeightChart = ({
   const colours = useThemeColours(CHART_KEYS);
   const strokeGradId = `${useId().replace(/:/g, '')}-stroke`;
   const areaGradId = `${useId().replace(/:/g, '')}-area`;
-  const [progress, setProgress] = useState(0);
+  const reduceMotion = useReducedMotion();
+  const [drawProgress, setProgress] = useState(0);
+  const progress = reduceMotion ? 1 : drawProgress;
   const [active, setActive] = useState<number | null>(null);
   const raf = useRef<number | null>(null);
-  const [reduceMotion, setReduceMotion] = useState(false);
   const [boxWidth, setBoxWidth] = useState<number | null>(null);
 
   const viewWidth = boxWidth ?? CHART_VIEW_WIDTH;
@@ -244,36 +246,27 @@ export const WeightChart = ({
     );
   };
 
-  useEffect(() => {
-    let cancelled = false;
-    void AccessibilityInfo.isReduceMotionEnabled().then((value) => {
-      if (!cancelled) setReduceMotion(value);
-    });
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
-    return () => {
-      cancelled = true;
-      sub.remove();
-    };
-  }, []);
-
-  useEffect(() => {
-    setActive(null);
-    if (reduceMotion) {
-      setProgress(1);
-      return;
-    }
-    setProgress(0);
-    const start = performance.now();
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / DRAW_MS);
-      setProgress(easeOutCubic(t));
-      if (t < 1) raf.current = requestAnimationFrame(tick);
-    };
-    raf.current = requestAnimationFrame(tick);
-    return () => {
-      if (raf.current !== null) cancelAnimationFrame(raf.current);
-    };
-  }, [dataKey, reduceMotion]);
+  useEffect(
+    function animateChartEntrance() {
+      setActive(null);
+      if (reduceMotion) {
+        setProgress(1);
+        return;
+      }
+      setProgress(0);
+      const start = performance.now();
+      const tick = (now: number) => {
+        const t = Math.min(1, (now - start) / DRAW_MS);
+        setProgress(easeOutCubic(t));
+        if (t < 1) raf.current = requestAnimationFrame(tick);
+      };
+      raf.current = requestAnimationFrame(tick);
+      return () => {
+        if (raf.current !== null) cancelAnimationFrame(raf.current);
+      };
+    },
+    [dataKey, reduceMotion],
+  );
 
   const geometry = useMemo(() => {
     if (layout === null) return null;
