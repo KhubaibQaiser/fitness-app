@@ -1,4 +1,4 @@
-import type { GuideRow } from './guide-types';
+import type { GuideRow } from '../../../guide-types';
 
 export const GuideRows = ({ rows }: { rows: readonly GuideRow[] }) => (
   <ul className="kv">

@@ -1,8 +1,9 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import { View } from 'tamagui';
-import { mealsDay, type MealCount } from './meals-guide-day';
-import { useRiseOnChange } from './use-rise-on-change';
+import { useRiseOnChange } from '../../use-rise-on-change';
+import { mealsDay, type MealCount } from '../meals-guide-day';
 
 export const MealsDayBar = ({ count }: { count: MealCount }) => {
   const day = mealsDay(count);
@@ -10,9 +11,10 @@ export const MealsDayBar = ({ count }: { count: MealCount }) => {
   return (
     <View className="day">
       <View className="mbar" aria-hidden>
-        {day.map(({ id, slot, share }) => (
-          <i key={id} className={slot} style={{ flexGrow: share }} />
-        ))}
+        {day.map(({ id, slot, share }) => {
+          const style: CSSProperties & { '--share': number } = { '--share': share };
+          return <i key={id} className={slot} style={style} />;
+        })}
       </View>
       <p ref={rise} className="key">
         {day.map(({ id, slot, name, share }) => (

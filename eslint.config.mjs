@@ -1,4 +1,5 @@
 // @ts-check
+import outerkit from 'eslint-config-outerkit';
 import prettierConfig from 'eslint-config-prettier';
 import boundaries from 'eslint-plugin-boundaries';
 import tseslint from 'typescript-eslint';
@@ -277,5 +278,6 @@ export default tseslint.config(
     },
   },
 
+  ...outerkit({ files: ['packages/app/src/features/guides-deck/**'], tailwind: false }),
   prettierConfig,
 );

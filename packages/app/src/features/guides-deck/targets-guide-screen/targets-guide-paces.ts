@@ -1,7 +1,7 @@
 import type { PublicConfig } from '@gymos/contracts';
 import { GOAL_DELTA, PROTEIN_G_PER_KG, type GoalPreset } from '@gymos/core/nutrition';
-import { GOAL_PRESET_OPTIONS, GOAL_RATE_OPTIONS } from '../../lib/goal-options';
-import { formatPaceKgPerWeek, formatPacePct } from '../../lib/goal-pace';
+import { GOAL_PRESET_OPTIONS, GOAL_RATE_OPTIONS } from '../../../lib/goal-options';
+import { formatPaceKgPerWeek, formatPacePct } from '../../../lib/goal-pace';
 
 const BLURB: Record<GoalPreset, string> = {
   LOSE: 'Deficit with the highest protein to protect muscle.',

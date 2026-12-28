@@ -1,7 +1,7 @@
 import { Text, View } from 'tamagui';
+import type { GuideSection } from '../../../guide-types';
+import { guideHeadingId } from '../../../use-guide-page';
 import { GuideBlockView } from './guide-block-view';
-import type { GuideSection } from './guide-types';
-import { guideHeadingId } from './use-guide-page';
 
 export const GuideSectionView = ({ section }: { section: GuideSection }) => {
   const headingId = guideHeadingId(section.id);

@@ -1,8 +1,8 @@
 'use client';
 
 import { Text, View } from 'tamagui';
-import type { GuideExampleLine } from './guide-types';
-import { useRiseOnChange } from './use-rise-on-change';
+import type { GuideExampleLine } from '../../../guide-types';
+import { useRiseOnChange } from '../../../use-rise-on-change';
 
 export const GuideExample = ({
   title = 'For the example',
