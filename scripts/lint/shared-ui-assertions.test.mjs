@@ -5,13 +5,17 @@ import { ESLint } from 'eslint';
 import outerkit from 'eslint-config-outerkit';
 
 const cwd = path.resolve(import.meta.dirname, '../..');
-const files = ['row-styles.tsx', 'use-signature-canvas.ts'].map(
-  (name) => `packages/ui/src/components/${name}`,
-);
+const files = [
+  'components/row-styles.tsx',
+  'components/use-signature-canvas.ts',
+  'motion/frame-rate.test.ts',
+  'motion/list-row-motion.test.ts',
+  'motion/rolling-number-rtl.test.ts',
+].map((name) => `packages/ui/src/${name}`);
 const rule = '@typescript-eslint/no-unsafe-type-assertion';
 const eslint = new ESLint({ cwd, overrideConfig: outerkit({ files, tailwind: false }) });
 
-void test('shared row presses and signature canvas use safe types', async () => {
+void test('shared UI components and audited motion tests use safe types', async () => {
   const reports = await eslint.lintFiles(files);
   assert.equal(reports.length, files.length);
   const violations = [];
