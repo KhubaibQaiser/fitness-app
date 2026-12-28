@@ -286,5 +286,10 @@ export default tseslint.config(
     ],
     tailwind: false,
   }),
+  ...outerkit({
+    files: ['apps/web/app/(coach)/(viewport)/tools/**'],
+    framework: 'next',
+    tailwind: false,
+  }),
   prettierConfig,
 );

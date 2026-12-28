@@ -2,16 +2,23 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { TYPE_ROLES, TYPE_SCALE, urduMetrics, type TypePlatform } from './type-scale';
 
-type JsonRole = Record<string, string | number | undefined>;
-const json = JSON.parse(
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const json: unknown = JSON.parse(
   readFileSync(
     new URL('../../../../docs/revamp/reference/tokens.floodlight.json', import.meta.url),
     'utf8',
   ),
-) as { typography: Record<string, unknown> };
+);
+if (!isRecord(json) || !isRecord(json.typography)) {
+  throw new Error('The token JSON needs a typography object');
+}
+
 const roles = Object.entries(json.typography).filter(
   ([key]) => !key.startsWith('$') && key !== 'locale',
-) as [string, JsonRole][];
+);
+const platforms: readonly TypePlatform[] = ['desktop', 'phone', 'ios', 'android'];
 
 const pair = (text: unknown) => {
   const match = /(\d+)\/(\d+)/.exec(String(text));
@@ -25,16 +32,27 @@ describe('type scale', () => {
   });
 
   it.each(roles)('%s matches the token JSON on every platform', (key, role) => {
-    const spec = TYPE_SCALE[key as keyof typeof TYPE_SCALE];
-    for (const platform of ['desktop', 'phone', 'ios', 'android'] as TypePlatform[]) {
+    const name = TYPE_ROLES.find((roleName) => roleName === key);
+    if (name === undefined || !isRecord(role)) {
+      throw new Error(`Invalid typography role in token JSON: ${key}`);
+    }
+    const spec = TYPE_SCALE[name];
+    for (const platform of platforms) {
       expect(spec[platform], platform).toEqual(pair(role[platform]));
     }
     expect(spec.weight).toBe(String(role.weight));
     expect(spec.width).toBe(role.width);
     expect(spec.tabular === true).toBe(role.numeric === 'tabular');
     expect(spec.face).toBe(String(role.family).includes('display') ? 'display' : 'ui');
-    const tracking =
-      role.tracking === undefined ? undefined : Number.parseFloat(String(role.tracking));
+    const rawTracking = role.tracking;
+    if (
+      rawTracking !== undefined &&
+      typeof rawTracking !== 'number' &&
+      typeof rawTracking !== 'string'
+    ) {
+      throw new Error(`Invalid tracking in token JSON: ${key}`);
+    }
+    const tracking = rawTracking === undefined ? undefined : Number.parseFloat(String(rawTracking));
     expect(spec.tracking).toBe(tracking);
     const cap = /maxFontSizeMultiplier ([\d.]+)/.exec(String(role.ios));
     expect(spec.maxScale).toBe(cap ? Number(cap[1]) : undefined);
