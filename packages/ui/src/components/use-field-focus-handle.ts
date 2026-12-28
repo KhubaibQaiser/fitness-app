@@ -1,9 +1,9 @@
-import { useImperativeHandle, useRef, type ForwardedRef } from 'react';
+import { useImperativeHandle, useRef, type Ref } from 'react';
 import type { TamaguiElement } from 'tamagui';
 import type { FormFieldHandle } from './form-field-handle';
 
 /** The input node a field forwards `focus()` to (the focus chain and the "Fix 1 field" link use it). */
-export const useFieldFocusHandle = (ref: ForwardedRef<FormFieldHandle>) => {
+export const useFieldFocusHandle = (ref: Ref<FormFieldHandle>) => {
   const inputRef = useRef<TamaguiElement | null>(null);
   useImperativeHandle(ref, () => ({
     focus: () => {
