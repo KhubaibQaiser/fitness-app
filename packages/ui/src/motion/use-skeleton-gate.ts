@@ -15,7 +15,7 @@ export const useSkeletonGate = (loading: boolean) => {
   const gate = useRef<ReturnType<typeof createSkeletonGate> | null>(null);
   const initialLoading = useRef(loading);
 
-  useEffect(() => {
+  useEffect(function initializeSkeletonGate() {
     const created = createSkeletonGate(initialLoading.current, (phase, previous) =>
       setState((current) => ({
         phase,
@@ -27,9 +27,12 @@ export const useSkeletonGate = (loading: boolean) => {
     return created.dispose;
   }, []);
 
-  useEffect(() => {
-    gate.current?.setLoading(loading);
-  }, [loading]);
+  useEffect(
+    function syncSkeletonLoading() {
+      gate.current?.setLoading(loading);
+    },
+    [loading],
+  );
 
   return state;
 };
