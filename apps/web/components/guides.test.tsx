@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,20 +20,12 @@ vi.mock('solito/navigation', () => ({
   usePathname: () => '/tools/targets',
 }));
 type Nutrition = NonNullable<PublicConfig['nutrition']>;
-type Config = {
-  data: { nutrition?: Nutrition } | undefined;
-  isPending: boolean;
-  isLoadingError: boolean;
-  refetch: () => Promise<unknown>;
-};
-const loaded = (nutrition?: Nutrition): Config => ({
-  data: nutrition === undefined ? {} : { nutrition },
-  isPending: false,
-  isLoadingError: false,
-  refetch: () => Promise.resolve(),
-});
-const api = vi.hoisted((): { config: unknown } => ({ config: undefined }));
-vi.mock('../../../packages/app/src/api', () => ({ usePublicConfig: () => api.config }));
+type Config = { nutrition?: Nutrition };
+const configKey = ['guides-config'];
+const api = vi.hoisted(() => ({ load: vi.fn<() => Promise<Config>>() }));
+vi.mock('../../../packages/app/src/api', () => ({
+  publicConfigQueryOptions: () => ({ queryKey: configKey, queryFn: api.load, staleTime: Infinity }),
+}));
 
 let ui: typeof UiKit;
 let targets: typeof TargetsModule;
@@ -71,18 +64,23 @@ beforeAll(async () => {
 }, 60_000);
 
 let unmount: () => void = () => undefined;
+let client: QueryClient;
 beforeEach(() => {
-  api.config = loaded();
+  api.load.mockReset().mockResolvedValue({});
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   dims.width = 1440;
   window.history.replaceState(null, '', '/tools/targets');
 });
 afterEach(() => {
   act(() => unmount());
+  client.clear();
+  onlineManager.setOnline(true);
   push.mockClear();
   scrolled.mockClear();
 });
 
-const mount = (guide: 'targets' | 'meals' = 'targets') => {
+const mount = (guide: 'targets' | 'meals' = 'targets', data: Config | null = {}) => {
+  if (data !== null) client.setQueryData(configKey, data);
   const Screen = guide === 'targets' ? targets.TargetsGuideScreen : meals.MealsGuideScreen;
   const host = document.createElement('div');
   document.body.replaceChildren(host);
@@ -91,7 +89,9 @@ const mount = (guide: 'targets' | 'meals' = 'targets') => {
     act(() =>
       root.render(
         <ui.TamaguiProvider config={ui.tamaguiConfig} defaultTheme="light">
-          <Screen />
+          <QueryClientProvider client={client}>
+            <Screen />
+          </QueryClientProvider>
         </ui.TamaguiProvider>,
       ),
     );
@@ -130,8 +130,7 @@ describe('How targets work', () => {
   });
 
   it('says the example uses the app’s standard pace, not the workspace’s', () => {
-    api.config = loaded({ weeklyDeltaKg: { LOSE: { STANDARD: -0.5 } } });
-    mount();
+    mount('targets', { nutrition: { weeklyDeltaKg: { LOSE: { STANDARD: -0.5 } } } });
     expect(document.querySelector('.ex')?.textContent).toBe(
       'Light activity, at the app’s standard pace.',
     );
@@ -235,6 +234,13 @@ describe('How meals are planned', () => {
     expect(section('snacks')).toContain('Two snacks, each built the same way.');
   });
 
+  it('sets the first bar segment share through a CSS custom property', () => {
+    mount('meals');
+    const segment = document.querySelector<HTMLElement>('.mbar i');
+    expect(segment?.style.getPropertyValue('--share')).toBe('25');
+    expect(segment?.style.flexGrow).toBe('');
+  });
+
   it('keeps the chooser in sight with the contents folded (phone)', () => {
     dims.width = 390;
     mount('meals');
@@ -259,30 +265,59 @@ describe('How meals are planned', () => {
 });
 
 describe('the workspace’s paces', () => {
-  it('are hidden from a screen reader, and marked busy, while they load', () => {
-    api.config = { ...loaded(), data: undefined, isPending: true };
-    mount();
+  it('shows Retry while offline without hiding the rest of the guide', async () => {
+    onlineManager.setOnline(false);
+    mount('targets', null);
+    expect(document.querySelector('#goal [role=alert]')?.textContent).toContain('Try again');
+    expect(section('macros')).toContain('172 g');
+    expect(document.querySelector('#goal [aria-busy=true]')).toBeNull();
+    expect(api.load).not.toHaveBeenCalled();
+    await act(() => {
+      button('Try again').click();
+      onlineManager.setOnline(true);
+      return Promise.resolve();
+    });
+    await vi.waitFor(() => {
+      expect(document.activeElement?.id).toBe('h-goal');
+      expect(document.querySelector('#goal [role=alert]')).toBeNull();
+    });
+    expect(api.load).toHaveBeenCalledOnce();
+  });
+
+  it('keeps cached workspace paces readable while offline', () => {
+    onlineManager.setOnline(false);
+    mount('targets', { nutrition: { weeklyDeltaKg: { LOSE: { STANDARD: -0.5 } } } });
+    expect(section('goal')).toContain('−0.5 kg/wk');
+    expect(document.querySelector('#goal [role=alert]')).toBeNull();
+    expect(api.load).not.toHaveBeenCalled();
+  });
+
+  it('keeps the pace values hidden from screen readers while loading', () => {
+    api.load.mockImplementation(() => new Promise(() => undefined));
+    mount('targets', null);
     expect(document.querySelector('#goal [aria-busy=true]')).not.toBeNull();
     expect(document.querySelectorAll('#goal b[aria-hidden=true]')).toHaveLength(12);
   });
 
-  it('give an alert and never the default paces when they cannot load; Try again loads, then focuses the step', async () => {
-    const refetch = vi.fn(() => {
-      api.config = loaded({ weeklyDeltaKg: { LOSE: { STANDARD: -0.5 } } });
+  it('shows the alert on failure and focuses the heading after a successful retry', async () => {
+    api.load.mockRejectedValueOnce(new Error('first request failed')).mockResolvedValue({
+      nutrition: { weeklyDeltaKg: { LOSE: { STANDARD: -0.5 } } },
+    });
+    await act(() => {
+      mount('targets', null);
       return Promise.resolve();
     });
-    api.config = { ...loaded(), data: undefined, isLoadingError: true, refetch };
-    const draw = mount();
-    expect(document.querySelector('#goal [role=alert]')?.textContent).toContain(
-      'Can’t load this workspace’s paces',
-    );
-    expect(section('goal')).not.toContain('−20%');
-    await act(async () => {
-      button('Try again').click();
-      await Promise.resolve();
+    await vi.waitFor(() => {
+      expect(document.querySelector('#goal [role=alert]')?.textContent).toContain(
+        'Can’t load this workspace’s paces',
+      );
     });
-    draw();
-    expect(refetch).toHaveBeenCalledOnce();
+    expect(section('goal')).not.toContain('−20%');
+    await act(() => {
+      button('Try again').click();
+      return Promise.resolve();
+    });
+    expect(api.load).toHaveBeenCalledTimes(2);
     expect(document.activeElement?.id).toBe('h-goal');
     expect(section('goal')).toContain('This workspace sets Lose fat as a weekly change in kg.');
     expect(section('goal')).toContain('−0.5 kg/wk');

@@ -8,6 +8,7 @@ import {
   gdSideMoveCss,
   gdSpringCurve,
 } from '@gymos/ui';
+import { GUIDE_LAYOUT_MS } from '../../guide-motion';
 
 export const GUIDE_STYLE_HREF = 'gd-guide';
 
@@ -22,7 +23,7 @@ export const guideWebCss = (): string => {
   const DISC =
     'flex:none;border-radius:50%;display:grid;place-items:center;font-style:normal;color:var(--gd-ink);background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-edge);';
   return (
-    `${T}${T}{--t-fade:${GD_MS.fade}ms;--t-move:${GD_MS.move}ms;--t-ui:${GD_MS.ui}ms;--t-rel:${GD_MS.release}ms;--t-lay:492ms;` +
+    `${T}${T}{--t-fade:${GD_MS.fade}ms;--t-move:${GD_MS.move}ms;--t-ui:${GD_MS.ui}ms;--t-rel:${GD_MS.release}ms;--t-lay:${GUIDE_LAYOUT_MS}ms;` +
     `--sp-ui:${FALLBACK};--sp-lay:${FALLBACK};` +
     `--f-ui:${gdFontFace('ui', 400).fontFamily};--f-display:${gdFontFace('display', 650).fontFamily};` +
     `--wellbox:inset 0 2px 4px -1px var(--gd-well-sh),inset 0 -1px 0 var(--gd-well-lo),0 1px 0 var(--gd-well-lip);` +
@@ -103,8 +104,8 @@ export const guideWebCss = (): string => {
     `${T} .tagc li{height:24px;padding:0 10px;border-radius:12px;background:var(--gd-thumb);box-shadow:inset 0 1px 0 var(--gd-edge-lo),inset 0 0 0 1px var(--gd-edge),0 1px 2px var(--gd-well-sh);font:500 12px/24px var(--f-ui);white-space:nowrap;}` +
     `${T} .day{display:block;margin-top:12px;}` +
     `${T} .mbar{display:flex;flex-direction:row;gap:2px;height:10px;}` +
-    `${T} .mbar i{flex:1 1 0;min-width:4px;border-radius:4px;transition:flex-grow var(--t-lay) var(--sp-lay);}` +
-    `@starting-style{${T} .mbar i{flex-grow:0!important;}}` +
+    `${T} .mbar i{flex:var(--share) 1 0;min-width:4px;border-radius:4px;transition:flex-grow var(--t-lay) var(--sp-lay);}` +
+    `@starting-style{${T} .mbar i{flex-grow:0;}}` +
     `${T} .key{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font:400 14px/20px var(--f-ui);color:var(--gd-ink2);}` +
     `${T} .key span{display:inline-flex;align-items:center;gap:6px;}` +
     `${T} .key i{width:8px;height:8px;border-radius:50%;}` +

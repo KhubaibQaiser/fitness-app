@@ -6,8 +6,7 @@ import { GdSegmented } from '../../../glass-deck/gd-segmented';
 import { GOAL_PRESET_OPTIONS } from '../../../lib/goal-options';
 import { GuideScreen } from '../components/guide-screen/guide-screen';
 import { useGuidePage } from '../use-guide-page';
-import { TargetsPacesFailed } from './components/targets-paces-failed';
-import { TargetsPacesView } from './components/targets-paces-view';
+import { TargetsPacesSection } from './components/targets-paces-section';
 import { TARGETS_GUIDE, targetsGuideSections } from './targets-guide-content';
 import {
   TARGETS_EXAMPLE_LABEL,
@@ -27,14 +26,7 @@ export const TargetsGuideScreen = () => {
     <GuideScreen
       page={page}
       info={TARGETS_GUIDE}
-      sections={targetsGuideSections(
-        targetsExampleLines(guide.goal),
-        guide.failed ? (
-          <TargetsPacesFailed onRetry={guide.retry} />
-        ) : (
-          <TargetsPacesView view={guide.paces} loading={guide.loading} />
-        ),
-      )}
+      sections={targetsGuideSections(targetsExampleLines(guide.goal), <TargetsPacesSection />)}
       figures={targetsExampleFigures(guide.goal)}
       hero={
         <>
@@ -56,10 +48,7 @@ export const TargetsGuideScreen = () => {
               labelSize={13}
               items={GOALS}
               value={guide.goal}
-              onChange={(id) => {
-                const picked = GOAL_PRESET_OPTIONS.find((o) => o.value === id);
-                if (picked !== undefined) guide.setGoal(picked.value);
-              }}
+              onChange={guide.pick}
             />
           </View>
           <p className="ex">Light activity, at the app’s standard pace.</p>
