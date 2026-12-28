@@ -287,7 +287,10 @@ export default tseslint.config(
     tailwind: false,
   }),
   ...outerkit({
-    files: ['apps/web/app/(coach)/(viewport)/tools/**'],
+    files: [
+      'apps/web/app/(coach)/(viewport)/tools/**',
+      'apps/web/app/(coach)/(viewport)/notifications/**',
+    ],
     framework: 'next',
     tailwind: false,
   }),
