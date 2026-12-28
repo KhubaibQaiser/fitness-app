@@ -9,7 +9,8 @@ import { primitiveColors, themes } from '../tokens/floodlight.generated';
  */
 
 type Theme = (typeof themes)['light'] | (typeof themes)['dark'];
-type Tint = 'glassChrome' | 'glassSheet';
+const TINTS = ['glassChrome', 'glassSheet'] as const;
+type Tint = (typeof TINTS)[number];
 type Key = 'fgPrimary' | 'fgSecondary' | 'borderControlStrong';
 
 /**
@@ -66,7 +67,7 @@ const worstCase = (fg: string, tint: string) =>
 
 /** Every pair under its bar, as readable lines. Empty means the theme passes. */
 const failures = (theme: Theme): string[] =>
-  (Object.keys(BARS) as Tint[]).flatMap((tint) =>
+  TINTS.flatMap((tint) =>
     BARS[tint].flatMap(([key, bar]) => {
       const ratio = worstCase(theme[key], theme[tint]);
       return ratio >= bar ? [] : [`${key} on ${tint}: ${ratio.toFixed(2)}:1 < ${bar}:1`];
