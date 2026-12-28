@@ -25,7 +25,7 @@ export const useThemePreference = (
 
   // A cold start renders before app/_layout.tsx hydrates the storage mirror, so read the stored choice
   // itself, unless the user has chosen since.
-  useEffect(() => {
+  useEffect(function readStoredThemePreference() {
     let active = true;
     void AsyncStorage.getItem(THEME_MODE_KEY)
       .then((stored) => {
@@ -44,9 +44,12 @@ export const useThemePreference = (
   }, []);
 
   // The system draws the tab bar, the keyboard and its sheets from this (#191); 'auto' hands them back to the phone.
-  useEffect(() => {
-    Appearance.setColorScheme(preference === 'system' ? 'auto' : preference);
-  }, [preference]);
+  useEffect(
+    function syncNativeColorScheme() {
+      Appearance.setColorScheme(preference === 'system' ? 'auto' : preference);
+    },
+    [preference],
+  );
 
   const setMode = useCallback((next: ThemePreference) => {
     chosen.current = true;

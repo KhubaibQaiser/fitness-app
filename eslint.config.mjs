@@ -278,6 +278,12 @@ export default tseslint.config(
     },
   },
 
-  ...outerkit({ files: ['packages/app/src/features/guides-deck/**'], tailwind: false }),
+  ...outerkit({
+    files: [
+      'packages/app/src/features/guides-deck/**',
+      'packages/ui/src/components/calendar-deck/**',
+    ],
+    tailwind: false,
+  }),
   prettierConfig,
 );
