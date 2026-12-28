@@ -17,12 +17,15 @@ import { highlight } from './tokens';
  */
 export const useHighlightWash = (washKey: number) => {
   const opacity = useSharedValue(0);
-  useEffect(() => {
-    if (washKey === 0) return;
-    opacity.value = withSequence(
-      withTiming(1, { duration: 0, reduceMotion: ReduceMotion.Never }),
-      withTiming(0, { duration: highlight.duration, reduceMotion: ReduceMotion.Never }),
-    );
-  }, [washKey, opacity]);
+  useEffect(
+    function flashHighlightWash() {
+      if (washKey === 0) return;
+      opacity.value = withSequence(
+        withTiming(1, { duration: 0, reduceMotion: ReduceMotion.Never }),
+        withTiming(0, { duration: highlight.duration, reduceMotion: ReduceMotion.Never }),
+      );
+    },
+    [washKey, opacity],
+  );
   return useAnimatedStyle(() => ({ opacity: opacity.value }));
 };
