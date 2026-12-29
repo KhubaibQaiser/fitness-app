@@ -837,7 +837,7 @@ export const api = {
     forClient: (clientId: string) =>
       request<{ items: T.CheckIn[] }>('GET', `/v1/clients/${clientId}/check-ins`),
     get: (checkInId: string) => request<T.CheckIn>('GET', `/v1/check-ins/${checkInId}`),
-    // Optional here until S07; the server requires vitals.weightKg and adherenceRating (O9) on both.
+    // Optional here until S07; the server requires adherenceRating on both and vitals.weightKg on complete.
     complete: (
       clientId: string,
       input: {

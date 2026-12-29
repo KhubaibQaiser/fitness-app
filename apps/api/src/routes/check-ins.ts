@@ -42,7 +42,8 @@ const checkInBodyHook = (
     (!isRecord(body) ||
       body.adherenceRating == null ||
       !isRecord(body.vitals) ||
-      body.vitals.weightKg == null);
+      (body.vitals.weightKg == null &&
+        result.error.issues.some(({ path }) => path.at(-1) === 'weightKg')));
   throw validationProblem(
     result.error.issues,
     missing ? "Enter today's weight and the week's adherence" : undefined,
@@ -164,6 +165,9 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       if (!result.ok) {
         if (result.error.code === 'NOT_FOUND' || result.error.code === 'CLIENT_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Check-in not found');
+        }
+        if (result.error.code === 'WEIGHT_REQUIRED') {
+          throw new ProblemError(422, result.error.code, "Enter today's weight");
         }
         throw new ProblemError(422, result.error.code, 'Check-in cannot be updated');
       }
