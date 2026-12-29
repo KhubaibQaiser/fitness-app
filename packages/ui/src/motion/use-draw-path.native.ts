@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useEffect, useEffectEvent, useMemo } from 'react';
 import {
   Easing,
   ReduceMotion,
@@ -25,7 +25,7 @@ export const useDrawPath = (d: string, animate: boolean, timing?: DrawPathTiming
   const drawn = useSharedValue(animate && !reduced ? 0 : 1);
   const opacity = useSharedValue(animate && reduced ? 0 : 1);
 
-  useEffect(() => {
+  const startDrawPath = useEffectEvent(() => {
     if (!animate) return;
     if (reduced) {
       opacity.value = withTiming(1, {
@@ -41,7 +41,11 @@ export const useDrawPath = (d: string, animate: boolean, timing?: DrawPathTiming
         easing: Easing.bezier(...(timing?.bezier ?? easing.ink)),
       }),
     );
-    // Plays once per mount; a later Reduce Motion change doesn't replay it.
+  });
+
+  // Changes to animation options or Reduce Motion do not replay the draw.
+  useEffect(function playDrawPathOnMount() {
+    startDrawPath();
   }, []);
 
   const animatedProps = useAnimatedProps(() => ({

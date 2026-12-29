@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import {
   Easing,
   ReduceMotion,
@@ -17,7 +17,7 @@ export const useReveal = () => {
   const cover = useSharedValue(reduced ? 0 : 1);
   const content = useSharedValue(reduced ? 0 : 1);
 
-  useEffect(() => {
+  const startReveal = useEffectEvent(() => {
     if (reduced) {
       content.value = withTiming(1, {
         duration: duration.reducedFade,
@@ -29,7 +29,11 @@ export const useReveal = () => {
       duration: duration.slow,
       easing: Easing.bezier(...easing.emphasized),
     });
-    // Plays once per mount; a later Reduce Motion change doesn't replay it.
+  });
+
+  // Changes to Reduce Motion do not replay the reveal.
+  useEffect(function playRevealOnMount() {
+    startReveal();
   }, []);
 
   const coverStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: cover.value }] }));

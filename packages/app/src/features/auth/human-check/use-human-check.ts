@@ -15,7 +15,12 @@ export const useHumanCheck = (view: AuthView, onBox: (box: HumanCheckBox) => voi
   const slot = useRef<ComponentRef<typeof View>>(null);
   const asked = useRef<AbortController | null>(null);
   const [shown, setShown] = useState<HumanCheckSize | null>(null);
-  useEffect(() => () => asked.current?.abort(), [view]);
+  useEffect(
+    function abortChallengeOnViewExit() {
+      return () => asked.current?.abort();
+    },
+    [view],
+  );
 
   const ask = async (action: HumanAction, wanted = false): Promise<string | undefined> => {
     const known = await queryClient.query(publicConfigQueryOptions());

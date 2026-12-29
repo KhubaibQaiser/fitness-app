@@ -54,7 +54,7 @@ Measured, step 2 with the demo client, light theme:
 | A field well in a row of two | 44    | 289 | 147   | 56  |                                                                                                          |
 | "Add measurements" header    | 36    | 351 | 318   | 52  | shared 9.40                                                                                              |
 | Activity stops               | 44    | 481 | 302   | 44  | shared 9.45                                                                                              |
-| Action bar                   | 16    | 601 | 358   | 64  | 12 under the pane; sticky at `safe-b + 12` from the bottom (756 when the pane is taller than the window) |
+| Action bar                   | 16    | 601 | 358   | 64  | 12 under the pane; sticky at `safe-b + 24` from the bottom (756 when the pane is taller than the window) |
 | Back                         | 24    | 609 | 74.7  | 48  |                                                                                                          |
 | Continue                     | 106.7 | 609 | 259.3 | 48  | on step 1, alone: 24, 342 wide                                                                           |
 
@@ -104,7 +104,7 @@ The shared under-360 rules (section control at 12 px, the bar's quiet button at 
 
 - The column scrolls in the shared scroller; nothing else scrolls. The working on desktop stays in view while the form scrolls; if the working is taller than the window (it is 585 at most with three safety lines; a window under about 780 tall), its foot is reached only at the end of the page, as the check-in's side pane does.
 - On the phone the working pinned and folded is 101 tall and the action bar 64; the form has the rest. Open, the working is 443 tall and is no longer pinned (`position: relative`), so it scrolls with the page.
-- A field scrolls clear of the bar when focused (`scroll-margin: 24px 0 100px`, shared 9.44).
+- A field scrolls clear of the bar when focused (`scroll-margin: 24px 0 calc(safe-b + 100px)`, shared 9.44).
 - Long names: the name wraps in the review (`overflow-wrap: anywhere`); the field shows an ellipsis (shared 9.11).
 
 ### 3.7 z-order

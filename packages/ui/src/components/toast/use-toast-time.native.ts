@@ -32,7 +32,7 @@ export const useToastTime = (item: ToastT, onDone: () => void) => {
     if (holds.current.size === 0) timer.current?.resume();
   };
 
-  useEffect(() => {
+  useEffect(function syncToastDismissTimerWithAppState() {
     if (isAway(AppState.currentState)) holds.current.add('away');
     start();
     const app = AppState.addEventListener('change', (state) => {

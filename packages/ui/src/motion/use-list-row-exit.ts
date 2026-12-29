@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 /**
  * Calls `onExited` once a leaving row's fade (`ms`) has played, so the caller removes the row only then
@@ -9,13 +9,13 @@ import { useEffect, useRef } from 'react';
  * fade's end event, so a fade that never starts or is cancelled still removes the row (motion.md §1).
  */
 export const useListRowExit = (leaving: boolean, ms: number, onExited?: () => void) => {
-  const latest = useRef(onExited);
-  useEffect(() => {
-    latest.current = onExited;
-  });
-  useEffect(() => {
-    if (!leaving) return undefined;
-    const timer = setTimeout(() => latest.current?.(), ms);
-    return () => clearTimeout(timer);
-  }, [leaving, ms]);
+  const notifyExited = useEffectEvent(() => onExited?.());
+  useEffect(
+    function scheduleRowExit() {
+      if (!leaving) return undefined;
+      const timer = setTimeout(() => notifyExited(), ms);
+      return () => clearTimeout(timer);
+    },
+    [leaving, ms],
+  );
 };

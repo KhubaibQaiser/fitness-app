@@ -9,6 +9,7 @@ import { KIND_COPY } from './today-deck-copy';
 import type { DeckClient } from './today-deck-data';
 import type { shortCard } from './today-deck-layout';
 import { tr, webStyle } from './today-motion-style';
+import { TodayNote } from './today-note';
 
 export type TodayCardFrontProps = {
   client: DeckClient;
@@ -137,10 +138,16 @@ export const TodayCardFront = memo(function TodayCardFront({
           />
         </View>
         {short.noNote || client.lastNote === null ? null : (
-          <Text numberOfLines={2} style={[gdText('caption', bp), { color: c.ink, marginTop: 12 }]}>
-            <Text style={{ color: c.ink2 }}>{`Last note, ${client.lastNote.date}.`}</Text>
-            {` ${client.lastNote.body}`}
-          </Text>
+          <View style={{ marginTop: 12 }}>
+            <Text style={[gdText('caption', bp), { color: c.ink2 }]}>
+              {`Last note, ${client.lastNote.date}.`}
+            </Text>
+            <TodayNote
+              preview
+              body={client.lastNote.body}
+              textStyle={{ ...gdText('caption', bp), color: c.ink }}
+            />
+          </View>
         )}
       </View>
     </>
