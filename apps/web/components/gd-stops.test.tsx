@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { expect, it, vi } from 'vitest';
+import { afterAll, expect, it, vi } from 'vitest';
 
 vi.hoisted(() => {
   vi.stubGlobal('matchMedia', () => ({
@@ -28,8 +28,10 @@ const Held = () => {
   return <GdStops label="Level" stops={STOPS} value={value} onChange={setValue} lineId="l" />;
 };
 
+afterAll(() => vi.unstubAllGlobals());
+
 it('starts with nothing chosen; the first arrow chooses the focused stop, then they move', () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   const host = document.createElement('div');
   document.body.append(host);
   const root = createRoot(host);
