@@ -1,7 +1,7 @@
 /**
  * Test support, not production code: a tiny React for hook and component tests (this package has no renderer).
  * Refs, state and memo slots persist across `render` calls by call order; `commit` runs the effects whose deps
- * changed (layout effects first); `unmount` runs every cleanup.
+ * changed (layout effects first); `commit` updates Effect Event callbacks before effects, and `unmount` runs every cleanup.
  *
  * Every way it differs from React:
  * - Effects: on a re-run each effect does its own cleanup then its own setup, one effect at a time; React runs
@@ -23,6 +23,7 @@ type Mounted = { deps: readonly unknown[] | undefined; cleanup: Cleanup };
 const rt = {
   slots: [] as unknown[],
   index: 0,
+  effectEvents: [] as (() => void)[],
   pending: [] as Pending[],
   mounted: [] as (Mounted | undefined)[],
 };
@@ -68,6 +69,13 @@ export const fakeReact = {
   useSyncExternalStore: <T>(_subscribe: unknown, read: () => T) => read(),
   useMemo: memo,
   useCallback: <T>(fn: T, deps: readonly unknown[]) => memo(() => fn, deps),
+  useEffectEvent: <Args extends unknown[], Result>(callback: (...args: Args) => Result) => {
+    const held = slot(() => ({ callback }));
+    rt.effectEvents.push(() => {
+      held.callback = callback;
+    });
+    return (...args: Args) => held.callback(...args);
+  },
   useEffect: (run: () => unknown, deps?: readonly unknown[]) =>
     rt.pending.push({ layout: false, run, deps }),
   useLayoutEffect: (run: () => unknown, deps?: readonly unknown[]) =>
@@ -90,6 +98,7 @@ export const fakeReact = {
 export const resetRuntime = () => {
   rt.slots = [];
   rt.index = 0;
+  rt.effectEvents = [];
   rt.pending = [];
   rt.mounted = [];
 };
@@ -97,6 +106,7 @@ export const resetRuntime = () => {
 /** One render: runs `hook` with the slots in call order and collects its effects. */
 export const render = <T>(hook: () => T): T => {
   rt.index = 0;
+  rt.effectEvents = [];
   rt.pending = [];
   return hook();
 };
@@ -116,6 +126,7 @@ const runEffect = (p: Pending, at: number, strict: boolean) => {
 
 /** The commit after a render: layout effects, then the others, each only if its deps changed. `strict` runs a first effect twice. */
 export const commit = ({ strict = false }: { strict?: boolean } = {}) => {
+  for (const update of rt.effectEvents) update();
   const all = rt.pending.map((p, at) => ({ p, at }));
   for (const { p, at } of all) if (p.layout) runEffect(p, at, strict);
   for (const { p, at } of all) if (!p.layout) runEffect(p, at, strict);
