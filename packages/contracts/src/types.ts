@@ -418,10 +418,11 @@ export type PlanVersion = PlanSummary & {
   generationId: string | null;
   /** ISO 8601 with 'T' and an offset, as publishedAt here. */
   createdAt: string;
-  /** Meals per day, from the version's generation; null without one. */
+  /** Meals per day, from the version's generation or its last snack change; null without either. */
   mealCount: 3 | 4 | 5 | null;
   /** The check-in whose adjustment produced this version; null when generated from the goal. */
   checkIn: { id: string; scheduledFor: string } | null;
+  startedFrom: { id: string; version: number } | null;
 };
 
 export type PlanResult = ProgressReading & {
@@ -453,6 +454,13 @@ export type PlanMeal = {
 
 /** `meals` is the plan's pattern in order, from its generation; empty for a plan without one. */
 export type PlanWithItems = { plan: PlanVersion; items: PlanItem[]; meals: PlanMeal[] };
+
+type SnackBody = { mealCount: 3 | 4 | 5; shown: ShownPortion[] };
+export type AddSnackBody = SnackBody & { override?: { reason: string } };
+export type RemoveSnackBody = SnackBody & { mealIndex: number };
+export type SnackRemoved = PlanWithItems & { notResized: { mealIndex: number; option: number }[] };
+export type NewDraft = SnackRemoved;
+export type SnackAdded = SnackRemoved & { snack: { mealIndex: number; empty: boolean } };
 
 /**
  * An option's totals against its meal's share of the plan's energy. A meal with no option is one

@@ -823,8 +823,13 @@ export const api = {
     list: (clientId: string) =>
       request<{ items: T.CoachNote[] }>('GET', `/v1/clients/${clientId}/notes`),
     /** Needs notes.write; `body` is HTML, 1 to 4000 characters, cleaned by the API (422 NOTE_REFUSED when it cannot be). `writtenAt` is when it was written, if it is sent later. */
-    create: (clientId: string, body: string, writtenAt?: string) =>
-      request<T.CoachNote>('POST', `/v1/clients/${clientId}/notes`, { body, writtenAt }),
+    create: (clientId: string, body: string, writtenAt?: string, idempotencyKey?: string) =>
+      request<T.CoachNote>(
+        'POST',
+        `/v1/clients/${clientId}/notes`,
+        { body, writtenAt },
+        idempotencyKey === undefined ? {} : { idempotencyKey },
+      ),
   },
 
   checkIns: {
@@ -941,6 +946,17 @@ export const api = {
         idempotent: true,
         limitMs: PAST_SERVER_LIMIT_MS,
       }),
+    addSnack: (planId: string, body: T.AddSnackBody) =>
+      request<T.SnackAdded>('POST', `/v1/meal-plans/${planId}/snacks`, body, {
+        idempotent: true,
+        limitMs: PAST_SERVER_LIMIT_MS,
+      }),
+    removeSnack: (planId: string, body: T.RemoveSnackBody) =>
+      request<T.SnackRemoved>('POST', `/v1/meal-plans/${planId}/snacks/remove`, body, {
+        idempotent: true,
+      }),
+    startNewDraft: (planId: string, body: { override?: { reason: string } }) =>
+      request<T.NewDraft>('POST', `/v1/meal-plans/${planId}/draft`, body, { idempotent: true }),
     dietPlanPdf: (planId: string): Promise<Blob> =>
       requestBlob(`/v1/meal-plans/${planId}/diet-plan.pdf`),
     /** Only a draft; answers 204 with no body (F7.5). */

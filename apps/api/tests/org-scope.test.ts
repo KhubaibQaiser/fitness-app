@@ -154,6 +154,19 @@ const ENDPOINTS: { method: string; route: string; body?: unknown; ownStatus: num
   },
   {
     method: 'POST',
+    route: '/v1/meal-plans/{planId}/snacks',
+    body: { mealCount: 4, shown: [] },
+    ownStatus: [409],
+  },
+  {
+    method: 'POST',
+    route: '/v1/meal-plans/{planId}/snacks/remove',
+    body: { mealCount: 4, mealIndex: 2, shown: [] },
+    ownStatus: [409],
+  },
+  { method: 'POST', route: '/v1/meal-plans/{planId}/draft', body: {}, ownStatus: [409] },
+  {
+    method: 'POST',
     route: '/v1/meal-plans/{planId}/publish',
     body: { reviewed: true, acknowledgeDrift: true },
     ownStatus: [200],

@@ -1,6 +1,9 @@
-import { and, count, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, count, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import { DateTime } from 'luxon';
+import { MEAL_TEMPLATES } from '@gymos/core/nutrition';
 import { iso, schema as s, type Db } from '@gymos/db';
+import { copiedFromPlanId } from './generation-copy';
+import { pairMeals } from './meal-pairs';
 
 export type GenerationKpis = {
   readonly windowHours: number;
@@ -66,6 +69,7 @@ export const queryGenerationKpis = async (
       and(
         inArray(s.planGenerations.status, ['SUCCEEDED', 'REJECTED']),
         gte(s.planGenerations.createdAt, since),
+        isNull(copiedFromPlanId),
       ),
     );
 
@@ -281,6 +285,7 @@ export const queryEditDistance = async (
     .select({
       planId: s.mealPlanItems.planId,
       mealIndex: s.mealPlanItems.mealIndex,
+      slot: s.mealPlanItems.mealSlot,
       mealName: s.mealPlanItems.mealName,
     })
     .from(s.mealPlanItems)
@@ -300,19 +305,25 @@ export const queryEditDistance = async (
     const generated = namesByGen.get(plan.generationId);
     if (!generated) continue;
 
-    const byMeal = new Map<number, string>();
-    for (const item of items.filter((i) => i.planId === plan.id)) {
-      if (!byMeal.has(item.mealIndex)) byMeal.set(item.mealIndex, item.mealName);
-    }
-    const published = [...byMeal.entries()].sort(([a], [b]) => a - b).map(([, name]) => name);
+    const template = Object.values(MEAL_TEMPLATES).find((t) => t.length === generated.length);
+    if (!template) continue;
 
-    const n = Math.min(generated.length, published.length);
-    if (n === 0) continue;
-    let sum = 0;
-    for (let i = 0; i < n; i += 1) {
-      sum += normalizedEditDistance(generated[i] ?? '', published[i] ?? '');
+    const byMeal = new Map<number, { slot: string; name: string }>();
+    for (const { planId, mealIndex, slot, mealName } of items) {
+      if (planId === plan.id && !byMeal.has(mealIndex)) {
+        byMeal.set(mealIndex, { slot, name: mealName });
+      }
     }
-    distances.push(sum / n);
+    const published = [...byMeal.entries()].sort(([a], [b]) => a - b).map(([, meal]) => meal);
+
+    const pairs = pairMeals(
+      template.map(({ slot }, i) => ({ slot, name: generated[i] ?? '' })),
+      published,
+      (was, now) => -normalizedEditDistance(was.name, now.name),
+    );
+    if (pairs.length === 0) continue;
+    const sum = pairs.reduce((total, { score }) => total - score, 0);
+    distances.push(sum / pairs.length);
   }
 
   return {

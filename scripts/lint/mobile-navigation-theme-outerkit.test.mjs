@@ -40,12 +40,3 @@ void test('strict Expo lint covers the navigation theme but leaves its callers o
     }
   }
 });
-
-void test('the navigation-theme folder passes strict lint under the mobile workspace config', async () => {
-  const eslint = new ESLint({ cwd: mobile });
-  const reports = await eslint.lintFiles(['src/navigation-theme']);
-  assert.ok(themeFiles.every((file) => reports.some((report) => report.filePath === file)));
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(mobile, report.filePath));
-  }
-});

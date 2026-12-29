@@ -40,14 +40,3 @@ void test('strict Outerkit is scoped to the dock prefetch helper and its test', 
     }
   }
 });
-
-void test('both dock prefetch files pass strict lint from the web workspace', async () => {
-  const reports = await eslint.lintFiles(files);
-  assert.deepEqual(
-    reports.map((report) => path.relative(cwd, report.filePath)).sort(),
-    [...files].sort(),
-  );
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
-});

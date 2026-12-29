@@ -431,6 +431,44 @@ export const replaceMealsBody = z.object({
   override: z.object({ reason: z.string().min(5).max(500) }).optional(),
 });
 
+const mealCount = z.union([z.literal(3), z.literal(4), z.literal(5)]);
+const snackBody = z.object({
+  mealCount: mealCount.openapi({
+    description: 'Meals a day of the plan on screen. Any other number answers 409 PLAN_CHANGED.',
+  }),
+  shown: z
+    .array(shownFood.extend({ portionGrams: z.number() }))
+    .max(1050)
+    .openapi({
+      description:
+        'Every food of the plan on screen, in any order, with the amounts this API returned. When the plan holds anything else, nothing changes: 409 PLAN_CHANGED.',
+    }),
+});
+
+export const addSnackBody = snackBody.extend({
+  override: z
+    .object({ reason: z.string().min(5).max(500) })
+    .optional()
+    .openapi({
+      description:
+        'Why the planner may make a snack for a client who is under 16, pregnant or has a medical restriction. Asked for each snack.',
+    }),
+});
+
+export const removeSnackBody = snackBody.extend({
+  mealIndex: z.number().int().min(0).max(4).openapi({ description: "The snack's `mealIndex`." }),
+});
+
+export const startNewDraftBody = z.object({
+  override: z
+    .object({ reason: z.string().min(5).max(500) })
+    .optional()
+    .openapi({
+      description:
+        'Why a draft may be made for a client who is under 16, pregnant or has a medical restriction.',
+    }),
+});
+
 /** Option n of a meal is stored in the item's `day`: a new plan stops at three, an older one can hold seven. */
 const optionNumber = z.number().int().min(1).max(7);
 
@@ -1253,10 +1291,17 @@ export const planVersion = z
     mealCount: z
       .union([z.literal(3), z.literal(4), z.literal(5)])
       .nullable()
-      .openapi({ description: "Meals per day, from the version's generation; null without one." }),
+      .openapi({
+        description:
+          "Meals per day, from the version's generation or its last snack change; null without either.",
+      }),
     checkIn: z.object({ id: z.uuid(), scheduledFor: z.iso.date() }).nullable().openapi({
       description:
         'The check-in whose adjustment produced this version; null when it was generated from the goal.',
+    }),
+    startedFrom: z.object({ id: z.uuid(), version: z.number().int() }).nullable().openapi({
+      description:
+        "The version this one's meals were copied from (startNewDraft); null for any other, and after new meals.",
     }),
   })
   .openapi('PlanVersion');
@@ -1440,7 +1485,7 @@ export const planDriftResponse = z
       .object({
         solvedWith: z.array(z.string()).nullable().openapi({
           description:
-            "The restriction codes the version's generation filtered the catalog on before solving; null without a generation.",
+            "The restriction codes the version's generation filtered the catalog on before solving; null without a generation or for meals copied from another version.",
         }),
         checkedAgainst: z.array(z.string()).openapi({
           description:
@@ -1468,6 +1513,31 @@ export const planCheckResponse = planWithItems
     description:
       'The plan, its items and its drift as the reads would give them after the save. Nothing is stored. An added food has an id that is valid in this answer only: never send it back. Added foods come after the saved ones of their option, in the order sent.',
   });
+
+const notResized = z
+  .array(z.object({ mealIndex: z.number().int(), option: optionNumber }))
+  .openapi({
+    description:
+      'Options off their new share of the day that kept their foods and amounts: no amounts of their foods reach it, or they hold typed macros.',
+  });
+
+export const snackRemovedResponse = planWithItems.extend({ notResized }).openapi('SnackRemoved', {
+  description: 'The plan after the change. Every item has a new id.',
+});
+
+export const snackAddedResponse = snackRemovedResponse
+  .extend({
+    snack: z.object({ mealIndex: z.number().int(), empty: z.boolean() }).openapi({
+      description: 'Where the new snack is. `empty`: the planner found none in range.',
+    }),
+  })
+  .openapi('SnackAdded', {
+    description: 'The plan after the change. Every item has a new id.',
+  });
+
+export const newDraftResponse = planWithItems.extend({ notResized }).openapi('NewDraft', {
+  description: "The draft. Its foods are the live version's, each with an id of its own.",
+});
 
 /** Matches the contracts' `DietaryPreview`. */
 export const dietaryPreviewResponse = z

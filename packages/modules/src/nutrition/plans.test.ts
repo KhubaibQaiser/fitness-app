@@ -9,6 +9,7 @@ import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { NARRATE_MAX_MS } from '@gymos/ai';
 import { schema as s, seed, type Db } from '@gymos/db';
 import { tenantManifestSchema } from '../tenancy';
+import { putProfile } from './dietary';
 import { gramsMacros } from './plan-ops';
 import {
   diffPlanItems,
@@ -315,22 +316,53 @@ describe('pdfMeals', () => {
     }) as unknown as Parameters<typeof pdfMeals>[0][number];
 
   it('prints every option of every meal, snacks included, and titles only a meal with several', () => {
-    const meals = pdfMeals([
-      row(1, 0, 'breakfast', 0, 'Egg'),
-      row(2, 0, 'breakfast', 0, 'Oats'),
-      row(3, 0, 'breakfast', 0, 'Poha'),
-      row(1, 1, 'snack', 0, 'Apple'),
-      row(1, 2, 'dinner', 1, 'Rice'),
-      row(1, 2, 'dinner', 0, 'Chicken'),
-      row(1, 3, 'snack', 0, 'Nuts'),
+    const meals = pdfMeals(
+      [
+        row(1, 0, 'breakfast', 0, 'Egg'),
+        row(2, 0, 'breakfast', 0, 'Oats'),
+        row(3, 0, 'breakfast', 0, 'Poha'),
+        row(1, 1, 'snack', 0, 'Apple'),
+        row(1, 2, 'dinner', 1, 'Rice'),
+        row(1, 2, 'dinner', 0, 'Chicken'),
+        row(1, 3, 'snack', 0, 'Nuts'),
+      ],
+      null,
+    );
+    expect(meals.map((m) => m.name)).toEqual([
+      'Breakfast',
+      'Morning snack',
+      'Dinner',
+      'Afternoon snack',
     ]);
-    expect(meals.map((m) => m.name)).toEqual(['Breakfast', 'Snack 1', 'Dinner', 'Snack 2']);
     expect(meals[0]?.options).toEqual([
       { title: 'Option 1', items: ['100 g Egg'] },
       { title: 'Option 2', items: ['100 g Oats'] },
       { title: 'Option 3', items: ['100 g Poha'] },
     ]);
     expect(meals[2]?.options).toEqual([{ title: '', items: ['100 g Chicken', '100 g Rice'] }]);
+  });
+});
+
+describe('the names of snacks in pdfMeals', () => {
+  const snack = (mealIndex: number) =>
+    ({
+      day: 1,
+      mealIndex,
+      mealSlot: 'snack',
+      position: 0,
+      portionGrams: 100,
+      foodName: 'Apple',
+    }) as unknown as Parameters<typeof pdfMeals>[0][number];
+
+  it.each([
+    [4, [2], ['Snack']],
+    [5, [1, 3], ['Morning snack', 'Afternoon snack']],
+    [5, [1], ['Morning snack']],
+    [5, [3], ['Afternoon snack']],
+    [null, [2], ['Snack']],
+    [null, [1, 3, 5], ['Snack 1', 'Snack 2', 'Snack 3']],
+  ] as const)('of a plan of %s meals with snacks at %j: %j', (mealCount, places, names) => {
+    expect(pdfMeals(places.map(snack), mealCount).map((m) => m.name)).toEqual(names);
   });
 });
 
@@ -374,6 +406,46 @@ describe('diffPlanItems', () => {
       ['portion', 'cup of a', 2, 3],
       ['removed', 'cup of b', 0.5, undefined],
       ['added', 'cup of c', undefined, 4],
+    ]);
+  });
+});
+
+describe('diffPlanItems when snacks moved', () => {
+  const snack = (mealIndex: number, foodId: string, grams = 100) =>
+    ({
+      day: 1,
+      mealIndex,
+      mealSlot: 'snack',
+      foodId,
+      portionGrams: grams,
+      macros: { kcal: grams, proteinG: 0, fatG: 0, carbsG: 0 },
+    }) as unknown as Parameters<typeof diffPlanItems>[0][number];
+  const changes = (
+    ...sides: [Parameters<typeof diffPlanItems>[0], Parameters<typeof diffPlanItems>[1]]
+  ) => diffPlanItems(...sides, new Map()).map((e) => [e.mealIndex, e.foodId, e.kind]);
+
+  it('gives a changed amount at the place the snack has now', () => {
+    expect(changes([snack(2, 'a')], [snack(1, 'a', 60), snack(3, 'b')])).toEqual([
+      [1, 'a', 'portion'],
+      [3, 'b', 'added'],
+    ]);
+  });
+
+  it('follows the snack that stayed, and the one that moved when a new one came', () => {
+    const two = [snack(1, 'a'), snack(3, 'b')];
+    expect(changes(two, [snack(2, 'b')])).toEqual([[1, 'a', 'removed']]);
+    expect(changes(two, [snack(1, 'b'), snack(3, 'c')])).toEqual([
+      [3, 'a', 'removed'],
+      [3, 'c', 'added'],
+    ]);
+  });
+
+  it('keeps the order of snacks that share no food', () => {
+    expect(changes([snack(1, 'a'), snack(3, 'b')], [snack(1, 'c'), snack(3, 'd')])).toEqual([
+      [1, 'a', 'removed'],
+      [1, 'c', 'added'],
+      [3, 'b', 'removed'],
+      [3, 'd', 'added'],
     ]);
   });
 });
@@ -458,6 +530,94 @@ describe('plan options', () => {
     if (!result.ok) throw new Error(JSON.stringify(result.error));
     return result.value;
   };
+
+  describe('reads the client again before a plan is stored', () => {
+    const beforeStoring = (change: () => Promise<unknown>) => {
+      const original = db.transaction.bind(db);
+      const spy = vi
+        .spyOn(db, 'transaction')
+        .mockImplementationOnce((run, config) => original(run, config))
+        .mockImplementationOnce(async (run, config) => {
+          spy.mockRestore();
+          await change();
+          return original(run, config);
+        });
+      onTestFinished(() => {
+        spy.mockRestore();
+      });
+    };
+    const flag = (clientId: string) =>
+      db
+        .update(s.clients)
+        .set({ medicalFlags: { pregnant: true } })
+        .where(eq(s.clients.id, clientId));
+    const restrict = (clientId: string) =>
+      putProfile(db, principal(), clientId, [{ type: 'MEDICAL', code: 'allergen:sesame' }]);
+    const reason = { override: { reason: 'Cleared by a doctor' } };
+    const statusOf = async (clientId: string) =>
+      (
+        await db
+          .select({ status: s.planGenerations.status })
+          .from(s.planGenerations)
+          .where(eq(s.planGenerations.clientId, clientId))
+      ).map((g) => g.status);
+
+    it.each([
+      ['the client', flag, 'PREGNANCY'],
+      ['the food rules', restrict, 'MEDICAL_RESTRICTION'],
+    ])('for a whole new plan: %s', async (_what, change, needed) => {
+      const clientId = await newClient('Read again');
+      beforeStoring(() => change(clientId));
+      expect(
+        await generatePlan(db, principal(), manifest(), clientId, { kind: 'INITIAL', ai }),
+      ).toEqual({ ok: false, error: { code: 'BLOCKED_REQUIRES_OVERRIDE', reasons: [needed] } });
+      expect(await db.$count(s.mealPlans, eq(s.mealPlans.clientId, clientId))).toBe(0);
+      expect(await statusOf(clientId)).toEqual(['FAILED']);
+    });
+
+    it.each([
+      ['the client', flag, 'PREGNANCY'],
+      ['the food rules', restrict, 'MEDICAL_RESTRICTION'],
+    ])('for new meals: %s', async (_what, change, needed) => {
+      const { plan, items } = await generate(3);
+      beforeStoring(() => change(plan.clientId));
+      expect(
+        await replaceMeals(db, principal(), manifest(), plan.id, {
+          ai,
+          expectedGenerationId: plan.generationId,
+        }),
+      ).toEqual({ ok: false, error: { code: 'BLOCKED_REQUIRES_OVERRIDE', reasons: [needed] } });
+      expect((await getPlanWithItems(db, plan.id))?.items).toEqual(items);
+      expect((await statusOf(plan.clientId)).sort()).toEqual(['FAILED', 'SUCCEEDED']);
+    });
+
+    it('stores both when a reason was given', async () => {
+      const clientId = await newClient('Read again, with a reason');
+      beforeStoring(() => flag(clientId));
+      const made = await generatePlan(db, principal(), manifest(), clientId, {
+        kind: 'INITIAL',
+        ai,
+        ...reason,
+      });
+      if (!made.ok) throw new Error(JSON.stringify(made.error));
+      await db.update(s.clients).set({ medicalFlags: null }).where(eq(s.clients.id, clientId));
+      beforeStoring(() => flag(clientId));
+      const replaced = await replaceMeals(db, principal(), manifest(), made.value.plan.id, {
+        ai,
+        expectedGenerationId: made.value.plan.generationId,
+        ...reason,
+      });
+      expect(replaced.ok).toBe(true);
+    });
+
+    it('still refuses changed food rules that need no reason', async () => {
+      const clientId = await newClient('Read again, food rules');
+      beforeStoring(() => putProfile(db, principal(), clientId, []));
+      expect(
+        await generatePlan(db, principal(), manifest(), clientId, { kind: 'INITIAL', ai }),
+      ).toEqual({ ok: false, error: { code: 'FOOD_RULES_CHANGED' } });
+    });
+  });
 
   const optionsOf = (items: readonly { day: number; mealIndex: number }[], mealIndex: number) =>
     [...new Set(items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day))].sort();

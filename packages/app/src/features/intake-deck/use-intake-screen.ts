@@ -1,7 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { useWindowDimensions, type ScrollView, type View } from 'react-native';
 import type { Food, IntakeDraftInput } from '@gymos/contracts';
 import { useSafeAreaInsets } from '@gymos/platform';
@@ -111,6 +111,8 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const loading = !failed && (!isReady || resuming || visit.isWaiting);
   const [alert, setAlert] = useState('');
   const [foodSheet, setFoodSheet] = useState(false);
+  const [refusals, setRefusals] = useState(0);
+  const refusedField = useRef<IntakeFieldId | null>(null);
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const paneRef = useRef<ComponentRef<typeof View>>(null);
@@ -257,6 +259,12 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     [],
   );
 
+  useLayoutEffect(() => {
+    if (refusedField.current === null) return;
+    targets.current[refusedField.current]?.focus();
+    refusedField.current = null;
+  }, [refusals]);
+
   const edit = (patch: Partial<IntakeValues>, cleared: readonly IntakeFieldId[] = []) => {
     if (loading || isCreating) return;
     setDraft((was) => ({ ...(was ?? blankIntake()), ...patch }));
@@ -332,8 +340,8 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
         return;
       }
       setErrors(found);
-      const first = ids[0];
-      if (first !== undefined) targets.current[first]?.focus();
+      setRefusals((n) => n + 1);
+      refusedField.current = ids[0] ?? null;
       return;
     }
     setAlert('');
@@ -396,6 +404,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     alert,
     scrollRef,
     paneRef,
+    refusals,
     foodSheet,
     openFoodSheet: () => setFoodSheet(true),
     closeFoodSheet: () => {

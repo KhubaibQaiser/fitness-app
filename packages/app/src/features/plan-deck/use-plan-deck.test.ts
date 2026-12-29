@@ -149,6 +149,7 @@ const planOf = (items: PlanWithItems['items']): PlanWithItems =>
       publishedAt: null,
       createdAt: '2026-12-11T09:00:00+05:00',
       checkIn: null,
+      startedFrom: null,
     },
     items,
     meals: [{ mealIndex: 0, mealSlot: 'breakfast', share: 0.25, aboutKcal: 500 }],

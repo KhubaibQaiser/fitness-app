@@ -26,28 +26,31 @@ export const useGdChartDraw = (
   const reduced = useReducedMotion();
   // React Native Web's View ref is the DOM node, which Web Animations need.
   const plotRef = useRef<ComponentRef<typeof View>>(null);
-  const was = useRef(false);
-  useLayoutEffect(() => {
-    const start = drawn && !was.current;
-    was.current = drawn;
-    const el = plotRef.current as unknown as HTMLElement | null;
-    if (!start || reduced || instant || el === null) return;
-    const bottom = pad + below;
-    void gdAnimate(
-      el,
-      [
-        { clipPath: `inset(-${pad}px 100% -${bottom}px -${pad}px)` },
-        { clipPath: `inset(-${pad}px -${pad}px -${bottom}px -${pad}px)` },
-      ],
-      {
-        dur: GD_CHART.drawMs,
-        delay: delayMs,
-        ease: cssBezier(GD_BEZIER.out),
-        fill: 'backwards',
-      },
-      { reduced },
-    );
-  }, [drawn, reduced, instant, below]);
+  const wasDrawn = useRef(false);
+  useLayoutEffect(
+    function animateOnDraw() {
+      const start = drawn && !wasDrawn.current;
+      wasDrawn.current = drawn;
+      const el = plotRef.current;
+      if (!start || reduced || instant || !(el instanceof HTMLElement)) return;
+      const bottom = pad + below;
+      void gdAnimate(
+        el,
+        [
+          { clipPath: `inset(-${pad}px 100% -${bottom}px -${pad}px)` },
+          { clipPath: `inset(-${pad}px -${pad}px -${bottom}px -${pad}px)` },
+        ],
+        {
+          dur: GD_CHART.drawMs,
+          delay: delayMs,
+          ease: cssBezier(GD_BEZIER.out),
+          fill: 'backwards',
+        },
+        { reduced },
+      );
+    },
+    [drawn, reduced, instant, below, delayMs],
+  );
   const parts: GdChartParts = {};
   return { size, onLayout, plotRef, plotStyle: { opacity: drawn || reduced ? 1 : 0 }, parts };
 };

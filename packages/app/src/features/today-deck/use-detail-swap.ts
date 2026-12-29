@@ -12,8 +12,8 @@ export const DETAIL_SWAP_MS = 120;
  */
 export const useDetailSwap = <T extends { id: string }>(client: T | null, reduced: boolean) => {
   const [shown, setShown] = useState(client);
-  const [fading, setFading] = useState(false);
   const changed = (client?.id ?? null) !== (shown?.id ?? null);
+  const fading = changed && !reduced && shown !== null;
 
   useEffect(() => {
     if (!changed) {
@@ -25,11 +25,7 @@ export const useDetailSwap = <T extends { id: string }>(client: T | null, reduce
       setShown(client);
       return undefined;
     }
-    setFading(true);
-    const t = setTimeout(() => {
-      setShown(client);
-      setFading(false);
-    }, DETAIL_SWAP_MS);
+    const t = setTimeout(() => setShown(client), DETAIL_SWAP_MS);
     return () => clearTimeout(t);
   }, [client, changed, reduced, shown]);
 

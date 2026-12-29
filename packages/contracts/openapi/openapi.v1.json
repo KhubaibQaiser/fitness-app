@@ -1040,7 +1040,7 @@
                 "type": "null"
               }
             ],
-            "description": "Meals per day, from the version's generation; null without one."
+            "description": "Meals per day, from the version's generation or its last snack change; null without either."
           },
           "checkIn": {
             "type": ["object", "null"],
@@ -1056,6 +1056,20 @@
             },
             "required": ["id", "scheduledFor"],
             "description": "The check-in whose adjustment produced this version; null when it was generated from the goal."
+          },
+          "startedFrom": {
+            "type": ["object", "null"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "version": {
+                "type": "integer"
+              }
+            },
+            "required": ["id", "version"],
+            "description": "The version this one's meals were copied from (startNewDraft); null for any other, and after new meals."
           }
         },
         "required": [
@@ -1073,7 +1087,8 @@
           "createdAt",
           "updatedAt",
           "mealCount",
-          "checkIn"
+          "checkIn",
+          "startedFrom"
         ]
       },
       "PlanWithItems": {
@@ -1344,7 +1359,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The restriction codes the version's generation filtered the catalog on before solving; null without a generation."
+            "description": "The restriction codes the version's generation filtered the catalog on before solving; null without a generation or for meals copied from another version."
           },
           "checkedAgainst": {
             "type": "array",
@@ -1577,6 +1592,97 @@
         },
         "required": ["plan", "items", "drift"],
         "description": "The plan, its items and its drift as the reads would give them after the save. Nothing is stored. An added food has an id that is valid in this answer only: never send it back. Added foods come after the saved ones of their option, in the order sent."
+      },
+      "SnackAdded": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SnackRemoved"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "snack": {
+                "type": "object",
+                "properties": {
+                  "mealIndex": {
+                    "type": "integer"
+                  },
+                  "empty": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["mealIndex", "empty"],
+                "description": "Where the new snack is. `empty`: the planner found none in range."
+              }
+            },
+            "required": ["snack"]
+          }
+        ],
+        "description": "The plan after the change. Every item has a new id."
+      },
+      "SnackRemoved": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PlanWithItems"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "notResized": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "mealIndex": {
+                      "type": "integer"
+                    },
+                    "option": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 7
+                    }
+                  },
+                  "required": ["mealIndex", "option"]
+                },
+                "description": "Options off their new share of the day that kept their foods and amounts: no amounts of their foods reach it, or they hold typed macros."
+              }
+            },
+            "required": ["notResized"]
+          }
+        ],
+        "description": "The plan after the change. Every item has a new id."
+      },
+      "NewDraft": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PlanWithItems"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "notResized": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "mealIndex": {
+                      "type": "integer"
+                    },
+                    "option": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 7
+                    }
+                  },
+                  "required": ["mealIndex", "option"]
+                },
+                "description": "Options off their new share of the day that kept their foods and amounts: no amounts of their foods reach it, or they hold typed macros."
+              }
+            },
+            "required": ["notResized"]
+          }
+        ],
+        "description": "The draft. Its foods are the live version's, each with an id of its own."
       },
       "ProgressSeries": {
         "type": "object",
@@ -6894,6 +7000,346 @@
           },
           "429": {
             "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meal-plans/{id}/snacks": {
+      "post": {
+        "operationId": "addSnack",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mealCount": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [3]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [4]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [5]
+                      }
+                    ],
+                    "description": "Meals a day of the plan on screen. Any other number answers 409 PLAN_CHANGED."
+                  },
+                  "shown": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "foodId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "portionGrams": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["id", "foodId", "portionGrams"]
+                    },
+                    "maxItems": 1050,
+                    "description": "Every food of the plan on screen, in any order, with the amounts this API returned. When the plan holds anything else, nothing changes: 409 PLAN_CHANGED."
+                  },
+                  "override": {
+                    "type": "object",
+                    "properties": {
+                      "reason": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": ["reason"],
+                    "description": "Why the planner may make a snack for a client who is under 16, pregnant or has a medical restriction. Asked for each snack."
+                  }
+                },
+                "required": ["mealCount", "shown"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The plan with one more snack. The planner fills it with one option, or it is empty when none is in range. The first snack goes between lunch and dinner; with a second one, it moves to the morning and the new one is in the afternoon. Options off their meal's new share are resized where possible. Not counted in the monthly plan limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnackAdded"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details. BLOCKED_REQUIRES_OVERRIDE: the client is under 16, pregnant or has a medical restriction (detail names which), so `override` is needed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem details. PLAN_CHANGED: `mealCount` or `shown` is not what the plan holds, or it changed meanwhile. FOOD_RULES_CHANGED: the client food rules were saved while the snack was being made. Nothing changes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem details. SNACK_LIMIT: the plan has two snacks; PLAN_NOT_EDITABLE; MEAL_COUNT_UNKNOWN: a plan with no known number of meals; ALLERGEN_POSTCHECK_FAILED; or an invalid body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meal-plans/{id}/snacks/remove": {
+      "post": {
+        "operationId": "removeSnack",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mealCount": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "enum": [3]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [4]
+                      },
+                      {
+                        "type": "number",
+                        "enum": [5]
+                      }
+                    ],
+                    "description": "Meals a day of the plan on screen. Any other number answers 409 PLAN_CHANGED."
+                  },
+                  "shown": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "foodId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "portionGrams": {
+                          "type": "number"
+                        }
+                      },
+                      "required": ["id", "foodId", "portionGrams"]
+                    },
+                    "maxItems": 1050,
+                    "description": "Every food of the plan on screen, in any order, with the amounts this API returned. When the plan holds anything else, nothing changes: 409 PLAN_CHANGED."
+                  },
+                  "mealIndex": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4,
+                    "description": "The snack's `mealIndex`."
+                  }
+                },
+                "required": ["mealCount", "shown", "mealIndex"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The plan without the snack and its options. A snack that stays is between lunch and dinner. Options off their meal's new share are resized where possible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SnackRemoved"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem details. PLAN_CHANGED: `mealCount` or `shown` is not what the plan holds, or it changed meanwhile. Nothing changes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem details. SNACK_NOT_FOUND: `mealIndex` is not a snack of the plan; PLAN_NOT_EDITABLE; MEAL_COUNT_UNKNOWN: a plan with no known number of meals; or an invalid body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meal-plans/{id}/draft": {
+      "post": {
+        "operationId": "startNewDraft",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "override": {
+                    "type": "object",
+                    "properties": {
+                      "reason": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": ["reason"],
+                    "description": "Why a draft may be made for a client who is under 16, pregnant or has a medical restriction."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A new draft with the live version's name, number of meals, options and foods. Its targets are the check-in's when the live version's came from a check-in and the goal's calories were not changed after it, else made from the goal for today. Options off their meal's new share are resized where possible. A food the client may no longer eat is copied too: the drift answer names it and publish refuses it. The live version does not change. Not counted in the monthly plan limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewDraft"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details. BLOCKED_REQUIRES_OVERRIDE: the client is under 16, pregnant or has a medical restriction (detail names which), so `override` is needed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem details. DRAFT_EXISTS: the client has a draft with meals (detail is `planId=` and its id). PLAN_NOT_LIVE: this version is not PUBLISHED. PLAN_CHANGED or FOOD_RULES_CHANGED: the live version or the client food rules changed meanwhile. No draft is made.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem details. NO_ACTIVE_GOAL, CLIENT_PROFILE_INCOMPLETE or NUTRITION_REFUSAL: there are no targets for today; MEAL_COUNT_UNKNOWN: a version with no known number of meals; or an invalid body.",
             "content": {
               "application/json": {
                 "schema": {

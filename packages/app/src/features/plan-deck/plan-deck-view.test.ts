@@ -75,6 +75,7 @@ const plan = (
     createdAt: '2026-08-05T09:00:00+05:00',
     mealCount: 4,
     checkIn: null,
+    startedFrom: null,
     ...over,
   },
   items: [

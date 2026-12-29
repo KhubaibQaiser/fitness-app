@@ -14,6 +14,7 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { DateTime } from 'luxon';
 import {
   narrate,
@@ -26,15 +27,12 @@ import {
 import { err, ok, type Result } from '@gymos/core';
 import {
   assertNoRestrictedFoods,
-  computeTargets,
   MEAL_TEMPLATES,
   mealTargets,
-  solveMeal,
   solveWeek,
   withinBand,
   type GoalPreset,
   type MacroTargets,
-  type NutritionRefusal,
   type RefitError,
   type ReligiousCode,
   type SolvedDay,
@@ -52,7 +50,7 @@ import {
 } from '@gymos/db';
 import { notify } from '../notifications';
 import { writeAudit } from '../shared/audit';
-import { weeklyDeltaKgFromManifest, type TenantManifest } from '../tenancy';
+import { type TenantManifest } from '../tenancy';
 import { getActiveInstructions } from './coach-instructions';
 import {
   foodRuleConflicts,
@@ -64,6 +62,10 @@ import {
   type RestrictionInput,
 } from './dietary';
 import { candidatesForRestrictions, foodsById, unitsForFoods } from './foods';
+import { copiedFromPlanId } from './generation-copy';
+import { makeMeal } from './make-meal';
+import { pairMeals } from './meal-pairs';
+import { writeDraft } from './plan-draft';
 import {
   applyPlanOps,
   isPlanEditable,
@@ -79,11 +81,14 @@ import {
   PatchPlanNotEditable,
   PlanChanged,
   sameOption,
+  samePattern,
   type CheckableOp,
   type PlanOp,
 } from './plan-ops';
 import { sameShownOption, sameShownPlan, type ShownFood, type ShownPortion } from './plan-shown';
+import { activeGoal, targetsAfterLivePlan, type TargetsError } from './plan-targets';
 import { amountIn, portionUnitOf, type PortionUnit } from './portion-units';
+import { safetyGateReasons } from './safety-gate';
 
 export { isCheckableOp, type CheckableOp, type PlanOp } from './plan-ops';
 
@@ -93,9 +98,8 @@ export const NEW_DRAFT_OPTIONS = 2;
 export type GenerateError =
   | { code: 'CLIENT_NOT_FOUND' }
   | { code: 'NO_ACTIVE_GOAL' }
-  | { code: 'CLIENT_PROFILE_INCOMPLETE'; missing: string[] }
+  | TargetsError
   | { code: 'BLOCKED_REQUIRES_OVERRIDE'; reasons: string[] }
-  | { code: 'NUTRITION_REFUSAL'; refusal: NutritionRefusal }
   | { code: 'SOLVER_FAILED'; error: SolverError }
   | { code: 'ALLERGEN_POSTCHECK_FAILED'; foodId: string; allergen: string }
   | { code: 'QUOTA_EXCEEDED'; limit: number; used: number }
@@ -118,21 +122,6 @@ export type GenerateOptions = {
   /** Client-supplied key; same key+client SUCCEEDED within 24h returns that plan. */
   idempotencyKey?: string;
   markSaved?: MarkSaved | undefined;
-};
-
-/** Safety gates run in code, before anything else (spec §11). */
-const safetyGateReasons = (
-  client: typeof s.clients.$inferSelect,
-  restrictions: readonly { type: string }[],
-): string[] => {
-  const reasons: string[] = [];
-  if (client.dob !== null) {
-    const age = DateTime.utc().diff(DateTime.fromISO(client.dob), 'years').years;
-    if (age < 16) reasons.push('UNDER_16');
-  }
-  if (client.medicalFlags?.pregnant === true) reasons.push('PREGNANCY');
-  if (restrictions.some((r) => r.type === 'MEDICAL')) reasons.push('MEDICAL_RESTRICTION');
-  return reasons;
 };
 
 const REST_OF_RUN_MS = 60_000;
@@ -161,6 +150,7 @@ const quotaExceeded = async (
       and(
         inArray(s.planGenerations.outletId, ownOutlets),
         gte(s.planGenerations.createdAt, monthStart),
+        isNull(copiedFromPlanId),
         or(
           eq(s.planGenerations.status, 'SUCCEEDED'),
           and(
@@ -425,6 +415,41 @@ const makeMeals = async (
   });
 };
 
+const refusedNow = async (
+  tx: DbOrTx,
+  clientId: string,
+  profileId: string | undefined,
+  hasReason: boolean,
+): Promise<Extract<
+  GenerateError,
+  { code: 'BLOCKED_REQUIRES_OVERRIDE' | 'FOOD_RULES_CHANGED' }
+> | null> => {
+  const [client] = await tx.select().from(s.clients).where(eq(s.clients.id, clientId));
+  if (!client) throw new Error(`client ${clientId} is gone`);
+  const profile = await getActiveProfile(tx, clientId);
+  const reasons = safetyGateReasons(client, profile?.restrictions ?? []);
+  if (reasons.length > 0 && !hasReason) return { code: 'BLOCKED_REQUIRES_OVERRIDE', reasons };
+  return profile?.id === profileId ? null : { code: 'FOOD_RULES_CHANGED' };
+};
+
+const currentLivePlan = async (db: Db, clientId: string) => {
+  const plans = await db
+    .select({
+      status: s.mealPlans.status,
+      targets: s.mealPlans.targets,
+      generationId: s.mealPlans.generationId,
+    })
+    .from(s.mealPlans)
+    .where(
+      and(
+        eq(s.mealPlans.clientId, clientId),
+        inArray(s.mealPlans.status, ['PUBLISHED', 'NEEDS_REVIEW']),
+      ),
+    )
+    .orderBy(desc(s.mealPlans.version));
+  return plans.find((plan) => plan.status === 'PUBLISHED') ?? plans[0];
+};
+
 export const generatePlan = async (
   db: Db,
   principal: { userId: string; coachId: string; outletId: string },
@@ -484,61 +509,16 @@ export const generatePlan = async (
     return err({ code: 'BLOCKED_REQUIRES_OVERRIDE', reasons: gateReasons });
   }
 
-  // 2. Targets: explicit override (adaptive apply) or fresh Layer 1 from
-  //    the active goal + latest recorded weight.
-  const [goal] = await db
-    .select()
-    .from(s.clientGoals)
-    .where(and(eq(s.clientGoals.clientId, clientId), eq(s.clientGoals.status, 'ACTIVE')))
-    .limit(1);
+  // 2. Targets: explicit override (adaptive apply) or the live plan's check-in,
+  //    else fresh Layer 1 from the active goal + latest recorded weight.
+  const goal = await activeGoal(db, clientId);
   if (!goal) return err({ code: 'NO_ACTIVE_GOAL' });
 
-  let targets: MacroTargets;
-  if (options.targetsOverride) {
-    targets = options.targetsOverride;
-  } else {
-    const missing: string[] = [];
-    if (client.heightCm === null) missing.push('heightCm');
-    if (client.activityLevel === null) missing.push('activityLevel');
-    if (missing.length > 0) return err({ code: 'CLIENT_PROFILE_INCOMPLETE', missing });
-
-    const weightRows = await db
-      .select({ weightKg: s.vitals.weightKg })
-      .from(s.vitals)
-      .where(
-        and(
-          eq(s.vitals.clientId, clientId),
-          sql`${s.vitals.weightKg} is not null`,
-          s.vitalsNotReplaced(s.vitals.id),
-        ),
-      )
-      .orderBy(desc(s.vitals.recordedAt), desc(s.vitals.createdAt))
-      .limit(1);
-    const weightKg = weightRows[0]?.weightKg ?? goal.startWeightKg;
-
-    const age =
-      client.dob !== null && client.dob !== ''
-        ? Math.floor(Math.abs(DateTime.fromISO(client.dob).diffNow('years').years))
-        : 30;
-    const weeklyDeltaKg = weeklyDeltaKgFromManifest(manifest, goal.preset, goal.rate);
-    const computation = computeTargets(
-      {
-        sex: client.sex,
-        ageYears: age > 0 ? age : 30,
-        heightCm: client.heightCm ?? 0,
-        weightKg,
-        activity: (client.activityLevel ?? 1.55) as 1.2 | 1.375 | 1.55 | 1.725 | 1.9,
-      },
-      goal.preset,
-      goal.rate,
-      {
-        ...(weeklyDeltaKg !== undefined ? { weeklyDeltaKg } : {}),
-        ...(goal.targetKcal !== null ? { targetKcal: goal.targetKcal } : {}),
-      },
-    );
-    if (!computation.ok) return err({ code: 'NUTRITION_REFUSAL', refusal: computation.error });
-    targets = computation.value.targets;
-  }
+  const chosen = options.targetsOverride
+    ? ok({ targets: options.targetsOverride, targetsGenerationId: null })
+    : await targetsAfterLivePlan(db, manifest, client, goal, await currentLivePlan(db, clientId));
+  if (!chosen.ok) return chosen;
+  const { targets, targetsGenerationId } = chosen.value;
 
   // 3. Layer 2 — hard-filtered candidates, then the deterministic solver.
   const started = Date.now();
@@ -555,6 +535,7 @@ export const generatePlan = async (
       targets,
       restrictionCodes: restrictions.map((r) => r.code),
       ...(options.checkInId !== undefined ? { checkInId: options.checkInId } : {}),
+      ...(targetsGenerationId === null ? {} : { targetsGenerationId }),
     },
     config: {
       ...generationConfig(manifest, options.ai, mealCount),
@@ -581,52 +562,18 @@ export const generatePlan = async (
   const title = options.title === undefined ? undefined : normalizePlanTitle(options.title);
 
   // 6. Persist plan + items + audit trail atomically.
-  const planId = await db.transaction(async (tx) => {
+  const stored = await db.transaction(async (tx): Promise<Result<string, GenerateError>> => {
     await lockClient(tx, clientId);
-    if ((await getActiveProfile(tx, clientId))?.id !== profile?.id) return null;
-    // Locked, so two generates can't both fill the same empty draft.
-    const [latest] = await tx
-      .select()
-      .from(s.mealPlans)
-      .where(eq(s.mealPlans.clientId, clientId))
-      .orderBy(desc(s.mealPlans.version))
-      .limit(1)
-      .for('update');
-    const [latestItems] =
-      latest?.status === 'DRAFT'
-        ? await tx
-            .select({ n: count() })
-            .from(s.mealPlanItems)
-            .where(eq(s.mealPlanItems.planId, latest.id))
-        : [];
-    // An empty latest draft is filled in place, so it never leaves a second empty DRAFT (O17).
-    const replaced = latest !== undefined && latestItems?.n === 0 ? latest : null;
-    const version = replaced?.version ?? (latest?.version ?? 0) + 1;
-
-    const [plan] = replaced
-      ? await tx
-          .update(s.mealPlans)
-          .set({
-            targets,
-            generationId: generation.id,
-            ...(title !== undefined ? { title } : {}),
-          })
-          .where(eq(s.mealPlans.id, replaced.id))
-          .returning()
-      : await tx
-          .insert(s.mealPlans)
-          .values({
-            clientId,
-            coachId: principal.coachId,
-            outletId: principal.outletId,
-            version,
-            status: 'DRAFT',
-            targets,
-            generationId: generation.id,
-            ...(title !== undefined ? { title } : {}),
-          })
-          .returning();
-    if (!plan) throw new Error('plan write failed');
+    const refusal = await refusedNow(tx, clientId, profile?.id, options.override !== undefined);
+    if (refusal) return err(refusal);
+    const { plan, replaced } = await writeDraft(
+      tx,
+      principal,
+      clientId,
+      { targets, generationId: generation.id, mealCount: null },
+      (current) => (title === undefined ? current : title),
+    );
+    const { version } = plan;
 
     await tx
       .insert(s.mealPlanItems)
@@ -664,16 +611,14 @@ export const generatePlan = async (
     }
     await options.markSaved?.(tx);
 
-    return plan.id;
+    return ok(plan.id);
   });
 
-  if (planId === null) {
-    return failGeneration(db, generation.id, {
-      status: 'FAILED',
-      error: { code: 'FOOD_RULES_CHANGED' },
-    });
+  if (!stored.ok) {
+    return failGeneration(db, generation.id, { status: 'FAILED', error: stored.error });
   }
 
+  const planId = stored.value;
   const withItems = await getPlanWithItems(db, planId);
   if (!withItems) throw new Error(`generatePlan: plan ${planId} missing after commit`);
   return ok({ ...withItems, generationId: generation.id });
@@ -687,19 +632,22 @@ const isMealCount = (value: unknown): value is 3 | 4 | 5 =>
  * timestamps as strict ISO (Hermes rejects the SQL form, B6).
  */
 const selectPlans = async (db: DbOrTx, where: SQL | undefined) => {
+  const source = alias(s.mealPlans, 'source');
   const rows = await db
     .select({
       plan: s.mealPlans,
-      mealCount: sql<unknown>`${s.planGenerations.config}->'mealCount'`,
+      mealCount: sql<unknown>`coalesce(to_jsonb(${s.mealPlans.mealCount}), ${s.planGenerations.config}->'mealCount')`,
       checkInId: s.checkIns.id,
       checkInScheduledFor: s.checkIns.scheduledFor,
+      startedFrom: { id: source.id, version: source.version },
     })
     .from(s.mealPlans)
     .leftJoin(s.planGenerations, eq(s.planGenerations.id, s.mealPlans.generationId))
     .leftJoin(s.checkIns, eq(s.checkIns.id, sql`(${s.planGenerations.inputs}->>'checkInId')::uuid`))
+    .leftJoin(source, eq(source.id, sql`(${copiedFromPlanId})::uuid`))
     .where(where)
     .orderBy(desc(s.mealPlans.version));
-  return rows.map(({ plan, mealCount, checkInId, checkInScheduledFor }) => ({
+  return rows.map(({ plan, mealCount, checkInId, checkInScheduledFor, startedFrom }) => ({
     ...plan,
     publishedAt: plan.publishedAt === null ? null : toStrictIso(plan.publishedAt),
     createdAt: toStrictIso(plan.createdAt),
@@ -709,6 +657,7 @@ const selectPlans = async (db: DbOrTx, where: SQL | undefined) => {
       checkInId === null || checkInScheduledFor === null
         ? null
         : { id: checkInId, scheduledFor: checkInScheduledFor },
+    startedFrom,
   }));
 };
 
@@ -797,15 +746,28 @@ const formatItemLine = (portionGrams: number, foodName: string): string =>
 const SLOT_NAMES = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' };
 
 /** Pure: each meal (by index) with all its options (by option number), foods in position order. */
-export const pdfMeals = (items: readonly PlanItemRow[]): DietPlanPdfMeal[] => {
+export const pdfMeals = (
+  items: readonly PlanItemRow[],
+  mealCount: 3 | 4 | 5 | null,
+): DietPlanPdfMeal[] => {
   const mealIndexes = [...new Set(items.map((i) => i.mealIndex))].sort((a, b) => a - b);
   const slotOf = (mealIndex: number) => items.find((i) => i.mealIndex === mealIndex)?.mealSlot;
-  const snacks = mealIndexes.filter((m) => slotOf(m) === 'snack').length;
-  let snackNo = 0;
+  const template = mealCount === null ? [] : MEAL_TEMPLATES[mealCount];
+  const snacks = [
+    ...new Set([
+      ...template.flatMap((meal, i) => (meal.slot === 'snack' ? [i] : [])),
+      ...mealIndexes.filter((m) => slotOf(m) === 'snack'),
+    ]),
+  ].sort((a, b) => a - b);
+  const snackName = (mealIndex: number) => {
+    const place = snacks.indexOf(mealIndex);
+    if (snacks.length === 1) return SLOT_NAMES.snack;
+    if (snacks.length === 2) return place === 0 ? 'Morning snack' : 'Afternoon snack';
+    return `Snack ${place + 1}`;
+  };
   return mealIndexes.map((mealIndex) => {
     const slot = slotOf(mealIndex) ?? 'snack';
-    // Two snacks in one pattern would both read "Snack".
-    const name = slot === 'snack' && snacks > 1 ? `Snack ${(snackNo += 1)}` : SLOT_NAMES[slot];
+    const name = slot === 'snack' ? snackName(mealIndex) : SLOT_NAMES[slot];
     const ofMeal = items.filter((i) => i.mealIndex === mealIndex);
     const optionNos = [...new Set(ofMeal.map((i) => i.day))].sort((a, b) => a - b);
     return {
@@ -851,7 +813,7 @@ export const getDietPlanPdfData = async (
   return ok({
     clientName: firstName,
     coachName: coachDisplay,
-    meals: pdfMeals(withItems.items),
+    meals: pdfMeals(withItems.items, withItems.plan.mealCount),
     notes: ['You can have green tea or black coffee without sugar anytime.'],
   });
 };
@@ -1088,98 +1050,24 @@ export const regenerateMeal = async (
   }
 
   const profile = await getActiveProfile(db, existing.plan.clientId);
-  const restrictions = profile?.restrictions ?? [];
-  const [goal] = await db
-    .select({ preset: s.clientGoals.preset })
-    .from(s.clientGoals)
-    .where(
-      and(eq(s.clientGoals.clientId, existing.plan.clientId), eq(s.clientGoals.status, 'ACTIVE')),
-    )
-    .limit(1);
-
-  const candidates = await candidatesForRestrictions(db, restrictions, manifest, {
-    ...(goal ? { goalPreset: goal.preset } : {}),
+  const made = await makeMeal(db, principal, manifest, ai, {
     clientId: existing.plan.clientId,
-    varietyLookback: 3,
-  });
-
-  // Never duplicate a food already placed in another meal that day.
-  const usedElsewhereThatDay = new Set(
-    dayItems.filter((i) => i.mealIndex !== mealIndex).map((i) => i.foodId),
-  );
-
-  // Fresh sub-seed per call so two regenerates of the same meal differ.
-  const regenSeed = `${existing.plan.generationId ?? planId}:regen:${day}:${mealIndex}:${DateTime.utc().toMillis()}`;
-  const mealSolverConfig = {
+    restrictions: profile?.restrictions ?? [],
+    targets: existing.plan.targets,
     mealCount,
-    kcalTolerancePct: manifest.aiConfig.kcalTolerancePct,
-    macroTolerancePct: manifest.aiConfig.macroTolerancePct,
-    seed: regenSeed,
-  };
-  // The search is exhaustive over the pool, so a retry with another seed can't find a plate in band.
-  const solved = solveMeal(
     mealIndex,
-    existing.plan.targets,
-    candidates,
-    mealSolverConfig,
-    usedElsewhereThatDay,
-  );
-  if (!solved.ok) return err({ code: 'SOLVER_FAILED', error: solved.error });
-
-  // Independent second allergen check on the regenerated composition, same
-  // as generatePlan — never delegated, never skipped for a smaller-scoped op.
-  const foodMap = await foodsById(db, [...new Set(solved.value.items.map((i) => i.foodId))]);
-  const postCheck = assertNoRestrictedFoods(
-    solved.value.items,
-    foodMap,
-    restrictedAllergenCodes(restrictions),
-  );
-  if (!postCheck.ok) {
-    return err({
-      code: 'ALLERGEN_POSTCHECK_FAILED',
-      foodId: postCheck.error.foodId,
-      allergen: postCheck.error.allergen,
-    });
-  }
-
-  // Coach-level narration override (ADR-0015 D2) — same precedence rule as generatePlan.
-  const coachInstructions = await getActiveInstructions(db, principal.coachId);
-  const aiWithCoachAddendum: AiConfig = {
-    ...ai,
-    ...(coachInstructions ? { coachAddendum: coachInstructions.plainText } : {}),
-  };
-
-  // Layer 3 — name only this one meal; never touches portions/macros.
-  const narrative = await narrate(
-    {
-      locale: manifest.locales.default,
-      cuisineContext: manifest.aiConfig.cuisineContext,
-      verbosity: manifest.aiConfig.verbosity,
-      days: [
-        {
-          day: 1,
-          meals: [
-            {
-              slot: solved.value.slot,
-              items: solved.value.items.map((i) => ({
-                foodName: i.foodName,
-                grams: i.portionGrams,
-              })),
-            },
-          ],
-        },
-      ],
-    },
-    aiWithCoachAddendum,
-    { expectedMealCount: 1 },
-  );
-  const mealName = narrative.output.days[0]?.meals[0]?.name ?? `${solved.value.slot}, day ${day}`;
+    option: day,
+    usedElsewhere: new Set(dayItems.filter((i) => i.mealIndex !== mealIndex).map((i) => i.foodId)),
+    seed: `${existing.plan.generationId ?? planId}:regen:${day}:${mealIndex}:${DateTime.utc().toMillis()}`,
+  });
+  if (!made.ok) return made;
+  const { slot, mealName, items: mealItems } = made.value;
 
   const refusal = await db.transaction(async (tx): Promise<RegenerateMealError | null> => {
     const plan = await lockPlan(tx, planId);
     if (!plan) return { code: 'PLAN_NOT_FOUND' };
     if (!isPlanEditable(plan.status)) return { code: 'PLAN_NOT_EDITABLE', status: plan.status };
-    if (plan.generationId !== existing.plan.generationId) return { code: 'PLAN_CHANGED' };
+    if (!samePattern(existing.plan, plan)) return { code: 'PLAN_CHANGED' };
     const items = await tx.select().from(s.mealPlanItems).where(eq(s.mealPlanItems.planId, planId));
     if (
       !sameOption(existing.items, items, mealIndex, day) ||
@@ -1200,11 +1088,11 @@ export const regenerateMeal = async (
         ),
       );
     await tx.insert(s.mealPlanItems).values(
-      solved.value.items.map((item, position) => ({
+      mealItems.map((item, position) => ({
         planId,
         day,
         mealIndex,
-        mealSlot: solved.value.slot,
+        mealSlot: slot,
         mealName,
         foodId: item.foodId,
         portionGrams: item.portionGrams,
@@ -1218,7 +1106,7 @@ export const regenerateMeal = async (
       planId,
       coachId: principal.coachId,
       kind: 'REGENERATE_MEAL',
-      payload: { day, mealIndex, mealSlot: solved.value.slot },
+      payload: { day, mealIndex, mealSlot: slot },
     });
     await writeAudit(tx, {
       actorUserId: principal.userId,
@@ -1226,7 +1114,7 @@ export const regenerateMeal = async (
       action: 'plan.regenerate_meal',
       resourceType: 'meal_plan',
       resourceId: planId,
-      after: { day, mealIndex, mealSlot: solved.value.slot },
+      after: { day, mealIndex, mealSlot: slot },
     });
     await markSaved?.(tx);
     return null;
@@ -1397,13 +1285,13 @@ export const replaceMeals = async (
       }
       if (
         now.plan.generationId !== expectedGenerationId ||
+        now.plan.mealCount !== plan.mealCount ||
         !isDeepStrictEqual(now.items, existing.items)
       ) {
         return err({ code: 'PLAN_CHANGED' });
       }
-      if ((await getActiveProfile(tx, plan.clientId))?.id !== profile?.id) {
-        return err({ code: 'FOOD_RULES_CHANGED' });
-      }
+      const refusal = await refusedNow(tx, plan.clientId, profile?.id, override !== undefined);
+      if (refusal) return err(refusal);
 
       await tx.delete(s.mealPlanItems).where(eq(s.mealPlanItems.planId, planId));
       await tx
@@ -1750,7 +1638,8 @@ export const publishPlan = async (
         )
         .limit(1);
 
-      if (!editEvent) {
+      const untouchedCopy = !editEvent && plan.startedFrom !== null;
+      if (!editEvent && !untouchedCopy) {
         const day1Foods = items
           .filter((i) => i.day === 1)
           .map((i) => ({ foodId: i.foodId, slot: i.mealSlot }));
@@ -1774,12 +1663,16 @@ export const publishPlan = async (
           reviewed: true,
           acknowledgeDrift: options.acknowledgeDrift === true,
           driftedOptions: drift,
-          publishSignal: editEvent ? 'EDITED' : 'PUBLISH_UNCHANGED',
+          publishSignal: editEvent
+            ? 'EDITED'
+            : untouchedCopy
+              ? 'COPY_UNCHANGED'
+              : 'PUBLISH_UNCHANGED',
           closedDrafts,
         },
       });
       await options.markSaved?.(tx);
-      return ok(row);
+      return ok({ ...row, mealCount: plan.mealCount });
     },
   );
   if (!published.ok) return published;
@@ -1811,15 +1704,38 @@ export type PlanDiffEntry = {
   kcalDelta: number;
 };
 
+const mealsWithFoods = (items: readonly MeasuredItem[]) => {
+  const meals = new Map<string, { mealIndex: number; slot: string; foods: Set<string> }>();
+  for (const { mealIndex, mealSlot: slot, day, foodId } of items) {
+    const key = `${mealIndex}:${slot}`;
+    const meal = meals.get(key) ?? { mealIndex, slot, foods: new Set<string>() };
+    meal.foods.add(`${day}:${foodId}`);
+    meals.set(key, meal);
+  }
+  return [...meals.values()].sort((a, b) => a.mealIndex - b.mealIndex);
+};
+
 /** Structured diff between two plans' items — the adjustment-review payload. */
 export const diffPlanItems = (
   before: readonly MeasuredItem[],
   after: readonly MeasuredItem[],
   foodNames: ReadonlyMap<string, string>,
 ): PlanDiffEntry[] => {
-  const key = (i: typeof s.mealPlanItems.$inferSelect) =>
-    `${i.mealIndex}:${i.mealSlot}:${i.day}:${i.foodId}`;
-  const beforeMap = new Map(before.map((i) => [key(i), i]));
+  const placeNow = new Map(
+    pairMeals(
+      mealsWithFoods(before),
+      mealsWithFoods(after),
+      (was, now) => [...was.foods].filter((food) => now.foods.has(food)).length,
+    ).map((pair) => [`${pair.before.mealIndex}:${pair.before.slot}`, pair.after.mealIndex]),
+  );
+  const key = (i: MeasuredItem) => `${i.mealIndex}:${i.mealSlot}:${i.day}:${i.foodId}`;
+  const beforeMap = new Map(
+    before.map((i) => {
+      const mealIndex = placeNow.get(`${i.mealIndex}:${i.mealSlot}`);
+      const placed = mealIndex === undefined ? i : { ...i, mealIndex };
+      return [mealIndex === undefined ? `gone:${key(i)}` : key(placed), placed];
+    }),
+  );
   const afterMap = new Map(after.map((i) => [key(i), i]));
   const entries: PlanDiffEntry[] = [];
   const at = (i: MeasuredItem) => ({

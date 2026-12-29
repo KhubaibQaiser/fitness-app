@@ -1,20 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { PublicConfig } from '@gymos/contracts';
 import {
   ageYearsFromDob,
   buildGoalPreview,
   estimateGoalWeeks,
   formatGoalEta,
 } from './goal-preview';
-
-const legacyConfig = {
-  nutrition: {
-    weeklyDeltaKg: {
-      LOSE: { CONSERVATIVE: -0.5, STANDARD: -1, AGGRESSIVE: -2 },
-      GAIN: { CONSERVATIVE: 0.25, STANDARD: 0.5, AGGRESSIVE: 1 },
-    },
-  },
-} as PublicConfig;
+import { legacyConfig } from './goal-test-fixtures';
 
 const previewOf = (input: Parameters<typeof buildGoalPreview>[0]) => {
   const preview = buildGoalPreview(input);
