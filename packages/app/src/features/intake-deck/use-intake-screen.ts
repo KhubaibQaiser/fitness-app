@@ -260,7 +260,9 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   );
 
   useLayoutEffect(() => {
-    if (refusedField.current !== null) targets.current[refusedField.current]?.focus();
+    if (refusedField.current === null) return;
+    targets.current[refusedField.current]?.focus();
+    refusedField.current = null;
   }, [refusals]);
 
   const edit = (patch: Partial<IntakeValues>, cleared: readonly IntakeFieldId[] = []) => {
