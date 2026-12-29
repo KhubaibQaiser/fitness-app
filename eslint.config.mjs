@@ -301,6 +301,7 @@ export default tseslint.config(
       'apps/web/app/(coach)/(viewport)/notifications/**',
       'apps/web/app/(coach)/(viewport)/(today)/**',
       'apps/web/app/(coach)/(viewport)/settings/(account)/**',
+      'apps/web/app/(coach)/(viewport)/settings/meal-planner/**',
     ],
     framework: 'next',
     tailwind: false,
