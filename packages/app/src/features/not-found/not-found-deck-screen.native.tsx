@@ -5,26 +5,15 @@ import { GdButton } from '../../glass-deck/gd-button';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
 import { AuthThemeToggle } from '../auth/auth-theme-toggle';
 import { NotFoundNativeDeck } from './not-found-native-deck.native';
-import {
-  NOT_FOUND_BUTTON_GAP,
-  NOT_FOUND_COPY,
-  NOT_FOUND_PAD,
-  type NotFoundPlacement,
-} from './not-found-spec';
+import { NOT_FOUND_BUTTON_GAP, NOT_FOUND_COPY, NOT_FOUND_PAD } from './not-found-spec';
 import { useNotFoundNative } from './use-not-found-native.native';
 
 /**
  * Native: the Glass Deck 404 (inbox design.md 5.12, 5.13; plan Q14): drawn at the app root, the window with no
  * dock, signed in and out alike, on the sky (no veil). The deck with its top card missing, "404", the title, one
- * line and the ways back; signed out also the wordmark and the theme button. `placement` is web's (the old
- * panel's `main`); native has one placement. Web: `not-found-deck-screen.tsx`.
+ * line and the ways back; signed out also the wordmark and the theme button. Web: `not-found-deck-screen.tsx`.
  */
-export const NotFoundDeckScreen = ({
-  signedIn,
-}: {
-  signedIn: boolean;
-  placement?: NotFoundPlacement | undefined;
-}) => {
+export const NotFoundDeckScreen = ({ signedIn }: { signedIn: boolean }) => {
   const m = useNotFoundNative(signedIn);
   const a = m.area;
   return (

@@ -12,9 +12,7 @@ import type * as GateModule from './client-gate';
  */
 
 vi.mock('@gymos/app/features/not-found/not-found-deck-screen', () => ({
-  NotFoundDeckScreen: ({ placement }: { placement?: string }) => (
-    <p data-placement={placement ?? 'unset'}>NOT FOUND</p>
-  ),
+  NotFoundDeckScreen: () => <p>NOT FOUND</p>,
 }));
 
 let gate: typeof GateModule;
@@ -42,7 +40,6 @@ const draw = async (
   clientAnswer: () => Promise<never>,
   checkInId?: string,
   checkInAnswer: () => Promise<never> = fine,
-  placement?: 'panel',
 ) => {
   const client = vi.spyOn(api.clients, 'detail').mockImplementation(clientAnswer);
   const checkIn = vi.spyOn(api.checkIns, 'get').mockImplementation(checkInAnswer);
@@ -54,11 +51,7 @@ const draw = async (
   act(() => {
     r.render(
       <QueryClientProvider client={queries}>
-        <gate.ClientGate
-          clientId="c1"
-          {...(checkInId === undefined ? {} : { checkInId })}
-          {...(placement === undefined ? {} : { placement })}
-        >
+        <gate.ClientGate clientId="c1" {...(checkInId === undefined ? {} : { checkInId })}>
           <p>SCREEN</p>
         </gate.ClientGate>
       </QueryClientProvider>,
@@ -75,20 +68,6 @@ describe('the client gate', () => {
     const { text, client } = await draw(gone);
     expect(client).toHaveBeenCalledWith('c1');
     expect(text).toBe('NOT FOUND');
-  });
-
-  it('leaves the default placement to the screen', async () => {
-    await draw(gone);
-    expect(document.querySelector('[data-placement]')?.getAttribute('data-placement')).toBe(
-      'unset',
-    );
-  });
-
-  it('passes placement="panel" straight to the 404', async () => {
-    await draw(gone, undefined, fine, 'panel');
-    expect(document.querySelector('[data-placement]')?.getAttribute('data-placement')).toBe(
-      'panel',
-    );
   });
 
   it('draws the 404 for a malformed client id (422 with a #/clientId pointer)', async () => {
