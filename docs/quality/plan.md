@@ -1,6 +1,6 @@
 # Front-end quality plan
 
-The rules are in [ADR-0036](../adr/0036-front-end-code-rules.md) (proposed). This page is the work order. The owner started this work on 2026-12-25, beside the web work. The back end comes later.
+The rules are in [ADR-0036](../adr/0036-front-end-code-rules.md) (accepted 2026-12-29). This page is the work order; [`rollout.md`](rollout.md) says how the queue runs and merges. The owner started this work on 2026-12-25, beside the web work. The back end comes later.
 
 ## Done means, for every folder
 
@@ -19,9 +19,9 @@ One pull request per folder, in two commits: moves first, then fixes. A folder o
 
 | Step | What                                                                                              | When                                              |
 | ---- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| 0    | This plan and ADR-0036                                                                            | now                                               |
-| 1    | Outerkit's lint plugin and shared config, with the missing rules, published and installed here    | next                                              |
-| 2    | Pilot: the guide pages (`guides-deck`). The owner reviews it before the pattern repeats           | after 1                                           |
+| 0    | This plan and ADR-0036                                                                            | done                                              |
+| 1    | Outerkit's lint plugin and shared config, with the missing rules, published and installed here    | done                                              |
+| 2    | Pilot: the guide pages (`guides-deck`). The owner reviews it before the pattern repeats           | done                                              |
 | 3    | Shared code, fixes only, no moves: motion, toast, weight chart, storage, `forwardRef`, test casts | after 2                                           |
 | 4    | Meal instructions, check-in, client page, Plan, New client, Account, the forms                    | each after its open "failed saves" work merges    |
 | 5    | Today, sign-in, the shell, not-found                                                              | after their open pull requests                    |
@@ -33,7 +33,7 @@ Read-only audits of the folders run during step 1. They change no code.
 ## Working rules
 
 - Web work goes first. Before each folder, check the open pull requests and active branches again, and skip a folder that someone needs.
-- The owner decides every merge.
+- Merges follow [`rollout.md`](rollout.md): changes that keep behaviour the same have the owner's standing approval, and the rest need their word.
 - Stop and ask at: any workaround, any visible change, two failed tasks in a row, or a red `main`.
 
 ## Left out

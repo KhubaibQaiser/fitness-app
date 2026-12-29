@@ -1,6 +1,6 @@
 # ADR-0036: Front-end code rules, enforced by lint folder by folder
 
-- **Status**: Proposed
+- **Status**: Accepted (Khubaib, 2026-12-29)
 - **Date**: 2026-12-25
 - **Relates to**: [ADR-0028](0028-static-route-shells-and-suspense-queries.md) (the structure of a data screen). The work order is in [`docs/quality/plan.md`](../quality/plan.md).
 
@@ -24,10 +24,10 @@ The front end has grown faster than its rules. On `main` at `0a0dea125`, the fro
 2. **Components draw, hooks decide.** One component per file. Logic, effects and data reads live in `use-*.ts`.
 3. **An effect needs an outside system**: the DOM, a browser API, the network, a timer or an animation. React's docs: "If there is no external system involved [...] you shouldn't need an Effect" ([You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect)). Anything else is computed while rendering or done in the event handler.
 4. **No way around the type checker or the linter.** No `as any`, `as unknown as`, `as never`, `@ts-ignore`, `@ts-expect-error`, lint disables, `unstable_` names or private imports, in source and in tests. Where no clean way exists, the owner decides.
-5. **No `!important`**, unless the owner approves that case.
+5. **No `!important`**, unless the owner approves that case. Approved so far: the reduced-motion rule in the [guide pages](../quality/guides-deck.md).
 6. **Data screens** use the Suspense structure of ADR-0028.
 7. **Lint enforces the rules, folder by folder.** The pull request that cleans a folder adds it to the strict block's `files` in `eslint.config.mjs`. There is no list of accepted old violations.
-8. **The rules come from Outerkit's lint plugin and shared config**, once they are published. GymOS keeps only rules about its own code.
+8. **The rules come from Outerkit's lint plugin and shared config** (`eslint-config-outerkit`, installed here since 2026-12-28). GymOS keeps only rules about its own code.
 
 ## Alternatives
 
@@ -41,5 +41,4 @@ The front end has grown faster than its rules. On `main` at `0a0dea125`, the fro
 
 - A cleaned folder can't slip back, because CI fails.
 - A folder not cleaned yet has no protection in CI until its turn.
-- GymOS code changes wait until the plugin is published.
 - Moves change import paths, so folders held by open pull requests wait.
