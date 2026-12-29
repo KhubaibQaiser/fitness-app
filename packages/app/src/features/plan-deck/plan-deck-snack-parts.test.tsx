@@ -31,15 +31,17 @@ it.each([
   ['Morning snack', 'Remove the morning snack'],
   ['Afternoon snack', 'Remove the afternoon snack'],
 ])('"Remove" on %s is named for the reader (sheet 1)', (name, label) => {
-  const h = renderToStaticMarkup(<PlanDeckMealHead name={name} onRemove={press} />);
+  const h = renderToStaticMarkup(
+    <PlanDeckMealHead name={name} isWaiting={false} onRemove={press} />,
+  );
   expect(h).toContain(`<b>${name}</b>`);
   expect(h).toContain(`aria-label="${label}"`);
   expect(h).toContain('</i>Remove</button>');
 });
 it('a meal that stays has its name alone', () => {
-  expect(renderToStaticMarkup(<PlanDeckMealHead name="Lunch" onRemove={null} />)).not.toContain(
-    '<button',
-  );
+  expect(
+    renderToStaticMarkup(<PlanDeckMealHead name="Lunch" isWaiting={false} onRemove={null} />),
+  ).not.toContain('<button');
 });
 it('the card waits where the snack will stand, and its line can take the focus (sheet 2)', () => {
   const h = renderToStaticMarkup(
@@ -73,4 +75,10 @@ it('"Add a snack" is dimmed while the plan is being changed, like "Add option"',
   expect(add(false)).toContain('Add a snack</button>');
   expect(add(false)).not.toContain('aria-disabled');
   expect(add(true)).toContain('aria-disabled="true"');
+});
+it('"Remove" is dimmed while the plan is being changed', () => {
+  const head = (isWaiting: boolean) =>
+    renderToStaticMarkup(<PlanDeckMealHead name="Snack" isWaiting={isWaiting} onRemove={press} />);
+  expect(head(false)).not.toContain('aria-disabled');
+  expect(head(true)).toContain('aria-disabled="true"');
 });

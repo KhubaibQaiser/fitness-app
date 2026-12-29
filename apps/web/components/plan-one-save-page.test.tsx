@@ -885,7 +885,9 @@ describe('a changed number of meals', () => {
   });
   it('nothing on the page can be changed while a snack is made, also in an open option', async () => {
     await oneChange();
+    expect(named('Add a snack').closest('.meals')).toBeNull();
     await press('Add a snack');
+    expect(named('Remove this snack').getAttribute('aria-disabled')).toBe('true');
     await openBreakfast();
     await land();
     expect(lastSent().path).toBe('/snacks');

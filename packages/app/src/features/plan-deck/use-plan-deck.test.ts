@@ -1382,6 +1382,15 @@ describe('usePlanDeck: what a hidden page keeps (662-B1)', () => {
     show().sheet.close();
     expect(show().snacks).toMatchObject({ canAdd: true, isWaiting: true });
   });
+  it('"Review and publish" takes no press while a snack is made', async () => {
+    m.plan = q({ ...filled, plan: { ...filled.plan, mealCount: 4 } });
+    m.addSnack.mockReturnValue(new Promise(() => undefined));
+    show().snacks.add();
+    await settled();
+    show().review?.onPress();
+    await settled();
+    expect(show().publish.open).toBe(false);
+  });
   it('keeps the name the coach is typing', () => {
     show().planName.set('Cut');
     show().draft.rename.show();

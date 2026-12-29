@@ -84,7 +84,7 @@ export const usePlanDeckSnacks = ({
   const [asked, setAsked] = useState<Asked | null>(null);
   const [landed, setLanded] = useState<Landed | null>(null);
   const [kept, setKept] = useState<Kept | null>(null);
-  const focusAt = usePlanDeckFocus(page, covered);
+  const focusAt = usePlanDeckFocus(page, covered, ADD_BUTTON);
   const visit = usePlanDeckVisit();
 
   const version = plan?.plan ?? null;

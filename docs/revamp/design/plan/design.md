@@ -957,7 +957,7 @@ Source: [`../../mocks/S06/plan-v8-snacks-new-draft.html`](../../mocks/S06/plan-v
 
 ### 19.1 When it is there
 
-"Add a snack" stands 12 px under the meals of a draft with three or four meals; "Remove" stands at the far end of a snack's title line on a draft. A live plan has neither, and nor has a draft whose number of meals is not stored. Both are planner actions: changes that wait are saved first (18.4), and a save that fails stops them. While a save, a check of the plan or a build runs, "Add a snack" is dimmed (O827). While a snack is added or removed, an open option takes no change.
+"Add a snack" stands 12 px under the meals of a draft with three or four meals; "Remove" stands at the far end of a snack's title line on a draft. A live plan has neither, and nor has a draft whose number of meals is not stored. Both are planner actions: changes that wait are saved first (18.4), and a save that fails stops them. While a save, a check of the plan or a build runs, "Add a snack" and "Remove" are dimmed (O827). While a snack is added or removed, an open option takes no change.
 
 ### 19.2 Names (O806, O813)
 
@@ -984,7 +984,7 @@ It is asked in a sheet (shared 9.6), each time, and never kept for the next acti
 
 ### 19.5 Focus and motion
 
-- "Add a snack" pressed: focus goes to the card's line. Added: to the new snack's chosen option, or its "Add a food". Not added: to "Try again". "Cancel" in the reason sheet and a removed snack: to "Add a snack".
+- "Add a snack" pressed: focus goes to the card's line. Added: to the new snack's chosen option, or its "Add a food". Not added: to "Try again". "Cancel" in the reason sheet and a removed snack: to "Add a snack", which comes into view when the keyboard was used.
 - "Remove" is 28 tall with its 8 px overhang, so 44 to touch.
 - The card, the empty snack and the head's line arrive as the page's blocks do (7.1): from opacity 0 and 14 px lower, 440 ms. Reduced motion shows them at once.
 

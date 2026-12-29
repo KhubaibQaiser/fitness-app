@@ -33,7 +33,8 @@ const save = {
   first: vi.fn((): Promise<object | null> => Promise.resolve(saved)),
 };
 const shown = [{ id: 'saved', foodId: 'f1', portionGrams: 60 }];
-const target = { focus: vi.fn() };
+let isByKeyboard = false;
+const target = { focus: vi.fn(), matches: () => isByKeyboard, scrollIntoView: vi.fn() };
 const page = { querySelector: vi.fn((_at: string) => target) };
 let plan: PlanWithItems = planOf(4);
 let outdated = false;
@@ -91,6 +92,8 @@ beforeEach(() => {
   plan = planOf(4);
   outdated = false;
   isBuilding = false;
+  isByKeyboard = false;
+  target.scrollIntoView.mockClear();
   Object.assign(save, { count: 0, isSaving: false, isReading: false });
   save.first.mockClear();
   page.querySelector.mockClear();
@@ -303,6 +306,29 @@ describe('removing a snack', () => {
     );
     expect(now.line?.text).toContain('1 option could not be refitted.');
     expect(page.querySelector).toHaveBeenLastCalledWith('[data-add-snack]');
+  });
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('focus by keyboard (%s) brings "Add a snack" into view', async (byKeyboard, times) => {
+    isByKeyboard = byKeyboard;
+    ask();
+    await act();
+    last(m.removed).ok({ ...planOf(4), notResized: [] });
+    await settled();
+    drawn(4);
+    expect(target.scrollIntoView).toHaveBeenCalledTimes(times);
+  });
+  it('holds the page while it runs, also after the coach left, and lets go when it fails', async () => {
+    ask();
+    expect(hook().isWaiting).toBe(false);
+    await act();
+    expect(hook()).toMatchObject({ isWaiting: true, isHeld: false });
+    hook().hide();
+    expect(hook().isWaiting).toBe(true);
+    last(m.removed).fail(new ApiError(422, 'OTHER', 'x'));
+    await settled();
+    expect(hook().isWaiting).toBe(false);
   });
   it('a failure stays in the question and can be tried again', async () => {
     onlineManager.setOnline(false);

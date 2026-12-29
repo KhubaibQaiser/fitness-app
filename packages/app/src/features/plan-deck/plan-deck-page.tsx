@@ -153,6 +153,7 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
                     isChecking={m.edit.isChecking}
                     onCheckAgain={m.edit.hasNoAnswer ? m.edit.checkAgain : null}
                     isHeld={m.snacks.isHeld}
+                    isWaiting={m.snacks.isWaiting}
                     onRemove={
                       meal.isSnack && m.snacks.canRemove
                         ? () =>
@@ -167,10 +168,10 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
                   />
                 </Fragment>
               ))}
-              {m.snacks.canAdd ? (
-                <PlanDeckAddSnack isWaiting={m.snacks.isWaiting} onAdd={m.snacks.add} />
-              ) : null}
             </section>
+            {m.snacks.canAdd ? (
+              <PlanDeckAddSnack isWaiting={m.snacks.isWaiting} onAdd={m.snacks.add} />
+            ) : null}
           </View>
           <aside className="r-side" aria-label="Details" style={n(2)}>
             <PlanDeckSide
