@@ -10,7 +10,7 @@ const scopes = [
     files: [
       'src/components/focus-trap.test.ts',
       'src/components/focus-trap.ts',
-      'src/components/confirm-dialog/confirm-actions.tsx',
+      'src/components/confirm-dialog/components/confirm-actions.tsx',
       'src/components/confirm-dialog/confirm-dialog-types.ts',
       'src/components/confirm-dialog/confirm-dialog.native.tsx',
       'src/components/confirm-dialog/confirm-dialog.tsx',

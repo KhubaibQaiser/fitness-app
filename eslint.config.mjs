@@ -804,6 +804,7 @@ export default tseslint.config(
       'apps/web/lib/dock-prefetch.test.ts',
       'apps/web/components/signature-canvas.test.tsx',
       'apps/web/components/gd-chart-draw.test.tsx',
+      'apps/web/components/gd-search-clear.test.tsx',
       'apps/web/components/gd-sky-hour.test.tsx',
       'apps/web/components/gd-sky-web-style.test.tsx',
       'apps/web/components/data-table-row-press.test.tsx',

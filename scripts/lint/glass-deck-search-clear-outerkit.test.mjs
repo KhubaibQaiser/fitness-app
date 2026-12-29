@@ -4,22 +4,31 @@ import { test } from 'node:test';
 import { ESLint } from 'eslint';
 import rootConfig from '../../eslint.config.mjs';
 
+const boundaryRule = 'boundaries/dependencies';
+const packageRules = [boundaryRule, 'no-restricted-globals', 'no-restricted-syntax'];
 const scopes = [
   {
     workspace: 'packages/app',
     files: ['src/glass-deck/gd-search-clear.tsx'],
     neighbor: 'src/glass-deck/gd-search-clear.native.tsx',
+    sharedRules: packageRules,
   },
   {
     workspace: 'packages/ui',
     files: ['src/glass-deck/gd-search-web-css.ts', 'src/glass-deck/gd-search-web-css.test.ts'],
     neighbor: 'src/glass-deck/gd-form-web-css.ts',
+    sharedRules: packageRules,
+  },
+  {
+    workspace: 'apps/web',
+    files: ['components/gd-search-clear.test.tsx'],
+    neighbor: 'components/kit-forms.test.tsx',
+    sharedRules: [boundaryRule],
   },
 ];
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
-const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 
-for (const { workspace, files, neighbor } of scopes) {
+for (const { workspace, files, neighbor, sharedRules } of scopes) {
   void test(`strict Outerkit covers the Glass Deck web search clear in ${workspace}`, async () => {
     const cwd = path.resolve(import.meta.dirname, '../..', workspace);
     const eslint = new ESLint({ cwd });

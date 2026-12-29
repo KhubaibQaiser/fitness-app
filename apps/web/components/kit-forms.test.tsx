@@ -29,7 +29,7 @@ const { DataTable } = await import('../../../packages/ui/src/components/data-tab
 const { CalendarPanel } = await import('../../../packages/ui/src/components/calendar-panel');
 const { DateField } = await import('../../../packages/ui/src/components/date-field');
 const { ConfirmActions } =
-  await import('../../../packages/ui/src/components/confirm-dialog/confirm-actions');
+  await import('../../../packages/ui/src/components/confirm-dialog/components/confirm-actions');
 
 const errors: unknown[][] = [];
 beforeAll(() => {
