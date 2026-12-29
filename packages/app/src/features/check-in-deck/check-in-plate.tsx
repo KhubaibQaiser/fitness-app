@@ -9,6 +9,7 @@ import { CheckInPlateRow } from './check-in-plate-row';
 import { RED_FLAG_PARAGRAPH } from './check-in-verdict';
 import { CheckInWords } from './check-in-words';
 import type { CheckInModel } from './use-check-in-screen';
+import { useCheckInVerdictHeading } from './use-check-in-verdict-heading';
 
 /**
  * The verdict plate (design 5.13 to 5.16, shared 9.47): the next-steps plate's milk glass with the instruction
@@ -17,11 +18,12 @@ import type { CheckInModel } from './use-check-in-screen';
  */
 export const CheckInPlate = ({ m }: { m: CheckInModel }) => {
   const titleId = useId();
+  const title = useCheckInVerdictHeading(m.titleRef);
   const view = m.view;
   const skipped = m.row?.status === 'SKIPPED' || view === null;
   return (
     <View render="section" aria-labelledby={titleId} className="vd">
-      <h2 id={titleId} className="vt" tabIndex={-1} ref={m.titleRef as never}>
+      <h2 id={titleId} className="vt" tabIndex={-1} ref={title}>
         {skipped ? 'This check-in was skipped.' : <CheckInWords words={view.title} />}
       </h2>
       {skipped ? (
