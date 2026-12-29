@@ -18,7 +18,7 @@ const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 const boundaryRule = 'boundaries/dependencies';
 
 void test('strict Outerkit covers the exact goal input and preview helper scope', async () => {
-  const neighbor = await eslint.calculateConfigForFile('src/lib/goal-options.ts');
+  const neighbor = await eslint.calculateConfigForFile('src/lib/address-params.ts');
   assert.equal(neighbor.rules[strictRule], undefined);
   assert.notEqual(neighbor.linterOptions.noInlineConfig, true);
   assert.equal(neighbor.rules[boundaryRule]?.[0], 2);
