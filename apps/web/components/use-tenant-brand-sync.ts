@@ -19,13 +19,22 @@ import {
 export const useTenantBrandSync = () => {
   const pathname = usePathname();
   const brand = useQuery({ ...publicConfigQueryOptions(), select: tenantBrandKeysFrom });
-  useEffect(() => {
-    if (brand.data !== undefined) applyTenantBrandKeys(brand.data, storage);
-  }, [brand.data]);
-  useEffect(() => {
-    if (brand.error !== null) logFailedBrandRead(brand.error);
-  }, [brand.error]);
-  useEffect(() => {
-    showTenantBrand(pathname, brand.isError);
-  }, [pathname, brand.isError, brand.data]);
+  useEffect(
+    function applyBrandAndStoreKeys() {
+      if (brand.data !== undefined) applyTenantBrandKeys(brand.data, storage);
+    },
+    [brand.data],
+  );
+  useEffect(
+    function reportBrandReadFailure() {
+      if (brand.error !== null) logFailedBrandRead(brand.error);
+    },
+    [brand.error],
+  );
+  useEffect(
+    function syncBrandVisibility() {
+      showTenantBrand(pathname, brand.isError);
+    },
+    [pathname, brand.isError, brand.data],
+  );
 };

@@ -17,14 +17,13 @@ const files = [
 const strictRule = 'outerkit/no-unnamed-effect';
 
 void test('strict Outerkit covers the Android Glass Deck surface and its selected helpers', async () => {
-  const unscopedFiles = ['src/glass-deck-surface.tsx', 'src/glass-deck-surface.ios.tsx'];
-  const [web, ios] = await Promise.all(
-    unscopedFiles.map((file) => eslint.calculateConfigForFile(file)),
-  );
+  const unscopedFiles = ['src/storage.ts', 'src/safe-area.ts'];
+  const outside = await eslint.calculateConfigForFile('src/safe-area.ts');
 
-  for (const [index, config] of [web, ios].entries()) {
-    assert.equal(config.rules[strictRule], undefined, unscopedFiles[index]);
-    assert.notEqual(config.linterOptions.noInlineConfig, true, unscopedFiles[index]);
+  for (const file of unscopedFiles) {
+    const config = await eslint.calculateConfigForFile(file);
+    assert.equal(config.rules[strictRule], undefined, file);
+    assert.notEqual(config.linterOptions.noInlineConfig, true, file);
   }
 
   for (const file of files) {
@@ -41,11 +40,11 @@ void test('strict Outerkit covers the Android Glass Deck surface and its selecte
     assert.equal(config.linterOptions.noInlineConfig, true, file);
     for (const rule of ['boundaries/dependencies', 'no-restricted-globals']) {
       assert.equal(config.rules[rule]?.[0], 2, file);
-      assert.deepEqual(config.rules[rule], web.rules[rule], file);
+      assert.deepEqual(config.rules[rule], outside.rules[rule], file);
     }
     assert.equal(config.settings['boundaries/root-path'], repo, file);
     for (const key of ['boundaries/include', 'boundaries/elements']) {
-      assert.deepEqual(config.settings[key], web.settings[key], file);
+      assert.deepEqual(config.settings[key], outside.settings[key], file);
     }
   }
 });

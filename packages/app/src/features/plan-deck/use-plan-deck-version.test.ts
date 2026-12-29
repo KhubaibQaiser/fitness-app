@@ -56,6 +56,10 @@ it('says that the foods are loading, then that they are there', () => {
   expect(settle().say.text).toBe('Loading foods.');
   m.plan = { data: foods, error: null };
   expect(settle().say.text).toBe('Foods loaded.');
+  hook().close();
+  expect(settle().say.text).toBe('');
+  hook().show('p2');
+  expect(settle().say.text).toBe('');
 });
 it('says nothing when the foods are already there, and leaves a failure to its own line', () => {
   m.plan = { data: foods, error: null };

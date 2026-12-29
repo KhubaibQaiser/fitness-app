@@ -54,7 +54,7 @@ describe('the deck keys (design.md 6.2)', () => {
     altKey: false,
     ctrlKey: false,
     metaKey: false,
-    target: { tagName } as unknown as EventTarget,
+    target: Object.assign(new EventTarget(), { tagName }),
     ...over,
   });
 

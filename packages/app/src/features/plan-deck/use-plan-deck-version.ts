@@ -16,10 +16,13 @@ export const usePlanDeckVersion = (
   const row = rows?.find((r) => r.key === id);
   const plan = usePlan(id);
 
-  useEffect(() => {
-    if (plan.error === null) return;
-    console.error('[plan.version] read failed', { clientId, planId: id, cause: plan.error });
-  }, [plan.error, clientId, id]);
+  useEffect(
+    function logPlanVersionReadFailure() {
+      if (plan.error === null) return;
+      console.error('[plan.version] read failed', { clientId, planId: id, cause: plan.error });
+    },
+    [plan.error, clientId, id],
+  );
 
   const shown =
     result === undefined || row?.hint === undefined
@@ -43,10 +46,13 @@ export const usePlanDeckVersion = (
   const isOpen = open && shown !== null;
   const loading = isOpen && shown.meals === null && mealsError === null;
 
-  useEffect(() => {
-    if (loading) setWaited(true);
-    else if (!isOpen) setWaited(false);
-  }, [loading, isOpen]);
+  useEffect(
+    function trackVersionMealsWait() {
+      if (loading) setWaited(true);
+      else if (!isOpen) setWaited(false);
+    },
+    [loading, isOpen],
+  );
 
   const arrived = isOpen && shown.meals !== null;
   const spoken = loading ? 'Loading foods.' : arrived ? 'Foods loaded.' : '';
