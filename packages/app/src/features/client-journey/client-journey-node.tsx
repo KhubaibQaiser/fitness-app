@@ -14,11 +14,11 @@ import {
   XStack,
   YStack,
   type BadgeTone,
-  type GymosIcon,
 } from '@gymos/ui';
 import { Link } from '../../lib/link';
 import { journeyVerdictPresentation, type JourneyNode } from './client-journey';
 import { JourneyAdherenceScore } from './journey-adherence-score';
+import { JourneyMetric } from './journey-metric';
 
 const formatDate = (value: string): string => {
   const date = new Date(value.includes('T') ? value : `${value}T00:00:00Z`);
@@ -29,12 +29,6 @@ const formatDate = (value: string): string => {
     year: 'numeric',
     timeZone: 'UTC',
   }).format(date);
-};
-
-const iconFor = (node: JourneyNode): GymosIcon => {
-  if (node.kind === 'TARGET' || node.kind === 'MILESTONE') return Target;
-  if (node.kind === 'CHECK_IN') return Check;
-  return Activity;
 };
 
 const badgeFor = (node: JourneyNode): { tone: BadgeTone; label: string } | null => {
@@ -72,30 +66,6 @@ const formatDelta = (kgPerWeek: number, unit: WeightUnit): { value: string; unit
   return { value: `${sign}${shown.value}`, unit: `${shown.unit}/wk` };
 };
 
-const JourneyMetric = ({ label, value, unit }: { label: string; value: string; unit?: string }) => (
-  <YStack gap={2} flex={1} minWidth={72}>
-    <Muted
-      fontSize={10}
-      lineHeight="12px"
-      fontWeight="600"
-      textTransform="uppercase"
-      letterSpacing="0.8px"
-    >
-      {label}
-    </Muted>
-    <XStack alignItems="baseline" gap="1" flexWrap="wrap">
-      <Text fontFamily="mono" fontSize="statMd" lineHeight="statMd" fontWeight="600" color="color">
-        {value}
-      </Text>
-      {unit !== undefined ? (
-        <Muted fontSize="captionDefault" lineHeight="captionDefault" fontWeight="500">
-          {unit}
-        </Muted>
-      ) : null}
-    </XStack>
-  </YStack>
-);
-
 const linkHintFor = (node: JourneyNode): string | null => {
   if (node.href === undefined) return null;
   if (node.kind === 'CHECK_IN') return 'View check-in';
@@ -121,7 +91,6 @@ export const ClientJourneyNode = ({
   last: boolean;
   index: number;
 }) => {
-  const Icon = iconFor(node);
   const badge = badgeFor(node);
   const shownWeight = node.weightKg !== null ? formatWeight(node.weightKg, weightUnit, 1) : null;
   const actualDelta =
@@ -235,7 +204,13 @@ export const ClientJourneyNode = ({
           borderWidth={isCurrent ? 3 : 2}
           borderColor={markerColor}
         >
-          <Icon size={12} color={markerColor} />
+          {node.kind === 'TARGET' || node.kind === 'MILESTONE' ? (
+            <Target size={12} color={markerColor} />
+          ) : node.kind === 'CHECK_IN' ? (
+            <Check size={12} color={markerColor} />
+          ) : (
+            <Activity size={12} color={markerColor} />
+          )}
         </YStack>
       </YStack>
       <YStack flex={1} minWidth={0}>
