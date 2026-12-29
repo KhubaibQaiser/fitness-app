@@ -14,12 +14,15 @@ export const useNativeSignature = (onChange: (pngBase64: string | null) => void)
   const colours = `${paper} ${ink}`;
   const shown = useRef(colours);
 
-  useEffect(() => {
-    if (shown.current === colours) return;
-    shown.current = colours;
-    setSigned(false);
-    latestOnChange.current(null);
-  }, [colours]);
+  useEffect(
+    function resetSignatureOnColourChange() {
+      if (shown.current === colours) return;
+      shown.current = colours;
+      setSigned(false);
+      latestOnChange.current(null);
+    },
+    [colours],
+  );
 
   return {
     signed,
