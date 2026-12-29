@@ -2,6 +2,7 @@
 
 - **Status**: Proposed
 - **Date**: 2026-12-08
+- **Amended by**: ADR-0037, decision 4
 
 ## Context
 
