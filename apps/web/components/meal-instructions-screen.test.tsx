@@ -9,7 +9,20 @@ import type * as ApiHooks from '../../../packages/app/src/api';
 import type * as Screen from '../../../packages/app/src/features/meal-instructions-deck/meal-instructions-screen';
 import type * as Presence from '../../../packages/app/src/features/shell/session-presence';
 import type * as Hold from '../../../packages/app/src/glass-deck/gd-dock-hold';
+import type * as FailedSaves from '../../../packages/app/src/provider/failed-saves';
 
+type Stay = { button: { onPress: () => void } };
+const toasts = vi.hoisted(() => new Map<string, unknown>());
+const done = vi.hoisted(() => vi.fn<(words: string) => void>());
+vi.mock('@gymos/ui', async (actual) => {
+  const real = await actual<typeof UiKit>();
+  return {
+    ...real,
+    stayToast: (toast: { id: string }) => toasts.set(toast.id, toast),
+    dismissToast: (id: string) => toasts.delete(id),
+    toast: Object.assign((words: string) => real.toast(words), real.toast, { success: done }),
+  };
+});
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 
@@ -77,6 +90,7 @@ let screen: typeof Screen;
 let hold: typeof Hold;
 let presence: typeof Presence;
 let api: typeof ApiHooks;
+let failedSaves: typeof FailedSaves;
 let root: Root;
 let host: HTMLElement;
 let client: QueryClient;
@@ -111,6 +125,7 @@ beforeAll(async () => {
   hold = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
   presence = await import('../../../packages/app/src/features/shell/session-presence');
   api = await import('../../../packages/app/src/api');
+  failedSaves = await import('../../../packages/app/src/provider/failed-saves');
   screen =
     await import('../../../packages/app/src/features/meal-instructions-deck/meal-instructions-screen');
 }, 60_000);
@@ -164,7 +179,13 @@ beforeEach(() => {
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
-  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  toasts.clear();
+  done.mockClear();
+  document.cookie = 'gymos_hint=9999999999.9999999999';
+  client = new QueryClient({
+    mutationCache: failedSaves.createFailedSaves(vi.fn()).mutationCache,
+    defaultOptions: { queries: { retry: false } },
+  });
   server.get.mockReset().mockResolvedValue(saved(3, '<p>Warm tone.</p>'));
   server.put.mockReset();
   nav.replace.mockReset();
@@ -1181,5 +1202,60 @@ describe('the meal naming instructions', () => {
     });
     expect(document.activeElement).toBe(tools[3]);
     expect(tools.map((t) => t.tabIndex)).toEqual([-1, -1, -1, 0]);
+  });
+});
+
+describe('a save that fails after the coach has left the instructions', () => {
+  const leaveAndFail = async (cause: Error) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    let fail: (error: Error) => void = () => undefined;
+    server.put.mockReturnValueOnce(new Promise((_done, no) => (fail = no)));
+    await open();
+    await type('<p>Mine.</p>');
+    await press('Save');
+    await show('hidden');
+    await act(async () => {
+      fail(cause);
+      await Promise.resolve();
+    });
+    await settle();
+  };
+  const toast = () => [...toasts.values()][0] as Stay | undefined;
+
+  it.each([
+    [429, 'error', "The instructions weren't saved.", 'Try again'],
+    [409, 'error', "The instructions weren't saved.", 'Open instructions'],
+    [500, 'warning', 'The instructions may not be saved.', 'Open instructions'],
+  ])('says it in a toast after a %i', async (status, kind, message, label) => {
+    await leaveAndFail(new ApiError(status, 'X', 'x'));
+    expect(toast()).toMatchObject({ kind, message, button: { label } });
+    await show('visible');
+    expect(document.querySelector('[contenteditable]')).not.toBeNull();
+    expect(page()).toContain('Unsaved changes');
+  });
+
+  it('sends the same text again from the toast and says it is saved', async () => {
+    await leaveAndFail(new ApiError(429, 'X', 'x'));
+    server.put.mockResolvedValue(saved(4, '<p>Mine.</p>'));
+    server.get.mockResolvedValue(saved(4, '<p>Mine.</p>'));
+    await act(async () => {
+      toast()?.button.onPress();
+      await Promise.resolve();
+    });
+    await settle();
+    expect(server.put).toHaveBeenLastCalledWith('<p>Mine.</p>');
+    expect(done).toHaveBeenCalledWith('Saved');
+    await show('visible');
+    expect(page()).toContain('Version 4');
+    expect(page()).not.toContain('Unsaved changes');
+  });
+
+  it('stays quiet while the coach is on the page', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    server.put.mockRejectedValue(new ApiError(429, 'X', 'x'));
+    await open();
+    await type('<p>Mine.</p>');
+    await press('Save');
+    expect(toasts.size).toBe(0);
   });
 });
