@@ -57,7 +57,7 @@ type Plan = ReturnType<typeof usePlanDeck>;
 type ClientPage = ReturnType<typeof useClientPage>;
 
 const recorded = readFileSync('e2e/fixtures/client-with-plan.json', 'utf8');
-const answersFor = (page: 'draft' | 'live' | 'none'): Record<string, Json> => {
+const answersFor = (page: 'draft' | 'live' | 'both' | 'none'): Record<string, Json> => {
   const live = JSON.parse(recorded) as Record<string, Json>;
   const client = live[`/v1/clients/${CLIENT}`]?.client as Json;
   client.intake = { signedAt: '2026-10-28', signaturePngBase64: 'iVBOR' };
@@ -67,7 +67,13 @@ const answersFor = (page: 'draft' | 'live' | 'none'): Record<string, Json> => {
   ) as Record<string, Json>;
   const detail = draft[`/v1/clients/${CLIENT}`];
   if (page === 'none' && detail !== undefined) detail.plans = [];
+  if (page === 'both' && detail !== undefined)
+    detail.plans = [
+      ...(detail.plans as Json[]),
+      ...(live[`/v1/clients/${CLIENT}`]?.plans as Json[]),
+    ];
   return {
+    ...(page === 'both' ? live : {}),
     ...draft,
     [`/v1/meal-plans/${DRAFT}/diff`]: { planId: DRAFT, live: null, entries: [] },
   };
@@ -186,7 +192,7 @@ afterEach(async () => {
 
 type Case = {
   save: string;
-  on?: 'draft' | 'live' | 'none';
+  on?: 'draft' | 'live' | 'both' | 'none';
   steps: (() => unknown)[];
   request: string;
   failed: string;
@@ -431,6 +437,71 @@ describe('a page whose effects run twice (React Strict Mode)', () => {
     const once = await back(c, false, problem(403, 'FORBIDDEN'));
     await again();
     expect(await back(c, true, problem(403, 'FORBIDDEN'))).toEqual(once);
+  });
+});
+
+describe('the PDF of the live plan while a draft is open (O849)', () => {
+  const LIVE_PDF = `http://localhost/v1/meal-plans/${LIVE}/diet-plan.pdf`;
+  const MOVED = 'This plan was changed somewhere else, so it was loaded again.';
+  const ask = async () => {
+    answers = answersFor('both');
+    await draw('visible');
+    await doing(
+      () => plan.more.show({ top: 0, end: 0 }),
+      () => plan.more.onRow('pdf'),
+    );
+  };
+  const liveIs = (status: string | null) => {
+    const detail = answers[`/v1/clients/${CLIENT}`];
+    if (detail === undefined) throw new Error('no client');
+    detail.plans = (detail.plans as Json[]).flatMap((p) => {
+      if (p.id !== LIVE) return [p];
+      return status === null ? [] : [{ ...p, status }];
+    });
+    const own = answers[`/v1/meal-plans/${LIVE}`];
+    if (own !== undefined) own.plan = { ...(own.plan as Json), status };
+  };
+  it('downloads the live plan, not the draft, and the menu stays', async () => {
+    await ask();
+    expect(plan.more.rows.map((r) => r.id)).toEqual(['rename', 'meals', 'pdf', 'discard']);
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toContain(LIVE_PDF);
+    expect(plan.pdfBusy).toBe(true);
+    await answer(() => new Response('pdf'));
+    expect(files.saved).toEqual(['Adnan-Diet-Plan.pdf']);
+    expect(plan.pdfBusy).toBe(false);
+    expect(plan.more.open).toBe(true);
+    expect(plan.notice).toBeNull();
+  });
+  it('a failure is said in the menu, and the row tries again', async () => {
+    await ask();
+    await answer(busy);
+    expect(plan.pdfError).toBe("Couldn't prepare the PDF. Try again.");
+    expect(plan.more.open).toBe(true);
+    await doing(() => plan.more.onRow('pdf'));
+    await answer(() => new Response('pdf'));
+    expect(files.saved).toHaveLength(1);
+    expect(plan.pdfError).toBeNull();
+  });
+  it.each(['SUPERSEDED', 'NEEDS_REVIEW', null])(
+    'the live plan became %s meanwhile: no file, and the page is read again',
+    async (status) => {
+      await ask();
+      liveIs(status);
+      await answer(() => new Response('pdf'));
+      expect(files.saved).toEqual([]);
+      expect(plan.notice).toBe(MOVED);
+      expect(plan.pdfError).toBeNull();
+      expect(plan.more.open).toBe(false);
+      expect(plan.more.rows.map((r) => r.id)).not.toContain('pdf');
+    },
+  );
+  it('replaced while the coach is away: the toast offers the plan, not another try', async () => {
+    await ask();
+    await draw('hidden');
+    liveIs('SUPERSEDED');
+    await answer(() => new Response('pdf'));
+    expect(files.saved).toEqual([]);
+    expect(toasts()).toEqual([expect.stringContaining("Couldn't prepare the PDF.Open plan")]);
   });
 });
 

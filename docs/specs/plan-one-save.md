@@ -1,6 +1,6 @@
 # One "Save" for the whole plan
 
-**State: built on the web.** Owner's rulings of 2026-12-25 to 2026-12-29: O783, O785, O787 to O799, O816 to O819, O826, O827 ([`docs/revamp/rulings.md`](../revamp/rulings.md)). The pictures are [`plan-v6.html`](../revamp/screens/plan-v6.html), [`plan-v7.html`](../revamp/mocks/S06/plan-v7.html) and [`plan-v7-late-states.html`](../revamp/mocks/S06/plan-v7-late-states.html); the sizes, words and states are in the plan design, section 18 ([`docs/revamp/design/plan/design.md`](../revamp/design/plan/design.md)). Web only. The classic editor and the phone app save each change by itself, as [`fr-c6-plan-publish.md`](fr-c6-plan-publish.md) says.
+**State: built on the web.** Owner's rulings of 2026-12-25 to 2026-12-29: O783, O785, O787 to O799, O816 to O819, O826, O827 ([`docs/revamp/rulings.md`](../revamp/rulings.md)). The pictures are [`plan-v6.html`](../revamp/screens/plan-v6.html), [`plan-v7.html`](../revamp/mocks/S06/plan-v7.html) and [`plan-v7-late-states.html`](../revamp/mocks/S06/plan-v7-late-states.html); the sizes, words and states are in the plan design, section 18 ([`docs/revamp/design/plan/design.md`](../revamp/design/plan/design.md)). Web only. The phone app saves each change by itself, as [`fr-c6-plan-publish.md`](fr-c6-plan-publish.md) says.
 
 ## Invariant
 
@@ -38,11 +38,11 @@ A coach's changes to a draft are stored only when the coach presses "Save", and 
 | "New meals for the whole draft"      | no     | `POST …/regenerate`                                                      |
 | Publish, discard the draft, the PDF  | no     | their own requests                                                       |
 
-Adding and removing a snack are planner actions too, as the server refits the other meals ([`fr-c6-plan-publish.md`](fr-c6-plan-publish.md)). Not on the new plan page, so not part of this work: `override-macros` and `apply-day-to-week`, which only the classic editor sends. The classic editor keeps saving each change by itself. A proposal card of ADR-0024, once built, is a coach edit through the same path, so accepting one is a waiting change.
+Adding and removing a snack are planner actions too, as the server refits the other meals ([`fr-c6-plan-publish.md`](fr-c6-plan-publish.md)). Not on the new plan page, so not part of this work: `override-macros` and `apply-day-to-week`, which the web no longer sends (O802, O803). A proposal card of ADR-0024, once built, is a coach edit through the same path, so accepting one is a waiting change.
 
 ### 1.2 A planner action or "Review and publish" while changes wait (O787)
 
-The page saves the waiting changes first and says so ("Saving 2 changes…", then "Saved."), then starts the action. When that save fails, the action does not start and the bar shows the failure. The "Add option" sheet says it before the press: "Your 2 unsaved changes are saved first." While changes wait, "Review and publish" reads "Save and review". Opening the classic editor does the same: it saves first, and a failed save stops it (O797). What the planner makes is stored by the planner's own request and never counts as a waiting change; its "Undo" works as today.
+The page saves the waiting changes first and says so ("Saving 2 changes…", then "Saved."), then starts the action. When that save fails, the action does not start and the bar shows the failure. The "Add option" sheet says it before the press: "Your 2 unsaved changes are saved first." While changes wait, "Review and publish" reads "Save and review". What the planner makes is stored by the planner's own request and never counts as a waiting change; its "Undo" works as today.
 
 ### 1.3 Numbers before "Save" (O791)
 

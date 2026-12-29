@@ -102,7 +102,7 @@ for (const [label, viewport] of [
       await expectBrandFonts(page);
       await page.getByRole('button', { name: 'Done' }).click();
       await page.getByRole('button', { name: 'More actions' }).click();
-      await expect(page.getByText('Edit in the classic editor')).toBeVisible();
+      await expect(page.getByText('Download as PDF')).toBeVisible();
       await expectBrandFonts(page);
     });
 

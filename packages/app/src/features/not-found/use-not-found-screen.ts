@@ -5,16 +5,13 @@ import { isWeb, useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform
 import { gdBreakpoint, gdFontFace, glassDeckLook, useGdColors } from '@gymos/ui';
 import { useInBrowser } from '../../components/use-in-browser';
 import { authType } from '../auth/auth-spec';
-import { topBarPx } from '../shell/shell-styles';
 import { useAppRouter } from '../shell/use-app-router';
 import {
   notFoundActions,
   notFoundArea,
-  notFoundPanelArea,
   notFoundSizes,
   notFoundWordmarkPlace,
   type NotFoundAction,
-  type NotFoundPlacement,
 } from './not-found-spec';
 import { useNotFoundEntrance } from './use-not-found-entrance';
 
@@ -29,7 +26,7 @@ const web = (css: object) => (isWeb ? css : {}) as TextStyle;
  * the ways back and the entrance. The parts mount after hydration on a hard load and on the first commit of a
  * client navigation (the window is unknown on the server), as Clients' do. The title is `ink`, as the prototype draws it (its `h1` sets no colour).
  */
-export const useNotFoundScreen = (signedIn: boolean, placement: NotFoundPlacement) => {
+export const useNotFoundScreen = (signedIn: boolean) => {
   const c = useGdColors();
   const { width } = useWindowDimensions();
   const breakpoint = gdBreakpoint(width);
@@ -44,10 +41,7 @@ export const useNotFoundScreen = (signedIn: boolean, placement: NotFoundPlacemen
     c,
     look,
     sizes: s,
-    area:
-      placement === 'panel'
-        ? notFoundPanelArea(topBarPx(width), insets)
-        : notFoundArea(breakpoint, signedIn, insets),
+    area: notFoundArea(breakpoint, signedIn, insets),
     wordmark: [
       authType(breakpoint).wordmark,
       {

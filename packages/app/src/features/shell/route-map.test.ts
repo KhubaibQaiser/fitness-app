@@ -104,7 +104,6 @@ describe('which routes hide the tab bar', () => {
     '/clients/c1/goal/new',
     '/clients/c1/dietary',
     '/clients/c1/plan',
-    '/clients/c1/plan/classic',
   ];
   const reads = [
     '/',

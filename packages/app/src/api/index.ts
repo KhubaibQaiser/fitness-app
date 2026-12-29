@@ -1053,6 +1053,21 @@ export const useDownloadDietPlanPdf = (planId: string, failedSave?: FailedSave) 
     mutationFn: (onFile?: (file: Blob) => void) => readFile(api.plans.dietPlanPdf(planId), onFile),
   });
 
+const readLivePlanPdf = async (clientId: string, planId: string): Promise<Blob> => {
+  const file = await api.plans.dietPlanPdf(planId);
+  const { plans } = await api.clients.detail(clientId);
+  if (!plans.some((p) => p.id === planId && p.status === 'PUBLISHED'))
+    throw new ApiError(409, 'PLAN_CHANGED', 'The client no longer follows this plan');
+  return file;
+};
+
+export const useDownloadLivePlanPdf = (clientId: string, planId: string, failedSave?: FailedSave) =>
+  useMutation({
+    ...heardWhenAway(failedSave),
+    mutationFn: (onFile?: (file: Blob) => void) =>
+      readFile(readLivePlanPdf(clientId, planId), onFile),
+  });
+
 export const useMarkAllRead = () => {
   const queryClient = useQueryClient();
   return useMutation({

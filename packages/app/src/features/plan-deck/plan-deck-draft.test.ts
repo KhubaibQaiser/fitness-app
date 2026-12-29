@@ -9,13 +9,14 @@ import {
   renameWords,
 } from './plan-deck-draft';
 
-const ids = (status: Parameters<typeof planMenuRows>[0]) => planMenuRows(status).map((r) => r.id);
+const ids = (status: Parameters<typeof planMenuRows>[0], hasLive = false) =>
+  planMenuRows(status, hasLive).map((r) => r.id);
 const version = (n: number, status: PlanSummary['status']) =>
   ({ id: `p${n}`, version: n, status }) as PlanSummary;
 
-describe('the More menu rows (design 5.7, 17.4; O404 keeps the classic editor)', () => {
-  it('a draft: rename, new meals, the classic editor, discard in red; no PDF', () => {
-    expect(planMenuRows('DRAFT')).toEqual([
+describe('the More menu rows (design 5.7, 17.4)', () => {
+  it('a draft of a client with no live plan: rename, new meals, discard in red', () => {
+    expect(planMenuRows('DRAFT', false)).toEqual([
       { id: 'rename', icon: 'edit', label: 'Rename the plan' },
       {
         id: 'meals',
@@ -23,12 +24,20 @@ describe('the More menu rows (design 5.7, 17.4; O404 keeps the classic editor)',
         label: 'New meals for the whole draft',
         small: 'Keeps the targets and the rules',
       },
-      { id: 'classic', icon: 'edit', label: 'Edit in the classic editor' },
       { id: 'discard', icon: 'x', label: 'Discard this draft', danger: true },
     ]);
   });
+  it('a draft next to a live plan: the PDF of the live one, before discard (O849)', () => {
+    expect(ids('DRAFT', true)).toEqual(['rename', 'meals', 'pdf', 'discard']);
+    expect(planMenuRows('DRAFT', true)[2]).toEqual({
+      id: 'pdf',
+      icon: 'dl',
+      label: 'Download as PDF',
+      small: 'The version the client follows',
+    });
+  });
   it('needs review: discard is off and says why', () => {
-    expect(planMenuRows('NEEDS_REVIEW')[2]).toEqual({
+    expect(planMenuRows('NEEDS_REVIEW', false)[1]).toEqual({
       id: 'discard',
       icon: 'x',
       label: 'Discard this draft',
@@ -36,17 +45,18 @@ describe('the More menu rows (design 5.7, 17.4; O404 keeps the classic editor)',
       disabled: true,
     });
   });
-  it('a live plan: a new draft, the PDF and the classic editor, nothing that edits a draft', () => {
-    expect(planMenuRows('PUBLISHED')[0]).toEqual({
+  it('a live plan: a new draft and the PDF, nothing that edits a draft', () => {
+    expect(planMenuRows('PUBLISHED', true)[0]).toEqual({
       id: 'newdraft',
       icon: 'edit',
       label: 'Start a new draft',
       small: "The same meals, refitted to today's targets",
     });
-    expect(ids('PUBLISHED')).toEqual(['newdraft', 'pdf', 'classic']);
+    expect(ids('PUBLISHED', true)).toEqual(['newdraft', 'pdf']);
   });
-  it('no plan on the page: the classic editor only', () => {
-    expect(ids(null)).toEqual(['classic']);
+  it('a replaced plan or no plan on the page: no row', () => {
+    expect(ids('SUPERSEDED')).toEqual([]);
+    expect(ids(null)).toEqual([]);
   });
 });
 

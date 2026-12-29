@@ -66,7 +66,7 @@ export const planDeckWebCss = (): string => {
     `${T} .chip.off i{background:none;box-shadow:inset 0 0 0 1.5px currentColor;}${T} .chip.flg{color:var(--gd-flag);}` +
     `${T} .metric{display:flex;flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:0 8px;margin-top:16px;}` +
     `${T} .metric+.cap{margin-top:4px;}` +
-    `${T} .num{font:650 48px/48px var(--f-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;}` +
+    `${T} .num{font:650 48px/48px var(--f-display);letter-spacing:-.03em;}` +
     `${T} .unit{font:650 20px/24px var(--f-display);}` +
     `${T} .mbar{display:flex;flex-direction:row;gap:2px;height:8px;margin-top:16px;border-radius:4px;overflow:hidden;}` +
     `${T} .mbar i,${T} .mac i{display:block;background:color-mix(in srgb,var(--gd-ink) var(--a),transparent);}` +
@@ -188,7 +188,7 @@ export const planDeckWebCss = (): string => {
     `.gd-pls .it .cap{grid-column:1/-1;font:500 12px/16px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-over);}` +
     `.gd-pls .it .al{grid-column:1/-1;font:500 12px/16px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-flag);}` +
     `.gd-pls .tot{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--gd-rule);}` +
-    `.gd-pls .tot b{font:650 24px/28px ${gdFontFace('display', 650).fontFamily};letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;}` +
+    `.gd-pls .tot b{font:650 24px/28px ${gdFontFace('display', 650).fontFamily};letter-spacing:-.02em;white-space:nowrap;}` +
     `.gd-pls .tot>span{display:flex;flex-direction:row;align-items:center;gap:4px;font:400 13px/20px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-ink2);}` +
     `.gd-pls .tot>span.ov{color:var(--gd-over);font-weight:500;}` +
     `.gd-pls .row2{display:flex;flex-direction:row;gap:8px;margin-top:24px;}.gd-pls .row2>*{flex:1 1 0;min-width:0;}` +

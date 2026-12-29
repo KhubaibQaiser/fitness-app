@@ -15,7 +15,6 @@ const TITLES: Readonly<Record<string, string>> = {
   '/clients/c-1/goal/new': 'Goal',
   '/clients/c-1/dietary': 'Dietary profile',
   '/clients/c-1/plan': 'Plan editor',
-  '/clients/c-1/plan/classic': 'Classic plan editor',
   '/tools': 'Tools',
   '/tools/meals': 'How meals are planned',
   '/tools/targets': 'How targets work',

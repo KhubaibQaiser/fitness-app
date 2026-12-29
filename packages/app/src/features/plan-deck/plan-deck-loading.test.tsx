@@ -60,6 +60,7 @@ vi.mock('./use-plan-deck', () => ({
     leaving: {},
     save: { asked: {}, onAct: () => undefined, onDiscard: () => undefined },
     more: {
+      rows: [],
       open: false,
       show: () => undefined,
       close: () => undefined,

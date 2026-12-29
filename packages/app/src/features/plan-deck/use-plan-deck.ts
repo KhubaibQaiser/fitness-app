@@ -14,17 +14,16 @@ import { useReducedMotion } from '@gymos/ui';
 import {
   pickPreferredPlanId,
   useClientDetail,
-  useDownloadDietPlanPdf,
+  useDownloadLivePlanPdf,
   useGeneratePlan,
   usePlan,
   usePlanDiff,
   usePlanDrift,
 } from '../../api';
 import { useAppRouter } from '../shell/use-app-router';
-import { useRoutePrefetch } from '../shell/use-route-prefetch';
 import { isRefusal } from '../task-form/task-form-unanswered';
 import { withoutDrops } from './plan-deck-changes';
-import { PLAN_MOVED, planMenuRows, type PlanMenuRow } from './plan-deck-draft';
+import { draftSaveFailure, PLAN_MOVED, planMenuRows, type PlanMenuRow } from './plan-deck-draft';
 import { drawnPlan } from './plan-deck-drawn';
 import { planFailedSaves } from './plan-deck-failed-saves';
 import type { PlanMenuPlace } from './plan-deck-menu';
@@ -99,7 +98,8 @@ export const usePlanDeck = (clientId: string) => {
   const went = usePlanDeckResults(clientId);
   const saves = planFailedSaves(clientId);
   const generate = useGeneratePlan(clientId, saves.draft);
-  const pdf = useDownloadDietPlanPdf(planId ?? '', saves.pdf);
+  const livePlanId = plans.find((p) => p.status === 'PUBLISHED')?.id ?? null;
+  const pdf = useDownloadLivePlanPdf(clientId, livePlanId ?? '', saves.pdf);
   const isShown = usePlanDeckShown();
 
   const [name, setName] = useState('');
@@ -300,9 +300,6 @@ export const usePlanDeck = (clientId: string) => {
 
   const version = usePlanDeckVersion(clientId, view?.versions ?? null);
 
-  // More's classic editor row opens a panel route: ready when the menu draws (finding 7, O400).
-  useRoutePrefetch(moreOpen ? `/clients/${clientId}/plan/classic` : null);
-
   const leaving = usePlanDeckLeave(save);
   const go = (href: string) => leaving.leave(() => router.push(href));
   const back = () => go(`/clients/${clientId}/meal-plan`);
@@ -413,15 +410,22 @@ export const usePlanDeck = (clientId: string) => {
     run();
   };
 
+  const countNow = useRef(count);
+  countNow.current = count;
   const onPdf = async () => {
-    if (pdf.isPending || detail.data === undefined) return;
+    if (pdf.isPending || detail.data === undefined || livePlanId === null) return;
     const name = pdfName(detail.data.client.name);
     setPdfFailed(null);
     try {
       await pdf.mutateAsync((file) => downloadBlob(file, name));
     } catch (cause) {
-      console.error('[plan.pdf] download failed', { planId, cause });
-      if (isShown.current) setPdfFailed('here');
+      console.error('[plan.pdf] download failed', { planId: livePlanId, cause });
+      const isMoved = draftSaveFailure(cause).kind === 'moved' && countNow.current === 0;
+      if (isShown.current && isMoved) {
+        setMoreOpen(false);
+        edit.notify(PLAN_MOVED);
+        retry();
+      } else if (isShown.current) setPdfFailed('here');
       else if (isRefusal(cause)) setPdfFailed('away');
     }
   };
@@ -752,7 +756,7 @@ export const usePlanDeck = (clientId: string) => {
     more: {
       open: moreOpen,
       at: moreAt,
-      rows: planMenuRows(shownPlan?.status ?? null),
+      rows: planMenuRows(shownPlan?.status ?? null, livePlanId !== null),
       show: (at: PlanMenuPlace) => {
         setMoreAt(at);
         setMoreOpen(true);
@@ -774,13 +778,10 @@ export const usePlanDeck = (clientId: string) => {
           if (shownPlan !== null) newDraft.start(shownPlan.id, shownPlan.version);
         } else if (id === 'rename') draft.rename.show();
         else if (id === 'discard') draft.discard.show();
-        else if (id === 'meals') {
-          if (state.kind !== 'plan') return;
+        else if (state.kind === 'plan') {
           const { plan: page } = state;
           void afterSave((saved) => newMeals.show({ ...page, ...(saved ?? {}) }));
-        } else if (isEditable)
-          void afterSave(() => router.push(`/clients/${clientId}/plan/classic`));
-        else router.push(`/clients/${clientId}/plan/classic`);
+        }
       },
     },
     draft,

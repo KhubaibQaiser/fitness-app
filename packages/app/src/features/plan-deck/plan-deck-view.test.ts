@@ -578,7 +578,7 @@ describe('the option sheet (5.8)', () => {
     const s = view(plan('PUBLISHED')).meals[0]?.options[1]?.sheet;
     expect(s?.title).toBe('Breakfast, option B');
     expect(s?.hint).toBe(
-      'This meal should come to about 473\u00a0kcal, give or take 5%. A live plan cannot be edited. To change it, use Edit in the classic editor in the More menu.',
+      'This meal should come to about 473\u00a0kcal, give or take 5%. A live plan cannot be edited. To change it, start a new draft from the More menu.',
     );
     expect(s?.rows).toEqual([
       { id: 'i3', name: 'Oats', kcal: 190, amount: 50, unit: G, allergen: null },

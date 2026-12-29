@@ -221,6 +221,13 @@ const draw = async (clientId = CLIENT) => {
   );
   await pass();
 };
+const drawAgain = async () => {
+  act(() => root.unmount());
+  act(() => setSessionPresence(false));
+  act(() => setSessionPresence(true));
+  root = createRoot(host);
+  await draw();
+};
 const type = async (text: string) => {
   const field = all('input[type=search]')[0];
   if (!(field instanceof HTMLInputElement)) throw new Error('no search');
@@ -624,16 +631,52 @@ describe('what needs a saved plan saves first (O787)', () => {
     expect(document.body.textContent).not.toContain('Publish version');
     expect(barWords()).toContain('Not saved: something went wrong.');
   });
-  it('the classic editor opens only once the changes are saved (O797)', async () => {
+  it('the PDF of the live plan saves nothing (O849)', async () => {
+    const client = answers[`/v1/clients/${CLIENT}`] as { plans: Saved['plan'][] };
+    client.plans.push({ ...saved().plan, id: LIVE, status: 'PUBLISHED' });
+    const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockReturnValue();
+    await drawAgain();
     await oneChange();
-    await press('More actions');
-    const classic = all('[role=menuitem]').find((e) => e.textContent.includes('classic editor'));
-    act(() => classic?.click());
-    await pass();
-    expect(routes.pushed).toEqual([]);
-    await land();
-    expect(routes.pushed).toEqual([`/clients/${CLIENT}/plan/classic`]);
+    await press('More actions', 'Download as PDFThe version the client follows');
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toContain(
+      `http://localhost/v1/meal-plans/${LIVE}/diet-plan.pdf`,
+    );
+    download.mockRestore();
+    expect(sent).toEqual([]);
+    expect(barWords()).toContain('1 unsaved change');
   });
+  it.each(['before the press', 'while the file is made'])(
+    'the live plan was flagged meanwhile: a change made %s stays, and no file is saved',
+    async (when) => {
+      const client = answers[`/v1/clients/${CLIENT}`] as { plans: Saved['plan'][] };
+      const live = { ...saved().plan, id: LIVE, status: 'PUBLISHED' as const };
+      client.plans.push(live);
+      await drawAgain();
+      const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockReturnValue();
+      let isMade: (file: Response) => void = () => undefined;
+      if (when === 'before the press') await oneChange();
+      await press('More actions');
+      vi.mocked(fetch).mockImplementationOnce(
+        () => new Promise<Response>((resolve) => (isMade = resolve)),
+      );
+      await press('Download as PDFThe version the client follows');
+      if (when === 'while the file is made') {
+        act(() => document.querySelector<HTMLElement>('.mn-s')?.click());
+        await pass();
+        await oneChange();
+      }
+      client.plans = client.plans.map((plan) =>
+        plan.id === LIVE ? { ...plan, status: 'NEEDS_REVIEW' } : plan,
+      );
+      isMade(new Response('pdf'));
+      await pass();
+      expect(barWords()).toContain('1 unsaved change');
+      expect(document.body.textContent).toContain("Couldn't prepare the PDF. Try again.");
+      expect(document.body.textContent).not.toContain('changed somewhere else');
+      expect(download).not.toHaveBeenCalled();
+      download.mockRestore();
+    },
+  );
   it('"Discard draft" saves nothing and says what goes with it', async () => {
     await oneChange();
     await press('More actions');
@@ -832,6 +875,16 @@ describe('a plan that is no longer there', () => {
   });
 });
 
+describe('the More button (O811)', () => {
+  it('is on a draft and not on a replaced plan, whose menu has no row', async () => {
+    expect(all('[aria-label="More actions"]')).not.toHaveLength(0);
+    answers[PLAN] = { ...saved(), plan: { ...saved().plan, status: 'SUPERSEDED' } };
+    await drawAgain();
+    expect(all('[data-meal]')).not.toHaveLength(0);
+    expect(all('[aria-label="More actions"]')).toHaveLength(0);
+  });
+});
+
 describe('a meal with no food', () => {
   const empty = async (status: Saved['plan']['status'] = 'DRAFT', mealIndex = 1) => {
     const [first] = drift().options;
@@ -848,11 +901,7 @@ describe('a meal with no food', () => {
         { ...first, mealIndex, option: 1, kcal: 0, offPct: null, empty: true, inRange: false },
       ],
     };
-    act(() => root.unmount());
-    act(() => setSessionPresence(false));
-    act(() => setSessionPresence(true));
-    root = createRoot(host);
-    await draw();
+    await drawAgain();
   };
   const meal = () => all('[data-meal="1"]')[0];
   it('opens on a draft, with its name and "Add option A" alone', async () => {

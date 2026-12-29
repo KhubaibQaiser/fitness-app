@@ -19,9 +19,9 @@ afterEach(() => {
 
 describe('useBackOr on web', () => {
   it.each([
-    ['/clients/c1/plan/classic', '/clients/c1/plan/classic'],
-    ['/clients/c1/plan/classic?from=mail#top', '/clients/c1/plan/classic'],
-    [null, '/clients/c1/plan/classic'],
+    ['/clients/c1/dietary', '/clients/c1/dietary'],
+    ['/clients/c1/dietary?from=mail#top', '/clients/c1/dietary'],
+    [null, '/clients/c1/dietary'],
   ])('goes to the parent screen on a page opened from a link (%s)', (loaded, now) => {
     at(loaded, now);
     useBackOr('/clients/c1/plan')();
@@ -30,7 +30,7 @@ describe('useBackOr on web', () => {
   });
 
   it('goes back when the coach came from another screen in the app', () => {
-    at('/clients/c1', '/clients/c1/plan/classic');
+    at('/clients/c1', '/clients/c1/dietary');
     useBackOr('/clients/c1/plan')();
     expect(router.back).toHaveBeenCalledOnce();
     expect(router.replace).not.toHaveBeenCalled();
