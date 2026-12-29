@@ -2,7 +2,8 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, Activity } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ACCOUNT_PASSWORD_CHANGED, stubFinishedAccountAnimations } from './account-test-fixtures';
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
@@ -82,15 +83,10 @@ const fill = () => {
   type('new', 'another-password');
 };
 
+let restoreAnimations: (() => void) | undefined;
 beforeAll(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  Element.prototype.animate = vi.fn<Element['animate']>(
-    () =>
-      Object.assign(new EventTarget(), {
-        finished: Promise.resolve(),
-        cancel: () => undefined,
-      }) as unknown as Animation,
-  );
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  restoreAnimations = stubFinishedAccountAnimations();
   window.matchMedia = (query: string) =>
     Object.assign(new EventTarget(), {
       matches: query.includes('reduce'),
@@ -99,6 +95,11 @@ beforeAll(() => {
       addListener: () => undefined,
       removeListener: () => undefined,
     });
+});
+
+afterAll(() => {
+  restoreAnimations?.();
+  vi.unstubAllGlobals();
 });
 
 beforeEach(async () => {
@@ -171,7 +172,7 @@ describe('the change-password sheet', () => {
   });
 
   it('a change closes the sheet, forgets what was typed and marks the row', async () => {
-    change.mockResolvedValue({ me: {} } as Awaited<ReturnType<typeof api.changePassword>>);
+    change.mockResolvedValue(ACCOUNT_PASSWORD_CHANGED);
     fill();
     await enter('new');
     expect(text()).toContain('Password changed. Other devices were signed out.');
@@ -231,7 +232,7 @@ describe('the change-password sheet', () => {
   });
 
   it('leaving the screen puts the row back', async () => {
-    change.mockResolvedValue({ me: {} } as Awaited<ReturnType<typeof api.changePassword>>);
+    change.mockResolvedValue(ACCOUNT_PASSWORD_CHANGED);
     fill();
     await enter('new');
     await act(() => vi.advanceTimersByTimeAsync(1500));
