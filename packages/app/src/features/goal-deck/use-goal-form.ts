@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { ApiError, SaveActiveGoalInput } from '@gymos/contracts';
 import { targetWeightFloors } from '@gymos/core/nutrition';
 import { todayCalendarDate, type GdGoPhase } from '@gymos/ui';
 import {
@@ -14,8 +13,8 @@ import {
 import { ageYearsFromDob } from '../../lib/goal-preview';
 import { lowTargetProblem } from '../../lib/low-target-weight';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
+import { isSameUnits } from '../../lib/vital-reading';
 import { useBirthDate } from '../client-birth-date/use-birth-date';
-import type { TaskFormAlertWords } from '../task-form/task-form-alert';
 import { leaveSent, leaveUnsent } from '../task-form/task-form-leaving';
 import { useTaskForm } from '../task-form/use-task-form';
 import { useTaskFormSave } from '../task-form/use-task-form-save';
@@ -29,14 +28,13 @@ import {
   goalProblems,
   goalStart,
   goalWeightKg,
-  isSameGoal,
   startWeightSource,
   type GoalErrors,
   type GoalFieldId,
   type GoalStart,
-  type GoalTry,
   type GoalValues,
 } from './goal-deck-values';
+import { GOAL_WORDS, GoalChangedError, goalHeld, goalKept } from './goal-save';
 
 const READY_FOCUS_MS = 60;
 const BLANK: GoalStart = {
@@ -51,36 +49,10 @@ const BLANK: GoalStart = {
   },
 };
 
-const CHANGED_ELSEWHERE: TaskFormAlertWords = {
-  title: 'The details changed since you opened this form.',
-  sentence:
-    'The form shows the newest ones, with your changes on top. Check them, then save again.',
-  retry: false,
-};
-
 type Target = {
   focus: (options?: FocusOptions) => void;
   scrollIntoView?: (options: ScrollIntoViewOptions) => void;
 } | null;
-
-const refusalWords = (error: ApiError): TaskFormAlertWords | null => {
-  if (error.code === 'NUTRITION_REFUSAL')
-    return {
-      title: 'Calories cannot support the minimum macros',
-      sentence:
-        'The safe calorie target cannot fit minimum protein and fat. Choose a gentler pace.',
-      retry: false,
-    };
-  if (error.code === 'TARGET_WEIGHT_TOO_LOW')
-    return { title: "The goal wasn't saved.", sentence: `${error.title}.`, retry: false };
-  if (error.code === 'CLIENT_PROFILE_INCOMPLETE')
-    return {
-      title: "The goal wasn't saved.",
-      sentence: 'Complete the client profile first (height and activity).',
-      retry: false,
-    };
-  return null;
-};
 
 export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: boolean }) => {
   const me = useMe();
@@ -98,13 +70,11 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
   const [alert, setAlert] = useState('');
   const [phase, setPhase] = useState<GdGoPhase>('idle');
   const primary = useRef<HTMLElement>(null);
-  const tries = useRef<GoalTry[]>([]);
   const targets = useRef<Partial<Record<GoalFieldId, Target>>>({});
 
   const failed = me.isError || config.isError || detail.isError || vitals.isError;
   const loaded =
     me.isSuccess && config.isSuccess && detail.data !== undefined && vitals.data !== undefined;
-  if (loaded && opened === null) setOpened(goalStart(detail.data, config.data, units));
   const start = opened ?? BLANK;
   const ready = opened !== null;
   const values = { ...start.values, ...edits };
@@ -131,23 +101,37 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
     direct,
     dirty: changed && phase !== 'success',
     saving: phase === 'waiting',
+    onDiscard: () => save.drop(isSent),
   });
-  const held = useSaveActiveGoalHeld(clientId);
-  const save = useTaskFormSave({
-    operation: 'goal.saveActive',
-    clientId,
-    request: held.save,
-    refresh: held.refresh,
+  const place = `/clients/${clientId}/goal/new`;
+  const at = me.data === undefined ? null : { coachId: me.data.userId, place };
+  const held = useSaveActiveGoalHeld(clientId, goalHeld, {
+    place: { name: 'goal', href: place },
     words: {
-      notSaved: "The goal wasn't saved.",
-      maybeSaved: 'The goal may not be saved.',
-      serverRefused: "The server didn't save it.",
+      failed: GOAL_WORDS.notSaved,
+      unsure: GOAL_WORDS.maybeSaved,
       saved: `Goal saved for ${first}`,
     },
-    refusal: refusalWords,
+    isRepeatSafe: true,
+  });
+  const save = useTaskFormSave({
+    clientId,
+    at,
+    store: goalKept,
+    refresh: held.refresh,
     form,
     setPhase,
   });
+  const isSent = (phase === 'waiting' && !save.checking) || form.unsure;
+  if (loaded && opened === null) {
+    setOpened(goalStart(detail.data, config.data, units));
+    const kept = at === null ? undefined : goalKept.read(at);
+    if (kept !== undefined && isSameUnits(kept.typed.units, units)) {
+      setEdits(kept.typed.edits);
+      if (kept.typed.edits.start !== undefined) setStartOpen(true);
+      save.restore(kept);
+    }
+  }
 
   const goTo = (id: GoalFieldId) =>
     setTimeout(() => {
@@ -160,6 +144,7 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
     clientId,
     onFile: client?.dob ?? null,
     goalHref: null,
+    isPlace: false,
     onGo: () => undefined,
     onAdded: () => {
       save.setFailure(null);
@@ -181,23 +166,6 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
     if (id !== undefined)
       setErrors((now) => Object.fromEntries(Object.entries(now).filter(([key]) => key !== id)));
     save.setFailure(null);
-  };
-
-  const sendOver = async (body: SaveActiveGoalInput) => {
-    const filed = await save.read(held.filed);
-    if (filed === null) return false;
-    const newest = goalStart(filed, config.data, units);
-    if (!form.unsure) tries.current = [];
-    const known = [goalAsTry(start), ...tries.current];
-    if (!known.some((one) => isSameGoal(goalAsTry(newest), one))) {
-      if (!save.isHere()) return save.stop(new Error('left before a changed goal was checked'));
-      setOpened(newest);
-      setPhase('idle');
-      save.setFailure(CHANGED_ELSEWHERE);
-      return false;
-    }
-    tries.current.push({ values, startKg, targetKg });
-    return save.send(body);
   };
 
   const submit = async () => {
@@ -226,13 +194,28 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
       return;
     }
     if (nothingToSave) {
+      save.forget();
       form.leave(() => undefined);
       return;
     }
     const body = goalPayload(values, start, units);
     if (body === null) throw new Error('goal form: a checked goal has no payload');
     setSay('Saving');
-    const saved = await sendOver(body);
+    const saved = await save.send({
+      typed: { edits, units },
+      request: (sent) =>
+        held.save({
+          ...sent,
+          body,
+          own: { values, startKg, targetKg },
+          opened: goalAsTry(start),
+          startOf: (filed) => goalStart(filed, config.data, units),
+        }),
+      said: () => `Goal saved for ${first}`,
+      onStopped: (error) => {
+        if (error instanceof GoalChangedError) setOpened(error.newest);
+      },
+    });
     setSay(saved ? 'Saved' : '');
     if (!saved && !form.isLeaving() && !form.isAskingToLeave())
       setTimeout(() => primary.current?.querySelector<HTMLElement>('[role=button]')?.focus(), 0);
@@ -260,10 +243,9 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
       for (const query of [me, config, detail, vitals]) if (query.isError) void query.refetch();
     },
     submit: () => void submit(),
-    leaving:
-      (phase === 'waiting' && !save.checking) || form.unsure
-        ? leaveSent(`The changes to ${first}'s goal may still be saved.`)
-        : leaveUnsent(`The changes to ${first}'s goal will not be saved.`),
+    leaving: isSent
+      ? leaveSent(`The changes to ${first}'s goal may still be saved.`)
+      : leaveUnsent(`The changes to ${first}'s goal will not be saved.`),
     birthDate,
     fileBanners: ready ? goalFileBanners(client?.medicalFlags ?? null, noAge, first) : [],
     paceBanners: [

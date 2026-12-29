@@ -87,7 +87,7 @@ export const useCardDrag = (deck: RefObject<HTMLElement | null>, env: DragEnv) =
       const id = cardIdOf(env.registry, e.target);
       if (id === null || env.blocked || e.button !== 0) return;
       if (id !== env.front) return;
-      if (e.target instanceof Element && e.target.closest('[role="button"],button')) return;
+      if (e.target instanceof Element && e.target.closest('[role="button"],button,a')) return;
       const parts = env.registry.get(id);
       if (parts === undefined) return;
       const r = parts.card.getBoundingClientRect();

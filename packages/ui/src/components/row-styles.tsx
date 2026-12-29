@@ -28,9 +28,9 @@ const NESTED_CONTROL =
 export const rowPress = (onPress: () => void) =>
   isWeb
     ? (e: GestureResponderEvent) => {
-        const row = e.currentTarget as unknown;
-        let el = e.target as unknown as Element | null;
-        for (; el && el !== row; el = el.parentElement) {
+        const row: unknown = e.currentTarget;
+        let el: unknown = e.target;
+        for (; el instanceof Element && el !== row; el = el.parentElement) {
           if (el.matches(NESTED_CONTROL)) return;
         }
         if (el === row) onPress();

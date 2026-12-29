@@ -1,11 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { act, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { useTheme } from 'expo-router';
-import { Appearance, Text } from 'react-native';
+import { Appearance, Pressable, Text } from 'react-native';
 import { useTheme as useTokens } from 'tamagui';
 import { storage, THEME_MODE_KEY, ThemeModeProvider, useThemeMode } from '@gymos/platform';
 import { floodlight, tamaguiConfig, TamaguiProvider } from '@gymos/ui';
-import { NavigationTheme } from '..';
+import { NavigationTheme } from '../navigation-theme';
 
 /**
  * The native bars follow the app's theme mode (#191): for Light, Dark and System (phone light and dark),
@@ -33,10 +33,6 @@ jest.mock('expo-status-bar', () => ({
   },
 }));
 
-let setMode: ReturnType<typeof useThemeMode>['setMode'] = () => {
-  throw new Error('The probe has not rendered');
-};
-
 /**
  * Prints the theme React Navigation hands the native bars, the style the child was given, and the app's
  * accent beside them: the accent is derived from the tenant's brand, so it has no fixed value to compare with.
@@ -44,11 +40,19 @@ let setMode: ReturnType<typeof useThemeMode>['setMode'] = () => {
 const NavigationThemeProbe = ({ statusBarStyle }: { statusBarStyle: string }) => {
   const { dark, colors } = useTheme();
   const accent: unknown = useTokens().actionText?.val;
-  setMode = useThemeMode().setMode;
+  const { setMode } = useThemeMode();
   return (
-    <Text testID="navigation-theme">
-      {JSON.stringify({ dark, ...colors, accent, statusBarStyle })}
-    </Text>
+    <>
+      <Text testID="navigation-theme">
+        {JSON.stringify({ dark, ...colors, accent, statusBarStyle })}
+      </Text>
+      <Pressable accessibilityRole="button" onPress={() => setMode('dark')}>
+        <Text>Set dark mode</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" onPress={() => setMode('light')}>
+        <Text>Set light mode</Text>
+      </Pressable>
+    </>
   );
 };
 
@@ -63,11 +67,14 @@ const renderProbe = () =>
     </TamaguiProvider>,
   );
 
-const readProbe = async () =>
-  JSON.parse(String((await screen.findByTestId('navigation-theme')).props.children)) as Record<
-    string,
-    unknown
-  >;
+const readProbe = async () => {
+  const probe = await screen.findByTestId('navigation-theme');
+  const theme: unknown = JSON.parse(String(probe.props.children));
+  if (typeof theme !== 'object' || theme === null || Array.isArray(theme) || !('accent' in theme)) {
+    throw new Error('Expected a navigation theme object with an accent');
+  }
+  return theme;
+};
 
 beforeEach(async () => {
   mockStatusBarStyle.mockClear();
@@ -115,11 +122,11 @@ describe('navigation theme', () => {
     await renderProbe();
     expect(await readProbe()).toMatchObject({ statusBarStyle: 'dark' });
 
-    await act(() => setMode('dark'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Set dark mode' }));
     expect(await readProbe()).toMatchObject({ statusBarStyle: 'light' });
     expect(mockStatusBarStyle).toHaveBeenLastCalledWith('light');
 
-    await act(() => setMode('light'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Set light mode' }));
     expect(await readProbe()).toMatchObject({ statusBarStyle: 'dark' });
   });
 });

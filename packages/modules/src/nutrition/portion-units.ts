@@ -1,3 +1,4 @@
+import { KCAL_PER_G } from '@gymos/core/nutrition';
 import { type ServingUnit } from './foods';
 
 export type PortionUnit = {
@@ -18,6 +19,7 @@ const STEP_BY_UNIT = new Map([
 ]);
 
 export const MAX_PORTION_GRAMS = 3000;
+export const MAX_PORTION_KCAL = MAX_PORTION_GRAMS * KCAL_PER_G.fat;
 const ENERGY_FREE_KCAL_PER_100G = 4;
 const GRAM_STEP = 10;
 const MAX_UNIT_WITHOUT_SERVING_GRAMS = 100;

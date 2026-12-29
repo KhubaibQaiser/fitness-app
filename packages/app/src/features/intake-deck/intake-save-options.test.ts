@@ -86,7 +86,7 @@ describe('saving the intake draft', () => {
   it('a draft that is gone gets no more saves, and no new draft is made of it', async () => {
     const { sent, answer } = heldFetch();
     const { save, draft } = saver('d1');
-    const failed = expect(save(2)).rejects.toMatchObject({ status: 404 });
+    const failed = expect(save(2)).rejects.toThrow('the draft is gone');
     const queued = expect(save(3)).rejects.toThrow('the draft is gone');
     await answer(0, 404);
     await answer(1, 404);

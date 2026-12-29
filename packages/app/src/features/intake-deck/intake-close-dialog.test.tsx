@@ -31,6 +31,7 @@ vi.mock('@gymos/platform', () => ({
   GlassDeckSurface: ({ children }: { children: ReactNode }) => <article>{children}</article>,
 }));
 vi.mock('../../glass-deck/gd-web-style', () => ({ gdWebStyle: () => ({}) }));
+vi.mock('../../glass-deck/gd-failure-line/gd-failure-line', () => ({ GdFailureLine: () => null }));
 vi.mock('./use-intake-close-dialog', () => ({
   useIntakeCloseDialog: () => ({ mounted: true, shown: true, titleId: 't', lineId: 'l' }),
 }));
@@ -40,6 +41,7 @@ const unused = vi.fn();
 const leaving: IntakeLeave = {
   isAsking: true,
   busy: null,
+  failure: null,
   keepRef: { current: null },
   close: unused,
   stay,
@@ -55,5 +57,16 @@ describe('the close question (design 5.18, shared 9.54)', () => {
     expect(html).toContain('role="alertdialog" aria-modal="true"');
     presses.get('ask-s on')?.();
     expect(stay).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps both buttons where they were when Keep draft fails', () => {
+    const failure = { act: 'keep', words: 'x', isUnsure: false, attempt: 1 } as const;
+    const html = renderToStaticMarkup(
+      <IntakeCloseDialog leaving={{ ...leaving, failure }} name="Sara" step={2} isSigned={false} />,
+    );
+    expect(html.match(/(?<=>)(Try again|Keep draft|Discard draft)(?=<)/g)).toEqual([
+      'Try again',
+      'Discard draft',
+    ]);
   });
 });

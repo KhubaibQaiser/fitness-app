@@ -124,13 +124,14 @@ export const vitalsProblems = (v: VitalsValues, units: VitalUnits): VitalsProble
   };
 };
 
+export type VitalsWhen = { recordedAt?: string; recordedOn?: string };
+
 export const vitalsPayload = (
   v: VitalsValues,
   units: VitalUnits,
-  day: string,
-  today: string,
+  when: VitalsWhen,
 ): Record<string, number | string> => {
-  const body: Record<string, number | string> = day === today ? {} : { recordedOn: day };
+  const body: Record<string, number | string> = { ...when };
   for (const id of VITALS_ORDER)
     if (v[id].trim() !== '')
       body[VITALS_FIELDS[id].key] = vitalToMetric(parseReading(v[id]), VITALS_FIELDS[id], units);

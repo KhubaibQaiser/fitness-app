@@ -8,7 +8,9 @@ import {
   usePutDietaryHeld,
   useRecordVitalsHeld,
   useSaveActiveGoalHeld,
+  useSaveBirthDateHeld,
 } from '../../../packages/app/src/api';
+import type { FailedSave } from '../../../packages/app/src/api/failed-save';
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 afterEach(() => onlineManager.setOnline(true));
@@ -20,40 +22,52 @@ const GOAL = {
   startWeightKg: 78,
   targetWeightKg: 78,
 } as const;
+const FAILED: FailedSave = {
+  words: { failed: 'Not saved.', saved: 'Saved.' },
+  place: { name: 'client', href: '/clients/c1' },
+  isRepeatSafe: false,
+};
+const SENT = { isHere: () => true };
+const onSaved = () => undefined;
 
 it.each([
   {
     save: 'a weigh-in',
     spy: () => vi.spyOn(api.vitals, 'record'),
-    useSend: () => {
-      const { record } = useRecordVitalsHeld('c1');
-      return () => record({ weightKg: 77 });
-    },
+    useSend: () =>
+      useRecordVitalsHeld('c1', { send: ({ record }) => record({ weightKg: 77 }), onSaved }, FAILED)
+        .save,
   },
   {
     save: 'a goal',
     spy: () => vi.spyOn(api.goals, 'saveActive'),
-    useSend: () => {
-      const { save } = useSaveActiveGoalHeld('c1');
-      return () => save(GOAL);
-    },
+    useSend: () =>
+      useSaveActiveGoalHeld('c1', { send: ({ save }) => save(GOAL), onSaved }, FAILED).save,
   },
   {
     save: 'a dietary profile',
     spy: () => vi.spyOn(api.dietary, 'put'),
-    useSend: () => {
-      const { save } = usePutDietaryHeld('c1');
-      return () =>
-        save({
-          restrictions: [{ type: 'RELIGIOUS', code: 'religious:halal' }],
-          version: 0,
-        });
-    },
+    useSend: () =>
+      usePutDietaryHeld(
+        'c1',
+        {
+          send: ({ save }) =>
+            save({ restrictions: [{ type: 'RELIGIOUS', code: 'religious:halal' }], version: 0 }),
+          onSaved,
+        },
+        FAILED,
+      ).save,
+  },
+  {
+    save: 'a date of birth',
+    spy: () => vi.spyOn(api.clients, 'update'),
+    useSend: () =>
+      useSaveBirthDateHeld('c1', { send: ({ save }) => save('1990-12-20'), onSaved }, FAILED).save,
   },
 ])('$save saved with no connection fails at once instead of waiting', async ({ spy, useSend }) => {
   Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
   const sent = spy().mockRejectedValue(new TypeError('Failed to fetch'));
-  let send: (() => Promise<unknown>) | undefined;
+  let send: ((sent: { isHere: () => boolean }) => Promise<unknown>) | undefined;
   const Form = () => {
     send = useSend();
     return null;
@@ -69,7 +83,7 @@ it.each([
   onlineManager.setOnline(false);
   let outcome = 'waiting';
   await act(async () => {
-    send?.().catch(() => (outcome = 'failed'));
+    send?.(SENT).catch(() => (outcome = 'failed'));
     await new Promise((resolve) => setTimeout(resolve, 50));
   });
   expect(outcome).toBe('failed');

@@ -1,8 +1,9 @@
 'use client';
 
-import { useRef } from 'react';
+import { useId, useRef } from 'react';
 import { View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
+import { GdFailureLine } from '../../glass-deck/gd-failure-line/gd-failure-line';
 import { GdSheet } from '../../glass-deck/gd-sheet';
 import { PlanDeckCheckRow } from './plan-deck-check-row';
 import { PlanDeckLive } from './plan-deck-live';
@@ -18,6 +19,7 @@ export const PlanDeckReviewSheet = ({
   say: { text: string; n: number };
 }) => {
   const first = useRef<HTMLInputElement | null>(null);
+  const failureId = useId();
   if (p.review === null) return null;
   const { blocked, rows, outside, publish, hint } = p.review;
   return (
@@ -71,10 +73,13 @@ export const PlanDeckReviewSheet = ({
               )}
               {p.stale ? (
                 <PlanDeckNotSaved line={READ_FAILURE_LINE.again} onRetry={p.reread} />
-              ) : p.error === '' ? null : (
-                <p className="fe" role="alert">
-                  {p.error}
-                </p>
+              ) : p.failure === null ? null : (
+                <GdFailureLine
+                  key={p.failure.attempt}
+                  id={failureId}
+                  failure={p.failure}
+                  place="sheet"
+                />
               )}
             </>
           ) : (
@@ -103,7 +108,13 @@ export const PlanDeckReviewSheet = ({
               aria-disabled={!p.ready || p.waiting || undefined}
               onClick={p.act}
             >
-              {p.busy ? 'Publishing…' : p.waiting ? 'Checking…' : publish}
+              {p.busy
+                ? 'Publishing…'
+                : p.waiting
+                  ? 'Checking…'
+                  : p.stale || p.failure === null || p.failure.isUnsure
+                    ? publish
+                    : 'Try again'}
             </button>
           ) : null}
         </View>

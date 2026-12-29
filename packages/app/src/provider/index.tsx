@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSignOutSync } from '../features/auth/use-sign-out-sync';
 import { clearKeptValues } from '../features/shell/kept-values';
 import { getSessionPresence, subscribeSessionPresence } from '../features/shell/session-presence';
+import { createReadCache } from '../lib/refused-reads';
 import { createFailedSaves } from './failed-saves';
 import { shouldRetryQuery } from './retry-query';
 
@@ -32,6 +33,7 @@ export const AppProviders = ({
   const [queryClient] = useState(
     () =>
       new QueryClient({
+        queryCache: createReadCache(),
         mutationCache: failedSaves.mutationCache,
         defaultOptions: {
           queries: {

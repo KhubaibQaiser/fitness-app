@@ -10,6 +10,7 @@ import { useInBrowser } from '../../components/use-in-browser';
 import { weeklyDeltaKgFromPublicConfig } from '../../lib/goal-pace';
 import type { MacroPresetId } from '../../lib/macro-split';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
+import { useReadsFailed } from '../../lib/use-reads-failed';
 import { useUnitsChange } from '../../lib/use-units-change';
 import {
   toolsBadFields,
@@ -44,7 +45,7 @@ export const useToolsScreen = () => {
   const config = usePublicConfig();
   const loading = me.isPending || config.isPending;
   // No silent fall-back to kg, cm and the engine's paces (state 3): the calculators wait for both.
-  const failed = !loading && (me.isError || config.isError);
+  const failed = useReadsFailed(me, config) && !loading;
   const units = unitPrefsFrom(me.data, config.data);
 
   // The server knows neither the window nor the theme: the screen draws after hydration on a hard load, and on the first commit of a client navigation.

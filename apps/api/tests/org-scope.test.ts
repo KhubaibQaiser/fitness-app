@@ -137,6 +137,12 @@ const ENDPOINTS: { method: string; route: string; body?: unknown; ownStatus: num
   },
   {
     method: 'POST',
+    route: '/v1/meal-plans/{planId}/check',
+    body: { ops: [{ op: 'remove-option', mealIndex: 0, option: 2 }] },
+    ownStatus: [200],
+  },
+  {
+    method: 'POST',
     route: '/v1/meal-plans/{planId}/days/1/meals/0/regenerate',
     ownStatus: SOLVED,
   },

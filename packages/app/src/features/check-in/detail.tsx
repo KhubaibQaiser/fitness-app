@@ -22,6 +22,7 @@ import {
   YStack,
 } from '@gymos/ui';
 import { useApplyAdjustment, useCheckIn, useUpdateCheckIn } from '../../api';
+import { useReadsFailed } from '../../lib/use-reads-failed';
 import { MacroDonut, ProgressRing } from '../charts';
 import { AppScreen } from '../shell/app-screen';
 import { useAppRouter } from '../shell/use-app-router';
@@ -57,6 +58,7 @@ export const CheckInDetailScreen = ({
 }) => {
   const router = useAppRouter();
   const detail = useCheckIn(checkInId);
+  const hasFailed = useReadsFailed(detail);
   const update = useUpdateCheckIn(clientId);
   const apply = useApplyAdjustment(clientId);
 
@@ -130,7 +132,7 @@ export const CheckInDetailScreen = ({
     return <CheckInDetailSkeleton clientId={clientId} />;
   }
   // A verdict that breaks the contract is bad data: show the error state, not a guess.
-  if (detail.isError || shown?.ok !== true) {
+  if (hasFailed || detail.data === undefined || shown?.ok !== true) {
     return (
       <AppScreen>
         <ErrorState

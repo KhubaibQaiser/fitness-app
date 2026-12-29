@@ -5,8 +5,8 @@ import { View as RnView } from 'react-native';
 import { Text, View, type TamaguiElement } from 'tamagui';
 import { GD_BUTTON } from '@gymos/ui';
 import { GdButton } from '../../glass-deck/gd-button';
+import { GdFailureLine } from '../../glass-deck/gd-failure-line/gd-failure-line';
 import { GdSheet } from '../../glass-deck/gd-sheet';
-import { AuthNotice } from '../auth/auth-notice';
 import { useAuthFormElement } from '../auth/use-auth-form-element';
 import { PASSWORD_COPY } from './account-password';
 import { AccountPasswordField } from './account-password-field';
@@ -41,10 +41,18 @@ export const AccountPasswordSheet = ({
         style={{ flexGrow: 1, paddingTop: 16, gap: 16 }}
       >
         <input type="text" autoComplete="username" value={email ?? ''} readOnly hidden />
-        <View role="alert" className={state.notice === null ? 'pwn' : 'pwn on'}>
+        <View className={state.notice === null ? 'pwn' : 'pwn on'}>
           {state.notice === null ? null : (
             <View ref={notice} className="pwn-in">
-              <AuthNotice notice={state.notice} rise={false} />
+              <GdFailureLine
+                id="account-password-line"
+                place="sheet"
+                failure={{
+                  words: [state.notice.text, state.notice.reference].filter(Boolean).join(' '),
+                  isUnsure: state.notice.text === PASSWORD_COPY.unconfirmed,
+                  attempt: state.answers,
+                }}
+              />
             </View>
           )}
         </View>

@@ -2,6 +2,8 @@
 
 import { View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
+import { GdFailureLine } from '../../glass-deck/gd-failure-line/gd-failure-line';
+import type { GdFailure } from '../../glass-deck/gd-failure-line/gd-failure-line-types';
 import { gdWebStyle } from '../../glass-deck/gd-web-style';
 import { usePlanDeckConfirm } from './use-plan-deck-confirm';
 
@@ -10,6 +12,7 @@ export const PlanDeckConfirm = ({
   title,
   line,
   error,
+  failure = null,
   busy,
   waits = false,
   moved,
@@ -23,6 +26,7 @@ export const PlanDeckConfirm = ({
   title: string;
   line: string;
   error: string;
+  failure?: GdFailure | null;
   busy: boolean;
   waits?: boolean;
   moved: boolean;
@@ -50,7 +54,11 @@ export const PlanDeckConfirm = ({
           className="dl-in"
         >
           <h2 id={d.titleId}>{title}</h2>
-          <p id={d.lineId}>{line}</p>
+          {failure === null ? (
+            <p id={d.lineId}>{line}</p>
+          ) : (
+            <GdFailureLine key={failure.attempt} id={d.lineId} failure={failure} place="dialog" />
+          )}
           {error === '' ? null : (
             <p className="fe" role="alert">
               {error}
@@ -75,7 +83,15 @@ export const PlanDeckConfirm = ({
               aria-disabled={waits || undefined}
               onClick={onAct}
             >
-              {moved ? 'Close' : busy ? busyLabel : checking ? 'Checking…' : actLabel}
+              {moved
+                ? 'Close'
+                : busy
+                  ? busyLabel
+                  : checking
+                    ? 'Checking…'
+                    : failure === null
+                      ? actLabel
+                      : 'Try again'}
             </button>
           </View>
         </View>

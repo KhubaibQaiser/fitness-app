@@ -1,6 +1,6 @@
 import { and, desc, eq, getTableColumns, isNull, sql } from 'drizzle-orm';
-import { DateTime } from 'luxon';
-import { iso, schema as s, type Db, type MarkSaved } from '@gymos/db';
+import { schema as s, type Db, type MarkSaved } from '@gymos/db';
+import { notAheadOfServer } from './date-limits';
 
 const { writtenAt: writtenAtColumn, createdAt, ...columns } = getTableColumns(s.coachNotes);
 
@@ -15,9 +15,6 @@ export const listNotes = async (db: Db, clientId: string, limit = 100) =>
     .where(and(eq(s.coachNotes.clientId, clientId), isNull(s.coachNotes.deletedAt)))
     .orderBy(desc(noteTime), desc(createdAt), desc(s.coachNotes.id))
     .limit(limit);
-
-const forDatabase = (writtenAt: string): string =>
-  iso(DateTime.min(DateTime.fromISO(writtenAt), DateTime.utc().plus({ days: 1 })).toUTC());
 
 export const createNote = async (
   db: Db,
@@ -35,9 +32,7 @@ export const createNote = async (
         outletId: principal.outletId,
         coachId: principal.coachId,
         body,
-        ...(writtenAt === undefined
-          ? {}
-          : { writtenAt: sql`least(${forDatabase(writtenAt)}::timestamptz, now())` }),
+        ...(writtenAt === undefined ? {} : { writtenAt: notAheadOfServer(writtenAt) }),
       })
       .returning(shownNote);
     if (!note) throw new Error('note insert failed');

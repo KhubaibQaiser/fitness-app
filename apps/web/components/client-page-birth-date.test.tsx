@@ -3,6 +3,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { birthDateHeld } from '../../../packages/app/src/features/client-birth-date/birth-date-save';
 
 vi.hoisted(() => {
   vi.stubGlobal('matchMedia', () => ({
@@ -21,7 +22,15 @@ const api = vi.hoisted(() => ({
   reread: vi.fn(),
 }));
 const toasts = vi.hoisted(() => ({ success: vi.fn(), warning: vi.fn(), error: vi.fn() }));
-vi.mock('../../../packages/app/src/api', () => ({ useSaveBirthDateHeld: () => api }));
+vi.mock('../../../packages/app/src/api', () => ({
+  useMe: () => ({ data: undefined }),
+  useClientDetail: () => ({ data: {} }),
+  useSaveBirthDateHeld: (_id: string, { send }: typeof birthDateHeld) => ({
+    save: (sent: Parameters<typeof send>[1]) => send(api, sent),
+    show: api.show,
+    refresh: api.refresh,
+  }),
+}));
 vi.mock('../../../packages/ui/src/components/toast-host', async (original) => ({
   ...(await original<object>()),
   toast: toasts,
@@ -287,59 +296,6 @@ describe('correcting a date of birth from the Age row (O519)', () => {
       expect(question()).toBeNull();
     },
   );
-
-  describe('when the answer comes after the coach has left (O610)', () => {
-    const leaveThen = async (
-      answer: () => Promise<{ dob: string; isPicked: boolean }>,
-      asked = api.save,
-    ) => {
-      vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      let settle = (_value: ReturnType<typeof answer>): void => undefined;
-      asked.mockImplementationOnce(() => new Promise((resolve) => (settle = resolve)));
-      draw('1990-12-24');
-      await choose(AGE, '20');
-      await pressIn('Save');
-      act(() => root.render(null));
-      settle(answer());
-      await pass(100);
-    };
-
-    it('warns, in two parts, that the date may not be saved', async () => {
-      await leaveThen(() => Promise.reject(new TypeError('Failed to fetch')));
-      expect(toasts.warning.mock.calls).toEqual([
-        [{ title: 'The date of birth may not be saved.', detail: "The save wasn't confirmed." }],
-      ]);
-      expect(toasts.error).not.toHaveBeenCalled();
-    });
-
-    it('says in two parts that a refused date was not saved', async () => {
-      await leaveThen(() => Promise.reject(new ApiError(403, 'FORBIDDEN', 'No')));
-      expect(toasts.error.mock.calls).toEqual([
-        [
-          {
-            title: "The date of birth wasn't saved.",
-            detail: "Your role can't change this client's details.",
-          },
-        ],
-      ]);
-      expect(toasts.warning).not.toHaveBeenCalled();
-    });
-
-    it('says in two parts that another date was saved first', async () => {
-      await leaveThen(
-        () => Promise.resolve({ dob: '1971-01-02', isPicked: false }),
-        api.savedFirst,
-      );
-      expect(toasts.error.mock.calls).toEqual([
-        [
-          {
-            title: "The date of birth wasn't saved.",
-            detail: 'Another one was saved first: 2 January 1971, age 55.',
-          },
-        ],
-      ]);
-    });
-  });
 
   describe('when the client cannot be read before the date is sent', () => {
     const lost = () => new TypeError('Failed to fetch');

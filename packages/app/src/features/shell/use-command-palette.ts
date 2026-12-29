@@ -5,6 +5,7 @@ import type { TamaguiElement } from 'tamagui';
 import { useDebouncedValue } from '@gymos/platform';
 import { trapTab } from '@gymos/ui';
 import { useMe, useRoster } from '../../api';
+import { useReadsFailed } from '../../lib/use-reads-failed';
 import { askForNewIntake } from '../intake-deck/intake-new-asked';
 import { paletteKeyAction } from './palette-key';
 import { NEW_CLIENT_OPTION_ID, paletteOptions, type PaletteOption } from './palette-options';
@@ -94,9 +95,10 @@ export const useCommandPalette = (open: boolean, onClose: () => void) => {
   const found = (roster.data?.pages[0]?.items ?? [])
     .slice(0, 6)
     .map(({ id, name }) => ({ id, name }));
+  const hasFailed = useReadsFailed(roster);
   const status: PaletteStatus = !q
     ? 'recent'
-    : roster.isError
+    : hasFailed
       ? 'error'
       : query.trim() !== q || roster.isPending || roster.isPlaceholderData
         ? 'loading'

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A toast that stays, for old data and no connection</title>
+<style>
+:root{--bg:#f3f5f4;--card:#fff;--ink:#12211f;--ink2:#4a5a57;--line:#d7dedc;--pick:#0f5c53;--pickbg:#e3f1ee}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/22px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:1320px;margin:0 auto;padding:24px 24px 64px}h1{font-size:26px;line-height:32px;margin:0 0 8px}h2{font-size:19px;line-height:26px;margin:36px 0 8px}p{margin:0 0 12px;max-width:78ch}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--line);font-size:14px;line-height:20px}
+th,td{text-align:left;padding:8px 12px;border-top:1px solid var(--line);vertical-align:top}tr:first-child th{border-top:0;background:#eaf0ee}td.pk{background:var(--pickbg)}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.grp>span{font-size:13px;color:var(--ink2)}
+button{font:inherit;font-size:14px;min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}button.play{background:var(--pick);border-color:var(--pick);color:#fff;font-weight:650}
+button:disabled{opacity:.4;cursor:default}button:focus-visible{outline:2px solid var(--pick);outline-offset:2px}
+.stagewrap{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;margin-top:16px}
+.shell{position:relative;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#dfe6e4;flex:none}.shell iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0}
+.say{flex:1 1 280px;min-width:260px;max-width:52ch;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}.say b{display:block;margin-bottom:4px}.say p{margin:0 0 8px}#read{font-size:14px;color:var(--ink2)}
+</style></head><body><main>
+<h1>A toast that stays, for old data and no connection</h1>
+<p>Approved by the owner on 2026-12-25 (O769). The owner's idea: "a right toast that stays and user can dismiss it". It is the approved toast (shared design 9.59) with no timer and a close button. Its values are in shared design 9.62. The frames are copies of approved drawings with made-up data; the toast is put in live, and you can close it, swipe it away and press "Try again" yourself.</p>
+<h2>What was open, and what was approved</h2>
+<div class="scroll"><table>
+<tr><th>Open point</th><th>Approved</th><th>Not taken</th></tr>
+<tr><td>1. After it is closed and the data is still old</td><td class="pk">It does not come back for the same trouble. A small sign stays in its place: a clock and the time, "10:42". A press on it brings the toast back. It comes back by itself only for a new trouble: a refresh that fails again after one that worked, or the connection dropping again.</td><td>Come back on every screen, or every few minutes: the coach closes the same thing again and again. Leave no sign: old numbers then look fresh, which the standing ruling forbids.</td></tr>
+<tr><td>2. The place on a phone</td><td class="pk">The approved place, 100 above the bottom. On a screen with its own buttons above the dock (Today, New client) the whole stack sits 8 above those buttons instead, so "Skip", "Review check-in" and the dock stay free.</td><td>Keep 100 everywhere: on Today the toast lies on "Review check-in" for as long as it stays.</td></tr>
+<tr><td>3. Next to the failed-save toasts</td><td class="pk">The save toast sits lowest, nearest the thumb, the status above it. When a save fails while the status toast is open, the status folds to its small sign by itself, so there are never three cards. Told apart: a save has a red or amber disc and a coloured ring; the status has a plain clock or offline icon and no coloured ring.</td><td>Count the status as one of the two toasts: a second failed save would then wait unseen.</td></tr>
+<tr><td>4. Several screens or parts old, and offline</td><td class="pk">One toast for the whole app. Offline wins over a failed refresh. With parts, each old part shows its own time and the toast says "Couldn't refresh everything." once. Going to another screen keeps the same toast (or the same small sign).</td><td>One per screen or part: they pile.</td></tr>
+<tr><td>5. Keyboard, reading aloud, large text, themes</td><td class="pk">It never takes the focus. Tab reaches "Try again" and Close; Escape closes it and focus goes to the small sign. It is read politely, once, as plain toasts are; the small sign is a button named "Last updated 10:42. Show details". Text at 200% wraps (measured below). Light and dark use the toast's own tokens.</td><td>none</td></tr>
+<tr><td>The surface</td><td class="pk">For a toast that stays, the page colour lies under the approved glass, so a list row behind it cannot be read through it (words 15.2:1 light, 15.9:1 dark).</td><td>The glass alone, as approved: fine for 4 seconds, harder to read for an hour over a list.</td></tr>
+</table></div>
+<h2>See it move</h2>
+<div class="bar" role="group" aria-label="What to show">
+ <div class="grp"><span>Screen</span><button data-s="today">Today</button><button data-s="clients">Clients</button><button data-s="plan">Plan page</button><button data-s="intake">New client</button></div>
+ <div class="grp"><span>Width</span><button data-w="390">Phone 390</button><button data-w="1440">Desktop 1440</button></div>
+ <div class="grp"><span>Theme</span><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
+ <div class="grp"><span>Play</span><button class="play" data-p="server">Server trouble</button><button class="play" data-p="blip">Offline for a moment</button><button class="play" data-p="long">Offline for long</button><button class="play" data-p="part">One part is old</button><button class="play" data-p="save">A save fails too</button></div>
+</div>
+<div class="stagewrap"><div class="shell" id="shell"></div><div class="say"><b id="ttl"></b><p id="cap" role="status">Press a Play button. Then close the toast yourself.</p><p id="read"></p></div></div>
+<h2>Not shown</h2>
+<p>Clients on desktop is drawn with its older narrow rail. "One part is old" is drawn on the Plan page only. The native apps are not drawn; there the toast's swipe is downward (9.59).</p>
+</main><script>
+var st={s:'today',w:390,t:'light'},NAMES={today:'Today',clients:'Clients',plan:'Plan page',intake:'New client'};
+function $(i){return document.getElementById(i)}
+function draw(){document.querySelectorAll('[data-s]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.s===st.s)});
+ document.querySelectorAll('[data-w]').forEach(function(b){b.setAttribute('aria-pressed',+b.dataset.w===st.w)});
+ document.querySelectorAll('[data-t]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.t===st.t)});
+ document.querySelector('[data-p=part]').disabled=st.s!=='plan';
+ var vw=st.w,vh=st.w===390?844:900,sc=st.w===390?.8:.62;
+ $('shell').style.cssText='width:'+Math.round(vw*sc)+'px;height:'+Math.round(vh*sc)+'px';
+ $('shell').innerHTML='<iframe id="f" title="'+NAMES[st.s]+'" src="'+st.s+'/prototype.html?id=f&theme='+st.t+'" style="width:'+vw+'px;height:'+vh+'px;transform:scale('+sc+')"></iframe>';
+ $('ttl').textContent=NAMES[st.s]+', '+(st.w===390?'phone 390':'desktop 1440')+', '+st.t;$('cap').textContent='Press a Play button. Then close the toast yourself.';$('read').textContent=''}
+document.querySelector('.bar').addEventListener('click',function(e){var b=e.target.closest('button');if(!b||b.disabled)return;
+ if(b.dataset.p){$('f').contentWindow.postMessage({xp:'play',sc:b.dataset.p},'*');return}
+ if(b.dataset.s)st.s=b.dataset.s;else if(b.dataset.w)st.w=+b.dataset.w;else if(b.dataset.t)st.t=b.dataset.t;draw()});
+addEventListener('message',function(e){var d=e.data;if(!d)return;if(d.xp==='say')$('cap').textContent=d.t;
+ if(d.xp==='report'){var t=[];if(d.toast)t.push('Toast '+d.toast[2]+' × '+d.toast[3]);if(d.stamp)t.push('small sign '+d.stamp[2]+' × '+d.stamp[3]);if(d.save)t.push('save toast '+d.save[2]+' × '+d.save[3]);
+  $('read').textContent=t.length?t.join(', ')+'. Place: '+d.rule+'. '+(d.hits.length?'Over: '+d.hits.join('; '):'Over no button of the screen.'):'Nothing is shown.'}});
+draw();
+</script></body></html>

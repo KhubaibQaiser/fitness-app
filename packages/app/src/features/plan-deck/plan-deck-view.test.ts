@@ -891,6 +891,13 @@ describe('generateOutcome (6, O346 item 10)', () => {
       retry: true,
     });
   });
+  it('a server fault says what did not happen, never the title of the server', () => {
+    expect(generateOutcome(new ApiError(500, 'INTERNAL', 'Internal Server Error'))).toEqual({
+      kind: 'refused',
+      line: "The server didn't make the draft. Try again.",
+      retry: true,
+    });
+  });
   it('says when the food rules changed while the plan was being made, and offers to try again (O530)', () => {
     expect(
       generateOutcome(

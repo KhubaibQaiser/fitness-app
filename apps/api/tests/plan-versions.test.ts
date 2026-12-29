@@ -18,6 +18,7 @@ import {
 import { buildApp, type App } from '../src/app';
 import {
   foodList,
+  planCheckResponse,
   planDiffResponse,
   planDriftResponse,
   planResultList,
@@ -1635,6 +1636,253 @@ describe('plan options through the API', () => {
     }
     expect(optionsOf((await read(planId)).items, 0)).toEqual([1, 2]);
   });
+});
+
+describe('POST /v1/meal-plans/{id}/check, and shown on the save', () => {
+  type Plan = ReturnType<typeof planWithItems.parse>;
+  let clientId = '';
+  const read = async (id: string) =>
+    planWithItems.parse(await okJson(await call(tokenCoach, `/v1/meal-plans/${id}`)));
+  const newDraft = async () => {
+    clientId = await addAssignedClient('Checked plan', seeded.outletId, seeded.coachId);
+    return read(await addPlan({ clientId, version: 1 }, { days: [1, 2], mealCount: 3 }));
+  };
+  const check = (id: string, body: object, token = tokenCoach) =>
+    call(token, `/v1/meal-plans/${id}/check`, body);
+  const save = (id: string, body: object) =>
+    app.request(`/v1/meal-plans/${id}`, {
+      method: 'PATCH',
+      headers: { authorization: `Bearer ${tokenCoach}`, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  const shownOf = ({ items }: Plan) =>
+    items.map(({ id, foodId: food, portionGrams }) => ({ id, foodId: food, portionGrams }));
+  const itemAt = (plan: Plan, at: number) => {
+    const item = plan.items[at];
+    if (!item) throw new Error('no item');
+    return item;
+  };
+  const add = (food: string, day = 1) => ({
+    op: 'add',
+    day,
+    mealIndex: 0,
+    mealSlot: 'breakfast',
+    foodId: food,
+    portionGrams: 50,
+  });
+  const setAmount = (itemId: string, portionGrams = 120) => ({
+    op: 'set-portion',
+    itemId,
+    portionGrams,
+  });
+  const withoutIds = (items: Plan['items']) => items.map(({ id: _id, ...item }) => item);
+
+  it('answers the plan, energy and range that the save and the reads after it give', async () => {
+    const draft = await newDraft();
+    const body = {
+      ops: [
+        setAmount(itemAt(draft, 0).id),
+        { op: 'swap', itemId: itemAt(draft, 1).id, foodId: otherFoodId },
+        { op: 'remove', itemId: itemAt(draft, 2).id },
+        add(otherFoodId),
+        add(foodId, 3),
+        { op: 'remove-option', mealIndex: 0, option: 2 },
+      ],
+      shown: shownOf(draft),
+    };
+    const answer = (await okJson(await check(draft.plan.id, body))) as object;
+    const checked = planCheckResponse.strict().parse(answer);
+    expect(checked).toEqual(answer);
+    expect(await read(draft.plan.id)).toEqual(draft);
+
+    await okJson(await save(draft.plan.id, body));
+    const saved = await read(draft.plan.id);
+    expect(checked.plan).toEqual(saved.plan);
+    expect(withoutIds(checked.items)).toEqual(withoutIds(saved.items));
+    expect(checked.drift).toEqual(await okJson(await call(tokenCoach, driftUrl(draft.plan.id))));
+  });
+
+  it('takes an added food by its energy, in the check and the save, as a swap would', async () => {
+    const first = await newDraft();
+    const second = await newDraft();
+    const { portionGrams: _grams, ...byEnergy } = add(otherFoodId);
+    const last = (plan: { items: Plan['items'] }) => {
+      const item = plan.items.filter((i) => i.mealIndex === 0 && i.day === 1).at(-1);
+      if (!item) throw new Error('no item');
+      const { foodId: food, portionGrams, unit, amount, macros } = item;
+      return { food, portionGrams, unit, amount, macros };
+    };
+    const saved = planWithItems.parse(
+      await okJson(await save(first.plan.id, { ops: [{ ...add(foodId), portionGrams: 3000 }] })),
+    );
+    const source = saved.items.filter((i) => i.mealIndex === 0 && i.day === 1).at(-1);
+    if (!source) throw new Error('nothing added');
+    await okJson(
+      await save(first.plan.id, {
+        ops: [{ op: 'swap', itemId: source.id, foodId: otherFoodId }],
+      }),
+    );
+    const expected = last(await read(first.plan.id));
+
+    const body = { ops: [{ ...byEnergy, kcal: source.macros.kcal }], shown: shownOf(second) };
+    const checked = planCheckResponse.parse(await okJson(await check(second.plan.id, body)));
+    expect(last(checked)).toEqual(expected);
+    await okJson(await save(second.plan.id, body));
+    expect(last(await read(second.plan.id))).toEqual(expected);
+  });
+
+  it.each([
+    ['both an amount and an energy', { portionGrams: 50, kcal: 100 }],
+    ['neither an amount nor an energy', {}],
+    ['an energy below zero', { kcal: -1 }],
+    ['more energy than the largest amount can hold', { kcal: 27_001 }],
+  ])('refuses an added food with %s, in the check and the save', async (_name, size) => {
+    const draft = await newDraft();
+    const { portionGrams: _grams, ...food } = add(foodId);
+    const body = { ops: [{ ...food, ...size }] };
+    for (const res of [await check(draft.plan.id, body), await save(draft.plan.id, body)]) {
+      expect(res.status).toBe(422);
+      expect(await res.json()).toMatchObject({ code: 'VALIDATION_FAILED' });
+    }
+    expect(await read(draft.plan.id)).toEqual(draft);
+  });
+
+  it('refuses what the save refuses, in the same words, and names the food', async () => {
+    const draft = await newDraft();
+    const [milk] = await db
+      .select({ id: s.foods.id })
+      .from(s.foods)
+      .where(sql`'milk' = any(${s.foods.allergenTags})`)
+      .limit(1);
+    const [meat] = await db
+      .select({ id: s.foods.id })
+      .from(s.foods)
+      .where(
+        sql`${s.foods.dietaryFlags}->>'vegetarian' is distinct from 'true'
+        and ${s.foods.allergenTags} = '{}'`,
+      )
+      .limit(1);
+    if (!milk || !meat) throw new Error('seed misses a food');
+    const rules = await app.request(`/v1/clients/${clientId}/dietary-profile`, {
+      method: 'PUT',
+      headers: { authorization: `Bearer ${tokenCoach}`, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        restrictions: [
+          { type: 'ALLERGY_SEVERE', code: 'allergen:milk' },
+          { type: 'RELIGIOUS', code: 'religious:vegetarian' },
+        ],
+      }),
+    });
+    expect(rules.status).toBe(200);
+    const gone = crypto.randomUUID();
+    const page = shownOf(draft);
+    const removeOption = (option: number) => ({ op: 'remove-option', mealIndex: 0, option });
+    const cases: [object, number, object][] = [
+      [
+        { ops: [add(milk.id)] },
+        422,
+        { code: 'ALLERGEN_CONFLICT', detail: `allergen=milk, foodId=${milk.id}` },
+      ],
+      [
+        { ops: [{ op: 'swap', itemId: itemAt(draft, 0).id, foodId: meat.id }] },
+        422,
+        { code: 'FOOD_RULE_CONFLICT', detail: `rule=vegetarian, foodId=${meat.id}` },
+      ],
+      [{ ops: [add(gone)] }, 422, { code: 'FOOD_NOT_FOUND' }],
+      [{ ops: [setAmount(gone)] }, 422, { code: 'ITEM_NOT_FOUND' }],
+      [{ ops: [removeOption(3)] }, 422, { code: 'OPTION_NOT_FOUND' }],
+      [{ ops: [removeOption(2), removeOption(1)] }, 422, { code: 'LAST_OPTION' }],
+      [{ ops: [add(foodId, 4)] }, 422, { code: 'OPTION_GAP' }],
+      [
+        { ops: [setAmount(itemAt(draft, 0).id)], shown: page.slice(1) },
+        409,
+        { code: 'PLAN_CHANGED' },
+      ],
+    ];
+    for (const [body, status, problem] of cases) {
+      const checked = await check(draft.plan.id, body);
+      const saved = await save(draft.plan.id, body);
+      expect([checked.status, saved.status], JSON.stringify(problem)).toEqual([status, status]);
+      const refusal = await problemOf(checked);
+      expect(refusal).toMatchObject(problem);
+      expect(await problemOf(saved)).toEqual(refusal);
+    }
+    expect(await read(draft.plan.id)).toEqual(draft);
+  });
+
+  it.each([
+    ['add-option', { op: 'add-option', mealIndex: 0 }],
+    ['fit-amounts', { op: 'fit-amounts', mealIndex: 0, option: 1 }],
+    ['set-title', { op: 'set-title', title: 'Checked' }],
+    ['apply-day-to-week', { op: 'apply-day-to-week', day: 1 }],
+    ['override-macros', { op: 'override-macros', itemId: crypto.randomUUID(), macros: ON_TARGET }],
+  ])('does not check %s', async (op, change) => {
+    const draft = await newDraft();
+    const body = { ops: [setAmount(itemAt(draft, 0).id), change] };
+    const res = await check(draft.plan.id, body);
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ code: 'CHECK_NOT_SUPPORTED', detail: `op=${op}` });
+    expect(await read(draft.plan.id)).toEqual(draft);
+  });
+
+  it('refuses a published plan', async () => {
+    const draft = await newDraft();
+    await db
+      .update(s.mealPlans)
+      .set({ status: 'PUBLISHED' })
+      .where(eq(s.mealPlans.id, draft.plan.id));
+    const res = await check(draft.plan.id, { ops: [add(foodId)] });
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ code: 'PLAN_NOT_EDITABLE' });
+  });
+
+  it('answers 404 without plan.edit, though plan.read still reads the plan', async () => {
+    const draft = await newDraft();
+    denied.add('plan.edit');
+    try {
+      expect((await check(draft.plan.id, { ops: [add(foodId)] })).status).toBe(404);
+      expect((await call(tokenCoach, `/v1/meal-plans/${draft.plan.id}`)).status).toBe(200);
+    } finally {
+      denied.delete('plan.edit');
+    }
+  });
+
+  it.each([
+    ['an amount', (plan: Plan) => save(plan.plan.id, bodyOf(plan, setAmount(itemAt(plan, 0).id)))],
+    ['a check', (plan: Plan) => check(plan.plan.id, bodyOf(plan, setAmount(itemAt(plan, 0).id)))],
+    [
+      'an added option',
+      (plan: Plan) => save(plan.plan.id, bodyOf(plan, { op: 'add-option', mealIndex: 0 })),
+    ],
+  ])('refuses %s when another meal changed just before it ran', async (_name, change) => {
+    const draft = await newDraft();
+    let start: () => void = () => undefined;
+    const started = new Promise<void>((resolve) => {
+      start = resolve;
+    });
+    let release: () => void = () => undefined;
+    const released = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const original = db.transaction.bind(db);
+    const spy = vi.spyOn(db, 'transaction').mockImplementationOnce(async (run, config) => {
+      start();
+      await released;
+      return original(run, config);
+    });
+    const held = change(draft);
+    await started;
+    await okJson(await save(draft.plan.id, { ops: [setAmount(itemAt(draft, 1).id)] }));
+    const after = await read(draft.plan.id);
+    release();
+    const res = await held;
+    spy.mockRestore();
+    expect(res.status, await res.clone().text()).toBe(409);
+    expect(await res.json()).toMatchObject({ code: 'PLAN_CHANGED' });
+    expect(await read(draft.plan.id)).toEqual(after);
+  });
+
+  const bodyOf = (plan: Plan, op: object) => ({ ops: [op], shown: shownOf(plan) });
 });
 
 describe('POST /v1/meal-plans/{id}/regenerate (new meals for the whole draft, O497)', () => {

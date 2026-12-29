@@ -54,9 +54,11 @@ const rerender = (element: ReturnType<typeof createElement>) => {
   return root.container;
 };
 
-const blurTargetOf = (tree: Root['container']) =>
-  tree.queryAll((n) => n.type === 'BlurView')[0]?.props.blurTarget as
-    { current: unknown } | undefined;
+const blurTargetOf = (tree: Root['container']) => {
+  const target: unknown = tree.queryAll((n) => n.type === 'BlurView')[0]?.props.blurTarget;
+  if (typeof target === 'object' && target !== null && 'current' in target) return target;
+  return undefined;
+};
 
 describe('Android glass reaches a sibling GlassTarget (review B1)', () => {
   beforeEach(() => {
@@ -76,7 +78,8 @@ describe('Android glass reaches a sibling GlassTarget (review B1)', () => {
     expect(blur).toHaveLength(1);
     expect(tree.queryAll((n) => n.type === 'BlurTargetView')).toHaveLength(1);
     // The target's mounted view, reached through the provider though the surface is its sibling.
-    const target = blur[0]?.props.blurTarget as { current: unknown } | undefined;
+    const target = blurTargetOf(tree);
+    expect(target?.current).toBeDefined();
     expect(target?.current).not.toBeNull();
     expect(blur[0]?.props.blurMethod).toBe('dimezisBlurViewSdk31Plus');
     expect(blur[0]?.props.intensity).toBe(20);
@@ -109,6 +112,7 @@ describe('Android glass reaches a sibling GlassTarget (review B1)', () => {
     const after = blurTargetOf(rerender(shell(loaded, ['b'])));
     // expo-blur re-resolves only when `blurTarget.current` differs from the previous props' value.
     expect(after).not.toBe(before);
+    expect(after?.current).toBeDefined();
     expect(after?.current).not.toBeNull();
     expect(after?.current).not.toBe(first);
     expect(before?.current).toBe(first);

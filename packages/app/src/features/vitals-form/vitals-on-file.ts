@@ -11,6 +11,7 @@ export const vitalsOnFile = (
     if (known.has(row.id)) return false;
     const stored = new Map<string, unknown>(Object.entries(row));
     return Object.entries(body).every(([key, sent]) => {
+      if (key === 'recordedAt') return true;
       const value = stored.get(key);
       return typeof sent === 'string'
         ? value === sent

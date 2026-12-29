@@ -802,7 +802,7 @@ describe('the pilot core loop', () => {
       expect(res.headers.get('content-type')).toContain('application/problem+json');
       expect(await res.json()).toMatchObject({
         code: 'ALLERGEN_CONFLICT',
-        detail: 'allergen=peanut',
+        detail: `allergen=peanut, foodId=${peanutId}`,
       });
       expect(await planItems()).toEqual(before);
     });
@@ -862,7 +862,7 @@ describe('the pilot core loop', () => {
       expect(res.status).toBe(422);
       expect(await res.json()).toMatchObject({
         code: 'ALLERGEN_CONFLICT',
-        detail: 'allergen=peanut',
+        detail: `allergen=peanut, foodId=${peanutId}`,
       });
       expect(await planItems()).toEqual(before);
     });

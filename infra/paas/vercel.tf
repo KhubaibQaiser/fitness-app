@@ -102,7 +102,7 @@ resource "vercel_project" "api" {
 
   environment = concat(
     [for k, v in local.api_env_plain : { key = k, value = v, target = ["production", "preview"] }],
-    [for k, v in local.api_env_secret : { key = k, value = v, target = ["production", "preview"], sensitive = true }],
+    [for k, v in local.api_env_secret : { key = k, value = v, target = ["production"], sensitive = true }],
   )
 
   lifecycle {

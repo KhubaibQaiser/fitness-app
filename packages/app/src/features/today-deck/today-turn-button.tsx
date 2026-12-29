@@ -27,6 +27,7 @@ export const TodayTurnButton = forwardRef<ViewHandle, TodayTurnButtonProps>(
   ({ name, back, c, field, disabled, reduced, onPress }, ref) => (
     <Pressable
       ref={ref}
+      {...{ dataSet: { gdTurn: 'true' } }}
       role="button"
       aria-label={turnName(name, back)}
       disabled={disabled}

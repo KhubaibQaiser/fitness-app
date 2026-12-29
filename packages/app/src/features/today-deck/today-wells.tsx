@@ -3,6 +3,7 @@
 import { Text, View } from 'react-native';
 import { GlassDeckRecipe, type GdBreakpoint } from '@gymos/ui';
 import type { DeckClient } from './today-deck-data';
+import { TodayNote } from './today-note';
 import { TodayNotesLine } from './today-notes-line';
 import { TodayWeighInRow } from './today-weigh-in-row';
 import { TodayWellHeading } from './today-well-heading';
@@ -17,6 +18,16 @@ export type TodayWellsProps = {
   drops?: WellDrops;
 };
 
+const BACK_EDGE = 12;
+const BACK_CLIP = {
+  flex: 1,
+  overflow: 'hidden',
+  marginHorizontal: -BACK_EDGE,
+  marginBottom: -BACK_EDGE,
+  paddingHorizontal: BACK_EDGE,
+  paddingBottom: BACK_EDGE,
+} as const;
+
 /**
  * The three recessed wells (design.md 3.7): earlier weigh-ins, earlier notes, the plan. One design, two
  * places: the card's back on a phone, the right pane on desktop. Only what the front does not say.
@@ -25,7 +36,7 @@ export const TodayWells = ({ client, bp, back, drops }: TodayWellsProps) => {
   const w = useTodayWells(client, bp, back, drops);
   const { c } = w;
   return (
-    <View style={{ gap: 8, flex: back ? 1 : undefined, minHeight: 0 }}>
+    <View style={[{ gap: 8, minHeight: 0 }, back ? BACK_CLIP : null]}>
       <GlassDeckRecipe recipe="well" style={w.pad}>
         <TodayWellHeading icon="scale" label="Earlier weigh-ins" color={c.ink2} text={w.small} />
         {w.rowsEmpty ? (
@@ -74,7 +85,9 @@ export const TodayWells = ({ client, bp, back, drops }: TodayWellsProps) => {
                     }}
                   />
                   <Text style={[w.small, { color: c.ink2 }]}>{n.date}</Text>
-                  <Text style={[w.text, { color: c.ink, marginTop: 2 }]}>{n.body}</Text>
+                  <View style={{ marginTop: 2 }}>
+                    <TodayNote body={n.body} textStyle={{ ...w.text, color: c.ink }} />
+                  </View>
                 </View>
               ))}
             </View>

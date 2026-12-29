@@ -3,12 +3,13 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Restriction } from '@gymos/contracts';
+import type { dietaryHeld } from '../../../packages/app/src/features/dietary-deck/dietary-save';
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
 const api = vi.hoisted(() => ({
-  filed: vi.fn(),
+  filed: vi.fn<() => Promise<Restriction[]>>(),
   preview: vi.fn(),
-  save: vi.fn(),
+  save: vi.fn<(list: Restriction[], version: number) => Promise<{ planFlagged: boolean }>>(),
   heldPlan: vi.fn(),
   refresh: vi.fn(),
   version: 2,
@@ -56,15 +57,21 @@ vi.mock('../../../packages/app/src/api', () => ({
     isFetching: false,
     refetch: vi.fn(),
   }),
-  usePutDietaryHeld: () => ({
-    filed: async () => {
-      const profile = { version: api.version, restrictions: (await api.filed()) as unknown };
-      api.profile = profile;
-      return profile;
-    },
-    preview: api.preview,
-    save: (sent: { restrictions: Restriction[]; version: number }) =>
-      api.save(sent.restrictions, sent.version) as unknown,
+  useMe: () => ({ data: undefined }),
+  usePutDietaryHeld: (_id: string, { send }: typeof dietaryHeld) => ({
+    save: (sent: Parameters<typeof send>[1]) =>
+      send(
+        {
+          filed: async () => {
+            const profile = { version: api.version, restrictions: await api.filed() };
+            api.profile = profile;
+            return profile;
+          },
+          preview: api.preview,
+          save: ({ restrictions, version }) => api.save(restrictions, version),
+        },
+        sent,
+      ),
     heldPlan: api.heldPlan,
     refresh: api.refresh,
   }),
@@ -348,8 +355,7 @@ describe('the dietary form (S09)', () => {
     expect(alertWords()).toContain('The dietary profile may not be saved.');
     expect(api.refresh).toHaveBeenCalledOnce();
   };
-  const codes = (call: number) =>
-    (api.save.mock.calls[call]?.[0] as Restriction[]).map((r) => r.code).sort();
+  const codes = (call: number) => (api.save.mock.calls[call]?.[0] ?? []).map((r) => r.code).sort();
 
   describe.each<[string, Restriction]>([
     ['severe allergy', { type: 'ALLERGY_SEVERE', code: 'allergen:fish' }],

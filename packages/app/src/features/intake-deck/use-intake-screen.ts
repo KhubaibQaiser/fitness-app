@@ -3,7 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { useWindowDimensions, type ScrollView, type View } from 'react-native';
-import type { Food } from '@gymos/contracts';
+import type { Food, IntakeDraftInput } from '@gymos/contracts';
 import { useSafeAreaInsets } from '@gymos/platform';
 import { toast, useReducedMotion, type SignatureStroke } from '@gymos/ui';
 import {
@@ -23,6 +23,7 @@ import { defaultCountryFrom, unitPrefsFrom } from '../../lib/unit-prefs';
 import { useUnitsChange } from '../../lib/use-units-change';
 import { useAppRouter } from '../shell/use-app-router';
 import { intakeFromDraft, intakeInUnits, intakeToDraft } from './intake-draft-data';
+import { intakeHref, intakeKept } from './intake-failed-saves';
 import { buildIntakeCalc } from './intake-preview';
 import { buildSafety } from './intake-safety';
 import { isDraftGone } from './intake-save-options';
@@ -122,6 +123,19 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const today = useMemo(() => (mounted ? new Date() : null), [mounted]);
   const calc = today === null ? null : buildIntakeCalc(values, prefs, config.data, today);
   const bodyOf = (v: IntakeValues, at: IntakeStep) => ({ step: at, data: intakeToDraft(v, prefs) });
+  const keptFor = (draftId: string | null) =>
+    visit.coachId === null
+      ? undefined
+      : intakeKept.read({ coachId: visit.coachId, place: intakeHref(draftId) })?.input;
+  const show = (shownValues: IntakeValues, at: IntakeStep) => {
+    setDraft(shownValues);
+    setStep(at);
+    setReached(at);
+  };
+  const showKept = (kept: IntakeDraftInput, now: Date) => {
+    show(intakeFromDraft(kept.data, prefs, now), intakeStepOf(kept.step));
+    saving.recalled();
+  };
   const leaveGoneDraft = (onScreen: boolean, gone: IntakeGone) => {
     if (gone.is === 'found') toast.success(`${gone.name} was already added.`);
     else if (gone.is === 'client' && !gone.isChanged) toast.success(`${gone.name} added`);
@@ -146,15 +160,21 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     const at = intakeStepOf(stored.data.step);
     const restored = intakeFromDraft(stored.data.data, prefs, today);
     setResumed(stored.data.updatedAt);
-    setDraft(restored);
-    setStep(at);
-    setReached(at);
+    show(restored, at);
     saving.resumed(bodyOf(restored, at));
+    const kept = keptFor(visit.resumeId);
+    if (kept !== undefined) showKept(kept, today);
+  }
+  const isNewAndEmpty = visit.resumeId === null && !visit.isWaiting && draft === null;
+  if (isNewAndEmpty && isReady && today !== null) {
+    const kept = keptFor(null);
+    if (kept !== undefined && queryClient.isMutating({ mutationKey: ['intake-draft-save'] }) === 0)
+      showKept(kept, today);
   }
   useEffect(() => {
     if (visit.refused === null) return;
     const next = visit.refused === 'new' ? 'start a new intake' : 'open the other draft';
-    const said = `${intakeCalled(values.name)} is not saved yet. Press Retry, then ${next}.`;
+    const said = `${intakeCalled(values.name)} is not saved yet. Press Try again, then ${next}.`;
     toast.warning(said, undefined, INTAKE_WARNING_MS);
   }, [visit.refused]);
   const toldGone = useRef(false);

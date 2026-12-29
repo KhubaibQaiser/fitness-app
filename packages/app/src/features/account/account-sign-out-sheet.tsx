@@ -4,8 +4,8 @@ import { useRef } from 'react';
 import { View } from 'tamagui';
 import { GD_BUTTON } from '@gymos/ui';
 import { GdButton } from '../../glass-deck/gd-button';
+import { GdFailureLine } from '../../glass-deck/gd-failure-line/gd-failure-line';
 import { GdSheet } from '../../glass-deck/gd-sheet';
-import { AccountErrorLine } from './account-error-line';
 import type { AccountModel } from './use-account-screen';
 
 /**
@@ -19,6 +19,7 @@ export const AccountSignOutSheet = ({ m }: { m: AccountModel }) => {
   const stay = useRef({
     focus: () => buttons.current?.querySelector<HTMLElement>('[role=button]')?.focus(),
   });
+  const failure = m.sheetOpen ? m.signOutAllFailure : undefined;
   return (
     <GdSheet
       open={m.sheetOpen}
@@ -27,15 +28,15 @@ export const AccountSignOutSheet = ({ m }: { m: AccountModel }) => {
       hint="Every session ends at once, on this device too. You will sign in again here."
       initialFocus={stay}
     >
-      <View className="serr">
-        <AccountErrorLine text={m.sheetOpen ? m.signOutError || undefined : undefined} />
-      </View>
+      {failure === undefined ? null : (
+        <GdFailureLine id="account-sign-out-line" place="sheet" failure={failure} />
+      )}
       {/* 8 apart (5.18); the box takes no extra 4 above the form primary. */}
       <View ref={buttons as never} marginTop="auto" paddingTop={24} gap={8}>
         <GdButton kind="cancel" label="Stay signed in" onPress={m.closeSheet} />
         <GdButton
           kind="primary"
-          label="Sign out everywhere"
+          label={failure === undefined ? 'Sign out everywhere' : 'Try again'}
           onPress={m.signOutAll}
           form={{ phase: m.signingOut ? 'waiting' : 'idle', waitingLabel: 'Signing out…' }}
           box={{ height: GD_BUTTON.actHeight, radius: GD_BUTTON.actRadius }}

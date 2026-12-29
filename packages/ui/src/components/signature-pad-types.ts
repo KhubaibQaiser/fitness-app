@@ -1,4 +1,5 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, Ref } from 'react';
+import type { TamaguiElement } from 'tamagui';
 
 /**
  * A native drawing surface from packages/app: it reports the PNG and remounts empty when `key` changes.
@@ -12,6 +13,7 @@ export type SignatureSurfaceProps = {
 export type SignatureSurface = ComponentType<SignatureSurfaceProps>;
 
 export type SignaturePadProps = {
+  ref?: Ref<TamaguiElement> | undefined;
   onChange: (pngBase64: string | null) => void;
   error?: string | null;
   signedStatus?: string;

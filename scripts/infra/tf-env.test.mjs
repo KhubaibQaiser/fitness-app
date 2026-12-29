@@ -4,8 +4,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(new URL('./tf-env.sh', import.meta.url));
-const NEW = 'new1'.repeat(5);
-const OLD = 'old1'.repeat(5);
+const PASSPHRASE = 'new1'.repeat(5);
 const TOO_SHORT = 'only15lettersxx';
 
 function source(env) {
@@ -15,52 +14,42 @@ function source(env) {
   });
 }
 
-test('state is written with the new passphrase and the old one is only a fallback', () => {
-  const { status, stdout } = source({ GYMOS_STATE_PASSPHRASE: NEW, TF_STATE_PASSPHRASE: OLD });
+test('state is read and written with one passphrase', () => {
+  const { status, stdout } = source({ GYMOS_STATE_PASSPHRASE: PASSPHRASE });
   assert.equal(status, 0);
   assert.equal(
     stdout.trim(),
     `
-key_provider "pbkdf2" "gymos" { passphrase = "${NEW}" }
+key_provider "pbkdf2" "gymos" { passphrase = "${PASSPHRASE}" }
 method "aes_gcm" "gymos" { keys = key_provider.pbkdf2.gymos }
-key_provider "pbkdf2" "main" { passphrase = "${OLD}" }
-method "aes_gcm" "main" { keys = key_provider.pbkdf2.main }
 state {
   method   = method.aes_gcm.gymos
   enforced = true
-  fallback { method = method.aes_gcm.main }
 }`.trim(),
   );
 });
 
-for (const name of ['GYMOS_STATE_PASSPHRASE', 'TF_STATE_PASSPHRASE']) {
-  const valid = { GYMOS_STATE_PASSPHRASE: NEW, TF_STATE_PASSPHRASE: OLD };
-
-  for (const [problem, value] of [
-    ['empty', ''],
-    ['too short', TOO_SHORT],
-  ]) {
-    test(`${name} ${problem} stops the job without printing a value`, () => {
-      const { status, stdout, stderr } = source({ ...valid, [name]: value });
-      assert.notEqual(status, 0);
-      assert.equal(stdout, '');
-      assert.match(stderr, new RegExp(name));
-      for (const secret of [NEW, OLD, TOO_SHORT]) {
-        assert.ok(!stderr.includes(secret));
-      }
-    });
-  }
+for (const [problem, value] of [
+  ['empty', ''],
+  ['too short', TOO_SHORT],
+]) {
+  test(`GYMOS_STATE_PASSPHRASE ${problem} stops the job without printing a value`, () => {
+    const { status, stdout, stderr } = source({ GYMOS_STATE_PASSPHRASE: value });
+    assert.notEqual(status, 0);
+    assert.equal(stdout, '');
+    assert.match(stderr, /GYMOS_STATE_PASSPHRASE/);
+    assert.ok(!stderr.includes(TOO_SHORT));
+  });
 }
 
 for (const character of ['-', '"', '\\', '$', '%', ' ', '\n']) {
   test(`GYMOS_STATE_PASSPHRASE with ${JSON.stringify(character)} stops the job without printing it`, () => {
     const { status, stdout, stderr } = source({
-      GYMOS_STATE_PASSPHRASE: `${NEW}${character}${NEW}`,
-      TF_STATE_PASSPHRASE: OLD,
+      GYMOS_STATE_PASSPHRASE: `${PASSPHRASE}${character}${PASSPHRASE}`,
     });
     assert.notEqual(status, 0);
     assert.equal(stdout, '');
     assert.match(stderr, /GYMOS_STATE_PASSPHRASE.*letters and digits/);
-    assert.ok(!stderr.includes(NEW));
+    assert.ok(!stderr.includes(PASSPHRASE));
   });
 }

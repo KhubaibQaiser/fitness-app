@@ -23,6 +23,7 @@ import {
 } from '@gymos/ui';
 import { useClientDetail, usePutDietary } from '../../api';
 import { useBackOr } from '../../lib/use-back-navigation';
+import { useReadsFailed } from '../../lib/use-reads-failed';
 import { PlanFoodPicker } from '../plan/plan-food-picker';
 import { AppScreen } from '../shell/app-screen';
 import { DietaryChips } from './dietary-chips';
@@ -34,6 +35,7 @@ type Selection = Map<string, Restriction>;
 export const DietaryScreen = ({ clientId }: { clientId: string }) => {
   const goBack = useBackOr(`/clients/${clientId}`);
   const detail = useClientDetail(clientId);
+  const hasFailed = useReadsFailed(detail);
   const put = usePutDietary(clientId);
   const [selection, setSelection] = useState<Selection>(new Map());
   const [loadedVersion, setLoadedVersion] = useState<number | null>(null);
@@ -56,7 +58,7 @@ export const DietaryScreen = ({ clientId }: { clientId: string }) => {
   if (detail.isPending) {
     return <DietarySkeleton clientId={clientId} />;
   }
-  if (detail.isError) {
+  if (hasFailed) {
     return (
       <AppScreen>
         <ErrorState message="Could not load dietary profile." retry={() => void detail.refetch()} />

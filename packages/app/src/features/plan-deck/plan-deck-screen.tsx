@@ -86,6 +86,7 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
         title={m.draft.discard.title}
         line={m.draft.discard.line}
         error={m.draft.discard.error}
+        failure={m.draft.discard.failure}
         busy={m.draft.discard.busy}
         moved={m.draft.discard.moved}
         keepLabel="Keep draft"
