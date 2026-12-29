@@ -226,6 +226,22 @@ const upsertAttention = async (tx: Tx, clientId: string, verdict: AdjustmentReco
     });
 };
 
+const lockAttention = (tx: Tx, clientId: string) =>
+  tx
+    .insert(s.clientAttention)
+    .values({ clientId, score: 0, reasons: [], computedAt: nowIso() })
+    .onConflictDoUpdate({ target: s.clientAttention.clientId, set: { clientId } });
+
+const lastCompletedId = async (tx: Tx, clientId: string): Promise<string | undefined> => {
+  const [last] = await tx
+    .select({ id: s.checkIns.id })
+    .from(s.checkIns)
+    .where(and(eq(s.checkIns.clientId, clientId), eq(s.checkIns.status, 'COMPLETED')))
+    .orderBy(sql`${s.checkIns.completedAt} desc nulls last`, desc(s.checkIns.scheduledFor))
+    .limit(1);
+  return last?.id;
+};
+
 type Completed = {
   checkInId: string;
   clientName: string;
@@ -553,7 +569,9 @@ export const updateAndRerunCheckIn = async (
       })
       .where(eq(s.checkIns.id, checkIn.id));
 
-    await upsertAttention(tx, clientId, verdict);
+    await lockAttention(tx, clientId);
+    if ((await lastCompletedId(tx, clientId)) === checkIn.id)
+      await upsertAttention(tx, clientId, verdict);
 
     await writeAudit(tx, {
       actorUserId: principal.userId,

@@ -413,6 +413,15 @@ describe('a re-run keeps the readings it was not sent (fix round 1, item 1)', ()
 describe('two edits at once lose no reading (fix round 2, API lock)', () => {
   const ROUNDS = 12;
 
+  it("locks the client's attention row before it looks for a newer completed check-in", async () => {
+    sql.length = 0;
+    await patchVerdict({ vitals: { weightKg: 84 }, adherenceRating: 4 });
+    const lock = sql.findIndex((q) => q.includes('insert into "client_attention"'));
+    const newest = sql.findIndex((q) => /from "check_ins".*order by .*"completed_at"/.test(q));
+    expect(lock).toBeGreaterThanOrEqual(0);
+    expect(lock).toBeLessThan(newest);
+  });
+
   // The in-memory database runs one connection, so the race may not show here; this proves the
   // lock by order: the check-in row is locked before any vitals row is read or written.
   it('locks the check-in row before it reads or writes any vitals row', async () => {
