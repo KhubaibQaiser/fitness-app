@@ -11,7 +11,7 @@ const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 const boundaryRule = 'boundaries/dependencies';
 
 void test('strict Outerkit is scoped to the body-fat estimate folder', async () => {
-  const neighbor = await eslint.calculateConfigForFile('src/components/use-route-retry.ts');
+  const neighbor = await eslint.calculateConfigForFile('src/lib/goal-options.ts');
   assert.equal(neighbor.rules[strictRule], undefined);
   assert.notEqual(neighbor.linterOptions.noInlineConfig, true);
   assert.equal(neighbor.rules[boundaryRule]?.[0], 2);

@@ -1,11 +1,14 @@
+// @vitest-environment jsdom
 import { QueryClient, QueryClientProvider, useSuspenseQuery } from '@tanstack/react-query';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { prerender } from 'react-dom/static';
 import { TamaguiProvider } from 'tamagui';
 import { describe, expect, it, vi } from 'vitest';
 import { config } from '@gymos/ui/tamagui-config';
 import { RouteError } from './route-error';
-import { useRouteRetry } from './use-route-retry';
+import { useRouteRetry, type RouteRetryInput } from './use-route-retry';
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
@@ -21,6 +24,39 @@ const html = async (node: React.ReactNode) => {
  * route's error state. Without the reset the failed query is not retried on mount and throws again.
  */
 describe('Route Retry (W6)', () => {
+  it('logs on mount and when the error or route changes', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    const root = createRoot(document.createElement('div'));
+    const Probe = (props: RouteRetryInput) => {
+      useRouteRetry(props);
+      return null;
+    };
+    const reset = vi.fn();
+    const initialError = new Error('first load failed');
+    const nextError = { message: 'next load failed' };
+
+    try {
+      act(() => root.render(<Probe error={initialError} reset={reset} route="today" />));
+      expect(log).toHaveBeenCalledExactlyOnceWith('route error: today', initialError);
+
+      act(() => root.render(<Probe error={nextError} reset={reset} route="today" />));
+      expect(log).toHaveBeenCalledTimes(2);
+      expect(log).toHaveBeenLastCalledWith('route error: today', nextError);
+
+      act(() => root.render(<Probe error={nextError} reset={reset} route="clients" />));
+      expect(log).toHaveBeenCalledTimes(3);
+      expect(log).toHaveBeenLastCalledWith('route error: clients', nextError);
+
+      act(() => root.render(<Probe error={nextError} reset={reset} route="clients" />));
+      expect(log).toHaveBeenCalledTimes(3);
+    } finally {
+      act(() => root.unmount());
+      vi.unstubAllGlobals();
+      log.mockRestore();
+    }
+  });
+
   it('Retry resets the failed query: the re-rendered route fetches again and draws the data', async () => {
     let calls = 0;
     const queryFn = vi.fn(() => {
