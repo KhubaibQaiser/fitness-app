@@ -733,7 +733,7 @@ export const usePlanDeck = (clientId: string) => {
     version,
     adding,
     snacks,
-    planLine: snacks.line ?? newDraft.line,
+    planLine: status === 'DRAFT' ? (snacks.line ?? newDraft.line) : null,
     publish,
     stamped: stamp.page !== null,
     notice,
@@ -757,6 +757,7 @@ export const usePlanDeck = (clientId: string) => {
         }
         setMoreOpen(false);
         if (id === 'newdraft') {
+          edit.notify('');
           if (shownPlan !== null) newDraft.start(shownPlan.id, shownPlan.version);
         } else if (id === 'rename') draft.rename.show();
         else if (id === 'discard') draft.discard.show();

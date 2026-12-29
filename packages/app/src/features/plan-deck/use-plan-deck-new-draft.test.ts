@@ -92,6 +92,11 @@ describe('Start a new draft', () => {
     shown = planOf('p4', ['changed']);
     expect(settle().line).toBeNull();
   });
+  it('does not send a second time while the first is out', () => {
+    m.ask.isPending = true;
+    show().start('p3', 3);
+    expect(m.ask.mutate).not.toHaveBeenCalled();
+  });
   it('a draft that already exists is named once it is open', () => {
     show().start('p3', 3);
     m.ask.error = new ApiError(409, 'DRAFT_EXISTS', 'A draft already exists', 'planId=p4');

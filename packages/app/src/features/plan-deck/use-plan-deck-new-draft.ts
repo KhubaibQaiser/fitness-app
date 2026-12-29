@@ -94,12 +94,16 @@ export const usePlanDeckNewDraft = ({
   useEffect(() => {
     if (busy || !isUnsure || plan?.plan.status !== 'DRAFT') return;
     if (plan.plan.id === sent.current?.planId) return;
-    setMade({
-      planId: plan.plan.id,
-      kind: 'made',
-      started: startedWords(plan.plan),
-      notResized: 0,
-    });
+    setMade(
+      plan.plan.startedFrom?.id === sent.current?.planId
+        ? {
+            planId: plan.plan.id,
+            kind: 'made',
+            started: startedWords(plan.plan),
+            notResized: 0,
+          }
+        : { planId: plan.plan.id, kind: 'exists' },
+    );
     started();
     ask.reset();
   }, [busy, isUnsure, plan?.plan.id]);

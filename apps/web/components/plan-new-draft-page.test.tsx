@@ -157,6 +157,7 @@ const storeDraft = (from: string, kcal?: number) => {
     version,
     publishedAt: null,
     checkIn: null,
+    startedFrom: { id: from, version: base.plan.version },
     targets: { ...base.plan.targets, kcal: kcal ?? base.plan.targets.kcal },
   };
   const draft = { ...base, plan, items: base.items.map((i) => ({ ...i, id: `new-${i.id}` })) };
@@ -221,7 +222,7 @@ const openDraft = async () => {
   answers[`${DP}/diff`] = { planId: DRAFT, live: null, entries: [] };
   await draw();
 };
-const publish = async () => {
+const publish = async (path = DP) => {
   await press('Review and publish');
   for (const box of all('input[type=checkbox]')) if (isShown(box)) act(() => box.click());
   await pass();
@@ -236,7 +237,33 @@ const publish = async () => {
       .replaceAll('"DRAFT"', '"PUBLISHED"')
       .replaceAll('"publishedAt":null', `"publishedAt":"${new Date().toISOString()}"`),
   ) as typeof answers;
-  await answer(json(answers[DP]));
+  await answer(json(answers[path]));
+  await pass(8000);
+};
+
+const REFIT = '1 option could not be refitted and is marked out of range.';
+const MOVED = 'This plan was changed somewhere else, so it was loaded again.';
+const headLine = () => all('.pl-w.ln').map((e) => e.textContent);
+const startWithRefit = async () => {
+  await openLive();
+  await startNewDraft();
+  const draft = storeDraft(LIVE);
+  await answer(json({ ...draft, notResized: [{ mealIndex: 0, option: 1 }] }));
+  await pass(2000);
+  return draft;
+};
+const addSnack = async (draft: Plan) => {
+  const add = all('[data-add-snack]').find(isShown);
+  if (add === undefined) throw new Error('no add button');
+  act(() => add.click());
+  await pass();
+  const next = { ...draft, plan: { ...draft.plan, mealCount: 5 as const } };
+  answers[NP] = next;
+  const left = [
+    { mealIndex: 0, option: 1 },
+    { mealIndex: 1, option: 1 },
+  ];
+  await answer(json({ ...next, notResized: left, snack: { mealIndex: 2, empty: false } }));
   await pass(8000);
 };
 
@@ -353,5 +380,63 @@ describe('Start a new draft on the plan page', () => {
     );
     await pass(8000);
     expect(all('h1')[0]?.parentElement?.textContent).toContain('Draft');
+  });
+  it('another draft found after a lost answer is not said as started', async () => {
+    await openLive();
+    await startNewDraft();
+    await loseEveryTry();
+    const draft = storeDraft(LIVE);
+    answers[NP] = { ...draft, plan: { ...draft.plan, startedFrom: null } };
+    act(() => onlineManager.setOnline(false));
+    act(() => onlineManager.setOnline(true));
+    await pass(5000);
+    expect(headLine()).toEqual([EXISTS]);
+    expect(said()).not.toContain('started from version');
+  });
+  it('a new start clears the notice of the one before', async () => {
+    await openLive();
+    await startNewDraft();
+    await answer(problem(409, 'PLAN_CHANGED', 'x'));
+    expect(text()).toContain(MOVED);
+    await startNewDraft();
+    await answer(json({ ...storeDraft(LIVE), notResized: [] }));
+    await pass(2000);
+    expect(text()).not.toContain(MOVED);
+  });
+  it('shows the line of the newest action, and neither once published', async () => {
+    const draft = await startWithRefit();
+    expect(headLine()).toEqual([REFIT]);
+    await addSnack(draft);
+    expect(headLine()).toEqual([
+      '2 options could not be refitted. They kept their amounts and are marked out of range.',
+    ]);
+    await publish(NP);
+    expect(headLine()).toEqual([]);
+  });
+  it('drops the line about refitted options at a publish', async () => {
+    await startWithRefit();
+    await publish(NP);
+    expect(headLine()).toEqual([]);
+  });
+  it('drops the line at a change', async () => {
+    await startWithRefit();
+    act(() => all('[data-meal="0"] .op')[0]?.click());
+    await pass();
+    const more = all('button').find((b) => {
+      const name = b.getAttribute('aria-label') ?? '';
+      return isShown(b) && name.startsWith('More ') && name !== 'More actions';
+    });
+    if (more === undefined) throw new Error('no stepper');
+    act(() => more.click());
+    await pass();
+    expect(headLine()).toEqual([]);
+  });
+  it('Keep the live plan leaves the reason note', async () => {
+    await openLive();
+    await startNewDraft();
+    await gate();
+    await press('Keep the live plan');
+    expect(all('textarea')).toHaveLength(0);
+    expect(all('h1')[0]?.parentElement?.textContent).toContain('Live');
   });
 });
