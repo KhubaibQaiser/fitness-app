@@ -758,6 +758,8 @@ export type ClientDetail = {
   goal: Goal | null;
   latestWeightKg: number | null;
   goalProgressPct: number | null;
+  /** The client's row status on the roster; null for an archived client, who has no row. */
+  status: RosterStatus | null;
   dietaryProfile: DietaryProfile;
   plans: PlanSummary[];
   recentCheckIns: CheckIn[];

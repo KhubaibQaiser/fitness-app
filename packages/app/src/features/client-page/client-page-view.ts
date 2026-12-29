@@ -19,7 +19,7 @@ export const sentenceText = (s: Sentence): string => s.map((p) => p.text).join('
 export type Family = 'flag' | 'overdue' | 'draft' | 'clear';
 export type StateColor = 'flag' | 'over' | 'draft' | 'ink2';
 
-/** What the strip says (5.1): the first step's icon and words, or "On track". */
+/** What the strip says (5.1): the first step's icon and words, else "Off track" or "On track". */
 export type PageState = {
   icon: GdIconName;
   label: string;
@@ -48,6 +48,13 @@ const ON_TRACK: PageState = {
   short: 'On track',
   family: 'clear',
   color: 'ink2',
+};
+const OFF_TRACK: PageState = {
+  icon: 'se',
+  label: 'Off track',
+  short: 'Off track',
+  family: 'overdue',
+  color: 'over',
 };
 
 const DAY_MS = 86_400_000;
@@ -373,9 +380,11 @@ export const clientPageView = (d: ClientDetail, s: ProgressSeries, units: UnitPr
   const steps = stepsOf(d, checkIns, today, units);
   const next = checkIns.find((c) => c.status === 'DUE' && dayNo(c.date) > dayNo(today));
   const weighIns: GdWeighIn[] = clientsWeights(s);
+  const offTrack = steps.length === 0 && d.status?.code === 'OFF_TRACK';
   return {
     steps,
-    state: steps[0] ?? ON_TRACK,
+    state: steps[0] ?? (offTrack ? OFF_TRACK : ON_TRACK),
+    offTrack,
     calmNext: next === undefined ? null : `Next check-in ${dateWords(next.date, today, true)}`,
     safety: safetyOf(d),
     metric: metricOf(d, weighed, today, units),

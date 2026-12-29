@@ -1324,3 +1324,4 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 
 - 2026-12-14 B11: scroller square always (owner, 'Drop the pinned clip'); rounding it while pinned ended iOS momentum scrolling.
 - 2026-12-14 B12: the Clients tray had lost its 12 px gap under the search plate when the sort line was removed (627f5dd7); restored on phone and desktop from one token, `GD_LIST.tray.gapBelowPlate`, which Inbox and Today's rail now read too (owner, 'New token, all three').
+- 2026-12-29 Check-in result and client page (web): the result's two buttons stand under each other when their labels don't fit (the main label was cut from 375 to 430); a client the list calls off track now reads "Off track" on its page too, from the list's own status in the client detail.

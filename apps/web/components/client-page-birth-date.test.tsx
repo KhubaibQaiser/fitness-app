@@ -71,6 +71,7 @@ const Page = ({ dob, goalHref }: { dob: string | null; goalHref: string | null }
       <ClientPageSteps
         steps={dob === null ? [STEP] : []}
         calmNext={null}
+        offTrack={false}
         deal={false}
         desktop
         birthDate={m}

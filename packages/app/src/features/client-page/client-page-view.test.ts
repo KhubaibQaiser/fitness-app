@@ -65,6 +65,7 @@ const detail = (over: Partial<ClientDetail> = {}, client: object = {}): ClientDe
   goal: goal(),
   latestWeightKg: 83.1,
   goalProgressPct: 49,
+  status: { code: null, needsAttention: false, daysOverdue: null },
   dietaryProfile: null,
   plans: [
     {
@@ -199,6 +200,46 @@ describe('clientPageView: the next steps in their fixed order (design 5.4)', () 
     expect(v.steps).toEqual([]);
     expect(v.state).toMatchObject({ label: 'On track', family: 'clear', color: 'ink2' });
     expect(v.calmNext).toBe('Next check-in Tue 15 Dec');
+    expect(v.offTrack).toBe(false);
+  });
+
+  describe('a client the list calls off track', () => {
+    const status = { code: 'OFF_TRACK', needsAttention: true, daysOverdue: null };
+
+    it('says "Off track" when nothing waits, and keeps the next check-in', () => {
+      const v = clientPageView(
+        detail({ status }),
+        series([...WEIGHED, checkIn('2026-12-15', { status: 'DUE', completedAt: null })]),
+        KG,
+      );
+      expect(v.steps).toEqual([]);
+      expect(v.state).toEqual({
+        icon: 'se',
+        label: 'Off track',
+        short: 'Off track',
+        family: 'overdue',
+        color: 'over',
+      });
+      expect(v.offTrack).toBe(true);
+      expect(v.calmNext).toBe('Next check-in Tue 15 Dec');
+    });
+
+    it('keeps a waiting step first', () => {
+      const v = clientPageView(
+        detail({
+          status,
+          plans: [{ ...must(detail().plans[0]), status: 'NEEDS_REVIEW', version: 2 }],
+        }),
+        series(WEIGHED),
+        KG,
+      );
+      expect(v.state).toMatchObject({ short: 'Plan blocked' });
+    });
+  });
+
+  it('an archived client has no status on the list and reads "On track"', () => {
+    const v = clientPageView(detail({ status: null }), series(WEIGHED), KG);
+    expect(v.state.label).toBe('On track');
   });
 });
 

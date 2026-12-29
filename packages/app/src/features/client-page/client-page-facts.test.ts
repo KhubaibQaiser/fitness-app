@@ -42,6 +42,7 @@ const detail = (over: Partial<ClientDetail> = {}, client: object = {}): ClientDe
   goal,
   latestWeightKg: 83.1,
   goalProgressPct: 49,
+  status: null,
   dietaryProfile: null,
   plans: [
     {

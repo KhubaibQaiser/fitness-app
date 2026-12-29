@@ -9,7 +9,9 @@ import type { CheckInModel } from './use-check-in-screen';
 type Act = { label: string; onPress: () => void; href?: string };
 
 /** Which buttons the row holds (design 5.14, 5.14.2, 5.16): one solid primary, at most one quiet button. */
-const pick = (m: CheckInModel): { primary: Act & { end?: 'check'; apply?: true }; quiet?: Act } => {
+const pick = (
+  m: CheckInModel,
+): { primary: Act & { end?: 'check'; hold?: string }; quiet?: Act } => {
   const view = m.view;
   const done = { label: 'Done', onPress: m.leaveDone };
   if (m.row?.status === 'SKIPPED' || view === null)
@@ -23,15 +25,17 @@ const pick = (m: CheckInModel): { primary: Act & { end?: 'check'; apply?: true }
       },
       quiet: done,
     };
-  if (view.action === 'apply' && m.around.latest && m.plan !== null)
+  if (view.action === 'apply' && m.around.latest && m.plan !== null) {
+    const hold = `Apply and draft plan v${m.plan.nextVersion}`;
     return {
       primary: {
-        label: m.applyError === null ? `Apply and draft plan v${m.plan.nextVersion}` : 'Try again',
+        label: m.applyError === null ? hold : 'Try again',
         onPress: m.runApply,
-        apply: true,
+        hold,
       },
       quiet: { label: 'Keep current plan', onPress: m.leaveDone },
     };
+  }
   const vitals = { label: 'Log vitals', onPress: m.logVitals, href: m.vitalsHref };
   if (m.fromToday && m.nextClient !== null)
     return {
@@ -49,6 +53,7 @@ export const CheckInPlateRow = ({ m }: { m: CheckInModel }) => {
   useRoutePrefetch(primary.href ?? null);
   useRoutePrefetch(quiet?.href ?? null);
   const phone = !m.desktop;
+  const box = { height: phone ? 46 : 56, radius: phone ? 14 : 16 };
   return (
     <View className="s-row">
       <View className="go">
@@ -58,13 +63,22 @@ export const CheckInPlateRow = ({ m }: { m: CheckInModel }) => {
           label={primary.label}
           onPress={primary.onPress}
           {...(primary.end === undefined ? {} : { end: primary.end })}
-          {...(primary.apply
-            ? {
-                form: { phase: m.applyPhase, waitingLabel: 'Re-solving plan…' },
-                box: { height: phone ? 46 : 56, radius: phone ? 14 : 16 },
-              }
-            : {})}
+          {...(primary.hold === undefined
+            ? {}
+            : { form: { phase: m.applyPhase, waitingLabel: 'Re-solving plan…' }, box })}
         />
+        {primary.hold === undefined ? null : (
+          <View className="hold" aria-hidden>
+            <GdButton
+              kind="primary"
+              todayRow={phone}
+              label={primary.hold}
+              onPress={primary.onPress}
+              disabled
+              box={box}
+            />
+          </View>
+        )}
       </View>
       {quiet === undefined ? null : (
         <View className="qb">

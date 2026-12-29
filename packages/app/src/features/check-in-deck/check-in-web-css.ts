@@ -183,7 +183,11 @@ export const checkInWebCss = (): string => {
     `${T} .vd .kv s{text-decoration:none;font-weight:400;margin-right:6px;}` +
     `${T} .vd .kv s::after{content:" →";}` +
     `${T} .s-row{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;padding-top:16px;margin-top:auto;}` +
-    `${T} .s-row>.go{flex:1 1 150px;min-width:0;flex-direction:row;}` +
+    `${T} .s-row>.go{flex:1 1 auto;min-width:150px;max-width:100%;flex-direction:row;}` +
+    `${T} .vd .s-row>.go [role=button],${T} .vd .s-row>.qb [role=button] [dir=auto]{padding-inline:8px;}` +
+    `${T} .s-row>.go:has(>.hold){flex-direction:column;}` +
+    `${T} .s-row>.go>.hold{height:0;overflow:hidden;visibility:hidden;}` +
+    `${T} .s-row>.go [role=button]>[dir=auto]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}` +
     `${T} .s-row>.qb{flex:1 1 auto;}` +
     `${T} .pg{display:block;margin-top:8px;font:500 12px/16px var(--f-ui);text-align:center;}` +
     `${T} .vd .err{display:flex;flex-direction:row;gap:6px;margin-top:10px;font:500 14px/20px var(--f-ui);color:var(--gd-flag);}` +
@@ -260,7 +264,7 @@ export const checkInWebCss = (): string => {
     `${T} .row2.ask{margin-top:auto;padding-top:24px;}` +
     `${T} .vd{padding:20px;}` +
     `${T} .vt{font-size:28px;line-height:32px;}` +
-    `${T} .s-row>.go{flex:1 1 220px;}` +
+    `${T} .s-row>.go{min-width:220px;}` +
     `${T} .strip{padding:0 8px 0 12px;}` +
     `}` +
     `@media (min-width:1024px) and (max-width:1279px){${T} .deck{grid-template-columns:minmax(0,1fr) 320px;}}` +
