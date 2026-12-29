@@ -3080,3 +3080,26 @@ describe('a New client save that fails after the coach left (shared 9.61, ADR-00
     expect(shown.creation.isSigned).toBe(false);
   });
 });
+
+describe('the field Continue refused', () => {
+  it('is not focused again when the coach comes back after correcting it', async () => {
+    server.answer = offline;
+    await open('/clients/new');
+    const focus = vi.fn();
+    await press(() => shown.target('waistCm')({ focus }));
+    await press(() =>
+      shown.edit({ name: 'Sara', sex: 'F', dob: '1994-03-12', phone: '0300 5550142' }),
+    );
+    await press(() => shown.next());
+    await press(() =>
+      shown.edit({ heightCm: '170', weight: '70', activity: '1.55', waistCm: 'abc' }),
+    );
+    await press(() => shown.next());
+    expect(focus).toHaveBeenCalledTimes(1);
+    await press(() => shown.edit({ waistCm: '80' }, ['waistCm']));
+    await visit('/clients');
+    await visit('/clients/new');
+    expect(shown.values.waistCm).toBe('80');
+    expect(focus).toHaveBeenCalledTimes(1);
+  });
+});

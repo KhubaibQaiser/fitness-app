@@ -10,8 +10,17 @@ vi.mock('@gymos/ui', () => ({
 
 const client = { id: 'c1', name: 'Demo client 1' } as DeckClient;
 const nudges = vi.fn();
+const part = {
+  animate: () => ({ finished: new Promise(() => undefined), cancel: () => undefined }),
+};
+const face = {
+  animate: (frames: { transform: string }[]) => {
+    if (frames[1]?.transform === 'rotateY(-10deg)') nudges();
+    return part.animate();
+  },
+};
 const registry = {
-  get: () => ({ face: { animate: nudges } }),
+  get: () => ({ face, lift: part, glintA: part, glintB: part, shadow: { style: {} } }),
 } as never;
 
 type Band = 'phone' | 'two' | 'three';
@@ -102,5 +111,24 @@ describe('focus after a turn (B40)', () => {
 
   it("leaves the ring to the browser when the turn button's press turned it", async () => {
     expect(await turned()).toHaveBeenCalledWith({ preventScroll: true });
+  });
+});
+
+describe('a turn before the nudge (Today 5.6)', () => {
+  it('does not nudge while the card turns', async () => {
+    const at = await setup(false);
+    at('phone').turn(1);
+    at('phone');
+    vi.advanceTimersByTime(1000);
+    expect(nudges).not.toHaveBeenCalled();
+  });
+
+  it('does not nudge a card that already shows its back', async () => {
+    const at = await setup(false);
+    at('phone').turn(1);
+    at('phone').land();
+    expect(at('phone').flipped).toBe(true);
+    vi.advanceTimersByTime(1000);
+    expect(nudges).not.toHaveBeenCalled();
   });
 });
