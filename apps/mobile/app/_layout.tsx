@@ -14,7 +14,7 @@ import { hydrateStorage } from '@gymos/platform';
 import { configureMobileApiClient, hasStoredMobileSession } from '../src/configure-mobile-api';
 import { expoGoLaunchPath } from '../src/expo-go-launch-path';
 import { MobileProviders } from '../src/mobile-providers';
-import { NavigationTheme } from '../src/navigation-theme';
+import { NavigationTheme } from '../src/navigation-theme/navigation-theme';
 import { fontsSettled } from '../src/use-font-gate';
 
 void SplashScreen.preventAutoHideAsync();
