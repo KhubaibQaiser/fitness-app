@@ -176,9 +176,9 @@ export const routeTitle = (routeName: string): string =>
  * `{ clientId: 'c1' }` give "/clients/c1/vitals/new"), so each mounted screen reads its own route.
  */
 export const routePath = (routeName: string, params: object | undefined): string => {
-  const values = (params ?? {}) as Record<string, unknown>;
+  const values = params ?? {};
   const path = routeName.replace(/(^|\/)index$/, '').replace(/\[([^\]]+)\]/g, (_, key: string) => {
-    const value = values[key];
+    const value: unknown = Reflect.get(values, key);
     if (typeof value !== 'string') throw new Error(`Route ${routeName} has no "${key}" param`);
     return value;
   });
