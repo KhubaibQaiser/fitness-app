@@ -39,14 +39,14 @@ const shell = ({ GlassProvider, GlassTarget, GlassDeckSurface }: Loaded, withTar
 
 let root: Root;
 
-const lookOf = (element: ReturnType<typeof createElement>) => {
+const lookOf = (element: ReturnType<typeof createElement>): unknown => {
   root = createRoot();
   act(() => {
     root.render(element);
   });
   const base = root.container.queryAll((n) => n.type === 'GlassSurfaceBase');
   expect(base).toHaveLength(1);
-  return base[0]?.props.look as string;
+  return base[0]?.props.look;
 };
 
 describe('Android Glass Deck surface picks glass or the solid fallback', () => {
