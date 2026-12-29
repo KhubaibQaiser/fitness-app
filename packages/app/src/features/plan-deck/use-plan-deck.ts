@@ -774,6 +774,7 @@ export const usePlanDeck = (clientId: string) => {
         if (id === 'newdraft') {
           edit.notify('');
           snacks.hide();
+          snacks.newStart();
           if (shownPlan !== null) newDraft.start(shownPlan.id, shownPlan.version);
         } else if (id === 'rename') draft.rename.show();
         else if (id === 'discard') draft.discard.show();

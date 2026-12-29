@@ -37,6 +37,12 @@ describe('a save that failed (design 5.12)', () => {
       sentence:
         'There is no due check-in or active goal for this client. Everything you entered is still here.',
     });
+    const noHeight = new ApiError(422, 'CLIENT_PROFILE_INCOMPLETE', 'Check-in cannot be completed');
+    expect(saveFailure(noHeight, 'form', false)).toEqual({
+      title: 'Check-in cannot be completed',
+      sentence:
+        'Complete the client profile first (height and activity). Everything you entered is still here.',
+    });
     const rerun = new ApiError(422, 'X', 'Check-in cannot be updated');
     expect(saveFailure(rerun, 'edit', false)).toEqual({
       title: 'Check-in cannot be updated',

@@ -132,6 +132,7 @@ export const seed = async (db: Db, options: SeedOptions = {}): Promise<SeedResul
   }
 
   // Demo client with 8 weeks of history
+  const demoHeightCm = 175;
   const [demo] = await db
     .insert(s.clients)
     .values({
@@ -139,7 +140,7 @@ export const seed = async (db: Db, options: SeedOptions = {}): Promise<SeedResul
       name: 'Adnan (Demo)',
       sex: 'M',
       dob: '1994-03-14',
-      heightCm: 175,
+      heightCm: demoHeightCm,
       activityLevel: 1.55,
       status: 'active',
       intake: null,
@@ -176,7 +177,7 @@ export const seed = async (db: Db, options: SeedOptions = {}): Promise<SeedResul
   const startWeight = 88;
   const weeklyDeltaKg = seedWeeklyDeltaKg(options.tenantManifest, 'LOSE', 'CONSERVATIVE');
   const computation = computeTargets(
-    { sex: 'M', ageYears: 31, heightCm: 175, weightKg: startWeight, activity: 1.55 },
+    { sex: 'M', ageYears: 31, heightCm: demoHeightCm, weightKg: startWeight, activity: 1.55 },
     'LOSE',
     'CONSERVATIVE',
     weeklyDeltaKg !== undefined ? { weeklyDeltaKg } : undefined,
@@ -236,6 +237,7 @@ export const seed = async (db: Db, options: SeedOptions = {}): Promise<SeedResul
     const engineOutput = evaluateProgress({
       sex: 'M',
       weightKg: weighIns.findLast((w) => w.t <= now)?.weightKg ?? startWeight,
+      heightCm: demoHeightCm,
       goal: {
         preset: 'LOSE',
         rate: 'CONSERVATIVE',

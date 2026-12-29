@@ -1,4 +1,5 @@
 import { err, ok, type Result } from '../shared/result';
+import { kgAtBmi } from './bmi';
 import {
   calorieFloor,
   clampToSafeKcal,
@@ -257,9 +258,8 @@ export const paceSliderBounds = (
   return { min: COACH_OVERRIDE_KCAL_MIN, max: tdee, tone: 'deficit' };
 };
 
-/** Protein g/kg by goal — higher in a deficit to preserve lean mass. */
 export const PROTEIN_G_PER_KG: Record<GoalPreset, number> = {
-  LOSE: 2.2,
+  LOSE: 1.8,
   RECOMP: 2.0,
   GAIN: 1.8,
   MAINTAIN: 1.6,
@@ -271,6 +271,16 @@ export const KCAL_PER_G = { protein: 4, carbs: 4, fat: 9 } as const;
 export const FAT_G_PER_KG_DEFAULT = 0.9;
 export const FAT_G_PER_KG_MIN = 0.8;
 export const PROTEIN_G_PER_KG_MIN = 1.6;
+export const LOSE_MACRO_WEIGHT_MAX_BMI = 30;
+
+export type MacroBody = {
+  readonly preset: GoalPreset;
+  readonly weightKg: number;
+  readonly heightCm: number;
+};
+
+export const macroWeightKg = ({ preset, weightKg, heightCm }: MacroBody): number =>
+  preset === 'LOSE' ? Math.min(weightKg, kgAtBmi(LOSE_MACRO_WEIGHT_MAX_BMI, heightCm)) : weightKg;
 
 /** IOM Adequate Intake: grams of fiber per 1000 kcal of the calorie target. */
 export const FIBER_G_PER_1000_KCAL = 14;
@@ -350,15 +360,16 @@ export const computeTargets = (
   });
   const targetKcal = energy.targetKcal;
   const isOverride = opts?.targetKcal !== undefined;
+  const macroKg = macroWeightKg({ ...input, preset });
 
   let split: MacroSplit;
   let macrosDegraded = false;
   if (isOverride) {
-    const overrideSplit = splitMacrosForOverride(targetKcal, input.weightKg, preset);
+    const overrideSplit = splitMacrosForOverride(targetKcal, macroKg, preset);
     split = overrideSplit.split;
     macrosDegraded = overrideSplit.degraded;
   } else {
-    const macros = splitMacros(targetKcal, input.weightKg, preset);
+    const macros = splitMacros(targetKcal, macroKg, preset);
     if (!macros.ok) return macros;
     split = macros.value;
   }

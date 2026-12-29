@@ -33,7 +33,9 @@ const computeForToday = async (
   manifest: TenantManifest,
   client: typeof s.clients.$inferSelect,
   goal: Goal,
-): Promise<Result<{ targets: MacroTargets; tdee: number; weightKg: number }, TargetsError>> => {
+): Promise<
+  Result<{ targets: MacroTargets; tdee: number; weightKg: number; heightCm: number }, TargetsError>
+> => {
   const { heightCm } = client;
   const activity = ACTIVITY_LEVELS.find((level) => level === client.activityLevel);
   if (heightCm === null || activity === undefined) {
@@ -82,7 +84,7 @@ const computeForToday = async (
   );
   if (!computation.ok) return err({ code: 'NUTRITION_REFUSAL', refusal: computation.error });
   const { targets, tdee } = computation.value;
-  return ok({ targets, tdee, weightKg });
+  return ok({ targets, tdee, weightKg, heightCm });
 };
 
 const CALORIE_CHOICES = ['preset', 'rate', 'activityLevel', 'startWeightKg'] as const;
@@ -160,7 +162,7 @@ export const targetsAfterLivePlan = async (
 ): Promise<Result<{ targets: MacroTargets; targetsGenerationId: string | null }, TargetsError>> => {
   const computed = await computeForToday(db, manifest, client, goal);
   if (!computed.ok) return computed;
-  const { targets, tdee, weightKg } = computed.value;
+  const { targets, tdee, weightKg, heightCm } = computed.value;
   if (!live?.generationId) return ok({ targets, targetsGenerationId: null });
   const targetsGenerationId = await checkInGeneration(db, goal, live.generationId);
   if (targetsGenerationId === null) return ok({ targets, targetsGenerationId });
@@ -170,7 +172,9 @@ export const targetsAfterLivePlan = async (
   });
   return ok({
     targets:
-      kcal === live.targets.kcal ? live.targets : retargetMacros(live.targets, kcal, weightKg),
+      kcal === live.targets.kcal
+        ? live.targets
+        : retargetMacros(live.targets, kcal, { preset: goal.preset, weightKg, heightCm }),
     targetsGenerationId,
   });
 };

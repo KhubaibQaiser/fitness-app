@@ -5,6 +5,7 @@ import {
   FAT_G_PER_KG_MIN,
   FIBER_G_PER_1000_KCAL,
   KCAL_PER_G,
+  LOSE_MACRO_WEIGHT_MAX_BMI,
   PROTEIN_G_PER_KG,
   PROTEIN_G_PER_KG_MIN,
   type GoalPreset,
@@ -36,7 +37,7 @@ export const MacrosPanel = () => (
         Protein by goal
       </Body>
       <Muted marginBottom="2" lineHeight="18px">
-        Higher in a deficit to help preserve lean mass.
+        Lowest for Maintain. The other goals need more to keep or build muscle.
       </Muted>
       {PRESET_ORDER.map((preset) => (
         <CriteriaRow
@@ -45,6 +46,10 @@ export const MacrosPanel = () => (
           value={`${PROTEIN_G_PER_KG[preset]} g/kg`}
         />
       ))}
+      <Muted marginTop="2" marginBottom="2" lineHeight="18px">
+        For Lose fat, protein and fat count body weight only up to a BMI of{' '}
+        {LOSE_MACRO_WEIGHT_MAX_BMI}.
+      </Muted>
     </Card>
 
     <Card gap="0" paddingBottom="1">

@@ -15,13 +15,13 @@ describe('the named paces of the guide', () => {
   it('are the engine’s percentages when the workspace sets none', () => {
     const view = targetsPaces(undefined);
     expect(view.cards.map((c) => [c.name, c.protein, c.paces.map((p) => p.value)])).toEqual([
-      ['Lose fat', '2.2 g/kg protein', ['−10%', '−20%', '−25%']],
+      ['Lose fat', '1.8 g/kg protein', ['−10%', '−20%', '−25%']],
       ['Recomp', '2 g/kg protein', ['−5%', '−10%', '−15%']],
       ['Maintain', '1.6 g/kg protein', ['0%', '0%', '0%']],
       ['Gain', '1.8 g/kg protein', ['+5%', '+10%', '+15%']],
     ]);
     expect(GOAL_DELTA.LOSE.STANDARD).toBe(-0.2);
-    expect(PROTEIN_G_PER_KG.LOSE).toBe(2.2);
+    expect(PROTEIN_G_PER_KG.LOSE).toBe(1.8);
     expect(view.sentence).toContain('A named pace sets the target as TDEE × (1 + adjustment)');
     expect(view.formula).not.toContain(kg);
     expect(view.cards.some((c) => c.inKg)).toBe(false);

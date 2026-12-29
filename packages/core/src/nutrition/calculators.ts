@@ -1,3 +1,4 @@
+import { kgAtBmi } from './bmi';
 import { KCAL_PER_G } from './layer1';
 
 /** The WHO adult categories, as the Tools BMI calculator has always cut them. */
@@ -20,11 +21,6 @@ export const bmiOf = (weightKg: number | null, heightCm: number | null): number 
   const heightM = heightCm / 100;
   const bmi = weightKg / (heightM * heightM);
   return Number.isFinite(bmi) ? bmi : null;
-};
-
-const kgAtBmi = (bmi: number, heightCm: number): number => {
-  const tenths = Math.round(heightCm * 10);
-  return Math.ceil((bmi * tenths * tenths) / 10_000) / 100;
 };
 
 const isCalendarDate = (text: string): boolean => {

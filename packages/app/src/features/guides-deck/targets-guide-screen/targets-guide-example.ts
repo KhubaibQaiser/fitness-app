@@ -11,7 +11,7 @@ export const TARGETS_EXAMPLE = {
   bmrKcal: 1490,
   tdeeKcal: 2049,
   goals: {
-    LOSE: { targetKcal: 1639, weeklyDeltaKg: -0.37, proteinG: 172 },
+    LOSE: { targetKcal: 1639, weeklyDeltaKg: -0.37, proteinG: 140 },
     RECOMP: { targetKcal: 1844, weeklyDeltaKg: -0.19, proteinG: 156 },
     MAINTAIN: { targetKcal: 2049, weeklyDeltaKg: 0, proteinG: 125 },
     GAIN: { targetKcal: 2254, weeklyDeltaKg: 0.19, proteinG: 140 },
