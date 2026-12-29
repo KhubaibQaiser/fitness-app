@@ -5,8 +5,16 @@ import { and, eq, inArray } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { MEAL_TEMPLATES, mealTargets, withinBand } from '@gymos/core/nutrition';
+import {
+  computeTargets,
+  KCAL_PER_KG,
+  MEAL_TEMPLATES,
+  mealTargets,
+  safeKcalBand,
+  withinBand,
+} from '@gymos/core/nutrition';
 import { schema as s, seed, type Db } from '@gymos/db';
+import { createGoal, saveActiveGoal } from '../coaching/goals';
 import { listPlanResults } from '../coaching/plan-results';
 import { tenantManifestSchema } from '../tenancy';
 import { queryEditSignals, queryGenerationKpis } from './ai-kpis';
@@ -123,6 +131,39 @@ const livePlan = async (...args: Parameters<typeof newDraft>) =>
 
 const weighIn = (clientId: string, startWeightKg: number) =>
   db.update(s.clientGoals).set({ startWeightKg }).where(eq(s.clientGoals.clientId, clientId));
+
+const applyCheckIn = async (clientId: string, targets: Plan['plan']['targets']) => {
+  const [goal] = await db
+    .select({ id: s.clientGoals.id })
+    .from(s.clientGoals)
+    .where(and(eq(s.clientGoals.clientId, clientId), eq(s.clientGoals.status, 'ACTIVE')));
+  if (!goal) throw new Error('no goal');
+  const [checkIn] = await db
+    .insert(s.checkIns)
+    .values({
+      clientId,
+      outletId: seeded.outletId,
+      goalId: goal.id,
+      scheduledFor: '2026-10-08',
+      status: 'COMPLETED',
+    })
+    .returning({ id: s.checkIns.id });
+  if (!checkIn) throw new Error('check-in insert failed');
+  const made = okOf(
+    await generatePlan(db, principal(), manifest, clientId, {
+      kind: 'ADJUSTMENT',
+      targetsOverride: targets,
+      checkInId: checkIn.id,
+      ai,
+    }),
+  );
+  return publish(made.plan.id);
+};
+const less = (targets: Plan['plan']['targets'], kcal: number) => ({
+  ...targets,
+  kcal: targets.kcal - kcal,
+  carbsG: targets.carbsG - kcal / 4,
+});
 
 const start = (
   planId: string,
@@ -551,7 +592,7 @@ describe('startNewDraft', () => {
         db.update(s.mealPlans).set({ title: 'Renamed' }).where(eq(s.mealPlans.id, live.plan.id)),
     ],
     [
-      'the client became pregnant',
+      'the client needs a reason',
       'BLOCKED_REQUIRES_OVERRIDE',
       (live: Plan) =>
         db
@@ -560,14 +601,14 @@ describe('startNewDraft', () => {
           .where(eq(s.clients.id, live.plan.clientId)),
     ],
     [
-      'the client got a medical restriction',
+      'the food rules need a reason',
       'BLOCKED_REQUIRES_OVERRIDE',
       (live: Plan) =>
         putProfile(db, principal(), live.plan.clientId, [
           { type: 'MEDICAL', code: 'allergen:sesame' },
         ]),
     ],
-  ])('refuses when %s meanwhile', async (_what, code, change) => {
+  ])('checks again before the draft is stored: %s', async (_what, code, change) => {
     const live = await livePlan();
     const original = db.transaction.bind(db);
     const spy = vi.spyOn(db, 'transaction').mockImplementationOnce(async (run, config) => {
@@ -624,6 +665,157 @@ describe('startNewDraft', () => {
     expect(results?.find((r) => r.planId === draft.plan.id)?.goal).toMatchObject({
       preset: 'MAINTAIN',
       rate: 'STANDARD',
+    });
+  });
+
+  describe('after a check-in changed the targets', () => {
+    const checkedIn = async (...args: Parameters<typeof newDraft>) => {
+      const { plan } = await livePlan(...args);
+      return applyCheckIn(plan.clientId, less(plan.targets, 300));
+    };
+    const goal = {
+      preset: 'GAIN' as const,
+      rate: 'STANDARD' as const,
+      startWeightKg: 80,
+      targetWeightKg: 85,
+    };
+
+    it("keeps the check-in's targets", async () => {
+      const live = await checkedIn();
+      const draft = okOf(await start(live.plan.id));
+      expect(draft.plan).toMatchObject({ targets: live.plan.targets, checkIn: null });
+      expect(amountsOf(draft)).toEqual(amountsOf(live));
+    });
+
+    it('keeps them after a new weigh-in', async () => {
+      const live = await checkedIn();
+      await db.insert(s.vitals).values({
+        clientId: live.plan.clientId,
+        outletId: seeded.outletId,
+        recordedBy: seeded.coachUserId,
+        recordedAt: '2026-10-15T08:00:00Z',
+        weightKg: 82,
+      });
+      expect(okOf(await start(live.plan.id)).plan.targets).toEqual(live.plan.targets);
+    });
+
+    it.each([
+      ['made', (clientId: string) => createGoal(db, principal(), clientId, goal, manifest)],
+      [
+        'changed',
+        (clientId: string) =>
+          saveActiveGoal(db, principal(), clientId, { ...goal, activityLevel: 1.55 }, manifest),
+      ],
+    ])('uses a goal %s after it', async (_what, save) => {
+      const live = await checkedIn();
+      const { initialTargets } = okOf(await save(live.plan.clientId));
+      expect(initialTargets?.kcal).toBeGreaterThan(live.plan.targets.kcal);
+      const draft = okOf(await start(live.plan.id));
+      expect(draft.plan.targets).toEqual(initialTargets);
+      const next = okOf(await start((await publish(draft.plan.id)).plan.id));
+      expect(next.plan.targets).toEqual(initialTargets);
+    });
+
+    it('keeps them when the goal was changed before it', async () => {
+      const { plan } = await livePlan();
+      okOf(
+        await saveActiveGoal(
+          db,
+          principal(),
+          plan.clientId,
+          { ...goal, activityLevel: 1.55 },
+          manifest,
+        ),
+      );
+      const live = await applyCheckIn(plan.clientId, less(plan.targets, 300));
+      expect(okOf(await start(live.plan.id)).plan.targets).toEqual(live.plan.targets);
+    });
+
+    it('keeps them in a copy of a copy, with new meals in between', async () => {
+      const live = await checkedIn();
+      const first = await publish(okOf(await start(live.plan.id)).plan.id);
+      const second = okOf(await start(first.plan.id));
+      okOf(
+        await replaceMeals(db, principal(), manifest, second.plan.id, {
+          ai,
+          expectedGenerationId: second.plan.generationId,
+        }),
+      );
+      const third = okOf(await start((await publish(second.plan.id)).plan.id));
+      expect(third.plan).toMatchObject({ version: 5, targets: live.plan.targets });
+    });
+
+    it('uses a goal set after the check-in, also when copies and new meals came later', async () => {
+      const live = await checkedIn();
+      const { initialTargets } = okOf(
+        await createGoal(db, principal(), live.plan.clientId, goal, manifest),
+      );
+      const [made] = await db
+        .select({ inputs: s.planGenerations.inputs, config: s.planGenerations.config })
+        .from(s.planGenerations)
+        .where(eq(s.planGenerations.id, live.plan.generationId ?? ''));
+      if (!made) throw new Error('no generation');
+      const [later] = await db
+        .insert(s.planGenerations)
+        .values({
+          clientId: live.plan.clientId,
+          outletId: seeded.outletId,
+          coachId: seeded.coachId,
+          kind: 'ADJUSTMENT',
+          status: 'SUCCEEDED',
+          inputs: made.inputs,
+          config: { ...made.config, replacesGenerationId: live.plan.generationId },
+        })
+        .returning({ id: s.planGenerations.id });
+      if (!later) throw new Error('generation insert failed');
+      await db
+        .update(s.mealPlans)
+        .set({ generationId: later.id })
+        .where(eq(s.mealPlans.id, live.plan.id));
+      expect(okOf(await start(live.plan.id)).plan.targets).toEqual(initialTargets);
+    });
+
+    it('keeps the targets of a second check-in after a copy', async () => {
+      const live = await checkedIn();
+      const copy = await publish(okOf(await start(live.plan.id)).plan.id);
+      okOf(await createGoal(db, principal(), live.plan.clientId, goal, manifest));
+      const second = await applyCheckIn(live.plan.clientId, less(copy.plan.targets, 200));
+      expect(second.plan.targets.kcal).toBe(live.plan.targets.kcal - 200);
+      expect(okOf(await start(second.plan.id)).plan.targets).toEqual(second.plan.targets);
+    });
+
+    it.each([
+      [1000, 'min'],
+      [6000, 'max'],
+    ] as const)('moves %i kcal to the %s that is safe today', async (kcal, edge) => {
+      const live = await checkedIn(4, { dob: null });
+      const targets = { ...live.plan.targets, kcal };
+      await db.update(s.mealPlans).set({ targets }).where(eq(s.mealPlans.id, live.plan.id));
+      const computed = computeTargets(
+        { sex: 'M', ageYears: 30, heightCm: 178, weightKg: 80, activity: 1.55 },
+        'MAINTAIN',
+        'STANDARD',
+      );
+      if (!computed.ok) throw new Error('no targets');
+      const band = safeKcalBand(computed.value.tdee, 'M', {
+        weightKg: 80,
+        kcalPerKg: KCAL_PER_KG,
+      });
+      const draft = okOf(await start(live.plan.id));
+      expect(Math.abs(draft.plan.targets.kcal - band[edge])).toBeLessThanOrEqual(1);
+      expect(draft.plan.targets.proteinG).toBe(targets.proteinG);
+    });
+
+    it('refuses without a full profile', async () => {
+      const live = await checkedIn();
+      await db
+        .update(s.clients)
+        .set({ heightCm: null })
+        .where(eq(s.clients.id, live.plan.clientId));
+      expect(await start(live.plan.id)).toMatchObject({
+        ok: false,
+        error: { code: 'CLIENT_PROFILE_INCOMPLETE' },
+      });
     });
   });
 });

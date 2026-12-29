@@ -8,7 +8,7 @@ import { getActiveProfile } from './dietary';
 import { writeDraft } from './plan-draft';
 import { lockPlan } from './plan-ops';
 import { copyOfItem, resizeOptions, type OptionRef } from './plan-resize';
-import { activeGoal, targetsForToday, type TargetsError } from './plan-targets';
+import { activeGoal, targetsAfterLivePlan, type TargetsError } from './plan-targets';
 import { getPlanWithItems } from './plans';
 import { safetyGateReasons } from './safety-gate';
 
@@ -97,9 +97,9 @@ export const startNewDraft = async (
   const gate = await refuseWithoutReason(db, client, profile?.restrictions ?? []);
   if (!gate.ok) return gate;
   if (!goal) return err({ code: 'NO_ACTIVE_GOAL' });
-  const computed = await targetsForToday(db, manifest, client, goal);
-  if (!computed.ok) return computed;
-  const targets = computed.value;
+  const chosen = await targetsAfterLivePlan(db, manifest, client, goal, live.plan);
+  if (!chosen.ok) return chosen;
+  const { targets, targetsCheckInId } = chosen.value;
   const { items, notResized } = await resizeOptions(
     db,
     live.items.map(copyOfItem),
@@ -136,6 +136,7 @@ export const startNewDraft = async (
           rate: goal.rate,
           expectedWeeklyDeltaKg: goal.expectedWeeklyDeltaKg,
           targets,
+          ...(targetsCheckInId === null ? {} : { targetsCheckInId }),
         },
         ...(override
           ? { override: { byUserId: principal.userId, reason: override.reason, at: nowIso() } }
