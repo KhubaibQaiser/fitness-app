@@ -42,6 +42,7 @@ const html = (
               isOut: () => false,
               isUnchecked: () => false,
               amountWaits: () => false,
+              swapWaits: () => false,
               ...edit,
             } as unknown as PlanDeckEditModel)
       }
@@ -98,5 +99,15 @@ describe('a food row with a waiting change (O783)', () => {
     expect(row).toContain('Save first, then change this amount.');
     expect(row).toMatch(/aria-label="Less Basmati rice" aria-disabled="true"/);
     expect(row).not.toMatch(/aria-label="Swap Basmati rice" aria-disabled/);
+  });
+  it('at 50 changes a food with a new amount says why its Swap waits (O826)', () => {
+    const row = html(
+      1,
+      {},
+      { isFull: true, swapWaits: () => true, can: (_row, kind) => kind !== 'swap' },
+    );
+    expect(row).toContain('<span class="cap">Save first, then swap this food.</span>');
+    expect(row).toMatch(/aria-label="Swap Basmati rice"[^>]* aria-disabled="true"/);
+    expect(row).not.toContain('then change this amount');
   });
 });

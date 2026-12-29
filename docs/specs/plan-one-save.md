@@ -1,6 +1,6 @@
 # One "Save" for the whole plan
 
-**State: built on the web.** Owner's rulings of 2026-12-25 to 2026-12-29: O783, O785, O787 to O799, O816 to O819 ([`docs/revamp/rulings.md`](../revamp/rulings.md)). The pictures are [`plan-v6.html`](../revamp/screens/plan-v6.html), [`plan-v7.html`](../revamp/mocks/S06/plan-v7.html) and [`plan-v7-late-states.html`](../revamp/mocks/S06/plan-v7-late-states.html); the sizes, words and states are in the plan design, section 18 ([`docs/revamp/design/plan/design.md`](../revamp/design/plan/design.md)). Web only. The classic editor and the phone app save each change by itself, as [`fr-c6-plan-publish.md`](fr-c6-plan-publish.md) says.
+**State: built on the web.** Owner's rulings of 2026-12-25 to 2026-12-29: O783, O785, O787 to O799, O816 to O819, O826, O827 ([`docs/revamp/rulings.md`](../revamp/rulings.md)). The pictures are [`plan-v6.html`](../revamp/screens/plan-v6.html), [`plan-v7.html`](../revamp/mocks/S06/plan-v7.html) and [`plan-v7-late-states.html`](../revamp/mocks/S06/plan-v7-late-states.html); the sizes, words and states are in the plan design, section 18 ([`docs/revamp/design/plan/design.md`](../revamp/design/plan/design.md)). Web only. The classic editor and the phone app save each change by itself, as [`fr-c6-plan-publish.md`](fr-c6-plan-publish.md) says.
 
 ## Invariant
 
@@ -160,7 +160,7 @@ Keys are kept for 24 hours. A client that sends no key is served as today.
 
 ### 2.6 The limit of 50 (O792)
 
-A request takes at most 50 changes. The page counts net changes (2.4), so 50 is rarely reached. At 50 waiting changes the page takes no further new change and says so in the bar: "50 changes are waiting. Save them before you change more." What would add to the list is dimmed, and pressing it says the sentence aloud (O799). Changing a food that is already in the list still works, since it adds nothing to the list; a new amount for a saved food that was swapped is a second change, so it waits and a line under the food says why (O819). The planner's actions stay available: they save first. The page never saves by itself, and it never splits one save into two requests: the first could be saved and the second refused, which would break "all or none". The server's limit stays 50.
+A request takes at most 50 changes. The page counts net changes (2.4), so 50 is rarely reached. At 50 waiting changes the page takes no further new change and says so in the bar: "50 changes are waiting. Save them before you change more." What would add to the list is dimmed, and pressing it says the sentence aloud (O799). Changing a food that is already in the list still works, since it adds nothing to the list; a new amount for a saved food that was swapped is a second change, so it waits and a line under the food says why (O819). The same holds the other way round: a swap of a saved food whose amount was changed waits, and a line says so (O826). The planner's actions stay available: they save first. The page never saves by itself, and it never splits one save into two requests: the first could be saved and the second refused, which would break "all or none". The server's limit stays 50.
 
 ## 3. Pull requests
 

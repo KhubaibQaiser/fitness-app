@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Food, PlanItem } from '@gymos/contracts';
 import { useEditPlan, useRegenerateMeal } from '../../api';
 import { amountText, startAmount, stepped } from './plan-deck-amount';
-import { isInList, swappedTo, type ChangeKind } from './plan-deck-changes';
+import { isInList, portionOf, swappedTo, type ChangeKind } from './plan-deck-changes';
 import type { RefusedFood } from './plan-deck-changes-failure';
 import { draftSaveFailure, PLAN_MOVED } from './plan-deck-draft';
 import { buildFailure } from './plan-deck-options';
@@ -272,6 +272,8 @@ export const usePlanDeckEdit = ({
     isUnchecked: (row: PlanDeckSheetRow) => row.isOpen === true && hasNoAnswer,
     amountWaits: (row: PlanDeckSheetRow) =>
       save.isFull && swappedTo(save.list.saved[row.id]) !== null && !can(row, 'step'),
+    swapWaits: (row: PlanDeckSheetRow) =>
+      save.isFull && portionOf(save.list.saved[row.id]) !== null && !can(row, 'swap'),
     canRemoveOption: target === null || save.canRemoveOption(target.edit),
     clientId,
     clear,

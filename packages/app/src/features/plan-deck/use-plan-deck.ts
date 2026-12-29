@@ -621,17 +621,6 @@ export const usePlanDeck = (clientId: string) => {
   return {
     state,
     stale,
-    covered:
-      sheetShown ||
-      version.open ||
-      publish.open ||
-      draft.rename.open ||
-      draft.discard.open ||
-      newMeals.open ||
-      adding.choice.open ||
-      adding.remove.open ||
-      save.asked.open ||
-      leaving.open,
     view:
       view === null || notPublished.line === null
         ? view

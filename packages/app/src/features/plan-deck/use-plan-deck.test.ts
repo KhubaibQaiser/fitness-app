@@ -832,7 +832,7 @@ describe('usePlanDeck: new meals for the whole draft (O497, 10.2 item 7)', () =>
     hook().more.onRow('meals');
   });
   it('asks first: keeping the draft sends nothing', () => {
-    expect(hook()).toMatchObject({ covered: true, more: { open: false }, meals: { open: true } });
+    expect(hook()).toMatchObject({ more: { open: false }, meals: { open: true } });
     hook().meals.keep();
     expect(hook().meals.open).toBe(false);
     expect(m.meals.mutate).not.toHaveBeenCalled();
@@ -1340,7 +1340,6 @@ describe('usePlanDeck: what a hidden page keeps (662-B1)', () => {
       sheet: { open: false },
       publish: { open: false },
       draft: { discard: { open: false } },
-      covered: false,
     });
   });
   it('says an old line no more', () => {

@@ -308,6 +308,14 @@ describe('50 waiting changes (O799, O819)', () => {
     expect(edit.can(rice, 'swap')).toBe(true);
     expect(edit.amountWaits(dal)).toBe(false);
   });
+  it('the Swap of a food whose amount changed waits, its amount does not (O826)', () => {
+    FULL();
+    waiting.list = { ...NO_CHANGES, saved: { i1: [{ amount: 110, grams: 110 }] } };
+    const edit = hook();
+    expect([edit.swapWaits(rice), edit.amountWaits(rice)]).toEqual([true, false]);
+    expect(edit.can(rice, 'step')).toBe(true);
+    expect(edit.swapWaits(dal)).toBe(false);
+  });
   it('what the planner does is not held: it saves first', async () => {
     FULL();
     hook().fit();

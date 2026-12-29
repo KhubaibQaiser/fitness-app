@@ -126,7 +126,13 @@ const withOps = (ops: PlanOp[]): PlanCheck => {
         position: 50 + at,
       });
   });
-  return { plan: saved().plan, items, drift: drift() };
+  const { options } = drift();
+  const [first] = options;
+  const isIn = (i: Item) => options.some((o) => o.mealIndex === i.mealIndex && o.option === i.day);
+  const more = items.flatMap((i) =>
+    first === undefined || isIn(i) ? [] : [{ ...first, mealIndex: i.mealIndex, option: i.day }],
+  );
+  return { plan: saved().plan, items, drift: { ...drift(), options: [...options, ...more] } };
 };
 const server = (input: string, init?: RequestInit): Promise<Response> => {
   const path = new URL(input, 'http://localhost').pathname;
@@ -433,6 +439,104 @@ describe('before the check has answered (O798)', () => {
   });
 });
 
+describe('an option the last check has no figure for (O798)', () => {
+  const refuse = problem(422, 'ALLERGEN_CONFLICT', 'x', `allergen=peanut, foodId=${PEANUT.id}`);
+  const openMeal = (meal: number) =>
+    act(async () => {
+      all(`[data-meal="${meal}"] .op`)[0]?.click();
+      await vi.advanceTimersByTimeAsync(600);
+    });
+  const foodIn = (meal: number): string =>
+    saved().items.find((i) => i.mealIndex === meal && i.day === 1)?.foodName ?? '';
+  const stepIn = async (meal: number) => {
+    await openMeal(meal);
+    const name = foodIn(meal);
+    await press(`More ${name.charAt(0).toUpperCase()}${name.slice(1)}`, 'Done');
+  };
+  const buildC = async () => {
+    await press('Add option C to Breakfast');
+    const own = all('.pick5 button').find((e) => e.textContent.includes('Build it yourself'));
+    act(() => own?.click());
+    await pass();
+    await pickPeanut();
+    await press('Done');
+  };
+  const removeA = async (letter = 'A') => {
+    act(() => all('[data-meal="0"] .tabs button, [data-meal="0"] [role=tab]')[0]?.click());
+    await pass();
+    await openBreakfast();
+    await press('Remove option');
+    await press('Remove option');
+    expect(document.body.textContent).not.toContain(`Remove Breakfast option ${letter}?`);
+  };
+  const store = (ops: PlanOp[]) => {
+    const next = withOps(ops);
+    const items = next.items.map((i) =>
+      i.id.startsWith('new-') ? { ...i, id: `stored-${i.id}` } : i,
+    );
+    answers[PLAN] = { ...saved(), items };
+    answers[`${PLAN}/drift`] = next.drift;
+  };
+  const saveWithoutAnswer = async () => {
+    await press('Save');
+    const call = lastSent();
+    store(call.ops);
+    await answer(lost, call);
+    await pass(60_000);
+    for (const one of sent.filter((c) => c.path.endsWith('/check'))) await answer(lost, one);
+    await pass(60_000);
+  };
+  const breakfast = () => all('[data-meal="0"]')[0]?.textContent ?? '';
+
+  it('a save with no answer had stored it: the page stays, and shows "–" until the check answers', async () => {
+    isAnswering = false;
+    await buildC();
+    await saveWithoutAnswer();
+    expect(barWords()).toContain("Not saved: couldn't reach the server.");
+    await stepIn(1);
+    await answer(problem(409, 'PLAN_CHANGED'));
+    await answer(json(answers[PLAN]));
+    expect(barWords()).toContain('1 unsaved change');
+    expect(breakfast()).toContain('–');
+    expect(all('[data-meal="0"] .oh')[0]?.getAttribute('aria-busy')).toBe('true');
+    await answer(json(withOps(lastSent().ops)));
+    expect(all('[data-meal="0"] .oh')[0]?.getAttribute('aria-busy')).toBeNull();
+  });
+  it('a refused option replaced all others: one comes back, with the reason', async () => {
+    await stepIn(1);
+    isAnswering = false;
+    await buildC();
+    const check = lastSent();
+    await removeA();
+    await removeA();
+    await answer(refuse, check);
+    expect(breakfast()).toContain('Greek yogurt');
+    expect(all('[data-meal="0"] .oh')[0]?.getAttribute('aria-busy')).toBe('true');
+    expect(document.body.textContent).toContain('Contains peanut, a severe allergy');
+  });
+  it('a refused swap in the only option left, after a save with no answer: the saved food comes back', async () => {
+    const CASHEW = { ...PEANUT, id: '0e7a9b33-7ae4-466d-ada1-482908089098', name: 'cashew butter' };
+    await buildC();
+    await removeA();
+    await removeA();
+    await saveWithoutAnswer();
+    isAnswering = false;
+    answers['/v1/foods'] = { items: [CASHEW] };
+    await openBreakfast();
+    await press('Swap Peanut butter');
+    await type('cashew');
+    await press(all('.res5 button')[0]?.textContent ?? '', 'Done');
+    await answer(problem(409, 'PLAN_CHANGED'));
+    await answer(json(answers[PLAN]));
+    await answer(problem(422, 'ALLERGEN_CONFLICT', 'x', `allergen=cashew, foodId=${CASHEW.id}`));
+    expect(breakfast()).toContain('Peanut butter');
+    expect(breakfast()).not.toContain('Cashew');
+    await pass(5000);
+    expect(breakfast()).toContain('Peanut butter');
+    expect(bar()).toBeNull();
+  });
+});
+
 describe('leaving with changes (O789)', () => {
   it('asks; "Keep editing" stays, "Discard changes" goes', async () => {
     await oneChange();
@@ -447,6 +551,40 @@ describe('leaving with changes (O789)', () => {
       all('.lv6 button').at(-1)?.click();
       await vi.advanceTimersByTimeAsync(600);
     });
+    expect(routes.pushed).toHaveLength(1);
+  });
+  const goAway = async () => {
+    act(() => root.unmount());
+    root = createRoot(host);
+    await draw();
+  };
+  it('after a failed save the question says they are kept, and they are there on the way back', async () => {
+    await oneChange();
+    await press('Save');
+    await answer(problem(400, 'VALIDATION'));
+    await press('Back to the client');
+    expect(document.body.textContent).toContain('Leave with unsaved changes?');
+    await press('Leave');
+    expect(routes.pushed).toHaveLength(1);
+    await goAway();
+    expect(barWords()).toContain('1 change is still here');
+  });
+  it('without a failed save they are gone on the way back', async () => {
+    await oneChange();
+    await press('Back to the client');
+    await act(async () => {
+      all('.lv6 button').at(-1)?.click();
+      await vi.advanceTimersByTimeAsync(600);
+    });
+    await goAway();
+    expect(bar()).toBeNull();
+  });
+  it('Back during a save asks nothing and leaves once it is saved', async () => {
+    await oneChange();
+    await press('Save', 'Back to the client');
+    expect(routes.pushed).toEqual([]);
+    expect(document.body.textContent).not.toContain('Keep editing');
+    await land();
     expect(routes.pushed).toHaveLength(1);
   });
   it('Escape neither drops the changes nor asks to leave', async () => {
@@ -541,6 +679,8 @@ describe('50 waiting changes (O792, O799, O819)', () => {
     expect(named(`Swap ${PLACE}`).getAttribute('aria-disabled')).toBe('true');
     expect(named('Add a food').getAttribute('aria-disabled')).toBe('true');
     expect(named('More Food 1').getAttribute('aria-disabled')).toBeNull();
+    expect(rowOf('Food 1').textContent).toContain('Save first, then swap this food.');
+    expect(rowOf(PLACE).textContent).not.toContain('Save first, then swap this food.');
     await press(`Swap ${PLACE}`);
     expect(
       all('[aria-live=polite],[role=status]')
@@ -670,6 +810,18 @@ describe('a plan that is no longer there', () => {
     await pass(5000);
     expect(document.body.textContent).toContain('Your 1 unsaved change was not saved.');
     expect(bar()).toBeNull();
+  });
+  it('a plan published somewhere else drops the changes and says so', async () => {
+    await oneChange();
+    const now = saved();
+    answers[PLAN] = { ...now, plan: { ...now.plan, status: 'PUBLISHED' } };
+    await pass(20_000);
+    act(() => onlineManager.setOnline(false));
+    act(() => onlineManager.setOnline(true));
+    await pass(5000);
+    await pass();
+    expect(bar()).toBeNull();
+    expect(document.body.textContent).toContain('This plan was changed somewhere else');
   });
   it('another client starts with no changes of this one', async () => {
     await oneChange();

@@ -10,6 +10,7 @@ export const FULL_LINE = `${FULL.line} ${FULL.small}`;
 export const NOT_CHECKED = "Not checked: couldn't reach the server.";
 export const NOT_SAVED_YET = 'Not saved yet. Press Done, then Save.';
 export const AMOUNT_WAITS = 'Save first, then change this amount.';
+export const SWAP_WAITS = 'Save first, then swap this food.';
 export const CHANGES_DISCARDED = 'Changes discarded. The draft is as it was last saved.';
 
 const changes = (n: number) => plural(n, 'change');

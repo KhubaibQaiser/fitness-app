@@ -5,7 +5,7 @@ import { GdIcon } from '@gymos/ui';
 import { amountText, stepped } from './plan-deck-amount';
 import { PlanDeckCount } from './plan-deck-count';
 import { PlanDeckNotSaved } from './plan-deck-not-saved';
-import { AMOUNT_WAITS, NOT_CHECKED } from './plan-deck-save-words';
+import { AMOUNT_WAITS, NOT_CHECKED, SWAP_WAITS } from './plan-deck-save-words';
 import { PlanDeckStepper } from './plan-deck-stepper';
 import { foodAmount, type PlanDeckSheetRow } from './plan-deck-view';
 import type { PlanDeckEditModel } from './use-plan-deck-edit';
@@ -78,6 +78,7 @@ export const PlanDeckFoodRow = ({
         <span className="cap">{`Most for one meal: ${amountText(r.name, r.unit.max, r.unit)}.`}</span>
       ) : null}
       {edit?.amountWaits(r) === true ? <span className="cap">{AMOUNT_WAITS}</span> : null}
+      {edit?.swapWaits(r) === true ? <span className="cap">{SWAP_WAITS}</span> : null}
       {r.allergen === null ? null : <span className="al">{r.allergen}</span>}
       {r.refused === undefined ? null : <span className="ref6">{r.refused}</span>}
       {edit?.isUnchecked(r) === true ? (
