@@ -23,7 +23,7 @@ const defaultExportRule = 'import-x/no-default-export';
 const boundaryRule = 'boundaries/dependencies';
 
 void test('strict Outerkit is scoped to Tools and Notifications and permits Next.js route defaults', async () => {
-  const neighbor = await eslint.calculateConfigForFile(`${viewport}/settings/(account)/page.tsx`);
+  const neighbor = await eslint.calculateConfigForFile('app/dev/calendar/page.tsx');
   assert.equal(neighbor.rules[strictRule], undefined);
   assert.notEqual(neighbor.linterOptions.noInlineConfig, true);
   assert.equal(neighbor.rules[boundaryRule]?.[0], 2);
