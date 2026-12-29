@@ -85,39 +85,42 @@ export const useFontGate = (locale = 'en-PK'): { status: FontStatus; retry: () =
   const [status, setStatus] = useState<FontStatus>('loading');
   const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {
-    let live = true;
-    let done = false;
-    publish('loading');
-    const finish = (next: FontStatus) => {
-      if (done) return;
-      done = true;
-      clearTimeout(timer);
-      publish(next);
-      if (live) setStatus(next);
-    };
-    const timer = setTimeout(() => {
-      console.error('[fonts] loading the app fonts timed out', {
-        locale,
-        attempt,
-        timeoutMs: FONT_LOAD_TIMEOUT_MS,
-      });
-      finish('failed');
-    }, FONT_LOAD_TIMEOUT_MS);
-    loadAsync(fontsFor(locale)).then(
-      () => {
-        finish('ready');
-      },
-      (error: unknown) => {
-        console.error('[fonts] loading the app fonts failed', { locale, attempt, error });
+  useEffect(
+    function loadLocaleFonts() {
+      let live = true;
+      let done = false;
+      publish('loading');
+      const finish = (next: FontStatus) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        publish(next);
+        if (live) setStatus(next);
+      };
+      const timer = setTimeout(() => {
+        console.error('[fonts] loading the app fonts timed out', {
+          locale,
+          attempt,
+          timeoutMs: FONT_LOAD_TIMEOUT_MS,
+        });
         finish('failed');
-      },
-    );
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [locale, attempt]);
+      }, FONT_LOAD_TIMEOUT_MS);
+      loadAsync(fontsFor(locale)).then(
+        () => {
+          finish('ready');
+        },
+        (error: unknown) => {
+          console.error('[fonts] loading the app fonts failed', { locale, attempt, error });
+          finish('failed');
+        },
+      );
+      return () => {
+        live = false;
+        clearTimeout(timer);
+      };
+    },
+    [locale, attempt],
+  );
 
   const retry = useCallback(() => {
     setStatus('loading');

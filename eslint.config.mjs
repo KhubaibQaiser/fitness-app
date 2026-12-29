@@ -326,7 +326,12 @@ export default tseslint.config(
   ...defineConfig({
     basePath: 'apps/mobile',
     extends: outerkit({
-      files: ['app/(coach)/(today)/**', 'src/navigation-theme/**'],
+      files: [
+        'app/(coach)/(today)/**',
+        'src/navigation-theme/**',
+        'src/use-font-gate.ts',
+        'src/__tests__/mobile-providers.test.tsx',
+      ],
       framework: 'expo',
       root: fileURLToPath(new URL('./apps/mobile/', import.meta.url)),
       tailwind: false,
