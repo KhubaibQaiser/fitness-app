@@ -2,8 +2,9 @@
 
 import { View } from 'tamagui';
 import type { PortionUnit } from '@gymos/contracts';
+import { amountText } from '@gymos/core/units';
 import { GdIcon } from '@gymos/ui';
-import { amountText, stepped } from './plan-deck-amount';
+import { stepped } from './plan-deck-amount';
 
 export const PlanDeckStepper = ({
   food,

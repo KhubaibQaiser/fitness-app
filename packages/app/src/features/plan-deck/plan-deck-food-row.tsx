@@ -1,8 +1,9 @@
 'use client';
 
 import { View } from 'tamagui';
+import { amountText } from '@gymos/core/units';
 import { GdIcon } from '@gymos/ui';
-import { amountText, stepped } from './plan-deck-amount';
+import { stepped } from './plan-deck-amount';
 import { PlanDeckCount } from './plan-deck-count';
 import { PlanDeckNotSaved } from './plan-deck-not-saved';
 import { AMOUNT_WAITS, NOT_CHECKED, SWAP_WAITS } from './plan-deck-save-words';
