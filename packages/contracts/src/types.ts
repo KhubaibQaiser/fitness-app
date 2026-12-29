@@ -877,6 +877,8 @@ export type PlanOp =
   | { op: 'remove-option'; mealIndex: number; option: number; shown?: ShownFood[] }
   | { op: 'fit-amounts'; mealIndex: number; option: number; shown?: ShownFood[] };
 
+export type PlanCheck = Pick<PlanWithItems, 'plan' | 'items'> & { drift: PlanDrift };
+
 export type PublishPlanBody = {
   reviewed: true;
   acknowledgeDrift?: boolean;
