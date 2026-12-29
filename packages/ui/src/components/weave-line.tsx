@@ -1,14 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
 import { Animated } from 'react-native';
 import { Defs, LinearGradient, Path, Stop, Svg } from 'react-native-svg';
 import { YStack } from 'tamagui';
 import { gdSvgPaint } from '../glass-deck/gd-svg-paint';
-import { useReducedMotion } from '../motion/use-reduced-motion';
 import { useThemeColours } from './use-theme-colours';
+import { useWeaveLineAnimation, type WeaveLineMode } from './use-weave-line-animation';
 
-export type WeaveLineMode = 'splash' | 'loading' | 'idle' | 'lost-signal';
+export type { WeaveLineMode } from './use-weave-line-animation';
 
 type WeaveLineProps = {
   id: string;
@@ -25,8 +24,6 @@ const COACH_PATH =
 
 /** Over-estimate of the braid length — only drives the splash draw-in dash. */
 const PATH_LENGTH = 380;
-const DRAW_MS = 1200;
-const PULSE_MS = 900;
 
 const WEAVE_KEYS = [
   'weaveStroke1',
@@ -38,8 +35,6 @@ const WEAVE_KEYS = [
 
 const clamp = (value: number): number => Math.min(Math.max(value, 0), 1);
 
-const easeOutCubic = (t: number): number => 1 - (1 - t) ** 3;
-
 export const WeaveLine = ({
   id,
   mode = 'idle',
@@ -48,52 +43,7 @@ export const WeaveLine = ({
   clientVividness = 1,
 }: WeaveLineProps) => {
   const colours = useThemeColours(WEAVE_KEYS);
-  const reduceMotion = useReducedMotion();
-  const drawSplash = mode === 'splash' && !reduceMotion;
-  const [drawn, setDrawn] = useState(1);
-  const pulse = useRef(new Animated.Value(1)).current;
-
-  // Splash: the threads draw themselves in once.
-  useEffect(
-    function animateSplashDraw() {
-      if (!drawSplash) {
-        setDrawn(1);
-        return;
-      }
-      setDrawn(0);
-      let frame: number | null = null;
-      const start = Date.now();
-      const tick = () => {
-        const elapsed = Math.min(1, (Date.now() - start) / DRAW_MS);
-        setDrawn(easeOutCubic(elapsed));
-        if (elapsed < 1) frame = requestAnimationFrame(tick);
-      };
-      frame = requestAnimationFrame(tick);
-      return () => {
-        if (frame !== null) cancelAnimationFrame(frame);
-      };
-    },
-    [drawSplash],
-  );
-
-  // Loading: the whole weave pulses, so per-side vividness still reads through.
-  useEffect(
-    function animateLoadingPulse() {
-      if (mode !== 'loading' || reduceMotion) {
-        pulse.setValue(1);
-        return;
-      }
-      const loop = Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulse, { toValue: 0.45, duration: PULSE_MS, useNativeDriver: true }),
-          Animated.timing(pulse, { toValue: 1, duration: PULSE_MS, useNativeDriver: true }),
-        ]),
-      );
-      loop.start();
-      return () => loop.stop();
-    },
-    [mode, pulse, reduceMotion],
-  );
+  const { drawn, drawSplash, pulse } = useWeaveLineAnimation(mode);
 
   const coachStart = colours.weaveStroke1;
   const coachEnd = colours.weaveStroke2;
