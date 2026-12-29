@@ -32,6 +32,17 @@ const PLAN_PDF: Words = {
   saved: 'The plan PDF is ready.',
 };
 
+const ADD_SNACK: Words = {
+  failed: "The snack wasn't added.",
+  unsure: 'The snack may not be added.',
+  saved: 'Snack added.',
+};
+const REMOVE_SNACK: Words = {
+  failed: "The snack wasn't removed.",
+  unsure: 'The snack may not be removed.',
+  saved: 'Snack removed.',
+};
+
 const placeOf = (clientId: string) => ({
   name: 'plan' as const,
   href: `/clients/${clientId}/plan`,
@@ -44,6 +55,8 @@ export const planFailedSaves = (clientId: string) => {
     newMeals: { words: DRAFT, place, isRepeatSafe: false },
     planName: { words: PLAN_NAME, place, isRepeatSafe: true },
     changes: { words: CHANGES, place, isRepeatSafe: false },
+    addSnack: { words: ADD_SNACK, place, isRepeatSafe: false },
+    removeSnack: { words: REMOVE_SNACK, place, isRepeatSafe: false },
     discard: { words: DISCARD, place, isRepeatSafe: true },
     publish: { words: PUBLISH, place, isRepeatSafe: false },
     pdf: { words: PLAN_PDF, place, isRepeatSafe: true },

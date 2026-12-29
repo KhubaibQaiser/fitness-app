@@ -6,7 +6,7 @@ export const MEALS_GUIDE: GuideInfo = {
   title: 'How meals are planned',
   pane: 'Meals a day and contents',
   who: 'How a day’s meals are put together.',
-  lead: 'Each day is built from fixed meal templates, not AI guesses. A new plan starts with three meals and one snack.',
+  lead: 'Each day is built from fixed meal templates, not AI guesses. A new plan starts with three meals and one snack. Add or remove snacks in the draft.',
   other: {
     href: '/tools/targets',
     title: 'How targets work',
@@ -80,7 +80,7 @@ export const mealsGuideSections = (count: MealCount): GuideSection[] => [
     id: 'snacks',
     title: 'Snacks',
     blocks: [
-      text('A new plan has one snack.'),
+      text('A new plan has one snack. Add or remove snacks in the draft.'),
       {
         kind: 'example',
         title: MEALS_DAY_NAME[count],

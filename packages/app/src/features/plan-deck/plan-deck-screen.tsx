@@ -11,6 +11,7 @@ import { PlanDeckLive } from './plan-deck-live';
 import { PlanDeckMenu } from './plan-deck-menu';
 import { PlanDeckOptionSheet } from './plan-deck-option-sheet';
 import { PlanDeckPage } from './plan-deck-page';
+import { PlanDeckReasonSheet } from './plan-deck-reason-sheet';
 import { PlanDeckRenameSheet } from './plan-deck-rename-sheet';
 import { PlanDeckReviewSheet } from './plan-deck-review-sheet';
 import { PlanDeckSaveBar } from './plan-deck-save-bar';
@@ -117,6 +118,23 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
         onKeep={m.meals.keep}
         onAct={m.meals.act}
       />
+      <PlanDeckConfirm
+        open={m.snacks.remove.open}
+        title={m.snacks.remove.title}
+        line="Its options go, and the other meals are refitted to cover its calories."
+        error=""
+        failure={m.snacks.remove.failure}
+        busy={m.snacks.remove.busy}
+        moved={false}
+        keepLabel="Keep snack"
+        actLabel="Remove snack"
+        busyLabel="Removing…"
+        onKeep={m.snacks.remove.keep}
+        onAct={m.snacks.remove.act}
+      />
+      <PlanDeckReasonSheet r={m.snacks.reason} />
+      <PlanDeckReasonSheet r={m.adding.reason} />
+      <PlanDeckReasonSheet r={m.edit.reason} />
       <PlanDeckAddSheet c={m.adding.choice} />
       <PlanDeckOptionSheet
         sheet={m.sheet.shown}

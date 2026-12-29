@@ -35,6 +35,7 @@ vi.mock('./plan-deck-add-sheet', () => ({ PlanDeckAddSheet: () => null }));
 vi.mock('./plan-deck-review-sheet', () => ({ PlanDeckReviewSheet: () => null }));
 vi.mock('./plan-deck-version-sheet', () => ({ PlanDeckVersionSheet: () => null }));
 vi.mock('./plan-deck-stamp', () => ({ PlanDeckStamp: () => null }));
+vi.mock('./plan-deck-reason-sheet', () => ({ PlanDeckReasonSheet: () => null }));
 vi.mock('./plan-deck-confirm', () => ({ PlanDeckConfirm: () => null }));
 vi.mock('./plan-deck-save-bar', () => ({ PlanDeckSaveBar: () => null }));
 vi.mock('./plan-deck-leave-sheet', () => ({ PlanDeckLeaveSheet: () => null }));
@@ -59,6 +60,7 @@ vi.mock('./use-plan-deck', () => ({
     leaving: {},
     save: { asked: {}, onAct: () => undefined, onDiscard: () => undefined },
     more: {
+      rows: [],
       open: false,
       show: () => undefined,
       close: () => undefined,
@@ -68,6 +70,7 @@ vi.mock('./use-plan-deck', () => ({
     meals: { open: false },
     sheet: { shown: null, open: false, close: () => undefined },
     adding: { choice: {}, remove: {} },
+    snacks: { remove: {} },
     edit: {},
     onBack: () => undefined,
     stage: 0,

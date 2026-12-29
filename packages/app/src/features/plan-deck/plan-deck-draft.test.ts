@@ -35,8 +35,14 @@ describe('the More menu rows (design 5.7, 17.4)', () => {
       disabled: true,
     });
   });
-  it('a live plan: the PDF, nothing that edits a draft', () => {
-    expect(ids('PUBLISHED')).toEqual(['pdf']);
+  it('a live plan: a new draft and the PDF, nothing that edits a draft', () => {
+    expect(planMenuRows('PUBLISHED')[0]).toEqual({
+      id: 'newdraft',
+      icon: 'edit',
+      label: 'Start a new draft',
+      small: "The same meals, refitted to today's targets",
+    });
+    expect(ids('PUBLISHED')).toEqual(['newdraft', 'pdf']);
   });
   it('a replaced plan or no plan on the page: no row', () => {
     expect(ids('SUPERSEDED')).toEqual([]);

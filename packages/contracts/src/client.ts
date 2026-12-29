@@ -837,7 +837,7 @@ export const api = {
     forClient: (clientId: string) =>
       request<{ items: T.CheckIn[] }>('GET', `/v1/clients/${clientId}/check-ins`),
     get: (checkInId: string) => request<T.CheckIn>('GET', `/v1/check-ins/${checkInId}`),
-    // Optional here until S07; the server requires vitals.weightKg and adherenceRating (O9) on both.
+    // Optional here until S07; the server requires adherenceRating on both and vitals.weightKg on complete.
     complete: (
       clientId: string,
       input: {
@@ -927,11 +927,17 @@ export const api = {
       request<T.PlanSummary>('POST', `/v1/meal-plans/${planId}/publish`, body, {
         idempotent: true,
       }),
-    regenerateMeal: (planId: string, day: number, mealIndex: number, shown?: T.ShownFood[]) =>
+    regenerateMeal: (
+      planId: string,
+      day: number,
+      mealIndex: number,
+      shown?: T.ShownFood[],
+      override?: { reason: string },
+    ) =>
       request<T.PlanWithItems>(
         'POST',
         `/v1/meal-plans/${planId}/days/${day}/meals/${mealIndex}/regenerate`,
-        { shown },
+        { shown, override },
         { idempotent: true, limitMs: PAST_SERVER_LIMIT_MS },
       ),
     replaceMeals: (

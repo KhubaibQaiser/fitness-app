@@ -26,6 +26,8 @@ const q = <T>(data: T | undefined, over: Partial<Q<T>> = {}): Q<T> => ({
 });
 
 type Mocks = {
+  newDraftError: Error | null;
+  newDraftPending: boolean;
   detail: unknown;
   plan: unknown;
   drift: unknown;
@@ -42,6 +44,7 @@ type Mocks = {
     mutateAsync: ReturnType<typeof vi.fn>;
   };
   newMeal: ReturnType<typeof vi.fn>;
+  addSnack: ReturnType<typeof vi.fn>;
   overlay: unknown;
   saving: boolean;
   discard: {
@@ -65,6 +68,8 @@ type Mocks = {
   prefetch: Mock<(href: string | null) => void>;
 };
 const m = vi.hoisted((): Mocks => ({
+  newDraftError: null,
+  newDraftPending: false,
   detail: undefined,
   plan: undefined,
   drift: undefined,
@@ -72,6 +77,7 @@ const m = vi.hoisted((): Mocks => ({
   pdf: { isPending: false, mutateAsync: vi.fn() },
   patch: { isPending: false, mutateAsync: vi.fn() },
   newMeal: vi.fn(),
+  addSnack: vi.fn(),
   overlay: null,
   saving: false,
   discard: { isPending: false, isSuccess: false, mutateAsync: vi.fn(), reset: vi.fn() },
@@ -109,6 +115,14 @@ vi.mock('../../api', async () => ({
     };
   },
   useGeneratePlan: () => m.generate,
+  useStartNewDraft: () => ({
+    isPending: m.newDraftPending,
+    isSuccess: false,
+    error: m.newDraftError,
+    data: undefined,
+    mutate: vi.fn(),
+    reset: vi.fn(),
+  }),
   useDownloadDietPlanPdf: () => m.pdf,
   useEditPlan: () => m.patch,
   useCheckPlan: () => ({ mutateAsync: vi.fn(() => new Promise(() => undefined)) }),
@@ -116,6 +130,8 @@ vi.mock('../../api', async () => ({
   usePlanSaving: () => m.saving,
   useRegenerateMeal: () => ({ mutateAsync: m.newMeal }),
   useDiscardPlan: () => m.discard,
+  useAddSnack: () => ({ mutateAsync: m.addSnack }),
+  useRemoveSnack: () => ({ mutateAsync: vi.fn() }),
   useMe: () => ({ data: { userId: 'coach-1' } }),
   useReplaceMeals: () => m.meals,
 }));
@@ -238,6 +254,8 @@ const answered = (save: ReturnType<typeof vi.fn>, call = 0) => {
 
 beforeEach(() => {
   resetRuntime();
+  m.newDraftError = null;
+  m.newDraftPending = false;
   m.saving = false;
   Object.assign(document, { body: {}, activeElement: null });
   m.listen.mockClear();
@@ -969,6 +987,51 @@ describe('usePlanDeck: new meals for the whole draft (O497, 10.2 item 7)', () =>
     commit();
     expect(focus).toHaveBeenCalledTimes(1);
   });
+  it("a new draft's reason note is said and takes the focus", () => {
+    const focus = vi.fn();
+    const before = hook();
+    commit();
+    before.refs.scroller.current = {
+      querySelector: () => ({ focus }),
+      scrollTo: vi.fn(),
+      scrollTop: 0,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as unknown as HTMLElement;
+    m.newDraftError = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'x', 'PREGNANCY');
+    hook();
+    commit();
+    expect(focus).toHaveBeenCalledOnce();
+    expect(hook().say.text).toBe(
+      'A new draft is not started by itself for a client who is pregnant. Your reason is kept in the audit log.',
+    );
+  });
+  it('keeping the live plan clears the reason note and focuses More (O834)', () => {
+    const focus = vi.fn();
+    const before = hook();
+    commit();
+    const querySelector = vi.fn(() => ({ focus }));
+    before.refs.scroller.current = {
+      querySelector,
+      scrollTo: vi.fn(),
+      scrollTop: 0,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as unknown as HTMLElement;
+    m.newDraftError = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'x', 'PREGNANCY');
+    hook().newDraft.keep();
+    expect(querySelector).toHaveBeenLastCalledWith('[aria-label="More actions"]');
+    expect(focus).toHaveBeenCalledOnce();
+  });
+  it('the waiting line of a new draft stops at Fitting portions (O834)', () => {
+    vi.useFakeTimers();
+    m.newDraftPending = true;
+    hook();
+    commit();
+    vi.advanceTimersByTime(5000);
+    expect(hook().stage).toBe(1);
+    vi.useRealTimers();
+  });
   it('the new meals arrive: every meal opens on option A and it is said once', () => {
     hook().meals.act();
     settle({ isSuccess: true });
@@ -1333,6 +1396,44 @@ describe('usePlanDeck: what a hidden page keeps (662-B1)', () => {
     expect(show().notice).toBe('The plan changed.');
     unmount();
     expect(show().notice).toBeNull();
+  });
+  it.each([
+    ['an added snack', () => m.addSnack, () => show().snacks.add(), () => show().snacks.reason],
+    [
+      'one new meal',
+      () => m.newMeal,
+      () => {
+        show().sheet.show('0.1');
+        show().edit.newMeal();
+      },
+      () => show().edit.reason,
+    ],
+  ])('the reason box of %s shuts', async (_, send, start, box) => {
+    m.plan = q({ ...filled, plan: { ...filled.plan, mealCount: 4 } });
+    send().mockRejectedValue(new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'x', 'UNDER_16'));
+    start();
+    await settled();
+    expect(box().open).toBe(true);
+    unmount();
+    expect(box().open).toBe(false);
+  });
+  it('"Add a snack" waits while one new meal is made, also with the option closed', async () => {
+    m.plan = q({ ...filled, plan: { ...filled.plan, mealCount: 4 } });
+    m.newMeal.mockReturnValue(new Promise(() => undefined));
+    show().sheet.show('0.1');
+    show().edit.newMeal();
+    await settled();
+    show().sheet.close();
+    expect(show().snacks).toMatchObject({ canAdd: true, isWaiting: true });
+  });
+  it('"Review and publish" takes no press while a snack is made', async () => {
+    m.plan = q({ ...filled, plan: { ...filled.plan, mealCount: 4 } });
+    m.addSnack.mockReturnValue(new Promise(() => undefined));
+    show().snacks.add();
+    await settled();
+    show().review?.onPress();
+    await settled();
+    expect(show().publish.open).toBe(false);
   });
   it('keeps the name the coach is typing', () => {
     show().planName.set('Cut');
