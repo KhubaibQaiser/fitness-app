@@ -95,17 +95,17 @@ describe('floors', () => {
 describe('splitMacros degradation cascade', () => {
   it('uses default fat 0.9 g/kg when it fits', () => {
     const result = splitMacros(2000, 100, 'LOSE');
-    expect(result).toEqual({ ok: true, value: { proteinG: 220, fatG: 90, carbsG: 78 } });
+    expect(result).toEqual({ ok: true, value: { proteinG: 180, fatG: 90, carbsG: 118 } });
   });
 
   it('degrades fat to 0.8 g/kg when the default does not fit', () => {
-    const result = splitMacros(1650, 100, 'LOSE');
-    expect(result).toEqual({ ok: true, value: { proteinG: 220, fatG: 80, carbsG: 13 } });
+    const result = splitMacros(1500, 100, 'LOSE');
+    expect(result).toEqual({ ok: true, value: { proteinG: 180, fatG: 80, carbsG: 15 } });
   });
 
   it('degrades protein toward 1.6 g/kg as the last resort', () => {
-    const result = splitMacros(1500, 100, 'LOSE');
-    expect(result).toEqual({ ok: true, value: { proteinG: 160, fatG: 80, carbsG: 35 } });
+    const result = splitMacros(1400, 100, 'LOSE');
+    expect(result).toEqual({ ok: true, value: { proteinG: 160, fatG: 80, carbsG: 10 } });
   });
 
   it('refuses when minimum protein + fat still exceed the kcal budget', () => {
@@ -149,9 +149,9 @@ describe('computeTargets', () => {
     expect(b).toBe(1780);
     expect(t).toBe(2759);
     expect(targets.kcal).toBe(2207); // round(2759 * 0.8)
-    expect(targets.proteinG).toBe(176); // 2.2 g/kg
+    expect(targets.proteinG).toBe(144);
     expect(targets.fatG).toBe(72); // 0.9 g/kg
-    expect(targets.carbsG).toBe(214); // (2207 - 704 - 648) / 4
+    expect(targets.carbsG).toBe(246);
     expect(targets.fiberG).toBe(31); // 14 per 1000 kcal
     expect(expectedWeeklyDeltaKg).toBeLessThan(0);
     expect(expectedWeeklyDeltaKg).toBeCloseTo(-0.5, 1);
@@ -278,7 +278,7 @@ describe('computeTargets', () => {
       weightKg: 200,
       activity: 1.2,
     };
-    const result = computeTargets(heavy, 'LOSE', 'AGGRESSIVE');
+    const result = computeTargets(heavy, 'RECOMP', 'AGGRESSIVE');
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe('MACROS_INFEASIBLE');
   });
@@ -389,6 +389,34 @@ describe('computeTargets', () => {
     if (!result.ok) return;
     expect(result.value.macrosDegraded).toBe(true);
     expect(result.value.overrideWarnings).toContain('MACROS_DEGRADED');
+  });
+
+  it.each([
+    ['F', 158, 60, 108, 54],
+    ['F', 158, 90, 135, 67],
+    ['M', 172, 110, 160, 80],
+  ] as const)(
+    'counts protein and fat to lose fat on at most the weight at BMI 30: %s, %i cm, %i kg',
+    (sex, heightCm, weightKg, proteinG, fatG) => {
+      const body = { sex, ageYears: 35, heightCm, weightKg, activity: 1.375 } as const;
+      const result = computeTargets(body, 'LOSE', 'STANDARD');
+      if (!result.ok) throw new Error(result.error.code);
+      expect(result.value.targets).toMatchObject({ proteinG, fatG });
+      const own = computeTargets(body, 'LOSE', 'STANDARD', { targetKcal: 2500 });
+      if (!own.ok) throw new Error(own.error.code);
+      expect(own.value.targets).toMatchObject({ proteinG, fatG });
+    },
+  );
+
+  it.each([
+    ['RECOMP', 220, 99],
+    ['GAIN', 198, 99],
+    ['MAINTAIN', 176, 99],
+  ] as const)('counts the whole body weight for %s', (preset, proteinG, fatG) => {
+    const body = { ...male30, heightCm: 172, weightKg: 110 };
+    const result = computeTargets(body, preset, 'STANDARD');
+    if (!result.ok) throw new Error(result.error.code);
+    expect(result.value.targets).toMatchObject({ proteinG, fatG });
   });
 
   it('never emits unsafe targets across the whole input space (property)', () => {

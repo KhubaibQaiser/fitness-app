@@ -1166,7 +1166,7 @@ describe('the pilot core loop', () => {
       method: 'PUT',
       json: {
         activityLevel: 1.2,
-        preset: 'LOSE',
+        preset: 'RECOMP',
         rate: 'AGGRESSIVE',
         startWeightKg: 200,
         targetWeightKg: 180,

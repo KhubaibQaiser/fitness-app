@@ -12,11 +12,14 @@ import {
   FIBER_G_PER_1000_KCAL,
   KCAL_PER_G,
   KCAL_PER_KG,
+  kgAtBmi,
+  LOSE_MACRO_WEIGHT_MAX_BMI,
   MAX_DEFICIT_FRACTION,
   MAX_SURPLUS_FRACTION,
   MAX_WEEKLY_BW_FRACTION,
   PROTEIN_G_PER_KG,
   PROTEIN_G_PER_KG_MIN,
+  retargetMacros,
 } from '@gymos/core/nutrition';
 import { OVERVIEW_STEPS } from '../../nutrition-criteria/overview-steps';
 import type { GuideBlock } from '../guide-types';
@@ -102,6 +105,17 @@ describe('How targets work', () => {
       expect(macros).toContain(line);
   });
 
+  it('says how much body weight counts for weight loss, as the engine does', () => {
+    const body = { ...BODY, weightKg: 110 };
+    const capped = computeTargets(body, 'LOSE', 'STANDARD');
+    if (!capped.ok) throw new Error(capped.error.code);
+    const kg = kgAtBmi(LOSE_MACRO_WEIGHT_MAX_BMI, body.heightCm);
+    expect(capped.value.targets.proteinG).toBe(Math.round(PROTEIN_G_PER_KG.LOSE * kg));
+    expect(words('macros')).toContain(
+      `For Lose fat, protein and fat count body weight only up to a BMI of ${LOSE_MACRO_WEIGHT_MAX_BMI}.`,
+    );
+  });
+
   it('says very low own calories go below both minimums, and only a named pace is refused', () => {
     const body = { ...BODY, weightKg: 78 };
     const own = computeTargets(body, 'LOSE', 'STANDARD', { targetKcal: COACH_OVERRIDE_KCAL_MIN });
@@ -109,7 +123,7 @@ describe('How targets work', () => {
     expect(own.value.targets.proteinG).toBeLessThan(PROTEIN_G_PER_KG_MIN * body.weightKg);
     expect(own.value.targets.fatG).toBeLessThan(FAT_G_PER_KG_MIN * body.weightKg);
     expect(
-      computeTargets({ ...body, weightKg: 200, heightCm: 120 }, 'LOSE', 'AGGRESSIVE'),
+      computeTargets({ ...body, weightKg: 200, heightCm: 120 }, 'RECOMP', 'AGGRESSIVE'),
     ).toMatchObject({
       ok: false,
       error: { code: 'MACROS_INFEASIBLE' },
@@ -136,6 +150,7 @@ describe('How targets work', () => {
     const { progress } = evaluateProgress({
       sex: BODY.sex,
       weightKg: 77.4,
+      heightCm: BODY.heightCm,
       goal: { preset: 'LOSE', rate: 'STANDARD', expectedWeeklyDeltaKg: -0.5 },
       currentTargets: targets.value.targets,
       weighIns: [
@@ -153,6 +168,22 @@ describe('How targets work', () => {
     expect(progress.pace?.kgPerWeek).toBe(-0.82);
     expect(words('safety')).toContain(
       `Weekly check-ins draw a straight line through the last ${ADAPTIVE.windowDays / 7} to ${ADAPTIVE.longWindowDays / 7} weeks of weigh-ins and compare it with the expected rate.`,
+    );
+  });
+
+  it('says what gives way at a check-in, and that protein goes last for weight loss, as the engine does', () => {
+    const body = { weightKg: 110, heightCm: 172 };
+    const live = { kcal: 1900, proteinG: 242, fatG: 99, carbsG: 10, fiberG: 27 };
+    const counted = kgAtBmi(LOSE_MACRO_WEIGHT_MAX_BMI, body.heightCm);
+    const at = (kcal: number, preset: 'LOSE' | 'MAINTAIN') =>
+      retargetMacros(live, kcal, { ...body, preset });
+    expect(at(1870, 'LOSE')).toMatchObject({ proteinG: 242, fatG: 99, carbsG: 3 });
+    expect(at(1700, 'LOSE')).toMatchObject({ proteinG: 242, fatG: 81 });
+    expect(at(1500, 'LOSE').proteinG).toBeLessThan(242);
+    expect(at(1000, 'LOSE').proteinG).toBe(Math.round(PROTEIN_G_PER_KG_MIN * counted));
+    expect(at(1000, 'MAINTAIN').proteinG).toBe(242);
+    expect(words('safety')).toContain(
+      `If a change is needed, carbs move first, then fat towards its floor. For Lose fat, protein can go down last, to no less than ${PROTEIN_G_PER_KG_MIN} g per kg of the weight that counts.`,
     );
   });
 

@@ -58,7 +58,9 @@ const addOrgAdmin = async (db: Db, orgId: string, name: string, outletId: string
 
 /** A client with an active goal whose DUE check-in is long overdue; assigned when `coachId` is given. */
 const addOverdueClient = async (db: Db, outletId: string, name: string, coachId?: string) => {
-  const client = first(await db.insert(s.clients).values({ outletId, name, sex: 'F' }).returning());
+  const client = first(
+    await db.insert(s.clients).values({ outletId, name, sex: 'F', heightCm: 165 }).returning(),
+  );
   if (coachId !== undefined) {
     await db.insert(s.coachAssignments).values({ coachId, clientId: client.id, outletId });
   }

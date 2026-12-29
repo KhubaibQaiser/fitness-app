@@ -67,6 +67,7 @@ export type CheckInError =
   | { code: 'CHECKIN_ALREADY_COMPLETED' }
   | { code: 'NO_ACTIVE_GOAL' }
   | { code: 'CLIENT_NOT_FOUND' }
+  | { code: 'CLIENT_PROFILE_INCOMPLETE'; missing: string[] }
   | { code: 'NOT_FOUND' }
   | { code: 'NOT_COMPLETED' }
   | { code: 'WEIGHT_REQUIRED' };
@@ -296,6 +297,8 @@ export const completeCheckIn = async (
     if (due.status !== 'DUE') return err({ code: 'NO_DUE_CHECKIN' });
 
     if (goal?.id !== due.goalId) return err({ code: 'NO_ACTIVE_GOAL' });
+    const { heightCm } = client;
+    if (heightCm === null) return err({ code: 'CLIENT_PROFILE_INCOMPLETE', missing: ['heightCm'] });
 
     // 1. Record the new vitals so they join the analysis window.
     // Stamp a late one at the check-in date, not wall-clock now — catch-up submissions
@@ -337,6 +340,7 @@ export const completeCheckIn = async (
     const verdict = evaluateProgress({
       sex: client.sex,
       weightKg: latestWeight,
+      heightCm,
       goal: {
         preset: goal.preset,
         rate: goal.rate,
@@ -458,6 +462,8 @@ export const updateAndRerunCheckIn = async (
       .where(eq(s.clientGoals.id, checkIn.goalId))
       .limit(1);
     if (!goal) return err({ code: 'NO_ACTIVE_GOAL' });
+    const { heightCm } = client;
+    if (heightCm === null) return err({ code: 'CLIENT_PROFILE_INCOMPLETE', missing: ['heightCm'] });
 
     const asOf = checkInAsOf(checkIn.scheduledFor);
     const asOfMs = asOf.toMillis();
@@ -536,6 +542,7 @@ export const updateAndRerunCheckIn = async (
     const verdict = evaluateProgress({
       sex: client.sex,
       weightKg: latestWeight,
+      heightCm,
       goal: {
         preset: goal.preset,
         rate: goal.rate,

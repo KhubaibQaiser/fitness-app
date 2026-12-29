@@ -124,7 +124,7 @@ describe('How targets work', () => {
       '2BMR (resting burn)1,490 kcal',
       '3TDEE (daily burn)2,049 kcal',
       '4Goal calories1,639 kcal',
-      '5Macros & fiber172 g protein',
+      '5Macros & fiber140 g protein',
       'Safety & progress',
     ]);
   });
@@ -269,7 +269,7 @@ describe('the workspace’s paces', () => {
     onlineManager.setOnline(false);
     mount('targets', null);
     expect(document.querySelector('#goal [role=alert]')?.textContent).toContain('Try again');
-    expect(section('macros')).toContain('172 g');
+    expect(section('macros')).toContain('140 g');
     expect(document.querySelector('#goal [aria-busy=true]')).toBeNull();
     expect(api.load).not.toHaveBeenCalled();
     await act(() => {

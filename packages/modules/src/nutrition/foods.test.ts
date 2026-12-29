@@ -114,6 +114,48 @@ describe('D6 smoke test — candidatesForRestrictions positive preferences', () 
   });
 });
 
+describe('tofu and paneer', () => {
+  const offered = async (...restrictions: Parameters<typeof candidatesForRestrictions>[1]) => {
+    const foods = await candidatesForRestrictions(db, restrictions, manifest);
+    return foods.map((f) => f.name).filter((name) => ['Tofu (firm)', 'Paneer'].includes(name));
+  };
+
+  it.each<[string, Parameters<typeof candidatesForRestrictions>[1], string[]]>([
+    ['anyone', [], ['Paneer', 'Tofu (firm)']],
+    ['a soy allergy', [{ type: 'ALLERGY_SEVERE', code: 'allergen:soy' }], ['Paneer']],
+    ['a soy intolerance', [{ type: 'INTOLERANCE', code: 'allergen:soy' }], ['Paneer']],
+    ['a milk allergy', [{ type: 'ALLERGY_SEVERE', code: 'allergen:milk' }], ['Tofu (firm)']],
+    ['a vegan', [{ type: 'RELIGIOUS', code: 'religious:vegan' }], ['Tofu (firm)']],
+    [
+      'a halal vegetarian',
+      [
+        { type: 'RELIGIOUS', code: 'religious:halal' },
+        { type: 'RELIGIOUS', code: 'religious:vegetarian' },
+      ],
+      ['Paneer', 'Tofu (firm)'],
+    ],
+    [
+      'a vegan with a soy allergy',
+      [
+        { type: 'RELIGIOUS', code: 'religious:vegan' },
+        { type: 'ALLERGY_SEVERE', code: 'allergen:soy' },
+      ],
+      [],
+    ],
+  ])('are offered as they should be to %s', async (_, restrictions, names) => {
+    expect((await offered(...restrictions)).sort()).toEqual(names);
+  });
+
+  it('can both be the main protein of lunch and dinner', async () => {
+    const foods = await candidatesForRestrictions(db, [], manifest);
+    for (const name of ['Tofu (firm)', 'Paneer'])
+      expect(foods.find((f) => f.name === name)).toMatchObject({
+        foodGroup: 'protein',
+        allowedSlots: ['lunch', 'dinner'],
+      });
+  });
+});
+
 describe('brokenFoodRule', () => {
   const flags = { halalStatus: 'HALAL', vegetarian: true, vegan: true } as const;
   const rules = (...codes: string[]) => codes.map((code) => ({ code: `religious:${code}` }));
