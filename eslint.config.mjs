@@ -297,6 +297,7 @@ export default tseslint.config(
     files: [
       'apps/web/app/(coach)/(viewport)/tools/**',
       'apps/web/app/(coach)/(viewport)/notifications/**',
+      'apps/web/app/(coach)/(viewport)/(today)/**',
     ],
     framework: 'next',
     tailwind: false,
@@ -304,7 +305,7 @@ export default tseslint.config(
   ...defineConfig({
     basePath: 'apps/mobile',
     extends: outerkit({
-      files: ['app/(coach)/(today)/**'],
+      files: ['app/(coach)/(today)/**', 'src/navigation-theme/**'],
       framework: 'expo',
       root: fileURLToPath(new URL('./apps/mobile/', import.meta.url)),
       tailwind: false,
