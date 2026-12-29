@@ -14,6 +14,7 @@ import { foodRuleSentences } from '../../lib/food-rule-words';
 import { daysAgo, formatDate, NBSP } from '../../lib/format/dates';
 import { amountText } from './plan-deck-amount';
 import { answeredFood, type DrawnFood, type DrawnPlan } from './plan-deck-drawn';
+import { reasonLine } from './plan-deck-reason';
 import { RULE_MARK, RULE_STATE, ruleSub } from './plan-deck-rules';
 
 export const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
@@ -640,19 +641,6 @@ const missingOf = (detail: string | undefined): string[] => {
   }
 };
 
-const GATE_REASONS = [
-  ['UNDER_16', 'under 16'],
-  ['MEDICAL_RESTRICTION', 'with a medical restriction'],
-  ['PREGNANCY', 'who is pregnant'],
-] as const;
-
-const gateLine = (detail = ''): string => {
-  const codes = detail.split(', ');
-  const why = GATE_REASONS.filter(([code]) => codes.includes(code)).map(([, words]) => words);
-  const who = why.length === 0 ? 'this client' : `a client ${why.join(' ')}`;
-  return `A plan is not built by itself for ${who}. Your reason is kept in the audit log.`;
-};
-
 /** A request the browser could not send or finish (fetch rejects with a TypeError), or one past its time limit. */
 export const isNetworkError = (error: unknown): boolean =>
   error instanceof TypeError || isTimeout(error);
@@ -676,7 +664,7 @@ export const generateOutcome = (error: unknown): GenerateOutcome => {
     };
   switch (error.code) {
     case 'BLOCKED_REQUIRES_OVERRIDE':
-      return { kind: 'gate', line: gateLine(error.detail) };
+      return { kind: 'gate', line: reasonLine('A plan is not built', error.detail) };
     case 'SOLVER_FAILED':
       return { kind: 'failed' };
     case 'NO_ACTIVE_GOAL':
