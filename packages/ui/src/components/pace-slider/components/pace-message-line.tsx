@@ -1,10 +1,10 @@
 'use client';
 
 import { Text, XStack, YStack } from 'tamagui';
-import { AlertTriangle } from '../../icons';
-import { CircleAlert } from '../form-icons';
-import { TYPE_ROLE_STYLES } from '../typography';
-import type { PaceMessage } from './pace-floor';
+import { AlertTriangle } from '../../../icons';
+import { CircleAlert } from '../../form-icons';
+import { TYPE_ROLE_STYLES } from '../../typography';
+import type { PaceMessage } from '../pace-floor';
 
 /**
  * The slider's line in the kit's field-message style: the floor as the field error (label role, circle
