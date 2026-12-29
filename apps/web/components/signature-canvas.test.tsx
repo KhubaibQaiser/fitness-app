@@ -2,9 +2,9 @@
 import { act, createElement, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
-import * as drawing from '../../../packages/ui/src/components/signature-controller';
-import type { Stroke } from '../../../packages/ui/src/components/signature-strokes';
-import { useSignatureCanvas } from '../../../packages/ui/src/components/use-signature-canvas';
+import * as drawing from '../../../packages/ui/src/components/signature-pad/signature-controller';
+import type { Stroke } from '../../../packages/ui/src/components/signature-pad/signature-strokes';
+import { useSignatureCanvas } from '../../../packages/ui/src/components/signature-pad/use-signature-canvas';
 
 type PadProps = {
   onChange: (png: string | null) => void;

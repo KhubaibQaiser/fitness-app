@@ -1,10 +1,13 @@
 import { act, renderHook } from '@testing-library/react-native';
-import { useNativeSignature } from '../../../../packages/ui/src/components/use-native-signature.native';
-import { useSignatureColours } from '../../../../packages/ui/src/components/use-signature-colours.native';
+import { useNativeSignature } from '../../../../packages/ui/src/components/signature-pad/use-native-signature.native';
+import { useSignatureColours } from '../../../../packages/ui/src/components/signature-pad/use-signature-colours.native';
 
-jest.mock('../../../../packages/ui/src/components/use-signature-colours.native', () => ({
-  useSignatureColours: jest.fn(),
-}));
+jest.mock(
+  '../../../../packages/ui/src/components/signature-pad/use-signature-colours.native',
+  () => ({
+    useSignatureColours: jest.fn(),
+  }),
+);
 
 it('clears the signature on a colour change and uses the latest callback when clearing or drawing', async () => {
   const colours = jest.mocked(useSignatureColours);

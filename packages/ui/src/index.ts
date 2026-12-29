@@ -49,14 +49,17 @@ export { PhoneField } from './components/phone-field';
 export type { PhoneCountry, PhoneFieldProps } from './components/phone-field-types';
 export { HeightField } from './components/height-field';
 export type { HeightFieldProps } from './components/height-field';
-export { SignaturePad } from './components/signature-pad';
-export { useSignatureCanvas } from './components/use-signature-canvas';
-export type { SignatureLook, Stroke as SignatureStroke } from './components/signature-strokes';
+export { SignaturePad } from './components/signature-pad/signature-pad';
+export { useSignatureCanvas } from './components/signature-pad/use-signature-canvas';
+export type {
+  SignatureLook,
+  Stroke as SignatureStroke,
+} from './components/signature-pad/signature-strokes';
 export type {
   SignaturePadProps,
   SignatureSurface,
   SignatureSurfaceProps,
-} from './components/signature-pad-types';
+} from './components/signature-pad/signature-pad-types';
 export { ConfirmDialog } from './components/confirm-dialog/confirm-dialog';
 export type { ConfirmDialogProps } from './components/confirm-dialog/confirm-dialog-types';
 export { GymosSideSheet } from './components/gymos-side-sheet';
