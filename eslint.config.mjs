@@ -342,7 +342,7 @@ export default tseslint.config(
       'packages/platform/src/use-debounced-value.test.ts',
       'packages/platform/src/use-debounced-value.ts',
       'packages/ui/src/components/calendar-deck/**',
-      'packages/ui/src/components/data-table.tsx',
+      'packages/ui/src/components/data-table/data-table.tsx',
       'packages/ui/src/components/focus-chain.test.ts',
       'packages/ui/src/components/focus-chain.ts',
       'packages/ui/src/components/focus-trap.test.ts',

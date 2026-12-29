@@ -5,7 +5,7 @@ import { ESLint } from 'eslint';
 import rootConfig from '../../eslint.config.mjs';
 
 const scopes = [
-  ['packages/ui', 'src/components/data-table.tsx', 'src/components/use-focus-chain.tsx'],
+  ['packages/ui', 'src/components/data-table/data-table.tsx', 'src/components/use-focus-chain.tsx'],
   ['apps/web', 'components/data-table-row-press.test.tsx', 'components/kit-forms.test.tsx'],
 ];
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
