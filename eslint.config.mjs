@@ -283,10 +283,13 @@ export default tseslint.config(
   ...outerkit({
     files: [
       'packages/app/src/features/guides-deck/**',
+      'packages/app/src/features/intake-deck/intake-drafts/**',
       'packages/app/src/features/meal-composition/**',
       'packages/platform/src/theme-mode-hooks/**',
       'packages/ui/src/components/calendar-deck/**',
       'packages/ui/src/fonts/**',
+      'packages/ui/src/glass/**',
+      'packages/ui/src/theme/**',
     ],
     tailwind: false,
   }),
@@ -302,7 +305,7 @@ export default tseslint.config(
   ...defineConfig({
     basePath: 'apps/mobile',
     extends: outerkit({
-      files: ['app/(coach)/(today)/**'],
+      files: ['app/(coach)/(today)/**', 'src/navigation-theme/**'],
       framework: 'expo',
       root: fileURLToPath(new URL('./apps/mobile/', import.meta.url)),
       tailwind: false,

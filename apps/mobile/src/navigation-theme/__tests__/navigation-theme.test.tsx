@@ -5,7 +5,7 @@ import { Appearance, Pressable, Text } from 'react-native';
 import { useTheme as useTokens } from 'tamagui';
 import { storage, THEME_MODE_KEY, ThemeModeProvider, useThemeMode } from '@gymos/platform';
 import { floodlight, tamaguiConfig, TamaguiProvider } from '@gymos/ui';
-import { NavigationTheme } from '..';
+import { NavigationTheme } from '../navigation-theme';
 
 /**
  * The native bars follow the app's theme mode (#191): for Light, Dark and System (phone light and dark),
