@@ -290,6 +290,7 @@ export default tseslint.config(
       'packages/app/src/components/route-fallback.test.tsx',
       'packages/app/src/components/route-fallback.tsx',
       'packages/app/src/components/use-in-browser.ts',
+      'packages/app/src/components/use-route-retry.ts',
       'packages/app/src/features/auth/human-check/**',
       'packages/app/src/features/auth/remember-email/**',
       'packages/app/src/features/client-journey/**',
