@@ -80,7 +80,7 @@ export const rebase = ({
   const gone = goneOf({ ...list, drops });
   const saved: Record<string, SavedChange> = {};
   const ids = new Map<string, string>();
-  const again = new Set<string>();
+  const again = new Map<string, string>();
   for (const [i, { id: mine }] of placed.entries()) {
     const item = answer[i];
     if (item === undefined) throw new Error('rebase: the answer has lost a food');
@@ -94,7 +94,7 @@ export const rebase = ({
     else if (nowAdded === undefined) change = 'removed';
     else if (nowAdded.portion === wasAdded?.portion) change = [];
     else if (nowAdded.food.id !== wasAdded?.food.id || 'kcal' in nowAdded.portion) {
-      again.add(mine);
+      again.set(mine, item.id);
       ids.delete(mine);
       change = 'removed';
     } else change = [nowAdded.portion];
@@ -102,5 +102,11 @@ export const rebase = ({
     if (change.length > 0) saved[item.id] = change;
   }
   const isNewer = (id: string) => again.has(id) || sent.added.every((a) => a.id !== id);
-  return { list: { ...list, saved, drops, added: list.added.filter((a) => isNewer(a.id)) }, ids };
+  const added = list.added
+    .filter((a) => isNewer(a.id))
+    .map((a) => {
+      const insteadOf = again.get(a.id);
+      return insteadOf === undefined ? a : { ...a, insteadOf };
+    });
+  return { list: { ...list, saved, drops, added }, ids };
 };

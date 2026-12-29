@@ -108,6 +108,19 @@ describe('the plan the page draws while changes wait (O798)', () => {
     expect([...draw(list).open]).toEqual(['0.1']);
     expect(draw(list, list, BASE.slice(1)).open.size).toBe(0);
   });
+  it('the plan was stored after the last check: its foods show, and only options whose foods differ are open', () => {
+    const old = BASE.map((i) => (i.id === 'a' ? { ...i, amount: 90 } : i));
+    const plan = draw(NO_CHANGES, NO_CHANGES, old);
+    expect(food(plan, 'a')).toMatchObject({ amount: 100, isOpen: false });
+    expect([...plan.open]).toEqual(['0.1']);
+    const without = draw(
+      NO_CHANGES,
+      NO_CHANGES,
+      BASE.filter((i) => i.id !== 'c'),
+    );
+    expect([...without.open]).toEqual(['0.2']);
+    expect(without.drift.options.map((o) => o.option)).toEqual([1, 3]);
+  });
   it('a removed option moves the ones after it and their numbers up', () => {
     const plan = draw(withoutOption(NO_CHANGES, BASE, { mealIndex: 0, option: 2 }));
     expect(plan.foods.map((f) => [f.id, f.day])).toEqual([

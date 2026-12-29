@@ -13,6 +13,7 @@ export type AddedFood = OptionAt & {
   mealSlot: PlanItem['mealSlot'];
   food: PickedFood;
   portion: Portion | { kcal: number };
+  insteadOf?: string;
 };
 export type DroppedOption = OptionAt & { day?: number };
 export type PlanChanges = {
@@ -229,8 +230,9 @@ const withoutGap = (c: PlanChanges, saved: readonly PlanItem[], mealIndex: numbe
   held.delete(null);
   if (held.size === 0) {
     const back = c.drops.findLastIndex((d) => d.mealIndex === mealIndex && d.day !== undefined);
+    const foods = saved.filter((i) => i.mealIndex === mealIndex).map((i) => i.id);
     return back === -1
-      ? c
+      ? { ...c, saved: without(c.saved, (id) => foods.includes(id)) }
       : { ...c, drops: c.drops.filter((d, i) => d.mealIndex !== mealIndex || i < back) };
   }
   const order = [...held].sort((a, b) => (a ?? 0) - (b ?? 0));
@@ -254,11 +256,13 @@ export const withoutRefused = (
   const isNew = (a: AddedFood) =>
     a.food.id === foodId && taken.added.find((t) => t.id === a.id)?.food.id !== foodId;
   const refused = asked.added.filter(isNew);
+  const isBack = (id: string) =>
+    refused.some((a) => a.insteadOf === id && taken.added.every((t) => t.id !== a.id));
   if (swapped.length === 0 && refused.length === 0) return asked;
   const left: PlanChanges = {
     ...asked,
     saved: {
-      ...without(asked.saved, (id) => swapped.includes(id)),
+      ...without(asked.saved, (id) => swapped.includes(id) || isBack(id)),
       ...without(taken.saved, (id) => !swapped.includes(id)),
     },
     added: asked.added.flatMap((a) => {

@@ -335,7 +335,7 @@ export const planDeckView = ({
     const options = optionNos.map((n, at): PlanDeckOption => {
       const items = mine.filter((i) => i.day === n).sort((a, b) => a.position - b.position);
       const d = drift.options.find((o) => o.mealIndex === m.mealIndex && o.option === n);
-      // Impossible from the screen: `planDeckState` shows a plan only when `driftCovers` it.
+      // Impossible from the screen: `driftCovers` guards the saved plan, and `drawnPlan` opens an option without a figure.
       const isOpen = drawn?.open.has(`${m.mealIndex}.${n}`) === true;
       if (d === undefined && !isOpen)
         throw new Error(`planDeckView: no drift for meal ${m.mealIndex} option ${n}`);

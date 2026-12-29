@@ -43,7 +43,7 @@ const savedFoods = ({ list, checked, base, page }: Asked): DrawnFood[] =>
     const change = list.saved[item.id];
     if (day === null || change === 'removed') return [];
     const last = page.items.find((i) => i.id === item.id);
-    const known = last ?? (change === undefined ? item : undefined);
+    const known = change === undefined ? item : last;
     if (known !== undefined && change === checked.saved[item.id])
       return [{ ...answeredFood(known), day }];
     const swap = swappedTo(change);
@@ -81,16 +81,9 @@ const addedFoods = ({ list, checked, base, page }: Asked): DrawnFood[] => {
   });
 };
 
-const removedSince = ({ list, checked, base }: Asked): string[] => [
-  ...base.flatMap((item) => {
-    const day = numberNow(list, item);
-    const isNew = list.saved[item.id] === 'removed' && checked.saved[item.id] !== 'removed';
-    return isNew && day !== null ? [`${item.mealIndex}.${day}`] : [];
-  }),
-  ...checked.added
-    .filter((a) => list.added.every((n) => n.id !== a.id))
-    .map((a) => `${a.mealIndex}.${a.option}`),
-];
+const isFigured = (food: DrawnFood, items: readonly PlanItem[]): boolean =>
+  !food.isOpen &&
+  items.some((i) => i.id === food.id && i.foodId === food.foodId && i.amount === food.amount);
 
 export const drawnPlan = (asked: Asked): DrawnPlan => {
   const { items, drift } = asked.page;
@@ -105,15 +98,20 @@ export const drawnPlan = (asked: Asked): DrawnPlan => {
       const day = before.get(keyOf(one));
       return day === undefined ? [] : [{ ...one, day }];
     });
+  const options = drift.options.flatMap((o) => {
+    const option = before.get(`${o.mealIndex}.${o.option}`);
+    return option === undefined ? [] : [{ ...o, option }];
+  });
+  const hasFigure = ({ mealIndex, day }: DrawnFood) =>
+    options.some((o) => o.mealIndex === mealIndex && o.option === day);
+  const removed = moved(items.filter((i) => foods.every((f) => f.id !== i.id)));
+  const changed = foods.filter((f) => !isFigured(f, items) || !hasFigure(f));
   return {
     foods,
-    open: new Set([...foods.filter((f) => f.isOpen).map(keyOf), ...removedSince(asked)]),
+    open: new Set([...changed, ...removed].map(keyOf)),
     drift: {
       ...drift,
-      options: drift.options.flatMap((o) => {
-        const option = before.get(`${o.mealIndex}.${o.option}`);
-        return option === undefined ? [] : [{ ...o, option }];
-      }),
+      options,
       allergens: { ...drift.allergens, conflicts: moved(drift.allergens.conflicts) },
       ruleConflicts: moved(drift.ruleConflicts),
     },
