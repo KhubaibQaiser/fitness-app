@@ -949,3 +949,15 @@ Source: [`../../mocks/S06/plan-v7-late-states.html`](../../mocks/S06/plan-v7-lat
 - **A food with a new amount at 50 (O826).** Its swap would be one more change. Its "Swap" is dimmed, with "Save first, then swap this food." under it, in the same place and style as O819's line. Its stepper and `x` still work.
 
 **Truth check.** The measured boxes and the motion values were read from `plan-v6.html` in headless Chromium on 2026-12-25 at 390x844 and 1440x1000, light and dark, with 0 script errors and 0 outside requests, and every flow of this section was clicked through at both sizes with and without reduced motion. The meal instructions bar's values were read from `packages/app/src/features/meal-instructions-deck/meal-instructions-web-css.ts` and `packages/ui/src/glass-deck/gd-motion.ts` on `main` at f2d5a954. Not checked: Safari and Firefox, a real phone, the motion frame by frame, contrast on a real screen.
+
+### 18.11 A new draft from the live plan (O814, O831, O832)
+
+A live plan's More menu starts with "Start a new draft" ("The same meals, refitted to today's targets"). The draft keeps the plan's name, meals and foods; the server resizes only the options that no longer fit.
+
+- While it is made the menu is closed and the page waits, as for every new draft ("Checking restrictions").
+- A failure brings the live plan back with one line under the head and "Try again". With no answer from the server: "The draft wasn't made: couldn't reach the server."
+- When it arrives the page says "Draft version 4 started from version 3." The line above the main button counts what needs the coach: "2 options could not be refitted and are marked out of range. 2 options hold a food this client may no longer eat." It goes at the next change or when the page is left.
+- A client who already has a draft gets that draft opened, with "This client already has a draft, so it was opened. No new draft was made."
+- A client under 16, pregnant or with a medical restriction: the full-page reason note, "Override and start the draft".
+- A refused request is said with the page's existing words. When the plan is no longer live, the page reads it again and says that it was changed somewhere else.
+- When the draft's daily calories differ from the live plan's: "Live plan, version 3: 2,544 kcal a day" under the number (O831, [drawing](new-draft-calories/prototype.html), option A). A draft made by a check-in keeps its own sentence only (O832).
