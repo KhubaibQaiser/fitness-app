@@ -289,6 +289,7 @@ export default tseslint.config(
       'packages/ui/src/components/calendar-deck/**',
       'packages/ui/src/fonts/**',
       'packages/ui/src/glass/**',
+      'packages/ui/src/illustrations/**',
       'packages/ui/src/theme/**',
     ],
     tailwind: false,
