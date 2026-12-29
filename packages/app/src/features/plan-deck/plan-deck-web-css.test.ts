@@ -94,4 +94,9 @@ describe('the Plan web CSS', () => {
       '@media (prefers-reduced-motion:reduce){.gd-pl .rise>*,.gd-pl .skel i,.gd-pl .stage-l .dot,.gd-pl .op.in-r,.gd-pl .op.in-l{animation:none;}}',
     );
   });
+  it('draws the big figures without tabular digits, so no gap opens round the comma (O200)', () => {
+    const css = planDeckWebCss();
+    expect(/\.num\{font:650[^}]*\}/.exec(css)?.[0]).not.toContain('tabular-nums');
+    expect(/\.tot b\{[^}]*\}/.exec(css)?.[0]).not.toContain('tabular-nums');
+  });
 });
