@@ -68,7 +68,7 @@ export const planDeckEditCss = (): string => {
     `${T} .fail5 .acts{display:flex;flex-direction:row;flex-wrap:wrap;gap:0 20px;margin-top:4px;}${T} .fail5 .lnk,${T} .undo5 .lnk{min-height:44px;}` +
     `${T} .undo5{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 8px;padding-top:4px;font:400 13px/20px ${ui};color:var(--gd-ink2);}` +
     `${T} .fail5:last-child{border-bottom:0;}${T} .fail5.calm>:first-child{color:var(--gd-over);}` +
-    `${T} .m-h .lnk{margin-inline-start:auto;}${T} .addsn{display:flex;flex-direction:row;gap:20px;margin-top:12px;}${T} .meals>.meal[inert]{opacity:.45;}` +
+    `${T} .m-h .lnk{margin-inline-start:auto;}${T} .sn-c .bz5{padding-top:12px;}${T} .addsn{display:flex;flex-direction:row;gap:20px;margin-top:12px;}${T} .meals>.meal[inert]{opacity:.45;}` +
     `${T} .pick5{display:flex;flex-direction:column;gap:8px;}` +
     `${T} .pick5 button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;width:100%;min-height:76px;display:grid;grid-template-columns:40px minmax(0,1fr) 16px;gap:2px 12px;align-items:center;padding:14px 16px;border-radius:20px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);color:var(--gd-ink);transition:transform ${GD_MS.release}ms ${cssBezier(GD_BEZIER.controlFallback)};}` +
     `${T} .pick5 button:active{transform:scale(.96);transition-duration:${GD_MS.press}ms;transition-timing-function:ease-out;}` +
