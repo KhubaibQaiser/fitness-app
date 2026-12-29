@@ -1,7 +1,8 @@
 import { onlineManager, QueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { configureApiClient } from '@gymos/contracts';
+import { configureApiClient, type PlanOp } from '@gymos/contracts';
 import {
+  checkPlanOptions,
   discardPlanOptions,
   editPlanOptions,
   qk,
@@ -60,6 +61,29 @@ describe('a refused food', () => {
   );
   it('another refusal reads nothing again', async () => {
     expect(await after('OPTION_GAP')).toEqual([false, false, false]);
+  });
+});
+
+describe('a check of the waiting changes', () => {
+  it('sends the plan as last saved, and keeps nothing of the answer', async () => {
+    const fetched = vi.fn().mockResolvedValue(Response.json({ plan: { id: 'p1' }, items: [] }));
+    vi.stubGlobal('fetch', fetched);
+    configureApiClient({ baseUrl: '', getAccessToken: () => null });
+    const client = new QueryClient();
+    const before = { plan: { id: 'p1' }, items: [{ id: 'i1' }] };
+    client.setQueryData(qk.plan('p1'), before);
+    const ops: PlanOp[] = [{ op: 'remove', itemId: 'i1' }];
+    const shown = [{ id: 'i1', foodId: 'f1', portionGrams: 50 }];
+    await client
+      .getMutationCache()
+      .build(client, checkPlanOptions(client, 'c1'))
+      .execute({ planId: 'p1', ops, shown });
+    const init = fetched.mock.calls[0]?.[1] as RequestInit;
+    expect(JSON.parse(init.body as string)).toEqual({ ops, shown });
+    expect(client.getQueryState(qk.plan('p1'))).toMatchObject({
+      data: before,
+      isInvalidated: false,
+    });
   });
 });
 

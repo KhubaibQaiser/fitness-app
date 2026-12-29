@@ -75,7 +75,8 @@ export const useAccountScreen = (
     return () => clearTimeout(timer);
   }, [save.word]);
 
-  const [say, setSay] = useState('');
+  const [said, setSaid] = useState({ text: '', n: 0 });
+  const setSay = (text: string) => setSaid((was) => ({ text, n: was.n + 1 }));
   const isOnline = useSyncExternalStore(subscribeOnline, online, onlineOnServer);
   const [wasOnline, setWasOnline] = useState(isOnline);
   if (wasOnline !== isOnline) {
@@ -184,7 +185,8 @@ export const useAccountScreen = (
     openSheet: () => setSheetOpen(true),
     closeSheet: () => setSheetOpen(false),
     signOutAll: () => void logoutAll(),
-    say,
+    say: said.text,
+    sayCount: said.n,
     announce: (words: string) => setSay(words),
   };
 };

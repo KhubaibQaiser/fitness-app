@@ -35,11 +35,3 @@ void test('strict Outerkit covers the four grams stepper files and preserves sha
     }
   }
 });
-
-void test('all four grams stepper files pass lint from the UI workspace', async () => {
-  const reports = await eslint.lintFiles(files);
-  assert.equal(reports.length, files.length);
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
-});

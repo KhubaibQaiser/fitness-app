@@ -1338,7 +1338,56 @@ describe('contracts client — the same save again (O544)', () => {
   });
 });
 
+describe('contracts client — one save for a whole plan', () => {
+  const calls: { url: string; key: string | undefined; body: unknown }[] = [];
+  const ops = [{ op: 'remove' as const, itemId: 'i1' }];
+  const shown = [{ id: 'i1', foodId: 'f1', portionGrams: 50 }];
+  beforeEach(() => {
+    calls.length = 0;
+    configureApiClient({ baseUrl: '', getAccessToken: () => null });
+    globalThis.fetch = vi.fn((url: string, init?: RequestInit) => {
+      calls.push({
+        url,
+        key: new Headers(init?.headers).get('idempotency-key') ?? undefined,
+        body: JSON.parse(init?.body as string),
+      });
+      return Promise.resolve(jsonResponse({ plan: { id: 'p1' }, items: [] }, 200));
+    }) as unknown as typeof fetch;
+  });
+  it('carries the plan on screen and the key it was handed, also after a check', async () => {
+    await api.plans.patch('p1', ops, shown, 'k1');
+    await api.plans.check('p1', ops, shown);
+    await api.plans.patch('p1', ops, shown, 'k1');
+    expect(calls).toEqual([
+      { url: '/v1/meal-plans/p1', key: 'k1', body: { ops, shown } },
+      { url: '/v1/meal-plans/p1/check', key: undefined, body: { ops, shown } },
+      { url: '/v1/meal-plans/p1', key: 'k1', body: { ops, shown } },
+    ]);
+  });
+  it('a single change is sent as before: no key, nothing to compare', async () => {
+    await api.plans.patch('p1', ops);
+    expect(calls).toEqual([{ url: '/v1/meal-plans/p1', key: undefined, body: { ops } }]);
+  });
+});
+
 describe('contracts client — a note', () => {
+  it('sends a request key with a note only when it is given one', async () => {
+    const keys: (string | null)[] = [];
+    configureApiClient({ baseUrl: '' });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string | URL, init?: RequestInit) => {
+        keys.push(new Headers(init?.headers).get('idempotency-key'));
+        return Promise.resolve(jsonResponse({}, 200));
+      }),
+    );
+
+    await api.notes.create('c1', '<p>x</p>');
+    await api.notes.create('c1', '<p>x</p>', '2026-12-25T10:00:00.000Z', 'k1');
+
+    expect(keys).toEqual([null, 'k1']);
+  });
+
   it('sends the time a note was written only when it is given', async () => {
     const sent: unknown[] = [];
     configureApiClient({ baseUrl: '' });

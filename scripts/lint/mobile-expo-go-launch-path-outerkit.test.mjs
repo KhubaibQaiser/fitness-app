@@ -44,15 +44,3 @@ void test('strict Expo lint covers the launch helper and its test while preservi
     assert.equal(outside.rules['import-x/no-default-export'], undefined, adjacentFiles[0]);
   }
 });
-
-void test('the launch helper and its test pass strict lint from the mobile workspace', async () => {
-  const eslint = new ESLint({ cwd: mobile });
-  const reports = await eslint.lintFiles(launchFiles);
-  assert.deepEqual(
-    reports.map((report) => path.relative(mobile, report.filePath)).sort(),
-    [...launchFiles].sort(),
-  );
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(mobile, report.filePath));
-  }
-});

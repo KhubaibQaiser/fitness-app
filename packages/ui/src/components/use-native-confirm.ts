@@ -10,25 +10,28 @@ import type { ConfirmDialogProps } from './confirm-dialog-types';
 export const useNativeConfirm = (props: ConfirmDialogProps) => {
   const latest = useRef(props);
   latest.current = props;
-  useEffect(() => {
-    if (!props.open) return;
-    const p = latest.current;
-    Alert.alert(
-      p.title,
-      p.description,
-      [
-        {
-          text: p.cancelLabel ?? 'Cancel',
-          style: 'cancel',
-          onPress: () => latest.current.onCancel(),
-        },
-        {
-          text: p.confirmLabel,
-          style: 'destructive',
-          onPress: () => latest.current.onConfirm(),
-        },
-      ],
-      { cancelable: true, onDismiss: () => latest.current.onCancel() },
-    );
-  }, [props.open]);
+  useEffect(
+    function showNativeConfirm() {
+      if (!props.open) return;
+      const p = latest.current;
+      Alert.alert(
+        p.title,
+        p.description,
+        [
+          {
+            text: p.cancelLabel ?? 'Cancel',
+            style: 'cancel',
+            onPress: () => latest.current.onCancel(),
+          },
+          {
+            text: p.confirmLabel,
+            style: 'destructive',
+            onPress: () => latest.current.onConfirm(),
+          },
+        ],
+        { cancelable: true, onDismiss: () => latest.current.onCancel() },
+      );
+    },
+    [props.open],
+  );
 };
