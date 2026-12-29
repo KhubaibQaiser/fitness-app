@@ -945,6 +945,8 @@ export const api = {
       request<T.SnackRemoved>('POST', `/v1/meal-plans/${planId}/snacks/remove`, body, {
         idempotent: true,
       }),
+    startNewDraft: (planId: string, body: { override?: { reason: string } }) =>
+      request<T.NewDraft>('POST', `/v1/meal-plans/${planId}/draft`, body, { idempotent: true }),
     dietPlanPdf: (planId: string): Promise<Blob> =>
       requestBlob(`/v1/meal-plans/${planId}/diet-plan.pdf`),
     /** Only a draft; answers 204 with no body (F7.5). */

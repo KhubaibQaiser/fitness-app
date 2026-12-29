@@ -18,12 +18,14 @@ import {
   regenerateMeal,
   removeSnack,
   replaceMeals,
+  startNewDraft,
   type AddSnackError,
   type GenerateError,
   type PatchError,
   type PlanOp,
   type RemoveSnackError,
   type ReplaceMealsError,
+  type StartNewDraftError,
 } from '@gymos/modules/nutrition';
 import { dietPlanFilename, renderDietPlanPdf } from '../diet-plan-pdf';
 import { json, jsonBody, problemDocs, type GymosApp } from '../http';
@@ -102,6 +104,25 @@ const snackProblem = (error: AddSnackError | RemoveSnackError): ProblemError => 
   if (error.code === 'FOOD_RULES_CHANGED') return foodRulesChanged();
   if (error.code === 'BLOCKED_REQUIRES_OVERRIDE') return overrideRequired(error.reasons);
   return new ProblemError(422, error.code, 'Snack change rejected', JSON.stringify(error));
+};
+
+const newDraftProblem = (error: StartNewDraftError): ProblemError => {
+  if (error.code === 'PLAN_NOT_FOUND') return notFound();
+  if (error.code === 'PLAN_CHANGED') return planChanged();
+  if (error.code === 'FOOD_RULES_CHANGED') return foodRulesChanged();
+  if (error.code === 'BLOCKED_REQUIRES_OVERRIDE') return overrideRequired(error.reasons);
+  if (error.code === 'PLAN_NOT_LIVE') {
+    return new ProblemError(409, error.code, 'This version is not live', `status=${error.status}`);
+  }
+  if (error.code === 'DRAFT_EXISTS') {
+    return new ProblemError(
+      409,
+      error.code,
+      'The client already has a draft',
+      `planId=${error.planId}`,
+    );
+  }
+  return new ProblemError(422, error.code, 'The draft was not made', JSON.stringify(error));
 };
 
 export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
@@ -598,6 +619,56 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
           markSaved,
         });
         if (!result.ok) throw snackProblem(result.error);
+        return result.value;
+      });
+      return c.json(saved, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'post',
+      path: '/v1/meal-plans/{id}/draft',
+      operationId: 'startNewDraft',
+      request: { params: dto.idParam, body: jsonBody(dto.startNewDraftBody) },
+      responses: {
+        200: {
+          description:
+            "A new draft with the live version's name, number of meals, options and foods, for today's targets. Options off their meal's new share are resized where possible. A food the client may no longer eat is copied too: the drift answer names it and publish refuses it. The live version does not change. Not counted in the monthly plan limit.",
+          ...json(dto.newDraftResponse),
+        },
+        ...problemDocs(404),
+        403: {
+          description:
+            'Problem details. BLOCKED_REQUIRES_OVERRIDE: the client is under 16, pregnant or has a medical restriction (detail names which), so `override` is needed.',
+          ...json(dto.problem),
+        },
+        409: {
+          description:
+            'Problem details. DRAFT_EXISTS: the client has a draft with meals (detail is `planId=` and its id). PLAN_NOT_LIVE: this version is not PUBLISHED. PLAN_CHANGED or FOOD_RULES_CHANGED: the live version or the client food rules changed meanwhile. No draft is made.',
+          ...json(dto.problem),
+        },
+        422: {
+          description:
+            'Problem details. NO_ACTIVE_GOAL, CLIENT_PROFILE_INCOMPLETE or NUTRITION_REFUSAL: there are no targets for today; MEAL_COUNT_UNKNOWN: a version with no known number of meals; or an invalid body.',
+          ...json(dto.problem),
+        },
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid('param');
+      const existing = await getPlanWithItems(db, id);
+      if (!existing) throw notFound();
+      await authorizeClient(c, 'plan.generate', existing.plan.clientId);
+      const coach = asCoach(c.get('principal'));
+      const saved = await idempotent(c, async (markSaved) => {
+        const { override } = c.req.valid('json');
+        const tenant = await resolveTenantManifest(c.get('principal'));
+        const result = await startNewDraft(db, coach, tenant, id, {
+          markSaved,
+          ...(override === undefined ? {} : { override }),
+        });
+        if (!result.ok) throw newDraftProblem(result.error);
         return result.value;
       });
       return c.json(saved, 200);

@@ -17,7 +17,7 @@ Generation always creates a `DRAFT` (or leaves `NEEDS_REVIEW` when a later dieta
 - Given a version, When `GET /v1/meal-plans/{id}/drift`, Then each day 1–7 has its kcal, macros and fiber, whether it is in band (the rule publish applies; an empty day never is), and the days in band, plus the dietary-profile check publish runs.
 - Given a version, When `GET /v1/meal-plans/{id}/diff`, Then it lists the changes from the client's live version (`diffPlanItems`); without a live version, `live` is null and there are no entries.
 - Given a `DRAFT`, When `DELETE /v1/meal-plans/{id}`, Then 204, the plan becomes `ARCHIVED` with its items kept, an audit entry is written, and the version list leaves it out. Any other status answers 422 `PLAN_NOT_DISCARDABLE`.
-- Given the plan reads (`GET /v1/clients/{clientId}/meal-plans`, `GET /v1/meal-plans/{id}`), Then each version carries its `mealCount` (its generation's, or the one its last snack change stored) and the check-in it came from (`checkIn`, null when generated from the goal), with ISO timestamps.
+- Given the plan reads (`GET /v1/clients/{clientId}/meal-plans`, `GET /v1/meal-plans/{id}`), Then each version carries its `mealCount` (its generation's, or the one its last snack change stored) and the check-in it came from (`checkIn`, null when generated from the goal), and the version its meals were copied from (`startedFrom`), with ISO timestamps.
 - Given `regenerateMeal`, When it picks the meal's template, Then it uses the plan's `mealCount`, and any meal of that pattern can be regenerated, an empty one included. The coach editor still infers the pattern from the items until S06 moves onto `mealCount`.
 - Given a `PUBLISHED` plan, When `PATCH /v1/meal-plans/{id}`, Then 422 `PLAN_NOT_EDITABLE`.
 - Given an added food, a removed option or one new meal, When the request carries `shown` (the option's foods on screen, by item id and food) and they are not what the option holds now, Then 409 `PLAN_CHANGED` and nothing is saved. Amounts are not compared. Without `shown` the option is not compared.
@@ -27,11 +27,17 @@ Generation always creates a `DRAFT` (or leaves `NEEDS_REVIEW` when a later dieta
 - Given an editable plan of 4 or 5 meals, When `POST /v1/meal-plans/{id}/snacks/remove`, Then the snack and its options are gone, `mealCount` goes down by one, and a snack that stays is between lunch and dinner. A `mealIndex` that is not a snack: 422 `SNACK_NOT_FOUND`.
 - Given a snack change, When the other options are off their meal's new target, Then their amounts are resized with the same foods. An option whose foods can't reach the new energy, or that holds a `coach_override`, keeps its foods and amounts and is named in `notResized`. An option that still fits is not changed. The day's targets stay, and nothing counts in the monthly limit.
 - Given a snack change, When `mealCount` or `shown` is not what the plan holds, or the plan changes meanwhile, Then 409 `PLAN_CHANGED` and nothing is saved. After a snack change every item has a new id, so a request made from the plan before it is refused the same way.
+- Given a live version and no draft with meals, When `POST /v1/meal-plans/{id}/draft`, Then a `DRAFT` has its name, `mealCount`, options, foods and typed macros, with targets made today from the goal and the latest weight. Options off their meal's new target are resized as after a snack change, and `notResized` names those that can't be. The live version does not change. An empty newest draft is filled in place.
+- Given a client with a draft that has meals, When a new draft is started, Then 409 `DRAFT_EXISTS` with that draft's id in `detail` (`planId=...`), and nothing changes. Two requests at once make one draft. A version that is not `PUBLISHED`: 409 `PLAN_NOT_LIVE`.
+- Given a live version with a food the client may no longer eat, When a new draft is started, Then the food is copied, `GET .../drift` names it, and publish refuses it (422 `ALLERGEN_CONFLICT` or `FOOD_RULE_CONFLICT`).
+- Given a client who is under 16, pregnant or has a medical restriction, When a new draft is started without `override.reason`, Then 403 `BLOCKED_REQUIRES_OVERRIDE`. The reason is stored as for generate.
+- Given a new draft made from a live version, When the monthly plan limit is counted, Then it does not count, and a gym at its limit can still start one. New meals made in that draft count, and clear `startedFrom`.
 
 ## Proven by
 
 - `packages/modules/src/nutrition/plans.ts` (`generatePlan`, `publishPlan`, `patchPlan`, `planDrift`, `diffAgainstLive`, `discardPlan`)
 - `packages/modules/src/nutrition/plan-snacks.ts`, `plan-snacks.test.ts`, `apps/api/tests/plan-snacks.test.ts` (adding and removing a snack)
+- `packages/modules/src/nutrition/plan-new-draft.ts`, `plan-new-draft.test.ts`, `apps/api/tests/plan-new-draft.test.ts` (a new draft from the live version)
 - `packages/ai/src/narrate.ts` (fail-closed fallback)
 - `apps/api/tests/pilot-loop.test.ts`, `apps/api/tests/plan-versions.test.ts`
 - `packages/modules/src/nutrition/plan-ops.test.ts` (if present) / `plan-ops.ts`

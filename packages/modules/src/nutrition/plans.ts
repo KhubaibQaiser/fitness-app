@@ -14,6 +14,7 @@ import {
   sql,
   type SQL,
 } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { DateTime } from 'luxon';
 import {
   narrate,
@@ -26,14 +27,12 @@ import {
 import { err, ok, type Result } from '@gymos/core';
 import {
   assertNoRestrictedFoods,
-  computeTargets,
   MEAL_TEMPLATES,
   mealTargets,
   solveWeek,
   withinBand,
   type GoalPreset,
   type MacroTargets,
-  type NutritionRefusal,
   type RefitError,
   type ReligiousCode,
   type SolvedDay,
@@ -51,7 +50,7 @@ import {
 } from '@gymos/db';
 import { notify } from '../notifications';
 import { writeAudit } from '../shared/audit';
-import { weeklyDeltaKgFromManifest, type TenantManifest } from '../tenancy';
+import { type TenantManifest } from '../tenancy';
 import { getActiveInstructions } from './coach-instructions';
 import {
   foodRuleConflicts,
@@ -63,7 +62,9 @@ import {
   type RestrictionInput,
 } from './dietary';
 import { candidatesForRestrictions, foodsById, unitsForFoods } from './foods';
+import { copiedFromPlanId } from './generation-copy';
 import { makeMeal } from './make-meal';
+import { writeDraft } from './plan-draft';
 import {
   applyPlanOps,
   isPlanEditable,
@@ -84,6 +85,7 @@ import {
   type PlanOp,
 } from './plan-ops';
 import { sameShownOption, sameShownPlan, type ShownFood, type ShownPortion } from './plan-shown';
+import { activeGoal, targetsForToday, type TargetsError } from './plan-targets';
 import { amountIn, portionUnitOf, type PortionUnit } from './portion-units';
 import { safetyGateReasons } from './safety-gate';
 
@@ -95,9 +97,8 @@ export const NEW_DRAFT_OPTIONS = 2;
 export type GenerateError =
   | { code: 'CLIENT_NOT_FOUND' }
   | { code: 'NO_ACTIVE_GOAL' }
-  | { code: 'CLIENT_PROFILE_INCOMPLETE'; missing: string[] }
+  | TargetsError
   | { code: 'BLOCKED_REQUIRES_OVERRIDE'; reasons: string[] }
-  | { code: 'NUTRITION_REFUSAL'; refusal: NutritionRefusal }
   | { code: 'SOLVER_FAILED'; error: SolverError }
   | { code: 'ALLERGEN_POSTCHECK_FAILED'; foodId: string; allergen: string }
   | { code: 'QUOTA_EXCEEDED'; limit: number; used: number }
@@ -148,6 +149,7 @@ const quotaExceeded = async (
       and(
         inArray(s.planGenerations.outletId, ownOutlets),
         gte(s.planGenerations.createdAt, monthStart),
+        isNull(copiedFromPlanId),
         or(
           eq(s.planGenerations.status, 'SUCCEEDED'),
           and(
@@ -473,58 +475,14 @@ export const generatePlan = async (
 
   // 2. Targets: explicit override (adaptive apply) or fresh Layer 1 from
   //    the active goal + latest recorded weight.
-  const [goal] = await db
-    .select()
-    .from(s.clientGoals)
-    .where(and(eq(s.clientGoals.clientId, clientId), eq(s.clientGoals.status, 'ACTIVE')))
-    .limit(1);
+  const goal = await activeGoal(db, clientId);
   if (!goal) return err({ code: 'NO_ACTIVE_GOAL' });
 
-  let targets: MacroTargets;
-  if (options.targetsOverride) {
-    targets = options.targetsOverride;
-  } else {
-    const missing: string[] = [];
-    if (client.heightCm === null) missing.push('heightCm');
-    if (client.activityLevel === null) missing.push('activityLevel');
-    if (missing.length > 0) return err({ code: 'CLIENT_PROFILE_INCOMPLETE', missing });
-
-    const weightRows = await db
-      .select({ weightKg: s.vitals.weightKg })
-      .from(s.vitals)
-      .where(
-        and(
-          eq(s.vitals.clientId, clientId),
-          sql`${s.vitals.weightKg} is not null`,
-          s.vitalsNotReplaced(s.vitals.id),
-        ),
-      )
-      .orderBy(desc(s.vitals.recordedAt), desc(s.vitals.createdAt))
-      .limit(1);
-    const weightKg = weightRows[0]?.weightKg ?? goal.startWeightKg;
-
-    const age =
-      client.dob !== null && client.dob !== ''
-        ? Math.floor(Math.abs(DateTime.fromISO(client.dob).diffNow('years').years))
-        : 30;
-    const weeklyDeltaKg = weeklyDeltaKgFromManifest(manifest, goal.preset, goal.rate);
-    const computation = computeTargets(
-      {
-        sex: client.sex,
-        ageYears: age > 0 ? age : 30,
-        heightCm: client.heightCm ?? 0,
-        weightKg,
-        activity: (client.activityLevel ?? 1.55) as 1.2 | 1.375 | 1.55 | 1.725 | 1.9,
-      },
-      goal.preset,
-      goal.rate,
-      {
-        ...(weeklyDeltaKg !== undefined ? { weeklyDeltaKg } : {}),
-        ...(goal.targetKcal !== null ? { targetKcal: goal.targetKcal } : {}),
-      },
-    );
-    if (!computation.ok) return err({ code: 'NUTRITION_REFUSAL', refusal: computation.error });
-    targets = computation.value.targets;
+  let targets = options.targetsOverride;
+  if (targets === undefined) {
+    const computed = await targetsForToday(db, manifest, client, goal);
+    if (!computed.ok) return computed;
+    targets = computed.value;
   }
 
   // 3. Layer 2 — hard-filtered candidates, then the deterministic solver.
@@ -571,50 +529,13 @@ export const generatePlan = async (
   const planId = await db.transaction(async (tx) => {
     await lockClient(tx, clientId);
     if ((await getActiveProfile(tx, clientId))?.id !== profile?.id) return null;
-    // Locked, so two generates can't both fill the same empty draft.
-    const [latest] = await tx
-      .select()
-      .from(s.mealPlans)
-      .where(eq(s.mealPlans.clientId, clientId))
-      .orderBy(desc(s.mealPlans.version))
-      .limit(1)
-      .for('update');
-    const [latestItems] =
-      latest?.status === 'DRAFT'
-        ? await tx
-            .select({ n: count() })
-            .from(s.mealPlanItems)
-            .where(eq(s.mealPlanItems.planId, latest.id))
-        : [];
-    // An empty latest draft is filled in place, so it never leaves a second empty DRAFT (O17).
-    const replaced = latest !== undefined && latestItems?.n === 0 ? latest : null;
-    const version = replaced?.version ?? (latest?.version ?? 0) + 1;
-
-    const [plan] = replaced
-      ? await tx
-          .update(s.mealPlans)
-          .set({
-            targets,
-            generationId: generation.id,
-            mealCount: null,
-            ...(title !== undefined ? { title } : {}),
-          })
-          .where(eq(s.mealPlans.id, replaced.id))
-          .returning()
-      : await tx
-          .insert(s.mealPlans)
-          .values({
-            clientId,
-            coachId: principal.coachId,
-            outletId: principal.outletId,
-            version,
-            status: 'DRAFT',
-            targets,
-            generationId: generation.id,
-            ...(title !== undefined ? { title } : {}),
-          })
-          .returning();
-    if (!plan) throw new Error('plan write failed');
+    const { plan, replaced } = await writeDraft(tx, principal, clientId, {
+      targets,
+      generationId: generation.id,
+      mealCount: null,
+      ...(title !== undefined ? { title } : {}),
+    });
+    const { version } = plan;
 
     await tx
       .insert(s.mealPlanItems)
@@ -675,19 +596,22 @@ const isMealCount = (value: unknown): value is 3 | 4 | 5 =>
  * timestamps as strict ISO (Hermes rejects the SQL form, B6).
  */
 const selectPlans = async (db: DbOrTx, where: SQL | undefined) => {
+  const source = alias(s.mealPlans, 'source');
   const rows = await db
     .select({
       plan: s.mealPlans,
       mealCount: sql<unknown>`coalesce(to_jsonb(${s.mealPlans.mealCount}), ${s.planGenerations.config}->'mealCount')`,
       checkInId: s.checkIns.id,
       checkInScheduledFor: s.checkIns.scheduledFor,
+      startedFrom: { id: source.id, version: source.version },
     })
     .from(s.mealPlans)
     .leftJoin(s.planGenerations, eq(s.planGenerations.id, s.mealPlans.generationId))
     .leftJoin(s.checkIns, eq(s.checkIns.id, sql`(${s.planGenerations.inputs}->>'checkInId')::uuid`))
+    .leftJoin(source, eq(source.id, sql`(${copiedFromPlanId})::uuid`))
     .where(where)
     .orderBy(desc(s.mealPlans.version));
-  return rows.map(({ plan, mealCount, checkInId, checkInScheduledFor }) => ({
+  return rows.map(({ plan, mealCount, checkInId, checkInScheduledFor, startedFrom }) => ({
     ...plan,
     publishedAt: plan.publishedAt === null ? null : toStrictIso(plan.publishedAt),
     createdAt: toStrictIso(plan.createdAt),
@@ -697,6 +621,7 @@ const selectPlans = async (db: DbOrTx, where: SQL | undefined) => {
       checkInId === null || checkInScheduledFor === null
         ? null
         : { id: checkInId, scheduledFor: checkInScheduledFor },
+    startedFrom,
   }));
 };
 
