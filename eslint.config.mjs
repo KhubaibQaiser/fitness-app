@@ -300,6 +300,7 @@ export default tseslint.config(
       'apps/web/app/(coach)/(viewport)/tools/**',
       'apps/web/app/(coach)/(viewport)/notifications/**',
       'apps/web/app/(coach)/(viewport)/(today)/**',
+      'apps/web/app/(coach)/(viewport)/settings/(account)/**',
     ],
     framework: 'next',
     tailwind: false,
