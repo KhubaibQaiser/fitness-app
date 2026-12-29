@@ -302,6 +302,8 @@ export default tseslint.config(
       'packages/platform/src/haptics.test.ts',
       'packages/platform/src/haptics.ts',
       'packages/platform/src/theme-mode-hooks/**',
+      'packages/platform/src/sidebar-compact-store.test.ts',
+      'packages/platform/src/sidebar-compact-store.ts',
       'packages/platform/src/use-debounced-value.test.ts',
       'packages/platform/src/use-debounced-value.ts',
       'packages/ui/src/components/calendar-deck/**',
