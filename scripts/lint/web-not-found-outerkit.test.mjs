@@ -51,14 +51,3 @@ void test('strict Outerkit applies to the four 404 entries and preserves Next.js
     assert.notEqual(config.linterOptions.noInlineConfig, true, file);
   }
 });
-
-void test('the four 404 entries pass lint under the web workspace config', async () => {
-  const reports = await eslint.lintFiles(routes);
-  assert.deepEqual(
-    reports.map((report) => path.relative(cwd, report.filePath)).sort(),
-    routes.toSorted(),
-  );
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
-});

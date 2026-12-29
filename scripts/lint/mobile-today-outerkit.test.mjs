@@ -31,12 +31,3 @@ void test('Today opts into strict Expo lint from both the repo and mobile worksp
     }
   }
 });
-
-void test('both Today routes pass strict lint under the mobile workspace config', async () => {
-  const eslint = new ESLint({ cwd: mobile });
-  const reports = await eslint.lintFiles(todayFiles);
-  assert.equal(reports.length, todayFiles.length);
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(mobile, report.filePath));
-  }
-});

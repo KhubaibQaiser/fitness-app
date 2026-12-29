@@ -107,9 +107,7 @@ export const PaceSlider = ({
         </YStack>
       )}
       <YStack
-        ref={(node) => {
-          slider.trackRef.current = node;
-        }}
+        ref={slider.setTrackNode}
         marginHorizontal={14}
         role="slider"
         tabIndex={0}

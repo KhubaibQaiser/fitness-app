@@ -95,7 +95,7 @@ export const AccountScreen = () => {
       <AccountPasswordSheet pw={pw} email={m.who?.email} />
       <AccountSignOutSheet m={m} />
       <View aria-live="polite" style={HIDDEN}>
-        <Text>{m.say}</Text>
+        <Text key={m.sayCount}>{m.say}</Text>
       </View>
     </View>
   );

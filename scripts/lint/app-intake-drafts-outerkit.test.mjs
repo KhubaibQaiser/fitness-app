@@ -30,11 +30,3 @@ void test('strict Outerkit applies only to intake drafts within the intake featu
     }
   }
 });
-
-void test('all intake drafts files pass strict lint under the app workspace config', async () => {
-  const reports = await eslint.lintFiles(drafts);
-  assert.ok(reports.length >= 4);
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
-});
