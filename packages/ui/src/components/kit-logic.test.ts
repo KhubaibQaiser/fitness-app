@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { AVATAR_HUES, avatarColors, avatarInitials, avatarSlot, fnv1a } from './avatar-color';
+import {
+  AVATAR_HUES,
+  avatarColors,
+  avatarInitials,
+  avatarSlot,
+  fnv1a,
+} from './avatar/avatar-color';
 import { segmentsFit } from './segment-fit';
 import { darken, withAlpha } from './state-layer-colours';
 
