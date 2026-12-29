@@ -289,6 +289,7 @@ export default tseslint.config(
       'packages/app/src/features/guides-deck/**',
       'packages/app/src/features/intake-deck/intake-drafts/**',
       'packages/app/src/features/meal-composition/**',
+      'packages/app/src/glass-deck/gd-failure-line/**',
       'packages/platform/src/theme-mode-hooks/**',
       'packages/ui/src/components/calendar-deck/**',
       'packages/ui/src/components/grams-stepper-math.test.ts',
