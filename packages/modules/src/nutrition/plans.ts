@@ -29,7 +29,6 @@ import {
   computeTargets,
   MEAL_TEMPLATES,
   mealTargets,
-  solveMeal,
   solveWeek,
   withinBand,
   type GoalPreset,
@@ -64,6 +63,7 @@ import {
   type RestrictionInput,
 } from './dietary';
 import { candidatesForRestrictions, foodsById, unitsForFoods } from './foods';
+import { makeMeal } from './make-meal';
 import {
   applyPlanOps,
   isPlanEditable,
@@ -79,11 +79,13 @@ import {
   PatchPlanNotEditable,
   PlanChanged,
   sameOption,
+  samePattern,
   type CheckableOp,
   type PlanOp,
 } from './plan-ops';
 import { sameShownOption, sameShownPlan, type ShownFood, type ShownPortion } from './plan-shown';
 import { amountIn, portionUnitOf, type PortionUnit } from './portion-units';
+import { safetyGateReasons } from './safety-gate';
 
 export { isCheckableOp, type CheckableOp, type PlanOp } from './plan-ops';
 
@@ -118,21 +120,6 @@ export type GenerateOptions = {
   /** Client-supplied key; same key+client SUCCEEDED within 24h returns that plan. */
   idempotencyKey?: string;
   markSaved?: MarkSaved | undefined;
-};
-
-/** Safety gates run in code, before anything else (spec §11). */
-const safetyGateReasons = (
-  client: typeof s.clients.$inferSelect,
-  restrictions: readonly { type: string }[],
-): string[] => {
-  const reasons: string[] = [];
-  if (client.dob !== null) {
-    const age = DateTime.utc().diff(DateTime.fromISO(client.dob), 'years').years;
-    if (age < 16) reasons.push('UNDER_16');
-  }
-  if (client.medicalFlags?.pregnant === true) reasons.push('PREGNANCY');
-  if (restrictions.some((r) => r.type === 'MEDICAL')) reasons.push('MEDICAL_RESTRICTION');
-  return reasons;
 };
 
 const REST_OF_RUN_MS = 60_000;
@@ -609,6 +596,7 @@ export const generatePlan = async (
           .set({
             targets,
             generationId: generation.id,
+            mealCount: null,
             ...(title !== undefined ? { title } : {}),
           })
           .where(eq(s.mealPlans.id, replaced.id))
@@ -690,7 +678,7 @@ const selectPlans = async (db: DbOrTx, where: SQL | undefined) => {
   const rows = await db
     .select({
       plan: s.mealPlans,
-      mealCount: sql<unknown>`${s.planGenerations.config}->'mealCount'`,
+      mealCount: sql<unknown>`coalesce(to_jsonb(${s.mealPlans.mealCount}), ${s.planGenerations.config}->'mealCount')`,
       checkInId: s.checkIns.id,
       checkInScheduledFor: s.checkIns.scheduledFor,
     })
@@ -1088,98 +1076,24 @@ export const regenerateMeal = async (
   }
 
   const profile = await getActiveProfile(db, existing.plan.clientId);
-  const restrictions = profile?.restrictions ?? [];
-  const [goal] = await db
-    .select({ preset: s.clientGoals.preset })
-    .from(s.clientGoals)
-    .where(
-      and(eq(s.clientGoals.clientId, existing.plan.clientId), eq(s.clientGoals.status, 'ACTIVE')),
-    )
-    .limit(1);
-
-  const candidates = await candidatesForRestrictions(db, restrictions, manifest, {
-    ...(goal ? { goalPreset: goal.preset } : {}),
+  const made = await makeMeal(db, principal, manifest, ai, {
     clientId: existing.plan.clientId,
-    varietyLookback: 3,
-  });
-
-  // Never duplicate a food already placed in another meal that day.
-  const usedElsewhereThatDay = new Set(
-    dayItems.filter((i) => i.mealIndex !== mealIndex).map((i) => i.foodId),
-  );
-
-  // Fresh sub-seed per call so two regenerates of the same meal differ.
-  const regenSeed = `${existing.plan.generationId ?? planId}:regen:${day}:${mealIndex}:${DateTime.utc().toMillis()}`;
-  const mealSolverConfig = {
+    restrictions: profile?.restrictions ?? [],
+    targets: existing.plan.targets,
     mealCount,
-    kcalTolerancePct: manifest.aiConfig.kcalTolerancePct,
-    macroTolerancePct: manifest.aiConfig.macroTolerancePct,
-    seed: regenSeed,
-  };
-  // The search is exhaustive over the pool, so a retry with another seed can't find a plate in band.
-  const solved = solveMeal(
     mealIndex,
-    existing.plan.targets,
-    candidates,
-    mealSolverConfig,
-    usedElsewhereThatDay,
-  );
-  if (!solved.ok) return err({ code: 'SOLVER_FAILED', error: solved.error });
-
-  // Independent second allergen check on the regenerated composition, same
-  // as generatePlan — never delegated, never skipped for a smaller-scoped op.
-  const foodMap = await foodsById(db, [...new Set(solved.value.items.map((i) => i.foodId))]);
-  const postCheck = assertNoRestrictedFoods(
-    solved.value.items,
-    foodMap,
-    restrictedAllergenCodes(restrictions),
-  );
-  if (!postCheck.ok) {
-    return err({
-      code: 'ALLERGEN_POSTCHECK_FAILED',
-      foodId: postCheck.error.foodId,
-      allergen: postCheck.error.allergen,
-    });
-  }
-
-  // Coach-level narration override (ADR-0015 D2) — same precedence rule as generatePlan.
-  const coachInstructions = await getActiveInstructions(db, principal.coachId);
-  const aiWithCoachAddendum: AiConfig = {
-    ...ai,
-    ...(coachInstructions ? { coachAddendum: coachInstructions.plainText } : {}),
-  };
-
-  // Layer 3 — name only this one meal; never touches portions/macros.
-  const narrative = await narrate(
-    {
-      locale: manifest.locales.default,
-      cuisineContext: manifest.aiConfig.cuisineContext,
-      verbosity: manifest.aiConfig.verbosity,
-      days: [
-        {
-          day: 1,
-          meals: [
-            {
-              slot: solved.value.slot,
-              items: solved.value.items.map((i) => ({
-                foodName: i.foodName,
-                grams: i.portionGrams,
-              })),
-            },
-          ],
-        },
-      ],
-    },
-    aiWithCoachAddendum,
-    { expectedMealCount: 1 },
-  );
-  const mealName = narrative.output.days[0]?.meals[0]?.name ?? `${solved.value.slot}, day ${day}`;
+    option: day,
+    usedElsewhere: new Set(dayItems.filter((i) => i.mealIndex !== mealIndex).map((i) => i.foodId)),
+    seed: `${existing.plan.generationId ?? planId}:regen:${day}:${mealIndex}:${DateTime.utc().toMillis()}`,
+  });
+  if (!made.ok) return made;
+  const { slot, mealName, items: mealItems } = made.value;
 
   const refusal = await db.transaction(async (tx): Promise<RegenerateMealError | null> => {
     const plan = await lockPlan(tx, planId);
     if (!plan) return { code: 'PLAN_NOT_FOUND' };
     if (!isPlanEditable(plan.status)) return { code: 'PLAN_NOT_EDITABLE', status: plan.status };
-    if (plan.generationId !== existing.plan.generationId) return { code: 'PLAN_CHANGED' };
+    if (!samePattern(existing.plan, plan)) return { code: 'PLAN_CHANGED' };
     const items = await tx.select().from(s.mealPlanItems).where(eq(s.mealPlanItems.planId, planId));
     if (
       !sameOption(existing.items, items, mealIndex, day) ||
@@ -1200,11 +1114,11 @@ export const regenerateMeal = async (
         ),
       );
     await tx.insert(s.mealPlanItems).values(
-      solved.value.items.map((item, position) => ({
+      mealItems.map((item, position) => ({
         planId,
         day,
         mealIndex,
-        mealSlot: solved.value.slot,
+        mealSlot: slot,
         mealName,
         foodId: item.foodId,
         portionGrams: item.portionGrams,
@@ -1218,7 +1132,7 @@ export const regenerateMeal = async (
       planId,
       coachId: principal.coachId,
       kind: 'REGENERATE_MEAL',
-      payload: { day, mealIndex, mealSlot: solved.value.slot },
+      payload: { day, mealIndex, mealSlot: slot },
     });
     await writeAudit(tx, {
       actorUserId: principal.userId,
@@ -1226,7 +1140,7 @@ export const regenerateMeal = async (
       action: 'plan.regenerate_meal',
       resourceType: 'meal_plan',
       resourceId: planId,
-      after: { day, mealIndex, mealSlot: solved.value.slot },
+      after: { day, mealIndex, mealSlot: slot },
     });
     await markSaved?.(tx);
     return null;
@@ -1397,6 +1311,7 @@ export const replaceMeals = async (
       }
       if (
         now.plan.generationId !== expectedGenerationId ||
+        now.plan.mealCount !== plan.mealCount ||
         !isDeepStrictEqual(now.items, existing.items)
       ) {
         return err({ code: 'PLAN_CHANGED' });
@@ -1779,7 +1694,7 @@ export const publishPlan = async (
         },
       });
       await options.markSaved?.(tx);
-      return ok(row);
+      return ok({ ...row, mealCount: plan.mealCount });
     },
   );
   if (!published.ok) return published;

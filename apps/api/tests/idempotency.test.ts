@@ -217,6 +217,22 @@ const KEYED: Record<string, (clientId: string) => Promise<Sent> | Sent> = {
       body: { generationId: plan.generationId },
     };
   },
+  'POST /v1/meal-plans/:id/snacks': async (clientId) => {
+    const { plan, items } = await newPlan(clientId);
+    return {
+      method: 'POST',
+      url: `/v1/meal-plans/${plan.id}/snacks`,
+      body: { mealCount: 4, shown: items },
+    };
+  },
+  'POST /v1/meal-plans/:id/snacks/remove': async (clientId) => {
+    const { plan, items } = await newPlan(clientId);
+    return {
+      method: 'POST',
+      url: `/v1/meal-plans/${plan.id}/snacks/remove`,
+      body: { mealCount: 4, mealIndex: 2, shown: items },
+    };
+  },
   'POST /v1/meal-plans/:id/publish': async (clientId) => publish((await newPlan(clientId)).plan.id),
 };
 
@@ -636,6 +652,8 @@ describe('a plan that was saved, but whose answer was not stored', () => {
     ['a new option', 'add-option'],
     ['one new meal', 'POST /v1/meal-plans/:id/days/:day/meals/:mealIndex/regenerate'],
     ['new meals', 'POST /v1/meal-plans/:id/regenerate'],
+    ['a snack', 'POST /v1/meal-plans/:id/snacks'],
+    ['a removed snack', 'POST /v1/meal-plans/:id/snacks/remove'],
     ['a publish', 'POST /v1/meal-plans/:id/publish'],
     ['a new plan', 'POST /v1/clients/:clientId/meal-plans/generate'],
   ])('answers %s, and tells a repeat it is saved', async (_what, route) => {
