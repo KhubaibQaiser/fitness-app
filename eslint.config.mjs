@@ -1033,6 +1033,8 @@ export default tseslint.config(
       'apps/web/components/toast-feedback.test.tsx',
       'apps/web/components/next-tamagui-provider.test.tsx',
       'apps/web/components/next-tamagui-provider.tsx',
+      'apps/web/components/next-tamagui-provider-client.tsx',
+      'apps/web/components/use-web-style-insertion.ts',
       'apps/web/components/web-app-providers.tsx',
       'apps/web/components/web-toast-host.tsx',
       'apps/web/instrumentation-client.ts',

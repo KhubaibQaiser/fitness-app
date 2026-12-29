@@ -50,8 +50,12 @@ describe('NextTamaguiProvider (the server render)', () => {
     expect(body).toContain('page');
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(first.match(/id="tamagui-css"/g)).toHaveLength(1);
+    expect(first.match(/id="react-native-stylesheet"/g)).toHaveLength(1);
     expect(first).not.toContain('gymos-tenant-brand');
     expect(first).not.toContain('data-tenant-brand');
-    for (const later of rest) expect(later).not.toContain('tamagui-css');
+    for (const later of rest) {
+      expect(later).not.toContain('tamagui-css');
+      expect(later.match(/id="react-native-stylesheet"/g)).toHaveLength(1);
+    }
   });
 });
