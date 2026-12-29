@@ -296,6 +296,7 @@ export default tseslint.config(
       'packages/app/src/features/client-birth-date/**',
       'packages/app/src/features/client-journey/**',
       'packages/app/src/features/dietary-deck/**',
+      'packages/app/src/features/goal-deck/**',
       'packages/app/src/features/guides-deck/**',
       'packages/app/src/features/handoff/**',
       'packages/app/src/features/intake-deck/intake-drafts/**',
