@@ -1,4 +1,4 @@
-import { and, desc, eq, exists, gt, max, or, sql } from 'drizzle-orm';
+import { and, desc, eq, exists, gt, isNotNull, or, sql } from 'drizzle-orm';
 import { DateTime } from 'luxon';
 import { err, ok, type Result } from '@gymos/core';
 import {
@@ -92,31 +92,43 @@ export const targetsForToday = async (
   return computed.ok ? ok(computed.value.targets) : computed;
 };
 
-const checkInBehind = async (db: Db, goal: Goal, generationId: string): Promise<string | null> => {
-  const { planGenerations: g, clientGoals, auditLog } = s;
-  const [source] = await db
-    .select({
-      checkInId: sql<
-        string | null
-      >`coalesce(${g.inputs}->>'targetsCheckInId', ${g.inputs}->>'checkInId')`,
-    })
-    .from(g)
-    .where(eq(g.id, generationId));
-  const checkInId = source?.checkInId ?? null;
-  if (checkInId === null) return null;
+const CALORIE_CHOICES = ['preset', 'rate', 'activityLevel', 'startWeightKg'] as const;
 
-  const [applied] = await db
-    .select({ at: max(g.createdAt) })
+const changesCalories = or(
+  ...CALORIE_CHOICES.map(
+    (key) =>
+      sql`${s.auditLog.before}->${key}::text is distinct from ${s.auditLog.after}->${key}::text`,
+  ),
+  and(
+    sql`${s.auditLog.before}#>'{targets,kcal}' is distinct from ${s.auditLog.after}#>'{targets,kcal}'`,
+    or(
+      sql`coalesce((${s.auditLog.before}->>'kcalOverridden')::boolean, true)`,
+      sql`(${s.auditLog.after}->>'kcalOverridden')::boolean`,
+    ),
+  ),
+);
+
+const checkInGeneration = async (db: Db, goal: Goal, generationId: string) => {
+  const { planGenerations: g, clientGoals, auditLog } = s;
+  const [origin] = await db
+    .select({ id: g.id, at: g.createdAt })
     .from(g)
     .where(
       and(
-        eq(g.clientId, goal.clientId),
-        eq(g.status, 'SUCCEEDED'),
-        sql`${g.inputs}->>'checkInId' = ${checkInId}`,
-        sql`${g.config}->>'replacesGenerationId' is null`,
+        isNotNull(sql`${g.inputs}->>'checkInId'`),
+        sql`${g.id} = (
+          with recursive line as (
+            select id, coalesce(inputs->>'targetsGenerationId', config->>'replacesGenerationId')::uuid as source
+            from plan_generations where id = ${generationId}
+            union all
+            select p.id, coalesce(p.inputs->>'targetsGenerationId', p.config->>'replacesGenerationId')::uuid
+            from plan_generations p join line on p.id = line.source
+          )
+          select id from line where source is null
+        )`,
       ),
     );
-  if (!applied?.at) throw new Error(`check-in ${checkInId} has no applied generation`);
+  if (!origin) return null;
 
   const [newerGoal] = await db
     .select({ id: clientGoals.id })
@@ -125,7 +137,7 @@ const checkInBehind = async (db: Db, goal: Goal, generationId: string): Promise<
       and(
         eq(clientGoals.id, goal.id),
         or(
-          gt(clientGoals.createdAt, applied.at),
+          gt(clientGoals.createdAt, origin.at),
           exists(
             db
               .select({ id: auditLog.id })
@@ -135,14 +147,15 @@ const checkInBehind = async (db: Db, goal: Goal, generationId: string): Promise<
                   eq(auditLog.resourceType, 'client_goal'),
                   eq(auditLog.resourceId, goal.id),
                   eq(auditLog.action, 'goal.update'),
-                  gt(auditLog.createdAt, applied.at),
+                  gt(auditLog.createdAt, origin.at),
+                  changesCalories,
                 ),
               ),
           ),
         ),
       ),
     );
-  return newerGoal ? null : checkInId;
+  return newerGoal ? null : origin.id;
 };
 
 export const targetsAfterLivePlan = async (
@@ -151,13 +164,13 @@ export const targetsAfterLivePlan = async (
   client: typeof s.clients.$inferSelect,
   goal: Goal,
   live: { targets: MacroTargets; generationId: string | null },
-): Promise<Result<{ targets: MacroTargets; targetsCheckInId: string | null }, TargetsError>> => {
+): Promise<Result<{ targets: MacroTargets; targetsGenerationId: string | null }, TargetsError>> => {
   const computed = await computeForToday(db, manifest, client, goal);
   if (!computed.ok) return computed;
   const { targets, tdee, weightKg } = computed.value;
-  const targetsCheckInId =
-    live.generationId === null ? null : await checkInBehind(db, goal, live.generationId);
-  if (targetsCheckInId === null) return ok({ targets, targetsCheckInId });
+  const targetsGenerationId =
+    live.generationId === null ? null : await checkInGeneration(db, goal, live.generationId);
+  if (targetsGenerationId === null) return ok({ targets, targetsGenerationId });
   const kcal = clampToSafeKcal(live.targets.kcal, tdee, client.sex, {
     weightKg,
     kcalPerKg: KCAL_PER_KG,
@@ -165,6 +178,6 @@ export const targetsAfterLivePlan = async (
   return ok({
     targets:
       kcal === live.targets.kcal ? live.targets : retargetMacros(live.targets, kcal, weightKg),
-    targetsCheckInId,
+    targetsGenerationId,
   });
 };

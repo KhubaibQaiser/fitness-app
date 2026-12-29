@@ -634,7 +634,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       responses: {
         200: {
           description:
-            "A new draft with the live version's name, number of meals, options and foods, for today's targets. Options off their meal's new share are resized where possible. A food the client may no longer eat is copied too: the drift answer names it and publish refuses it. The live version does not change. Not counted in the monthly plan limit.",
+            "A new draft with the live version's name, number of meals, options and foods. Its targets are the check-in's when the live version's came from a check-in and the goal's calories were not changed after it, else made from the goal for today. Options off their meal's new share are resized where possible. A food the client may no longer eat is copied too: the drift answer names it and publish refuses it. The live version does not change. Not counted in the monthly plan limit.",
           ...json(dto.newDraftResponse),
         },
         ...problemDocs(404),

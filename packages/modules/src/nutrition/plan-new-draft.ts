@@ -99,7 +99,7 @@ export const startNewDraft = async (
   if (!goal) return err({ code: 'NO_ACTIVE_GOAL' });
   const chosen = await targetsAfterLivePlan(db, manifest, client, goal, live.plan);
   if (!chosen.ok) return chosen;
-  const { targets, targetsCheckInId } = chosen.value;
+  const { targets, targetsGenerationId } = chosen.value;
   const { items, notResized } = await resizeOptions(
     db,
     live.items.map(copyOfItem),
@@ -136,7 +136,7 @@ export const startNewDraft = async (
           rate: goal.rate,
           expectedWeeklyDeltaKg: goal.expectedWeeklyDeltaKg,
           targets,
-          ...(targetsCheckInId === null ? {} : { targetsCheckInId }),
+          ...(targetsGenerationId === null ? {} : { targetsGenerationId }),
         },
         ...(override
           ? { override: { byUserId: principal.userId, reason: override.reason, at: nowIso() } }
