@@ -4,7 +4,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PlanCheck, PlanDrift, PlanOp } from '@gymos/contracts';
+import type { PlanCheck, PlanDrift, PlanOp, PlanWithItems } from '@gymos/contracts';
 
 vi.hoisted(() => {
   vi.stubGlobal('matchMedia', () => ({
@@ -829,5 +829,85 @@ describe('a plan that is no longer there', () => {
     answers[`/v1/clients/${other}`] = answers[`/v1/clients/${CLIENT}`];
     await draw(other);
     expect(bar()).toBeNull();
+  });
+});
+
+describe('a changed number of meals', () => {
+  const FROM = { breakfast: 0, lunch: 1, snack: 2, dinner: 3 };
+  type Slot = keyof typeof FROM;
+  const WITH_TWO_SNACKS: Slot[] = ['breakfast', 'snack', 'lunch', 'snack', 'dinner'];
+  const planOfMeals = (slots: Slot[]) => {
+    const before = answers[PLAN] as PlanWithItems;
+    const at = <T extends { mealIndex: number }>(all: readonly T[]): T[] =>
+      slots.flatMap((slot, mealIndex) =>
+        all.filter((one) => one.mealIndex === FROM[slot]).map((one) => ({ ...one, mealIndex })),
+      );
+    answers[`${PLAN}/drift`] = { ...drift(), options: at(drift().options) };
+    answers[PLAN] = {
+      plan: { ...before.plan, mealCount: slots.length },
+      meals: at(before.meals),
+      items: at(before.items).map((i) => ({ ...i, id: `${i.id}-${i.mealIndex}` })),
+    };
+  };
+  const readAgain = async () => {
+    await pass(20_000);
+    act(() => onlineManager.setOnline(false));
+    act(() => onlineManager.setOnline(true));
+    await pass(5000);
+    await pass();
+  };
+  const meals = () =>
+    all('[data-meal]').map((meal) => [
+      meal.getAttribute('aria-label'),
+      /Omelette|Chicken|Apple|Tilapia/.exec(meal.querySelector('.op')?.textContent ?? '')?.[0],
+    ]);
+  const FOODS = { breakfast: 'Omelette', lunch: 'Chicken', snack: 'Apple', dinner: 'Tilapia' };
+  const FOUR = [
+    ['Breakfast', 'Omelette'],
+    ['Lunch', 'Chicken'],
+    ['Snack', 'Apple'],
+    ['Dinner', 'Tilapia'],
+  ];
+
+  it.each([
+    ['one more', WITH_TWO_SNACKS],
+    ['one less', ['breakfast', 'lunch', 'dinner'] satisfies Slot[]],
+  ])('%s, made somewhere else: the changes stand on their own meals', async (_, slots) => {
+    await oneChange();
+    planOfMeals(slots);
+    await readAgain();
+    expect(meals()).toEqual(FOUR);
+    expect(barWords()).toContain('This plan was changed somewhere else');
+    await press('Load the plan again');
+    await pass(5000);
+    expect(bar()).toBeNull();
+    expect(meals().map(([, food]) => food)).toEqual(slots.map((slot) => FOODS[slot]));
+  });
+  it('nothing on the page can be changed while a snack is made, also in an open option', async () => {
+    await oneChange();
+    expect(named('Add a snack').closest('.meals')).toBeNull();
+    await press('Add a snack');
+    expect(named('Remove this snack').getAttribute('aria-disabled')).toBe('true');
+    await openBreakfast();
+    await land();
+    expect(lastSent().path).toBe('/snacks');
+    expect(named('More Omelette').getAttribute('aria-disabled')).toBe('true');
+    await step();
+    await press('Done');
+    expect(barWords()).toBe('Saved. The client sees nothing until you publish.');
+    expect(named('Review and publish').getAttribute('aria-disabled')).toBe('true');
+    expect(all('[data-meal]').every((meal) => meal.hasAttribute('inert'))).toBe(true);
+    planOfMeals(WITH_TWO_SNACKS);
+    await answer(
+      json({
+        ...(answers[PLAN] as PlanWithItems),
+        snack: { mealIndex: 3, empty: false },
+        notResized: [],
+      }),
+    );
+    await pass(5000);
+    expect(meals()).toHaveLength(5);
+    expect(all('[data-meal]').some((meal) => meal.hasAttribute('inert'))).toBe(false);
+    expect(named('Review and publish').getAttribute('aria-disabled')).not.toBe('true');
   });
 });

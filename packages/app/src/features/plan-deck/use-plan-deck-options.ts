@@ -1,17 +1,28 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import type { PlanItem, ShownFood } from '@gymos/contracts';
 import { useEditPlan } from '../../api';
 import { draftSaveFailure, PLAN_MOVED, unanswered } from './plan-deck-draft';
 import { buildFailure, newestOption, optionCount, removeWords } from './plan-deck-options';
+import { needsReason, reasonLine } from './plan-deck-reason';
 import { savedFirst } from './plan-deck-save-words';
 import { shownOption, shownPortions } from './plan-deck-shown';
 import { isNetworkError, type PlanDeckMeal } from './plan-deck-view';
+import { usePlanDeckFocus } from './use-plan-deck-focus';
+import { usePlanDeckReasonSheet } from './use-plan-deck-reason-sheet';
 import type { PlanDeckSaveModel } from './use-plan-deck-save';
+import { usePlanDeckVisit } from './use-plan-deck-visit';
 
 type Building = { planId: string; mealKey: string; letter: string; key: string | null };
-type Failed = { planId: string; mealKey: string; letter: string; line: string; lost: boolean };
+type Failed = {
+  planId: string;
+  mealKey: string;
+  letter: string;
+  line: string;
+  lost: boolean;
+  reason: string | undefined;
+};
 type Undo = {
   planId: string;
   mealKey: string;
@@ -88,19 +99,11 @@ export const usePlanDeckOptions = ({
   const [failed, setFailed] = useState<Failed | null>(null);
   const [undo, setUndo] = useState<Undo | null>(null);
   const [ask, setAsk] = useState(NOT_ASKED);
-  const focusAt = useRef<string | null>(null);
+  const focusAt = usePlanDeckFocus(page, covered);
+  const visit = usePlanDeckVisit();
 
   const mealOf = (key: string) => meals.find((m) => m.key === key) ?? null;
   const choiceMeal = mealOf(choice.mealKey);
-
-  useEffect(() => {
-    const at = focusAt.current;
-    if (at === null || page.current === null) return;
-    const target = page.current.querySelector<HTMLElement>(at);
-    if (target === null) return;
-    focusAt.current = null;
-    if (!covered()) target.focus({ preventScroll: true });
-  });
 
   useEffect(() => {
     if (building === null) return;
@@ -143,12 +146,13 @@ export const usePlanDeckOptions = ({
     return { line: lost ? unsureRemove(cause) : failure.line, moved: false, lost };
   };
 
-  const plan = async (mealKey: string) => {
+  const plan = async (mealKey: string, reason?: string) => {
     const meal = mealOf(mealKey);
     if (!meal?.add || building !== null || planId === null) return;
     const { letter } = meal.add;
     const { mealIndex } = meal.add.sheet.edit;
     setChoice((c) => ({ ...c, open: false }));
+    const isSameVisit = visit();
     const saved = await save.first();
     if (saved === null) return;
     setFailed(null);
@@ -159,7 +163,13 @@ export const usePlanDeckOptions = ({
     try {
       const made = await patch.mutateAsync({
         planId,
-        ops: [{ op: 'add-option', mealIndex }],
+        ops: [
+          {
+            op: 'add-option',
+            mealIndex,
+            ...(reason === undefined ? {} : { override: { reason } }),
+          },
+        ],
         shown: shownPortions(saved.items),
       });
       setBuilding({
@@ -169,8 +179,16 @@ export const usePlanDeckOptions = ({
         key: `${mealIndex}.${newestOption(made, mealIndex)}`,
       });
     } catch (cause) {
-      console.error('[plan.add-option] failed', { clientId, planId, cause });
       setBuilding(null);
+      if (needsReason(cause)) {
+        if (!isSameVisit()) return;
+        reasonSheet.ask(mealKey, {
+          line: reasonLine('An option is not added', cause.detail),
+          actLabel: 'Override and add',
+        });
+        return;
+      }
+      console.error('[plan.add-option] failed', { clientId, planId, cause });
       const failure = buildFailure(cause, meal, {
         no: 'Nothing was added.',
         unsure: `option ${letter} may still appear. Check again before you add it.`,
@@ -181,11 +199,22 @@ export const usePlanDeckOptions = ({
         focusAt.current = `[data-meal="${mealKey}"] :is([aria-pressed="true"],.op)`;
         return;
       }
-      setFailed({ planId, mealKey, letter, line: failure.line, lost: failure.lost });
+      setFailed({
+        planId,
+        mealKey,
+        letter,
+        line: failure.line,
+        lost: failure.lost,
+        reason: isSameVisit() ? reason : undefined,
+      });
       focusAt.current = `[data-meal="${mealKey}"] .fail5 button`;
       if (failure.lost) refetch();
     }
   };
+
+  const reasonSheet = usePlanDeckReasonSheet<string>(
+    (mealKey, reason) => void plan(mealKey, reason),
+  );
 
   const isHeld = building !== null || outdated || save.isSaving || save.isReading;
   const failedNow = failed?.planId === planId ? failed : null;
@@ -209,6 +238,14 @@ export const usePlanDeckOptions = ({
         setFailed(null);
         setUndo(null);
         build(choiceMeal.add);
+      },
+    },
+    isBuilding: building !== null,
+    reason: {
+      ...reasonSheet,
+      close: () => {
+        reasonSheet.close();
+        focusAt.current = `[data-add="${reasonSheet.target ?? ''}"]`;
       },
     },
     workOf: (meal: PlanDeckMeal) => ({
@@ -237,6 +274,7 @@ export const usePlanDeckOptions = ({
       setFailed(null);
       setUndo(null);
       setAsk((a) => ({ ...a, open: false }));
+      reasonSheet.close();
     },
     show: (mealKey: string) => {
       if (isHeld) return;
@@ -246,7 +284,7 @@ export const usePlanDeckOptions = ({
     },
     again: (mealKey: string) => {
       if (failedNow?.lost !== true) {
-        void plan(mealKey);
+        void plan(mealKey, failedNow?.reason);
         return;
       }
       setFailed(null);

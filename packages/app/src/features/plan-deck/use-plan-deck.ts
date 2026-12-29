@@ -47,13 +47,16 @@ import {
 import { usePlanDeckDraft } from './use-plan-deck-draft';
 import { usePlanDeckEdit } from './use-plan-deck-edit';
 import { usePlanDeckLeave } from './use-plan-deck-leave';
+import { usePlanDeckMealCount } from './use-plan-deck-meal-count';
 import { usePlanDeckNewMeals } from './use-plan-deck-new-meals';
 import { usePlanDeckNotPublished } from './use-plan-deck-not-published';
 import { usePlanDeckOptions } from './use-plan-deck-options';
 import { usePlanDeckPublish } from './use-plan-deck-publish';
+import { usePlanDeckReason } from './use-plan-deck-reason';
 import { usePlanDeckResults } from './use-plan-deck-results';
 import { usePlanDeckSave } from './use-plan-deck-save';
 import { usePlanDeckShown } from './use-plan-deck-shown';
+import { usePlanDeckSnacks } from './use-plan-deck-snacks';
 import { usePlanDeckStamp } from './use-plan-deck-stamp';
 import { usePlanDeckVersion } from './use-plan-deck-version';
 
@@ -62,8 +65,6 @@ const PIN_AT = 56;
 /** The generating stage line's words, one every 900 ms (7.8); the last holds until the server answers. */
 export const PLAN_STAGES = ['Checking restrictions', 'Fitting portions', 'Naming meals'] as const;
 const STAGE_MS = 900;
-const REASON_MIN = 5;
-const REASON_SHORT = 'Give a reason of at least 5 characters, so the audit log is useful.';
 const DRAFT_READY = 'The draft is ready to review.';
 const PDF_FAILED = "Couldn't prepare the PDF. Try again.";
 
@@ -101,8 +102,7 @@ export const usePlanDeck = (clientId: string) => {
   const isShown = usePlanDeckShown();
 
   const [name, setName] = useState('');
-  const [reason, setReason] = useState('');
-  const [reasonError, setReasonError] = useState('');
+  const gate = usePlanDeckReason();
   const [stage, setStage] = useState(0);
   const [stuck, setStuck] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
@@ -120,7 +120,6 @@ export const usePlanDeck = (clientId: string) => {
   const [pdfFailed, setPdfFailed] = useState<'here' | 'away' | null>(null);
   const scroller = useRef<HTMLElement | null>(null);
   const reviewRef = useRef<HTMLButtonElement | null>(null);
-  const reasonRef = useRef<HTMLTextAreaElement | null>(null);
   // The reason the coach gave at the safety gate: Try again after a failure sends it again, so the gate stays passed.
   const override = useRef<string | undefined>(undefined);
   // The key of the generate the coach asked for: its retries reuse it, so the server replays a draft it already made
@@ -138,6 +137,12 @@ export const usePlanDeck = (clientId: string) => {
     { kind: 'plan' }
   > | null>(null);
   const [redrawn, setRedrawn] = useState(true);
+  const startAgain = () => {
+    edit.clear();
+    edit.notify('');
+    adding.replaced();
+    setChosen({});
+  };
   const newMeals = usePlanDeckNewMeals({
     clientId,
     read: plan.data ?? null,
@@ -145,11 +150,8 @@ export const usePlanDeck = (clientId: string) => {
     notify: (text) => edit.notify(text),
     reload: () => retry(),
     replaced: () => {
-      edit.clear();
-      edit.notify('');
-      adding.replaced();
-      setChosen({});
-      setReason('');
+      startAgain();
+      gate.clear();
       setRedrawn(false);
     },
   });
@@ -198,7 +200,7 @@ export const usePlanDeck = (clientId: string) => {
     saved:
       shownNow === null || outdated || !isEditable
         ? null
-        : { plan: shownNow.plan.plan, items: shownNow.plan.items, drift: shownNow.drift },
+        : { ...shownNow.plan, drift: shownNow.drift },
     readAt: plan.dataUpdatedAt,
     reload: async () => {
       void detail.refetch();
@@ -228,20 +230,27 @@ export const usePlanDeck = (clientId: string) => {
     if (document.activeElement !== document.body) return;
     scroller.current?.querySelector('h1')?.focus({ preventScroll: true });
   }, [state.kind]);
+  const waiting =
+    state.kind !== 'plan' || save.page === null || save.saved?.plan.id !== state.plan.plan.id
+      ? null
+      : { base: save.saved, page: save.page };
   const view =
     state.kind === 'plan' && client !== undefined
       ? planDeckView({
           detail: client,
-          plan: state.plan,
+          plan:
+            waiting === null
+              ? state.plan
+              : { ...state.plan, items: waiting.base.items, meals: waiting.base.meals },
           drift: state.drift,
           drawn:
-            save.page === null || save.saved?.plan.id !== state.plan.plan.id
+            waiting === null
               ? null
               : drawnPlan({
                   list: save.list,
                   checked: save.checked,
-                  base: save.saved.items,
-                  page: save.page,
+                  base: waiting.base.items,
+                  page: waiting.page,
                 }),
           refused:
             save.failure?.kind === 'refused' && save.failure.at !== null
@@ -279,7 +288,7 @@ export const usePlanDeck = (clientId: string) => {
     attempt.current = null;
     override.current = undefined;
     setName('');
-    setReason('');
+    gate.clear();
     if (planId === null)
       // The server answered with a draft that the client's plans do not list: the screen falls back to "No plan"
       // with Generate, and the mismatch is logged rather than held forever.
@@ -360,13 +369,8 @@ export const usePlanDeck = (clientId: string) => {
   };
 
   const onOverride = () => {
-    const r = reason.trim();
-    if (r.length < REASON_MIN) {
-      setReasonError(REASON_SHORT);
-      reasonRef.current?.focus();
-      return;
-    }
-    setReasonError('');
+    const r = gate.take();
+    if (r === null) return;
     if (newMeals.gate !== null) {
       newMeals.act(r);
       return;
@@ -469,6 +473,7 @@ export const usePlanDeck = (clientId: string) => {
     pickOption(refused.key.split('.')[0] ?? '', refused.key);
     openSheet(refused.key, refused.id);
   };
+  const mealCount = usePlanDeckMealCount(shownNow?.plan ?? null);
   const edit = usePlanDeckEdit({
     clientId,
     planId,
@@ -480,6 +485,7 @@ export const usePlanDeck = (clientId: string) => {
     say: setSay,
     stale: fresh !== null && making?.planId !== planId,
     outdated,
+    isHeld: mealCount.change !== null,
     refusedLine: (food) =>
       refusedRow(
         food,
@@ -492,6 +498,7 @@ export const usePlanDeck = (clientId: string) => {
     reopen: (key) => {
       if (!overlayOpen()) openSheet(key);
     },
+    back: (key) => openSheet(key),
     edited: () => adding.edited(),
     added: (key) => pickOption(key.split('.')[0] ?? '', key),
     leave: () => setSheetOpen(false),
@@ -515,6 +522,20 @@ export const usePlanDeck = (clientId: string) => {
       openSheet(add.key);
     },
     leave: () => setSheetOpen(false),
+  });
+  const snacks = usePlanDeckSnacks({
+    clientId,
+    plan: shownNow?.plan ?? null,
+    mealCount,
+    save,
+    outdated,
+    isBuilding: adding.isBuilding || edit.isPlanning,
+    page: scroller,
+    covered: overlayOpen,
+    say: setSay,
+    notify: edit.notify,
+    refetch: retry,
+    replaced: startAgain,
   });
   const publish = usePlanDeckPublish({
     clientId,
@@ -559,8 +580,7 @@ export const usePlanDeck = (clientId: string) => {
   const keepMeals = () => {
     newMeals.keep();
     if (newMeals.gate === null) return;
-    setReason('');
-    setReasonError('');
+    gate.clear();
   };
 
   const leave = () => {
@@ -574,11 +594,13 @@ export const usePlanDeck = (clientId: string) => {
     stamp.drop();
     edit.closed();
     adding.hide();
+    snacks.hide();
     publish.hide();
     draft.discard.keep();
     save.hide();
     leaving.keep();
     keepMeals();
+    edit.leaveReason();
   };
   const leaveRef = useRef(leave);
   useEffect(() => {
@@ -647,13 +669,10 @@ export const usePlanDeck = (clientId: string) => {
     busy: state.kind === 'loading' || state.kind === 'generating',
     planName: { value: name, set: setName },
     gate: {
-      value: reason,
-      error: reasonError,
-      ref: reasonRef,
-      set: (v: string) => {
-        setReason(v);
-        if (reasonError !== '') setReasonError('');
-      },
+      value: gate.value,
+      error: gate.error,
+      ref: gate.fieldRef,
+      set: gate.set,
     },
     options: {
       chosen: chosenOf,
@@ -688,6 +707,8 @@ export const usePlanDeck = (clientId: string) => {
     edit,
     version,
     adding,
+    snacks,
+    planLine: snacks.line,
     publish,
     stamped: stamp.page !== null,
     notice,
@@ -737,9 +758,9 @@ export const usePlanDeck = (clientId: string) => {
         ? null
         : {
             label: count > 0 ? 'Save and review' : publish.review.label,
-            isHeld: save.isSaving || save.isReading,
+            isHeld: save.isSaving || save.isReading || snacks.isHeld,
             onPress: () => {
-              if (!save.isSaving && !save.isReading) void afterSave(publish.show);
+              if (!save.isSaving && !save.isReading && !snacks.isHeld) void afterSave(publish.show);
             },
           },
     refs: { scroller, review: reviewRef },

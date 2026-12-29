@@ -25,6 +25,11 @@ describe('the Plan web CSS', () => {
       '.gd-pl .sh-links .lnk[aria-disabled=true]:not([aria-busy=true]){opacity:.45;}',
     );
   });
+  it('a red button stays full red while it works, and fades while it waits (9.61)', () => {
+    expect(planDeckWebCss()).toContain(
+      '.gd-pl .a-no[aria-busy=true]:not([aria-disabled=true]){opacity:1;}',
+    );
+  });
   it('the focus ring on a dark button is light, as on the other screens', () => {
     expect(planDeckWebCss()).toContain(
       '.gd-pl .a-go:focus-visible{outline-color:var(--gd-on-lens);}',
@@ -93,7 +98,7 @@ describe('the Plan web CSS', () => {
     const css = planDeckWebCss();
     const mq = css.slice(css.indexOf('@media (prefers-reduced-motion:reduce)'));
     expect(mq.slice(0, mq.indexOf('}}') + 2)).toBe(
-      '@media (prefers-reduced-motion:reduce){.gd-pl .rise>*,.gd-pl .skel i,.gd-pl .stage-l .dot,.gd-pl .op.in-r,.gd-pl .op.in-l{animation:none;}}',
+      '@media (prefers-reduced-motion:reduce){.gd-pl .rise>*,.gd-pl .pl-w.ln,.gd-pl .arrive,.gd-pl .skel i,.gd-pl .stage-l .dot,.gd-pl .op.in-r,.gd-pl .op.in-l{animation:none;}}',
     );
   });
 });

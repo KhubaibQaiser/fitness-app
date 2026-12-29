@@ -22,12 +22,14 @@ export const PlanDeckHead = ({
   v,
   review = null,
   reviewRef,
+  planLine = null,
   notice = null,
   onReread = null,
 }: {
   v: PlanDeckView;
   review?: { label: string; isHeld: boolean; onPress: () => void } | null;
   reviewRef?: RefObject<HTMLButtonElement | null>;
+  planLine?: { text: string; warn: boolean } | null;
   notice?: string | null;
   onReread?: (() => void) | null;
 }) => (
@@ -71,6 +73,16 @@ export const PlanDeckHead = ({
     ) : (
       <Text render="p" className="pl-w">
         {v.line.text}
+      </Text>
+    )}
+    {planLine === null ? null : planLine.warn ? (
+      <View className="pl-w al ln">
+        <GdIcon name="alert" use="kind" color="currentColor" />
+        <Text>{planLine.text}</Text>
+      </View>
+    ) : (
+      <Text render="p" className="pl-w ln">
+        {planLine.text}
       </Text>
     )}
     {notice === null ? null : (

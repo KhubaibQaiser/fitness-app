@@ -475,7 +475,16 @@ const shownOption = z.array(shownFood).max(50).optional().openapi({
     "The option's foods on screen, in any order; empty for an option that does not exist yet. When they are not the option's foods any more, nothing is saved: 409 PLAN_CHANGED. Without it the option is not compared.",
 });
 
-export const regenerateMealBody = z.object({ shown: shownOption });
+export const regenerateMealBody = z.object({
+  shown: shownOption,
+  override: z
+    .object({ reason: z.string().min(5).max(500) })
+    .optional()
+    .openapi({
+      description:
+        'Why the planner may make a meal for a client who is under 16, pregnant or has a medical restriction. Asked for each meal.',
+    }),
+});
 
 export const planOpSchema = z.discriminatedUnion('op', [
   z.object({
@@ -535,6 +544,13 @@ export const planOpSchema = z.discriminatedUnion('op', [
     .object({
       op: z.literal('add-option'),
       mealIndex: z.number().int().min(0).max(4),
+      override: z
+        .object({ reason: z.string().min(5).max(500) })
+        .optional()
+        .openapi({
+          description:
+            'Why the planner may make an option for a client who is under 16, pregnant or has a medical restriction. Asked for each option.',
+        }),
     })
     .openapi({
       description:
