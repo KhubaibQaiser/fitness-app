@@ -8,10 +8,13 @@ export const usePlanDeckResults = (clientId: string): ReadonlyMap<string, PlanDe
   const results = usePlanResults(clientId);
   const { weight } = unitPrefsFrom(useMe().data, usePublicConfig().data);
 
-  useEffect(() => {
-    if (results.error === null) return;
-    console.error('[plan.results] read failed', { clientId, cause: results.error });
-  }, [results.error, clientId]);
+  useEffect(
+    function logPlanResultsReadFailure() {
+      if (results.error === null) return;
+      console.error('[plan.results] read failed', { clientId, cause: results.error });
+    },
+    [results.error, clientId],
+  );
 
   return useMemo(
     () =>
