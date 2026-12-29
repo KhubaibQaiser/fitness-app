@@ -127,6 +127,7 @@ export const useCardTurn = (
     if (!turns || reduced || entrance === 0 || frontId === null || nudged.current === entrance)
       return undefined;
     const t = setTimeout(() => {
+      if (nudged.current === entrance) return;
       nudged.current = entrance;
       registry
         .get(keyOf(frontId))
@@ -150,6 +151,7 @@ export const useCardTurn = (
     turning: turning !== null,
     turn: (dir: 1 | -1, byTouch = false) => {
       if (!turns || front === null || turning !== null) return;
+      nudged.current = entrance;
       const t: Turning = { id: front.id, back: !flipped, dir, byTouch };
       say(SAY.turned(front.name, t.back));
       if (reduced) {
