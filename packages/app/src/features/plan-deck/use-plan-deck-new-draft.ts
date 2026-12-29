@@ -1,16 +1,24 @@
 'use client';
 
+import { onlineManager } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '@gymos/contracts';
 import type { PlanDrift, PlanWithItems } from '@gymos/contracts';
 import { useStartNewDraft } from '../../api';
 import type { FailedSave } from '../../api/failed-save';
+import { mayBeSaved } from '../task-form/task-form-unanswered';
 import { DRAFT_EXISTS_LINE, newDraftLine, newDraftRefusal } from './plan-deck-new-draft';
 import { generateHolds } from './plan-deck-view';
 
-type Sent = { planId: string; version: number; reason: string | undefined };
+type Sent = {
+  planId: string;
+  version: number;
+  reason: string | undefined;
+  canHaveArrived: boolean;
+};
 type Made =
-  { planId: string; kind: 'exists' } | { planId: string; kind: 'made'; notResized: number };
+  | { planId: string; kind: 'exists' }
+  | { planId: string; kind: 'made'; started: string; notResized: number };
 
 export type NewDraftFailure = { text: string; onRetry: (() => void) | null };
 
@@ -41,11 +49,14 @@ export const usePlanDeckNewDraft = ({
     succeeded: ask.isSuccess,
     refetching,
   });
-  const refusal = ask.error === null ? null : newDraftRefusal(ask.error);
+  const refusal =
+    ask.error === null ? null : newDraftRefusal(ask.error, sent.current?.canHaveArrived ?? true);
 
-  const send = (next: Sent) => {
+  const send = (next: Omit<Sent, 'canHaveArrived'>) => {
     if (busy) return;
-    sent.current = next;
+    const wasUnsure =
+      ask.error !== null && mayBeSaved(ask.error, sent.current?.canHaveArrived ?? true);
+    sent.current = { ...next, canHaveArrived: wasUnsure || onlineManager.isOnline() };
     setMade(null);
     ask.mutate({ planId: next.planId, reason: next.reason });
   };
@@ -57,8 +68,12 @@ export const usePlanDeckNewDraft = ({
     if (busy) return;
     if (ask.isSuccess) {
       const { plan: draft, notResized } = ask.data;
-      setMade({ planId: draft.id, kind: 'made', notResized: notResized.length });
-      say(`Draft version ${draft.version} started from version ${sent.current?.version}.`);
+      setMade({
+        planId: draft.id,
+        kind: 'made',
+        started: `Draft version ${draft.version} started from version ${sent.current?.version}.`,
+        notResized: notResized.length,
+      });
       started();
       ask.reset();
     } else if (refusal?.kind === 'exists') {
@@ -98,6 +113,19 @@ export const usePlanDeckNewDraft = ({
     const text = newDraftLine(made.notResized, forbidden);
     return text === null ? null : { text, warn: true };
   };
+  const line = lineOf();
+  const said = useRef<Made | null>(null);
+  useEffect(() => {
+    if (made === null || said.current === made || onDraft === null) return;
+    if (drift?.planId !== made.planId) return;
+    said.current = made;
+    say(
+      made.kind === 'exists'
+        ? DRAFT_EXISTS_LINE
+        : [made.started, line?.text].filter((words) => words !== undefined).join(' '),
+    );
+  }, [made, onDraft, drift]);
+
   const failure: NewDraftFailure | null =
     refusal?.kind === 'line'
       ? { text: refusal.line, onRetry: refusal.retry ? () => again() : null }
@@ -105,11 +133,12 @@ export const usePlanDeckNewDraft = ({
 
   return {
     busy,
-    line: lineOf(),
+    line,
     failure,
     gate: refusal?.kind === 'gate' && !busy ? refusal.line : null,
     start: (planId: string, version: number) => send({ planId, version, reason: undefined }),
     act: (reason: string) => again(reason),
+    keep: () => ask.reset(),
     forget: () => setMade(null),
     hide: () => {
       setMade(null);

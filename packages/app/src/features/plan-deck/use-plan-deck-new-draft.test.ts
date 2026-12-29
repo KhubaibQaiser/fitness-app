@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { ApiError } from '@gymos/contracts';
@@ -33,6 +34,7 @@ const started = vi.fn();
 const planOf = (id: string, items: unknown[] = []) =>
   ({ plan: { id, version: 4 }, items }) as unknown as PlanWithItems;
 const drift = {
+  planId: 'p4',
   allergens: { conflicts: [{ mealIndex: 1, day: 1 }] },
   ruleConflicts: [{ mealIndex: 1, day: 1 }],
 } as unknown as PlanDrift;
@@ -82,7 +84,9 @@ describe('Start a new draft', () => {
       warn: true,
       text: '1 option could not be refitted and is marked out of range. 1 option holds a food this client may no longer eat.',
     });
-    expect(say).toHaveBeenCalledExactlyOnceWith('Draft version 4 started from version 3.');
+    expect(say).toHaveBeenCalledExactlyOnceWith(
+      'Draft version 4 started from version 3. 1 option could not be refitted and is marked out of range. 1 option holds a food this client may no longer eat.',
+    );
     expect(started).toHaveBeenCalledOnce();
     shown = planOf('p4', ['changed']);
     expect(settle().line).toBeNull();
@@ -95,15 +99,28 @@ describe('Start a new draft', () => {
       warn: false,
       text: 'This client already has a draft, so it was opened. No new draft was made.',
     });
+    expect(say).toHaveBeenCalledExactlyOnceWith(
+      'This client already has a draft, so it was opened. No new draft was made.',
+    );
   });
   it('a failure keeps its line, and Try again sends the same request', () => {
     show().start('p3', 3);
     m.ask.error = new TypeError('Failed to fetch');
     const { failure } = settle();
-    expect(failure?.text).toBe("The draft wasn't made: couldn't reach the server.");
+    expect(failure?.text).toBe('The draft may not have been made: no answer came back.');
     failure?.onRetry?.();
     expect(m.ask.mutate).toHaveBeenLastCalledWith({ planId: 'p3', reason: undefined });
     expect(m.ask.mutate).toHaveBeenCalledTimes(2);
+  });
+  it('a request sent offline was surely not made, and keeping the live plan clears it', () => {
+    onlineManager.setOnline(false);
+    show().start('p3', 3);
+    m.ask.error = new TypeError('Failed to fetch');
+    const failed = settle();
+    expect(failed.failure?.text).toBe("The draft wasn't made: couldn't reach the server.");
+    failed.keep();
+    expect(settle().failure).toBeNull();
+    onlineManager.setOnline(true);
   });
   it('the medical reason goes with the second request', () => {
     show().start('p3', 3);

@@ -87,7 +87,11 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
             onPress: m.onOverride,
           }}
           link={
-            m.meals.gate === null ? undefined : { label: 'Keep this draft', onPress: m.meals.keep }
+            m.newDraft.gate !== null
+              ? { label: 'Keep the live plan', onPress: m.newDraft.keep }
+              : m.meals.gate === null
+                ? undefined
+                : { label: 'Keep this draft', onPress: m.meals.keep }
           }
         >
           <PlanDeckReasonField

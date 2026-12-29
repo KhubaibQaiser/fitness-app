@@ -247,6 +247,11 @@ export const usePlanDeck = (clientId: string) => {
     if (document.activeElement !== document.body) return;
     scroller.current?.querySelector('h1')?.focus({ preventScroll: true });
   }, [state.kind]);
+  useEffect(() => {
+    if (newDraft.gate === null) return;
+    setSay(newDraft.gate);
+    scroller.current?.querySelector('h1')?.focus({ preventScroll: true });
+  }, [newDraft.gate]);
   const view =
     state.kind === 'plan' && client !== undefined
       ? planDeckView({
@@ -330,7 +335,8 @@ export const usePlanDeck = (clientId: string) => {
   useEffect(() => {
     if (!awaiting) return;
     setStage(0);
-    const t = setInterval(() => setStage((s) => Math.min(s + 1, PLAN_STAGES.length - 1)), STAGE_MS);
+    const last = PLAN_STAGES.length - (newDraft.busy ? 2 : 1);
+    const t = setInterval(() => setStage((s) => Math.min(s + 1, last)), STAGE_MS);
     return () => clearInterval(t);
   }, [awaiting]);
 
@@ -739,7 +745,15 @@ export const usePlanDeck = (clientId: string) => {
       },
     },
     draft,
-    newDraft: { gate: newDraft.gate, failure: newDraft.failure },
+    newDraft: {
+      gate: newDraft.gate,
+      failure: newDraft.failure,
+      keep: () => {
+        newDraft.keep();
+        gate.clear();
+        scroller.current?.querySelector<HTMLElement>('[aria-label="More actions"]')?.focus();
+      },
+    },
     planLine: newDraft.line,
     meals: {
       ...newMeals,

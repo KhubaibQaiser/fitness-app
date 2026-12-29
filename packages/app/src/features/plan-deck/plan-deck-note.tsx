@@ -39,7 +39,9 @@ export const PlanDeckNote = ({
     >
       <GdIcon name={icon} use="noteDisc" color="currentColor" />
     </GlassDeckSurface>
-    <Text render="h1">{title}</Text>
+    <Text render="h1" tabIndex={-1}>
+      {title}
+    </Text>
     <Text render="p">{line}</Text>
     {children}
     {action === undefined ? null : (

@@ -84,7 +84,7 @@ export const PlanDeckHead = ({
       </Text>
     )}
     {draftFailure === null ? null : (
-      <PlanDeckNotSaved line={draftFailure.text} onRetry={draftFailure.onRetry} />
+      <PlanDeckNotSaved line={draftFailure.text} onRetry={draftFailure.onRetry} isWide />
     )}
     {planLine === null ? null : planLine.warn ? (
       <View className="pl-w al ln">

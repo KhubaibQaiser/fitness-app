@@ -26,6 +26,8 @@ const q = <T>(data: T | undefined, over: Partial<Q<T>> = {}): Q<T> => ({
 });
 
 type Mocks = {
+  newDraftError: Error | null;
+  newDraftPending: boolean;
   detail: unknown;
   plan: unknown;
   drift: unknown;
@@ -65,6 +67,8 @@ type Mocks = {
   prefetch: Mock<(href: string | null) => void>;
 };
 const m = vi.hoisted((): Mocks => ({
+  newDraftError: null,
+  newDraftPending: false,
   detail: undefined,
   plan: undefined,
   drift: undefined,
@@ -110,9 +114,9 @@ vi.mock('../../api', async () => ({
   },
   useGeneratePlan: () => m.generate,
   useStartNewDraft: () => ({
-    isPending: false,
+    isPending: m.newDraftPending,
     isSuccess: false,
-    error: null,
+    error: m.newDraftError,
     data: undefined,
     mutate: vi.fn(),
     reset: vi.fn(),
@@ -246,6 +250,8 @@ const answered = (save: ReturnType<typeof vi.fn>, call = 0) => {
 
 beforeEach(() => {
   resetRuntime();
+  m.newDraftError = null;
+  m.newDraftPending = false;
   m.saving = false;
   Object.assign(document, { body: {}, activeElement: null });
   m.listen.mockClear();
@@ -991,6 +997,51 @@ describe('usePlanDeck: new meals for the whole draft (O497, 10.2 item 7)', () =>
     hook();
     commit();
     expect(focus).toHaveBeenCalledTimes(1);
+  });
+  it("a new draft's reason note is said and takes the focus", () => {
+    const focus = vi.fn();
+    const before = hook();
+    commit();
+    before.refs.scroller.current = {
+      querySelector: () => ({ focus }),
+      scrollTo: vi.fn(),
+      scrollTop: 0,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as unknown as HTMLElement;
+    m.newDraftError = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'x', 'PREGNANCY');
+    hook();
+    commit();
+    expect(focus).toHaveBeenCalledOnce();
+    expect(hook().say.text).toBe(
+      'A new draft is not started by itself for a client who is pregnant. Your reason is kept in the audit log.',
+    );
+  });
+  it('keeping the live plan clears the reason note and focuses More (O834)', () => {
+    const focus = vi.fn();
+    const before = hook();
+    commit();
+    const querySelector = vi.fn(() => ({ focus }));
+    before.refs.scroller.current = {
+      querySelector,
+      scrollTo: vi.fn(),
+      scrollTop: 0,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as unknown as HTMLElement;
+    m.newDraftError = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'x', 'PREGNANCY');
+    hook().newDraft.keep();
+    expect(querySelector).toHaveBeenLastCalledWith('[aria-label="More actions"]');
+    expect(focus).toHaveBeenCalledOnce();
+  });
+  it('the waiting line of a new draft stops at Fitting portions (O834)', () => {
+    vi.useFakeTimers();
+    m.newDraftPending = true;
+    hook();
+    commit();
+    vi.advanceTimersByTime(5000);
+    expect(hook().stage).toBe(1);
+    vi.useRealTimers();
   });
   it('the new meals arrive: every meal opens on option A and it is said once', () => {
     hook().meals.act();

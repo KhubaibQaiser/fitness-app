@@ -1,10 +1,12 @@
 import { ApiError, isUnanswered } from '@gymos/contracts';
+import { mayBeSaved } from '../task-form/task-form-unanswered';
 import { needsReason, reasonLine } from './plan-deck-reason';
 import { generateOutcome, isNetworkError } from './plan-deck-view';
 
 export const DRAFT_EXISTS_LINE =
   'This client already has a draft, so it was opened. No new draft was made.';
 const UNREACHED = "The draft wasn't made: couldn't reach the server.";
+const MAYBE_MADE = 'The draft may not have been made: no answer came back.';
 const NO_GOAL = 'A plan starts with a goal. Targets and plans are worked out from it.';
 
 export type NewDraftRefusal =
@@ -15,9 +17,13 @@ export type NewDraftRefusal =
 
 const MOVED = new Set(['PLAN_NOT_LIVE', 'PLAN_CHANGED', 'PLAN_NOT_FOUND']);
 
-export const newDraftRefusal = (error: unknown): NewDraftRefusal => {
+export const newDraftRefusal = (error: unknown, canHaveArrived: boolean): NewDraftRefusal => {
   if (isNetworkError(error) || (error instanceof ApiError && isUnanswered(error)))
-    return { kind: 'line', line: UNREACHED, retry: true };
+    return {
+      kind: 'line',
+      line: mayBeSaved(error, canHaveArrived) ? MAYBE_MADE : UNREACHED,
+      retry: true,
+    };
   if (error instanceof ApiError) {
     if (error.code === 'DRAFT_EXISTS')
       return { kind: 'exists', planId: error.detail?.replace('planId=', '') ?? '' };
