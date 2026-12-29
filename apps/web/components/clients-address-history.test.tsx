@@ -7,6 +7,7 @@ import {
   clientsKeepsChoices,
   type ClientsAddress,
 } from '../../../packages/app/src/features/clients/clients-address';
+import { useRouteTestModel } from './use-route-test-model';
 
 const { moved, shown } = vi.hoisted(() => ({
   moved: new Set<() => void>(),
@@ -27,8 +28,12 @@ const { useAddressParams } = await import('../../../packages/app/src/lib/use-add
 const { tellLeaving } = await import('../../../packages/app/src/lib/leaving');
 
 let list: ReturnType<typeof useAddressParams<ClientsAddress>>;
+const capture = (next: typeof list) => {
+  list = next;
+};
 const List = () => {
-  list = useAddressParams(CLIENTS_ADDRESS, undefined, clientsKeepsChoices);
+  const next = useAddressParams(CLIENTS_ADDRESS, undefined, clientsKeepsChoices);
+  useRouteTestModel(next, capture);
   return null;
 };
 

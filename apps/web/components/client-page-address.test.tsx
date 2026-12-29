@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { GD_COMPACT_MIN_PX, GD_MS } from '@gymos/ui';
+import { useRouteTestModel } from './use-route-test-model';
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
 vi.mock('../../../packages/app/src/features/shell/use-app-router', () => ({
@@ -39,8 +40,12 @@ const { useClientPage } =
   await import('../../../packages/app/src/features/client-page/use-client-page');
 
 let model: ReturnType<typeof useClientPage>;
+const capture = (next: typeof model) => {
+  model = next;
+};
 const Page = () => {
-  model = useClientPage('c1', 'overview');
+  const next = useClientPage('c1', 'overview');
+  useRouteTestModel(next, capture);
   return null;
 };
 

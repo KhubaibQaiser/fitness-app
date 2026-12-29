@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as BreadcrumbsModule from '../../../packages/app/src/features/shell/shell-breadcrumbs';
 import type * as RouterModule from '../../../packages/app/src/features/shell/use-app-router';
 
@@ -10,8 +10,6 @@ import type * as RouterModule from '../../../packages/app/src/features/shell/use
  * update inside `#main` (no type) maps to `none` (`shell-route-transition.test.tsx`). This pins the types the
  * navigation sources hand Next: a peer move, a deeper route and a shallower one, links and presses alike.
  */
-
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock('solito/navigation', () => ({
@@ -40,11 +38,13 @@ vi.mock('../../../packages/app/src/features/shell/client-name', () => ({
 let crumbs: typeof BreadcrumbsModule;
 let router: typeof RouterModule;
 beforeAll(async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   crumbs = await import('../../../packages/app/src/features/shell/shell-breadcrumbs');
   router = await import('../../../packages/app/src/features/shell/use-app-router');
 });
 
 let root: Root | undefined;
+afterAll(() => vi.unstubAllGlobals());
 afterEach(() => {
   act(() => root?.unmount());
   root = undefined;
