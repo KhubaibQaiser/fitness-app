@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
+import assert from 'node:assert/strict';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   parseTenantBrand,
   storedTenantBrand,
@@ -41,6 +42,8 @@ const payload = (primary: string) => ({
 const keysOf = (hex: string) => storedTenantBrand(parseTenantBrand({ colors: { primary: hex } }));
 const root = () => document.documentElement;
 const style = () => document.getElementById(TENANT_BRAND_STYLE_ID);
+const isJsonObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** What the head script leaves on the page for a stored brand (theme-mode-brand.test.ts proves the script). */
 const headScriptStored = (hex: string) => {
@@ -73,8 +76,10 @@ const mount = async () => {
 };
 
 beforeAll(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
 });
+
+afterAll(() => vi.unstubAllGlobals());
 
 afterEach(() => {
   act(() => mounted?.unmount());
@@ -95,15 +100,18 @@ describe('TenantBrandSync (the read after load)', () => {
     await mount();
     const stored: unknown = JSON.parse(localStorage.getItem(TENANT_BRAND_STORAGE_KEY) ?? 'null');
     expect(stored).toEqual(keysOf(GREEN));
-    const allowed = new Set<string>([
-      ...BRAND_KEYS,
+    const canonical = new Set<string>(BRAND_KEYS);
+    const allowed = new Set([
+      ...canonical,
       ...Object.entries(legacyAliases)
-        .filter(([, key]) => (BRAND_KEYS as readonly string[]).includes(key))
+        .filter(([, key]) => canonical.has(key))
         .map(([name]) => name),
     ]);
-    expect(Object.keys(stored as object).sort()).toEqual(['dark', 'light']);
+    assert.ok(isJsonObject(stored));
+    expect(Object.keys(stored).sort()).toEqual(['dark', 'light']);
     for (const mode of ['light', 'dark'] as const) {
-      const keys = (stored as Record<string, Record<string, string>>)[mode] ?? {};
+      const keys = stored[mode];
+      assert.ok(isJsonObject(keys));
       for (const [key, value] of Object.entries(keys)) {
         expect(allowed.has(key), key).toBe(true);
         expect(value).toMatch(/^#[0-9A-F]{6}$/);
