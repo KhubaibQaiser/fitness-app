@@ -1,4 +1,4 @@
-import type { GymosIcon } from '../icons';
+import type { GymosIcon } from '../../icons';
 
 export type MenuItemSpec = {
   label: string;

@@ -1,16 +1,16 @@
 'use client';
 
 import { Adapt, Popover, Sheet, Text, YStack } from 'tamagui';
-import { MoreHorizontal } from '../icons';
+import { MoreHorizontal } from '../../icons';
 import {
   gymosSheetFrameRadius,
   gymosSheetOverlayColor,
   gymosSheetTransition,
-} from './gymos-sheet-motion';
-import { IconButton } from './icon-button';
-import { MenuItem } from './menu-item';
+} from '../gymos-sheet-motion';
+import { IconButton } from '../icon-button';
+import { TYPE_ROLE_STYLES } from '../typography';
+import { MenuItem } from './components/menu-item';
 import type { MenuProps } from './menu-types';
-import { TYPE_ROLE_STYLES } from './typography';
 import { useMenu } from './use-menu';
 
 /**
