@@ -127,16 +127,25 @@ export const renderDietPlanPdf = (data: DietPlanPdfData): Promise<Buffer> =>
     // 7. Note (optional)
     const notes = data.notes ?? [];
     if (notes.length > 0) {
-      sp.before(8);
-      writeLine(doc, 'Note:', {
-        font: 'Helvetica-Bold',
-        size: 10,
-        color: DARK,
-        width,
-        align: 'left',
-        leading: 12,
-        x: left,
-      });
+      const noteHeading: Line = {
+        text: 'Note:',
+        before: 8,
+        style: {
+          font: 'Helvetica-Bold',
+          size: 10,
+          color: DARK,
+          width,
+          align: 'left',
+          leading: 12,
+          x: left,
+        },
+      };
+      keepTogether(doc, [
+        noteHeading,
+        ...notes.slice(0, 1).map((n) => bullet(doc, n, left, width)),
+      ]);
+      sp.before(noteHeading.before);
+      writeLine(doc, noteHeading.text, noteHeading.style);
       sp.after(0);
       for (const note of notes) {
         writeBulletItem(doc, sp, note, left, width);
@@ -144,30 +153,40 @@ export const renderDietPlanPdf = (data: DietPlanPdfData): Promise<Buffer> =>
     }
 
     // 8. Hydration Note — title spaceBefore 16, spaceAfter 4; body leading 13.5
-    sp.before(16);
-    writeLine(doc, 'Hydration Note', {
-      font: 'Helvetica-Bold',
-      size: 10.5,
-      color: GREEN,
-      width,
-      align: 'center',
-      leading: 13,
-      x: left,
-    });
+    const hydrationHeading: Line = {
+      text: 'Hydration Note',
+      before: 16,
+      style: {
+        font: 'Helvetica-Bold',
+        size: 10.5,
+        color: GREEN,
+        width,
+        align: 'center',
+        leading: 13,
+        x: left,
+      },
+    };
+    const hydration: Line = {
+      text:
+        data.hydration !== undefined && data.hydration.trim() !== ''
+          ? data.hydration.trim()
+          : DEFAULT_HYDRATION,
+      before: 0,
+      style: {
+        font: 'Helvetica',
+        size: 10,
+        color: DARK,
+        width,
+        align: 'center',
+        leading: 13.5,
+        x: left,
+      },
+    };
+    keepTogether(doc, [hydrationHeading, hydration]);
+    sp.before(hydrationHeading.before);
+    writeLine(doc, hydrationHeading.text, hydrationHeading.style);
     sp.after(4);
-    const hydrationText =
-      data.hydration !== undefined && data.hydration.trim() !== ''
-        ? data.hydration.trim()
-        : DEFAULT_HYDRATION;
-    writeLine(doc, hydrationText, {
-      font: 'Helvetica',
-      size: 10,
-      color: DARK,
-      width,
-      align: 'center',
-      leading: 13.5,
-      x: left,
-    });
+    writeLine(doc, hydration.text, hydration.style);
     sp.after(0);
 
     // 9. Footer — spaceBefore 14
@@ -196,24 +215,27 @@ const writeOptionSection = (
   if (options.length === 0) return;
 
   // 4. Section header — spaceBefore 12, spaceAfter 5
-  sp.before(12);
-  writeLine(doc, heading, {
-    font: 'Helvetica-Bold',
-    size: 12.5,
-    color: PRIMARY,
-    width,
-    align: 'left',
-    leading: 15,
-    x: left,
-  });
-  sp.after(5);
+  const meal: Line = {
+    text: heading,
+    before: 12,
+    style: {
+      font: 'Helvetica-Bold',
+      size: 12.5,
+      color: PRIMARY,
+      width,
+      align: 'left',
+      leading: 15,
+      x: left,
+    },
+  };
 
-  for (const option of options) {
+  options.forEach((option, index) => {
     const title = option.title.trim();
     // 5. Option title — only if non-empty; spaceBefore 7, spaceAfter 3
-    if (title.length > 0) {
-      sp.before(7);
-      writeLine(doc, title, {
+    const titleLine: Line = {
+      text: title,
+      before: 7,
+      style: {
         font: 'Helvetica-Bold',
         size: 10.5,
         color: ACCENT,
@@ -221,16 +243,49 @@ const writeOptionSection = (
         align: 'left',
         leading: 13,
         x: left,
-      });
+      },
+    };
+    const [first] = option.items;
+    keepTogether(doc, [
+      ...(index === 0 ? [meal] : []),
+      ...(title.length > 0 ? [titleLine] : []),
+      ...(first === undefined ? [] : [bullet(doc, first, left, width)]),
+    ]);
+    if (index === 0) {
+      sp.before(meal.before);
+      writeLine(doc, meal.text, meal.style);
+      sp.after(5);
+    }
+    if (title.length > 0) {
+      sp.before(titleLine.before);
+      writeLine(doc, titleLine.text, titleLine.style);
       sp.after(3);
     }
     for (const item of option.items) {
       writeBulletItem(doc, sp, item, left, width);
     }
-  }
+  });
 };
 
 /** Food / note bullet: "•  {text}" (two spaces), leftIndent 12, SB/SA 1.5, leading 13. */
+const bullet = (doc: PdfDoc, itemText: string, left: number, width: number): Line => {
+  const hang = doc.font('Helvetica').fontSize(10).widthOfString('•  ');
+  return {
+    text: `•  ${itemText.trim()}`,
+    before: 1.5,
+    style: {
+      font: 'Helvetica',
+      size: 10,
+      color: DARK,
+      width: width - 12 - hang,
+      align: 'left',
+      leading: 13,
+      x: left + 12 + hang,
+      indent: -hang,
+    },
+  };
+};
+
 const writeBulletItem = (
   doc: PdfDoc,
   sp: Spacer,
@@ -238,43 +293,44 @@ const writeBulletItem = (
   left: number,
   width: number,
 ): void => {
-  const text = itemText.trim();
-  if (text.length === 0) return;
-  sp.before(1.5);
-  writeLine(doc, `•  ${text}`, {
-    font: 'Helvetica',
-    size: 10,
-    color: DARK,
-    width: width - 12,
-    align: 'left',
-    leading: 13,
-    x: left + 12,
-  });
+  if (itemText.trim().length === 0) return;
+  const line = bullet(doc, itemText, left, width);
+  sp.before(line.before);
+  writeLine(doc, line.text, line.style);
   sp.after(1.5);
 };
 
-const writeLine = (
-  doc: PdfDoc,
-  text: string,
-  opts: {
-    font: string;
-    size: number;
-    color: string;
-    width: number;
-    align: 'left' | 'center';
-    leading: number;
-    x: number;
-  },
-): void => {
-  doc.font(opts.font).fontSize(opts.size).fillColor(opts.color);
-  const lineGap = Math.max(0, opts.leading - opts.size);
-  const height = doc.heightOfString(text, { width: opts.width, lineGap });
-  doc.text(text, opts.x, doc.y, {
-    width: opts.width,
-    align: opts.align,
-    lineGap,
-    height: height + 0.01,
-  });
+type LineStyle = {
+  font: string;
+  size: number;
+  color: string;
+  width: number;
+  align: 'left' | 'center';
+  leading: number;
+  x: number;
+  indent?: number;
+};
+
+type Line = { text: string; before: number; style: LineStyle };
+
+const textOptions = (style: LineStyle) => ({
+  width: style.width,
+  align: style.align,
+  lineGap: Math.max(0, style.leading - style.size),
+  indent: style.indent ?? 0,
+});
+
+const writeLine = (doc: PdfDoc, text: string, style: LineStyle): void => {
+  doc.font(style.font).fontSize(style.size).fillColor(style.color);
+  doc.text(text, style.x, doc.y, textOptions(style));
+};
+
+const keepTogether = (doc: PdfDoc, lines: readonly Line[]): void => {
+  const height = lines.reduce((sum, { text, before, style }) => {
+    doc.font(style.font).fontSize(style.size);
+    return sum + before + doc.heightOfString(text, textOptions(style));
+  }, 0);
+  if (doc.y + height > doc.page.maxY()) doc.addPage();
 };
 
 /** Filename like `Sami-Diet-Plan.pdf` from the title client_name. */
