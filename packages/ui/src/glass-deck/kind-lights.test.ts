@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { colorAndOpacity, hexToRgb, mixWithWhite, rgbString } from './color-mix';
-import { KIND_LIGHT_PC, KIND_LIGHT_PCM, LIGHT_MIX, type LightKind } from './kind-lights';
+import { KIND_LIGHT_PC, KIND_LIGHT_PCM, LIGHT_MIX } from './kind-lights';
 
 describe('pcm', () => {
   it.each(['light', 'dark'] as const)(
     '%s constants are the white mix of each kind light',
     (mode) => {
-      for (const kind of Object.keys(KIND_LIGHT_PC) as LightKind[])
-        expect(KIND_LIGHT_PCM[mode][kind], kind).toBe(
-          rgbString(mixWithWhite(hexToRgb(KIND_LIGHT_PC[kind]), LIGHT_MIX[mode])),
+      for (const [kind, pc] of Object.entries(KIND_LIGHT_PC)) {
+        expect(KIND_LIGHT_PCM[mode], kind).toHaveProperty(
+          kind,
+          rgbString(mixWithWhite(hexToRgb(pc), LIGHT_MIX[mode])),
         );
+      }
     },
   );
   it('mixes each channel as pc * lm + 255 * (1 - lm)', () => {
