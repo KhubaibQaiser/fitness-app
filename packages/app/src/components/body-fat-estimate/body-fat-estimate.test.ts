@@ -54,8 +54,27 @@ describe('bodyFatEstimateWords', () => {
 });
 
 describe('latestWaistOf', () => {
-  const row = (recordedOn: string, waistCm: number | null) =>
-    ({ recordedOn, recordedAt: `${recordedOn}T09:00:00Z`, waistCm }) as Vitals;
+  const row = (recordedOn: string, waistCm: number | null): Vitals => ({
+    id: recordedOn,
+    recordedOn,
+    recordedAt: `${recordedOn}T09:00:00Z`,
+    weightKg: null,
+    bodyFatPct: null,
+    muscleMassKg: null,
+    chestCm: null,
+    waistCm,
+    hipCm: null,
+    armCm: null,
+    armLeftCm: null,
+    armRightCm: null,
+    thighCm: null,
+    thighLeftCm: null,
+    thighRightCm: null,
+    restingHr: null,
+    bpSystolic: null,
+    bpDiastolic: null,
+    notes: null,
+  });
 
   it('is the newest reading that has a waist', () => {
     expect(
