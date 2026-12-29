@@ -805,6 +805,41 @@ export const useGeneratePlan = (clientId: string, failedSave?: FailedSave) =>
     ...heardWhenAway(failedSave),
   });
 
+const DRAFT_MOVED = new Set([
+  'DRAFT_EXISTS',
+  'PLAN_NOT_LIVE',
+  'PLAN_CHANGED',
+  'PLAN_NOT_FOUND',
+  'FOOD_RULES_CHANGED',
+]);
+
+export const startNewDraftOptions = (queryClient: QueryClient, clientId: string) => ({
+  mutationFn: ({ planId, reason }: { planId: string; reason: string | undefined }) =>
+    api.plans.startNewDraft(planId, reason === undefined ? {} : { override: { reason } }),
+  onSuccess: (data: PlanWithItems) => {
+    invalidateClient(queryClient, clientId);
+    return queryClient.invalidateQueries({ queryKey: qk.plan(data.plan.id) });
+  },
+  onError: async (error: Error) => {
+    const isMoved = error instanceof ApiError && DRAFT_MOVED.has(error.code);
+    if (!isMoved && !hasFirstTryArrived(error)) return;
+    invalidateClient(queryClient, clientId);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: qk.allPlans }),
+      queryClient.invalidateQueries(
+        { queryKey: qk.clientDetail(clientId) },
+        { cancelRefetch: false },
+      ),
+    ]);
+  },
+});
+
+export const useStartNewDraft = (clientId: string, failedSave?: FailedSave) =>
+  useMutation({
+    ...startNewDraftOptions(useQueryClient(), clientId),
+    ...heardWhenAway(failedSave),
+  });
+
 const REFUSED_FOOD = new Set(['ALLERGEN_CONFLICT', 'FOOD_RULE_CONFLICT', 'FOOD_RULES_CHANGED']);
 
 const rereadRefusedFood = (queryClient: QueryClient, clientId: string) => (cause: Error) => {

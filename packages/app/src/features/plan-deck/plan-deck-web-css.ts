@@ -65,6 +65,7 @@ export const planDeckWebCss = (): string => {
     `${T} .chip i{width:6px;height:6px;border-radius:50%;background:currentColor;}` +
     `${T} .chip.off i{background:none;box-shadow:inset 0 0 0 1.5px currentColor;}${T} .chip.flg{color:var(--gd-flag);}` +
     `${T} .metric{display:flex;flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:0 8px;margin-top:16px;}` +
+    `${T} .metric+.cap{margin-top:4px;}` +
     `${T} .num{font:650 48px/48px var(--f-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;}` +
     `${T} .unit{font:650 20px/24px var(--f-display);}` +
     `${T} .mbar{display:flex;flex-direction:row;gap:2px;height:8px;margin-top:16px;border-radius:4px;overflow:hidden;}` +
@@ -74,6 +75,7 @@ export const planDeckWebCss = (): string => {
     `${T} .mac span{display:flex;flex-direction:row;align-items:center;gap:6px;}` +
     `${T} .mac i{width:8px;height:8px;border-radius:2px;}${T} .mac b{color:var(--gd-ink);font-weight:500;}` +
     `${T} .pl-w{display:block;margin-top:16px;font:400 16px/24px var(--f-ui);color:var(--gd-ink2);max-width:44ch;text-wrap:pretty;}` +
+    `${T} .pl-w.new{margin-top:8px;}` +
     `${T} .pl-w.al{display:flex;flex-direction:row;gap:8px;color:var(--gd-over);font-weight:500;}` +
     `${T} .pl-w.al>span,${T} .care>span{color:inherit;}${T} .pl-w.al>div{flex:none;margin-top:4px;}` +
     // The option sheet's Done (5.8).

@@ -166,6 +166,22 @@ describe('planDeckView head (5.3, v5 17.3)', () => {
     });
     expect(v.light).toBe('draft');
   });
+  it("a draft whose calories differ from the live plan's names the live number (O831, O832)", () => {
+    const summary = { id: 'p2', version: 2, title: null, status: 'PUBLISHED', publishedAt: null };
+    const client = (kcal: number) =>
+      detail({
+        plans: [{ ...summary, targets: { ...plan('PUBLISHED').plan.targets, kcal } }],
+      } as Partial<ClientDetail>);
+    const diff: PlanDiff = { planId: 'p3', live: { id: 'p2', version: 2 }, entries: [] };
+    const line = (p: PlanWithItems, kcal: number, d: PlanDiff | null = diff) =>
+      planDeckView({ detail: client(kcal), plan: p, drift: drift(), diff: d }).liveEnergy;
+    const draft = plan('DRAFT', { publishedAt: null });
+    expect(line(draft, 2544)).toBe('Live plan, version 2: 2,544 kcal a day');
+    expect(line(draft, 1890)).toBeNull();
+    expect(line(draft, 2544, null)).toBeNull();
+    const checkIn = { id: 'ci', scheduledFor: '2026-07-30' };
+    expect(line(plan('DRAFT', { checkIn, publishedAt: null }), 2544)).toBeNull();
+  });
   it('a draft started from the live version names it (17.3); a draft with no live version does not', () => {
     const draft = plan('DRAFT', { publishedAt: null });
     const live = (v: PlanDiff['live']): PlanDiff => ({ planId: 'p3', live: v, entries: [] });

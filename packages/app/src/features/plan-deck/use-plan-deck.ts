@@ -47,6 +47,7 @@ import {
 import { usePlanDeckDraft } from './use-plan-deck-draft';
 import { usePlanDeckEdit } from './use-plan-deck-edit';
 import { usePlanDeckLeave } from './use-plan-deck-leave';
+import { usePlanDeckNewDraft } from './use-plan-deck-new-draft';
 import { usePlanDeckNewMeals } from './use-plan-deck-new-meals';
 import { usePlanDeckNotPublished } from './use-plan-deck-not-published';
 import { usePlanDeckOptions } from './use-plan-deck-options';
@@ -127,10 +128,27 @@ export const usePlanDeck = (clientId: string) => {
   // (a lost answer) instead of making a second version. A new name or reason is a new request with a new key.
   const attempt = useRef<{ key: string; title: string; reason: string | undefined } | null>(null);
 
+  const refetching = detail.isFetching || plan.isFetching || drift.isFetching || diff.isFetching;
   const holding = generateHolds({
     pending: generate.isPending,
     succeeded: generate.isSuccess,
-    refetching: detail.isFetching || plan.isFetching || drift.isFetching || diff.isFetching,
+    refetching,
+  });
+  const newDraft = usePlanDeckNewDraft({
+    clientId,
+    failedSave: saves.draft,
+    refetching,
+    plan: plan.data,
+    drift: drift.data,
+    say: setSay,
+    moved: () => {
+      edit.notify(PLAN_MOVED);
+      retry();
+    },
+    started: () => {
+      setChosen({});
+      setReason('');
+    },
   });
 
   const [held, setHeld] = useState<Extract<
@@ -160,7 +178,7 @@ export const usePlanDeck = (clientId: string) => {
     plan,
     drift,
     diff,
-    generating: holding || newMeals.busy,
+    generating: holding || newMeals.busy || newDraft.busy,
     generateError: generate.error,
   });
   const stamp = usePlanDeckStamp<{ state: NonNullable<typeof held>; detail: ClientDetail }>({
@@ -171,11 +189,12 @@ export const usePlanDeck = (clientId: string) => {
       scroller.current?.querySelector('h1')?.focus({ preventScroll: true });
     },
   });
+  const gate = newMeals.gate ?? newDraft.gate;
   const state =
-    newMeals.gate === null
+    gate === null
       ? (stamp.page?.state ??
         holdPlan(held, next, { planId, checking: drift.isFetching || diff.isFetching }))
-      : { kind: 'gate' as const, line: newMeals.gate };
+      : { kind: 'gate' as const, line: gate };
   const stale = stamp.page === null && next.kind === 'error' && state.kind === 'plan';
   const client = stamp.page?.detail ?? detail.data;
   const shownNow = state.kind === 'plan' ? state : null;
@@ -220,6 +239,9 @@ export const usePlanDeck = (clientId: string) => {
     onShowFood: () => showRefused(),
   });
   const { count } = save;
+  useEffect(() => {
+    if (count > 0) newDraft.forget();
+  }, [count]);
   const lastKind = useRef(state.kind);
   useEffect(() => {
     const was = lastKind.current;
@@ -306,7 +328,7 @@ export const usePlanDeck = (clientId: string) => {
     });
   }, [generate.error, clientId]);
 
-  const awaiting = generate.isPending || newMeals.busy;
+  const awaiting = generate.isPending || newMeals.busy || newDraft.busy;
   // The stage line rolls while the request runs (7.8; O346: it ends when the server answers).
   useEffect(() => {
     if (!awaiting) return;
@@ -367,6 +389,10 @@ export const usePlanDeck = (clientId: string) => {
       return;
     }
     setReasonError('');
+    if (newDraft.gate !== null) {
+      newDraft.act(r);
+      return;
+    }
     if (newMeals.gate !== null) {
       newMeals.act(r);
       return;
@@ -579,6 +605,7 @@ export const usePlanDeck = (clientId: string) => {
     save.hide();
     leaving.keep();
     keepMeals();
+    newDraft.hide();
   };
   const leaveRef = useRef(leave);
   useEffect(() => {
@@ -710,7 +737,9 @@ export const usePlanDeck = (clientId: string) => {
           return;
         }
         setMoreOpen(false);
-        if (id === 'rename') draft.rename.show();
+        if (id === 'newdraft') {
+          if (shownPlan !== null) newDraft.start(shownPlan.id, shownPlan.version);
+        } else if (id === 'rename') draft.rename.show();
         else if (id === 'discard') draft.discard.show();
         else if (id === 'meals') {
           if (state.kind !== 'plan') return;
@@ -722,6 +751,7 @@ export const usePlanDeck = (clientId: string) => {
       },
     },
     draft,
+    newDraft: { gate: newDraft.gate, line: newDraft.line },
     meals: {
       ...newMeals,
       error: stale && newMeals.waits ? READ_FAILURE_LINE.again : '',

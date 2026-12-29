@@ -109,6 +109,14 @@ vi.mock('../../api', async () => ({
     };
   },
   useGeneratePlan: () => m.generate,
+  useStartNewDraft: () => ({
+    isPending: false,
+    isSuccess: false,
+    error: null,
+    data: undefined,
+    mutate: vi.fn(),
+    reset: vi.fn(),
+  }),
   useDownloadDietPlanPdf: () => m.pdf,
   useEditPlan: () => m.patch,
   useCheckPlan: () => ({ mutateAsync: vi.fn(() => new Promise(() => undefined)) }),
