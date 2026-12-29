@@ -55,7 +55,9 @@ const READINGS = [
 
 /** An edit: a reading left out keeps its stored value, `null` clears it; the same for `coachNotes`. */
 export type UpdateCheckInInput = {
-  vitals: { [K in keyof RecordVitalsInput]?: RecordVitalsInput[K] | null } & { weightKg: number };
+  vitals: { [K in keyof RecordVitalsInput]?: RecordVitalsInput[K] | null } & {
+    weightKg?: number | undefined;
+  };
   adherenceRating: 1 | 2 | 3 | 4 | 5;
   coachNotes?: string | null | undefined;
 };
@@ -67,7 +69,8 @@ export type CheckInError =
   | { code: 'CLIENT_NOT_FOUND' }
   | { code: 'CLIENT_PROFILE_INCOMPLETE'; missing: string[] }
   | { code: 'NOT_FOUND' }
-  | { code: 'NOT_COMPLETED' };
+  | { code: 'NOT_COMPLETED' }
+  | { code: 'WEIGHT_REQUIRED' };
 
 export type CompletedCheckIn = {
   checkInId: string;
@@ -225,6 +228,22 @@ const upsertAttention = async (tx: Tx, clientId: string, verdict: AdjustmentReco
       target: s.clientAttention.clientId,
       set: { score: reasons[0]?.weight ?? 0, reasons, computedAt: nowIso() },
     });
+};
+
+const lockAttention = (tx: Tx, clientId: string) =>
+  tx
+    .insert(s.clientAttention)
+    .values({ clientId, score: 0, reasons: [], computedAt: nowIso() })
+    .onConflictDoUpdate({ target: s.clientAttention.clientId, set: { clientId } });
+
+const lastCompletedId = async (tx: Tx, clientId: string): Promise<string | undefined> => {
+  const [last] = await tx
+    .select({ id: s.checkIns.id })
+    .from(s.checkIns)
+    .where(and(eq(s.checkIns.clientId, clientId), eq(s.checkIns.status, 'COMPLETED')))
+    .orderBy(sql`${s.checkIns.completedAt} desc nulls last`, desc(s.checkIns.scheduledFor))
+    .limit(1);
+  return last?.id;
 };
 
 type Completed = {
@@ -453,8 +472,9 @@ export const updateAndRerunCheckIn = async (
     const [linked] = checkIn.vitalsId
       ? await tx.select().from(s.vitals).where(eq(s.vitals.id, checkIn.vitalsId)).limit(1)
       : [];
-    const sameWeight =
-      linked?.weightKg === Number(input.vitals.weightKg.toFixed(2)) ? linked : undefined;
+    const weightKg = input.vitals.weightKg ?? linked?.weightKg ?? undefined;
+    if (weightKg === undefined) return err({ code: 'WEIGHT_REQUIRED' });
+    const sameWeight = linked?.weightKg === Number(weightKg.toFixed(2)) ? linked : undefined;
     const vitals = {
       ...(Object.fromEntries(
         READINGS.map((key) => [
@@ -462,7 +482,7 @@ export const updateAndRerunCheckIn = async (
           (input.vitals[key] === undefined ? linked?.[key] : input.vitals[key]) ?? undefined,
         ]),
       ) as RecordVitalsInput),
-      weightKg: input.vitals.weightKg,
+      weightKg,
       recordedAt:
         input.vitals.recordedAt ??
         sameWeight?.recordedAt ??
@@ -488,7 +508,7 @@ export const updateAndRerunCheckIn = async (
         ? {
             scheduledFor: row.scheduledFor,
             vitalsId,
-            weightKg: input.vitals.weightKg,
+            weightKg,
             adherenceRating: input.adherenceRating,
           }
         : row,
@@ -560,7 +580,9 @@ export const updateAndRerunCheckIn = async (
       })
       .where(eq(s.checkIns.id, checkIn.id));
 
-    await upsertAttention(tx, clientId, verdict);
+    await lockAttention(tx, clientId);
+    if ((await lastCompletedId(tx, clientId)) === checkIn.id)
+      await upsertAttention(tx, clientId, verdict);
 
     await writeAudit(tx, {
       actorUserId: principal.userId,

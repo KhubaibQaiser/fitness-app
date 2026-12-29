@@ -662,7 +662,7 @@ The contract is `packages/contracts/src/types.ts:512-587`.
 **Whether a red flag leaves Today once reviewed.** There is no "reviewed" state for a red flag. Today lists a client as a red flag while the client's attention row has a `RED_FLAG` reason (`packages/modules/src/coaching/today.ts:309-312`, through `attentionStatus` in `packages/modules/src/coaching/attention.ts:18-24`). That row is replaced, never marked reviewed, in three places:
 
 - when the client's next check-in is completed (`packages/modules/src/coaching/checkins.ts:271`, writing through `upsertAttention` at `checkins.ts:133-147`, whose reasons come from the new verdict at `checkins.ts:126-131`);
-- when a completed check-in is edited and re-run (`checkins.ts:426`);
+- when the check-in completed last is edited and re-run (an edit of an older one leaves the row as it is);
 - by the nightly job, which overwrites the reasons of any client with a due or overdue check-in (`packages/modules/src/maintenance/checkins-roll.ts:174-201`).
 
 So the card's sentence "Nobody has reviewed it yet." has no data behind it today. The owner keeps it and has asked for a reviewed state for red flags, to be scheduled by him (O187). Until that lands the line is not backed by data; ruled again in the 44 decisions (O200): it stays on every red flag card exactly as drawn, and nothing more is built for it now.

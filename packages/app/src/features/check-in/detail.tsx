@@ -63,6 +63,7 @@ export const CheckInDetailScreen = ({
   const apply = useApplyAdjustment(clientId);
 
   const [weight, setWeight] = useState('');
+  const [openedWeight, setOpenedWeight] = useState('');
   const [adherencePct, setAdherencePct] = useState('');
   const [notes, setNotes] = useState('');
   const [weightError, setWeightError] = useState<string | null>(null);
@@ -90,7 +91,9 @@ export const CheckInDetailScreen = ({
   useEffect(() => {
     if (!detail.data || hydrated) return;
     const row = detail.data;
-    setWeight(row.weightKg != null ? String(row.weightKg) : '');
+    const storedWeight = row.weightKg != null ? String(row.weightKg) : '';
+    setWeight(storedWeight);
+    setOpenedWeight(storedWeight);
     const rating = asAdherence(row.adherenceRating);
     setAdherencePct(rating !== null ? String(adherenceRatingToPct(rating)) : '');
     setNotes(row.coachNotes ?? '');
@@ -109,7 +112,9 @@ export const CheckInDetailScreen = ({
       {
         checkInId,
         input: {
-          ...(weight !== '' ? { vitals: { weightKg: Number(weight) } } : {}),
+          ...(weight !== ''
+            ? { vitals: weight === openedWeight ? {} : { weightKg: Number(weight) } }
+            : {}),
           ...(hasPct ? { adherenceRating: adherencePctToRating(Number(adherencePct)) } : {}),
           ...(notes.trim() !== '' ? { coachNotes: notes.trim() } : {}),
         },
@@ -117,11 +122,12 @@ export const CheckInDetailScreen = ({
       {
         onSuccess: (data) => {
           setRerunVerdict(data.verdict);
+          setOpenedWeight(weight);
           void detail.refetch();
         },
       },
     );
-  }, [adherencePct, checkInId, detail, notes, update, weight]);
+  }, [adherencePct, checkInId, detail, notes, openedWeight, update, weight]);
 
   const chain = useFocusChain(['weight', 'adherence', 'notes'], {
     onSubmit: submit,
