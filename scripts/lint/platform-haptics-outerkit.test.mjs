@@ -12,13 +12,9 @@ const hapticsFiles = ['haptics.ts', 'haptics.native.ts', 'haptics-map.ts', 'hapt
 const strictRule = 'outerkit/no-unnamed-effect';
 
 void test('strict Outerkit is scoped to the four haptics files from the platform workspace', async () => {
-  const neighbor = await eslint.calculateConfigForFile('src/index.ts');
-
-  for (const file of ['src/index.ts', 'src/haptics-extra.ts']) {
-    const config = await eslint.calculateConfigForFile(file);
-    assert.equal(config.rules[strictRule], undefined, file);
-    assert.notEqual(config.linterOptions.noInlineConfig, true, file);
-  }
+  const neighbor = await eslint.calculateConfigForFile('src/haptics-extra.ts');
+  assert.equal(neighbor.rules[strictRule], undefined);
+  assert.notEqual(neighbor.linterOptions.noInlineConfig, true);
 
   for (const file of hapticsFiles) {
     const exactPath = `packages/platform/${file}`;

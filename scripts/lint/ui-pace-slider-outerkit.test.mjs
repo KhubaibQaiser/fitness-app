@@ -24,7 +24,7 @@ const scopes = [
   {
     workspace: 'apps/web',
     files: ['components/pace-slider-lifecycle.test.tsx'],
-    neighbor: 'components/kit-forms.test.tsx',
+    neighbor: 'components/goal-form.test.tsx',
   },
 ];
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
