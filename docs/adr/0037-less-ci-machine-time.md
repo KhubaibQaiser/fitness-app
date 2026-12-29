@@ -1,6 +1,6 @@
 # ADR-0037: Spend less machine time in CI
 
-- **Status**: Proposed
+- **Status**: Accepted (Khubaib, 2026-12-29)
 - **Date**: 2026-12-29
 - **Amends**: ADR-0023, decision 4
 
