@@ -14,7 +14,7 @@ import { useReducedMotion } from '@gymos/ui';
 import {
   pickPreferredPlanId,
   useClientDetail,
-  useDownloadDietPlanPdf,
+  useDownloadLivePlanPdf,
   useGeneratePlan,
   usePlan,
   usePlanDiff,
@@ -23,7 +23,7 @@ import {
 import { useAppRouter } from '../shell/use-app-router';
 import { isRefusal } from '../task-form/task-form-unanswered';
 import { withoutDrops } from './plan-deck-changes';
-import { PLAN_MOVED, planMenuRows, type PlanMenuRow } from './plan-deck-draft';
+import { draftSaveFailure, PLAN_MOVED, planMenuRows, type PlanMenuRow } from './plan-deck-draft';
 import { drawnPlan } from './plan-deck-drawn';
 import { planFailedSaves } from './plan-deck-failed-saves';
 import type { PlanMenuPlace } from './plan-deck-menu';
@@ -98,7 +98,8 @@ export const usePlanDeck = (clientId: string) => {
   const went = usePlanDeckResults(clientId);
   const saves = planFailedSaves(clientId);
   const generate = useGeneratePlan(clientId, saves.draft);
-  const pdf = useDownloadDietPlanPdf(planId ?? '', saves.pdf);
+  const livePlanId = plans.find((p) => p.status === 'PUBLISHED')?.id ?? null;
+  const pdf = useDownloadLivePlanPdf(clientId, livePlanId ?? '', saves.pdf);
   const isShown = usePlanDeckShown();
 
   const [name, setName] = useState('');
@@ -410,14 +411,18 @@ export const usePlanDeck = (clientId: string) => {
   };
 
   const onPdf = async () => {
-    if (pdf.isPending || detail.data === undefined) return;
+    if (pdf.isPending || detail.data === undefined || livePlanId === null) return;
     const name = pdfName(detail.data.client.name);
     setPdfFailed(null);
     try {
       await pdf.mutateAsync((file) => downloadBlob(file, name));
     } catch (cause) {
-      console.error('[plan.pdf] download failed', { planId, cause });
-      if (isShown.current) setPdfFailed('here');
+      console.error('[plan.pdf] download failed', { planId: livePlanId, cause });
+      if (isShown.current && draftSaveFailure(cause).kind === 'moved') {
+        setMoreOpen(false);
+        edit.notify(PLAN_MOVED);
+        retry();
+      } else if (isShown.current) setPdfFailed('here');
       else if (isRefusal(cause)) setPdfFailed('away');
     }
   };
@@ -748,7 +753,7 @@ export const usePlanDeck = (clientId: string) => {
     more: {
       open: moreOpen,
       at: moreAt,
-      rows: planMenuRows(shownPlan?.status ?? null),
+      rows: planMenuRows(shownPlan?.status ?? null, livePlanId !== null),
       show: (at: PlanMenuPlace) => {
         setMoreAt(at);
         setMoreOpen(true);

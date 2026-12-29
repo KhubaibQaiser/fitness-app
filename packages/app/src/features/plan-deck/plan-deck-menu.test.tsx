@@ -51,7 +51,7 @@ const menu = (
     <PlanDeckMenu
       open={open}
       at={{ top: 70, end: 32 }}
-      rows={planMenuRows(status)}
+      rows={planMenuRows(status, status === 'PUBLISHED')}
       pdf={pdf}
       onRow={() => undefined}
       onClose={() => undefined}

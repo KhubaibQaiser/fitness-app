@@ -34,10 +34,13 @@ const PDF: PlanMenuRow = {
 };
 const DISCARD: PlanMenuRow = { id: 'discard', icon: 'x', label: 'Discard this draft' };
 
-export const planMenuRows = (status: PlanSummary['status'] | null): readonly PlanMenuRow[] => {
+export const planMenuRows = (
+  status: PlanSummary['status'] | null,
+  hasLive: boolean,
+): readonly PlanMenuRow[] => {
   switch (status) {
     case 'DRAFT':
-      return [RENAME, MEALS, { ...DISCARD, danger: true }];
+      return [RENAME, MEALS, ...(hasLive ? [PDF] : []), { ...DISCARD, danger: true }];
     case 'NEEDS_REVIEW':
       return [RENAME, { ...DISCARD, small: 'Only a draft can be discarded', disabled: true }];
     case 'PUBLISHED':

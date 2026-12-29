@@ -221,6 +221,13 @@ const draw = async (clientId = CLIENT) => {
   );
   await pass();
 };
+const drawAgain = async () => {
+  act(() => root.unmount());
+  act(() => setSessionPresence(false));
+  act(() => setSessionPresence(true));
+  root = createRoot(host);
+  await draw();
+};
 const type = async (text: string) => {
   const field = all('input[type=search]')[0];
   if (!(field instanceof HTMLInputElement)) throw new Error('no search');
@@ -624,6 +631,20 @@ describe('what needs a saved plan saves first (O787)', () => {
     expect(document.body.textContent).not.toContain('Publish version');
     expect(barWords()).toContain('Not saved: something went wrong.');
   });
+  it('the PDF of the live plan saves nothing (O849)', async () => {
+    const client = answers[`/v1/clients/${CLIENT}`] as { plans: Saved['plan'][] };
+    client.plans.push({ ...saved().plan, id: LIVE, status: 'PUBLISHED' });
+    const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockReturnValue();
+    await drawAgain();
+    await oneChange();
+    await press('More actions', 'Download as PDFThe version the client follows');
+    expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toContain(
+      `http://localhost/v1/meal-plans/${LIVE}/diet-plan.pdf`,
+    );
+    download.mockRestore();
+    expect(sent).toEqual([]);
+    expect(barWords()).toContain('1 unsaved change');
+  });
   it('"Discard draft" saves nothing and says what goes with it', async () => {
     await oneChange();
     await press('More actions');
@@ -822,6 +843,16 @@ describe('a plan that is no longer there', () => {
   });
 });
 
+describe('the More button (O811)', () => {
+  it('is on a draft and not on a replaced plan, whose menu has no row', async () => {
+    expect(all('[aria-label="More actions"]')).not.toHaveLength(0);
+    answers[PLAN] = { ...saved(), plan: { ...saved().plan, status: 'SUPERSEDED' } };
+    await drawAgain();
+    expect(all('[data-meal]')).not.toHaveLength(0);
+    expect(all('[aria-label="More actions"]')).toHaveLength(0);
+  });
+});
+
 describe('a meal with no food', () => {
   const empty = async (status: Saved['plan']['status'] = 'DRAFT', mealIndex = 1) => {
     const [first] = drift().options;
@@ -838,11 +869,7 @@ describe('a meal with no food', () => {
         { ...first, mealIndex, option: 1, kcal: 0, offPct: null, empty: true, inRange: false },
       ],
     };
-    act(() => root.unmount());
-    act(() => setSessionPresence(false));
-    act(() => setSessionPresence(true));
-    root = createRoot(host);
-    await draw();
+    await drawAgain();
   };
   const meal = () => all('[data-meal="1"]')[0];
   it('opens on a draft, with its name and "Add option A" alone', async () => {

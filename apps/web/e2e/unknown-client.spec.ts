@@ -26,7 +26,7 @@ const ID = '00000000-0000-7000-8000-000000000000';
 const TITLE = "This screen isn't on the roster";
 const LOAD_ERROR = "Can't load this client";
 
-/** Every client route: the deck's three sections, check-in and a saved one, */
+/** Every client route: the deck's three sections and meal plan, a check-in and a saved one, and the three forms. */
 const CLIENT_ROUTES = [
   '',
   '/progress',

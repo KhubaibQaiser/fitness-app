@@ -39,6 +39,7 @@ type Mocks = {
     reset: ReturnType<typeof vi.fn>;
   };
   pdf: { isPending: boolean; mutateAsync: ReturnType<typeof vi.fn> };
+  pdfFor: Mock<(id: string) => void>;
   patch: {
     isPending: boolean;
     mutateAsync: ReturnType<typeof vi.fn>;
@@ -75,6 +76,7 @@ const m = vi.hoisted((): Mocks => ({
   drift: undefined,
   generate: { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() },
   pdf: { isPending: false, mutateAsync: vi.fn() },
+  pdfFor: vi.fn(),
   patch: { isPending: false, mutateAsync: vi.fn() },
   newMeal: vi.fn(),
   addSnack: vi.fn(),
@@ -123,7 +125,10 @@ vi.mock('../../api', async () => ({
     mutate: vi.fn(),
     reset: vi.fn(),
   }),
-  useDownloadDietPlanPdf: () => m.pdf,
+  useDownloadLivePlanPdf: (_client: string, planId: string) => {
+    m.pdfFor(planId);
+    return m.pdf;
+  },
   useEditPlan: () => m.patch,
   useCheckPlan: () => ({ mutateAsync: vi.fn(() => new Promise(() => undefined)) }),
   usePublishPlan: () => ({ isPending: false, mutateAsync: m.publish }),
@@ -381,13 +386,21 @@ describe('usePlanDeck: failures are logged with their context', () => {
 describe('usePlanDeck: a failed PDF download is shown and logged', () => {
   it('logs the plan id and the cause, then shows the error line', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const live = {
+      ...filled.plan,
+      id: 'p0',
+      status: 'PUBLISHED',
+      publishedAt: filled.plan.createdAt,
+    };
+    m.detail = q({ ...detail, plans: [...detail.plans, live] });
     m.plan = q(filled);
     m.drift = q(freshDrift);
     const cause = new Error('boom');
     m.pdf.mutateAsync = heldSave();
     hook().more.onRow('pdf');
     await answered(m.pdf.mutateAsync).onError(cause);
-    expect(log).toHaveBeenCalledWith('[plan.pdf] download failed', { planId: 'p1', cause });
+    expect(log).toHaveBeenCalledWith('[plan.pdf] download failed', { planId: 'p0', cause });
+    expect(m.pdfFor).toHaveBeenLastCalledWith('p0');
     expect(hook().pdfError).not.toBeNull();
     log.mockRestore();
   });
