@@ -120,9 +120,11 @@ describe('How meals are planned', () => {
     const snacks = mealsDay(MEALS_DAY_NEW_PLAN).filter((m) => m.slot === 'snack').length;
     expect([MEALS_DAY_NEW_PLAN - snacks, snacks]).toEqual([3, 1]);
     expect(MEALS_GUIDE.lead).toBe(
-      'Each day is built from fixed meal templates, not AI guesses. A new plan starts with three meals and one snack.',
+      'Each day is built from fixed meal templates, not AI guesses. A new plan starts with three meals and one snack. Add or remove snacks in the draft.',
     );
-    expect(lines('snacks')).toEqual(['A new plan has one snack.']);
+    expect(lines('snacks')).toEqual([
+      'A new plan has one snack. Add or remove snacks in the draft.',
+    ]);
     expect(lines('overview')).toEqual(['Each meal’s share of the day’s calories.']);
   });
 

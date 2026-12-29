@@ -10,10 +10,14 @@ vi.mock('@gymos/ui', () => ({
 }));
 
 const { planDeckWebCss } = await import('./plan-deck-web-css');
+const { planDeckEditCss } = await import('./plan-deck-edit-css');
 
 describe('the Plan web CSS', () => {
   it('leaves 8 under a well heading that has an action (9.27, B17)', () => {
     expect(planDeckWebCss()).toMatch(/\.gd-well \.hrow\{[^}]*margin-bottom:8px;\}/);
+  });
+  it('draws no focus box round a title the page moves focus to', () => {
+    expect(planDeckEditCss()).toMatch(/\.mt h1:focus[^{]*\{outline:0;\}/);
   });
   it('a field’s placeholder is fainter than its label (O256)', () => {
     expect(planDeckWebCss()).toMatch(/\.ta::placeholder\{color:var\(--gd-placeholder\);\}/);
@@ -23,6 +27,11 @@ describe('the Plan web CSS', () => {
     expect(css).toContain('.gd-pl .add5[aria-disabled=true]{opacity:.45;cursor:default;}');
     expect(css).toContain(
       '.gd-pl .sh-links .lnk[aria-disabled=true]:not([aria-busy=true]){opacity:.45;}',
+    );
+  });
+  it('a red button stays full red while it works, and fades while it waits (9.61)', () => {
+    expect(planDeckWebCss()).toContain(
+      '.gd-pl .a-no[aria-busy=true]:not([aria-disabled=true]){opacity:1;}',
     );
   });
   it('the focus ring on a dark button is light, as on the other screens', () => {
@@ -93,7 +102,7 @@ describe('the Plan web CSS', () => {
     const css = planDeckWebCss();
     const mq = css.slice(css.indexOf('@media (prefers-reduced-motion:reduce)'));
     expect(mq.slice(0, mq.indexOf('}}') + 2)).toBe(
-      '@media (prefers-reduced-motion:reduce){.gd-pl .rise>*,.gd-pl .skel i,.gd-pl .stage-l .dot,.gd-pl .op.in-r,.gd-pl .op.in-l{animation:none;}}',
+      '@media (prefers-reduced-motion:reduce){.gd-pl .rise>*,.gd-pl .pl-w.ln,.gd-pl .arrive,.gd-pl .skel i,.gd-pl .stage-l .dot,.gd-pl .op.in-r,.gd-pl .op.in-l{animation:none;}}',
     );
   });
 });

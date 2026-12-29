@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Food, PlanItem } from '@gymos/contracts';
 import { amountText } from '@gymos/core/units';
 import { useEditPlan, useRegenerateMeal } from '../../api';
@@ -9,6 +9,7 @@ import { isInList, portionOf, swappedTo, type ChangeKind } from './plan-deck-cha
 import type { RefusedFood } from './plan-deck-changes-failure';
 import { draftSaveFailure, PLAN_MOVED } from './plan-deck-draft';
 import { buildFailure } from './plan-deck-options';
+import { needsReason, reasonLine } from './plan-deck-reason';
 import { shownOption } from './plan-deck-shown';
 import {
   capital,
@@ -17,13 +18,21 @@ import {
   type PlanDeckSheet,
   type PlanDeckSheetRow,
 } from './plan-deck-view';
+import { usePlanDeckReasonSheet } from './use-plan-deck-reason-sheet';
 import type { PlanDeckSaveModel } from './use-plan-deck-save';
+import { usePlanDeckVisit } from './use-plan-deck-visit';
 
 type Target = { planId: string; key: string; edit: NonNullable<PlanDeckSheet['edit']> };
 type Picking = { to: Target } & (
   { kind: 'add'; known: ReadonlySet<string> } | { kind: 'swap'; row: PlanDeckSheetRow }
 );
-type Renew = { planId: string; optionKey: string; error: string | null; lost: boolean };
+type Renew = {
+  planId: string;
+  optionKey: string;
+  error: string | null;
+  lost: boolean;
+  reason?: string;
+};
 type Told = { optionKey: string; text: string };
 
 const RANGE = {
@@ -45,10 +54,12 @@ export const usePlanDeckEdit = ({
   checking,
   stale,
   outdated,
+  isHeld,
   refusedLine,
   say,
   reload,
   reopen,
+  back,
   edited,
   added,
   leave,
@@ -62,10 +73,12 @@ export const usePlanDeckEdit = ({
   checking: boolean;
   stale: boolean;
   outdated: boolean;
+  isHeld: boolean;
   refusedLine: (food: RefusedFood) => string;
   say: (text: string) => void;
   reload: () => void;
   reopen: (optionKey: string) => void;
+  back: (optionKey: string) => void;
   edited: () => void;
   added: (optionKey: string) => void;
   leave: () => void;
@@ -87,13 +100,7 @@ export const usePlanDeckEdit = ({
   const known = new Set(sheet?.rows.map((r) => r.id));
   const optionMoved = (before: ReadonlySet<string>): boolean =>
     before.size > 0 && (outdated || [...before].every((id) => !known.has(id)));
-  const visit = useRef(0);
-  useLayoutEffect(
-    () => () => {
-      visit.current += 1;
-    },
-    [],
-  );
+  const visit = usePlanDeckVisit();
 
   const { notTaken } = save;
   const isChecking = save.check === 'out';
@@ -135,9 +142,14 @@ export const usePlanDeckEdit = ({
   };
   const bumpAt = (key: string) => setBump((b) => ({ optionKey: key, n: (b?.n ?? 0) + 1 }));
 
-  const refused = (operation: string, cause: unknown, { planId, key }: Target, from: number) => {
+  const refused = (
+    operation: string,
+    cause: unknown,
+    { planId, key }: Target,
+    isSameVisit: () => boolean,
+  ) => {
     console.error(`[plan.${operation}] failed`, { clientId, planId, cause });
-    if (from === visit.current && planId === shownPlan.current) reopen(key);
+    if (isSameVisit() && planId === shownPlan.current) reopen(key);
     if (draftSaveFailure(cause).kind === 'failed') return false;
     clear();
     setNotice(PLAN_MOVED);
@@ -155,7 +167,7 @@ export const usePlanDeckEdit = ({
       name: string;
       focus: string;
       done: string;
-      set: (next: Renew | null) => void;
+      set: (next: Renew | null, isSameVisit: boolean) => void;
     },
     to: Target,
     wasLost: boolean,
@@ -163,7 +175,7 @@ export const usePlanDeckEdit = ({
   ) => {
     if (asking.current || meal === null) return;
     asking.current = true;
-    const from = visit.current;
+    const isSameVisit = visit();
     try {
       const plan = await save.first();
       if (plan === null) {
@@ -172,13 +184,23 @@ export const usePlanDeckEdit = ({
       }
       refocus.current = focus;
       begin();
-      set({ planId: to.planId, optionKey: to.key, error: null, lost: false });
+      set({ planId: to.planId, optionKey: to.key, error: null, lost: false }, isSameVisit());
       try {
         await send(plan.items);
-        set(null);
+        set(null, isSameVisit());
         setTold({ optionKey: to.key, text: done });
       } catch (cause) {
-        if (refused(name, cause, to, from)) return;
+        if (needsReason(cause)) {
+          set(null, isSameVisit());
+          if (!isSameVisit()) return;
+          leave();
+          reasonSheet.ask(to, {
+            line: reasonLine('A new meal is not built', cause.detail),
+            actLabel: 'Override and build',
+          });
+          return;
+        }
+        if (refused(name, cause, to, isSameVisit)) return;
         const failure = buildFailure(cause, meal, {
           no: 'Nothing was changed.',
           unsure: UNSURE,
@@ -186,7 +208,10 @@ export const usePlanDeckEdit = ({
           foods: plan.items,
         });
         if (failure.kind === 'moved') return;
-        set({ planId: to.planId, optionKey: to.key, error: failure.line, lost: failure.lost });
+        set(
+          { planId: to.planId, optionKey: to.key, error: failure.line, lost: failure.lost },
+          isSameVisit(),
+        );
         if (failure.lost) reload();
       }
     } finally {
@@ -194,13 +219,16 @@ export const usePlanDeckEdit = ({
     }
   };
 
-  const newMeal = (to: Target) =>
+  const newMeal = (to: Target, reason?: string) =>
     planner(
       {
         name: 'regenerate-meal',
         focus: 'new',
         done: `New meal for option ${to.edit.letter}.`,
-        set: setRenew,
+        set: (next, isSameVisit) =>
+          setRenew(
+            next === null || reason === undefined || !isSameVisit ? next : { ...next, reason },
+          ),
       },
       to,
       renewing?.optionKey === to.key && renewing.lost,
@@ -210,10 +238,16 @@ export const usePlanDeckEdit = ({
           day: to.edit.option,
           mealIndex: to.edit.mealIndex,
           shown: shownOption(items, to.edit),
+          ...(reason === undefined ? {} : { reason }),
         });
         bumpAt(to.key);
       },
     );
+
+  const reasonSheet = usePlanDeckReasonSheet<Target>((to, reason) => {
+    back(to.key);
+    void newMeal(to, reason);
+  });
 
   const fit = (to: Target) =>
     planner(
@@ -238,7 +272,7 @@ export const usePlanDeckEdit = ({
 
   const isPlanning =
     (renew !== null && renew.error === null) || (fitted !== null && fitted.error === null);
-  const waits = isPlanning || outdated || save.isSaving || save.isReading;
+  const waits = isPlanning || isHeld || outdated || save.isSaving || save.isReading;
 
   const taken = (isTaken: boolean): boolean => {
     if (isTaken) begin();
@@ -268,6 +302,7 @@ export const usePlanDeckEdit = ({
     refocus,
     isFull: save.isFull,
     waits,
+    isPlanning,
     can,
     isOut: (row: PlanDeckSheetRow) => row.isOpen === true && isChecking,
     isUnchecked: (row: PlanDeckSheetRow) => row.isOpen === true && hasNoAnswer,
@@ -288,8 +323,18 @@ export const usePlanDeckEdit = ({
     notify: setNotice,
     renew: renewing?.optionKey === optionKey ? renewing : null,
     newMeal: () => {
-      if (target !== null && !waits) void newMeal(target);
+      if (target !== null && !waits)
+        void newMeal(target, renewing?.optionKey === target.key ? renewing.reason : undefined);
     },
+    reason: {
+      ...reasonSheet,
+      close: () => {
+        const to = reasonSheet.target;
+        reasonSheet.close();
+        if (to !== null) back(to.key);
+      },
+    },
+    leaveReason: reasonSheet.close,
     fitting,
     fit: () => {
       if (target !== null && !waits) void fit(target);
@@ -333,6 +378,7 @@ export const usePlanDeckEdit = ({
       setPick(null);
     },
     choose: (food: Food) => {
+      if (isHeld) return;
       if (pick === null) {
         if (target === null) return;
         if (stale) setNotice(PLAN_MOVED);

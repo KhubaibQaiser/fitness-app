@@ -5,6 +5,7 @@ import {
   uuid,
   type Food,
   type PlanCheck,
+  type PlanDrift,
   type PlanItem,
   type PlanWithItems,
   type PortionUnit,
@@ -36,14 +37,12 @@ import { rebase } from './plan-deck-changes-rebase';
 import { planFailedSaves } from './plan-deck-failed-saves';
 import { shownPortions } from './plan-deck-shown';
 
-type SavedPlan = Pick<PlanWithItems, 'plan' | 'items'>;
-
 const KEY_LASTS_MS = 3_600_000;
 
 type Tried = { key: string; list: PlanChanges; foods: readonly PlanItem[] | null };
 type Waiting = {
   coachId: string | undefined;
-  base: SavedPlan;
+  base: PlanWithItems;
   list: PlanChanges;
   checked: PlanChanges;
   page: PlanCheck;
@@ -61,7 +60,7 @@ const keptChanges = createKeptValues<Waiting>();
 const runningSaves = createKeptValues<Promise<unknown>>();
 
 const isOwnSave = (
-  { items }: SavedPlan,
+  { items }: PlanWithItems,
   { base }: Pick<Waiting, 'base'>,
   { list, foods }: Tried,
 ): boolean => {
@@ -69,13 +68,18 @@ const isOwnSave = (
   return foods !== null && placed !== null && sameFoods(placed, foods);
 };
 const isUncheckedSave = (
-  { items }: SavedPlan,
+  { items }: PlanWithItems,
   { base }: Waiting,
   { list, foods }: Tried,
 ): boolean => {
   const placed = placeAdded(items, base.items, list);
   return foods === null && placed !== null && isListSaved(placed, base.items, list);
 };
+
+const hasOtherMeals = (now: PlanWithItems, base: PlanWithItems): boolean =>
+  now.plan.id === base.plan.id &&
+  (now.meals.length !== base.meals.length ||
+    now.meals.some((m, at) => m.mealSlot !== base.meals[at]?.mealSlot));
 
 const isEmpty = (w: Waiting): boolean => planOps(w.list).length === 0;
 const isOver = (w: Waiting): boolean => w.session !== keptSession();
@@ -95,9 +99,9 @@ export const usePlanDeckChanges = ({
   savedAfterAll,
 }: {
   clientId: string;
-  saved: PlanCheck | null;
+  saved: (PlanWithItems & { drift: PlanDrift }) | null;
   readAt: number;
-  reload: () => Promise<SavedPlan | null>;
+  reload: () => Promise<PlanWithItems | null>;
   settle: () => Promise<unknown>;
   landed: () => void;
   moved: (lost: number) => void;
@@ -163,7 +167,7 @@ export const usePlanDeckChanges = ({
       saving.current = null;
     }
   };
-  const takeRead = (w: Waiting, plan: SavedPlan, asItWas?: () => void): boolean => {
+  const takeRead = (w: Waiting, plan: PlanWithItems, asItWas?: () => void): boolean => {
     drop(w);
     if (sameFoods(plan.items, w.base.items)) {
       asItWas?.();
@@ -174,7 +178,7 @@ export const usePlanDeckChanges = ({
     else savedAfterAll(planOps(own.list).length);
     return false;
   };
-  const readAgain = async (w: Waiting, asItWas?: () => void): Promise<SavedPlan | null> => {
+  const readAgain = async (w: Waiting, asItWas?: () => void): Promise<PlanWithItems | null> => {
     const given: Waiting = {
       ...w,
       list: NO_CHANGES,
@@ -260,7 +264,7 @@ export const usePlanDeckChanges = ({
   const moveToOwnSave = async (
     from: Waiting,
     isWanted: () => boolean,
-  ): Promise<SavedPlan | 'unreached' | 'moved' | 'stopped'> => {
+  ): Promise<PlanWithItems | 'unreached' | 'moved' | 'stopped'> => {
     const found = await findOwnSave(from, isWanted);
     if (!isWanted()) return 'stopped';
     if (typeof found === 'string') return found;
@@ -405,9 +409,20 @@ export const usePlanDeckChanges = ({
   useEffect(() => {
     const w = latest.current;
     if (w === null || saved === null || saving.current !== null || isOver(w)) return;
+    if (!isEmpty(w)) {
+      if (w.failure?.kind !== 'moved' && hasOtherMeals(saved, w.base))
+        change({
+          ...w,
+          check: 'failed',
+          failure: { kind: 'moved' },
+          isFromSave: false,
+          tried: [],
+        });
+      return;
+    }
     const isNewer = readAt > unreadSince.current || !sameFoods(saved.items, w.base.items);
-    if (isEmpty(w) && w.failure !== null && isNewer) takeRead(w, saved);
-  }, [readAt, savedItems, isReading]);
+    if (w.failure !== null && isNewer) takeRead(w, saved);
+  }, [readAt, savedItems, isReading, isSaving]);
 
   const current = (): Waiting | null => {
     const now = latest.current;
@@ -486,7 +501,7 @@ export const usePlanDeckChanges = ({
     void check();
   };
 
-  const send = async (): Promise<SavedPlan | null> => {
+  const send = async (): Promise<PlanWithItems | null> => {
     const now = current();
     if (now === null || now.failure?.kind === 'moved') return null;
     const ops = planOps(now.list);
@@ -530,7 +545,7 @@ export const usePlanDeckChanges = ({
     }
   };
 
-  const save = async (): Promise<SavedPlan | null> => {
+  const save = async (): Promise<PlanWithItems | null> => {
     if (saving.current !== null) return null;
     const now = current();
     if (now !== null && now === latest.current && isEmpty(now)) return readAgain(now);

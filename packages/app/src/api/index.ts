@@ -805,6 +805,41 @@ export const useGeneratePlan = (clientId: string, failedSave?: FailedSave) =>
     ...heardWhenAway(failedSave),
   });
 
+const DRAFT_MOVED = new Set([
+  'DRAFT_EXISTS',
+  'PLAN_NOT_LIVE',
+  'PLAN_CHANGED',
+  'NOT_FOUND',
+  'FOOD_RULES_CHANGED',
+]);
+
+export const startNewDraftOptions = (queryClient: QueryClient, clientId: string) => ({
+  mutationFn: ({ planId, reason }: { planId: string; reason: string | undefined }) =>
+    api.plans.startNewDraft(planId, reason === undefined ? {} : { override: { reason } }),
+  onSuccess: (data: PlanWithItems) => {
+    invalidateClient(queryClient, clientId);
+    return queryClient.invalidateQueries({ queryKey: qk.plan(data.plan.id) });
+  },
+  onError: async (error: Error) => {
+    const isMoved = error instanceof ApiError && DRAFT_MOVED.has(error.code);
+    if (!isMoved && !hasFirstTryArrived(error)) return;
+    invalidateClient(queryClient, clientId);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: qk.allPlans }),
+      queryClient.invalidateQueries(
+        { queryKey: qk.clientDetail(clientId) },
+        { cancelRefetch: false },
+      ),
+    ]);
+  },
+});
+
+export const useStartNewDraft = (clientId: string, failedSave?: FailedSave) =>
+  useMutation({
+    ...startNewDraftOptions(useQueryClient(), clientId),
+    ...heardWhenAway(failedSave),
+  });
+
 const REFUSED_FOOD = new Set(['ALLERGEN_CONFLICT', 'FOOD_RULE_CONFLICT', 'FOOD_RULES_CHANGED']);
 
 const rereadRefusedFood = (queryClient: QueryClient, clientId: string) => (cause: Error) => {
@@ -890,12 +925,21 @@ export const regenerateMealOptions = (queryClient: QueryClient, clientId: string
     day,
     mealIndex,
     shown,
+    reason,
   }: {
     planId: string;
     day: number;
     mealIndex: number;
     shown?: ShownFood[];
-  }) => api.plans.regenerateMeal(planId, day, mealIndex, shown),
+    reason?: string;
+  }) =>
+    api.plans.regenerateMeal(
+      planId,
+      day,
+      mealIndex,
+      shown,
+      reason === undefined ? undefined : { reason },
+    ),
   onSuccess: async (data: PlanWithItems) => {
     const at = data.plan.id;
     await queryClient.cancelQueries({ queryKey: qk.plan(at), exact: true });
@@ -909,6 +953,18 @@ export const regenerateMealOptions = (queryClient: QueryClient, clientId: string
 
 export const useRegenerateMeal = (clientId: string) =>
   useMutation(regenerateMealOptions(useQueryClient(), clientId));
+
+const showPlan =
+  (queryClient: QueryClient, clientId: string) =>
+  async ({ plan, items, meals }: PlanWithItems) => {
+    await queryClient.cancelQueries({ queryKey: qk.plan(plan.id), exact: true });
+    queryClient.setQueryData(qk.plan(plan.id), { plan, items, meals });
+    invalidateClient(queryClient, clientId);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: qk.planDrift(plan.id) }),
+      queryClient.invalidateQueries({ queryKey: qk.planDiff(plan.id) }),
+    ]);
+  };
 
 export const replaceMealsOptions = (queryClient: QueryClient, clientId: string) => ({
   networkMode: 'always' as const,
@@ -929,22 +985,48 @@ export const replaceMealsOptions = (queryClient: QueryClient, clientId: string) 
       shown,
       ...(reason === undefined ? {} : { override: { reason } }),
     }),
-  onSuccess: async (data: PlanWithItems) => {
-    const at = data.plan.id;
-    await queryClient.cancelQueries({ queryKey: qk.plan(at), exact: true });
-    queryClient.setQueryData(qk.plan(at), data);
-    invalidateClient(queryClient, clientId);
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: qk.planDrift(at) }),
-      queryClient.invalidateQueries({ queryKey: qk.planDiff(at) }),
-    ]);
-  },
+  onSuccess: showPlan(queryClient, clientId),
   onError: rereadRefusedFood(queryClient, clientId),
 });
 
 export const useReplaceMeals = (clientId: string, failedSave?: FailedSave) =>
   useMutation({
     ...replaceMealsOptions(useQueryClient(), clientId),
+    ...heardWhenAway(failedSave),
+  });
+
+type SnackChange = { planId: string; mealCount: 3 | 4 | 5; shown: ShownPortion[] };
+
+export const addSnackOptions = (queryClient: QueryClient, clientId: string) => ({
+  networkMode: 'always' as const,
+  scope: { id: `plan-edits:${clientId}` },
+  mutationFn: ({ planId, reason, ...body }: SnackChange & { reason?: string }) =>
+    api.plans.addSnack(planId, {
+      ...body,
+      ...(reason === undefined ? {} : { override: { reason } }),
+    }),
+  onSuccess: showPlan(queryClient, clientId),
+  onError: rereadRefusedFood(queryClient, clientId),
+});
+
+export const useAddSnack = (clientId: string, failedSave?: FailedSave) =>
+  useMutation({
+    ...addSnackOptions(useQueryClient(), clientId),
+    ...heardWhenAway(failedSave),
+  });
+
+export const removeSnackOptions = (queryClient: QueryClient, clientId: string) => ({
+  networkMode: 'always' as const,
+  scope: { id: `plan-edits:${clientId}` },
+  mutationFn: ({ planId, ...body }: SnackChange & { mealIndex: number }) =>
+    api.plans.removeSnack(planId, body),
+  onSuccess: showPlan(queryClient, clientId),
+  onError: rereadRefusedFood(queryClient, clientId),
+});
+
+export const useRemoveSnack = (clientId: string, failedSave?: FailedSave) =>
+  useMutation({
+    ...removeSnackOptions(useQueryClient(), clientId),
     ...heardWhenAway(failedSave),
   });
 

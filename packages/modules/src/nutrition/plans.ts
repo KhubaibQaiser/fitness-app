@@ -834,6 +834,7 @@ export type PatchError =
   | { code: 'LAST_OPTION'; mealIndex: number; option: number }
   | { code: 'OPTION_GAP'; mealIndex: number; option: number }
   | { code: 'ADD_OPTION_NOT_ALONE' }
+  | { code: 'BLOCKED_REQUIRES_OVERRIDE'; reasons: string[] }
   | { code: 'FIT_FAILED'; error: RefitError }
   | { code: 'PLAN_CHANGED' }
   | { code: 'FOOD_RULES_CHANGED' }
@@ -881,6 +882,7 @@ export const patchPlan = async (
       adding.mealIndex,
       markSaved,
       shown,
+      adding.override,
     );
   }
 
@@ -1002,6 +1004,7 @@ export type RegenerateMealError =
   | { code: 'PLAN_NOT_FOUND' }
   | { code: 'PLAN_CHANGED' }
   | { code: 'FOOD_RULES_CHANGED' }
+  | { code: 'BLOCKED_REQUIRES_OVERRIDE'; reasons: string[] }
   | { code: 'PLAN_NOT_EDITABLE'; status: string }
   | { code: 'MEAL_NOT_FOUND'; day: number; mealIndex: number }
   | { code: 'OPTION_GAP'; mealIndex: number; option: number }
@@ -1027,6 +1030,7 @@ export const regenerateMeal = async (
   shown?: readonly ShownFood[],
   markSaved?: MarkSaved,
   shownPlan?: readonly ShownPortion[],
+  override?: { reason: string },
 ): Promise<Result<PlanWithItems, RegenerateMealError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
@@ -1052,7 +1056,15 @@ export const regenerateMeal = async (
     if (day > MAX_OPTIONS) return err({ code: 'OPTION_LIMIT', mealIndex, option: day });
   }
 
-  const profile = await getActiveProfile(db, existing.plan.clientId);
+  const [[client], profile] = await Promise.all([
+    db.select().from(s.clients).where(eq(s.clients.id, existing.plan.clientId)),
+    getActiveProfile(db, existing.plan.clientId),
+  ]);
+  if (!client) throw new Error(`regenerateMeal: plan ${planId} has no client`);
+  const reasons = safetyGateReasons(client, profile?.restrictions ?? []);
+  if (reasons.length > 0 && override === undefined) {
+    return err({ code: 'BLOCKED_REQUIRES_OVERRIDE', reasons });
+  }
   const made = await makeMeal(db, principal, manifest, ai, {
     clientId: existing.plan.clientId,
     restrictions: profile?.restrictions ?? [],
@@ -1078,9 +1090,8 @@ export const regenerateMeal = async (
     ) {
       return { code: 'PLAN_CHANGED' };
     }
-    if ((await getActiveProfile(tx, plan.clientId))?.id !== profile?.id) {
-      return { code: 'FOOD_RULES_CHANGED' };
-    }
+    const refused = await refusedNow(tx, plan.clientId, profile?.id, override !== undefined);
+    if (refused) return refused;
     await tx
       .delete(s.mealPlanItems)
       .where(
@@ -1117,7 +1128,14 @@ export const regenerateMeal = async (
       action: 'plan.regenerate_meal',
       resourceType: 'meal_plan',
       resourceId: planId,
-      after: { day, mealIndex, mealSlot: slot },
+      after: {
+        day,
+        mealIndex,
+        mealSlot: slot,
+        ...(override
+          ? { override: { byUserId: principal.userId, reason: override.reason, at: nowIso() } }
+          : {}),
+      },
     });
     await markSaved?.(tx);
     return null;
@@ -1142,6 +1160,7 @@ export const addOption = async (
   mealIndex: number,
   markSaved?: MarkSaved,
   shown?: readonly ShownPortion[],
+  override?: { reason: string },
 ): Promise<Result<PlanWithItems, RegenerateMealError>> => {
   const existing = await getPlanWithItems(db, planId);
   if (!existing) return err({ code: 'PLAN_NOT_FOUND' });
@@ -1161,6 +1180,7 @@ export const addOption = async (
     undefined,
     markSaved,
     shown,
+    override,
   );
 };
 

@@ -68,6 +68,7 @@ const itemsOf = (rows: readonly { id: string; amount: number }[], over = {}) =>
 const say = vi.fn();
 const reload = vi.fn();
 const reopen = vi.fn();
+const back = vi.fn();
 let sheet = sheetOf();
 let items = itemsOf([rice, dal]);
 const swaps = new Map<string, boolean>();
@@ -96,6 +97,7 @@ const save = waiting as unknown as PlanDeckSaveModel;
 let checking = false;
 let stale = false;
 let outdated = false;
+let isHeld = false;
 const leave = vi.fn();
 const edited = vi.fn();
 const added = vi.fn();
@@ -112,6 +114,7 @@ const hook = () => {
       checking,
       stale,
       outdated,
+      isHeld,
       refusedLine: ({ allergen }) => `Contains ${allergen}.`,
       leave,
       meal: { name: 'Lunch', aimKcal: '890' },
@@ -120,6 +123,7 @@ const hook = () => {
       say,
       reload,
       reopen,
+      back,
     }),
   );
   commit();
@@ -158,6 +162,7 @@ beforeEach(() => {
   checking = false;
   stale = false;
   outdated = false;
+  isHeld = false;
   m.renewed.length = 0;
   optionKey = '1.2';
   planId = 'p1';
@@ -555,4 +560,94 @@ describe('a food for an option that moved to another number', () => {
     hook().choose(chicken);
     expect(waiting.add).toHaveBeenCalledOnce();
   });
+});
+
+describe('a new meal for a client who needs a reason (O825)', () => {
+  const gate = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'x', 'UNDER_16');
+  const asked = async () => {
+    hook().newMeal();
+    await settled();
+    m.renewed.at(-1)?.fail(gate);
+    await settled();
+    return hook().reason;
+  };
+  beforeEach(() => {
+    back.mockClear();
+    leave.mockClear();
+  });
+  it('the reason box takes the place of the option, then the meal is built with the reason', async () => {
+    const box = await asked();
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(hook().renew).toBeNull();
+    expect(box).toMatchObject({
+      open: true,
+      line: 'A new meal is not built by itself for a client under 16. Your reason is kept in the audit log.',
+      actLabel: 'Override and build',
+    });
+    box.set('Cleared by a doctor');
+    hook().reason.act();
+    await settled();
+    expect(back).toHaveBeenCalledWith('1.2');
+    expect(m.renewed.at(-1)?.at).toMatchObject({ day: 2, reason: 'Cleared by a doctor' });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    m.renewed.at(-1)?.fail(new ApiError(422, 'SOLVER_FAILED', 'x'));
+    await settled();
+    hook().newMeal();
+    await settled();
+    expect(m.renewed).toHaveLength(3);
+    expect(m.renewed.at(-1)?.at).toMatchObject({ reason: 'Cleared by a doctor' });
+  });
+  const leavePage = () => {
+    hook().closed();
+    hook().leaveReason();
+    unmount();
+    hook();
+  };
+  it('is not asked for once the page was left', async () => {
+    hook().newMeal();
+    await settled();
+    leavePage();
+    m.renewed.at(-1)?.fail(gate);
+    await settled();
+    expect(hook().reason.open).toBe(false);
+    expect(hook()).toMatchObject({ renew: null, waits: false });
+  });
+  it('a typed reason is not sent again once the page was left', async () => {
+    (await asked()).set('Cleared by a doctor');
+    hook().reason.act();
+    await settled();
+    leavePage();
+    m.renewed.at(-1)?.fail(new ApiError(422, 'SOLVER_FAILED', 'x'));
+    await settled();
+    hook().newMeal();
+    await settled();
+    expect(m.renewed).toHaveLength(3);
+    expect(m.renewed.at(-1)?.at).not.toHaveProperty('reason');
+  });
+  it('Cancel goes back to the option and sends nothing', async () => {
+    (await asked()).close();
+    expect(back).toHaveBeenCalledWith('1.2');
+    expect(hook().reason.open).toBe(false);
+    expect(m.renewed).toHaveLength(1);
+  });
+});
+
+it('while a snack is added or removed, nothing in an option can be changed', () => {
+  isHeld = true;
+  const now = hook();
+  expect(now.waits).toBe(true);
+  expect(now.can(rice, 'step')).toBe(false);
+  now.step(rice, 1);
+  now.remove(rice);
+  now.startAdd();
+  now.choose(chicken);
+  expect(hook().pick).toBeNull();
+  for (const take of [waiting.setAmount, waiting.removeFood, waiting.add])
+    expect(take).not.toHaveBeenCalled();
+});
+it('says when the planner is making a meal or fitting the amounts', async () => {
+  expect(hook().isPlanning).toBe(false);
+  hook().fit();
+  await settled();
+  expect(hook().isPlanning).toBe(true);
 });

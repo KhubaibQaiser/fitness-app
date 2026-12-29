@@ -637,6 +637,101 @@ describe('plan options', () => {
     });
   });
 
+  describe.each([
+    ['one meal made again', 1],
+    ['an added option', 3],
+  ])('asks for a reason: %s', (_what, option) => {
+    const reason = { reason: 'Seen by a doctor' };
+    const make = (planId: string, override?: { reason: string }) =>
+      option === 1
+        ? regenerateMeal(
+            db,
+            principal(),
+            manifest(),
+            ai,
+            planId,
+            option,
+            0,
+            undefined,
+            undefined,
+            undefined,
+            override,
+          )
+        : patchPlan(
+            db,
+            principal(),
+            planId,
+            [{ op: 'add-option', mealIndex: 0, ...(override ? { override } : {}) }],
+            { manifest: manifest(), ai },
+          );
+    const flag = (clientId: string) =>
+      db
+        .update(s.clients)
+        .set({ medicalFlags: { pregnant: true } })
+        .where(eq(s.clients.id, clientId));
+    const restrict = (clientId: string) =>
+      putProfile(db, principal(), clientId, [{ type: 'MEDICAL', code: 'allergen:sesame' }]);
+    const blocked = (needed: string) => ({
+      ok: false,
+      error: { code: 'BLOCKED_REQUIRES_OVERRIDE', reasons: [needed] },
+    });
+    const whenStoring = (change: () => Promise<unknown>) => {
+      const original = db.transaction.bind(db);
+      const spy = vi.spyOn(db, 'transaction').mockImplementationOnce(async (run, config) => {
+        spy.mockRestore();
+        await change();
+        return original(run, config);
+      });
+      onTestFinished(() => {
+        spy.mockRestore();
+      });
+    };
+
+    it('each time, before the planner starts, and keeps it in the audit log', async () => {
+      const { plan, items } = await generate(3);
+      await flag(plan.clientId);
+      const poolReads = () => sql.filter((query) => query.includes('"allergen_tags"')).length;
+      const before = poolReads();
+      expect(await make(plan.id)).toEqual(blocked('PREGNANCY'));
+      expect(poolReads()).toBe(before);
+      expect((await getPlanWithItems(db, plan.id))?.items).toEqual(items);
+
+      expect((await make(plan.id, reason)).ok).toBe(true);
+      expect(poolReads()).toBeGreaterThan(before);
+      const entries = await db
+        .select({ after: s.auditLog.after })
+        .from(s.auditLog)
+        .where(
+          and(eq(s.auditLog.resourceId, plan.id), eq(s.auditLog.action, 'plan.regenerate_meal')),
+        );
+      expect(entries).toMatchObject([
+        {
+          after: {
+            day: option,
+            mealIndex: 0,
+            override: { byUserId: seeded.coachUserId, reason: reason.reason },
+          },
+        },
+      ]);
+      if (option === 1) expect(await make(plan.id)).toEqual(blocked('PREGNANCY'));
+    });
+
+    it.each([
+      ['the client', flag, 'PREGNANCY'],
+      ['the food rules', restrict, 'MEDICAL_RESTRICTION'],
+    ])('again when it is stored: %s', async (_changed, change, needed) => {
+      const { plan, items } = await generate(3);
+      whenStoring(() => change(plan.clientId));
+      expect(await make(plan.id)).toEqual(blocked(needed));
+      expect((await getPlanWithItems(db, plan.id))?.items).toEqual(items);
+    });
+
+    it('not when the client needs none', async () => {
+      const { plan } = await generate(3);
+      expect((await make(plan.id)).ok).toBe(true);
+    });
+  });
+
   const optionsOf = (items: readonly { day: number; mealIndex: number }[], mealIndex: number) =>
     [...new Set(items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day))].sort();
 

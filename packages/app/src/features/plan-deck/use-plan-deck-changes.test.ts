@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, type PlanCheck, type PlanItem } from '@gymos/contracts';
+import { ApiError, type PlanCheck, type PlanItem, type PlanWithItems } from '@gymos/contracts';
 import { commit, render, resetRuntime, unmount } from '../../glass-deck/fake-react-test-runtime';
 import { clearKeptValues } from '../shell/kept-values';
 
@@ -62,7 +62,8 @@ const NO_DRIFT = {
   ruleConflicts: [],
 } as unknown as PlanCheck['drift'];
 const pageOf = (...items: PlanItem[]) =>
-  ({ plan: { id: 'p1' }, items, drift: NO_DRIFT }) as unknown as PlanCheck;
+  ({ plan: { id: 'p1' }, items, meals: [], drift: NO_DRIFT }) as unknown as PlanCheck &
+    PlanWithItems;
 const saved = pageOf(item('a'), item('b', { position: 1 }));
 const SHOWN = [
   { id: 'a', foodId: 'food-a', portionGrams: 100 },
