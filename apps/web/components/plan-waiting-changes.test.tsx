@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { act, Activity, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,6 +22,7 @@ vi.mock('../../../packages/app/src/features/auth/use-sign-out-sync', () => ({
 const { configureApiClient, SESSION_HINT_COOKIE } = await import('@gymos/contracts');
 const { AppProviders } = await import('../../../packages/app/src/provider');
 const { usePlan } = await import('../../../packages/app/src/api');
+const { qk } = await import('../../../packages/app/src/api/query-keys');
 const { usePlanDeckChanges } =
   await import('../../../packages/app/src/features/plan-deck/use-plan-deck-changes');
 const { setSessionPresence } =
@@ -55,6 +57,8 @@ let root: Root;
 let host: HTMLElement;
 let rows: Row[] = [];
 let isReadLost = false;
+let clockBack = 0;
+let client: QueryClient | null = null;
 let checks: Sent[] = [];
 let saves: Sent[] = [];
 let model: ReturnType<typeof usePlanDeckChanges>;
@@ -106,11 +110,12 @@ const server = (input: string, init?: RequestInit): Promise<Response> => {
 };
 
 const PlanProbe = () => {
+  client = useQueryClient();
   const plan = usePlan('p1');
   model = usePlanDeckChanges({
     clientId: 'c1',
     saved: plan.data === undefined ? null : { ...plan.data, drift: pageOf([]).drift as never },
-    readAt: plan.dataUpdatedAt,
+    readAt: plan.dataUpdatedAt - clockBack,
     reload: async () => {
       const read = await plan.refetch();
       return read.isSuccess ? read.data : null;
@@ -165,6 +170,7 @@ beforeEach(async () => {
   act(() => setSessionPresence(true));
   rows = [row('a'), row('b', { position: 1 })];
   isReadLost = false;
+  clockBack = 0;
   checks = [];
   saves = [];
   moved.mockClear();
@@ -598,6 +604,46 @@ describe('a newer plan that arrives by itself after a failed read', () => {
     await press();
     expect(last(saves).ops).toEqual([amountOf('b', 120)]);
     expect(savedAfterAll).toHaveBeenCalledOnce();
+  });
+  const bAloneIsSent = async () => {
+    expect(savedAfterAll).toHaveBeenCalledOnce();
+    expect(model).toMatchObject({ count: 0, failure: null });
+    await doing(() => model.setAmount('b', 120, G));
+    await press();
+    expect(last(saves).ops).toEqual([amountOf('b', 120)]);
+    await last(saves).answer(holding(A110, row('b', { position: 1, portionGrams: 120 })));
+    expect(model).toMatchObject({ count: 0, failure: null });
+    expect(savedAfterAll).toHaveBeenCalledOnce();
+    expect(moved).not.toHaveBeenCalled();
+  };
+  it('counts when it was on the page before the discard', async () => {
+    await loseSave();
+    act(() => void client?.setQueryData(qk.plan('p1'), pageOf([A110, B])));
+    await pass();
+    expect(savedAfterAll).not.toHaveBeenCalled();
+    isReadLost = true;
+    await doing(() => model.discard());
+    await pass(60_000);
+    await bAloneIsSent();
+  });
+  it('counts when it arrived while the page was closed', async () => {
+    await unread();
+    await draw(false);
+    act(() => void client?.setQueryData(qk.plan('p1'), pageOf([A110, B])));
+    await draw(true);
+    await pass(60_000);
+    await bAloneIsSent();
+  });
+  it.each([
+    ['older', 3_600_000],
+    ['equal', 0],
+  ])('counts when its time of reading is %s', async (_name, back) => {
+    await unread();
+    const before = client?.getQueryState(qk.plan('p1'))?.dataUpdatedAt ?? 0;
+    clockBack = back;
+    act(() => void client?.setQueryData(qk.plan('p1'), pageOf([A110, B]), { updatedAt: before }));
+    await pass();
+    await bAloneIsSent();
   });
   it('takes the old amount as a change of the plan on screen', async () => {
     await unread();

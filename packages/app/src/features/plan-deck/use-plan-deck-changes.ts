@@ -364,7 +364,8 @@ export const usePlanDeckChanges = ({
   useEffect(() => {
     const w = latest.current;
     if (w === null || saved === null || saving.current !== null || isOver(w)) return;
-    if (isEmpty(w) && w.failure !== null && readAt > unreadSince.current) takeRead(w, saved);
+    const isNewer = readAt > unreadSince.current || !sameFoods(saved.items, w.base.items);
+    if (isEmpty(w) && w.failure !== null && isNewer) takeRead(w, saved);
   }, [readAt, savedItems, isReading]);
 
   const current = (): Waiting | null => {
