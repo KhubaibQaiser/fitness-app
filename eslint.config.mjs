@@ -620,6 +620,7 @@ export default tseslint.config(
       'packages/ui/src/glass-deck/gd-open-move.ts',
       'packages/ui/src/glass-deck/gd-sequence.native.ts',
       'packages/ui/src/glass-deck/gd-spring-curve.ts',
+      'packages/ui/src/glass-deck/use-gd-flip.native.ts',
       'packages/ui/src/glass-deck/use-gd-lens-move.ts',
       'packages/ui/src/glass-deck/use-gd-lens.native.ts',
       'packages/ui/src/glass/**',

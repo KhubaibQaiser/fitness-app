@@ -26,10 +26,11 @@ const files = [
   'gd-open-move.ts',
   'gd-sequence.native.ts',
   'gd-spring-curve.ts',
+  'use-gd-flip.native.ts',
   'use-gd-lens-move.ts',
   'use-gd-lens.native.ts',
 ].map((name) => `${folder}/${name}`);
-const neighbor = `${folder}/use-gd-flip.native.ts`;
+const neighbor = `${folder}/use-gd-press.native.ts`;
 const strictRule = 'outerkit/no-unnamed-effect';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 
