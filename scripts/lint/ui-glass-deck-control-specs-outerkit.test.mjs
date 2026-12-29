@@ -29,9 +29,7 @@ const files = [
   'gd-side-css.ts',
   'gd-thumb-maths.ts',
 ].map((name) => `${folder}/${name}`);
-const neighbors = ['gd-form-web-css.ts', 'gd-search-web-css.ts', 'gd-parts-web-css.ts'].map(
-  (name) => `${folder}/${name}`,
-);
+const neighbors = ['gd-form-web-css.ts', 'gd-parts-web-css.ts'].map((name) => `${folder}/${name}`);
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 
