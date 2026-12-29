@@ -64,6 +64,7 @@ import {
 } from './dietary';
 import { candidatesForRestrictions, foodsById, unitsForFoods } from './foods';
 import { makeMeal } from './make-meal';
+import { pairMeals } from './meal-pairs';
 import {
   applyPlanOps,
   isPlanEditable,
@@ -785,15 +786,28 @@ const formatItemLine = (portionGrams: number, foodName: string): string =>
 const SLOT_NAMES = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' };
 
 /** Pure: each meal (by index) with all its options (by option number), foods in position order. */
-export const pdfMeals = (items: readonly PlanItemRow[]): DietPlanPdfMeal[] => {
+export const pdfMeals = (
+  items: readonly PlanItemRow[],
+  mealCount: 3 | 4 | 5 | null,
+): DietPlanPdfMeal[] => {
   const mealIndexes = [...new Set(items.map((i) => i.mealIndex))].sort((a, b) => a - b);
   const slotOf = (mealIndex: number) => items.find((i) => i.mealIndex === mealIndex)?.mealSlot;
-  const snacks = mealIndexes.filter((m) => slotOf(m) === 'snack').length;
-  let snackNo = 0;
+  const template = mealCount === null ? [] : MEAL_TEMPLATES[mealCount];
+  const snacks = [
+    ...new Set([
+      ...template.flatMap((meal, i) => (meal.slot === 'snack' ? [i] : [])),
+      ...mealIndexes.filter((m) => slotOf(m) === 'snack'),
+    ]),
+  ].sort((a, b) => a - b);
+  const snackName = (mealIndex: number) => {
+    const place = snacks.indexOf(mealIndex);
+    if (snacks.length === 1) return SLOT_NAMES.snack;
+    if (snacks.length === 2) return place === 0 ? 'Morning snack' : 'Afternoon snack';
+    return `Snack ${place + 1}`;
+  };
   return mealIndexes.map((mealIndex) => {
     const slot = slotOf(mealIndex) ?? 'snack';
-    // Two snacks in one pattern would both read "Snack".
-    const name = slot === 'snack' && snacks > 1 ? `Snack ${(snackNo += 1)}` : SLOT_NAMES[slot];
+    const name = slot === 'snack' ? snackName(mealIndex) : SLOT_NAMES[slot];
     const ofMeal = items.filter((i) => i.mealIndex === mealIndex);
     const optionNos = [...new Set(ofMeal.map((i) => i.day))].sort((a, b) => a - b);
     return {
@@ -839,7 +853,7 @@ export const getDietPlanPdfData = async (
   return ok({
     clientName: firstName,
     coachName: coachDisplay,
-    meals: pdfMeals(withItems.items),
+    meals: pdfMeals(withItems.items, withItems.plan.mealCount),
     notes: ['You can have green tea or black coffee without sugar anytime.'],
   });
 };
@@ -1726,15 +1740,38 @@ export type PlanDiffEntry = {
   kcalDelta: number;
 };
 
+const mealsWithFoods = (items: readonly MeasuredItem[]) => {
+  const meals = new Map<string, { mealIndex: number; slot: string; foods: Set<string> }>();
+  for (const { mealIndex, mealSlot: slot, day, foodId } of items) {
+    const key = `${mealIndex}:${slot}`;
+    const meal = meals.get(key) ?? { mealIndex, slot, foods: new Set<string>() };
+    meal.foods.add(`${day}:${foodId}`);
+    meals.set(key, meal);
+  }
+  return [...meals.values()].sort((a, b) => a.mealIndex - b.mealIndex);
+};
+
 /** Structured diff between two plans' items — the adjustment-review payload. */
 export const diffPlanItems = (
   before: readonly MeasuredItem[],
   after: readonly MeasuredItem[],
   foodNames: ReadonlyMap<string, string>,
 ): PlanDiffEntry[] => {
-  const key = (i: typeof s.mealPlanItems.$inferSelect) =>
-    `${i.mealIndex}:${i.mealSlot}:${i.day}:${i.foodId}`;
-  const beforeMap = new Map(before.map((i) => [key(i), i]));
+  const placeNow = new Map(
+    pairMeals(
+      mealsWithFoods(before),
+      mealsWithFoods(after),
+      (was, now) => [...was.foods].filter((food) => now.foods.has(food)).length,
+    ).map((pair) => [`${pair.before.mealIndex}:${pair.before.slot}`, pair.after.mealIndex]),
+  );
+  const key = (i: MeasuredItem) => `${i.mealIndex}:${i.mealSlot}:${i.day}:${i.foodId}`;
+  const beforeMap = new Map(
+    before.map((i) => {
+      const mealIndex = placeNow.get(`${i.mealIndex}:${i.mealSlot}`);
+      const placed = mealIndex === undefined ? i : { ...i, mealIndex };
+      return [mealIndex === undefined ? `gone:${key(i)}` : key(placed), placed];
+    }),
+  );
   const afterMap = new Map(after.map((i) => [key(i), i]));
   const entries: PlanDiffEntry[] = [];
   const at = (i: MeasuredItem) => ({

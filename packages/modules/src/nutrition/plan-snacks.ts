@@ -226,10 +226,16 @@ export const addSnack = async (
   ]);
   if (!client) throw new Error(`addSnack: plan ${planId} has no client`);
   const restrictions = profile?.restrictions ?? [];
-  const reasons = safetyGateReasons(client, restrictions);
-  if (reasons.length > 0 && input.override === undefined) {
-    return err({ code: 'BLOCKED_REQUIRES_OVERRIDE', reasons });
-  }
+  const missingReason = (
+    ...person: Parameters<typeof safetyGateReasons>
+  ): Extract<AddSnackError, { code: 'BLOCKED_REQUIRES_OVERRIDE' }> | null => {
+    const reasons = safetyGateReasons(...person);
+    return reasons.length > 0 && input.override === undefined
+      ? { code: 'BLOCKED_REQUIRES_OVERRIDE', reasons }
+      : null;
+  };
+  const blocked = missingReason(client, restrictions);
+  if (blocked) return err(blocked);
 
   const moved = movedMeals(from, to);
   const places = new Set(moved.values());
@@ -268,9 +274,12 @@ export const addSnack = async (
   return db.transaction(async (tx): Promise<Result<SnackAdded, AddSnackError>> => {
     const refusal = await lockUnchanged(tx, existing);
     if (refusal) return err(refusal);
-    if ((await getActiveProfile(tx, plan.clientId))?.id !== profile?.id) {
-      return err({ code: 'FOOD_RULES_CHANGED' });
-    }
+    const [clientNow] = await tx.select().from(s.clients).where(eq(s.clients.id, plan.clientId));
+    if (!clientNow) throw new Error(`addSnack: client ${plan.clientId} is gone`);
+    const profileNow = await getActiveProfile(tx, plan.clientId);
+    const blockedNow = missingReason(clientNow, profileNow?.restrictions ?? []);
+    if (blockedNow) return err(blockedNow);
+    if (profileNow?.id !== profile?.id) return err({ code: 'FOOD_RULES_CHANGED' });
     const updated = await writeMeals(tx, principal, existing, {
       op: 'add_snack',
       mealCount: to,
