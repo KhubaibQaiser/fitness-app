@@ -20,7 +20,7 @@ void test('strict Outerkit covers the five Glass Deck lighting files and preserv
   const neighbor = await eslint.calculateConfigForFile('src/glass-deck/colors.ts');
   for (const file of [
     'src/glass-deck/colors.ts',
-    'src/glass-deck/sky-web-css.ts',
+    'src/glass-deck/sky.native.tsx',
     'src/glass-deck/color-mix.native.ts',
     'src/glass-deck/kind-lights-extra.ts',
     'src/glass-deck/sky-maths-extra.test.ts',
