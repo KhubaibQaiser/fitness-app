@@ -1,20 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { PublicConfig } from '@gymos/contracts';
 import {
   formatPaceKgPerWeek,
   formatPacePct,
   targetKcalFromPace,
   weeklyDeltaKgFromPublicConfig,
 } from './goal-pace';
-
-const legacyConfig = {
-  nutrition: {
-    weeklyDeltaKg: {
-      LOSE: { CONSERVATIVE: -0.5, STANDARD: -1, AGGRESSIVE: -2 },
-      GAIN: { CONSERVATIVE: 0.25, STANDARD: 0.5, AGGRESSIVE: 1 },
-    },
-  },
-} as PublicConfig;
+import { legacyConfig } from './goal-test-fixtures';
 
 describe('goal-pace', () => {
   it('reads tenant weekly overrides from public config', () => {

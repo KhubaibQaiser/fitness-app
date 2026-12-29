@@ -7,6 +7,7 @@ import type { TamaguiElement } from 'tamagui';
 import { useSafeAreaInsets } from '@gymos/platform';
 import { toast, useReducedMotion, type GdGoPhase } from '@gymos/ui';
 import { useMealInstructions, useSaveMealInstructions } from '../../api';
+import type { FailedSave } from '../../api/failed-save';
 import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import {
@@ -29,6 +30,15 @@ const CHECK_MS = 1100;
 const CHECK_REDUCED_MS = 200;
 
 export type MealChip = 'saving' | 'failed' | 'unsure' | 'dirty' | 'saved' | null;
+const FAILED_SAVE: FailedSave = {
+  place: { name: 'instructions', href: '/settings/meal-planner' },
+  words: {
+    failed: "The instructions weren't saved.",
+    unsure: 'The instructions may not be saved.',
+    saved: 'Saved',
+  },
+  isRepeatSafe: true,
+};
 type Shown = { version: number; html: string };
 type Saved = { changed: boolean; numbers: boolean };
 type Outcome =
@@ -52,7 +62,7 @@ export const useMealInstructionsScreen = ({ kept, latest }: MealVisit) => {
   const start = useGdContentStart();
   const reduced = useReducedMotion();
   const query = useMealInstructions();
-  const save = useSaveMealInstructions();
+  const save = useSaveMealInstructions(FAILED_SAVE);
   const [outcome, setOutcome] = useState<Outcome>(NONE);
   const [check, setCheck] = useState(false);
   const [said, setSaid] = useState('Meal naming instructions.');

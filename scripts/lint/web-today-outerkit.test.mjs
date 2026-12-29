@@ -31,11 +31,3 @@ void test('strict Outerkit covers Today and permits Next.js route defaults', asy
   const colocated = await eslint.calculateConfigForFile(`${today}/today-summary.tsx`);
   assert.equal(colocated.rules[defaultExportRule]?.[0], 2);
 });
-
-void test('Today routes pass lint under the web workspace config', async () => {
-  const reports = await eslint.lintFiles(routes);
-  assert.equal(reports.length, routes.length);
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
-});

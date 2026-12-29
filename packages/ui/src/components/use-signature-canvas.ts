@@ -22,7 +22,7 @@ export const useSignatureCanvas = (
   const latestOnChange = useRef(onChange);
   latestOnChange.current = onChange;
   const [signed, setSigned] = useState(() => hasInk(strokes ?? []));
-  const controller = useRef(
+  const [controller] = useState(() =>
     createSignatureController({
       canvas: () => canvasRef.current,
       makeCanvas: () => document.createElement('canvas'),
@@ -36,23 +36,29 @@ export const useSignatureCanvas = (
       strokes,
       look,
     }),
-  ).current;
+  );
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return undefined;
-    controller.paint();
-    const observer = new ResizeObserver(() => controller.paint());
-    observer.observe(canvas);
-    return () => observer.disconnect();
-  }, [controller]);
+  useEffect(
+    function repaintOnResize() {
+      const canvas = canvasRef.current;
+      if (!canvas) return undefined;
+      controller.paint();
+      const observer = new ResizeObserver(() => controller.paint());
+      observer.observe(canvas);
+      return () => observer.disconnect();
+    },
+    [controller],
+  );
 
   // The ink is `--fgPrimary` under the `<html>` theme class, read when painting: repaint when that class changes.
-  useEffect(() => {
-    const observer = new MutationObserver(() => controller.paint());
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    return () => observer.disconnect();
-  }, [controller]);
+  useEffect(
+    function repaintOnThemeChange() {
+      const observer = new MutationObserver(() => controller.paint());
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+      return () => observer.disconnect();
+    },
+    [controller],
+  );
 
   const point = (event: PointerLike) => {
     const rect = canvasRef.current?.getBoundingClientRect();

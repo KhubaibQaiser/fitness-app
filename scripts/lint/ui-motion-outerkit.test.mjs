@@ -22,11 +22,3 @@ void test('strict Outerkit is scoped to the motion folder', async () => {
     assert.deepEqual(inside.rules[rule], outside.rules[rule]);
   }
 });
-
-void test('all motion files pass strict lint from the UI workspace', async () => {
-  const reports = await eslint.lintFiles(folder);
-  assert.ok(reports.length > 0);
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
-});

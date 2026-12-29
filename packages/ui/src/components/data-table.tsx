@@ -34,6 +34,10 @@ type DataTableProps<Row> = {
 
 const ACTIONS_WIDTH = 220;
 
+// An element adopted from another document can retain its original realm's prototype.
+const hasClosest = (target: EventTarget): target is EventTarget & Pick<Element, 'closest'> =>
+  'closest' in target && typeof target.closest === 'function';
+
 /**
  * Web data table (kit sheet §6): sticky header, sortable columns with `aria-sort`, fixed 56 px rows and
  * set column widths shared by the skeleton, 8 px cells, a Client column that stays put while the rest
@@ -143,8 +147,9 @@ export const DataTable = <Row,>({
                 key={rowKey(row)}
                 data-row=""
                 onClick={(event) => {
-                  const target = event.target as Element;
-                  if (onRowPress && target.closest('a,button') === null) onRowPress(row);
+                  const target = event.target;
+                  if (onRowPress && hasClosest(target) && target.closest('a,button') === null)
+                    onRowPress(row);
                 }}
               >
                 {columns.map((column) => (
