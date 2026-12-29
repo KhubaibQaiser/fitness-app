@@ -719,6 +719,7 @@ export default tseslint.config(
       'packages/ui/src/components/calendar-deck/**',
       'packages/ui/src/components/segmented-control/**',
       'packages/ui/src/components/tabs.tsx',
+      'packages/ui/src/components/menu/**',
       'packages/ui/src/components/card/**',
       'packages/ui/src/components/data-table/**',
       'packages/ui/src/components/focus-chain.test.ts',
