@@ -282,6 +282,7 @@ export default tseslint.config(
 
   ...outerkit({
     files: [
+      'packages/app/src/components/body-fat-estimate/**',
       'packages/app/src/features/auth/human-check/**',
       'packages/app/src/features/auth/remember-email/**',
       'packages/app/src/features/guides-deck/**',
