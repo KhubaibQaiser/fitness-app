@@ -283,6 +283,10 @@ export default tseslint.config(
   ...outerkit({
     files: [
       'packages/app/src/components/body-fat-estimate/**',
+      'packages/app/src/components/route-error.test.tsx',
+      'packages/app/src/components/route-error.tsx',
+      'packages/app/src/components/route-fallback.test.tsx',
+      'packages/app/src/components/route-fallback.tsx',
       'packages/app/src/features/auth/human-check/**',
       'packages/app/src/features/auth/remember-email/**',
       'packages/app/src/features/client-journey/**',
