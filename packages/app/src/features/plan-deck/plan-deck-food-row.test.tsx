@@ -1,7 +1,6 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import type { PlanDeckEditModel } from './use-plan-deck-edit';
 
 type Box = { className?: string; children?: ReactNode };
 vi.mock('tamagui', () => ({
@@ -16,10 +15,11 @@ const { PlanDeckFoodRow } = await import('./plan-deck-food-row');
 
 const unit = { name: 'cup', grams: 158, step: 0.25, max: 2, maxGrams: 316 };
 type Over = { max?: null; allergen?: string; refused?: string; live?: true };
+type FoodRowEdit = NonNullable<ComponentProps<typeof PlanDeckFoodRow>['edit']>;
 const html = (
   amount: number | null,
   over: Over = {},
-  edit: Partial<PlanDeckEditModel> = {},
+  edit: Partial<FoodRowEdit> = {},
   kcal: number | null = 205,
 ) =>
   renderToStaticMarkup(
@@ -36,15 +36,19 @@ const html = (
       edit={
         over.live === true
           ? null
-          : ({
+          : {
               isFull: false,
               can: () => true,
               isOut: () => false,
               isUnchecked: () => false,
               amountWaits: () => false,
               swapWaits: () => false,
+              step: () => undefined,
+              startSwap: () => undefined,
+              remove: () => undefined,
+              checkAgain: () => undefined,
               ...edit,
-            } as unknown as PlanDeckEditModel)
+            }
       }
       only={false}
     />,
