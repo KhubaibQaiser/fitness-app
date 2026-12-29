@@ -297,6 +297,8 @@ export default tseslint.config(
       'packages/app/src/features/intake-deck/intake-drafts/**',
       'packages/app/src/features/meal-composition/**',
       'packages/app/src/glass-deck/gd-failure-line/**',
+      'packages/platform/src/blur-solid.test.ts',
+      'packages/platform/src/blur-solid.tsx',
       'packages/platform/src/haptics-map.ts',
       'packages/platform/src/haptics.native.ts',
       'packages/platform/src/haptics.test.ts',
