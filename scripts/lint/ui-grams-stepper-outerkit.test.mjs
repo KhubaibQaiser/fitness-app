@@ -6,10 +6,10 @@ import { ESLint } from 'eslint';
 const cwd = path.resolve(import.meta.dirname, '../../packages/ui');
 const eslint = new ESLint({ cwd });
 const files = [
-  'src/components/grams-stepper-math.test.ts',
-  'src/components/grams-stepper-math.ts',
-  'src/components/grams-stepper.tsx',
-  'src/components/use-grams-stepper.ts',
+  'src/components/grams-stepper/grams-stepper-math.test.ts',
+  'src/components/grams-stepper/grams-stepper-math.ts',
+  'src/components/grams-stepper/grams-stepper.tsx',
+  'src/components/grams-stepper/use-grams-stepper.ts',
 ];
 const strictRules = ['@typescript-eslint/no-unsafe-type-assertion', 'outerkit/no-unnamed-effect'];
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
