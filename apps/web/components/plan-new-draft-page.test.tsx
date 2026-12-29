@@ -215,13 +215,14 @@ const openLive = async () => {
   answers = JSON.parse(recorded) as typeof answers;
   await draw();
 };
-const openDraft = async () => {
+const openAs = async (status: 'DRAFT' | 'NEEDS_REVIEW') => {
   answers = JSON.parse(
-    recorded.replaceAll(LIVE, DRAFT).replaceAll('"PUBLISHED"', '"DRAFT"'),
+    recorded.replaceAll(LIVE, DRAFT).replaceAll('"PUBLISHED"', `"${status}"`),
   ) as typeof answers;
   answers[`${DP}/diff`] = { planId: DRAFT, live: null, entries: [] };
   await draw();
 };
+const openDraft = () => openAs('DRAFT');
 const publish = async (path = DP) => {
   await press('Review and publish');
   for (const box of all('input[type=checkbox]')) if (isShown(box)) act(() => box.click());
@@ -252,13 +253,16 @@ const startWithRefit = async () => {
   await pass(2000);
   return draft;
 };
-const addSnack = async (draft: Plan) => {
+const pressAdd = async () => {
   const add = all('[data-add-snack]').find(isShown);
   if (add === undefined) throw new Error('no add button');
   act(() => add.click());
   await pass();
+};
+const addSnack = async (draft: Plan, path = NP) => {
+  await pressAdd();
   const next = { ...draft, plan: { ...draft.plan, mealCount: 5 as const } };
-  answers[NP] = next;
+  answers[path] = next;
   const left = [
     { mealIndex: 0, option: 1 },
     { mealIndex: 1, option: 1 },
@@ -266,7 +270,17 @@ const addSnack = async (draft: Plan) => {
   await answer(json({ ...next, notResized: left, snack: { mealIndex: 2, empty: false } }));
   await pass(8000);
 };
-
+const publishElsewhere = async () => {
+  answers = JSON.parse(
+    JSON.stringify(answers)
+      .replaceAll('"DRAFT"', '"PUBLISHED"')
+      .replaceAll('"publishedAt":null', `"publishedAt":"${new Date().toISOString()}"`),
+  ) as typeof answers;
+  await pass(20_000);
+  act(() => onlineManager.setOnline(false));
+  act(() => onlineManager.setOnline(true));
+  await pass(5000);
+};
 beforeEach(() => {
   Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
   Reflect.set(Element.prototype, 'animate', () => ({
@@ -449,5 +463,42 @@ describe('Start a new draft on the plan page', () => {
     await press('More actions');
     const rows = all('[role=menuitem]').map((e) => e.textContent);
     expect(rows.filter((row) => row.startsWith('Start a new draft'))).toEqual([]);
+  });
+  it('shows a snack line on a version that needs review', async () => {
+    await openAs('NEEDS_REVIEW');
+    await addSnack(planAt(DP), DP);
+    expect(headLine()).toEqual([
+      '2 options could not be refitted. They kept their amounts and are marked out of range.',
+    ]);
+  });
+  it('gives the focus to the title, not to a left-over Add a snack', async () => {
+    await openDraft();
+    await pressAdd();
+    const snack = lastSent();
+    await publishElsewhere();
+    await answer(problem(409, 'PLAN_CHANGED', 'x'), snack);
+    await startNewDraft();
+    await answer(json({ ...storeDraft(DRAFT), notResized: [] }));
+    await pass(8000);
+    expect(document.activeElement?.tagName).toBe('H1');
+  });
+  it.each([
+    ['a changed plan', 409, 'PLAN_CHANGED'],
+    ['a reason needed', 403, 'BLOCKED_REQUIRES_OVERRIDE'],
+    ['a server failure', 500, 'INTERNAL'],
+  ])('a late snack answer (%s) says nothing on the new draft', async (_name, status, code) => {
+    await openDraft();
+    await pressAdd();
+    const snack = lastSent();
+    await publishElsewhere();
+    await startNewDraft();
+    await answer(json({ ...storeDraft(DRAFT), notResized: [] }));
+    await pass(8000);
+    await answer(problem(status, code, 'x', 'PREGNANCY'), snack);
+    await pass(8000);
+    expect(text()).not.toContain(MOVED);
+    expect(text()).not.toContain('snack may not have been added');
+    expect(all('[role=dialog]').filter(isShown)).toHaveLength(0);
+    expect(all('textarea').filter(isShown)).toHaveLength(0);
   });
 });
