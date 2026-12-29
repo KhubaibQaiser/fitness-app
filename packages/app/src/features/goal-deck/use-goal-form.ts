@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { targetWeightFloors } from '@gymos/core/nutrition';
 import { todayCalendarDate, type GdGoPhase } from '@gymos/ui';
 import {
@@ -152,14 +152,21 @@ export const useGoalForm = ({ clientId, direct }: { clientId: string; direct: bo
     },
   });
 
-  useEffect(() => {
-    if (!ready || !form.desktop) return undefined;
+  const scheduleReadyFocus = useEffectEvent(() => {
+    if (!form.desktop) return undefined;
     const timer = setTimeout(
       () => targets.current.activity?.focus({ preventScroll: true }),
       READY_FOCUS_MS,
     );
     return () => clearTimeout(timer);
-  }, [ready]);
+  });
+  useEffect(
+    function focusActivityWhenReady() {
+      if (!ready) return undefined;
+      return scheduleReadyFocus();
+    },
+    [ready],
+  );
 
   const edit = (next: Partial<GoalValues>, id?: GoalFieldId) => {
     setEdits((now) => ({ ...now, ...next }));

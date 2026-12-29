@@ -192,6 +192,18 @@ describe('the goal form (S09)', () => {
     expect(document.body.textContent).toContain('Suggested for this goal.');
   });
 
+  it('does not focus Activity when a ready phone form becomes desktop', async () => {
+    width.now = 390;
+    await draw();
+
+    width.now = 1440;
+    await draw();
+
+    const activity = document.querySelector('[aria-label="Light"]');
+    expect(activity).not.toBeNull();
+    expect(document.activeElement).not.toBe(activity);
+  });
+
   it('leaves no heading level out on the phone', async () => {
     width.now = 390;
     await draw();
