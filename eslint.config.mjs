@@ -299,6 +299,8 @@ export default tseslint.config(
       'packages/platform/src/haptics.test.ts',
       'packages/platform/src/haptics.ts',
       'packages/platform/src/theme-mode-hooks/**',
+      'packages/platform/src/use-debounced-value.test.ts',
+      'packages/platform/src/use-debounced-value.ts',
       'packages/ui/src/components/calendar-deck/**',
       'packages/ui/src/components/grams-stepper-math.test.ts',
       'packages/ui/src/components/grams-stepper-math.ts',
