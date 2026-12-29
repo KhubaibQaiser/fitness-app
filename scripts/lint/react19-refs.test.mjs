@@ -8,7 +8,7 @@ const cwd = path.resolve(import.meta.dirname, '../..');
 const files = [
   'date-field-trigger.tsx',
   'form-field.tsx',
-  'signature-pad/signature-frame.tsx',
+  'signature-pad/components/signature-frame.tsx',
   'signature-pad/signature-pad.tsx',
   'signature-pad/signature-pad.native.tsx',
 ].map((name) => `packages/ui/src/components/${name}`);

@@ -17,7 +17,7 @@ const scopes = [
       'src/components/confirm-dialog/use-native-confirm.ts',
       'src/components/signature-pad/signature-controller.test.ts',
       'src/components/signature-pad/signature-controller.ts',
-      'src/components/signature-pad/signature-frame.tsx',
+      'src/components/signature-pad/components/signature-frame.tsx',
       'src/components/signature-pad/signature-pad-types.ts',
       'src/components/signature-pad/signature-pad.native.tsx',
       'src/components/signature-pad/signature-pad.tsx',
