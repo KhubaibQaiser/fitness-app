@@ -25,7 +25,7 @@ const { PhoneField } = await import('../../../packages/ui/src/components/phone-f
 const { HeightField } = await import('../../../packages/ui/src/components/height-field');
 const { SignaturePad } =
   await import('../../../packages/ui/src/components/signature-pad/signature-pad');
-const { PaceSlider } = await import('../../../packages/ui/src/components/pace-slider');
+const { PaceSlider } = await import('../../../packages/ui/src/components/pace-slider/pace-slider');
 const { DataTable } = await import('../../../packages/ui/src/components/data-table/data-table');
 const { CalendarPanel } = await import('../../../packages/ui/src/components/calendar-panel');
 const { DateField } = await import('../../../packages/ui/src/components/date-field');

@@ -9,10 +9,10 @@ const scopes = [
   {
     workspace: 'packages/ui',
     files: [
-      'src/components/pace-slider-math.test.ts',
-      'src/components/pace-slider-math.ts',
-      'src/components/pace-slider.tsx',
-      'src/components/use-pace-slider.ts',
+      'src/components/pace-slider/pace-slider-math.test.ts',
+      'src/components/pace-slider/pace-slider-math.ts',
+      'src/components/pace-slider/pace-slider.tsx',
+      'src/components/pace-slider/use-pace-slider.ts',
     ],
     neighbor: 'src/components/use-focus-chain.tsx',
   },
