@@ -1339,6 +1339,23 @@ describe('contracts client — the same save again (O544)', () => {
 });
 
 describe('contracts client — a note', () => {
+  it('sends a request key with a note only when it is given one', async () => {
+    const keys: (string | null)[] = [];
+    configureApiClient({ baseUrl: '' });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string | URL, init?: RequestInit) => {
+        keys.push(new Headers(init?.headers).get('idempotency-key'));
+        return Promise.resolve(jsonResponse({}, 200));
+      }),
+    );
+
+    await api.notes.create('c1', '<p>x</p>');
+    await api.notes.create('c1', '<p>x</p>', '2026-12-25T10:00:00.000Z', 'k1');
+
+    expect(keys).toEqual([null, 'k1']);
+  });
+
   it('sends the time a note was written only when it is given', async () => {
     const sent: unknown[] = [];
     configureApiClient({ baseUrl: '' });

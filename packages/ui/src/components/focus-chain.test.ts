@@ -12,23 +12,27 @@ describe('resolveChainAction', () => {
     });
     expect(action.kind).toBe('next');
     expect(action.returnKeyType).toBe('next');
+    expect(action.enterKeyHint).toBe('next');
     expect(action.blurOnSubmit).toBe(false);
     expect(action.nextName).toBe('phone');
     expect(action.prevName).toBeNull();
   });
 
-  it('submits from the last single-line field with the requested return key', () => {
-    const action = resolveChainAction(names, 'password', {
-      multiline: new Set(),
-      hasSubmit: true,
-      submitKey: 'go',
-    });
-    expect(action.kind).toBe('submit');
-    expect(action.returnKeyType).toBe('go');
-    expect(action.enterKeyHint).toBe('go');
-    expect(action.blurOnSubmit).toBe(true);
-    expect(action.prevName).toBe('phone');
-  });
+  it.each(['go', 'done'] as const)(
+    'submits from the last single-line field with %s on web and native',
+    (submitKey) => {
+      const action = resolveChainAction(names, 'password', {
+        multiline: new Set(),
+        hasSubmit: true,
+        submitKey,
+      });
+      expect(action.kind).toBe('submit');
+      expect(action.returnKeyType).toBe(submitKey);
+      expect(action.enterKeyHint).toBe(submitKey);
+      expect(action.blurOnSubmit).toBe(true);
+      expect(action.prevName).toBe('phone');
+    },
+  );
 
   it('dismisses on the last field when there is no submit handler', () => {
     const action = resolveChainAction(['weight', 'heightCm'], 'heightCm', {
@@ -38,6 +42,8 @@ describe('resolveChainAction', () => {
     });
     expect(action.kind).toBe('dismiss');
     expect(action.returnKeyType).toBe('done');
+    expect(action.enterKeyHint).toBe('done');
+    expect(action.blurOnSubmit).toBe(true);
   });
 
   it('never steals Enter from multiline fields, but they remain focus targets', () => {
@@ -48,6 +54,7 @@ describe('resolveChainAction', () => {
     });
     expect(action.kind).toBe('newline');
     expect(action.returnKeyType).toBe('default');
+    expect(action.enterKeyHint).toBe('enter');
     expect(action.blurOnSubmit).toBe(false);
     expect(action.prevName).toBe('weight');
   });
@@ -99,5 +106,25 @@ describe('invokeOncePerTick', () => {
       count += 1;
     });
     expect(count).toBe(2);
+  });
+
+  it('releases the guard on the next microtask when submit throws', async () => {
+    const inflight = { current: false };
+    const error = new Error('Submit failed');
+
+    expect(() => {
+      invokeOncePerTick(inflight, () => {
+        throw error;
+      });
+    }).toThrow(error);
+    expect(inflight.current).toBe(true);
+
+    await Promise.resolve();
+
+    let submitted = false;
+    invokeOncePerTick(inflight, () => {
+      submitted = true;
+    });
+    expect(submitted).toBe(true);
   });
 });
