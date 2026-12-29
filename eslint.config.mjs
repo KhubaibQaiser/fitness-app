@@ -381,6 +381,8 @@ export default tseslint.config(
       'packages/app/src/features/plan-deck/plan-deck-skeleton.tsx',
       'packages/app/src/features/plan-deck/plan-deck-stage-line.tsx',
       'packages/app/src/features/plan-deck/plan-deck-stamp.tsx',
+      'packages/app/src/features/plan-deck/use-plan-deck-stamp.ts',
+      'packages/app/src/features/plan-deck/use-plan-deck-stamp.test.ts',
       'packages/app/src/features/plan-deck/plan-deck-strip.tsx',
       'packages/app/src/features/plan-deck/use-plan-deck-menu.test.ts',
       'packages/app/src/features/plan-deck/use-plan-deck-menu.ts',
