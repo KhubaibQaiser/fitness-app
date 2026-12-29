@@ -1,7 +1,7 @@
 import { createFont, isWeb } from 'tamagui';
 import { v4BodyFont, v4HeadingLetterSpacing } from '../config-v4-values';
 import { TYPE_PLATFORM } from './type-platform';
-import { TYPE_ROLES, TYPE_SCALE, type TypeRole } from './type-scale';
+import { TYPE_SCALE, type TypeRole } from './type-scale';
 
 export { DISPLAY_FONT_ASSETS } from './display-assets';
 export { TYPE_PLATFORM } from './type-platform';
@@ -27,8 +27,21 @@ const familyNative = 'Inter';
 
 const size = (role: TypeRole) => TYPE_SCALE[role][TYPE_PLATFORM][0];
 const leading = (role: TypeRole) => TYPE_SCALE[role][TYPE_PLATFORM][1];
-const byRole = <T>(pick: (role: TypeRole) => T) =>
-  Object.fromEntries(TYPE_ROLES.map((role) => [role, pick(role)])) as Record<TypeRole, T>;
+const byRole = <T>(pick: (role: TypeRole) => T): Record<TypeRole, T> => ({
+  displayHero: pick('displayHero'),
+  displayTitle: pick('displayTitle'),
+  title: pick('title'),
+  headline: pick('headline'),
+  body: pick('body'),
+  bodyStrong: pick('bodyStrong'),
+  label: pick('label'),
+  chip: pick('chip'),
+  caption: pick('caption'),
+  input: pick('input'),
+  statLarge: pick('statLarge'),
+  statMedium: pick('statMedium'),
+  data: pick('data'),
+});
 
 // Today's named tokens, pointed at the role scale, so screens move to it through these aliases.
 const legacy = <T>(pick: (role: TypeRole) => T) => ({
