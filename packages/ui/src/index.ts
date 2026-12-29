@@ -62,7 +62,7 @@ export type {
 } from './components/signature-pad/signature-pad-types';
 export { ConfirmDialog } from './components/confirm-dialog/confirm-dialog';
 export type { ConfirmDialogProps } from './components/confirm-dialog/confirm-dialog-types';
-export { GymosSideSheet } from './components/gymos-side-sheet';
+export { GymosSideSheet } from './components/gymos-side-sheet/gymos-side-sheet';
 export type { TamaguiElement } from 'tamagui';
 export { DataTable } from './components/data-table/data-table';
 export { DATA_TABLE_ROW_HEIGHT } from './components/data-table/data-table-model';
