@@ -428,6 +428,23 @@ describe('evaluateProgress — verdicts', () => {
     }
   });
 
+  it('lowers the protein of an old weight-loss plan, counted on at most the weight at BMI 30', () => {
+    const verdict = evaluateProgress(
+      baseInput({
+        weightKg: 110,
+        heightCm: 172,
+        currentTargets: { kcal: 1700, proteinG: 242, fatG: 81, carbsG: 1, fiberG: 24 },
+        tdeeEstimate: 2000,
+        weighIns: daily(110, 0.1 / 7, 21),
+        adherenceRatings: rated(5, 5, 5),
+      }),
+    );
+    expect(verdict).toMatchObject({
+      type: 'ADJUST_TARGETS',
+      newTargets: { kcal: 1500, proteinG: 215, fatG: 71, carbsG: 0 },
+    });
+  });
+
   it('ADJUSTs up when gaining slower than expected (GAIN direction sign)', () => {
     const verdict = evaluateProgress(
       baseInput({

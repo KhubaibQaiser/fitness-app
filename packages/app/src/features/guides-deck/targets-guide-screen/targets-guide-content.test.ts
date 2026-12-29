@@ -19,6 +19,7 @@ import {
   MAX_WEEKLY_BW_FRACTION,
   PROTEIN_G_PER_KG,
   PROTEIN_G_PER_KG_MIN,
+  retargetMacros,
 } from '@gymos/core/nutrition';
 import { OVERVIEW_STEPS } from '../../nutrition-criteria/overview-steps';
 import type { GuideBlock } from '../guide-types';
@@ -167,6 +168,22 @@ describe('How targets work', () => {
     expect(progress.pace?.kgPerWeek).toBe(-0.82);
     expect(words('safety')).toContain(
       `Weekly check-ins draw a straight line through the last ${ADAPTIVE.windowDays / 7} to ${ADAPTIVE.longWindowDays / 7} weeks of weigh-ins and compare it with the expected rate.`,
+    );
+  });
+
+  it('says what gives way at a check-in, and that protein goes last for weight loss, as the engine does', () => {
+    const body = { weightKg: 110, heightCm: 172 };
+    const live = { kcal: 1900, proteinG: 242, fatG: 99, carbsG: 10, fiberG: 27 };
+    const counted = kgAtBmi(LOSE_MACRO_WEIGHT_MAX_BMI, body.heightCm);
+    const at = (kcal: number, preset: 'LOSE' | 'MAINTAIN') =>
+      retargetMacros(live, kcal, { ...body, preset });
+    expect(at(1870, 'LOSE')).toMatchObject({ proteinG: 242, fatG: 99, carbsG: 3 });
+    expect(at(1700, 'LOSE')).toMatchObject({ proteinG: 242, fatG: 81 });
+    expect(at(1500, 'LOSE').proteinG).toBeLessThan(242);
+    expect(at(1000, 'LOSE').proteinG).toBe(Math.round(PROTEIN_G_PER_KG_MIN * counted));
+    expect(at(1000, 'MAINTAIN').proteinG).toBe(242);
+    expect(words('safety')).toContain(
+      `If a change is needed, carbs move first, then fat towards its floor. For Lose fat, protein can go down last, to no less than ${PROTEIN_G_PER_KG_MIN} g per kg of the weight that counts.`,
     );
   });
 

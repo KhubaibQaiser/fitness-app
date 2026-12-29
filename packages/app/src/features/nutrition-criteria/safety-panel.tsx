@@ -75,9 +75,9 @@ export const SafetyPanel = () => (
       </Body>
       <Muted lineHeight="19px">
         Weekly check-ins compare smoothed weight trend to the expected rate. If an adjustment is
-        needed, protein stays fixed; carbs move first, then fat toward its floor. Suggested
-        adjustments still clamp into the safety band; a stored coach override remains until the
-        coach changes it.
+        needed, carbs move first, then fat toward its floor. For Lose fat, protein can go down last,
+        to no less than 1.6 g per kg of the weight that counts. Suggested adjustments still clamp
+        into the safety band; a stored coach override remains until the coach changes it.
       </Muted>
     </Card>
   </YStack>

@@ -10,6 +10,7 @@ import {
   KCAL_PER_KG,
   MEAL_TEMPLATES,
   mealTargets,
+  retargetMacros,
   safeKcalBand,
   withinBand,
 } from '@gymos/core/nutrition';
@@ -912,6 +913,35 @@ describe('startNewDraft', () => {
       const draft = okOf(await start(live.plan.id));
       expect(Math.abs(draft.plan.targets.kcal - band[edge])).toBeLessThanOrEqual(1);
       expect(draft.plan.targets.proteinG).toBe(targets.proteinG);
+    });
+
+    it('lowers the protein of an old weight-loss plan that no longer fits', async () => {
+      const live = await checkedIn();
+      const { clientId } = live.plan;
+      const body = { heightCm: 150, weightKg: 120 };
+      await db
+        .update(s.clients)
+        .set({ sex: 'F', dob: '1960-01-01', heightCm: body.heightCm, activityLevel: 1.2 })
+        .where(eq(s.clients.id, clientId));
+      await db
+        .update(s.clientGoals)
+        .set({ preset: 'LOSE' })
+        .where(eq(s.clientGoals.clientId, clientId));
+      await db.insert(s.vitals).values({
+        clientId,
+        outletId: seeded.outletId,
+        recordedBy: seeded.coachUserId,
+        recordedAt: '2026-10-15T08:00:00Z',
+        weightKg: body.weightKg,
+      });
+      const old = { kcal: 1000, proteinG: 264, fatG: 108, carbsG: 0, fiberG: 14 };
+      await db.update(s.mealPlans).set({ targets: old }).where(eq(s.mealPlans.id, live.plan.id));
+
+      const { targets } = okOf(await start(live.plan.id)).plan;
+      expect(targets).toEqual(retargetMacros(old, targets.kcal, { ...body, preset: 'LOSE' }));
+      expect(targets.fatG).toBe(54);
+      expect(targets.proteinG).toBeLessThan(old.proteinG);
+      expect(targets.proteinG * 4 + targets.fatG * 9).toBeLessThanOrEqual(targets.kcal);
     });
 
     it.each(['PUBLISHED', 'NEEDS_REVIEW'] as const)(
