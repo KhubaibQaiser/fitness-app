@@ -110,6 +110,7 @@ const PlanProbe = () => {
   model = usePlanDeckChanges({
     clientId: 'c1',
     saved: plan.data === undefined ? null : { ...plan.data, drift: pageOf([]).drift as never },
+    readAt: plan.dataUpdatedAt,
     reload: async () => {
       const read = await plan.refetch();
       return read.isSuccess ? read.data : null;
@@ -571,6 +572,126 @@ describe('the plan read again after a discard', () => {
     expect(moved).toHaveBeenCalledOnce();
     expect(savedAfterAll).not.toHaveBeenCalled();
     expect(model).toMatchObject({ count: 0, failure: null });
+  });
+});
+
+describe('a newer plan that arrives by itself after a failed read', () => {
+  const comeBack = async () => {
+    isReadLost = false;
+    await doing(() => window.dispatchEvent(new Event('visibilitychange')));
+  };
+  const unread = async () => {
+    await loseSave();
+    isReadLost = true;
+    await doing(() => model.discard());
+    await pass(60_000);
+    expect(model.failure).toEqual({ kind: 'unreached' });
+  };
+  it('tells the save that arrived, and the next change undoes nothing', async () => {
+    await unread();
+    landed(A110, B);
+    await comeBack();
+    expect(savedAfterAll).toHaveBeenCalledOnce();
+    expect(model).toMatchObject({ count: 0, failure: null });
+    await doing(() => model.setAmount('b', 120, G));
+    expect(last(checks).ops).toEqual([amountOf('b', 120)]);
+    await press();
+    expect(last(saves).ops).toEqual([amountOf('b', 120)]);
+    expect(savedAfterAll).toHaveBeenCalledOnce();
+  });
+  it('takes the old amount as a change of the plan on screen', async () => {
+    await unread();
+    landed(A110, B);
+    await comeBack();
+    await doing(() => model.setAmount('a', 100, G));
+    expect(model.count).toBe(1);
+    expect(last(checks).ops).toEqual([amountOf('a', 100)]);
+    expect(savedAfterAll).toHaveBeenCalledOnce();
+  });
+  it('is said once when somebody else changed it', async () => {
+    await unread();
+    landed(row('a', { portionGrams: 130 }), B);
+    await comeBack();
+    expect(moved).toHaveBeenCalledOnce();
+    expect(savedAfterAll).not.toHaveBeenCalled();
+    expect(model.failure).toBeNull();
+  });
+  it('ends the failure without a word when nothing had changed', async () => {
+    await unread();
+    await comeBack();
+    expect(model).toMatchObject({ count: 0, failure: null });
+    expect(moved).not.toHaveBeenCalled();
+    expect(savedAfterAll).not.toHaveBeenCalled();
+  });
+  it.each(['before its check answers', 'after its check answered', 'while its save is out'])(
+    'keeps a change that waits already on the plan it was made on: %s',
+    async (when) => {
+      await unread();
+      await doing(() => model.setAmount('b', 120, G));
+      if (when === 'after its check answered') await last(checks).answer(lost);
+      if (when === 'while its save is out') await press();
+      landed(A110, B);
+      await comeBack();
+      expect(savedAfterAll).not.toHaveBeenCalled();
+      expect(moved).not.toHaveBeenCalled();
+      expect(model.count).toBe(1);
+      if (when === 'while its save is out') await last(saves).answer(elsewhere);
+      else {
+        if (when === 'after its check answered') await doing(() => model.checkAgain());
+        await last(checks).answer(elsewhere);
+      }
+      await last(saves).answer(holding(A110, B));
+      expect(model).toMatchObject({ count: 2, failure: null });
+      expect([...checks, ...saves].map((s) => s.ops)).toContainEqual([
+        amountOf('a', 100),
+        amountOf('b', 120),
+      ]);
+    },
+  );
+});
+
+describe('changes discarded while the page looks for their save', () => {
+  const discardSearching = async () => {
+    await loseSave();
+    await doing(() => model.setAmount('b', 120, G));
+    await last(checks).answer(elsewhere);
+    expect(saves).toHaveLength(2);
+    await doing(() => model.discard());
+    expect(model).toMatchObject({ count: 0, isReading: true });
+  };
+  it.each([
+    ['found', () => holding(A110, B)],
+    ['not answered', () => lost],
+    ['refused', () => elsewhere],
+  ] as const)('a save that arrived is said once: %s', async (_name, how) => {
+    await discardSearching();
+    landed(A110, B);
+    await last(saves).answer(how());
+    await pass(60_000);
+    expect(savedAfterAll).toHaveBeenCalledOnce();
+    expect(moved).not.toHaveBeenCalled();
+    expect(model).toMatchObject({ count: 0, isReading: false, failure: null });
+  });
+  it('a save that never arrived says nothing', async () => {
+    await discardSearching();
+    await last(saves).answer(elsewhere);
+    expect(savedAfterAll).not.toHaveBeenCalled();
+    expect(model).toMatchObject({ count: 0, isReading: false });
+  });
+});
+
+describe('a save that finds the plan changed somewhere else', () => {
+  it('forgets the earlier tries, so a later read does not call it the own save', async () => {
+    await loseSave();
+    await doing(() => model.setAmount('b', 120, G));
+    await press();
+    await last(saves).answer(elsewhere);
+    await last(saves).answer(elsewhere);
+    expect(model.failure).toEqual({ kind: 'moved' });
+    landed(A110, B);
+    await doing(() => model.discard());
+    expect(moved).toHaveBeenCalledOnce();
+    expect(savedAfterAll).not.toHaveBeenCalled();
   });
 });
 

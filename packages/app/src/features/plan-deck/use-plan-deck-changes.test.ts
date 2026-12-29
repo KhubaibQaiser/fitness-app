@@ -76,7 +76,7 @@ const savedAfterAll = vi.fn();
 
 const hook = () => {
   const model = render(() =>
-    usePlanDeckChanges({ clientId: 'c1', saved, reload, moved, savedAfterAll }),
+    usePlanDeckChanges({ clientId: 'c1', saved, readAt: 0, reload, moved, savedAfterAll }),
   );
   commit();
   return model;

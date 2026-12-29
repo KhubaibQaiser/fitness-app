@@ -74,12 +74,14 @@ type PickedFood = Pick<Food, 'id' | 'name' | 'unit'>;
 export const usePlanDeckChanges = ({
   clientId,
   saved,
+  readAt,
   reload,
   moved,
   savedAfterAll,
 }: {
   clientId: string;
   saved: PlanCheck | null;
+  readAt: number;
   reload: () => Promise<SavedPlan | null>;
   moved: () => void;
   savedAfterAll: () => void;
@@ -95,6 +97,8 @@ export const usePlanDeckChanges = ({
   const latest = useRef<Waiting | null>(null);
   const checking = useRef(false);
   const saving = useRef<Promise<unknown> | null>(null);
+  const finding = useRef<Promise<unknown> | null>(null);
+  const unreadSince = useRef(readAt);
   const isHere = useRef(false);
   const isShown = () => isHere.current;
 
@@ -127,6 +131,12 @@ export const usePlanDeckChanges = ({
       saving.current = null;
     }
   };
+  const takeRead = (w: Waiting, plan: SavedPlan) => {
+    drop(w);
+    if (sameFoods(plan.items, w.base.items)) return;
+    if (w.tried.some((t) => isOwnSave(plan, w, t))) savedAfterAll();
+    else moved();
+  };
   const readAgain = async (w: Waiting): Promise<SavedPlan | null> => {
     const given: Waiting = {
       ...w,
@@ -139,9 +149,14 @@ export const usePlanDeckChanges = ({
     };
     put(given);
     keep(given);
+    unreadSince.current = readAt;
     setIsReading(true);
+    const read = async () => {
+      await finding.current;
+      return reload();
+    };
     try {
-      const plan = await during(reload());
+      const plan = await during(read());
       if (isOver(given)) return null;
       const now = latest.current?.base === given.base ? latest.current : given;
       if (plan === null || !isShown()) {
@@ -150,10 +165,7 @@ export const usePlanDeckChanges = ({
         if (isShown()) keep(unread);
         return null;
       }
-      drop(now);
-      if (sameFoods(plan.items, now.base.items)) return plan;
-      if (now.tried.some((t) => isOwnSave(plan, now, t))) savedAfterAll();
-      else moved();
+      takeRead(now, plan);
       return plan;
     } finally {
       setIsReading(false);
@@ -237,14 +249,24 @@ export const usePlanDeckChanges = ({
     return answer;
   };
 
+  const searched = async <T>(search: Promise<T>): Promise<T> => {
+    finding.current = search;
+    try {
+      return await search;
+    } finally {
+      finding.current = null;
+    }
+  };
+
   const refusedByCheck = async (asked: Waiting, cause: unknown) => {
     console.error('[plan.check] failed', { clientId, planId: asked.base.plan.id, cause });
     if (saving.current !== null) await saving.current;
     const before = latest.current;
     if (before?.base !== asked.base || before.check !== 'out' || isOver(before)) return;
     const answered = changesFailure(cause);
-    const isWanted = () => isShown() && !isOver(before);
-    const own = answered.kind === 'moved' ? await moveToOwnSave(before, isWanted) : null;
+    const isGivenUp = () => latest.current !== null && isEmpty(latest.current);
+    const isWanted = () => isShown() && !isOver(before) && !isGivenUp();
+    const own = answered.kind === 'moved' ? await searched(moveToOwnSave(before, isWanted)) : null;
     if (own === 'stopped' || (own !== null && typeof own !== 'string')) return;
     const now = latest.current;
     if (now?.base !== asked.base) return;
@@ -337,6 +359,13 @@ export const usePlanDeckChanges = ({
       isHere.current = false;
     };
   }, [coachId, clientId]);
+
+  const savedItems = saved?.items;
+  useEffect(() => {
+    const w = latest.current;
+    if (w === null || saved === null || saving.current !== null || isOver(w)) return;
+    if (isEmpty(w) && w.failure !== null && readAt > unreadSince.current) takeRead(w, saved);
+  }, [readAt, savedItems, isReading]);
 
   const current = (): Waiting | null => {
     const now = latest.current;
