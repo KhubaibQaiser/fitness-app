@@ -82,8 +82,9 @@ describe('the safety banners and lines (design 5.10)', () => {
     const v = sara({
       dob: '1950-01-01',
       heightCm: '150',
-      weight: '120',
+      weight: '170',
       activity: '1.2',
+      goal: 'RECOMP',
       targetWeight: '60',
     });
     expect(titles(v)).toEqual(['Calories cannot support the minimum macros']);

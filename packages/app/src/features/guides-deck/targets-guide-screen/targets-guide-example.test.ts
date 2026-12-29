@@ -39,7 +39,7 @@ describe('the example’s lines', () => {
     expect(words(lines.goal)).toBe(
       'Lose fat, Standard: 2,049 × 0.80 = 1,639 kcal a day, about −0.37 kg a week',
     );
-    expect(words(lines.macros)).toBe('Lose fat: 78 kg × 2.2 g = 172 g protein');
+    expect(words(lines.macros)).toBe('Lose fat: 78 kg × 1.8 g = 140 g protein');
   });
 
   it('leaves the weekly change out for Maintain, and signs a gain', () => {

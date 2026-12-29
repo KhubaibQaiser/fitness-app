@@ -39,6 +39,7 @@ import {
   type SolverError,
   type Tolerances,
 } from '@gymos/core/nutrition';
+import { amountText } from '@gymos/core/units';
 import {
   iso,
   nowIso,
@@ -718,8 +719,8 @@ export type DietPlanPdfError = { code: 'PLAN_NOT_FOUND' };
 export type DietPlanPdfOption = {
   /** e.g. "Option 1"; blank when the meal has a single option, so it reads as a flat list. */
   title: string;
-  /** Item lines without the leading bullet (renderer adds "•  "). */
-  items: string[];
+  /** Each food with its amount as the app writes it. */
+  items: { amount: string; food: string }[];
 };
 
 export type DietPlanPdfMeal = { name: string; options: DietPlanPdfOption[] };
@@ -731,6 +732,7 @@ export type DietPlanPdfMeal = { name: string; options: DietPlanPdfOption[] };
 export type DietPlanPdfData = {
   clientName: string;
   coachName: string;
+  planName?: string;
   motivation?: string;
   hydration?: string;
   /** Every meal of the plan in order, with every one of its options. */
@@ -740,9 +742,6 @@ export type DietPlanPdfData = {
 
 type PlanItemRow = NonNullable<Awaited<ReturnType<typeof getPlanWithItems>>>['items'][number];
 
-const formatItemLine = (portionGrams: number, foodName: string): string =>
-  `${Math.round(portionGrams)} g ${foodName}`;
-
 const SLOT_NAMES = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' };
 
 /** Pure: each meal (by index) with all its options (by option number), foods in position order. */
@@ -750,9 +749,12 @@ export const pdfMeals = (
   items: readonly PlanItemRow[],
   mealCount: 3 | 4 | 5 | null,
 ): DietPlanPdfMeal[] => {
-  const mealIndexes = [...new Set(items.map((i) => i.mealIndex))].sort((a, b) => a - b);
-  const slotOf = (mealIndex: number) => items.find((i) => i.mealIndex === mealIndex)?.mealSlot;
   const template = mealCount === null ? [] : MEAL_TEMPLATES[mealCount];
+  const mealIndexes = [
+    ...new Set([...template.map((_, i) => i), ...items.map((i) => i.mealIndex)]),
+  ].sort((a, b) => a - b);
+  const slotOf = (mealIndex: number) =>
+    items.find((i) => i.mealIndex === mealIndex)?.mealSlot ?? template[mealIndex]?.slot;
   const snacks = [
     ...new Set([
       ...template.flatMap((meal, i) => (meal.slot === 'snack' ? [i] : [])),
@@ -777,7 +779,7 @@ export const pdfMeals = (
         items: ofMeal
           .filter((i) => i.day === option)
           .sort((a, b) => a.position - b.position)
-          .map((i) => formatItemLine(i.portionGrams, i.foodName)),
+          .map((i) => ({ amount: amountText(i.foodName, i.amount, i.unit), food: i.foodName })),
       })),
     };
   });
@@ -813,6 +815,7 @@ export const getDietPlanPdfData = async (
   return ok({
     clientName: firstName,
     coachName: coachDisplay,
+    ...(withItems.plan.title ? { planName: withItems.plan.title } : {}),
     meals: pdfMeals(withItems.items, withItems.plan.mealCount),
     notes: ['You can have green tea or black coffee without sugar anytime.'],
   });

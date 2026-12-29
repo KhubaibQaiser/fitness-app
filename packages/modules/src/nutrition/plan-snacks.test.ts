@@ -685,7 +685,24 @@ describe('a plan after a snack changed', () => {
       okOf(await getDietPlanPdfData(db, plan.plan.id)).meals.map((m) => m.name);
     expect(await names()).toEqual(['Breakfast', 'Lunch', 'Snack', 'Dinner']);
     expect(okOf(await add(plan, 4)).snack.empty).toBe(true);
-    expect(await names()).toEqual(['Breakfast', 'Morning snack', 'Lunch', 'Dinner']);
+    expect(await names()).toEqual([
+      'Breakfast',
+      'Morning snack',
+      'Lunch',
+      'Afternoon snack',
+      'Dinner',
+    ]);
+  });
+
+  it('gives the PDF the name of the plan only when the plan has one', async () => {
+    const plan = await newPlan(3);
+    const data = async () => okOf(await getDietPlanPdfData(db, plan.plan.id));
+    expect((await data()).planName).toBeUndefined();
+    await db
+      .update(s.mealPlans)
+      .set({ title: 'Week 12 cut' })
+      .where(eq(s.mealPlans.id, plan.plan.id));
+    expect((await data()).planName).toBe('Week 12 cut');
   });
 
   it('counts no renamed meal when meals only moved', async () => {

@@ -482,23 +482,46 @@ describe('Start a new draft on the plan page', () => {
     await pass(8000);
     expect(document.activeElement?.tagName).toBe('H1');
   });
-  it.each([
-    ['a changed plan', 409, 'PLAN_CHANGED'],
-    ['a reason needed', 403, 'BLOCKED_REQUIRES_OVERRIDE'],
-    ['a server failure', 500, 'INTERNAL'],
-  ])('a late snack answer (%s) says nothing on the new draft', async (_name, status, code) => {
-    await openDraft();
-    await pressAdd();
-    const snack = lastSent();
-    await publishElsewhere();
-    await startNewDraft();
-    await answer(json({ ...storeDraft(DRAFT), notResized: [] }));
-    await pass(8000);
-    await answer(problem(status, code, 'x', 'PREGNANCY'), snack);
-    await pass(8000);
-    expect(text()).not.toContain(MOVED);
-    expect(text()).not.toContain('snack may not have been added');
-    expect(all('[role=dialog]').filter(isShown)).toHaveLength(0);
-    expect(all('textarea').filter(isShown)).toHaveLength(0);
-  });
+  it.each(
+    (
+      [
+        ['a changed plan', 409, 'PLAN_CHANGED'],
+        ['a reason needed', 403, 'BLOCKED_REQUIRES_OVERRIDE'],
+        ['a server failure', 500, 'INTERNAL'],
+      ] as const
+    ).flatMap(([name, status, code]) => [
+      [name, 'before', status, code] as const,
+      [name, 'after', status, code] as const,
+    ]),
+  )(
+    'a late snack answer (%s), %s the new draft opens, says nothing',
+    async (_name, order, status, code) => {
+      await openDraft();
+      await pressAdd();
+      const snack = lastSent();
+      await publishElsewhere();
+      await startNewDraft();
+      const draft = lastSent();
+      const open = async () => {
+        await answer(json({ ...storeDraft(DRAFT), notResized: [] }), draft);
+        await pass(8000);
+      };
+      const refuse = async () => {
+        vi.mocked(console.error).mockClear();
+        const reads = vi.mocked(fetch).mock.calls.length;
+        await answer(problem(status, code, 'x', 'PREGNANCY'), snack);
+        await pass(8000);
+        expect(vi.mocked(fetch).mock.calls).toHaveLength(reads);
+      };
+      for (const step of order === 'before' ? [refuse, open] : [open, refuse]) await step();
+      expect(text()).not.toContain(MOVED);
+      expect(text()).not.toContain('snack may not have been added');
+      expect(all('[role=dialog]').filter(isShown)).toHaveLength(0);
+      expect(all('textarea').filter(isShown)).toHaveLength(0);
+      expect(document.activeElement?.tagName).toBe('H1');
+      expect(
+        vi.mocked(console.error).mock.calls.filter(([at]) => at === '[plan.add-snack] failed'),
+      ).toHaveLength(status === 403 ? 0 : 1);
+    },
+  );
 });

@@ -14,8 +14,16 @@ import {
   type VerdictReason,
   type WeighIn,
 } from './adaptive';
-import { CALORIE_FLOOR_KCAL, MAX_DEFICIT_FRACTION } from './floors';
-import { type MacroTargets } from './types';
+import { kgAtBmi } from './bmi';
+import { CALORIE_FLOOR_KCAL, clampToSafeKcal, MAX_DEFICIT_FRACTION } from './floors';
+import {
+  KCAL_PER_KG,
+  LOSE_MACRO_WEIGHT_MAX_BMI,
+  PROTEIN_G_PER_KG_MIN,
+  tdee,
+  type MacroBody,
+} from './layer1';
+import { ACTIVITY_LEVELS, GOAL_PRESETS, type MacroTargets } from './types';
 
 const DAY = 86_400_000;
 const NOW = 1_750_000_000_000;
@@ -42,6 +50,7 @@ const TARGETS: MacroTargets = { kcal: 2400, proteinG: 176, fatG: 72, carbsG: 262
 const baseInput = (over: Partial<AdaptiveInput> = {}): AdaptiveInput => ({
   sex: 'M',
   weightKg: 80,
+  heightCm: 180,
   goal: { preset: 'LOSE', rate: 'STANDARD', expectedWeeklyDeltaKg: -0.5 },
   currentTargets: TARGETS,
   tdeeEstimate: 2900,
@@ -51,6 +60,30 @@ const baseInput = (over: Partial<AdaptiveInput> = {}): AdaptiveInput => ({
   now: NOW,
   ...over,
 });
+
+const expectMacroRule = (body: MacroBody, before: MacroTargets, next: MacroTargets) => {
+  const { preset, weightKg, heightCm } = body;
+  const losing = preset === 'LOSE';
+  const countedKg = losing
+    ? Math.min(weightKg, kgAtBmi(LOSE_MACRO_WEIGHT_MAX_BMI, heightCm))
+    : weightKg;
+  const fatMinG = Math.round(ADAPTIVE.fatGPerKgMin * countedKg);
+  const lowestProteinG = losing
+    ? Math.min(before.proteinG, Math.round(PROTEIN_G_PER_KG_MIN * countedKg))
+    : before.proteinG;
+  const leftForCarbsKcal = next.kcal - next.proteinG * 4 - next.fatG * 9;
+  expect(next.proteinG).toBeLessThanOrEqual(before.proteinG);
+  expect(next.proteinG).toBeGreaterThanOrEqual(lowestProteinG);
+  if (next.proteinG < before.proteinG) {
+    expect(next.fatG).toBe(fatMinG);
+    expect(leftForCarbsKcal).toBeLessThan(4);
+  }
+  if (next.proteinG > lowestProteinG || next.fatG !== fatMinG) {
+    expect(next.carbsG * 4 - leftForCarbsKcal).toBeLessThanOrEqual(2);
+  } else {
+    expect(next.carbsG).toBe(Math.round(Math.max(0, leftForCarbsKcal) / 4));
+  }
+};
 
 describe('trendWeights', () => {
   it('starts at the first weight and smooths subsequent points', () => {
@@ -179,8 +212,10 @@ describe('netTrendChangeKg', () => {
 });
 
 describe('retargetMacros', () => {
+  const LOSE = { preset: 'LOSE', weightKg: 80, heightCm: 180 } as const;
+
   it('keeps protein fixed and absorbs the change into carbs', () => {
-    const next = retargetMacros(TARGETS, 2200, 80);
+    const next = retargetMacros(TARGETS, 2200, LOSE);
     expect(next.proteinG).toBe(TARGETS.proteinG);
     expect(next.fatG).toBe(TARGETS.fatG);
     expect(next.kcal).toBe(2200);
@@ -189,17 +224,99 @@ describe('retargetMacros', () => {
 
   it('degrades fat toward its 0.8 g/kg floor when carbs run out', () => {
     // 1300 kcal < protein(704) + current fat(648): fat must shrink, carbs near zero.
-    const next = retargetMacros(TARGETS, 1300, 80);
+    const next = retargetMacros(TARGETS, 1300, LOSE);
     expect(next.proteinG).toBe(176);
     expect(next.fatG).toBe(Math.floor((1300 - 176 * 4) / 9)); // 66g — above the 64g floor
     expect(next.fatG).toBeGreaterThanOrEqual(Math.round(0.8 * 80));
     expect(next.carbsG).toBeLessThanOrEqual(1);
   });
 
-  it('clamps carbs at zero when even floor fat cannot fit', () => {
-    const next = retargetMacros(TARGETS, 1200, 80);
-    expect(next.fatG).toBe(Math.round(0.8 * 80));
-    expect(next.carbsG).toBe(0);
+  it('lowers protein last when a weight-loss plan still cannot fit', () => {
+    expect(retargetMacros(TARGETS, 1200, LOSE)).toMatchObject({
+      proteinG: 156,
+      fatG: 64,
+      carbsG: 0,
+    });
+  });
+
+  it('stops protein at 1.6 g/kg, and never raises it', () => {
+    expect(retargetMacros(TARGETS, 900, LOSE)).toMatchObject({ proteinG: 128, fatG: 64 });
+    expect(retargetMacros({ ...TARGETS, proteinG: 100 }, 900, LOSE).proteinG).toBe(100);
+  });
+
+  it('counts both minimums on at most the weight at BMI 30 for weight loss', () => {
+    const live = { kcal: 1900, proteinG: 242, fatG: 99, carbsG: 10, fiberG: 27 };
+    const body = { preset: 'LOSE', weightKg: 110, heightCm: 172 } as const;
+    expect(retargetMacros(live, 1650, body)).toMatchObject({
+      proteinG: 242,
+      fatG: 75,
+      carbsG: 2,
+    });
+    expect(retargetMacros(live, 1500, body)).toMatchObject({
+      proteinG: 215,
+      fatG: 71,
+      carbsG: 0,
+    });
+  });
+
+  it.each(['RECOMP', 'MAINTAIN', 'GAIN'] as const)(
+    'keeps protein and the whole-weight fat minimum for %s',
+    (preset) => {
+      const live = { kcal: 1900, proteinG: 220, fatG: 99, carbsG: 32, fiberG: 27 };
+      expect(retargetMacros(live, 1500, { preset, weightKg: 110, heightCm: 172 })).toMatchObject({
+        proteinG: 220,
+        fatG: 88,
+        carbsG: 0,
+      });
+    },
+  );
+
+  it('lowers protein only last and only for weight loss (property)', () => {
+    fc.assert(
+      fc.property(
+        fc.record({
+          preset: fc.constantFrom(...GOAL_PRESETS),
+          weightKg: fc.integer({ min: 40, max: 250 }),
+          heightCm: fc.integer({ min: 130, max: 210 }),
+        }),
+        fc.integer({ min: 800, max: 2500 }),
+        fc.integer({ min: 40, max: 400 }),
+        fc.integer({ min: 20, max: 200 }),
+        (body, kcal, proteinG, fatG) => {
+          const before = { ...TARGETS, proteinG, fatG };
+          expectMacroRule(body, before, retargetMacros(before, kcal, body));
+        },
+      ),
+      { numRuns: 2000 },
+    );
+  });
+
+  it('never adds up to more than the calories at any safe target for weight loss (property)', () => {
+    fc.assert(
+      fc.property(
+        fc.record({
+          sex: fc.constantFrom('F' as const, 'M' as const),
+          ageYears: fc.integer({ min: 16, max: 90 }),
+          heightCm: fc.integer({ min: 130, max: 210 }),
+          weightKg: fc.integer({ min: 40, max: 250 }),
+          activity: fc.constantFrom(...ACTIVITY_LEVELS),
+        }),
+        fc.integer({ min: 0, max: 400 }),
+        fc.integer({ min: 0, max: 200 }),
+        (body, proteinG, fatG) => {
+          const kcal = clampToSafeKcal(0, tdee(body), body.sex, {
+            weightKg: body.weightKg,
+            kcalPerKg: KCAL_PER_KG,
+          });
+          const next = retargetMacros({ ...TARGETS, proteinG, fatG }, kcal, {
+            preset: 'LOSE',
+            ...body,
+          });
+          expect(next.proteinG * 4 + next.fatG * 9 + next.carbsG * 4).toBeLessThanOrEqual(kcal + 2);
+        },
+      ),
+      { numRuns: 2000 },
+    );
   });
 });
 
@@ -360,6 +477,23 @@ describe('evaluateProgress — verdicts', () => {
       expect(verdict.clampedBySafety).toBe(true);
       expect(verdict.newTargets.kcal).toBe(deficitFloor);
     }
+  });
+
+  it('lowers the protein of an old weight-loss plan, counted on at most the weight at BMI 30', () => {
+    const verdict = evaluateProgress(
+      baseInput({
+        weightKg: 110,
+        heightCm: 172,
+        currentTargets: { kcal: 1700, proteinG: 242, fatG: 81, carbsG: 1, fiberG: 24 },
+        tdeeEstimate: 2000,
+        weighIns: daily(110, 0.1 / 7, 21),
+        adherenceRatings: rated(5, 5, 5),
+      }),
+    );
+    expect(verdict).toMatchObject({
+      type: 'ADJUST_TARGETS',
+      newTargets: { kcal: 1500, proteinG: 215, fatG: 71, carbsG: 0 },
+    });
   });
 
   it('ADJUSTs up when gaining slower than expected (GAIN direction sign)', () => {
@@ -913,7 +1047,7 @@ describe('evaluateProgress — red flags', () => {
 });
 
 describe('evaluateProgress — safety properties', () => {
-  it('never recommends targets below floors or beyond the deficit cap (property)', () => {
+  it('never recommends unsafe calories, and lowers protein only last and only for weight loss (property)', () => {
     fc.assert(
       fc.property(
         fc.record({
@@ -923,14 +1057,31 @@ describe('evaluateProgress — safety properties', () => {
           deltaPerDay: fc.double({ min: -0.12, max: 0.12, noNaN: true }),
           adherence: fc.constantFrom(4, 5),
           weightKg: fc.integer({ min: 50, max: 150 }),
+          heightCm: fc.integer({ min: 140, max: 210 }),
+          preset: fc.constantFrom(...GOAL_PRESETS),
+          proteinG: fc.integer({ min: 40, max: 400 }),
+          fatG: fc.integer({ min: 20, max: 200 }),
         }),
-        ({ sex, currentKcal, tdee, deltaPerDay, adherence, weightKg }) => {
+        ({
+          sex,
+          currentKcal,
+          tdee,
+          deltaPerDay,
+          adherence,
+          weightKg,
+          heightCm,
+          preset,
+          proteinG,
+          fatG,
+        }) => {
           const verdict = evaluateProgress(
             baseInput({
               sex,
               weightKg,
+              heightCm,
+              goal: { preset, rate: 'STANDARD', expectedWeeklyDeltaKg: -0.5 },
               tdeeEstimate: tdee,
-              currentTargets: { ...TARGETS, kcal: currentKcal },
+              currentTargets: { ...TARGETS, kcal: currentKcal, proteinG, fatG },
               weighIns: daily(weightKg, deltaPerDay, 21),
               adherenceRatings: rated(adherence, adherence),
             }),
@@ -942,7 +1093,11 @@ describe('evaluateProgress — safety properties', () => {
             expect(verdict.newTargets.kcal).toBeGreaterThanOrEqual(
               Math.ceil(tdee * (1 - MAX_DEFICIT_FRACTION)),
             );
-            expect(verdict.newTargets.proteinG).toBe(TARGETS.proteinG);
+            expectMacroRule(
+              { preset, weightKg, heightCm },
+              { ...TARGETS, proteinG, fatG },
+              verdict.newTargets,
+            );
             if (!verdict.clampedBySafety) {
               expect(Math.abs(verdict.deltaKcalPerDay)).toBeLessThanOrEqual(
                 ADAPTIVE.maxStepKcalPerDay,
@@ -952,6 +1107,24 @@ describe('evaluateProgress — safety properties', () => {
           return true;
         },
       ),
+      {
+        examples: [
+          [
+            {
+              sex: 'F',
+              currentKcal: 1200,
+              tdee: 1600,
+              deltaPerDay: 0.008230688013630378,
+              adherence: 4,
+              weightKg: 70,
+              heightCm: 180,
+              preset: 'LOSE',
+              proteinG: 176,
+              fatG: 72,
+            },
+          ],
+        ],
+      },
     );
   });
 });

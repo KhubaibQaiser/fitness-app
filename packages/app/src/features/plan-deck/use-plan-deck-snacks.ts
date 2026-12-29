@@ -88,6 +88,7 @@ export const usePlanDeckSnacks = ({
   const visit = usePlanDeckVisit();
 
   const version = plan?.plan ?? null;
+  const newStarts = useRef(0);
   const lastShown = useRef(version?.id);
   useLayoutEffect(() => {
     if (version !== null) lastShown.current = version.id;
@@ -128,6 +129,7 @@ export const usePlanDeckSnacks = ({
     const wasUnsure = failedNow?.isUnsure === true;
     const at = { planId: version.id, mealCount: from };
     const isSameVisit = visit();
+    const startedAt = newStarts.current;
     const saved = await save.first();
     if (saved === null) return;
     setFailed(null);
@@ -153,9 +155,9 @@ export const usePlanDeckSnacks = ({
       });
     } catch (cause) {
       setChange(null);
-      if (lastShown.current !== at.planId) return;
+      const isLeft = startedAt !== newStarts.current || lastShown.current !== at.planId;
       if (needsReason(cause)) {
-        if (!isSameVisit()) return;
+        if (isLeft || !isSameVisit()) return;
         reasonSheet.ask(null, {
           line: reasonLine('A snack is not added', cause.detail),
           actLabel: 'Override and add',
@@ -163,6 +165,7 @@ export const usePlanDeckSnacks = ({
         return;
       }
       console.error('[plan.add-snack] failed', { clientId, planId: at.planId, cause });
+      if (isLeft) return;
       const failure = addFailure(cause, canHaveArrived);
       if (failure.kind === 'moved') {
         moved(wasUnsure);
@@ -181,6 +184,7 @@ export const usePlanDeckSnacks = ({
     if (askedNow === null || askedNow.busy) return;
     const { planId, mealCount, mealIndex, name, failure: last } = askedNow;
     setAsked({ ...askedNow, busy: true });
+    const startedAt = newStarts.current;
     const saved = await save.first();
     if (saved === null) {
       shut();
@@ -211,7 +215,7 @@ export const usePlanDeckSnacks = ({
     } catch (cause) {
       setChange(null);
       console.error('[plan.remove-snack] failed', { clientId, planId, cause });
-      if (lastShown.current !== planId) {
+      if (startedAt !== newStarts.current || lastShown.current !== planId) {
         shut();
         return;
       }
@@ -289,6 +293,9 @@ export const usePlanDeckSnacks = ({
         if (askedNow?.busy !== true) shut();
       },
       act: () => void remove(),
+    },
+    newStart: () => {
+      newStarts.current += 1;
     },
     hide: () => {
       focusAt.current = null;

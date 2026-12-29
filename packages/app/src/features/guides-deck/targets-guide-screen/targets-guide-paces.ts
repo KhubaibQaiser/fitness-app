@@ -4,7 +4,7 @@ import { GOAL_PRESET_OPTIONS, GOAL_RATE_OPTIONS } from '../../../lib/goal-option
 import { formatPaceKgPerWeek, formatPacePct } from '../../../lib/goal-pace';
 
 const BLURB: Record<GoalPreset, string> = {
-  LOSE: 'Deficit with the highest protein to protect muscle.',
+  LOSE: 'Deficit with enough protein to protect muscle.',
   RECOMP: 'Mild deficit. Lose fat while keeping or building muscle.',
   MAINTAIN: 'Eat at TDEE to hold weight steady.',
   GAIN: 'Surplus to support muscle gain.',
