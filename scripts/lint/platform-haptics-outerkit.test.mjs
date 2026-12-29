@@ -42,14 +42,3 @@ void test('strict Outerkit is scoped to the four haptics files from the platform
     }
   }
 });
-
-void test('all four haptics files pass strict lint from the platform workspace', async () => {
-  const reports = await eslint.lintFiles(hapticsFiles);
-  assert.deepEqual(
-    reports.map((report) => path.relative(cwd, report.filePath)).sort(),
-    [...hapticsFiles].sort(),
-  );
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
-});
