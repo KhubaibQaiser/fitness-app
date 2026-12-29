@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   assertNoRestrictedFoods,
@@ -14,6 +15,7 @@ import {
   type CandidateFood,
   type MealSlot,
   type MealTemplateEntry,
+  type SolvedDay,
   type SolvedItem,
   type SolverConfig,
 } from './solver';
@@ -1132,6 +1134,303 @@ describe('solveWeek', () => {
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.code).toBe('SOLVER_INFEASIBLE');
   });
+});
+
+describe('solveWeek: the options of a rotating template', () => {
+  const PLAIN = { kcal: 200, proteinG: 20, fatG: 8, carbsG: 12, fiberG: 2 };
+  const LUNCH_TARGETS: MacroTargets = {
+    kcal: 400,
+    proteinG: 40,
+    fatG: 16,
+    carbsG: 24,
+    fiberG: 4,
+  };
+  const ONE_FOOD_LUNCH: readonly MealTemplateEntry[] = [
+    {
+      slot: 'lunch',
+      share: 1,
+      pattern: [{ choices: [{ group: 'protein', slots: ['lunch'] }] }],
+    },
+  ];
+  const TWO_FOOD_LUNCH: readonly MealTemplateEntry[] = [
+    {
+      slot: 'lunch',
+      share: 1,
+      pattern: [
+        { choices: [{ group: 'protein', slots: ['lunch'] }] },
+        { choices: [{ group: 'staple', slots: ['lunch'] }] },
+      ],
+    },
+  ];
+  const FAVOURITE = { rankScore: 1_000_000 };
+  const SEEDS = Array.from({ length: 20 }, (_, n) => `options-${n}`);
+
+  const optionsOf = (
+    count: number,
+    foods: readonly CandidateFood[],
+    over: Partial<SolverConfig>,
+    targets = LUNCH_TARGETS,
+  ): SolvedDay[] => {
+    const week = solveWeek(targets, foods, config(over), 'rotating_template', count);
+    if (!week.ok) throw new Error(`no week: ${JSON.stringify(week.error)}`);
+    return week.value.slice(0, count);
+  };
+  const foodsIn = (day: SolvedDay | undefined, mealIndex = 0): string[] =>
+    (day?.meals[mealIndex]?.items ?? []).map((item) => item.foodId);
+
+  const deviations = (day: SolvedDay, targets: MacroTargets, cfg: SolverConfig): number[] => {
+    const goals = mealTargets(cfg.template ?? MEAL_TEMPLATES[cfg.mealCount], targets);
+    return day.meals.map((meal, i) => bandDeviation(exact(meal.items), goals[i] ?? targets, cfg));
+  };
+
+  it.each([2, 3])('makes %i different meals when that many fit', (count) => {
+    const foods = [
+      food('first', 'protein', PLAIN, FAVOURITE),
+      food('second', 'protein', PLAIN),
+      food('third', 'protein', PLAIN),
+    ];
+    for (const seed of SEEDS) {
+      const meals = optionsOf(count, foods, { template: ONE_FOOD_LUNCH, seed }).map((day) =>
+        foodsIn(day).join(),
+      );
+      expect(new Set(meals).size).toBe(count);
+    }
+  });
+
+  it('changes the main food rather than only the side when both fit', () => {
+    const foods = [
+      food('main-1', 'protein', PLAIN, FAVOURITE),
+      food('main-2', 'protein', PLAIN),
+      food('side-1', 'staple', PLAIN, FAVOURITE),
+      food('side-2', 'staple', PLAIN, FAVOURITE),
+    ];
+    for (const seed of SEEDS) {
+      const [a, b] = optionsOf(2, foods, { template: TWO_FOOD_LUNCH, seed });
+      expect(foodsIn(b)[0]).not.toBe(foodsIn(a)[0]);
+    }
+  });
+
+  it('changes the side when only one main food fits', () => {
+    const foods = [
+      food('main', 'protein', PLAIN),
+      food('side-1', 'staple', PLAIN, FAVOURITE),
+      food('side-2', 'staple', PLAIN),
+    ];
+    for (const seed of SEEDS) {
+      const [a, b] = optionsOf(2, foods, { template: TWO_FOOD_LUNCH, seed });
+      expect(foodsIn(b)).not.toEqual(foodsIn(a));
+    }
+  });
+
+  it('does not count a second catalog row of the same food as a different meal', () => {
+    const foods = [
+      food('row-1', 'protein', PLAIN, { ...FAVOURITE, name: 'Paneer' }),
+      food('row-2', 'protein', PLAIN, { ...FAVOURITE, name: ' paneer ' }),
+      food('other', 'protein', PLAIN),
+    ];
+    for (const seed of SEEDS) {
+      expect(foodsIn(optionsOf(2, foods, { template: ONE_FOOD_LUNCH, seed })[1])).toEqual([
+        'other',
+      ]);
+    }
+  });
+
+  it('keeps the only meal that fits', () => {
+    const foods = [food('only', 'protein', PLAIN)];
+    const [a, b] = optionsOf(2, foods, { template: ONE_FOOD_LUNCH });
+    expect(b?.meals).toEqual(a?.meals);
+  });
+
+  describe('when no snack is in range', () => {
+    const LUNCH_AND_SNACK: readonly MealTemplateEntry[] = [
+      {
+        slot: 'lunch',
+        share: 0.8,
+        pattern: [{ choices: [{ group: 'protein', slots: ['lunch'] }] }],
+      },
+      {
+        slot: 'snack',
+        share: 0.2,
+        pattern: [{ choices: [{ group: 'snack', slots: ['snack'] }] }],
+      },
+    ];
+    const DAY: MacroTargets = { kcal: 2000, proteinG: 200, fatG: 80, carbsG: 120, fiberG: 20 };
+    const snack = (id: string, proteinG: number) =>
+      food(
+        id,
+        'snack',
+        { kcal: 400, proteinG, fatG: 16, carbsG: 24, fiberG: 2 },
+        { maxUnits: 1, allowedSlots: slots('snack') },
+      );
+    const lunch = food('lunch', 'protein', PLAIN, {
+      servingUnits: [{ name: 'serving', grams: 100 }],
+      maxUnits: 8,
+      allowedSlots: slots('lunch'),
+    });
+
+    it('takes another snack that is about as close', () => {
+      const foods = [snack('closest', 35), snack('near', 34), lunch];
+      const [a, b] = optionsOf(2, foods, { template: LUNCH_AND_SNACK }, DAY);
+      expect(foodsIn(a, 1)).toEqual(['closest']);
+      expect(foodsIn(b, 1)).toEqual(['near']);
+    });
+
+    it('repeats the closest snack rather than take one much further off', () => {
+      const foods = [snack('closest', 35), snack('far', 30), lunch];
+      const [a, b] = optionsOf(2, foods, { template: LUNCH_AND_SNACK }, DAY);
+      expect(foodsIn(a, 1)).toEqual(['closest']);
+      expect(foodsIn(b, 1)).toEqual(['closest']);
+    });
+
+    it('keeps the first try when another lunch would push the snack much further off', () => {
+      const foods = [
+        snack('closest', 35),
+        snack('far', 60),
+        { ...lunch, ...FAVOURITE },
+        {
+          ...lunch,
+          id: 'lean-lunch',
+          name: 'lean-lunch',
+          per100g: { ...PLAIN, proteinG: 18.05 },
+        },
+      ];
+      for (const seed of SEEDS) {
+        const [a, b] = optionsOf(2, foods, { template: LUNCH_AND_SNACK, seed }, DAY);
+        expect(foodsIn(a, 1)).toEqual(['closest']);
+        expect(foodsIn(b, 1)).toEqual(['closest']);
+      }
+    });
+  });
+
+  describe('within the search budget', () => {
+    const foods = [
+      food('first', 'protein', PLAIN, FAVOURITE),
+      food('second', 'protein', PLAIN),
+      food('third', 'protein', PLAIN),
+    ];
+    const PORTIONS_UP_TO_TARGET = 4;
+    const STEPS_PER_OPTION = 1 + foods.length * PORTIONS_UP_TO_TARGET;
+    const mealsWith = (searchNodeBudget: number) =>
+      optionsOf(3, foods, { template: ONE_FOOD_LUNCH, searchNodeBudget }).map((day) =>
+        foodsIn(day).join(),
+      );
+
+    it('makes every option before it looks for a different one', () => {
+      expect(mealsWith(3 * STEPS_PER_OPTION)).toEqual(['first', 'first', 'first']);
+    });
+
+    it('drops a second try that the budget cut short', () => {
+      expect(mealsWith(4 * STEPS_PER_OPTION - 1)).toEqual(['first', 'first', 'first']);
+    });
+
+    it('spends at most one more try per later option', () => {
+      expect(new Set(mealsWith(5 * STEPS_PER_OPTION + 1)).size).toBe(3);
+    });
+  });
+
+  it('holds every rule of a single day, for 2 and 3 options (property)', () => {
+    const macros = fc.record({
+      kcal: fc.integer({ min: 40, max: 400 }),
+      proteinG: fc.integer({ min: 0, max: 35 }),
+      fatG: fc.integer({ min: 0, max: 25 }),
+      carbsG: fc.integer({ min: 0, max: 50 }),
+      fiberG: fc.constant(1),
+    });
+    const extra = fc.record({
+      group: fc.constantFrom('protein', 'staple', 'vegetable', 'fruit', 'dairy', 'fat', 'snack'),
+      per100g: macros,
+      unitGrams: fc.constantFrom(30, 50, 100),
+      maxUnits: fc.constantFrom(1, 2),
+      allergenTags: fc.constantFrom([], ['milk'], ['egg']),
+    } as const);
+    let solvedWeeks = 0;
+    let changedOptions = 0;
+    fc.assert(
+      fc.property(
+        fc.array(extra, { minLength: 0, maxLength: 3 }),
+        fc.constantFrom(2, 3),
+        fc.constantFrom(3, 4),
+        fc.integer({ min: 1500, max: 3000 }),
+        fc.string({ minLength: 1, maxLength: 8 }),
+        (extras, count, mealCount, kcal, seed) => {
+          const targets: MacroTargets = {
+            kcal,
+            proteinG: (kcal * 0.3) / 4,
+            fatG: (kcal * 0.3) / 9,
+            carbsG: (kcal * 0.4) / 4,
+            fiberG: 30,
+          };
+          const catalog = [
+            ...CANDIDATES,
+            ...extras.map((e, n) =>
+              food(`extra-${n}`, e.group, e.per100g, {
+                servingUnits: [{ name: 'unit', grams: e.unitGrams }],
+                maxUnits: e.maxUnits,
+                allergenTags: e.allergenTags,
+              }),
+            ),
+          ];
+          const allowed = catalog.filter((f) => !f.allergenTags.includes('milk'));
+          const cfg = config({ mealCount, seed });
+          const solve = () =>
+            solveWeek(
+              targets,
+              allowed,
+              { ...cfg, searchNodeBudget: count * 2_000_000 },
+              'rotating_template',
+              count,
+            );
+          const week = solve();
+          expect(solve()).toEqual(week);
+
+          const singles = Array.from({ length: count }, (_, i) =>
+            solveDay(i + 1, targets, allowed, cfg),
+          );
+          if (singles.every((single) => single.ok)) expect(week.ok).toBe(true);
+          if (!week.ok) return;
+          solvedWeeks += 1;
+
+          const byId = new Map(catalog.map((f) => [f.id, f]));
+          const options = week.value.slice(0, count);
+          for (const [i, option] of options.entries()) {
+            const single = singles[i];
+            if (single?.ok && JSON.stringify(single.value) !== JSON.stringify(option)) {
+              expect(i).toBeGreaterThan(0);
+              changedOptions += 1;
+            }
+            if (single?.ok) {
+              const furthestOff = deviations(single.value, targets, cfg).map((d) =>
+                Math.max(1, d + 0.5),
+              );
+              for (const [m, deviation] of deviations(option, targets, cfg).entries()) {
+                expect(deviation).toBeLessThanOrEqual((furthestOff[m] ?? 0) + 1e-6);
+              }
+            }
+            const items = option.meals.flatMap((meal) => meal.items);
+            expect(withinBand(exact(items), targets, cfg)).toBe(true);
+            expect(assertNoRestrictedFoods(items, byId, ['milk']).ok).toBe(true);
+            for (const meal of option.meals) {
+              const ids = meal.items.map((item) => item.foodId);
+              expect(ids.length).toBeGreaterThan(0);
+              expect(new Set(ids).size).toBe(ids.length);
+            }
+            for (const item of items) {
+              const source = byId.get(item.foodId);
+              const unit = source?.servingUnits[0]?.grams ?? 0;
+              const units = Number.parseFloat(item.portionLabel);
+              expect(units * 2).toBe(Math.round(units * 2));
+              expect(units).toBeGreaterThanOrEqual(0.5);
+              expect(units).toBeLessThanOrEqual(source?.maxUnits ?? 8);
+              expect(Math.abs(item.portionGrams - units * unit)).toBeLessThanOrEqual(0.5);
+            }
+          }
+        },
+      ),
+      { numRuns: 40, seed: 20261230 },
+    );
+    expect(solvedWeeks).toBeGreaterThan(15);
+    expect(changedOptions).toBeGreaterThan(15);
+  }, 60_000);
 });
 
 describe('assertNoRestrictedFoods (independent second allergen check)', () => {
