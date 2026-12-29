@@ -195,7 +195,7 @@ const CALENDAR: NewPlace[] = [
 ];
 
 const MOVED: Place[] = [
-  [`${UI}segmented-control.tsx`, 'borderBottomColor', 'primary', 'actionBorder', 'bgSurface', 3],
+  [`${UI}tabs.tsx`, 'borderBottomColor', 'primary', 'actionBorder', 'bgSurface', 3],
   [SWITCH, 'backgroundColor', 'elevatedBg primary', 'actionBorder elevatedBg', 'bgSurface', 3],
   [CHIPS, 'borderColor', 'danger primary', 'actionBorder danger', 'bgSurface', 3],
   [CHIPS, 'color', CHIP_BEFORE, 'actionWashText color danger', 'actionWash', 4.5],
