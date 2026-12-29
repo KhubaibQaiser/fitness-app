@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { LOSE_MACRO_WEIGHT_MAX_BMI, PROTEIN_G_PER_KG } from '@gymos/core/nutrition';
 import { OVERVIEW_STEPS } from '../../nutrition-criteria/overview-steps';
 import type { GuideBlock, GuideInfo, GuideRow, GuideSection } from '../guide-types';
 import type { targetsExampleLines } from './targets-guide-example';
@@ -14,6 +15,8 @@ export const TARGETS_GUIDE: GuideInfo = {
     line: 'Meals a day, and what goes in each.',
   },
 };
+
+const LOSE_WEIGHT_CAP = `For Lose fat, protein and fat count body weight only up to a BMI of ${LOSE_MACRO_WEIGHT_MAX_BMI}.`;
 
 type StepKey = (typeof OVERVIEW_STEPS)[number]['key'];
 
@@ -62,13 +65,14 @@ export const targetsGuideSections = (
         'Protein and fat first. Carbs fill the leftover calories. Fiber is a separate gram target.',
       ),
       heading('Protein by goal'),
-      quiet('Higher in a deficit to help preserve lean mass.'),
+      quiet('Lowest for Maintain. The other goals need more to keep or build muscle.'),
       rows(
-        { label: 'Lose fat', value: '2.2 g/kg' },
-        { label: 'Recomp', value: '2 g/kg' },
-        { label: 'Maintain', value: '1.6 g/kg' },
-        { label: 'Gain', value: '1.8 g/kg' },
+        { label: 'Lose fat', value: `${PROTEIN_G_PER_KG.LOSE} g/kg` },
+        { label: 'Recomp', value: `${PROTEIN_G_PER_KG.RECOMP} g/kg` },
+        { label: 'Maintain', value: `${PROTEIN_G_PER_KG.MAINTAIN} g/kg` },
+        { label: 'Gain', value: `${PROTEIN_G_PER_KG.GAIN} g/kg` },
       ),
+      quiet(LOSE_WEIGHT_CAP),
       heading('Fat and carbs'),
       rows(
         { label: 'Fat (default)', value: '0.9 g/kg' },

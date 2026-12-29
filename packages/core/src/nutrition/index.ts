@@ -1,4 +1,5 @@
 export * from './adaptive';
+export * from './bmi';
 export * from './body-fat-estimate';
 export * from './calculators';
 export * from './floors';

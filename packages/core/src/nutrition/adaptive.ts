@@ -1,5 +1,12 @@
 import { clampToSafeKcal } from './floors';
-import { FIBER_G_PER_1000_KCAL, KCAL_PER_G, KCAL_PER_KG } from './layer1';
+import {
+  FIBER_G_PER_1000_KCAL,
+  KCAL_PER_G,
+  KCAL_PER_KG,
+  macroWeightKg,
+  PROTEIN_G_PER_KG_MIN,
+  type MacroBody,
+} from './layer1';
 import { type GoalPreset, type GoalRate, type MacroTargets, type Sex } from './types';
 
 /**
@@ -57,6 +64,7 @@ export type AdherenceRating = { readonly t: number; readonly rating: number };
 export type AdaptiveInput = {
   readonly sex: Sex;
   readonly weightKg: number;
+  readonly heightCm: number;
   readonly goal: {
     readonly preset: GoalPreset;
     readonly rate: GoalRate;
@@ -289,21 +297,25 @@ const weightProgress = (sorted: readonly WeighIn[], weightKg: number): WeightPro
 const isRapidLoss = (pace: WeeklyPace, weightKg: number): boolean =>
   (-pace.kgPerWeek / weightKg) * 100 > ADAPTIVE.rapidLossPctPerWeek;
 
-/** Redistribute a kcal change into macros: protein untouched, carbs first, then fat to its floor. */
 export const retargetMacros = (
   current: MacroTargets,
   newKcal: number,
-  weightKg: number,
+  body: MacroBody,
 ): MacroTargets => {
-  const proteinG = current.proteinG;
+  const weightKg = macroWeightKg(body);
   const fatMinG = Math.round(ADAPTIVE.fatGPerKgMin * weightKg);
-  let fatG = current.fatG;
+  let { proteinG, fatG } = current;
   let carbsKcal = newKcal - proteinG * KCAL_PER_G.protein - fatG * KCAL_PER_G.fat;
   if (carbsKcal < 0) {
     fatG = Math.max(
       fatMinG,
       Math.floor((newKcal - proteinG * KCAL_PER_G.protein) / KCAL_PER_G.fat),
     );
+    if (body.preset === 'LOSE') {
+      const proteinThatFitsG = Math.floor((newKcal - fatG * KCAL_PER_G.fat) / KCAL_PER_G.protein);
+      const proteinMinG = Math.round(PROTEIN_G_PER_KG_MIN * weightKg);
+      proteinG = Math.min(proteinG, Math.max(proteinMinG, proteinThatFitsG));
+    }
     carbsKcal = Math.max(0, newKcal - proteinG * KCAL_PER_G.protein - fatG * KCAL_PER_G.fat);
   }
   return {
@@ -564,7 +576,11 @@ const judge = (
   return {
     type: 'ADJUST_TARGETS',
     deltaKcalPerDay: safeKcal - input.currentTargets.kcal,
-    newTargets: retargetMacros(input.currentTargets, safeKcal, input.weightKg),
+    newTargets: retargetMacros(input.currentTargets, safeKcal, {
+      preset: input.goal.preset,
+      weightKg: input.weightKg,
+      heightCm: input.heightCm,
+    }),
     clampedBySafety,
     ...base,
     reasons: [

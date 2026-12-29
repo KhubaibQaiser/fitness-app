@@ -215,6 +215,7 @@ describe('separate weights on the day of a check-in', () => {
       const input = engineInputs.at(-1);
       return {
         latest: input?.weightKg,
+        heightCm: input?.heightCm,
         counted: input?.weighIns.filter(({ t }) => t <= input.now).map((w) => w.weightKg),
       };
     };
@@ -235,7 +236,7 @@ describe('separate weights on the day of a check-in', () => {
         ['2026-03-17T03:30:00Z', 88.5],
         ['2026-03-17T16:00:00Z', 70],
       ]),
-    ).toEqual({ latest: 88, counted: [89, 88.5, 88] });
+    ).toEqual({ latest: 88, heightCm: 178, counted: [89, 88.5, 88] });
   });
 
   it('counts the due day at a gym east of UTC, and not the day after', async () => {
@@ -244,7 +245,7 @@ describe('separate weights on the day of a check-in', () => {
         ['2026-03-15T23:00:00Z', 89],
         ['2026-03-16T11:30:00Z', 70],
       ]),
-    ).toEqual({ latest: 88, counted: [89, 88] });
+    ).toEqual({ latest: 88, heightCm: 178, counted: [89, 88] });
   });
 });
 
@@ -253,6 +254,47 @@ describe('adaptive engine data sufficiency', () => {
     userId: seeded.coachUserId,
     coachId: seeded.coachId,
     outletId: seeded.outletId,
+  });
+
+  it('refuses a check-in and its edit without a height, and saves nothing', async () => {
+    const client = await createClient(db, principal(), {
+      name: 'No height',
+      sex: 'F',
+      dob: '1990-01-01',
+      heightCm: 165,
+      activityLevel: 1.55,
+    });
+    const goal = await createGoal(db, principal(), client.id, {
+      preset: 'LOSE',
+      rate: 'STANDARD',
+      startWeightKg: 80,
+      targetWeightKg: 70,
+    });
+    expect(goal.ok).toBe(true);
+    const heightIs = (heightCm: number | null) =>
+      db.update(s.clients).set({ heightCm }).where(eq(s.clients.id, client.id));
+    const savedVitals = async () =>
+      (await db.select().from(s.vitals).where(eq(s.vitals.clientId, client.id))).length;
+    const body = { vitals: { weightKg: 80 }, adherenceRating: 4 as const };
+    const refusal = {
+      ok: false,
+      error: { code: 'CLIENT_PROFILE_INCOMPLETE', missing: ['heightCm'] },
+    };
+
+    await heightIs(null);
+    const before = await savedVitals();
+    expect(await completeCheckIn(db, principal(), client.id, body)).toEqual(refusal);
+    expect(await savedVitals()).toBe(before);
+
+    await heightIs(165);
+    const done = await completeCheckIn(db, principal(), client.id, body);
+    if (!done.ok) throw new Error(done.error.code);
+    await heightIs(null);
+    const after = await savedVitals();
+    expect(await updateAndRerunCheckIn(db, principal(), done.value.checkInId, body)).toEqual(
+      refusal,
+    );
+    expect(await savedVitals()).toBe(after);
   });
 
   it('refers on blood pressure at the first check-in and on heart rate at the second', async () => {

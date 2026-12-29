@@ -64,7 +64,7 @@ describe('the working (design 5.5)', () => {
     expect({ ...w.headline, line: w.headline.line.replace(/\u00a0(?=Jun|2027)/g, ' ') }).toEqual({
       label: 'Daily target',
       figure: '1,639',
-      line: `172 g protein · 68.0${NB}kg around 28 Jun 2027`,
+      line: `140 g protein · 68.0${NB}kg around 28 Jun 2027`,
     });
     expect(w.lines.map((l) => [l.name, l.small, l.figure])).toEqual([
       ['At rest', `Female, 32 yr, 165${NB}cm, 78.0${NB}kg`, '1,490 kcal'],
@@ -72,7 +72,7 @@ describe('the working (design 5.5)', () => {
       [`To hold 78.0${NB}kg`, 'What the body burns in a day', '2,049 kcal'],
       ['Lose fat, standard', `0.37${NB}kg a week`, '−410 kcal'],
       ['Daily target', 'Safe minimum 1,200 kcal', '1,639 kcal'],
-      ['Protein', 'Set by the goal and the weight', '172 g'],
+      ['Protein', 'Set by the goal and the weight', '140 g'],
       ['Goal date', `10.0${NB}kg to lose, about 6 months`, '28 Jun 2027'],
     ]);
     expect(w.lines.map((l) => l.current)).toEqual([false, false, false, false, true, false, false]);
@@ -94,7 +94,7 @@ describe('the working (design 5.5)', () => {
     ['a target equal to the weight', { targetWeight: '78' }],
   ])('has no date and says the pace does not move toward it: %s, Lose fat', (_, over) => {
     const w = view(sara(over));
-    expect(w.headline.line).toBe('172 g protein');
+    expect(w.headline.line).toBe('140 g protein');
     expect(w.lines[6]).toMatchObject({
       small: 'This pace does not move toward the target weight.',
       figure: null,
@@ -184,8 +184,9 @@ describe('the working (design 5.5)', () => {
       sara({
         dob: '1950-01-01',
         heightCm: '150',
-        weight: '120',
+        weight: '200',
         activity: '1.2',
+        goal: 'RECOMP',
         targetWeight: '60',
       }),
     );
