@@ -83,9 +83,11 @@ describe('glass accessibility signals on native (F3 requirement 5)', () => {
     expect(store.getSnapshot().reduceTransparency).toBe(true);
     expect(error).toHaveBeenCalledTimes(1);
     const reported: unknown = error.mock.calls[0]?.[0];
-    expect(reported).toBeInstanceOf(Error);
-    expect((reported as Error).message).toContain('reduceTransparency');
-    expect((reported as Error).cause).toBeInstanceOf(Error);
+    if (!(reported instanceof Error)) {
+      throw new Error('Expected the failed read to report an Error', { cause: reported });
+    }
+    expect(reported.message).toContain('reduceTransparency');
+    expect(reported.cause).toBeInstanceOf(Error);
   });
 });
 
