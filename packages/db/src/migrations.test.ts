@@ -262,3 +262,44 @@ describe('migration 0023 (time limits)', () => {
     ]);
   });
 });
+
+describe('migration 0025 (meal_plans.meal_count)', () => {
+  const PLAN = '00000000-0000-7000-8000-00000000000b';
+
+  const migrated = async () => {
+    const client = new PGlite();
+    const pglite = drizzle(client);
+    const upTo24 = migrationsUpTo(24);
+    await migrate(pglite, { migrationsFolder: upTo24 });
+    rmSync(upTo24, { recursive: true });
+    await client.exec(`
+      insert into organizations (id, name) values ('${ORG}', 'Org');
+      insert into outlets (id, org_id, name, timezone) values ('${OUTLET}', '${ORG}', 'Outlet', 'UTC');
+      insert into users (id, name) values ('${USER}', 'Coach');
+      insert into coaches (id, user_id) values ('${USER}', '${USER}');
+      insert into clients (id, outlet_id, name, sex) values ('${CLIENT}', '${OUTLET}', 'Client', 'F');
+      insert into meal_plans (id, client_id, coach_id, outlet_id, version, status, targets) values
+        ('${PLAN}', '${CLIENT}', '${USER}', '${OUTLET}', 1, 'DRAFT', '{"kcal":2000}');
+    `);
+    await migrate(pglite, { migrationsFolder });
+    return client;
+  };
+
+  it('leaves the plans a database already holds without a count', async () => {
+    const client = await migrated();
+    const { rows } = await client.query('select id, version, meal_count from meal_plans');
+    expect(rows).toEqual([{ id: PLAN, version: 1, meal_count: null }]);
+  });
+
+  it('takes 3, 4, 5 or nothing, and no other count', async () => {
+    const client = await migrated();
+    const set = (count: number | null) =>
+      client.query('update meal_plans set meal_count = $1 returning meal_count', [count]);
+    for (const count of [3, 4, 5, null]) {
+      expect((await set(count)).rows).toEqual([{ meal_count: count }]);
+    }
+    for (const count of [0, 2, 6]) {
+      await expect(set(count), String(count)).rejects.toMatchObject({ code: '23514' });
+    }
+  });
+});

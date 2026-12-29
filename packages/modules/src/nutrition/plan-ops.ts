@@ -6,6 +6,8 @@ import {
   mealTargets,
   portionMacros,
   refitMeal,
+  type MacroTargets,
+  type MealSlot,
   type RefitError,
   type ReligiousCode,
   type Tolerances,
@@ -145,6 +147,7 @@ export const lockPlan = async (tx: DbOrTx, planId: string) => {
     .select({
       clientId: s.mealPlans.clientId,
       generationId: s.mealPlans.generationId,
+      mealCount: s.mealPlans.mealCount,
       status: s.mealPlans.status,
       version: s.mealPlans.version,
     })
@@ -153,6 +156,12 @@ export const lockPlan = async (tx: DbOrTx, planId: string) => {
     .for('update');
   return plan ?? null;
 };
+
+type MealPattern = { generationId: string | null; mealCount: number | null };
+
+export const samePattern = (before: MealPattern, locked: MealPattern): boolean =>
+  before.generationId === locked.generationId &&
+  (locked.mealCount === null || locked.mealCount === before.mealCount);
 
 export class PatchFoodRuleConflict extends Error {
   constructor(
@@ -396,6 +405,35 @@ const assertMealsKeepAnOption = ({ lastRemoved, working }: ApplyCtx): void => {
   }
 };
 
+export const optionRefitter = async (db: DbOrTx, foodIds: readonly string[]) => {
+  const [foods, units] = await Promise.all([foodsById(db, foodIds), unitsForFoods(db, foodIds)]);
+  const candidate = (id: string) => {
+    const food = foods.get(id);
+    if (food === undefined) throw new PatchFoodMissing(id);
+    const { maxUnits, foodGroup, ...rest } = food;
+    return {
+      ...rest,
+      id,
+      foodGroup: foodGroupOf(foodGroup),
+      servingUnits: units.get(id) ?? [],
+      allowedSlots: [],
+      ...(maxUnits === null ? {} : { maxUnits }),
+    };
+  };
+  return (
+    slot: MealSlot,
+    items: readonly { foodId: string }[],
+    target: MacroTargets,
+    tolerances: Tolerances,
+  ) =>
+    refitMeal(
+      slot,
+      items.map((i) => candidate(i.foodId)),
+      target,
+      tolerances,
+    );
+};
+
 const applyFitAmounts = async (
   ctx: ApplyCtx,
   op: Extract<PlanOp, { op: 'fit-amounts' }>,
@@ -420,22 +458,11 @@ const applyFitAmounts = async (
   }
   const target = mealTargets(template, targets)[op.mealIndex];
   if (target === undefined) throw new Error(`fit-amounts: meal ${op.mealIndex} has no target`);
-  const ids = held.map((i) => i.foodId);
-  const [foods, units] = await Promise.all([foodsById(ctx.tx, ids), unitsForFoods(ctx.tx, ids)]);
-  const given = ids.map((id) => {
-    const food = foods.get(id);
-    if (food === undefined) throw new PatchFoodMissing(id);
-    const { maxUnits, foodGroup, ...rest } = food;
-    return {
-      ...rest,
-      id,
-      foodGroup: foodGroupOf(foodGroup),
-      servingUnits: units.get(id) ?? [],
-      allowedSlots: [],
-      ...(maxUnits === null ? {} : { maxUnits }),
-    };
-  });
-  const fitted = refitMeal(meal.slot, given, target, ctx.tolerances);
+  const refit = await optionRefitter(
+    ctx.tx,
+    held.map((i) => i.foodId),
+  );
+  const fitted = refit(meal.slot, held, target, ctx.tolerances);
   if (!fitted.ok) throw new PatchFitRefused(fitted.error);
   for (const { foodId, portionGrams, macros } of fitted.value.items) {
     const item = held.find((i) => i.foodId === foodId);
@@ -627,7 +654,7 @@ export const applyPlanOps = async (
     const plan = await lockPlan(tx, planId);
     if (!plan) throw new Error(`applyPlanOps: plan ${planId} not found`);
     if (!isPlanEditable(plan.status)) throw new PatchPlanNotEditable(plan.status);
-    if (plan.generationId !== existing.plan.generationId) throw new PlanChanged(planId);
+    if (!samePattern(existing.plan, plan)) throw new PlanChanged(planId);
     const items = await tx.select().from(s.mealPlanItems).where(eq(s.mealPlanItems.planId, planId));
     if (shown !== undefined && !sameShownPlan(shown, items)) throw new PlanChanged(planId);
     if (!ops.every((op) => samePart(op, existing.items, items))) throw new PlanChanged(planId);

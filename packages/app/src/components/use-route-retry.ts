@@ -18,9 +18,12 @@ export type RouteRetryInput = {
  */
 export const useRouteRetry = ({ error, reset, route }: RouteRetryInput) => {
   const queries = useQueryErrorResetBoundary();
-  useEffect(() => {
-    console.error(`route error: ${route}`, error);
-  }, [error, route]);
+  useEffect(
+    function logRouteError() {
+      console.error(`route error: ${route}`, error);
+    },
+    [error, route],
+  );
   return () => {
     queries.reset();
     reset();

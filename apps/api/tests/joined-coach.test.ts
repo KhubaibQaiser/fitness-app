@@ -368,6 +368,16 @@ describe('a coach who joined a gym with its code (O566)', () => {
       generationId: crypto.randomUUID(),
     });
     expect(stale.status, await stale.clone().text()).toBe(409);
+    const shown = (await ok<{ items: unknown[] }>(await call(token.joined, 'GET', at))).items;
+    const added = await ok<{ items: unknown[] }>(
+      await call(token.joined, 'POST', `${at}/snacks`, { mealCount: 4, shown }),
+    );
+    const snack = { mealCount: 5, mealIndex: 3, shown: added.items };
+    expect((await call(token.peer, 'POST', `${at}/snacks/remove`, snack)).status).toBe(404);
+    expect((await call(token.peer, 'POST', `${at}/snacks`, snack)).status).toBe(404);
+    expect((await call(token.desk, 'POST', `${at}/snacks/remove`, snack)).status).toBe(404);
+    expect((await call(token.desk, 'POST', `${at}/snacks`, snack)).status).toBe(404);
+    expect((await call(token.joined, 'POST', `${at}/snacks/remove`, snack)).status).toBe(200);
     expect((await call(token.joined, 'DELETE', at)).status).toBe(204);
   });
 
