@@ -65,6 +65,7 @@ export const fakeReact = {
       },
     ] as const;
   },
+  useSyncExternalStore: <T>(_subscribe: unknown, read: () => T) => read(),
   useMemo: memo,
   useCallback: <T>(fn: T, deps: readonly unknown[]) => memo(() => fn, deps),
   useEffect: (run: () => unknown, deps?: readonly unknown[]) =>

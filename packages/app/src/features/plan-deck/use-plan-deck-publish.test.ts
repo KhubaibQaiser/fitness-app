@@ -64,8 +64,6 @@ const hook = () => {
       review,
       checking,
       stale,
-      unsaved: 0,
-      unsure: 0,
       plans: [{ id: 'p2', status: listed }] as unknown as PlanSummary[],
       reading,
       ...spies,

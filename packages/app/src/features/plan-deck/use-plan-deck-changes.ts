@@ -15,8 +15,10 @@ import { createKeptValues, keptSession, type KeptPlace } from '../shell/kept-val
 import {
   canRemove,
   dropOption,
-  MOST_CHANGES,
+  isListSaved,
+  isLonger,
   NO_CHANGES,
+  opsInBoth,
   placeAdded,
   planOps,
   refusedPlace,
@@ -49,7 +51,10 @@ type Waiting = {
   key: { id: string; at: number } | null;
   tried: readonly Tried[];
   failure: ChangesFailure | null;
+  isFromSave: boolean;
   isKept: boolean;
+  isDiscarded: boolean;
+  undoes: PlanChanges;
   session: object;
 };
 const keptChanges = createKeptValues<Waiting>();
@@ -62,6 +67,14 @@ const isOwnSave = (
 ): boolean => {
   const placed = placeAdded(items, base.items, list);
   return foods !== null && placed !== null && sameFoods(placed, foods);
+};
+const isUncheckedSave = (
+  { items }: SavedPlan,
+  { base }: Waiting,
+  { list, foods }: Tried,
+): boolean => {
+  const placed = placeAdded(items, base.items, list);
+  return foods === null && placed !== null && isListSaved(placed, base.items, list);
 };
 
 const isEmpty = (w: Waiting): boolean => planOps(w.list).length === 0;
@@ -76,6 +89,8 @@ export const usePlanDeckChanges = ({
   saved,
   readAt,
   reload,
+  settle,
+  landed,
   moved,
   savedAfterAll,
 }: {
@@ -83,8 +98,10 @@ export const usePlanDeckChanges = ({
   saved: PlanCheck | null;
   readAt: number;
   reload: () => Promise<SavedPlan | null>;
-  moved: () => void;
-  savedAfterAll: () => void;
+  settle: () => Promise<unknown>;
+  landed: () => void;
+  moved: (lost: number) => void;
+  savedAfterAll: (count: number) => void;
 }) => {
   const saves = planFailedSaves(clientId);
   const checkPlan = useCheckPlan(clientId);
@@ -99,6 +116,7 @@ export const usePlanDeckChanges = ({
   const saving = useRef<Promise<unknown> | null>(null);
   const finding = useRef<Promise<unknown> | null>(null);
   const unreadSince = useRef(readAt);
+  const isSettling = useRef(false);
   const isHere = useRef(false);
   const isShown = () => isHere.current;
 
@@ -117,11 +135,25 @@ export const usePlanDeckChanges = ({
   const keep = (w: Waiting) => {
     if (w.isKept && w.coachId !== undefined && !isOver(w)) keptChanges.keep(placeOf(w.coachId), w);
   };
-  const drop = (w: Waiting) => {
+  const forgetKept = (w: Waiting) => {
     const at = w.coachId === undefined ? null : placeOf(w.coachId);
     const kept = at === null ? undefined : keptChanges.read(at);
     if (at !== null && kept?.base === w.base) keptChanges.forget(at, kept);
+  };
+  const drop = (w: Waiting) => {
+    forgetKept(w);
     if (latest.current?.base === w.base) put(null);
+  };
+  const land = async (w: Waiting) => {
+    forgetKept(w);
+    isSettling.current = true;
+    try {
+      if (isShown()) await settle();
+    } finally {
+      isSettling.current = false;
+    }
+    drop(w);
+    if (isShown()) landed();
   };
   const during = async <T>(run: Promise<T>): Promise<T> => {
     saving.current = run;
@@ -131,13 +163,18 @@ export const usePlanDeckChanges = ({
       saving.current = null;
     }
   };
-  const takeRead = (w: Waiting, plan: SavedPlan) => {
+  const takeRead = (w: Waiting, plan: SavedPlan, asItWas?: () => void): boolean => {
     drop(w);
-    if (sameFoods(plan.items, w.base.items)) return;
-    if (w.tried.some((t) => isOwnSave(plan, w, t))) savedAfterAll();
-    else moved();
+    if (sameFoods(plan.items, w.base.items)) {
+      asItWas?.();
+      return true;
+    }
+    const own = w.tried.find((t) => isOwnSave(plan, w, t) || isUncheckedSave(plan, w, t));
+    if (own === undefined) moved(0);
+    else savedAfterAll(planOps(own.list).length);
+    return false;
   };
-  const readAgain = async (w: Waiting): Promise<SavedPlan | null> => {
+  const readAgain = async (w: Waiting, asItWas?: () => void): Promise<SavedPlan | null> => {
     const given: Waiting = {
       ...w,
       list: NO_CHANGES,
@@ -146,6 +183,8 @@ export const usePlanDeckChanges = ({
       check: 'idle',
       key: null,
       failure: null,
+      isDiscarded: true,
+      undoes: NO_CHANGES,
     };
     put(given);
     keep(given);
@@ -165,15 +204,18 @@ export const usePlanDeckChanges = ({
         if (isShown()) keep(unread);
         return null;
       }
-      takeRead(now, plan);
-      return plan;
+      return takeRead(now, plan, asItWas) ? plan : null;
     } finally {
       setIsReading(false);
     }
   };
-  const giveUp = (w: Waiting) => {
-    if (w.tried.length > 0 || w.failure?.kind === 'moved') void readAgain(w);
-    else drop(w);
+  const giveUp = (w: Waiting, asItWas?: () => void) => {
+    if (w.tried.length > 0 || w.failure?.kind === 'moved') {
+      void readAgain(w, asItWas);
+      return;
+    }
+    drop(w);
+    asItWas?.();
   };
   const change = (next: Waiting) => {
     if (isEmpty(next)) {
@@ -186,7 +228,7 @@ export const usePlanDeckChanges = ({
 
   const gone = (w: Waiting) => {
     drop(w);
-    moved();
+    moved(planOps(w.list).length);
     void reload();
   };
 
@@ -225,12 +267,9 @@ export const usePlanDeckChanges = ({
     const now = latest.current;
     if (now?.base !== from.base) return now?.base ?? found.answer;
     const { answer } = found;
-    const next = rebase({
-      list: now.list,
-      sent: found.list,
-      base: now.base.items,
-      answer: answer.items,
-    });
+    const onTop = (list: PlanChanges) =>
+      rebase({ list, sent: found.list, base: now.base.items, answer: answer.items });
+    const next = onTop(now.list);
     if (next === null) return 'moved';
     const items = now.page.items.map((i) => ({ ...i, id: next.ids.get(i.id) ?? i.id }));
     const moved: Waiting = {
@@ -243,8 +282,9 @@ export const usePlanDeckChanges = ({
       key: null,
       tried: [],
       failure: null,
+      undoes: now.isDiscarded ? (onTop(NO_CHANGES)?.list ?? NO_CHANGES) : NO_CHANGES,
     };
-    if (isEmpty(moved)) drop(now);
+    if (isEmpty(moved)) await land(now);
     else change(moved);
     return answer;
   };
@@ -276,7 +316,7 @@ export const usePlanDeckChanges = ({
       return;
     }
     if (failure.kind === 'moved') {
-      change({ ...now, check: 'failed', failure, tried: [] });
+      change({ ...now, check: 'failed', failure, isFromSave: false, tried: [] });
       return;
     }
     if (failure.kind === 'refused') {
@@ -293,6 +333,7 @@ export const usePlanDeckChanges = ({
       ...now,
       check: 'failed',
       failure: failure.kind === 'refused' ? failure : (now.failure ?? shownFailure),
+      isFromSave: now.failure !== null && now.isFromSave,
     });
   };
 
@@ -383,7 +424,10 @@ export const usePlanDeckChanges = ({
           key: null,
           tried: [],
           failure: null,
+          isFromSave: false,
           isKept: false,
+          isDiscarded: false,
+          undoes: NO_CHANGES,
           session: keptSession(),
         };
   };
@@ -393,10 +437,10 @@ export const usePlanDeckChanges = ({
     drawn?: (w: Waiting) => Pick<Waiting, 'checked' | 'page'>,
   ): boolean => {
     const now = current();
-    if (now === null || saving.current !== null || now.failure?.kind === 'moved') return false;
+    if (now === null || saving.current !== null || isSettling.current) return false;
+    if (now.failure?.kind === 'moved') return false;
     const list = from(now);
-    const size = planOps(list).length;
-    if (size > MOST_CHANGES && size > planOps(now.list).length) return false;
+    if (isLonger(list, now.list)) return false;
     setNotTaken(null);
     change({ ...now, ...drawn?.(now), list, check: 'out', key: null, failure: null });
     void check();
@@ -431,6 +475,7 @@ export const usePlanDeckChanges = ({
     const failed: Waiting = {
       ...now,
       failure,
+      isFromSave: true,
       isKept: true,
       check: isMoved ? 'failed' : now.check,
       key: isRefused ? null : now.key,
@@ -461,7 +506,7 @@ export const usePlanDeckChanges = ({
         shown: shownPortions(sent.base.items),
         idempotencyKey: key.id,
       });
-      drop(sent);
+      await land(sent);
       return answer;
     } catch (cause) {
       const isWanted = () => !isOver(sent);
@@ -473,7 +518,7 @@ export const usePlanDeckChanges = ({
         const answer = await reload();
         if (!isWanted()) return null;
         if (answer === null) failedSave(sent, cause, { kind: 'unreached' });
-        else drop(sent);
+        else await land(sent);
         return answer;
       }
       const isChanged = changesFailure(cause).kind === 'moved';
@@ -508,15 +553,22 @@ export const usePlanDeckChanges = ({
 
   return {
     count: mine === null ? 0 : planOps(mine.list).length,
+    undoing: mine === null ? 0 : opsInBoth(mine.list, mine.undoes),
     list: mine?.list ?? NO_CHANGES,
     checked: mine?.checked ?? NO_CHANGES,
     page: mine === null || isEmpty(mine) ? null : mine.page,
     check: mine?.check ?? 'idle',
     failure,
+    isFromSave: mine?.isFromSave ?? false,
+    planId: mine?.base.plan.id ?? null,
+    saved: mine?.base ?? null,
     isKept: mine?.isKept ?? false,
     isSaving,
     isReading,
+    isUnread: mine !== null && isEmpty(mine) && !isReading && mine.failure !== null,
+    mayBeSaved: mine !== null && mine.tried.length > 0,
     notTaken,
+    isMoved: () => latest.current?.failure?.kind === 'moved',
     save,
     checkAgain: () => {
       const now = current();
@@ -524,8 +576,11 @@ export const usePlanDeckChanges = ({
       put({ ...now, check: 'out' });
       void check();
     },
-    discard: () => {
-      if (latest.current !== null && saving.current === null) giveUp(latest.current);
+    forget: () => {
+      if (latest.current !== null) drop(latest.current);
+    },
+    discard: (asItWas?: () => void) => {
+      if (latest.current !== null && saving.current === null) giveUp(latest.current, asItWas);
     },
     canSwap: (id: string) => canSwap(mine, id),
     setAmount: (id: string, amount: number, unit: PortionUnit) =>
@@ -543,6 +598,8 @@ export const usePlanDeckChanges = ({
       return from !== null && canRemove(from.list, from.checked, from.base.items, id);
     },
     removeFood: (id: string) => mayRemove(id) && take((w) => withoutFood(w.list, id)),
+    canRemoveOption: (at: OptionAt) =>
+      mine === null || !isLonger(withoutOption(mine.list, mine.base.items, at), mine.list),
     removeOption: (at: OptionAt) =>
       take(
         (w) => withoutOption(w.list, w.base.items, at),

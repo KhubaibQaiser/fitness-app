@@ -15,6 +15,7 @@ import {
   renameWords,
 } from './plan-deck-draft';
 import { planFailedSaves } from './plan-deck-failed-saves';
+import { goesWithTheDraft } from './plan-deck-save-words';
 import { generateHolds } from './plan-deck-view';
 import { usePlanDeckShown } from './use-plan-deck-shown';
 
@@ -68,6 +69,8 @@ export const usePlanDeckDraft = ({
   plan,
   plans,
   refetching,
+  unsaved,
+  discarded,
   say,
   reload,
 }: {
@@ -75,6 +78,8 @@ export const usePlanDeckDraft = ({
   plan: PlanVersion | null;
   plans: ClientDetail['plans'];
   refetching: boolean;
+  unsaved: number;
+  discarded: () => void;
   say: (text: string) => void;
   reload: () => void;
 }) => {
@@ -172,6 +177,7 @@ export const usePlanDeckDraft = ({
     const canHaveArrived = ask.failure?.isUnsure === true || onlineManager.isOnline();
     try {
       await discard.mutateAsync(planId);
+      discarded();
     } catch (cause) {
       const failure = failed('discard', planId, cause);
       setAsk((a) =>
@@ -224,7 +230,14 @@ export const usePlanDeckDraft = ({
       busy: discarding,
       show: () => {
         if (plan === null) return;
-        setAsk({ ...NO_ASK, open: true, planId: plan.id, ...discardWords(plan, plans) });
+        const { title, line } = discardWords(plan, plans);
+        setAsk({
+          ...NO_ASK,
+          open: true,
+          planId: plan.id,
+          title,
+          line: unsaved === 0 ? line : `${line} ${goesWithTheDraft(unsaved)}`,
+        });
       },
       keep: () => {
         if (!discarding) setAsk((a) => ({ ...a, open: false }));

@@ -27,8 +27,6 @@ export const usePlanDeckPublish = ({
   reading,
   checking,
   stale,
-  unsaved,
-  unsure,
   say,
   notify,
   reload,
@@ -44,8 +42,6 @@ export const usePlanDeckPublish = ({
   reading: boolean;
   checking: boolean;
   stale: boolean;
-  unsaved: number;
-  unsure: number;
   say: (text: string) => void;
   notify: (text: string) => void;
   reload: () => void;
@@ -159,8 +155,6 @@ export const usePlanDeckPublish = ({
     review,
     open: open && review !== null,
     failure,
-    unsaved,
-    unsure,
     ticks,
     ready,
     waiting,

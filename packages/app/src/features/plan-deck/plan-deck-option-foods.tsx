@@ -2,9 +2,9 @@
 
 import { Text, View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
-import { PlanDeckAddingRow } from './plan-deck-adding-row';
 import { PlanDeckCount } from './plan-deck-count';
 import { PlanDeckFoodRow } from './plan-deck-food-row';
+import { FULL_LINE, NOT_SAVED_YET } from './plan-deck-save-words';
 import type { PlanDeckSheet } from './plan-deck-view';
 import type { PlanDeckEditModel } from './use-plan-deck-edit';
 
@@ -25,7 +25,6 @@ export const PlanDeckOptionFoods = ({
           only={s.rows.length < 2}
         />
       ))}
-      {edit.adding === null ? null : <PlanDeckAddingRow a={edit.adding} />}
     </ul>
     {s.rows.length === 0 ? null : (
       <View className="tot" aria-busy={edit.checking || undefined}>
@@ -43,6 +42,9 @@ export const PlanDeckOptionFoods = ({
           <PlanDeckCount value={s.total.kcal} />
         </b>
       </View>
+    )}
+    {s.edit === null || edit.count === 0 ? null : (
+      <p className="note6">{edit.isFull ? FULL_LINE : NOT_SAVED_YET}</p>
     )}
   </>
 );

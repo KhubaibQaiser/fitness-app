@@ -4,7 +4,6 @@ import type { PlanSummary } from '@gymos/contracts';
 import {
   discardWords,
   draftSaveFailure,
-  itemSaveFailure,
   newMealsFailure,
   planMenuRows,
   renameWords,
@@ -94,16 +93,6 @@ describe('a failed save (17.7: a plan changed elsewhere is loaded again)', () =>
     expect(draftSaveFailure(new ApiError(500, 'INTERNAL', 'x'))).toEqual({
       kind: 'failed',
       line: 'Something went wrong. Try again.',
-    });
-  });
-});
-
-describe('a food that breaks a dietary rule, refused by the server (O501)', () => {
-  it('says why and offers no retry', () => {
-    expect(itemSaveFailure(new ApiError(422, 'FOOD_RULE_CONFLICT', 'x'))).toEqual({
-      kind: 'failed',
-      line: "Not saved: this food breaks one of the client's food rules.",
-      retry: false,
     });
   });
 });

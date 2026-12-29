@@ -8,16 +8,20 @@ import { READ_FAILURE_LINE } from './plan-deck-view';
 type Q<T> = {
   data: T | undefined;
   isError: boolean;
+  isSuccess: boolean;
   isFetching: boolean;
+  dataUpdatedAt: number;
   error: unknown;
-  refetch: () => void;
+  refetch: () => Promise<unknown>;
 };
 const q = <T>(data: T | undefined, over: Partial<Q<T>> = {}): Q<T> => ({
   data,
   isError: false,
+  isSuccess: data !== undefined,
   isFetching: false,
+  dataUpdatedAt: 0,
   error: null,
-  refetch: vi.fn(),
+  refetch: vi.fn(() => Promise.resolve({ data, isSuccess: data !== undefined })),
   ...over,
 });
 
@@ -37,6 +41,7 @@ type Mocks = {
     isPending: boolean;
     mutateAsync: ReturnType<typeof vi.fn>;
   };
+  newMeal: ReturnType<typeof vi.fn>;
   overlay: unknown;
   saving: boolean;
   discard: {
@@ -66,6 +71,7 @@ const m = vi.hoisted((): Mocks => ({
   generate: { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() },
   pdf: { isPending: false, mutateAsync: vi.fn() },
   patch: { isPending: false, mutateAsync: vi.fn() },
+  newMeal: vi.fn(),
   overlay: null,
   saving: false,
   discard: { isPending: false, isSuccess: false, mutateAsync: vi.fn(), reset: vi.fn() },
@@ -99,15 +105,16 @@ vi.mock('../../api', async () => ({
       isError: false,
       isFetching: false,
       error: null,
-      refetch: vi.fn(),
+      refetch: vi.fn(() => Promise.resolve()),
     };
   },
   useGeneratePlan: () => m.generate,
   useDownloadDietPlanPdf: () => m.pdf,
   useEditPlan: () => m.patch,
+  useCheckPlan: () => ({ mutateAsync: vi.fn(() => new Promise(() => undefined)) }),
   usePublishPlan: () => ({ isPending: false, mutateAsync: m.publish }),
   usePlanSaving: () => m.saving,
-  useRegenerateMeal: () => ({ mutateAsync: vi.fn() }),
+  useRegenerateMeal: () => ({ mutateAsync: m.newMeal }),
   useDiscardPlan: () => m.discard,
   useMe: () => ({ data: { userId: 'coach-1' } }),
   useReplaceMeals: () => m.meals,
@@ -467,7 +474,7 @@ describe('usePlanDeck: an option acted on is the one on screen', () => {
     hook();
     commit();
     expect(hook().adding.remove.open).toBe(true);
-    void hook().adding.remove.act();
+    hook().adding.remove.act();
     hook().edit.choose({ id: 'f9', name: 'egg', unit: filled.items[0]?.unit } as never);
     expect(m.patch.mutateAsync).not.toHaveBeenCalled();
     const moved = 'This plan was changed somewhere else, so it was loaded again.';
@@ -483,7 +490,7 @@ describe('usePlanDeck: an option acted on is the one on screen', () => {
     expect(hook().edit.waits).toBe(false);
     hook().edit.startAdd();
     expect(hook().sheet.shown?.rows[0]?.id).toBe('c');
-    expect(hook().edit.pick?.to.shown).toEqual([{ id: 'c', foodId: 'f-c' }]);
+    expect(hook().edit.pick?.to.key).toBe('0.2');
   });
   it('a range check that is late for the plan on screen holds nothing back', () => {
     opened('0.2');
@@ -498,16 +505,12 @@ describe('usePlanDeck: an option acted on is the one on screen', () => {
     hook().adding.show('0');
     hook().adding.choice.self();
     m.plan = q(planOf([option(1, 'a'), option(2, 'new')]));
-    m.drift = q(freshDrift, { isFetching: true });
+    m.drift = q(drift3);
     m.patch.mutateAsync.mockReturnValue(new Promise(() => undefined));
     expect(hook().sheet).toMatchObject({ fresh: true, open: true });
     hook().edit.choose({ id: 'f9', name: 'egg', unit: filled.items[0]?.unit } as never);
-    expect(m.patch.mutateAsync).toHaveBeenCalledWith({
-      planId: 'p1',
-      ops: [
-        expect.objectContaining({ op: 'add', day: 2, shown: [{ id: 'new', foodId: 'f-new' }] }),
-      ],
-    });
+    expect(m.patch.mutateAsync).not.toHaveBeenCalled();
+    expect(hook().bar).toMatchObject({ kind: 'waiting', line: '1 unsaved change' });
   });
 });
 
@@ -830,7 +833,7 @@ describe('usePlanDeck: new meals for the whole draft (O497, 10.2 item 7)', () =>
     hook().more.onRow('meals');
   });
   it('asks first: keeping the draft sends nothing', () => {
-    expect(hook()).toMatchObject({ covered: true, more: { open: false }, meals: { open: true } });
+    expect(hook()).toMatchObject({ more: { open: false }, meals: { open: true } });
     hook().meals.keep();
     expect(hook().meals.open).toBe(false);
     expect(m.meals.mutate).not.toHaveBeenCalled();
@@ -1121,19 +1124,17 @@ describe('usePlanDeck: discarding a draft (5.12)', () => {
   });
 });
 
-describe('usePlanDeck: an amount save that fails after its sheet was closed', () => {
+describe('usePlanDeck: a new meal that fails after its sheet was closed', () => {
   const failLate = async (cause: unknown) => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     m.plan = q(filled);
     m.drift = q(freshDrift);
-    m.patch.mutateAsync.mockRejectedValue(cause);
+    m.newMeal.mockRejectedValue(cause);
     hook().sheet.show('0.1');
     const h = hook();
-    const row = h.sheet.shown?.rows[0];
-    if (row === undefined) throw new Error('the option has no food');
-    h.edit.step(row, 1);
+    h.edit.newMeal();
     h.sheet.close();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await settled();
   };
   it('opens its sheet again when nothing else is open', async () => {
     await failLate(lost);
@@ -1340,7 +1341,6 @@ describe('usePlanDeck: what a hidden page keeps (662-B1)', () => {
       sheet: { open: false },
       publish: { open: false },
       draft: { discard: { open: false } },
-      covered: false,
     });
   });
   it('says an old line no more', () => {
