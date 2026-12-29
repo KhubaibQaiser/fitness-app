@@ -1,40 +1,51 @@
-import { describe, expect, it, vi } from 'vitest';
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
 import { trapTab } from './focus-trap';
 
-type Stop = { id: string };
-const stop = (id: string): Stop => ({ id });
-const dialogOf = (stops: Stop[], selector = vi.fn()) => ({
-  querySelectorAll: (q: string) => {
-    selector(q);
-    return stops;
-  },
-  contains: (el: unknown) => el === dialog || stops.includes(el as Stop),
-});
-let dialog: ReturnType<typeof dialogOf>;
-const el = (d: unknown) => d as HTMLElement;
+const dialogOf = (...stops: HTMLElement[]) => {
+  const dialog = document.createElement('dialog');
+  dialog.append(...stops);
+  return dialog;
+};
+
+const isVisible = (element: HTMLElement) => !element.hidden;
 
 describe('the Tab trap (F6 N5, and the sheet)', () => {
   it('counts a contenteditable as a stop', () => {
-    const selector = vi.fn();
-    dialog = dialogOf([stop('a')], selector);
-    trapTab(el(dialog), null, false);
-    expect(selector.mock.calls[0]?.[0]).toContain('[contenteditable="true"]');
+    const editable = document.createElement('div');
+    editable.setAttribute('contenteditable', 'true');
+    const dialog = dialogOf(editable);
+
+    expect(trapTab(dialog, null, false)).toBe(editable);
   });
+
   it('with the dialog itself focused, Shift-Tab goes to the last stop and Tab is left to the browser', () => {
-    const [a, b] = [stop('a'), stop('b')];
-    dialog = dialogOf([a, b]);
-    expect(trapTab(el(dialog), el(dialog) as unknown as Element, true)).toBe(b);
-    expect(trapTab(el(dialog), el(dialog) as unknown as Element, false)).toBeNull();
+    const first = document.createElement('button');
+    const last = document.createElement('button');
+    const dialog = dialogOf(first, last);
+
+    expect(trapTab(dialog, dialog, true)).toBe(last);
+    expect(trapTab(dialog, dialog, false)).toBeNull();
   });
+
   it('wraps over the stops that can be seen: a hidden first or last stop does not break the wrap', () => {
-    const [hiddenFirst, a, b, hiddenLast] = [stop('h1'), stop('a'), stop('b'), stop('h2')];
-    dialog = dialogOf([hiddenFirst, a, b, hiddenLast]);
-    const seen = (e: Element) => !(e as unknown as Stop).id.startsWith('h');
-    expect(trapTab(el(dialog), b as unknown as Element, false, seen)).toBe(a);
-    expect(trapTab(el(dialog), a as unknown as Element, true, seen)).toBe(b);
+    const hiddenFirst = document.createElement('button');
+    hiddenFirst.hidden = true;
+    const first = document.createElement('button');
+    const last = document.createElement('button');
+    const hiddenLast = document.createElement('button');
+    hiddenLast.hidden = true;
+    const dialog = dialogOf(hiddenFirst, first, last, hiddenLast);
+
+    expect(trapTab(dialog, last, false, isVisible)).toBe(first);
+    expect(trapTab(dialog, first, true, isVisible)).toBe(last);
   });
+
   it('with no stop that can be seen, the dialog keeps the focus', () => {
-    dialog = dialogOf([stop('h')]);
-    expect(trapTab(el(dialog), null, false, () => false)).toBe(dialog);
+    const hidden = document.createElement('button');
+    hidden.hidden = true;
+    const dialog = dialogOf(hidden);
+
+    expect(trapTab(dialog, null, false, isVisible)).toBe(dialog);
   });
 });
