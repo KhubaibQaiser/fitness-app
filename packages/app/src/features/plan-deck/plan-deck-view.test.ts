@@ -373,6 +373,7 @@ describe('change marks in the rows (5.5, shared 9.55; direction A, O401)', () =>
     entry({
       kind: 'removed',
       mealIndex: 1,
+      slot: 'lunch',
       foodId: 'f-rice',
       foodName: 'rice',
       fromGrams: 150,
@@ -439,6 +440,12 @@ describe('change marks match on the slot and the food (server key mealIndex:slot
   it('an entry for the same food in another slot marks nothing', () => {
     const v = draft(diffOf([entry({ slot: 'lunch' })]));
     expect(v.meals[0]?.options[0]?.foods.every((f) => f.change === null)).toBe(true);
+  });
+  it('a food of a removed snack is not struck through in the meal that took its place (O811)', () => {
+    const v = draft(
+      diffOf([entry({ mealIndex: 1, slot: 'snack', kind: 'removed', foodName: 'dates' })]),
+    );
+    expect(v.meals[1]?.options[0]).toMatchObject({ removed: [], changes: null });
   });
   it('two items with the same food in one option are not marked: the one entry cannot say which', () => {
     const p = plan('DRAFT', { publishedAt: null });
@@ -1101,5 +1108,44 @@ describe('a draft with waiting changes (O783, O796, O798)', () => {
         { peanut: 'peanut, a severe allergy for this client' },
       ),
     ).toBe('Contains peanut, a severe allergy for this client.');
+  });
+});
+
+describe('snacks (O813)', () => {
+  const withMeals = (slots: PlanItem['mealSlot'][], items: PlanItem[] = []) => ({
+    ...plan('DRAFT', { publishedAt: null }),
+    items,
+    meals: slots.map((mealSlot, mealIndex) => ({
+      mealIndex,
+      mealSlot,
+      share: 0.2,
+      aboutKcal: 204,
+    })),
+  });
+  it('one is "Snack"; of two, the first is the morning one and the second the afternoon one', () => {
+    const names = (slots: PlanItem['mealSlot'][]) =>
+      view(withMeals(slots)).meals.map((x) => x.name);
+    expect(names(['breakfast', 'lunch', 'snack', 'dinner'])).toEqual([
+      'Breakfast',
+      'Lunch',
+      'Snack',
+      'Dinner',
+    ]);
+    expect(names(['breakfast', 'snack', 'lunch', 'snack', 'dinner'])).toEqual([
+      'Breakfast',
+      'Morning snack',
+      'Lunch',
+      'Afternoon snack',
+      'Dinner',
+    ]);
+  });
+  it('an empty snack has no option, and its first one can be built by hand', () => {
+    const snack = view(withMeals(['breakfast', 'snack'])).meals[1];
+    expect(snack).toMatchObject({
+      isSnack: true,
+      options: [],
+      aimKcal: '204',
+      add: { letter: 'A', sheet: { title: 'Snack, option A', edit: { mealIndex: 1, option: 1 } } },
+    });
   });
 });

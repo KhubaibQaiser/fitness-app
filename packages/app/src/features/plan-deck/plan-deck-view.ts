@@ -26,6 +26,16 @@ export const MEAL_NAME = {
   dinner: 'Dinner',
   snack: 'Snack',
 } as const;
+export const mealNames = (slots: readonly PlanItem['mealSlot'][]): string[] => {
+  const hasTwoSnacks = slots.filter((slot) => slot === 'snack').length > 1;
+  return slots.map((slot, at) =>
+    slot !== 'snack' || !hasTwoSnacks
+      ? MEAL_NAME[slot]
+      : slots.indexOf('snack') === at
+        ? 'Morning snack'
+        : 'Afternoon snack',
+  );
+};
 const MINUS = '−';
 
 /** "+7%", "−7%" with a true minus (14.3), "0%". */
@@ -103,6 +113,7 @@ export type PlanDeckOption = {
 export type PlanDeckMeal = {
   key: string;
   name: string;
+  isSnack: boolean;
   aimKcal: string | null;
   options: readonly PlanDeckOption[];
   add: PlanDeckAdd | null;
@@ -329,8 +340,10 @@ export const planDeckView = ({
 
   const why = refused === null ? null : refusedWords(refused, blocked);
 
-  const meals = mealsOf(p).map((m): PlanDeckMeal => {
-    const name = MEAL_NAME[m.slot];
+  const pattern = mealsOf(p);
+  const names = mealNames(pattern.map((m) => m.slot));
+  const meals = pattern.map((m, place): PlanDeckMeal => {
+    const name = names[place] ?? MEAL_NAME[m.slot];
     const mine = all.filter((i) => i.mealIndex === m.mealIndex);
     const optionNos = [...new Set(mine.map((i) => i.day))].sort((a, b) => a - b);
     const options = optionNos.map((n, at): PlanDeckOption => {
@@ -379,7 +392,9 @@ export const planDeckView = ({
                 : macrosOff
                   ? 'calories in range, macros out of range'
                   : 'out of range';
-      const optionChanges = changes.filter((c) => c.mealIndex === m.mealIndex && c.option === n);
+      const optionChanges = changes.filter(
+        (c) => c.mealIndex === m.mealIndex && c.slot === m.slot && c.option === n,
+      );
       const changeOf = (i: DrawnFood): PlanDeckFood['change'] => {
         // The server keys an entry on meal, slot, option and food: match slot and food, and skip a food held twice
         // in the option, where one entry cannot say which row it is for.
@@ -505,6 +520,7 @@ export const planDeckView = ({
     return {
       key: String(m.mealIndex),
       name,
+      isSnack: m.slot === 'snack',
       aimKcal: about,
       options,
       add:

@@ -12,6 +12,7 @@ export const usePlanDeckReasonSheet = <T>(send: (target: T, reason: string) => v
   return {
     ...words,
     open: target !== null,
+    target: target?.of ?? null,
     value,
     error,
     fieldRef,

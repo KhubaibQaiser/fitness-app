@@ -55,6 +55,7 @@ import { usePlanDeckReason } from './use-plan-deck-reason';
 import { usePlanDeckResults } from './use-plan-deck-results';
 import { usePlanDeckSave } from './use-plan-deck-save';
 import { usePlanDeckShown } from './use-plan-deck-shown';
+import { usePlanDeckSnacks } from './use-plan-deck-snacks';
 import { usePlanDeckStamp } from './use-plan-deck-stamp';
 import { usePlanDeckVersion } from './use-plan-deck-version';
 
@@ -135,6 +136,12 @@ export const usePlanDeck = (clientId: string) => {
     { kind: 'plan' }
   > | null>(null);
   const [redrawn, setRedrawn] = useState(true);
+  const startAgain = () => {
+    edit.clear();
+    edit.notify('');
+    adding.replaced();
+    setChosen({});
+  };
   const newMeals = usePlanDeckNewMeals({
     clientId,
     read: plan.data ?? null,
@@ -142,10 +149,7 @@ export const usePlanDeck = (clientId: string) => {
     notify: (text) => edit.notify(text),
     reload: () => retry(),
     replaced: () => {
-      edit.clear();
-      edit.notify('');
-      adding.replaced();
-      setChosen({});
+      startAgain();
       gate.clear();
       setRedrawn(false);
     },
@@ -484,6 +488,7 @@ export const usePlanDeck = (clientId: string) => {
     reopen: (key) => {
       if (!overlayOpen()) openSheet(key);
     },
+    back: (key) => openSheet(key),
     edited: () => adding.edited(),
     added: (key) => pickOption(key.split('.')[0] ?? '', key),
     leave: () => setSheetOpen(false),
@@ -507,6 +512,19 @@ export const usePlanDeck = (clientId: string) => {
       openSheet(add.key);
     },
     leave: () => setSheetOpen(false),
+  });
+  const snacks = usePlanDeckSnacks({
+    clientId,
+    plan: shownNow?.plan ?? null,
+    save,
+    outdated,
+    isBuilding: adding.isBuilding,
+    page: scroller,
+    covered: overlayOpen,
+    say: setSay,
+    notify: edit.notify,
+    refetch: retry,
+    replaced: startAgain,
   });
   const publish = usePlanDeckPublish({
     clientId,
@@ -565,11 +583,13 @@ export const usePlanDeck = (clientId: string) => {
     stamp.drop();
     edit.closed();
     adding.hide();
+    snacks.hide();
     publish.hide();
     draft.discard.keep();
     save.hide();
     leaving.keep();
     keepMeals();
+    edit.leaveReason();
   };
   const leaveRef = useRef(leave);
   useEffect(() => {
@@ -676,6 +696,8 @@ export const usePlanDeck = (clientId: string) => {
     edit,
     version,
     adding,
+    snacks,
+    planLine: snacks.line,
     publish,
     stamped: stamp.page !== null,
     notice,
@@ -725,9 +747,9 @@ export const usePlanDeck = (clientId: string) => {
         ? null
         : {
             label: count > 0 ? 'Save and review' : publish.review.label,
-            isHeld: save.isSaving || save.isReading,
+            isHeld: save.isSaving || save.isReading || snacks.isHeld,
             onPress: () => {
-              if (!save.isSaving && !save.isReading) void afterSave(publish.show);
+              if (!save.isSaving && !save.isReading && !snacks.isHeld) void afterSave(publish.show);
             },
           },
     refs: { scroller, review: reviewRef },
