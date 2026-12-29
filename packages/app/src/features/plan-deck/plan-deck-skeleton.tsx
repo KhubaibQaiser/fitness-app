@@ -1,5 +1,6 @@
 'use client';
 
+import type { ViewStyle } from 'react-native';
 import { View } from 'tamagui';
 
 /**
@@ -9,24 +10,27 @@ import { View } from 'tamagui';
  * has no line (v5 17.3), so its meals move up on arrival (64 at 390, 40 at 1440), and the allergy line cannot be known
  * while loading: both are stated exceptions (design 6, O410; 17.10, open point 46 ruled O416).
  */
-export const PlanDeckSkeletonHead = ({ n }: { n: number }) => (
-  <View className="skel in hd" aria-hidden style={{ '--n': n } as never}>
-    <View className="pl-h">
-      <i className="sk-n" />
-      <i className="sk-c" />
+export const PlanDeckSkeletonHead = ({ n }: { n: number }) => {
+  const style: ViewStyle & { '--n': number } = { '--n': n };
+  return (
+    <View className="skel in hd" aria-hidden style={style}>
+      <View className="pl-h">
+        <i className="sk-n" />
+        <i className="sk-c" />
+      </View>
+      <View className="metric">
+        <i className="sk-num" />
+      </View>
+      <View className="mbar">
+        <i style={{ flexGrow: 1 }} />
+      </View>
+      <View className="sk-key">
+        <i />
+        <i />
+      </View>
+      <View className="pl-w">
+        <i className="sk-act" />
+      </View>
     </View>
-    <View className="metric">
-      <i className="sk-num" />
-    </View>
-    <View className="mbar">
-      <i style={{ flexGrow: 1 }} />
-    </View>
-    <View className="sk-key">
-      <i />
-      <i />
-    </View>
-    <View className="pl-w">
-      <i className="sk-act" />
-    </View>
-  </View>
-);
+  );
+};

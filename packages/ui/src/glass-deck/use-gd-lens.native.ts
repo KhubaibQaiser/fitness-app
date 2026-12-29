@@ -21,15 +21,18 @@ export const useGdLens = ({ index, layout, viewportHeight }: GdFocusLensProps) =
   const move = useGdLensMove(index, layout, viewportHeight);
   const y = useSharedValue((index ?? 0) * gdRowHeight(layout));
   const opacity = useSharedValue(index === null ? 0 : 1);
-  useEffect(() => {
-    if (index !== null) {
-      const to = index * gdRowHeight(layout);
-      y.value = move === 'spring' && !reduced ? withSpring(to, GD_SPRINGS.control) : to;
-    }
-    opacity.value = withTiming(index === null ? 0 : 1, {
-      duration: reduced ? GD_MS.reduced : GD_MS.move,
-      easing: reduced ? Easing.linear : Easing.bezier(...GD_BEZIER.ease),
-    });
-  }, [index, layout, move, reduced, y, opacity]);
+  useEffect(
+    function animateFocusLens() {
+      if (index !== null) {
+        const to = index * gdRowHeight(layout);
+        y.value = move === 'spring' && !reduced ? withSpring(to, GD_SPRINGS.control) : to;
+      }
+      opacity.value = withTiming(index === null ? 0 : 1, {
+        duration: reduced ? GD_MS.reduced : GD_MS.move,
+        easing: reduced ? Easing.linear : Easing.bezier(...GD_BEZIER.ease),
+      });
+    },
+    [index, layout, move, reduced, y, opacity],
+  );
   return useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ translateY: y.value }] }));
 };

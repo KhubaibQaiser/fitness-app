@@ -101,6 +101,8 @@ describe("the route's loading.tsx and the screen's loading render keep the same 
     expect(shell.match(/<button/g)).toHaveLength(1);
     expect(shell).toMatch(/class="pg"><section class="skel in hd"/);
     expect(shell).toContain('class="skel r-main"');
+    expect(shell).toContain('style="--n:0"');
+    expect(shell).toContain('style="--n:1"');
   });
   it('never rise: the entrance plays once, on the loaded plan', () => {
     expect(shell).not.toContain('rise');

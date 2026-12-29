@@ -1,5 +1,6 @@
 'use client';
 
+import type { ViewStyle } from 'react-native';
 import { View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GdIcon } from '@gymos/ui';
@@ -26,13 +27,14 @@ export const PlanDeckMenu = ({
 }) => {
   const m = usePlanDeckMenu(open, onClose);
   if (!m.mounted) return null;
+  const position: ViewStyle & { '--top': string; '--end': string } = {
+    '--top': `${at.top}px`,
+    '--end': `${at.end}px`,
+  };
   return (
     <View ref={m.hostRef} style={gdWebStyle({ display: 'contents' })}>
       <View aria-hidden className={m.shown ? 'mn-s on' : 'mn-s'} onPress={onClose} />
-      <View
-        className={m.shown ? 'mn on' : 'mn'}
-        style={{ '--top': `${at.top}px`, '--end': `${at.end}px` } as never}
-      >
+      <View className={m.shown ? 'mn on' : 'mn'} style={position}>
         <GlassDeckSurface depth="near" radius={m.desktop ? 24 : 32} className="mn-g">
           <View ref={m.ref} role="menu" aria-label="More actions" aria-hidden={!open || undefined}>
             {rows.map((r, i) => (

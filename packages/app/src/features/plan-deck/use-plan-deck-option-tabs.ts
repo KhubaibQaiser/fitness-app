@@ -9,7 +9,7 @@ export const usePlanDeckOptionTabs = (chosen: string) => {
   const shown = useRef(chosen);
   const [edges, setEdges] = useState<PlanDeckOptionEdges>('tabs');
 
-  useEffect(() => {
+  useEffect(function observeOptionTabEdges() {
     const el = box.current;
     if (!(el instanceof HTMLElement)) throw new Error('usePlanDeckOptionTabs: no scroller');
     const read = () => setEdges(planDeckOptionEdges(el));
@@ -23,16 +23,19 @@ export const usePlanDeckOptionTabs = (chosen: string) => {
     };
   }, []);
 
-  useEffect(() => {
-    if (shown.current === chosen) return;
-    shown.current = chosen;
-    const el = box.current;
-    if (!(el instanceof HTMLElement)) throw new Error('usePlanDeckOptionTabs: no scroller');
-    el.querySelector('[aria-pressed="true"]')?.scrollIntoView({
-      block: 'nearest',
-      inline: 'nearest',
-    });
-  }, [chosen]);
+  useEffect(
+    function scrollSelectedOptionIntoView() {
+      if (shown.current === chosen) return;
+      shown.current = chosen;
+      const el = box.current;
+      if (!(el instanceof HTMLElement)) throw new Error('usePlanDeckOptionTabs: no scroller');
+      el.querySelector('[aria-pressed="true"]')?.scrollIntoView({
+        block: 'nearest',
+        inline: 'nearest',
+      });
+    },
+    [chosen],
+  );
 
   return { box, edges };
 };

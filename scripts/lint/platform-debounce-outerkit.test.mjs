@@ -11,9 +11,9 @@ const files = ['src/use-debounced-value.ts', 'src/use-debounced-value.test.ts'];
 const strictRule = 'outerkit/no-unnamed-effect';
 
 void test('strict Outerkit covers only the debounce hook and its test in this scope', async () => {
-  const neighbor = await eslint.calculateConfigForFile('src/use-toast-feedback.ts');
+  const neighbor = await eslint.calculateConfigForFile('src/storage.ts');
   for (const file of [
-    'src/use-toast-feedback.ts',
+    'src/storage.ts',
     'src/use-debounced-value.native.ts',
     'src/use-debounced-value-extra.ts',
   ]) {

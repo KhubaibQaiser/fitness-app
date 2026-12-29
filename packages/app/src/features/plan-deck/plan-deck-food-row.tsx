@@ -11,13 +11,27 @@ import { PlanDeckStepper } from './plan-deck-stepper';
 import { foodAmount, type PlanDeckSheetRow } from './plan-deck-view';
 import type { PlanDeckEditModel } from './use-plan-deck-edit';
 
+type FoodRowEdit = Pick<
+  PlanDeckEditModel,
+  | 'can'
+  | 'isOut'
+  | 'isUnchecked'
+  | 'isFull'
+  | 'step'
+  | 'startSwap'
+  | 'remove'
+  | 'amountWaits'
+  | 'swapWaits'
+  | 'checkAgain'
+>;
+
 export const PlanDeckFoodRow = ({
   row: r,
   edit,
   only,
 }: {
   row: PlanDeckSheetRow;
-  edit: PlanDeckEditModel | null;
+  edit: FoodRowEdit | null;
   only: boolean;
 }) => {
   const canStep = edit?.can(r, 'step') !== false;
