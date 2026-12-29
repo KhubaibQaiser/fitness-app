@@ -422,6 +422,7 @@ export type PlanVersion = PlanSummary & {
   mealCount: 3 | 4 | 5 | null;
   /** The check-in whose adjustment produced this version; null when generated from the goal. */
   checkIn: { id: string; scheduledFor: string } | null;
+  startedFrom: { id: string; version: number } | null;
 };
 
 export type PlanResult = ProgressReading & {
@@ -458,6 +459,7 @@ type SnackBody = { mealCount: 3 | 4 | 5; shown: ShownPortion[] };
 export type AddSnackBody = SnackBody & { override?: { reason: string } };
 export type RemoveSnackBody = SnackBody & { mealIndex: number };
 export type SnackRemoved = PlanWithItems & { notResized: { mealIndex: number; option: number }[] };
+export type NewDraft = SnackRemoved;
 export type SnackAdded = SnackRemoved & { snack: { mealIndex: number; empty: boolean } };
 
 /**

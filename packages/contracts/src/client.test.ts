@@ -1444,3 +1444,33 @@ describe('contracts client: the snacks of a plan', () => {
     expect(sent[2]?.key).toEqual(expect.any(String));
   });
 });
+
+describe('contracts client: a new draft from the live plan', () => {
+  it('sends the reason, and the same key again after no answer', async () => {
+    const sent: { url: string; key: string | null; body: unknown }[] = [];
+    configureApiClient({ baseUrl: '' });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string | URL, init?: RequestInit) => {
+        sent.push({
+          url: String(url),
+          key: new Headers(init?.headers).get('idempotency-key'),
+          body: requestBody(init),
+        });
+        return sent.length === 1
+          ? Promise.reject(new TypeError('no connection'))
+          : Promise.resolve(jsonResponse({}, 200));
+      }),
+    );
+    const body = { override: { reason: 'Seen by a doctor' } };
+
+    await expect(api.plans.startNewDraft('p1', body)).rejects.toThrow();
+    await api.plans.startNewDraft('p1', body);
+
+    const key: unknown = expect.any(String);
+    expect(sent).toEqual([
+      { url: '/v1/meal-plans/p1/draft', key, body },
+      { url: '/v1/meal-plans/p1/draft', key: sent[0]?.key, body },
+    ]);
+  });
+});

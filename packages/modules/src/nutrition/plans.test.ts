@@ -9,6 +9,7 @@ import { beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { NARRATE_MAX_MS } from '@gymos/ai';
 import { schema as s, seed, type Db } from '@gymos/db';
 import { tenantManifestSchema } from '../tenancy';
+import { putProfile } from './dietary';
 import { gramsMacros } from './plan-ops';
 import {
   diffPlanItems,
@@ -529,6 +530,94 @@ describe('plan options', () => {
     if (!result.ok) throw new Error(JSON.stringify(result.error));
     return result.value;
   };
+
+  describe('reads the client again before a plan is stored', () => {
+    const beforeStoring = (change: () => Promise<unknown>) => {
+      const original = db.transaction.bind(db);
+      const spy = vi
+        .spyOn(db, 'transaction')
+        .mockImplementationOnce((run, config) => original(run, config))
+        .mockImplementationOnce(async (run, config) => {
+          spy.mockRestore();
+          await change();
+          return original(run, config);
+        });
+      onTestFinished(() => {
+        spy.mockRestore();
+      });
+    };
+    const flag = (clientId: string) =>
+      db
+        .update(s.clients)
+        .set({ medicalFlags: { pregnant: true } })
+        .where(eq(s.clients.id, clientId));
+    const restrict = (clientId: string) =>
+      putProfile(db, principal(), clientId, [{ type: 'MEDICAL', code: 'allergen:sesame' }]);
+    const reason = { override: { reason: 'Cleared by a doctor' } };
+    const statusOf = async (clientId: string) =>
+      (
+        await db
+          .select({ status: s.planGenerations.status })
+          .from(s.planGenerations)
+          .where(eq(s.planGenerations.clientId, clientId))
+      ).map((g) => g.status);
+
+    it.each([
+      ['the client', flag, 'PREGNANCY'],
+      ['the food rules', restrict, 'MEDICAL_RESTRICTION'],
+    ])('for a whole new plan: %s', async (_what, change, needed) => {
+      const clientId = await newClient('Read again');
+      beforeStoring(() => change(clientId));
+      expect(
+        await generatePlan(db, principal(), manifest(), clientId, { kind: 'INITIAL', ai }),
+      ).toEqual({ ok: false, error: { code: 'BLOCKED_REQUIRES_OVERRIDE', reasons: [needed] } });
+      expect(await db.$count(s.mealPlans, eq(s.mealPlans.clientId, clientId))).toBe(0);
+      expect(await statusOf(clientId)).toEqual(['FAILED']);
+    });
+
+    it.each([
+      ['the client', flag, 'PREGNANCY'],
+      ['the food rules', restrict, 'MEDICAL_RESTRICTION'],
+    ])('for new meals: %s', async (_what, change, needed) => {
+      const { plan, items } = await generate(3);
+      beforeStoring(() => change(plan.clientId));
+      expect(
+        await replaceMeals(db, principal(), manifest(), plan.id, {
+          ai,
+          expectedGenerationId: plan.generationId,
+        }),
+      ).toEqual({ ok: false, error: { code: 'BLOCKED_REQUIRES_OVERRIDE', reasons: [needed] } });
+      expect((await getPlanWithItems(db, plan.id))?.items).toEqual(items);
+      expect((await statusOf(plan.clientId)).sort()).toEqual(['FAILED', 'SUCCEEDED']);
+    });
+
+    it('stores both when a reason was given', async () => {
+      const clientId = await newClient('Read again, with a reason');
+      beforeStoring(() => flag(clientId));
+      const made = await generatePlan(db, principal(), manifest(), clientId, {
+        kind: 'INITIAL',
+        ai,
+        ...reason,
+      });
+      if (!made.ok) throw new Error(JSON.stringify(made.error));
+      await db.update(s.clients).set({ medicalFlags: null }).where(eq(s.clients.id, clientId));
+      beforeStoring(() => flag(clientId));
+      const replaced = await replaceMeals(db, principal(), manifest(), made.value.plan.id, {
+        ai,
+        expectedGenerationId: made.value.plan.generationId,
+        ...reason,
+      });
+      expect(replaced.ok).toBe(true);
+    });
+
+    it('still refuses changed food rules that need no reason', async () => {
+      const clientId = await newClient('Read again, food rules');
+      beforeStoring(() => putProfile(db, principal(), clientId, []));
+      expect(
+        await generatePlan(db, principal(), manifest(), clientId, { kind: 'INITIAL', ai }),
+      ).toEqual({ ok: false, error: { code: 'FOOD_RULES_CHANGED' } });
+    });
+  });
 
   const optionsOf = (items: readonly { day: number; mealIndex: number }[], mealIndex: number) =>
     [...new Set(items.filter((i) => i.mealIndex === mealIndex).map((i) => i.day))].sort();

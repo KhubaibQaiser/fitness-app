@@ -3,6 +3,7 @@ import { DateTime } from 'luxon';
 import { err, ok, type Result } from '@gymos/core';
 import {
   computeTargets,
+  recommendedKcalForPace,
   targetWeightFloors,
   type GoalPreset,
   type GoalRate,
@@ -96,6 +97,21 @@ const computeGoalTargets = (
       ...(input.targetKcal !== undefined ? { targetKcal: input.targetKcal } : {}),
     },
   );
+};
+
+const hasTypedKcal = (
+  goal: typeof s.clientGoals.$inferSelect,
+  sex: typeof s.clients.$inferSelect.sex,
+  manifest: TenantManifest | undefined,
+): boolean => {
+  if (goal.targetKcal === null || goal.tdeeEstimate === null) return false;
+  const weeklyDeltaKg = weeklyDeltaKgFromManifest(manifest, goal.preset, goal.rate);
+  const recommended = recommendedKcalForPace(goal.tdeeEstimate, goal.preset, goal.rate, {
+    sex,
+    weightKg: goal.startWeightKg,
+    ...(weeklyDeltaKg !== undefined ? { weeklyDeltaKg } : {}),
+  });
+  return Math.abs(goal.targetKcal - recommended) > 1;
 };
 
 /** Insert an ACTIVE goal (+ first DUE check-in). Works inside or outside a transaction. */
@@ -288,6 +304,8 @@ export const saveActiveGoal = async (
         startWeightKg: activeGoal.startWeightKg,
         targetWeightKg: activeGoal.targetWeightKg,
         targets: activeGoal.initialTargets,
+        targetKcal: activeGoal.targetKcal,
+        kcalOverridden: hasTypedKcal(activeGoal, client.sex, manifest),
       },
       after: {
         activityLevel: input.activityLevel,

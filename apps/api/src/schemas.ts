@@ -459,6 +459,16 @@ export const removeSnackBody = snackBody.extend({
   mealIndex: z.number().int().min(0).max(4).openapi({ description: "The snack's `mealIndex`." }),
 });
 
+export const startNewDraftBody = z.object({
+  override: z
+    .object({ reason: z.string().min(5).max(500) })
+    .optional()
+    .openapi({
+      description:
+        'Why a draft may be made for a client who is under 16, pregnant or has a medical restriction.',
+    }),
+});
+
 /** Option n of a meal is stored in the item's `day`: a new plan stops at three, an older one can hold seven. */
 const optionNumber = z.number().int().min(1).max(7);
 
@@ -1289,6 +1299,10 @@ export const planVersion = z
       description:
         'The check-in whose adjustment produced this version; null when it was generated from the goal.',
     }),
+    startedFrom: z.object({ id: z.uuid(), version: z.number().int() }).nullable().openapi({
+      description:
+        "The version this one's meals were copied from (startNewDraft); null for any other, and after new meals.",
+    }),
   })
   .openapi('PlanVersion');
 
@@ -1471,7 +1485,7 @@ export const planDriftResponse = z
       .object({
         solvedWith: z.array(z.string()).nullable().openapi({
           description:
-            "The restriction codes the version's generation filtered the catalog on before solving; null without a generation.",
+            "The restriction codes the version's generation filtered the catalog on before solving; null without a generation or for meals copied from another version.",
         }),
         checkedAgainst: z.array(z.string()).openapi({
           description:
@@ -1520,6 +1534,10 @@ export const snackAddedResponse = snackRemovedResponse
   .openapi('SnackAdded', {
     description: 'The plan after the change. Every item has a new id.',
   });
+
+export const newDraftResponse = planWithItems.extend({ notResized }).openapi('NewDraft', {
+  description: "The draft. Its foods are the live version's, each with an id of its own.",
+});
 
 /** Matches the contracts' `DietaryPreview`. */
 export const dietaryPreviewResponse = z

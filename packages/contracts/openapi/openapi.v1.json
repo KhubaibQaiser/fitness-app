@@ -1056,6 +1056,20 @@
             },
             "required": ["id", "scheduledFor"],
             "description": "The check-in whose adjustment produced this version; null when it was generated from the goal."
+          },
+          "startedFrom": {
+            "type": ["object", "null"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "version": {
+                "type": "integer"
+              }
+            },
+            "required": ["id", "version"],
+            "description": "The version this one's meals were copied from (startNewDraft); null for any other, and after new meals."
           }
         },
         "required": [
@@ -1073,7 +1087,8 @@
           "createdAt",
           "updatedAt",
           "mealCount",
-          "checkIn"
+          "checkIn",
+          "startedFrom"
         ]
       },
       "PlanWithItems": {
@@ -1344,7 +1359,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The restriction codes the version's generation filtered the catalog on before solving; null without a generation."
+            "description": "The restriction codes the version's generation filtered the catalog on before solving; null without a generation or for meals copied from another version."
           },
           "checkedAgainst": {
             "type": "array",
@@ -1636,6 +1651,38 @@
           }
         ],
         "description": "The plan after the change. Every item has a new id."
+      },
+      "NewDraft": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PlanWithItems"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "notResized": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "mealIndex": {
+                      "type": "integer"
+                    },
+                    "option": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 7
+                    }
+                  },
+                  "required": ["mealIndex", "option"]
+                },
+                "description": "Options off their new share of the day that kept their foods and amounts: no amounts of their foods reach it, or they hold typed macros."
+              }
+            },
+            "required": ["notResized"]
+          }
+        ],
+        "description": "The draft. Its foods are the live version's, each with an id of its own."
       },
       "ProgressSeries": {
         "type": "object",
@@ -7201,6 +7248,98 @@
           },
           "422": {
             "description": "Problem details. SNACK_NOT_FOUND: `mealIndex` is not a snack of the plan; PLAN_NOT_EDITABLE; MEAL_COUNT_UNKNOWN: a plan with no known number of meals; or an invalid body.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/meal-plans/{id}/draft": {
+      "post": {
+        "operationId": "startNewDraft",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "override": {
+                    "type": "object",
+                    "properties": {
+                      "reason": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": ["reason"],
+                    "description": "Why a draft may be made for a client who is under 16, pregnant or has a medical restriction."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A new draft with the live version's name, number of meals, options and foods. Its targets are the check-in's when the live version's came from a check-in and the goal's calories were not changed after it, else made from the goal for today. Options off their meal's new share are resized where possible. A food the client may no longer eat is copied too: the drift answer names it and publish refuses it. The live version does not change. Not counted in the monthly plan limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewDraft"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details. BLOCKED_REQUIRES_OVERRIDE: the client is under 16, pregnant or has a medical restriction (detail names which), so `override` is needed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Problem details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Problem details. DRAFT_EXISTS: the client has a draft with meals (detail is `planId=` and its id). PLAN_NOT_LIVE: this version is not PUBLISHED. PLAN_CHANGED or FOOD_RULES_CHANGED: the live version or the client food rules changed meanwhile. No draft is made.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Problem details. NO_ACTIVE_GOAL, CLIENT_PROFILE_INCOMPLETE or NUTRITION_REFUSAL: there are no targets for today; MEAL_COUNT_UNKNOWN: a version with no known number of meals; or an invalid body.",
             "content": {
               "application/json": {
                 "schema": {

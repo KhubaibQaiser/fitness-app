@@ -341,6 +341,7 @@ describe('GET /v1/clients/{clientId}/meal-plans (versions)', () => {
     expect(live).toMatchObject({
       publishedAt: '2026-08-20T09:00:00.000Z',
       checkIn: null,
+      startedFrom: null,
       targets: TARGETS,
     });
     expect(review?.publishedAt).toBe('2026-08-06T09:00:00.000Z');
