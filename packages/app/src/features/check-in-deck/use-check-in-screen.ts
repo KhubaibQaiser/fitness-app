@@ -328,29 +328,33 @@ export const useCheckInScreen = ({
   const ask = (go: () => void) => (dirty ? (setSheet({ go }), true) : (go(), false));
   const saving = form.phase === 'waiting';
   const waiting = useRef<(() => void) | null>(null);
-  const hasHeldPressGone = useRef(false);
+  const hasPressedAway = useRef(false);
+  const isGone = useRef(false);
 
   useEffect(() => {
     const guard = saving
       ? (go: () => void) => ((waiting.current = go), true)
       : dirty
         ? (go: () => void) => (setSheet({ go }), true)
-        : null;
+        : form.phase === 'success'
+          ? () => ((hasPressedAway.current = true), false)
+          : null;
     setGdDockHold({ away: formOpen, guard });
-  }, [formOpen, dirty, saving]);
-  useEffect(
-    () => () => {
+  }, [formOpen, dirty, saving, form.phase]);
+  useEffect(() => {
+    isGone.current = false;
+    return () => {
+      isGone.current = true;
       waiting.current = null;
       releaseGdDockHold();
-    },
-    [],
-  );
+    };
+  }, []);
   useEffect(() => {
     if (saving) return;
     const go = waiting.current;
     waiting.current = null;
     if (form.phase !== 'success' || go === null) return;
-    hasHeldPressGone.current = true;
+    hasPressedAway.current = true;
     go();
   }, [saving, form.phase]);
 
@@ -473,7 +477,7 @@ export const useCheckInScreen = ({
       },
       sending,
     );
-    hasHeldPressGone.current = false;
+    hasPressedAway.current = false;
     form.setPhase('waiting');
     setSheet(null);
     setSay(isEdit ? 'Re-running.' : 'Analyzing.');
@@ -532,7 +536,7 @@ export const useCheckInScreen = ({
       const id = data.checkInId;
       // The address becomes the finished check-in's, so a reload keeps it (S07 bug 23); `from` stays.
       const moveAddress = () => {
-        if (hasHeldPressGone.current || isEdit) return;
+        if (isGone.current || hasPressedAway.current || isEdit) return;
         if (checkInAddressed(window.location.pathname, clientId) === null)
           window.history.replaceState(
             null,

@@ -1196,6 +1196,15 @@ describe('opening the check-in form again in the same tab', () => {
     expect(screen.form.phase).toBe('idle');
   });
 
+  it('leaves the address alone once the screen is gone', async () => {
+    saveWeekOne();
+    await answered();
+    act(() => root?.unmount());
+    root = undefined;
+    await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+    expect(window.location.pathname).toBe(FORM);
+  });
+
   it('leaves the address alone when the answer arrives after the coach left', async () => {
     let release: () => void = () => undefined;
     const slow = new Promise<void>((resolve) => {
@@ -1734,14 +1743,22 @@ describe('a failed save after the coach has left the check-in', () => {
     });
 
     it('leaves the address alone once a held press has gone', async () => {
-      await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
-      if (!isEdit) window.history.replaceState(null, '', FORM);
       await start(saved);
       const path = window.location.pathname;
       act(() => void gdDockHeld(go));
       release();
       await until(() => expect(screen.mode).toBe('done'));
       expect(go).toHaveBeenCalledTimes(1);
+      expect(window.location.pathname).toBe(path);
+    });
+
+    it('leaves the address alone after a press made once the save is answered', async () => {
+      await start(saved);
+      const path = window.location.pathname;
+      release();
+      await until(() => expect(screen.form.phase).toBe('success'));
+      act(() => void gdDockHeld(go));
+      await until(() => expect(screen.mode).toBe('done'));
       expect(window.location.pathname).toBe(path);
     });
 
