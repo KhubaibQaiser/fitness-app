@@ -28,6 +28,7 @@ vi.mock('./use-plan-deck-option-sheet', () => ({
     body: { current: null },
     done: { current: null },
     field: { current: null },
+    swap: { current: null },
   }),
 }));
 
@@ -45,7 +46,8 @@ it('what an edit says is announced inside the sheet: the page behind it is inert
       }}
       fresh={false}
       open
-      edit={{ pick: null, adding: null } as unknown as PlanDeckEditModel}
+      food={null}
+      edit={{ pick: null } as unknown as PlanDeckEditModel}
       say={{ text: 'Rice 110 g.', n: 1 }}
       onSay={() => undefined}
       onRemove={() => undefined}
@@ -72,7 +74,8 @@ it.each([
       }}
       fresh={false}
       open
-      edit={{ pick: null, adding: null, waits } as unknown as PlanDeckEditModel}
+      food={null}
+      edit={{ pick: null, waits, canRemoveOption: true } as unknown as PlanDeckEditModel}
       say={{ text: '', n: 0 }}
       onSay={() => undefined}
       onRemove={() => undefined}
@@ -104,7 +107,8 @@ it.each([
       }}
       fresh={fresh}
       open
-      edit={{ pick: null, adding: null } as unknown as PlanDeckEditModel}
+      food={null}
+      edit={{ pick: null } as unknown as PlanDeckEditModel}
       say={{ text: '', n: 0 }}
       onSay={() => undefined}
       onRemove={() => undefined}
@@ -112,4 +116,29 @@ it.each([
     />,
   );
   expect(html.includes('fit 890')).toBe(offered);
+});
+
+it('an option built by hand says that it waits for Save', () => {
+  const html = renderToStaticMarkup(
+    <PlanDeckOptionSheet
+      sheet={{
+        title: 'Lunch, option C',
+        hint: null,
+        rows: [],
+        total: { tone: 'none', text: '', kcal: null },
+        edit: { mealIndex: 1, mealSlot: 'lunch', option: 3, letter: 'C', only: false, blocked: {} },
+      }}
+      fresh
+      open
+      food={null}
+      edit={{ pick: null } as unknown as PlanDeckEditModel}
+      say={{ text: '', n: 0 }}
+      onSay={() => undefined}
+      onRemove={() => undefined}
+      onClose={() => undefined}
+    />,
+  );
+  expect(html).toContain(
+    'No foods yet. Option C is added when you press Save; the client sees nothing until you publish.',
+  );
 });

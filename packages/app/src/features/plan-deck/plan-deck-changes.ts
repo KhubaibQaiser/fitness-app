@@ -1,4 +1,4 @@
-import type { Food, PlanDrift, PlanItem, PlanOp, PortionUnit } from '@gymos/contracts';
+import type { Food, PlanDiff, PlanDrift, PlanItem, PlanOp, PortionUnit } from '@gymos/contracts';
 import { portionGrams } from './plan-deck-amount';
 
 export const MOST_CHANGES = 50;
@@ -120,7 +120,10 @@ export const withoutFood = (c: PlanChanges, id: string): PlanChanges =>
     ? { ...c, added: c.added.filter((a) => a.id !== id) }
     : savedWith(c, id, 'removed');
 
-const numberNow = (c: PlanChanges, { mealIndex, day }: PlanItem): number | null => {
+export const numberNow = (
+  c: PlanChanges,
+  { mealIndex, day }: Pick<PlanItem, 'mealIndex' | 'day'>,
+): number | null => {
   const gone = goneOf(c).filter((g) => g.mealIndex === mealIndex);
   return gone.some((g) => g.option === day)
     ? null
@@ -165,6 +168,16 @@ export const withoutOption = (
   };
 };
 
+export type ChangeKind = 'step' | 'swap' | 'remove';
+
+export const isInList = (c: PlanChanges, id: string, kind: ChangeKind): boolean => {
+  const change = c.saved[id];
+  if (c.added.some((a) => a.id === id)) return true;
+  if (change === undefined || change === 'removed') return false;
+  if (kind === 'step') return change.length >= (swappedTo(change) === null ? 1 : 2);
+  return kind === 'remove' || portionOf(change) === null;
+};
+
 export const planOps = (c: PlanChanges): PlanOp[] => [
   ...Object.entries(c.saved).flatMap(([itemId, change]): PlanOp[] =>
     change === 'removed'
@@ -189,6 +202,16 @@ export const planOps = (c: PlanChanges): PlanOp[] => [
       ...('kcal' in portion ? portion : { portionGrams: portion.grams }),
     })),
 ];
+
+export const isLonger = (next: PlanChanges, now: PlanChanges): boolean => {
+  const size = planOps(next).length;
+  return size > MOST_CHANGES && size > planOps(now).length;
+};
+
+export const opsInBoth = (one: PlanChanges, other: PlanChanges): number => {
+  const ops = new Set(planOps(other).map((op) => JSON.stringify(op)));
+  return planOps(one).filter((op) => ops.has(JSON.stringify(op))).length;
+};
 
 const holds = (change: SavedChange | undefined, foodId: string): boolean =>
   change !== undefined &&
@@ -298,6 +321,43 @@ export const sameFoods = (one: readonly PlanItem[], other: readonly PlanItem[]):
     ),
   );
 
+export const isListSaved = (
+  plan: readonly PlanItem[],
+  saved: readonly PlanItem[],
+  list: PlanChanges,
+): boolean => {
+  const asked = [
+    ...saved.flatMap((item) => {
+      const day = numberNow(list, item);
+      const change = list.saved[item.id];
+      if (day === null || change === 'removed') return [];
+      const swap = swappedTo(change);
+      const grams = portionOf(change)?.grams ?? (swap === null ? item.portionGrams : null);
+      return [{ ...item, day, foodId: swap?.id ?? item.foodId, grams }];
+    }),
+    ...list.added.map(({ id, mealIndex, option, food, portion }) => ({
+      id,
+      mealIndex,
+      day: option,
+      foodId: food.id,
+      grams: 'grams' in portion ? portion.grams : null,
+    })),
+  ];
+  return (
+    plan.length === asked.length &&
+    asked.every((food) =>
+      plan.some(
+        (i) =>
+          i.id === food.id &&
+          i.foodId === food.foodId &&
+          i.mealIndex === food.mealIndex &&
+          i.day === food.day &&
+          (food.grams === null || i.portionGrams === food.grams),
+      ),
+    )
+  );
+};
+
 const movedUp = <T>(
   all: readonly T[],
   { mealIndex, option }: OptionAt,
@@ -315,6 +375,21 @@ const byDay = ({ mealIndex, day }: { mealIndex: number; day: number }) => ({
   option: day,
 });
 const toDay = <T>(one: T, day: number): T => ({ ...one, day });
+
+export const withoutDrops = (
+  entries: PlanDiff['entries'],
+  { drops }: PlanChanges,
+): PlanDiff['entries'] =>
+  drops.reduce(
+    (left, gone) =>
+      movedUp(
+        left,
+        gone,
+        (e) => e,
+        (e, option) => ({ ...e, option }),
+      ),
+    entries,
+  );
 
 export const dropOption = <Page extends { items: PlanItem[]; drift: PlanDrift }>(
   page: Page,

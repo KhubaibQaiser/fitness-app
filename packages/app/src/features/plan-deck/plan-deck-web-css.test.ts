@@ -6,6 +6,7 @@ vi.mock('@gymos/ui', () => ({
   GD_MS: new Proxy({}, { get: () => 100 }),
   cssBezier: () => 'linear',
   gdFontFace: () => ({ fontFamily: 'f' }),
+  gdSpringCurve: () => ({ points: [0, 1] }),
 }));
 
 const { planDeckWebCss } = await import('./plan-deck-web-css');

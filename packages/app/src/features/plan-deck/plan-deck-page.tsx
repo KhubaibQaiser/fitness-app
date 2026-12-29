@@ -6,6 +6,7 @@ import { PlanDeckMeal } from './plan-deck-meal';
 import { PlanDeckNameField } from './plan-deck-name-field';
 import { PlanDeckNote } from './plan-deck-note';
 import { PlanDeckReasonField } from './plan-deck-reason-field';
+import { lostWithThePlan } from './plan-deck-save-words';
 import { PlanDeckSide } from './plan-deck-side';
 import { PlanDeckSkeletonHead } from './plan-deck-skeleton';
 import { PlanDeckSkeletonMeals } from './plan-deck-skeleton-meals';
@@ -38,7 +39,11 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
         <PlanDeckNote
           icon="alert"
           title="Couldn't load this plan"
-          line={READ_FAILURE_LINE[s.failure]}
+          line={
+            m.lostChanges === 0
+              ? READ_FAILURE_LINE[s.failure]
+              : `${READ_FAILURE_LINE[s.failure]} ${lostWithThePlan(m.lostChanges)}`
+          }
           action={
             s.failure === 'missing' || s.failure === 'denied'
               ? { label: 'Back to the client', onPress: m.onBack }
@@ -117,16 +122,17 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
             <PlanDeckHead
               v={v}
               notice={m.notice}
-              onReread={m.stale ? m.retry : null}
-              review={
-                m.publish.review === null
-                  ? null
-                  : { label: m.publish.review.label, onPress: m.publish.show }
-              }
+              onReread={m.stale && m.bar?.kind !== 'unread' ? m.retry : null}
+              review={m.review}
+              reviewRef={m.refs.review}
             />
           </View>
           <View className="r-main" style={n(1)}>
-            <View className="meals">
+            <section
+              className={m.save.isReading ? 'meals hold9' : 'meals'}
+              aria-busy={m.save.isReading || undefined}
+              inert={m.save.isReading}
+            >
               {v.meals.map((meal) => (
                 <PlanDeckMeal
                   key={meal.key}
@@ -137,6 +143,8 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
                   bump={m.edit.bump}
                   work={m.adding.workOf(meal)}
                   failed={m.edit.failedIn(meal)}
+                  isChecking={m.edit.isChecking}
+                  onCheckAgain={m.edit.hasNoAnswer ? m.edit.checkAgain : null}
                   onOpen={m.sheet.show}
                   onAdd={() => m.adding.show(meal.key)}
                   onAgain={() => m.adding.again(meal.key)}
@@ -144,7 +152,7 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
                   onUndo={() => void m.adding.undo()}
                 />
               ))}
-            </View>
+            </section>
           </View>
           <aside className="r-side" aria-label="Details" style={n(2)}>
             <PlanDeckSide

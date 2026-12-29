@@ -15,21 +15,35 @@ vi.mock('./plan-deck-count', () => ({
 const { PlanDeckFoodRow } = await import('./plan-deck-food-row');
 
 const unit = { name: 'cup', grams: 158, step: 0.25, max: 2, maxGrams: 316 };
-const html = (amount: number, over: { max?: null; allergen?: string; live?: true } = {}) =>
+type Over = { max?: null; allergen?: string; refused?: string; live?: true };
+const html = (
+  amount: number | null,
+  over: Over = {},
+  edit: Partial<PlanDeckEditModel> = {},
+  kcal: number | null = 205,
+) =>
   renderToStaticMarkup(
     <PlanDeckFoodRow
       row={{
         id: 'i1',
         name: 'Basmati rice',
-        kcal: 205,
-        amount: 1,
+        kcal,
+        amount,
         unit: over.max === null ? { ...unit, max: null, maxGrams: null } : unit,
         allergen: over.allergen ?? null,
+        ...(over.refused === undefined ? {} : { refused: over.refused }),
       }}
       edit={
         over.live === true
           ? null
-          : ({ amountOf: () => amount, saveOf: () => null } as unknown as PlanDeckEditModel)
+          : ({
+              isFull: false,
+              can: () => true,
+              isOut: () => false,
+              isUnchecked: () => false,
+              amountWaits: () => false,
+              ...edit,
+            } as unknown as PlanDeckEditModel)
       }
       only={false}
     />,
@@ -48,5 +62,41 @@ describe('a food row in its household unit (5.8)', () => {
   });
   it('a live plan shows the amount as text', () => {
     expect(html(1, { live: true })).toContain('<span class="am">1\u00a0cup</span>');
+  });
+});
+
+describe('a food row with a waiting change (O783)', () => {
+  it('while its check is out the energy is marked as busy', () => {
+    expect(html(1, {}, { isOut: () => true })).toContain('<em aria-busy="true">205</em>');
+  });
+  it('a check with no answer says so, with "Try again" and no energy', () => {
+    const row = html(1, {}, { isUnchecked: () => true });
+    expect(row).toContain('Not checked: couldn&#x27;t reach the server.');
+    expect(row).toContain('Try again');
+    expect(row).not.toContain('205');
+  });
+  it('an amount the server has not said yet is a dash that takes no step', () => {
+    const row = html(null, {}, {}, null);
+    expect(row).toContain('>–</output>');
+    expect(row).toMatch(/aria-label="More Basmati rice" aria-disabled="true"/);
+  });
+  it('a refused food says why and keeps its "Swap"', () => {
+    const row = html(1, { refused: 'Refused: contains milk.' });
+    expect(row).toContain('<span class="ref6">Refused: contains milk.</span>');
+    expect(row).toContain('aria-label="Swap Basmati rice"');
+  });
+  it('at 50 changes a swapped food says why its amount waits (O819)', () => {
+    const row = html(
+      1,
+      {},
+      {
+        isFull: true,
+        amountWaits: () => true,
+        can: (_row, kind) => kind !== 'step',
+      },
+    );
+    expect(row).toContain('Save first, then change this amount.');
+    expect(row).toMatch(/aria-label="Less Basmati rice" aria-disabled="true"/);
+    expect(row).not.toMatch(/aria-label="Swap Basmati rice" aria-disabled/);
   });
 });

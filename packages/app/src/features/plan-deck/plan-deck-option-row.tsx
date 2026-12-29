@@ -16,11 +16,13 @@ export const PlanDeckOptionRow = ({
   o,
   slide,
   bump = 0,
+  isOut = false,
   onOpen,
 }: {
   o: PlanDeckOption;
   slide: 'r' | 'l' | null;
   bump?: number;
+  isOut?: boolean;
   onOpen: (key: string) => void;
 }) => {
   const changesId = `${useId()}-ch`;
@@ -34,7 +36,7 @@ export const PlanDeckOptionRow = ({
         aria-haspopup="dialog"
         onClick={() => onOpen(o.key)}
       >
-        <span className="oh">
+        <span className="oh" aria-busy={isOut || undefined}>
           <span className="kc">
             {o.kcal} <small>{o.target === null ? 'kcal' : `of about ${o.target} kcal`}</small>
           </span>

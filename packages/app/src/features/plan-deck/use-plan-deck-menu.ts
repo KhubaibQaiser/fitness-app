@@ -6,7 +6,7 @@ import { useGdSheetFocus } from '../../glass-deck/use-gd-sheet-focus';
 import { useGdSheetInert } from '../../glass-deck/use-gd-sheet-inert';
 import { useGdSheetPresence } from '../../glass-deck/use-gd-sheet-presence';
 import { useGdSidebar } from '../../glass-deck/use-gd-sidebar';
-import { PLAN_LEAVE_MS } from './plan-deck-edit-css';
+import { PLAN_LEAVE_MS } from './plan-deck-save-css';
 
 export const nextMenuRow = (at: number, count: number, key: string): number | null =>
   key === 'ArrowDown'

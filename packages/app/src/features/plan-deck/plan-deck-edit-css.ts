@@ -1,6 +1,5 @@
 import { cssBezier, GD_BEZIER, GD_MS, gdFontFace } from '@gymos/ui';
-
-export const PLAN_LEAVE_MS = 180;
+import { PLAN_LEAVE_MS } from './plan-deck-save-css';
 
 export const planDeckEditCss = (): string => {
   const T = '.gd-pl';
@@ -29,15 +28,14 @@ export const planDeckEditCss = (): string => {
     `${T} .dl-in p{margin-top:6px;font:400 15px/22px ${ui};color:var(--gd-ink2);text-wrap:pretty;}` +
     `.gd-pl .gd-pls .fe:empty{min-height:0;margin-top:0;}` +
     `${T} .dl-in p.fe{font:500 13px/16px ${ui};color:var(--gd-flag);}` +
-    `${T} .dl-b{display:flex;flex-direction:row;gap:8px;margin-top:20px;}` +
-    `${T} .dl-b .act{flex:1;min-width:0;height:48px;border-radius:14px;font-size:15px;}` +
+    `${T} .dl-b{display:flex;flex-flow:row wrap;gap:8px;margin-top:20px;}` +
+    `${T} .dl-b .act{flex:1;min-width:auto;height:48px;border-radius:14px;font-size:15px;}` +
     `${T} .a-no{background:var(--gd-flag);color:var(--gd-base);font-weight:650;}` +
     `${T} .a-go{background:var(--gd-lens);color:var(--gd-on-lens);font-weight:650;box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 8px 20px -8px rgba(0,0,0,.45);}` +
     `${T} .act[aria-busy=true],${T} .act[aria-disabled=true]{opacity:.45;cursor:default;}` +
     `.gd-pl .ren .act[aria-busy=true]{opacity:1;}.gd-pl .ren .act[aria-disabled=true]{opacity:.4;}` +
     `${T} :where(.stp button,.res5 button){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
     `${T} .it .ctl{display:contents;}` +
-    `${T} .it li[aria-busy=true] .tools{opacity:.45;}` +
     `${T} .tools{display:flex;flex-direction:row;gap:16px;}` +
     `${T} .lnk[aria-disabled=true]{cursor:default;}${T} .sh-links .lnk[aria-disabled=true]:not([aria-busy=true]){opacity:.45;}` +
     `${T} .stp{display:inline-flex;flex-direction:row;align-items:center;border-radius:14px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
@@ -47,7 +45,7 @@ export const planDeckEditCss = (): string => {
     `${T} .stp output{min-width:76px;text-align:center;font:500 14px/20px ${ui};font-variant-numeric:tabular-nums;white-space:nowrap;}` +
     `${T} .nf{grid-column:1/-1;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 8px;font:500 12px/16px ${ui};color:var(--gd-flag);}` +
     `${T} .nf .lnk{min-height:44px;}${T} .nf>span{max-width:calc(100% - 20px);}${T} .well>.nf{padding:4px 0 12px;}${T} .hd>.nf,${T} .sh-b>.nf{margin-top:8px;}` +
-    `${T} .tot{transition:opacity ${GD_MS.move}ms;}${T} .tot[aria-busy=true]{opacity:.5;}` +
+    `${T} .tot{transition:opacity ${GD_MS.move}ms;}` +
     `${T} .sh-links{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px 20px;margin-top:12px;}` +
     `${T} .q5{margin-top:16px;}${T} .q5 .fld::-webkit-search-cancel-button{display:block;}${T} .res5{margin-bottom:12px;}${T} .res5 li+li{border-top:1px solid var(--gd-rule);}` +
     `${T} .res5 button{width:100%;min-height:52px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:8px 4px;border-radius:10px;text-align:start;font:400 14px/20px ${ui};color:var(--gd-ink);}` +

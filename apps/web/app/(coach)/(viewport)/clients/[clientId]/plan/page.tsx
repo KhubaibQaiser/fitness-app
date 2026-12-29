@@ -10,7 +10,7 @@ const Page = ({ params }: { params: Promise<{ clientId: string }> }) => {
   const { clientId } = use(params);
   return (
     <ClientGate clientId={clientId}>
-      <PlanDeckScreen clientId={clientId} />
+      <PlanDeckScreen key={clientId} clientId={clientId} />
     </ClientGate>
   );
 };

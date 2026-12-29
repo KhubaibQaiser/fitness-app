@@ -15,7 +15,7 @@ export const PlanDeckFit = ({ kcal, edit }: { kcal: string; edit: PlanDeckEditMo
           className="lnk"
           data-focus="fit"
           aria-busy={edit.fitting !== null && error === null}
-          aria-disabled={edit.fitWaits || undefined}
+          aria-disabled={edit.waits || undefined}
           onClick={edit.fit}
         >
           <GdIcon name="swap" use="wellHeading" color="currentColor" />

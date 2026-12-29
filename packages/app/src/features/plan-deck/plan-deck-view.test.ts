@@ -10,6 +10,7 @@ import type {
   PortionUnit,
   Restriction,
 } from '@gymos/contracts';
+import { answeredFood } from './plan-deck-drawn';
 import {
   escapeGoesBack,
   generateOutcome,
@@ -17,6 +18,7 @@ import {
   planDeckState,
   planDeckView,
   READ_FAILURE_LINE,
+  refusedRow,
   signedPct,
 } from './plan-deck-view';
 
@@ -1038,5 +1040,65 @@ describe('fix round 2: failures read by their cause (owner error rule)', () => {
       line: 'Something went wrong on this screen before the draft arrived. Nothing was changed.',
       retry: true,
     });
+  });
+});
+
+describe('a draft with waiting changes (O783, O796, O798)', () => {
+  const draft = plan('DRAFT');
+  const PEANUT: Restriction[] = [restriction('ALLERGY_SEVERE', 'allergen:peanut')];
+  const waiting = (over: { kcal?: number | null; isBuilt?: boolean } = {}) => {
+    const foods = draft.items.map(answeredFood);
+    const changed = foods.map((f) =>
+      f.id === 'i4' ? { ...f, amount: null, kcal: over.kcal ?? null, isOpen: true } : f,
+    );
+    const built = { ...answeredFood(item('new-1', 1, 2, 'egg', 50, 0)), kcal: null, isOpen: true };
+    return planDeckView({
+      detail: detail({}, PEANUT),
+      plan: draft,
+      drift: drift(),
+      diff: null,
+      drawn: {
+        foods: over.isBuilt ? [...foods, built] : changed,
+        drift: drift(),
+        open: new Set([over.isBuilt ? '1.2' : '1.1']),
+      },
+    });
+  };
+  const optionOf = (v: ReturnType<typeof waiting>, key: string) =>
+    v.meals.flatMap((m) => m.options).find((o) => o.key === key);
+  it('a changed option keeps the last figure and is marked as open', () => {
+    const option = optionOf(waiting(), '1.1');
+    expect(option).toMatchObject({ kcal: '683', isOpen: true });
+    expect(option?.sheet.rows[0]).toMatchObject({ amount: null, kcal: null, isOpen: true });
+  });
+  it('an option built by hand has a dash until the check has answered, and no alert', () => {
+    const option = optionOf(waiting({ isBuilt: true }), '1.2');
+    expect(option).toMatchObject({ kcal: '–', isOpen: true, sheet: { total: { kcal: null } } });
+  });
+  it.each([
+    [true, 'Refused: contains peanut, a severe allergy for this client.'],
+    [false, 'Contains peanut, a severe allergy for this client.'],
+  ])('a food refused by the server is named in the bar and on its row', (isFromSave, row) => {
+    const v = planDeckView({
+      detail: detail({}, PEANUT),
+      plan: draft,
+      drift: { ...drift(), allergens: { ...drift().allergens, checkedAgainst: ['peanut'] } },
+      diff: null,
+      refused: { id: 'i4', allergen: 'peanut', title: 'x', isFromSave },
+    });
+    expect(v.refused).toEqual({
+      key: '1.1',
+      id: 'i4',
+      line: 'Chicken breast in Lunch, option A contains peanut, a severe allergy for this client.',
+    });
+    expect(optionOf(v, '1.1')?.sheet.rows[0]?.refused).toBe(row);
+  });
+  it('a food that was not taken gets the same words where the coach is', () => {
+    expect(
+      refusedRow(
+        { allergen: 'peanut', title: 'x' },
+        { peanut: 'peanut, a severe allergy for this client' },
+      ),
+    ).toBe('Contains peanut, a severe allergy for this client.');
   });
 });

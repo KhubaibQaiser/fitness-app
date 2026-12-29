@@ -5,8 +5,10 @@ import type { PlanItem, ShownFood } from '@gymos/contracts';
 import { useEditPlan } from '../../api';
 import { draftSaveFailure, PLAN_MOVED, unanswered } from './plan-deck-draft';
 import { buildFailure, newestOption, optionCount, removeWords } from './plan-deck-options';
-import { shownOption, type OwnChange } from './plan-deck-shown';
+import { savedFirst } from './plan-deck-save-words';
+import { shownOption, shownPortions } from './plan-deck-shown';
 import { isNetworkError, type PlanDeckMeal } from './plan-deck-view';
+import type { PlanDeckSaveModel } from './use-plan-deck-save';
 
 type Building = { planId: string; mealKey: string; letter: string; key: string | null };
 type Failed = { planId: string; mealKey: string; letter: string; line: string; lost: boolean };
@@ -27,16 +29,15 @@ const NOT_ASKED = {
   planId: '',
   mealKey: '',
   key: '',
-  shown: [] as ShownFood[],
+  foods: '',
   title: '',
   line: '',
   removed: '',
   error: '',
-  busy: false,
   moved: false,
 };
 
-const idsOf = (foods: readonly ShownFood[]): string =>
+const idsOf = (foods: readonly Pick<ShownFood, 'id'>[]): string =>
   foods
     .map((f) => f.id)
     .sort()
@@ -50,6 +51,7 @@ export const usePlanDeckOptions = ({
   planId,
   meals,
   items,
+  save,
   outdated,
   page,
   covered,
@@ -65,6 +67,7 @@ export const usePlanDeckOptions = ({
   planId: string | null;
   meals: readonly PlanDeckMeal[];
   items: readonly PlanItem[];
+  save: PlanDeckSaveModel;
   outdated: boolean;
   page: RefObject<HTMLElement | null>;
   covered: () => boolean;
@@ -146,13 +149,19 @@ export const usePlanDeckOptions = ({
     const { letter } = meal.add;
     const { mealIndex } = meal.add.sheet.edit;
     setChoice((c) => ({ ...c, open: false }));
+    const saved = await save.first();
+    if (saved === null) return;
     setFailed(null);
     setUndo(null);
     notify('');
     setBuilding({ planId, mealKey, letter, key: null });
     focusAt.current = `[data-meal="${mealKey}"] .bz5 .stage-l`;
     try {
-      const made = await patch.mutateAsync({ planId, ops: [{ op: 'add-option', mealIndex }] });
+      const made = await patch.mutateAsync({
+        planId,
+        ops: [{ op: 'add-option', mealIndex }],
+        shown: shownPortions(saved.items),
+      });
       setBuilding({
         planId,
         mealKey,
@@ -178,6 +187,7 @@ export const usePlanDeckOptions = ({
     }
   };
 
+  const isHeld = building !== null || outdated || save.isSaving || save.isReading;
   const failedNow = failed?.planId === planId ? failed : null;
   const undoNow = undo?.planId === planId ? undo : null;
 
@@ -186,9 +196,15 @@ export const usePlanDeckOptions = ({
       open: choice.open && choiceMeal !== null && choiceMeal.add !== null,
       meal: choiceMeal,
       close: () => setChoice((c) => ({ ...c, open: false })),
+      savedFirst: save.count === 0 ? null : savedFirst(save.count),
+      isFull: save.isFull,
       plan: () => void plan(choice.mealKey),
       self: () => {
         if (!choiceMeal?.add) return;
+        if (save.isFull || save.isMoved()) {
+          save.explain();
+          return;
+        }
         setChoice((c) => ({ ...c, open: false }));
         setFailed(null);
         setUndo(null);
@@ -200,7 +216,7 @@ export const usePlanDeckOptions = ({
         meal.add === null || building?.mealKey === meal.key || failedNow?.mealKey === meal.key
           ? null
           : meal.add.letter,
-      held: building !== null || outdated,
+      held: isHeld,
       building: building?.mealKey === meal.key ? building : null,
       failed:
         failedNow?.mealKey === meal.key && failedNow.letter === meal.add?.letter ? failedNow : null,
@@ -215,16 +231,15 @@ export const usePlanDeckOptions = ({
       setFailed(null);
       setUndo(null);
     },
-    confirmed: (own: OwnChange) => setAsk((a) => ({ ...a, shown: own(a.shown) })),
     hide: () => {
       focusAt.current = null;
       setChoice((c) => ({ ...c, open: false }));
       setFailed(null);
       setUndo(null);
-      if (!ask.busy) setAsk((a) => ({ ...a, open: false }));
+      setAsk((a) => ({ ...a, open: false }));
     },
     show: (mealKey: string) => {
-      if (building !== null || outdated) return;
+      if (isHeld) return;
       setUndo(null);
       notify('');
       setChoice({ open: true, mealKey });
@@ -298,15 +313,12 @@ export const usePlanDeckOptions = ({
           planId,
           mealKey: meal.key,
           key,
-          shown: shownOption(items, edit),
+          foods: idsOf(option?.sheet.rows ?? []),
           ...removeWords(meal, key),
         });
       },
-      keep: () => {
-        if (!ask.busy) setAsk((a) => ({ ...a, open: false }));
-      },
-      act: async () => {
-        if (ask.busy) return;
+      keep: () => setAsk((a) => ({ ...a, open: false })),
+      act: () => {
         if (ask.moved) {
           focusAt.current = `[data-meal="${ask.mealKey}"] :is([aria-pressed="true"],.op)`;
           setAsk((a) => ({ ...a, open: false }));
@@ -315,46 +327,30 @@ export const usePlanDeckOptions = ({
         }
         const meal = mealOf(ask.mealKey);
         const at = meal?.options.findIndex((o) => o.key === ask.key) ?? -1;
-        const option = meal?.options[at]?.sheet.edit ?? null;
+        const option = meal?.options[at];
+        const edit = option?.sheet.edit ?? null;
         if (
           meal === null ||
-          option === null ||
+          option === undefined ||
+          edit === null ||
           outdated ||
           ask.planId !== planId ||
-          idsOf(shownOption(items, option)) !== idsOf(ask.shown)
+          idsOf(option.sheet.rows) !== ask.foods
         ) {
           setAsk((a) => ({ ...a, moved: true, error: PLAN_MOVED }));
           return;
         }
-        setAsk((a) => ({ ...a, busy: true, error: '' }));
-        try {
-          await patch.mutateAsync({
-            planId: ask.planId,
-            ops: [
-              {
-                op: 'remove-option',
-                mealIndex: option.mealIndex,
-                option: option.option,
-                shown: ask.shown,
-              },
-            ],
-          });
-          const next = meal.options[Math.min(at, meal.options.length - 2)];
-          if (next !== undefined) choose(meal.key, next.key);
-          setUndo(null);
-          focusAt.current = `[data-meal="${meal.key}"] :is([aria-pressed="true"],.op)`;
-          setAsk((a) => ({ ...a, open: false, busy: false }));
-          leave();
-          say(ask.removed);
-        } catch (cause) {
-          const failure = refused('remove-option', cause, ask.planId);
-          setAsk((a) => ({
-            ...a,
-            busy: false,
-            error: failure.line,
-            moved: failure.moved || failure.lost,
-          }));
+        setAsk((a) => ({ ...a, open: false }));
+        if (!save.removeOption({ mealIndex: edit.mealIndex, option: edit.option })) {
+          save.explain();
+          return;
         }
+        const next = meal.options[Math.min(at, meal.options.length - 2)];
+        if (next !== undefined) choose(meal.key, next.key);
+        setUndo(null);
+        focusAt.current = `[data-meal="${meal.key}"] :is([aria-pressed="true"],.op)`;
+        leave();
+        say(ask.removed);
       },
     },
   };
