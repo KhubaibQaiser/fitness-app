@@ -3,6 +3,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useRouteTestModel } from './use-route-test-model';
 
 vi.hoisted(() => {
   vi.stubGlobal('matchMedia', () => ({
@@ -34,8 +35,11 @@ const { createKeptValues } = await import('../../../packages/app/src/features/sh
 let root: Root;
 let host: HTMLElement;
 let mark: ((ids: 'all' | { id: string }) => void) | undefined;
+const captureMark = (next: typeof mark) => {
+  mark = next;
+};
 const Inbox = () => {
-  mark = useMarkNotices(INBOX_MARK_FAILED).mutate;
+  useRouteTestModel(useMarkNotices(INBOX_MARK_FAILED).mutate, captureMark);
   return null;
 };
 const sent = vi.spyOn(api.notifications, 'markRead');
