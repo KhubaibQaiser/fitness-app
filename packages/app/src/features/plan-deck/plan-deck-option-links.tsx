@@ -14,7 +14,7 @@ export const PlanDeckOptionLinks = ({ edit }: { edit: PlanDeckEditModel }) => {
           type="button"
           className="lnk"
           data-focus="add"
-          aria-disabled={edit.waits || undefined}
+          aria-disabled={edit.waits || edit.isFull || undefined}
           onClick={edit.startAdd}
         >
           <GdIcon name="plus" use="wellHeading" color="currentColor" />

@@ -2,10 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, type PlanItem, type PlanOp } from '@gymos/contracts';
 import { commit, render, resetRuntime } from '../../glass-deck/fake-react-test-runtime';
 import type { PlanDeckMeal } from './plan-deck-view';
+import type { PlanDeckSaveModel } from './use-plan-deck-save';
 
 type Sent = {
   planId: string;
   ops: PlanOp[];
+  shown?: unknown;
   ok: (made?: unknown) => void;
   fail: (cause: unknown) => void;
 };
@@ -14,8 +16,10 @@ const m = vi.hoisted(() => ({ sent: [] as Sent[] }));
 vi.mock('react', async () => (await import('../../glass-deck/fake-react-test-runtime')).fakeReact);
 vi.mock('../../api', () => ({
   useEditPlan: () => ({
-    mutateAsync: ({ planId, ops }: { planId: string; ops: PlanOp[] }) =>
-      new Promise((resolve, reject) => m.sent.push({ planId, ops, ok: resolve, fail: reject })),
+    mutateAsync: ({ planId, ops, shown }: Pick<Sent, 'planId' | 'ops' | 'shown'>) =>
+      new Promise((resolve, reject) =>
+        m.sent.push({ planId, ops, shown, ok: resolve, fail: reject }),
+      ),
   }),
 }));
 
@@ -65,6 +69,16 @@ const spies = {
   build: vi.fn(),
   leave: vi.fn(),
 };
+const waiting = {
+  count: 0,
+  isFull: false,
+  isSaving: false,
+  isReading: false,
+  isMoved: vi.fn(() => false),
+  first: vi.fn((): Promise<object | null> => Promise.resolve({ items: [] })),
+  removeOption: vi.fn(() => true),
+  explain: vi.fn(),
+};
 let meal = lunch(2);
 let food = 'rice';
 let extra: PlanItem[] = [];
@@ -88,6 +102,7 @@ const hook = () => {
       planId,
       meals: [meal],
       items: itemsNow(),
+      save: waiting as unknown as PlanDeckSaveModel,
       outdated,
       page: { current: page as unknown as HTMLElement },
       covered: () => false,
@@ -104,12 +119,18 @@ const last = (): Sent => {
   if (call === undefined) throw new Error('nothing sent');
   return call;
 };
-const planner = () => {
+const planner = async () => {
   hook().show('1');
   hook().choice.plan();
+  await settled();
 };
 
 beforeEach(() => {
+  Object.assign(waiting, { count: 0, isFull: false, isSaving: false, isReading: false });
+  for (const value of Object.values(waiting)) if (vi.isMockFunction(value)) value.mockClear();
+  waiting.isMoved.mockReturnValue(false);
+  waiting.first.mockResolvedValue({ items: [] });
+  waiting.removeOption.mockReturnValue(true);
   resetRuntime();
   m.sent.length = 0;
   meal = lunch(2);
@@ -123,16 +144,17 @@ beforeEach(() => {
 });
 
 describe('the planner adds an option (17.7 A)', () => {
-  it('builds in the meal, once, and hides the add button', () => {
-    planner();
+  it('builds in the meal, once, and hides the add button', async () => {
+    await planner();
     expect(last().ops).toEqual([{ op: 'add-option', mealIndex: 1 }]);
+    expect(last().shown).toEqual([]);
     expect(work()).toMatchObject({ add: null, building: { letter: 'C' } });
     expect(hook().choice.open).toBe(false);
     hook().again('1');
     expect(m.sent).toHaveLength(1);
   });
   it('moves the focus to the building line, which is what a screen reader then reads', async () => {
-    planner();
+    await planner();
     hook();
     expect(page.querySelector).toHaveBeenLastCalledWith('[data-meal="1"] .bz5 .stage-l');
     expect(segment.focus).toHaveBeenCalledOnce();
@@ -142,12 +164,13 @@ describe('the planner adds an option (17.7 A)', () => {
     hook();
     expect(page.querySelector).toHaveBeenLastCalledWith('[data-meal="1"] .fail5 button');
     hook().again('1');
+    await settled();
     hook();
     expect(page.querySelector).toHaveBeenLastCalledWith('[data-meal="1"] .bz5 .stage-l');
     expect(segment.focus).toHaveBeenCalledTimes(3);
   });
   it('shows it only once its range check has answered, then offers Undo', async () => {
-    planner();
+    await planner();
     hook();
     segment.focus.mockClear();
     last().ok(made(3));
@@ -169,7 +192,7 @@ describe('the planner adds an option (17.7 A)', () => {
     expect(work()).toMatchObject({ building: null, undo: { letter: 'C' } });
   });
   it('Undo removes it and goes back to the option before it; an edit ends the offer', async () => {
-    planner();
+    await planner();
     last().ok(made(3));
     await settled();
     hook();
@@ -190,7 +213,7 @@ describe('the planner adds an option (17.7 A)', () => {
     expect(work().undo).toBeNull();
   });
   it('leaving the page ends the offer to undo and an old failure', async () => {
-    planner();
+    await planner();
     last().ok(made(3));
     await settled();
     hook();
@@ -200,14 +223,14 @@ describe('the planner adds an option (17.7 A)', () => {
     hook().hide();
     expect(work().undo).toBeNull();
     meal = lunch(2);
-    planner();
+    await planner();
     last().fail(new ApiError(422, 'SOLVER_FAILED', 'x'));
     await settled();
     hook().hide();
     expect(work().failed).toBeNull();
   });
   it('a lost answer is said and the plan is read again, so an option that did land shows', async () => {
-    planner();
+    await planner();
     last().fail(new TypeError('Failed to fetch'));
     await settled();
     expect(work()).toMatchObject({
@@ -223,7 +246,7 @@ describe('the planner adds an option (17.7 A)', () => {
     expect(work().failed).toBeNull();
   });
   it('a failed option takes the focus to its card, as the add sheet has closed', async () => {
-    planner();
+    await planner();
     last().fail(new ApiError(422, 'SOLVER_FAILED', 'x'));
     await settled();
     hook();
@@ -231,7 +254,7 @@ describe('the planner adds an option (17.7 A)', () => {
     expect(segment.focus).toHaveBeenCalledOnce();
   });
   it('"Check again" after a lost answer reads the plan and never asks for a second option', async () => {
-    planner();
+    await planner();
     last().fail(new ApiError(503, 'INTERNAL', 'x'));
     await settled();
     hook().again('1');
@@ -240,7 +263,7 @@ describe('the planner adds an option (17.7 A)', () => {
     expect(work()).toMatchObject({ failed: null, add: 'C' });
   });
   it('an Undo with no clear answer is never sent again: the next option would go', async () => {
-    planner();
+    await planner();
     last().ok(made(3));
     await settled();
     hook();
@@ -264,7 +287,7 @@ describe('the planner adds an option (17.7 A)', () => {
       },
     ],
   ])('Undo sends nothing when the page %s, and says so', async (_, change) => {
-    planner();
+    await planner();
     last().ok(made(3));
     await settled();
     hook();
@@ -283,7 +306,7 @@ describe('the planner adds an option (17.7 A)', () => {
       (id) => ({ id, foodId: id, mealIndex: 1, day: 3 }) as unknown as PlanItem,
     );
     if (!first || !second) throw new Error('no foods');
-    planner();
+    await planner();
     last().ok(made(3));
     await settled();
     hook();
@@ -294,14 +317,14 @@ describe('the planner adds an option (17.7 A)', () => {
     void hook().undo();
     expect(last().ops).toMatchObject([{ op: 'remove-option', option: 3 }]);
   });
-  it('a build is let go when another draft takes over the page', () => {
-    planner();
+  it('a build is let go when another draft takes over the page', async () => {
+    await planner();
     planId = 'p2';
     hook();
     expect(work()).toMatchObject({ building: null, held: false });
   });
   it('a plan published elsewhere is loaded again with no failure left behind', async () => {
-    planner();
+    await planner();
     last().fail(new ApiError(422, 'PLAN_NOT_EDITABLE', 'x'));
     await settled();
     expect(spies.refetch).toHaveBeenCalledOnce();
@@ -320,20 +343,34 @@ describe('the planner adds an option (17.7 A)', () => {
     expect(spies.build).toHaveBeenCalledWith(meal.add);
     expect(m.sent).toHaveLength(0);
   });
+  it('saves waiting changes first, says so, and does not start when that save fails (O787)', async () => {
+    waiting.count = 2;
+    expect(hook().choice.savedFirst).toBe('Your 2 unsaved changes are saved first.');
+    waiting.first.mockResolvedValue(null);
+    await planner();
+    expect(waiting.first).toHaveBeenCalledOnce();
+    expect(m.sent).toHaveLength(0);
+    expect(work()).toMatchObject({ building: null, add: 'C' });
+  });
+  it('at 50 changes building it yourself waits and says why; the planner does not (O799, O819)', async () => {
+    waiting.isFull = true;
+    hook().show('1');
+    hook().choice.self();
+    expect(spies.build).not.toHaveBeenCalled();
+    expect(waiting.explain).toHaveBeenCalledOnce();
+    await planner();
+    expect(m.sent).toHaveLength(1);
+  });
 });
 
-describe('removing an option (17.8)', () => {
-  it('asks first; then the option now in its place is chosen and the sheet closes', async () => {
+describe('removing an option (17.8, O783)', () => {
+  it('asks first; then the option now in its place is chosen, the sheet closes and nothing is sent', () => {
     meal = lunch(3);
     hook().remove.show('1.2');
     expect(hook().remove).toMatchObject({ open: true, title: 'Remove Lunch option B?' });
+    hook().remove.act();
+    expect(waiting.removeOption).toHaveBeenCalledExactlyOnceWith({ mealIndex: 1, option: 2 });
     expect(m.sent).toHaveLength(0);
-    void hook().remove.act();
-    expect(last().ops).toEqual([
-      { op: 'remove-option', mealIndex: 1, option: 2, shown: [{ id: '3-1', foodId: 'rice' }] },
-    ]);
-    last().ok();
-    await settled();
     expect(spies.choose).toHaveBeenCalledWith('1', '1.2');
     expect(spies.leave).toHaveBeenCalledOnce();
     hook();
@@ -343,88 +380,32 @@ describe('removing an option (17.8)', () => {
     expect(segment.focus).toHaveBeenCalledOnce();
     expect(hook().remove.open).toBe(false);
   });
-  it('sends the foods the option had when the question opened (KHU-103)', () => {
+  it('the last one removed chooses the one before it', () => {
     hook().remove.show('1.2');
-    food = 'egg';
-    void hook().remove.act();
-    expect(last().ops).toMatchObject([{ shown: [{ id: '2-1', foodId: 'rice' }] }]);
-  });
-  it('an open question counts the coach’s own swap once it is known to be saved', () => {
-    hook().remove.show('1.2');
-    food = 'egg';
-    hook().confirmed((foods) => foods.map((f) => ({ ...f, foodId: 'egg' })));
-    void hook().remove.act();
-    expect(last().ops).toMatchObject([{ shown: [{ id: '2-1', foodId: 'egg' }] }]);
-  });
-  it('an open question counts a food the coach removed, too', () => {
-    extra = [{ id: 'x', foodId: 'x', mealIndex: 1, day: 2 } as unknown as PlanItem];
-    hook().remove.show('1.2');
-    extra = [];
-    hook().confirmed((foods) => foods.filter((f) => f.id !== 'x'));
-    void hook().remove.act();
-    expect(last().ops).toMatchObject([{ shown: [{ id: '2-1', foodId: 'rice' }] }]);
-  });
-  it('an open question goes through when only the order of the foods changed', () => {
-    const [first, second] = ['x', 'y'].map(
-      (id) => ({ id, foodId: id, mealIndex: 1, day: 2 }) as unknown as PlanItem,
-    );
-    if (!first || !second) throw new Error('no foods');
-    extra = [first, second];
-    hook().remove.show('1.2');
-    extra = [second, first];
-    void hook().remove.act();
-    expect(last().ops).toMatchObject([{ op: 'remove-option', option: 2 }]);
-  });
-  it('the last one removed chooses the one before it', async () => {
-    hook().remove.show('1.2');
-    void hook().remove.act();
-    last().ok();
-    await settled();
+    hook().remove.act();
     expect(spies.choose).toHaveBeenCalledWith('1', '1.1');
   });
-  it("never a meal's only option, and a failure keeps the question open", async () => {
+  it("never a meal's only option", () => {
     meal = lunch(1);
     hook().remove.show('1.1');
     expect(hook().remove.open).toBe(false);
-    meal = lunch(2);
-    hook().remove.show('1.1');
-    void hook().remove.act();
-    last().fail(new ApiError(429, 'RATE_LIMITED', 'x'));
-    await settled();
-    expect(hook().remove).toMatchObject({
-      open: true,
-      busy: false,
-      moved: false,
-      error: 'Something went wrong. Try again.',
-    });
   });
-  it('with no clear answer the question only closes: a repeat would remove the next option', async () => {
-    meal = lunch(3);
+  it('one that is not taken explains itself and chooses nothing', () => {
+    waiting.removeOption.mockReturnValue(false);
     hook().remove.show('1.2');
-    void hook().remove.act();
-    last().fail(new TypeError('Failed to fetch'));
-    await settled();
-    expect(hook().remove).toMatchObject({ open: true, moved: true });
-    expect(hook().remove.error).toContain('so this may not be removed');
-    expect(spies.refetch).toHaveBeenCalledOnce();
-    void hook().remove.act();
-    expect(m.sent).toHaveLength(1);
-    expect(hook().remove.open).toBe(false);
-    expect(spies.leave).toHaveBeenCalledOnce();
-    expect(segment.focus).toHaveBeenCalled();
-    expect(page.querySelector).toHaveBeenLastCalledWith(
-      '[data-meal="1"] :is([aria-pressed="true"],.op)',
-    );
+    hook().remove.act();
+    expect(waiting.explain).toHaveBeenCalledOnce();
+    expect(spies.choose).not.toHaveBeenCalled();
   });
   it.each([
     ['another draft took over the page', () => (planId = 'p2')],
     ['the options moved behind it', () => (meal = lunch(3))],
     ['the changed plan is not drawn yet', () => (outdated = true)],
-  ])('sends nothing when %s, and says so', (_, change) => {
+  ])('takes nothing when %s, and says so', (_, change) => {
     hook().remove.show('1.2');
     change();
-    void hook().remove.act();
-    expect(m.sent).toHaveLength(0);
+    hook().remove.act();
+    expect(waiting.removeOption).not.toHaveBeenCalled();
     expect(hook().remove).toMatchObject({
       open: true,
       moved: true,

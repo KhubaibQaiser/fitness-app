@@ -287,6 +287,17 @@ describe('a change the check refused', () => {
     const asked = withoutOption(add(NO_CHANGES, 'peanut', 2), [A], at(1));
     expect(planOps(withoutRefused(asked, NO_CHANGES, [A], 'peanut'))).toEqual([]);
   });
+  it('a refused food that stood in for a saved one gives it back, unless an earlier food was taken', () => {
+    const swapped = add(withoutFood(NO_CHANGES, 'a'), 'peanut');
+    const asked = { ...swapped, added: swapped.added.map((a) => ({ ...a, insteadOf: 'a' })) };
+    expect(planOps(withoutRefused(asked, NO_CHANGES, saved, 'peanut'))).toEqual([]);
+    const taken = { ...asked, added: asked.added.map((a) => ({ ...a, food: food('rice') })) };
+    expect(planOps(withoutRefused(asked, taken, saved, 'peanut'))).toEqual(planOps(taken));
+  });
+  it('never leaves a meal without a food', () => {
+    const asked = add(withoutFood(NO_CHANGES, 'a'), 'peanut', 1);
+    expect(planOps(withoutRefused(asked, NO_CHANGES, [A], 'peanut'))).toEqual([]);
+  });
   it('of several removed options, the last one comes back', () => {
     let asked = withoutOption(NO_CHANGES, saved, at(3));
     asked = withoutOption(asked, saved, at(1));

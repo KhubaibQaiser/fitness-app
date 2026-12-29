@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { Food, PlanItem, PlanOp, ShownFood } from '@gymos/contracts';
+import type { Food, PlanItem } from '@gymos/contracts';
 import { useEditPlan, useRegenerateMeal } from '../../api';
-import { amountText, portionGrams, startAmount, stepped } from './plan-deck-amount';
-import { itemSaveFailure, PLAN_MOVED, unanswered, unsureAdd } from './plan-deck-draft';
+import { amountText, startAmount, stepped } from './plan-deck-amount';
+import { isInList, portionOf, swappedTo, type ChangeKind } from './plan-deck-changes';
+import type { RefusedFood } from './plan-deck-changes-failure';
+import { draftSaveFailure, PLAN_MOVED } from './plan-deck-draft';
 import { buildFailure } from './plan-deck-options';
-import { shownOption, type OwnChange } from './plan-deck-shown';
+import { shownOption } from './plan-deck-shown';
 import {
   capital,
   thousands,
@@ -14,41 +16,13 @@ import {
   type PlanDeckSheet,
   type PlanDeckSheetRow,
 } from './plan-deck-view';
+import type { PlanDeckSaveModel } from './use-plan-deck-save';
 
-type Asked = {
-  planId: string;
-  readAt: number;
-  met: (items: readonly PlanItem[]) => boolean;
-  done: () => void;
-};
-type Save = {
-  kind: 'amount' | 'swap' | 'remove';
-  error: string | null;
-  retry: (() => void) | null;
-  unsure: boolean;
-  asked: Asked | null;
-};
-type Target = {
-  planId: string;
-  key: string;
-  edit: NonNullable<PlanDeckSheet['edit']>;
-  shown: ShownFood[];
-};
+type Target = { planId: string; key: string; edit: NonNullable<PlanDeckSheet['edit']> };
 type Picking = { to: Target } & (
   { kind: 'add'; known: ReadonlySet<string> } | { kind: 'swap'; row: PlanDeckSheetRow }
 );
 type Renew = { planId: string; optionKey: string; error: string | null; lost: boolean };
-type Adding = {
-  to: Target;
-  foodId: string;
-  known: ReadonlySet<string> | null;
-  readAt: number | null;
-  name: string;
-  amount: string;
-  saved: boolean;
-  error: string | null;
-  retry: (() => void) | null;
-};
 type Told = { optionKey: string; text: string };
 
 const RANGE = {
@@ -58,77 +32,60 @@ const RANGE = {
   none: 'not checked against its range',
 } as const;
 
-const BUSY = { error: null, retry: null, unsure: false, asked: null };
-
-const without = <T>(all: Readonly<Record<string, T>>, id: string): Record<string, T> =>
-  Object.fromEntries(Object.entries(all).filter(([key]) => key !== id));
+const UNSURE = 'the meal may have changed. Check it before you try again.';
 
 export const usePlanDeckEdit = ({
   clientId,
   planId,
-  items,
-  readAt,
+  save,
   optionKey,
   sheet,
   meal,
   checking,
   stale,
   outdated,
+  refusedLine,
   say,
   reload,
   reopen,
   edited,
   added,
-  confirmed,
+  leave,
 }: {
   clientId: string;
   planId: string | null;
-  items: readonly PlanItem[];
-  readAt: number;
+  save: PlanDeckSaveModel;
   optionKey: string | null;
   sheet: PlanDeckSheet | null;
   meal: Pick<PlanDeckMeal, 'name' | 'aimKcal'> | null;
   checking: boolean;
   stale: boolean;
   outdated: boolean;
+  refusedLine: (food: RefusedFood) => string;
   say: (text: string) => void;
   reload: () => void;
   reopen: (optionKey: string) => void;
   edited: () => void;
   added: (optionKey: string) => void;
-  confirmed: (own: OwnChange) => void;
+  leave: () => void;
 }) => {
   const patch = useEditPlan(clientId);
   const regenerate = useRegenerateMeal(clientId);
   const [renew, setRenew] = useState<Renew | null>(null);
   const [fitted, setFitted] = useState<Renew | null>(null);
-  const [amounts, setAmounts] = useState<Readonly<Record<string, number>>>({});
-  const [saves, setSaves] = useState<Readonly<Record<string, Save>>>({});
-  const [adds, setAdds] = useState<Readonly<Record<string, Adding>>>({});
   const [pick, setPick] = useState<Picking | null>(null);
   const [notice, setNotice] = useState('');
   const [told, setTold] = useState<Told | null>(null);
   const [bump, setBump] = useState<{ optionKey: string; n: number } | null>(null);
-  const wanted = useRef(new Map<string, number>());
-  const stepping = useRef(new Set<string>());
-  const reshaping = useRef(false);
+  const asking = useRef(false);
   const refocus = useRef<string | null>(null);
-  const lastRead = useRef(readAt);
   const shownPlan = useRef(planId);
-  const lastItems = useRef(items);
   useEffect(() => {
-    lastRead.current = readAt;
     shownPlan.current = planId;
-    lastItems.current = items;
   });
   const known = new Set(sheet?.rows.map((r) => r.id));
-  const drawn = useRef({ outdated, known });
-  useEffect(() => {
-    drawn.current = { outdated, known };
-  });
   const optionMoved = (before: ReadonlySet<string>): boolean =>
-    before.size > 0 &&
-    (drawn.current.outdated || [...before].every((id) => !drawn.current.known.has(id)));
+    before.size > 0 && (outdated || [...before].every((id) => !known.has(id)));
   const visit = useRef(0);
   useLayoutEffect(
     () => () => {
@@ -137,435 +94,237 @@ export const usePlanDeckEdit = ({
     [],
   );
 
+  const { notTaken } = save;
+  const isChecking = save.check === 'out';
   useEffect(() => {
-    if (told === null || checking) return;
+    if (told === null || checking || isChecking) return;
     setTold(null);
+    if (notTaken !== null) return;
+    const total =
+      told.optionKey !== optionKey || save.check === 'failed' ? null : (sheet?.total ?? null);
     say(
-      sheet === null || told.optionKey !== optionKey
+      total?.kcal == null
         ? told.text
-        : `${told.text} Option total ${thousands.format(sheet.total.kcal)} kilocalories, ${RANGE[sheet.total.tone]}.`,
+        : `${told.text} Option total ${thousands.format(total.kcal)} kilocalories, ${RANGE[total.tone]}.`,
     );
-  }, [told, checking, sheet, optionKey]);
+  }, [told, checking, isChecking, sheet, optionKey]);
 
   useEffect(() => {
-    if (!checking && Object.values(adds).some((a) => a.saved))
-      setAdds((all) => Object.fromEntries(Object.entries(all).filter(([, a]) => !a.saved)));
-  }, [adds, checking]);
+    if (notTaken === null) return;
+    setNotice(refusedLine(notTaken));
+  }, [notTaken]);
 
-  const addOf = (key: string) => (adds[key]?.to.planId === planId ? adds[key] : undefined);
-  const own = optionKey === null ? undefined : addOf(optionKey);
   const renewing = renew?.planId === planId ? renew : null;
   const fitting = fitted?.planId === planId && fitted.optionKey === optionKey ? fitted : null;
-  const landed = ({ to, foodId, known }: Adding): boolean =>
-    known !== null &&
-    to.planId === planId &&
-    items.some(
-      (i) =>
-        i.mealIndex === to.edit.mealIndex &&
-        i.day === to.edit.option &&
-        i.foodId === foodId &&
-        !known.has(i.id),
-    );
-  const arrived = own !== undefined && landed(own);
-  useEffect(() => {
-    if (Object.values(adds).some(landed))
-      setAdds((all) => Object.fromEntries(Object.entries(all).filter(([, a]) => !landed(a))));
-  }, [adds, items]);
-
   const target: Target | null =
     planId === null || optionKey === null || !sheet?.edit
       ? null
-      : { planId, key: optionKey, edit: sheet.edit, shown: shownOption(items, sheet.edit) };
-
-  const settle = (id: string, kind: Save['kind']) => {
-    wanted.current.delete(id);
-    setAmounts((a) => without(a, id));
-    setSaves((s) => (s[id]?.kind === kind ? without(s, id) : s));
-  };
-
-  useEffect(() => {
-    for (const [id, save] of Object.entries(saves)) {
-      const { asked } = save;
-      if (asked === null || asked.readAt === readAt) continue;
-      if (asked.planId === planId && asked.met(items)) {
-        settle(id, save.kind);
-        asked.done();
-      } else setSaves((s) => (s[id] === save ? { ...s, [id]: { ...save, asked: null } } : s));
-    }
-  }, [saves, items, readAt]);
+      : { planId, key: optionKey, edit: sheet.edit };
 
   const clear = () => {
-    wanted.current.clear();
-    setAmounts({});
-    setSaves({});
-    setAdds({});
     setRenew(null);
     setFitted(null);
     setPick(null);
   };
-
-  const refused = (operation: string, cause: unknown, { planId, key }: Target, from: number) => {
-    console.error(`[plan.${operation}] failed`, { clientId, planId, cause });
-    const failure = itemSaveFailure(cause);
-    if (from === visit.current && planId === shownPlan.current) reopen(key);
-    if (failure.kind === 'failed') return failure;
-    clear();
-    setNotice(PLAN_MOVED);
-    reload();
-    return null;
-  };
-
-  const ask = (cause: unknown, to: Target, met: Asked['met'], done: () => void) => {
-    if (!unanswered(cause)) return { unsure: false, asked: null };
-    reload();
-    return { unsure: true, asked: { planId: to.planId, readAt: lastRead.current, met, done } };
-  };
-
-  const again = (focus: string, run: () => void) => () => {
-    refocus.current = focus;
-    run();
-  };
-
   const forgetFit = () => setFitted((f) => (f !== null && f.error !== null ? null : f));
-
   const begin = () => {
     edited();
     setNotice('');
     forgetFit();
   };
+  const bumpAt = (key: string) => setBump((b) => ({ optionKey: key, n: (b?.n ?? 0) + 1 }));
 
-  const saveAmount = async (row: PlanDeckSheetRow, to: Target) => {
-    if (stepping.current.has(row.id)) return;
-    begin();
-    stepping.current.add(row.id);
-    const from = visit.current;
-    setSaves((s) => ({ ...s, [row.id]: { kind: 'amount', ...BUSY } }));
-    let saved: number | undefined;
-    const tell = (amount: number) =>
-      setTold({
-        optionKey: to.key,
-        text: `${row.name} ${amountText(row.name, amount, row.unit)}.`,
-      });
-    try {
-      let next = wanted.current.get(row.id);
-      while (next !== undefined && next !== saved) {
-        await patch.mutateAsync({
-          planId: to.planId,
-          ops: [{ op: 'set-portion', itemId: row.id, portionGrams: portionGrams(next, row.unit) }],
-        });
-        saved = next;
-        next = wanted.current.get(row.id);
-      }
-      if (next === undefined) return;
-      settle(row.id, 'amount');
-      tell(next);
-    } catch (cause) {
-      const last = wanted.current.get(row.id);
-      const failure = refused('amount', cause, to, from);
-      if (failure === null || last === undefined) return;
-      const asked = ask(
-        cause,
-        to,
-        (all) =>
-          all.some((i) => i.id === row.id && i.portionGrams === portionGrams(last, row.unit)),
-        () => tell(last),
-      );
-      setSaves((s) => ({
-        ...s,
-        [row.id]: {
-          kind: 'amount',
-          error: failure.line,
-          retry: failure.retry ? again(`swap-${row.id}`, () => void saveAmount(row, to)) : null,
-          ...asked,
-        },
-      }));
-    } finally {
-      stepping.current.delete(row.id);
-    }
+  const refused = (operation: string, cause: unknown, { planId, key }: Target, from: number) => {
+    console.error(`[plan.${operation}] failed`, { clientId, planId, cause });
+    if (from === visit.current && planId === shownPlan.current) reopen(key);
+    if (draftSaveFailure(cause).kind === 'failed') return false;
+    clear();
+    setNotice(PLAN_MOVED);
+    reload();
+    return true;
   };
 
-  const reshape = async (
-    row: PlanDeckSheetRow,
-    to: Target,
-    kind: 'swap' | 'remove',
-    op: PlanOp,
-    met: Asked['met'],
-    done: () => void,
-    own: OwnChange,
-  ) => {
-    if (reshaping.current) return;
-    reshaping.current = true;
-    const from = visit.current;
-    begin();
-    setSaves((s) => ({ ...s, [row.id]: { kind, ...BUSY } }));
-    try {
-      await patch.mutateAsync({ planId: to.planId, ops: [op] });
-      settle(row.id, kind);
-      done();
-    } catch (cause) {
-      const failure = refused(kind, cause, to, from);
-      if (failure === null) return;
-      const asked = ask(cause, to, met, () => {
-        setPick((p) => p && { ...p, to: { ...p.to, shown: own(p.to.shown) } });
-        confirmed(own);
-        done();
-      });
-      setSaves((s) => ({
-        ...s,
-        [row.id]: {
-          kind,
-          error: failure.line,
-          retry: failure.retry
-            ? again(`swap-${row.id}`, () => void reshape(row, to, kind, op, met, done, own))
-            : null,
-          ...asked,
-        },
-      }));
-    } finally {
-      reshaping.current = false;
-    }
-  };
-
-  const add = async (food: Food, to: Target, known: ReadonlySet<string>) => {
-    if (reshaping.current) return;
-    if (optionMoved(known)) {
-      setAdds((a) => without(a, to.key));
-      setNotice(PLAN_MOVED);
-      return;
-    }
-    reshaping.current = true;
-    const from = visit.current;
-    const name = capital(food.name);
-    const start = startAmount(food.unit);
-    const amount = amountText(name, start, food.unit);
-    begin();
-    const row = {
-      to,
-      foodId: food.id,
-      known: null,
-      readAt: null,
-      saved: false,
+  const planner = async (
+    {
       name,
-      amount,
-      error: null,
-      retry: null,
-    };
-    const show = (next: Adding) => setAdds((a) => ({ ...a, [to.key]: next }));
-    show(row);
+      focus,
+      done,
+      set,
+    }: {
+      name: string;
+      focus: string;
+      done: string;
+      set: (next: Renew | null) => void;
+    },
+    to: Target,
+    wasLost: boolean,
+    send: (items: readonly PlanItem[]) => Promise<unknown>,
+  ) => {
+    if (asking.current || meal === null) return;
+    asking.current = true;
+    const from = visit.current;
     try {
-      await patch.mutateAsync({
-        planId: to.planId,
-        ops: [
-          {
-            op: 'add',
-            day: to.edit.option,
-            mealIndex: to.edit.mealIndex,
-            mealSlot: to.edit.mealSlot,
-            foodId: food.id,
-            portionGrams: portionGrams(start, food.unit),
-            shown: to.shown,
-          },
-        ],
-      });
-      show({ ...row, saved: true });
-      added(to.key);
-      say(`${name}, ${amount}, added to option ${to.edit.letter}. Saved.`);
-    } catch (cause) {
-      const failure = refused('add', cause, to, from);
-      if (failure === null) return;
-      if (unanswered(cause)) {
-        show({ ...row, known, readAt: lastRead.current, error: unsureAdd(cause) });
-        reload();
+      const plan = await save.first();
+      if (plan === null) {
+        leave();
         return;
       }
-      show({
-        ...row,
-        error: failure.line,
-        retry: failure.retry
-          ? again(
-              'done',
-              () =>
-                void add(
-                  food,
-                  drawn.current.outdated
-                    ? to
-                    : { ...to, shown: shownOption(lastItems.current, to.edit) },
-                  known,
-                ),
-            )
-          : null,
-      });
+      refocus.current = focus;
+      begin();
+      set({ planId: to.planId, optionKey: to.key, error: null, lost: false });
+      try {
+        await send(plan.items);
+        set(null);
+        setTold({ optionKey: to.key, text: done });
+      } catch (cause) {
+        if (refused(name, cause, to, from)) return;
+        const failure = buildFailure(cause, meal, {
+          no: 'Nothing was changed.',
+          unsure: UNSURE,
+          wasLost,
+          foods: plan.items,
+        });
+        if (failure.kind === 'moved') return;
+        set({ planId: to.planId, optionKey: to.key, error: failure.line, lost: failure.lost });
+        if (failure.lost) reload();
+      }
     } finally {
-      reshaping.current = false;
+      asking.current = false;
     }
   };
 
-  const newMeal = async (to: Target) => {
-    if (reshaping.current || meal === null) return;
-    reshaping.current = true;
-    const from = visit.current;
-    refocus.current = 'new';
-    begin();
-    const wasLost = renewing?.optionKey === to.key && renewing.lost;
-    setRenew({ planId: to.planId, optionKey: to.key, error: null, lost: false });
-    try {
-      await regenerate.mutateAsync({
-        planId: to.planId,
-        day: to.edit.option,
-        mealIndex: to.edit.mealIndex,
-        shown: to.shown,
-      });
-      setRenew(null);
-      setAdds((a) => without(a, to.key));
-      setBump((b) => ({ optionKey: to.key, n: (b?.n ?? 0) + 1 }));
-      setTold({ optionKey: to.key, text: `New meal for option ${to.edit.letter}.` });
-    } catch (cause) {
-      if (refused('regenerate-meal', cause, to, from) === null) return;
-      const failure = buildFailure(cause, meal, {
-        no: 'Nothing was changed.',
-        unsure: 'the meal may have changed. Check it before you try again.',
-        wasLost,
-      });
-      if (failure.kind === 'moved') return;
-      setRenew({
-        planId: to.planId,
-        optionKey: to.key,
-        error: failure.line,
-        lost: failure.lost,
-      });
-      if (failure.lost) reload();
-    } finally {
-      reshaping.current = false;
-    }
+  const newMeal = (to: Target) =>
+    planner(
+      {
+        name: 'regenerate-meal',
+        focus: 'new',
+        done: `New meal for option ${to.edit.letter}.`,
+        set: setRenew,
+      },
+      to,
+      renewing?.optionKey === to.key && renewing.lost,
+      async (items) => {
+        await regenerate.mutateAsync({
+          planId: to.planId,
+          day: to.edit.option,
+          mealIndex: to.edit.mealIndex,
+          shown: shownOption(items, to.edit),
+        });
+        bumpAt(to.key);
+      },
+    );
+
+  const fit = (to: Target) =>
+    planner(
+      { name: 'fit-amounts', focus: 'fit', done: 'Amounts fitted.', set: setFitted },
+      to,
+      fitting?.lost === true,
+      async (items) => {
+        await patch.mutateAsync({
+          planId: to.planId,
+          ops: [
+            {
+              op: 'fit-amounts',
+              mealIndex: to.edit.mealIndex,
+              option: to.edit.option,
+              shown: shownOption(items, to.edit),
+            },
+          ],
+        });
+        refocus.current = 'done';
+      },
+    );
+
+  const isPlanning =
+    (renew !== null && renew.error === null) || (fitted !== null && fitted.error === null);
+  const waits = isPlanning || outdated || save.isSaving || save.isReading;
+
+  const taken = (isTaken: boolean): boolean => {
+    if (isTaken) begin();
+    else save.explain();
+    return isTaken;
+  };
+  const can = (row: PlanDeckSheetRow, kind: ChangeKind): boolean =>
+    !waits &&
+    (!save.isFull || isInList(save.list, row.id, kind)) &&
+    (kind !== 'swap' || save.canSwap(row.id)) &&
+    (kind !== 'remove' || save.canRemove(row.id));
+
+  const add = (food: Food, to: Target) => {
+    const { mealIndex, mealSlot, option, letter } = to.edit;
+    const name = capital(food.name);
+    const amount = startAmount(food.unit);
+    if (!taken(save.add({ mealIndex, mealSlot, option }, food, amount))) return;
+    added(to.key);
+    say(`${name}, ${amountText(name, amount, food.unit)}, added to option ${letter}.`);
   };
 
-  const fit = async (to: Target, rows: readonly PlanDeckSheetRow[]) => {
-    if (reshaping.current || meal === null) return;
-    reshaping.current = true;
-    const from = visit.current;
-    refocus.current = 'fit';
-    edited();
-    setNotice('');
-    const wasLost = fitting?.lost === true;
-    setFitted({ planId: to.planId, optionKey: to.key, error: null, lost: false });
-    try {
-      await patch.mutateAsync({
-        planId: to.planId,
-        ops: [
-          {
-            op: 'fit-amounts',
-            mealIndex: to.edit.mealIndex,
-            option: to.edit.option,
-            shown: to.shown,
-          },
-        ],
-      });
-      for (const row of rows) settle(row.id, 'amount');
-      setFitted(null);
-      refocus.current = 'done';
-      setTold({ optionKey: to.key, text: 'Amounts fitted.' });
-    } catch (cause) {
-      if (refused('fit-amounts', cause, to, from) === null) return;
-      const failure = buildFailure(cause, meal, {
-        no: 'Nothing was changed.',
-        unsure: 'the meal may have changed. Check it before you try again.',
-        wasLost,
-        foods: items,
-      });
-      if (failure.kind === 'moved') return;
-      setFitted({ planId: to.planId, optionKey: to.key, error: failure.line, lost: failure.lost });
-      if (failure.lost) reload();
-    } finally {
-      reshaping.current = false;
-    }
-  };
-
-  const failures = [
-    ...Object.entries(saves)
-      .filter(([id, s]) => s.error !== null && items.some((i) => i.id === id))
-      .map(([, s]) => s.unsure),
-    ...Object.values(adds)
-      .filter((a) => a.error !== null && a.to.planId === planId && !landed(a))
-      .map((a) => a.known !== null),
-  ];
-
-  const reshapingNow =
-    (renew !== null && renew.error === null) ||
-    (fitted !== null && fitted.error === null) ||
-    Object.values(adds).some((a) => !a.saved && a.error === null) ||
-    Object.values(saves).some((s) => s.kind !== 'amount' && s.error === null);
-  const waits = reshapingNow || outdated;
-  const fitWaits = waits || Object.values(saves).some((s) => s.error === null);
+  const hasNoAnswer = save.check === 'failed' && save.failure === null;
 
   return {
     pick,
     bump,
     refocus,
-    reshaping: reshapingNow,
+    isFull: save.isFull,
     waits,
-    unsaved: failures.filter((unsure) => !unsure).length,
-    unsure: failures.filter((unsure) => unsure).length,
+    can,
+    isOut: (row: PlanDeckSheetRow) => row.isOpen === true && isChecking,
+    isUnchecked: (row: PlanDeckSheetRow) => row.isOpen === true && hasNoAnswer,
+    amountWaits: (row: PlanDeckSheetRow) =>
+      save.isFull && swappedTo(save.list.saved[row.id]) !== null && !can(row, 'step'),
+    swapWaits: (row: PlanDeckSheetRow) =>
+      save.isFull && portionOf(save.list.saved[row.id]) !== null && !can(row, 'swap'),
+    canRemoveOption: target === null || save.canRemoveOption(target.edit),
     clientId,
     clear,
-    checking,
+    checking: checking || (isChecking && sheet?.isOpen === true),
+    isChecking,
+    hasNoAnswer,
+    count: save.count,
+    checkAgain: save.checkAgain,
+    explain: save.explain,
     notice,
     notify: setNotice,
-    adding:
-      own === undefined || arrived || (own.saved && (sheet?.rows.length ?? 0) > 0) ? null : own,
     renew: renewing?.optionKey === optionKey ? renewing : null,
     newMeal: () => {
       if (target !== null && !waits) void newMeal(target);
     },
     fitting,
-    fitWaits,
     fit: () => {
-      if (target !== null && sheet !== null && !fitWaits) void fit(target, sheet.rows);
+      if (target !== null && !waits) void fit(target);
     },
-    bumpAt: (key: string) => setBump((b) => ({ optionKey: key, n: (b?.n ?? 0) + 1 })),
+    bumpAt,
     failedIn: (meal: PlanDeckMeal): string | null => {
-      const all = meal.add === null ? meal.options : [...meal.options, meal.add];
-      for (const o of all) {
-        const line =
-          o.sheet.rows.map((r) => saves[r.id]?.error).find((e) => typeof e === 'string') ??
-          (renewing?.optionKey === o.key ? renewing.error : null) ??
-          addOf(o.key)?.error;
-        if (typeof line === 'string') return all.length < 2 ? line : `Option ${o.letter}. ${line}`;
-      }
-      return null;
+      const failed = meal.options.find((o) => o.key === renewing?.optionKey);
+      if (failed === undefined || typeof renewing?.error !== 'string') return null;
+      return meal.options.length + (meal.add === null ? 0 : 1) < 2
+        ? renewing.error
+        : `Option ${failed.letter}. ${renewing.error}`;
     },
-    amountOf: (row: PlanDeckSheetRow) => amounts[row.id] ?? row.amount,
-    saveOf: (row: PlanDeckSheetRow) => saves[row.id] ?? null,
     step: (row: PlanDeckSheetRow, direction: 1 | -1) => {
-      const next = stepped(wanted.current.get(row.id) ?? row.amount, row.unit, direction);
-      const save = saves[row.id];
-      if (next === null || target === null) return;
-      if (save !== undefined && save.kind !== 'amount' && save.error === null) return;
-      wanted.current.set(row.id, next);
-      setAmounts((a) => ({ ...a, [row.id]: next }));
-      void saveAmount(row, target);
+      if (target === null || waits || row.amount === null) return;
+      const next = stepped(row.amount, row.unit, direction);
+      if (next === null || !taken(save.setAmount(row.id, next, row.unit))) return;
+      setTold({
+        optionKey: target.key,
+        text: `${row.name} ${amountText(row.name, next, row.unit)}.`,
+      });
     },
     remove: (row: PlanDeckSheetRow) => {
-      if (target === null || sheet === null || sheet.rows.length < 2 || reshapingNow) return;
-      wanted.current.delete(row.id);
-      setAmounts((a) => without(a, row.id));
-      void reshape(
-        row,
-        target,
-        'remove',
-        { op: 'remove', itemId: row.id },
-        (all) => all.every((i) => i.id !== row.id),
-        () => {
-          refocus.current = 'done';
-          setTold({ optionKey: target.key, text: `${row.name} removed.` });
-        },
-        (foods) => foods.filter((f) => f.id !== row.id),
-      );
+      if (target === null || sheet === null || sheet.rows.length < 2 || waits) return;
+      if (!taken(save.removeFood(row.id))) return;
+      refocus.current = 'done';
+      setTold({ optionKey: target.key, text: `${row.name} removed.` });
     },
     startAdd: () => {
-      if (!waits && target !== null) setPick({ kind: 'add', to: target, known });
+      if (target === null || waits) return;
+      if (save.isFull || save.isMoved()) save.explain();
+      else setPick({ kind: 'add', to: target, known });
     },
     startSwap: (row: PlanDeckSheetRow) => {
-      if (!reshapingNow && target !== null) setPick({ kind: 'swap', row, to: target });
+      if (target === null || waits) return;
+      if (can(row, 'swap') && !save.isMoved()) setPick({ kind: 'swap', row, to: target });
+      else save.explain();
     },
     leavePick: () => {
       if (pick === null) return;
@@ -576,48 +335,30 @@ export const usePlanDeckEdit = ({
       if (pick === null) {
         if (target === null) return;
         if (stale) setNotice(PLAN_MOVED);
-        else void add(food, target, known);
+        else add(food, target);
         return;
       }
       const { to } = pick;
       setPick(null);
-      if (pick.kind === 'add') refocus.current = 'add';
-      if (to.planId !== planId || (pick.kind === 'add' && optionMoved(pick.known))) {
+      refocus.current = pick.kind === 'add' ? 'add' : `swap-${pick.row.id}`;
+      const isGone = pick.kind === 'add' ? optionMoved(pick.known) : !known.has(pick.row.id);
+      if (to.planId !== planId || isGone) {
         setNotice(PLAN_MOVED);
         return;
       }
       if (pick.kind === 'add') {
-        void add(food, to, known);
+        add(food, to);
         return;
       }
-      const { row } = pick;
-      refocus.current = `swap-${row.id}`;
-      wanted.current.delete(row.id);
-      setAmounts((all) => without(all, row.id));
-      void reshape(
-        row,
-        to,
-        'swap',
-        { op: 'swap', itemId: row.id, foodId: food.id },
-        (all) => all.some((i) => i.id === row.id && i.foodId === food.id),
-        () => {
-          say('Food swapped.');
-          setBump((b) => ({ optionKey: to.key, n: (b?.n ?? 0) + 1 }));
-        },
-        (foods) => foods.map((f) => (f.id === row.id ? { ...f, foodId: food.id } : f)),
-      );
+      if (!taken(save.swap(pick.row.id, food))) return;
+      say('Food swapped.');
+      bumpAt(to.key);
     },
     closed: () => {
       setPick(null);
       setNotice('');
       forgetFit();
       setRenew((r) => (r?.optionKey === optionKey && r.error !== null ? null : r));
-      if (optionKey !== null)
-        setAdds((a) => {
-          const mine = a[optionKey];
-          const waiting = mine?.known != null && mine.readAt === readAt;
-          return typeof mine?.error === 'string' && !waiting ? without(a, optionKey) : a;
-        });
     },
   };
 };

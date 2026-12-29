@@ -8,14 +8,14 @@ export const COUNT_MS = 150;
 export const countAt = (from: number, to: number, t: number): number =>
   from + (to - from) * (1 - (1 - Math.min(1, Math.max(0, t))) ** 3);
 
-export const usePlanDeckCount = (value: number): number => {
+export const usePlanDeckCount = (value: number | null): number | null => {
   const reduced = useReducedMotion();
   const [shown, setShown] = useState(value);
   const at = useRef(value);
   useEffect(() => {
     const from = at.current;
     if (from === value) return undefined;
-    if (reduced) {
+    if (reduced || from === null || value === null) {
       at.current = value;
       setShown(value);
       return undefined;

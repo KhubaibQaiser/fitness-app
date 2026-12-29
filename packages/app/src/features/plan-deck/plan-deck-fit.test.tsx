@@ -16,7 +16,7 @@ const draw = (edit: Partial<PlanDeckEditModel>) =>
   renderToStaticMarkup(
     <PlanDeckFit
       kcal="890"
-      edit={{ fitting: null, fitWaits: false, ...edit } as unknown as PlanDeckEditModel}
+      edit={{ fitting: null, waits: false, ...edit } as unknown as PlanDeckEditModel}
     />,
   );
 const fitting = { planId: 'p1', optionKey: '1.2', error: null, lost: false };
@@ -27,7 +27,7 @@ it('names the calories it aims for', () => {
   );
 });
 it('is busy and off while it runs, with the same words', () => {
-  const html = draw({ fitting, fitWaits: true });
+  const html = draw({ fitting, waits: true });
   expect(html).toContain('aria-busy="true" aria-disabled="true"');
   expect(html).toContain('Fit the amounts to about 890 kcal');
 });

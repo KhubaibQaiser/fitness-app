@@ -36,6 +36,8 @@ vi.mock('./plan-deck-review-sheet', () => ({ PlanDeckReviewSheet: () => null }))
 vi.mock('./plan-deck-version-sheet', () => ({ PlanDeckVersionSheet: () => null }));
 vi.mock('./plan-deck-stamp', () => ({ PlanDeckStamp: () => null }));
 vi.mock('./plan-deck-confirm', () => ({ PlanDeckConfirm: () => null }));
+vi.mock('./plan-deck-save-bar', () => ({ PlanDeckSaveBar: () => null }));
+vi.mock('./plan-deck-leave-sheet', () => ({ PlanDeckLeaveSheet: () => null }));
 vi.mock('./plan-deck-option-sheet', () => ({ PlanDeckOptionSheet: () => null }));
 
 const model = vi.hoisted(() => ({ kind: 'loading' }));
@@ -52,7 +54,10 @@ vi.mock('./use-plan-deck', () => ({
     busy: true,
     planName: { value: '', set: () => undefined },
     onGenerate: () => undefined,
-    refs: { scroller: { current: null } },
+    refs: { scroller: { current: null }, review: { current: null } },
+    bar: null,
+    leaving: {},
+    save: { asked: {}, onAct: () => undefined, onDiscard: () => undefined },
     more: {
       open: false,
       show: () => undefined,

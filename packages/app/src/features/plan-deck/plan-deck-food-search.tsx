@@ -12,7 +12,8 @@ export const PlanDeckFoodSearch = ({
   onPick,
   onSay,
   fieldRef,
-  busy = false,
+  isHeld = false,
+  onFull = null,
   children,
 }: {
   label: string;
@@ -21,13 +22,14 @@ export const PlanDeckFoodSearch = ({
   onPick: (food: Food) => void;
   onSay: (text: string) => void;
   fieldRef?: RefObject<HTMLInputElement | null>;
-  busy?: boolean;
+  isHeld?: boolean;
+  onFull?: (() => void) | null;
   children?: ReactNode;
 }) => {
   const s = usePlanDeckFoodSearch(clientId, blocked, fieldRef);
   return (
     <>
-      <View className="q5">
+      <View className={onFull === null ? 'q5' : 'q5 wait'}>
         <label className="fl" htmlFor={s.id}>
           {label}
         </label>
@@ -39,6 +41,9 @@ export const PlanDeckFoodSearch = ({
           placeholder="Search foods, such as rice"
           autoComplete="off"
           autoFocus
+          readOnly={onFull !== null}
+          aria-disabled={onFull !== null || undefined}
+          onClick={onFull ?? undefined}
           value={s.value}
           onChange={(e) => s.set(e.target.value)}
         />
@@ -50,13 +55,14 @@ export const PlanDeckFoodSearch = ({
               <li key={h.food.id}>
                 <button
                   type="button"
-                  aria-disabled={h.blocked !== null || busy || undefined}
+                  aria-disabled={h.blocked !== null || isHeld || onFull !== null || undefined}
                   onClick={() => {
-                    if (busy) onSay('Still saving the last food.');
-                    else if (h.blocked === null) {
+                    if (onFull !== null) onFull();
+                    else if (h.blocked !== null) onSay(`${h.name}. ${h.blocked}.`);
+                    else if (!isHeld) {
                       s.clear();
                       onPick(h.food);
-                    } else onSay(`${h.name}. ${h.blocked}.`);
+                    }
                   }}
                 >
                   <b>{h.name}</b>

@@ -1,5 +1,6 @@
 'use client';
 
+import type { RefObject } from 'react';
 import { View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GdFailureLine } from '../../glass-deck/gd-failure-line/gd-failure-line';
@@ -16,6 +17,7 @@ export const PlanDeckConfirm = ({
   busy,
   waits = false,
   moved,
+  returnFocus,
   keepLabel,
   actLabel,
   busyLabel,
@@ -30,13 +32,14 @@ export const PlanDeckConfirm = ({
   busy: boolean;
   waits?: boolean;
   moved: boolean;
+  returnFocus?: RefObject<HTMLElement | null>;
   keepLabel: string;
   actLabel: string;
   busyLabel: string;
   onKeep: () => void;
   onAct: () => void;
 }) => {
-  const d = usePlanDeckConfirm(open, onKeep);
+  const d = usePlanDeckConfirm(open, onKeep, returnFocus);
   if (!d.mounted) return null;
   const checking = waits && error === '';
   return (

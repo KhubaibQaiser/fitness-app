@@ -5,11 +5,13 @@ import { GdIcon } from '@gymos/ui';
 export const PlanDeckNotSaved = ({
   line,
   onRetry,
+  isWide = false,
 }: {
   line: string;
   onRetry: (() => void) | null;
+  isWide?: boolean;
 }) => (
-  <span className="nf" role="alert">
+  <span className={isWide ? 'nf nc6' : 'nf'} role="alert">
     <GdIcon name="alert" use="mark" color="currentColor" />
     <span>{line}</span>
     {onRetry === null ? null : (

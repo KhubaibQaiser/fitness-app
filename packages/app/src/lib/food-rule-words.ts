@@ -26,8 +26,6 @@ const WORDS: Readonly<Record<ReligiousCode, { one: string; many: string; search:
   no_alcohol: { one: 'has alcohol', many: 'have alcohol', search: 'Has alcohol' },
 };
 
-export const FOOD_RULE_NOT_SAVED = "Not saved: this food breaks one of the client's food rules.";
-
 export const foodRuleInSearch = (rule: ReligiousCode): string => WORDS[rule].search;
 
 export const foodRuleSentences = (conflicts: readonly BrokenRule[]): string[] =>
