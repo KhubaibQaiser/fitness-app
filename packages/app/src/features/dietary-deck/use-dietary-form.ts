@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { DietaryPreview, Food, Restriction } from '@gymos/contracts';
 import { useDebouncedValue } from '@gymos/platform';
 import type { GdGoPhase } from '@gymos/ui';
@@ -110,15 +110,22 @@ export const useDietaryForm = ({ clientId, direct }: { clientId: string; direct:
     }
   }
 
-  useEffect(() => {
-    if (!ready || !form.desktop) return undefined;
+  const scheduleReadyFocus = useEffectEvent(() => {
+    if (!form.desktop) return undefined;
     const timer = setTimeout(() => {
       const panel = form.ref.current;
       if (panel instanceof HTMLElement)
         panel.querySelector<HTMLElement>('.chip')?.focus({ preventScroll: true });
     }, READY_FOCUS_MS);
     return () => clearTimeout(timer);
-  }, [ready]);
+  });
+  useEffect(
+    function focusFirstChipWhenReady() {
+      if (!ready) return undefined;
+      return scheduleReadyFocus();
+    },
+    [ready],
+  );
 
   const focusSave = () =>
     setTimeout(() => primary.current?.querySelector<HTMLElement>('[role=button]')?.focus(), 0);

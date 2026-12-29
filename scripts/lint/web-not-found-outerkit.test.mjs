@@ -14,7 +14,11 @@ const routes = [
   `${viewport}/[...missing]/page.tsx`,
   `${viewport}/[...missing]/loading.tsx`,
 ];
-const neighbors = ['app/layout.tsx', `${coach}/layout.tsx`, `${viewport}/layout.tsx`];
+const neighbors = [
+  'app/layout.tsx',
+  `${coach}/(panel)/settings/meal-planner/page.tsx`,
+  'app/dev/calendar/page.tsx',
+];
 const strictRules = ['outerkit/no-unnamed-effect', '@typescript-eslint/no-unsafe-type-assertion'];
 const boundaryRule = 'boundaries/dependencies';
 

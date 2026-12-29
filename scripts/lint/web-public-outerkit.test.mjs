@@ -12,23 +12,30 @@ const publicRoutes = [
     `app/(public)/${route}/[...missing]/page.tsx`,
   ]),
 ];
+const authLayer = [
+  'components/auth-layer.tsx',
+  'components/auth-layer-screen.tsx',
+  'components/use-auth-layer.ts',
+];
 const strictRule = 'outerkit/no-unnamed-effect';
 const boundaryRule = 'boundaries/dependencies';
 
-void test('strict Outerkit covers public routes and preserves Next.js defaults', async () => {
+void test('strict Outerkit covers public routes and their auth layer', async () => {
   const rootLayout = await eslint.calculateConfigForFile('app/layout.tsx');
-  const authLayerHook = await eslint.calculateConfigForFile('components/use-auth-layer.ts');
-  for (const config of [rootLayout, authLayerHook]) {
+  const provider = await eslint.calculateConfigForFile('components/web-app-providers.tsx');
+  for (const config of [rootLayout, provider]) {
     assert.equal(config.rules[strictRule], undefined);
     assert.notEqual(config.linterOptions.noInlineConfig, true);
   }
   assert.equal(rootLayout.rules[boundaryRule]?.[0], 2);
 
-  for (const file of publicRoutes) {
+  for (const file of [...publicRoutes, ...authLayer]) {
     const config = await eslint.calculateConfigForFile(file);
     assert.equal(config.rules[strictRule]?.[0], 2, file);
     assert.equal(config.linterOptions.noInlineConfig, true, file);
-    assert.equal(config.rules['import-x/no-default-export'], undefined, file);
+    if (publicRoutes.includes(file)) {
+      assert.equal(config.rules['import-x/no-default-export'], undefined, file);
+    }
     assert.deepEqual(config.rules[boundaryRule], rootLayout.rules[boundaryRule], file);
   }
 });

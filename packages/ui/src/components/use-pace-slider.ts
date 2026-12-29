@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { I18nManager, type GestureResponderEvent } from 'react-native';
 import { isWeb } from 'tamagui';
+import type { KitHaptic } from './grams-stepper/use-grams-stepper';
 import { floorPosition, keyStep, paceHaptic, stopAtFloor } from './pace-floor';
 import { kcalToT, snapToTick, tFromClientX, tToKcal } from './pace-slider-math';
-import type { KitHaptic } from './use-grams-stepper';
 
 type TrackNode = {
   measureInWindow?: (cb: (x: number, y: number, width: number) => void) => void;

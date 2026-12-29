@@ -21,11 +21,10 @@ const GATED = [
 
 // An effect that sets a flag to true, or an object, on mount, plain or braced, with other statements before or after it: no `if`
 // guard before the set, no other effect in between, and `[]` as its deps.
-// The scan skips: an effect with an `if` in its body, bodies over 300 characters, deps on their own line, and any
-// folder but `packages/app/src`.
+// The scan skips effects with an `if` in the body, bodies over 300 characters, and files outside `packages/app/src`.
 const BODY = '(?:(?!use(?:Layout)?Effect|if \\()[^])';
 const FLAG_EFFECT = new RegExp(
-  `use(?:Layout)?Effect\\(\\s*\\(\\)\\s*=>\\s*\\{?${BODY}{0,300}?set\\w+\\((?:true|\\{)${BODY}{0,300}?\\},?\\s*\\[\\]\\)|useEffect\\(\\(\\) => set\\w+\\((?:true|\\{)[^;]{0,200}\\), \\[\\]\\)`,
+  `use(?:Layout)?Effect\\(\\s*(?:\\(\\)\\s*=>\\s*\\{?|function\\s+\\w+\\(\\)\\s*\\{)${BODY}{0,300}?set\\w+\\((?:true|\\{)${BODY}{0,300}?\\},?\\s*\\[\\],?\\s*\\)|useEffect\\(\\(\\) => set\\w+\\((?:true|\\{)[^;]{0,200}\\), \\[\\]\\)`,
 );
 
 // Effects the scan finds that are not mount gates, each with the reason.
@@ -90,6 +89,11 @@ describe('mount gates (no two-pass `mounted` flag)', () => {
     ['plain, an object', 'useEffect(() => setBounds({ max: today(), min: past() }), []);'],
     ['braced, an object', 'useEffect(() => {\n  setBounds({ max: today() });\n}, []);'],
     ['multi-statement', 'useLayoutEffect(() => {\n  setToday(day());\n  setReady(true);\n}, []);'],
+    ['named', 'useEffect(function markReady() {\n  setReady(true);\n}, []);'],
+    [
+      'named, multiline',
+      'useLayoutEffect(\n  function markReady() { setReady(true); },\n  [],\n);',
+    ],
   ])('the scan catches a %s effect flag', (_name, code) => {
     expect(FLAG_EFFECT.test(code)).toBe(true);
   });

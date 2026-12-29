@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Animated } from 'react-native';
-import { useReducedMotion } from '../motion/use-reduced-motion';
+import { useReducedMotion } from '../../motion/use-reduced-motion';
 
 export type WeaveLineMode = 'splash' | 'loading' | 'idle' | 'lost-signal';
 

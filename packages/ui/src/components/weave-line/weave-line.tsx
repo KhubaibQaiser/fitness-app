@@ -3,8 +3,8 @@
 import { Animated } from 'react-native';
 import { Defs, LinearGradient, Path, Stop, Svg } from 'react-native-svg';
 import { YStack } from 'tamagui';
-import { gdSvgPaint } from '../glass-deck/gd-svg-paint';
-import { useThemeColours } from './use-theme-colours';
+import { gdSvgPaint } from '../../glass-deck/gd-svg-paint';
+import { useThemeColours } from '../use-theme-colours';
 import { useWeaveLineAnimation, type WeaveLineMode } from './use-weave-line-animation';
 
 export type { WeaveLineMode } from './use-weave-line-animation';

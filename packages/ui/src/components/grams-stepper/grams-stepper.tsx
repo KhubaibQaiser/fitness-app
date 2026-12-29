@@ -2,15 +2,15 @@
 
 import { useId } from 'react';
 import { Input, isWeb, XStack, YStack } from 'tamagui';
-import { Plus } from '../icons';
-import { FieldBox } from './field-box';
-import { describedByIds, inputText, nativeHint } from './field-css';
-import { FieldLabel } from './field-label';
-import { FieldMessage } from './field-message';
-import { FieldStyle } from './field-style';
-import { FieldUnit } from './field-unit';
-import { Minus } from './form-icons';
-import { IconButton } from './icon-button';
+import { Plus } from '../../icons';
+import { FieldBox } from '../field-box';
+import { describedByIds, inputText, nativeHint } from '../field-css';
+import { FieldLabel } from '../field-label';
+import { FieldMessage } from '../field-message';
+import { FieldStyle } from '../field-style';
+import { FieldUnit } from '../field-unit';
+import { Minus } from '../form-icons';
+import { IconButton } from '../icon-button';
 import { useGramsStepper, type KitHaptic } from './use-grams-stepper';
 
 export type GramsStepperProps = {
