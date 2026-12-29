@@ -499,6 +499,8 @@ export default tseslint.config(
       'packages/platform/src/haptics.ts',
       'packages/platform/src/is-web.native.ts',
       'packages/platform/src/is-web.ts',
+      'packages/platform/src/pathname.test.ts',
+      'packages/platform/src/pathname.tsx',
       'packages/platform/src/reduce-transparency-store.ts',
       'packages/platform/src/reduce-transparency.native.test.ts',
       'packages/platform/src/reduce-transparency.native.ts',
