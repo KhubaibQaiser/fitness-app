@@ -44,6 +44,8 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
+          # An empty base would scan nothing and pass.
+          : "${BASE:?base commit missing}"
           # Downloads the contents the scan reads; a failed download stops here instead of scanning less.
           git log -p "$BASE..HEAD" > /dev/null
           /tmp/gitleaks git --redact --exit-code 1 --log-opts="$BASE..HEAD"

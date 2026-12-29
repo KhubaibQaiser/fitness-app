@@ -10,7 +10,7 @@ ADR-0023 split the single CI job into parallel jobs to shorten the wait. Each jo
 owner chose total machine time as the goal on 2026-12-29.
 
 In PR run [52472070039](https://github.com/KhubaibQaiser/fitness-app/actions/runs/52472070039) the jobs added up to
-1,042 seconds. Installing took 23 to 37 seconds in each of nine jobs. The secret scan spent 100 seconds downloading 559
+1,042 seconds. Installing took 23 to 37 seconds in each of eight jobs. The secret scan spent 100 seconds downloading 559
 branches, including the screenshot branches, and the Docker image job spent 45 seconds downloading the same history to
 list changed files.
 
