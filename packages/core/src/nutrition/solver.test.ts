@@ -1178,9 +1178,15 @@ describe('solveWeek: the options of a rotating template', () => {
   const foodsIn = (day: SolvedDay | undefined, mealIndex = 0): string[] =>
     (day?.meals[mealIndex]?.items ?? []).map((item) => item.foodId);
 
+  const NUTRIENTS = ['kcal', 'proteinG', 'fatG', 'carbsG'] as const;
   const deviations = (day: SolvedDay, targets: MacroTargets, cfg: SolverConfig): number[] => {
     const goals = mealTargets(cfg.template ?? MEAL_TEMPLATES[cfg.mealCount], targets);
-    return day.meals.map((meal, i) => bandDeviation(exact(meal.items), goals[i] ?? targets, cfg));
+    const none = { kcal: 0, proteinG: 0, fatG: 0, carbsG: 0 };
+    return day.meals.flatMap((meal, i) =>
+      NUTRIENTS.map((nutrient) =>
+        bandDeviation(exact(meal.items), { ...none, [nutrient]: goals[i]?.[nutrient] ?? 0 }, cfg),
+      ),
+    );
   };
 
   it.each([2, 3])('makes %i different meals when that many fit', (count) => {
@@ -1202,7 +1208,7 @@ describe('solveWeek: the options of a rotating template', () => {
       food('main-1', 'protein', PLAIN, FAVOURITE),
       food('main-2', 'protein', PLAIN),
       food('side-1', 'staple', PLAIN, FAVOURITE),
-      food('side-2', 'staple', PLAIN, FAVOURITE),
+      food('side-2', 'staple', PLAIN),
     ];
     for (const seed of SEEDS) {
       const [a, b] = optionsOf(2, foods, { template: TWO_FOOD_LUNCH, seed });
@@ -1235,6 +1241,56 @@ describe('solveWeek: the options of a rotating template', () => {
     }
   });
 
+  const isAsMadeAlone = (
+    option: SolvedDay | undefined,
+    over: Partial<SolverConfig>,
+    foods: CandidateFood[],
+  ) => expect({ ok: true, value: option }).toEqual(solveDay(2, LUNCH_TARGETS, foods, config(over)));
+
+  it('leaves an option alone when none of its meals repeats an earlier one', () => {
+    const foods = [
+      food('main-1', 'protein', PLAIN, FAVOURITE),
+      food('main-2', 'protein', PLAIN),
+      food('side-1', 'staple', PLAIN),
+      food('side-2', 'staple', PLAIN),
+    ];
+    let alreadyDifferent = 0;
+    for (const seed of SEEDS) {
+      const over = { template: TWO_FOOD_LUNCH, seed };
+      const [a] = optionsOf(1, foods, over);
+      const alone = solveDay(2, LUNCH_TARGETS, foods, config(over));
+      if (!alone.ok || foodsIn(alone.value).join() === foodsIn(a).join()) continue;
+      alreadyDifferent += 1;
+      isAsMadeAlone(optionsOf(2, foods, over)[1], over, foods);
+    }
+    expect(alreadyDifferent).toBeGreaterThan(3);
+  });
+
+  it('keeps the first try when a second one repeats as many meals', () => {
+    const half = { servingUnits: [{ name: 'serving', grams: 50 }], maxUnits: 2 };
+    const foods = [
+      food('breakfast', 'protein', PLAIN, { ...half, allowedSlots: slots('breakfast') }),
+      ...['lunch-1', 'lunch-2', 'lunch-3'].map((id) =>
+        food(id, 'protein', PLAIN, { ...half, allowedSlots: slots('lunch') }),
+      ),
+    ];
+    const template: MealTemplateEntry[] = (['breakfast', 'lunch'] as const).map((slot) => ({
+      slot,
+      share: 0.5,
+      pattern: [{ choices: [{ group: 'protein', slots: [slot] }] }],
+    }));
+    let lunchDiffered = 0;
+    for (const seed of SEEDS) {
+      const over = { template, seed };
+      const [a] = optionsOf(1, foods, over);
+      const alone = solveDay(2, LUNCH_TARGETS, foods, config(over));
+      if (!alone.ok || foodsIn(alone.value, 1).join() === foodsIn(a, 1).join()) continue;
+      lunchDiffered += 1;
+      isAsMadeAlone(optionsOf(2, foods, over)[1], over, foods);
+    }
+    expect(lunchDiffered).toBeGreaterThan(3);
+  });
+
   it('keeps the only meal that fits', () => {
     const foods = [food('only', 'protein', PLAIN)];
     const [a, b] = optionsOf(2, foods, { template: ONE_FOOD_LUNCH });
@@ -1255,11 +1311,11 @@ describe('solveWeek: the options of a rotating template', () => {
       },
     ];
     const DAY: MacroTargets = { kcal: 2000, proteinG: 200, fatG: 80, carbsG: 120, fiberG: 20 };
-    const snack = (id: string, proteinG: number) =>
+    const snack = (id: string, proteinG: number, over: Partial<CandidateFood['per100g']> = {}) =>
       food(
         id,
         'snack',
-        { kcal: 400, proteinG, fatG: 16, carbsG: 24, fiberG: 2 },
+        { kcal: 400, proteinG, fatG: 16, carbsG: 24, fiberG: 2, ...over },
         { maxUnits: 1, allowedSlots: slots('snack') },
       );
     const lunch = food('lunch', 'protein', PLAIN, {
@@ -1297,7 +1353,74 @@ describe('solveWeek: the options of a rotating template', () => {
       for (const seed of SEEDS) {
         const [a, b] = optionsOf(2, foods, { template: LUNCH_AND_SNACK, seed }, DAY);
         expect(foodsIn(a, 1)).toEqual(['closest']);
-        expect(foodsIn(b, 1)).toEqual(['closest']);
+        expect(b?.meals).toEqual(a?.meals);
+      }
+    });
+
+    it('passes over a closer snack that takes one nutrient out of range', () => {
+      const foods = [
+        snack('closest', 35.5, { carbsG: 25.92 }),
+        snack('too-many-carbs', 40, { carbsG: 26.9 }),
+        snack('near', 33.6),
+        lunch,
+      ];
+      const [a, b] = optionsOf(2, foods, { template: LUNCH_AND_SNACK }, DAY);
+      expect(foodsIn(a, 1)).toEqual(['closest']);
+      expect(foodsIn(b, 1)).toEqual(['near']);
+    });
+
+    it('never moves the kcal of a snack out of range because its fat was already off', () => {
+      const foods = [
+        snack('fatty', 35, { fatG: 23 }),
+        snack('fatty-and-bigger', 37, { fatG: 23.5, kcal: 440 }),
+        { ...lunch, ...FAVOURITE },
+        { ...lunch, id: 'lean-lunch', name: 'lean-lunch', per100g: { ...PLAIN, proteinG: 18.05 } },
+      ];
+      for (const seed of SEEDS) {
+        const [a, b] = optionsOf(2, foods, { template: LUNCH_AND_SNACK, seed }, DAY);
+        expect(foodsIn(a, 1)).toEqual(['fatty']);
+        expect(b?.meals).toEqual(a?.meals);
+      }
+    });
+
+    it('keeps only the snack of the first try when only the snack would be too far off', () => {
+      const template: MealTemplateEntry[] = [
+        ...(['breakfast', 'lunch'] as const).map((slot) => ({
+          slot,
+          share: 0.4,
+          pattern: [{ choices: [{ group: 'protein' as const, slots: [slot] }] }],
+        })),
+        {
+          slot: 'snack',
+          share: 0.2,
+          pattern: [{ choices: [{ group: 'snack', slots: ['snack'] }] }],
+        },
+      ];
+      const lean = { ...PLAIN, proteinG: 18.05 };
+      const foods = [
+        food('lean-breakfast', 'protein', lean, {
+          ...FAVOURITE,
+          maxUnits: 4,
+          allowedSlots: slots('breakfast'),
+        }),
+        food('breakfast', 'protein', PLAIN, { maxUnits: 4, allowedSlots: slots('breakfast') }),
+        food('lean-lunch', 'protein', lean, { maxUnits: 4, allowedSlots: slots('lunch') }),
+        snack('closest', 35, { carbsG: 27 }),
+        snack('high-protein', 60),
+      ];
+      for (const seed of SEEDS) {
+        const [a, b] = optionsOf(2, foods, { template, seed }, DAY);
+        expect([0, 1, 2].flatMap((i) => foodsIn(a, i))).toEqual([
+          'lean-breakfast',
+          'lean-lunch',
+          'high-protein',
+        ]);
+        expect([0, 1, 2].flatMap((i) => foodsIn(b, i))).toEqual([
+          'breakfast',
+          'lean-lunch',
+          'high-protein',
+        ]);
+        expect(b?.totals.kcal).toBe(DAY.kcal);
       }
     });
   });
@@ -1400,10 +1523,10 @@ describe('solveWeek: the options of a rotating template', () => {
             }
             if (single?.ok) {
               const furthestOff = deviations(single.value, targets, cfg).map((d) =>
-                Math.max(1, d + 0.5),
+                d <= 1 ? 1 : d + 0.5,
               );
-              for (const [m, deviation] of deviations(option, targets, cfg).entries()) {
-                expect(deviation).toBeLessThanOrEqual((furthestOff[m] ?? 0) + 1e-6);
+              for (const [n, deviation] of deviations(option, targets, cfg).entries()) {
+                expect(deviation).toBeLessThanOrEqual((furthestOff[n] ?? 0) + 1e-6);
               }
             }
             const items = option.meals.flatMap((meal) => meal.items);

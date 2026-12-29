@@ -339,21 +339,30 @@ export const mealTargets = (
 
 const BAND_EPSILON = 1e-9;
 
+const nutrientDeviation = (
+  nutrient: keyof Totals,
+  totals: Totals,
+  target: Totals,
+  tolerances: Tolerances,
+): number => {
+  const goal = target[nutrient];
+  if (goal <= 0) return 0;
+  const pct = nutrient === 'kcal' ? tolerances.kcalTolerancePct : tolerances.macroTolerancePct;
+  return Math.abs(totals[nutrient] - goal) / goal / (pct / 100);
+};
+
 /**
  * How far totals sit from a target, in units of the band: the worst of kcal (against
  * `kcalTolerancePct`) and each macro (against `macroTolerancePct`). At or below 1 is in band. A
  * target of 0 or less isn't targeted and never counts against the totals.
  */
-export const bandDeviation = (totals: Totals, target: Totals, tolerances: Tolerances): number => {
-  const off = (value: number, goal: number, pct: number) =>
-    goal <= 0 ? 0 : Math.abs(value - goal) / goal / (pct / 100);
-  return Math.max(
-    off(totals.kcal, target.kcal, tolerances.kcalTolerancePct),
-    off(totals.proteinG, target.proteinG, tolerances.macroTolerancePct),
-    off(totals.fatG, target.fatG, tolerances.macroTolerancePct),
-    off(totals.carbsG, target.carbsG, tolerances.macroTolerancePct),
+export const bandDeviation = (totals: Totals, target: Totals, tolerances: Tolerances): number =>
+  Math.max(
+    nutrientDeviation('kcal', totals, target, tolerances),
+    nutrientDeviation('proteinG', totals, target, tolerances),
+    nutrientDeviation('fatG', totals, target, tolerances),
+    nutrientDeviation('carbsG', totals, target, tolerances),
   );
-};
 
 /** In band: the rule both the engine aims for and publish applies, per option and per day. */
 export const withinBand = (totals: Totals, target: Totals, tolerances: Tolerances): boolean =>
@@ -364,14 +373,14 @@ const UNIT_MAX = 8;
 const UNIT_STEP = 0.5;
 /** Conservative per-food ceiling in grams when `foods.max_units` is unset. */
 const DEFAULT_MAX_UNITS_GRAMS = 250;
-const DIFFERENT_MEAL_EXTRA_DEVIATION = 0.5;
+const EXTRA_DEVIATION_PER_NUTRIENT = 0.5;
 /** Foods tried per pattern part, best ranked first; bounds the search on a large kitchen. */
 const POOL_LIMIT = 8;
 /**
  * Search steps (nodes visited, pruned or not) one call may spend: `solveDay` and `solveMeal` each,
  * `solveWeek` for the whole week, recovery retries included. Past it a search keeps what it found
- * (deterministic), so a day may come out of band and fail closed. A two-option week on the seeded
- * catalog spends 23,000 (median) to 122,000 steps; the cap holds a large kitchen of small-unit
+ * (deterministic), so a day may come out of band and fail closed. A two-option week of the engine
+ * bench spends 37,000 (median) to 153,000 steps; the cap holds a large kitchen of small-unit
  * foods to well under a second.
  */
 export const SEARCH_NODE_BUDGET = 2_000_000;
@@ -582,17 +591,43 @@ const enumeratePlates = (
 
 const LIKENESS = { different: 0, sameMainFood: 1, sameFoods: 2 } as const;
 
-const likenessToMeal = (plate: Plate, meal: SolvedMeal): number => {
-  const plateFoods = plate.picks.map((p) => p.food.key);
-  const mealFoods = meal.items.map((i) => nameKey(i.foodName));
-  if (plateFoods.length === mealFoods.length && plateFoods.every((f) => mealFoods.includes(f))) {
+const foodsOf = (meal: SolvedMeal): string[] => meal.items.map((i) => nameKey(i.foodName));
+
+const likenessToMeal = (foods: readonly string[], meal: SolvedMeal): number => {
+  const mealFoods = foodsOf(meal);
+  if (foods.length === mealFoods.length && foods.every((f) => mealFoods.includes(f))) {
     return LIKENESS.sameFoods;
   }
-  return plateFoods[0] === mealFoods[0] ? LIKENESS.sameMainFood : LIKENESS.different;
+  return foods[0] === mealFoods[0] ? LIKENESS.sameMainFood : LIKENESS.different;
 };
 
-const likeness = (plate: Plate, earlier: readonly SolvedMeal[]): number =>
-  Math.max(LIKENESS.different, ...earlier.map((meal) => likenessToMeal(plate, meal)));
+const likeness = (foods: readonly string[], earlier: readonly SolvedMeal[]): number =>
+  Math.max(LIKENESS.different, ...earlier.map((meal) => likenessToMeal(foods, meal)));
+
+const plateLikeness = ({ plate }: Scored, earlier: readonly SolvedMeal[]): number =>
+  likeness(
+    plate.picks.map((p) => p.food.key),
+    earlier,
+  );
+
+type OtherMeal = {
+  readonly earlier: readonly SolvedMeal[];
+  readonly closeEnough: (totals: Totals) => boolean;
+};
+
+const ANY_MEAL: OtherMeal = { earlier: [], closeEnough: () => false };
+
+const staysCloseTo = (
+  reference: Totals,
+  totals: Totals,
+  goal: Totals,
+  tolerances: Tolerances,
+): boolean =>
+  KEYS.every((nutrient) => {
+    const before = nutrientDeviation(nutrient, reference, goal, tolerances);
+    const furthest = before <= 1 + BAND_EPSILON ? 1 : before + EXTRA_DEVIATION_PER_NUTRIENT;
+    return nutrientDeviation(nutrient, totals, goal, tolerances) <= furthest + BAND_EPSILON;
+  });
 
 const closestOf = (plates: readonly Scored[]): Scored | undefined =>
   plates.reduce<Scored | undefined>(
@@ -602,27 +637,23 @@ const closestOf = (plates: readonly Scored[]): Scored | undefined =>
 
 const chooseOutOfBand = (
   found: readonly Scored[],
-  earlier: readonly SolvedMeal[],
-): Scored | undefined => {
-  const closest = closestOf(found);
-  if (closest === undefined || earlier.length === 0) return closest;
-  const alternatives = found.filter(
-    (s) =>
-      s.score <= closest.score + DIFFERENT_MEAL_EXTRA_DEVIATION &&
-      likeness(s.plate, earlier) < LIKENESS.sameFoods,
-  );
-  return closestOf(alternatives) ?? closest;
-};
+  { earlier, closeEnough }: OtherMeal,
+): Scored | undefined =>
+  closestOf(
+    found.filter(
+      (s) => closeEnough(s.plate.totals) && plateLikeness(s, earlier) < LIKENESS.sameFoods,
+    ),
+  ) ?? closestOf(found);
 
 const choosePlate = (
   found: readonly Scored[],
   rand: () => number,
-  earlier: readonly SolvedMeal[],
+  other: OtherMeal,
 ): Scored | undefined => {
   const everyInBand = found.filter((s) => s.inBand);
-  if (everyInBand.length === 0) return chooseOutOfBand(found, earlier);
-  const leastLike = Math.min(...everyInBand.map((s) => likeness(s.plate, earlier)));
-  const inBand = everyInBand.filter((s) => likeness(s.plate, earlier) === leastLike);
+  if (everyInBand.length === 0) return chooseOutOfBand(found, other);
+  const leastLike = Math.min(...everyInBand.map((s) => plateLikeness(s, other.earlier)));
+  const inBand = everyInBand.filter((s) => plateLikeness(s, other.earlier) === leastLike);
   const leastReuse = Math.min(...inBand.map((s) => s.reuse));
   let chosen: Scored | undefined;
   let chosenKey = -1;
@@ -650,11 +681,11 @@ const searchMeal = (
   used: ReadonlySet<string>,
   rand: () => number,
   budget: Budget,
-  earlier: readonly SolvedMeal[] = [],
+  other: OtherMeal = ANY_MEAL,
 ): Scored | undefined => {
   for (const bounds of [band, near, UNBOUNDED]) {
     const found = enumeratePlates(pools, bounds, score, used, budget);
-    if (found.length > 0) return choosePlate(found, rand, earlier);
+    if (found.length > 0) return choosePlate(found, rand, other);
   }
   return undefined;
 };
@@ -723,7 +754,7 @@ const solveDayWithin = (
   candidates: readonly CandidateFood[],
   config: SolverConfig,
   budget: Budget,
-  earlier: readonly SolvedDay[] = [],
+  otherMealAt: (mealIndex: number, goal: Totals) => OtherMeal = () => ANY_MEAL,
 ): Result<SolvedDay, SolverError> => {
   const template = templateOf(config);
   const goals = mealTargets(template, targets);
@@ -755,7 +786,7 @@ const solveDayWithin = (
       used,
       rand,
       budget,
-      earlier.flatMap((option) => option.meals.filter((m) => m.mealIndex === i)),
+      otherMealAt(i, goal),
     );
     if (chosen === undefined) {
       return err({
@@ -1021,24 +1052,18 @@ const solveDailyTemplateWeek = (
   return ok(days);
 };
 
-const everyMealAsClose = (
-  day: SolvedDay,
-  reference: SolvedDay,
-  targets: MacroTargets,
-  config: SolverConfig,
-): boolean =>
-  mealTargets(templateOf(config), targets).every((goal, i) => {
-    const deviation = ({ meals }: SolvedDay) =>
-      bandDeviation(
-        itemTotals(meals.filter((m) => m.mealIndex === i).flatMap((m) => m.items)),
-        goal,
-        config,
-      );
-    const furthest = Math.max(1, deviation(reference) + DIFFERENT_MEAL_EXTRA_DEVIATION);
-    return deviation(day) <= furthest + BAND_EPSILON;
-  });
+const mealsAt = (mealIndex: number, days: readonly SolvedDay[]): SolvedMeal[] =>
+  days.flatMap((day) => day.meals.filter((meal) => meal.mealIndex === mealIndex));
 
-const differentDayOr = (
+const totalsOf = (meals: readonly SolvedMeal[]): Totals =>
+  itemTotals(meals.flatMap((meal) => meal.items));
+
+const repeatedMeals = (meals: readonly SolvedMeal[], earlier: readonly SolvedDay[]): number =>
+  meals.filter(
+    (meal) => likeness(foodsOf(meal), mealsAt(meal.mealIndex, earlier)) === LIKENESS.sameFoods,
+  ).length;
+
+const withFewerRepeats = (
   solved: SolvedDay,
   earlier: readonly SolvedDay[],
   targets: MacroTargets,
@@ -1046,10 +1071,24 @@ const differentDayOr = (
   config: SolverConfig,
   budget: Budget,
 ): SolvedDay => {
-  const other = solveDayWithin(solved.day, targets, candidates, config, budget, earlier);
+  const repeated = repeatedMeals(solved.meals, earlier);
+  if (repeated === 0) return solved;
+  const closeEnoughAt = (mealIndex: number, goal: Totals) => (totals: Totals) =>
+    staysCloseTo(totalsOf(mealsAt(mealIndex, [solved])), totals, goal, config);
+  const other = solveDayWithin(solved.day, targets, candidates, config, budget, (i, goal) => ({
+    earlier: mealsAt(i, earlier),
+    closeEnough: closeEnoughAt(i, goal),
+  }));
   const searchFinished = budget.left > 0;
   if (!other.ok || !searchFinished) return solved;
-  return everyMealAsClose(other.value, solved, targets, config) ? other.value : solved;
+
+  const meals = mealTargets(templateOf(config), targets).flatMap((goal, i) => {
+    const tried = mealsAt(i, [other.value]);
+    return closeEnoughAt(i, goal)(totalsOf(tried)) ? tried : mealsAt(i, [solved]);
+  });
+  if (repeatedMeals(meals, earlier) >= repeated) return solved;
+  if (!withinBand(totalsOf(meals), targets, config)) return solved;
+  return { day: solved.day, meals, totals: sumRounded(meals.flatMap((meal) => meal.items)) };
 };
 
 const solveRotatingTemplateWeek = (
@@ -1068,11 +1107,7 @@ const solveRotatingTemplateWeek = (
   }
   const options: SolvedDay[] = [];
   for (const solved of templates) {
-    options.push(
-      options.length === 0
-        ? solved
-        : differentDayOr(solved, options, targets, candidates, config, budget),
-    );
+    options.push(withFewerRepeats(solved, options, targets, candidates, config, budget));
   }
 
   const days: SolvedDay[] = [];
