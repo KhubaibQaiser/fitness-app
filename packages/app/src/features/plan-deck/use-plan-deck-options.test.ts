@@ -184,7 +184,9 @@ describe('the planner adds an option (17.7 A)', () => {
     expect(spies.bump).toHaveBeenCalledWith('1.3');
     expect(segment.focus).not.toHaveBeenCalled();
     hook();
-    expect(page.querySelector).toHaveBeenLastCalledWith('[data-meal="1"] [aria-pressed="true"]');
+    expect(page.querySelector).toHaveBeenLastCalledWith(
+      '[data-meal="1"] :is([aria-pressed="true"],.op)',
+    );
     expect(segment.focus).toHaveBeenCalledOnce();
     expect(spies.say).toHaveBeenLastCalledWith(
       'Option C added to Lunch, 882 kilocalories, in range.',
@@ -211,6 +213,21 @@ describe('the planner adds an option (17.7 A)', () => {
     expect(spies.choose).toHaveBeenLastCalledWith('1', '1.2');
     expect(spies.say).toHaveBeenLastCalledWith('Option C removed. Lunch has 2 options.');
     expect(work().undo).toBeNull();
+  });
+  it('offers no Undo for the first option of an empty meal: a meal keeps one', async () => {
+    meal = lunch(0);
+    await planner();
+    last().ok(made(1));
+    await settled();
+    hook();
+    meal = lunch(1);
+    hook();
+    expect(spies.choose).toHaveBeenCalledWith('1', '1.1');
+    expect(work()).toMatchObject({ building: null, undo: null });
+    hook();
+    expect(page.querySelector).toHaveBeenLastCalledWith(
+      '[data-meal="1"] :is([aria-pressed="true"],.op)',
+    );
   });
   it('leaving the page ends the offer to undo and an old failure', async () => {
     await planner();

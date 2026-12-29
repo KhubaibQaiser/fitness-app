@@ -831,3 +831,57 @@ describe('a plan that is no longer there', () => {
     expect(bar()).toBeNull();
   });
 });
+
+describe('a meal with no food', () => {
+  const empty = async (status: Saved['plan']['status'] = 'DRAFT') => {
+    const [first] = drift().options;
+    if (first === undefined) throw new Error('no option');
+    answers[PLAN] = {
+      ...saved(),
+      plan: { ...saved().plan, status },
+      items: saved().items.filter((i) => i.mealIndex !== 2),
+    };
+    answers[`${PLAN}/drift`] = {
+      ...drift(),
+      options: [
+        ...drift().options.filter((o) => o.mealIndex !== 2),
+        { ...first, mealIndex: 2, option: 1, kcal: 0, offPct: null, empty: true, inRange: false },
+      ],
+    };
+    act(() => root.unmount());
+    act(() => setSessionPresence(false));
+    act(() => setSessionPresence(true));
+    root = createRoot(host);
+    await draw();
+  };
+  const meal = () => all('[data-meal="2"]')[0];
+  it('opens on a draft, with its name and "Add option A" alone', async () => {
+    await empty();
+    expect(meal()?.textContent).toBe(`${meal()?.getAttribute('aria-label') ?? ''}Add option A`);
+    expect(all('[data-meal="0"] .op')).toHaveLength(1);
+  });
+  it('takes an option the coach builds, in the one Save', async () => {
+    await empty();
+    await press(`Add option A to ${meal()?.getAttribute('aria-label') ?? ''}`);
+    const own = all('.pick5 button').find((e) => e.textContent.includes('Build it yourself'));
+    act(() => own?.click());
+    await pass();
+    await pickPeanut();
+    await press('Done');
+    expect(meal()?.querySelector('.op')?.textContent).toContain('eanut butter');
+    expect(barWords()).toContain('1 unsaved change');
+    await press('Save');
+    expect(lastSent().ops).toEqual([
+      expect.objectContaining({ op: 'add', mealIndex: 2, day: 1, foodId: PEANUT.id }),
+    ]);
+    await land();
+    expect(barWords()).toBe('Saved. The client sees nothing until you publish.');
+  });
+  it.each(['PUBLISHED', 'SUPERSEDED'] as const)(
+    'opens on a %s version, which can not be changed, and says so',
+    async (status) => {
+      await empty(status);
+      expect(meal()?.textContent).toBe(`${meal()?.getAttribute('aria-label') ?? ''}No foods yet.`);
+    },
+  );
+});
