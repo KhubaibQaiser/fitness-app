@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { PlanSummary } from '@gymos/contracts';
 
 export const usePlanDeckNotPublished = ({
@@ -21,15 +21,19 @@ export const usePlanDeckNotPublished = ({
       ? null
       : `Version ${draft.version} wasn't published. It is still saved as a draft.`;
 
-  useEffect(() => {
-    if (line !== null) {
-      told.current = true;
-      say(line);
-    } else if (told.current && shownId !== null) {
-      told.current = false;
-      setRefusedId(null);
-    }
-  }, [line, shownId]);
+  const announce = useEffectEvent(say);
+  useEffect(
+    function announceUnpublishedDraft() {
+      if (line !== null) {
+        told.current = true;
+        announce(line);
+      } else if (told.current && shownId !== null) {
+        told.current = false;
+        setRefusedId(null);
+      }
+    },
+    [line, shownId],
+  );
 
   return {
     line,
