@@ -55,6 +55,9 @@ describe('poolRgb', () => {
     // 9 h is halfway from 5 to 13.
     expect(poolRgb(9)).toEqual({ sun: [255, 184, 115], cool: [56, 184, 183] });
   });
+  it('rounds interpolated channels before mixing with white', () => {
+    expect(poolColors(9, 'light').cool).toBe('rgb(126,209,208)');
+  });
   it('mixes with white by lm per theme', () => {
     expect(poolColors(13, 'dark').sun).toBe('rgb(255,210,122)');
     expect(poolColors(13, 'light').sun).toBe('rgb(255,226,169)');

@@ -3,7 +3,11 @@ export type Rgb = readonly [r: number, g: number, b: number];
 /** `#rrggbb` to channels. Throws on anything else: a malformed token is a bug, not a fallback. */
 export const hexToRgb = (hex: string): Rgb => {
   if (!/^#[0-9a-f]{6}$/i.test(hex)) throw new Error(`hexToRgb: not a #rrggbb colour: ${hex}`);
-  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as unknown as Rgb;
+  return [
+    parseInt(hex.slice(1, 3), 16),
+    parseInt(hex.slice(3, 5), 16),
+    parseInt(hex.slice(5, 7), 16),
+  ];
 };
 
 /**
@@ -13,7 +17,9 @@ export const hexToRgb = (hex: string): Rgb => {
  */
 export const mixWithWhite = (pc: Rgb, lm: number): Rgb => {
   if (!(lm >= 0 && lm <= 1)) throw new Error(`mixWithWhite: lm must be 0 to 1, got ${lm}`);
-  return pc.map((c) => c * lm + 255 * (1 - lm)) as unknown as Rgb;
+  const [r, g, b] = pc;
+  const mix = (channel: number): number => channel * lm + 255 * (1 - lm);
+  return [mix(r), mix(g), mix(b)];
 };
 
 /** `rgb(r,g,b)` with each channel rounded, as the doc writes the sky keys. */
