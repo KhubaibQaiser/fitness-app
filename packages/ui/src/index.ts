@@ -151,21 +151,19 @@ export type {
 export { GLASS_CLASS, GLASS_STYLE_HREF, glassWebCss } from './glass/web-css';
 export type { GlassCssKey } from './glass/web-css';
 export { GlassLink, OpaquePill } from './glass/styles';
-export {
-  AuthHero,
-  IllustrationError,
-  IllustrationInboxClear,
-  IllustrationNoClients,
-  IllustrationNoMatches,
-  IllustrationNoPlan,
-  IllustrationNotFound,
-} from './illustrations';
+export { AuthHero } from './illustrations/auth-hero';
+export { IllustrationError } from './illustrations/illustration-error';
+export { IllustrationInboxClear } from './illustrations/illustration-inbox-clear';
+export { IllustrationNoClients } from './illustrations/illustration-no-clients';
+export { IllustrationNoMatches } from './illustrations/illustration-no-matches';
+export { IllustrationNoPlan } from './illustrations/illustration-no-plan';
+export { IllustrationNotFound } from './illustrations/illustration-not-found';
 export type {
   AuthHeroProps,
   AuthHeroVariant,
   IllustrationProps,
   IllustrationSize,
-} from './illustrations';
+} from './illustrations/types';
 
 export {
   Adapt,
