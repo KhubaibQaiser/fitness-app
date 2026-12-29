@@ -52,6 +52,7 @@ import { usePlanDeckNewMeals } from './use-plan-deck-new-meals';
 import { usePlanDeckNotPublished } from './use-plan-deck-not-published';
 import { usePlanDeckOptions } from './use-plan-deck-options';
 import { usePlanDeckPublish } from './use-plan-deck-publish';
+import { usePlanDeckReason } from './use-plan-deck-reason';
 import { usePlanDeckResults } from './use-plan-deck-results';
 import { usePlanDeckSave } from './use-plan-deck-save';
 import { usePlanDeckShown } from './use-plan-deck-shown';
@@ -63,8 +64,6 @@ const PIN_AT = 56;
 /** The generating stage line's words, one every 900 ms (7.8); the last holds until the server answers. */
 export const PLAN_STAGES = ['Checking restrictions', 'Fitting portions', 'Naming meals'] as const;
 const STAGE_MS = 900;
-const REASON_MIN = 5;
-const REASON_SHORT = 'Give a reason of at least 5 characters, so the audit log is useful.';
 const DRAFT_READY = 'The draft is ready to review.';
 const PDF_FAILED = "Couldn't prepare the PDF. Try again.";
 
@@ -102,8 +101,7 @@ export const usePlanDeck = (clientId: string) => {
   const isShown = usePlanDeckShown();
 
   const [name, setName] = useState('');
-  const [reason, setReason] = useState('');
-  const [reasonError, setReasonError] = useState('');
+  const gate = usePlanDeckReason();
   const [stage, setStage] = useState(0);
   const [stuck, setStuck] = useState(false);
   const [sheet, setSheet] = useState<string | null>(null);
@@ -121,7 +119,6 @@ export const usePlanDeck = (clientId: string) => {
   const [pdfFailed, setPdfFailed] = useState<'here' | 'away' | null>(null);
   const scroller = useRef<HTMLElement | null>(null);
   const reviewRef = useRef<HTMLButtonElement | null>(null);
-  const reasonRef = useRef<HTMLTextAreaElement | null>(null);
   // The reason the coach gave at the safety gate: Try again after a failure sends it again, so the gate stays passed.
   const override = useRef<string | undefined>(undefined);
   // The key of the generate the coach asked for: its retries reuse it, so the server replays a draft it already made
@@ -147,7 +144,7 @@ export const usePlanDeck = (clientId: string) => {
     },
     started: () => {
       setChosen({});
-      setReason('');
+      gate.clear();
     },
   });
 
@@ -167,7 +164,7 @@ export const usePlanDeck = (clientId: string) => {
       edit.notify('');
       adding.replaced();
       setChosen({});
-      setReason('');
+      gate.clear();
       setRedrawn(false);
     },
   });
@@ -189,12 +186,12 @@ export const usePlanDeck = (clientId: string) => {
       scroller.current?.querySelector('h1')?.focus({ preventScroll: true });
     },
   });
-  const gate = newMeals.gate ?? newDraft.gate;
+  const askedBy = newMeals.gate ?? newDraft.gate;
   const state =
-    gate === null
+    askedBy === null
       ? (stamp.page?.state ??
         holdPlan(held, next, { planId, checking: drift.isFetching || diff.isFetching }))
-      : { kind: 'gate' as const, line: gate };
+      : { kind: 'gate' as const, line: askedBy };
   const stale = stamp.page === null && next.kind === 'error' && state.kind === 'plan';
   const client = stamp.page?.detail ?? detail.data;
   const shownNow = state.kind === 'plan' ? state : null;
@@ -301,7 +298,7 @@ export const usePlanDeck = (clientId: string) => {
     attempt.current = null;
     override.current = undefined;
     setName('');
-    setReason('');
+    gate.clear();
     if (planId === null)
       // The server answered with a draft that the client's plans do not list: the screen falls back to "No plan"
       // with Generate, and the mismatch is logged rather than held forever.
@@ -382,13 +379,8 @@ export const usePlanDeck = (clientId: string) => {
   };
 
   const onOverride = () => {
-    const r = reason.trim();
-    if (r.length < REASON_MIN) {
-      setReasonError(REASON_SHORT);
-      reasonRef.current?.focus();
-      return;
-    }
-    setReasonError('');
+    const r = gate.take();
+    if (r === null) return;
     if (newDraft.gate !== null) {
       newDraft.act(r);
       return;
@@ -585,8 +577,7 @@ export const usePlanDeck = (clientId: string) => {
   const keepMeals = () => {
     newMeals.keep();
     if (newMeals.gate === null) return;
-    setReason('');
-    setReasonError('');
+    gate.clear();
   };
 
   const leave = () => {
@@ -674,13 +665,10 @@ export const usePlanDeck = (clientId: string) => {
     busy: state.kind === 'loading' || state.kind === 'generating',
     planName: { value: name, set: setName },
     gate: {
-      value: reason,
-      error: reasonError,
-      ref: reasonRef,
-      set: (v: string) => {
-        setReason(v);
-        if (reasonError !== '') setReasonError('');
-      },
+      value: gate.value,
+      error: gate.error,
+      ref: gate.fieldRef,
+      set: gate.set,
     },
     options: {
       chosen: chosenOf,
@@ -751,7 +739,8 @@ export const usePlanDeck = (clientId: string) => {
       },
     },
     draft,
-    newDraft: { gate: newDraft.gate, line: newDraft.line },
+    newDraft: { gate: newDraft.gate, failure: newDraft.failure },
+    planLine: newDraft.line,
     meals: {
       ...newMeals,
       error: stale && newMeals.waits ? READ_FAILURE_LINE.again : '',

@@ -7,7 +7,7 @@ import { NBSP } from '../../lib/format/dates';
 import { PlanDeckNotSaved } from './plan-deck-not-saved';
 import { READ_FAILURE_LINE } from './plan-deck-view';
 import type { PlanDeckView } from './plan-deck-view';
-import type { NewDraftLine } from './use-plan-deck-new-draft';
+import type { NewDraftFailure } from './use-plan-deck-new-draft';
 
 /** The macro bar's and its key's shades: `ink` at 85, 45 and 20% (shared 9.27). */
 const SHADE = { protein: '85%', carbs: '45%', fat: '20%' } as const;
@@ -23,16 +23,18 @@ export const PlanDeckHead = ({
   v,
   review = null,
   reviewRef,
+  planLine = null,
   notice = null,
   onReread = null,
-  draftLine = null,
+  draftFailure = null,
 }: {
   v: PlanDeckView;
   review?: { label: string; isHeld: boolean; onPress: () => void } | null;
   reviewRef?: RefObject<HTMLButtonElement | null>;
+  planLine?: { text: string; warn: boolean } | null;
   notice?: string | null;
   onReread?: (() => void) | null;
-  draftLine?: NewDraftLine | null;
+  draftFailure?: NewDraftFailure | null;
 }) => (
   <>
     <View className="pl-h">
@@ -81,16 +83,17 @@ export const PlanDeckHead = ({
         {v.line.text}
       </Text>
     )}
-    {draftLine === null ? null : draftLine.kind === 'failed' ? (
-      <PlanDeckNotSaved line={draftLine.text} onRetry={draftLine.onRetry} />
-    ) : draftLine.warn ? (
-      <View className="pl-w al new" role="status">
+    {draftFailure === null ? null : (
+      <PlanDeckNotSaved line={draftFailure.text} onRetry={draftFailure.onRetry} />
+    )}
+    {planLine === null ? null : planLine.warn ? (
+      <View className="pl-w al ln">
         <GdIcon name="alert" use="kind" color="currentColor" />
-        <Text>{draftLine.text}</Text>
+        <Text>{planLine.text}</Text>
       </View>
     ) : (
-      <Text render="p" className="pl-w new" role="status">
-        {draftLine.text}
+      <Text render="p" className="pl-w ln">
+        {planLine.text}
       </Text>
     )}
     {notice === null ? null : (

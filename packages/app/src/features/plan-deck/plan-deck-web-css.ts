@@ -75,7 +75,7 @@ export const planDeckWebCss = (): string => {
     `${T} .mac span{display:flex;flex-direction:row;align-items:center;gap:6px;}` +
     `${T} .mac i{width:8px;height:8px;border-radius:2px;}${T} .mac b{color:var(--gd-ink);font-weight:500;}` +
     `${T} .pl-w{display:block;margin-top:16px;font:400 16px/24px var(--f-ui);color:var(--gd-ink2);max-width:44ch;text-wrap:pretty;}` +
-    `${T} .pl-w.new{margin-top:8px;}` +
+    `${T} .pl-w.ln{margin-top:8px;}${T} .pl-w.ln,${T} .arrive{animation:gdpl-rise ${GD_MS.card}ms var(--out) both;}` +
     `${T} .pl-w.al{display:flex;flex-direction:row;gap:8px;color:var(--gd-over);font-weight:500;}` +
     `${T} .pl-w.al>span,${T} .care>span{color:inherit;}${T} .pl-w.al>div{flex:none;margin-top:4px;}` +
     // The option sheet's Done (5.8).
@@ -193,13 +193,13 @@ export const planDeckWebCss = (): string => {
     `.gd-pls .tot>span.ov{color:var(--gd-over);font-weight:500;}` +
     `.gd-pls .row2{display:flex;flex-direction:row;gap:8px;margin-top:24px;}.gd-pls .row2>*{flex:1 1 0;min-width:0;}` +
     // Reduced motion (7.10): no rise; transitions keep only opacity and colour, over 120 ms; nothing breathes.
-    `${T}.rm .rise>*,${T}.rm .skel i,${T}.rm .stage-l .dot,${T}.rm .roll>span{animation:none;}` +
+    `${T}.rm .rise>*,${T}.rm .pl-w.ln,${T}.rm .arrive,${T}.rm .skel i,${T}.rm .stage-l .dot,${T}.rm .roll>span{animation:none;}` +
     `${T}.rm .tabs{scroll-behavior:auto;}` +
     `${T}.rm .op.in-r,${T}.rm .op.in-l{animation:none;}` +
     // The outgoing word rests hidden only at its animation's end: with no roll it leaves at once (7.10).
     `${T}.rm .roll .r-out{display:none;}` +
     `${T}.rm .strip{transition-duration:${GD_MS.reduced}ms;}${T}.rm .act:active{transform:none;opacity:.8;}` +
-    `@media (prefers-reduced-motion:reduce){${T} .rise>*,${T} .skel i,${T} .stage-l .dot,${T} .op.in-r,${T} .op.in-l{animation:none;}}` +
+    `@media (prefers-reduced-motion:reduce){${T} .rise>*,${T} .pl-w.ln,${T} .arrive,${T} .skel i,${T} .stage-l .dot,${T} .op.in-r,${T} .op.in-l{animation:none;}}` +
     `@media (max-width:359px){${T} .pl-h h1{font-size:24px;line-height:28px;}${T} .num{font-size:40px;line-height:40px;}}` +
     `@media (min-width:768px) and (max-width:1023px){${T} .pane{inset-inline:max(${P.edge}px,calc(50% - ${P.column / 2 - P.edge}px));}}` +
     // From 1024 (3.2, 3.3): the sidebar shell's column.

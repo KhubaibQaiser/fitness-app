@@ -927,11 +927,17 @@ export const api = {
       request<T.PlanSummary>('POST', `/v1/meal-plans/${planId}/publish`, body, {
         idempotent: true,
       }),
-    regenerateMeal: (planId: string, day: number, mealIndex: number, shown?: T.ShownFood[]) =>
+    regenerateMeal: (
+      planId: string,
+      day: number,
+      mealIndex: number,
+      shown?: T.ShownFood[],
+      override?: { reason: string },
+    ) =>
       request<T.PlanWithItems>(
         'POST',
         `/v1/meal-plans/${planId}/days/${day}/meals/${mealIndex}/regenerate`,
-        { shown },
+        { shown, override },
         { idempotent: true, limitMs: PAST_SERVER_LIMIT_MS },
       ),
     replaceMeals: (

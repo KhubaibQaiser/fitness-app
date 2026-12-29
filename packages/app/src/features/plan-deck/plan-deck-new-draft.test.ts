@@ -33,7 +33,10 @@ describe('a new draft that was not made', () => {
       expect(newDraftRefusal(answer(409, code))).toEqual({ kind: 'moved' });
   });
   it('asks for the medical reason', () => {
-    expect(newDraftRefusal(answer(403, 'BLOCKED_REQUIRES_OVERRIDE', 'pregnant')).kind).toBe('gate');
+    expect(newDraftRefusal(answer(403, 'BLOCKED_REQUIRES_OVERRIDE', 'PREGNANCY'))).toEqual({
+      kind: 'gate',
+      line: 'A new draft is not started by itself for a client who is pregnant. Your reason is kept in the audit log.',
+    });
   });
   it('says the other refusals with the words the page already has', () => {
     expect(newDraftRefusal(answer(422, 'NO_ACTIVE_GOAL'))).toEqual({

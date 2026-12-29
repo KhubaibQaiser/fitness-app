@@ -79,7 +79,6 @@ describe('Start a new draft', () => {
       data: { ...planOf('p4'), notResized: [{ mealIndex: 2, option: 1 }] },
     });
     expect(settle().line).toEqual({
-      kind: 'done',
       warn: true,
       text: '1 option could not be refitted and is marked out of range. 1 option holds a food this client may no longer eat.',
     });
@@ -93,7 +92,6 @@ describe('Start a new draft', () => {
     m.ask.error = new ApiError(409, 'DRAFT_EXISTS', 'A draft already exists', 'planId=p4');
     shown = planOf('p4');
     expect(settle().line).toEqual({
-      kind: 'done',
       warn: false,
       text: 'This client already has a draft, so it was opened. No new draft was made.',
     });
@@ -101,13 +99,9 @@ describe('Start a new draft', () => {
   it('a failure keeps its line, and Try again sends the same request', () => {
     show().start('p3', 3);
     m.ask.error = new TypeError('Failed to fetch');
-    const line = settle().line;
-    expect(line).toMatchObject({
-      kind: 'failed',
-      text: "The draft wasn't made: couldn't reach the server.",
-    });
-    if (line?.kind !== 'failed') throw new Error('no failure line');
-    line.onRetry?.();
+    const { failure } = settle();
+    expect(failure?.text).toBe("The draft wasn't made: couldn't reach the server.");
+    failure?.onRetry?.();
     expect(m.ask.mutate).toHaveBeenLastCalledWith({ planId: 'p3', reason: undefined });
     expect(m.ask.mutate).toHaveBeenCalledTimes(2);
   });

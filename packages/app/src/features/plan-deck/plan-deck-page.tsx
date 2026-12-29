@@ -126,7 +126,8 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
             <PlanDeckHead
               v={v}
               notice={m.notice}
-              draftLine={m.newDraft.line}
+              planLine={m.planLine}
+              draftFailure={m.newDraft.failure}
               onReread={m.stale && m.bar?.kind !== 'unread' ? m.retry : null}
               review={m.review}
               reviewRef={m.refs.review}

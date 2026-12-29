@@ -1,4 +1,5 @@
 import { ApiError, isUnanswered } from '@gymos/contracts';
+import { needsReason, reasonLine } from './plan-deck-reason';
 import { generateOutcome, isNetworkError } from './plan-deck-view';
 
 export const DRAFT_EXISTS_LINE =
@@ -22,15 +23,16 @@ export const newDraftRefusal = (error: unknown): NewDraftRefusal => {
       return { kind: 'exists', planId: error.detail?.replace('planId=', '') ?? '' };
     if (MOVED.has(error.code)) return { kind: 'moved' };
   }
+  if (needsReason(error))
+    return { kind: 'gate', line: reasonLine('A new draft is not started', error.detail) };
   const outcome = generateOutcome(error);
   switch (outcome.kind) {
-    case 'gate':
-      return outcome;
     case 'refused':
       return { kind: 'line', line: outcome.line, retry: outcome.retry };
     case 'nogoal':
       return { kind: 'line', line: NO_GOAL, retry: false };
     case 'failed':
+    case 'gate':
       throw new Error('newDraftRefusal: a new draft solves no plan from nothing', { cause: error });
   }
 };

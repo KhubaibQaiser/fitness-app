@@ -1445,6 +1445,26 @@ describe('contracts client: the snacks of a plan', () => {
   });
 });
 
+describe('contracts client: the reason for one new meal or option', () => {
+  it('sends it', async () => {
+    const sent: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string | URL, init?: RequestInit) => {
+        sent.push(requestBody(init));
+        return Promise.resolve(jsonResponse({}, 200));
+      }),
+    );
+    const override = { reason: 'Seen by a doctor' };
+    const ops = [{ op: 'add-option' as const, mealIndex: 0, override }];
+
+    await api.plans.regenerateMeal('p1', 1, 0, undefined, override);
+    await api.plans.patch('p1', ops);
+
+    expect(sent).toEqual([{ override }, { ops }]);
+  });
+});
+
 describe('contracts client: a new draft from the live plan', () => {
   it('sends the reason, and the same key again after no answer', async () => {
     const sent: { url: string; key: string | null; body: unknown }[] = [];

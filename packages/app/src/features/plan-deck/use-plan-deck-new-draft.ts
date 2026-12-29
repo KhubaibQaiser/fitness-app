@@ -12,9 +12,7 @@ type Sent = { planId: string; version: number; reason: string | undefined };
 type Made =
   { planId: string; kind: 'exists' } | { planId: string; kind: 'made'; notResized: number };
 
-export type NewDraftLine =
-  | { kind: 'done'; text: string; warn: boolean }
-  | { kind: 'failed'; text: string; onRetry: (() => void) | null };
+export type NewDraftFailure = { text: string; onRetry: (() => void) | null };
 
 export const usePlanDeckNewDraft = ({
   clientId,
@@ -89,27 +87,26 @@ export const usePlanDeckNewDraft = ({
     else if (first.current.items !== onDraft.items) setMade(null);
   }, [made, onDraft?.items]);
 
-  const lineOf = (): NewDraftLine | null => {
-    if (refusal?.kind === 'line')
-      return {
-        kind: 'failed',
-        text: refusal.line,
-        onRetry: refusal.retry ? () => again() : null,
-      };
+  const lineOf = (): { text: string; warn: boolean } | null => {
     if (made === null || onDraft === null) return null;
-    if (made.kind === 'exists') return { kind: 'done', text: DRAFT_EXISTS_LINE, warn: false };
+    if (made.kind === 'exists') return { text: DRAFT_EXISTS_LINE, warn: false };
     const forbidden = new Set(
       [...(drift?.allergens.conflicts ?? []), ...(drift?.ruleConflicts ?? [])].map(
         (c) => `${c.mealIndex}.${c.day}`,
       ),
     ).size;
     const text = newDraftLine(made.notResized, forbidden);
-    return text === null ? null : { kind: 'done', text, warn: true };
+    return text === null ? null : { text, warn: true };
   };
+  const failure: NewDraftFailure | null =
+    refusal?.kind === 'line'
+      ? { text: refusal.line, onRetry: refusal.retry ? () => again() : null }
+      : null;
 
   return {
     busy,
     line: lineOf(),
+    failure,
     gate: refusal?.kind === 'gate' && !busy ? refusal.line : null,
     start: (planId: string, version: number) => send({ planId, version, reason: undefined }),
     act: (reason: string) => again(reason),
