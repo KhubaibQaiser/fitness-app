@@ -316,6 +316,10 @@ export default tseslint.config(
   }),
   ...outerkit({
     files: [
+      'apps/web/app/not-found.tsx',
+      'apps/web/app/(coach)/not-found.tsx',
+      'apps/web/app/(coach)/(viewport)/\\[...missing\\]/page.tsx',
+      'apps/web/app/(coach)/(viewport)/\\[...missing\\]/loading.tsx',
       'apps/web/app/(coach)/(viewport)/tools/**',
       'apps/web/app/(coach)/(viewport)/notifications/**',
       'apps/web/app/(coach)/(viewport)/(today)/**',
