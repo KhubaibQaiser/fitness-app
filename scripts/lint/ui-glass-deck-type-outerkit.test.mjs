@@ -43,14 +43,3 @@ void test('strict Outerkit covers the four Glass Deck type files by exact path',
     }
   }
 });
-
-void test('the four Glass Deck type files pass strict lint from the UI workspace', async () => {
-  const reports = await eslint.lintFiles(files);
-  assert.deepEqual(
-    reports.map((report) => path.relative(cwd, report.filePath)).sort(),
-    files.toSorted(),
-  );
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
-});

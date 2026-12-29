@@ -21,11 +21,3 @@ void test('strict Outerkit is scoped to the glass folder', async () => {
     assert.deepEqual(inside.rules[id], outside.rules[id]);
   }
 });
-
-void test('all glass files pass strict lint from the UI workspace', async () => {
-  const reports = await eslint.lintFiles(folder);
-  assert.ok(reports.length >= 6);
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
-});

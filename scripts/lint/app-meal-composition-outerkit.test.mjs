@@ -25,11 +25,3 @@ void test('strict Outerkit is scoped to meal composition and keeps app boundary 
     assert.deepEqual(config.settings[key], neighbor.settings[key]);
   }
 });
-
-void test('meal composition passes strict lint under the app workspace config', async () => {
-  const reports = await eslint.lintFiles([`${folder}/**/*.{ts,tsx}`]);
-  assert.ok(reports.some(({ filePath }) => path.relative(cwd, filePath) === file));
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
-});

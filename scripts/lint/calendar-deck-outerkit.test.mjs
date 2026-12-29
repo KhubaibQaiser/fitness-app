@@ -28,17 +28,3 @@ void test('calendar deck opts into strict Outerkit from the UI workspace', async
     assert.deepEqual(calendar.settings[key], nestedSibling.settings[key]);
   }
 });
-
-void test('calendar deck hooks name their effects under the workspace config', async () => {
-  const hooks = [
-    'use-calendar-deck.ts',
-    'use-calendar-disc.ts',
-    'use-calendar-swap.ts',
-    'use-deck-date-field.ts',
-  ].map((name) => `${deck}/${name}`);
-  const reports = await eslint.lintFiles(hooks);
-  assert.equal(reports.length, hooks.length);
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
-});

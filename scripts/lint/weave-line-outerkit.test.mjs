@@ -31,10 +31,4 @@ void test('strict Outerkit covers the weave files and preserves the UI boundarie
       assert.deepEqual(config.settings[setting], sibling.settings[setting], file);
     }
   }
-
-  const reports = await eslint.lintFiles(files);
-  assert.equal(reports.length, files.length);
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
 });

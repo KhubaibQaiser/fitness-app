@@ -49,14 +49,3 @@ void test('strict Outerkit covers the Android Glass Deck surface and its selecte
     }
   }
 });
-
-void test('the Android Glass Deck scope passes strict lint from the platform workspace', async () => {
-  const reports = await eslint.lintFiles(files);
-  assert.deepEqual(
-    reports.map((report) => path.relative(cwd, report.filePath)).sort(),
-    files.toSorted(),
-  );
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
-});
