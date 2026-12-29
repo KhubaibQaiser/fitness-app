@@ -7,7 +7,7 @@ import { gdText } from '../../glass-deck/gd-text';
 import type { ViewHandle } from './today-view-handle';
 
 export type TodayDragStampProps = {
-  ref?: Ref<ViewHandle>;
+  ref?: Ref<ViewHandle> | undefined;
   label: string;
   icon: GdIconName;
   /** The arrow after the words (act) or the icon before them (skip). */

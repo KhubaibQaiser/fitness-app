@@ -8,7 +8,7 @@ import { tr } from './today-motion-style';
 import type { ViewHandle } from './today-view-handle';
 
 export type TodayTurnButtonProps = {
-  ref?: Ref<ViewHandle>;
+  ref?: Ref<ViewHandle> | undefined;
   name: string;
   /** On the back it turns back to the summary. */
   back: boolean;
