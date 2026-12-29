@@ -351,6 +351,8 @@ export default tseslint.config(
         'src/__tests__/mobile-providers.test.tsx',
         'src/param-id.ts',
         'src/__tests__/param-id.test.ts',
+        'src/expo-go-launch-path.ts',
+        'src/__tests__/expo-go-launch-path.test.ts',
       ],
       framework: 'expo',
       root: fileURLToPath(new URL('./apps/mobile/', import.meta.url)),
