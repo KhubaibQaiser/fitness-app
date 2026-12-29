@@ -283,6 +283,7 @@ export default tseslint.config(
   ...outerkit({
     files: [
       'packages/app/src/features/guides-deck/**',
+      'packages/app/src/features/intake-deck/intake-drafts/**',
       'packages/app/src/features/meal-composition/**',
       'packages/platform/src/theme-mode-hooks/**',
       'packages/ui/src/components/calendar-deck/**',
@@ -292,7 +293,10 @@ export default tseslint.config(
     tailwind: false,
   }),
   ...outerkit({
-    files: ['apps/web/app/(coach)/(viewport)/tools/**'],
+    files: [
+      'apps/web/app/(coach)/(viewport)/tools/**',
+      'apps/web/app/(coach)/(viewport)/notifications/**',
+    ],
     framework: 'next',
     tailwind: false,
   }),
