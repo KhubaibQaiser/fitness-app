@@ -28,6 +28,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          # A PR scan reads only its own commits, so git fetches just the file contents it needs.
+          filter: ${{ github.event_name == 'pull_request' && 'blob:none' || '' }}
       - name: Install gitleaks
         run: |
           # GitHub Releases occasionally returns transient 5xx (e.g. 503).
@@ -36,17 +38,68 @@ jobs:
             -o /tmp/gitleaks.tgz \
             "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
           tar -xzf /tmp/gitleaks.tgz -C /tmp gitleaks
+      # main scans the full history on every push (ADR-0037).
+      - name: Scan the PR's commits
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # Downloads the contents the scan reads; a failed download stops here instead of scanning less.
+          git log -p "$BASE..HEAD" > /dev/null
+          /tmp/gitleaks git --redact --exit-code 1 --log-opts="$BASE..HEAD"
       - name: Scan full git history
+        if: ${{ github.event_name != 'pull_request' }}
         run: /tmp/gitleaks git --redact --exit-code 1
 
-  format:
-    name: Format check
+  # One install for the small checks (ADR-0037). Each step runs even when an earlier one failed.
+  checks:
+    name: Checks (format · types · scripts · audit · OpenAPI)
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      - run: pnpm format:check
+      # The workflow file is in the key so a change to this file's env starts a fresh cache.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: ready
+        with:
+          path: .turbo/cache
+          key: turbo-typecheck-${{ hashFiles('.github/workflows/ci.yml') }}-${{ github.sha }}
+          restore-keys: turbo-typecheck-${{ hashFiles('.github/workflows/ci.yml') }}-
+      - name: Format check
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: pnpm format:check
+      - name: Typecheck
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: pnpm typecheck
+      - name: Agent hook tests
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: pnpm test:agent-hooks
+      - name: PR contract tests
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: pnpm test:pr-contract
+      - name: Database backup script tests
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: pnpm test:backup
+      - name: ESLint config tests (boundaries from a package folder)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: pnpm test:lint-config
+      - name: Agent diff scorer (bans and app.ts budget)
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        # Lint and typecheck run as their own checks, test in its own job.
+        run: ./scripts/eval-agent-diff.sh
+        env:
+          EVAL_SKIP_TURBO: '1'
+      - name: Audit production dependencies
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: pnpm audit --prod --audit-level high
+      # Last: it rewrites the committed spec.
+      - name: OpenAPI drift check
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
+        run: |
+          pnpm --filter @gymos/api openapi:generate
+          pnpm exec prettier --write packages/contracts/openapi/openapi.v1.json
+          git diff --exit-code packages/contracts/openapi/openapi.v1.json
 
   lint:
     name: Lint (incl. module boundaries)
@@ -63,20 +116,6 @@ jobs:
           restore-keys: turbo-lint-${{ hashFiles('.github/workflows/ci.yml') }}-
       - run: pnpm lint
 
-  typecheck:
-    name: Typecheck
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .turbo/cache
-          key: turbo-typecheck-${{ hashFiles('.github/workflows/ci.yml') }}-${{ github.sha }}
-          restore-keys: turbo-typecheck-${{ hashFiles('.github/workflows/ci.yml') }}-
-      - run: pnpm typecheck
-
   test:
     name: Test
     runs-on: ubuntu-latest
@@ -90,39 +129,6 @@ jobs:
           key: turbo-test-${{ hashFiles('.github/workflows/ci.yml') }}-${{ github.sha }}
           restore-keys: turbo-test-${{ hashFiles('.github/workflows/ci.yml') }}-
       - run: pnpm test
-
-  openapi:
-    name: OpenAPI drift check
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-      - run: |
-          pnpm --filter @gymos/api openapi:generate
-          pnpm exec prettier --write packages/contracts/openapi/openapi.v1.json
-          git diff --exit-code packages/contracts/openapi/openapi.v1.json
-
-  repo-scripts:
-    name: Agent hooks · PR contract · lint config · diff scorer
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: ./.github/actions/setup
-      - name: Agent hook tests
-        run: pnpm test:agent-hooks
-      - name: PR contract tests
-        run: pnpm test:pr-contract
-      - name: Database backup script tests
-        run: pnpm test:backup
-      - name: ESLint config tests (boundaries from a package folder)
-        run: pnpm test:lint-config
-      - name: Agent diff scorer (bans and app.ts budget)
-        # Lint, typecheck and test run in their own jobs.
-        run: ./scripts/eval-agent-diff.sh
-        env:
-          EVAL_SKIP_TURBO: '1'
 
   web:
     name: Web build · Playwright smoke
@@ -150,19 +156,6 @@ jobs:
       - name: Playwright smoke (login screen)
         run: pnpm --filter @gymos/web e2e
 
-  audit:
-    name: Audit production dependencies
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # pnpm audit reads the lockfile; no install needed.
-      - uses: ./.github/actions/setup
-        with:
-          install: 'false'
-          cache: ''
-      - run: pnpm audit --prod --audit-level high
-
   mobile-bundle:
     name: Mobile Metro bundle check
     runs-on: ubuntu-latest
@@ -186,6 +179,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          # The diff below needs history but no old file contents.
+          filter: blob:none
       - name: Did install inputs or a Dockerfile change?
         id: changed
         env:
@@ -232,20 +227,7 @@ jobs:
   ci-ok:
     name: CI OK
     if: ${{ always() }}
-    needs:
-      [
-        secrets,
-        format,
-        lint,
-        typecheck,
-        test,
-        openapi,
-        repo-scripts,
-        web,
-        audit,
-        mobile-bundle,
-        images,
-      ]
+    needs: [secrets, checks, lint, test, web, mobile-bundle, images]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
