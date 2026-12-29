@@ -507,7 +507,7 @@ Ink and secondary ink on the pane and sheets: shared 12, at the shipping glass v
 | New meal for this option                                                     | the regenerate-meal route                                                                                                                |
 | Review: allergy, publish, boxes                                              | drift, `POST …/publish` (`reviewed`, `acknowledgeDrift`)                                                                                 |
 | Discard                                                                      | `DELETE /v1/meal-plans/{id}`                                                                                                             |
-| PDF                                                                          | `GET …/diet-plan.pdf` (its complete content is requirement P1.5, outside this doc)                                                       |
+| PDF                                                                          | `GET …/diet-plan.pdf`; its content and layout are in [`pdf/design.md`](pdf/design.md) (O841, O845)                                       |
 | Safety gate                                                                  | 403 `BLOCKED_REQUIRES_OVERRIDE`; `override.reason` (5 to 500)                                                                            |
 | Failed                                                                       | 422 `SOLVER_FAILED`                                                                                                                      |
 | Version rows: list, dates, live                                              | `listPlans` (`version`, `title`, `status`, `publishedAt`)                                                                                |
@@ -545,7 +545,7 @@ From the requirements (designer's notes; requirements P1.x), none needing a migr
 
 Until the owner rules, the draft's action row has no AI button; what takes its place is not specified (open point 26).
 
-**Needs its own design:** the swap list ("Swap" and "Replace") and "Add a food" open stand-ins (open point 5); the complete PDF (P1.5).
+**Needs its own design:** the swap list ("Swap" and "Replace") and "Add a food" open stand-ins (open point 5). The PDF has its own drawing and doc, [`pdf/design.md`](pdf/design.md) (O845).
 
 **Not drawn, not designed:** "Override macros" (the shipped item card's audited override; the file has no place for it) and "Apply this day to all days" (no days) (open point 27).
 

@@ -9,10 +9,10 @@ import type {
   Restriction,
 } from '@gymos/contracts';
 import { formatRestrictionLabel, macroEnergyShares } from '@gymos/core/nutrition';
+import { amountText } from '@gymos/core/units';
 import { DRAFT_MAY_BE_READY, hasFirstTryArrived, lostSaveCause } from '../../api/lost-save';
 import { foodRuleSentences } from '../../lib/food-rule-words';
 import { daysAgo, formatDate, NBSP } from '../../lib/format/dates';
-import { amountText } from './plan-deck-amount';
 import { answeredFood, type DrawnFood, type DrawnPlan } from './plan-deck-drawn';
 import { RULE_MARK, RULE_STATE, ruleSub } from './plan-deck-rules';
 

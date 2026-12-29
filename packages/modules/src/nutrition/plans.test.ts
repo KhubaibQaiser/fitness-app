@@ -311,7 +311,8 @@ describe('pdfMeals', () => {
       mealIndex,
       mealSlot: slot,
       position,
-      portionGrams: 100.4,
+      amount: 1.5,
+      unit: { name: 'cup' },
       foodName: food,
     }) as unknown as Parameters<typeof pdfMeals>[0][number];
 
@@ -335,11 +336,28 @@ describe('pdfMeals', () => {
       'Afternoon snack',
     ]);
     expect(meals[0]?.options).toEqual([
-      { title: 'Option 1', items: ['100 g Egg'] },
-      { title: 'Option 2', items: ['100 g Oats'] },
-      { title: 'Option 3', items: ['100 g Poha'] },
+      { title: 'Option 1', items: [{ amount: '1½\u00a0cups', food: 'Egg' }] },
+      { title: 'Option 2', items: [{ amount: '1½\u00a0cups', food: 'Oats' }] },
+      { title: 'Option 3', items: [{ amount: '1½\u00a0cups', food: 'Poha' }] },
     ]);
-    expect(meals[2]?.options).toEqual([{ title: '', items: ['100 g Chicken', '100 g Rice'] }]);
+    expect(meals[2]?.options).toEqual([
+      {
+        title: '',
+        items: [
+          { amount: '1½\u00a0cups', food: 'Chicken' },
+          { amount: '1½\u00a0cups', food: 'Rice' },
+        ],
+      },
+    ]);
+  });
+
+  it('keeps a meal of the pattern that has no food, with no option', () => {
+    const meals = pdfMeals([row(1, 0, 'breakfast', 0, 'Egg')], 3);
+    expect(meals.map((m) => [m.name, m.options.length])).toEqual([
+      ['Breakfast', 1],
+      ['Lunch', 0],
+      ['Dinner', 0],
+    ]);
   });
 });
 
@@ -350,15 +368,15 @@ describe('the names of snacks in pdfMeals', () => {
       mealIndex,
       mealSlot: 'snack',
       position: 0,
-      portionGrams: 100,
+      amount: 1,
+      unit: { name: 'piece' },
       foodName: 'Apple',
     }) as unknown as Parameters<typeof pdfMeals>[0][number];
 
   it.each([
-    [4, [2], ['Snack']],
-    [5, [1, 3], ['Morning snack', 'Afternoon snack']],
-    [5, [1], ['Morning snack']],
-    [5, [3], ['Afternoon snack']],
+    [4, [2], ['Breakfast', 'Lunch', 'Snack', 'Dinner']],
+    [5, [1, 3], ['Breakfast', 'Morning snack', 'Lunch', 'Afternoon snack', 'Dinner']],
+    [5, [3], ['Breakfast', 'Morning snack', 'Lunch', 'Afternoon snack', 'Dinner']],
     [null, [2], ['Snack']],
     [null, [1, 3, 5], ['Snack 1', 'Snack 2', 'Snack 3']],
   ] as const)('of a plan of %s meals with snacks at %j: %j', (mealCount, places, names) => {

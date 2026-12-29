@@ -2,8 +2,9 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Food, PlanItem } from '@gymos/contracts';
+import { amountText } from '@gymos/core/units';
 import { useEditPlan, useRegenerateMeal } from '../../api';
-import { amountText, startAmount, stepped } from './plan-deck-amount';
+import { startAmount, stepped } from './plan-deck-amount';
 import { isInList, portionOf, swappedTo, type ChangeKind } from './plan-deck-changes';
 import type { RefusedFood } from './plan-deck-changes-failure';
 import { draftSaveFailure, PLAN_MOVED } from './plan-deck-draft';

@@ -94,9 +94,12 @@ describe('the PDFs, rendered by plain Node from a deployed-style bundle', () => 
     const pdf = await renderInNode('diet-plan-pdf', 'renderDietPlanPdf', {
       clientName: 'Test client',
       coachName: 'Test coach',
-      meals: [{ name: 'Breakfast', options: [{ title: '', items: ['80 g Oats'] }] }],
+      meals: [
+        { name: 'Breakfast', options: [{ title: '', items: [{ amount: '80 g', food: 'Oats' }] }] },
+      ],
     });
     expect(pdf).toMatch(/^%PDF-/);
+    expect(pdf).toMatch(/\/BaseFont \/[A-Z]{6}\+Archivo/);
     expect(pdf.trimEnd()).toMatch(/%%EOF$/);
   }, 20_000);
 });
