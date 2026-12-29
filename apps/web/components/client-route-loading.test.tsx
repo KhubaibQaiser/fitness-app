@@ -10,7 +10,7 @@ vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 
 /**
- * ADR-0028 W4 (owner, 2026-12-16): the seven client routes that read `use(params)` have a `loading.tsx`, the boundary
+ * ADR-0028 W4 (owner, 2026-12-16): the six client routes that read `use(params)` have a `loading.tsx`, the boundary
  * Cache Components needs. Their fallback is the static shell, where the client id is not known, so each draws its
  * screen's skeleton (the check-in routes: the veiled sky) without the id and without reading the route. A null
  * fallback painted an empty panel and a white page in place of the skeleton and the sky.
@@ -30,11 +30,6 @@ vi.mock('solito/link', () => ({ Link: ({ children }: { children: ReactNode }) =>
 
 type Loading = () => Promise<{ default: ComponentType }>;
 const LOADINGS: [string, Loading, string][] = [
-  [
-    'plan/classic',
-    () => import('../app/(coach)/(panel)/clients/[clientId]/plan/classic/loading'),
-    'Loading meal plan',
-  ],
   ['plan', () => import('../app/(coach)/(viewport)/clients/[clientId]/plan/loading'), 'gd-pl'],
   [
     'check-in',
