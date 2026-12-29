@@ -86,8 +86,10 @@ export { Stat, DeltaChip } from './components/stat';
 export { StatPill } from './components/stat-pill';
 export { GoalTag } from './components/goal-tag';
 export { MetricHero } from './components/metric-hero';
-export { SegmentedControl, Tabs } from './components/segmented-control';
-export type { SegmentOption, TabItem } from './components/segmented-control';
+export { SegmentedControl } from './components/segmented-control/segmented-control';
+export { Tabs } from './components/tabs';
+export type { SegmentOption } from './components/segmented-control/segment-types';
+export type { TabItem } from './components/tabs';
 export { PaceSlider } from './components/pace-slider/pace-slider';
 export type {
   PaceSliderTick,
