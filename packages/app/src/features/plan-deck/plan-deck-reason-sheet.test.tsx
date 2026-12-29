@@ -29,6 +29,7 @@ const box = (over: Partial<PlanDeckReasonSheetModel<string>> = {}) =>
     <PlanDeckReasonSheet
       r={{
         open: true,
+        target: null,
         line: 'A snack is not added by itself for this client.',
         actLabel: 'Override and add',
         value: '',

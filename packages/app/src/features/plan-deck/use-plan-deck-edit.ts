@@ -8,6 +8,7 @@ import { isInList, portionOf, swappedTo, type ChangeKind } from './plan-deck-cha
 import type { RefusedFood } from './plan-deck-changes-failure';
 import { draftSaveFailure, PLAN_MOVED } from './plan-deck-draft';
 import { buildFailure } from './plan-deck-options';
+import { needsReason, reasonLine } from './plan-deck-reason';
 import { shownOption } from './plan-deck-shown';
 import {
   capital,
@@ -16,13 +17,20 @@ import {
   type PlanDeckSheet,
   type PlanDeckSheetRow,
 } from './plan-deck-view';
+import { usePlanDeckReasonSheet } from './use-plan-deck-reason-sheet';
 import type { PlanDeckSaveModel } from './use-plan-deck-save';
 
 type Target = { planId: string; key: string; edit: NonNullable<PlanDeckSheet['edit']> };
 type Picking = { to: Target } & (
   { kind: 'add'; known: ReadonlySet<string> } | { kind: 'swap'; row: PlanDeckSheetRow }
 );
-type Renew = { planId: string; optionKey: string; error: string | null; lost: boolean };
+type Renew = {
+  planId: string;
+  optionKey: string;
+  error: string | null;
+  lost: boolean;
+  reason?: string;
+};
 type Told = { optionKey: string; text: string };
 
 const RANGE = {
@@ -48,6 +56,7 @@ export const usePlanDeckEdit = ({
   say,
   reload,
   reopen,
+  back,
   edited,
   added,
   leave,
@@ -65,6 +74,7 @@ export const usePlanDeckEdit = ({
   say: (text: string) => void;
   reload: () => void;
   reopen: (optionKey: string) => void;
+  back: (optionKey: string) => void;
   edited: () => void;
   added: (optionKey: string) => void;
   leave: () => void;
@@ -177,6 +187,16 @@ export const usePlanDeckEdit = ({
         set(null);
         setTold({ optionKey: to.key, text: done });
       } catch (cause) {
+        if (needsReason(cause)) {
+          set(null);
+          if (from !== visit.current) return;
+          leave();
+          reasonSheet.ask(to, {
+            line: reasonLine('A new meal is not built', cause.detail),
+            actLabel: 'Override and build',
+          });
+          return;
+        }
         if (refused(name, cause, to, from)) return;
         const failure = buildFailure(cause, meal, {
           no: 'Nothing was changed.',
@@ -193,13 +213,13 @@ export const usePlanDeckEdit = ({
     }
   };
 
-  const newMeal = (to: Target) =>
+  const newMeal = (to: Target, reason?: string) =>
     planner(
       {
         name: 'regenerate-meal',
         focus: 'new',
         done: `New meal for option ${to.edit.letter}.`,
-        set: setRenew,
+        set: (next) => setRenew(next === null || reason === undefined ? next : { ...next, reason }),
       },
       to,
       renewing?.optionKey === to.key && renewing.lost,
@@ -209,10 +229,16 @@ export const usePlanDeckEdit = ({
           day: to.edit.option,
           mealIndex: to.edit.mealIndex,
           shown: shownOption(items, to.edit),
+          ...(reason === undefined ? {} : { reason }),
         });
         bumpAt(to.key);
       },
     );
+
+  const reasonSheet = usePlanDeckReasonSheet<Target>((to, reason) => {
+    back(to.key);
+    void newMeal(to, reason);
+  });
 
   const fit = (to: Target) =>
     planner(
@@ -287,8 +313,18 @@ export const usePlanDeckEdit = ({
     notify: setNotice,
     renew: renewing?.optionKey === optionKey ? renewing : null,
     newMeal: () => {
-      if (target !== null && !waits) void newMeal(target);
+      if (target !== null && !waits)
+        void newMeal(target, renewing?.optionKey === target.key ? renewing.reason : undefined);
     },
+    reason: {
+      ...reasonSheet,
+      close: () => {
+        const to = reasonSheet.target;
+        reasonSheet.close();
+        if (to !== null) back(to.key);
+      },
+    },
+    leaveReason: reasonSheet.close,
     fitting,
     fit: () => {
       if (target !== null && !waits) void fit(target);

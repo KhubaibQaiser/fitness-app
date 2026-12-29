@@ -44,6 +44,7 @@ type Mocks = {
     mutateAsync: ReturnType<typeof vi.fn>;
   };
   newMeal: ReturnType<typeof vi.fn>;
+  addSnack: ReturnType<typeof vi.fn>;
   overlay: unknown;
   saving: boolean;
   discard: {
@@ -76,6 +77,7 @@ const m = vi.hoisted((): Mocks => ({
   pdf: { isPending: false, mutateAsync: vi.fn() },
   patch: { isPending: false, mutateAsync: vi.fn() },
   newMeal: vi.fn(),
+  addSnack: vi.fn(),
   overlay: null,
   saving: false,
   discard: { isPending: false, isSuccess: false, mutateAsync: vi.fn(), reset: vi.fn() },
@@ -128,6 +130,8 @@ vi.mock('../../api', async () => ({
   usePlanSaving: () => m.saving,
   useRegenerateMeal: () => ({ mutateAsync: m.newMeal }),
   useDiscardPlan: () => m.discard,
+  useAddSnack: () => ({ mutateAsync: m.addSnack }),
+  useRemoveSnack: () => ({ mutateAsync: vi.fn() }),
   useMe: () => ({ data: { userId: 'coach-1' } }),
   useReplaceMeals: () => m.meals,
 }));

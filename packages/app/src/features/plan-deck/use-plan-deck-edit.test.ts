@@ -68,6 +68,7 @@ const itemsOf = (rows: readonly { id: string; amount: number }[], over = {}) =>
 const say = vi.fn();
 const reload = vi.fn();
 const reopen = vi.fn();
+const back = vi.fn();
 let sheet = sheetOf();
 let items = itemsOf([rice, dal]);
 const swaps = new Map<string, boolean>();
@@ -120,6 +121,7 @@ const hook = () => {
       say,
       reload,
       reopen,
+      back,
     }),
   );
   commit();
@@ -554,5 +556,48 @@ describe('a food for an option that moved to another number', () => {
     sheet = sheetOf([dal]);
     hook().choose(chicken);
     expect(waiting.add).toHaveBeenCalledOnce();
+  });
+});
+
+describe('a new meal for a client who needs a reason (O825)', () => {
+  const gate = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'x', 'UNDER_16');
+  const asked = async () => {
+    hook().newMeal();
+    await settled();
+    m.renewed.at(-1)?.fail(gate);
+    await settled();
+    return hook().reason;
+  };
+  beforeEach(() => {
+    back.mockClear();
+    leave.mockClear();
+  });
+  it('the reason box takes the place of the option, then the meal is built with the reason', async () => {
+    const box = await asked();
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(hook().renew).toBeNull();
+    expect(box).toMatchObject({
+      open: true,
+      line: 'A new meal is not built by itself for a client under 16. Your reason is kept in the audit log.',
+      actLabel: 'Override and build',
+    });
+    box.set('Cleared by a doctor');
+    hook().reason.act();
+    await settled();
+    expect(back).toHaveBeenCalledWith('1.2');
+    expect(m.renewed.at(-1)?.at).toMatchObject({ day: 2, reason: 'Cleared by a doctor' });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    m.renewed.at(-1)?.fail(new ApiError(422, 'SOLVER_FAILED', 'x'));
+    await settled();
+    hook().newMeal();
+    await settled();
+    expect(m.renewed).toHaveLength(3);
+    expect(m.renewed.at(-1)?.at).toMatchObject({ reason: 'Cleared by a doctor' });
+  });
+  it('Cancel goes back to the option and sends nothing', async () => {
+    (await asked()).close();
+    expect(back).toHaveBeenCalledWith('1.2');
+    expect(hook().reason.open).toBe(false);
+    expect(m.renewed).toHaveLength(1);
   });
 });

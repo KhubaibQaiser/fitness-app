@@ -191,6 +191,45 @@ describe('the planner adds an option (17.7 A)', () => {
     );
     expect(work()).toMatchObject({ building: null, undo: { letter: 'C' } });
   });
+  describe('for a client who needs a reason (O825)', () => {
+    const gate = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'x', 'PREGNANCY');
+    const asked = async () => {
+      vi.mocked(console.error).mockClear();
+      await planner();
+      last().fail(gate);
+      await settled();
+      return hook().reason;
+    };
+    it('asks in the reason box and adds the option with it', async () => {
+      const box = await asked();
+      expect(work()).toMatchObject({ add: 'C', building: null, failed: null });
+      expect(console.error).not.toHaveBeenCalled();
+      expect(box).toMatchObject({
+        open: true,
+        line: 'An option is not added by itself for a client who is pregnant. Your reason is kept in the audit log.',
+        actLabel: 'Override and add',
+      });
+      box.set('Cleared by a doctor');
+      hook().reason.act();
+      await settled();
+      const withReason = [
+        { op: 'add-option', mealIndex: 1, override: { reason: 'Cleared by a doctor' } },
+      ];
+      expect(last().ops).toEqual(withReason);
+      last().fail(new ApiError(422, 'SOLVER_FAILED', 'x'));
+      await settled();
+      hook().again('1');
+      await settled();
+      expect(m.sent).toHaveLength(3);
+      expect(last().ops).toEqual(withReason);
+    });
+    it('Cancel gives the focus back to the add button', async () => {
+      (await asked()).close();
+      hook();
+      expect(hook().reason.open).toBe(false);
+      expect(page.querySelector).toHaveBeenLastCalledWith('[data-add="1"]');
+    });
+  });
   it('Undo removes it and goes back to the option before it; an edit ends the offer', async () => {
     await planner();
     last().ok(made(3));

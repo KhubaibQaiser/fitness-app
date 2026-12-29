@@ -38,7 +38,7 @@ A coach's changes to a draft are stored only when the coach presses "Save", and 
 | "New meals for the whole draft"      | no     | `POST …/regenerate`                                                      |
 | Publish, discard the draft, the PDF  | no     | their own requests                                                       |
 
-Not on the new plan page today, so not part of this work: adding and removing a snack (drawn in the mock only; when built they are planner actions, as the server refits the other meals), and `override-macros` and `apply-day-to-week`, which only the classic editor sends. The classic editor keeps saving each change by itself. A proposal card of ADR-0024, once built, is a coach edit through the same path, so accepting one is a waiting change.
+Adding and removing a snack are planner actions too, as the server refits the other meals ([`fr-c6-plan-publish.md`](fr-c6-plan-publish.md)). Not on the new plan page, so not part of this work: `override-macros` and `apply-day-to-week`, which only the classic editor sends. The classic editor keeps saving each change by itself. A proposal card of ADR-0024, once built, is a coach edit through the same path, so accepting one is a waiting change.
 
 ### 1.2 A planner action or "Review and publish" while changes wait (O787)
 

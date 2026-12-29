@@ -1,6 +1,8 @@
 'use client';
 
+import { Fragment } from 'react';
 import { View } from 'tamagui';
+import { PlanDeckAddSnack } from './plan-deck-add-snack';
 import { PlanDeckHead } from './plan-deck-head';
 import { PlanDeckMeal } from './plan-deck-meal';
 import { PlanDeckNameField } from './plan-deck-name-field';
@@ -10,6 +12,7 @@ import { lostWithThePlan } from './plan-deck-save-words';
 import { PlanDeckSide } from './plan-deck-side';
 import { PlanDeckSkeletonHead } from './plan-deck-skeleton';
 import { PlanDeckSkeletonMeals } from './plan-deck-skeleton-meals';
+import { PlanDeckSnackCard } from './plan-deck-snack-card';
 import { PlanDeckStageLine } from './plan-deck-stage-line';
 import { READ_FAILURE_LINE } from './plan-deck-view';
 import type { PlanDeckModel } from './use-plan-deck';
@@ -129,8 +132,8 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
           <View className="hd in" style={n(0)}>
             <PlanDeckHead
               v={v}
-              notice={m.notice}
               planLine={m.planLine}
+              notice={m.notice}
               draftFailure={m.newDraft.failure}
               onReread={m.stale && m.bar?.kind !== 'unread' ? m.retry : null}
               review={m.review}
@@ -143,25 +146,39 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
               aria-busy={m.save.isReading || undefined}
               inert={m.save.isReading}
             >
-              {v.meals.map((meal) => (
-                <PlanDeckMeal
-                  key={meal.key}
-                  m={meal}
-                  chosen={m.options.chosen(meal)}
-                  slide={m.options.slide(meal.key)}
-                  onChoose={(key) => m.options.choose(meal, key)}
-                  bump={m.edit.bump}
-                  work={m.adding.workOf(meal)}
-                  failed={m.edit.failedIn(meal)}
-                  isChecking={m.edit.isChecking}
-                  onCheckAgain={m.edit.hasNoAnswer ? m.edit.checkAgain : null}
-                  onOpen={m.sheet.show}
-                  onAdd={() => m.adding.show(meal.key)}
-                  onAgain={() => m.adding.again(meal.key)}
-                  onSelf={() => m.adding.self(meal.key)}
-                  onUndo={() => void m.adding.undo()}
-                />
+              {v.meals.map((meal, at) => (
+                <Fragment key={meal.key}>
+                  {at < v.meals.length - 1 || m.snacks.card === null ? null : (
+                    <PlanDeckSnackCard card={m.snacks.card} onAgain={m.snacks.again} />
+                  )}
+                  <PlanDeckMeal
+                    m={meal}
+                    chosen={m.options.chosen(meal)}
+                    slide={m.options.slide(meal.key)}
+                    onChoose={(key) => m.options.choose(meal, key)}
+                    bump={m.edit.bump}
+                    work={m.adding.workOf(meal)}
+                    failed={m.edit.failedIn(meal)}
+                    isChecking={m.edit.isChecking}
+                    onCheckAgain={m.edit.hasNoAnswer ? m.edit.checkAgain : null}
+                    isHeld={m.snacks.isHeld}
+                    onRemove={
+                      meal.isSnack && m.snacks.canRemove
+                        ? () =>
+                            m.snacks.remove.show({ mealIndex: Number(meal.key), name: meal.name })
+                        : null
+                    }
+                    onOpen={m.sheet.show}
+                    onAdd={() => m.adding.show(meal.key)}
+                    onAgain={() => m.adding.again(meal.key)}
+                    onSelf={() => m.adding.self(meal.key)}
+                    onUndo={() => void m.adding.undo()}
+                  />
+                </Fragment>
               ))}
+              {m.snacks.canAdd ? (
+                <PlanDeckAddSnack isWaiting={m.snacks.isWaiting} onAdd={m.snacks.add} />
+              ) : null}
             </section>
           </View>
           <aside className="r-side" aria-label="Details" style={n(2)}>
