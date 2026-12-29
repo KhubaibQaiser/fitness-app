@@ -19,12 +19,13 @@ const { TamaguiProvider } = await import('tamagui');
 const { config } = await import('@gymos/ui/tamagui-config');
 // The kit's files one by one: the barrel also loads native-only packages a node test can't run.
 const { FormField } = await import('../../../packages/ui/src/components/form-field');
-const { GramsStepper } = await import('../../../packages/ui/src/components/grams-stepper');
+const { GramsStepper } =
+  await import('../../../packages/ui/src/components/grams-stepper/grams-stepper');
 const { PhoneField } = await import('../../../packages/ui/src/components/phone-field');
 const { HeightField } = await import('../../../packages/ui/src/components/height-field');
 const { SignaturePad } = await import('../../../packages/ui/src/components/signature-pad');
 const { PaceSlider } = await import('../../../packages/ui/src/components/pace-slider');
-const { DataTable } = await import('../../../packages/ui/src/components/data-table');
+const { DataTable } = await import('../../../packages/ui/src/components/data-table/data-table');
 const { CalendarPanel } = await import('../../../packages/ui/src/components/calendar-panel');
 const { DateField } = await import('../../../packages/ui/src/components/date-field');
 const { ConfirmActions } = await import('../../../packages/ui/src/components/confirm-actions');

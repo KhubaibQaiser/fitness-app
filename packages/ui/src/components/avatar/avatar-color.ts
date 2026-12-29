@@ -1,4 +1,4 @@
-import { primitiveColors as p } from '../tokens/floodlight.generated';
+import { primitiveColors as p } from '../../tokens/floodlight.generated';
 
 /**
  * O66: six hues, never the brand, status or neutral: the fill at step 100 and initials at step 800 in light,

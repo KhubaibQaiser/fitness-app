@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { config } from '../tamagui.config';
 import { elevation, themes } from '../tokens/floodlight.generated';
-import { AVATAR_HUES, avatarColors } from './avatar-color';
+import { AVATAR_HUES, avatarColors } from './avatar/avatar-color';
 import { componentThemeKeys } from './component-theme-keys';
 import { darken, withAlpha } from './state-layer-colours';
 import { useOverlayShadow } from './use-overlay-shadow';

@@ -5,7 +5,7 @@ import { expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
-const { DataTable } = await import('../../../packages/ui/src/components/data-table');
+const { DataTable } = await import('../../../packages/ui/src/components/data-table/data-table');
 
 it('activates plain cells with the current row handler and leaves nested controls to handle clicks', () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);

@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { test } from 'node:test';
+import { ESLint } from 'eslint';
+import rootConfig from '../../eslint.config.mjs';
+
+const cwd = path.resolve(import.meta.dirname, '../../packages/platform');
+const eslint = new ESLint({ cwd });
+const files = [
+  'src/download-blob.native.test.ts',
+  'src/download-blob.native.ts',
+  'src/download-blob.ts',
+  'src/is-web.native.ts',
+  'src/is-web.ts',
+];
+const neighbors = ['src/storage.ts', 'src/safe-area.ts'];
+const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
+const sharedRules = ['boundaries/dependencies', 'no-restricted-globals'];
+
+void test('strict Outerkit covers the platform download and web-detection files', async () => {
+  const outside = await Promise.all(neighbors.map((file) => eslint.calculateConfigForFile(file)));
+  for (const config of outside) {
+    assert.equal(config.rules[strictRule], undefined);
+    assert.notEqual(config.linterOptions.noInlineConfig, true);
+  }
+  for (const file of files) {
+    const exactPath = `packages/platform/${file}`;
+    assert.ok(
+      rootConfig.some(
+        (config) => config.files?.flat().includes(exactPath) && config.rules?.[strictRule],
+      ),
+      exactPath,
+    );
+    const config = await eslint.calculateConfigForFile(file);
+    assert.equal(config.rules[strictRule]?.[0], 2, file);
+    assert.equal(config.linterOptions.noInlineConfig, true, file);
+    for (const rule of sharedRules) {
+      assert.equal(config.rules[rule]?.[0], 2, file);
+      assert.deepEqual(config.rules[rule], outside[0].rules[rule], file);
+    }
+    for (const key of ['boundaries/root-path', 'boundaries/include', 'boundaries/elements']) {
+      assert.deepEqual(config.settings[key], outside[0].settings[key], `${file} (${key})`);
+    }
+  }
+});

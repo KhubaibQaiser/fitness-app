@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { calendarDateYearsAgo, toast, todayCalendarDate } from '@gymos/ui';
 import { useClientDetail, useMe, useSaveBirthDateHeld } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
@@ -78,7 +78,7 @@ export const useBirthDate = ({
   const last = useRef<{ at: KeptPlace; kept: BirthDateKept } | null>(null);
   const here = useRef(true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
+  useEffect(function trackBirthDateFormMount() {
     here.current = true;
     return () => {
       here.current = false;
@@ -108,12 +108,17 @@ export const useBirthDate = ({
     );
     setAsking(true);
   };
-  useEffect(() => {
-    if (!isPlace || !isLoaded || at === null || isOpened.current) return;
-    isOpened.current = true;
-    openKept();
-  }, [isPlace, isLoaded, at === null]);
-  useEffect(() => {
+  const hasCoach = at !== null;
+  const restoreInitialKeptBirthDate = useEffectEvent(openKept);
+  useEffect(
+    function restoreKeptBirthDateOnArrival() {
+      if (!isPlace || !isLoaded || !hasCoach || isOpened.current) return;
+      isOpened.current = true;
+      restoreInitialKeptBirthDate();
+    },
+    [isPlace, isLoaded, hasCoach],
+  );
+  useEffect(function listenForBirthDateNavigation() {
     if (!isPlace) return undefined;
     return onLeaving((to) => {
       if (to === place) openKept();

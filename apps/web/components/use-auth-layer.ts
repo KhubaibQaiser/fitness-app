@@ -23,10 +23,13 @@ export const useAuthLayer = () => {
   if (!handingOff) left.current = false;
   else if (!onPublic) left.current = true;
   const back = handingOff && onPublic && left.current;
-  useEffect(() => {
-    if (back && handoffCalledOff({ session: getSessionPresence(), onPublic: true }) === 'home')
-      router.replace('/');
-  }, [back, router]);
+  useEffect(
+    function redirectToTodayOnBackDuringHandoff() {
+      if (back && handoffCalledOff({ session: getSessionPresence(), onPublic: true }) === 'home')
+        router.replace('/');
+    },
+    [back, router],
+  );
   return {
     landmark: handingOff ? undefined : ('main' as const),
     route: onPublic || handingOff ? last.current : null,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { calendarDateYearsAgo, todayCalendarDate, type GdGoPhase } from '@gymos/ui';
 import { useClientDetail, useMe, usePublicConfig, useRecordVitalsHeld, useVitals } from '../../api';
 import {
@@ -114,14 +114,21 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
     }
   }
 
-  useEffect(() => {
-    if (!ready || !form.desktop) return undefined;
+  const scheduleReadyFocus = useEffectEvent(() => {
+    if (!form.desktop) return undefined;
     const timer = setTimeout(
       () => document.getElementById('vitals-weight')?.focus({ preventScroll: true }),
       READY_FOCUS_MS,
     );
     return () => clearTimeout(timer);
-  }, [ready]);
+  });
+  useEffect(
+    function focusWeightWhenReady() {
+      if (!ready) return undefined;
+      return scheduleReadyFocus();
+    },
+    [ready],
+  );
 
   const submit = async () => {
     if (phase !== 'idle') return;

@@ -12,23 +12,28 @@ import {
 const KG = { weight: 'kg', length: 'cm' } as const;
 const LB = { weight: 'lb', length: 'in' } as const;
 const typed = (over: Partial<typeof EMPTY_VITALS>) => ({ ...EMPTY_VITALS, ...over });
-const row = (recordedOn: string, over: Partial<Vitals>) =>
-  ({
-    recordedOn,
-    recordedAt: `${recordedOn}T09:00:00Z`,
-    weightKg: null,
-    waistCm: null,
-    chestCm: null,
-    hipCm: null,
-    armLeftCm: null,
-    armRightCm: null,
-    thighLeftCm: null,
-    thighRightCm: null,
-    restingHr: null,
-    bpSystolic: null,
-    bpDiastolic: null,
-    ...over,
-  }) as Vitals;
+const row = (recordedOn: string, over: Partial<Vitals>): Vitals => ({
+  id: recordedOn,
+  recordedOn,
+  recordedAt: `${recordedOn}T09:00:00Z`,
+  weightKg: null,
+  bodyFatPct: null,
+  muscleMassKg: null,
+  waistCm: null,
+  chestCm: null,
+  hipCm: null,
+  armCm: null,
+  armLeftCm: null,
+  armRightCm: null,
+  thighCm: null,
+  thighLeftCm: null,
+  thighRightCm: null,
+  restingHr: null,
+  bpSystolic: null,
+  bpDiastolic: null,
+  notes: null,
+  ...over,
+});
 
 describe('lastReadings', () => {
   it('takes, for each field, the newest row that has it', () => {

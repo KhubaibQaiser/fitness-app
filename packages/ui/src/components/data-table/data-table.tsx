@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, type ReactNode } from 'react';
+import { ArrowDown, ArrowUp } from '../form-icons';
 import {
   ariaSortFor,
   dataTableCss,
@@ -8,7 +9,6 @@ import {
   type DataTableColumn,
   type DataTableSort,
 } from './data-table-model';
-import { ArrowDown, ArrowUp } from './form-icons';
 
 type DataTableProps<Row> = {
   /** Names the table: "Clients, 8 of 14, sorted by last check-in, oldest first". */

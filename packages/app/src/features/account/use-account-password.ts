@@ -57,30 +57,32 @@ export const useAccountPassword = () => {
     },
   });
 
-  useLayoutEffect(
-    () => () => {
+  useLayoutEffect(function resetPasswordSheetOnUnmount() {
+    return () => {
       sending.current = undefined;
       setOpen(false);
       setChanged(false);
       dispatch({ type: 'reset' });
-    },
-    [],
-  );
+    };
+  }, []);
 
   const succeeded = state.phase === 'success';
-  useEffect(() => {
-    if (!succeeded) return undefined;
-    const timer = setTimeout(
-      () => {
-        sending.current = undefined;
-        setOpen(false);
-        setChanged(true);
-        dispatch({ type: 'reset' });
-      },
-      reduced ? CLOSE_REDUCED_MS : CLOSE_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [succeeded, reduced]);
+  useEffect(
+    function schedulePasswordSheetCloseAfterSuccess() {
+      if (!succeeded) return undefined;
+      const timer = setTimeout(
+        () => {
+          sending.current = undefined;
+          setOpen(false);
+          setChanged(true);
+          dispatch({ type: 'reset' });
+        },
+        reduced ? CLOSE_REDUCED_MS : CLOSE_MS,
+      );
+      return () => clearTimeout(timer);
+    },
+    [succeeded, reduced],
+  );
 
   const fail = (outcome: PasswordOutcome) => {
     sending.current = undefined;

@@ -6,7 +6,7 @@ import { ESLint } from 'eslint';
 const cwd = path.resolve(import.meta.dirname, '../../packages/ui');
 const eslint = new ESLint({ cwd });
 const files = ['use-weave-line-animation.ts', 'weave-line.test.ts', 'weave-line.tsx'].map(
-  (name) => `src/components/${name}`,
+  (name) => `src/components/weave-line/${name}`,
 );
 
 void test('strict Outerkit covers the weave files and preserves the UI boundaries', async () => {

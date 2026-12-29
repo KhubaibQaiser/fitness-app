@@ -52,7 +52,9 @@ export type VitalsFieldId = keyof typeof VITALS_FIELDS;
 export type VitalsValues = Record<VitalsFieldId, string>;
 export type LastReading = { value: number; day: string };
 
-export const VITALS_ORDER = Object.keys(VITALS_FIELDS) as VitalsFieldId[];
+const isVitalsFieldId = (key: string): key is VitalsFieldId => Object.hasOwn(VITALS_FIELDS, key);
+
+export const VITALS_ORDER = Object.keys(VITALS_FIELDS).filter(isVitalsFieldId);
 
 export const EMPTY_VITALS: VitalsValues = {
   weight: '',

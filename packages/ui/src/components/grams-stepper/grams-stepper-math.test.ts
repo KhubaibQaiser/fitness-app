@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describedByIds, nativeHint } from './field-css';
+import { describedByIds, nativeHint } from '../field-css';
 import { gramsFromText, stepGrams } from './grams-stepper-math';
 
 describe('grams stepper (F5, O66)', () => {
