@@ -1,5 +1,6 @@
 import { cssBezier, GD_BEZIER, GD_BUTTON, GD_MS, gdFontFace, gdSpringCurve } from '@gymos/ui';
 import { gdDockAwayCss } from '../../glass-deck/gd-dock-away-css';
+import { gdBarClear, gdBarRest } from '../../glass-deck/gd-screen-scroll-web-css';
 
 export const TASK_FORM_STYLE_HREF = 'gd-task-form';
 export const TASK_FORM_OUT_MS = 180;
@@ -23,7 +24,7 @@ export const taskFormWebCss = (): string => {
     `${T} .head .tt{color:var(--gd-ink-sky);}` +
     `${T} .who{display:block;min-height:24px;margin:0 0 12px;font:650 14px/24px var(--f-ui);color:var(--gd-ink-sky);overflow-wrap:anywhere;}${T} .who .nt{margin-inline-start:4px;font-weight:400;}` +
     `${T} .deck{display:flex;flex-direction:column;gap:12px;}` +
-    `${T} .bar{position:sticky;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:7;border-radius:26px;}` +
+    `${T} .bar{position:sticky;bottom:${gdBarRest('bar')};z-index:7;border-radius:26px;}` +
     `${T} .bar-in{display:flex;flex-direction:row;gap:8px;padding:8px;border-radius:26px;}` +
     `${T} .bar .a-no{flex:none;}${T} .bar .a-go{flex:1;min-width:0;}` +
     `${T} .scrim{position:fixed;inset:0;z-index:50;background:var(--gd-scrim);opacity:0;pointer-events:none;transition:opacity ${TASK_FORM_OUT_MS}ms;}` +
@@ -43,7 +44,7 @@ export const taskFormWebCss = (): string => {
     `${T} .rise{animation:gd-task-rise 492ms var(--sp-lay) backwards;}${T} .rise.two{animation-delay:40ms;}` +
     `${T}.pg .main:not(:has(.alert)){padding-bottom:8px;}` +
     `${T} .x{display:grid;gap:8px;}${T} .x>*{min-width:0;}` +
-    `${T} .main input,${T} .main .ah,${T} .main .ban,${T} .main .alert,${T} .main .pad{scroll-margin:24px 0 100px;}` +
+    `${T} .main input,${T} .main .ah,${T} .main .ban,${T} .main .alert,${T} .main .pad{scroll-margin:24px 0 ${gdBarClear('bar')};}` +
     `${T} .fg{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;}${T} .fg>*{flex:1 1 128px;min-width:0;}` +
     `@media (min-width:1024px){${T} .fg.six>*{flex-basis:30%;}${T} .fg.six>:nth-child(n+4){flex-basis:40%;}}` +
     `${T} .day,${T} .gap,${T} .pad{display:block;}${T} .day{padding-bottom:8px;}${T} .gap{margin-top:8px;}${T} .slot .note{margin-top:8px;}` +

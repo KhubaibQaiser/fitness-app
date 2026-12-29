@@ -75,7 +75,7 @@ At 1100x760 the boxes are the same (measured: pane 248, 116, 664 × 390; Save 60
 
 ## 4. Scrolling
 
-The page scrolls as one. The text area grows with its text from 200 to 360 tall, then scrolls inside itself. The action bar is shared 9.44: sticky at the bottom on a phone, above the dock; on desktop it follows the pane. The alert and notes under the field scroll clear of the bar when they arrive (a bottom scroll margin of 184 on a phone, 100 on desktop).
+The page scrolls as one. The text area grows with its text from 200 to 360 tall, then scrolls inside itself. The action bar is shared 9.44: sticky at the bottom on a phone, above the dock; on desktop it follows the pane. The alert and notes under the field scroll clear of the bar when they arrive (a bottom scroll margin of safe area + 184 on a phone, 100 on desktop).
 
 ## 5. Parts
 

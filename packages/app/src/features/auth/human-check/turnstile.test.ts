@@ -1,12 +1,11 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TurnstileOptions } from './turnstile';
 
 const render = vi.fn<(host: unknown, options: TurnstileOptions) => string | undefined>();
 const remove = vi.fn();
 const onShown = vi.fn();
-const frame = {};
-const scripts: { src: string; onload?: () => void; onerror?: () => void; remove: () => void }[] =
-  [];
+const scripts: HTMLScriptElement[] = [];
 const widget = () => {
   const options = render.mock.calls.at(-1)?.[1];
   if (options === undefined) throw new Error('no widget was drawn');
@@ -14,17 +13,15 @@ const widget = () => {
 };
 const loaded = async () => {
   vi.stubGlobal('turnstile', { render, remove });
-  scripts.at(-1)?.onload?.();
+  scripts.at(-1)?.dispatchEvent(new Event('load'));
   await vi.advanceTimersByTimeAsync(0);
 };
 
 const load = async () => await import('./turnstile');
 const start = async (width = 334, signal = new AbortController().signal) => {
   const { askTurnstile } = await load();
-  const host = {
-    getBoundingClientRect: () => ({ width }),
-    contains: (node: unknown) => node === frame,
-  } as HTMLElement;
+  const host = document.createElement('div');
+  vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, width, 0));
   const token = askTurnstile({
     host,
     siteKey: 'site-key',
@@ -40,7 +37,10 @@ const start = async (width = 334, signal = new AbortController().signal) => {
 };
 const refused = async (settled: Promise<object>) => {
   const { HumanCheckError } = await import('./human-check-error');
-  expect(await settled).toEqual({ error: expect.any(HumanCheckError) as Error });
+  const result = await settled;
+  if (!('error' in result)) throw new Error('expected the challenge to fail');
+  expect(result.error).toBeInstanceOf(HumanCheckError);
+  expect(result).toEqual({ error: result.error });
 };
 
 beforeEach(() => {
@@ -50,17 +50,17 @@ beforeEach(() => {
   render.mockReset().mockReturnValue('widget-1');
   remove.mockReset();
   onShown.mockReset();
-  vi.stubGlobal('document', {
-    documentElement: { dataset: { theme: 'dark' } },
-    createElement: () => {
-      const script = { src: '', remove: vi.fn() };
-      scripts.push(script);
-      return script;
-    },
-    head: { append: vi.fn() },
+  document.documentElement.dataset.theme = 'dark';
+  vi.spyOn(document.head, 'append').mockImplementation((...nodes) => {
+    for (const node of nodes) {
+      if (node instanceof HTMLScriptElement) scripts.push(node);
+    }
   });
 });
 afterEach(() => {
+  document.body.replaceChildren();
+  delete document.documentElement.dataset.theme;
+  vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -103,11 +103,14 @@ describe('askTurnstile', () => {
   });
 
   it('says when the box goes away with the keyboard focus in it', async () => {
-    const { settled } = await start();
+    const { host, settled } = await start();
     await loaded();
     widget()['before-interactive-callback']();
-    Object.assign(document, { activeElement: frame });
-    remove.mockImplementation(() => Object.assign(document, { activeElement: null }));
+    const frame = document.createElement('iframe');
+    host.append(frame);
+    document.body.append(host);
+    frame.focus();
+    remove.mockImplementation(() => frame.remove());
     widget()['timeout-callback']();
     await refused(settled);
     expect(onShown).toHaveBeenLastCalledWith(null, true);
@@ -134,7 +137,7 @@ describe('askTurnstile', () => {
 
   it('fails when the script is blocked, and loads it again the next time', async () => {
     const first = await start();
-    scripts[0]?.onerror?.();
+    scripts[0]?.dispatchEvent(new Event('error'));
     await refused(first.settled);
     const second = await start();
     expect(scripts).toHaveLength(2);

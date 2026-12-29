@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { createSignatureController, type CanvasLike } from './signature-controller';
+import { createSignatureController } from './signature-controller';
 import {
   EXPORT_INK,
   hasInk,
@@ -24,8 +24,8 @@ export const useSignatureCanvas = (
   const [signed, setSigned] = useState(() => hasInk(strokes ?? []));
   const controller = useRef(
     createSignatureController({
-      canvas: () => canvasRef.current as CanvasLike | null,
-      makeCanvas: () => document.createElement('canvas') as unknown as CanvasLike,
+      canvas: () => canvasRef.current,
+      makeCanvas: () => document.createElement('canvas'),
       ink: () =>
         (canvasRef.current === null
           ? ''

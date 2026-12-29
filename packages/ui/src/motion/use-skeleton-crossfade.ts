@@ -13,11 +13,14 @@ export const useSkeletonCrossfade = (loading: boolean) => {
   const [cleared, setCleared] = useState(0);
   const overlay = phase === 'content' && fromSkeleton && swap !== cleared;
 
-  useEffect(() => {
-    if (!overlay) return;
-    const timer = setTimeout(() => setCleared(swap), duration.fast);
-    return () => clearTimeout(timer);
-  }, [overlay, swap]);
+  useEffect(
+    function removeFadedSkeleton() {
+      if (!overlay) return;
+      const timer = setTimeout(() => setCleared(swap), duration.fast);
+      return () => clearTimeout(timer);
+    },
+    [overlay, swap],
+  );
 
   return { phase, fromSkeleton, overlay };
 };

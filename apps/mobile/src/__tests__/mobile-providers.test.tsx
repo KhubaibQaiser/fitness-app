@@ -90,9 +90,13 @@ describe('MobileProviders font gate (N8)', () => {
 
     expect(await screen.findByText("The app's fonts didn't load.")).toBeTruthy();
     expect(screen.queryByText('first screen')).toBeNull();
-    const call = error.mock.calls[0] as unknown as [string, { error: unknown }];
-    expect(call[0]).toBe('[fonts] loading the app fonts failed');
-    expect(call[1].error).toBeInstanceOf(Error);
+    const call = error.mock.calls[0];
+    expect(call?.[0]).toBe('[fonts] loading the app fonts failed');
+    const payload: unknown = call?.[1];
+    if (typeof payload !== 'object' || payload === null || !('error' in payload)) {
+      throw new Error('Expected a font load error payload');
+    }
+    expect(payload.error).toBeInstanceOf(Error);
 
     // The splash (app/_layout.tsx) waits for this, and a failure releases it.
     await expect(fontsSettled()).resolves.toBe(true);

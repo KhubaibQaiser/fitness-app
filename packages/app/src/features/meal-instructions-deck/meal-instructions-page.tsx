@@ -20,7 +20,7 @@ export const MealInstructionsPage = (visit: MealVisit) => {
     <MealInstructionsSky reduced={m.reduced}>
       <View className="app">
         <View render="section" aria-labelledby={titleId} className={failed ? 'col fail' : 'col'}>
-          <GdScreenScroll wide foot={failed ? 'none' : 'dock'}>
+          <GdScreenScroll wide foot={failed ? 'none' : 'dock-bar'}>
             <MealInstructionsHead titleId={titleId} title={m.title} onBack={m.leave.leave} />
             <View className="whor">
               <p className="who">{m.who}</p>

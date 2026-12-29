@@ -133,6 +133,16 @@ describe('pace words', () => {
     expect(() => paceWord('TURBO')).toThrow(/Unknown goal rate/);
   });
 
+  it.each(['constructor', '__proto__'])(
+    'rejects the inherited rate %s unless pace is custom',
+    (rate) => {
+      const error = new Error(`Unknown goal rate: ${rate}`);
+      expect(() => paceWord(rate)).toThrow(error);
+      expect(() => paceLabel(rate, false)).toThrow(error);
+      expect(paceLabel(rate, true)).toBe('Custom');
+    },
+  );
+
   it('formats the weekly change in kg or lb, never "−0"', () => {
     expect(formatWeeklyChange(-0.51, 'kg')).toBe(`${MINUS}0.51${NBSP}kg/wk`);
     expect(formatWeeklyChange(0.25, 'lb')).toBe(`+0.55${NBSP}lb/wk`);
