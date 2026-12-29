@@ -107,11 +107,15 @@ const ROWS: Record<GdTypeRole, Check> = {
   toastDetail: { row: 'Toast second line' },
 };
 
+const checksByRole = new Map<string, Check>(Object.entries(ROWS));
 const table = docTypeRows();
 const rowOf = (prefix: string): string[] => {
   const hits = [...table].filter(([name]) => name.startsWith(prefix));
-  if (hits.length !== 1) throw new Error(`doc type table: ${hits.length} rows start "${prefix}"`);
-  return hits[0]?.[1] ?? [];
+  const [hit] = hits;
+  if (hit === undefined || hits.length !== 1) {
+    throw new Error(`doc type table: ${hits.length} rows start "${prefix}"`);
+  }
+  return hit[1];
 };
 
 /** "same" means the column to its left in the doc's own order (compact reads desktop, desktop reads phone). */
@@ -130,9 +134,9 @@ describe('Today type roles against the doc table of section 5 (phone, 1024 to 12
     expect(Object.keys(ROWS).sort()).toEqual(Object.keys(GD_TYPE_ROLES).sort());
   });
 
-  describe.each(Object.keys(GD_TYPE_ROLES) as GdTypeRole[])('%s', (role) => {
-    const spec = GD_TYPE_ROLES[role];
-    const check = ROWS[role];
+  describe.each(Object.entries(GD_TYPE_ROLES))('%s', (role, spec) => {
+    const check = checksByRole.get(role);
+    if (check === undefined) throw new Error(`no doc row configured for type role ${role}`);
     const cells = rowOf(check.row);
 
     it.each(BREAKPOINTS)('size and line height at %s', (bp) => {
