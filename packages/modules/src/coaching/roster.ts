@@ -204,7 +204,6 @@ const statusOf = (
   };
 };
 
-/** One client's roster status, by the row's own rule; null for a client the roster does not list. */
 export const clientRosterStatus = async (
   db: Db,
   clientId: string,

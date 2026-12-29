@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import answers from './fixtures/client-with-plan.json' with { type: 'json' };
 
 const CLIENT = '01a2a408-fb28-709e-a4cb-e02dca5c0557';
@@ -31,12 +31,6 @@ const byPath: Record<string, unknown> = {
   [`/v1/check-ins/${CHECK_IN.id}`]: CHECK_IN,
 };
 
-const edges = (drawn: Locator) =>
-  drawn.evaluate((e) => {
-    const { left, right, top, bottom } = e.getBoundingClientRect();
-    return { left, right, top, bottom };
-  });
-
 test.describe('the buttons under a check-in result', () => {
   for (const [width, stacked] of [
     [320, true],
@@ -50,6 +44,7 @@ test.describe('the buttons under a check-in result', () => {
     }) => {
       const now = Math.floor(Date.now() / 1000);
       await page.setViewportSize({ width, height: 844 });
+      await page.emulateMedia({ reducedMotion: 'reduce' });
       await page.context().addCookies([
         {
           name: 'gymos_hint',
@@ -64,12 +59,38 @@ test.describe('the buttons under a check-in result', () => {
           : route.fulfill({ json });
       });
       await page.goto(`/clients/${CLIENT}/check-ins/${CHECK_IN.id}`);
-      const applyButton = page.getByRole('button', { name: /^Apply and draft plan v\d+$/ });
-      const keepRing = page.getByRole('button', { name: 'Keep current plan' }).locator('> *');
-      await expect(applyButton).toBeVisible();
-      await expect(async () => {
-        const apply = await edges(applyButton);
-        const keep = await edges(keepRing);
+      let refuse = () => {};
+      const refused = new Promise<void>((resolve) => {
+        refuse = resolve;
+      });
+      await page.route('**/apply', async (route) => {
+        await refused;
+        await route.fulfill({ status: 500, json: { status: 500, code: 'INTERNAL', title: 'x' } });
+      });
+      const main = page.getByRole('button', {
+        name: /^(Apply and draft plan v\d+|Re-solving plan…|Try again)$/,
+      });
+      const quiet = page.getByRole('button', { name: 'Keep current plan' });
+      const row = async () => {
+        const box = async (button: typeof main, drawn: string) =>
+          button.evaluate((e, inside) => {
+            const at = (from: Element) => {
+              const { left, right, top, bottom } = from.getBoundingClientRect();
+              return { left, right, top, bottom };
+            };
+            const label = e.querySelector('[dir=auto]');
+            const ground = inside === '' ? e : e.querySelector(inside);
+            if (label === null || ground === null) throw new Error('a button lost its parts');
+            return { ...at(ground), label: at(label) };
+          }, drawn);
+        const apply = await box(main, '');
+        const keep = await box(quiet, ':scope > *');
+        for (const { label, ...button } of [apply, keep]) {
+          expect(label.left).toBeGreaterThanOrEqual(button.left);
+          expect(label.right).toBeLessThanOrEqual(button.right);
+          expect(label.top).toBeGreaterThanOrEqual(button.top);
+          expect(label.bottom).toBeLessThanOrEqual(button.bottom);
+        }
         if (stacked) {
           expect(keep.left).toBeCloseTo(apply.left, 0);
           expect(keep.right).toBeCloseTo(apply.right, 0);
@@ -79,7 +100,28 @@ test.describe('the buttons under a check-in result', () => {
           expect(keep.bottom).toBeCloseTo(apply.bottom, 0);
           expect(keep.left).toBeGreaterThanOrEqual(apply.right);
         }
-      }).toPass({ timeout: 5000 });
+        return [apply.left, apply.right, keep.left, keep.right, keep.top - apply.top].map(
+          Math.round,
+        );
+      };
+      const settled = async (same?: number[]) => {
+        let seen: number[] = [];
+        await expect(async () => {
+          seen = await row();
+          if (same !== undefined) expect(seen).toEqual(same);
+        }).toPass({ timeout: 5000 });
+        return seen;
+      };
+
+      await expect(main).toHaveAccessibleName(/^Apply/);
+      await page.evaluate(() => document.fonts.ready);
+      const idle = await settled();
+      await main.click();
+      await expect(main).toHaveAccessibleName('Re-solving plan…');
+      await settled(idle);
+      refuse();
+      await expect(main).toHaveAccessibleName('Try again');
+      await settled(idle);
     });
   }
 });

@@ -387,7 +387,7 @@ The verdict replaces the form in the same pane (rule 1) and the address becomes 
 
 - **The strip** (`strip`): flex, items centred, min-height 44, padding `0 4px 0 8px` (`0 8px 0 12px` desktop), 14/20: the state in words (the `kind` of shared 9.22: a 16 px icon, stroke 2.2, gap 6, 650, in the state's colour), which pops once when the verdict arrives (7.4).
 - **The plate:** shared 9.47 (the next-steps plate's milk glass, the title, the reason, the action row). The title is focusable by script (`tabindex="-1"`) with no focus ring, and takes focus when the verdict arrives.
-- **The action row, as built 2026-12-29:** two buttons share a row only when each label fits with 8 px beside it (the primary is at least 150 wide, 220 on desktop); else they stand under each other at the full width, with the same edges. The row keeps the "Apply and draft plan v{n}" size while the button waits or says "Try again". A label wider than the row ends in an ellipsis.
+- **The action row, as built 2026-12-29:** two buttons share a row only when each label fits with 8 px beside it (the primary is at least 150 wide, 220 on desktop); else they stand under each other at the full width, with the same edges. The row keeps the "Apply and draft plan v{n}" size while the button waits or says "Try again". A label wider than the row ends in an ellipsis on the plain buttons ("Next: {client}", "Back to {first}"), not on the Apply button.
 - **The sentence is split** (designer's v1 choice 7): the state in colour in the strip, the instruction as the plate's title; S07's full sentences ("On track. Keep the current plan.") said the state twice.
 
 ### 5.14 The six verdicts, and a skipped check-in

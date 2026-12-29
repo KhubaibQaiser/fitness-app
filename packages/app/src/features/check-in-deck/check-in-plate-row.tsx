@@ -73,7 +73,7 @@ export const CheckInPlateRow = ({ m }: { m: CheckInModel }) => {
               kind="primary"
               todayRow={phone}
               label={primary.hold}
-              onPress={primary.onPress}
+              onPress={() => undefined}
               disabled
               box={box}
             />

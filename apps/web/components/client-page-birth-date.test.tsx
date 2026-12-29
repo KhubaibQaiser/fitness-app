@@ -64,14 +64,22 @@ const STEP = {
 
 const onAdded = vi.fn();
 const onGo = vi.fn();
-const Page = ({ dob, goalHref }: { dob: string | null; goalHref: string | null }) => {
+const Page = ({
+  dob,
+  goalHref,
+  offTrack,
+}: {
+  dob: string | null;
+  goalHref: string | null;
+  offTrack: boolean;
+}) => {
   const m = useBirthDate({ clientId: 'c1', onFile: dob, goalHref, onAdded, onGo });
   return (
     <>
       <ClientPageSteps
         steps={dob === null ? [STEP] : []}
         calmNext={null}
-        offTrack={false}
+        offTrack={offTrack}
         deal={false}
         desktop
         birthDate={m}
@@ -93,11 +101,15 @@ const pass = (ms: number) =>
   act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
   });
-const draw = (dob: string | null, goalHref: string | null = '/clients/c1/goal/new') =>
+const draw = (
+  dob: string | null,
+  goalHref: string | null = '/clients/c1/goal/new',
+  offTrack = false,
+) =>
   act(() =>
     root.render(
       <TamaguiProvider config={config} defaultTheme="light">
-        <Page dob={dob} goalHref={goalHref} />
+        <Page dob={dob} goalHref={goalHref} offTrack={offTrack} />
       </TamaguiProvider>,
     ),
   );
@@ -149,6 +161,18 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   vi.useRealTimers();
+});
+
+describe('the calm line when nothing waits', () => {
+  it.each([
+    [true, 'Progress is off track for the goal.', 'M6.500 6.500l11 11M17.500 9v8.500H9'],
+    [false, 'Nothing is waiting', 'M5 12.500l4.500 4.500L19 7.500'],
+  ])('off track %s: %s, with its icon', (offTrack, words, icon) => {
+    draw('1996-12-23', null, offTrack);
+    const calm = host.querySelector('.calm');
+    expect(calm?.textContent).toBe(words);
+    expect(calm?.querySelector('path')?.getAttribute('d')).toBe(icon);
+  });
 });
 
 describe('adding a date of birth on the client page (O503, O519)', () => {
