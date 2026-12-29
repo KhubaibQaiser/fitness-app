@@ -415,6 +415,23 @@ const makeMeals = async (
   });
 };
 
+const refusedNow = async (
+  tx: DbOrTx,
+  clientId: string,
+  profileId: string | undefined,
+  hasReason: boolean,
+): Promise<Extract<
+  GenerateError,
+  { code: 'BLOCKED_REQUIRES_OVERRIDE' | 'FOOD_RULES_CHANGED' }
+> | null> => {
+  const [client] = await tx.select().from(s.clients).where(eq(s.clients.id, clientId));
+  if (!client) throw new Error(`client ${clientId} is gone`);
+  const profile = await getActiveProfile(tx, clientId);
+  const reasons = safetyGateReasons(client, profile?.restrictions ?? []);
+  if (reasons.length > 0 && !hasReason) return { code: 'BLOCKED_REQUIRES_OVERRIDE', reasons };
+  return profile?.id === profileId ? null : { code: 'FOOD_RULES_CHANGED' };
+};
+
 const currentLivePlan = async (db: Db, clientId: string) => {
   const plans = await db
     .select({
@@ -545,9 +562,10 @@ export const generatePlan = async (
   const title = options.title === undefined ? undefined : normalizePlanTitle(options.title);
 
   // 6. Persist plan + items + audit trail atomically.
-  const planId = await db.transaction(async (tx) => {
+  const stored = await db.transaction(async (tx): Promise<Result<string, GenerateError>> => {
     await lockClient(tx, clientId);
-    if ((await getActiveProfile(tx, clientId))?.id !== profile?.id) return null;
+    const refusal = await refusedNow(tx, clientId, profile?.id, options.override !== undefined);
+    if (refusal) return err(refusal);
     const { plan, replaced } = await writeDraft(
       tx,
       principal,
@@ -593,16 +611,14 @@ export const generatePlan = async (
     }
     await options.markSaved?.(tx);
 
-    return plan.id;
+    return ok(plan.id);
   });
 
-  if (planId === null) {
-    return failGeneration(db, generation.id, {
-      status: 'FAILED',
-      error: { code: 'FOOD_RULES_CHANGED' },
-    });
+  if (!stored.ok) {
+    return failGeneration(db, generation.id, { status: 'FAILED', error: stored.error });
   }
 
+  const planId = stored.value;
   const withItems = await getPlanWithItems(db, planId);
   if (!withItems) throw new Error(`generatePlan: plan ${planId} missing after commit`);
   return ok({ ...withItems, generationId: generation.id });
@@ -1274,9 +1290,8 @@ export const replaceMeals = async (
       ) {
         return err({ code: 'PLAN_CHANGED' });
       }
-      if ((await getActiveProfile(tx, plan.clientId))?.id !== profile?.id) {
-        return err({ code: 'FOOD_RULES_CHANGED' });
-      }
+      const refusal = await refusedNow(tx, plan.clientId, profile?.id, override !== undefined);
+      if (refusal) return err(refusal);
 
       await tx.delete(s.mealPlanItems).where(eq(s.mealPlanItems.planId, planId));
       await tx
