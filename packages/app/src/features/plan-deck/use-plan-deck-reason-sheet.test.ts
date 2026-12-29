@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@gymos/contracts';
 import { commit, render, resetRuntime } from '../../glass-deck/fake-react-test-runtime';
@@ -47,8 +48,9 @@ describe('the reason box', () => {
   it('a short reason is an error on the field, which takes the focus; nothing is sent', () => {
     hook().ask('snack', words);
     const box = hook();
-    const focus = vi.fn();
-    box.fieldRef.current = { focus } as unknown as HTMLTextAreaElement;
+    const field = document.createElement('textarea');
+    const focus = vi.spyOn(field, 'focus');
+    box.fieldRef.current = field;
     box.set('  ok  ');
     hook().act();
     expect(hook()).toMatchObject({ open: true, error: REASON_SHORT });

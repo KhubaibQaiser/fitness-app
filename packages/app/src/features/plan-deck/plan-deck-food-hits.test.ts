@@ -5,8 +5,16 @@ import { blockedAllergens } from './plan-deck-view';
 vi.mock('../../api', () => ({ useFoods: vi.fn() }));
 const { foodHits } = await import('./use-plan-deck-food-search');
 
-const food = (name: string, allergenTags: string[] = []) =>
-  ({ id: name, name, allergenTags, per100g: { kcal: 1130 }, servingUnits: [] }) as unknown as Food;
+const food = (name: string, allergenTags: string[] = []): Food => ({
+  id: name,
+  name,
+  nameUr: null,
+  foodGroup: 'Grains',
+  allergenTags,
+  per100g: { kcal: 1130, proteinG: 0, carbsG: 0, fatG: 0, fiberG: 0 },
+  servingUnits: [],
+  unit: { name: 'g', grams: 1, step: 10, max: null, maxGrams: null },
+});
 
 describe('the food results (17.7)', () => {
   it('shows six matches with the catalog energy, only those that match what is typed now', () => {
@@ -47,10 +55,11 @@ describe('the food results (17.7)', () => {
     );
   });
   it('blocks every allergen the server refuses and names its real kind', () => {
-    const blocked = blockedAllergens(['peanut', 'milk', 'egg'], [
+    const restrictions: Restriction[] = [
       { type: 'ALLERGY_SEVERE', code: 'allergen:peanut' },
       { type: 'INTOLERANCE', code: 'allergen:milk' },
-    ] as Restriction[]);
+    ];
+    const blocked = blockedAllergens(['peanut', 'milk', 'egg'], restrictions);
     const said = (tag: string) => foodHits([food('bar', [tag])], 'bar', blocked)[0]?.blocked;
     expect(said('peanut')).toBe('Contains peanut, a severe allergy for this client');
     expect(said('milk')).toBe('Contains milk, an intolerance for this client');

@@ -8,7 +8,7 @@ export const usePlanDeckFocus = (
   intoView: string | null = null,
 ): RefObject<string | null> => {
   const focusAt = useRef<string | null>(null);
-  useEffect(() => {
+  useEffect(function restoreRequestedPlanFocus() {
     const at = focusAt.current;
     if (at === null || page.current === null) return;
     const target = page.current.querySelector<HTMLElement>(at);
