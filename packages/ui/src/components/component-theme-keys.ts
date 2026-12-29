@@ -1,5 +1,5 @@
 import { elevation, themes } from '../tokens/floodlight.generated';
-import { AVATAR_HUES, avatarColors } from './avatar-color';
+import { AVATAR_HUES, avatarColors } from './avatar/avatar-color';
 import { DANGER_DARKEN, darken, STATE_LAYER_ALPHA, withAlpha } from './state-layer-colours';
 
 type Mode = 'light' | 'dark';
