@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import {
   Easing,
   ReduceMotion,
@@ -21,7 +21,7 @@ export const useStamp = () => {
   const rotate = useSharedValue(reduced ? 0 : -4);
   const opacity = useSharedValue(0);
 
-  useEffect(() => {
+  const startStamp = useEffectEvent(() => {
     if (reduced) {
       opacity.value = withTiming(1, {
         duration: duration.reducedFade,
@@ -35,7 +35,10 @@ export const useStamp = () => {
     );
     rotate.value = withTiming(0, { duration: duration.stamp, easing: ink });
     opacity.value = withTiming(1, { duration: duration.stamp * 0.3, easing: ink });
-    // Plays once per mount.
+  });
+
+  useEffect(function playStampOnMount() {
+    startStamp();
   }, []);
 
   return useAnimatedStyle(() => ({
