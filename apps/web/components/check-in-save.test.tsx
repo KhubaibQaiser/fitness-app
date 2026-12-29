@@ -457,7 +457,7 @@ describe('the confirmation before a save (5.11.1)', () => {
     expect(screen.form.phase).toBe('idle');
   });
 
-  it('sends the weight the form opened with, as stored, when only the notes changed', async () => {
+  it('leaves the weight out when only the notes changed, so a newer one stays (issue 860)', async () => {
     await doneWeekOne();
     rows = [doneRow('week-1', { weightKg: 82.54 })];
     await readAgain();
@@ -469,9 +469,7 @@ describe('the confirmation before a save (5.11.1)', () => {
     answers = [failure];
     save();
     await failed();
-    expect(edits).toEqual([
-      { vitals: { weightKg: 82.54 }, adherenceRating: 4, coachNotes: 'Slept badly' },
-    ]);
+    expect(edits).toEqual([{ vitals: {}, adherenceRating: 4, coachNotes: 'Slept badly' }]);
   });
 
   it('refuses a weight with two decimals: no question, focus on the field, nothing sent', async () => {
