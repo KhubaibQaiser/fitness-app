@@ -410,6 +410,8 @@ export const usePlanDeck = (clientId: string) => {
     run();
   };
 
+  const countNow = useRef(count);
+  countNow.current = count;
   const onPdf = async () => {
     if (pdf.isPending || detail.data === undefined || livePlanId === null) return;
     const name = pdfName(detail.data.client.name);
@@ -418,7 +420,8 @@ export const usePlanDeck = (clientId: string) => {
       await pdf.mutateAsync((file) => downloadBlob(file, name));
     } catch (cause) {
       console.error('[plan.pdf] download failed', { planId: livePlanId, cause });
-      if (isShown.current && draftSaveFailure(cause).kind === 'moved') {
+      const isMoved = draftSaveFailure(cause).kind === 'moved' && countNow.current === 0;
+      if (isShown.current && isMoved) {
         setMoreOpen(false);
         edit.notify(PLAN_MOVED);
         retry();

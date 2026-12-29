@@ -645,6 +645,38 @@ describe('what needs a saved plan saves first (O787)', () => {
     expect(sent).toEqual([]);
     expect(barWords()).toContain('1 unsaved change');
   });
+  it.each(['before the press', 'while the file is made'])(
+    'the live plan was flagged meanwhile: a change made %s stays, and no file is saved',
+    async (when) => {
+      const client = answers[`/v1/clients/${CLIENT}`] as { plans: Saved['plan'][] };
+      const live = { ...saved().plan, id: LIVE, status: 'PUBLISHED' as const };
+      client.plans.push(live);
+      await drawAgain();
+      const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockReturnValue();
+      let isMade: (file: Response) => void = () => undefined;
+      if (when === 'before the press') await oneChange();
+      await press('More actions');
+      vi.mocked(fetch).mockImplementationOnce(
+        () => new Promise<Response>((resolve) => (isMade = resolve)),
+      );
+      await press('Download as PDFThe version the client follows');
+      if (when === 'while the file is made') {
+        act(() => document.querySelector<HTMLElement>('.mn-s')?.click());
+        await pass();
+        await oneChange();
+      }
+      client.plans = client.plans.map((plan) =>
+        plan.id === LIVE ? { ...plan, status: 'NEEDS_REVIEW' } : plan,
+      );
+      isMade(new Response('pdf'));
+      await pass();
+      expect(barWords()).toContain('1 unsaved change');
+      expect(document.body.textContent).toContain("Couldn't prepare the PDF. Try again.");
+      expect(document.body.textContent).not.toContain('changed somewhere else');
+      expect(download).not.toHaveBeenCalled();
+      download.mockRestore();
+    },
+  );
   it('"Discard draft" saves nothing and says what goes with it', async () => {
     await oneChange();
     await press('More actions');
