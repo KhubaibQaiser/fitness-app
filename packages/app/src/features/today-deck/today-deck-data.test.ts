@@ -3,18 +3,23 @@ import { daysBetween, parseTodayDeck, shortDate } from './today-deck-data';
 
 const NOW = new Date(2026, 11, 6, 9, 0);
 
-const base = (id: string, name: string, reason: Record<string, unknown>) => ({
-  clientId: id,
-  clientName: name,
-  weights: [
+type FixtureWeight = { kg: number; at: string; recordedOn?: string };
+
+const base = (id: string, name: string, reason: Record<string, unknown>) => {
+  const weights: FixtureWeight[] = [
     { kg: 82.4, at: '2026-11-08' },
     { kg: 81.9, at: '2026-11-15' },
     { kg: 81.2, at: '2026-11-22' },
-  ],
-  notes: [{ id: 'n1', body: 'Sleep is better.', createdAt: '2026-11-22' }],
-  livePlan: { version: 3, publishedAt: '2026-10-01' },
-  reason,
-});
+  ];
+  return {
+    clientId: id,
+    clientName: name,
+    weights,
+    notes: [{ id: 'n1', body: 'Sleep is better.', createdAt: '2026-11-22' }],
+    livePlan: { version: 3, publishedAt: '2026-10-01' },
+    reason,
+  };
+};
 
 const today = (over: Partial<Record<string, unknown>> = {}) => ({
   groups: {
@@ -71,7 +76,8 @@ describe('parseTodayDeck', () => {
       { kg: 81.2, date: '22 Nov' },
     ]);
     const many = today();
-    const first = many.groups.redFlags[0] as { weights: { kg: number; at: string }[] };
+    const first = many.groups.redFlags[0];
+    if (first === undefined) throw new Error('fixture');
     first.weights = Array.from({ length: 10 }, (_, i) => ({ kg: 80 + i, at: `2025-12-${10 + i}` }));
     const m = parseTodayDeck(many, NOW, 'kg');
     if (!m.ok) throw m.error;
@@ -82,7 +88,8 @@ describe('parseTodayDeck', () => {
 
   it('prints the chart date from the outlet day, as the weigh-in rows do, near midnight UTC', () => {
     const t = today();
-    const first = t.groups.redFlags[0] as { weights: { kg: number; at: string }[] };
+    const first = t.groups.redFlags[0];
+    if (first === undefined) throw new Error('fixture');
     first.weights = [
       { kg: 82, at: '2026-08-17T10:00:00Z' },
       { kg: 81.5, at: '2026-08-18T23:30:00Z' },
@@ -97,9 +104,8 @@ describe('parseTodayDeck', () => {
 
   it("prints the outlet's day of a weight when the API sends it, in the chart and the rows", () => {
     const t = today();
-    const first = t.groups.redFlags[0] as {
-      weights: { kg: number; at: string; recordedOn?: string }[];
-    };
+    const first = t.groups.redFlags[0];
+    if (first === undefined) throw new Error('fixture');
     first.weights = [
       { kg: 82, at: '2026-03-01T23:00:00Z', recordedOn: '2026-03-02' },
       { kg: 81.5, at: '2026-03-08T23:00:00Z', recordedOn: '2026-03-09' },
@@ -237,7 +243,8 @@ describe("Today in the coach's unit (O696)", () => {
 
   it('a change of a tenth of a pound is a change', () => {
     const data = flagged(-3.1);
-    const first = data.groups.redFlags[0] as { weights: { kg: number; at: string }[] };
+    const first = data.groups.redFlags[0];
+    if (first === undefined) throw new Error('fixture');
     first.weights = [
       { kg: 82.1, at: '2026-11-08' },
       { kg: 82.14, at: '2026-11-15' },

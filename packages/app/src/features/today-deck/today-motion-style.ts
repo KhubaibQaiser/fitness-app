@@ -40,8 +40,10 @@ export const transitionCss = (name: TodayTransition, reduced: boolean): string =
 };
 
 /** A transition as a style; React Native types do not list `transition`, React Native Web applies it. */
-export const tr = (name: TodayTransition, reduced: boolean): ViewStyle =>
-  ({ transition: transitionCss(name, reduced) }) as unknown as ViewStyle;
+export const tr = (
+  name: TodayTransition,
+  reduced: boolean,
+): ViewStyle & { transition: string } => ({ transition: transitionCss(name, reduced) });
 
 /** Web-only style keys React Native does not type. */
 export const webStyle = (css: Record<string, string | number>): ViewStyle => css;
