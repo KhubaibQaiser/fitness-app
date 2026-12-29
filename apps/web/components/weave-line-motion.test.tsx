@@ -2,7 +2,7 @@
 import { act, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
-import { WeaveLine } from '../../../packages/ui/src/components/weave-line';
+import { WeaveLine } from '../../../packages/ui/src/components/weave-line/weave-line';
 
 const motion = vi.hoisted(() => {
   class Value {

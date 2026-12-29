@@ -45,7 +45,7 @@ vi.mock('react-native-svg', () => ({
   Svg: 'svg',
 }));
 vi.mock('tamagui', () => ({ YStack: 'div' }));
-vi.mock('../motion/use-reduced-motion', () => ({ useReducedMotion: () => motion.reduced }));
+vi.mock('../../motion/use-reduced-motion', () => ({ useReducedMotion: () => motion.reduced }));
 
 const requestFrame = vi.fn(() => 19);
 const cancelFrame = vi.fn();
