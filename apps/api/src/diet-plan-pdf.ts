@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import PDFDocument from 'pdfkit';
-import type { DietPlanPdfData, DietPlanPdfOption } from '@gymos/modules/nutrition';
+import type { DietPlanPdfData, DietPlanPdfMeal } from '@gymos/modules/nutrition';
 
 /** Locked template palette — do not invent new colors. */
 const PRIMARY = '#1a365d';
-const ACCENT = '#2b6cb0';
 const DARK = '#1a202c';
 const GREEN = '#276749';
 const SOFT_GRAY = '#4a5568';
@@ -14,324 +15,244 @@ const DEFAULT_MOTIVATION =
 const DEFAULT_HYDRATION =
   'Drink at least 3 litres of water every day. It helps with energy and recovery.';
 
-const IN = 72;
-const MARGIN = {
-  left: 0.7 * IN,
-  right: 0.7 * IN,
-  top: 0.55 * IN,
-  bottom: 0.55 * IN,
-} as const;
+const TITLE_FONT = readFileSync(path.join(import.meta.dirname, 'fonts', 'archivo-wdth112-700.ttf'));
+
+const PAGE = { width: 595.28, height: 841.89 };
+const LEFT = 48;
+const WIDTH = 499.28;
+const TOP_FIRST = 48;
+const TOP_LATER = 68;
+const BODY_END = 779.89;
+const RUNNING_HEAD_TOP = 36;
+const RUNNING_HEAD_RULE = 56.25;
+const FOOT_RULE = 794.14;
+const FOOT_TOP = 801.89;
+const COLUMN_PAD = 10;
+const COLUMN_RULE = 0.5;
+
+const HELVETICA_BASELINE = 0.27;
+const ARCHIVO_BASELINE = 0.28;
 
 type PdfDoc = InstanceType<typeof PDFDocument>;
 
-/**
- * ReportLab-equivalent spacer: consecutive spaceAfter + spaceBefore collapse
- * to max(after, before), matching flowable packing in the locked template.
- */
-type Spacer = {
-  lastAfter: number;
-  before: (pt: number) => void;
-  after: (pt: number) => void;
-};
+type Style = { font: string; size: number; line: number; color: string };
 
-const createSpacer = (doc: PdfDoc): Spacer => {
-  const spacer: Spacer = {
-    lastAfter: 0,
-    before: (pt: number) => {
-      const gap = Math.max(spacer.lastAfter, pt);
-      doc.y += gap;
-      spacer.lastAfter = 0;
-    },
-    after: (pt: number) => {
-      spacer.lastAfter = pt;
-    },
+const TITLE: Style = { font: 'Title', size: 20, line: 26, color: PRIMARY };
+const MEAL_NAME: Style = { font: 'Title', size: 14, line: 18, color: PRIMARY };
+const PLAN_NAME: Style = { font: 'Helvetica-Bold', size: 14, line: 20, color: DARK };
+const COACH: Style = { font: 'Helvetica', size: 12, line: 16, color: SOFT_GRAY };
+const MOTIVATION: Style = { font: 'Helvetica-Oblique', size: 12, line: 17, color: DARK };
+const OPTION_NAME: Style = { font: 'Helvetica-Bold', size: 10, line: 14, color: PRIMARY };
+const AMOUNT: Style = { font: 'Helvetica-Bold', size: 11, line: 15, color: DARK };
+const FOOD: Style = { ...AMOUNT, font: 'Helvetica' };
+const NO_FOODS: Style = { ...AMOUNT, font: 'Helvetica-Oblique', color: SOFT_GRAY };
+const NOTE_HEADING: Style = { font: 'Helvetica-Bold', size: 12, line: 16, color: DARK };
+const WATER_HEADING: Style = { ...NOTE_HEADING, color: GREEN };
+const PAGE_HEAD: Style = { font: 'Helvetica-Bold', size: 10, line: 12, color: PRIMARY };
+const PAGE_EDGE: Style = { font: 'Helvetica', size: 10, line: 12, color: SOFT_GRAY };
+
+const baselineOf = ({ font, size, line }: Style): number =>
+  line / 2 + size * (font === 'Title' ? ARCHIVO_BASELINE : HELVETICA_BASELINE);
+
+const textOptions = (doc: PdfDoc, style: Style, width: number) => {
+  doc.font(style.font).fontSize(style.size).fillColor(style.color);
+  return {
+    width,
+    baseline: 'alphabetic' as const,
+    lineGap: style.line - doc.currentLineHeight(true),
   };
-  return spacer;
 };
 
-/**
- * Pixel-locked diet-plan PDF. Spacing values are ReportLab-equivalent points
- * (spaceBefore / spaceAfter / leading). coach_name and client_name are rendered
- * exactly as provided — never hardcoded.
- */
+const write = (
+  doc: PdfDoc,
+  style: Style,
+  text: string,
+  x: number,
+  y: number,
+  width: number,
+): number => {
+  const options = textOptions(doc, style, width);
+  doc.text(text, x, y + baselineOf(style), options);
+  return doc.y - baselineOf(style);
+};
+
+const writeOneLine = (
+  doc: PdfDoc,
+  style: Style,
+  text: string,
+  y: number,
+  width: number,
+  align: 'left' | 'right' = 'left',
+): void => {
+  const options = textOptions(doc, style, width);
+  doc.text(text, LEFT, y + baselineOf(style), {
+    ...options,
+    align,
+    height: style.line,
+    ellipsis: true,
+  });
+};
+
+const rule = (doc: PdfDoc, y: number, thickness: number, color: string): void => {
+  doc
+    .moveTo(LEFT, y)
+    .lineTo(LEFT + WIDTH, y)
+    .lineWidth(thickness)
+    .stroke(color);
+};
+
+const textOr = (text: string | undefined, otherwise: string): string => {
+  const written = text?.trim() ?? '';
+  return written === '' ? otherwise : written;
+};
+
+type Draw = (doc: PdfDoc, y: number) => number;
+
+type Cell = { gap: number; height: number; draw: Draw };
+
+type Column = { x: number; width: number; cells: Cell[] };
+
+const columnsOf = (meal: DietPlanPdfMeal, measure: (draw: Draw) => number): Column[] => {
+  const options = meal.options.length === 0 ? [{ title: '', items: [] }] : meal.options;
+  const track = WIDTH / options.length;
+  return options.map((option, i) => {
+    const before = i === 0 ? 0 : COLUMN_PAD + COLUMN_RULE;
+    const x = LEFT + i * track + before;
+    const width = track - before - (i === options.length - 1 ? 0 : COLUMN_PAD);
+    const cell = (gap: number, draw: Draw): Cell => ({ gap, height: measure(draw), draw });
+    const title = option.title
+      ? [cell(0, (doc, y) => write(doc, OPTION_NAME, option.title, x, y, width) + 4)]
+      : [];
+    const foods = option.items.map(({ amount, food }, n) =>
+      cell(n === 0 ? 0 : 4, (doc, y) => {
+        const bold = textOptions(doc, AMOUNT, width);
+        doc.text(amount, x, y + baselineOf(AMOUNT), { ...bold, continued: true });
+        const { lineGap } = textOptions(doc, FOOD, width);
+        doc.text(` ${food}`, { lineGap });
+        return doc.y - baselineOf(AMOUNT);
+      }),
+    );
+    const none = cell(0, (doc, y) => write(doc, NO_FOODS, 'No foods yet.', x, y, width));
+    return { x, width, cells: [...title, ...(foods.length === 0 ? [none] : foods)] };
+  });
+};
+
+const columnHeight = ({ cells }: Column): number =>
+  cells.reduce((sum, { gap, height }) => sum + gap + height, 0);
+
 export const renderDietPlanPdf = (data: DietPlanPdfData): Promise<Buffer> =>
   new Promise((resolve, reject) => {
-    const doc = new PDFDocument({
-      size: 'A4',
-      margins: {
-        top: MARGIN.top,
-        bottom: MARGIN.bottom,
-        left: MARGIN.left,
-        right: MARGIN.right,
-      },
-    });
+    const newDocument = (height: number) => {
+      const doc = new PDFDocument({ size: [PAGE.width, height], margin: 0, bufferPages: true });
+      doc.registerFont('Title', TITLE_FONT);
+      return doc;
+    };
+    const doc = newDocument(PAGE.height);
     const chunks: Buffer[] = [];
     doc.on('data', (chunk: Buffer) => chunks.push(chunk));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
 
-    const left = MARGIN.left;
-    const width = doc.page.width - MARGIN.left - MARGIN.right;
-    const coachName = data.coachName;
-    const clientName = data.clientName;
-    const motivation =
-      data.motivation !== undefined && data.motivation.trim() !== ''
-        ? data.motivation.trim()
-        : DEFAULT_MOTIVATION;
-    const sp = createSpacer(doc);
+    const scratch = newDocument(100_000);
+    const measure = (draw: Draw): number => draw(scratch, 0);
 
-    // 1. Client Title — spaceBefore 2, spaceAfter 3, leading 22
-    sp.before(2);
-    writeLine(doc, `${clientName} — Diet Plan`, {
-      font: 'Helvetica-Bold',
-      size: 18,
-      color: PRIMARY,
-      width,
-      align: 'center',
-      leading: 22,
-      x: left,
-    });
-    sp.after(3);
+    let top = TOP_FIRST;
+    let y = TOP_FIRST;
+    const newPage = () => {
+      doc.addPage();
+      top = TOP_LATER;
+      y = TOP_LATER;
+    };
+    const place = (gap: number, height: number): number => {
+      if (y > top && y + gap + height > BODY_END) newPage();
+      return y === top ? y : y + gap;
+    };
 
-    // 2. Coach Name — spaceBefore 1, spaceAfter 10
-    sp.before(1);
-    writeLine(doc, coachName, {
-      font: 'Helvetica',
-      size: 10,
-      color: ACCENT,
-      width,
-      align: 'center',
-      leading: 12,
-      x: left,
-    });
-    sp.after(10);
+    const title = `${data.clientName} — Diet Plan`;
+    const motivation = textOr(data.motivation, DEFAULT_MOTIVATION);
+    const hydration = textOr(data.hydration, DEFAULT_HYDRATION);
 
-    // 3. Motivation — spaceBefore 2, spaceAfter 14, leading 15
-    sp.before(2);
-    writeLine(doc, motivation, {
-      font: 'Helvetica-Oblique',
-      size: 11,
-      color: DARK,
-      width,
-      align: 'center',
-      leading: 15,
-      x: left,
-    });
-    sp.after(14);
+    y = write(doc, TITLE, title, LEFT, y, WIDTH);
+    if (data.planName) y = write(doc, PLAN_NAME, data.planName, LEFT, y + 2, WIDTH);
+    y = write(doc, COACH, data.coachName, LEFT, y + 2, WIDTH) + 12;
+    rule(doc, y + 0.5, 1, PRIMARY);
+    y = write(doc, MOTIVATION, motivation, LEFT, y + 13, WIDTH);
 
-    // 4–6. Every meal, with every one of its options
     for (const meal of data.meals) {
-      writeOptionSection(doc, sp, meal.name, meal.options, left, width);
-    }
-
-    // 7. Note (optional)
-    const notes = data.notes ?? [];
-    if (notes.length > 0) {
-      const noteHeading: Line = {
-        text: 'Note:',
-        before: 8,
-        style: {
-          font: 'Helvetica-Bold',
-          size: 10,
-          color: DARK,
-          width,
-          align: 'left',
-          leading: 12,
-          x: left,
-        },
+      const heading: Draw = (target, at) => {
+        const under = write(target, MEAL_NAME, meal.name, LEFT, at, WIDTH) + 5;
+        rule(target, under + 0.5, 1, PRIMARY);
+        return under + 1 + 8;
       };
-      keepTogether(doc, [
-        noteHeading,
-        ...notes.slice(0, 1).map((n) => bullet(doc, n, left, width)),
-      ]);
-      sp.before(noteHeading.before);
-      writeLine(doc, noteHeading.text, noteHeading.style);
-      sp.after(0);
-      for (const note of notes) {
-        writeBulletItem(doc, sp, note, left, width);
+      const columns = columnsOf(meal, measure);
+      const headingHeight = measure(heading);
+      const at = place(18, headingHeight + Math.max(...columns.map(columnHeight)));
+      let from = heading(doc, at);
+      for (;;) {
+        const ends = columns.map(({ cells }) => {
+          let end = from;
+          for (let cell = cells[0]; cell; cell = cells[0]) {
+            const start = end === from ? end : end + cell.gap;
+            if (end > from && start + cell.height > BODY_END) break;
+            end = cell.draw(doc, start);
+            cells.shift();
+          }
+          return end;
+        });
+        y = Math.max(...ends);
+        for (const { x } of columns.slice(1)) {
+          const line = x - COLUMN_PAD - COLUMN_RULE / 2;
+          doc.moveTo(line, from).lineTo(line, y).lineWidth(COLUMN_RULE).stroke(SOFT_GRAY);
+        }
+        if (columns.every(({ cells }) => cells.length === 0)) break;
+        newPage();
+        from = y;
       }
     }
 
-    // 8. Hydration Note — title spaceBefore 16, spaceAfter 4; body leading 13.5
-    const hydrationHeading: Line = {
-      text: 'Hydration Note',
-      before: 16,
-      style: {
-        font: 'Helvetica-Bold',
-        size: 10.5,
-        color: GREEN,
-        width,
-        align: 'center',
-        leading: 13,
-        x: left,
-      },
+    const notes = data.notes ?? [];
+    const box: Draw = (target, at) => {
+      const x = LEFT + 13;
+      const width = WIDTH - 26;
+      let end = at + 13;
+      if (notes.length > 0) {
+        end = write(target, NOTE_HEADING, 'Note:', x, end, width);
+        for (const note of notes) end = write(target, FOOD, note, x, end + 2, width);
+        end += 10;
+      }
+      end = write(target, WATER_HEADING, 'Hydration Note', x, end, width);
+      end = write(target, FOOD, hydration, x, end + 2, width) + 13;
+      target
+        .roundedRect(LEFT + 0.5, at + 0.5, WIDTH - 1, end - at - 1, 5.5)
+        .lineWidth(1)
+        .stroke(SOFT_GRAY);
+      return end;
     };
-    const hydration: Line = {
-      text:
-        data.hydration !== undefined && data.hydration.trim() !== ''
-          ? data.hydration.trim()
-          : DEFAULT_HYDRATION,
-      before: 0,
-      style: {
-        font: 'Helvetica',
-        size: 10,
-        color: DARK,
-        width,
-        align: 'center',
-        leading: 13.5,
-        x: left,
-      },
-    };
-    keepTogether(doc, [hydrationHeading, hydration]);
-    sp.before(hydrationHeading.before);
-    writeLine(doc, hydrationHeading.text, hydrationHeading.style);
-    sp.after(4);
-    writeLine(doc, hydration.text, hydration.style);
-    sp.after(0);
+    y = box(doc, place(18, measure(box)));
 
-    // 9. Footer — spaceBefore 14
-    sp.before(14);
-    writeLine(doc, coachName, {
-      font: 'Helvetica',
-      size: 9,
-      color: SOFT_GRAY,
-      width,
-      align: 'center',
-      leading: 11,
-      x: left,
-    });
+    const { count } = doc.bufferedPageRange();
+    for (let page = 0; page < count; page += 1) {
+      doc.switchToPage(page);
+      if (page > 0) {
+        const planName = data.planName ?? '';
+        doc.font(PAGE_EDGE.font).fontSize(PAGE_EDGE.size);
+        const taken = planName ? doc.widthOfString(planName) + 12 : 0;
+        writeOneLine(doc, PAGE_HEAD, title, RUNNING_HEAD_TOP, WIDTH - taken);
+        if (planName) {
+          writeOneLine(doc, PAGE_EDGE, planName, RUNNING_HEAD_TOP, WIDTH, 'right');
+        }
+        rule(doc, RUNNING_HEAD_RULE, 0.5, SOFT_GRAY);
+      }
+      const number = `${page + 1} / ${count}`;
+      doc.font(PAGE_EDGE.font).fontSize(PAGE_EDGE.size);
+      const room = WIDTH - doc.widthOfString(number) - 12;
+      rule(doc, FOOT_RULE, 0.5, SOFT_GRAY);
+      writeOneLine(doc, PAGE_EDGE, data.coachName, FOOT_TOP, room);
+      writeOneLine(doc, PAGE_EDGE, number, FOOT_TOP, WIDTH, 'right');
+    }
 
     doc.end();
   });
-
-const writeOptionSection = (
-  doc: PdfDoc,
-  sp: Spacer,
-  heading: string,
-  options: readonly DietPlanPdfOption[],
-  left: number,
-  width: number,
-): void => {
-  if (options.length === 0) return;
-
-  // 4. Section header — spaceBefore 12, spaceAfter 5
-  const meal: Line = {
-    text: heading,
-    before: 12,
-    style: {
-      font: 'Helvetica-Bold',
-      size: 12.5,
-      color: PRIMARY,
-      width,
-      align: 'left',
-      leading: 15,
-      x: left,
-    },
-  };
-
-  options.forEach((option, index) => {
-    const title = option.title.trim();
-    // 5. Option title — only if non-empty; spaceBefore 7, spaceAfter 3
-    const titleLine: Line = {
-      text: title,
-      before: 7,
-      style: {
-        font: 'Helvetica-Bold',
-        size: 10.5,
-        color: ACCENT,
-        width,
-        align: 'left',
-        leading: 13,
-        x: left,
-      },
-    };
-    const [first] = option.items;
-    keepTogether(doc, [
-      ...(index === 0 ? [meal] : []),
-      ...(title.length > 0 ? [titleLine] : []),
-      ...(first === undefined ? [] : [bullet(doc, first, left, width)]),
-    ]);
-    if (index === 0) {
-      sp.before(meal.before);
-      writeLine(doc, meal.text, meal.style);
-      sp.after(5);
-    }
-    if (title.length > 0) {
-      sp.before(titleLine.before);
-      writeLine(doc, titleLine.text, titleLine.style);
-      sp.after(3);
-    }
-    for (const item of option.items) {
-      writeBulletItem(doc, sp, item, left, width);
-    }
-  });
-};
-
-/** Food / note bullet: "•  {text}" (two spaces), leftIndent 12, SB/SA 1.5, leading 13. */
-const bullet = (doc: PdfDoc, itemText: string, left: number, width: number): Line => {
-  const hang = doc.font('Helvetica').fontSize(10).widthOfString('•  ');
-  return {
-    text: `•  ${itemText.trim()}`,
-    before: 1.5,
-    style: {
-      font: 'Helvetica',
-      size: 10,
-      color: DARK,
-      width: width - 12 - hang,
-      align: 'left',
-      leading: 13,
-      x: left + 12 + hang,
-      indent: -hang,
-    },
-  };
-};
-
-const writeBulletItem = (
-  doc: PdfDoc,
-  sp: Spacer,
-  itemText: string,
-  left: number,
-  width: number,
-): void => {
-  if (itemText.trim().length === 0) return;
-  const line = bullet(doc, itemText, left, width);
-  sp.before(line.before);
-  writeLine(doc, line.text, line.style);
-  sp.after(1.5);
-};
-
-type LineStyle = {
-  font: string;
-  size: number;
-  color: string;
-  width: number;
-  align: 'left' | 'center';
-  leading: number;
-  x: number;
-  indent?: number;
-};
-
-type Line = { text: string; before: number; style: LineStyle };
-
-const textOptions = (style: LineStyle) => ({
-  width: style.width,
-  align: style.align,
-  lineGap: Math.max(0, style.leading - style.size),
-  indent: style.indent ?? 0,
-});
-
-const writeLine = (doc: PdfDoc, text: string, style: LineStyle): void => {
-  doc.font(style.font).fontSize(style.size).fillColor(style.color);
-  doc.text(text, style.x, doc.y, textOptions(style));
-};
-
-const keepTogether = (doc: PdfDoc, lines: readonly Line[]): void => {
-  const height = lines.reduce((sum, { text, before, style }) => {
-    doc.font(style.font).fontSize(style.size);
-    return sum + before + doc.heightOfString(text, textOptions(style));
-  }, 0);
-  if (doc.y + height > doc.page.maxY()) doc.addPage();
-};
 
 /** Filename like `Sami-Diet-Plan.pdf` from the title client_name. */
 export const dietPlanFilename = (clientName: string): string => {

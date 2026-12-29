@@ -5,9 +5,11 @@
  * Anything else throws. No ISO dates and no `toLocaleString()` defaults reach the UI (bug 18).
  */
 
+import { NBSP } from '@gymos/core/units';
+
 const LOCALE = 'en-PK';
 const DAY_MS = 86_400_000;
-export const NBSP = ' ';
+export { NBSP };
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;

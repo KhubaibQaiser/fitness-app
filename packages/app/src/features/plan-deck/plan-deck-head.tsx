@@ -7,6 +7,7 @@ import { NBSP } from '../../lib/format/dates';
 import { PlanDeckNotSaved } from './plan-deck-not-saved';
 import { READ_FAILURE_LINE } from './plan-deck-view';
 import type { PlanDeckView } from './plan-deck-view';
+import type { NewDraftFailure } from './use-plan-deck-new-draft';
 
 /** The macro bar's and its key's shades: `ink` at 85, 45 and 20% (shared 9.27). */
 const SHADE = { protein: '85%', carbs: '45%', fat: '20%' } as const;
@@ -25,6 +26,7 @@ export const PlanDeckHead = ({
   planLine = null,
   notice = null,
   onReread = null,
+  draftFailure = null,
 }: {
   v: PlanDeckView;
   review?: { label: string; isHeld: boolean; onPress: () => void } | null;
@@ -32,6 +34,7 @@ export const PlanDeckHead = ({
   planLine?: { text: string; warn: boolean } | null;
   notice?: string | null;
   onReread?: (() => void) | null;
+  draftFailure?: NewDraftFailure | null;
 }) => (
   <>
     <View className="pl-h">
@@ -49,6 +52,11 @@ export const PlanDeckHead = ({
       <span className="unit">kcal</span>
       <Text className="cap">a day</Text>
     </View>
+    {v.liveEnergy === null ? null : (
+      <Text render="p" className="cap">
+        {v.liveEnergy}
+      </Text>
+    )}
     <View className="mbar" role="img" aria-label={v.barName}>
       {v.macros.map((m) => (
         <i key={m.id} style={{ flexGrow: m.kcal, '--a': SHADE[m.id] } as never} />
@@ -74,6 +82,9 @@ export const PlanDeckHead = ({
       <Text render="p" className="pl-w">
         {v.line.text}
       </Text>
+    )}
+    {draftFailure === null ? null : (
+      <PlanDeckNotSaved line={draftFailure.text} onRetry={draftFailure.onRetry} isWide />
     )}
     {planLine === null ? null : planLine.warn ? (
       <View className="pl-w al ln">

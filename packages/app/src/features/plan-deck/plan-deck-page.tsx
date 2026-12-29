@@ -84,9 +84,17 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
           icon="alert"
           title="This client needs your override"
           line={s.line}
-          action={{ label: 'Override and generate', onPress: m.onOverride }}
+          action={{
+            label:
+              m.newDraft.gate === null ? 'Override and generate' : 'Override and start the draft',
+            onPress: m.onOverride,
+          }}
           link={
-            m.meals.gate === null ? undefined : { label: 'Keep this draft', onPress: m.meals.keep }
+            m.newDraft.gate !== null
+              ? { label: 'Keep the live plan', onPress: m.newDraft.keep }
+              : m.meals.gate === null
+                ? undefined
+                : { label: 'Keep this draft', onPress: m.meals.keep }
           }
         >
           <PlanDeckReasonField
@@ -126,6 +134,7 @@ export const PlanDeckPage = ({ m }: { m: PlanDeckModel }) => {
               v={v}
               planLine={m.planLine}
               notice={m.notice}
+              draftFailure={m.newDraft.failure}
               onReread={m.stale && m.bar?.kind !== 'unread' ? m.retry : null}
               review={m.review}
               reviewRef={m.refs.review}

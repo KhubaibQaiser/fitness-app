@@ -34,6 +34,7 @@ COPY packages/ai packages/ai
 COPY packages/modules packages/modules
 COPY packages/contracts packages/contracts
 COPY infra/tenants infra/tenants
+COPY packages/ui/src/fonts/archivo-wdth112-700.ttf packages/ui/src/fonts/
 
 ENV NODE_ENV=production
 EXPOSE 8080
