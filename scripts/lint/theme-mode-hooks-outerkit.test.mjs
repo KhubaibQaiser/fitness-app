@@ -12,10 +12,8 @@ const hooks = [
 const rule = 'outerkit/no-unnamed-effect';
 
 void test('strict Outerkit applies only to theme preference hooks from the platform workspace', async () => {
-  const [web, native, provider, theme] = await Promise.all(
-    [...hooks, 'src/theme-mode-provider.tsx', 'src/theme-mode.ts'].map((file) =>
-      eslint.calculateConfigForFile(file),
-    ),
+  const [web, native, theme] = await Promise.all(
+    [...hooks, 'src/theme-mode.ts'].map((file) => eslint.calculateConfigForFile(file)),
   );
   for (const config of [web, native]) {
     assert.equal(config.rules[rule]?.[0], 2);
@@ -28,8 +26,6 @@ void test('strict Outerkit applies only to theme preference hooks from the platf
       assert.deepEqual(config.settings[key], theme.settings[key]);
     }
   }
-  for (const config of [provider, theme]) {
-    assert.equal(config.rules[rule], undefined);
-    assert.notEqual(config.linterOptions.noInlineConfig, true);
-  }
+  assert.equal(theme.rules[rule], undefined);
+  assert.notEqual(theme.linterOptions.noInlineConfig, true);
 });

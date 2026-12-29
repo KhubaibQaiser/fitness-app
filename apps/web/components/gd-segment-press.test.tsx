@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
@@ -13,16 +13,16 @@ let root: Root | undefined;
 let host: HTMLElement | undefined;
 
 beforeAll(async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  window.matchMedia = (query: string) =>
-    ({
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.stubGlobal('matchMedia', (query: string) =>
+    Object.assign(new EventTarget(), {
       media: query,
       matches: false,
+      onchange: null,
       addListener: () => undefined,
       removeListener: () => undefined,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    }) as unknown as MediaQueryList;
+    }),
+  );
   const { TamaguiProvider } = await import('tamagui');
   const { config } = await import('@gymos/ui/tamagui-config');
   const { GdSegment } = await import('../../../packages/app/src/glass-deck/gd-segment');
@@ -62,6 +62,8 @@ beforeAll(async () => {
     return button;
   };
 }, 30_000);
+
+afterAll(() => vi.unstubAllGlobals());
 
 afterEach(async () => {
   await act(async () => {

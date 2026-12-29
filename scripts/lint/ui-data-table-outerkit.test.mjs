@@ -19,7 +19,7 @@ const scopes = [
     workspace: 'apps/web',
     pattern: webTest,
     files: [webTest],
-    neighbor: 'components/kit-forms.test.tsx',
+    neighbor: 'components/goal-form.test.tsx',
   },
 ];
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';

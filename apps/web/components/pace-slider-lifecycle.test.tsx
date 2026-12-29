@@ -7,7 +7,7 @@ vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 const { TamaguiProvider } = await import('tamagui');
 const { config } = await import('@gymos/ui/tamagui-config');
-const { PaceSlider } = await import('../../../packages/ui/src/components/pace-slider');
+const { PaceSlider } = await import('../../../packages/ui/src/components/pace-slider/pace-slider');
 
 afterEach(() => {
   vi.restoreAllMocks();

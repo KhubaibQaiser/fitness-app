@@ -43,8 +43,20 @@ vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: mocks.invalidate }),
 }));
 
+const row = (id: string): RosterRow => ({
+  id,
+  name: `Demo client ${id}`,
+  goalPreset: null,
+  status: null,
+  lastCheckInOn: null,
+  lastAdherence: null,
+  nextDueOn: null,
+  weightKg: null,
+  weightChangeKg: null,
+  plan: null,
+});
 const rows = (from: number, count: number): RosterRow[] =>
-  Array.from({ length: count }, (_, i) => ({ id: `c${from + i}` }) as RosterRow);
+  Array.from({ length: count }, (_, i) => row(`c${from + i}`));
 const counts = (all: number) => ({ all, attention: 5, new: 1, onTrack: 6 });
 
 beforeEach(() => {
