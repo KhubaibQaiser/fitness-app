@@ -1,6 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { type ReligiousCode } from '@gymos/core/nutrition';
 import {
+  addSnack,
   checkPlan,
   diffAgainstLive,
   discardPlan,
@@ -15,10 +16,13 @@ import {
   planDriftReport,
   publishPlan,
   regenerateMeal,
+  removeSnack,
   replaceMeals,
+  type AddSnackError,
   type GenerateError,
   type PatchError,
   type PlanOp,
+  type RemoveSnackError,
   type ReplaceMealsError,
 } from '@gymos/modules/nutrition';
 import { dietPlanFilename, renderDietPlanPdf } from '../diet-plan-pdf';
@@ -28,15 +32,16 @@ import { authorizeList, notFound } from '../rbac-http';
 import { type RouteBind } from '../route-bind';
 import * as dto from '../schemas';
 
+const overrideRequired = (reasons: readonly string[]): ProblemError =>
+  new ProblemError(
+    403,
+    'BLOCKED_REQUIRES_OVERRIDE',
+    'Safety gate: coach override with reason required',
+    reasons.join(', '),
+  );
+
 const generateProblem = (error: GenerateError | ReplaceMealsError): ProblemError => {
-  if (error.code === 'BLOCKED_REQUIRES_OVERRIDE') {
-    return new ProblemError(
-      403,
-      'BLOCKED_REQUIRES_OVERRIDE',
-      'Safety gate: coach override with reason required',
-      error.reasons.join(', '),
-    );
-  }
+  if (error.code === 'BLOCKED_REQUIRES_OVERRIDE') return overrideRequired(error.reasons);
   if (error.code === 'FOOD_RULES_CHANGED') return foodRulesChanged();
   if (error.code === 'QUOTA_EXCEEDED') {
     return new ProblemError(
@@ -89,6 +94,14 @@ const patchProblem = (error: PatchError): ProblemError => {
     );
   }
   return new ProblemError(422, error.code, 'Plan edit rejected', JSON.stringify(error));
+};
+
+const snackProblem = (error: AddSnackError | RemoveSnackError): ProblemError => {
+  if (error.code === 'PLAN_NOT_FOUND') return notFound();
+  if (error.code === 'PLAN_CHANGED') return planChanged();
+  if (error.code === 'FOOD_RULES_CHANGED') return foodRulesChanged();
+  if (error.code === 'BLOCKED_REQUIRES_OVERRIDE') return overrideRequired(error.reasons);
+  return new ProblemError(422, error.code, 'Snack change rejected', JSON.stringify(error));
 };
 
 export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
@@ -485,6 +498,106 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
           if (result.error.code === 'PLAN_CHANGED') throw planChanged();
           throw generateProblem(result.error);
         }
+        return result.value;
+      });
+      return c.json(saved, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'post',
+      path: '/v1/meal-plans/{id}/snacks',
+      operationId: 'addSnack',
+      request: { params: dto.idParam, body: jsonBody(dto.addSnackBody) },
+      responses: {
+        200: {
+          description:
+            "The plan with one more snack. The planner fills it with one option, or it is empty when none is in range. The first snack goes between lunch and dinner; with a second one, it moves to the morning and the new one is in the afternoon. Options off their meal's new share are resized where possible. Not counted in the monthly plan limit.",
+          ...json(dto.snackAddedResponse),
+        },
+        ...problemDocs(404),
+        403: {
+          description:
+            'Problem details. BLOCKED_REQUIRES_OVERRIDE: the client is under 16, pregnant or has a medical restriction (detail names which), so `override` is needed.',
+          ...json(dto.problem),
+        },
+        409: {
+          description:
+            'Problem details. PLAN_CHANGED: `mealCount` or `shown` is not what the plan holds, or it changed meanwhile. FOOD_RULES_CHANGED: the client food rules were saved while the snack was being made. Nothing changes.',
+          ...json(dto.problem),
+        },
+        422: {
+          description:
+            'Problem details. SNACK_LIMIT: the plan has two snacks; PLAN_NOT_EDITABLE; MEAL_COUNT_UNKNOWN: a plan with no known number of meals; ALLERGEN_POSTCHECK_FAILED; or an invalid body.',
+          ...json(dto.problem),
+        },
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid('param');
+      const existing = await getPlanWithItems(db, id);
+      if (!existing) throw notFound();
+      await Promise.all([
+        authorizeClient(c, 'plan.generate', existing.plan.clientId),
+        authorizeClient(c, 'plan.edit', existing.plan.clientId),
+      ]);
+      const coach = asCoach(c.get('principal'));
+      const saved = await idempotent(c, async (markSaved) => {
+        const { mealCount, shown, override } = c.req.valid('json');
+        const tenant = await resolveTenantManifest(c.get('principal'));
+        const result = await addSnack(db, coach, tenant, id, {
+          ai: resolveAiConfig(tenant),
+          mealCount,
+          shown,
+          markSaved,
+          ...(override === undefined ? {} : { override }),
+        });
+        if (!result.ok) throw snackProblem(result.error);
+        return result.value;
+      });
+      return c.json(saved, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: 'post',
+      path: '/v1/meal-plans/{id}/snacks/remove',
+      operationId: 'removeSnack',
+      request: { params: dto.idParam, body: jsonBody(dto.removeSnackBody) },
+      responses: {
+        200: {
+          description:
+            "The plan without the snack and its options. A snack that stays is between lunch and dinner. Options off their meal's new share are resized where possible.",
+          ...json(dto.snackRemovedResponse),
+        },
+        ...problemDocs(404),
+        409: {
+          description:
+            'Problem details. PLAN_CHANGED: `mealCount` or `shown` is not what the plan holds, or it changed meanwhile. Nothing changes.',
+          ...json(dto.problem),
+        },
+        422: {
+          description:
+            'Problem details. SNACK_NOT_FOUND: `mealIndex` is not a snack of the plan; PLAN_NOT_EDITABLE; MEAL_COUNT_UNKNOWN: a plan with no known number of meals; or an invalid body.',
+          ...json(dto.problem),
+        },
+      },
+    }),
+    async (c) => {
+      const { id } = c.req.valid('param');
+      const existing = await getPlanWithItems(db, id);
+      if (!existing) throw notFound();
+      await authorizeClient(c, 'plan.edit', existing.plan.clientId);
+      const coach = asCoach(c.get('principal'));
+      const saved = await idempotent(c, async (markSaved) => {
+        const tenant = await resolveTenantManifest(c.get('principal'));
+        const result = await removeSnack(db, coach, tenant, id, {
+          ...c.req.valid('json'),
+          markSaved,
+        });
+        if (!result.ok) throw snackProblem(result.error);
         return result.value;
       });
       return c.json(saved, 200);

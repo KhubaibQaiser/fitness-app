@@ -946,6 +946,15 @@ export const api = {
         idempotent: true,
         limitMs: PAST_SERVER_LIMIT_MS,
       }),
+    addSnack: (planId: string, body: T.AddSnackBody) =>
+      request<T.SnackAdded>('POST', `/v1/meal-plans/${planId}/snacks`, body, {
+        idempotent: true,
+        limitMs: PAST_SERVER_LIMIT_MS,
+      }),
+    removeSnack: (planId: string, body: T.RemoveSnackBody) =>
+      request<T.SnackRemoved>('POST', `/v1/meal-plans/${planId}/snacks/remove`, body, {
+        idempotent: true,
+      }),
     dietPlanPdf: (planId: string): Promise<Blob> =>
       requestBlob(`/v1/meal-plans/${planId}/diet-plan.pdf`),
     /** Only a draft; answers 204 with no body (F7.5). */
