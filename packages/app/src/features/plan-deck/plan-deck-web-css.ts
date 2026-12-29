@@ -65,6 +65,7 @@ export const planDeckWebCss = (): string => {
     `${T} .chip i{width:6px;height:6px;border-radius:50%;background:currentColor;}` +
     `${T} .chip.off i{background:none;box-shadow:inset 0 0 0 1.5px currentColor;}${T} .chip.flg{color:var(--gd-flag);}` +
     `${T} .metric{display:flex;flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:0 8px;margin-top:16px;}` +
+    `${T} .metric+.cap{margin-top:4px;}` +
     `${T} .num{font:650 48px/48px var(--f-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;}` +
     `${T} .unit{font:650 20px/24px var(--f-display);}` +
     `${T} .mbar{display:flex;flex-direction:row;gap:2px;height:8px;margin-top:16px;border-radius:4px;overflow:hidden;}` +

@@ -951,6 +951,18 @@ Source: [`../../mocks/S06/plan-v7-late-states.html`](../../mocks/S06/plan-v7-lat
 
 **Truth check.** The measured boxes and the motion values were read from `plan-v6.html` in headless Chromium on 2026-12-25 at 390x844 and 1440x1000, light and dark, with 0 script errors and 0 outside requests, and every flow of this section was clicked through at both sizes with and without reduced motion. The meal instructions bar's values were read from `packages/app/src/features/meal-instructions-deck/meal-instructions-web-css.ts` and `packages/ui/src/glass-deck/gd-motion.ts` on `main` at f2d5a954. Not checked: Safari and Firefox, a real phone, the motion frame by frame, contrast on a real screen.
 
+### 18.11 A new draft from the live plan (O814, O831, O832)
+
+A live plan's More menu starts with "Start a new draft" ("The same meals, refitted to today's targets"). The draft keeps the plan's name, meals and foods; the server resizes only the options that no longer fit.
+
+- While it is made the menu is closed and the page waits, as for every new draft; its waiting line stops at "Fitting portions" (O834).
+- A failure brings the live plan back with one line under the head and "Try again". With no answer from the server: "The draft may not have been made: no answer came back." (O834). A request that never left (offline) says "The draft wasn't made: couldn't reach the server."
+- When it arrives the page says "Draft version 4 started from version 3." The line above the main button counts what needs the coach: "2 options could not be refitted and are marked out of range. 2 options hold a food this client may no longer eat." It goes at the next change or when the page is left.
+- A client who already has a draft gets that draft opened, with "This client already has a draft, so it was opened. No new draft was made."
+- A client under 16, pregnant or with a medical restriction: the full-page reason note, "Override and start the draft", and "Keep the live plan", which brings the live plan back with focus on More (O834).
+- A refused request is said with the page's existing words. When the plan is no longer live, the page reads it again and says that it was changed somewhere else.
+- When the draft's daily calories differ from the live plan's: "Live plan, version 3: 2,544 kcal a day" under the number (O831, [drawing](new-draft-calories/prototype.html), option A). A draft made by a check-in keeps its own sentence only (O832).
+
 ## 19. Plan v8: snacks (2026-12-29)
 
 Source: [`../../mocks/S06/plan-v8-snacks-new-draft.html`](../../mocks/S06/plan-v8-snacks-new-draft.html), which is `plan-v6.html` with one style block and one script block marked "S8". **State: approved by the owner on 2026-12-29 (O804 to O815), and built on the web.** Review addresses: `#st=r1`, `r2`, `w-a`, `empty`, `line`, `f-a`, `f-a2`, `reason`, `rm`, `rm-busy`, `rm-fail`; `&hold=1` stops the waiting ones. The addresses that end in `-b` are the choices the owner did not pick. The file also draws "Start a new draft"; this section covers snacks and the reason only.

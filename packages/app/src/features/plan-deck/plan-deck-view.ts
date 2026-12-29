@@ -5,6 +5,7 @@ import type {
   PlanDrift,
   PlanItem,
   PlanResult,
+  PlanSummary,
   PlanWithItems,
   Restriction,
 } from '@gymos/contracts';
@@ -150,6 +151,17 @@ const CHIP = {
 export type PlanDeckWent = Pick<PlanResult, 'from' | 'to'> & { words: string };
 
 const NOT_READ: ReadonlyMap<string, PlanDeckWent> = new Map();
+
+const liveEnergyLine = (
+  plans: readonly PlanSummary[],
+  shown: PlanWithItems['plan'],
+  from: PlanDiff['live'],
+): string | null => {
+  const live = plans.find((p) => p.id === from?.id);
+  if (live === undefined || shown.checkIn !== null || live.targets.kcal === shown.targets.kcal)
+    return null;
+  return `Live plan, version ${live.version}: ${thousands.format(live.targets.kcal)} kcal a day`;
+};
 
 /** "3 days", "5 weeks": whole weeks once a week has passed. */
 const span = (from: string, to: string | null, now: Date): string => {
@@ -583,6 +595,7 @@ export const planDeckView = ({
     // With a name, the number stays beside the chip (17.3); the dates are in Versions.
     version: p.plan.title === null ? null : `version ${p.plan.version}`,
     kcal: thousands.format(t.kcal),
+    liveEnergy: liveEnergyLine(detail.plans, p.plan, from),
     macros: [
       { id: 'protein', grams: t.proteinG, kcal: e.protein.kcal },
       { id: 'carbs', grams: t.carbsG, kcal: e.carbs.kcal },

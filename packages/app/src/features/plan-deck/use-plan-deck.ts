@@ -48,6 +48,7 @@ import { usePlanDeckDraft } from './use-plan-deck-draft';
 import { usePlanDeckEdit } from './use-plan-deck-edit';
 import { usePlanDeckLeave } from './use-plan-deck-leave';
 import { usePlanDeckMealCount } from './use-plan-deck-meal-count';
+import { usePlanDeckNewDraft } from './use-plan-deck-new-draft';
 import { usePlanDeckNewMeals } from './use-plan-deck-new-meals';
 import { usePlanDeckNotPublished } from './use-plan-deck-not-published';
 import { usePlanDeckOptions } from './use-plan-deck-options';
@@ -126,10 +127,29 @@ export const usePlanDeck = (clientId: string) => {
   // (a lost answer) instead of making a second version. A new name or reason is a new request with a new key.
   const attempt = useRef<{ key: string; title: string; reason: string | undefined } | null>(null);
 
+  const refetching = detail.isFetching || plan.isFetching || drift.isFetching || diff.isFetching;
   const holding = generateHolds({
     pending: generate.isPending,
     succeeded: generate.isSuccess,
-    refetching: detail.isFetching || plan.isFetching || drift.isFetching || diff.isFetching,
+    refetching,
+  });
+  const newDraft = usePlanDeckNewDraft({
+    clientId,
+    failedSave: saves.draft,
+    refetching,
+    plan: plan.data,
+    drift: drift.data,
+    say: setSay,
+    moved: () => {
+      edit.notify(PLAN_MOVED);
+      retry();
+    },
+    started: () => {
+      setSent(null);
+      setChosen({});
+      gate.clear();
+    },
+    ended: () => gate.clear(),
   });
 
   const [held, setHeld] = useState<Extract<
@@ -162,7 +182,7 @@ export const usePlanDeck = (clientId: string) => {
     plan,
     drift,
     diff,
-    generating: holding || newMeals.busy,
+    generating: holding || newMeals.busy || newDraft.busy,
     generateError: generate.error,
   });
   const stamp = usePlanDeckStamp<{ state: NonNullable<typeof held>; detail: ClientDetail }>({
@@ -173,11 +193,12 @@ export const usePlanDeck = (clientId: string) => {
       scroller.current?.querySelector('h1')?.focus({ preventScroll: true });
     },
   });
+  const askedBy = newMeals.gate ?? newDraft.gate;
   const state =
-    newMeals.gate === null
+    askedBy === null
       ? (stamp.page?.state ??
         holdPlan(held, next, { planId, checking: drift.isFetching || diff.isFetching }))
-      : { kind: 'gate' as const, line: newMeals.gate };
+      : { kind: 'gate' as const, line: askedBy };
   const stale = stamp.page === null && next.kind === 'error' && state.kind === 'plan';
   const client = stamp.page?.detail ?? detail.data;
   const shownNow = state.kind === 'plan' ? state : null;
@@ -222,6 +243,9 @@ export const usePlanDeck = (clientId: string) => {
     onShowFood: () => showRefused(),
   });
   const { count } = save;
+  useEffect(() => {
+    if (count > 0) newDraft.forget();
+  }, [count]);
   const lastKind = useRef(state.kind);
   useEffect(() => {
     const was = lastKind.current;
@@ -230,6 +254,11 @@ export const usePlanDeck = (clientId: string) => {
     if (document.activeElement !== document.body) return;
     scroller.current?.querySelector('h1')?.focus({ preventScroll: true });
   }, [state.kind]);
+  useEffect(() => {
+    if (newDraft.gate === null) return;
+    setSay(newDraft.gate);
+    scroller.current?.querySelector('h1')?.focus({ preventScroll: true });
+  }, [newDraft.gate]);
   const waiting =
     state.kind !== 'plan' || save.page === null || save.saved?.plan.id !== state.plan.plan.id
       ? null
@@ -315,12 +344,13 @@ export const usePlanDeck = (clientId: string) => {
     });
   }, [generate.error, clientId]);
 
-  const awaiting = generate.isPending || newMeals.busy;
+  const awaiting = generate.isPending || newMeals.busy || newDraft.busy;
   // The stage line rolls while the request runs (7.8; O346: it ends when the server answers).
   useEffect(() => {
     if (!awaiting) return;
     setStage(0);
-    const t = setInterval(() => setStage((s) => Math.min(s + 1, PLAN_STAGES.length - 1)), STAGE_MS);
+    const last = PLAN_STAGES.length - (newDraft.busy ? 2 : 1);
+    const t = setInterval(() => setStage((s) => Math.min(s + 1, last)), STAGE_MS);
     return () => clearInterval(t);
   }, [awaiting]);
 
@@ -371,6 +401,10 @@ export const usePlanDeck = (clientId: string) => {
   const onOverride = () => {
     const r = gate.take();
     if (r === null) return;
+    if (newDraft.gate !== null) {
+      newDraft.act(r);
+      return;
+    }
     if (newMeals.gate !== null) {
       newMeals.act(r);
       return;
@@ -600,6 +634,8 @@ export const usePlanDeck = (clientId: string) => {
     save.hide();
     leaving.keep();
     keepMeals();
+    gate.clear();
+    newDraft.hide();
     edit.leaveReason();
   };
   const leaveRef = useRef(leave);
@@ -708,7 +744,7 @@ export const usePlanDeck = (clientId: string) => {
     version,
     adding,
     snacks,
-    planLine: snacks.line,
+    planLine: isEditable ? (snacks.line ?? newDraft.line) : null,
     publish,
     stamped: stamp.page !== null,
     notice,
@@ -731,7 +767,12 @@ export const usePlanDeck = (clientId: string) => {
           return;
         }
         setMoreOpen(false);
-        if (id === 'rename') draft.rename.show();
+        if (id === 'newdraft') {
+          edit.notify('');
+          snacks.hide();
+          snacks.newStart();
+          if (shownPlan !== null) newDraft.start(shownPlan.id, shownPlan.version);
+        } else if (id === 'rename') draft.rename.show();
         else if (id === 'discard') draft.discard.show();
         else if (id === 'meals') {
           if (state.kind !== 'plan') return;
@@ -743,6 +784,15 @@ export const usePlanDeck = (clientId: string) => {
       },
     },
     draft,
+    newDraft: {
+      gate: newDraft.gate,
+      failure: newDraft.failure,
+      keep: () => {
+        newDraft.keep();
+        gate.clear();
+        scroller.current?.querySelector<HTMLElement>('[aria-label="More actions"]')?.focus();
+      },
+    },
     meals: {
       ...newMeals,
       error: stale && newMeals.waits ? READ_FAILURE_LINE.again : '',
