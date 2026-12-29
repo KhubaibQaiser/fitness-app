@@ -12,7 +12,7 @@ export const useFadeIn = (reduced: boolean) => {
   const ref = useRef<ViewHandle>(null);
   // Read at mount only: the fade belongs to the mount, not to a later change of the setting.
   const atMount = useRef(reduced);
-  useLayoutEffect(() => {
+  useLayoutEffect(function animateEntrance() {
     const el = ref.current as unknown;
     if (atMount.current || !(el instanceof Element)) return undefined;
     const run = el.animate([{ opacity: 0 }, { opacity: 1 }], {

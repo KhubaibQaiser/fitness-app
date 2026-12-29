@@ -42,7 +42,10 @@ export const TodayFilters = ({
         count: countText(counts[f]),
       }))}
       value={value}
-      onChange={(id) => onChange(id as DeckFilter)}
+      onChange={(id) => {
+        const filter = DECK_FILTERS.find((option) => option === id);
+        if (filter !== undefined) onChange(filter);
+      }}
       variant={bp === 'phone' ? 'phoneQuiet' : 'full'}
       {...(bp === 'phone'
         ? {}

@@ -16,39 +16,48 @@ export const useLoadPhase = (hasData: boolean, attempt: number) => {
   const [fading, setFading] = useState(false);
   const shownAt = useRef(0);
 
-  useEffect(() => {
-    if (hasData) return undefined;
-    setPhase('waiting');
-    const show = setTimeout(() => {
-      shownAt.current = Date.now();
-      setPhase('skeleton');
-    }, LOAD.showAfterMs);
-    const give = setTimeout(() => setPhase('timedOut'), LOAD.timeoutMs);
-    return () => {
-      clearTimeout(show);
-      clearTimeout(give);
-    };
-  }, [hasData, attempt]);
+  useEffect(
+    function scheduleLoadingTimers() {
+      if (hasData) return undefined;
+      setPhase('waiting');
+      const show = setTimeout(() => {
+        shownAt.current = Date.now();
+        setPhase('skeleton');
+      }, LOAD.showAfterMs);
+      const give = setTimeout(() => setPhase('timedOut'), LOAD.timeoutMs);
+      return () => {
+        clearTimeout(show);
+        clearTimeout(give);
+      };
+    },
+    [hasData, attempt],
+  );
 
-  useEffect(() => {
-    if (!hasData) return undefined;
-    if (phase !== 'skeleton') {
-      setPhase('ready');
-      return undefined;
-    }
-    const wait = Math.max(0, shownAt.current + LOAD.minShowMs - Date.now());
-    const t = setTimeout(() => {
-      setFading(true);
-      setPhase('ready');
-    }, wait);
-    return () => clearTimeout(t);
-  }, [hasData, phase]);
+  useEffect(
+    function revealDataWhenReady() {
+      if (!hasData) return undefined;
+      if (phase !== 'skeleton') {
+        setPhase('ready');
+        return undefined;
+      }
+      const wait = Math.max(0, shownAt.current + LOAD.minShowMs - Date.now());
+      const t = setTimeout(() => {
+        setFading(true);
+        setPhase('ready');
+      }, wait);
+      return () => clearTimeout(t);
+    },
+    [hasData, phase],
+  );
 
-  useEffect(() => {
-    if (!fading) return undefined;
-    const t = setTimeout(() => setFading(false), LOAD.fadeMs);
-    return () => clearTimeout(t);
-  }, [fading]);
+  useEffect(
+    function clearSkeletonFade() {
+      if (!fading) return undefined;
+      const t = setTimeout(() => setFading(false), LOAD.fadeMs);
+      return () => clearTimeout(t);
+    },
+    [fading],
+  );
 
   return { phase, fading };
 };
