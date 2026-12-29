@@ -178,4 +178,15 @@ describe('what the client ate (5.11)', () => {
       { key: '1', label: 'Lunch', lines: ['A: 100\u00a0g Rice', 'B: 100\u00a0g Lentils'] },
     ]);
   });
+  it('two snacks are named as on the plan (O813)', () => {
+    const at = (mealIndex: number, mealSlot: string) => ({ mealIndex, mealSlot, aboutKcal: 200 });
+    const meals = [at(0, 'breakfast'), at(1, 'snack'), at(2, 'lunch'), at(3, 'snack')];
+    const plan = { items: [], meals } as unknown as PlanWithItems;
+    expect(versionMeals(plan).map((x) => x.label)).toEqual([
+      'Breakfast',
+      'Morning snack',
+      'Lunch',
+      'Afternoon snack',
+    ]);
+  });
 });

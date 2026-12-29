@@ -378,29 +378,27 @@ export const completeCheckInBody = z.object({
 
 /**
  * PATCH /v1/check-ins/{id} (S07 fix round 1): a reading left out keeps the check-in's stored value, a
- * reading sent as `null` is cleared, and `coachNotes: null` clears the notes. Weight stays required.
+ * reading sent as `null` is cleared, and `coachNotes: null` clears the notes.
  */
 const vitalsShape = recordVitalsBody.shape;
 export const updateCheckInBody = completeCheckInBody.omit({ checkInId: true }).extend({
-  vitals: recordVitalsBody
-    .extend({
-      bodyFatPct: vitalsShape.bodyFatPct.nullable(),
-      muscleMassKg: vitalsShape.muscleMassKg.nullable(),
-      chestCm: vitalsShape.chestCm.nullable(),
-      waistCm: vitalsShape.waistCm.nullable(),
-      hipCm: vitalsShape.hipCm.nullable(),
-      armCm: vitalsShape.armCm.nullable(),
-      armLeftCm: vitalsShape.armLeftCm.nullable(),
-      armRightCm: vitalsShape.armRightCm.nullable(),
-      thighCm: vitalsShape.thighCm.nullable(),
-      thighLeftCm: vitalsShape.thighLeftCm.nullable(),
-      thighRightCm: vitalsShape.thighRightCm.nullable(),
-      restingHr: vitalsShape.restingHr.nullable(),
-      bpSystolic: vitalsShape.bpSystolic.nullable(),
-      bpDiastolic: vitalsShape.bpDiastolic.nullable(),
-      notes: vitalsShape.notes.nullable(),
-    })
-    .required({ weightKg: true }),
+  vitals: recordVitalsBody.extend({
+    bodyFatPct: vitalsShape.bodyFatPct.nullable(),
+    muscleMassKg: vitalsShape.muscleMassKg.nullable(),
+    chestCm: vitalsShape.chestCm.nullable(),
+    waistCm: vitalsShape.waistCm.nullable(),
+    hipCm: vitalsShape.hipCm.nullable(),
+    armCm: vitalsShape.armCm.nullable(),
+    armLeftCm: vitalsShape.armLeftCm.nullable(),
+    armRightCm: vitalsShape.armRightCm.nullable(),
+    thighCm: vitalsShape.thighCm.nullable(),
+    thighLeftCm: vitalsShape.thighLeftCm.nullable(),
+    thighRightCm: vitalsShape.thighRightCm.nullable(),
+    restingHr: vitalsShape.restingHr.nullable(),
+    bpSystolic: vitalsShape.bpSystolic.nullable(),
+    bpDiastolic: vitalsShape.bpDiastolic.nullable(),
+    notes: vitalsShape.notes.nullable(),
+  }),
   coachNotes: z.string().max(2000).nullable().optional(),
 });
 
@@ -477,7 +475,16 @@ const shownOption = z.array(shownFood).max(50).optional().openapi({
     "The option's foods on screen, in any order; empty for an option that does not exist yet. When they are not the option's foods any more, nothing is saved: 409 PLAN_CHANGED. Without it the option is not compared.",
 });
 
-export const regenerateMealBody = z.object({ shown: shownOption });
+export const regenerateMealBody = z.object({
+  shown: shownOption,
+  override: z
+    .object({ reason: z.string().min(5).max(500) })
+    .optional()
+    .openapi({
+      description:
+        'Why the planner may make a meal for a client who is under 16, pregnant or has a medical restriction. Asked for each meal.',
+    }),
+});
 
 export const planOpSchema = z.discriminatedUnion('op', [
   z.object({
@@ -540,6 +547,13 @@ export const planOpSchema = z.discriminatedUnion('op', [
     .object({
       op: z.literal('add-option'),
       mealIndex: z.number().int().min(0).max(4),
+      override: z
+        .object({ reason: z.string().min(5).max(500) })
+        .optional()
+        .openapi({
+          description:
+            'Why the planner may make an option for a client who is under 16, pregnant or has a medical restriction. Asked for each option.',
+        }),
     })
     .openapi({
       description:

@@ -69,6 +69,7 @@ const option = (n: number, alert: 'over' | 'flag' | null = null) =>
 const meal = (n: number, alerts: ('over' | 'flag' | null)[] = []): Meal => ({
   key: '0',
   name: 'Breakfast',
+  isSnack: false,
   aimKcal: '640',
   add: null,
   options: Array.from({ length: n }, (_, i) => option(i + 1, alerts[i] ?? null)),
@@ -182,6 +183,7 @@ describe('adding an option to a draft (17.7)', () => {
         mealKey: '0',
         letter: 'B',
         line: 'Why. Nothing was added.',
+        reason: undefined,
       },
     });
     expect(h).toContain('role="alert"');
@@ -208,7 +210,14 @@ describe('adding an option to a draft (17.7)', () => {
     expect(h).not.toContain('<p class="undo5"');
   });
   it('no clear answer: "Check again" in place of "Try again", and no Undo that could take the next option', () => {
-    const failed = { planId: 'p1', mealKey: '0', letter: 'B', line: 'Why.', lost: true };
+    const failed = {
+      planId: 'p1',
+      mealKey: '0',
+      letter: 'B',
+      line: 'Why.',
+      lost: true,
+      reason: undefined,
+    };
     const h = html(meal(1), '0.1', null, { failed });
     expect(h).toContain('Option B may not be added');
     expect(h).toContain('Check again');

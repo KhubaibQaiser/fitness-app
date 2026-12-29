@@ -6,10 +6,12 @@ import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { PlanDeckAdded } from './plan-deck-added';
 import { PlanDeckBuildFailed } from './plan-deck-build-failed';
 import { PlanDeckBuilding } from './plan-deck-building';
+import { PlanDeckMealHead } from './plan-deck-meal-head';
 import { PlanDeckNotSaved } from './plan-deck-not-saved';
 import { PlanDeckOptionRow } from './plan-deck-option-row';
 import { PlanDeckOptionTabs } from './plan-deck-option-tabs';
 import { NOT_CHECKED } from './plan-deck-save-words';
+import { PlanDeckSnackEmpty } from './plan-deck-snack-empty';
 import type { PlanDeckMeal as Meal } from './plan-deck-view';
 import type { PlanDeckMealWork } from './use-plan-deck-options';
 
@@ -29,6 +31,9 @@ export const PlanDeckMeal = ({
   work,
   failed = null,
   isChecking = false,
+  isHeld = false,
+  isWaiting = false,
+  onRemove = null,
   onCheckAgain = null,
   onChoose,
   onOpen,
@@ -45,6 +50,9 @@ export const PlanDeckMeal = ({
   work: PlanDeckMealWork;
   failed?: string | null;
   isChecking?: boolean;
+  isHeld?: boolean;
+  isWaiting?: boolean;
+  onRemove?: (() => void) | null;
   onCheckAgain?: (() => void) | null;
   onChoose: (key: string) => void;
   onOpen: (key: string) => void;
@@ -54,6 +62,15 @@ export const PlanDeckMeal = ({
   onUndo: () => void;
 }) => {
   const o = m.options.find((x) => x.key === chosen) ?? m.options[0];
+  if (o === undefined && m.isSnack)
+    return (
+      <section className="meal" aria-label={m.name} data-meal={m.key} inert={isHeld}>
+        <PlanDeckMealHead name={m.name} isWaiting={isWaiting} onRemove={onRemove} />
+        <View className="well flat">
+          <PlanDeckSnackEmpty about={m.aimKcal} onAdd={m.add === null ? null : onSelf} />
+        </View>
+      </section>
+    );
   const segments = [
     ...m.options.map((x) => ({
       id: x.key,
@@ -77,10 +94,8 @@ export const PlanDeckMeal = ({
   const isEmpty = o === undefined && m.add === null && work.building === null;
   const shown = work.building === null ? (o?.key ?? '') : BUILDING;
   return (
-    <section className="meal" aria-label={m.name} data-meal={m.key}>
-      <View className="m-h in">
-        <b>{m.name}</b>
-      </View>
+    <section className="meal" aria-label={m.name} data-meal={m.key} inert={isHeld}>
+      <PlanDeckMealHead name={m.name} isWaiting={isWaiting} onRemove={onRemove} />
       <View className="well flat">
         {segments.length < 2 && work.add === null ? null : (
           <View className="sw5">

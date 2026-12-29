@@ -5,7 +5,7 @@ import { pickPreferredPlanId } from '../../api/preferred-plan';
 import { generateOutcome, isNetworkError } from './plan-deck-view';
 
 export type PlanMenuRow = {
-  id: 'rename' | 'meals' | 'classic' | 'discard' | 'pdf';
+  id: 'rename' | 'meals' | 'classic' | 'discard' | 'pdf' | 'newdraft';
   icon: 'edit' | 'swap' | 'x' | 'dl';
   label: string;
   small?: string;
@@ -21,6 +21,12 @@ const MEALS: PlanMenuRow = {
   small: 'Keeps the targets and the rules',
 };
 const CLASSIC: PlanMenuRow = { id: 'classic', icon: 'edit', label: 'Edit in the classic editor' };
+const NEW_DRAFT: PlanMenuRow = {
+  id: 'newdraft',
+  icon: 'edit',
+  label: 'Start a new draft',
+  small: "The same meals, refitted to today's targets",
+};
 const PDF: PlanMenuRow = {
   id: 'pdf',
   icon: 'dl',
@@ -40,7 +46,7 @@ export const planMenuRows = (status: PlanSummary['status'] | null): readonly Pla
         { ...DISCARD, small: 'Only a draft can be discarded', disabled: true },
       ];
     case 'PUBLISHED':
-      return [PDF, CLASSIC];
+      return [NEW_DRAFT, PDF, CLASSIC];
     case 'SUPERSEDED':
     case 'ARCHIVED':
     case null:
@@ -82,6 +88,9 @@ const MOVED = new Set([
   'OPTION_NOT_FOUND',
   'LAST_OPTION',
   'MEAL_NOT_FOUND',
+  'SNACK_LIMIT',
+  'SNACK_NOT_FOUND',
+  'MEAL_COUNT_UNKNOWN',
 ]);
 
 export const PLAN_MOVED = 'This plan was changed somewhere else, so it was loaded again.';

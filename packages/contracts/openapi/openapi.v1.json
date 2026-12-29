@@ -5453,8 +5453,7 @@
                         "type": ["string", "null"],
                         "maxLength": 2000
                       }
-                    },
-                    "required": ["weightKg"]
+                    }
                   },
                   "adherenceRating": {
                     "anyOf": [
@@ -5938,6 +5937,18 @@
                               "type": "integer",
                               "minimum": 0,
                               "maximum": 4
+                            },
+                            "override": {
+                              "type": "object",
+                              "properties": {
+                                "reason": {
+                                  "type": "string",
+                                  "minLength": 5,
+                                  "maxLength": 500
+                                }
+                              },
+                              "required": ["reason"],
+                              "description": "Why the planner may make an option for a client who is under 16, pregnant or has a medical restriction. Asked for each option."
                             }
                           },
                           "required": ["op", "mealIndex"],
@@ -6064,6 +6075,16 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details. BLOCKED_REQUIRES_OVERRIDE: the client is under 16, pregnant or has a medical restriction (detail names which), so `add-option` needs its `override`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -6610,6 +6631,18 @@
                               "type": "integer",
                               "minimum": 0,
                               "maximum": 4
+                            },
+                            "override": {
+                              "type": "object",
+                              "properties": {
+                                "reason": {
+                                  "type": "string",
+                                  "minLength": 5,
+                                  "maxLength": 500
+                                }
+                              },
+                              "required": ["reason"],
+                              "description": "Why the planner may make an option for a client who is under 16, pregnant or has a medical restriction. Asked for each option."
                             }
                           },
                           "required": ["op", "mealIndex"],
@@ -6833,6 +6866,18 @@
                     },
                     "maxItems": 50,
                     "description": "The option's foods on screen, in any order; empty for an option that does not exist yet. When they are not the option's foods any more, nothing is saved: 409 PLAN_CHANGED. Without it the option is not compared."
+                  },
+                  "override": {
+                    "type": "object",
+                    "properties": {
+                      "reason": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": ["reason"],
+                    "description": "Why the planner may make a meal for a client who is under 16, pregnant or has a medical restriction. Asked for each meal."
                   }
                 }
               }
@@ -6847,6 +6892,16 @@
                 "schema": {
                   "type": "object",
                   "additionalProperties": {}
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Problem details. BLOCKED_REQUIRES_OVERRIDE: the client is under 16, pregnant or has a medical restriction (detail names which), so `override` is needed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }

@@ -36,8 +36,14 @@ describe('the More menu rows (design 5.7, 17.4; O404 keeps the classic editor)',
       disabled: true,
     });
   });
-  it('a live plan: the PDF and the classic editor, nothing that edits a draft', () => {
-    expect(ids('PUBLISHED')).toEqual(['pdf', 'classic']);
+  it('a live plan: a new draft, the PDF and the classic editor, nothing that edits a draft', () => {
+    expect(planMenuRows('PUBLISHED')[0]).toEqual({
+      id: 'newdraft',
+      icon: 'edit',
+      label: 'Start a new draft',
+      small: "The same meals, refitted to today's targets",
+    });
+    expect(ids('PUBLISHED')).toEqual(['newdraft', 'pdf', 'classic']);
   });
   it('no plan on the page: the classic editor only', () => {
     expect(ids(null)).toEqual(['classic']);

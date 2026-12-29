@@ -49,7 +49,7 @@ export type PlanOp =
   | { op: 'apply-day-to-week'; day: number }
   | { op: 'set-title'; title: string }
   /** The solver fills the new option through the regenerate-meal path; it must be the only op. */
-  | { op: 'add-option'; mealIndex: number }
+  | { op: 'add-option'; mealIndex: number; override?: { reason: string } | undefined }
   | {
       op: 'remove-option';
       mealIndex: number;
