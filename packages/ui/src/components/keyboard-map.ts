@@ -52,15 +52,11 @@ export const isPadKeyboard = (keyboardType: KeyboardType): boolean =>
 export const enterKeyHintForReturnKey = (returnKeyType: ReturnKeyType): EnterKeyHint => {
   switch (returnKeyType) {
     case 'go':
-      return 'go';
     case 'next':
-      return 'next';
     case 'search':
-      return 'search';
     case 'send':
-      return 'send';
     case 'done':
-      return 'done';
+      return returnKeyType;
     default:
       return 'enter';
   }

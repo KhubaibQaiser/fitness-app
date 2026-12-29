@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -14,7 +14,7 @@ import {
   withinBand,
 } from '@gymos/core/nutrition';
 import { schema as s, seed, type Db } from '@gymos/db';
-import { createGoal, saveActiveGoal } from '../coaching/goals';
+import { createGoal, saveActiveGoal, type SaveActiveGoalInput } from '../coaching/goals';
 import { listPlanResults } from '../coaching/plan-results';
 import { tenantManifestSchema } from '../tenancy';
 import { queryEditSignals, queryGenerationKpis } from './ai-kpis';
@@ -23,6 +23,7 @@ import { startNewDraft } from './plan-new-draft';
 import { gramsMacros } from './plan-ops';
 import { addSnack } from './plan-snacks';
 import {
+  discardPlan,
   generatePlan,
   getPlanWithItems,
   listPlans,
@@ -132,7 +133,7 @@ const livePlan = async (...args: Parameters<typeof newDraft>) =>
 const weighIn = (clientId: string, startWeightKg: number) =>
   db.update(s.clientGoals).set({ startWeightKg }).where(eq(s.clientGoals.clientId, clientId));
 
-const applyCheckIn = async (clientId: string, targets: Plan['plan']['targets']) => {
+const applyToDraft = async (clientId: string, targets: Plan['plan']['targets']) => {
   const [goal] = await db
     .select({ id: s.clientGoals.id })
     .from(s.clientGoals)
@@ -157,7 +158,17 @@ const applyCheckIn = async (clientId: string, targets: Plan['plan']['targets']) 
       ai,
     }),
   );
-  return publish(made.plan.id);
+  return read(made.plan.id);
+};
+const applyCheckIn = async (...args: Parameters<typeof applyToDraft>) =>
+  publish((await applyToDraft(...args)).plan.id);
+const checkInOf = async ({ plan }: Plan) => {
+  const [checkIn] = await db
+    .select({ id: s.checkIns.id })
+    .from(s.checkIns)
+    .where(eq(s.checkIns.clientId, plan.clientId));
+  if (!checkIn) throw new Error('no check-in');
+  return checkIn;
 };
 const less = (targets: Plan['plan']['targets'], kcal: number) => ({
   ...targets,
@@ -745,34 +756,131 @@ describe('startNewDraft', () => {
       expect(third.plan).toMatchObject({ version: 5, targets: live.plan.targets });
     });
 
-    it('uses a goal set after the check-in, also when copies and new meals came later', async () => {
+    it("uses a goal made after the check-in, also when the check-in's draft got new meals", async () => {
+      const { plan } = await livePlan();
+      const made = await applyToDraft(plan.clientId, less(plan.targets, 300));
+      const { initialTargets } = okOf(
+        await createGoal(db, principal(), plan.clientId, goal, manifest),
+      );
+      okOf(
+        await replaceMeals(db, principal(), manifest, made.plan.id, {
+          ai,
+          expectedGenerationId: made.plan.generationId,
+        }),
+      );
+      const live = await publish(made.plan.id);
+      expect(live.plan.generationId).not.toBe(made.plan.generationId);
+      expect(okOf(await start(live.plan.id)).plan.targets).toEqual(initialTargets);
+    });
+
+    it('uses a goal made after the check-in, also when the same check-in is applied again', async () => {
       const live = await checkedIn();
       const { initialTargets } = okOf(
         await createGoal(db, principal(), live.plan.clientId, goal, manifest),
       );
-      const [made] = await db
-        .select({ inputs: s.planGenerations.inputs, config: s.planGenerations.config })
-        .from(s.planGenerations)
-        .where(eq(s.planGenerations.id, live.plan.generationId ?? ''));
-      if (!made) throw new Error('no generation');
-      const [later] = await db
-        .insert(s.planGenerations)
-        .values({
-          clientId: live.plan.clientId,
-          outletId: seeded.outletId,
-          coachId: seeded.coachId,
+      const again = okOf(
+        await generatePlan(db, principal(), manifest, live.plan.clientId, {
           kind: 'ADJUSTMENT',
-          status: 'SUCCEEDED',
-          inputs: made.inputs,
-          config: { ...made.config, replacesGenerationId: live.plan.generationId },
-        })
-        .returning({ id: s.planGenerations.id });
-      if (!later) throw new Error('generation insert failed');
-      await db
-        .update(s.mealPlans)
-        .set({ generationId: later.id })
-        .where(eq(s.mealPlans.id, live.plan.id));
+          targetsOverride: live.plan.targets,
+          checkInId: (await checkInOf(live)).id,
+          ai,
+        }),
+      );
+      okOf(await discardPlan(db, principal(), again.plan.id));
       expect(okOf(await start(live.plan.id)).plan.targets).toEqual(initialTargets);
+    });
+
+    describe('when the goal is saved again', () => {
+      const same = { ...goal, activityLevel: 1.55 as const };
+      const saveGoal = async (clientId: string, input: SaveActiveGoalInput) =>
+        okOf(await saveActiveGoal(db, principal(), clientId, input, manifest));
+      const lastSave = async (goalId: string) => {
+        const rows = await db
+          .select()
+          .from(s.auditLog)
+          .where(and(eq(s.auditLog.action, 'goal.update'), eq(s.auditLog.resourceId, goalId)))
+          .orderBy(desc(s.auditLog.createdAt));
+        if (!rows[0]) throw new Error('no goal entry');
+        return rows[0];
+      };
+      const checkedInWith = async (targetKcal?: number) => {
+        const { plan } = await livePlan();
+        const { initialTargets } = await saveGoal(plan.clientId, { ...same, targetKcal });
+        if (!initialTargets) throw new Error('no targets');
+        const live = await applyCheckIn(plan.clientId, less(plan.targets, 300));
+        return { live, clientId: plan.clientId, goalKcal: initialTargets.kcal };
+      };
+      const growOlder = (clientId: string) =>
+        db.update(s.clients).set({ dob: '1980-01-01' }).where(eq(s.clients.id, clientId));
+
+      it.each([
+        ['nothing changed', undefined, {}],
+        ['nothing changed and typed calories', 2500, { targetKcal: 2500 }],
+        ['only another target weight', undefined, { targetWeightKg: 90 }],
+      ])("keeps the check-in's targets with %s", async (_what, typed, change) => {
+        const { live, clientId } = await checkedInWith(typed);
+        await saveGoal(clientId, { ...same, ...change });
+        expect(okOf(await start(live.plan.id)).plan.targets).toEqual(live.plan.targets);
+      });
+
+      it.each([
+        ['goal type', undefined, { preset: 'LOSE' as const, targetWeightKg: 75 }],
+        ['pace', undefined, { rate: 'AGGRESSIVE' as const }],
+        ['activity', undefined, { activityLevel: 1.725 as const }],
+        ['start weight', undefined, { startWeightKg: 81 }],
+        ['typed calories', undefined, { targetKcal: 2500 }],
+        ['other typed calories', 2500, { targetKcal: 2600 }],
+        ['no typed calories any more', 2500, {}],
+      ])('uses the goal with another %s', async (_what, typed, change) => {
+        const { live, clientId } = await checkedInWith(typed);
+        await saveGoal(clientId, { ...same, ...change });
+        const { targets } = okOf(await start(live.plan.id)).plan;
+        expect(targets).not.toEqual(live.plan.targets);
+      });
+
+      it.each([
+        ['worked out again', false],
+        ['sent as they were', true],
+      ])(
+        "keeps the check-in's targets after a birthday, with the calories %s",
+        async (_what, sent) => {
+          const { live, clientId, goalKcal } = await checkedInWith();
+          await growOlder(clientId);
+          const saved = await saveGoal(clientId, {
+            ...same,
+            ...(sent ? { targetKcal: goalKcal } : {}),
+          });
+          expect(saved.targetKcal === goalKcal).toBe(sent);
+          expect(okOf(await start(live.plan.id)).plan.targets).toEqual(live.plan.targets);
+        },
+      );
+
+      it('logs the calories before the save and whether they were typed', async () => {
+        const { clientId } = await checkedInWith(2500);
+        const { id } = await saveGoal(clientId, same);
+        expect((await lastSave(id)).before).toMatchObject({
+          targetKcal: 2500,
+          kcalOverridden: true,
+        });
+        await saveGoal(clientId, same);
+        expect((await lastSave(id)).before).toMatchObject({ kcalOverridden: false });
+      });
+
+      it.each([
+        ['keeps', 'the same', {}, true],
+        ['drops', 'other', { targetKcal: 2500 }, false],
+      ])(
+        "%s the check-in's targets for %s calories in an entry without the mark",
+        async (_does, _what, change, keeps) => {
+          const { live, clientId } = await checkedInWith();
+          const { id } = await saveGoal(clientId, { ...same, ...change });
+          const entry = await lastSave(id);
+          const { targetKcal: _kcal, kcalOverridden: _typed, ...before } = entry.before ?? {};
+          await db.update(s.auditLog).set({ before }).where(eq(s.auditLog.id, entry.id));
+          const { targets } = okOf(await start(live.plan.id)).plan;
+          expect(targets.kcal === live.plan.targets.kcal).toBe(keeps);
+        },
+      );
     });
 
     it('keeps the targets of a second check-in after a copy', async () => {

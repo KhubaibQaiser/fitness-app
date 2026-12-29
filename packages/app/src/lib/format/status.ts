@@ -34,9 +34,12 @@ export type StatusWords = {
 const CHECK_IN = 'Check‑in';
 const NBSP = ' ';
 
+const hasStatusKey = <K extends string>(table: Record<K, StatusWords>, value: string): value is K =>
+  Object.hasOwn(table, value);
+
 const lookup = <K extends string>(table: Record<K, StatusWords>, what: string, value: string) => {
-  if (!Object.hasOwn(table, value)) throw new Error(`Unknown ${what}: ${value}`);
-  return table[value as K];
+  if (!hasStatusKey(table, value)) throw new Error(`Unknown ${what}: ${value}`);
+  return table[value];
 };
 
 const ON_TRACK: StatusWords = { label: 'On track', icon: 'Check', tone: 'calm' };

@@ -515,10 +515,10 @@ export const generatePlan = async (
   if (!goal) return err({ code: 'NO_ACTIVE_GOAL' });
 
   const chosen = options.targetsOverride
-    ? ok({ targets: options.targetsOverride, targetsCheckInId: null })
+    ? ok({ targets: options.targetsOverride, targetsGenerationId: null })
     : await targetsAfterLivePlan(db, manifest, client, goal, await currentLivePlan(db, clientId));
   if (!chosen.ok) return chosen;
-  const { targets, targetsCheckInId } = chosen.value;
+  const { targets, targetsGenerationId } = chosen.value;
 
   // 3. Layer 2 — hard-filtered candidates, then the deterministic solver.
   const started = Date.now();
@@ -535,7 +535,7 @@ export const generatePlan = async (
       targets,
       restrictionCodes: restrictions.map((r) => r.code),
       ...(options.checkInId !== undefined ? { checkInId: options.checkInId } : {}),
-      ...(targetsCheckInId === null ? {} : { targetsCheckInId }),
+      ...(targetsGenerationId === null ? {} : { targetsGenerationId }),
     },
     config: {
       ...generationConfig(manifest, options.ai, mealCount),

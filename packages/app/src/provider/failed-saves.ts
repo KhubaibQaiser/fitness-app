@@ -221,7 +221,7 @@ export const createFailedSaves = (open: (href: string) => void) => {
       running.set(id, {
         options: mutation.options,
         save,
-        wasOnline: onlineManager.isOnline(),
+        wasOnline: save.wasOnline ?? onlineManager.isOnline(),
         senders: new Set(),
         isSent: false,
         change: undefined,

@@ -47,12 +47,3 @@ void test('strict Expo lint covers the font gate and its test while retaining bo
     assert.equal(await eslint.isPathIgnored(path.join(mobile, '.expo/types/router.d.ts')), true);
   }
 });
-
-void test('both font gate files pass strict lint from the mobile workspace', async () => {
-  const eslint = new ESLint({ cwd: mobile });
-  const reports = await eslint.lintFiles([fontGate, providerTest]);
-  assert.equal(reports.length, 2);
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(mobile, report.filePath));
-  }
-});

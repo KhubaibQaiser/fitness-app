@@ -10,14 +10,20 @@ import { useSkyHour } from './use-sky-hour';
 const insideOverhang = (fraction: number) =>
   `calc(${fraction * 100}% + ${SKY_OVERHANG_PX - 2 * SKY_OVERHANG_PX * fraction}px)`;
 
+type PoolStyle = CSSProperties & {
+  '--gd-pool-x': string;
+  '--gd-pool-y': string;
+  '--gd-pool-c-light': string;
+  '--gd-pool-c-dark': string;
+};
+
 /** Both modes' colours ride the pool; the stylesheet picks one by the `<html>` theme class (ADR-0028 W1a). */
-const pool = (x: number, y: number, light: string, dark: string) =>
-  ({
-    '--gd-pool-x': insideOverhang(x),
-    '--gd-pool-y': insideOverhang(y),
-    '--gd-pool-c-light': light,
-    '--gd-pool-c-dark': dark,
-  }) as CSSProperties;
+const pool = (x: number, y: number, light: string, dark: string): PoolStyle => ({
+  '--gd-pool-x': insideOverhang(x),
+  '--gd-pool-y': insideOverhang(y),
+  '--gd-pool-c-light': light,
+  '--gd-pool-c-dark': dark,
+});
 
 /**
  * Web: the Glass Deck sky, behind everything, hidden from assistive technology. CSS only (shared

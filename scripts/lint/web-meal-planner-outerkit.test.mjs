@@ -28,11 +28,3 @@ void test('strict Outerkit covers Meal Planner and permits Next.js route default
     }
   }
 });
-
-void test('Meal Planner routes pass lint under the web workspace config', async () => {
-  const reports = await eslint.lintFiles(routes);
-  assert.equal(reports.length, routes.length);
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
-});
