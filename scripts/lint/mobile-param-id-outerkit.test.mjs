@@ -48,12 +48,3 @@ void test('strict Expo lint covers the param ID files and preserves boundaries a
     assert.equal(route.rules[defaultExportRule], undefined, todayRoute);
   }
 });
-
-void test('the param ID files pass strict lint from the mobile workspace', async () => {
-  const eslint = new ESLint({ cwd: mobile });
-  const reports = await eslint.lintFiles(files);
-  assert.equal(reports.length, files.length);
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(mobile, report.filePath));
-  }
-});

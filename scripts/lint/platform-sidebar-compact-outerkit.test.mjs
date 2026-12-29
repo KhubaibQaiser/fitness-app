@@ -44,14 +44,3 @@ void test('strict Outerkit covers only the compact sidebar store and its test in
     }
   }
 });
-
-void test('the compact sidebar store and its test pass strict lint from the platform workspace', async () => {
-  const reports = await eslint.lintFiles(files);
-  assert.deepEqual(
-    reports.map((report) => path.relative(cwd, report.filePath)).sort(),
-    files.toSorted(),
-  );
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
-});

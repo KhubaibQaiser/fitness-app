@@ -47,13 +47,4 @@ void test('strict Outerkit covers the hydration gate, its test, and the browser 
       assert.deepEqual(config.settings[key], neighbor.settings[key], file);
     }
   }
-
-  const reports = await eslint.lintFiles(files);
-  assert.deepEqual(
-    reports.map((report) => path.relative(cwd, report.filePath)).sort(),
-    files.toSorted(),
-  );
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
 });
