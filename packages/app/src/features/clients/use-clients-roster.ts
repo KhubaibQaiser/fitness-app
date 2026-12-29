@@ -72,9 +72,12 @@ export const useClientsRoster = (
   // ponytail: once per set of pages; a server that keeps repeating a client leaves that place waiting.
   const client = useQueryClient();
   const repeated = unique.repeated ? [...read.keys()].join(',') : '';
-  useEffect(() => {
-    if (repeated !== '') void client.invalidateQueries({ queryKey: qk.rosterAll });
-  }, [client, repeated]);
+  useEffect(
+    function refreshRepeatedRosterPages() {
+      if (repeated !== '') void client.invalidateQueries({ queryKey: qk.rosterAll });
+    },
+    [client, repeated],
+  );
   // What is on screen: while a new answer is on its way, the last settled pages, later ones too (7.3).
   const shown = useRef<{ pages: ClientsPages; failed: ReadonlyMap<number, () => void> }>({
     pages: unique.pages,
