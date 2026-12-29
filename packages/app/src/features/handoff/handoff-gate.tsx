@@ -4,8 +4,8 @@ import type { ReactNode } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import { useHandoffGate } from './use-handoff-gate';
 
-/** No box of its own: Today lays out as if the gate were not there. Web only, so outside React Native's types. */
-const NO_BOX = { display: 'contents' } as unknown as ViewStyle;
+/** No box of its own: Today lays out as if the gate were not there. */
+const NO_BOX: ViewStyle = { display: 'contents' };
 
 /**
  * Around Today's route. While sign-in's check draws, Today's route is already mounted under the auth layer

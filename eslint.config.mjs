@@ -295,6 +295,7 @@ export default tseslint.config(
       'packages/app/src/features/auth/remember-email/**',
       'packages/app/src/features/client-journey/**',
       'packages/app/src/features/guides-deck/**',
+      'packages/app/src/features/handoff/**',
       'packages/app/src/features/intake-deck/intake-drafts/**',
       'packages/app/src/features/meal-composition/**',
       'packages/app/src/glass-deck/gd-failure-line/**',
