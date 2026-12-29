@@ -23,6 +23,7 @@ type Mounted = { deps: readonly unknown[] | undefined; cleanup: Cleanup };
 const rt = {
   slots: [] as unknown[],
   index: 0,
+  rendering: false,
   effectEvents: [] as (() => void)[],
   pending: [] as Pending[],
   mounted: [] as (Mounted | undefined)[],
@@ -74,7 +75,11 @@ export const fakeReact = {
     rt.effectEvents.push(() => {
       held.callback = callback;
     });
-    return (...args: Args) => held.callback(...args);
+    return (...args: Args) => {
+      if (rt.rendering) throw new Error('Cannot call an Effect Event during render');
+      const { callback: committed } = held;
+      return committed(...args);
+    };
   },
   useEffect: (run: () => unknown, deps?: readonly unknown[]) =>
     rt.pending.push({ layout: false, run, deps }),
@@ -98,6 +103,7 @@ export const fakeReact = {
 export const resetRuntime = () => {
   rt.slots = [];
   rt.index = 0;
+  rt.rendering = false;
   rt.effectEvents = [];
   rt.pending = [];
   rt.mounted = [];
@@ -108,7 +114,12 @@ export const render = <T>(hook: () => T): T => {
   rt.index = 0;
   rt.effectEvents = [];
   rt.pending = [];
-  return hook();
+  rt.rendering = true;
+  try {
+    return hook();
+  } finally {
+    rt.rendering = false;
+  }
 };
 
 const runEffect = (p: Pending, at: number, strict: boolean) => {

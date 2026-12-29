@@ -28,3 +28,14 @@ it('uses the latest committed Effect Event callback without rerunning a stable e
   first('?');
   expect(spoken).toEqual(['First!', 'Next.', 'Current?']);
 });
+
+it('rejects an Effect Event during render and calls its callback without a receiver', () => {
+  const currentReceiver = function (this: unknown) {
+    return this;
+  };
+  const event = render(() => fakeReact.useEffectEvent(currentReceiver));
+  commit();
+
+  expect(() => render(event)).toThrow('Cannot call an Effect Event during render');
+  expect(event()).toBeUndefined();
+});
