@@ -71,7 +71,6 @@ export const PlanDeckMeal = ({
         </View>
       </section>
     );
-  if (o === undefined) throw new Error(`PlanDeckMeal: meal ${m.key} has no option`);
   const segments = [
     ...m.options.map((x) => ({
       id: x.key,
@@ -92,7 +91,8 @@ export const PlanDeckMeal = ({
           },
         ]),
   ];
-  const shown = work.building === null ? o.key : BUILDING;
+  const isEmpty = o === undefined && m.add === null && work.building === null;
+  const shown = work.building === null ? (o?.key ?? '') : BUILDING;
   return (
     <section className="meal" aria-label={m.name} data-meal={m.key} inert={isHeld}>
       <PlanDeckMealHead name={m.name} isWaiting={isWaiting} onRemove={onRemove} />
@@ -148,7 +148,9 @@ export const PlanDeckMeal = ({
           />
         )}
         {/* Keyed on the option, so a switch restarts the slide (17.11: a second switch restarts it). */}
-        {work.building === null ? (
+        {work.building !== null ? (
+          <PlanDeckBuilding letter={work.building.letter} about={m.aimKcal} />
+        ) : o === undefined ? null : (
           <PlanDeckOptionRow
             key={o.key}
             o={o}
@@ -157,10 +159,9 @@ export const PlanDeckMeal = ({
             isOut={isChecking && o.isOpen === true}
             onOpen={onOpen}
           />
-        ) : (
-          <PlanDeckBuilding letter={work.building.letter} about={m.aimKcal} />
         )}
-        {o.isOpen !== true || onCheckAgain === null ? null : (
+        {isEmpty ? <p className="note6">No foods yet.</p> : null}
+        {o?.isOpen !== true || onCheckAgain === null ? null : (
           <PlanDeckNotSaved line={NOT_CHECKED} onRetry={onCheckAgain} isWide />
         )}
         {failed === null ? null : <PlanDeckNotSaved line={failed} onRetry={null} />}

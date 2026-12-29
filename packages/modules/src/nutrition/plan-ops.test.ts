@@ -290,6 +290,18 @@ describe('a whole-plan save and its check', () => {
     return read(plan.plan.id);
   };
 
+  const oneFood = async () => {
+    const plan = await oneOption();
+    const removed = await save(
+      plan,
+      optionOf(plan, 0, 1)
+        .slice(1)
+        .map(({ id }) => ({ op: 'remove', itemId: id })),
+    );
+    expect(removed.ok).toBe(true);
+    return read(plan.plan.id);
+  };
+
   type Case = [
     string,
     () => Promise<Plan>,
@@ -392,6 +404,14 @@ describe('a whole-plan save and its check', () => {
   it.each<[string, () => Promise<Plan>, (plan: Plan) => CheckableOp[], number, number]>([
     ['the only option', oneOption, () => [removeOption(1)], 0, 1],
     ['both options', newPlan, () => [removeOption(2), removeOption(1)], 0, 1],
+    ['the only food', oneFood, (plan) => emptied(plan, 1), 0, 1],
+    [
+      'every food of a meal, one by one, beside an option of another meal',
+      newPlan,
+      (plan) => [...emptied(plan, 1), ...emptied(plan, 2), removeOption(2, 1)],
+      0,
+      2,
+    ],
     [
       'the last option beside one it emptied',
       newPlan,
@@ -416,6 +436,7 @@ describe('a whole-plan save and its check', () => {
     const plan = await make();
     const before = await stored(plan);
     const refused = { ok: false, error: { code: 'LAST_OPTION', mealIndex, option } };
+    expect(await save(plan, list(plan))).toEqual(refused);
     expect(await check(plan, list(plan), shownOf(plan))).toEqual(refused);
     expect(await save(plan, list(plan), shownOf(plan))).toEqual(refused);
     expect(await stored(plan)).toEqual(before);
@@ -434,15 +455,14 @@ describe('a whole-plan save and its check', () => {
     expect(saved.value.items.filter((i) => i.mealIndex === 1)).toEqual([]);
   });
 
-  it('empties a meal food by food, beside an option removed from another meal', async () => {
-    for (const others of [[], [removeOption(2, 1)]]) {
-      const plan = await newPlan();
-      const ops = [...emptied(plan, 1), ...emptied(plan, 2), ...others];
-      expect((await check(plan, ops, shownOf(plan))).ok).toBe(true);
-      const saved = await save(plan, ops, shownOf(plan));
-      if (!saved.ok) throw new Error(JSON.stringify(saved.error));
-      expect(saved.value.items.filter((i) => i.mealIndex === 0)).toEqual([]);
-    }
+  it('refuses to copy an option to the others when a meal has no food in it', async () => {
+    const plan = await newPlan();
+    expect((await save(plan, emptied(plan, 1), shownOf(plan))).ok).toBe(true);
+    const before = await stored(plan);
+    expect(
+      await patchPlan(db, principal(), plan.plan.id, [{ op: 'apply-day-to-week', day: 1 }]),
+    ).toEqual({ ok: false, error: { code: 'LAST_OPTION', mealIndex: 0, option: 2 } });
+    expect(await stored(plan)).toEqual(before);
   });
 
   it('gives added foods increasing positions within their option, over several saves', async () => {

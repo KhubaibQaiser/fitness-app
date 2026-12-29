@@ -245,8 +245,11 @@ const requireItem = (ctx: ApplyCtx, itemId: string): PlanItemRow | null =>
   ctx.working.items.find((i) => i.id === itemId) ?? null;
 
 const applyRemove = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'remove' }>): Promise<void> => {
+  const item = requireItem(ctx, op.itemId);
+  if (!item) return;
   await ctx.tx.delete(s.mealPlanItems).where(eq(s.mealPlanItems.id, op.itemId));
   ctx.working.items = ctx.working.items.filter((i) => i.id !== op.itemId);
+  ctx.lastRemoved.set(item.mealIndex, item.day);
 };
 
 const applySetPortion = async (
@@ -352,10 +355,13 @@ const applyDayToWeek = async (
   await ctx.tx
     .delete(s.mealPlanItems)
     .where(and(eq(s.mealPlanItems.planId, ctx.planId), sql`${s.mealPlanItems.day} <> ${op.day}`));
-  const clones = clonesForApplyDayToWeek(ctx.planId, op.day, source);
-  if (clones.length > 0) {
-    await ctx.tx.insert(s.mealPlanItems).values(clones);
+  for (const { mealIndex, day } of ctx.working.items) {
+    if (day !== op.day) ctx.lastRemoved.set(mealIndex, day);
   }
+  const clones = clonesForApplyDayToWeek(ctx.planId, op.day, source);
+  const copied =
+    clones.length > 0 ? await ctx.tx.insert(s.mealPlanItems).values(clones).returning() : [];
+  ctx.working.items = [...source, ...copied];
 };
 
 const assertOptionShown = (

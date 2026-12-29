@@ -19,8 +19,8 @@ describe('the save bar’s look (design 18.2)', () => {
   });
   it('a control reached with Tab scrolls clear of the bar', () => {
     const control = '.c-in:has(.bar6) :is(a,button):not(.bar6 *)';
-    expect(css).toContain(`${control}{scroll-margin-bottom:196px;}`);
-    expect(wide).toContain(`${control}{scroll-margin-bottom:120px;}`);
+    expect(css).toContain(`${control}{scroll-margin-bottom:calc(var(--bar-h) + 36px);}`);
+    expect(wide).toContain(`${control}{scroll-margin-bottom:calc(var(--bar-h) + 72px);}`);
   });
   it('is a column with buttons of 48, from 1024 a row with buttons of 56 and a main one of 240', () => {
     expect(css).toContain('.b6{display:flex;flex-direction:column;gap:8px;padding:8px;');

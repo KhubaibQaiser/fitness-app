@@ -496,7 +496,10 @@ export const planOpSchema = z.discriminatedUnion('op', [
     description:
       "The new food starts at the whole number of steps of its unit with the calories closest to the old item's, at least one step and never over the unit's max.",
   }),
-  z.object({ op: z.literal('remove'), itemId: z.uuid() }),
+  z.object({ op: z.literal('remove'), itemId: z.uuid() }).openapi({
+    description:
+      'Removes a food. Refused with LAST_OPTION when its meal has no food left after all the changes of the request.',
+  }),
   z
     .object({
       op: z.literal('add'),
