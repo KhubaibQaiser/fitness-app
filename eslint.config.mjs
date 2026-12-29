@@ -283,6 +283,7 @@ export default tseslint.config(
   ...outerkit({
     files: [
       'packages/app/src/features/auth/human-check/**',
+      'packages/app/src/features/auth/remember-email/**',
       'packages/app/src/features/guides-deck/**',
       'packages/app/src/features/intake-deck/intake-drafts/**',
       'packages/app/src/features/meal-composition/**',
@@ -302,6 +303,7 @@ export default tseslint.config(
       'apps/web/app/(coach)/(viewport)/notifications/**',
       'apps/web/app/(coach)/(viewport)/(today)/**',
       'apps/web/app/(coach)/(viewport)/settings/(account)/**',
+      'apps/web/app/(coach)/(viewport)/settings/meal-planner/**',
     ],
     framework: 'next',
     tailwind: false,
