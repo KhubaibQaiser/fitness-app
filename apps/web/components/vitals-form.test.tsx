@@ -2,7 +2,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { vitalsHeld } from '../../../packages/app/src/features/vitals-form/vitals-save';
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
@@ -106,7 +106,11 @@ const draw = async (direct = false) => {
   );
   await pass(500);
 };
-const input = (id: string) => document.getElementById(`vitals-${id}`) as HTMLInputElement;
+const input = (id: string) => {
+  const element = document.getElementById(`vitals-${id}`);
+  if (!(element instanceof HTMLInputElement)) throw new Error('Expected a vitals input: ' + id);
+  return element;
+};
 const type = (id: string, text: string) =>
   act(() => {
     const el = input(id);
@@ -133,7 +137,7 @@ const escape = () =>
 const question = () => document.querySelector('[role=alertdialog]');
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.useFakeTimers({ now: new Date(2026, 11, 23, 9) });
   vi.clearAllMocks();
   api.record.mockResolvedValue({});
@@ -158,6 +162,7 @@ beforeEach(() => {
   document.body.append(host);
   root = createRoot(host);
 });
+afterAll(() => vi.unstubAllGlobals());
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
