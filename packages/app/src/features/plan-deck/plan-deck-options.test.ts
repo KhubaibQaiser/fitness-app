@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError, type PlanDrift, type PlanWithItems } from '@gymos/contracts';
+import { ApiError, type PlanWithItems } from '@gymos/contracts';
+import { draftItem, draftVersion, uncheckedDrift } from './plan-deck-edit-fixture';
 import { buildFailure, holdPlan, newestOption, removeWords } from './plan-deck-options';
 import type { PlanDeckMeal, PlanDeckState } from './plan-deck-view';
 
-const planOf = (options: number[], id = 'p1') =>
-  ({
-    plan: { id },
-    items: options.map((day) => ({ mealIndex: 1, day })),
-  }) as unknown as PlanWithItems;
+const planOf = (options: number[], id = 'p1'): PlanWithItems => ({
+  plan: draftVersion({ id }),
+  items: options.map(draftItem),
+  meals: [],
+});
 const shown = (options: number[]): Extract<PlanDeckState, { kind: 'plan' }> => ({
   kind: 'plan',
   plan: planOf(options),
-  drift: {} as PlanDrift,
+  drift: uncheckedDrift(),
   diff: null,
 });
 const at = { planId: 'p1', checking: true };
@@ -44,12 +45,34 @@ describe('holdPlan: an option added or removed never flashes the page', () => {
   });
 });
 
-const meal = (...letters: string[]) =>
-  ({
-    name: 'Dinner',
-    aimKcal: '760',
-    options: letters.map((letter, i) => ({ key: `3.${i + 1}`, letter })),
-  }) as unknown as PlanDeckMeal;
+const meal = (...letters: string[]): PlanDeckMeal => ({
+  key: '3',
+  name: 'Dinner',
+  isSnack: false,
+  aimKcal: '760',
+  add: null,
+  options: letters.map((letter, i) => ({
+    key: `3.${i + 1}`,
+    letter,
+    foods: [],
+    removed: [],
+    sub: null,
+    kcal: '0',
+    target: null,
+    seg: { name: letter, alert: null },
+    mark: null,
+    rangeWords: '',
+    label: `Dinner option ${letter}`,
+    changes: null,
+    sheet: {
+      title: `Dinner option ${letter}`,
+      hint: null,
+      rows: [],
+      total: { tone: 'none', text: '', kcal: null },
+      edit: null,
+    },
+  })),
+});
 
 describe('removeWords (17.8)', () => {
   it('says which options move up', () => {

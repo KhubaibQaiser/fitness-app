@@ -1,6 +1,6 @@
 'use client';
 
-import type { RefObject } from 'react';
+import type { CSSProperties, RefObject } from 'react';
 import { Text, View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
 import { NBSP } from '../../lib/format/dates';
@@ -12,6 +12,7 @@ import type { NewDraftFailure } from './use-plan-deck-new-draft';
 /** The macro bar's and its key's shades: `ink` at 85, 45 and 20% (shared 9.27). */
 const SHADE = { protein: '85%', carbs: '45%', fat: '20%' } as const;
 const WORD = { protein: 'protein', carbs: 'carbs', fat: 'fat' } as const;
+type MacroStyle = CSSProperties & { '--a': string };
 const CHIP_CLASS = { live: 'chip', flag: 'chip flg', draft: 'chip off' } as const;
 
 /**
@@ -58,17 +59,21 @@ export const PlanDeckHead = ({
       </Text>
     )}
     <View className="mbar" role="img" aria-label={v.barName}>
-      {v.macros.map((m) => (
-        <i key={m.id} style={{ flexGrow: m.kcal, '--a': SHADE[m.id] } as never} />
-      ))}
+      {v.macros.map((m) => {
+        const style: MacroStyle = { flexGrow: m.kcal, '--a': SHADE[m.id] };
+        return <i key={m.id} style={style} />;
+      })}
     </View>
     <Text render="p" className="mac">
-      {v.macros.map((m) => (
-        <span key={m.id}>
-          <i style={{ '--a': SHADE[m.id] } as never} />
-          <b>{`${m.grams}${NBSP}g`}</b> {WORD[m.id]}
-        </span>
-      ))}
+      {v.macros.map((m) => {
+        const style: MacroStyle = { '--a': SHADE[m.id] };
+        return (
+          <span key={m.id}>
+            <i style={style} />
+            <b>{`${m.grams}${NBSP}g`}</b> {WORD[m.id]}
+          </span>
+        );
+      })}
       <span>
         <b>{`${v.fibreG}${NBSP}g`}</b> fibre
       </span>

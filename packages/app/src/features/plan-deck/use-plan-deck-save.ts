@@ -65,16 +65,22 @@ export const usePlanDeckSave = ({
   });
   const { count, isSaving, isReading } = changes;
 
-  useEffect(() => {
-    if (savedTimes === 0) return undefined;
-    const timer = setTimeout(() => setSavedTimes(0), SAVED_MS);
-    return () => clearTimeout(timer);
-  }, [savedTimes]);
-  useEffect(() => {
-    if (count === 0) return;
-    setArrived(0);
-    if (!isSaving) setSavedTimes(0);
-  }, [count, isSaving]);
+  useEffect(
+    function clearSavedFeedbackAfterTimeout() {
+      if (savedTimes === 0) return undefined;
+      const timer = setTimeout(() => setSavedTimes(0), SAVED_MS);
+      return () => clearTimeout(timer);
+    },
+    [savedTimes],
+  );
+  useEffect(
+    function clearSaveFeedbackForPendingChanges() {
+      if (count === 0) return;
+      setArrived(0);
+      if (!isSaving) setSavedTimes(0);
+    },
+    [count, isSaving],
+  );
 
   const ask = (kind: Asking['kind']) => setAsking({ kind, count, isOpen: true });
   const save = async (): Promise<PlanWithItems | null> => {

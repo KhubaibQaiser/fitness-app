@@ -52,7 +52,16 @@ const drift: PlanDrift = {
   allergens: { solvedWith: [], checkedAgainst: [], conflicts: [] },
   ruleConflicts: [],
 };
-const egg = { id: 'f-egg', name: 'egg', unit: { ...G, name: 'egg', grams: 50, step: 1 } } as Food;
+const egg: Food = {
+  id: 'f-egg',
+  name: 'egg',
+  nameUr: null,
+  foodGroup: 'protein',
+  per100g: { kcal: 140, proteinG: 13, fatG: 10, carbsG: 0, fiberG: 0 },
+  allergenTags: [],
+  servingUnits: [],
+  unit: { ...G, name: 'egg', grams: 50, step: 1 },
+};
 const draw = (list: PlanChanges, checked = NO_CHANGES, items: PlanItem[] = BASE) =>
   drawnPlan({ list, checked, base: BASE, page: { items, drift } });
 const food = (plan: ReturnType<typeof drawnPlan>, id: string) =>
