@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import type { ProgressSeries } from '@gymos/contracts';
 import type { UnitPrefs } from '@gymos/core/units';
 import {
+  CHART_RANGES,
   chartCaption,
   chartRanges,
   clientPageChart,
@@ -39,8 +40,10 @@ export const useClientPageChart = (
     ranges: chartRanges(weighIns, sinceGoal),
     range,
     onRange: (id: string) => {
-      setRange(id as ChartRange);
-      say(`${chartCaption(id as ChartRange, weighIns)}.`);
+      const option = CHART_RANGES.find((candidate) => candidate.id === id);
+      if (option === undefined) return;
+      setRange(option.id);
+      say(`${chartCaption(option.id, weighIns)}.`);
     },
   };
 };

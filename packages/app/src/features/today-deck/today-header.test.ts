@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { GLASS_DECK_COLORS } from '@gymos/ui/glass-deck-colors';
 
 // The header is read as the element tree it returns; react-native and the text role are stood in for.
 vi.mock('react-native', () => ({ Text: 'Text', View: 'View' }));
@@ -13,7 +14,7 @@ const render = async (bp: 'phone' | 'desktop', date: string, offline = false): P
   const { TodayHeader } = await import('./today-header');
   return TodayHeader({
     bp,
-    c: { inkSky: 'sky' } as never,
+    c: { ...GLASS_DECK_COLORS.dark, inkSky: 'sky' },
     offline,
     date,
   });

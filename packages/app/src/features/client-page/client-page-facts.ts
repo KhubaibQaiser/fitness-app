@@ -30,6 +30,9 @@ const PLAN_CHIP = {
   NEEDS_REVIEW: { label: 'Needs review', dot: 'hollow' },
 } as const;
 
+const isPlanChipStatus = (status: string): status is keyof typeof PLAN_CHIP =>
+  Object.hasOwn(PLAN_CHIP, status);
+
 const NBSP = ' ';
 const MINUS = '−';
 const oneDecimal = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 1 });
@@ -204,11 +207,11 @@ export const clientPageFacts = (
   const bodyFatPct = waist === null ? null : clientBodyFatPct(c, waist.cm, today);
 
   const plan = currentPlanOf(d.plans);
-  if (plan !== undefined && plan.status in PLAN_CHIP)
+  if (plan !== undefined && isPlanChipStatus(plan.status))
     progress.push({
       label: 'Plan',
       value: `Version ${plan.version}`,
-      chip: PLAN_CHIP[plan.status as keyof typeof PLAN_CHIP],
+      chip: PLAN_CHIP[plan.status],
     });
 
   const groups: DetailGroup[] = [
