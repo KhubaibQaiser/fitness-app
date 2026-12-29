@@ -325,6 +325,18 @@ describe('removing a snack', () => {
     await act();
     expect(m.removed).toHaveLength(1);
   });
+  it('a late failure says nothing once another plan is shown', async () => {
+    ask();
+    await act();
+    plan = planOf(4, 'p2');
+    hook();
+    spies.notify.mockClear();
+    spies.refetch.mockClear();
+    last(m.removed).fail(new ApiError(422, 'SNACK_NOT_FOUND', 'x'));
+    await settled();
+    expect(spies.notify).not.toHaveBeenCalled();
+    expect(spies.refetch).not.toHaveBeenCalled();
+  });
   it('holds the page while it runs, also after the coach left, and lets go when it fails', async () => {
     ask();
     expect(hook().isWaiting).toBe(false);

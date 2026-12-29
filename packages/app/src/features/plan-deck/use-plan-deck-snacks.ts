@@ -1,7 +1,7 @@
 'use client';
 
 import { onlineManager } from '@tanstack/react-query';
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { PlanItem, PlanWithItems } from '@gymos/contracts';
 import { useAddSnack, useRemoveSnack } from '../../api';
 import type { GdFailure } from '../../glass-deck/gd-failure-line/gd-failure-line-types';
@@ -88,6 +88,10 @@ export const usePlanDeckSnacks = ({
   const visit = usePlanDeckVisit();
 
   const version = plan?.plan ?? null;
+  const lastShown = useRef(version?.id);
+  useLayoutEffect(() => {
+    if (version !== null) lastShown.current = version.id;
+  }, [version?.id]);
   const isHere = (at: MealCountAt | null): boolean => isMealCountAt(at, plan);
   const isMaking = change?.kind === 'add';
   const failedNow = isHere(failed) ? failed : null;
@@ -149,6 +153,7 @@ export const usePlanDeckSnacks = ({
       });
     } catch (cause) {
       setChange(null);
+      if (lastShown.current !== at.planId) return;
       if (needsReason(cause)) {
         if (!isSameVisit()) return;
         reasonSheet.ask(null, {
@@ -206,6 +211,10 @@ export const usePlanDeckSnacks = ({
     } catch (cause) {
       setChange(null);
       console.error('[plan.remove-snack] failed', { clientId, planId, cause });
+      if (lastShown.current !== planId) {
+        shut();
+        return;
+      }
       const failure = removeFailure(cause, canHaveArrived);
       if (failure.kind === 'moved') {
         shut();
