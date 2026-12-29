@@ -1,6 +1,6 @@
 'use client';
 
-import { SignatureFrame } from './signature-frame';
+import { SignatureFrame } from './components/signature-frame';
 import type { SignaturePadProps } from './signature-pad-types';
 import { useNativeSignature } from './use-native-signature.native';
 

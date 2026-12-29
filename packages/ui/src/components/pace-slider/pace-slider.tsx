@@ -4,10 +4,10 @@ import { createElement, useId } from 'react';
 import { isWeb, Text, YStack } from 'tamagui';
 import type { KitHaptic } from '../grams-stepper/use-grams-stepper';
 import { TYPE_ROLE_STYLES } from '../typography';
+import { PaceMessageLine } from './components/pace-message-line';
+import { PaceTrack } from './components/pace-track';
 import { labelRows, ltrIsolate, paceMessage } from './pace-floor';
-import { PaceMessageLine } from './pace-message-line';
 import { kcalToT, positionedTicks, type PaceSliderWarning } from './pace-slider-math';
-import { PaceTrack } from './pace-track';
 import { usePaceSlider } from './use-pace-slider';
 
 export type { PaceSliderWarning };
