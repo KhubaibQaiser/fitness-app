@@ -1784,7 +1784,7 @@ The status toast's names, roles and targets are in 9.62. Contrast of the marks a
 
 How a coach learns that the screen is old or the connection is gone, on every screen (owner, 2026-12-25, O769: "How about a right toast that stays and user can dismiss it?", then "As drawn (Recommended)"). It replaces the "Out of date" mark on a part and the offline line (9.61, 9.29). Source: [`status-toast/prototype.html`](status-toast/prototype.html); its four screens are copies of those screens' approved files with the toast put in, stand-ins for the place and not designs of the screens. Where a value came from: "read" is from the file's CSS or script, "measured" is from its layout in headless Chromium, "proposed default" is not drawn and not ruled, and "not specified" has an open point.
 
-**Not built yet.** It is for the signed-in screens; the sign-in pages keep their own notice, and the classic plan editor is left out as in 9.61: proposed default.
+**Not built yet.** It is for the signed-in screens; the sign-in pages keep their own notice: proposed default.
 
 #### When it speaks
 

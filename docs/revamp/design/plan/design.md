@@ -446,7 +446,7 @@ The route is the S06 spec's, `/clients/{clientId}/plan`. Which version is open, 
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Pane             | `article` "Meal plan"; `aria-busy` while loading or generating                                                                                                                                                                                                                                         |
 | Back             | button "Back to the client", `aria-keyshortcuts="Escape"`                                                                                                                                                                                                                                              |
-| More             | button "More actions", `aria-haspopup="menu"`, `aria-expanded` (part 2: `aria-haspopup="dialog"`, it opens a sheet with one row, "Edit in the classic editor", until part 5, O404)                                                                                                                     |
+| More             | button "More actions", `aria-haspopup="menu"`, `aria-expanded`; no button when the menu has no row (O811)                                                                                                                                                                                              |
 | Heading          | the one `h1`: the plan's name or "Version {n}"; on a note, the note's title                                                                                                                                                                                                                            |
 | Macro bar        | `img` "Share of the day's energy: protein {p} percent, carbohydrate {c} percent, fat {f} percent"                                                                                                                                                                                                      |
 | PDF              | button "Download the plan as a PDF"                                                                                                                                                                                                                                                                    |
@@ -618,7 +618,7 @@ The pane and its sticky strip: shared 9.22's (`ScrollView` with a sticky header,
 24. The safety gate's "a physician note is added to the plan": drop the clause or add the note.
 25. The client page's Plan section still says "A 7-day draft"; align it with this screen.
 26. The draft's action row before ADR-0024 is ruled: the primary alone, or a placeholder.
-27. "Override macros" and the day tools of the shipped editor: dropped, or placed somewhere.
+27. "Override macros" and the day tools of the shipped editor: dropped, or placed somewhere. Closed (O803): dropped on the web; values already saved stay.
 28. Native differences beyond section 15.
 29. Every part waiting on ADR-0024 (section 11): the AI button and lock, the tuning sheet and its cards, the trial line and used-up panel, client rules, meal feedback.
 30. Naming the macro that is off: an option whose calories are in range but a macro is not shows "macros off" in part 2, with no percentage (O404). Part 3 designs the words, such as "Protein 8% low", and where they sit in the row and the sheet.
@@ -702,7 +702,7 @@ The More button (5.1) shows on **every loaded plan**: live, draft and needs revi
 | Live                | "Start a new draft" (`edit`, small line "The same meals, refitted to today's targets"; waits on part 8, "same meals, resized", and stays hidden until then per O346); "Download as PDF" (`dl`, small line "The version the client follows"; `GET …/diet-plan.pdf`) |
 | Draft, needs review | 5.7's rows, unchanged. No PDF (ruled O416, open point 37)                                                                                                                                                                                                          |
 
-Until part 5 builds the menu, part 2's More sheet keeps "Edit in the classic editor" (O404) and adds "Download as PDF" on a live plan. While the PDF loads the row shows the shipped busy state; a failed download shows the shipped error line under the row (the head's `pdfError` moves with the button).
+The classic editor is gone from the web (O802), so no row opens it. "Download as PDF" is on a live plan: while the PDF loads the row shows the shipped busy state; a failed download shows the shipped error line under the row. A plan with no row (replaced, or none) has no More button (O811).
 
 ### 17.5 The side column (replaces 5.6's placement)
 
@@ -765,7 +765,7 @@ From the option sheet's "Remove option" (5.8; shown only while the meal has more
 
 ### 17.9 A live plan
 
-Read only. The tabs still switch options. No "Add option", no snack "Remove", no "Add a snack". The option sheet's hint ends "A live plan cannot be edited. To change it, start a new draft from the More menu." Until part 8 the More menu has no "Start a new draft" (O346) and the coach uses "Edit in the classic editor" (O404); the hint then reads "… To change it, use Edit in the classic editor in the More menu." (ruled O416).
+Read only. The tabs still switch options. No "Add option", no snack "Remove", no "Add a snack". The option sheet's hint ends "A live plan cannot be edited. To change it, start a new draft from the More menu."
 
 ### 17.10 States added or changed (section 6)
 
