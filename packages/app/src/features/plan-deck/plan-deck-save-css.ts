@@ -23,7 +23,7 @@ export const planDeckSaveCss = (): string => {
     `${T} .b6a .act[aria-disabled=true]{opacity:.4;}` +
     `${T}${T} .b6.ok{padding:10px 12px 14px;}` +
     `${T}.rm .bar6{animation:none;}@media (prefers-reduced-motion:reduce){${T} .bar6,${T} .bar6 .dot5{animation:none;}}` +
-    `${T} .c-in:has(.bar6) :is(a,button):not(.bar6 *){scroll-margin-bottom:196px;}` +
+    `${T} .c-in:has(.bar6) :is(a,button):not(.bar6 *){scroll-margin-bottom:calc(var(--bar-h) + 36px);}` +
     `${T} .hold9>.meal{opacity:.45;}` +
     `${T} .note6{margin-top:8px;font:400 13px/20px ${ui};color:var(--gd-ink2);text-wrap:pretty;}` +
     `${T} .ref6{grid-column:1/-1;font:500 12px/16px ${ui};color:var(--gd-flag);}` +
@@ -32,7 +32,7 @@ export const planDeckSaveCss = (): string => {
     `${T} .nf.nc6{align-items:flex-start;gap:0 6px;margin-top:8px;}${T} .well>.nf.nc6{padding:0;}${T} .nc6>:first-child{flex:none;margin-top:2px;}${T} .nc6>span{flex:1 1 0;}${T} .nc6 .lnk{flex-basis:100%;justify-content:flex-start;margin-left:18px;}` +
     `${T} .lv6 .act{height:56px;font-size:15px;}` +
     `@media (min-width:1024px){` +
-    `${T} .bar6{bottom:24px;}${T} .c-in:has(.bar6) :is(a,button):not(.bar6 *){scroll-margin-bottom:120px;}` +
+    `${T} .bar6{bottom:24px;}${T} .c-in:has(.bar6) :is(a,button):not(.bar6 *){scroll-margin-bottom:calc(var(--bar-h) + 72px);}` +
     `${T}${T} .b6{flex-direction:row;align-items:center;justify-content:space-between;gap:16px;}` +
     `${T} .b6t{padding:0 12px;}${T} .b6a{flex:none;}${T} .b6a .act{height:56px;}${T} .b6a .a-go{flex:0 0 240px;}` +
     `${T}${T} .b6.ok{padding:18px 12px;}` +

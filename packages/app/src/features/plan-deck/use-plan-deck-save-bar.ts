@@ -35,5 +35,20 @@ export const usePlanDeckSaveBar = (
     (inBar ?? returnFocus.current)?.focus({ preventScroll: true });
   }, [kind]);
 
+  useEffect(() => {
+    const el = box.current;
+    if (!(el instanceof HTMLElement)) return;
+    const page = el.parentElement;
+    if (page === null) throw new Error('usePlanDeckSaveBar: the bar has no page');
+    const sizes = new ResizeObserver(() =>
+      page.style.setProperty('--bar-h', `${el.offsetHeight}px`),
+    );
+    sizes.observe(el);
+    return () => {
+      sizes.disconnect();
+      page.style.removeProperty('--bar-h');
+    };
+  }, [mounted]);
+
   return { box, told, bar: bar ?? last, isLeaving: bar === null, isMounted: mounted };
 };

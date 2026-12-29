@@ -120,18 +120,19 @@ export const usePlanDeckOptions = ({
     setBuilding(null);
     choose(mealKey, key);
     bump(key);
-    setUndo({
-      planId: building.planId,
-      mealKey,
-      key,
-      foods: option.sheet.edit === null ? '' : idsOf(shownOption(items, option.sheet.edit)),
-      letter: option.letter,
-      before: meal.options[at - 1]?.key ?? key,
-      busy: false,
-      error: '',
-      lost: false,
-    });
-    focusAt.current = `[data-meal="${mealKey}"] [aria-pressed="true"]`;
+    if (meal.options.length > 1)
+      setUndo({
+        planId: building.planId,
+        mealKey,
+        key,
+        foods: option.sheet.edit === null ? '' : idsOf(shownOption(items, option.sheet.edit)),
+        letter: option.letter,
+        before: meal.options[at - 1]?.key ?? key,
+        busy: false,
+        error: '',
+        lost: false,
+      });
+    focusAt.current = `[data-meal="${mealKey}"] :is([aria-pressed="true"],.op)`;
     say(
       `Option ${letter} added to ${meal.name}, ${option.kcal} kilocalories, ${option.rangeWords}.`,
     );
