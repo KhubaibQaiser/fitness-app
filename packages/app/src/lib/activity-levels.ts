@@ -8,8 +8,16 @@ export const ACTIVITY_LEVELS = [
 
 export type ActivityLevelValue = (typeof ACTIVITY_LEVELS)[number]['value'];
 
+const ACTIVITY_FACTORS = {
+  '1.2': 1.2,
+  '1.375': 1.375,
+  '1.55': 1.55,
+  '1.725': 1.725,
+  '1.9': 1.9,
+} as const satisfies Record<ActivityLevelValue, number>;
+
 export const ACTIVITY_OPTIONS = ACTIVITY_LEVELS.map((row) => ({
-  value: Number(row.value) as 1.2 | 1.375 | 1.55 | 1.725 | 1.9,
+  value: ACTIVITY_FACTORS[row.value],
   label: row.label,
 }));
 
