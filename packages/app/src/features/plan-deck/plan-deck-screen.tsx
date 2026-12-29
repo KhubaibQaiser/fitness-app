@@ -52,7 +52,7 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
           <PlanDeckStrip
             name={m.name}
             onBack={m.onBack}
-            onMore={m.more.show}
+            onMore={m.more.rows.length === 0 ? null : m.more.show}
             moreOpen={m.more.open}
           />
           {m.safety === null ? null : (

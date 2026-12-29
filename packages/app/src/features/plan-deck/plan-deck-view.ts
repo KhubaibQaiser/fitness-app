@@ -395,7 +395,7 @@ export const planDeckView = ({
           hint:
             m.about === null
               ? null
-              : `This meal should come to about ${thousands.format(m.about)}${NBSP}kcal, give or take ${tol}%.${live ? ' A live plan cannot be edited. To change it, use Edit in the classic editor in the More menu.' : ''}`,
+              : `This meal should come to about ${thousands.format(m.about)}${NBSP}kcal, give or take ${tol}%.${live ? ' A live plan cannot be edited. To change it, start a new draft from the More menu.' : ''}`,
           rows: items.map((i) => {
             const hit = bad.find((c) => c.itemId === i.id && c.foodId === i.foodId);
             const breaks = broken.filter((c) => c.itemId === i.id && c.foodId === i.foodId);

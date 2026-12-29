@@ -20,7 +20,6 @@ import {
   usePlanDrift,
 } from '../../api';
 import { useAppRouter } from '../shell/use-app-router';
-import { useRoutePrefetch } from '../shell/use-route-prefetch';
 import { isRefusal } from '../task-form/task-form-unanswered';
 import { planMenuRows, type PlanMenuRow } from './plan-deck-draft';
 import { planFailedSaves } from './plan-deck-failed-saves';
@@ -200,9 +199,6 @@ export const usePlanDeck = (clientId: string) => {
       : null;
 
   const version = usePlanDeckVersion(clientId, view?.versions ?? null);
-
-  // More's classic editor row opens a panel route: ready when the menu draws (finding 7, O400).
-  useRoutePrefetch(moreOpen ? `/clients/${clientId}/plan/classic` : null);
 
   const back = () => router.push(`/clients/${clientId}/meal-plan`);
 
@@ -601,11 +597,7 @@ export const usePlanDeck = (clientId: string) => {
         setMoreOpen(false);
         if (id === 'rename') draft.rename.show();
         else if (id === 'discard') draft.discard.show();
-        else if (id === 'meals') {
-          if (state.kind === 'plan') newMeals.show(state.plan);
-        }
-        // The old editor stays reachable until part 5 (owner, O404).
-        else router.push(`/clients/${clientId}/plan/classic`);
+        else if (state.kind === 'plan') newMeals.show(state.plan);
       },
     },
     draft,

@@ -608,21 +608,6 @@ describe('usePlanDeck: navigation goes through the app router, so it carries its
     h.go(h.hrefs.diet);
     expect(m.push).toHaveBeenLastCalledWith('/clients/c1/dietary');
   });
-  it('More opens its menu; "Edit in the classic editor" closes it and opens the old editor on its own route (O404)', () => {
-    hook().more.show(AT);
-    expect(hook().more.open).toBe(true);
-    hook().more.onRow('classic');
-    expect(m.push).toHaveBeenLastCalledWith('/clients/c1/plan/classic');
-    expect(hook().more.open).toBe(false);
-  });
-  it('prefetches the classic editor when the More menu draws, and nothing before', () => {
-    m.prefetch.mockClear();
-    hook();
-    expect(m.prefetch).toHaveBeenLastCalledWith(null);
-    hook().more.show(AT);
-    hook();
-    expect(m.prefetch).toHaveBeenLastCalledWith('/clients/c1/plan/classic');
-  });
 });
 
 describe('usePlanDeck: the changes from the live version (direction A, O401)', () => {

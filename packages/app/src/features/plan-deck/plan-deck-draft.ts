@@ -6,7 +6,7 @@ import { FOOD_RULE_NOT_SAVED } from '../../lib/food-rule-words';
 import { generateOutcome, isNetworkError } from './plan-deck-view';
 
 export type PlanMenuRow = {
-  id: 'rename' | 'meals' | 'classic' | 'discard' | 'pdf';
+  id: 'rename' | 'meals' | 'discard' | 'pdf';
   icon: 'edit' | 'swap' | 'x' | 'dl';
   label: string;
   small?: string;
@@ -21,7 +21,6 @@ const MEALS: PlanMenuRow = {
   label: 'New meals for the whole draft',
   small: 'Keeps the targets and the rules',
 };
-const CLASSIC: PlanMenuRow = { id: 'classic', icon: 'edit', label: 'Edit in the classic editor' };
 const PDF: PlanMenuRow = {
   id: 'pdf',
   icon: 'dl',
@@ -33,19 +32,15 @@ const DISCARD: PlanMenuRow = { id: 'discard', icon: 'x', label: 'Discard this dr
 export const planMenuRows = (status: PlanSummary['status'] | null): readonly PlanMenuRow[] => {
   switch (status) {
     case 'DRAFT':
-      return [RENAME, MEALS, CLASSIC, { ...DISCARD, danger: true }];
+      return [RENAME, MEALS, { ...DISCARD, danger: true }];
     case 'NEEDS_REVIEW':
-      return [
-        RENAME,
-        CLASSIC,
-        { ...DISCARD, small: 'Only a draft can be discarded', disabled: true },
-      ];
+      return [RENAME, { ...DISCARD, small: 'Only a draft can be discarded', disabled: true }];
     case 'PUBLISHED':
-      return [PDF, CLASSIC];
+      return [PDF];
     case 'SUPERSEDED':
     case 'ARCHIVED':
     case null:
-      return [CLASSIC];
+      return [];
   }
 };
 
