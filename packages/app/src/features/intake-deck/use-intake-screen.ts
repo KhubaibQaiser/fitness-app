@@ -37,6 +37,7 @@ import {
 import {
   blankIntake,
   INTAKE_DRAFT_GONE,
+  INTAKE_MEASURES,
   INTAKE_WARNING_MS,
   intakeCalled,
   intakeMayBeAdded,
@@ -111,6 +112,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
   const loading = !failed && (!isReady || resuming || visit.isWaiting);
   const [alert, setAlert] = useState('');
   const [foodSheet, setFoodSheet] = useState(false);
+  const [refusals, setRefusals] = useState(0);
 
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const paneRef = useRef<ComponentRef<typeof View>>(null);
@@ -332,8 +334,12 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
         return;
       }
       setErrors(found);
+      setRefusals((n) => n + 1);
       const first = ids[0];
-      if (first !== undefined) targets.current[first]?.focus();
+      if (first === undefined) return;
+      const focus = () => targets.current[first]?.focus();
+      if (INTAKE_MEASURES.some(([key]) => key === first)) focusLater(focus);
+      else focus();
       return;
     }
     setAlert('');
@@ -396,6 +402,7 @@ export const useIntakeScreen = (visit: IntakeVisit) => {
     alert,
     scrollRef,
     paneRef,
+    refusals,
     foodSheet,
     openFoodSheet: () => setFoodSheet(true),
     closeFoodSheet: () => {
