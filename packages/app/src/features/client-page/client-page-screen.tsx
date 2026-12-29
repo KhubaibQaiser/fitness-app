@@ -124,6 +124,7 @@ export const ClientPageScreen = ({
                       <ClientPageSteps
                         steps={v.steps}
                         calmNext={v.calmNext}
+                        offTrack={v.offTrack}
                         deal
                         desktop={m.desktop}
                         birthDate={m.birthDate}

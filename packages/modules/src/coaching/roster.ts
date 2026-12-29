@@ -204,6 +204,30 @@ const statusOf = (
   };
 };
 
+export const clientRosterStatus = async (
+  db: Db,
+  clientId: string,
+  now: DateTime = DateTime.utc(),
+): Promise<RosterStatus | null> => {
+  const [row] = await db
+    .select({
+      timezone: s.outlets.timezone,
+      reasons: s.clientAttention.reasons,
+      nextDueOn: s.checkIns.scheduledFor,
+    })
+    .from(s.clients)
+    .innerJoin(s.outlets, eq(s.outlets.id, s.clients.outletId))
+    .leftJoin(s.clientAttention, eq(s.clientAttention.clientId, s.clients.id))
+    .leftJoin(s.checkIns, and(eq(s.checkIns.clientId, s.clients.id), eq(s.checkIns.status, 'DUE')))
+    .where(
+      and(eq(s.clients.id, clientId), eq(s.clients.status, 'active'), isNull(s.clients.deletedAt)),
+    )
+    .orderBy(asc(s.checkIns.scheduledFor))
+    .limit(1);
+  if (row === undefined) return null;
+  return statusOf(row.reasons ?? [], row.nextDueOn, outletToday(now)(row.timezone));
+};
+
 /** The Needs you chip (ruling O200): what needs the coach, and a check-in due today. */
 const needsYou = (status: RosterStatus): boolean =>
   status.needsAttention || status.code === 'CHECKIN_DUE';

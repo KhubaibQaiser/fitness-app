@@ -3,6 +3,7 @@ import { MATRIX } from '@gymos/core/rbac';
 import { errorForLog } from '@gymos/db';
 import {
   cleanNoteHtml,
+  clientRosterStatus,
   collectClientSignature,
   createClient,
   createNote,
@@ -275,12 +276,13 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
       await authorizeClient(c, 'client.read', clientId);
       const client = await getClient(db, clientId);
       if (!client) throw new ProblemError(404, 'NOT_FOUND', 'Client not found');
-      const [goal, weight, profile, plans, checkIns] = await Promise.all([
+      const [goal, weight, profile, plans, checkIns, status] = await Promise.all([
         getActiveGoal(db, clientId),
         latestWeightKg(db, clientId),
         getActiveProfile(db, clientId),
         listPlans(db, clientId),
         listCheckIns(db, clientId, 8),
+        clientRosterStatus(db, clientId),
       ]);
       return c.json({
         client,
@@ -289,6 +291,7 @@ export const registerClientRoutes = (app: GymosApp, bind: RouteBind): void => {
         goalProgressPct: goal
           ? goalProgressPct(goal.startWeightKg, goal.targetWeightKg, weight)
           : null,
+        status,
         dietaryProfile: profile,
         plans: plans.map((plan) => ({
           id: plan.id,

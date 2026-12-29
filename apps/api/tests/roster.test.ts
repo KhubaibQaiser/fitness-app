@@ -47,7 +47,7 @@ const token = {
   manager: '',
   desk: '',
 };
-const ids = { field: '', joinedClient: '', otherOrgClient: '', branchClient: '' };
+const ids = { field: '', joinedClient: '', otherOrgClient: '', branchClient: '', archived: '' };
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -394,7 +394,7 @@ beforeAll(async () => {
 
   await addClient('100% Effort', outletId, coachId);
   await addClient('under_score', outletId, coachId);
-  await addClient('Archived Person', outletId, coachId, 'archived');
+  ids.archived = await addClient('Archived Person', outletId, coachId, 'archived');
 
   // A second branch of the pilot org, with an overdue client no coach has yet.
   const [branch] = await db
@@ -560,6 +560,28 @@ describe('GET /v1/roster status', () => {
       'Status Today': { code: 'CHECKIN_DUE', needsAttention: false, daysOverdue: null },
       'Status Calm': { code: null, needsAttention: false, daysOverdue: null },
     });
+  });
+
+  it('sends the same status with each client', async () => {
+    const { items } = await getPage(token.pilot, { q: 'Status' });
+    const seen = await Promise.all(
+      items.map(async (row) => {
+        const res = await app.request(`/v1/clients/${row.id}`, {
+          headers: { authorization: `Bearer ${token.pilot}` },
+        });
+        expect(res.status).toBe(200);
+        return ((await res.json()) as { status: unknown }).status;
+      }),
+    );
+    expect(seen).toEqual(items.map((row) => row.status));
+    expect(seen).toHaveLength(7);
+  });
+
+  it('sends no status with an archived client, who is not on the list', async () => {
+    const res = await app.request(`/v1/clients/${ids.archived}`, {
+      headers: { authorization: `Bearer ${token.pilot}` },
+    });
+    expect(await res.json()).toMatchObject({ status: null });
   });
 
   it('sorts by status: red flag, overdue, off track, due today, new, then on track', async () => {

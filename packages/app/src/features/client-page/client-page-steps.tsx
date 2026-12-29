@@ -21,6 +21,7 @@ const DEAL_GAP_MS = 70;
 export const ClientPageSteps = ({
   steps,
   calmNext,
+  offTrack,
   deal,
   desktop,
   birthDate,
@@ -28,6 +29,7 @@ export const ClientPageSteps = ({
 }: {
   steps: readonly Step[];
   calmNext: string | null;
+  offTrack: boolean;
   deal: boolean;
   desktop: boolean;
   birthDate: BirthDate;
@@ -45,11 +47,13 @@ export const ClientPageSteps = ({
             radius={GD_RADIUS_ROUND}
             style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}
           >
-            <GdIcon name="check" color="currentColor" />
+            <GdIcon name={offTrack ? 'se' : 'check'} color="currentColor" />
           </GlassDeckSurface>
         </span>
         <View>
-          <Text render="b">Nothing is waiting</Text>
+          <Text render="b">
+            {offTrack ? 'Progress is off track for the goal.' : 'Nothing is waiting'}
+          </Text>
           {calmNext === null ? null : <Text>{calmNext}</Text>}
         </View>
       </View>

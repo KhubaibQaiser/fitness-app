@@ -32,6 +32,29 @@ describe('the confirmation and the warning (5.6, 5.11.1)', () => {
   });
 });
 
+describe('the result buttons (5.14)', () => {
+  const css = checkInWebCss();
+
+  it('keeps the main button as wide as its label, so a label that does not fit beside takes its own row', () => {
+    expect(css).toMatch(/\.s-row>\.go\{flex:1 1 auto;min-width:150px;max-width:100%;/);
+    expect(css).not.toMatch(/\.s-row>\.go\{flex:1 1 \d+px/);
+  });
+
+  it('keeps 8 px beside a label before two buttons share a row', () => {
+    expect(css).toMatch(
+      /\.vd \.s-row>\.go \[role=button\],[^{]*\.qb \[role=button\] \[dir=auto\]\{padding-inline:8px;\}/,
+    );
+  });
+
+  it('keeps the row still while the main button says other words', () => {
+    expect(css).toContain('.s-row>.go>.hold{height:0;overflow:hidden;visibility:hidden;}');
+  });
+
+  it('ends a label wider than the row in an ellipsis', () => {
+    expect(css).toMatch(/\.s-row>\.go [^{]*\{[^}]*text-overflow:ellipsis;white-space:nowrap;\}/);
+  });
+});
+
 describe('the check-in head on the phone (5.1, 5.2)', () => {
   const css = checkInWebCss();
   const at = css.indexOf('.hdr{display:grid');

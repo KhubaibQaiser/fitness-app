@@ -758,6 +758,7 @@ export type ClientDetail = {
   goal: Goal | null;
   latestWeightKg: number | null;
   goalProgressPct: number | null;
+  status: RosterStatus | null;
   dietaryProfile: DietaryProfile;
   plans: PlanSummary[];
   recentCheckIns: CheckIn[];

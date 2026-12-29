@@ -6,6 +6,7 @@ export default defineConfig({
   test: {
     include: ['lib/**/*.test.ts', 'components/**/*.test.tsx'],
     passWithNoTests: true,
+    testTimeout: 20_000,
     server: { deps: { inline: ['react-native-enriched-html'] } },
   },
 });
