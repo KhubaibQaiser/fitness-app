@@ -902,7 +902,7 @@ Measured: the discard dialog 358 × 194 at 390x844 and 360 × 194 at 1440x1000; 
 - The bar's appearing moves no focus. In reading order it comes after the page's content.
 - "Save" pressed: focus stays on the button while it reads "Saving…". Saved: when focus was in the bar, it moves to "Review and publish" before the bar leaves. Not saved: focus stays on the main button, now "Try again", "Show the food" or "Load the plan again" (shared 9.61's rule for a sheet).
 - The focus ring on a dark button ("Save", "Review and publish") is `on-lens`, as on the other screens.
-- A control of the page that is reached with Tab scrolls clear of the bar (WCAG 2.2, 2.4.11): 196 from the bottom edge on a phone, 120 from 1024.
+- A control of the page that is reached with Tab scrolls clear of the bar (WCAG 2.2, 2.4.11): it stops 12 above the bar on a phone and 24 from 1024, whatever the bar's height is. The page measures the bar, whose words can take several lines.
 - "Show the food": focus goes to that food's "Swap", once the sheet has opened and the row can be seen.
 - The leave sheet starts on "Keep editing"; the dialogs on their way back; Escape or the scrim takes the way back (shared 9.6, 9.54).
 - Buttons are 48 tall on a phone and 56 from 1024. No key of its own for "Save".
