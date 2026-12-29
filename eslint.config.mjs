@@ -696,6 +696,8 @@ export default tseslint.config(
       'packages/platform/src/use-toast-feedback.ts',
       'packages/ui/src/components/avatar/**',
       'packages/ui/src/components/calendar-deck/**',
+      'packages/ui/src/components/segmented-control/**',
+      'packages/ui/src/components/tabs.tsx',
       'packages/ui/src/components/card/**',
       'packages/ui/src/components/data-table/**',
       'packages/ui/src/components/focus-chain.test.ts',
