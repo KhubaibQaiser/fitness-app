@@ -378,29 +378,27 @@ export const completeCheckInBody = z.object({
 
 /**
  * PATCH /v1/check-ins/{id} (S07 fix round 1): a reading left out keeps the check-in's stored value, a
- * reading sent as `null` is cleared, and `coachNotes: null` clears the notes. Weight stays required.
+ * reading sent as `null` is cleared, and `coachNotes: null` clears the notes.
  */
 const vitalsShape = recordVitalsBody.shape;
 export const updateCheckInBody = completeCheckInBody.omit({ checkInId: true }).extend({
-  vitals: recordVitalsBody
-    .extend({
-      bodyFatPct: vitalsShape.bodyFatPct.nullable(),
-      muscleMassKg: vitalsShape.muscleMassKg.nullable(),
-      chestCm: vitalsShape.chestCm.nullable(),
-      waistCm: vitalsShape.waistCm.nullable(),
-      hipCm: vitalsShape.hipCm.nullable(),
-      armCm: vitalsShape.armCm.nullable(),
-      armLeftCm: vitalsShape.armLeftCm.nullable(),
-      armRightCm: vitalsShape.armRightCm.nullable(),
-      thighCm: vitalsShape.thighCm.nullable(),
-      thighLeftCm: vitalsShape.thighLeftCm.nullable(),
-      thighRightCm: vitalsShape.thighRightCm.nullable(),
-      restingHr: vitalsShape.restingHr.nullable(),
-      bpSystolic: vitalsShape.bpSystolic.nullable(),
-      bpDiastolic: vitalsShape.bpDiastolic.nullable(),
-      notes: vitalsShape.notes.nullable(),
-    })
-    .required({ weightKg: true }),
+  vitals: recordVitalsBody.extend({
+    bodyFatPct: vitalsShape.bodyFatPct.nullable(),
+    muscleMassKg: vitalsShape.muscleMassKg.nullable(),
+    chestCm: vitalsShape.chestCm.nullable(),
+    waistCm: vitalsShape.waistCm.nullable(),
+    hipCm: vitalsShape.hipCm.nullable(),
+    armCm: vitalsShape.armCm.nullable(),
+    armLeftCm: vitalsShape.armLeftCm.nullable(),
+    armRightCm: vitalsShape.armRightCm.nullable(),
+    thighCm: vitalsShape.thighCm.nullable(),
+    thighLeftCm: vitalsShape.thighLeftCm.nullable(),
+    thighRightCm: vitalsShape.thighRightCm.nullable(),
+    restingHr: vitalsShape.restingHr.nullable(),
+    bpSystolic: vitalsShape.bpSystolic.nullable(),
+    bpDiastolic: vitalsShape.bpDiastolic.nullable(),
+    notes: vitalsShape.notes.nullable(),
+  }),
   coachNotes: z.string().max(2000).nullable().optional(),
 });
 

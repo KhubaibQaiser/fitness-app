@@ -838,6 +838,46 @@ describe("a re-run replaces the check-in's weigh-in", () => {
       replacesId: null,
     });
   });
+
+  it('keeps a weight saved by someone else when the edit leaves the weight out (issue 860)', async () => {
+    const { clientId, lastId } = await clientWithTwoCheckIns('Re-run Without Weight');
+    const colleague = await rerun(lastId, 90.4);
+    if (!colleague.ok) throw new Error(colleague.error.code);
+    const [theirs] = (await vitalsOf(clientId)).filter(({ id }) => id === colleague.value.vitalsId);
+    engineInputs.length = 0;
+
+    for (let send = 0; send < 2; send += 1) {
+      const edited = await updateAndRerunCheckIn(db, principal(), lastId, {
+        vitals: {},
+        adherenceRating: 4,
+        coachNotes: 'Slept badly',
+      });
+      if (!edited.ok) throw new Error(edited.error.code);
+      expect(edited.value.vitalsId).toBe(await linkedVitalsId(lastId));
+    }
+
+    const linkedId = await linkedVitalsId(lastId);
+    expect((await vitalsOf(clientId)).find(({ id }) => id === linkedId)).toMatchObject({
+      weightKg: 90.4,
+      recordedAt: theirs?.recordedAt,
+    });
+    expect((await listVitals(db, clientId)).map((row) => row.weightKg)).toEqual([90.4, 90]);
+    expect(engineInputs.map((input) => input.weightKg)).toEqual([90.4, 90.4]);
+  });
+
+  it('asks for the weight, and writes nothing, when the check-in holds none', async () => {
+    const { clientId, lastId } = await clientWithTwoCheckIns('Re-run No Weight At All');
+    await db.update(s.checkIns).set({ vitalsId: null }).where(eq(s.checkIns.id, lastId));
+    const before = await vitalsOf(clientId);
+
+    const result = await updateAndRerunCheckIn(db, principal(), lastId, {
+      vitals: { waistCm: 90 },
+      adherenceRating: 4,
+    });
+
+    expect(result).toEqual({ ok: false, error: { code: 'WEIGHT_REQUIRED' } });
+    expect(await vitalsOf(clientId)).toEqual(before);
+  });
 });
 
 describe('the attention reasons after an edit (issue 823)', () => {

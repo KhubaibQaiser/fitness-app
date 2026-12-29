@@ -55,7 +55,9 @@ const READINGS = [
 
 /** An edit: a reading left out keeps its stored value, `null` clears it; the same for `coachNotes`. */
 export type UpdateCheckInInput = {
-  vitals: { [K in keyof RecordVitalsInput]?: RecordVitalsInput[K] | null } & { weightKg: number };
+  vitals: { [K in keyof RecordVitalsInput]?: RecordVitalsInput[K] | null } & {
+    weightKg?: number | undefined;
+  };
   adherenceRating: 1 | 2 | 3 | 4 | 5;
   coachNotes?: string | null | undefined;
 };
@@ -66,7 +68,8 @@ export type CheckInError =
   | { code: 'NO_ACTIVE_GOAL' }
   | { code: 'CLIENT_NOT_FOUND' }
   | { code: 'NOT_FOUND' }
-  | { code: 'NOT_COMPLETED' };
+  | { code: 'NOT_COMPLETED' }
+  | { code: 'WEIGHT_REQUIRED' };
 
 export type CompletedCheckIn = {
   checkInId: string;
@@ -463,8 +466,9 @@ export const updateAndRerunCheckIn = async (
     const [linked] = checkIn.vitalsId
       ? await tx.select().from(s.vitals).where(eq(s.vitals.id, checkIn.vitalsId)).limit(1)
       : [];
-    const sameWeight =
-      linked?.weightKg === Number(input.vitals.weightKg.toFixed(2)) ? linked : undefined;
+    const weightKg = input.vitals.weightKg ?? linked?.weightKg ?? undefined;
+    if (weightKg === undefined) return err({ code: 'WEIGHT_REQUIRED' });
+    const sameWeight = linked?.weightKg === Number(weightKg.toFixed(2)) ? linked : undefined;
     const vitals = {
       ...(Object.fromEntries(
         READINGS.map((key) => [
@@ -472,7 +476,7 @@ export const updateAndRerunCheckIn = async (
           (input.vitals[key] === undefined ? linked?.[key] : input.vitals[key]) ?? undefined,
         ]),
       ) as RecordVitalsInput),
-      weightKg: input.vitals.weightKg,
+      weightKg,
       recordedAt:
         input.vitals.recordedAt ??
         sameWeight?.recordedAt ??
@@ -498,7 +502,7 @@ export const updateAndRerunCheckIn = async (
         ? {
             scheduledFor: row.scheduledFor,
             vitalsId,
-            weightKg: input.vitals.weightKg,
+            weightKg,
             adherenceRating: input.adherenceRating,
           }
         : row,

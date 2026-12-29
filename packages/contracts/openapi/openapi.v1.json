@@ -5453,8 +5453,7 @@
                         "type": ["string", "null"],
                         "maxLength": 2000
                       }
-                    },
-                    "required": ["weightKg"]
+                    }
                   },
                   "adherenceRating": {
                     "anyOf": [
