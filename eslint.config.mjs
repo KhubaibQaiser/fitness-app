@@ -302,6 +302,7 @@ export default tseslint.config(
       'packages/app/src/features/intake-deck/intake-drafts/**',
       'packages/app/src/features/meal-composition/**',
       'packages/app/src/features/shell/command-palette/**',
+      'packages/app/src/features/vitals-form/**',
       'packages/app/src/glass-deck/gd-failure-line/**',
       'packages/app/src/glass-deck/gd-out-of-date/gd-out-of-date-css.ts',
       'packages/app/src/glass-deck/gd-out-of-date/gd-out-of-date.tsx',

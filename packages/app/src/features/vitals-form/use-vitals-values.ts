@@ -67,8 +67,8 @@ export const useVitalsValues = (units: VitalUnits) => {
       );
       if (filled !== undefined) setOpen(VITALS_FIELDS[filled].section);
     },
-    toggle: (key: string) => {
-      const section = key as VitalsSection;
+    toggle: (section: string) => {
+      if (section !== 'measure' && section !== 'heart') return;
       if (open === section) setOpen(null);
       else show(section);
     },
