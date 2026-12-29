@@ -90,6 +90,19 @@ describe('the PDFs, rendered by plain Node from a deployed-style bundle', () => 
     }
   }, 20_000);
 
+  it('does not load at all without its title font', async () => {
+    const outfile = path.join(dir, 'no-font', 'index.mjs');
+    await bundleForNode(path.join(src, 'diet-plan-pdf.ts'), outfile);
+    rmSync(path.join(dir, 'no-font', 'fonts'), { recursive: true });
+    const script = `await import(${JSON.stringify(pathToFileURL(outfile).href)});`;
+    expect(() =>
+      execFileSync('node', ['--input-type=module', '--eval', script], {
+        stdio: 'pipe',
+        timeout: RENDER_TIMEOUT_MS,
+      }),
+    ).toThrow(/ENOENT.*archivo-wdth112-700\.ttf/);
+  }, 20_000);
+
   it('finishes a meal plan', async () => {
     const pdf = await renderInNode('diet-plan-pdf', 'renderDietPlanPdf', {
       clientName: 'Test client',

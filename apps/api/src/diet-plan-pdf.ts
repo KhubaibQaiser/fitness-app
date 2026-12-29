@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import PDFDocument from 'pdfkit';
 import type { DietPlanPdfData, DietPlanPdfMeal } from '@gymos/modules/nutrition';
@@ -14,7 +15,7 @@ const DEFAULT_MOTIVATION =
 const DEFAULT_HYDRATION =
   'Drink at least 3 litres of water every day. It helps with energy and recovery.';
 
-const TITLE_FONT_FILE = path.join(import.meta.dirname, 'fonts', 'archivo-wdth112-700.ttf');
+const TITLE_FONT = readFileSync(path.join(import.meta.dirname, 'fonts', 'archivo-wdth112-700.ttf'));
 
 const PAGE = { width: 595.28, height: 841.89 };
 const LEFT = 48;
@@ -143,7 +144,7 @@ export const renderDietPlanPdf = (data: DietPlanPdfData): Promise<Buffer> =>
   new Promise((resolve, reject) => {
     const newDocument = (height: number) => {
       const doc = new PDFDocument({ size: [PAGE.width, height], margin: 0, bufferPages: true });
-      doc.registerFont('Title', TITLE_FONT_FILE);
+      doc.registerFont('Title', TITLE_FONT);
       return doc;
     };
     const doc = newDocument(PAGE.height);
