@@ -12,6 +12,7 @@ import { isNetworkError, type PlanDeckMeal } from './plan-deck-view';
 import { usePlanDeckFocus } from './use-plan-deck-focus';
 import { usePlanDeckReasonSheet } from './use-plan-deck-reason-sheet';
 import type { PlanDeckSaveModel } from './use-plan-deck-save';
+import { usePlanDeckVisit } from './use-plan-deck-visit';
 
 type Building = { planId: string; mealKey: string; letter: string; key: string | null };
 type Failed = {
@@ -99,6 +100,7 @@ export const usePlanDeckOptions = ({
   const [undo, setUndo] = useState<Undo | null>(null);
   const [ask, setAsk] = useState(NOT_ASKED);
   const focusAt = usePlanDeckFocus(page, covered);
+  const visit = usePlanDeckVisit();
 
   const mealOf = (key: string) => meals.find((m) => m.key === key) ?? null;
   const choiceMeal = mealOf(choice.mealKey);
@@ -150,6 +152,7 @@ export const usePlanDeckOptions = ({
     const { letter } = meal.add;
     const { mealIndex } = meal.add.sheet.edit;
     setChoice((c) => ({ ...c, open: false }));
+    const isSameVisit = visit();
     const saved = await save.first();
     if (saved === null) return;
     setFailed(null);
@@ -178,6 +181,7 @@ export const usePlanDeckOptions = ({
     } catch (cause) {
       setBuilding(null);
       if (needsReason(cause)) {
+        if (!isSameVisit()) return;
         reasonSheet.ask(mealKey, {
           line: reasonLine('An option is not added', cause.detail),
           actLabel: 'Override and add',
@@ -195,7 +199,14 @@ export const usePlanDeckOptions = ({
         focusAt.current = `[data-meal="${mealKey}"] :is([aria-pressed="true"],.op)`;
         return;
       }
-      setFailed({ planId, mealKey, letter, line: failure.line, lost: failure.lost, reason });
+      setFailed({
+        planId,
+        mealKey,
+        letter,
+        line: failure.line,
+        lost: failure.lost,
+        reason: isSameVisit() ? reason : undefined,
+      });
       focusAt.current = `[data-meal="${mealKey}"] .fail5 button`;
       if (failure.lost) refetch();
     }

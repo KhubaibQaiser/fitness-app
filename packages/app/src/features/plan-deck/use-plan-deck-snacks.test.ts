@@ -1,7 +1,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, type PlanWithItems } from '@gymos/contracts';
-import { commit, render, resetRuntime } from '../../glass-deck/fake-react-test-runtime';
+import { commit, render, resetRuntime, unmount } from '../../glass-deck/fake-react-test-runtime';
 import { PLAN_MOVED } from './plan-deck-draft';
 import type { PlanDeckSaveModel } from './use-plan-deck-save';
 
@@ -15,6 +15,7 @@ const sends = (to: Sent[]) => () => ({
 vi.mock('react', async () => (await import('../../glass-deck/fake-react-test-runtime')).fakeReact);
 vi.mock('../../api', () => ({ useAddSnack: sends(m.added), useRemoveSnack: sends(m.removed) }));
 
+const { usePlanDeckMealCount } = await import('./use-plan-deck-meal-count');
 const { usePlanDeckSnacks } = await import('./use-plan-deck-snacks');
 
 const planOf = (mealCount: 3 | 4 | 5 | null, id = 'p1') =>
@@ -32,7 +33,8 @@ const save = {
   first: vi.fn((): Promise<object | null> => Promise.resolve(saved)),
 };
 const shown = [{ id: 'saved', foodId: 'f1', portionGrams: 60 }];
-const target = { focus: vi.fn() };
+let isByKeyboard = false;
+const target = { focus: vi.fn(), matches: () => isByKeyboard, scrollIntoView: vi.fn() };
 const page = { querySelector: vi.fn((_at: string) => target) };
 let plan: PlanWithItems = planOf(4);
 let outdated = false;
@@ -42,6 +44,7 @@ const hook = () => {
     usePlanDeckSnacks({
       clientId: 'c1',
       plan,
+      mealCount: usePlanDeckMealCount(plan),
       save: save as unknown as PlanDeckSaveModel,
       outdated,
       isBuilding,
@@ -89,6 +92,8 @@ beforeEach(() => {
   plan = planOf(4);
   outdated = false;
   isBuilding = false;
+  isByKeyboard = false;
+  target.scrollIntoView.mockClear();
   Object.assign(save, { count: 0, isSaving: false, isReading: false });
   save.first.mockClear();
   page.querySelector.mockClear();
@@ -302,6 +307,35 @@ describe('removing a snack', () => {
     expect(now.line?.text).toContain('1 option could not be refitted.');
     expect(page.querySelector).toHaveBeenLastCalledWith('[data-add-snack]');
   });
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('focus by keyboard (%s) brings "Add a snack" into view', async (byKeyboard, times) => {
+    isByKeyboard = byKeyboard;
+    ask();
+    await act();
+    last(m.removed).ok({ ...planOf(4), notResized: [] });
+    await settled();
+    drawn(4);
+    expect(target.scrollIntoView).toHaveBeenCalledTimes(times);
+  });
+  it('pressed again while it runs, it sends one request', async () => {
+    ask();
+    await act();
+    await act();
+    expect(m.removed).toHaveLength(1);
+  });
+  it('holds the page while it runs, also after the coach left, and lets go when it fails', async () => {
+    ask();
+    expect(hook().isWaiting).toBe(false);
+    await act();
+    expect(hook()).toMatchObject({ isWaiting: true, isHeld: false });
+    hook().hide();
+    expect(hook().isWaiting).toBe(true);
+    last(m.removed).fail(new ApiError(422, 'OTHER', 'x'));
+    await settled();
+    expect(hook().isWaiting).toBe(false);
+  });
   it('a failure stays in the question and can be tried again', async () => {
     onlineManager.setOnline(false);
     ask();
@@ -342,4 +376,36 @@ it('leaving the page forgets the line, the failure and the questions', async () 
   await failsWith(new ApiError(422, 'OTHER', 'x'));
   hook().hide();
   expect(hook()).toMatchObject({ card: null, line: null, canAdd: true });
+});
+
+describe('an answer that comes after the coach left the page', () => {
+  const leave = () => {
+    hook().hide();
+    unmount();
+    hook();
+  };
+  it('a reason that is needed is not asked for', async () => {
+    await adding();
+    leave();
+    last(m.added).fail(gate);
+    await settled();
+    expect(hook()).toMatchObject({ card: null, canAdd: true, reason: { open: false } });
+  });
+  it('a reason that was typed is not sent again', async () => {
+    (await failsWith(gate)).reason.set('Cleared by a doctor');
+    hook().reason.act();
+    await settled();
+    leave();
+    last(m.added).fail(new ApiError(422, 'OTHER', 'x'));
+    await settled();
+    hook().again();
+    await settled();
+    expect(m.added).toHaveLength(3);
+    expect(last(m.added).body).not.toHaveProperty('reason');
+  });
+  it('the reason box shuts with the page', async () => {
+    expect((await failsWith(gate)).reason.open).toBe(true);
+    leave();
+    expect(hook().reason.open).toBe(false);
+  });
 });

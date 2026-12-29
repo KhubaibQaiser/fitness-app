@@ -5,9 +5,11 @@ import { GdIcon } from '@gymos/ui';
 
 export const PlanDeckMealHead = ({
   name,
+  isWaiting,
   onRemove,
 }: {
   name: string;
+  isWaiting: boolean;
   onRemove: (() => void) | null;
 }) => (
   <View className="m-h in">
@@ -18,6 +20,7 @@ export const PlanDeckMealHead = ({
         className="lnk"
         aria-label={name === 'Snack' ? 'Remove this snack' : `Remove the ${name.toLowerCase()}`}
         aria-haspopup="dialog"
+        aria-disabled={isWaiting || undefined}
         onClick={onRemove}
       >
         <GdIcon name="x" use="wellHeading" color="currentColor" />

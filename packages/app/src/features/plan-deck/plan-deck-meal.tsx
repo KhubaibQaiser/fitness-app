@@ -32,6 +32,7 @@ export const PlanDeckMeal = ({
   failed = null,
   isChecking = false,
   isHeld = false,
+  isWaiting = false,
   onRemove = null,
   onCheckAgain = null,
   onChoose,
@@ -50,6 +51,7 @@ export const PlanDeckMeal = ({
   failed?: string | null;
   isChecking?: boolean;
   isHeld?: boolean;
+  isWaiting?: boolean;
   onRemove?: (() => void) | null;
   onCheckAgain?: (() => void) | null;
   onChoose: (key: string) => void;
@@ -63,7 +65,7 @@ export const PlanDeckMeal = ({
   if (o === undefined && m.isSnack)
     return (
       <section className="meal" aria-label={m.name} data-meal={m.key} inert={isHeld}>
-        <PlanDeckMealHead name={m.name} onRemove={onRemove} />
+        <PlanDeckMealHead name={m.name} isWaiting={isWaiting} onRemove={onRemove} />
         <View className="well flat">
           <PlanDeckSnackEmpty about={m.aimKcal} onAdd={m.add === null ? null : onSelf} />
         </View>
@@ -93,7 +95,7 @@ export const PlanDeckMeal = ({
   const shown = work.building === null ? o.key : BUILDING;
   return (
     <section className="meal" aria-label={m.name} data-meal={m.key} inert={isHeld}>
-      <PlanDeckMealHead name={m.name} onRemove={onRemove} />
+      <PlanDeckMealHead name={m.name} isWaiting={isWaiting} onRemove={onRemove} />
       <View className="well flat">
         {segments.length < 2 && work.add === null ? null : (
           <View className="sw5">

@@ -439,4 +439,15 @@ describe('Start a new draft on the plan page', () => {
     expect(all('textarea')).toHaveLength(0);
     expect(all('h1')[0]?.parentElement?.textContent).toContain('Live');
   });
+  it('offers a new draft only on the live plan, and a snack only on a draft', async () => {
+    await openLive();
+    expect(all('[data-add-snack]').filter(isShown)).toHaveLength(0);
+    await startNewDraft();
+    await answer(json({ ...storeDraft(LIVE), notResized: [] }));
+    await pass(8000);
+    expect(all('[data-add-snack]').filter(isShown)).toHaveLength(1);
+    await press('More actions');
+    const rows = all('[role=menuitem]').map((e) => e.textContent);
+    expect(rows.filter((row) => row.startsWith('Start a new draft'))).toEqual([]);
+  });
 });

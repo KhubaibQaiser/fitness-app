@@ -214,6 +214,17 @@ describe('the goal form (S09)', () => {
     expect(api.save).not.toHaveBeenCalled();
   });
 
+  it('ties the problem with the goal to the Goal control', async () => {
+    api.goal = null;
+    await draw();
+    const group = () => document.querySelector('[role=group][aria-label="Goal"]');
+    expect(group()?.getAttribute('aria-describedby')).toBeNull();
+    await press('Save goal');
+    await pass(10);
+    const id = group()?.getAttribute('aria-describedby') ?? '';
+    expect(document.getElementById(id)?.textContent).toBe('Choose a goal');
+  });
+
   it('leaves at once, with no request, when nothing changed', async () => {
     await draw();
     await press('Save goal');

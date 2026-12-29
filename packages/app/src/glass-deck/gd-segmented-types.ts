@@ -32,6 +32,7 @@ export type GdSegmentedProps = {
   equal?: boolean;
   /** Names the group for assistive technology. */
   label: string;
+  describedBy?: string | undefined;
   /** A screen's own button side padding and inner gap (Today's tabs share the width: `0 6px`, 2.3 `0 2px`). */
   buttonPadX?: number;
   gap?: number;
