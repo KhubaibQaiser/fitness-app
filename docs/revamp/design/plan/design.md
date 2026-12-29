@@ -900,6 +900,7 @@ Measured: the discard dialog 358 × 194 at 390x844 and 360 × 194 at 1440x1000; 
 - The bar is a `region` named "Unsaved changes"; its words are a `status` (polite). It is said when the bar appears, when a save starts, and when it is saved or not saved. A change of the count while the bar is open is not said again: the amount's own announcement (7.4, 9.2) stands. In the file the words are plain text and a hidden `status` beside them speaks at those moments only.
 - The bar's appearing moves no focus. In reading order it comes after the page's content.
 - "Save" pressed: focus stays on the button while it reads "Saving…". Saved: when focus was in the bar, it moves to "Review and publish" before the bar leaves. Not saved: focus stays on the main button, now "Try again", "Show the food" or "Load the plan again" (shared 9.61's rule for a sheet).
+- The focus ring on a dark button ("Save", "Review and publish") is `on-lens`, as on the other screens.
 - A control of the page that is reached with Tab scrolls clear of the bar (WCAG 2.2, 2.4.11): 196 from the bottom edge on a phone, 120 from 1024.
 - "Show the food": focus goes to that food's "Swap", once the sheet has opened and the row can be seen.
 - The leave sheet starts on "Keep editing"; the dialogs on their way back; Escape or the scrim takes the way back (shared 9.6, 9.54).

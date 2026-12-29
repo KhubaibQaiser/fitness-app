@@ -25,6 +25,11 @@ describe('the Plan web CSS', () => {
       '.gd-pl .sh-links .lnk[aria-disabled=true]:not([aria-busy=true]){opacity:.45;}',
     );
   });
+  it('the focus ring on a dark button is light, as on the other screens', () => {
+    expect(planDeckWebCss()).toContain(
+      '.gd-pl .a-go:focus-visible{outline-color:var(--gd-on-lens);}',
+    );
+  });
   it('the main button stays behind an open sheet: top glass is strong enough not to let it through (O549)', () => {
     expect(planDeckWebCss()).not.toMatch(/\.pl-a\{[^}]*(opacity|visibility)/);
   });

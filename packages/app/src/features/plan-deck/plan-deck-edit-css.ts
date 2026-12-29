@@ -31,7 +31,7 @@ export const planDeckEditCss = (): string => {
     `${T} .dl-b{display:flex;flex-flow:row wrap;gap:8px;margin-top:20px;}` +
     `${T} .dl-b .act{flex:1;min-width:auto;height:48px;border-radius:14px;font-size:15px;}` +
     `${T} .a-no{background:var(--gd-flag);color:var(--gd-base);font-weight:650;}` +
-    `${T} .a-go{background:var(--gd-lens);color:var(--gd-on-lens);font-weight:650;box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 8px 20px -8px rgba(0,0,0,.45);}` +
+    `${T} .a-go{background:var(--gd-lens);color:var(--gd-on-lens);font-weight:650;box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 8px 20px -8px rgba(0,0,0,.45);}${T} .a-go:focus-visible{outline-color:var(--gd-on-lens);}` +
     `${T} .act[aria-busy=true],${T} .act[aria-disabled=true]{opacity:.45;cursor:default;}` +
     `.gd-pl .ren .act[aria-busy=true]{opacity:1;}.gd-pl .ren .act[aria-disabled=true]{opacity:.4;}` +
     `${T} :where(.stp button,.res5 button){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
