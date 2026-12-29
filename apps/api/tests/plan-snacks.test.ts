@@ -52,9 +52,9 @@ beforeAll(async () => {
   token = ((await res.json()) as { accessToken: string }).accessToken;
 }, 60_000);
 
-const post = (url: string, body: unknown, key?: string) =>
+const send = (method: 'POST' | 'PATCH', url: string, body: unknown, key?: string) =>
   app.request(url, {
-    method: 'POST',
+    method,
     headers: {
       authorization: `Bearer ${token}`,
       'content-type': 'application/json',
@@ -62,6 +62,7 @@ const post = (url: string, body: unknown, key?: string) =>
     },
     body: JSON.stringify(body),
   });
+const post = (url: string, body: unknown, key?: string) => send('POST', url, body, key);
 const okJson = async (res: Response): Promise<unknown> => {
   expect(res.status, await res.clone().text()).toBe(200);
   return res.json();
@@ -160,5 +161,40 @@ describe('POST /v1/meal-plans/{id}/snacks and /snacks/remove', () => {
       code: 'PLAN_CHANGED',
     });
     expect((await post(`${at}/snacks`, { mealCount: 5 })).status).toBe(422);
+  });
+});
+
+describe('the reason for one new meal and one added option', () => {
+  it.each([
+    [
+      'a new meal',
+      (plan: Plan, reason?: string) =>
+        post(`/v1/meal-plans/${plan.plan.id}/days/1/meals/0/regenerate`, {
+          ...(reason === undefined ? {} : { override: { reason } }),
+        }),
+    ],
+    [
+      'an added option',
+      (plan: Plan, reason?: string) =>
+        send('PATCH', `/v1/meal-plans/${plan.plan.id}`, {
+          ops: [
+            {
+              op: 'add-option',
+              mealIndex: 0,
+              ...(reason === undefined ? {} : { override: { reason } }),
+            },
+          ],
+        }),
+    ],
+  ])('is asked as for a snack: %s', async (_what, make) => {
+    const plan = await newPlan(3, true);
+    await expectProblem(await make(plan), 403, {
+      code: 'BLOCKED_REQUIRES_OVERRIDE',
+      detail: 'PREGNANCY',
+    });
+    for (const reason of ['four', 'x'.repeat(501)]) {
+      expect((await make(plan, reason)).status).toBe(422);
+    }
+    await okJson(await make(plan, 'Seen by her doctor'));
   });
 });

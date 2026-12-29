@@ -2,7 +2,7 @@
 
 import { onlineManager } from '@tanstack/react-query';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import type { PlanCheck, PlanWithItems } from '@gymos/contracts';
+import type { PlanDrift, PlanWithItems } from '@gymos/contracts';
 import { MOST_CHANGES } from './plan-deck-changes';
 import { PLAN_MOVED } from './plan-deck-draft';
 import {
@@ -22,7 +22,6 @@ const subscribe = (tell: () => void) => onlineManager.subscribe(tell);
 const isOnlineNow = () => onlineManager.isOnline();
 const isOnlineOnServer = () => true;
 
-type SavedPlan = Pick<PlanWithItems, 'plan' | 'items'>;
 type Asking = { kind: 'discard' | 'moved'; count: number; isOpen: boolean };
 
 export const usePlanDeckSave = ({
@@ -37,9 +36,9 @@ export const usePlanDeckSave = ({
   onShowFood,
 }: {
   clientId: string;
-  saved: PlanCheck | null;
+  saved: (PlanWithItems & { drift: PlanDrift }) | null;
   readAt: number;
-  reload: () => Promise<SavedPlan | null>;
+  reload: () => Promise<PlanWithItems | null>;
   settle: () => Promise<unknown>;
   say: (text: string) => void;
   notify: (text: string) => void;
@@ -78,7 +77,7 @@ export const usePlanDeckSave = ({
   }, [count, isSaving]);
 
   const ask = (kind: Asking['kind']) => setAsking({ kind, count, isOpen: true });
-  const save = async (): Promise<SavedPlan | null> => {
+  const save = async (): Promise<PlanWithItems | null> => {
     const plan = await changes.save();
     if (!isShown.current) return null;
     if (plan === null && changes.isMoved()) ask('moved');
@@ -99,7 +98,7 @@ export const usePlanDeckSave = ({
         arrived,
         isSaved: savedTimes > 0,
       }),
-    first: async (): Promise<SavedPlan | null> => {
+    first: async (): Promise<PlanWithItems | null> => {
       if (changes.isMoved()) {
         ask('moved');
         return null;

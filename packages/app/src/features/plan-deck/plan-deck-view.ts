@@ -14,6 +14,7 @@ import { foodRuleSentences } from '../../lib/food-rule-words';
 import { daysAgo, formatDate, NBSP } from '../../lib/format/dates';
 import { amountText } from './plan-deck-amount';
 import { answeredFood, type DrawnFood, type DrawnPlan } from './plan-deck-drawn';
+import { reasonLine } from './plan-deck-reason';
 import { RULE_MARK, RULE_STATE, ruleSub } from './plan-deck-rules';
 
 export const thousands = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
@@ -25,6 +26,16 @@ export const MEAL_NAME = {
   dinner: 'Dinner',
   snack: 'Snack',
 } as const;
+export const mealNames = (slots: readonly PlanItem['mealSlot'][]): string[] => {
+  const hasTwoSnacks = slots.filter((slot) => slot === 'snack').length > 1;
+  return slots.map((slot, at) =>
+    slot !== 'snack' || !hasTwoSnacks
+      ? MEAL_NAME[slot]
+      : slots.indexOf('snack') === at
+        ? 'Morning snack'
+        : 'Afternoon snack',
+  );
+};
 const MINUS = '−';
 
 /** "+7%", "−7%" with a true minus (14.3), "0%". */
@@ -102,6 +113,7 @@ export type PlanDeckOption = {
 export type PlanDeckMeal = {
   key: string;
   name: string;
+  isSnack: boolean;
   aimKcal: string | null;
   options: readonly PlanDeckOption[];
   add: PlanDeckAdd | null;
@@ -328,8 +340,10 @@ export const planDeckView = ({
 
   const why = refused === null ? null : refusedWords(refused, blocked);
 
-  const meals = mealsOf(p).map((m): PlanDeckMeal => {
-    const name = MEAL_NAME[m.slot];
+  const pattern = mealsOf(p);
+  const names = mealNames(pattern.map((m) => m.slot));
+  const meals = pattern.map((m, place): PlanDeckMeal => {
+    const name = names[place] ?? MEAL_NAME[m.slot];
     const mine = all.filter((i) => i.mealIndex === m.mealIndex);
     const optionNos = [...new Set(mine.map((i) => i.day))].sort((a, b) => a - b);
     const options = optionNos.map((n, at): PlanDeckOption => {
@@ -378,7 +392,9 @@ export const planDeckView = ({
                 : macrosOff
                   ? 'calories in range, macros out of range'
                   : 'out of range';
-      const optionChanges = changes.filter((c) => c.mealIndex === m.mealIndex && c.option === n);
+      const optionChanges = changes.filter(
+        (c) => c.mealIndex === m.mealIndex && c.slot === m.slot && c.option === n,
+      );
       const changeOf = (i: DrawnFood): PlanDeckFood['change'] => {
         // The server keys an entry on meal, slot, option and food: match slot and food, and skip a food held twice
         // in the option, where one entry cannot say which row it is for.
@@ -504,6 +520,7 @@ export const planDeckView = ({
     return {
       key: String(m.mealIndex),
       name,
+      isSnack: m.slot === 'snack',
       aimKcal: about,
       options,
       add:
@@ -640,19 +657,6 @@ const missingOf = (detail: string | undefined): string[] => {
   }
 };
 
-const GATE_REASONS = [
-  ['UNDER_16', 'under 16'],
-  ['MEDICAL_RESTRICTION', 'with a medical restriction'],
-  ['PREGNANCY', 'who is pregnant'],
-] as const;
-
-const gateLine = (detail = ''): string => {
-  const codes = detail.split(', ');
-  const why = GATE_REASONS.filter(([code]) => codes.includes(code)).map(([, words]) => words);
-  const who = why.length === 0 ? 'this client' : `a client ${why.join(' ')}`;
-  return `A plan is not built by itself for ${who}. Your reason is kept in the audit log.`;
-};
-
 /** A request the browser could not send or finish (fetch rejects with a TypeError), or one past its time limit. */
 export const isNetworkError = (error: unknown): boolean =>
   error instanceof TypeError || isTimeout(error);
@@ -676,7 +680,7 @@ export const generateOutcome = (error: unknown): GenerateOutcome => {
     };
   switch (error.code) {
     case 'BLOCKED_REQUIRES_OVERRIDE':
-      return { kind: 'gate', line: gateLine(error.detail) };
+      return { kind: 'gate', line: reasonLine('A plan is not built', error.detail) };
     case 'SOLVER_FAILED':
       return { kind: 'failed' };
     case 'NO_ACTIVE_GOAL':

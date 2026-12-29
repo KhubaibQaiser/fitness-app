@@ -42,6 +42,7 @@ type Mocks = {
     mutateAsync: ReturnType<typeof vi.fn>;
   };
   newMeal: ReturnType<typeof vi.fn>;
+  addSnack: ReturnType<typeof vi.fn>;
   overlay: unknown;
   saving: boolean;
   discard: {
@@ -72,6 +73,7 @@ const m = vi.hoisted((): Mocks => ({
   pdf: { isPending: false, mutateAsync: vi.fn() },
   patch: { isPending: false, mutateAsync: vi.fn() },
   newMeal: vi.fn(),
+  addSnack: vi.fn(),
   overlay: null,
   saving: false,
   discard: { isPending: false, isSuccess: false, mutateAsync: vi.fn(), reset: vi.fn() },
@@ -116,6 +118,8 @@ vi.mock('../../api', async () => ({
   usePlanSaving: () => m.saving,
   useRegenerateMeal: () => ({ mutateAsync: m.newMeal }),
   useDiscardPlan: () => m.discard,
+  useAddSnack: () => ({ mutateAsync: m.addSnack }),
+  useRemoveSnack: () => ({ mutateAsync: vi.fn() }),
   useMe: () => ({ data: { userId: 'coach-1' } }),
   useReplaceMeals: () => m.meals,
 }));
@@ -1348,6 +1352,44 @@ describe('usePlanDeck: what a hidden page keeps (662-B1)', () => {
     expect(show().notice).toBe('The plan changed.');
     unmount();
     expect(show().notice).toBeNull();
+  });
+  it.each([
+    ['an added snack', () => m.addSnack, () => show().snacks.add(), () => show().snacks.reason],
+    [
+      'one new meal',
+      () => m.newMeal,
+      () => {
+        show().sheet.show('0.1');
+        show().edit.newMeal();
+      },
+      () => show().edit.reason,
+    ],
+  ])('the reason box of %s shuts', async (_, send, start, box) => {
+    m.plan = q({ ...filled, plan: { ...filled.plan, mealCount: 4 } });
+    send().mockRejectedValue(new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'x', 'UNDER_16'));
+    start();
+    await settled();
+    expect(box().open).toBe(true);
+    unmount();
+    expect(box().open).toBe(false);
+  });
+  it('"Add a snack" waits while one new meal is made, also with the option closed', async () => {
+    m.plan = q({ ...filled, plan: { ...filled.plan, mealCount: 4 } });
+    m.newMeal.mockReturnValue(new Promise(() => undefined));
+    show().sheet.show('0.1');
+    show().edit.newMeal();
+    await settled();
+    show().sheet.close();
+    expect(show().snacks).toMatchObject({ canAdd: true, isWaiting: true });
+  });
+  it('"Review and publish" takes no press while a snack is made', async () => {
+    m.plan = q({ ...filled, plan: { ...filled.plan, mealCount: 4 } });
+    m.addSnack.mockReturnValue(new Promise(() => undefined));
+    show().snacks.add();
+    await settled();
+    show().review?.onPress();
+    await settled();
+    expect(show().publish.open).toBe(false);
   });
   it('keeps the name the coach is typing', () => {
     show().planName.set('Cut');
