@@ -14,14 +14,7 @@ const routes = [
   `${viewport}/[...missing]/page.tsx`,
   `${viewport}/[...missing]/loading.tsx`,
 ];
-const neighbors = [
-  'app/layout.tsx',
-  `${coach}/layout.tsx`,
-  `${viewport}/layout.tsx`,
-  ...['forgot-password', 'login', 'signup'].map(
-    (route) => `app/(public)/${route}/[...missing]/page.tsx`,
-  ),
-];
+const neighbors = ['app/layout.tsx', `${coach}/layout.tsx`, `${viewport}/layout.tsx`];
 const strictRules = ['outerkit/no-unnamed-effect', '@typescript-eslint/no-unsafe-type-assertion'];
 const boundaryRule = 'boundaries/dependencies';
 
