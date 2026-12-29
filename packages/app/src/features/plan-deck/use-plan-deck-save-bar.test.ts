@@ -32,13 +32,10 @@ const { usePlanDeckSaveBar } = await import('./use-plan-deck-save-bar');
 
 const page = new Map<string, string>();
 const el = new FakeHTMLElement();
-const draw = () => {
-  const s = render(() =>
-    usePlanDeckSaveBar({ kind: 'waiting', line: 'x', small: null } as unknown as SaveBar, {
-      current: null,
-    }),
-  );
-  s.box.current = el as never;
+const waiting = { kind: 'waiting', line: 'x', small: null } as unknown as SaveBar;
+const draw = (bar: SaveBar | null = waiting) => {
+  const s = render(() => usePlanDeckSaveBar(bar, { current: null }));
+  s.box.current = bar === null ? null : (el as never);
   commit();
 };
 
@@ -47,6 +44,7 @@ describe('the save bar tells the page its height (18.7)', () => {
     resetRuntime();
     page.clear();
     sizes.stopped = 0;
+    sizes.read = () => undefined;
     shown.mounted = true;
     el.offsetHeight = 114;
     Reflect.set(el, 'parentElement', {
@@ -63,6 +61,15 @@ describe('the save bar tells the page its height (18.7)', () => {
     el.offsetHeight = 248;
     sizes.read();
     expect(page.get('--bar-h')).toBe('248px');
+  });
+  it('starts when a bar appears on a page that was already open', () => {
+    shown.mounted = false;
+    draw(null);
+    expect(page.has('--bar-h')).toBe(false);
+    shown.mounted = true;
+    draw();
+    sizes.read();
+    expect(page.get('--bar-h')).toBe('114px');
   });
   it('takes it back when the bar has left', () => {
     draw();

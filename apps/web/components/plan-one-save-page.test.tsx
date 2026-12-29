@@ -839,13 +839,13 @@ describe('a meal with no food', () => {
     answers[PLAN] = {
       ...saved(),
       plan: { ...saved().plan, status },
-      items: saved().items.filter((i) => i.mealIndex !== 2),
+      items: saved().items.filter((i) => i.mealIndex !== 1),
     };
     answers[`${PLAN}/drift`] = {
       ...drift(),
       options: [
-        ...drift().options.filter((o) => o.mealIndex !== 2),
-        { ...first, mealIndex: 2, option: 1, kcal: 0, offPct: null, empty: true, inRange: false },
+        ...drift().options.filter((o) => o.mealIndex !== 1),
+        { ...first, mealIndex: 1, option: 1, kcal: 0, offPct: null, empty: true, inRange: false },
       ],
     };
     act(() => root.unmount());
@@ -854,7 +854,7 @@ describe('a meal with no food', () => {
     root = createRoot(host);
     await draw();
   };
-  const meal = () => all('[data-meal="2"]')[0];
+  const meal = () => all('[data-meal="1"]')[0];
   it('opens on a draft, with its name and "Add option A" alone', async () => {
     await empty();
     expect(meal()?.textContent).toBe(`${meal()?.getAttribute('aria-label') ?? ''}Add option A`);
@@ -872,7 +872,7 @@ describe('a meal with no food', () => {
     expect(barWords()).toContain('1 unsaved change');
     await press('Save');
     expect(lastSent().ops).toEqual([
-      expect.objectContaining({ op: 'add', mealIndex: 2, day: 1, foodId: PEANUT.id }),
+      expect.objectContaining({ op: 'add', mealIndex: 1, day: 1, foodId: PEANUT.id }),
     ]);
     await land();
     expect(barWords()).toBe('Saved. The client sees nothing until you publish.');
