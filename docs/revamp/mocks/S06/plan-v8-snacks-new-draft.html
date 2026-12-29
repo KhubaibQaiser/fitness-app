@@ -11,7 +11,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>GymOS · Plan: snacks and a new draft (v2, approved 2026-12-29 with one correction)</title>
+    <title>
+      GymOS · Plan: snacks and a new draft (v2, approved 2026-12-29 with one correction)
+    </title>
     <style>
       /* The Plan screen (S06) in the Glass Deck language, v3, approved by the owner on 2026-12-09 with two changes drawn here: the client's name sits in the pinned bar and the plan is the page's heading; results read for every goal type, not only weight loss. Before that, v2 (the owner's review of v1, 2026-12-09: sidebar shell, a larger page header, the AI button in the action row, changes shown in the rows, versions that open, snacks added and removed in the draft, a confirm before anything is removed). Tokens, sky, veil, glass, press, segmented control, wells, chip, empty note, skeleton breath,
    dock, sheet, menu, pinned bar, macro bar, stamp and sweep, proto strip and reduced motion are the client page's (docs/revamp/design/client-page/prototype.html), copied unchanged.
@@ -3016,7 +3018,11 @@
             d="M5.500 5h13a1 1 0 011 1v9.500a1 1 0 01-1 1H12l-4 3.500v-3.500H5.500a1 1 0 01-1-1V6a1 1 0 011-1z"
           />
         </symbol>
-        <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4.500 13.500l2.300-7.300a1 1 0 01.950-.700h8.500a1 1 0 01.950.700l2.300 7.300v4a1 1 0 01-1 1h-13a1 1 0 01-1-1zM4.500 13.500h4.500a3 3 0 006 0h4.500" /></symbol>
+        <symbol id="i-inbox" viewBox="0 0 24 24">
+          <path
+            d="M4.500 13.500l2.300-7.300a1 1 0 01.950-.700h8.500a1 1 0 01.950.700l2.300 7.300v4a1 1 0 01-1 1h-13a1 1 0 01-1-1zM4.500 13.500h4.500a3 3 0 006 0h4.500"
+          />
+        </symbol>
         <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.500v13M5.500 12h13" /></symbol>
         <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.500 12h13" /></symbol>
         <symbol id="i-edit" viewBox="0 0 24 24">
@@ -3068,7 +3074,13 @@
     <div class="app no-t" id="app">
       <span class="brand" aria-hidden="true">GymOS</span>
       <!-- V4: the sidebar's compact toggle (shared 9.33, O343) -->
-      <button class="sbt" id="sbt" data-press aria-label="Collapse the sidebar" aria-expanded="true">
+      <button
+        class="sbt"
+        id="sbt"
+        data-press
+        aria-label="Collapse the sidebar"
+        aria-expanded="true"
+      >
         <svg class="i" aria-hidden="true"><use href="#i-left" /></svg>
       </button>
       <main class="stage" id="stage">
@@ -5132,7 +5144,9 @@
         return `<button class="op5${k.cls}${c}" data-op="${i}.${oi}" aria-label="${mName(i)}, option ${L5[oi]}: ${o.map(([id, g]) => qty(id, g)).join(', ')}. ${fmt(kc(o))} of about ${fmt(mealT(i))} kilocalories, ${k.say}"><span class="oh"><span class="kc">${fmt(kc(o))} <small>of about ${fmt(mealT(i))} kcal</small></span><small class="mk">${k.m}</small></span>${fgHtml(o, i, oi)}${alLine(o)}</button>`;
       }
       function busy5(i, n) {
-        return `<div class="op5 bz5" aria-busy="true"><p class="stage-l" role="status"><i class="dot"></i><span>Building option ${L5[n]}: allowed foods, fitted to about ${fmt(mealT(i))} kcal</span></p><div class="skel" aria-hidden="true">${[62, 48, 70, 40]
+        return `<div class="op5 bz5" aria-busy="true"><p class="stage-l" role="status"><i class="dot"></i><span>Building option ${L5[n]}: allowed foods, fitted to about ${fmt(mealT(i))} kcal</span></p><div class="skel" aria-hidden="true">${[
+          62, 48, 70, 40,
+        ]
           .map((w) => `<i style="width:${w}%;height:20px;margin-top:8px"></i>`)
           .join('')}</div></div>`;
       }
@@ -5198,7 +5212,10 @@
           S.build = null;
           refreshMeals();
         }
-        lastFocus && lastFocus.isConnected && lastFocus.focus && lastFocus.focus({ preventScroll: true });
+        lastFocus &&
+          lastFocus.isConnected &&
+          lastFocus.focus &&
+          lastFocus.focus({ preventScroll: true });
       }
       function optSheet(mi, oi) {
         if (S.build && S.build.mi === mi && S.build.oi === oi) return buildSheet5();
@@ -5250,7 +5267,9 @@
         refreshMeals(`${i}.${n}`);
         const f = $(`[data-sw5="${i}.${n}"]`);
         f && f.focus({ preventScroll: true });
-        say(`Option ${L5[n]} added to ${mName(i)}, ${fmt(kc(S.meals[i][n]))} kilocalories, ${mark(S.meals[i][n], i).say}.`);
+        say(
+          `Option ${L5[n]} added to ${mName(i)}, ${fmt(kc(S.meals[i][n]))} kilocalories, ${mark(S.meals[i][n], i).say}.`,
+        );
       }
       function undoAdd5(i) {
         const u = S.undo;
@@ -5338,7 +5357,10 @@
         const b = S.build,
           f = F[id];
         if (!b) return;
-        if (f.al && S.allergy.includes(f.al)) return say(`${f.n} contains ${f.al}, a severe allergy for this client. It cannot be added.`);
+        if (f.al && S.allergy.includes(f.al))
+          return say(
+            `${f.n} contains ${f.al}, a severe allergy for this client. It cannot be added.`,
+          );
         const g = Math.min(f.h ? f.h[1] : 100, f.cap);
         if (!b.made) {
           S.meals[b.mi].push([[id, g]]);
@@ -5390,7 +5412,11 @@
             left = n - 1,
             k = n - 1 - oi,
             moves = k
-              ? ` Option${k > 1 ? 's' : ''} ${L5.slice(oi + 1, n).split('').join(' and ')} become${k > 1 ? '' : 's'} ${L5.slice(oi, n - 1).split('').join(' and ')}.`
+              ? ` Option${k > 1 ? 's' : ''} ${L5.slice(oi + 1, n)
+                  .split('')
+                  .join(' and ')} become${k > 1 ? '' : 's'} ${L5.slice(oi, n - 1)
+                  .split('')
+                  .join(' and ')}.`
               : '';
           return confirmDlg(
             `Remove ${nm}?`,
@@ -5498,7 +5524,13 @@
         build: () => demoBuild5('search'),
         built: () => demoBuild5('built'),
         buildfail: () => demoBuild5('fail'),
-        rmop: () => (editable() || setState('draft'), (S.sel[3] = 1), refreshMeals(), optSheet(3, 1), act('delop', $('[data-a=delop]'))),
+        rmop: () => (
+          editable() || setState('draft'),
+          (S.sel[3] = 1),
+          refreshMeals(),
+          optSheet(3, 1),
+          act('delop', $('[data-a=delop]'))
+        ),
         op: () => optSheet(+(H.get('m') || 0), +(H.get('o') || 0)),
         said: () => {
           chatSheet();
@@ -5641,7 +5673,7 @@
         apply();
       })();
     </script>
-      <!-- S8 PROPOSAL (2026-12-29), not approved: snacks and "Start a new draft". Its parts are marked "S8"; review addresses are listed at the S8 script. -->
+    <!-- S8 PROPOSAL (2026-12-29), not approved: snacks and "Start a new draft". Its parts are marked "S8"; review addresses are listed at the S8 script. -->
     <!-- V6 (2026-12-25): one "Save" for the whole plan (owner, O783, O785, O787 to O791). Everything above is plan-v5.html unchanged,
          except that the web font link is taken out so the file makes no outside request (system fonts stand in for Onest and Schibsted Grotesk).
          New, each marked "V6": the save bar and its motion, the leave question, "Save and review", and the failure states.
@@ -5907,7 +5939,8 @@
         bar.setAttribute('role', 'region');
         bar.setAttribute('aria-label', 'Unsaved changes');
         // the words are plain text; the status beside them speaks only when the bar appears or its state changes, not at every count
-        bar.innerHTML = '<p class="b6t" id="b6t"></p><span class="sr" role="status" id="b6s"></span><div class="b6a" id="b6a"></div>';
+        bar.innerHTML =
+          '<p class="b6t" id="b6t"></p><span class="sr" role="status" id="b6s"></span><div class="b6a" id="b6a"></div>';
         let told = '';
         $('#cin').append(bar);
 
@@ -5933,7 +5966,8 @@
           return n;
         };
         const ch = (n) => `${n} unsaved change${n === 1 ? '' : 's'}`;
-        const held = () => refuse && S.meals[refuse.mi]?.[refuse.oi]?.some(([id]) => id === refuse.id);
+        const held = () =>
+          refuse && S.meals[refuse.mi]?.[refuse.oi]?.some(([id]) => id === refuse.id);
 
         function sync() {
           if (imm && !document.body.classList.contains('dopen') && !S.busy && editable()) {
@@ -5946,7 +5980,9 @@
             a = $('#b6a');
           if (!n && !busy) fail = null;
           const want = !!(n || busy || flash),
-            still = document.body.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+            still =
+              document.body.classList.contains('rm') ||
+              matchMedia('(prefers-reduced-motion: reduce)').matches;
           clearTimeout(gone);
           if (!want) {
             told = '';
@@ -5956,7 +5992,10 @@
             else {
               bar.classList.remove('in6');
               bar.classList.add('out6');
-              gone = setTimeout(() => ((bar.hidden = true), bar.classList.remove('out6')), 180 * K());
+              gone = setTimeout(
+                () => ((bar.hidden = true), bar.classList.remove('out6')),
+                180 * K(),
+              );
             }
             return finish(0);
           }
@@ -5990,13 +6029,22 @@
             a.innerHTML = `${disc}<button type="button" class="act a-go" data-press data-a6="save">Save</button>`;
           }
           const key = busy ? 'saving' : !n ? 'saved' : fail?.kind || 'waiting';
-          if (key !== told) $('#b6s').textContent = [...t.querySelectorAll('span, small')].map((x) => x.firstChild?.textContent.trim()).filter(Boolean).join(' ');
+          if (key !== told)
+            $('#b6s').textContent = [...t.querySelectorAll('span, small')]
+              .map((x) => x.firstChild?.textContent.trim())
+              .filter(Boolean)
+              .join(' ');
           told = key;
           finish(n);
         }
         function finish(n) {
           const rv = $('.pl-a [data-a=review]');
-          if (rv && rv.firstChild) rv.firstChild.textContent = n ? 'Save and review' : S.state === 'review' ? 'Review plan' : 'Review and publish';
+          if (rv && rv.firstChild)
+            rv.firstChild.textContent = n
+              ? 'Save and review'
+              : S.state === 'review'
+                ? 'Review plan'
+                : 'Review and publish';
           decorate(n);
         }
 
@@ -6005,19 +6053,40 @@
           if (!document.body.classList.contains('open')) return;
           const tot = $('.tot', sheet);
           $('.note6', sheet)?.remove();
-          if (tot && n && editable()) tot.insertAdjacentHTML('afterend', '<p class="note6">Not saved yet. Press Done, then Save.</p>');
+          if (tot && n && editable())
+            tot.insertAdjacentHTML(
+              'afterend',
+              '<p class="note6">Not saved yet. Press Done, then Save.</p>',
+            );
           const e5 = $('.empty5', sheet);
-          if (e5) e5.textContent = e5.textContent.replace('is saved with the first food you add', 'is added when you press Save');
+          if (e5)
+            e5.textContent = e5.textContent.replace(
+              'is saved with the first food you add',
+              'is added when you press Save',
+            );
           const pl = $('[data-a=addauto] small', sheet);
           if (pl && n && !pl.dataset.v6) {
             pl.dataset.v6 = 1;
-            pl.textContent += ` Your ${ch(n)} are saved first.`.replace('1 unsaved change are', '1 unsaved change is');
+            pl.textContent += ` Your ${ch(n)} are saved first.`.replace(
+              '1 unsaved change are',
+              '1 unsaved change is',
+            );
           }
           $$('.ref6', sheet).forEach((x) => x.remove());
-          if (fail?.kind === 'refuse' && cur && cur.t === 'opt' && cur.mi === refuse.mi && cur.oi === refuse.oi) {
+          if (
+            fail?.kind === 'refuse' &&
+            cur &&
+            cur.t === 'opt' &&
+            cur.mi === refuse.mi &&
+            cur.oi === refuse.oi
+          ) {
             const ii = S.meals[cur.mi][cur.oi].findIndex(([id]) => id === refuse.id),
               li = $$('.it li', sheet)[ii];
-            li && li.insertAdjacentHTML('beforeend', `<span class="ref6">Refused: contains ${F[refuse.id].al}, a severe allergy for this client.</span>`);
+            li &&
+              li.insertAdjacentHTML(
+                'beforeend',
+                `<span class="ref6">Refused: contains ${F[refuse.id].al}, a severe allergy for this client.</span>`,
+              );
           }
         }
 
@@ -6059,7 +6128,13 @@
           say('This plan was changed somewhere else, so it was loaded again.');
         };
         function moved(n) {
-          confirmDlg('This plan was changed somewhere else', `Your ${ch(n)} can't be saved on top of it. Loading the plan again drops ${n === 1 ? 'it' : 'them'}.`, 'Load the plan again', 'Look first', reload);
+          confirmDlg(
+            'This plan was changed somewhere else',
+            `Your ${ch(n)} can't be saved on top of it. Loading the plan again drops ${n === 1 ? 'it' : 'them'}.`,
+            'Load the plan again',
+            'Look first',
+            reload,
+          );
         }
         const clamp = () => {
           S.sel = S.sel.map((v, i) => Math.max(0, Math.min(v, (S.meals[i]?.length || 1) - 1)));
@@ -6106,13 +6181,22 @@
                 requestAnimationFrame(() => li?.scrollIntoView({ block: 'center' }));
                 // the refused food's Swap takes focus once the sheet has put its own first focus (60 ms) and the row can be seen
                 const sw = $('[data-a=swap]', li),
-                  go = (n) => (n > 90 || getComputedStyle(sw).visibility === 'visible' ? sw.focus({ preventScroll: true }) : requestAnimationFrame(() => go(n + 1)));
+                  go = (n) =>
+                    n > 90 || getComputedStyle(sw).visibility === 'visible'
+                      ? sw.focus({ preventScroll: true })
+                      : requestAnimationFrame(() => go(n + 1));
                 return sw && setTimeout(() => go(0), 80);
               }
               if (a6 === 'reload') return reload();
               if (a6 === 'discard') {
                 const n = count();
-                return confirmDlg(`Discard ${ch(n)}?`, 'The draft goes back to how it was last saved. The draft itself stays.', 'Discard changes', 'Keep changes', () => discard());
+                return confirmDlg(
+                  `Discard ${ch(n)}?`,
+                  'The draft goes back to how it was last saved. The draft itself stays.',
+                  'Discard changes',
+                  'Keep changes',
+                  () => discard(),
+                );
               }
               if (a6 === 'leave') {
                 document.body.classList.remove('open');
@@ -6126,7 +6210,9 @@
             if (!n || busy) return;
             if (t.id === 'bBack' || (t.closest('#dock') && !t.hasAttribute('aria-current'))) {
               stop();
-              return leaveSheet(t.id === 'bBack' ? 'Back to the client page' : t.textContent.trim());
+              return leaveSheet(
+                t.id === 'bBack' ? 'Back to the client page' : t.textContent.trim(),
+              );
             }
             if (fail?.kind === 'moved' && (a === 'review' || IMM.includes(a))) {
               stop();
@@ -6225,7 +6311,11 @@
           if (p === 'two') return two();
           if (p === 'peanut') return peanut();
           next = next === p ? 'ok' : p;
-          $$('[data-p6]').forEach((b) => b.hasAttribute('aria-pressed') && b.setAttribute('aria-pressed', b.dataset.p6 === next));
+          $$('[data-p6]').forEach(
+            (b) =>
+              b.hasAttribute('aria-pressed') &&
+              b.setAttribute('aria-pressed', b.dataset.p6 === next),
+          );
         });
         if (!H.get('s')) setState('draft');
         else (snap(), sync());
@@ -6236,7 +6326,8 @@
           if (v === 'saving') save();
           if (v === 'saved') (snap(), (flash = 1), sync());
           if (v === 'fail') ((fail = { kind: 'net' }), sync());
-          if (v === 'refuse') ((fail = { kind: 'refuse' }), sync(), H.get('show') && $('[data-a6=show]').click());
+          if (v === 'refuse')
+            ((fail = { kind: 'refuse' }), sync(), H.get('show') && $('[data-a6=show]').click());
           if (v === 'moved') ((fail = { kind: 'moved' }), sync(), H.get('dlg') && moved(count()));
           if (v === 'leave') leaveSheet('Back to the client page');
           if (v === 'review') $('.pl-a [data-a=review]').click();
@@ -6258,7 +6349,13 @@
         const out8 = (x) => x.parentNode && x.parentNode.removeChild(x);
         const el8 = (tag, props, ...kids) => {
           const e = document.createElement(tag);
-          Object.entries(props || {}).forEach(([k, v]) => (k === 'class' ? (e.className = v) : k === 'text' ? (e.textContent = v) : e.setAttribute(k, v)));
+          Object.entries(props || {}).forEach(([k, v]) =>
+            k === 'class'
+              ? (e.className = v)
+              : k === 'text'
+                ? (e.textContent = v)
+                : e.setAttribute(k, v),
+          );
           kids.flat().forEach((k) => k && e.append(k));
           return e;
         };
@@ -6271,14 +6368,34 @@
           s.append(u);
           return s;
         };
-        const link8 = (words, icon, attrs) => el8('button', { type: 'button', class: 'lnk', ...attrs }, icon && icon8(icon), words);
-        const name8 = (i) => (mName(i) !== 'Snack' || S.mc !== 5 ? mName(i) : NAMES8[i === 1 ? 0 : 1]);
+        const link8 = (words, icon, attrs) =>
+          el8('button', { type: 'button', class: 'lnk', ...attrs }, icon && icon8(icon), words);
+        const name8 = (i) =>
+          mName(i) !== 'Snack' || S.mc !== 5 ? mName(i) : NAMES8[i === 1 ? 0 : 1];
         const kcal8 = (share) => fmt(S.target.kcal * share);
         // a block in the "Add an option" failure recipe: a mark, a bold title, a line, links
         const block8 = (title, words, links, calm) =>
-          el8('div', { class: 'fail5 s8', role: calm ? 'status' : 'alert' }, el8('span', { class: 'i8' + (calm ? ' calm' : '') }, icon8('alert')), el8('div', null, el8('b', { text: title }), el8('p', { text: words }), el8('div', { class: 'acts' }, links)));
+          el8(
+            'div',
+            { class: 'fail5 s8', role: calm ? 'status' : 'alert' },
+            el8('span', { class: 'i8' + (calm ? ' calm' : '') }, icon8('alert')),
+            el8(
+              'div',
+              null,
+              el8('b', { text: title }),
+              el8('p', { text: words }),
+              el8('div', { class: 'acts' }, links),
+            ),
+          );
         // a line in the "Not saved" recipe: a mark, the words, "Try again"
-        const not8 = (words, cls, attrs) => el8('p', { class: 'nf5 s8 ' + cls, role: 'alert' }, el8('span', { class: 'i8' }, icon8('alert')), el8('span', { class: 'w8', text: words }), link8('Try again', null, attrs));
+        const not8 = (words, cls, attrs) =>
+          el8(
+            'p',
+            { class: 'nf5 s8 ' + cls, role: 'alert' },
+            el8('span', { class: 'i8' }, icon8('alert')),
+            el8('span', { class: 'w8', text: words }),
+            link8('Try again', null, attrs),
+          );
         function paint8() {
           const pg = $('#pg');
           if (!pg) return;
@@ -6291,12 +6408,23 @@
               rm = $('[data-a=rmsnack]', sec);
             if (b) b.textContent = n;
             sec.setAttribute('aria-label', n);
-            if (rm) rm.setAttribute('aria-label', S.mc === 5 ? `Remove the ${n.toLowerCase()}` : 'Remove this snack');
+            if (rm)
+              rm.setAttribute(
+                'aria-label',
+                S.mc === 5 ? `Remove the ${n.toLowerCase()}` : 'Remove this snack',
+              );
           });
           // the plan line: one calm line under the head's own line
           const hd = $('.hd', pg);
           if (hd && line8) {
-            const p = line8.again ? not8(line8.words, 'ln8', { 'data-a8': 'again' }) : el8('p', { class: 'pl-w s8 ln8' + (line8.warn ? ' al' : ''), role: 'status' }, line8.warn && icon8('alert'), el8('span', { text: line8.words }));
+            const p = line8.again
+              ? not8(line8.words, 'ln8', { 'data-a8': 'again' })
+              : el8(
+                  'p',
+                  { class: 'pl-w s8 ln8' + (line8.warn ? ' al' : ''), role: 'status' },
+                  line8.warn && icon8('alert'),
+                  el8('span', { text: line8.words }),
+                );
             const a = $('.pl-a', hd);
             a ? hd.insertBefore(p, a) : hd.append(p);
           }
@@ -6310,27 +6438,59 @@
               ? el8(
                   'div',
                   { class: 'op5 bz5', 'aria-busy': 'true' },
-                  el8('p', { class: 'stage-l', role: 'status', tabindex: '-1' }, el8('i', { class: 'dot' }), el8('span', { text: `Building a snack: allowed foods, fitted to about ${kcal8(0.08)} kcal` })),
+                  el8(
+                    'p',
+                    { class: 'stage-l', role: 'status', tabindex: '-1' },
+                    el8('i', { class: 'dot' }),
+                    el8('span', {
+                      text: `Building a snack: allowed foods, fitted to about ${kcal8(0.08)} kcal`,
+                    }),
+                  ),
                   el8(
                     'div',
                     { class: 'skel', 'aria-hidden': 'true' },
-                    [62, 48, 70].map((w) => el8('i', { style: `width:${w}%;height:20px;margin-top:8px` })),
+                    [62, 48, 70].map((w) =>
+                      el8('i', { style: `width:${w}%;height:20px;margin-top:8px` }),
+                    ),
                   ),
                 )
-              : block8(fail8.title || "Couldn't add the snack", fail8.words, link8('Try again', 'swap', { 'data-a': 'addsnack' }));
-            at.after(el8('section', { class: 'meal s8 ph8', 'aria-label': 'New snack' }, el8('div', { class: 'm-h in' }, el8('b', { text: 'Snack' })), el8('div', { class: 'well flat w5' }, card)));
+              : block8(
+                  fail8.title || "Couldn't add the snack",
+                  fail8.words,
+                  link8('Try again', 'swap', { 'data-a': 'addsnack' }),
+                );
+            at.after(
+              el8(
+                'section',
+                { class: 'meal s8 ph8', 'aria-label': 'New snack' },
+                el8('div', { class: 'm-h in' }, el8('b', { text: 'Snack' })),
+                el8('div', { class: 'well flat w5' }, card),
+              ),
+            );
             if (add) add.style.display = 'none';
           }
           // option B after a failed add: one line where "Add a snack" stands
           if (ST === 'f-b' && add && !wait8) {
             add.style.display = 'none';
-            add.after(not8("The snack wasn't added: couldn't reach the server.", 'ln8 under8', { 'data-a': 'addsnack' }));
+            add.after(
+              not8("The snack wasn't added: couldn't reach the server.", 'ln8 under8', {
+                'data-a': 'addsnack',
+              }),
+            );
           }
           // the snack came out empty
           if (empty8 >= 0 && list) {
             const sec = $$(':scope > .meal:not(.ph8)', list)[empty8],
               well = sec && $('.w5', sec);
-            if (well) well.replaceChildren(block8('This snack is empty', `The planner found no foods that fit about ${fmt(mealT(empty8))} kcal. Add them yourself.`, link8('Add a food', 'plus', { 'data-a': 'standin', 'data-t': 'Add a food' }), true));
+            if (well)
+              well.replaceChildren(
+                block8(
+                  'This snack is empty',
+                  `The planner found no foods that fit about ${fmt(mealT(empty8))} kcal. Add them yourself.`,
+                  link8('Add a food', 'plus', { 'data-a': 'standin', 'data-t': 'Add a food' }),
+                  true,
+                ),
+              );
           }
         }
         ['render', 'refreshMeals'].forEach((n) => {
@@ -6350,10 +6510,25 @@
           if (row && ST === 'd-wait-b') {
             row.setAttribute('aria-busy', 'true');
             row.setAttribute('aria-disabled', 'true');
-            row.replaceChildren(el8('i', { class: 'dot5', style: 'margin:0 5px' }), el8('span', { text: 'Starting a new draft…' }, el8('small', { text: "The same meals, refitted to today's targets" })));
-            $$('.mi', menu).forEach((x) => x === row || (x.setAttribute('aria-disabled', 'true'), (x.style.opacity = 0.45)));
+            row.replaceChildren(
+              el8('i', { class: 'dot5', style: 'margin:0 5px' }),
+              el8(
+                'span',
+                { text: 'Starting a new draft…' },
+                el8('small', { text: "The same meals, refitted to today's targets" }),
+              ),
+            );
+            $$('.mi', menu).forEach(
+              (x) =>
+                x === row || (x.setAttribute('aria-disabled', 'true'), (x.style.opacity = 0.45)),
+            );
           }
-          if (row && ST === 'd-fail-b') row.after(not8("The draft wasn't made: couldn't reach the server.", 'mf8', { 'data-a': 'newdraft' }));
+          if (row && ST === 'd-fail-b')
+            row.after(
+              not8("The draft wasn't made: couldn't reach the server.", 'mf8', {
+                'data-a': 'newdraft',
+              }),
+            );
         };
         const REASON8 = `<h2 id="shT">This client needs your override</h2><p class="hint">A snack is not added by itself for a client with a medical restriction. Your reason is kept in the audit log.</p>
   <div class="sh-b"><label class="fl" for="ovr8">Reason <i class="req">required</i></label><textarea class="ta" id="ovr8" aria-describedby="ovr8E" aria-required="true" placeholder="Cleared by a physician letter dated…" data-af></textarea><p class="fe" id="ovr8E" role="alert"></p></div>
@@ -6377,10 +6552,16 @@
             // two options keep their amounts: the demo of "could not be refitted"
             S.meals[1][0] = was[2][0];
             S.meals[1][1] = was[2][1];
-            line8 = { words: '2 options could not be refitted. They kept their amounts and are marked out of range.', warn: true };
+            line8 = {
+              words:
+                '2 options could not be refitted. They kept their amounts and are marked out of range.',
+              warn: true,
+            };
             snap();
             refreshMeals();
-            say('Snack added in the afternoon. The first snack is now the morning snack. 2 options could not be refitted.');
+            say(
+              'Snack added in the afternoon. The first snack is now the morning snack. 2 options could not be refitted.',
+            );
           }, 1600 * K());
         };
         const draft8 = () => {
@@ -6391,7 +6572,11 @@
           S.allergy = ['peanut'];
           S.meals[1][0][0][1] = 250;
           S.meals[3][0][1][1] = 240;
-          line8 = { words: '2 options could not be refitted and are marked out of range. 2 options hold a food this client may no longer eat.', warn: true };
+          line8 = {
+            words:
+              '2 options could not be refitted and are marked out of range. 2 options hold a food this client may no longer eat.',
+            warn: true,
+          };
           snap();
           render(true);
         };
@@ -6421,13 +6606,16 @@
               stop = () => (e.stopPropagation(), e.preventDefault());
             if (a === 'addsnack' && !count()) {
               stop();
-              return ST === 'reason' || H.get('gate') ? reason8() : addSnack8(ST === 'f-a' || ST === 'f-b');
+              return ST === 'reason' || H.get('gate')
+                ? reason8()
+                : addSnack8(ST === 'f-a' || ST === 'f-b');
             }
             if (a8 === 'override') {
               stop();
               const v = $('#ovr8').value.trim();
               if (v.length < 5) {
-                $('#ovr8E').textContent = 'Give a reason of at least 5 characters, so the audit log is useful.';
+                $('#ovr8E').textContent =
+                  'Give a reason of at least 5 characters, so the audit log is useful.';
                 return $('#ovr8').focus();
               }
               document.body.classList.remove('open');
@@ -6474,10 +6662,18 @@
         ].forEach(([k, t]) => pp8.append(el8('button', { 'data-s8': k, text: t })));
         pp8.addEventListener('click', (e) => {
           const k = e.target.closest('[data-s8]')?.dataset.s8;
-          if (k) ((location.hash = 'st=' + k + (root.dataset.theme === 'dark' ? '&theme=dark' : '')), location.reload());
+          if (k)
+            ((location.hash = 'st=' + k + (root.dataset.theme === 'dark' ? '&theme=dark' : '')),
+              location.reload());
         });
         const rm8 = (kind) => {
-          confirmDlg(`Remove the ${name8(3).toLowerCase()}?`, 'Its options go, and the other meals are refitted to cover its calories.', 'Remove snack', 'Keep snack', () => {});
+          confirmDlg(
+            `Remove the ${name8(3).toLowerCase()}?`,
+            'Its options go, and the other meals are refitted to cover its calories.',
+            'Remove snack',
+            'Keep snack',
+            () => {},
+          );
           if (kind === 'busy') {
             const b = $('[data-d=yes]');
             b.textContent = 'Removing…';
@@ -6485,28 +6681,54 @@
             $('[data-d=no]').style.opacity = 0.4;
           }
           if (kind === 'fail') {
-            $('#dlP').replaceChildren(el8('span', { class: 'nf5 dl8', role: 'alert' }, el8('span', { class: 'i8' }, icon8('alert')), el8('span', { class: 'w8', text: "The snack wasn't removed: couldn't reach the server." })));
+            $('#dlP').replaceChildren(
+              el8(
+                'span',
+                { class: 'nf5 dl8', role: 'alert' },
+                el8('span', { class: 'i8' }, icon8('alert')),
+                el8('span', {
+                  class: 'w8',
+                  text: "The snack wasn't removed: couldn't reach the server.",
+                }),
+              ),
+            );
             $('[data-d=yes]').textContent = 'Try again';
           }
         };
         if (ST) {
-          setState(['menu', 'd-wait-a', 'd-fail-a', 'd-wait-b', 'd-fail-b'].includes(ST) ? 'live' : 'draft');
-          if (['r2', 'line', 'rm', 'rm-busy', 'rm-fail', 'n-a', 'n-b', 'empty'].includes(ST)) (setSnacks(5), snap(), refreshMeals());
+          setState(
+            ['menu', 'd-wait-a', 'd-fail-a', 'd-wait-b', 'd-fail-b'].includes(ST)
+              ? 'live'
+              : 'draft',
+          );
+          if (['r2', 'line', 'rm', 'rm-busy', 'rm-fail', 'n-a', 'n-b', 'empty'].includes(ST))
+            (setSnacks(5), snap(), refreshMeals());
           if (ST === 'w-a') addSnack8(false);
           if (ST === 'w-b') ((S.state = 'generating'), render());
-          if (ST === 'empty') ((S.meals[3] = [[]]), (empty8 = 3), (S.sel[3] = 0), snap(), refreshMeals());
+          if (ST === 'empty')
+            ((S.meals[3] = [[]]), (empty8 = 3), (S.sel[3] = 0), snap(), refreshMeals());
           if (ST === 'line') {
             // the snack that moved keeps its old, larger amounts, and so does one lunch option
             const b = base();
             S.meals[1][0] = b[2][0];
             S.meals[1][1] = b[2][1];
             S.meals[2][0] = b[1][0];
-            line8 = { words: '3 options could not be refitted. They kept their amounts and are marked out of range.', warn: true };
+            line8 = {
+              words:
+                '3 options could not be refitted. They kept their amounts and are marked out of range.',
+              warn: true,
+            };
             snap();
             refreshMeals();
           }
-          if (ST === 'f-a') ((fail8 = { words: "Couldn't reach the server. Nothing was added." }), refreshMeals());
-          if (ST === 'f-a2') ((fail8 = { title: 'The snack may not have been added', words: 'No answer came back. Try again to make sure.' }), refreshMeals()); // v2: the owner's correction
+          if (ST === 'f-a')
+            ((fail8 = { words: "Couldn't reach the server. Nothing was added." }), refreshMeals());
+          if (ST === 'f-a2')
+            ((fail8 = {
+              title: 'The snack may not have been added',
+              words: 'No answer came back. Try again to make sure.',
+            }),
+              refreshMeals()); // v2: the owner's correction
           if (ST === 'f-b') refreshMeals();
           if (ST === 'reason') reason8();
           if (ST === 'rm') rm8();
@@ -6514,17 +6736,23 @@
           if (ST === 'rm-fail') rm8('fail');
           if (ST === 'menu' || ST === 'd-wait-b' || ST === 'd-fail-b') openMenu();
           if (ST === 'd-wait-a') ((S.state = 'generating'), render());
-          if (ST === 'd-fail-a') ((line8 = { words: "The draft wasn't made: couldn't reach the server.", again: true }), render());
+          if (ST === 'd-fail-a')
+            ((line8 = { words: "The draft wasn't made: couldn't reach the server.", again: true }),
+              render());
           if (ST === 'draft') draft8();
           if (ST === 'exists') {
             S.ver = 4;
             S.from = 3;
             S.title = 'Week 12 cut';
-            line8 = { words: 'This client already has a draft, so it was opened. No new draft was made.' };
+            line8 = {
+              words: 'This client already has a draft, so it was opened. No new draft was made.',
+            };
             render();
           }
           const to = H.get('to') && $(H.get('to'));
-          if (to) $('#cin').scrollTop += to.getBoundingClientRect().top - $('#cin').getBoundingClientRect().top - 56;
+          if (to)
+            $('#cin').scrollTop +=
+              to.getBoundingClientRect().top - $('#cin').getBoundingClientRect().top - 56;
         }
       })();
     </script>
