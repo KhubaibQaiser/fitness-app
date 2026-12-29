@@ -15,7 +15,7 @@ export const gdSearchWebCss = (): string => {
   const rm = `${GD_MS.reduced}ms linear`;
   return [
     `.gd-search-clear{transition:opacity ${clear.fadeMs}ms ${ease},scale ${clear.scaleMs}ms ${gdSpringEasing('control')}}`,
-    `.gd-rm.gd-search-clear{transition:opacity ${rm};scale:1!important}`,
+    `.gd-rm.gd-search-clear{transition:opacity ${rm}}`,
     `.gd-search-key{transition:opacity ${keyCap.fadeMs}ms ${ease}}`,
     `.gd-rm.gd-search-key{transition:opacity ${rm}}`,
     `.gd-search-well{transition:background-color ${well.fillMs}ms ${ease}}`,

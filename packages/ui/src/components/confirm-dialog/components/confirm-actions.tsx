@@ -2,7 +2,7 @@
 
 import type { Ref } from 'react';
 import { XStack, type TamaguiElement } from 'tamagui';
-import { DangerButton, OutlineButton } from './buttons';
+import { DangerButton, OutlineButton } from '../../buttons';
 
 /**
  * The confirm dialog's two buttons, each named by its own label and calling only its own handler (review

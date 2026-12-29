@@ -13,17 +13,20 @@ export const useGdIconSwapItem = (active: boolean) => {
   const reduced = useReducedMotion();
   const node = useRef<ComponentRef<typeof View>>(null);
   const was = useRef(active);
-  useLayoutEffect(() => {
-    if (was.current === active) return;
-    was.current = active;
-    const el = node.current as unknown;
-    if (!(el instanceof HTMLElement)) return;
-    void gdAnimate(
-      el,
-      gdIconSwapFrames(active ? 'arriving' : 'leaving'),
-      { dur: GD_ICON_SWAP.ms, ease: GD_ICON_SWAP.ease },
-      { reduced },
-    );
-  }, [active, reduced]);
+  useLayoutEffect(
+    function animateWebIconSwap() {
+      if (was.current === active) return;
+      was.current = active;
+      const el = node.current;
+      if (!(el instanceof HTMLElement)) return;
+      void gdAnimate(
+        el,
+        gdIconSwapFrames(active ? 'arriving' : 'leaving'),
+        { dur: GD_ICON_SWAP.ms, ease: GD_ICON_SWAP.ease },
+        { reduced },
+      );
+    },
+    [active, reduced],
+  );
   return { node };
 };

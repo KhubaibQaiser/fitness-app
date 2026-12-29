@@ -13,7 +13,7 @@ import {
   Text,
 } from '@gymos/ui';
 import { useFocusOnError } from '../../../../packages/app/src/features/client-onboarding/use-focus-on-error';
-import { ConfirmActions } from '../../../../packages/ui/src/components/confirm-actions';
+import { ConfirmActions } from '../../../../packages/ui/src/components/confirm-dialog/components/confirm-actions';
 import { useCalendar } from '../../../../packages/ui/src/components/use-calendar';
 import { usePaceSlider } from '../../../../packages/ui/src/components/use-pace-slider';
 
