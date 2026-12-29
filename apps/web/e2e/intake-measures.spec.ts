@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const nowS = () => Math.floor(Date.now() / 1000);
 const ANSWERS: Record<string, unknown> = {
@@ -27,10 +27,7 @@ const ANSWERS: Record<string, unknown> = {
   },
 };
 
-test('Continue opens the closed measurements section on the field it refuses', async ({
-  page,
-  baseURL,
-}) => {
+const openStepTwo = async (page: Page, baseURL: string | undefined) => {
   await page
     .context()
     .addCookies([
@@ -43,6 +40,13 @@ test('Continue opens the closed measurements section on the field it refuses', a
       : route.fulfill({ json });
   });
   await page.goto('/clients/new?draft=d1');
+};
+
+test('Continue opens the closed measurements section on the field it refuses', async ({
+  page,
+  baseURL,
+}) => {
+  await openStepTwo(page, baseURL);
   const section = page.getByRole('button', { name: 'Add measurements' });
   const waist = page.getByRole('textbox', { name: /^Waist/ });
   await section.click();
@@ -52,4 +56,19 @@ test('Continue opens the closed measurements section on the field it refuses', a
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(section).toHaveAttribute('aria-expanded', 'true');
   await expect(waist).toBeFocused();
+});
+
+test('a coach who moves on after Continue refused Waist stays in Weight', async ({
+  page,
+  baseURL,
+}) => {
+  await openStepTwo(page, baseURL);
+  const waist = page.getByRole('textbox', { name: /^Waist/ });
+  const weight = page.getByRole('textbox', { name: /^Weight/ });
+  await page.getByRole('button', { name: 'Add measurements' }).click();
+  await waist.fill('abc');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await weight.focus();
+  await page.waitForTimeout(500);
+  await expect(weight).toBeFocused();
 });
