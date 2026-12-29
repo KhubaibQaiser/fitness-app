@@ -34,6 +34,11 @@ export const IntakeStepBody = ({ m }: { m: IntakeModel }) => {
   };
   const measured = INTAKE_MEASURES.some(([k]) => v[k] !== '' || m.errors[k] !== undefined);
   const [open, setOpen] = useState<string | null>(measured ? 'meas' : null);
+  const [seenRefusals, setSeenRefusals] = useState(m.refusals);
+  if (seenRefusals !== m.refusals) {
+    setSeenRefusals(m.refusals);
+    if (INTAKE_MEASURES.some(([k]) => m.errors[k] !== undefined)) setOpen('meas');
+  }
   const length = m.prefs.length;
   return (
     <>

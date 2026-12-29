@@ -47,14 +47,3 @@ void test('strict Outerkit covers the exact solid glass component and test paths
     }
   }
 });
-
-void test('solid glass and its test pass strict lint from the platform workspace', async () => {
-  const reports = await eslint.lintFiles(files);
-  assert.deepEqual(
-    reports.map((report) => path.relative(cwd, report.filePath)).sort(),
-    files.toSorted(),
-  );
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
-});

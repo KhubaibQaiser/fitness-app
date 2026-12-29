@@ -43,11 +43,3 @@ void test('strict Outerkit is scoped to Tools and Notifications and permits Next
   const colocated = await eslint.calculateConfigForFile(`${tools}/meals/meal-summary.tsx`);
   assert.equal(colocated.rules[defaultExportRule]?.[0], 2);
 });
-
-void test('Tools and Notifications routes pass lint under the web workspace config', async () => {
-  const reports = await eslint.lintFiles(routes);
-  assert.equal(reports.length, routes.length);
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
-});

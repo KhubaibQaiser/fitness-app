@@ -12,6 +12,11 @@ const DRAFT: Words = {
   unsure: 'The draft may not be ready.',
   saved: 'The draft is ready to review.',
 };
+const CHANGES: Words = {
+  failed: "The change to the plan wasn't saved.",
+  unsure: 'The change to the plan may not be saved.',
+  saved: 'Saved.',
+};
 const DISCARD: Words = {
   failed: "The draft wasn't discarded.",
   unsure: 'The draft may not be discarded.',
@@ -38,6 +43,7 @@ export const planFailedSaves = (clientId: string) => {
     draft: { words: DRAFT, place, isRepeatSafe: true },
     newMeals: { words: DRAFT, place, isRepeatSafe: false },
     planName: { words: PLAN_NAME, place, isRepeatSafe: true },
+    changes: { words: CHANGES, place, isRepeatSafe: false },
     discard: { words: DISCARD, place, isRepeatSafe: true },
     publish: { words: PUBLISH, place, isRepeatSafe: false },
     pdf: { words: PLAN_PDF, place, isRepeatSafe: true },
