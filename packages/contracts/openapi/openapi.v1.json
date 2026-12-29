@@ -5789,7 +5789,8 @@
                               "format": "uuid"
                             }
                           },
-                          "required": ["op", "itemId"]
+                          "required": ["op", "itemId"],
+                          "description": "Removes a food. Refused with LAST_OPTION when its meal has no food left after all the changes of the request."
                         },
                         {
                           "type": "object",
@@ -6460,7 +6461,8 @@
                               "format": "uuid"
                             }
                           },
-                          "required": ["op", "itemId"]
+                          "required": ["op", "itemId"],
+                          "description": "Removes a food. Refused with LAST_OPTION when its meal has no food left after all the changes of the request."
                         },
                         {
                           "type": "object",

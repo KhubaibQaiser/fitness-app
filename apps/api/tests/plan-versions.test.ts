@@ -1778,6 +1778,9 @@ describe('POST /v1/meal-plans/{id}/check, and shown on the save', () => {
     const gone = crypto.randomUUID();
     const page = shownOf(draft);
     const removeOption = (option: number) => ({ op: 'remove-option', mealIndex: 0, option });
+    const everyFoodOut = draft.items
+      .filter((i) => i.mealIndex === 0)
+      .map(({ id }) => ({ op: 'remove', itemId: id }));
     const cases: [object, number, object][] = [
       [
         { ops: [add(milk.id)] },
@@ -1793,6 +1796,7 @@ describe('POST /v1/meal-plans/{id}/check, and shown on the save', () => {
       [{ ops: [setAmount(gone)] }, 422, { code: 'ITEM_NOT_FOUND' }],
       [{ ops: [removeOption(3)] }, 422, { code: 'OPTION_NOT_FOUND' }],
       [{ ops: [removeOption(2), removeOption(1)] }, 422, { code: 'LAST_OPTION' }],
+      [{ ops: everyFoodOut }, 422, { code: 'LAST_OPTION' }],
       [{ ops: [add(foodId, 4)] }, 422, { code: 'OPTION_GAP' }],
       [
         { ops: [setAmount(itemAt(draft, 0).id)], shown: page.slice(1) },
