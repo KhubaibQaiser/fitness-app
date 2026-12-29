@@ -1,7 +1,7 @@
 'use client';
 
 import { createElement } from 'react';
-import { SignatureFrame } from './signature-frame';
+import { SignatureFrame } from './components/signature-frame';
 import type { SignaturePadProps } from './signature-pad-types';
 import { useSignatureCanvas } from './use-signature-canvas';
 
