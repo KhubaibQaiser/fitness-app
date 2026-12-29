@@ -330,7 +330,7 @@ describe('tenant isolation', () => {
     }
   });
 
-  it('changes the snacks of a plan for its own coach only, and answers others as for a missing one', async () => {
+  it('changes the snacks of a plan and starts a new draft for its own coach only, and answers others as for a missing one', async () => {
     const [before] = await db
       .select()
       .from(schema.mealPlans)
@@ -338,6 +338,7 @@ describe('tenant isolation', () => {
     for (const [path, body] of [
       ['snacks', { mealCount: 4, shown: [] }],
       ['snacks/remove', { mealCount: 4, mealIndex: 2, shown: [] }],
+      ['draft', {}],
     ] as const) {
       const change = (bearer: string, planId: string) =>
         app.request(`/v1/meal-plans/${planId}/${path}`, {

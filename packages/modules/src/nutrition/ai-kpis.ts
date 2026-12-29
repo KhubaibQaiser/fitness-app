@@ -1,7 +1,8 @@
-import { and, count, eq, gte, inArray, sql } from 'drizzle-orm';
+import { and, count, eq, gte, inArray, isNull, sql } from 'drizzle-orm';
 import { DateTime } from 'luxon';
 import { MEAL_TEMPLATES } from '@gymos/core/nutrition';
 import { iso, schema as s, type Db } from '@gymos/db';
+import { copiedFromPlanId } from './generation-copy';
 import { pairMeals } from './meal-pairs';
 
 export type GenerationKpis = {
@@ -68,6 +69,7 @@ export const queryGenerationKpis = async (
       and(
         inArray(s.planGenerations.status, ['SUCCEEDED', 'REJECTED']),
         gte(s.planGenerations.createdAt, since),
+        isNull(copiedFromPlanId),
       ),
     );
 

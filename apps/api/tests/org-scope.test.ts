@@ -164,6 +164,7 @@ const ENDPOINTS: { method: string; route: string; body?: unknown; ownStatus: num
     body: { mealCount: 4, mealIndex: 2, shown: [] },
     ownStatus: [409],
   },
+  { method: 'POST', route: '/v1/meal-plans/{planId}/draft', body: {}, ownStatus: [409] },
   {
     method: 'POST',
     route: '/v1/meal-plans/{planId}/publish',

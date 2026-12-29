@@ -233,6 +233,11 @@ const KEYED: Record<string, (clientId: string) => Promise<Sent> | Sent> = {
       body: { mealCount: 4, mealIndex: 2, shown: items },
     };
   },
+  'POST /v1/meal-plans/:id/draft': async (clientId) => {
+    const { plan } = await newPlan(clientId);
+    expect((await send(publish(plan.id), randomUUID())).status).toBe(200);
+    return { method: 'POST', url: `/v1/meal-plans/${plan.id}/draft`, body: {} };
+  },
   'POST /v1/meal-plans/:id/publish': async (clientId) => publish((await newPlan(clientId)).plan.id),
 };
 
@@ -654,6 +659,7 @@ describe('a plan that was saved, but whose answer was not stored', () => {
     ['new meals', 'POST /v1/meal-plans/:id/regenerate'],
     ['a snack', 'POST /v1/meal-plans/:id/snacks'],
     ['a removed snack', 'POST /v1/meal-plans/:id/snacks/remove'],
+    ['a new draft', 'POST /v1/meal-plans/:id/draft'],
     ['a publish', 'POST /v1/meal-plans/:id/publish'],
     ['a new plan', 'POST /v1/clients/:clientId/meal-plans/generate'],
   ])('answers %s, and tells a repeat it is saved', async (_what, route) => {
