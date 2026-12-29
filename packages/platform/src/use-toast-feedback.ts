@@ -17,17 +17,20 @@ export const useToastFeedback = () => {
   const sounds = useToastSounds();
   const arrived = useRef<ToastFeedbackKind[]>([]);
 
-  useEffect(() => {
-    if (!sounds || !canPlayTone()) return undefined;
-    const wake = () => void wakeToastTone();
-    document.addEventListener('click', wake, true);
-    document.addEventListener('keydown', wake, true);
-    return () => {
-      document.removeEventListener('click', wake, true);
-      document.removeEventListener('keydown', wake, true);
-      void restToastTone();
-    };
-  }, [sounds]);
+  useEffect(
+    function syncToastToneWithSoundPreference() {
+      if (!sounds || !canPlayTone()) return undefined;
+      const wake = () => void wakeToastTone();
+      document.addEventListener('click', wake, true);
+      document.addEventListener('keydown', wake, true);
+      return () => {
+        document.removeEventListener('click', wake, true);
+        document.removeEventListener('keydown', wake, true);
+        void restToastTone();
+      };
+    },
+    [sounds],
+  );
 
   const answer = () => {
     const kind = mostSerious(arrived.current);

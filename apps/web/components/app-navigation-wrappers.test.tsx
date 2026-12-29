@@ -1,15 +1,14 @@
 // @vitest-environment jsdom
+import assert from 'node:assert/strict';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as AppLinkModule from '../../../packages/app/src/features/shell/app-link';
 import type * as PrefetchModule from '../../../packages/app/src/features/shell/router-prefetch-context';
 import type * as RouterModule from '../../../packages/app/src/features/shell/use-app-router';
 import type * as RoutePrefetchModule from '../../../packages/app/src/features/shell/use-route-prefetch';
 
 /** The two navigation wrappers (ADR-0028, O362): each hands Next the route transition's type. */
-
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const next = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
 // Neither wrapper may read the URL while drawing (Next `use-pathname.md`, "Cache Components"), so this throws.
@@ -19,9 +18,12 @@ vi.mock('solito/navigation', () => ({
     throw new Error('a navigation wrapper read the URL while drawing');
   },
 }));
-const linked = vi.hoisted(() => [] as Record<string, unknown>[]);
+type LinkProps = Record<string, unknown> & {
+  onNavigate?: (event: { preventDefault: () => void }) => void;
+};
+const linked = vi.hoisted((): LinkProps[] => []);
 vi.mock('solito/link', () => ({
-  Link: ({ children, ...rest }: { children: ReactNode }) => {
+  Link: ({ children, ...rest }: LinkProps & { children: ReactNode }) => {
     linked.push(rest);
     return children;
   },
@@ -32,12 +34,15 @@ let router: typeof RouterModule;
 let prefetchContext: typeof PrefetchModule;
 let routePrefetch: typeof RoutePrefetchModule;
 beforeAll(async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   routePrefetch = await import('../../../packages/app/src/features/shell/use-route-prefetch');
   link = await import('../../../packages/app/src/features/shell/app-link');
   router = await import('../../../packages/app/src/features/shell/use-app-router');
   prefetchContext =
     await import('../../../packages/app/src/features/shell/router-prefetch-context');
 });
+
+afterAll(() => vi.unstubAllGlobals());
 
 let root: Root | undefined;
 afterEach(() => {
@@ -109,7 +114,9 @@ describe('AppLink', () => {
       </link.AppLink>,
     );
     expect(linked).toHaveLength(1);
-    const { onNavigate, ...rest } = linked[0] as { onNavigate: unknown };
+    const props = linked[0];
+    assert.ok(props);
+    const { onNavigate, ...rest } = props;
     expect(rest).toEqual({
       href: '/clients/abc?from=list',
       className: 'gymos-nav-link',
@@ -120,7 +127,8 @@ describe('AppLink', () => {
 
   it("takes over Next's client navigation and pushes it typed from the path on show at click time", () => {
     draw(<link.AppLink href="/clients/abc/plan">Plan</link.AppLink>);
-    const { onNavigate } = linked[0] as { onNavigate: (e: { preventDefault: () => void }) => void };
+    const onNavigate = linked[0]?.onNavigate;
+    assert.ok(onNavigate);
     window.history.replaceState(null, '', '/clients/abc');
     const preventDefault = vi.fn();
     onNavigate({ preventDefault });
@@ -169,18 +177,19 @@ describe('useRoutePrefetch', () => {
 
   // `prefetching.md`: Next calls `onInvalidate` when the entry goes stale, and the route is prefetched again.
   it('prefetches again each time Next invalidates the entry, and stops once the control is gone', () => {
-    const prefetch = vi.fn<(href: string, o?: unknown) => void>();
+    const prefetch = vi.fn<(href: string, options?: { onInvalidate?: () => void }) => void>();
     draw(drawn(prefetch, '/clients/abc/plan'));
     expect(prefetch).toHaveBeenCalledTimes(1);
-    const stale = (prefetch.mock.calls[0] as [string, { onInvalidate: () => void }])[1];
-    act(() => stale.onInvalidate());
+    const invalidate = prefetch.mock.calls[0]?.[1]?.onInvalidate;
+    assert.ok(invalidate);
+    act(() => invalidate());
     expect(prefetch.mock.calls.map((c) => c[0])).toEqual([
       '/clients/abc/plan',
       '/clients/abc/plan',
     ]);
     act(() => root?.unmount());
     root = undefined;
-    stale.onInvalidate();
+    invalidate();
     expect(prefetch).toHaveBeenCalledTimes(2);
   });
 

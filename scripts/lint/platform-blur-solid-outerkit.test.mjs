@@ -12,9 +12,9 @@ const strictRule = 'outerkit/no-unnamed-effect';
 const assertionRule = '@typescript-eslint/no-unsafe-type-assertion';
 
 void test('strict Outerkit covers the exact solid glass component and test paths', async () => {
-  const neighbor = await eslint.calculateConfigForFile('src/use-toast-feedback.ts');
+  const neighbor = await eslint.calculateConfigForFile('src/storage.ts');
   for (const file of [
-    'src/use-toast-feedback.ts',
+    'src/storage.ts',
     'src/blur-solid.native.tsx',
     'src/blur-solid-extra.test.ts',
   ]) {

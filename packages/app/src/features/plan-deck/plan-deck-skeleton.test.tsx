@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import type { PlanDeckView } from './plan-deck-view';
 
 type Box = { className?: string; children?: ReactNode } & Record<string, unknown>;
 vi.mock('tamagui', () => ({
@@ -28,17 +29,27 @@ const { PlanDeckHead } = await import('./plan-deck-head');
 const { PlanDeckSkeletonHead } = await import('./plan-deck-skeleton');
 const { planDeckWebCss } = await import('./plan-deck-web-css');
 
-const view = {
+const view: PlanDeckView = {
   heading: 'Plan',
   chip: { tone: 'live', label: 'Live' },
   version: null,
-  kcal: 2000,
+  kcal: '2000',
+  liveEnergy: null,
   barName: 'bar',
-  macros: [{ id: 'protein', kcal: 1, grams: 1 }],
+  macros: [
+    { id: 'protein', kcal: 1, grams: 1 },
+    { id: 'carbs', kcal: 0, grams: 0 },
+    { id: 'fat', kcal: 0, grams: 0 },
+  ],
   fibreG: 1,
   line: { warn: false, text: 'Draft' },
-  pdf: false,
-} as never;
+  light: 'clear',
+  safety: null,
+  refused: null,
+  meals: [],
+  versions: [],
+  keptOut: [],
+};
 
 /** The wrapper classes a head draws at its top level, in order. */
 const blocks = (html: string) =>
