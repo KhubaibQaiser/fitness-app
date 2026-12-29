@@ -294,6 +294,7 @@ export default tseslint.config(
     files: [
       'apps/web/app/(coach)/(viewport)/tools/**',
       'apps/web/app/(coach)/(viewport)/notifications/**',
+      'apps/web/app/(coach)/(viewport)/(today)/**',
     ],
     framework: 'next',
     tailwind: false,
