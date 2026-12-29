@@ -1,6 +1,6 @@
 'use client';
 
-import { GdIconSwapItem } from './gd-icon-swap-item';
+import { GdIconSwapItem } from './components/gd-icon-swap-item/gd-icon-swap-item';
 import type { GdIconSwapProps } from './gd-icon-swap-types';
 
 /**

@@ -2,7 +2,7 @@
 
 import { View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
-import { GD_ICON_SWAP_FILL, type GdIconSwapItemProps } from './gd-icon-swap-types';
+import { GD_ICON_SWAP_FILL, type GdIconSwapItemProps } from '../../gd-icon-swap-types';
 import { useGdIconSwapItem } from './use-gd-icon-swap-item';
 
 /** Web: one icon of a swap, in place over the others. Native: `.native.tsx`. */

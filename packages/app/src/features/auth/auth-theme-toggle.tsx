@@ -2,7 +2,7 @@
 
 import { View } from 'react-native';
 import { GdIconButton } from '../../glass-deck/gd-icon-button';
-import { GdIconSwap } from '../../glass-deck/gd-icon-swap';
+import { GdIconSwap } from '../../glass-deck/gd-icon-swap/gd-icon-swap';
 import { useAuthThemeToggle } from './use-auth-theme-toggle';
 
 /**
