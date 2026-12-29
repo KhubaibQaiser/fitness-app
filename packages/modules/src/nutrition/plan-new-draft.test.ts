@@ -806,6 +806,42 @@ describe('startNewDraft', () => {
       expect(draft.plan.targets.proteinG).toBe(targets.proteinG);
     });
 
+    it.each(['PUBLISHED', 'NEEDS_REVIEW'] as const)(
+      'keeps them in a whole new plan while the live plan is %s',
+      async (status) => {
+        const live = await checkedIn();
+        await db.update(s.mealPlans).set({ status }).where(eq(s.mealPlans.id, live.plan.id));
+        const made = await generate(live.plan.clientId);
+        expect(made.plan).toMatchObject({ targets: live.plan.targets, checkIn: null });
+        const next = okOf(await start((await publish(made.plan.id)).plan.id));
+        expect(next.plan.targets).toEqual(live.plan.targets);
+      },
+    );
+
+    it("makes a whole new plan from a new goal, and from the goal while the check-in's draft is not live", async () => {
+      const live = await checkedIn();
+      const { initialTargets } = okOf(
+        await createGoal(db, principal(), live.plan.clientId, goal, manifest),
+      );
+      expect((await generate(live.plan.clientId)).plan.targets).toEqual(initialTargets);
+
+      const first = await livePlan();
+      await db
+        .update(s.mealPlans)
+        .set({ status: 'DRAFT' })
+        .where(
+          eq(
+            s.mealPlans.id,
+            (await applyCheckIn(first.plan.clientId, less(first.plan.targets, 300))).plan.id,
+          ),
+        );
+      await db
+        .update(s.mealPlans)
+        .set({ status: 'PUBLISHED' })
+        .where(eq(s.mealPlans.id, first.plan.id));
+      expect((await generate(first.plan.clientId)).plan.targets).toEqual(first.plan.targets);
+    });
+
     it('refuses without a full profile', async () => {
       const live = await checkedIn();
       await db

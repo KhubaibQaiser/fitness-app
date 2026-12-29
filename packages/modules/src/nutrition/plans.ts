@@ -86,7 +86,7 @@ import {
   type PlanOp,
 } from './plan-ops';
 import { sameShownOption, sameShownPlan, type ShownFood, type ShownPortion } from './plan-shown';
-import { activeGoal, targetsForToday, type TargetsError } from './plan-targets';
+import { activeGoal, targetsAfterLivePlan, type TargetsError } from './plan-targets';
 import { amountIn, portionUnitOf, type PortionUnit } from './portion-units';
 import { safetyGateReasons } from './safety-gate';
 
@@ -415,6 +415,24 @@ const makeMeals = async (
   });
 };
 
+const currentLivePlan = async (db: Db, clientId: string) => {
+  const plans = await db
+    .select({
+      status: s.mealPlans.status,
+      targets: s.mealPlans.targets,
+      generationId: s.mealPlans.generationId,
+    })
+    .from(s.mealPlans)
+    .where(
+      and(
+        eq(s.mealPlans.clientId, clientId),
+        inArray(s.mealPlans.status, ['PUBLISHED', 'NEEDS_REVIEW']),
+      ),
+    )
+    .orderBy(desc(s.mealPlans.version));
+  return plans.find((plan) => plan.status === 'PUBLISHED') ?? plans[0];
+};
+
 export const generatePlan = async (
   db: Db,
   principal: { userId: string; coachId: string; outletId: string },
@@ -474,17 +492,16 @@ export const generatePlan = async (
     return err({ code: 'BLOCKED_REQUIRES_OVERRIDE', reasons: gateReasons });
   }
 
-  // 2. Targets: explicit override (adaptive apply) or fresh Layer 1 from
-  //    the active goal + latest recorded weight.
+  // 2. Targets: explicit override (adaptive apply) or the live plan's check-in,
+  //    else fresh Layer 1 from the active goal + latest recorded weight.
   const goal = await activeGoal(db, clientId);
   if (!goal) return err({ code: 'NO_ACTIVE_GOAL' });
 
-  let targets = options.targetsOverride;
-  if (targets === undefined) {
-    const computed = await targetsForToday(db, manifest, client, goal);
-    if (!computed.ok) return computed;
-    targets = computed.value;
-  }
+  const chosen = options.targetsOverride
+    ? ok({ targets: options.targetsOverride, targetsCheckInId: null })
+    : await targetsAfterLivePlan(db, manifest, client, goal, await currentLivePlan(db, clientId));
+  if (!chosen.ok) return chosen;
+  const { targets, targetsCheckInId } = chosen.value;
 
   // 3. Layer 2 — hard-filtered candidates, then the deterministic solver.
   const started = Date.now();
@@ -501,6 +518,7 @@ export const generatePlan = async (
       targets,
       restrictionCodes: restrictions.map((r) => r.code),
       ...(options.checkInId !== undefined ? { checkInId: options.checkInId } : {}),
+      ...(targetsCheckInId === null ? {} : { targetsCheckInId }),
     },
     config: {
       ...generationConfig(manifest, options.ai, mealCount),

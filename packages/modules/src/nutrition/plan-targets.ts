@@ -85,13 +85,6 @@ const computeForToday = async (
   return ok({ targets, tdee, weightKg });
 };
 
-export const targetsForToday = async (
-  ...args: Parameters<typeof computeForToday>
-): Promise<Result<MacroTargets, TargetsError>> => {
-  const computed = await computeForToday(...args);
-  return computed.ok ? ok(computed.value.targets) : computed;
-};
-
 const checkInBehind = async (db: Db, goal: Goal, generationId: string): Promise<string | null> => {
   const { planGenerations: g, clientGoals, auditLog } = s;
   const [source] = await db
@@ -150,13 +143,13 @@ export const targetsAfterLivePlan = async (
   manifest: TenantManifest,
   client: typeof s.clients.$inferSelect,
   goal: Goal,
-  live: { targets: MacroTargets; generationId: string | null },
+  live: { targets: MacroTargets; generationId: string | null } | undefined,
 ): Promise<Result<{ targets: MacroTargets; targetsCheckInId: string | null }, TargetsError>> => {
   const computed = await computeForToday(db, manifest, client, goal);
   if (!computed.ok) return computed;
   const { targets, tdee, weightKg } = computed.value;
-  const targetsCheckInId =
-    live.generationId === null ? null : await checkInBehind(db, goal, live.generationId);
+  if (!live?.generationId) return ok({ targets, targetsCheckInId: null });
+  const targetsCheckInId = await checkInBehind(db, goal, live.generationId);
   if (targetsCheckInId === null) return ok({ targets, targetsCheckInId });
   const kcal = clampToSafeKcal(live.targets.kcal, tdee, client.sex, {
     weightKg,
