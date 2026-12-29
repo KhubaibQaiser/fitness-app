@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { AlertDialog, type TamaguiElement } from 'tamagui';
 import { TYPE_ROLE_STYLES } from '../typography';
 import { useOverlayShadow } from '../use-overlay-shadow';
-import { ConfirmActions } from './confirm-actions';
+import { ConfirmActions } from './components/confirm-actions';
 import type { ConfirmDialogProps } from './confirm-dialog-types';
 
 /**
