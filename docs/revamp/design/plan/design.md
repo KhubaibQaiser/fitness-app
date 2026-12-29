@@ -5,6 +5,7 @@
 **Except the layout, once approved (v4).** For the page's layout from 1024 (3.2, 3.3, 3.8) and where the "Kept out" and "Versions" wells sit (5.6), [`../../screens/plan-v4.html`](../../screens/plan-v4.html) is the proposed file: direction A with the side column removed, after the owner's words "Drop Plan's side column too" (O412, 2026-12-18). **Superseded before approval by v5 (O415, 2026-12-19).**
 **Except the layout, the options and the head (v5, approved).** For the layout from 1024, the meal's options, adding and removing options, the head's caption and actions, the More menu and the side wells, [`../../screens/plan-v5.html`](../../screens/plan-v5.html) and section 17 are the design, after his review of v4 (O415). **State: approved 2026-12-19 (O416), with compact meal tabs; open points 34 to 47 ruled as recommended.** PR 440 is rebuilt to match (17.14).
 **Except saving (v6 and v7).** One "Save" for the whole plan (owner, 2026-12-25 to 2026-12-29: O783, O785, O787 to O799, O816 to O819, O826, O827): [`../../screens/plan-v6.html`](../../screens/plan-v6.html), [`../../mocks/S06/plan-v7.html`](../../mocks/S06/plan-v7.html), [`../../mocks/S06/plan-v7-late-states.html`](../../mocks/S06/plan-v7-late-states.html) and section 18 are the design for how a draft's changes are saved, and replace "saved at once" in 5.8 and 17.7. The contract is [`docs/specs/plan-one-save.md`](../../../specs/plan-one-save.md).
+**Except snacks and a new draft (v8).** Adding and removing a snack, the reason a coach gives, and "Start a new draft" (owner, 2026-12-29: O804 to O815, O825): [`../../mocks/S06/plan-v8-snacks-new-draft.html`](../../mocks/S06/plan-v8-snacks-new-draft.html) and section 19 are the design.
 **The proto controls are not the design.** The dashed "proto" pill and its panel (theme, replay the arrival, slow motion, reduced motion, long name, phase marks, reset, the four goal types, the thirteen states) and the dashed "glass" pill (the glass tuner) only exist to judge the prototype. Build none of it. Not the design either: the dashed monospace "phase 2" marks; the stand-in sheet that every flow with its own screen opens ("Stand-in. This flow is its own screen and gets its own prototype. Nothing is saved." with Back); the scripted chat; the timed generation; the in-page refit after a snack change (it stands in for the solver); every food, amount, date, weight and adherence figure (demo data).
 
 - **State:** approved 2026-12-09 by the owner as the v3 file stands (O315): "rest looks good to me. approved from my side", after his two changes to v2 ("client name shouldnt be that highlighted at the top. it can go in the header"; "the UI shouldnt be specific to weight loss"), which v3 draws.
@@ -949,3 +950,45 @@ Source: [`../../mocks/S06/plan-v7-late-states.html`](../../mocks/S06/plan-v7-lat
 - **A food with a new amount at 50 (O826).** Its swap would be one more change. Its "Swap" is dimmed, with "Save first, then swap this food." under it, in the same place and style as O819's line. Its stepper and `x` still work.
 
 **Truth check.** The measured boxes and the motion values were read from `plan-v6.html` in headless Chromium on 2026-12-25 at 390x844 and 1440x1000, light and dark, with 0 script errors and 0 outside requests, and every flow of this section was clicked through at both sizes with and without reduced motion. The meal instructions bar's values were read from `packages/app/src/features/meal-instructions-deck/meal-instructions-web-css.ts` and `packages/ui/src/glass-deck/gd-motion.ts` on `main` at f2d5a954. Not checked: Safari and Firefox, a real phone, the motion frame by frame, contrast on a real screen.
+
+## 19. Plan v8: snacks (2026-12-29)
+
+Source: [`../../mocks/S06/plan-v8-snacks-new-draft.html`](../../mocks/S06/plan-v8-snacks-new-draft.html), which is `plan-v6.html` with one style block and one script block marked "S8". **State: approved by the owner on 2026-12-29 (O804 to O815), and built on the web.** Review addresses: `#st=r1`, `r2`, `w-a`, `empty`, `line`, `f-a`, `f-a2`, `reason`, `rm`, `rm-busy`, `rm-fail`; `&hold=1` stops the waiting ones. The addresses that end in `-b` are the choices the owner did not pick. The file also draws "Start a new draft"; this section covers snacks and the reason only.
+
+### 19.1 When it is there
+
+"Add a snack" stands 12 px under the meals of a draft with three or four meals; "Remove" stands at the far end of a snack's title line on a draft. A live plan has neither, and nor has a draft whose number of meals is not stored. Both are planner actions: changes that wait are saved first (18.4), and a save that fails stops them. While a save, a check of the plan or a build runs, "Add a snack" is dimmed (O827).
+
+### 19.2 Names (O806, O813)
+
+One snack is "Snack". Of two, the one before lunch is "Morning snack" and the one after it "Afternoon snack". The snack that was there moves to the morning, and the page says so aloud. The versions sheet uses the same names.
+
+### 19.3 Words
+
+| State                                    | Words                                                                                                                                                                                                                                     | Buttons                                              |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Being made (O812)                        | a card named "Snack" before the last meal: "Building a snack: allowed foods, fitted to about {204} kcal", three bars; the other meals wait at 45%                                                                                         | none                                                 |
+| Not added                                | in the same card: "Couldn't add the snack" / "Couldn't reach the server. Nothing was added.", "The client's food rules changed while the plan was being made. Try again." or "Something went wrong. Nothing was added."                   | "Try again"                                          |
+| No clear answer (O815)                   | "The snack may not have been added" / "No answer came back. Try again to make sure." or "Something went wrong on the server. Try again to make sure."                                                                                     | "Try again"                                          |
+| Nothing fits (O808)                      | "This snack is empty" / "The planner found no foods that fit about {204} kcal. Add them yourself."                                                                                                                                        | "Add a food"                                         |
+| Options that could not be resized (O804) | in the head, above the main button: "{3} options could not be refitted. They kept their amounts and are marked out of range."                                                                                                             | none                                                 |
+| Remove                                   | "Remove this snack?", "Remove the morning snack?" or "Remove the afternoon snack?" / "Its options go, and the other meals are refitted to cover its calories."                                                                            | "Keep snack", "Remove snack" ("Removing…")           |
+| Not removed                              | in the question: "The snack wasn't removed: couldn't reach the server.", "The snack wasn't removed. Try again." or "The snack may not have been removed. Try again to make sure."                                                         | the same two                                         |
+| A reason is needed (O810, O825)          | "This client needs your override" / "A snack is not added by itself for a client with a medical restriction. Your reason is kept in the audit log."; for an option "An option is not added…", for one new meal "A new meal is not built…" | "Cancel", "Override and add" or "Override and build" |
+
+The words of the second and third failure of an add, and of the last two of a removal, are not in the file; they follow the first ones. The line in the head stays until the plan changes again or the page is left. The marks on the options come from the plan's own range check, so they stay for as long as they are true.
+
+### 19.4 The reason
+
+It is asked in a sheet (shared 9.6), each time, and never kept for the next action. "Try again" after a failure sends the reason that was just given. For one new meal the option's sheet closes first and comes back after the answer, also after "Cancel".
+
+### 19.5 Focus and motion
+
+- "Add a snack" pressed: focus goes to the card's line. Added: to the new snack's chosen option, or its "Add a food". Not added: to "Try again". "Cancel" in the reason sheet and a removed snack: to "Add a snack".
+- "Remove" is 28 tall with its 8 px overhang, so 44 to touch.
+- The card, the empty snack and the head's line arrive as the page's blocks do (7.1): from opacity 0 and 14 px lower, 440 ms. Reduced motion shows them at once.
+
+### 19.6 Not drawn, and open
+
+- There is no undo after a removal, because the page asks first (O811).
+- An empty snack counts as an option out of range, so publishing asks about it.
