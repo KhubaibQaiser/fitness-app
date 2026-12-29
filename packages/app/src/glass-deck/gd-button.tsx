@@ -67,11 +67,10 @@ export type GdButtonProps = {
 const ignorePress = () => undefined;
 
 /** The primary's arrow moves 3 px on hover over 240 ms `out`; the transition is web only. */
-const arrowStyle = (hover: boolean, reduced: boolean) =>
-  ({
-    transform: [{ translateX: hover ? GD_BUTTON.arrowHoverPx : 0 }],
-    ...(reduced ? {} : { transition: `transform ${GD_MS.move}ms ${cssBezier(GD_BEZIER.out)}` }),
-  }) as unknown as ViewStyle;
+const arrowStyle = (hover: boolean, reduced: boolean): ViewStyle & { transition?: string } => ({
+  transform: [{ translateX: hover ? GD_BUTTON.arrowHoverPx : 0 }],
+  ...(reduced ? {} : { transition: `transform ${GD_MS.move}ms ${cssBezier(GD_BEZIER.out)}` }),
+});
 
 /**
  * A button (shared design.md 9.2): action, primary, quiet (far glass), `btn2` (the empty note's), cancel

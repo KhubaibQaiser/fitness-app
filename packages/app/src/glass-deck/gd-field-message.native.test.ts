@@ -1,10 +1,9 @@
+import { isValidElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GD_FORM } from '../../../ui/src/glass-deck/gd-form-spec';
-import { resetRuntime } from './fake-react-test-runtime';
 
 const rt = vi.hoisted(() => ({ leaving: false, reduced: false }));
 
-vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
 vi.mock('react-native', () => ({ Text: 'Text', View: 'View' }));
 vi.mock('react-native-reanimated', () => ({
   default: { View: 'AnimView' },
@@ -27,10 +26,7 @@ vi.mock('./use-gd-form-colors', () => ({
   }),
 }));
 
-type El = { type: unknown; props: Record<string, unknown> };
-
 beforeEach(() => {
-  resetRuntime();
   rt.leaving = false;
   rt.reduced = false;
 });
@@ -38,7 +34,9 @@ beforeEach(() => {
 describe('the native message line (doc 9.11)', () => {
   const error = async () => {
     const { GdFieldMessage } = await import('./gd-field-message.native');
-    return GdFieldMessage({ id: 'x-m', helper: undefined, error: 'Wrong' }) as unknown as El;
+    const line = GdFieldMessage({ id: 'x-m', helper: undefined, error: 'Wrong' });
+    if (!isValidElement<Record<string, unknown>>(line)) throw new Error('Expected an error line');
+    return line;
   };
   it('the error arrives with its entering animation, and is a live region', async () => {
     const el = await error();
