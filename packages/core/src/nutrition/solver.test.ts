@@ -1423,6 +1423,57 @@ describe('solveWeek: the options of a rotating template', () => {
         expect(b?.totals.kcal).toBe(DAY.kcal);
       }
     });
+
+    it('keeps a snack that already differed when the second try brings the earlier one back', () => {
+      const template: MealTemplateEntry[] = [
+        {
+          slot: 'snack',
+          share: 0.2,
+          pattern: [{ choices: [{ group: 'snack', slots: ['snack'] }] }],
+        },
+        ...(['lunch', 'dinner'] as const).map((slot) => ({
+          slot,
+          share: 0.4,
+          pattern: [{ choices: [{ group: 'protein' as const, slots: [slot] }] }],
+        })),
+      ];
+      const main = (slot: MealSlot, id: string, proteinG: number, fatG: number, over = {}) =>
+        food(
+          id,
+          'protein',
+          { kcal: 800, proteinG, fatG, carbsG: 48, fiberG: 2 },
+          { maxUnits: 1, allowedSlots: slots(slot), ...over },
+        );
+      const foods = [
+        snack('exact', 40),
+        snack('lean', 39),
+        snack('rich', 43.9, { fatG: 17.5 }),
+        main('lunch', 'lunch', 80, 32, FAVOURITE),
+        main('lunch', 'rich-lunch', 85, 35.1),
+        main('dinner', 'fatty-dinner', 88.4, 36.8),
+        main('dinner', 'protein-dinner', 92.3, 32),
+      ];
+      let snackDiffered = 0;
+      for (const seed of Array.from({ length: 100 }, (_, n) => `options-${n}`)) {
+        const over = { template, seed };
+        const [a] = optionsOf(1, foods, over, DAY);
+        const alone = solveDay(2, DAY, foods, config(over));
+        if (!alone.ok || foodsIn(a)[0] !== 'exact' || foodsIn(alone.value)[0] !== 'lean') continue;
+        snackDiffered += 1;
+        const b = optionsOf(2, foods, over, DAY)[1];
+        expect([0, 1, 2].flatMap((i) => foodsIn(alone.value, i))).toEqual([
+          'lean',
+          'lunch',
+          'fatty-dinner',
+        ]);
+        expect([0, 1, 2].flatMap((i) => foodsIn(b, i))).toEqual([
+          'lean',
+          'rich-lunch',
+          'protein-dinner',
+        ]);
+      }
+      expect(snackDiffered).toBeGreaterThan(3);
+    });
   });
 
   describe('within the search budget', () => {

@@ -1083,8 +1083,10 @@ const withFewerRepeats = (
   if (!other.ok || !searchFinished) return solved;
 
   const meals = mealTargets(templateOf(config), targets).flatMap((goal, i) => {
+    const first = mealsAt(i, [solved]);
     const tried = mealsAt(i, [other.value]);
-    return closeEnoughAt(i, goal)(totalsOf(tried)) ? tried : mealsAt(i, [solved]);
+    const newlyRepeats = repeatedMeals(tried, earlier) > repeatedMeals(first, earlier);
+    return !newlyRepeats && closeEnoughAt(i, goal)(totalsOf(tried)) ? tried : first;
   });
   if (repeatedMeals(meals, earlier) >= repeated) return solved;
   if (!withinBand(totalsOf(meals), targets, config)) return solved;
