@@ -294,6 +294,7 @@ export default tseslint.config(
       'packages/app/src/features/auth/human-check/**',
       'packages/app/src/features/auth/remember-email/**',
       'packages/app/src/features/client-journey/**',
+      'packages/app/src/features/dietary-deck/**',
       'packages/app/src/features/guides-deck/**',
       'packages/app/src/features/handoff/**',
       'packages/app/src/features/intake-deck/intake-drafts/**',
