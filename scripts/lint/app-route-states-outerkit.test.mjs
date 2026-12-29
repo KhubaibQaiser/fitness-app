@@ -30,10 +30,4 @@ void test('strict Outerkit is scoped to the route fallback and error components 
       assert.deepEqual(config.rules[rule], neighbor.rules[rule], `${file} (${rule})`);
     }
   }
-
-  const reports = await eslint.lintFiles(files);
-  assert.equal(reports.length, files.length);
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
 });

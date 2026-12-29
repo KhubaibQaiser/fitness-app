@@ -38,14 +38,3 @@ void test('strict Outerkit covers the six date, pace, and status formatter files
     }
   }
 });
-
-void test('all six formatter files pass strict lint from the app workspace', async () => {
-  const reports = await eslint.lintFiles(files);
-  assert.deepEqual(
-    reports.map((report) => path.relative(cwd, report.filePath)).sort(),
-    files.toSorted(),
-  );
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
-});

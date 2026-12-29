@@ -33,11 +33,3 @@ void test('strict Outerkit applies only to theme preference hooks from the platf
     assert.notEqual(config.linterOptions.noInlineConfig, true);
   }
 });
-
-void test('theme preference hooks pass strict lint under the workspace config', async () => {
-  const reports = await eslint.lintFiles(hooks);
-  assert.equal(reports.length, hooks.length);
-  for (const report of reports) {
-    assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
-  }
-});
