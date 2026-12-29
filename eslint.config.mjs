@@ -417,6 +417,7 @@ export default tseslint.config(
       'apps/web/app/(coach)/(viewport)/(today)/**',
       'apps/web/app/(coach)/(viewport)/settings/(account)/**',
       'apps/web/app/(coach)/(viewport)/settings/meal-planner/**',
+      'apps/web/app/(public)/**',
       'apps/web/lib/dock-prefetch.ts',
       'apps/web/lib/dock-prefetch.test.ts',
       'apps/web/components/signature-canvas.test.tsx',
