@@ -7,7 +7,8 @@ export const writeDraft = async (
   tx: DbOrTx,
   principal: { coachId: string; outletId: string },
   clientId: string,
-  values: Pick<Plan, 'targets' | 'generationId' | 'mealCount'> & { title?: string | null },
+  values: Pick<Plan, 'targets' | 'generationId' | 'mealCount'>,
+  titleOver: (current: string | null) => string | null,
 ): Promise<{ plan: Plan; replaced: Plan | null }> => {
   const [latest] = await tx
     .select()
@@ -25,7 +26,11 @@ export const writeDraft = async (
       : [];
   const replaced = latest !== undefined && latestItems?.n === 0 ? latest : null;
   const [plan] = replaced
-    ? await tx.update(s.mealPlans).set(values).where(eq(s.mealPlans.id, replaced.id)).returning()
+    ? await tx
+        .update(s.mealPlans)
+        .set({ ...values, title: titleOver(replaced.title) })
+        .where(eq(s.mealPlans.id, replaced.id))
+        .returning()
     : await tx
         .insert(s.mealPlans)
         .values({
@@ -34,6 +39,7 @@ export const writeDraft = async (
           outletId: principal.outletId,
           version: (latest?.version ?? 0) + 1,
           status: 'DRAFT',
+          title: titleOver(null),
           ...values,
         })
         .returning();

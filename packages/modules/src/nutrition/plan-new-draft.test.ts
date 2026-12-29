@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -9,9 +9,10 @@ import { MEAL_TEMPLATES, mealTargets, withinBand } from '@gymos/core/nutrition';
 import { schema as s, seed, type Db } from '@gymos/db';
 import { listPlanResults } from '../coaching/plan-results';
 import { tenantManifestSchema } from '../tenancy';
-import { queryGenerationKpis } from './ai-kpis';
+import { queryEditSignals, queryGenerationKpis } from './ai-kpis';
 import { putProfile } from './dietary';
 import { startNewDraft } from './plan-new-draft';
+import { gramsMacros } from './plan-ops';
 import { addSnack } from './plan-snacks';
 import {
   generatePlan,
@@ -30,10 +31,14 @@ const manifest = tenantManifestSchema.parse(
 );
 const ai = { mode: 'fallback' as const, verbosity: 'terse' as const };
 let db: Db;
+const statements: string[] = [];
 let seeded: Awaited<ReturnType<typeof seed>>;
 
 beforeAll(async () => {
-  const pglite = drizzle(new PGlite(), { schema: s });
+  const pglite = drizzle(new PGlite(), {
+    schema: s,
+    logger: { logQuery: (query) => void statements.push(query) },
+  });
   await migrate(pglite, {
     migrationsFolder: path.resolve(import.meta.dirname, '../../../db/migrations'),
   });
@@ -196,22 +201,57 @@ describe('startNewDraft', () => {
   });
 
   it("resizes the same foods to today's targets and leaves the live plan as it is", async () => {
-    const live = await livePlan();
-    await weighIn(live.plan.clientId, 95);
-    const draft = okOf(await start(live.plan.id));
-    expect(draft.plan.targets.kcal).toBeGreaterThan(live.plan.targets.kcal);
+    const { plan } = await livePlan();
+    const smallLunch = { mealIndex: 1, option: 1 };
+    await db
+      .delete(s.mealPlanItems)
+      .where(
+        and(
+          eq(s.mealPlanItems.planId, plan.id),
+          eq(s.mealPlanItems.mealIndex, 1),
+          eq(s.mealPlanItems.day, 1),
+        ),
+      );
+    const foods = await db
+      .select()
+      .from(s.foods)
+      .where(inArray(s.foods.name, ['Chicken breast (skinless, cooked)', 'White rice (cooked)']));
+    expect(foods).toHaveLength(2);
+    await db.insert(s.mealPlanItems).values(
+      foods.map(({ id: foodId, per100g }, position) => ({
+        planId: plan.id,
+        day: 1,
+        mealIndex: 1,
+        mealSlot: 'lunch' as const,
+        mealName: 'Small lunch',
+        foodId,
+        portionGrams: 20,
+        macros: gramsMacros(per100g, 20),
+        position,
+      })),
+    );
+    const live = await read(plan.id);
+    await weighIn(plan.clientId, 95);
+    const draft = okOf(await start(plan.id));
+    expect(draft.plan.targets.kcal).toBeGreaterThan(plan.targets.kcal);
     expect(mealsOf(draft)).toEqual(mealsOf(live));
-    expect(amountsOf(draft)).not.toEqual(amountsOf(live));
-    for (const { mealIndex, option } of (await planDriftReport(db, draft, manifest.aiConfig))
-      .options) {
+    expect(draft.notResized).not.toContainEqual(smallLunch);
+    for (const { mealIndex, option, offPct } of (
+      await planDriftReport(db, draft, manifest.aiConfig)
+    ).options) {
       const kept =
         fits(live, draft.plan.targets, mealIndex, option) ||
         draft.notResized.some((o) => o.mealIndex === mealIndex && o.option === option);
       if (kept) {
         expect(amountsOf(draft, mealIndex, option)).toEqual(amountsOf(live, mealIndex, option));
       } else {
-        expect(amountsOf(draft, mealIndex, option)).not.toEqual(amountsOf(live, mealIndex, option));
+        expect(Math.abs(offPct ?? 100)).toBeLessThanOrEqual(
+          Math.ceil(manifest.aiConfig.kcalTolerancePct),
+        );
       }
+    }
+    for (const { portionGrams } of amountsOf(draft, 1, 1)) {
+      expect(portionGrams).toBeGreaterThan(20);
     }
     expect(await read(live.plan.id)).toEqual(live);
   });
@@ -234,14 +274,13 @@ describe('startNewDraft', () => {
     const made = await newDraft();
     const [item] = made.items;
     if (!item) throw new Error('no item');
-    const macros = { kcal: 111, proteinG: 11, fatG: 3, carbsG: 9 };
+    const macros = { kcal: 5000, proteinG: 11, fatG: 3, carbsG: 9 };
     okOf(
       await patchPlan(db, principal(), made.plan.id, [
         { op: 'override-macros', itemId: item.id, macros },
       ]),
     );
     const live = await publish(made.plan.id);
-    await weighIn(live.plan.clientId, 95);
     const draft = okOf(await start(live.plan.id));
     const same = [item.mealIndex, item.day] as const;
     expect(amountsOf(draft, ...same)).toEqual(amountsOf(live, ...same));
@@ -388,6 +427,41 @@ describe('startNewDraft', () => {
     expect(refilled.plan).toMatchObject({ id: open.plan.id, mealCount: 5, startedFrom: null });
   });
 
+  it.each([
+    ['Ramadan plan', 'Ramadan plan'],
+    [null, 'Autumn plan'],
+  ])('fills an empty draft named %s as %s', async (named, title) => {
+    const live = await livePlan();
+    const open = await generate(live.plan.clientId);
+    await db.update(s.mealPlans).set({ title: named }).where(eq(s.mealPlans.id, open.plan.id));
+    await db.delete(s.mealPlanItems).where(eq(s.mealPlanItems.planId, open.plan.id));
+    expect(okOf(await start(live.plan.id)).plan).toMatchObject({ id: open.plan.id, title });
+    const [entry] = await db
+      .select({ before: s.auditLog.before, after: s.auditLog.after })
+      .from(s.auditLog)
+      .where(
+        and(eq(s.auditLog.resourceId, open.plan.id), eq(s.auditLog.action, 'plan.start_draft')),
+      );
+    expect(entry).toMatchObject({ before: { title: named }, after: { title } });
+  });
+
+  it("takes the client's lock before it checks anything again", async () => {
+    const live = await livePlan();
+    const original = db.transaction.bind(db);
+    const spy = vi.spyOn(db, 'transaction').mockImplementationOnce(async (run, config) => {
+      spy.mockRestore();
+      statements.length = 0;
+      return original(run, config);
+    });
+    okOf(await start(live.plan.id));
+    const lock = statements.findIndex((q) => /from "clients".*for no key update$/.test(q));
+    const checks = ['"meal_plan_items"', '"client_dietary_profiles"'].map((table) =>
+      statements.findIndex((q) => q.includes(table)),
+    );
+    expect(lock).toBeGreaterThanOrEqual(0);
+    for (const check of checks) expect(check).toBeGreaterThan(lock);
+  });
+
   it('makes one draft for two requests at once', async () => {
     const live = await livePlan();
     const answers = await Promise.all([start(live.plan.id), start(live.plan.id)]);
@@ -470,6 +544,29 @@ describe('startNewDraft', () => {
         await publish((await generate(live.plan.clientId)).plan.id);
       },
     ],
+    [
+      'the live plan changed',
+      'PLAN_CHANGED',
+      (live: Plan) =>
+        db.update(s.mealPlans).set({ title: 'Renamed' }).where(eq(s.mealPlans.id, live.plan.id)),
+    ],
+    [
+      'the client became pregnant',
+      'BLOCKED_REQUIRES_OVERRIDE',
+      (live: Plan) =>
+        db
+          .update(s.clients)
+          .set({ medicalFlags: { pregnant: true } })
+          .where(eq(s.clients.id, live.plan.clientId)),
+    ],
+    [
+      'the client got a medical restriction',
+      'BLOCKED_REQUIRES_OVERRIDE',
+      (live: Plan) =>
+        putProfile(db, principal(), live.plan.clientId, [
+          { type: 'MEDICAL', code: 'allergen:sesame' },
+        ]),
+    ],
   ])('refuses when %s meanwhile', async (_what, code, change) => {
     const live = await livePlan();
     const original = db.transaction.bind(db);
@@ -482,6 +579,41 @@ describe('startNewDraft', () => {
     expect((await versions(live.plan.clientId)).every(([, status]) => status !== 'DRAFT')).toBe(
       true,
     );
+  });
+
+  it('does not count an untouched copy as published unchanged, but counts new meals in it', async () => {
+    const made = await newDraft();
+    const [item] = made.items;
+    if (!item) throw new Error('no item');
+    okOf(
+      await patchPlan(db, principal(), made.plan.id, [
+        { op: 'set-portion', itemId: item.id, portionGrams: item.portionGrams + 5 },
+      ]),
+    );
+    const live = await publish(made.plan.id);
+    const unchanged = async () => (await queryEditSignals(db)).publishUnchangedCount;
+    const signalOf = async (planId: string) => {
+      const [entry] = await db
+        .select({ after: s.auditLog.after })
+        .from(s.auditLog)
+        .where(and(eq(s.auditLog.resourceId, planId), eq(s.auditLog.action, 'plan.publish')));
+      return entry?.after?.publishSignal;
+    };
+    const before = await unchanged();
+    const copy = await publish(okOf(await start(live.plan.id)).plan.id);
+    expect(await unchanged()).toBe(before);
+    expect(await signalOf(copy.plan.id)).toBe('COPY_UNCHANGED');
+
+    const next = okOf(await start(copy.plan.id));
+    okOf(
+      await replaceMeals(db, principal(), manifest, next.plan.id, {
+        ai,
+        expectedGenerationId: next.plan.generationId,
+      }),
+    );
+    await publish(next.plan.id);
+    expect(await unchanged()).toBe(before + 1);
+    expect(await signalOf(next.plan.id)).toBe('PUBLISH_UNCHANGED');
   });
 
   it('gives the plan results the goal it was made for', async () => {

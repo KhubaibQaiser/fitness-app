@@ -80,15 +80,22 @@ export const startNewDraft = async (
     kind: 'ADJUSTMENT' as const,
     config: { mealCount, kcalTolerancePct, macroTolerancePct, copiedFromPlanId: planId },
   };
-  const gateReasons = safetyGateReasons(client, profile?.restrictions ?? []);
-  if (gateReasons.length > 0 && override === undefined) {
-    await db.insert(s.planGenerations).values({
+  const refuseWithoutReason = async (
+    on: DbOrTx,
+    person: typeof client,
+    restrictions: readonly { type: string }[],
+  ): Promise<Result<null, Extract<StartNewDraftError, { code: 'BLOCKED_REQUIRES_OVERRIDE' }>>> => {
+    const reasons = safetyGateReasons(person, restrictions);
+    if (reasons.length === 0 || override !== undefined) return ok(null);
+    await on.insert(s.planGenerations).values({
       ...generation,
       status: 'BLOCKED_REQUIRES_OVERRIDE',
-      inputs: { gateReasons },
+      inputs: { gateReasons: reasons },
     });
-    return err({ code: 'BLOCKED_REQUIRES_OVERRIDE', reasons: gateReasons });
-  }
+    return err({ code: 'BLOCKED_REQUIRES_OVERRIDE', reasons });
+  };
+  const gate = await refuseWithoutReason(db, client, profile?.restrictions ?? []);
+  if (!gate.ok) return gate;
   if (!goal) return err({ code: 'NO_ACTIVE_GOAL' });
   const computed = await targetsForToday(db, manifest, client, goal);
   if (!computed.ok) return computed;
@@ -111,9 +118,12 @@ export const startNewDraft = async (
     if (!isDeepStrictEqual(now, live)) return err({ code: 'PLAN_CHANGED' });
     const stillNoDraft = await refuseOpenDraft(tx, clientId);
     if (!stillNoDraft.ok) return stillNoDraft;
-    if ((await getActiveProfile(tx, clientId))?.id !== profile?.id) {
-      return err({ code: 'FOOD_RULES_CHANGED' });
-    }
+    const [clientNow] = await tx.select().from(s.clients).where(eq(s.clients.id, clientId));
+    if (!clientNow) throw new Error(`startNewDraft: client ${clientId} is gone`);
+    const profileNow = await getActiveProfile(tx, clientId);
+    const gateNow = await refuseWithoutReason(tx, clientNow, profileNow?.restrictions ?? []);
+    if (!gateNow.ok) return gateNow;
+    if (profileNow?.id !== profile?.id) return err({ code: 'FOOD_RULES_CHANGED' });
 
     const [made] = await tx
       .insert(s.planGenerations)
@@ -133,12 +143,13 @@ export const startNewDraft = async (
       })
       .returning({ id: s.planGenerations.id });
     if (!made) throw new Error('generation insert failed');
-    const { plan, replaced } = await writeDraft(tx, principal, clientId, {
-      targets,
-      generationId: made.id,
-      mealCount,
-      title,
-    });
+    const { plan, replaced } = await writeDraft(
+      tx,
+      principal,
+      clientId,
+      { targets, generationId: made.id, mealCount },
+      (current) => current ?? title,
+    );
     await tx
       .update(s.planGenerations)
       .set({ planId: plan.id })
@@ -153,10 +164,17 @@ export const startNewDraft = async (
       resourceType: 'meal_plan',
       resourceId: plan.id,
       ...(replaced
-        ? { before: { targets: replaced.targets, generationId: replaced.generationId } }
+        ? {
+            before: {
+              title: replaced.title,
+              targets: replaced.targets,
+              generationId: replaced.generationId,
+            },
+          }
         : {}),
       after: {
         version: plan.version,
+        title: plan.title,
         targets,
         generationId: made.id,
         copiedFromPlanId: planId,

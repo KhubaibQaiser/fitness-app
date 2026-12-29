@@ -529,12 +529,13 @@ export const generatePlan = async (
   const planId = await db.transaction(async (tx) => {
     await lockClient(tx, clientId);
     if ((await getActiveProfile(tx, clientId))?.id !== profile?.id) return null;
-    const { plan, replaced } = await writeDraft(tx, principal, clientId, {
-      targets,
-      generationId: generation.id,
-      mealCount: null,
-      ...(title !== undefined ? { title } : {}),
-    });
+    const { plan, replaced } = await writeDraft(
+      tx,
+      principal,
+      clientId,
+      { targets, generationId: generation.id, mealCount: null },
+      (current) => (title === undefined ? current : title),
+    );
     const { version } = plan;
 
     await tx
@@ -1590,7 +1591,8 @@ export const publishPlan = async (
         )
         .limit(1);
 
-      if (!editEvent) {
+      const untouchedCopy = !editEvent && plan.startedFrom !== null;
+      if (!editEvent && !untouchedCopy) {
         const day1Foods = items
           .filter((i) => i.day === 1)
           .map((i) => ({ foodId: i.foodId, slot: i.mealSlot }));
@@ -1614,7 +1616,11 @@ export const publishPlan = async (
           reviewed: true,
           acknowledgeDrift: options.acknowledgeDrift === true,
           driftedOptions: drift,
-          publishSignal: editEvent ? 'EDITED' : 'PUBLISH_UNCHANGED',
+          publishSignal: editEvent
+            ? 'EDITED'
+            : untouchedCopy
+              ? 'COPY_UNCHANGED'
+              : 'PUBLISH_UNCHANGED',
           closedDrafts,
         },
       });

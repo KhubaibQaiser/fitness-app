@@ -382,6 +382,7 @@ describe('a coach who joined a gym with its code (O566)', () => {
   it('starts a new draft from their live plan', async () => {
     const url = `/v1/meal-plans/${own.planId}/draft`;
     expect((await call(token.peer, 'POST', url, {})).status).toBe(404);
+    expect((await call(token.desk, 'POST', url, {})).status).toBe(404);
     const draft = await ok<{ plan: { id: string } }>(await call(token.joined, 'POST', url, {}));
     expect((await call(token.joined, 'DELETE', `/v1/meal-plans/${draft.plan.id}`)).status).toBe(
       204,
