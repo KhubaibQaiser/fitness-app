@@ -69,6 +69,7 @@ const patchProblem = (error: PatchError): ProblemError => {
   if (error.code === 'PLAN_NOT_FOUND') return new ProblemError(404, 'NOT_FOUND', 'Plan not found');
   if (error.code === 'PLAN_CHANGED') return planChanged();
   if (error.code === 'FOOD_RULES_CHANGED') return foodRulesChanged();
+  if (error.code === 'BLOCKED_REQUIRES_OVERRIDE') return overrideRequired(error.reasons);
   if (error.code === 'ALLERGEN_CONFLICT') {
     return new ProblemError(
       422,
@@ -329,6 +330,11 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       responses: {
         200: { description: 'Updated plan with items', ...json(dto.anyObject) },
         ...problemDocs(404),
+        403: {
+          description:
+            'Problem details. BLOCKED_REQUIRES_OVERRIDE: the client is under 16, pregnant or has a medical restriction (detail names which), so `add-option` needs its `override`.',
+          ...json(dto.problem),
+        },
         409: {
           description:
             'Problem details. PLAN_CHANGED: what the edit names is not in the plan as it was, or `shown` is not what the plan or the option holds. FOOD_RULES_CHANGED: the client food rules were saved while an option was being made. Nothing is saved.',
@@ -426,6 +432,11 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       responses: {
         200: { description: 'Plan with the regenerated meal', ...json(dto.anyObject) },
         ...problemDocs(404, 422),
+        403: {
+          description:
+            'Problem details. BLOCKED_REQUIRES_OVERRIDE: the client is under 16, pregnant or has a medical restriction (detail names which), so `override` is needed.',
+          ...json(dto.problem),
+        },
         409: {
           description:
             'Problem details. PLAN_CHANGED: the option changed while its meal was being made, or `shown` is not what it holds. FOOD_RULES_CHANGED: the client food rules were saved meanwhile. The option stays as it is.',
@@ -441,6 +452,7 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
       const coach = asCoach(c.get('principal'));
       const saved = await idempotent(c, async (markSaved) => {
         const tenant = await resolveTenantManifest(c.get('principal'));
+        const { shown, override } = c.req.valid('json');
         const result = await regenerateMeal(
           db,
           coach,
@@ -449,8 +461,10 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
           id,
           day,
           mealIndex,
-          c.req.valid('json').shown,
+          shown,
           markSaved,
+          undefined,
+          override,
         );
         if (!result.ok) {
           if (result.error.code === 'PLAN_NOT_FOUND') {
@@ -458,6 +472,9 @@ export const registerPlanRoutes = (app: GymosApp, bind: RouteBind): void => {
           }
           if (result.error.code === 'PLAN_CHANGED') throw planChanged();
           if (result.error.code === 'FOOD_RULES_CHANGED') throw foodRulesChanged();
+          if (result.error.code === 'BLOCKED_REQUIRES_OVERRIDE') {
+            throw overrideRequired(result.error.reasons);
+          }
           if (result.error.code === 'MEAL_NOT_FOUND') {
             throw new ProblemError(404, 'NOT_FOUND', 'Meal not found on this day');
           }
