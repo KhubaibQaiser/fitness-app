@@ -1,4 +1,4 @@
-import type { FocusChainBind } from './use-focus-chain';
+import type { FocusChainBind } from '../use-focus-chain';
 
 /** One country in the code box: ISO code, its short label ("UK" for GB) and calling code without "+". */
 export type PhoneCountry = { code: string; label: string; callingCode: string };

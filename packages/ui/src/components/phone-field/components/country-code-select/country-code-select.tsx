@@ -2,10 +2,10 @@
 
 import { createElement } from 'react';
 import { YStack } from 'tamagui';
-import { FieldBox } from './field-box';
-import { INPUT_CLASS } from './field-css';
-import { ChevronDown } from './form-icons';
-import type { CountryCodeSelectProps } from './phone-field-types';
+import { FieldBox } from '../../../field-box';
+import { INPUT_CLASS } from '../../../field-css';
+import { ChevronDown } from '../../../form-icons';
+import type { CountryCodeSelectProps } from '../../phone-field-types';
 
 /** Web: a real select (combobox) named "Country code"; options read "UK +44". Phones: `.native.tsx`. */
 export const CountryCodeSelect = ({
