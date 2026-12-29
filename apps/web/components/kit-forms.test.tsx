@@ -28,7 +28,8 @@ const { PaceSlider } = await import('../../../packages/ui/src/components/pace-sl
 const { DataTable } = await import('../../../packages/ui/src/components/data-table/data-table');
 const { CalendarPanel } = await import('../../../packages/ui/src/components/calendar-panel');
 const { DateField } = await import('../../../packages/ui/src/components/date-field');
-const { ConfirmActions } = await import('../../../packages/ui/src/components/confirm-actions');
+const { ConfirmActions } =
+  await import('../../../packages/ui/src/components/confirm-dialog/confirm-actions');
 
 const errors: unknown[][] = [];
 beforeAll(() => {

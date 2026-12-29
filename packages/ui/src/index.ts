@@ -57,8 +57,8 @@ export type {
   SignatureSurface,
   SignatureSurfaceProps,
 } from './components/signature-pad-types';
-export { ConfirmDialog } from './components/confirm-dialog';
-export type { ConfirmDialogProps } from './components/confirm-dialog-types';
+export { ConfirmDialog } from './components/confirm-dialog/confirm-dialog';
+export type { ConfirmDialogProps } from './components/confirm-dialog/confirm-dialog-types';
 export { GymosSideSheet } from './components/gymos-side-sheet';
 export type { TamaguiElement } from 'tamagui';
 export { DataTable } from './components/data-table/data-table';

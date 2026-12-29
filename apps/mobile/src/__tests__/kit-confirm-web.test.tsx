@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { PortalProvider } from 'tamagui';
 import type * as TamaguiModule from 'tamagui';
 import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';
-import type * as ConfirmDialogModule from '../../../../packages/ui/src/components/confirm-dialog';
+import type * as ConfirmDialogModule from '../../../../packages/ui/src/components/confirm-dialog/confirm-dialog';
 
 /**
  * F5b review 2, non-blocking 4: the web ConfirmDialog itself (`confirm-dialog.tsx`, not the phone's
@@ -23,7 +23,7 @@ jest.mock('tamagui', () => {
 });
 
 const { ConfirmDialog } = jest.requireActual<typeof ConfirmDialogModule>(
-  '../../../../packages/ui/src/components/confirm-dialog.tsx',
+  '../../../../packages/ui/src/components/confirm-dialog/confirm-dialog.tsx',
 );
 
 const Providers = ({ children }: { children: ReactNode }) => (

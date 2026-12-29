@@ -638,7 +638,7 @@ export default tseslint.config(
       'packages/ui/src/components/pace-slider-math.test.ts',
       'packages/ui/src/components/pace-slider-math.ts',
       'packages/ui/src/components/pace-slider.tsx',
-      'packages/ui/src/components/use-native-confirm.ts',
+      'packages/ui/src/components/confirm-dialog/**',
       'packages/ui/src/components/use-native-signature.native.ts',
       'packages/ui/src/components/use-pace-slider.ts',
       'packages/ui/src/components/use-signature-canvas.ts',
