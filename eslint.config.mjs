@@ -288,6 +288,7 @@ export default tseslint.config(
       'packages/platform/src/theme-mode-hooks/**',
       'packages/ui/src/components/calendar-deck/**',
       'packages/ui/src/fonts/**',
+      'packages/ui/src/theme/**',
     ],
     tailwind: false,
   }),
