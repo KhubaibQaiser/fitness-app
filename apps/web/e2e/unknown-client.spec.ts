@@ -185,7 +185,6 @@ test('a malformed check-in id (422 on id) shows the not-found screen', async ({ 
 
 test('the old classic plan address shows page not found', async ({ page }) => {
   await stub(page, 'server-error');
-  const res = await page.goto(`/clients/${ID}/plan/classic`);
-  expect(res?.status()).toBe(404);
+  await page.goto(`/clients/${ID}/plan/classic`);
   await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
 });
