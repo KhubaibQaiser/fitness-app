@@ -15,7 +15,7 @@ export type NewDraftRefusal =
   | { kind: 'moved' }
   | { kind: 'line'; line: string; retry: boolean };
 
-const MOVED = new Set(['PLAN_NOT_LIVE', 'PLAN_CHANGED', 'PLAN_NOT_FOUND']);
+const MOVED = new Set(['PLAN_NOT_LIVE', 'PLAN_CHANGED', 'NOT_FOUND']);
 
 export const newDraftRefusal = (error: unknown, canHaveArrived: boolean): NewDraftRefusal => {
   if (isNetworkError(error) || (error instanceof ApiError && isUnanswered(error)))

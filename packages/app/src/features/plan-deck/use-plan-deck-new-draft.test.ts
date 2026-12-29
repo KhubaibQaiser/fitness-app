@@ -50,6 +50,7 @@ const show = () => {
       say,
       moved,
       started,
+      ended: vi.fn(),
     }),
   );
   commit();

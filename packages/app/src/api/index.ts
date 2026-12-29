@@ -809,7 +809,7 @@ const DRAFT_MOVED = new Set([
   'DRAFT_EXISTS',
   'PLAN_NOT_LIVE',
   'PLAN_CHANGED',
-  'PLAN_NOT_FOUND',
+  'NOT_FOUND',
   'FOOD_RULES_CHANGED',
 ]);
 

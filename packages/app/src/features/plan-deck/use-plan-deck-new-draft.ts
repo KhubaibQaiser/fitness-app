@@ -31,6 +31,7 @@ export const usePlanDeckNewDraft = ({
   say,
   moved,
   started,
+  ended,
 }: {
   clientId: string;
   failedSave: FailedSave | undefined;
@@ -40,6 +41,7 @@ export const usePlanDeckNewDraft = ({
   say: (text: string) => void;
   moved: () => void;
   started: () => void;
+  ended: () => void;
 }) => {
   const ask = useStartNewDraft(clientId, failedSave);
   const sent = useRef<Sent | null>(null);
@@ -52,11 +54,13 @@ export const usePlanDeckNewDraft = ({
   const refusal =
     ask.error === null ? null : newDraftRefusal(ask.error, sent.current?.canHaveArrived ?? true);
 
+  const startedWords = (draft: PlanWithItems['plan']) =>
+    `Draft version ${draft.version} started from version ${sent.current?.version}.`;
+  const isUnsure =
+    ask.error !== null && mayBeSaved(ask.error, sent.current?.canHaveArrived ?? true);
   const send = (next: Omit<Sent, 'canHaveArrived'>) => {
     if (busy) return;
-    const wasUnsure =
-      ask.error !== null && mayBeSaved(ask.error, sent.current?.canHaveArrived ?? true);
-    sent.current = { ...next, canHaveArrived: wasUnsure || onlineManager.isOnline() };
+    sent.current = { ...next, canHaveArrived: isUnsure || onlineManager.isOnline() };
     setMade(null);
     ask.mutate({ planId: next.planId, reason: next.reason });
   };
@@ -71,7 +75,7 @@ export const usePlanDeckNewDraft = ({
       setMade({
         planId: draft.id,
         kind: 'made',
-        started: `Draft version ${draft.version} started from version ${sent.current?.version}.`,
+        started: startedWords(draft),
         notResized: notResized.length,
       });
       started();
@@ -84,7 +88,21 @@ export const usePlanDeckNewDraft = ({
       moved();
       ask.reset();
     }
+    if (refusal !== null && refusal.kind !== 'gate') ended();
   }, [busy, ask.isSuccess, ask.error]);
+
+  useEffect(() => {
+    if (busy || !isUnsure || plan?.plan.status !== 'DRAFT') return;
+    if (plan.plan.id === sent.current?.planId) return;
+    setMade({
+      planId: plan.plan.id,
+      kind: 'made',
+      started: startedWords(plan.plan),
+      notResized: 0,
+    });
+    started();
+    ask.reset();
+  }, [busy, isUnsure, plan?.plan.id]);
 
   useEffect(() => {
     if (ask.error === null || ask.error instanceof ApiError) return;

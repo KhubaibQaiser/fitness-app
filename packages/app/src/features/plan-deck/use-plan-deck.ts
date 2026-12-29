@@ -143,9 +143,11 @@ export const usePlanDeck = (clientId: string) => {
       retry();
     },
     started: () => {
+      setSent(null);
       setChosen({});
       gate.clear();
     },
+    ended: () => gate.clear(),
   });
 
   const [held, setHeld] = useState<Extract<
@@ -602,6 +604,7 @@ export const usePlanDeck = (clientId: string) => {
     save.hide();
     leaving.keep();
     keepMeals();
+    gate.clear();
     newDraft.hide();
   };
   const leaveRef = useRef(leave);

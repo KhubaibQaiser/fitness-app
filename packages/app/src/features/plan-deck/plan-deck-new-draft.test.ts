@@ -37,7 +37,7 @@ describe('a new draft that was not made', () => {
     });
   });
   it('a plan that moved on is read again', () => {
-    for (const code of ['PLAN_NOT_LIVE', 'PLAN_CHANGED', 'PLAN_NOT_FOUND'])
+    for (const code of ['PLAN_NOT_LIVE', 'PLAN_CHANGED', 'NOT_FOUND'])
       expect(newDraftRefusal(answer(409, code), true)).toEqual({ kind: 'moved' });
   });
   it('asks for the medical reason', () => {
