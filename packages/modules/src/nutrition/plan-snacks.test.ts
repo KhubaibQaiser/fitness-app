@@ -8,16 +8,23 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { MEAL_TEMPLATES } from '@gymos/core/nutrition';
 import { schema as s, seed, type Db } from '@gymos/db';
 import { tenantManifestSchema } from '../tenancy';
+import { queryEditDistance } from './ai-kpis';
 import { putProfile } from './dietary';
+import { makeMeal } from './make-meal';
 import { addSnack, removeSnack } from './plan-snacks';
 import {
+  diffAgainstLive,
   generatePlan,
+  getDietPlanPdfData,
   getPlanWithItems,
   patchPlan,
   planDrift,
+  publishPlan,
   regenerateMeal,
   replaceMeals,
 } from './plans';
+
+vi.mock('./make-meal', { spy: true });
 
 const manifest = tenantManifestSchema.parse(
   JSON.parse(
@@ -151,6 +158,17 @@ const amountsOf = ({ items }: Pick<Plan, 'items'>, mealIndex: number, option?: n
       macrosSource,
     }));
 
+const publish = async (planId: string) =>
+  okOf(
+    await publishPlan(
+      db,
+      principal(),
+      planId,
+      { reviewed: true, acknowledgeDrift: true },
+      manifest.aiConfig,
+    ),
+  );
+
 const inRangeAt = (plan: Pick<Plan, 'plan' | 'items'>, mealCount: MealCount) =>
   new Map(
     planDrift({ ...plan.plan, mealCount }, plan.items, manifest.aiConfig).options.map((o) => [
@@ -245,6 +263,28 @@ describe('addSnack', () => {
     expect(new Set(snack.map((i) => i.day))).toEqual(new Set([1]));
     const drift = planDrift(added.plan, added.items, wide.aiConfig).options;
     expect(drift.filter((o) => o.mealIndex === 2)).toMatchObject([{ option: 1, inRange: true }]);
+  });
+
+  it("steers the snack away from the day's other foods", async () => {
+    const plan = await newPlan(3);
+    okOf(await add(plan, 3));
+    expect(vi.mocked(makeMeal).mock.lastCall?.[4].usedElsewhere).toEqual(
+      new Set(plan.items.filter((i) => i.day === 1).map((i) => i.foodId)),
+    );
+  });
+
+  it('keeps the prep notes of the other meals', async () => {
+    const plan = await newPlan(3);
+    const [first] = plan.items;
+    if (!first) throw new Error('no item');
+    await db
+      .update(s.mealPlanItems)
+      .set({ prepNotes: 'Soak overnight' })
+      .where(eq(s.mealPlanItems.id, first.id));
+    const added = okOf(await add(await read(plan.plan.id), 3));
+    expect(added.items.filter((i) => i.prepNotes === 'Soak overnight')).toMatchObject([
+      { day: first.day, mealIndex: first.mealIndex, foodId: first.foodId },
+    ]);
   });
 
   it('adds an empty snack when the planner finds none in range', async () => {
@@ -454,6 +494,65 @@ describe('addSnack', () => {
 
   it.each([
     [
+      'the client needs a reason',
+      'BLOCKED_REQUIRES_OVERRIDE',
+      ({ plan }: Plan) =>
+        db
+          .update(s.clients)
+          .set({ medicalFlags: { pregnant: true } })
+          .where(eq(s.clients.id, plan.clientId)),
+    ],
+    [
+      'the food rules need a reason',
+      'BLOCKED_REQUIRES_OVERRIDE',
+      ({ plan }: Plan) =>
+        putProfile(db, principal(), plan.clientId, [{ type: 'MEDICAL', code: 'allergen:sesame' }]),
+    ],
+    ['the plan is live', 'PLAN_NOT_EDITABLE', ({ plan }: Plan) => publish(plan.id)],
+    [
+      'an amount changed',
+      'PLAN_CHANGED',
+      ({ plan, items: [first] }: Plan) => {
+        if (!first) throw new Error('no item');
+        return patchPlan(db, principal(), plan.id, [
+          { op: 'set-portion', itemId: first.id, portionGrams: first.portionGrams + 5 },
+        ]);
+      },
+    ],
+    [
+      'the number of meals changed',
+      'PLAN_CHANGED',
+      ({ plan }: Plan) =>
+        db.update(s.mealPlans).set({ mealCount: 4 }).where(eq(s.mealPlans.id, plan.id)),
+    ],
+  ])('checks again before a snack is stored: %s', async (_what, code, change) => {
+    const plan = await newPlan(3);
+    const hold = holdNextTransaction();
+    const held = add(plan, 3);
+    await hold.started;
+    await change(plan);
+    const changed = await read(plan.plan.id);
+    hold.release();
+    expect(await held).toMatchObject({ ok: false, error: { code } });
+    expect(await read(plan.plan.id)).toEqual(changed);
+  });
+
+  it('refuses new meals that began before the number of meals changed', async () => {
+    const plan = await newPlan(3);
+    const hold = holdNextTransaction();
+    const held = replaceMeals(db, principal(), manifest, plan.plan.id, {
+      ai,
+      expectedGenerationId: plan.plan.generationId,
+    });
+    await hold.started;
+    await db.update(s.mealPlans).set({ mealCount: 4 }).where(eq(s.mealPlans.id, plan.plan.id));
+    hold.release();
+    expect(await held).toEqual({ ok: false, error: { code: 'PLAN_CHANGED' } });
+    expect((await read(plan.plan.id)).items).toEqual(plan.items);
+  });
+
+  it.each([
+    [
       'an edit',
       async (plan: Plan) => {
         const [food] = await db.select({ id: s.foods.id }).from(s.foods).limit(1);
@@ -570,6 +669,67 @@ describe('removeSnack', () => {
     expect(added.items.filter((i) => i.mealIndex === 7).map((i) => i.foodId)).toEqual([
       first.foodId,
     ]);
+  });
+});
+
+describe('a plan after a snack changed', () => {
+  it('publishes with its number of meals', async () => {
+    const plan = await newPlan(3);
+    okOf(await add(plan, 3));
+    expect((await publish(plan.plan.id)).mealCount).toBe(4);
+  });
+
+  it('prints the names of two snacks, also when one is empty', async () => {
+    const plan = await newPlanWithNoRoomForASnack(4);
+    const names = async () =>
+      okOf(await getDietPlanPdfData(db, plan.plan.id)).meals.map((m) => m.name);
+    expect(await names()).toEqual(['Breakfast', 'Lunch', 'Snack', 'Dinner']);
+    expect(okOf(await add(plan, 4)).snack.empty).toBe(true);
+    expect(await names()).toEqual(['Breakfast', 'Morning snack', 'Lunch', 'Dinner']);
+  });
+
+  it('counts no renamed meal when meals only moved', async () => {
+    const { sampleSize } = await queryEditDistance(db);
+    for (const snacks of [4, 5] as const) {
+      const plan = await newPlan(snacks);
+      if (snacks === 4) okOf(await add(plan, 4));
+      else okOf(await remove(plan, 5, 1));
+      await publish(plan.plan.id);
+    }
+    expect(await queryEditDistance(db)).toMatchObject({
+      sampleSize: sampleSize + 2,
+      meanNormalizedEditDistance: 0,
+    });
+  });
+
+  it('shows a moved snack as moved, not as removed and added', async () => {
+    const live = await newPlan(4);
+    await publish(live.plan.id);
+    const [draft] = await db
+      .insert(s.mealPlans)
+      .values({
+        clientId: live.plan.clientId,
+        coachId: seeded.coachId,
+        outletId: seeded.outletId,
+        version: 2,
+        status: 'DRAFT',
+        targets: live.plan.targets,
+        generationId: live.plan.generationId,
+      })
+      .returning({ id: s.mealPlans.id });
+    if (!draft) throw new Error('draft insert failed');
+    await db.insert(s.mealPlanItems).values(
+      live.items.map(({ id: _id, foodName: _name, unit: _unit, amount: _amount, ...item }) => ({
+        ...item,
+        planId: draft.id,
+      })),
+    );
+    const added = okOf(await add(await read(draft.id), 4));
+    const { entries } = await diffAgainstLive(db, added.plan, added.items);
+    expect(entries.filter((e) => e.kind === 'removed')).toEqual([]);
+    expect(entries.filter((e) => e.kind === 'added').map((e) => e.foodId)).toEqual(
+      added.items.filter((i) => i.mealIndex === 3).map((i) => i.foodId),
+    );
   });
 });
 
