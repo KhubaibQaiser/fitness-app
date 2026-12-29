@@ -47,7 +47,7 @@ const asItem = (r: Row) => ({
   macros: { kcal: 260, proteinG: 1, fatG: 1, carbsG: 1 },
 });
 const drift = { options: [], allergens: { conflicts: [] }, ruleConflicts: [] };
-const pageOf = (rows: Row[]) => ({ plan: { id: 'p1' }, items: rows.map(asItem), drift });
+const pageOf = (rows: Row[]) => ({ plan: { id: 'p1' }, items: rows.map(asItem), meals: [], drift });
 const food = (id: string) => ({ id, name: id, unit: G });
 const at = (option: number) => ({ mealIndex: 0, mealSlot: 'breakfast' as const, option });
 

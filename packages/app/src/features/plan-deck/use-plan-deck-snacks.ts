@@ -21,13 +21,23 @@ import {
   snackAbout,
 } from './plan-deck-snacks';
 import { usePlanDeckFocus } from './use-plan-deck-focus';
+import {
+  isMealCountAt,
+  type MealCountAt,
+  type PlanDeckMealCountModel,
+} from './use-plan-deck-meal-count';
 import { usePlanDeckReasonSheet } from './use-plan-deck-reason-sheet';
 import type { PlanDeckSaveModel } from './use-plan-deck-save';
+import { usePlanDeckVisit } from './use-plan-deck-visit';
 
-type At = { planId: string; mealCount: 3 | 4 | 5 };
-type Failed = At & { title: string; line: string; isUnsure: boolean; reason: string | undefined };
-type Landed = At & { next: 3 | 4 | 5; words: string; kept: number; focus: string };
-type Asked = At & {
+type Failed = MealCountAt & {
+  title: string;
+  line: string;
+  isUnsure: boolean;
+  reason: string | undefined;
+};
+type Landed = MealCountAt & { next: 3 | 4 | 5; words: string; kept: number; focus: string };
+type Asked = MealCountAt & {
   mealIndex: number;
   name: string;
   open: boolean;
@@ -43,6 +53,7 @@ const foodsOf = (mealIndex: number) =>
 export const usePlanDeckSnacks = ({
   clientId,
   plan,
+  mealCount: { change, setChange },
   save,
   outdated,
   isBuilding,
@@ -55,6 +66,7 @@ export const usePlanDeckSnacks = ({
 }: {
   clientId: string;
   plan: PlanWithItems | null;
+  mealCount: PlanDeckMealCountModel;
   save: PlanDeckSaveModel;
   outdated: boolean;
   isBuilding: boolean;
@@ -68,17 +80,16 @@ export const usePlanDeckSnacks = ({
   const saves = planFailedSaves(clientId);
   const addSnack = useAddSnack(clientId, saves.addSnack);
   const removeSnack = useRemoveSnack(clientId, saves.removeSnack);
-  const [making, setMaking] = useState<At | null>(null);
   const [failed, setFailed] = useState<Failed | null>(null);
   const [asked, setAsked] = useState<Asked | null>(null);
   const [landed, setLanded] = useState<Landed | null>(null);
   const [kept, setKept] = useState<Kept | null>(null);
   const focusAt = usePlanDeckFocus(page, covered);
+  const visit = usePlanDeckVisit();
 
   const version = plan?.plan ?? null;
-  const isHere = (at: At | null): boolean =>
-    at !== null && at.planId === version?.id && at.mealCount === version.mealCount;
-  const makingNow = isHere(making) ? making : null;
+  const isHere = (at: MealCountAt | null): boolean => isMealCountAt(at, plan);
+  const isMaking = change?.kind === 'add';
   const failedNow = isHere(failed) ? failed : null;
   const askedNow = isHere(asked) ? asked : null;
   const from = version === null ? null : countToAddTo(version);
@@ -92,7 +103,7 @@ export const usePlanDeckSnacks = ({
   useEffect(() => {
     if (landed === null || plan === null || outdated || isHere(landed)) return;
     setLanded(null);
-    setMaking(null);
+    setChange(null);
     shut();
     if (plan.plan.id !== landed.planId || plan.plan.mealCount !== landed.next) return;
     replaced();
@@ -103,7 +114,7 @@ export const usePlanDeckSnacks = ({
   }, [landed, plan, outdated]);
 
   const add = async (given?: string) => {
-    if (version === null || from === null || makingNow !== null) return;
+    if (version === null || from === null || change !== null) return;
     if (outdated) {
       notify(PLAN_MOVED);
       return;
@@ -112,12 +123,13 @@ export const usePlanDeckSnacks = ({
     const reason = given ?? failedNow?.reason;
     const wasUnsure = failedNow?.isUnsure === true;
     const at = { planId: version.id, mealCount: from };
+    const isSameVisit = visit();
     const saved = await save.first();
     if (saved === null) return;
     setFailed(null);
     setKept(null);
     notify('');
-    setMaking(at);
+    setChange({ ...at, kind: 'add' });
     focusAt.current = '.sn-c .stage-l';
     const canHaveArrived = wasUnsure || onlineManager.isOnline();
     try {
@@ -136,8 +148,9 @@ export const usePlanDeckSnacks = ({
         focus: foodsOf(made.snack.mealIndex),
       });
     } catch (cause) {
-      setMaking(null);
+      setChange(null);
       if (needsReason(cause)) {
+        if (!isSameVisit()) return;
         reasonSheet.ask(null, {
           line: reasonLine('A snack is not added', cause.detail),
           actLabel: 'Override and add',
@@ -152,7 +165,7 @@ export const usePlanDeckSnacks = ({
         return;
       }
       const { title, line, isUnsure } = failure;
-      setFailed({ ...at, title, line, isUnsure, reason });
+      setFailed({ ...at, title, line, isUnsure, reason: isSameVisit() ? reason : undefined });
       focusAt.current = '.sn-c .fail5 button';
       if (isUnsure) refetch();
     }
@@ -171,6 +184,7 @@ export const usePlanDeckSnacks = ({
     setFailed(null);
     setKept(null);
     notify('');
+    setChange({ planId, mealCount, kind: 'remove' });
     const wasUnsure = last?.isUnsure === true;
     const canHaveArrived = wasUnsure || onlineManager.isOnline();
     try {
@@ -190,6 +204,7 @@ export const usePlanDeckSnacks = ({
         focus: ADD_BUTTON,
       });
     } catch (cause) {
+      setChange(null);
       console.error('[plan.remove-snack] failed', { clientId, planId, cause });
       const failure = removeFailure(cause, canHaveArrived);
       if (failure.kind === 'moved') {
@@ -214,16 +229,15 @@ export const usePlanDeckSnacks = ({
     }
   };
 
-  const isMaking = makingNow !== null;
-  const isWaiting = isMaking || isBuilding || outdated || save.isSaving || save.isReading;
+  const isWaiting = change !== null || isBuilding || outdated || save.isSaving || save.isReading;
 
   return {
     isHeld: isMaking,
     isWaiting,
-    canAdd: from !== null && makingNow === null && failedNow === null,
+    canAdd: from !== null && !isMaking && failedNow === null,
     canRemove: version !== null && countToRemoveFrom(version) !== null,
     card:
-      makingNow !== null && version !== null && from !== null
+      isMaking && version !== null && from !== null
         ? { kind: 'making' as const, about: snackAbout(version.targets.kcal, from) }
         : failedNow !== null
           ? { kind: 'failed' as const, title: failedNow.title, line: failedNow.line }

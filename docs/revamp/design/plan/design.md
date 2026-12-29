@@ -957,7 +957,7 @@ Source: [`../../mocks/S06/plan-v8-snacks-new-draft.html`](../../mocks/S06/plan-v
 
 ### 19.1 When it is there
 
-"Add a snack" stands 12 px under the meals of a draft with three or four meals; "Remove" stands at the far end of a snack's title line on a draft. A live plan has neither, and nor has a draft whose number of meals is not stored. Both are planner actions: changes that wait are saved first (18.4), and a save that fails stops them. While a save, a check of the plan or a build runs, "Add a snack" is dimmed (O827).
+"Add a snack" stands 12 px under the meals of a draft with three or four meals; "Remove" stands at the far end of a snack's title line on a draft. A live plan has neither, and nor has a draft whose number of meals is not stored. Both are planner actions: changes that wait are saved first (18.4), and a save that fails stops them. While a save, a check of the plan or a build runs, "Add a snack" is dimmed (O827). While a snack is added or removed, an open option takes no change.
 
 ### 19.2 Names (O806, O813)
 

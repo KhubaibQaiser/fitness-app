@@ -1353,6 +1353,35 @@ describe('usePlanDeck: what a hidden page keeps (662-B1)', () => {
     unmount();
     expect(show().notice).toBeNull();
   });
+  it.each([
+    ['an added snack', () => m.addSnack, () => show().snacks.add(), () => show().snacks.reason],
+    [
+      'one new meal',
+      () => m.newMeal,
+      () => {
+        show().sheet.show('0.1');
+        show().edit.newMeal();
+      },
+      () => show().edit.reason,
+    ],
+  ])('the reason box of %s shuts', async (_, send, start, box) => {
+    m.plan = q({ ...filled, plan: { ...filled.plan, mealCount: 4 } });
+    send().mockRejectedValue(new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'x', 'UNDER_16'));
+    start();
+    await settled();
+    expect(box().open).toBe(true);
+    unmount();
+    expect(box().open).toBe(false);
+  });
+  it('"Add a snack" waits while one new meal is made, also with the option closed', async () => {
+    m.plan = q({ ...filled, plan: { ...filled.plan, mealCount: 4 } });
+    m.newMeal.mockReturnValue(new Promise(() => undefined));
+    show().sheet.show('0.1');
+    show().edit.newMeal();
+    await settled();
+    show().sheet.close();
+    expect(show().snacks).toMatchObject({ canAdd: true, isWaiting: true });
+  });
   it('keeps the name the coach is typing', () => {
     show().planName.set('Cut');
     show().draft.rename.show();

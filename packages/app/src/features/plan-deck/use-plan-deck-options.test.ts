@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, type PlanItem, type PlanOp } from '@gymos/contracts';
-import { commit, render, resetRuntime } from '../../glass-deck/fake-react-test-runtime';
+import { commit, render, resetRuntime, unmount } from '../../glass-deck/fake-react-test-runtime';
 import type { PlanDeckMeal } from './plan-deck-view';
 import type { PlanDeckSaveModel } from './use-plan-deck-save';
 
@@ -222,6 +222,36 @@ describe('the planner adds an option (17.7 A)', () => {
       await settled();
       expect(m.sent).toHaveLength(3);
       expect(last().ops).toEqual(withReason);
+    });
+    const leavePage = () => {
+      hook().hide();
+      unmount();
+      hook();
+    };
+    it('is not asked for once the page was left', async () => {
+      await planner();
+      leavePage();
+      last().fail(gate);
+      await settled();
+      expect(hook().reason.open).toBe(false);
+      expect(work()).toMatchObject({ building: null, failed: null });
+    });
+    it('a typed reason is not sent again once the page was left', async () => {
+      (await asked()).set('Cleared by a doctor');
+      hook().reason.act();
+      await settled();
+      leavePage();
+      last().fail(new ApiError(422, 'SOLVER_FAILED', 'x'));
+      await settled();
+      hook().again('1');
+      await settled();
+      expect(m.sent).toHaveLength(3);
+      expect(last().ops).toEqual([{ op: 'add-option', mealIndex: 1 }]);
+    });
+    it('the reason box shuts with the page', async () => {
+      expect((await asked()).open).toBe(true);
+      leavePage();
+      expect(hook().reason.open).toBe(false);
     });
     it('Cancel gives the focus back to the add button', async () => {
       (await asked()).close();

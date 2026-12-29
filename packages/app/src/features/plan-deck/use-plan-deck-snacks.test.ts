@@ -1,7 +1,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, type PlanWithItems } from '@gymos/contracts';
-import { commit, render, resetRuntime } from '../../glass-deck/fake-react-test-runtime';
+import { commit, render, resetRuntime, unmount } from '../../glass-deck/fake-react-test-runtime';
 import { PLAN_MOVED } from './plan-deck-draft';
 import type { PlanDeckSaveModel } from './use-plan-deck-save';
 
@@ -15,6 +15,7 @@ const sends = (to: Sent[]) => () => ({
 vi.mock('react', async () => (await import('../../glass-deck/fake-react-test-runtime')).fakeReact);
 vi.mock('../../api', () => ({ useAddSnack: sends(m.added), useRemoveSnack: sends(m.removed) }));
 
+const { usePlanDeckMealCount } = await import('./use-plan-deck-meal-count');
 const { usePlanDeckSnacks } = await import('./use-plan-deck-snacks');
 
 const planOf = (mealCount: 3 | 4 | 5 | null, id = 'p1') =>
@@ -42,6 +43,7 @@ const hook = () => {
     usePlanDeckSnacks({
       clientId: 'c1',
       plan,
+      mealCount: usePlanDeckMealCount(plan),
       save: save as unknown as PlanDeckSaveModel,
       outdated,
       isBuilding,
@@ -342,4 +344,36 @@ it('leaving the page forgets the line, the failure and the questions', async () 
   await failsWith(new ApiError(422, 'OTHER', 'x'));
   hook().hide();
   expect(hook()).toMatchObject({ card: null, line: null, canAdd: true });
+});
+
+describe('an answer that comes after the coach left the page', () => {
+  const leave = () => {
+    hook().hide();
+    unmount();
+    hook();
+  };
+  it('a reason that is needed is not asked for', async () => {
+    await adding();
+    leave();
+    last(m.added).fail(gate);
+    await settled();
+    expect(hook()).toMatchObject({ card: null, canAdd: true, reason: { open: false } });
+  });
+  it('a reason that was typed is not sent again', async () => {
+    (await failsWith(gate)).reason.set('Cleared by a doctor');
+    hook().reason.act();
+    await settled();
+    leave();
+    last(m.added).fail(new ApiError(422, 'OTHER', 'x'));
+    await settled();
+    hook().again();
+    await settled();
+    expect(m.added).toHaveLength(3);
+    expect(last(m.added).body).not.toHaveProperty('reason');
+  });
+  it('the reason box shuts with the page', async () => {
+    expect((await failsWith(gate)).reason.open).toBe(true);
+    leave();
+    expect(hook().reason.open).toBe(false);
+  });
 });

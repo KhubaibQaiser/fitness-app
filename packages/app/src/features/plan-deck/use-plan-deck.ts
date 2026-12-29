@@ -47,6 +47,7 @@ import {
 import { usePlanDeckDraft } from './use-plan-deck-draft';
 import { usePlanDeckEdit } from './use-plan-deck-edit';
 import { usePlanDeckLeave } from './use-plan-deck-leave';
+import { usePlanDeckMealCount } from './use-plan-deck-meal-count';
 import { usePlanDeckNewMeals } from './use-plan-deck-new-meals';
 import { usePlanDeckNotPublished } from './use-plan-deck-not-published';
 import { usePlanDeckOptions } from './use-plan-deck-options';
@@ -199,7 +200,7 @@ export const usePlanDeck = (clientId: string) => {
     saved:
       shownNow === null || outdated || !isEditable
         ? null
-        : { plan: shownNow.plan.plan, items: shownNow.plan.items, drift: shownNow.drift },
+        : { ...shownNow.plan, drift: shownNow.drift },
     readAt: plan.dataUpdatedAt,
     reload: async () => {
       void detail.refetch();
@@ -229,20 +230,27 @@ export const usePlanDeck = (clientId: string) => {
     if (document.activeElement !== document.body) return;
     scroller.current?.querySelector('h1')?.focus({ preventScroll: true });
   }, [state.kind]);
+  const waiting =
+    state.kind !== 'plan' || save.page === null || save.saved?.plan.id !== state.plan.plan.id
+      ? null
+      : { base: save.saved, page: save.page };
   const view =
     state.kind === 'plan' && client !== undefined
       ? planDeckView({
           detail: client,
-          plan: state.plan,
+          plan:
+            waiting === null
+              ? state.plan
+              : { ...state.plan, items: waiting.base.items, meals: waiting.base.meals },
           drift: state.drift,
           drawn:
-            save.page === null || save.saved?.plan.id !== state.plan.plan.id
+            waiting === null
               ? null
               : drawnPlan({
                   list: save.list,
                   checked: save.checked,
-                  base: save.saved.items,
-                  page: save.page,
+                  base: waiting.base.items,
+                  page: waiting.page,
                 }),
           refused:
             save.failure?.kind === 'refused' && save.failure.at !== null
@@ -465,6 +473,7 @@ export const usePlanDeck = (clientId: string) => {
     pickOption(refused.key.split('.')[0] ?? '', refused.key);
     openSheet(refused.key, refused.id);
   };
+  const mealCount = usePlanDeckMealCount(shownNow?.plan ?? null);
   const edit = usePlanDeckEdit({
     clientId,
     planId,
@@ -476,6 +485,7 @@ export const usePlanDeck = (clientId: string) => {
     say: setSay,
     stale: fresh !== null && making?.planId !== planId,
     outdated,
+    isHeld: mealCount.change !== null,
     refusedLine: (food) =>
       refusedRow(
         food,
@@ -516,9 +526,10 @@ export const usePlanDeck = (clientId: string) => {
   const snacks = usePlanDeckSnacks({
     clientId,
     plan: shownNow?.plan ?? null,
+    mealCount,
     save,
     outdated,
-    isBuilding: adding.isBuilding,
+    isBuilding: adding.isBuilding || edit.isPlanning,
     page: scroller,
     covered: overlayOpen,
     say: setSay,
