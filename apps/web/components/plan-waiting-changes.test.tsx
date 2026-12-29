@@ -510,3 +510,171 @@ describe('answers that come late or together', () => {
     expect(model).toMatchObject({ count: 1, check: 'idle' });
   });
 });
+
+const B120 = row('b', { position: 1, portionGrams: 120 });
+
+describe('the plan read again after a discard', () => {
+  const discardUnread = async () => {
+    await loseSave();
+    landed(A110, B);
+    isReadLost = true;
+    await doing(() => model.discard());
+    await pass(60_000);
+  };
+  it('a read that fails is said, and "Try again" reads once more', async () => {
+    await discardUnread();
+    expect(model).toMatchObject({
+      count: 0,
+      page: null,
+      failure: { kind: 'unreached' },
+      isReading: false,
+    });
+    isReadLost = false;
+    await press();
+    expect(savedAfterAll).toHaveBeenCalledOnce();
+    expect(model).toMatchObject({ count: 0, failure: null });
+    expect(saves).toHaveLength(1);
+  });
+  it('says that it is running, and takes no change meanwhile', async () => {
+    await loseSave();
+    isReadLost = true;
+    await doing(() => model.discard());
+    expect(model).toMatchObject({ count: 0, isReading: true, isSaving: false, failure: null });
+    expect(model.setAmount('b', 120, G)).toBe(false);
+    await pass(60_000);
+    expect(model.isReading).toBe(false);
+  });
+  it('a change made after a failed read finds the own save and undoes what was discarded', async () => {
+    await discardUnread();
+    await doing(() => model.setAmount('b', 120, G));
+    await last(checks).answer(elsewhere);
+    await last(saves).answer(holding(A110, B));
+    expect(last(checks).ops).toEqual([amountOf('a', 100), amountOf('b', 120)]);
+    expect(model.failure).toBeNull();
+  });
+  it('a page opened later reads the plan by itself', async () => {
+    await discardUnread();
+    await draw(false);
+    isReadLost = false;
+    await draw(true);
+    expect(savedAfterAll).toHaveBeenCalledOnce();
+    expect(model).toMatchObject({ count: 0, failure: null, isReading: false });
+  });
+  it('after "changed somewhere else" the plan is read, and its change is not called the own save', async () => {
+    await loseSave();
+    await doing(() => model.setAmount('b', 120, G));
+    await last(checks).answer(elsewhere);
+    await last(saves).answer(elsewhere);
+    expect(model.failure).toEqual({ kind: 'moved' });
+    landed(A110, B);
+    await doing(() => model.discard());
+    expect(moved).toHaveBeenCalledOnce();
+    expect(savedAfterAll).not.toHaveBeenCalled();
+    expect(model).toMatchObject({ count: 0, failure: null });
+  });
+});
+
+describe('a quick save, checked only after it was sent', () => {
+  const quickSave = async () => {
+    await doing(() => model.setAmount('a', 110, G));
+    await press();
+    await last(saves).answer(lost);
+  };
+  it('is known after a discard', async () => {
+    await quickSave();
+    await last(checks).answer(holding(A110, B));
+    landed(A110, B);
+    await doing(() => model.discard());
+    expect(savedAfterAll).toHaveBeenCalledOnce();
+    expect(moved).not.toHaveBeenCalled();
+  });
+  it('is known when the list has changed before the check answers', async () => {
+    await quickSave();
+    await doing(() => model.setAmount('b', 120, G));
+    await last(checks).answer(holding(A110, B));
+    landed(A110, B);
+    await last(checks).answer(elsewhere);
+    await last(saves).answer(alreadySaved);
+    expect(model).toMatchObject({ count: 1, failure: null });
+    expect(last(checks).ops).toEqual([amountOf('b', 120)]);
+  });
+});
+
+describe('a late answer', () => {
+  const searching = async () => {
+    await loseSave();
+    await doing(() => model.setAmount('b', 120, G));
+  };
+  const newSession = () => {
+    act(() => setSessionPresence(false));
+    act(() => setSessionPresence(true));
+  };
+  it('after leaving does not bring discarded changes back', async () => {
+    await searching();
+    await last(checks).answer(elsewhere);
+    const old = last(saves);
+    await draw(false);
+    await draw(true);
+    await doing(() => model.discard());
+    await old.answer(holding(A110, B));
+    await draw(false);
+    await draw(true);
+    expect(model.count).toBe(0);
+  });
+  it('to a save, after sign-out, sends nothing', async () => {
+    await searching();
+    await press();
+    await last(saves).answer(elsewhere);
+    expect(saves).toHaveLength(3);
+    newSession();
+    await last(saves).answer(landed(A110, B));
+    expect(saves).toHaveLength(3);
+  });
+  it('to the save itself, after sign-out, sends nothing', async () => {
+    await searching();
+    await press();
+    newSession();
+    await last(saves).answer(elsewhere);
+    expect(saves).toHaveLength(2);
+  });
+  it('to a check, after sign-out, sends nothing', async () => {
+    await searching();
+    newSession();
+    const before = checks.length;
+    await last(checks).answer(elsewhere);
+    expect([checks.length, saves.length]).toEqual([before, 1]);
+  });
+});
+
+describe('a check answered while a failed save is shown', () => {
+  const failed = async () => {
+    await doing(() => model.setAmount('a', 110, G));
+    await press();
+    await last(saves).answer(lost);
+  };
+  it('declined: the failed save stays in view and keeps its key', async () => {
+    await failed();
+    await last(checks).answer(problem(422, 'VALIDATION_FAILED'));
+    expect(model).toMatchObject({ count: 1, check: 'failed', failure: { kind: 'unreached' } });
+    await press();
+    expect(last(saves).key).toBe(saves[0]?.key);
+  });
+  it('no draft: the list goes and the page is told', async () => {
+    await failed();
+    await last(checks).answer(problem(422, 'PLAN_NOT_EDITABLE'));
+    expect(model).toMatchObject({ count: 0, failure: null });
+    expect(moved).toHaveBeenCalledOnce();
+  });
+  it('a refused food goes, and the others stay', async () => {
+    await doing(
+      () => model.setAmount('b', 120, G),
+      () => model.swap('a', food('nut')),
+    );
+    await press();
+    await last(saves).answer(lost);
+    await last(checks).answer(holding(row('a'), B120));
+    await last(checks).answer(refused('nut'));
+    expect(last(checks).ops).toEqual([amountOf('b', 120)]);
+    expect(model).toMatchObject({ count: 1, notTaken: { foodId: 'nut' } });
+  });
+});

@@ -64,6 +64,9 @@ const isOwnSave = (
   return foods !== null && placed !== null && sameFoods(placed, foods);
 };
 
+const isEmpty = (w: Waiting): boolean => planOps(w.list).length === 0;
+const isOver = (w: Waiting): boolean => w.session !== keptSession();
+
 type OptionAt = Parameters<typeof withoutOption>[2];
 type AddAt = Parameters<typeof withAdded>[1];
 type PickedFood = Pick<Food, 'id' | 'name' | 'unit'>;
@@ -87,6 +90,7 @@ export const usePlanDeckChanges = ({
   const coachId = useMe().data?.userId;
   const [state, setState] = useState<Waiting | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isReading, setIsReading] = useState(false);
   const [notTaken, setNotTaken] = useState<RefusedFood | null>(null);
   const latest = useRef<Waiting | null>(null);
   const checking = useRef(false);
@@ -107,8 +111,7 @@ export const usePlanDeckChanges = ({
     setState(next);
   };
   const keep = (w: Waiting) => {
-    if (w.isKept && w.coachId !== undefined && w.session === keptSession())
-      keptChanges.keep(placeOf(w.coachId), w);
+    if (w.isKept && w.coachId !== undefined && !isOver(w)) keptChanges.keep(placeOf(w.coachId), w);
   };
   const drop = (w: Waiting) => {
     const at = w.coachId === undefined ? null : placeOf(w.coachId);
@@ -124,19 +127,45 @@ export const usePlanDeckChanges = ({
       saving.current = null;
     }
   };
-  const readAfter = async (w: Waiting) => {
-    const now = await reload();
-    if (now === null || sameFoods(now.items, w.base.items)) return;
-    if (w.tried.some((t) => isOwnSave(now, w, t))) savedAfterAll();
-    else moved();
+  const readAgain = async (w: Waiting): Promise<SavedPlan | null> => {
+    const given: Waiting = {
+      ...w,
+      list: NO_CHANGES,
+      checked: NO_CHANGES,
+      page: saved ?? w.page,
+      check: 'idle',
+      key: null,
+      failure: null,
+    };
+    put(given);
+    keep(given);
+    setIsReading(true);
+    try {
+      const plan = await during(reload());
+      if (isOver(given)) return null;
+      const now = latest.current?.base === given.base ? latest.current : given;
+      if (plan === null || !isShown()) {
+        const unread: Waiting = { ...now, failure: { kind: 'unreached' } };
+        put(unread);
+        if (isShown()) keep(unread);
+        return null;
+      }
+      drop(now);
+      if (sameFoods(plan.items, now.base.items)) return plan;
+      if (now.tried.some((t) => isOwnSave(plan, now, t))) savedAfterAll();
+      else moved();
+      return plan;
+    } finally {
+      setIsReading(false);
+    }
   };
-  const dropAll = (w: Waiting) => {
-    drop(w);
-    if (w.tried.length > 0) void during(readAfter(w));
+  const giveUp = (w: Waiting) => {
+    if (w.tried.length > 0 || w.failure?.kind === 'moved') void readAgain(w);
+    else drop(w);
   };
   const change = (next: Waiting) => {
-    if (planOps(next.list).length === 0) {
-      dropAll(next);
+    if (isEmpty(next)) {
+      giveUp(next);
       return;
     }
     put(next);
@@ -149,8 +178,9 @@ export const usePlanDeckChanges = ({
     void reload();
   };
 
-  const findOwnSave = async ({ base, tried }: Waiting) => {
+  const findOwnSave = async ({ base, tried }: Waiting, isWanted: () => boolean) => {
     for (const one of tried) {
+      if (!isWanted()) return 'stopped';
       const { key, list } = one;
       try {
         const answer = await savePlan.mutateAsync({
@@ -173,8 +203,12 @@ export const usePlanDeckChanges = ({
     return 'moved';
   };
 
-  const moveToOwnSave = async (from: Waiting): Promise<SavedPlan | 'unreached' | 'moved'> => {
-    const found = await findOwnSave(from);
+  const moveToOwnSave = async (
+    from: Waiting,
+    isWanted: () => boolean,
+  ): Promise<SavedPlan | 'unreached' | 'moved' | 'stopped'> => {
+    const found = await findOwnSave(from, isWanted);
+    if (!isWanted()) return 'stopped';
     if (typeof found === 'string') return found;
     const now = latest.current;
     if (now?.base !== from.base) return now?.base ?? found.answer;
@@ -198,7 +232,7 @@ export const usePlanDeckChanges = ({
       tried: [],
       failure: null,
     };
-    if (planOps(next.list).length === 0) drop(now);
+    if (isEmpty(moved)) drop(now);
     else change(moved);
     return answer;
   };
@@ -207,10 +241,11 @@ export const usePlanDeckChanges = ({
     console.error('[plan.check] failed', { clientId, planId: asked.base.plan.id, cause });
     if (saving.current !== null) await saving.current;
     const before = latest.current;
-    if (before?.base !== asked.base || before.check !== 'out') return;
+    if (before?.base !== asked.base || before.check !== 'out' || isOver(before)) return;
     const answered = changesFailure(cause);
-    const own = answered.kind === 'moved' ? await moveToOwnSave(before) : null;
-    if (own !== null && typeof own !== 'string') return;
+    const isWanted = () => isShown() && !isOver(before);
+    const own = answered.kind === 'moved' ? await moveToOwnSave(before, isWanted) : null;
+    if (own === 'stopped' || (own !== null && typeof own !== 'string')) return;
     const now = latest.current;
     if (now?.base !== asked.base) return;
     const failure = own === 'unreached' ? { kind: own } : answered;
@@ -231,10 +266,11 @@ export const usePlanDeckChanges = ({
       }
     }
     if (own === null && now.list !== asked.list) return;
+    const shownFailure = failure.kind === 'unreached' ? null : failure;
     change({
       ...now,
       check: 'failed',
-      failure: failure.kind === 'unreached' ? now.failure : failure,
+      failure: failure.kind === 'refused' ? failure : (now.failure ?? shownFailure),
     });
   };
 
@@ -244,7 +280,7 @@ export const usePlanDeckChanges = ({
     try {
       for (
         let asked = latest.current;
-        asked?.check === 'out' && isShown();
+        asked?.check === 'out' && isShown() && !isOver(asked);
         asked = latest.current
       ) {
         const { base, list } = asked;
@@ -255,10 +291,17 @@ export const usePlanDeckChanges = ({
             shown: shownPortions(base.items),
           });
           const now = latest.current;
-          if (!isShown() || now?.base !== base || now.list !== list) continue;
+          if (!isShown() || now?.base !== base || isOver(now)) continue;
           const items = placeAdded(answer.items, base.items, list);
           if (items === null) throw new Error('the check answered another list');
-          change({ ...now, checked: list, page: { ...answer, items }, check: 'idle' });
+          const tried = now.tried.map((t) => (t.list === list ? { ...t, foods: items } : t));
+          const page = { ...answer, items };
+          const next: Waiting =
+            now.list === list
+              ? { ...now, tried, checked: list, page, check: 'idle' }
+              : { ...now, tried };
+          put(next);
+          keep(next);
         } catch (cause) {
           if (isShown()) await refusedByCheck(asked, cause);
         }
@@ -287,6 +330,8 @@ export const usePlanDeckChanges = ({
       put(keptChanges.read(at) ?? null);
       if (run !== undefined && saving.current === null) void follow(at, run);
     }
+    const w = latest.current;
+    if (w !== null && isEmpty(w) && saving.current === null) void readAgain(w);
     void check();
     return () => {
       isHere.current = false;
@@ -295,7 +340,7 @@ export const usePlanDeckChanges = ({
 
   const current = (): Waiting | null => {
     const now = latest.current;
-    if (now !== null && !isOthers(now)) return now;
+    if (now !== null && !isOthers(now) && !isOver(now)) return now;
     return saved === null
       ? null
       : {
@@ -389,14 +434,21 @@ export const usePlanDeckChanges = ({
       drop(sent);
       return answer;
     } catch (cause) {
+      const isWanted = () => !isOver(sent);
+      if (!isWanted()) {
+        console.error('[plan.save] failed after the session ended', { clientId, cause });
+        return null;
+      }
       if (isAlreadySaved(cause)) {
         const answer = await reload();
+        if (!isWanted()) return null;
         if (answer === null) failedSave(sent, cause, { kind: 'unreached' });
         else drop(sent);
         return answer;
       }
       const isChanged = changesFailure(cause).kind === 'moved';
-      const own = isChanged ? await moveToOwnSave({ ...sent, tried: before }) : null;
+      const own = isChanged ? await moveToOwnSave({ ...sent, tried: before }, isWanted) : null;
+      if (own === 'stopped') return null;
       if (own !== null && typeof own !== 'string') return latest.current === null ? own : send();
       failedSave(sent, cause, own === 'unreached' ? { kind: own } : changesFailure(cause));
       return null;
@@ -405,6 +457,8 @@ export const usePlanDeckChanges = ({
 
   const save = async (): Promise<SavedPlan | null> => {
     if (saving.current !== null) return null;
+    const now = current();
+    if (now !== null && now === latest.current && isEmpty(now)) return readAgain(now);
     const at = coachId === undefined ? null : placeOf(coachId);
     const run = send();
     setIsSaving(true);
@@ -426,11 +480,12 @@ export const usePlanDeckChanges = ({
     count: mine === null ? 0 : planOps(mine.list).length,
     list: mine?.list ?? NO_CHANGES,
     checked: mine?.checked ?? NO_CHANGES,
-    page: mine?.page ?? null,
+    page: mine === null || isEmpty(mine) ? null : mine.page,
     check: mine?.check ?? 'idle',
     failure,
     isKept: mine?.isKept ?? false,
     isSaving,
+    isReading,
     notTaken,
     save,
     checkAgain: () => {
@@ -440,7 +495,7 @@ export const usePlanDeckChanges = ({
       void check();
     },
     discard: () => {
-      if (latest.current !== null && saving.current === null) dropAll(latest.current);
+      if (latest.current !== null && saving.current === null) giveUp(latest.current);
     },
     canSwap: (id: string) => canSwap(mine, id),
     setAmount: (id: string, amount: number, unit: PortionUnit) =>
