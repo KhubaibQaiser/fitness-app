@@ -957,6 +957,7 @@ describe('the attention reasons after an edit (issue 823)', () => {
 
   it('follows an edit of the newest check-in, both ways', async () => {
     const { clientId, newer } = await clientWith(NORMAL, NORMAL);
+    await clientWith(NORMAL, NORMAL);
     await edit(newer, CRISIS);
     expect(await attentionOf(clientId)).toMatchObject({
       score: 100,
