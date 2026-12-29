@@ -64,6 +64,8 @@ let saves: Sent[] = [];
 let model: ReturnType<typeof usePlanDeckChanges>;
 const moved = vi.fn();
 const savedAfterAll = vi.fn();
+const toldSaved = vi.fn();
+let settled: Promise<unknown> = Promise.resolve();
 
 const pass = (ms = 100) =>
   act(async () => {
@@ -120,6 +122,8 @@ const PlanProbe = () => {
       const read = await plan.refetch();
       return read.isSuccess ? read.data : null;
     },
+    settle: () => settled,
+    landed: toldSaved,
     moved,
     savedAfterAll,
   });
@@ -175,6 +179,8 @@ beforeEach(async () => {
   saves = [];
   moved.mockClear();
   savedAfterAll.mockClear();
+  toldSaved.mockClear();
+  settled = Promise.resolve();
   host = document.createElement('div');
   root = createRoot(host);
   await draw(true);
@@ -382,7 +388,7 @@ describe('changes given up after a save whose answer was lost', () => {
     landed(A110, B);
     await doing(way);
     expect(model.count).toBe(0);
-    expect(savedAfterAll).toHaveBeenCalledOnce();
+    expect(savedAfterAll).toHaveBeenCalledExactlyOnceWith(1);
     expect(moved).not.toHaveBeenCalled();
   });
   it.each(ways)('%s: a save that never arrived says nothing', async (_n, way) => {
@@ -390,6 +396,26 @@ describe('changes given up after a save whose answer was lost', () => {
     await doing(way);
     expect(savedAfterAll).not.toHaveBeenCalled();
     expect(moved).not.toHaveBeenCalled();
+  });
+  const loseUnchecked = async () => {
+    await doing(() => model.swap('a', { id: 'f-new', name: 'new', unit: G }));
+    await press();
+    await last(saves).answer(lost);
+    await pass(60_000);
+  };
+  it('a save sent before its check had answered is known too', async () => {
+    await loseUnchecked();
+    landed(row('a', { foodId: 'f-new', portionGrams: 70 }), B);
+    await doing(() => model.discard());
+    expect(savedAfterAll).toHaveBeenCalledExactlyOnceWith(1);
+    expect(moved).not.toHaveBeenCalled();
+  });
+  it('another swap of that food is not taken for it', async () => {
+    await loseUnchecked();
+    landed(row('a', { foodId: 'f-other', portionGrams: 70 }), B);
+    await doing(() => model.discard());
+    expect(moved).toHaveBeenCalledOnce();
+    expect(savedAfterAll).not.toHaveBeenCalled();
   });
   it("somebody else's change is said as such", async () => {
     await loseSave();
@@ -535,6 +561,8 @@ describe('the plan read again after a discard', () => {
       page: null,
       failure: { kind: 'unreached' },
       isReading: false,
+      isUnread: true,
+      mayBeSaved: true,
     });
     isReadLost = false;
     await press();
@@ -557,7 +585,24 @@ describe('the plan read again after a discard', () => {
     await last(checks).answer(elsewhere);
     await last(saves).answer(holding(A110, B));
     expect(last(checks).ops).toEqual([amountOf('a', 100), amountOf('b', 120)]);
-    expect(model.failure).toBeNull();
+    expect(model).toMatchObject({ count: 2, undoing: 1, failure: null });
+  });
+  it('a change on top of an own save undoes nothing that was discarded', async () => {
+    await loseSave();
+    await doing(() => model.setAmount('b', 120, G));
+    await last(checks).answer(elsewhere);
+    await last(saves).answer(holding(A110, B));
+    expect(model).toMatchObject({ count: 1, undoing: 0 });
+  });
+  it('tells the page when the plan is as it was', async () => {
+    await loseSave();
+    const asItWas = vi.fn();
+    await doing(() => model.discard(asItWas));
+    expect(asItWas).toHaveBeenCalledOnce();
+    landed(A110, B);
+    await loseSave();
+    await doing(() => model.discard(asItWas));
+    expect(asItWas).toHaveBeenCalledOnce();
   });
   it('a page opened later reads the plan by itself', async () => {
     await discardUnread();
@@ -738,6 +783,51 @@ describe('a save that finds the plan changed somewhere else', () => {
     await doing(() => model.discard());
     expect(moved).toHaveBeenCalledOnce();
     expect(savedAfterAll).not.toHaveBeenCalled();
+  });
+});
+
+describe('a save that worked', () => {
+  it('stays on screen until the page has read the numbers again', async () => {
+    let settle = (): void => undefined;
+    settled = new Promise<void>((resolve) => (settle = resolve));
+    await doing(() => model.setAmount('a', 110, G));
+    await last(checks).answer(holding(A110, B));
+    await press();
+    await last(saves).answer(landed(A110, B));
+    expect(model).toMatchObject({ count: 1, isSaving: true });
+    expect(toldSaved).not.toHaveBeenCalled();
+    expect(model.setAmount('b', 120, G)).toBe(false);
+    settle();
+    await pass();
+    expect(model).toMatchObject({ count: 0, isSaving: false });
+    expect(toldSaved).toHaveBeenCalledOnce();
+  });
+  it('is not told to a page that was left', async () => {
+    await doing(() => model.setAmount('a', 110, G));
+    await press();
+    await draw(true, 'hidden');
+    await last(saves).answer(landed(A110, B));
+    expect(toldSaved).not.toHaveBeenCalled();
+  });
+});
+
+describe('the most changes at once', () => {
+  it('a removed option is not taken when it would be change 51', async () => {
+    for (let i = 0; i < 50; i += 1) act(() => void model.add(at(2), food(`f${i}`), 100));
+    await pass();
+    expect(model.count).toBe(50);
+    expect(model.canRemoveOption({ mealIndex: 0, option: 2 })).toBe(true);
+    expect(model.canRemoveOption({ mealIndex: 0, option: 1 })).toBe(false);
+  });
+});
+
+describe('changes dropped by the page', () => {
+  it('leave the screen and the memory without a read', async () => {
+    await loseSave();
+    await doing(() => model.forget());
+    await draw(false);
+    await draw(true);
+    expect(model).toMatchObject({ count: 0, isReading: false, failure: null });
   });
 });
 

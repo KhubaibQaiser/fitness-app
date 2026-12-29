@@ -1,6 +1,6 @@
 # One "Save" for the whole plan
 
-**State: decided, not built.** Owner's rulings of 2026-12-25: O783, O785, O787, O788, O789, O790, O791, O792, O793, O794 ([`docs/revamp/rulings.md`](../revamp/rulings.md)). The picture is [`docs/revamp/screens/plan-v6.html`](../revamp/screens/plan-v6.html); the sizes, words and states are in the plan design, section 18 ([`docs/revamp/design/plan/design.md`](../revamp/design/plan/design.md)). Web only. Until the pull requests below merge, the plan page saves each change by itself, as [`fr-c6-plan-publish.md`](fr-c6-plan-publish.md) says.
+**State: built on the web.** Owner's rulings of 2026-12-25 to 2026-12-29: O783, O785, O787 to O799, O816 to O819, O826, O827 ([`docs/revamp/rulings.md`](../revamp/rulings.md)). The pictures are [`plan-v6.html`](../revamp/screens/plan-v6.html), [`plan-v7.html`](../revamp/mocks/S06/plan-v7.html) and [`plan-v7-late-states.html`](../revamp/mocks/S06/plan-v7-late-states.html); the sizes, words and states are in the plan design, section 18 ([`docs/revamp/design/plan/design.md`](../revamp/design/plan/design.md)). Web only. The phone app saves each change by itself, as [`fr-c6-plan-publish.md`](fr-c6-plan-publish.md) says.
 
 ## Invariant
 
@@ -38,7 +38,7 @@ A coach's changes to a draft are stored only when the coach presses "Save", and 
 | "New meals for the whole draft"      | no     | `POST …/regenerate`                                                      |
 | Publish, discard the draft, the PDF  | no     | their own requests                                                       |
 
-Not on the new plan page today, so not part of this work: adding and removing a snack (drawn in the mock only; when built they are planner actions, as the server refits the other meals), and `override-macros` and `apply-day-to-week`, which only the classic editor sends. The classic editor keeps saving each change by itself. A proposal card of ADR-0024, once built, is a coach edit through the same path, so accepting one is a waiting change.
+Not on the new plan page today, so not part of this work: adding and removing a snack (drawn in the mock only; when built they are planner actions, as the server refits the other meals), and `override-macros` and `apply-day-to-week`, which the web no longer sends (O802, O803). A proposal card of ADR-0024, once built, is a coach edit through the same path, so accepting one is a waiting change.
 
 ### 1.2 A planner action or "Review and publish" while changes wait (O787)
 
@@ -46,9 +46,9 @@ The page saves the waiting changes first and says so ("Saving 2 changes…", the
 
 ### 1.3 Numbers before "Save" (O791)
 
-After each change the page sends the whole list of waiting changes to a check on the server that stores nothing (section 2.1). The answer carries the energy of every food, each option's total and "in range", and any refusal. Quick taps are joined as today: one check at a time, then only the newest list. While a check is out, the changed food's energy and the option's total wait at 45% opacity. A check that fails for the network leaves the changes in the list, shows "– kcal" for that food and "Not checked: couldn't reach the server." with "Try again"; "Save" still works, because the save checks again.
+After each change the page sends the whole list of waiting changes to a check on the server that stores nothing (section 2.1). The answer carries the energy of every food, each option's total and "in range", and any refusal. Quick taps are joined as today: one check at a time, then only the newest list. While a check is out, the changed food's energy and the option's total wait at 45% opacity, in the sheet and on the meal card; an option built by hand has no figure yet and reads "–" (O798). A check that fails for the network leaves the changes in the list, keeps the last figures of a saved food, reads "–" for a new one, and says "Not checked: couldn't reach the server." with "Try again"; "Save" still works, because the save checks again.
 
-A change the check refuses is not taken: the food is not added or swapped, and the page says why where the coach is, as today ("Contains {peanut}, a severe allergy for this client."). The food search still marks and blocks such a food before any request.
+A change the check refuses is not taken: the food is not added or swapped, and the page says why where the coach is, as today ("Contains {peanut}, a severe allergy for this client."). The food search still marks and blocks such a food before any request. When a later check refuses a food that was taken earlier, because the client's allergies or rules changed meanwhile, the food stays in the list and the bar names it, with "Show the food" and no "Save" until it is swapped or removed (O796).
 
 ### 1.4 "Save" (O785)
 
@@ -66,7 +66,8 @@ One message, in the bar. Everything the coach changed stays.
 | A refused food (`ALLERGEN_CONFLICT`, `FOOD_RULE_CONFLICT`)                | "Not saved: {Peanut butter} in {Breakfast}, option {B} contains {peanut}, a severe allergy for this client." / "Nothing was saved. Swap or remove it, then save." with "Show the food". No "Try again". |
 | The plan is no longer the one on screen (`PLAN_CHANGED`) (O788)           | "This plan was changed somewhere else" / "Your {2} unsaved changes can't be saved on top of it. Loading the plan again drops them." with "Look first" and "Load the plan again".                        |
 | The repeat finds the first try saved after all (409 `ALREADY_SAVED`, 2.5) | The changes are saved. The page loads the plan again and the bar reads "Saved." as after any save.                                                                                                      |
-| Any other refusal                                                         | The changes stay.                                                                                                                                                                                       |
+| Any other refusal (O795)                                                  | "Not saved: something went wrong." / "Your {2} changes are still here. Change one and save again, or discard them." with "Discard changes" only. The bar is normal again as soon as something changes.  |
+| The plan may no longer be read (403, 404) (O795)                          | The plan leaves the page as today; the changes leave the page and the memory, and the note adds "Your {2} unsaved changes were not saved."                                                              |
 | The plan was published or discarded (`PLAN_NOT_EDITABLE`, 404)            | The page loads the plan again, as today.                                                                                                                                                                |
 
 The server stops at the first refused food, so two refused foods are shown one after the other.
@@ -75,6 +76,7 @@ The server stops at the first refused food, so two refused foods are shown one a
 
 - Back, the dock, the sidebar, with changes waiting: the leave sheet the forms use. "Discard your changes?" / "{2} unsaved changes to this draft have not been saved. The draft itself stays as it was last saved." with "Keep editing" (focus) and "Discard changes".
 - After a save that failed: "Leave with unsaved changes?" with "Keep editing" and "Leave". The list is kept in the app's memory until sign-out or a reload (shared 9.61, O746), the toast offers "Open plan" (O749), and the page comes back with the list.
+- "Discard this draft" with changes waiting: the question adds "Your {2} unsaved changes go with it." (O795). Nothing is saved first.
 - A reload or a closed tab (O789): the browser asks first; after that the waiting changes are lost. The last saved draft is not touched. Nothing is stored on the device.
 
 ## 2. The contract
@@ -152,13 +154,13 @@ The save is sent with a request key (the `idempotency-key` header). The page kee
 
 **A save that arrived without an answer, and then another change.** The next request then answers `PLAN_CHANGED`, although the coach changed the plan and nobody else did. Before the page says "changed somewhere else", it sends each earlier save that got no answer once more, with its own key, body and `shown`. A save that arrived answers with what it stored: that plan becomes the last saved one, and only the newer changes stay in the list. A save that never arrived is refused with `PLAN_CHANGED` and stores nothing, and the page then says that the plan was changed somewhere else. A swap of a food added in the arrived save is sent as `remove` and `add` with the energy the check gave. When that repeat answers `ALREADY_SAVED`, the server kept no answer, so the page reads the plan again and compares every food and its grams with the last check of the sent list. The same: it is the own save, as above. Not the same, or the sent list was never checked: the page asks as for a plan changed somewhere else. When the plan cannot be read, everything stays and the page tries again later.
 
-**A refused save** gets a new key for the next try, because the server keeps the refusal under the old one. **Changes discarded after a save without an answer:** the page reads the plan again and says so when that save had arrived. When that read fails, the page says that the server can't be reached and "Try again" reads once more. No change is taken while the read runs.
+**A refused save** gets a new key for the next try, because the server keeps the refusal under the old one. **Changes discarded after a save without an answer:** the page reads the plan again and the bar says so (O816); no change is taken and "Review and publish" waits while the read runs. The save had arrived: the bar says that the discarded changes had already been saved and are in the plan now, with "Close" (O817). The read failed: the bar says so, and "Try again" reads once more. "Review and publish" and the planner's actions read once more as well, and start only when that worked and the plan is as it was. The coach may also go on changing the plan. When the server then answers `PLAN_CHANGED` and the own save is found, the list takes in what undoes the discarded changes, and the bar counts them all and says how many of them undo (O818). A discarded swap, removal or removed option can't be taken back exactly once it is saved; the page then says that the plan was changed somewhere else. A plan that differs in another way was changed somewhere else (1.5).
 
 Keys are kept for 24 hours. A client that sends no key is served as today.
 
 ### 2.6 The limit of 50 (O792)
 
-A request takes at most 50 changes. The page counts net changes (2.4), so 50 is rarely reached. At 50 waiting changes the page takes no further new change and says so in the bar: "50 changes are waiting. Save them before you change more." Changing a food that is already in the list still works, since it adds nothing to the list. The page never saves by itself, and it never splits one save into two requests: the first could be saved and the second refused, which would break "all or none". The server's limit stays 50.
+A request takes at most 50 changes. The page counts net changes (2.4), so 50 is rarely reached. At 50 waiting changes the page takes no further new change and says so in the bar: "50 changes are waiting. Save them before you change more." What would add to the list is dimmed, and pressing it says the sentence aloud (O799). Changing a food that is already in the list still works, since it adds nothing to the list; a new amount for a saved food that was swapped is a second change, so it waits and a line under the food says why (O819). The same holds the other way round: a swap of a saved food whose amount was changed waits, and a line says so (O826). The planner's actions stay available: they save first. The page never saves by itself, and it never splits one save into two requests: the first could be saved and the second refused, which would break "all or none". The server's limit stays 50.
 
 ## 3. Pull requests
 

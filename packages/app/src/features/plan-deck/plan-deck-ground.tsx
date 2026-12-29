@@ -14,17 +14,15 @@ import { PLAN_DECK_STYLE_HREF, planDeckWebCss } from './plan-deck-web-css';
  */
 export const PlanDeckGround = ({
   reduced = false,
-  covered = false,
   light,
   children,
 }: {
   reduced?: boolean;
-  covered?: boolean;
   light: string;
   children: ReactNode;
 }) => (
   <View
-    className={`gd-pl${reduced ? ' rm' : ''}${covered ? ' cov' : ''}`}
+    className={`gd-pl${reduced ? ' rm' : ''}`}
     style={{ '--pl-start': `${useGdContentStart()}px` } as never}
   >
     <style href={GD_GLASS_STYLE_HREF} precedence="default">

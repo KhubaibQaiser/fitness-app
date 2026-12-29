@@ -9,6 +9,7 @@ import { PlanDeckBuilding } from './plan-deck-building';
 import { PlanDeckNotSaved } from './plan-deck-not-saved';
 import { PlanDeckOptionRow } from './plan-deck-option-row';
 import { PlanDeckOptionTabs } from './plan-deck-option-tabs';
+import { NOT_CHECKED } from './plan-deck-save-words';
 import type { PlanDeckMeal as Meal } from './plan-deck-view';
 import type { PlanDeckMealWork } from './use-plan-deck-options';
 
@@ -27,6 +28,8 @@ export const PlanDeckMeal = ({
   bump = null,
   work,
   failed = null,
+  isChecking = false,
+  onCheckAgain = null,
   onChoose,
   onOpen,
   onAdd,
@@ -41,6 +44,8 @@ export const PlanDeckMeal = ({
   bump?: { optionKey: string; n: number } | null;
   work: PlanDeckMealWork;
   failed?: string | null;
+  isChecking?: boolean;
+  onCheckAgain?: (() => void) | null;
   onChoose: (key: string) => void;
   onOpen: (key: string) => void;
   onAdd: () => void;
@@ -134,10 +139,14 @@ export const PlanDeckMeal = ({
             o={o}
             slide={slide}
             bump={bump?.optionKey === o.key ? bump.n : 0}
+            isOut={isChecking && o.isOpen === true}
             onOpen={onOpen}
           />
         ) : (
           <PlanDeckBuilding letter={work.building.letter} about={m.aimKcal} />
+        )}
+        {o.isOpen !== true || onCheckAgain === null ? null : (
+          <PlanDeckNotSaved line={NOT_CHECKED} onRetry={onCheckAgain} isWide />
         )}
         {failed === null ? null : <PlanDeckNotSaved line={failed} onRetry={null} />}
       </View>

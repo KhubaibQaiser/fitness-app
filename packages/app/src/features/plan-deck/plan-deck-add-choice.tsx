@@ -8,16 +8,18 @@ export const PlanDeckAddChoice = ({
   title,
   line,
   buttonRef,
+  isHeld = false,
   onPress,
 }: {
   icon: 'swap' | 'edit';
   title: string;
   line: string;
   buttonRef?: RefObject<HTMLButtonElement | null>;
+  isHeld?: boolean;
   onPress: () => void;
 }) => (
   <li>
-    <button ref={buttonRef} type="button" onClick={onPress}>
+    <button ref={buttonRef} type="button" aria-disabled={isHeld || undefined} onClick={onPress}>
       <span className="ic5">
         <GdIcon name={icon} color="currentColor" />
       </span>

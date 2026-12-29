@@ -376,7 +376,7 @@ export const useClientPage = (
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '')
       .slice(0, 40);
-    const name = `client-${safe || 'credentials'}-credentials.pdf`;
+    const name = safe === '' ? 'client-credentials.pdf' : `client-${safe}-credentials.pdf`;
     setSay(PDF_PREPARING);
     try {
       await pdf.mutateAsync((file) => downloadBlob(file, name));

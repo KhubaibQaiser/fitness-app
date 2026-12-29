@@ -2,7 +2,6 @@ import { ApiError } from '@gymos/contracts';
 import type { PlanSummary } from '@gymos/contracts';
 import { hasFirstTryArrived } from '../../api/lost-save';
 import { pickPreferredPlanId } from '../../api/preferred-plan';
-import { FOOD_RULE_NOT_SAVED } from '../../lib/food-rule-words';
 import { generateOutcome, isNetworkError } from './plan-deck-view';
 
 export type PlanMenuRow = {
@@ -96,35 +95,6 @@ export const draftSaveFailure = (error: unknown): DraftSaveFailure =>
 
 export const unanswered = (error: unknown): boolean =>
   !(error instanceof ApiError) || error.status >= 500 || hasFirstTryArrived(error);
-
-const unsureSave = (error: unknown): string =>
-  `${isNetworkError(error) ? 'The connection dropped' : 'Something went wrong'}, so this may not be saved.`;
-
-export const unsureAdd = (error: unknown): string =>
-  `${unsureSave(error)} Check the option before you add it again.`;
-
-export type ItemSaveFailure = { kind: 'moved' } | { kind: 'failed'; line: string; retry: boolean };
-
-export const itemSaveFailure = (error: unknown): ItemSaveFailure => {
-  if (draftSaveFailure(error).kind === 'moved') return { kind: 'moved' };
-  if (error instanceof ApiError && error.code === 'ALLERGEN_CONFLICT')
-    return {
-      kind: 'failed',
-      line: 'Not saved: this food holds an allergen the client must avoid.',
-      retry: false,
-    };
-  if (error instanceof ApiError && error.code === 'FOOD_RULE_CONFLICT')
-    return {
-      kind: 'failed',
-      line: FOOD_RULE_NOT_SAVED,
-      retry: false,
-    };
-  return {
-    kind: 'failed',
-    line: unanswered(error) ? unsureSave(error) : 'Not saved: something went wrong.',
-    retry: true,
-  };
-};
 
 export type NewMealsFailure =
   { kind: 'gate'; line: string } | { kind: 'failed'; line: string; reread: boolean };

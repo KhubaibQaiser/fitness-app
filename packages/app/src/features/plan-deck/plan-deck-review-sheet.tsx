@@ -57,20 +57,6 @@ export const PlanDeckReviewSheet = ({
                 onChange={p.tickReviewed}
                 inputRef={outside === null ? first : undefined}
               />
-              {p.unsaved === 0 ? null : (
-                <p className="fh">
-                  {p.unsaved === 1
-                    ? "1 change isn't saved, so it won't be published."
-                    : `${p.unsaved} changes aren't saved, so they won't be published.`}
-                </p>
-              )}
-              {p.unsure === 0 ? null : (
-                <p className="fh">
-                  {p.unsure === 1
-                    ? '1 change may not be saved. Check it before you publish.'
-                    : `${p.unsure} changes may not be saved. Check them before you publish.`}
-                </p>
-              )}
               {p.stale ? (
                 <PlanDeckNotSaved line={READ_FAILURE_LINE.again} onRetry={p.reread} />
               ) : p.failure === null ? null : (

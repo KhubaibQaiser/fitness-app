@@ -11,5 +11,3 @@ export const shownOption = (
 
 export const shownPortions = (items: readonly PlanItem[]): ShownPortion[] =>
   items.map(({ id, foodId, portionGrams }) => ({ id, foodId, portionGrams }));
-
-export type OwnChange = (foods: ShownFood[]) => ShownFood[];

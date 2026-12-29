@@ -76,7 +76,16 @@ const savedAfterAll = vi.fn();
 
 const hook = () => {
   const model = render(() =>
-    usePlanDeckChanges({ clientId: 'c1', saved, readAt: 0, reload, moved, savedAfterAll }),
+    usePlanDeckChanges({
+      clientId: 'c1',
+      saved,
+      readAt: 0,
+      reload,
+      settle: () => Promise.resolve(),
+      landed: () => undefined,
+      moved,
+      savedAfterAll,
+    }),
   );
   commit();
   return model;
@@ -166,7 +175,7 @@ describe('the check of the waiting changes (O791)', () => {
     await last(m.checks).fail(new ApiError(422, 'PLAN_NOT_EDITABLE', 'x'));
     expect(hook().count).toBe(0);
     expect(reload).toHaveBeenCalledOnce();
-    expect(moved).toHaveBeenCalledOnce();
+    expect(moved).toHaveBeenCalledExactlyOnceWith(1);
   });
 });
 

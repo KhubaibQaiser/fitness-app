@@ -6,6 +6,7 @@ vi.mock('@gymos/ui', () => ({
   GD_MS: new Proxy({}, { get: () => 100 }),
   cssBezier: () => 'linear',
   gdFontFace: () => ({ fontFamily: 'f' }),
+  gdSpringCurve: () => ({ points: [0, 1] }),
 }));
 
 const { planDeckWebCss } = await import('./plan-deck-web-css');
@@ -24,12 +25,13 @@ describe('the Plan web CSS', () => {
       '.gd-pl .sh-links .lnk[aria-disabled=true]:not([aria-busy=true]){opacity:.45;}',
     );
   });
-  it('the main button fades under a bottom sheet; from 1024 the sheet is beside it, so it stays (v5)', () => {
-    const css = planDeckWebCss();
-    expect(css).toContain('.gd-pl .pl-a{transition:opacity var(--t-move),visibility 0s;}');
-    expect(css).toContain(
-      '@media (max-width:1023px){.gd-pl.cov .pl-a{opacity:0;visibility:hidden;transition:opacity var(--t-move),visibility 0s var(--t-move);}}',
+  it('the focus ring on a dark button is light, as on the other screens', () => {
+    expect(planDeckWebCss()).toContain(
+      '.gd-pl .a-go:focus-visible{outline-color:var(--gd-on-lens);}',
     );
+  });
+  it('the main button stays behind an open sheet: top glass is strong enough not to let it through (O549)', () => {
+    expect(planDeckWebCss()).not.toMatch(/\.pl-a\{[^}]*(opacity|visibility)/);
   });
   it('option tabs scroll sideways edge to edge in the card, with room for the 44 px touch size (17.6, B19)', () => {
     const css = planDeckWebCss();

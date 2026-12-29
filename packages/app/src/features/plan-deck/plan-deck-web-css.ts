@@ -1,5 +1,6 @@
 import { cssBezier, GD_BEZIER, GD_MS, gdFontFace } from '@gymos/ui';
 import { planDeckEditCss } from './plan-deck-edit-css';
+import { planDeckSaveCss } from './plan-deck-save-css';
 
 export const PLAN_DECK_STYLE_HREF = 'gd-plan-deck';
 
@@ -221,6 +222,7 @@ export const planDeckWebCss = (): string => {
     `${T} .pg>.full{grid-column:1/-1;}` +
     `}` +
     `@media (min-width:1280px){${T} .pg{grid-template-columns:minmax(0,1fr) 360px;}}` +
-    planDeckEditCss()
+    planDeckEditCss() +
+    planDeckSaveCss()
   );
 };

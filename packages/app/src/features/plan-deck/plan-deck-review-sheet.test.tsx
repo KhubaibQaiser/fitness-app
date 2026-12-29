@@ -44,8 +44,6 @@ const html = (review: Partial<PlanReview>, over: Partial<PlanDeckPublishModel> =
         keep: { current: null },
         open: true,
         failure: null,
-        unsaved: 0,
-        unsure: 0,
         ticks: { of: null, outside: false, reviewed: false },
         ready: false,
         waiting: false,
@@ -78,14 +76,13 @@ describe('the review sheet (5.9)', () => {
     expect(out).not.toContain('checkbox');
     expect(out).not.toContain('Publish version 2');
   });
-  it('says what failed and which edits are not saved', () => {
-    const out = html({}, { unsaved: 1, failure: DROPPED });
+  it('says what failed', () => {
+    const out = html({}, { failure: DROPPED });
     expect(out).toContain(
       'role="alert"><i data-mark="failed"></i><span>The connection dropped. Try again.</span>',
     );
     expect(out).toContain('>Try again</button>');
     expect(out).not.toContain('Publish version 2');
-    expect(out).toContain('1 change isn&#x27;t saved, so it won&#x27;t be published.');
   });
   it('nobody knows whether it was published: an amber line, and the button does not offer a repeat', () => {
     const out = html({}, { ready: true, failure: { ...DROPPED, isUnsure: true } });
@@ -102,13 +99,5 @@ describe('the review sheet (5.9)', () => {
     expect(out).toContain('>Try again</button>');
     expect(out).not.toContain('The connection dropped');
     expect(out).toContain('aria-disabled="true">Publish version 2');
-  });
-  it('a change with no clear answer is never said to be left out', () => {
-    expect(html({}, { unsaved: 1 })).toContain(
-      "1 change isn't saved, so it won't be published.".replace(/'/g, '&#x27;'),
-    );
-    const out = html({}, { unsure: 1 });
-    expect(out).toContain('1 change may not be saved. Check it before you publish.');
-    expect(out).not.toContain('published.</p>');
   });
 });

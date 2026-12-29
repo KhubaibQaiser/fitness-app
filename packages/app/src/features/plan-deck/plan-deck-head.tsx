@@ -1,5 +1,6 @@
 'use client';
 
+import type { RefObject } from 'react';
 import { Text, View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
 import { NBSP } from '../../lib/format/dates';
@@ -20,11 +21,13 @@ const CHIP_CLASS = { live: 'chip', flag: 'chip flg', draft: 'chip off' } as cons
 export const PlanDeckHead = ({
   v,
   review = null,
+  reviewRef,
   notice = null,
   onReread = null,
 }: {
   v: PlanDeckView;
-  review?: { label: string; onPress: () => void } | null;
+  review?: { label: string; isHeld: boolean; onPress: () => void } | null;
+  reviewRef?: RefObject<HTMLButtonElement | null>;
   notice?: string | null;
   onReread?: (() => void) | null;
 }) => (
@@ -81,7 +84,14 @@ export const PlanDeckHead = ({
     )}
     {review === null ? null : (
       <View className="pl-a">
-        <button type="button" className="act a-go" aria-haspopup="dialog" onClick={review.onPress}>
+        <button
+          ref={reviewRef}
+          type="button"
+          className="act a-go"
+          aria-haspopup="dialog"
+          aria-disabled={review.isHeld || undefined}
+          onClick={review.onPress}
+        >
           {review.label}
           <GdIcon name="rightArrow" use="default" color="currentColor" />
         </button>

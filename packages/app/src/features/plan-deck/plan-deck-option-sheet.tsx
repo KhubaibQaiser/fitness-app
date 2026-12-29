@@ -15,6 +15,7 @@ export const PlanDeckOptionSheet = ({
   sheet: s,
   fresh,
   open,
+  food,
   edit,
   say,
   onSay,
@@ -24,16 +25,17 @@ export const PlanDeckOptionSheet = ({
   sheet: PlanDeckSheet | null;
   fresh: boolean;
   open: boolean;
+  food: string | null;
   edit: PlanDeckEditModel;
   say: { text: string; n: number };
   onSay: (text: string) => void;
   onRemove: () => void;
   onClose: () => void;
 }) => {
-  const { body, done, field } = usePlanDeckOptionSheet(open, edit);
+  const { body, done, field, swap } = usePlanDeckOptionSheet(open, edit, food);
   if (s === null) return null;
   const picking = s.edit === null ? null : edit.pick;
-  const started = s.rows.length > 0 || edit.adding !== null;
+  const started = s.rows.length > 0;
   return (
     <GdSheet
       open={open}
@@ -48,7 +50,7 @@ export const PlanDeckOptionSheet = ({
         ) : undefined
       }
       hint={s.hint ?? undefined}
-      initialFocus={fresh ? field : done}
+      initialFocus={fresh ? field : food === null ? done : swap}
       pinnedFoot
     >
       <View ref={body} className="gd-pls">
@@ -69,7 +71,8 @@ export const PlanDeckOptionSheet = ({
             clientId={edit.clientId}
             blocked={s.edit.blocked}
             fieldRef={field}
-            busy={edit.reshaping}
+            isHeld={edit.waits}
+            onFull={edit.isFull ? edit.explain : null}
             onPick={edit.choose}
             onSay={onSay}
           >
@@ -83,7 +86,7 @@ export const PlanDeckOptionSheet = ({
               </>
             ) : (
               <p className="empty5">
-                {`No foods yet. Option ${s.edit.letter} is saved with the first food you add; the client sees nothing until you publish.`}
+                {`No foods yet. Option ${s.edit.letter} is added when you press Save; the client sees nothing until you publish.`}
               </p>
             )}
           </PlanDeckFoodSearch>
@@ -109,7 +112,7 @@ export const PlanDeckOptionSheet = ({
                 <button
                   type="button"
                   className="act danger"
-                  aria-disabled={edit.waits || undefined}
+                  aria-disabled={edit.waits || !edit.canRemoveOption || undefined}
                   onClick={onRemove}
                 >
                   Remove option
