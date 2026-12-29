@@ -19,8 +19,13 @@ export const CheckInHead = ({ m, titleId }: { m: CheckInModel; titleId: string }
   const later = m.around.later;
   return (
     <View className="head">
-      <View className="hb bk1">
-        <GdIconButton name={`Back to ${m.name}`} seat={44} onPress={m.leaveDone}>
+      <View className={m.saving ? 'hb bk1 off' : 'hb bk1'}>
+        <GdIconButton
+          name={`Back to ${m.name}`}
+          seat={44}
+          disabled={m.saving}
+          onPress={m.leaveDone}
+        >
           <GdIcon name="leftArrow" color="currentColor" />
         </GdIconButton>
       </View>

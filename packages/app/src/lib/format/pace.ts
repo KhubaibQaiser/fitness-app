@@ -15,9 +15,11 @@ export const PACE_WORDS: Record<GoalRate, string> = {
 };
 export const CUSTOM_PACE = 'Custom';
 
+const isGoalRate = (rate: string): rate is GoalRate => Object.hasOwn(PACE_WORDS, rate);
+
 export const paceWord = (rate: string): string => {
-  if (!Object.hasOwn(PACE_WORDS, rate)) throw new Error(`Unknown goal rate: ${rate}`);
-  return PACE_WORDS[rate as GoalRate];
+  if (!isGoalRate(rate)) throw new Error(`Unknown goal rate: ${rate}`);
+  return PACE_WORDS[rate];
 };
 
 /** The named pace, or "Custom" when the coach set the calories by hand. */

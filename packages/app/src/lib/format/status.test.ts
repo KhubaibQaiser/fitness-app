@@ -79,6 +79,18 @@ describe.each(['Asia/Karachi', 'UTC'])('status words under TZ=%s', (tz) => {
     ).toThrow(/Unknown track status/);
   });
 
+  it.each(['constructor', '__proto__'])('rejects the inherited key %s', (key) => {
+    expect(() => f.notificationWords(key)).toThrow(new Error(`Unknown notification kind: ${key}`));
+    expect(() => f.planStatusWords(key)).toThrow(new Error(`Unknown plan status: ${key}`));
+    expect(() => f.verdictWords(key)).toThrow(new Error(`Unknown check-in verdict: ${key}`));
+    expect(() =>
+      f.clientStatusWords({ code: key, needsAttention: true, daysOverdue: null }),
+    ).toThrow(new Error(`Unknown client status: ${key}`));
+    expect(() =>
+      f.trackStatusWords({ status: key, weighInsSinceStart: 3, goalStartDate: '2026-08-06' }),
+    ).toThrow(new Error(`Unknown track status: ${key}`));
+  });
+
   it('reads the approved samples', () => {
     expect(
       f.clientStatusWords({ code: 'CHECKIN_OVERDUE', needsAttention: true, daysOverdue: 109 }),
