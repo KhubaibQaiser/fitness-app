@@ -21,7 +21,7 @@ const preservedRules = [
 ];
 
 void test('strict Outerkit covers the hydration gate, its test, and the browser hook', async () => {
-  const neighbor = await eslint.calculateConfigForFile('src/components/use-route-retry.ts');
+  const neighbor = await eslint.calculateConfigForFile('src/lib/goal-options.ts');
   assert.equal(neighbor.rules[strictRule], undefined);
   assert.notEqual(neighbor.linterOptions.noInlineConfig, true);
   for (const rule of preservedRules) {

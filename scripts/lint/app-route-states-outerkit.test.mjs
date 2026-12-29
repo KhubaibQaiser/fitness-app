@@ -10,12 +10,13 @@ const files = [
   'src/components/route-error.test.tsx',
   'src/components/route-fallback.tsx',
   'src/components/route-fallback.test.tsx',
+  'src/components/use-route-retry.ts',
 ];
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 const preservedRules = ['boundaries/dependencies', 'no-restricted-imports', 'no-restricted-syntax'];
 
-void test('strict Outerkit is scoped to the route fallback and error components and their tests', async () => {
-  const neighbor = await eslint.calculateConfigForFile('src/components/use-route-retry.ts');
+void test('strict Outerkit covers the route fallback, error, and retry files', async () => {
+  const neighbor = await eslint.calculateConfigForFile('src/lib/goal-options.ts');
   assert.equal(neighbor.rules[strictRule], undefined);
   assert.notEqual(neighbor.linterOptions.noInlineConfig, true);
   for (const rule of preservedRules) {
