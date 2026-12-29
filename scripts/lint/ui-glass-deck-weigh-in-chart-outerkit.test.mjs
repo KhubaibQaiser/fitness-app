@@ -22,6 +22,7 @@ const files = [
   'gd-chart-weave.ts',
   'gd-weigh-in-chart.tsx',
   'use-gd-chart-axes.ts',
+  'use-gd-chart-draw.ts',
   'use-gd-weave-paths.ts',
 ];
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
@@ -55,4 +56,25 @@ void test('strict Outerkit covers the exact Glass Deck weigh-in chart paths', as
       assert.deepEqual(config.settings[key], neighbor.settings[key], `${file} (${key})`);
     }
   }
+});
+
+void test('strict Outerkit covers the focused web chart draw test', async () => {
+  const web = new ESLint({ cwd: path.resolve(import.meta.dirname, '../../apps/web') });
+  const file = 'components/gd-chart-draw.test.tsx';
+  const neighbor = await web.calculateConfigForFile('components/gd-weigh-in-chart.test.tsx');
+  const config = await web.calculateConfigForFile(file);
+  assert.ok(
+    rootConfig.some(
+      (entry) => entry.files?.flat().includes(`apps/web/${file}`) && entry.rules?.[strictRule],
+    ),
+    file,
+  );
+  assert.equal(neighbor.rules[strictRule], undefined);
+  assert.equal(config.rules[strictRule]?.[0], 2, file);
+  assert.equal(config.linterOptions.noInlineConfig, true, file);
+  assert.equal(neighbor.rules['boundaries/dependencies']?.[0], 2);
+  assert.deepEqual(
+    config.rules['boundaries/dependencies'],
+    neighbor.rules['boundaries/dependencies'],
+  );
 });
