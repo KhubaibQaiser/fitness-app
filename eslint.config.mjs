@@ -349,6 +349,8 @@ export default tseslint.config(
         'src/navigation-theme/**',
         'src/use-font-gate.ts',
         'src/__tests__/mobile-providers.test.tsx',
+        'src/param-id.ts',
+        'src/__tests__/param-id.test.ts',
       ],
       framework: 'expo',
       root: fileURLToPath(new URL('./apps/mobile/', import.meta.url)),
