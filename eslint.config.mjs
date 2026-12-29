@@ -300,6 +300,7 @@ export default tseslint.config(
       'packages/app/src/features/handoff/**',
       'packages/app/src/features/intake-deck/intake-drafts/**',
       'packages/app/src/features/meal-composition/**',
+      'packages/app/src/features/shell/command-palette/**',
       'packages/app/src/glass-deck/gd-failure-line/**',
       'packages/app/src/lib/activity-levels.test.ts',
       'packages/app/src/lib/activity-levels.ts',
