@@ -31,12 +31,11 @@ export const useIntakeDraftsSheet = () => {
   const firstRef = useRef<HTMLButtonElement | null>(null);
   const bodyRef = useRef<HTMLSpanElement | null>(null);
   const lastPress = useRef(0);
-  useEffect(
-    () => () => {
+  useEffect(function invalidatePendingDraftActionsOnUnmount() {
+    return () => {
       lastPress.current += 1;
-    },
-    [],
-  );
+    };
+  }, []);
 
   const items = data?.items ?? [];
   const hasSettled = !isFetching && (data !== undefined || isError);
@@ -53,9 +52,12 @@ export const useIntakeDraftsSheet = () => {
     askForNewIntake();
     router.push('/clients/new');
   };
-  useEffect(() => {
-    if (shown === 'list' && document.activeElement === bodyRef.current) firstRef.current?.focus();
-  }, [shown]);
+  useEffect(
+    function focusFirstDraftWhenListAppears() {
+      if (shown === 'list' && document.activeElement === bodyRef.current) firstRef.current?.focus();
+    },
+    [shown],
+  );
   const load = async () => {
     const press = (lastPress.current += 1);
     const answer = await refetch({ cancelRefetch: false });
