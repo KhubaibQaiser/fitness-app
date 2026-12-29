@@ -22,7 +22,7 @@ const scopes = [
   {
     workspace: 'apps/web',
     files: ['components/gd-search-clear.test.tsx'],
-    neighbor: 'components/goal-form.test.tsx',
+    neighbor: 'components/meal-instructions-screen.test.tsx',
     sharedRules: [boundaryRule],
   },
 ];

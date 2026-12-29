@@ -31,7 +31,7 @@ const scopes = [
   {
     workspace: 'apps/web',
     files: ['components/signature-canvas.test.tsx'],
-    neighbor: 'components/goal-form.test.tsx',
+    neighbor: 'components/meal-instructions-screen.test.tsx',
   },
   {
     workspace: 'apps/mobile',
