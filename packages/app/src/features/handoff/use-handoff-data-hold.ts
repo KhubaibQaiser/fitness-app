@@ -20,10 +20,13 @@ export const useHandoffDataHold = (hasData: boolean): boolean => {
   const [released, setReleased] = useState(false);
   const holding = late.current === true && !released;
   const landed = h.phase === 'idle';
-  useEffect(() => {
-    if (!holding || !landed) return undefined;
-    const timer = setTimeout(() => setReleased(true), HANDOFF.skeletonMinMs);
-    return () => clearTimeout(timer);
-  }, [holding, landed]);
+  useEffect(
+    function scheduleHandoffDataRelease() {
+      if (!holding || !landed) return undefined;
+      const timer = setTimeout(() => setReleased(true), HANDOFF.skeletonMinMs);
+      return () => clearTimeout(timer);
+    },
+    [holding, landed],
+  );
   return hasData && !holding;
 };

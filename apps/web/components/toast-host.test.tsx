@@ -1,14 +1,25 @@
 // @vitest-environment jsdom
 import { act, useState, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest';
+import { stubFinishedWebAnimations } from './web-test-animations';
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 
 let isReduced = false;
 let tellReduced: (event: { matches: boolean }) => void = () => undefined;
-window.matchMedia = (query) => {
+vi.stubGlobal('matchMedia', (query: string) => {
   const isMotion = query.includes('reduced-motion');
   const media = {
     media: query,
@@ -24,8 +35,8 @@ window.matchMedia = (query) => {
     removeEventListener: () => undefined,
     removeListener: () => undefined,
   };
-  return media as unknown as MediaQueryList;
-};
+  return media;
+});
 const setReduced = (value: boolean) =>
   act(() => {
     isReduced = value;
@@ -40,22 +51,28 @@ const { ToastHost, dismissToast, dismissToasts, stayToast, toast } =
 
 const { GdSheet } = await import('../../../packages/app/src/glass-deck/gd-sheet');
 
-type Run = { target: Element; frames: Keyframe[]; options: KeyframeAnimationOptions };
-let runs: Run[] = [];
+let animate: MockInstance<Element['animate']>;
+let restoreAnimations: (() => void) | undefined;
 
 beforeAll(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   HTMLElement.prototype.setPointerCapture = () => undefined;
-  Element.prototype.animate = function animate(this: Element, frames, options) {
-    runs.push({
-      target: this,
-      frames: frames as Keyframe[],
-      options: options as KeyframeAnimationOptions,
-    });
-    const run = { finished: Promise.resolve(), cancel: () => undefined };
-    return run as unknown as Animation;
-  };
+  restoreAnimations = stubFinishedWebAnimations();
+  animate = vi.spyOn(Element.prototype, 'animate');
 });
+
+afterAll(() => {
+  restoreAnimations?.();
+  vi.unstubAllGlobals();
+});
+
+const runs = () =>
+  animate.mock.calls.map(([frames, options], index) => {
+    const target = animate.mock.contexts[index];
+    if (!(target instanceof Element) || !Array.isArray(frames) || typeof options !== 'object')
+      throw new Error('Expected a toast animation with keyframes and timing options');
+    return { target, frames, options };
+  });
 
 const cards = () => [...document.querySelectorAll<HTMLElement>('[data-testid="gymos-toast"]')];
 const words = () => cards().map((card) => card.textContent);
@@ -99,7 +116,7 @@ describe('ToastHost (ADR-0030)', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    runs = [];
+    animate.mockClear();
   });
 
   afterEach(async () => {
@@ -342,10 +359,12 @@ describe('ToastHost (ADR-0030)', () => {
     act(() => {
       toast.error('Not saved');
     });
-    const slide = runs.find((run) => run.target === card() && 'transform' in (run.frames[0] ?? {}));
+    const slide = runs().find(
+      (run) => run.target === card() && 'transform' in (run.frames[0] ?? {}),
+    );
     expect(slide?.frames).toEqual([{ transform: 'translateY(16px)' }, { transform: 'none' }]);
     expect(slide?.options.duration).toBe(492);
-    const badge = runs.find((run) => run.frames[0]?.transform === 'scale(0.4)');
+    const badge = runs().find((run) => run.frames[0]?.transform === 'scale(0.4)');
     expect(badge?.options).toMatchObject({ duration: 390, delay: 80, fill: 'backwards' });
   });
 
@@ -479,8 +498,9 @@ describe('ToastHost (ADR-0030)', () => {
       dismissToasts();
     });
     await pass(10);
-    expect(runs.length).toBeGreaterThan(0);
-    for (const { frames, options } of runs) {
+    const reducedRuns = runs();
+    expect(reducedRuns.length).toBeGreaterThan(0);
+    for (const { frames, options } of reducedRuns) {
       expect(frames.every((frame) => !('transform' in frame))).toBe(true);
       expect(options.duration).toBe(120);
     }

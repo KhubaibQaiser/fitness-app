@@ -1,6 +1,6 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, type CSSProperties } from 'react';
 import { Text, View } from 'tamagui';
 import type { BirthDate } from '../client-birth-date/use-birth-date';
 import { ClientPageAgeEdit } from './client-page-age-edit';
@@ -21,11 +21,12 @@ export const ClientPageDetails = ({
   birthDate: BirthDate;
 }) => {
   const id = useId();
+  const style: CSSProperties & { '--dl': string } = { '--dl': `${delay ?? 0}ms` };
   return groups.length === 0 ? null : (
     <section
       className={delay === null ? 'well flat' : 'well flat rise'}
       aria-label="Details"
-      style={{ '--dl': `${delay ?? 0}ms` } as never}
+      style={style}
     >
       <View className="kvw">
         {groups.map((g, n) => (

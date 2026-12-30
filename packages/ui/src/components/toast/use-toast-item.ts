@@ -38,11 +38,11 @@ export const useToastItem = (
     if (frame instanceof HTMLElement) goWith(() => leaveToast(frame, live.current));
   };
 
-  useLayoutEffect(() => {
+  useLayoutEffect(function animateToastArrival() {
     if (frameRef.current instanceof HTMLElement) arriveToast(frameRef.current, live.current);
   }, []);
 
-  useLayoutEffect(() => {
+  useLayoutEffect(function settleToastPosition() {
     if (!(frameRef.current instanceof HTMLElement)) return;
     const next = toastLift(frameRef.current);
     if (next !== null && lift.current !== null && next !== lift.current)
@@ -50,19 +50,19 @@ export const useToastItem = (
     lift.current = next;
   });
 
-  useEffect(() => {
+  useEffect(function notifyToastArrival() {
     if (isTold.current) return;
     isTold.current = true;
     onArrive?.(toastVariant(item.type));
   }, []);
 
-  useEffect(() => {
+  useEffect(function startToastDismissTimer() {
     if (stay !== undefined) return undefined;
     timer.current = createDismissTimer(item.duration ?? toastDuration(false), leave);
     return () => timer.current?.cancel();
   }, []);
 
-  useEffect(() => {
+  useEffect(function attachToastGripListeners() {
     const frame = frameRef.current;
     if (!(frame instanceof HTMLElement && gripRef.current instanceof HTMLElement)) return undefined;
     return attachToastGrip(gripRef.current, {
@@ -77,9 +77,12 @@ export const useToastItem = (
     });
   }, []);
 
-  useEffect(() => {
-    if (item.delete === true) leave();
-  }, [item.delete]);
+  useEffect(
+    function animateDeletedToastExit() {
+      if (item.delete === true) leave();
+    },
+    [item.delete],
+  );
 
   return { frameRef, gripRef, leave };
 };

@@ -64,6 +64,14 @@ describe('inboxGroup (5.4)', () => {
 });
 
 describe('inboxNotice (5.5)', () => {
+  it.each([null, 'unexpected', { allergen: 42 }])(
+    'uses the general copy when a blocked plan has no named allergen (%j)',
+    (violation) => {
+      const blocked = view({ type: 'PLAN_NEEDS_REVIEW', payload: { violation } });
+      expect(blocked.status).toBe('Plan blocked');
+    },
+  );
+
   it.each([
     [{ type: 'RED_FLAG' }, 'flag', 'flag', 'Red flag raised at check-in', 'Open client'],
     [
@@ -103,7 +111,7 @@ describe('inboxNotice (5.5)', () => {
     ],
     [{ type: 'CHECKIN_DUE' }, 'draft', 'clock', 'Check-in due today', 'Start check-in'],
   ] as const)('%o', (over, family, icon, status, action) => {
-    expect(view(over as Partial<Notification>)).toMatchObject({ family, icon, status, action });
+    expect(view(over)).toMatchObject({ family, icon, status, action });
   });
 
   it('never falls back to the stale payload count, and never shows a negative one', () => {

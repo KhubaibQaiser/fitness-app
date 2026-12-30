@@ -584,7 +584,7 @@ describe('onboarding with draftId (O491)', () => {
       client: { ...body.client, activityLevel: 1.2 },
       vitals: { weightKg: 200 },
       goal: {
-        preset: 'LOSE',
+        preset: 'RECOMP',
         rate: 'STANDARD',
         startWeightKg: 200,
         targetWeightKg: 150,

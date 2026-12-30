@@ -71,14 +71,6 @@ describe('the shell structure of each route pattern', () => {
       'Plan editor',
       [C, null, 'Plan editor'],
     ],
-    [
-      '/clients/[clientId]/plan/classic',
-      '/clients',
-      'old',
-      false,
-      'Classic plan editor',
-      [C, null, 'Plan editor', 'Classic plan editor'],
-    ],
     ['/tools', '/tools', 'deck', true, 'Tools', []],
     [
       '/tools/meals',
@@ -117,8 +109,8 @@ describe('the shell structure of each route pattern', () => {
 
   it('covers every route of the map', () => {
     // The table above names these; a new route needs a row there and a page in its group (route-group-frames.test.tsx).
-    // 22: Progress (web) and native's Journey and History until PR D (O406), which have no row on web.
-    expect(ROUTE_MAP).toHaveLength(22);
+    // 21: Progress (web) and native's Journey and History until PR D (O406), which have no row on web.
+    expect(ROUTE_MAP).toHaveLength(21);
   });
 });
 

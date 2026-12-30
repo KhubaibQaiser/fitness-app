@@ -5,11 +5,13 @@
  * Anything else throws. No ISO dates and no `toLocaleString()` defaults reach the UI (bug 18).
  */
 
+import { NBSP } from '@gymos/core/units';
+
 const LOCALE = 'en-PK';
 const DAY_MS = 86_400_000;
-export const NBSP = ' ';
+export { NBSP };
 
-const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
 
 // Hoisted: building an Intl formatter is the slow part, so each format has one per zone.
@@ -36,9 +38,10 @@ type Parsed = { date: Date; dateOnly: boolean };
 
 /** A real `YYYY-MM-DD` calendar date as UTC midnight; null for any other value, "2026-02-30" included. */
 export const calendarDateOf = (value: string): Date | null => {
-  const match = DATE_ONLY.exec(value);
-  if (match === null) return null;
-  const [, y, m, d] = match.map(Number) as [number, number, number, number];
+  if (!DATE_ONLY.test(value)) return null;
+  const y = Number(value.slice(0, 4));
+  const m = Number(value.slice(5, 7));
+  const d = Number(value.slice(8, 10));
   const date = new Date(Date.UTC(y, m - 1, d));
   // Date.UTC rolls 2026-02-30 into March; a real calendar date round-trips.
   return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d

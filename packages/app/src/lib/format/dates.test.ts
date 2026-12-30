@@ -5,6 +5,13 @@ type Dates = typeof DatesModule;
 const NBSP = ' ';
 const initialTz = process.env.TZ;
 
+function expectLeapDayParity(f: Dates): void {
+  expect(f.calendarDateOf('2024-02-29')?.toISOString()).toBe('2024-02-29T00:00:00.000Z');
+  expect(f.formatDateWithYear('2024-02-29')).toBe('29 Feb 2024');
+  expect(f.calendarDateOf('2026-02-29')).toBeNull();
+  expect(() => f.formatDateWithYear('2026-02-29')).toThrow('Not a calendar date: "2026-02-29"');
+}
+
 // The formatters hoist their Intl instances, which read the zone when the module loads, so each zone
 // gets a fresh copy of the module.
 describe.each(['Asia/Karachi', 'UTC'])('date formatters under TZ=%s', (tz) => {
@@ -27,6 +34,10 @@ describe.each(['Asia/Karachi', 'UTC'])('date formatters under TZ=%s', (tz) => {
     expect(f.formatDate('2026-07-30')).toBe('30 Jul');
     expect(f.formatWeekdayDate('2026-07-30')).toBe('Thu 30 Jul');
     expect(f.formatDateWithYear('2027-01-24')).toBe('24 Jan 2027');
+  });
+
+  it('accepts leap days only in leap years', () => {
+    expectLeapDayParity(f);
   });
 
   it("adds the year only when it is not today's year (the chart axis, O313)", () => {
@@ -107,13 +118,21 @@ describe.each(['Asia/Karachi', 'UTC'])('date formatters on a Hermes-like Intl, T
   let f: Dates;
   beforeAll(async () => {
     process.env.TZ = tz;
-    Intl.DateTimeFormat = HermesLike as unknown as typeof Intl.DateTimeFormat;
+    Intl.DateTimeFormat = new Proxy(RealDateTimeFormat, {
+      construct(_target, args: ConstructorParameters<typeof Intl.DateTimeFormat>) {
+        return new HermesLike(...args);
+      },
+    });
     vi.resetModules();
     f = await import('./dates');
   });
   afterAll(() => {
     Intl.DateTimeFormat = RealDateTimeFormat;
     process.env.TZ = initialTz;
+  });
+
+  it('accepts leap days only in leap years', () => {
+    expectLeapDayParity(f);
   });
 
   it('gives the same text', () => {

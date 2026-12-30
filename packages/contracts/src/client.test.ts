@@ -1338,7 +1338,56 @@ describe('contracts client — the same save again (O544)', () => {
   });
 });
 
+describe('contracts client — one save for a whole plan', () => {
+  const calls: { url: string; key: string | undefined; body: unknown }[] = [];
+  const ops = [{ op: 'remove' as const, itemId: 'i1' }];
+  const shown = [{ id: 'i1', foodId: 'f1', portionGrams: 50 }];
+  beforeEach(() => {
+    calls.length = 0;
+    configureApiClient({ baseUrl: '', getAccessToken: () => null });
+    globalThis.fetch = vi.fn((url: string, init?: RequestInit) => {
+      calls.push({
+        url,
+        key: new Headers(init?.headers).get('idempotency-key') ?? undefined,
+        body: JSON.parse(init?.body as string),
+      });
+      return Promise.resolve(jsonResponse({ plan: { id: 'p1' }, items: [] }, 200));
+    }) as unknown as typeof fetch;
+  });
+  it('carries the plan on screen and the key it was handed, also after a check', async () => {
+    await api.plans.patch('p1', ops, shown, 'k1');
+    await api.plans.check('p1', ops, shown);
+    await api.plans.patch('p1', ops, shown, 'k1');
+    expect(calls).toEqual([
+      { url: '/v1/meal-plans/p1', key: 'k1', body: { ops, shown } },
+      { url: '/v1/meal-plans/p1/check', key: undefined, body: { ops, shown } },
+      { url: '/v1/meal-plans/p1', key: 'k1', body: { ops, shown } },
+    ]);
+  });
+  it('a single change is sent as before: no key, nothing to compare', async () => {
+    await api.plans.patch('p1', ops);
+    expect(calls).toEqual([{ url: '/v1/meal-plans/p1', key: undefined, body: { ops } }]);
+  });
+});
+
 describe('contracts client — a note', () => {
+  it('sends a request key with a note only when it is given one', async () => {
+    const keys: (string | null)[] = [];
+    configureApiClient({ baseUrl: '' });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string | URL, init?: RequestInit) => {
+        keys.push(new Headers(init?.headers).get('idempotency-key'));
+        return Promise.resolve(jsonResponse({}, 200));
+      }),
+    );
+
+    await api.notes.create('c1', '<p>x</p>');
+    await api.notes.create('c1', '<p>x</p>', '2026-12-25T10:00:00.000Z', 'k1');
+
+    expect(keys).toEqual([null, 'k1']);
+  });
+
   it('sends the time a note was written only when it is given', async () => {
     const sent: unknown[] = [];
     configureApiClient({ baseUrl: '' });
@@ -1356,6 +1405,92 @@ describe('contracts client — a note', () => {
     expect(sent).toEqual([
       { body: '<p>x</p>' },
       { body: '<p>y</p>', writtenAt: '2026-12-25T10:00:00.000Z' },
+    ]);
+  });
+});
+
+describe('contracts client: the snacks of a plan', () => {
+  it('sends the plan on screen, and the same key again after no answer', async () => {
+    const sent: { url: string; key: string | null; body: unknown }[] = [];
+    configureApiClient({ baseUrl: '' });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string | URL, init?: RequestInit) => {
+        sent.push({
+          url: String(url),
+          key: new Headers(init?.headers).get('idempotency-key'),
+          body: requestBody(init),
+        });
+        return sent.length === 1
+          ? Promise.reject(new TypeError('no connection'))
+          : Promise.resolve(jsonResponse({}, 200));
+      }),
+    );
+    const shown = [{ id: 'i1', foodId: 'f1', portionGrams: 50 }];
+    const add = { mealCount: 3 as const, shown, override: { reason: 'Seen by a doctor' } };
+    const remove = { mealCount: 4 as const, mealIndex: 2, shown };
+
+    await expect(api.plans.addSnack('p1', add)).rejects.toThrow();
+    await api.plans.addSnack('p1', add);
+    await api.plans.removeSnack('p1', remove);
+
+    expect(sent).toMatchObject([
+      { url: '/v1/meal-plans/p1/snacks', body: add },
+      { url: '/v1/meal-plans/p1/snacks', body: add },
+      { url: '/v1/meal-plans/p1/snacks/remove', body: remove },
+    ]);
+    expect(sent[0]?.key).toEqual(expect.any(String));
+    expect(sent[1]?.key).toBe(sent[0]?.key);
+    expect(sent[2]?.key).toEqual(expect.any(String));
+  });
+});
+
+describe('contracts client: the reason for one new meal or option', () => {
+  it('sends it', async () => {
+    const sent: unknown[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string | URL, init?: RequestInit) => {
+        sent.push(requestBody(init));
+        return Promise.resolve(jsonResponse({}, 200));
+      }),
+    );
+    const override = { reason: 'Seen by a doctor' };
+    const ops = [{ op: 'add-option' as const, mealIndex: 0, override }];
+
+    await api.plans.regenerateMeal('p1', 1, 0, undefined, override);
+    await api.plans.patch('p1', ops);
+
+    expect(sent).toEqual([{ override }, { ops }]);
+  });
+});
+
+describe('contracts client: a new draft from the live plan', () => {
+  it('sends the reason, and the same key again after no answer', async () => {
+    const sent: { url: string; key: string | null; body: unknown }[] = [];
+    configureApiClient({ baseUrl: '' });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string | URL, init?: RequestInit) => {
+        sent.push({
+          url: String(url),
+          key: new Headers(init?.headers).get('idempotency-key'),
+          body: requestBody(init),
+        });
+        return sent.length === 1
+          ? Promise.reject(new TypeError('no connection'))
+          : Promise.resolve(jsonResponse({}, 200));
+      }),
+    );
+    const body = { override: { reason: 'Seen by a doctor' } };
+
+    await expect(api.plans.startNewDraft('p1', body)).rejects.toThrow();
+    await api.plans.startNewDraft('p1', body);
+
+    const key: unknown = expect.any(String);
+    expect(sent).toEqual([
+      { url: '/v1/meal-plans/p1/draft', key, body },
+      { url: '/v1/meal-plans/p1/draft', key: sent[0]?.key, body },
     ]);
   });
 });

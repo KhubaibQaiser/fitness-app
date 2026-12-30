@@ -1,5 +1,7 @@
 import { cssBezier, GD_BEZIER, GD_MS, gdFontFace } from '@gymos/ui';
 import { planDeckEditCss } from './plan-deck-edit-css';
+import { reasonCssParts } from './plan-deck-reason-css';
+import { planDeckSaveCss } from './plan-deck-save-css';
 
 export const PLAN_DECK_STYLE_HREF = 'gd-plan-deck';
 
@@ -16,6 +18,7 @@ export const PLAN_PANE = { edge: 16, maxWidth: 1176, column: 520 } as const;
  */
 export const planDeckWebCss = (): string => {
   const T = '.gd-pl';
+  const css = reasonCssParts(T, T);
   const P = PLAN_PANE;
   const out = cssBezier(GD_BEZIER.out);
   return (
@@ -24,9 +27,9 @@ export const planDeckWebCss = (): string => {
     `--wellbox:inset 0 2px 4px -1px var(--gd-well-sh),inset 0 -1px 0 var(--gd-well-lo),0 1px 0 var(--gd-well-lip);--in:12px;` +
     `position:absolute;inset:0;overflow:clip;color:var(--gd-ink);font:400 16px/24px var(--f-ui);}` +
     `${T} *{box-sizing:border-box;}${T} p,${T} h1,${T} ul,${T} dl,${T} dd{margin:0;}${T} ul{padding:0;list-style:none;}` +
-    `${T} :where(button.rnd,button.op,button.lnk,button.act,button.vr){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
+    css.reset +
     `${T} .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}` +
-    `${T} :focus-visible{outline:2px solid var(--gd-focus);outline-offset:-3px;}` +
+    css.ring +
     // The light behind the glass (3.6, shared 2.4): one pool per kind, crossfading over 500 ms.
     `${T} .need{position:absolute;inset:-48px;pointer-events:none;}` +
     `${T} .need i{position:absolute;inset:-14% -34% -24%;border-radius:50%;opacity:0;transition:opacity 500ms linear;}` +
@@ -64,7 +67,8 @@ export const planDeckWebCss = (): string => {
     `${T} .chip i{width:6px;height:6px;border-radius:50%;background:currentColor;}` +
     `${T} .chip.off i{background:none;box-shadow:inset 0 0 0 1.5px currentColor;}${T} .chip.flg{color:var(--gd-flag);}` +
     `${T} .metric{display:flex;flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:0 8px;margin-top:16px;}` +
-    `${T} .num{font:650 48px/48px var(--f-display);letter-spacing:-.03em;font-variant-numeric:tabular-nums;}` +
+    `${T} .metric+.cap{margin-top:4px;}` +
+    `${T} .num{font:650 48px/48px var(--f-display);letter-spacing:-.03em;}` +
     `${T} .unit{font:650 20px/24px var(--f-display);}` +
     `${T} .mbar{display:flex;flex-direction:row;gap:2px;height:8px;margin-top:16px;border-radius:4px;overflow:hidden;}` +
     `${T} .mbar i,${T} .mac i{display:block;background:color-mix(in srgb,var(--gd-ink) var(--a),transparent);}` +
@@ -73,14 +77,11 @@ export const planDeckWebCss = (): string => {
     `${T} .mac span{display:flex;flex-direction:row;align-items:center;gap:6px;}` +
     `${T} .mac i{width:8px;height:8px;border-radius:2px;}${T} .mac b{color:var(--gd-ink);font-weight:500;}` +
     `${T} .pl-w{display:block;margin-top:16px;font:400 16px/24px var(--f-ui);color:var(--gd-ink2);max-width:44ch;text-wrap:pretty;}` +
+    `${T} .pl-w.ln{margin-top:8px;}${T} .pl-w.ln,${T} .arrive{animation:gdpl-rise ${GD_MS.card}ms var(--out) both;}` +
     `${T} .pl-w.al{display:flex;flex-direction:row;gap:8px;color:var(--gd-over);font-weight:500;}` +
     `${T} .pl-w.al>span,${T} .care>span{color:inherit;}${T} .pl-w.al>div{flex:none;margin-top:4px;}` +
     // The option sheet's Done (5.8).
-    `${T} .act{height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;gap:8px;font:500 16px/24px var(--f-ui);white-space:nowrap;padding:0 16px;color:var(--gd-ink);` +
-    `transition:transform ${GD_MS.release}ms ${cssBezier(GD_BEZIER.controlFallback)};}` +
-    `${T} .act:active{transform:scale(.96);transition-duration:${GD_MS.press}ms;transition-timing-function:ease-out;}` +
-    `${T} .act:focus-visible{outline-offset:-4px;}` +
-    `${T} .quiet{background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
+    css.button +
     // A failed PDF download, said under its More row (17.4).
     `${T} .pl-e{margin:4px 16px 0;font:500 13px/16px var(--f-ui);color:var(--gd-flag);}` +
     // The page's regions (3.1, 3.2).
@@ -145,14 +146,9 @@ export const planDeckWebCss = (): string => {
     `${T} .mt>p{margin-top:4px;font:400 15px/22px var(--f-ui);color:var(--gd-ink2);max-width:34ch;text-wrap:pretty;}` +
     `${T} .e-ic{margin-bottom:16px;}` +
     `${T} .mt .fx{width:100%;max-width:320px;margin-top:20px;text-align:start;}${T} .mt .fx.w{max-width:360px;margin-top:20px;}` +
-    `${T} .fl{display:block;margin-bottom:6px;font:500 13px/16px var(--f-ui);color:var(--gd-ink2);}` +
-    `${T} .req{font-style:normal;font-size:12px;color:var(--gd-ink2);margin-inline-start:6px;}` +
-    `${T} .fld,${T} .ta{display:block;width:100%;border:0;border-radius:16px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);font:400 16px/24px var(--f-ui);color:var(--gd-ink);outline:0;}` +
-    `${T} .fld{height:52px;padding:0 16px;}${T} .ta{min-height:88px;padding:12px 16px;resize:none;}` +
-    `${T} .fld:focus-visible,${T} .ta:focus-visible{box-shadow:inset 0 0 0 2px var(--gd-focus);}` +
-    `${T} .fld::placeholder,${T} .ta::placeholder{color:var(--gd-placeholder);}` +
+    css.field +
     `${T} .fh{margin-top:6px;font:400 12px/16px var(--f-ui);color:var(--gd-ink2);}` +
-    `${T} .fe{min-height:16px;margin-top:6px;font:500 13px/16px var(--f-ui);color:var(--gd-flag);}` +
+    css.error +
     // The file's `.mt p` rule also reaches the help line under the plan name (15/22, 4 above) and the error line's place.
     `${T} .mt .fh{margin-top:4px;font-size:15px;line-height:22px;}${T} .mt .fe{margin-top:4px;}` +
     `${T} .mt .go{margin-top:20px;}${T} .mt .lnk{margin-top:16px;}` +
@@ -174,9 +170,7 @@ export const planDeckWebCss = (): string => {
     `@keyframes gdpl-rise{from{opacity:0;transform:translateY(14px);}}` +
     `${T} .rise>*{animation:gdpl-rise ${GD_MS.card}ms var(--out) both;animation-delay:calc(var(--n,0)*45ms);}` +
     // The option sheet (5.8), inside the shared sheet.
-    `.gd-pls{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;}` +
-    `.gd-pls *{box-sizing:border-box;}.gd-pls ul{margin:0;padding:0;list-style:none;}.gd-pls p{margin:0;}` +
-    `.gd-pls .sh-b{margin-top:16px;margin-inline:-4px;padding-inline:4px;flex:1 1 auto;min-height:0;overflow:hidden auto;scrollbar-width:none;overscroll-behavior:contain;}.gd-pls .row2{flex:none;}` +
+    css.sheet +
     `.gd-pls .it li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--gd-rule);}` +
     `.gd-pls .it li:first-child{border-top:0;}` +
     `.gd-pls .it b{font:500 15px/20px ${gdFontFace('ui', 400).fontFamily};min-width:0;text-wrap:pretty;}` +
@@ -185,18 +179,18 @@ export const planDeckWebCss = (): string => {
     `.gd-pls .it .cap{grid-column:1/-1;font:500 12px/16px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-over);}` +
     `.gd-pls .it .al{grid-column:1/-1;font:500 12px/16px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-flag);}` +
     `.gd-pls .tot{display:flex;flex-direction:row;align-items:baseline;justify-content:space-between;gap:12px;margin-top:12px;padding-top:12px;border-top:1px solid var(--gd-rule);}` +
-    `.gd-pls .tot b{font:650 24px/28px ${gdFontFace('display', 650).fontFamily};letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap;}` +
+    `.gd-pls .tot b{font:650 24px/28px ${gdFontFace('display', 650).fontFamily};letter-spacing:-.02em;white-space:nowrap;}` +
     `.gd-pls .tot>span{display:flex;flex-direction:row;align-items:center;gap:4px;font:400 13px/20px ${gdFontFace('ui', 400).fontFamily};color:var(--gd-ink2);}` +
     `.gd-pls .tot>span.ov{color:var(--gd-over);font-weight:500;}` +
-    `.gd-pls .row2{display:flex;flex-direction:row;gap:8px;margin-top:24px;}.gd-pls .row2>*{flex:1 1 0;min-width:0;}` +
+    css.row +
     // Reduced motion (7.10): no rise; transitions keep only opacity and colour, over 120 ms; nothing breathes.
-    `${T}.rm .rise>*,${T}.rm .skel i,${T}.rm .stage-l .dot,${T}.rm .roll>span{animation:none;}` +
+    `${T}.rm .rise>*,${T}.rm .pl-w.ln,${T}.rm .arrive,${T}.rm .skel i,${T}.rm .stage-l .dot,${T}.rm .roll>span{animation:none;}` +
     `${T}.rm .tabs{scroll-behavior:auto;}` +
     `${T}.rm .op.in-r,${T}.rm .op.in-l{animation:none;}` +
     // The outgoing word rests hidden only at its animation's end: with no roll it leaves at once (7.10).
     `${T}.rm .roll .r-out{display:none;}` +
-    `${T}.rm .strip{transition-duration:${GD_MS.reduced}ms;}${T}.rm .act:active{transform:none;opacity:.8;}` +
-    `@media (prefers-reduced-motion:reduce){${T} .rise>*,${T} .skel i,${T} .stage-l .dot,${T} .op.in-r,${T} .op.in-l{animation:none;}}` +
+    `${T}.rm .strip{transition-duration:${GD_MS.reduced}ms;}${css.still}` +
+    `@media (prefers-reduced-motion:reduce){${T} .rise>*,${T} .pl-w.ln,${T} .arrive,${T} .skel i,${T} .stage-l .dot,${T} .op.in-r,${T} .op.in-l{animation:none;}}` +
     `@media (max-width:359px){${T} .pl-h h1{font-size:24px;line-height:28px;}${T} .num{font-size:40px;line-height:40px;}}` +
     `@media (min-width:768px) and (max-width:1023px){${T} .pane{inset-inline:max(${P.edge}px,calc(50% - ${P.column / 2 - P.edge}px));}}` +
     // From 1024 (3.2, 3.3): the sidebar shell's column.
@@ -213,7 +207,7 @@ export const planDeckWebCss = (): string => {
     // The meals in one column at every width (O401), 20 apart.
     `${T} .meals{display:flex;flex-direction:column;align-items:stretch;gap:20px;}` +
     `${T} .meal+.meal{margin-top:0;}` +
-    `.gd-pls .row2{margin-top:auto;padding-top:24px;}` +
+    css.rowDesktop +
     // v5 (17.2, O416): the head and the meals on the left, the details on the right, 300 wide, then 360 from 1280.
     `${T} .pg{display:grid;grid-template-columns:minmax(0,1fr) 300px;column-gap:24px;align-items:start;}` +
     `${T} .pg>.hd,${T} .pg>.r-main{grid-column:1;}` +
@@ -221,6 +215,7 @@ export const planDeckWebCss = (): string => {
     `${T} .pg>.full{grid-column:1/-1;}` +
     `}` +
     `@media (min-width:1280px){${T} .pg{grid-template-columns:minmax(0,1fr) 360px;}}` +
-    planDeckEditCss()
+    planDeckEditCss() +
+    planDeckSaveCss()
   );
 };

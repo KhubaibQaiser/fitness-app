@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, type RefObject } from 'react';
 
 const isPlace = (el: Element | null): el is HTMLElement =>
   el instanceof HTMLElement && el !== document.body && el.isConnected;
@@ -11,14 +11,21 @@ export const useClientPageUncovered = (
 ) => {
   const from = useRef<Element | null>(null);
   const was = useRef(covered);
-  useLayoutEffect(() => {
-    if (covered) from.current = document.activeElement;
-  }, [covered]);
-  useEffect(() => {
-    const uncovered = was.current && !covered;
-    was.current = covered;
-    if (!uncovered || isPlace(document.activeElement)) return;
-    if (isPlace(from.current)) from.current.focus({ preventScroll: true });
-    if (!isPlace(document.activeElement)) back.current?.focus({ preventScroll: true });
-  }, [covered]);
+  const focusBack = useEffectEvent(() => back.current?.focus({ preventScroll: true }));
+  useLayoutEffect(
+    function rememberCoveredFocus() {
+      if (covered) from.current = document.activeElement;
+    },
+    [covered],
+  );
+  useEffect(
+    function restoreUncoveredFocus() {
+      const uncovered = was.current && !covered;
+      was.current = covered;
+      if (!uncovered || isPlace(document.activeElement)) return;
+      if (isPlace(from.current)) from.current.focus({ preventScroll: true });
+      if (!isPlace(document.activeElement)) focusBack();
+    },
+    [covered],
+  );
 };

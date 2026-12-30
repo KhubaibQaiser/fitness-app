@@ -13,60 +13,77 @@ export { deriveBrandTheme } from './tokens/brand-theme';
 export { createThemeStyleFlush } from './theme/theme-style-flush';
 
 export { Screen } from './components/screen';
-export { Card } from './components/card';
-export { RowGroup } from './components/row-group';
-export { Title, Body, Muted, SectionTitle, Row, TYPE_ROLE_STYLES } from './components/typography';
+export { Card } from './components/card/card';
+export { RowGroup } from './components/row-group/row-group';
+export { Title } from './components/title';
+export { Body } from './components/body';
+export { Muted } from './components/muted';
+export { SectionTitle } from './components/section-title';
+export { Row } from './components/row';
+export { TYPE_ROLE_STYLES } from './components/typography';
 export { KitText as Text } from './components/kit-text';
 export { DISPLAY_FONT_ASSETS, TYPE_SCALE, urduMetrics, type TypeRole } from './fonts';
-export { PrimaryButton, GhostButton, DangerButton, OutlineButton } from './components/buttons';
-export type { KitButtonProps } from './components/buttons';
-export { IconButton } from './components/icon-button';
+export { DangerButton } from './components/danger-button';
+export { GhostButton } from './components/ghost-button';
+export { OutlineButton } from './components/outline-button';
+export { PrimaryButton } from './components/primary-button/primary-button';
+export type { KitButtonProps } from './components/kit-button/kit-button';
+export { IconButton } from './components/icon-button/icon-button';
 export { Badge } from './components/badge';
 export type { BadgeTone } from './components/badge';
-export { StatusChip } from './components/status-chip';
-export type { StatusChipIcon, StatusChipTone } from './components/status-chip';
+export { StatusChip } from './components/status-chip/status-chip';
+export type { StatusChipIcon, StatusChipTone } from './components/status-chip/status-chip-tokens';
 export { FilterChip } from './components/filter-chip';
 export { CheckboxChip } from './components/checkbox-chip';
-export { Avatar } from './components/avatar';
-export { avatarColors, avatarInitials, avatarSlot } from './components/avatar-color';
+export { Avatar } from './components/avatar/avatar';
+export { avatarColors, avatarInitials, avatarSlot } from './components/avatar/avatar-color';
 export { Icon } from './components/icon';
 export { Ltr } from './components/ltr';
 export { isRtl, ltrIsolate } from './components/bidi';
 export { ListRow } from './components/list-row';
-export { QueueRow } from './components/queue-row';
-export { Menu } from './components/menu';
-export type { MenuItemSpec, MenuProps } from './components/menu-types';
+export { QueueRow } from './components/queue-row/queue-row';
+export { Menu } from './components/menu/menu';
+export type { MenuItemSpec, MenuProps } from './components/menu/menu-types';
 export { AlertBanner } from './components/alert-banner';
 export type { AlertBannerTone } from './components/alert-banner';
-export { LoadingState, EmptyState, ErrorState } from './components/states';
-export { Skeleton, SkeletonCircle, SkeletonRegion } from './components/skeleton';
-export { FormField, FormSection } from './components/form-field';
-export type { FormFieldHandle, FormFieldProps } from './components/form-field';
-export { GramsStepper } from './components/grams-stepper';
-export type { GramsStepperProps } from './components/grams-stepper';
-export type { KitHaptic } from './components/use-grams-stepper';
-export { PhoneField } from './components/phone-field';
-export type { PhoneCountry, PhoneFieldProps } from './components/phone-field-types';
+export { LoadingState } from './components/loading-state';
+export { EmptyState } from './components/empty-state';
+export { ErrorState } from './components/error-state';
+export { Skeleton } from './components/skeleton/skeleton';
+export { SkeletonCircle } from './components/skeleton/skeleton-circle';
+export { SkeletonRegion } from './components/skeleton/skeleton-region';
+export { FormField } from './components/form-field/form-field';
+export { FormSection } from './components/form-section';
+export type { FormFieldHandle } from './components/form-field-handle';
+export type { FormFieldProps } from './components/form-field/form-field';
+export { GramsStepper } from './components/grams-stepper/grams-stepper';
+export type { GramsStepperProps } from './components/grams-stepper/grams-stepper';
+export type { KitHaptic } from './components/grams-stepper/use-grams-stepper';
+export { PhoneField } from './components/phone-field/phone-field';
+export type { PhoneCountry, PhoneFieldProps } from './components/phone-field/phone-field-types';
 export { HeightField } from './components/height-field';
 export type { HeightFieldProps } from './components/height-field';
-export { SignaturePad } from './components/signature-pad';
-export { useSignatureCanvas } from './components/use-signature-canvas';
-export type { SignatureLook, Stroke as SignatureStroke } from './components/signature-strokes';
+export { SignaturePad } from './components/signature-pad/signature-pad';
+export { useSignatureCanvas } from './components/signature-pad/use-signature-canvas';
+export type {
+  SignatureLook,
+  Stroke as SignatureStroke,
+} from './components/signature-pad/signature-strokes';
 export type {
   SignaturePadProps,
   SignatureSurface,
   SignatureSurfaceProps,
-} from './components/signature-pad-types';
-export { ConfirmDialog } from './components/confirm-dialog';
-export type { ConfirmDialogProps } from './components/confirm-dialog-types';
-export { GymosSideSheet } from './components/gymos-side-sheet';
+} from './components/signature-pad/signature-pad-types';
+export { ConfirmDialog } from './components/confirm-dialog/confirm-dialog';
+export type { ConfirmDialogProps } from './components/confirm-dialog/confirm-dialog-types';
+export { GymosSideSheet } from './components/gymos-side-sheet/gymos-side-sheet';
 export type { TamaguiElement } from 'tamagui';
-export { DataTable } from './components/data-table';
-export { DATA_TABLE_ROW_HEIGHT } from './components/data-table-model';
-export type { DataTableColumn, DataTableSort } from './components/data-table-model';
+export { DataTable } from './components/data-table/data-table';
+export { DATA_TABLE_ROW_HEIGHT } from './components/data-table/data-table-model';
+export type { DataTableColumn, DataTableSort } from './components/data-table/data-table-model';
 export { useFocusChain } from './components/use-focus-chain';
 export type { FocusChainBind, UseFocusChainOptions } from './components/use-focus-chain';
-export { FormKeyboardRoot } from './components/form-keyboard-root';
+export { FormKeyboardRoot } from './components/form-keyboard-root/form-keyboard-root';
 export {
   DateField,
   calendarDateYearsAgo,
@@ -75,18 +92,25 @@ export {
   type DateFieldTrigger,
 } from './components/date-field';
 export { trapTab } from './components/focus-trap';
-export { IosSwitch } from './components/ios-switch';
+export { IosSwitch } from './components/ios-switch/ios-switch';
 export { PageHeader } from './components/page-header';
 export { StickyFormFooter } from './components/sticky-form-footer';
-export { StickyHeader } from './components/sticky-header';
-export { Stat, DeltaChip } from './components/stat';
+export { StickyHeader } from './components/sticky-header/sticky-header';
+export { Stat } from './components/stat';
+export { DeltaChip } from './components/delta-chip';
 export { StatPill } from './components/stat-pill';
 export { GoalTag } from './components/goal-tag';
 export { MetricHero } from './components/metric-hero';
-export { SegmentedControl, Tabs } from './components/segmented-control';
-export type { SegmentOption, TabItem } from './components/segmented-control';
-export { PaceSlider } from './components/pace-slider';
-export type { PaceSliderTick, PaceSliderTone, PaceSliderWarning } from './components/pace-slider';
+export { SegmentedControl } from './components/segmented-control/segmented-control';
+export { Tabs } from './components/tabs';
+export type { SegmentOption } from './components/segmented-control/segment-types';
+export type { TabItem } from './components/tabs';
+export { PaceSlider } from './components/pace-slider/pace-slider';
+export type {
+  PaceSliderTick,
+  PaceSliderTone,
+  PaceSliderWarning,
+} from './components/pace-slider/pace-slider';
 export { AppErrorBoundary } from './components/error-boundary';
 export { WeightChart } from './components/weight-chart';
 export type {
@@ -94,13 +118,13 @@ export type {
   WeightChartProps,
   WeightChartMilestone,
 } from './components/weight-chart';
-export { FadeIn } from './components/fade-in';
-export { StaggerItem } from './components/stagger-item';
+export { FadeIn } from './motion/fade-in';
+export { StaggerItem } from './motion/stagger-item';
 export { GradientRing } from './components/gradient-ring';
 export type { GradientRingRole } from './components/gradient-ring';
 export { DualRings } from './components/dual-rings';
-export { WeaveLine } from './components/weave-line';
-export type { WeaveLineMode } from './components/weave-line';
+export { WeaveLine } from './components/weave-line/weave-line';
+export type { WeaveLineMode } from './components/weave-line/weave-line';
 export { NotificationRow } from './components/notification-row';
 export { GymosModal } from './components/gymos-modal';
 export { GymosSheet } from './components/gymos-sheet';
@@ -151,21 +175,19 @@ export type {
 export { GLASS_CLASS, GLASS_STYLE_HREF, glassWebCss } from './glass/web-css';
 export type { GlassCssKey } from './glass/web-css';
 export { GlassLink, OpaquePill } from './glass/styles';
-export {
-  AuthHero,
-  IllustrationError,
-  IllustrationInboxClear,
-  IllustrationNoClients,
-  IllustrationNoMatches,
-  IllustrationNoPlan,
-  IllustrationNotFound,
-} from './illustrations';
+export { AuthHero } from './illustrations/auth-hero';
+export { IllustrationError } from './illustrations/illustration-error';
+export { IllustrationInboxClear } from './illustrations/illustration-inbox-clear';
+export { IllustrationNoClients } from './illustrations/illustration-no-clients';
+export { IllustrationNoMatches } from './illustrations/illustration-no-matches';
+export { IllustrationNoPlan } from './illustrations/illustration-no-plan';
+export { IllustrationNotFound } from './illustrations/illustration-not-found';
 export type {
   AuthHeroProps,
   AuthHeroVariant,
   IllustrationProps,
   IllustrationSize,
-} from './illustrations';
+} from './illustrations/types';
 
 export {
   Adapt,

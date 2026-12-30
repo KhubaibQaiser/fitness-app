@@ -215,6 +215,7 @@ describe('separate weights on the day of a check-in', () => {
       const input = engineInputs.at(-1);
       return {
         latest: input?.weightKg,
+        heightCm: input?.heightCm,
         counted: input?.weighIns.filter(({ t }) => t <= input.now).map((w) => w.weightKg),
       };
     };
@@ -235,7 +236,7 @@ describe('separate weights on the day of a check-in', () => {
         ['2026-03-17T03:30:00Z', 88.5],
         ['2026-03-17T16:00:00Z', 70],
       ]),
-    ).toEqual({ latest: 88, counted: [89, 88.5, 88] });
+    ).toEqual({ latest: 88, heightCm: 178, counted: [89, 88.5, 88] });
   });
 
   it('counts the due day at a gym east of UTC, and not the day after', async () => {
@@ -244,7 +245,7 @@ describe('separate weights on the day of a check-in', () => {
         ['2026-03-15T23:00:00Z', 89],
         ['2026-03-16T11:30:00Z', 70],
       ]),
-    ).toEqual({ latest: 88, counted: [89, 88] });
+    ).toEqual({ latest: 88, heightCm: 178, counted: [89, 88] });
   });
 });
 
@@ -253,6 +254,47 @@ describe('adaptive engine data sufficiency', () => {
     userId: seeded.coachUserId,
     coachId: seeded.coachId,
     outletId: seeded.outletId,
+  });
+
+  it('refuses a check-in and its edit without a height, and saves nothing', async () => {
+    const client = await createClient(db, principal(), {
+      name: 'No height',
+      sex: 'F',
+      dob: '1990-01-01',
+      heightCm: 165,
+      activityLevel: 1.55,
+    });
+    const goal = await createGoal(db, principal(), client.id, {
+      preset: 'LOSE',
+      rate: 'STANDARD',
+      startWeightKg: 80,
+      targetWeightKg: 70,
+    });
+    expect(goal.ok).toBe(true);
+    const heightIs = (heightCm: number | null) =>
+      db.update(s.clients).set({ heightCm }).where(eq(s.clients.id, client.id));
+    const savedVitals = async () =>
+      (await db.select().from(s.vitals).where(eq(s.vitals.clientId, client.id))).length;
+    const body = { vitals: { weightKg: 80 }, adherenceRating: 4 as const };
+    const refusal = {
+      ok: false,
+      error: { code: 'CLIENT_PROFILE_INCOMPLETE', missing: ['heightCm'] },
+    };
+
+    await heightIs(null);
+    const before = await savedVitals();
+    expect(await completeCheckIn(db, principal(), client.id, body)).toEqual(refusal);
+    expect(await savedVitals()).toBe(before);
+
+    await heightIs(165);
+    const done = await completeCheckIn(db, principal(), client.id, body);
+    if (!done.ok) throw new Error(done.error.code);
+    await heightIs(null);
+    const after = await savedVitals();
+    expect(await updateAndRerunCheckIn(db, principal(), done.value.checkInId, body)).toEqual(
+      refusal,
+    );
+    expect(await savedVitals()).toBe(after);
   });
 
   it('refers on blood pressure at the first check-in and on heart rate at the second', async () => {
@@ -837,5 +879,143 @@ describe("a re-run replaces the check-in's weigh-in", () => {
       weightKg: 89.2,
       replacesId: null,
     });
+  });
+
+  it('keeps a weight saved by someone else when the edit leaves the weight out (issue 860)', async () => {
+    const { clientId, lastId } = await clientWithTwoCheckIns('Re-run Without Weight');
+    const colleague = await rerun(lastId, 90.4);
+    if (!colleague.ok) throw new Error(colleague.error.code);
+    const [theirs] = (await vitalsOf(clientId)).filter(({ id }) => id === colleague.value.vitalsId);
+    engineInputs.length = 0;
+
+    for (let send = 0; send < 2; send += 1) {
+      const edited = await updateAndRerunCheckIn(db, principal(), lastId, {
+        vitals: {},
+        adherenceRating: 4,
+        coachNotes: 'Slept badly',
+      });
+      if (!edited.ok) throw new Error(edited.error.code);
+      expect(edited.value.vitalsId).toBe(await linkedVitalsId(lastId));
+    }
+
+    const linkedId = await linkedVitalsId(lastId);
+    expect((await vitalsOf(clientId)).find(({ id }) => id === linkedId)).toMatchObject({
+      weightKg: 90.4,
+      recordedAt: theirs?.recordedAt,
+    });
+    expect((await listVitals(db, clientId)).map((row) => row.weightKg)).toEqual([90.4, 90]);
+    expect(engineInputs.map((input) => input.weightKg)).toEqual([90.4, 90.4]);
+  });
+
+  it('asks for the weight, and writes nothing, when the check-in holds none', async () => {
+    const { clientId, lastId } = await clientWithTwoCheckIns('Re-run No Weight At All');
+    await db.update(s.checkIns).set({ vitalsId: null }).where(eq(s.checkIns.id, lastId));
+    const before = await vitalsOf(clientId);
+
+    const result = await updateAndRerunCheckIn(db, principal(), lastId, {
+      vitals: { waistCm: 90 },
+      adherenceRating: 4,
+    });
+
+    expect(result).toEqual({ ok: false, error: { code: 'WEIGHT_REQUIRED' } });
+    expect(await vitalsOf(clientId)).toEqual(before);
+  });
+});
+
+describe('the attention reasons after an edit (issue 823)', () => {
+  const principal = () => ({
+    userId: seeded.coachUserId,
+    coachId: seeded.coachId,
+    outletId: seeded.outletId,
+  });
+  const NORMAL = { weightKg: 80, bpSystolic: 120, bpDiastolic: 80 };
+  const CRISIS = { weightKg: 80, bpSystolic: 185, bpDiastolic: 95 };
+
+  const clientWith = async (...weeks: CompleteCheckInInput['vitals'][]) => {
+    const client = await createClient(db, principal(), {
+      name: 'Attention after an edit',
+      sex: 'F',
+      dob: '1990-01-01',
+      heightCm: 165,
+      activityLevel: 1.55,
+    });
+    const goal = await createGoal(db, principal(), client.id, {
+      preset: 'LOSE',
+      rate: 'STANDARD',
+      startWeightKg: 80,
+      targetWeightKg: 70,
+    });
+    if (!goal.ok) throw new Error(goal.error.code);
+    const ids: string[] = [];
+    for (const vitals of weeks) {
+      const done = await completeCheckIn(db, principal(), client.id, {
+        vitals,
+        adherenceRating: 4,
+      });
+      if (!done.ok) throw new Error(done.error.code);
+      ids.push(done.value.checkInId);
+    }
+    const [older, newer] = ids;
+    if (older === undefined || newer === undefined) throw new Error('two check-ins are needed');
+    return { clientId: client.id, older, newer };
+  };
+
+  const attentionOf = async (clientId: string) => {
+    const [row] = await db
+      .select()
+      .from(s.clientAttention)
+      .where(eq(s.clientAttention.clientId, clientId));
+    return row;
+  };
+
+  const edit = async (checkInId: string, vitals: CompleteCheckInInput['vitals']) => {
+    const result = await updateAndRerunCheckIn(db, principal(), checkInId, {
+      vitals,
+      adherenceRating: 4,
+    });
+    if (!result.ok) throw new Error(result.error.code);
+    return result.value.verdict.type;
+  };
+
+  it('keeps the red flag of a newer check-in when an older one is edited, also when sent twice', async () => {
+    const { clientId, older } = await clientWith(NORMAL, CRISIS);
+    const before = await attentionOf(clientId);
+    expect(before).toMatchObject({ score: 100, reasons: [{ code: 'RED_FLAG' }] });
+
+    expect(await edit(older, NORMAL)).not.toBe('REFER_REVIEW');
+    expect(await edit(older, NORMAL)).not.toBe('REFER_REVIEW');
+
+    expect(await attentionOf(clientId)).toEqual(before);
+  });
+
+  it('adds no red flag that the newest check-in does not have', async () => {
+    const { clientId, older } = await clientWith(NORMAL, NORMAL);
+    const before = await attentionOf(clientId);
+
+    expect(await edit(older, CRISIS)).toBe('REFER_REVIEW');
+
+    expect(await attentionOf(clientId)).toEqual(before);
+  });
+
+  it('follows an edit of the newest check-in, both ways', async () => {
+    const { clientId, newer } = await clientWith(NORMAL, NORMAL);
+    await clientWith(NORMAL, NORMAL);
+    await edit(newer, CRISIS);
+    expect(await attentionOf(clientId)).toMatchObject({
+      score: 100,
+      reasons: [{ code: 'RED_FLAG' }],
+    });
+    await edit(newer, NORMAL);
+    expect(await attentionOf(clientId)).toMatchObject({ score: 0, reasons: [] });
+  });
+
+  it('takes the check-in completed last as the newest, whatever day it was due', async () => {
+    const { clientId, older } = await clientWith(NORMAL, CRISIS);
+    await db.update(s.checkIns).set({ scheduledFor: '2027-12-01' }).where(eq(s.checkIns.id, older));
+    const before = await attentionOf(clientId);
+
+    await edit(older, NORMAL);
+
+    expect(await attentionOf(clientId)).toEqual(before);
   });
 });

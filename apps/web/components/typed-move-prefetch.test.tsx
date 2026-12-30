@@ -2,6 +2,7 @@
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import type { ApplyResult, ProgressSeries } from '@gymos/contracts';
 import type * as UiKit from '@gymos/ui';
 import type * as PlateRowModule from '../../../packages/app/src/features/check-in-deck/check-in-plate-row';
 import type { CheckInModel } from '../../../packages/app/src/features/check-in-deck/use-check-in-screen';
@@ -18,7 +19,7 @@ import type * as RoutePrefetchModule from '../../../packages/app/src/features/sh
  * press.
  */
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
@@ -101,16 +102,27 @@ const draw = (node: ReactNode, prefetch: (href: string) => void = () => undefine
 
 describe('the client page: "Log weigh-in"', () => {
   it("is the app link to the client's vitals, so Next prefetches it in view", () => {
-    const v = {
+    const v: ClientPageView = {
+      steps: [],
+      state: {
+        icon: 'check',
+        label: 'On track',
+        short: 'On track',
+        family: 'clear',
+        color: 'ink2',
+      },
+      offTrack: false,
+      calmNext: null,
+      safety: null,
       metric: null,
-      weighIns: [],
-      state: { color: 'none' },
       pace: null,
-    } as unknown as ClientPageView;
+      weighIns: [],
+    };
+    const series: ProgressSeries = { today: '2026-12-18', goal: null, events: [] };
     const host = draw(
       <figure.ClientPageFigure
         v={v}
-        series={{} as never}
+        series={series}
         units={{ weight: 'kg', height: 'cm', length: 'cm' }}
         desktop={false}
         rise={false}
@@ -127,32 +139,185 @@ describe('the client page: "Log weigh-in"', () => {
 });
 
 describe("the check-in's action row", () => {
-  const model = (over: Record<string, unknown>) =>
-    ({
-      view: { action: 'done' },
-      row: { status: 'COMPLETED' },
-      applied: null,
-      around: { latest: true },
-      plan: null,
-      applyError: null,
-      applyPhase: 'idle',
-      fromToday: false,
-      nextClient: null,
-      desktop: false,
-      first: 'Today',
-      leaveDone: vi.fn(),
-      runApply: vi.fn(),
-      nextBatch: vi.fn(),
-      logVitals: vi.fn(),
-      openDraft: vi.fn(),
-      vitalsHref: '/clients/c1/vitals/new',
-      draftHref: '/clients/c1/plan',
-      ...over,
-    }) as unknown as CheckInModel;
+  const noop = () => undefined;
+  const values: CheckInModel['form']['values'] = {
+    weight: '',
+    adherence: null,
+    notes: '',
+    rhr: '',
+    sys: '',
+    dia: '',
+    fat: '',
+    muscle: '',
+    waist: '',
+    hip: '',
+    chest: '',
+  };
+  const form = (): CheckInModel['form'] => ({
+    values,
+    initial: values,
+    edit: noop,
+    reset: noop,
+    restore: noop,
+    check: () => ({ errors: {}, adherence: undefined, first: null, open: null, alert: '' }),
+    dirty: false,
+    errors: {},
+    adherenceError: undefined,
+    open: null,
+    toggle: noop,
+    failure: null,
+    unclear: null,
+    lastTry: { current: null },
+    fail: noop,
+    clearFailure: noop,
+    phase: 'idle',
+    setPhase: noop,
+    focus: noop,
+    checkWeight: noop,
+    target: () => noop,
+  });
+  type View = NonNullable<CheckInModel['view']>;
+  const view = (action: View['action']): View => ({
+    state: { label: 'On track', icon: null, tone: 'ink2' },
+    title: [],
+    body: [],
+    small: null,
+    flags: [],
+    redFlag: false,
+    pace: null,
+    targets: null,
+    action,
+    message: false,
+  });
+  const model = (over: Partial<CheckInModel> = {}): CheckInModel => ({
+    mounted: true,
+    desktop: false,
+    reduced: false,
+    offline: false,
+    mode: 'done',
+    clientId: 'c1',
+    visit: 0,
+    name: 'Today',
+    first: 'Today',
+    units: { weight: 'kg', length: 'cm' },
+    goal: null,
+    bodyFat: null,
+    plan: null,
+    around: {
+      due: null,
+      before: null,
+      weighIns: [],
+      earlier: null,
+      later: null,
+      nextDue: null,
+      latest: true,
+    },
+    row: {
+      id: 'k1',
+      clientId: 'c1',
+      goalId: 'g1',
+      scheduledFor: '2026-12-18',
+      completedAt: '2026-12-18T10:00:00Z',
+      vitalsId: null,
+      adherenceRating: null,
+      coachNotes: null,
+      engineOutput: null,
+      status: 'COMPLETED',
+    },
+    verdict: null,
+    view: view('done'),
+    form: form(),
+    direction: 1,
+    open: false,
+    toggleOpen: noop,
+    formOpen: false,
+    noteBox: { position: 'absolute', top: 0, bottom: 72, start: 0, end: 0 },
+    dirty: false,
+    saving: false,
+    ask: (go) => {
+      go();
+      return false;
+    },
+    say: '',
+    alert: '',
+    sheet: null,
+    keepEditing: noop,
+    discard: noop,
+    titleRef: { current: null },
+    primaryRef: { current: null },
+    primaryBox: noop,
+    headRef: { current: null },
+    againRef: { current: null },
+    againBox: noop,
+    keepRef: { current: null },
+    keepBox: noop,
+    scrollRef: { current: null },
+    enterFrom: () => noop,
+    announce: noop,
+    phone: null,
+    save: noop,
+    isConfirming: false,
+    confirmWords: null,
+    confirm: noop,
+    closeConfirm: noop,
+    checkAgain: noop,
+    checkAgainRef: { current: null },
+    checkAgainBox: noop,
+    confirmRef: { current: null },
+    saveBox: { current: null },
+    confirmBox: noop,
+    startEdit: noop,
+    endEdit: () => false,
+    leaveDone: vi.fn(),
+    applyPhase: 'idle',
+    applying: false,
+    applyError: null,
+    applied: null,
+    runApply: vi.fn(),
+    reason: {
+      line: '',
+      actLabel: '',
+      open: false,
+      target: null,
+      value: '',
+      error: '',
+      fieldRef: { current: null },
+      set: noop,
+      ask: noop,
+      close: noop,
+      act: noop,
+    },
+    sent: null,
+    fromToday: false,
+    nextClient: null,
+    nextBatch: vi.fn(),
+    earlier: null,
+    later: null,
+    openSaved: noop,
+    vitalsHref: '/clients/c1/vitals/new',
+    draftHref: '/clients/c1/plan',
+    logVitals: vi.fn(),
+    openDraft: vi.fn(),
+    retry: noop,
+    ...over,
+  });
+  const applied: ApplyResult = {
+    plan: {
+      id: 'p3',
+      clientId: 'c1',
+      version: 3,
+      title: null,
+      status: 'DRAFT',
+      targets: { kcal: 2000, proteinG: 100, fatG: 60, carbsG: 265, fiberG: 25 },
+      publishedAt: null,
+    },
+    items: [],
+    diff: [],
+  };
 
   it('prefetches the vitals route when it draws "Log vitals", before any press', () => {
     const prefetch = vi.fn<(href: string, o?: unknown) => void>();
-    draw(<row.CheckInPlateRow m={model({ view: { action: 'vitals' } })} />, prefetch);
+    draw(<row.CheckInPlateRow m={model({ view: view('vitals') })} />, prefetch);
     expect(prefetch.mock.calls.map((c) => c[0])).toContain('/clients/c1/vitals/new');
     expect(push).not.toHaveBeenCalled();
   });
@@ -162,9 +327,17 @@ describe("the check-in's action row", () => {
     draw(
       <row.CheckInPlateRow
         m={model({
-          view: { action: 'vitals' },
+          view: view('vitals'),
           fromToday: true,
-          nextClient: { clientId: 'c2', clientName: 'Demo client 2' },
+          nextClient: {
+            id: 'k2',
+            clientId: 'c2',
+            clientName: 'Demo client 2',
+            goalId: 'g2',
+            scheduledFor: '2026-12-18',
+            status: 'DUE',
+            overdueDays: 0,
+          },
         })}
       />,
       prefetch,
@@ -174,13 +347,13 @@ describe("the check-in's action row", () => {
 
   it('prefetches the plan editor when it draws "Open draft"', () => {
     const prefetch = vi.fn<(href: string, o?: unknown) => void>();
-    draw(<row.CheckInPlateRow m={model({ applied: { plan: { version: 3 } } })} />, prefetch);
+    draw(<row.CheckInPlateRow m={model({ applied })} />, prefetch);
     expect(prefetch.mock.calls.map((c) => c[0])).toEqual(['/clients/c1/plan']);
   });
 
   it('prefetches nothing when its buttons stay on the screen', () => {
     const prefetch = vi.fn<(href: string, o?: unknown) => void>();
-    draw(<row.CheckInPlateRow m={model({})} />, prefetch);
+    draw(<row.CheckInPlateRow m={model()} />, prefetch);
     expect(prefetch).not.toHaveBeenCalled();
   });
 });

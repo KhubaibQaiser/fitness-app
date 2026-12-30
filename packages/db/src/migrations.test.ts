@@ -2,6 +2,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
+import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { describe, expect, it } from 'vitest';
@@ -9,6 +10,8 @@ import * as schema from './schema';
 import { FOOD_SEED } from './seed-data/foods';
 
 const migrationsFolder = './migrations';
+const TOFU = 'Tofu (firm)';
+const FOODS_BEFORE_TOFU = FOOD_SEED.filter(({ name }) => name !== TOFU);
 
 type Journal = { entries: { idx: number; tag: string }[] };
 
@@ -192,7 +195,7 @@ describe('migration 0022 (food limits)', () => {
       return row.id;
     };
     const seeded = new Map<string, string>();
-    for (const { name, servingUnits } of FOOD_SEED) {
+    for (const { name, servingUnits } of FOODS_BEFORE_TOFU) {
       seeded.set(name, await add({ name }, servingUnits));
     }
     const roti = [{ name: 'roti', grams: 40 }];
@@ -215,7 +218,7 @@ describe('migration 0022 (food limits)', () => {
 
   it('gives every food of the seed list the most the seed gives it, and leaves other foods alone', async () => {
     const { seeded, others, mostOf } = await foodsAfter();
-    for (const { name, maxUnits } of FOOD_SEED) {
+    for (const { name, maxUnits } of FOODS_BEFORE_TOFU) {
       expect(maxUnits, name).toBeGreaterThan(0);
       expect(mostOf.get(seeded.get(name) ?? ''), name).toBe(maxUnits);
     }
@@ -259,6 +262,107 @@ describe('migration 0023 (time limits)', () => {
           'idle_in_transaction_session_timeout=15s',
         ],
       },
+    ]);
+  });
+});
+
+describe('migration 0025 (meal_plans.meal_count)', () => {
+  const PLAN = '00000000-0000-7000-8000-00000000000b';
+
+  const migrated = async () => {
+    const client = new PGlite();
+    const pglite = drizzle(client);
+    const upTo24 = migrationsUpTo(24);
+    await migrate(pglite, { migrationsFolder: upTo24 });
+    rmSync(upTo24, { recursive: true });
+    await client.exec(`
+      insert into organizations (id, name) values ('${ORG}', 'Org');
+      insert into outlets (id, org_id, name, timezone) values ('${OUTLET}', '${ORG}', 'Outlet', 'UTC');
+      insert into users (id, name) values ('${USER}', 'Coach');
+      insert into coaches (id, user_id) values ('${USER}', '${USER}');
+      insert into clients (id, outlet_id, name, sex) values ('${CLIENT}', '${OUTLET}', 'Client', 'F');
+      insert into meal_plans (id, client_id, coach_id, outlet_id, version, status, targets) values
+        ('${PLAN}', '${CLIENT}', '${USER}', '${OUTLET}', 1, 'DRAFT', '{"kcal":2000}');
+    `);
+    await migrate(pglite, { migrationsFolder });
+    return client;
+  };
+
+  it('leaves the plans a database already holds without a count', async () => {
+    const client = await migrated();
+    const { rows } = await client.query('select id, version, meal_count from meal_plans');
+    expect(rows).toEqual([{ id: PLAN, version: 1, meal_count: null }]);
+  });
+
+  it('takes 3, 4, 5 or nothing, and no other count', async () => {
+    const client = await migrated();
+    const set = (count: number | null) =>
+      client.query('update meal_plans set meal_count = $1 returning meal_count', [count]);
+    for (const count of [3, 4, 5, null]) {
+      expect((await set(count)).rows).toEqual([{ meal_count: count }]);
+    }
+    for (const count of [0, 2, 6]) {
+      await expect(set(count), String(count)).rejects.toMatchObject({ code: '23514' });
+    }
+  });
+});
+
+describe('migration 0026 (tofu and paneer)', () => {
+  const upgraded = async (...sql: string[]) => {
+    const client = new PGlite();
+    const pglite = drizzle(client, { schema });
+    const upTo25 = migrationsUpTo(25);
+    await migrate(pglite, { migrationsFolder: upTo25 });
+    rmSync(upTo25, { recursive: true });
+    for (const statement of sql) await client.exec(statement);
+    await migrate(pglite, { migrationsFolder });
+    return { client, pglite };
+  };
+  const anOrg = `insert into organizations (id, name) values ('${ORG}', 'Org')`;
+  const aFood = (id: string, source: string, name: string, group: string) =>
+    `insert into foods (id, source, name, food_group, dietary_flags, per_100g)
+     values ('${id}', '${source}', '${name}', '${group}', '{"halalStatus":"HALAL"}', '{"kcal":1}')`;
+  const foodsNamed = async ({ pglite }: Awaited<ReturnType<typeof upgraded>>, name: string) => {
+    const foods = await pglite.select().from(schema.foods).where(eq(schema.foods.name, name));
+    const units = await pglite.select().from(schema.foodServingUnits);
+    return foods.map(({ id, createdAt: _created, updatedAt: _updated, verified: _, ...food }) => ({
+      ...food,
+      servingUnits: units
+        .filter((u) => u.foodId === id)
+        .map(({ name: unit, grams }) => ({ name: unit, grams })),
+    }));
+  };
+
+  it('adds the same tofu as the seed to a database in use, once', async () => {
+    const db = await upgraded(anOrg);
+    const again = readFileSync(path.join(migrationsFolder, '0026_tofu_and_paneer.sql'), 'utf8');
+    await db.client.exec(`begin; ${again}; commit;`);
+    const seeded = FOOD_SEED.find(({ name }) => name === TOFU);
+    expect(await foodsNamed(db, TOFU)).toEqual([
+      { ...seeded, source: 'curated', externalId: null, nameUr: null },
+    ]);
+  });
+
+  it('leaves tofu to the seed on a new database', async () => {
+    expect(await foodsNamed(await upgraded(), TOFU)).toEqual([]);
+  });
+
+  it("makes the curated paneer a protein, and leaves a gym's own foods alone", async () => {
+    const db = await upgraded(
+      anOrg,
+      aFood(V1, 'curated', 'Paneer', 'dairy'),
+      aFood(V2, 'tenant', 'Paneer', 'dairy'),
+      aFood(USER, 'tenant', TOFU, 'staple'),
+    );
+    const groups = async (name: string) =>
+      (await foodsNamed(db, name)).map((f) => [f.source, f.foodGroup]).sort();
+    expect(await groups('Paneer')).toEqual([
+      ['curated', 'protein'],
+      ['tenant', 'dairy'],
+    ]);
+    expect(await groups(TOFU)).toEqual([
+      ['curated', 'protein'],
+      ['tenant', 'staple'],
     ]);
   });
 });

@@ -1,4 +1,4 @@
-import { copyFileSync, cpSync } from 'node:fs';
+import { copyFileSync, cpSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
@@ -13,6 +13,15 @@ const copyPdfkitData = (dir) => {
     recursive: true,
   });
   copyFileSync(unicodeTrie, path.join(dir, 'data.trie'));
+};
+
+const copyPdfFonts = (dir) => {
+  const source = path.resolve(import.meta.dirname, '../../../packages/ui/src/fonts');
+  mkdirSync(path.join(dir, 'fonts'), { recursive: true });
+  copyFileSync(
+    path.join(source, 'archivo-wdth112-700.ttf'),
+    path.join(dir, 'fonts', 'archivo-wdth112-700.ttf'),
+  );
 };
 
 const copySharp = (dir) => {
@@ -41,5 +50,6 @@ export const bundleForNode = async (entry, outfile) => {
     logLevel: 'warning',
   });
   copyPdfkitData(path.dirname(outfile));
+  copyPdfFonts(path.dirname(outfile));
   copySharp(path.dirname(outfile));
 };

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Dialog, XStack } from 'tamagui';
 import { X } from '../icons';
 import { RaisedSurface } from './field-css';
-import { IconButton } from './icon-button';
+import { IconButton } from './icon-button/icon-button';
 import { TYPE_ROLE_STYLES } from './typography';
 import { useOverlayShadow } from './use-overlay-shadow';
 

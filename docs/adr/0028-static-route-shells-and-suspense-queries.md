@@ -6,7 +6,7 @@
 
 ## Revision 2026-12-22 (accepted by the owner, 2026-12-24)
 
-**Status of this section: accepted.** Screens move to this structure in the code health round, after the web is finished (owner, 2026-12-24). The rest of this ADR stays as it was. It takes up the "Revisit when" trigger "the native app moves to suspense".
+**Status of this section: accepted.** Screens move to this structure in the code health round, after the web is finished (owner, 2026-12-24). Since 2026-12-25 the front-end part of that round runs beside the web work ([`docs/quality/plan.md`](../quality/plan.md)). The rest of this ADR stays as it was. It takes up the "Revisit when" trigger "the native app moves to suspense".
 
 **What it decides.** One structure for a data screen on both web and native: the shared screen in `packages/app` wraps its own reader in an error boundary and a `<Suspense>`, and the reader calls `useSuspenseQuery`.
 

@@ -13,8 +13,11 @@ import type { InboxNotice } from './inbox-copy';
 import { inboxText } from './inbox-type';
 
 /** Sets the element's tooltip: React Native's Text has no `title` (5.5: the full name, the full time). */
-const titled = (title: string) => (node: unknown) =>
-  (node as HTMLElement | null)?.setAttribute('title', title);
+const titled = (title: string) => (node: unknown) => {
+  if (node instanceof HTMLElement) node.setAttribute('title', title);
+};
+
+const wrap: TextStyle & { overflowWrap: 'anywhere' } = { overflowWrap: 'anywhere' };
 
 /**
  * What a notice row draws (design.md 5.5, shared 9.28): the disc, the name, the status line, the action line and
@@ -43,9 +46,9 @@ export const InboxRowContent = ({
   const desktop = layout === 'desktop';
   const ms = reduced ? 120 : 240;
   const wait = reduced ? 0 : delay;
-  const fade = {
+  const fade: TextStyle & { transition: string } = {
     transition: `color ${ms}ms ${wait}ms, font-weight ${ms}ms ${wait}ms`,
-  } as unknown as TextStyle;
+  };
   const strong = n.family !== 'draft';
   const kind = n.family === 'flag' ? c.flag : c.over;
   // On the lens an unread flag or overdue status keeps its kind colour in light and turns `ink` in dark: a variable.
@@ -99,7 +102,7 @@ export const InboxRowContent = ({
         style={[
           inboxText(14, strong ? 500 : 400),
           { color: statusColor, flexShrink: 1, minWidth: 0 },
-          { overflowWrap: 'anywhere' } as unknown as TextStyle,
+          wrap,
           fade,
         ]}
       >

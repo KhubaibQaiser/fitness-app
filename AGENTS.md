@@ -61,7 +61,7 @@ Do not dump the whole monorepo. Start from the owning package `index.ts` plus it
 
 ## Merge gates that exist
 
-CI (`.github/workflows/ci.yml`): gitleaks, format, lint (module boundaries), typecheck, OpenAPI drift, unit/integration tests, hook and PR-contract tests, the agent diff scorer's bans and `app.ts` line budget, web build, Playwright login smoke, prod audit, iOS Metro export, and a no-push build of the api and web Docker images on PRs that change install inputs or a Dockerfile.
+CI (`.github/workflows/ci.yml`): gitleaks (a PR's own commits; the full history on `main`), format, lint (module boundaries), typecheck, OpenAPI drift, unit/integration tests, hook and PR-contract tests, the agent diff scorer's bans and `app.ts` line budget, web build, Playwright login smoke, prod audit, iOS Metro export, and a no-push build of the api and web Docker images on PRs that change install inputs or a Dockerfile.
 
 The "PR contract" check (`.github/workflows/pr-contract.yml`) reads the PR body and follows the PR template: exactly one Track ticked, a spec or ADR link under "Spec / ADR", and the reviewer's `BLOCKERS: 0, NON-BLOCKING: <n>` line under "Review". Docs-only PRs need only the Track. For PRs opened from 2026-12-26 (UTC) it also asks for what a person decides from (Khubaib, 2026-12-24):
 
@@ -78,6 +78,8 @@ Not CI-gated: Maestro (local device), Lighthouse, authenticated roster e2e (need
 ## Human gate
 
 The repo has one maintainer, so GitHub requires no approval and `CODEOWNERS` only records who owns `packages/core`, `packages/ai` and `infra/`. The human gate is the merge: agents open the pull request, a fresh-context review runs, CI must be green, and the owner decides to merge. Never merge without the owner's word in the session. In Claude Code, `gh pr merge` always asks. **Since 2026-12-13 the owner reviews every pull request before it merges ("For the next prs wait for my review dont automwrge"): the standing exception below is suspended and no PR merges on green alone.** One standing exception, the UI revamp track ([`docs/revamp/`](docs/revamp/README.md), rulings R9 and O12): the owner's word is "feel free to merge once you have the confidence and CI is green", so the parent agent merges a revamp PR when its fresh review is clean and CI is green, except for a PR that carries an ADR, a PR that touches a CODEOWNERS path, and the other exceptions in rulings O149 (among them the sign-in proxy and any file under `packages/db/migrations/`). A screen PR is never covered by this exception: it merges only on the owner's approval of the built screen's screenshots, shown beside its approved mock (O149).
+
+**Frontend quality rollout exception, approved by the owner on 2026-12-29.** The coordinator may merge behavior-preserving frontend quality PRs without a separate approval for each PR, subject to the [frontend quality rollout rules](docs/quality/rollout.md). This standing approval includes eligible PRs already open. All other human gates above still apply.
 
 ## Agent hooks and permissions
 

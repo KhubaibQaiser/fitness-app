@@ -24,7 +24,7 @@ export const PlanDeckAddSheet = ({ c }: { c: PlanDeckOptionsModel['choice'] }) =
             <PlanDeckAddChoice
               icon="swap"
               title="Let the planner build it"
-              line="A new mix of allowed foods, fitted to the meal. Takes a few seconds."
+              line={`A new mix of allowed foods, fitted to the meal. Takes a few seconds.${c.savedFirst === null ? '' : ` ${c.savedFirst}`}`}
               buttonRef={first}
               onPress={c.plan}
             />
@@ -32,6 +32,7 @@ export const PlanDeckAddSheet = ({ c }: { c: PlanDeckOptionsModel['choice'] }) =
               icon="edit"
               title="Build it yourself"
               line="Search foods and set the amounts. The planner works out the energy and checks the range."
+              isHeld={c.isFull}
               onPress={c.self}
             />
           </ul>

@@ -1,15 +1,18 @@
 'use client';
 
+import type { CSSProperties, RefObject } from 'react';
 import { Text, View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
 import { NBSP } from '../../lib/format/dates';
 import { PlanDeckNotSaved } from './plan-deck-not-saved';
 import { READ_FAILURE_LINE } from './plan-deck-view';
 import type { PlanDeckView } from './plan-deck-view';
+import type { NewDraftFailure } from './use-plan-deck-new-draft';
 
 /** The macro bar's and its key's shades: `ink` at 85, 45 and 20% (shared 9.27). */
 const SHADE = { protein: '85%', carbs: '45%', fat: '20%' } as const;
 const WORD = { protein: 'protein', carbs: 'carbs', fat: 'fat' } as const;
+type MacroStyle = CSSProperties & { '--a': string };
 const CHIP_CLASS = { live: 'chip', flag: 'chip flg', draft: 'chip off' } as const;
 
 /**
@@ -20,13 +23,19 @@ const CHIP_CLASS = { live: 'chip', flag: 'chip flg', draft: 'chip off' } as cons
 export const PlanDeckHead = ({
   v,
   review = null,
+  reviewRef,
+  planLine = null,
   notice = null,
   onReread = null,
+  draftFailure = null,
 }: {
   v: PlanDeckView;
-  review?: { label: string; onPress: () => void } | null;
+  review?: { label: string; isHeld: boolean; onPress: () => void } | null;
+  reviewRef?: RefObject<HTMLButtonElement | null>;
+  planLine?: { text: string; warn: boolean } | null;
   notice?: string | null;
   onReread?: (() => void) | null;
+  draftFailure?: NewDraftFailure | null;
 }) => (
   <>
     <View className="pl-h">
@@ -44,18 +53,27 @@ export const PlanDeckHead = ({
       <span className="unit">kcal</span>
       <Text className="cap">a day</Text>
     </View>
+    {v.liveEnergy === null ? null : (
+      <Text render="p" className="cap">
+        {v.liveEnergy}
+      </Text>
+    )}
     <View className="mbar" role="img" aria-label={v.barName}>
-      {v.macros.map((m) => (
-        <i key={m.id} style={{ flexGrow: m.kcal, '--a': SHADE[m.id] } as never} />
-      ))}
+      {v.macros.map((m) => {
+        const style: MacroStyle = { flexGrow: m.kcal, '--a': SHADE[m.id] };
+        return <i key={m.id} style={style} />;
+      })}
     </View>
     <Text render="p" className="mac">
-      {v.macros.map((m) => (
-        <span key={m.id}>
-          <i style={{ '--a': SHADE[m.id] } as never} />
-          <b>{`${m.grams}${NBSP}g`}</b> {WORD[m.id]}
-        </span>
-      ))}
+      {v.macros.map((m) => {
+        const style: MacroStyle = { '--a': SHADE[m.id] };
+        return (
+          <span key={m.id}>
+            <i style={style} />
+            <b>{`${m.grams}${NBSP}g`}</b> {WORD[m.id]}
+          </span>
+        );
+      })}
       <span>
         <b>{`${v.fibreG}${NBSP}g`}</b> fibre
       </span>
@@ -70,6 +88,19 @@ export const PlanDeckHead = ({
         {v.line.text}
       </Text>
     )}
+    {draftFailure === null ? null : (
+      <PlanDeckNotSaved line={draftFailure.text} onRetry={draftFailure.onRetry} isWide />
+    )}
+    {planLine === null ? null : planLine.warn ? (
+      <View className="pl-w al ln">
+        <GdIcon name="alert" use="kind" color="currentColor" />
+        <Text>{planLine.text}</Text>
+      </View>
+    ) : (
+      <Text render="p" className="pl-w ln">
+        {planLine.text}
+      </Text>
+    )}
     {notice === null ? null : (
       <View className="pl-w al" role="alert">
         <GdIcon name="alert" use="kind" color="currentColor" />
@@ -81,7 +112,14 @@ export const PlanDeckHead = ({
     )}
     {review === null ? null : (
       <View className="pl-a">
-        <button type="button" className="act a-go" aria-haspopup="dialog" onClick={review.onPress}>
+        <button
+          ref={reviewRef}
+          type="button"
+          className="act a-go"
+          aria-haspopup="dialog"
+          aria-disabled={review.isHeld || undefined}
+          onClick={review.onPress}
+        >
           {review.label}
           <GdIcon name="rightArrow" use="default" color="currentColor" />
         </button>

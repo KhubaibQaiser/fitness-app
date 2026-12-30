@@ -28,7 +28,7 @@ export const IntakeSaveState = ({ state, onRetry }: { state: SaveState; onRetry:
           <span className="sr">Draft </span>Not saved
         </span>
         <button type="button" onClick={onRetry}>
-          Retry
+          Try again
         </button>
       </>
     ) : null}

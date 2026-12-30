@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { useInBrowser } from '../../../packages/app/src/components/use-in-browser';
 
 /**
@@ -18,8 +18,9 @@ const Probe = () => {
 };
 
 beforeAll(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
 });
+afterAll(() => vi.unstubAllGlobals());
 afterEach(() => {
   seen.length = 0;
   document.body.innerHTML = '';

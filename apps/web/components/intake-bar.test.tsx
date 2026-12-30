@@ -1,6 +1,6 @@
 import { renderToString } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import type { IntakeModel } from '../../../packages/app/src/features/intake-deck/use-intake-screen';
+import { intakeTestModel } from './intake-test-fixtures';
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
@@ -14,20 +14,7 @@ const { intakeWebCss } =
 const bar = (desktop: boolean) =>
   renderToString(
     <TamaguiProvider config={config} defaultTheme="light">
-      <IntakeBar
-        m={
-          {
-            desktop,
-            step: 1,
-            back: false,
-            isCreating: false,
-            creation: { phase: 'idle', failure: null },
-            goRef: { current: null },
-            goBack: () => undefined,
-            next: () => undefined,
-          } as unknown as IntakeModel
-        }
-      />
+      <IntakeBar m={intakeTestModel({ desktop })} />
     </TamaguiProvider>,
   );
 

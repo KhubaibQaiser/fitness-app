@@ -1305,7 +1305,7 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 11. **A plan that can't be read again stays on screen.** The page and the review sheet say "The plan and its checks couldn't be read again. Saved changes are kept. Try again.", and Publish waits until a read works.
 12. **Publish waits for every read that was asked for**, also while the connection is down, so a change with no clear answer is checked first.
 13. **A publish whose answer was lost is said when the plan turns out live**, also if the sheet was closed.
-14. **"Review and publish" fades while a sheet is open**, as the client page's button does, so it no longer shows through the sheet under a line of text. Corrected 2026-12-24: only below 1024, where the sheet lies over it. From 1024 the sheet is beside it and the button stays, as in `plan-v5.html`.
+14. **"Review and publish" fades while a sheet is open**, as the client page's button does, so it no longer shows through the sheet under a line of text. Corrected 2026-12-24: only below 1024, where the sheet lies over it. From 1024 the sheet is beside it and the button stays, as in `plan-v5.html`. Corrected 2026-12-29: it stays below 1024 too, as in the approved drawing of the leave question. The stronger top glass (O549, a day after this line) leaves only a faint shade of the button under a sheet.
 
 ### 2026-12-12, instant tab switches, part 3: prefetch of the dock routes
 
@@ -1324,3 +1324,4 @@ Limit: the `keydown` list is the browsers' common formatting shortcuts, not ever
 
 - 2026-12-14 B11: scroller square always (owner, 'Drop the pinned clip'); rounding it while pinned ended iOS momentum scrolling.
 - 2026-12-14 B12: the Clients tray had lost its 12 px gap under the search plate when the sort line was removed (627f5dd7); restored on phone and desktop from one token, `GD_LIST.tray.gapBelowPlate`, which Inbox and Today's rail now read too (owner, 'New token, all three').
+- 2026-12-29 Check-in result and client page (web): the result's two buttons stand under each other when their labels don't fit (the main label was cut from 375 to 430); a client the list calls off track now reads "Off track" on its page too, from the list's own status in the client detail.

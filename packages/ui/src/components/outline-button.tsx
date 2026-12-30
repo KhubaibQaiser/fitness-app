@@ -1,6 +1,6 @@
 'use client';
 
-import { KitButton, type KitButtonProps } from './kit-button';
+import { KitButton, type KitButtonProps } from './kit-button/kit-button';
 import { ROW_CONTROL_BORDER } from './row-styles';
 import { useStateLayer } from './use-state-layer';
 

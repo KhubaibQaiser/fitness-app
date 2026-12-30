@@ -291,6 +291,81 @@ describe('tenant isolation', () => {
     }
   });
 
+  it('checks a plan for its own coach only, and answers others as for a missing one', async () => {
+    const [plan] = await db
+      .select({ generationId: schema.mealPlans.generationId })
+      .from(schema.mealPlans)
+      .where(eq(schema.mealPlans.id, demoPlanId));
+    if (!plan) throw new Error('demo plan missing');
+    const [food] = await db.select({ id: schema.foods.id }).from(schema.foods).limit(1);
+    if (!food) throw new Error('seed has no food');
+    const check = (bearer: string, planId: string) =>
+      app.request(`/v1/meal-plans/${planId}/check`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${bearer}`, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          ops: [
+            {
+              op: 'add',
+              day: 1,
+              mealIndex: 0,
+              mealSlot: 'breakfast',
+              foodId: food.id,
+              portionGrams: 50,
+            },
+          ],
+        }),
+      });
+    expect((await check(accessToken, demoPlanId)).status).toBe(200);
+    for (const [bearer, planId] of [
+      [otherCoachToken, demoPlanId],
+      [otherOrgAdminToken, demoPlanId],
+      [accessToken, otherOrgPlanId],
+    ] as const) {
+      const res = await check(bearer, planId);
+      expect(res.status).toBe(404);
+      expect(await problemOf(res)).toEqual(
+        await problemOf(await check(bearer, crypto.randomUUID())),
+      );
+    }
+  });
+
+  it('changes the snacks of a plan and starts a new draft for its own coach only, and answers others as for a missing one', async () => {
+    const [before] = await db
+      .select()
+      .from(schema.mealPlans)
+      .where(eq(schema.mealPlans.id, demoPlanId));
+    for (const [path, body] of [
+      ['snacks', { mealCount: 4, shown: [] }],
+      ['snacks/remove', { mealCount: 4, mealIndex: 2, shown: [] }],
+      ['draft', {}],
+    ] as const) {
+      const change = (bearer: string, planId: string) =>
+        app.request(`/v1/meal-plans/${planId}/${path}`, {
+          method: 'POST',
+          headers: { authorization: `Bearer ${bearer}`, 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+      expect([409, 422]).toContain((await change(accessToken, demoPlanId)).status);
+      for (const [bearer, planId] of [
+        [otherCoachToken, demoPlanId],
+        [otherOrgAdminToken, demoPlanId],
+        [accessToken, otherOrgPlanId],
+      ] as const) {
+        const res = await change(bearer, planId);
+        expect(res.status).toBe(404);
+        expect(await problemOf(res)).toEqual(
+          await problemOf(await change(bearer, crypto.randomUUID())),
+        );
+      }
+    }
+    const [after] = await db
+      .select()
+      .from(schema.mealPlans)
+      .where(eq(schema.mealPlans.id, demoPlanId));
+    expect(after).toEqual(before);
+  });
+
   it('another organization cannot read or re-run a check-in, and its readings stay unchanged', async () => {
     const [checkIn] = await db
       .select()

@@ -6,7 +6,7 @@ import { useGdSheetFocus } from '../../glass-deck/use-gd-sheet-focus';
 import { useGdSheetInert } from '../../glass-deck/use-gd-sheet-inert';
 import { useGdSheetPresence } from '../../glass-deck/use-gd-sheet-presence';
 import { useGdSidebar } from '../../glass-deck/use-gd-sidebar';
-import { PLAN_LEAVE_MS } from './plan-deck-edit-css';
+import { PLAN_LEAVE_MS } from './plan-deck-save-css';
 
 export const nextMenuRow = (at: number, count: number, key: string): number | null =>
   key === 'ArrowDown'
@@ -27,21 +27,24 @@ export const usePlanDeckMenu = (open: boolean, onClose: () => void) => {
   const first = useRef<HTMLButtonElement | null>(null);
   const { ref } = useGdSheetFocus({ open, onClose, initialFocus: first });
 
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (e: KeyboardEvent) => {
-      const menu = ref.current;
-      if (!(menu instanceof HTMLElement)) return;
-      const rows = [...menu.querySelectorAll<HTMLElement>('[role=menuitem]')];
-      const at = rows.findIndex((r) => r === document.activeElement);
-      const next = nextMenuRow(at, rows.length, e.key);
-      if (next === null) return;
-      e.preventDefault();
-      rows[next]?.focus();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, ref]);
+  useEffect(
+    function listenForMenuNavigationKeys() {
+      if (!open) return undefined;
+      const onKey = (e: KeyboardEvent) => {
+        const menu = ref.current;
+        if (!(menu instanceof HTMLElement)) return;
+        const rows = [...menu.querySelectorAll<HTMLElement>('[role=menuitem]')];
+        const at = rows.findIndex((r) => r === document.activeElement);
+        const next = nextMenuRow(at, rows.length, e.key);
+        if (next === null) return;
+        e.preventDefault();
+        rows[next]?.focus();
+      };
+      document.addEventListener('keydown', onKey);
+      return () => document.removeEventListener('keydown', onKey);
+    },
+    [open, ref],
+  );
 
   return { mounted, shown, desktop, hostRef, ref, first };
 };

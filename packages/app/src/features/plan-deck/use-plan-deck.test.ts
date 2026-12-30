@@ -8,20 +8,26 @@ import { READ_FAILURE_LINE } from './plan-deck-view';
 type Q<T> = {
   data: T | undefined;
   isError: boolean;
+  isSuccess: boolean;
   isFetching: boolean;
+  dataUpdatedAt: number;
   error: unknown;
-  refetch: () => void;
+  refetch: () => Promise<unknown>;
 };
 const q = <T>(data: T | undefined, over: Partial<Q<T>> = {}): Q<T> => ({
   data,
   isError: false,
+  isSuccess: data !== undefined,
   isFetching: false,
+  dataUpdatedAt: 0,
   error: null,
-  refetch: vi.fn(),
+  refetch: vi.fn(() => Promise.resolve({ data, isSuccess: data !== undefined })),
   ...over,
 });
 
 type Mocks = {
+  newDraftError: Error | null;
+  newDraftPending: boolean;
   detail: unknown;
   plan: unknown;
   drift: unknown;
@@ -32,18 +38,20 @@ type Mocks = {
     mutate: ReturnType<typeof vi.fn>;
     reset: ReturnType<typeof vi.fn>;
   };
-  pdf: { isPending: boolean; mutate: ReturnType<typeof vi.fn> };
+  pdf: { isPending: boolean; mutateAsync: ReturnType<typeof vi.fn> };
+  pdfFor: Mock<(id: string) => void>;
   patch: {
     isPending: boolean;
-    mutate: ReturnType<typeof vi.fn>;
     mutateAsync: ReturnType<typeof vi.fn>;
   };
+  newMeal: ReturnType<typeof vi.fn>;
+  addSnack: ReturnType<typeof vi.fn>;
   overlay: unknown;
   saving: boolean;
   discard: {
     isPending: boolean;
     isSuccess: boolean;
-    mutate: ReturnType<typeof vi.fn>;
+    mutateAsync: ReturnType<typeof vi.fn>;
     reset: ReturnType<typeof vi.fn>;
   };
   meals: {
@@ -61,15 +69,20 @@ type Mocks = {
   prefetch: Mock<(href: string | null) => void>;
 };
 const m = vi.hoisted((): Mocks => ({
+  newDraftError: null,
+  newDraftPending: false,
   detail: undefined,
   plan: undefined,
   drift: undefined,
   generate: { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() },
-  pdf: { isPending: false, mutate: vi.fn() },
-  patch: { isPending: false, mutate: vi.fn(), mutateAsync: vi.fn() },
+  pdf: { isPending: false, mutateAsync: vi.fn() },
+  pdfFor: vi.fn(),
+  patch: { isPending: false, mutateAsync: vi.fn() },
+  newMeal: vi.fn(),
+  addSnack: vi.fn(),
   overlay: null,
   saving: false,
-  discard: { isPending: false, isSuccess: false, mutate: vi.fn(), reset: vi.fn() },
+  discard: { isPending: false, isSuccess: false, mutateAsync: vi.fn(), reset: vi.fn() },
   meals: { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() },
   listen: vi.fn(),
   push: vi.fn(),
@@ -82,7 +95,8 @@ const m = vi.hoisted((): Mocks => ({
 vi.mock('react', async () => (await import('../../glass-deck/fake-react-test-runtime')).fakeReact);
 vi.mock('../shell/use-app-router', () => ({ useAppRouter: () => ({ push: m.push }) }));
 vi.mock('../shell/use-route-prefetch', () => ({ useRoutePrefetch: m.prefetch }));
-vi.mock('@gymos/platform', () => ({ downloadBlob: vi.fn() }));
+const signedIn = vi.hoisted(() => ({ getItem: () => '1' }));
+vi.mock('@gymos/platform', () => ({ downloadBlob: vi.fn(), isWeb: false, storage: signedIn }));
 vi.mock('@gymos/ui', () => ({ useReducedMotion: () => false }));
 vi.mock('../../api', async () => ({
   pickPreferredPlanId: (await import('../../api/preferred-plan')).pickPreferredPlanId,
@@ -99,16 +113,31 @@ vi.mock('../../api', async () => ({
       isError: false,
       isFetching: false,
       error: null,
-      refetch: vi.fn(),
+      refetch: vi.fn(() => Promise.resolve()),
     };
   },
   useGeneratePlan: () => m.generate,
-  useDownloadDietPlanPdf: () => m.pdf,
+  useStartNewDraft: () => ({
+    isPending: m.newDraftPending,
+    isSuccess: false,
+    error: m.newDraftError,
+    data: undefined,
+    mutate: vi.fn(),
+    reset: vi.fn(),
+  }),
+  useDownloadLivePlanPdf: (_client: string, planId: string) => {
+    m.pdfFor(planId);
+    return m.pdf;
+  },
   useEditPlan: () => m.patch,
-  usePublishPlan: () => ({ isPending: false, mutate: m.publish }),
+  useCheckPlan: () => ({ mutateAsync: vi.fn(() => new Promise(() => undefined)) }),
+  usePublishPlan: () => ({ isPending: false, mutateAsync: m.publish }),
   usePlanSaving: () => m.saving,
-  useRegenerateMeal: () => ({ mutateAsync: vi.fn() }),
+  useRegenerateMeal: () => ({ mutateAsync: m.newMeal }),
   useDiscardPlan: () => m.discard,
+  useAddSnack: () => ({ mutateAsync: m.addSnack }),
+  useRemoveSnack: () => ({ mutateAsync: vi.fn() }),
+  useMe: () => ({ data: { userId: 'coach-1' } }),
   useReplaceMeals: () => m.meals,
 }));
 vi.mock('./use-plan-deck-results', () => ({ usePlanDeckResults: () => new Map() }));
@@ -141,6 +170,7 @@ const planOf = (items: PlanWithItems['items']): PlanWithItems =>
       publishedAt: null,
       createdAt: '2026-12-11T09:00:00+05:00',
       checkIn: null,
+      startedFrom: null,
     },
     items,
     meals: [{ mealIndex: 0, mealSlot: 'breakfast', share: 0.25, aboutKcal: 500 }],
@@ -192,8 +222,45 @@ const freshDrift = driftOf([
   },
 ]);
 
+type Held = { ok: () => void; fail: (cause: unknown) => void };
+const holds = new Map<unknown, Held[]>();
+const heldSave = () => {
+  const calls: Held[] = [];
+  const save = vi.fn(
+    (sent?: { onSaved?: () => void }) =>
+      new Promise<void>((resolve, reject) => {
+        calls.push({
+          ok: () => {
+            sent?.onSaved?.();
+            resolve();
+          },
+          fail: reject,
+        });
+      }),
+  );
+  holds.set(save, calls);
+  return save;
+};
+const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+const answered = (save: ReturnType<typeof vi.fn>, call = 0) => {
+  const held = holds.get(save)?.[call];
+  if (held === undefined) throw new Error(`no save ${call}`);
+  return {
+    onSuccess: () => {
+      held.ok();
+      return settled();
+    },
+    onError: (cause: unknown) => {
+      held.fail(cause);
+      return settled();
+    },
+  };
+};
+
 beforeEach(() => {
   resetRuntime();
+  m.newDraftError = null;
+  m.newDraftPending = false;
   m.saving = false;
   Object.assign(document, { body: {}, activeElement: null });
   m.listen.mockClear();
@@ -203,10 +270,11 @@ beforeEach(() => {
   m.plan = q(empty);
   m.drift = q(staleDrift);
   m.generate = { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() };
-  m.pdf = { isPending: false, mutate: vi.fn() };
-  m.patch = { isPending: false, mutate: vi.fn(), mutateAsync: vi.fn() };
+  m.pdf = { isPending: false, mutateAsync: vi.fn() };
+  m.publish = heldSave();
+  m.patch = { isPending: false, mutateAsync: heldSave() };
   m.overlay = null;
-  m.discard = { isPending: false, isSuccess: false, mutate: vi.fn(), reset: vi.fn() };
+  m.discard = { isPending: false, isSuccess: false, mutateAsync: heldSave(), reset: vi.fn() };
   m.meals = { isPending: false, isSuccess: false, error: null, mutate: vi.fn(), reset: vi.fn() };
 });
 
@@ -316,15 +384,23 @@ describe('usePlanDeck: failures are logged with their context', () => {
 });
 
 describe('usePlanDeck: a failed PDF download is shown and logged', () => {
-  it('logs the plan id and the cause, then shows the error line', () => {
+  it('logs the plan id and the cause, then shows the error line', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const live = {
+      ...filled.plan,
+      id: 'p0',
+      status: 'PUBLISHED',
+      publishedAt: filled.plan.createdAt,
+    };
+    m.detail = q({ ...detail, plans: [...detail.plans, live] });
     m.plan = q(filled);
     m.drift = q(freshDrift);
-    hook().more.onRow('pdf');
     const cause = new Error('boom');
-    const opts = m.pdf.mutate.mock.calls[0]?.[1] as { onError: (e: unknown) => void };
-    opts.onError(cause);
-    expect(log).toHaveBeenCalledWith('[plan.pdf] download failed', { planId: 'p1', cause });
+    m.pdf.mutateAsync = heldSave();
+    hook().more.onRow('pdf');
+    await answered(m.pdf.mutateAsync).onError(cause);
+    expect(log).toHaveBeenCalledWith('[plan.pdf] download failed', { planId: 'p0', cause });
+    expect(m.pdfFor).toHaveBeenLastCalledWith('p0');
     expect(hook().pdfError).not.toBeNull();
     log.mockRestore();
   });
@@ -429,7 +505,7 @@ describe('usePlanDeck: an option acted on is the one on screen', () => {
     hook();
     commit();
     expect(hook().adding.remove.open).toBe(true);
-    void hook().adding.remove.act();
+    hook().adding.remove.act();
     hook().edit.choose({ id: 'f9', name: 'egg', unit: filled.items[0]?.unit } as never);
     expect(m.patch.mutateAsync).not.toHaveBeenCalled();
     const moved = 'This plan was changed somewhere else, so it was loaded again.';
@@ -445,7 +521,7 @@ describe('usePlanDeck: an option acted on is the one on screen', () => {
     expect(hook().edit.waits).toBe(false);
     hook().edit.startAdd();
     expect(hook().sheet.shown?.rows[0]?.id).toBe('c');
-    expect(hook().edit.pick?.to.shown).toEqual([{ id: 'c', foodId: 'f-c' }]);
+    expect(hook().edit.pick?.to.key).toBe('0.2');
   });
   it('a range check that is late for the plan on screen holds nothing back', () => {
     opened('0.2');
@@ -460,16 +536,12 @@ describe('usePlanDeck: an option acted on is the one on screen', () => {
     hook().adding.show('0');
     hook().adding.choice.self();
     m.plan = q(planOf([option(1, 'a'), option(2, 'new')]));
-    m.drift = q(freshDrift, { isFetching: true });
+    m.drift = q(drift3);
     m.patch.mutateAsync.mockReturnValue(new Promise(() => undefined));
     expect(hook().sheet).toMatchObject({ fresh: true, open: true });
     hook().edit.choose({ id: 'f9', name: 'egg', unit: filled.items[0]?.unit } as never);
-    expect(m.patch.mutateAsync).toHaveBeenCalledWith({
-      planId: 'p1',
-      ops: [
-        expect.objectContaining({ op: 'add', day: 2, shown: [{ id: 'new', foodId: 'f-new' }] }),
-      ],
-    });
+    expect(m.patch.mutateAsync).not.toHaveBeenCalled();
+    expect(hook().bar).toMatchObject({ kind: 'waiting', line: '1 unsaved change' });
   });
 });
 
@@ -570,21 +642,6 @@ describe('usePlanDeck: navigation goes through the app router, so it carries its
     h.go(h.hrefs.diet);
     expect(m.push).toHaveBeenLastCalledWith('/clients/c1/dietary');
   });
-  it('More opens its menu; "Edit in the classic editor" closes it and opens the old editor on its own route (O404)', () => {
-    hook().more.show(AT);
-    expect(hook().more.open).toBe(true);
-    hook().more.onRow('classic');
-    expect(m.push).toHaveBeenLastCalledWith('/clients/c1/plan/classic');
-    expect(hook().more.open).toBe(false);
-  });
-  it('prefetches the classic editor when the More menu draws, and nothing before', () => {
-    m.prefetch.mockClear();
-    hook();
-    expect(m.prefetch).toHaveBeenLastCalledWith(null);
-    hook().more.show(AT);
-    hook();
-    expect(m.prefetch).toHaveBeenLastCalledWith('/clients/c1/plan/classic');
-  });
 });
 
 describe('usePlanDeck: the changes from the live version (direction A, O401)', () => {
@@ -599,9 +656,6 @@ describe('usePlanDeck: the changes from the live version (direction A, O401)', (
   });
 });
 
-type Callbacks = { onSuccess: () => void; onError: (cause: unknown) => void };
-const callbacks = (mutate: ReturnType<typeof vi.fn>, call = 0) =>
-  mutate.mock.calls[call]?.[1] as Callbacks;
 const lost = new TypeError('Failed to fetch');
 
 const showNewerDraft = () => {
@@ -626,20 +680,20 @@ describe('usePlanDeck: renaming a draft (5.10)', () => {
     expect(h.more.open).toBe(false);
     expect(h.draft.rename).toMatchObject({ open: true, value: '', version: 1 });
   });
-  it('saves the trimmed name, closes and says it', () => {
+  it('saves the trimmed name, closes and says it', async () => {
     hook().draft.rename.set('  Ramadan plan ');
     hook().draft.rename.save();
-    expect(m.patch.mutate.mock.calls[0]?.[0]).toEqual({
+    expect(m.patch.mutateAsync.mock.calls[0]?.[0]).toMatchObject({
       planId: 'p1',
       ops: [{ op: 'set-title', title: 'Ramadan plan' }],
     });
-    callbacks(m.patch.mutate).onSuccess();
+    await answered(m.patch.mutateAsync).onSuccess();
     expect(hook().draft.rename.open).toBe(false);
     expect(hook().say.text).toBe('Plan named Ramadan plan.');
   });
   it('the same name again closes without a request', () => {
     hook().draft.rename.save();
-    expect(m.patch.mutate).not.toHaveBeenCalled();
+    expect(m.patch.mutateAsync).not.toHaveBeenCalled();
     expect(hook().draft.rename.open).toBe(false);
   });
   it('while a save is out, a second save, Escape and Cancel do nothing', () => {
@@ -647,15 +701,15 @@ describe('usePlanDeck: renaming a draft (5.10)', () => {
     m.patch.isPending = true;
     hook().draft.rename.save();
     hook().draft.rename.close();
-    expect(m.patch.mutate).not.toHaveBeenCalled();
+    expect(m.patch.mutateAsync).not.toHaveBeenCalled();
     expect(hook().draft.rename).toMatchObject({ open: true, saving: true });
   });
-  it('a dropped connection keeps the sheet and the typed name, says so and logs it', () => {
+  it('a dropped connection keeps the sheet and the typed name, says so and logs it', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     onlineManager.setOnline(false);
     hook().draft.rename.set('Cut');
     hook().draft.rename.save();
-    callbacks(m.patch.mutate).onError(lost);
+    await answered(m.patch.mutateAsync).onError(lost);
     expect(hook().draft.rename).toMatchObject({
       open: true,
       value: 'Cut',
@@ -664,7 +718,7 @@ describe('usePlanDeck: renaming a draft (5.10)', () => {
     });
     hook().draft.rename.save();
     expect(hook().draft.rename.failure).toMatchObject({ attempt: 1 });
-    callbacks(m.patch.mutate, 1).onError(lost);
+    await answered(m.patch.mutateAsync, 1).onError(lost);
     expect(hook().draft.rename.failure).toMatchObject({ attempt: 2 });
     hook().draft.rename.set('Cuts');
     expect(hook().draft.rename.failure).toBeNull();
@@ -675,74 +729,77 @@ describe('usePlanDeck: renaming a draft (5.10)', () => {
     });
     log.mockRestore();
   });
-  it('an answer nobody got says the name may not be saved, and stays unsure until one comes', () => {
+  it('an answer nobody got says the name may not be saved, and stays unsure until one comes', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const unsure = {
       words: 'The name may not be saved. Try again.',
       isUnsure: true,
     };
-    const fail = (call: number, cause: unknown) => {
+    const fail = async (call: number, cause: unknown) => {
       hook().draft.rename.save();
-      callbacks(m.patch.mutate, call).onError(cause);
+      await answered(m.patch.mutateAsync, call).onError(cause);
       return hook().draft.rename.failure;
     };
     hook().draft.rename.set('Cut');
-    expect(fail(0, lost)).toMatchObject({ ...unsure, attempt: 1 });
-    expect(fail(1, new ApiError(500, 'INTERNAL', 'x'))).toMatchObject({ ...unsure, attempt: 2 });
+    expect(await fail(0, lost)).toMatchObject({ ...unsure, attempt: 1 });
+    expect(await fail(1, new ApiError(500, 'INTERNAL', 'x'))).toMatchObject({
+      ...unsure,
+      attempt: 2,
+    });
     onlineManager.setOnline(false);
-    expect(fail(2, lost)).toMatchObject({ ...unsure, attempt: 3 });
+    expect(await fail(2, lost)).toMatchObject({ ...unsure, attempt: 3 });
     onlineManager.setOnline(true);
-    expect(fail(3, new ApiError(403, 'FORBIDDEN', 'x'))).toMatchObject({
+    expect(await fail(3, new ApiError(403, 'FORBIDDEN', 'x'))).toMatchObject({
       words: 'Something went wrong. Try again.',
       isUnsure: false,
     });
     log.mockRestore();
   });
-  it('closing the sheet reads the plan again only when a name may have been saved', () => {
+  it('closing the sheet reads the plan again only when a name may have been saved', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const read = (m.plan as Q<PlanWithItems>).refetch;
     hook().draft.rename.set('Cut');
     hook().draft.rename.save();
-    callbacks(m.patch.mutate).onError(new ApiError(403, 'FORBIDDEN', 'x'));
+    await answered(m.patch.mutateAsync).onError(new ApiError(403, 'FORBIDDEN', 'x'));
     hook().draft.rename.close();
     expect(read).not.toHaveBeenCalled();
     hook().draft.rename.show();
     hook().draft.rename.set('Cut');
     hook().draft.rename.save();
-    callbacks(m.patch.mutate, 1).onError(lost);
+    await answered(m.patch.mutateAsync, 1).onError(lost);
     hook().draft.rename.set('Cuts');
     hook().draft.rename.close();
     expect(read).toHaveBeenCalledOnce();
     expect(hook().draft.rename.open).toBe(false);
     log.mockRestore();
   });
-  it('the old name typed back after an unsure save is sent, because the new one may be saved', () => {
+  it('the old name typed back after an unsure save is sent, because the new one may be saved', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     hook().draft.rename.set('Cut');
     hook().draft.rename.save();
-    callbacks(m.patch.mutate).onError(lost);
+    await answered(m.patch.mutateAsync).onError(lost);
     hook().draft.rename.set('');
     hook().draft.rename.save();
-    expect(m.patch.mutate.mock.calls[1]?.[0]).toEqual({
+    expect(m.patch.mutateAsync.mock.calls[1]?.[0]).toMatchObject({
       planId: 'p1',
       ops: [{ op: 'set-title', title: '' }],
     });
     log.mockRestore();
   });
-  it('a save that was out when the connection went is unsure', () => {
+  it('a save that was out when the connection went is unsure', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     hook().draft.rename.set('Cut');
     hook().draft.rename.save();
     onlineManager.setOnline(false);
-    callbacks(m.patch.mutate).onError(lost);
+    await answered(m.patch.mutateAsync).onError(lost);
     expect(hook().draft.rename.failure).toMatchObject({ isUnsure: true });
     log.mockRestore();
   });
-  it('a plan published somewhere else is read again, and the sheet stays to say so (17.7)', () => {
+  it('a plan published somewhere else is read again, and the sheet stays to say so (17.7)', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     hook().draft.rename.set('Cut');
     hook().draft.rename.save();
-    callbacks(m.patch.mutate).onError(new ApiError(422, 'PLAN_NOT_EDITABLE', 'x'));
+    await answered(m.patch.mutateAsync).onError(new ApiError(422, 'PLAN_NOT_EDITABLE', 'x'));
     expect(hook().draft.rename).toMatchObject({
       open: true,
       moved: true,
@@ -751,7 +808,7 @@ describe('usePlanDeck: renaming a draft (5.10)', () => {
     expect((m.plan as Q<PlanWithItems>).refetch).toHaveBeenCalled();
     expect((m.detail as Q<ClientDetail>).refetch).toHaveBeenCalled();
     hook().draft.rename.save();
-    expect(m.patch.mutate).toHaveBeenCalledTimes(1);
+    expect(m.patch.mutateAsync).toHaveBeenCalledTimes(1);
     expect(hook().draft.rename.open).toBe(false);
     log.mockRestore();
   });
@@ -759,7 +816,7 @@ describe('usePlanDeck: renaming a draft (5.10)', () => {
     hook().draft.rename.set('Cut');
     showNewerDraft();
     hook().draft.rename.save();
-    expect(m.patch.mutate.mock.calls[0]?.[0]).toMatchObject({ planId: 'p1' });
+    expect(m.patch.mutateAsync.mock.calls[0]?.[0]).toMatchObject({ planId: 'p1' });
   });
 });
 
@@ -792,7 +849,7 @@ describe('usePlanDeck: new meals for the whole draft (O497, 10.2 item 7)', () =>
     hook().more.onRow('meals');
   });
   it('asks first: keeping the draft sends nothing', () => {
-    expect(hook()).toMatchObject({ covered: true, more: { open: false }, meals: { open: true } });
+    expect(hook()).toMatchObject({ more: { open: false }, meals: { open: true } });
     hook().meals.keep();
     expect(hook().meals.open).toBe(false);
     expect(m.meals.mutate).not.toHaveBeenCalled();
@@ -943,6 +1000,51 @@ describe('usePlanDeck: new meals for the whole draft (O497, 10.2 item 7)', () =>
     commit();
     expect(focus).toHaveBeenCalledTimes(1);
   });
+  it("a new draft's reason note is said and takes the focus", () => {
+    const focus = vi.fn();
+    const before = hook();
+    commit();
+    before.refs.scroller.current = {
+      querySelector: () => ({ focus }),
+      scrollTo: vi.fn(),
+      scrollTop: 0,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as unknown as HTMLElement;
+    m.newDraftError = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'x', 'PREGNANCY');
+    hook();
+    commit();
+    expect(focus).toHaveBeenCalledOnce();
+    expect(hook().say.text).toBe(
+      'A new draft is not started by itself for a client who is pregnant. Your reason is kept in the audit log.',
+    );
+  });
+  it('keeping the live plan clears the reason note and focuses More (O834)', () => {
+    const focus = vi.fn();
+    const before = hook();
+    commit();
+    const querySelector = vi.fn(() => ({ focus }));
+    before.refs.scroller.current = {
+      querySelector,
+      scrollTo: vi.fn(),
+      scrollTop: 0,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as unknown as HTMLElement;
+    m.newDraftError = new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'x', 'PREGNANCY');
+    hook().newDraft.keep();
+    expect(querySelector).toHaveBeenLastCalledWith('[aria-label="More actions"]');
+    expect(focus).toHaveBeenCalledOnce();
+  });
+  it('the waiting line of a new draft stops at Fitting portions (O834)', () => {
+    vi.useFakeTimers();
+    m.newDraftPending = true;
+    hook();
+    commit();
+    vi.advanceTimersByTime(5000);
+    expect(hook().stage).toBe(1);
+    vi.useRealTimers();
+  });
   it('the new meals arrive: every meal opens on option A and it is said once', () => {
     hook().meals.act();
     settle({ isSuccess: true });
@@ -1027,7 +1129,7 @@ describe('usePlanDeck: discarding a draft (5.12)', () => {
     });
     hook().draft.discard.keep();
     expect(hook().draft.discard.open).toBe(false);
-    expect(m.discard.mutate).not.toHaveBeenCalled();
+    expect(m.discard.mutateAsync).not.toHaveBeenCalled();
   });
   it('stays busy until the client has been read again, then closes and says it once', () => {
     hook().draft.discard.act();
@@ -1037,7 +1139,7 @@ describe('usePlanDeck: discarding a draft (5.12)', () => {
     hook().draft.discard.keep();
     hook().draft.discard.act();
     expect(hook().draft.discard.open).toBe(true);
-    expect(m.discard.mutate).toHaveBeenCalledTimes(1);
+    expect(m.discard.mutateAsync).toHaveBeenCalledTimes(1);
     commit();
     m.detail = q({ ...detail, plans: [] });
     hook();
@@ -1052,51 +1154,48 @@ describe('usePlanDeck: discarding a draft (5.12)', () => {
     expect(hook().view?.heading).toBe('Version 9');
     expect(hook().draft.discard.title).toBe('Discard draft version 1?');
     hook().draft.discard.act();
-    expect(m.discard.mutate.mock.calls[0]?.[0]).toBe('p1');
+    expect(m.discard.mutateAsync.mock.calls[0]?.[0]).toBe('p1');
   });
-  it('a draft that is already gone: the dialog stays to say so, and its button only closes', () => {
+  it('a draft that is already gone: the dialog stays to say so, and its button only closes', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     hook().draft.discard.act();
-    callbacks(m.discard.mutate).onError(new ApiError(422, 'PLAN_NOT_DISCARDABLE', 'x'));
+    await answered(m.discard.mutateAsync).onError(new ApiError(422, 'PLAN_NOT_DISCARDABLE', 'x'));
     expect(hook().draft.discard).toMatchObject({
       open: true,
       moved: true,
       error: 'This plan was changed somewhere else, so it was loaded again.',
     });
     hook().draft.discard.act();
-    expect(m.discard.mutate).toHaveBeenCalledTimes(1);
+    expect(m.discard.mutateAsync).toHaveBeenCalledTimes(1);
     expect(hook().draft.discard.open).toBe(false);
     log.mockRestore();
   });
-  it('a failure keeps the dialog open with its line, and the act tries again', () => {
+  it('a failure keeps the dialog open with its line, and the act tries again', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     hook().draft.discard.act();
-    callbacks(m.discard.mutate).onError(lost);
+    await answered(m.discard.mutateAsync).onError(lost);
     expect(hook().draft.discard).toMatchObject({
       open: true,
       busy: false,
-      error: 'The connection dropped. Try again.',
+      failure: { words: 'The connection dropped. Try again.', isUnsure: true, attempt: 1 },
     });
     hook().draft.discard.act();
-    expect(m.discard.mutate).toHaveBeenCalledTimes(2);
-    expect(hook().draft.discard.error).toBe('');
+    expect(m.discard.mutateAsync).toHaveBeenCalledTimes(2);
     log.mockRestore();
   });
 });
 
-describe('usePlanDeck: an amount save that fails after its sheet was closed', () => {
+describe('usePlanDeck: a new meal that fails after its sheet was closed', () => {
   const failLate = async (cause: unknown) => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     m.plan = q(filled);
     m.drift = q(freshDrift);
-    m.patch.mutateAsync.mockRejectedValue(cause);
+    m.newMeal.mockRejectedValue(cause);
     hook().sheet.show('0.1');
     const h = hook();
-    const row = h.sheet.shown?.rows[0];
-    if (row === undefined) throw new Error('the option has no food');
-    h.edit.step(row, 1);
+    h.edit.newMeal();
     h.sheet.close();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await settled();
   };
   it('opens its sheet again when nothing else is open', async () => {
     await failLate(lost);
@@ -1193,11 +1292,10 @@ describe('usePlanDeck: publishing the older of two drafts (O508)', () => {
     show();
     expect(m.planFor).toHaveBeenLastCalledWith('p3');
   });
-  it('after a refusal, the live plan the page moves to also says what happened to the draft (O580)', () => {
+  it('after a refusal, the live plan the page moves to also says what happened to the draft (O580)', async () => {
     publishP1();
-    const { onError } = m.publish.mock.calls.at(-1)?.[1] as Callbacks;
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    onError(new ApiError(422, 'FOOD_RULE_CONFLICT', 'x'));
+    await answered(m.publish).onError(new ApiError(422, 'FOOD_RULE_CONFLICT', 'x'));
     plans(['p2', 'NEEDS_REVIEW'], ['p1', 'DRAFT']);
     m.plan = q({
       ...filled,
@@ -1210,11 +1308,10 @@ describe('usePlanDeck: publishing the older of two drafts (O508)', () => {
       text: "The dietary profile changed. The plan is blocked until you review it. Version 1 wasn't published. It is still saved as a draft.",
     });
   });
-  const refuseP1 = () => {
+  const refuseP1 = async () => {
     publishP1();
-    const { onError } = m.publish.mock.calls.at(-1)?.[1] as Callbacks;
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    onError(new ApiError(422, 'FOOD_RULE_CONFLICT', 'x'));
+    await answered(m.publish).onError(new ApiError(422, 'FOOD_RULE_CONFLICT', 'x'));
   };
   const liveP2 = () => {
     plans(['p2', 'PUBLISHED'], ['p1', 'DRAFT']);
@@ -1234,16 +1331,16 @@ describe('usePlanDeck: publishing the older of two drafts (O508)', () => {
     show();
     return focus;
   };
-  it('after a refusal, focus lost with the draft goes to the title of the plan the page moves to', () => {
-    refuseP1();
+  it('after a refusal, focus lost with the draft goes to the title of the plan the page moves to', async () => {
+    await refuseP1();
     expect(moveToLiveP2(null)).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
   });
-  it('focus that is still on a control stays there', () => {
-    refuseP1();
+  it('focus that is still on a control stays there', async () => {
+    await refuseP1();
     expect(moveToLiveP2({ closest: () => null })).not.toHaveBeenCalled();
   });
-  it('a refusal is forgotten once another publish starts', () => {
-    refuseP1();
+  it('a refusal is forgotten once another publish starts', async () => {
+    await refuseP1();
     m.publish.mockClear();
     m.plan = { ...q(filled), dataUpdatedAt: 2 };
     show().publish.tickOutside(true);
@@ -1254,8 +1351,8 @@ describe('usePlanDeck: publishing the older of two drafts (O508)', () => {
     show();
     expect(show().view?.line).toBeNull();
   });
-  it('leaving Plan forgets the refusal, so coming back does not say it again', () => {
-    refuseP1();
+  it('leaving Plan forgets the refusal, so coming back does not say it again', async () => {
+    await refuseP1();
     liveP2();
     show();
     expect(show().say.text).toContain("wasn't published");
@@ -1305,7 +1402,6 @@ describe('usePlanDeck: what a hidden page keeps (662-B1)', () => {
       sheet: { open: false },
       publish: { open: false },
       draft: { discard: { open: false } },
-      covered: false,
     });
   });
   it('says an old line no more', () => {
@@ -1313,6 +1409,44 @@ describe('usePlanDeck: what a hidden page keeps (662-B1)', () => {
     expect(show().notice).toBe('The plan changed.');
     unmount();
     expect(show().notice).toBeNull();
+  });
+  it.each([
+    ['an added snack', () => m.addSnack, () => show().snacks.add(), () => show().snacks.reason],
+    [
+      'one new meal',
+      () => m.newMeal,
+      () => {
+        show().sheet.show('0.1');
+        show().edit.newMeal();
+      },
+      () => show().edit.reason,
+    ],
+  ])('the reason box of %s shuts', async (_, send, start, box) => {
+    m.plan = q({ ...filled, plan: { ...filled.plan, mealCount: 4 } });
+    send().mockRejectedValue(new ApiError(403, 'BLOCKED_REQUIRES_OVERRIDE', 'x', 'UNDER_16'));
+    start();
+    await settled();
+    expect(box().open).toBe(true);
+    unmount();
+    expect(box().open).toBe(false);
+  });
+  it('"Add a snack" waits while one new meal is made, also with the option closed', async () => {
+    m.plan = q({ ...filled, plan: { ...filled.plan, mealCount: 4 } });
+    m.newMeal.mockReturnValue(new Promise(() => undefined));
+    show().sheet.show('0.1');
+    show().edit.newMeal();
+    await settled();
+    show().sheet.close();
+    expect(show().snacks).toMatchObject({ canAdd: true, isWaiting: true });
+  });
+  it('"Review and publish" takes no press while a snack is made', async () => {
+    m.plan = q({ ...filled, plan: { ...filled.plan, mealCount: 4 } });
+    m.addSnack.mockReturnValue(new Promise(() => undefined));
+    show().snacks.add();
+    await settled();
+    show().review?.onPress();
+    await settled();
+    expect(show().publish.open).toBe(false);
   });
   it('keeps the name the coach is typing', () => {
     show().planName.set('Cut');

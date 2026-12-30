@@ -13,21 +13,24 @@ export const useGdShake = (trigger: number) => {
   const ref = useRef<ComponentRef<typeof View>>(null);
   const reduced = useReducedMotion();
   const seen = useRef(trigger);
-  useEffect(() => {
-    // A rise shakes; a fall (the screen resetting the count) only resets what was seen.
-    const rose = trigger > seen.current;
-    seen.current = trigger;
-    if (!rose) return;
-    haptic('error');
-    const frames = gdShakeFrames(reduced);
-    const el = ref.current as unknown;
-    if (frames === null || !(el instanceof Element)) return;
-    void gdAnimate(
-      el,
-      frames.map((f) => ({ transform: `translateX(${f.translateX}px)` })),
-      { dur: GD_FORM.shake.ms, ease: cssBezier(GD_FORM.shake.bezier) },
-      { reduced: false },
-    );
-  }, [trigger, reduced]);
+  useEffect(
+    function shakeOnTriggerRise() {
+      // A rise shakes; a fall (the screen resetting the count) only resets what was seen.
+      const rose = trigger > seen.current;
+      seen.current = trigger;
+      if (!rose) return;
+      haptic('error');
+      const frames = gdShakeFrames(reduced);
+      const el: unknown = ref.current;
+      if (frames === null || !(el instanceof Element)) return;
+      void gdAnimate(
+        el,
+        frames.map((f) => ({ transform: `translateX(${f.translateX}px)` })),
+        { dur: GD_FORM.shake.ms, ease: cssBezier(GD_FORM.shake.bezier) },
+        { reduced: false },
+      );
+    },
+    [trigger, reduced],
+  );
   return ref;
 };

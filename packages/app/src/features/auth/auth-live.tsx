@@ -3,13 +3,13 @@
 import { Text, View, type ViewStyle } from 'react-native';
 
 /** Out of sight, still read: the doc's `.sr` (1 px, clipped). */
-const HIDDEN = {
+const HIDDEN: ViewStyle & { clipPath: string } = {
   position: 'absolute',
   width: 1,
   height: 1,
   overflow: 'hidden',
   clipPath: 'inset(50%)',
-} as unknown as ViewStyle;
+};
 
 type Said = { text: string; n: number };
 

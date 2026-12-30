@@ -16,7 +16,6 @@
     "@gymos/contracts": "workspace:^",
     "@gymos/platform": "workspace:^",
     "@gymos/ui": "workspace:^",
-    "@tamagui/next-plugin": "^3.3.3",
     "@tamagui/react-native-svg": "3.3.3",
     "@tanstack/react-query": "^5.108.4",
     "next": "^16.4.6",

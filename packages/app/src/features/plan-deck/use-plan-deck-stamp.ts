@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 
 export const PLAN_STAMP_MS = 1100;
 
@@ -13,19 +13,26 @@ export const usePlanDeckStamp = <Page extends object>({
 }) => {
   const [page, setPage] = useState<Page | null>(null);
   const [due, setDue] = useState(false);
+  const notifyPagePlaced = useEffectEvent(placed);
 
-  useEffect(() => {
-    if (page === null) return;
-    const timer = setTimeout(() => setDue(true), PLAN_STAMP_MS);
-    return () => clearTimeout(timer);
-  }, [page]);
+  useEffect(
+    function scheduleStampDeadline() {
+      if (page === null) return;
+      const timer = setTimeout(() => setDue(true), PLAN_STAMP_MS);
+      return () => clearTimeout(timer);
+    },
+    [page],
+  );
 
-  useEffect(() => {
-    if (!due || refetching) return;
-    setDue(false);
-    setPage(null);
-    placed();
-  }, [due, refetching]);
+  useEffect(
+    function releaseStampWhenReady() {
+      if (!due || refetching) return;
+      setDue(false);
+      setPage(null);
+      notifyPagePlaced();
+    },
+    [due, refetching],
+  );
 
   return {
     page,

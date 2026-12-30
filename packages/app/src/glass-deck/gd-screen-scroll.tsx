@@ -4,7 +4,7 @@ import type { ComponentRef, ReactNode, Ref } from 'react';
 import { ScrollView, type ScrollViewProps } from 'react-native';
 import { GD_SCREEN_SCROLL_STYLE_HREF, gdScreenScrollWebCss } from './gd-screen-scroll-web-css';
 
-export type GdScreenScrollFoot = 'dock' | 'bar' | 'none';
+export type GdScreenScrollFoot = 'dock' | 'bar' | 'dock-bar' | 'none';
 
 type GdScreenScrollProps = Pick<
   ScrollViewProps,

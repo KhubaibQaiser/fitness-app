@@ -27,7 +27,7 @@ type FailedTap = {
   isAllSaved?: (variables: unknown) => boolean;
 };
 
-export type FailedSave = { words: FailedSaveWords } & (FailedForm | FailedTap);
+export type FailedSave = { words: FailedSaveWords; wasOnline?: boolean } & (FailedForm | FailedTap);
 
 export const failedSaveMeta = (failedSave: FailedSave) => ({ failedSave });
 

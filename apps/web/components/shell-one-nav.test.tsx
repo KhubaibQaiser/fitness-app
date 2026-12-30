@@ -2,13 +2,14 @@
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
 import type * as AppShellModule from '../../../packages/app/src/features/shell/app-shell';
 import type * as FullViewportModule from '../../../packages/app/src/features/shell/full-viewport-frame';
 import type * as PanelFrameModule from '../../../packages/app/src/features/shell/panel-frame';
 import type * as RouteMapModule from '../../../packages/app/src/features/shell/route-map';
 import { glassDeckVarsCss } from '../../../packages/ui/src/glass-deck/web-vars';
+import { stubFinishedWebAnimations } from './web-test-animations';
 
 // The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
 const dims = vi.hoisted(() => ({ width: 1440, height: 1000, scale: 1, fontScale: 1 }));
@@ -60,8 +61,11 @@ const routeScreen = (pathname: string) => {
     <panel.PanelFrame>{screen}</panel.PanelFrame>
   );
 };
+let restoreAnimations: (() => void) | undefined;
+afterAll(() => restoreAnimations?.());
+
 beforeAll(async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   // jsdom has no media queries.
   window.matchMedia = (query: string) => {
     const mql = {
@@ -77,8 +81,7 @@ beforeAll(async () => {
     return mql;
   };
   // jsdom has no Web Animations; the entrance is not what these cases read.
-  Element.prototype.animate = () =>
-    ({ finished: Promise.resolve(), cancel: () => undefined }) as unknown as Animation;
+  restoreAnimations = stubFinishedWebAnimations();
   ui = await import('@gymos/ui');
   shell = await import('../../../packages/app/src/features/shell/app-shell');
   routeMap = await import('../../../packages/app/src/features/shell/route-map');

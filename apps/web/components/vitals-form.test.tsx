@@ -2,7 +2,8 @@
 import { onlineManager } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { vitalsHeld } from '../../../packages/app/src/features/vitals-form/vitals-save';
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
 const api = vi.hoisted(() => ({
@@ -75,9 +76,8 @@ vi.mock('../../../packages/app/src/api', () => {
       ...api.detail,
     }),
     useVitals: () => loaded(VITALS),
-    useRecordVitalsHeld: () => ({
-      record: api.record,
-      onFile: api.onFile,
+    useRecordVitalsHeld: (_id: string, { send }: typeof vitalsHeld) => ({
+      save: (sent: Parameters<typeof send>[1]) => send(api, sent),
       refresh: api.refresh,
     }),
   };
@@ -106,7 +106,11 @@ const draw = async (direct = false) => {
   );
   await pass(500);
 };
-const input = (id: string) => document.getElementById(`vitals-${id}`) as HTMLInputElement;
+const input = (id: string) => {
+  const element = document.getElementById(`vitals-${id}`);
+  if (!(element instanceof HTMLInputElement)) throw new Error('Expected a vitals input: ' + id);
+  return element;
+};
 const type = (id: string, text: string) =>
   act(() => {
     const el = input(id);
@@ -133,7 +137,7 @@ const escape = () =>
 const question = () => document.querySelector('[role=alertdialog]');
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.useFakeTimers({ now: new Date(2026, 11, 23, 9) });
   vi.clearAllMocks();
   api.record.mockResolvedValue({});
@@ -158,6 +162,7 @@ beforeEach(() => {
   document.body.append(host);
   root = createRoot(host);
 });
+afterAll(() => vi.unstubAllGlobals());
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
@@ -233,7 +238,7 @@ describe('the weigh-in and vitals form (S09)', () => {
     await draw();
     type('weight', '77.4');
     await press('Save vitals');
-    expect(api.record).toHaveBeenCalledWith({ weightKg: 77.4 });
+    expect(api.record.mock.lastCall).toMatchObject([{ weightKg: 77.4 }]);
     await pass(690);
     expect(api.refresh).not.toHaveBeenCalled();
     expect(nav.back).not.toHaveBeenCalled();
@@ -261,7 +266,7 @@ describe('the weigh-in and vitals form (S09)', () => {
     expect(nav.back).not.toHaveBeenCalled();
   });
 
-  it('refreshes and says so when the coach has left before the answer', async () => {
+  it('says so when the coach has left before the answer', async () => {
     let answer: (value: object) => void = () => undefined;
     api.record.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     await draw();
@@ -273,31 +278,9 @@ describe('the weigh-in and vitals form (S09)', () => {
       await Promise.resolve();
     });
     await pass(1000);
-    expect(api.refresh).toHaveBeenCalledOnce();
     expect(toasts.success).toHaveBeenCalledOnce();
     expect(nav.back).not.toHaveBeenCalled();
   });
-
-  it.each([
-    ['fails', false, 'error', "The vitals weren't saved."],
-    ['is not known', true, 'warning', 'The vitals may not be saved.'],
-  ] as const)(
-    'says so in its own tone when the save %s after the coach has left (O610)',
-    async (_name, online, tone, words) => {
-      vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      onlineManager.setOnline(online);
-      let lose = (_error: unknown): void => undefined;
-      api.record.mockReturnValue(new Promise((_answer, reject) => (lose = reject)));
-      await draw();
-      type('weight', '77.4');
-      await press('Save vitals');
-      act(() => root.render(null));
-      lose(new TypeError('Failed to fetch'));
-      await pass(100);
-      expect(toasts[tone].mock.calls).toEqual([[words]]);
-      expect(toasts[tone === 'error' ? 'warning' : 'error']).not.toHaveBeenCalled();
-    },
-  );
 });
 
 describe('a save with no clear answer', () => {

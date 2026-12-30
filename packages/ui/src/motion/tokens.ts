@@ -53,23 +53,26 @@ export const pressScale = { button: 0.97, card: 0.98 } as const;
  */
 export const highlight = { duration: 900, color: 'accentAquaWash' } as const;
 
-export const cssEasing = (name: EasingToken): string => `cubic-bezier(${easing[name].join(', ')})`;
+const formatEasing = (points: (typeof easing)[EasingToken]): string =>
+  `cubic-bezier(${points.join(', ')})`;
+
+export const cssEasing = (name: EasingToken): string => formatEasing(easing[name]);
 
 export const staggerDelay = (index: number): number =>
   Math.min(stagger.maxSteps, Math.max(0, Math.floor(index))) * stagger.step;
 
 /** The `--motion-*` variables globals.css must declare on `:root`. */
 export const motionCssVariables = (): Record<string, string> => ({
-  ...Object.fromEntries(
+  ...Object.fromEntries<string>(
     Object.entries(duration).map(([name, ms]) => [`--motion-duration-${name}`, `${ms}ms`]),
   ),
-  ...Object.fromEntries(
-    (Object.keys(easing) as EasingToken[]).map((name) => [
+  ...Object.fromEntries<string>(
+    Object.entries(easing).map(([name, points]) => [
       `--motion-easing-${name}`,
-      cssEasing(name),
+      formatEasing(points),
     ]),
   ),
-  ...Object.fromEntries(
+  ...Object.fromEntries<string>(
     Object.entries(distance).map(([name, px]) => [`--motion-distance-${name}`, `${px}px`]),
   ),
   '--motion-stagger-step': `${stagger.step}ms`,
@@ -83,10 +86,12 @@ export const motionCssVariables = (): Record<string, string> => ({
  * keep a 120 ms fade, so feedback still reads. The highlight keeps its 900 ms because it is colour only.
  */
 export const reducedMotionCssVariables = (): Record<string, string> => ({
-  ...Object.fromEntries(
+  ...Object.fromEntries<string>(
     Object.keys(duration).map((name) => [`--motion-duration-${name}`, `${duration.reducedFade}ms`]),
   ),
-  ...Object.fromEntries(Object.keys(distance).map((name) => [`--motion-distance-${name}`, '0px'])),
+  ...Object.fromEntries<string>(
+    Object.keys(distance).map((name) => [`--motion-distance-${name}`, '0px']),
+  ),
   '--motion-stagger-step': '0ms',
   '--motion-press-scale-button': '1',
   '--motion-press-scale-card': '1',

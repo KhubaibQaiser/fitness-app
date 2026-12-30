@@ -64,7 +64,7 @@ jest.mock('../mobile-providers', () => ({
   MobileProviders: ({ children }: { children: ReactNode }) => children,
 }));
 // It reads the theme mode from the providers mocked away above; navigation-theme.test.tsx covers it.
-jest.mock('../navigation-theme', () => ({
+jest.mock('../navigation-theme/navigation-theme', () => ({
   NavigationTheme: ({ children }: { children: (statusBarStyle: 'dark') => ReactNode }) =>
     children('dark'),
 }));

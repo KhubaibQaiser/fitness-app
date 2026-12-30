@@ -26,14 +26,11 @@ const ID = '00000000-0000-7000-8000-000000000000';
 const TITLE = "This screen isn't on the roster";
 const LOAD_ERROR = "Can't load this client";
 
-const PANEL_ROUTES = ['/plan/classic'];
-
-/** Every client route: the deck's three sections, check-in and a saved one, and the two panel routes. */
+/** Every client route: the deck's three sections and meal plan, a check-in and a saved one, and the three forms. */
 const CLIENT_ROUTES = [
   '',
   '/progress',
   '/plan',
-  '/plan/classic',
   '/meal-plan',
   '/check-in',
   '/check-ins/c1',
@@ -125,8 +122,7 @@ for (const route of CLIENT_ROUTES) {
     expect(res?.status()).toBe(200);
     await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
     await expect(page.getByText(LOAD_ERROR)).toHaveCount(0);
-    // On the old panel routes the 404 draws inside the panel, under its top bar (until they are Glass Deck).
-    await expect(page.getByRole('banner')).toHaveCount(PANEL_ROUTES.includes(route) ? 1 : 0);
+    await expect(page.getByRole('banner')).toHaveCount(0);
     // One main landmark, whichever frame draws it.
     await expect(page.getByRole('main')).toHaveCount(1);
     expect(new URL(page.url()).pathname).toBe(`/clients/${ID}${route}`);
@@ -187,78 +183,8 @@ test('a malformed check-in id (422 on id) shows the not-found screen', async ({ 
   await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
 });
 
-// The 404 inside the old panel sits in the area under the top bar: the panel's `main` runs under the bar, so the
-// screen's own area starts below it and clears nothing twice (the window placement would sit off-centre).
-// `centred`: the column fits the area under the bar and is centred in it; `scrolls`: it is taller and scrolls.
-const VIEWPORTS = [
-  { name: '390x844', width: 390, height: 844, expects: 'centred' },
-  { name: '1440x900', width: 1440, height: 900, expects: 'centred' },
-  { name: '844x390 landscape', width: 844, height: 390, expects: 'scrolls' },
-] as const;
-for (const vp of VIEWPORTS) {
-  test(`the panel 404 is ${vp.expects} under the top bar at ${vp.name}`, async ({ page }) => {
-    await page.setViewportSize({ width: vp.width, height: vp.height });
-    await stub(page, 'missing');
-    await page.goto(`/clients/${ID}/plan/classic`);
-    await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
-    // Wait until the title has appeared (auto-waiting, no fixed delay). The column's box, which is what is measured,
-    // is not moved by the entrance's transforms, so later parts still easing in cannot skew it.
-    await expect(page.getByRole('heading', { name: TITLE })).toHaveCSS('opacity', '1');
-    const m = await page.evaluate(() => {
-      const box = (e: Element) => e.getBoundingClientRect();
-      const title = document.querySelector('#gd-not-found-title') as HTMLElement;
-      const area = title.closest('[role=region]') as HTMLElement;
-      const main = area.closest('main, [role=main]') as HTMLElement;
-      const bar = (document.querySelector('[role=banner]') as HTMLElement).getBoundingClientRect();
-      // The column the area centres: the deck, the words and the buttons (the screen's own spacing is inside it).
-      const column = box(title.parentElement as Element);
-      const { top, bottom, left, right } = column;
-      return {
-        barBottom: bar.bottom,
-        mainBox: { left: box(main).left, right: box(main).right, bottom: box(main).bottom },
-        top,
-        bottom,
-        left,
-        right,
-      };
-    });
-    const areaTop = m.barBottom;
-    const dx = (m.left + m.right) / 2 - (m.mainBox.left + m.mainBox.right) / 2;
-    expect(Math.abs(dx)).toBeLessThanOrEqual(2);
-    const fits = m.bottom - m.top <= m.mainBox.bottom - areaTop;
-    // The viewport's declared outcome first, so a regression cannot fall through to the other branch.
-    expect(fits ? 'centred' : 'scrolls').toBe(vp.expects);
-    if (fits) {
-      const dy = (m.top + m.bottom) / 2 - (areaTop + m.mainBox.bottom) / 2;
-      expect(Math.abs(dy)).toBeLessThanOrEqual(2);
-    } else {
-      // A short window scrolls: the start of the content clears the bar and its end reaches the area's end.
-      const reach = await page.evaluate(() => {
-        const area = (document.querySelector('#gd-not-found-title') as HTMLElement).closest(
-          '[role=region]',
-        ) as HTMLElement;
-        const sc = [area, ...area.querySelectorAll('*')].find(
-          (e) =>
-            e.scrollHeight > e.clientHeight + 2 &&
-            /auto|scroll/.test(getComputedStyle(e).overflowY),
-        ) as HTMLElement;
-        const bar = (document.querySelector('[role=banner]') as HTMLElement).getBoundingClientRect()
-          .bottom;
-        const first = (document.querySelector('#gd-not-found-title') as HTMLElement)
-          .previousElementSibling as Element;
-        const last = area.querySelectorAll('[role=link]');
-        sc.scrollTop = 0;
-        const startGap = first.getBoundingClientRect().top - bar;
-        sc.scrollTop = sc.scrollHeight;
-        // Against the panel's `main` (the dock sits below it), not the window.
-        const main = area.closest('main, [role=main]') as HTMLElement;
-        const endGap =
-          main.getBoundingClientRect().bottom -
-          last[last.length - 1]!.getBoundingClientRect().bottom;
-        return { startGap, endGap };
-      });
-      expect(reach.startGap).toBeGreaterThanOrEqual(-2);
-      expect(reach.endGap).toBeGreaterThanOrEqual(-2);
-    }
-  });
-}
+test('the old classic plan address shows page not found', async ({ page }) => {
+  await stub(page, 'server-error');
+  await page.goto(`/clients/${ID}/plan/classic`);
+  await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
+});

@@ -1,0 +1,49 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { test } from 'node:test';
+import { ESLint } from 'eslint';
+import rootConfig from '../../eslint.config.mjs';
+
+const cwd = path.resolve(import.meta.dirname, '../../packages/ui');
+const eslint = new ESLint({ cwd });
+const folder = 'src/glass-deck';
+const files = [
+  'gd-svg-paint.native.ts',
+  'gd-svg-paint.ts',
+  'gd-tooltip-props.ts',
+  'gd-tooltip.native.tsx',
+  'gd-tooltip.test.ts',
+  'gd-tooltip.tsx',
+  'gd-waiting-row.native.tsx',
+  'gd-waiting-row.tsx',
+].map((name) => `${folder}/${name}`);
+const neighbor = `${folder}/gd-status-disc.tsx`;
+const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
+const boundaryRule = 'boundaries/dependencies';
+
+void test('strict Outerkit covers the Glass Deck tooltip, waiting row and SVG paint files', async () => {
+  const outside = await eslint.calculateConfigForFile(neighbor);
+  assert.equal(outside.rules[strictRule], undefined, neighbor);
+  assert.notEqual(outside.linterOptions.noInlineConfig, true, neighbor);
+  assert.equal(outside.rules[boundaryRule]?.[0], 2, neighbor);
+
+  for (const file of files) {
+    const exactPath = `packages/ui/${file}`;
+    assert.ok(
+      rootConfig.some(
+        (config) => config.files?.flat().includes(exactPath) && config.rules?.[strictRule],
+      ),
+      exactPath,
+    );
+    const config = await eslint.calculateConfigForFile(file);
+    assert.equal(config.rules[strictRule]?.[0], 2, file);
+    assert.equal(config.linterOptions.noInlineConfig, true, file);
+    for (const rule of [boundaryRule, 'no-restricted-globals', 'no-restricted-syntax']) {
+      assert.equal(config.rules[rule]?.[0], 2, file);
+      assert.deepEqual(config.rules[rule], outside.rules[rule], file);
+    }
+    for (const key of ['boundaries/root-path', 'boundaries/include', 'boundaries/elements']) {
+      assert.deepEqual(config.settings[key], outside.settings[key], `${file} (${key})`);
+    }
+  }
+});

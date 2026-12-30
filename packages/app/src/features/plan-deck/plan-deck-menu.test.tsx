@@ -51,7 +51,7 @@ const menu = (
     <PlanDeckMenu
       open={open}
       at={{ top: 70, end: 32 }}
-      rows={planMenuRows(status)}
+      rows={planMenuRows(status, status === 'PUBLISHED')}
       pdf={pdf}
       onRow={() => undefined}
       onClose={() => undefined}
@@ -62,7 +62,7 @@ describe('the More menu (design 5.7, 17.4, shared 9.25)', () => {
   it('is a named menu of menuitems, placed under its button on desktop', () => {
     const h = menu('DRAFT');
     expect(h).toContain('role="menu" aria-label="More actions"');
-    expect(h.match(/role="menuitem"/g)).toHaveLength(4);
+    expect(h.match(/role="menuitem"/g)).toHaveLength(3);
     expect(h).toContain('--top:70px;--end:32px');
     expect(h).toContain('data-radius="24"');
     expect(h).toContain('class="mi dng"');
@@ -101,5 +101,12 @@ describe('the strip More button', () => {
     expect(h).toContain('aria-expanded="false"');
     expect(strip('Demo client', true)).toContain('aria-expanded="true"');
     expect(strip(null)).not.toContain('More actions');
+  });
+  it('is absent when the menu has no row (O811)', () => {
+    const h = renderToStaticMarkup(
+      <PlanDeckStrip name="Demo client" onBack={() => undefined} onMore={null} moreOpen={false} />,
+    );
+    expect(h).toContain('Demo client');
+    expect(h).not.toContain('More actions');
   });
 });

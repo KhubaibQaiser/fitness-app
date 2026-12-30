@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Goal, ProgressEvent, ProgressSeries } from '@gymos/contracts';
+import type { Goal, ProgressCheckIn, ProgressEvent, ProgressSeries } from '@gymos/contracts';
 import type { UnitPrefs } from '@gymos/core/units';
 import {
   progressCaption,
@@ -11,6 +11,7 @@ import {
   progressRanges,
   progressValueText,
 } from './client-page-progress';
+import { progressVitals as vit } from './client-page-progress-fixture';
 import { changeText, sentenceText } from './client-page-view';
 
 const TODAY = '2026-12-10';
@@ -35,24 +36,25 @@ const goal = (over: Partial<Goal> = {}): Goal => ({
 });
 
 const day = (i: number) => new Date(Date.UTC(2026, 9, 1 + i * 7)).toISOString().slice(0, 10);
-const ci = (date: string, w: number | null, over: Record<string, unknown> = {}): ProgressEvent =>
-  ({
-    kind: 'CHECK_IN',
-    id: `ci${date}`,
-    goalId: 'g1',
-    date,
-    status: w === null ? 'SKIPPED' : 'COMPLETED',
-    completedAt: null,
-    weightKg: w,
-    changeKg: null,
-    adherenceRating: null,
-    verdict: null,
-    verdictReasons: null,
-    coachNotes: null,
-    ...over,
-  }) as unknown as ProgressEvent;
-const vit = (date: string, weightKg: number): ProgressEvent =>
-  ({ kind: 'VITALS', id: `v${date}`, date, weightKg }) as unknown as ProgressEvent;
+const ci = (
+  date: string,
+  w: number | null,
+  over: Partial<ProgressCheckIn> = {},
+): ProgressCheckIn => ({
+  kind: 'CHECK_IN',
+  id: `ci${date}`,
+  goalId: 'g1',
+  date,
+  status: w === null ? 'SKIPPED' : 'COMPLETED',
+  completedAt: null,
+  weightKg: w,
+  changeKg: null,
+  adherenceRating: null,
+  verdict: null,
+  verdictReasons: null,
+  coachNotes: null,
+  ...over,
+});
 const pub = (date: string, version: number): ProgressEvent => ({
   kind: 'PLAN_PUBLISHED',
   id: `p${version}`,

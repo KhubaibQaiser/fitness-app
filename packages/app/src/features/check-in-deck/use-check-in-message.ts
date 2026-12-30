@@ -17,12 +17,11 @@ export const useCheckInMessage = (
 ) => {
   const [copyLabel, setCopyLabel] = useState('Copy message');
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
+  useEffect(function cancelCopyLabelTimerOnUnmount() {
+    return () => {
       if (timer.current !== null) clearTimeout(timer.current);
-    },
-    [],
-  );
+    };
+  }, []);
   const show = (label: string) => {
     setCopyLabel(label);
     if (timer.current !== null) clearTimeout(timer.current);

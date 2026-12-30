@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import {
   Easing,
   useAnimatedStyle,
@@ -13,12 +13,15 @@ import { GD_FORM, GD_MS, GD_SPRINGS, useReducedMotion } from '@gymos/ui';
 export const useGdDigitArrive = (arrive: boolean, delayMs: number) => {
   const reduced = useReducedMotion();
   const progress = useSharedValue(arrive ? 0 : 1);
-  useEffect(() => {
+  const animateArrival = useEffectEvent(() => {
     if (!arrive) return;
     progress.value = reduced
       ? withTiming(1, { duration: GD_MS.reduced, easing: Easing.linear })
       : withDelay(delayMs, withSpring(1, GD_SPRINGS.control));
-    // Plays when the digit mounts.
+  });
+  // The entrance belongs to this mount, even when the preference or delay changes underneath it.
+  useEffect(function animateNativeDigitOnMount() {
+    animateArrival();
   }, []);
   return useAnimatedStyle(() => ({
     opacity: Math.min(1, Math.max(0, progress.value)),

@@ -17,9 +17,12 @@ const paint = (tier: GlassTier, look: GlassLook) => {
   act(() => {
     root.render(createElement(GlassSolid, { tier, look }));
   });
-  const { backgroundColor, borderColor, borderWidth } = root.container.queryAll(
-    (n) => n.type === 'YStack',
-  )[0]?.props as Record<string, unknown>;
+  const [stack] = root.container.queryAll((node) => node.type === 'YStack');
+  if (!stack) {
+    throw new Error('Expected GlassSolid to render a YStack');
+  }
+  const props: Record<string, unknown> = stack.props;
+  const { backgroundColor, borderColor, borderWidth } = props;
   return { backgroundColor, borderColor, borderWidth };
 };
 

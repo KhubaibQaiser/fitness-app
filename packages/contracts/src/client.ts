@@ -823,8 +823,13 @@ export const api = {
     list: (clientId: string) =>
       request<{ items: T.CoachNote[] }>('GET', `/v1/clients/${clientId}/notes`),
     /** Needs notes.write; `body` is HTML, 1 to 4000 characters, cleaned by the API (422 NOTE_REFUSED when it cannot be). `writtenAt` is when it was written, if it is sent later. */
-    create: (clientId: string, body: string, writtenAt?: string) =>
-      request<T.CoachNote>('POST', `/v1/clients/${clientId}/notes`, { body, writtenAt }),
+    create: (clientId: string, body: string, writtenAt?: string, idempotencyKey?: string) =>
+      request<T.CoachNote>(
+        'POST',
+        `/v1/clients/${clientId}/notes`,
+        { body, writtenAt },
+        idempotencyKey === undefined ? {} : { idempotencyKey },
+      ),
   },
 
   checkIns: {
@@ -832,7 +837,7 @@ export const api = {
     forClient: (clientId: string) =>
       request<{ items: T.CheckIn[] }>('GET', `/v1/clients/${clientId}/check-ins`),
     get: (checkInId: string) => request<T.CheckIn>('GET', `/v1/check-ins/${checkInId}`),
-    // Optional here until S07; the server requires vitals.weightKg and adherenceRating (O9) on both.
+    // Optional here until S07; the server requires adherenceRating on both and vitals.weightKg on complete.
     complete: (
       clientId: string,
       input: {
@@ -862,8 +867,8 @@ export const api = {
         `/v1/check-ins/${checkInId}`,
         input,
       ),
-    apply: (checkInId: string) =>
-      request<T.ApplyResult>('POST', `/v1/check-ins/${checkInId}/apply`, undefined, {
+    apply: (checkInId: string, body?: { override: { reason: string } }) =>
+      request<T.ApplyResult>('POST', `/v1/check-ins/${checkInId}/apply`, body, {
         idempotent: true,
         limitMs: PAST_SERVER_LIMIT_MS,
       }),
@@ -906,22 +911,33 @@ export const api = {
         body ?? {},
         { idempotent: true, limitMs: PAST_SERVER_LIMIT_MS },
       ),
-    patch: (planId: string, ops: T.PlanOp[]) =>
+    patch: (planId: string, ops: T.PlanOp[], shown?: T.ShownPortion[], idempotencyKey?: string) =>
       request<T.PlanWithItems>(
         'PATCH',
         `/v1/meal-plans/${planId}`,
-        { ops },
-        ops.some(({ op }) => op === 'add-option') ? { limitMs: PAST_SERVER_LIMIT_MS } : {},
+        { ops, shown },
+        {
+          ...(ops.some(({ op }) => op === 'add-option') ? { limitMs: PAST_SERVER_LIMIT_MS } : {}),
+          ...(idempotencyKey === undefined ? {} : { idempotencyKey }),
+        },
       ),
+    check: (planId: string, ops: T.PlanOp[], shown: T.ShownPortion[]) =>
+      request<T.PlanCheck>('POST', `/v1/meal-plans/${planId}/check`, { ops, shown }),
     publish: (planId: string, body: T.PublishPlanBody) =>
       request<T.PlanSummary>('POST', `/v1/meal-plans/${planId}/publish`, body, {
         idempotent: true,
       }),
-    regenerateMeal: (planId: string, day: number, mealIndex: number, shown?: T.ShownFood[]) =>
+    regenerateMeal: (
+      planId: string,
+      day: number,
+      mealIndex: number,
+      shown?: T.ShownFood[],
+      override?: { reason: string },
+    ) =>
       request<T.PlanWithItems>(
         'POST',
         `/v1/meal-plans/${planId}/days/${day}/meals/${mealIndex}/regenerate`,
-        { shown },
+        { shown, override },
         { idempotent: true, limitMs: PAST_SERVER_LIMIT_MS },
       ),
     replaceMeals: (
@@ -936,6 +952,17 @@ export const api = {
         idempotent: true,
         limitMs: PAST_SERVER_LIMIT_MS,
       }),
+    addSnack: (planId: string, body: T.AddSnackBody) =>
+      request<T.SnackAdded>('POST', `/v1/meal-plans/${planId}/snacks`, body, {
+        idempotent: true,
+        limitMs: PAST_SERVER_LIMIT_MS,
+      }),
+    removeSnack: (planId: string, body: T.RemoveSnackBody) =>
+      request<T.SnackRemoved>('POST', `/v1/meal-plans/${planId}/snacks/remove`, body, {
+        idempotent: true,
+      }),
+    startNewDraft: (planId: string, body: { override?: { reason: string } }) =>
+      request<T.NewDraft>('POST', `/v1/meal-plans/${planId}/draft`, body, { idempotent: true }),
     dietPlanPdf: (planId: string): Promise<Blob> =>
       requestBlob(`/v1/meal-plans/${planId}/diet-plan.pdf`),
     /** Only a draft; answers 204 with no body (F7.5). */

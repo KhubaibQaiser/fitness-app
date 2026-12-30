@@ -191,6 +191,8 @@ const expectNothingOfOthers = async () => {
 };
 
 describe('a coach who joined a gym with its code (O566)', () => {
+  const removeSecondBreakfast = { ops: [{ op: 'remove-option', mealIndex: 0, option: 2 }] };
+
   it('starts with empty lists, though the gym has clients', async () => {
     await expectNothingOfOthers();
     expect(await ok(await call(token.joined, 'GET', '/v1/clients'))).toEqual({ items: [] });
@@ -343,6 +345,7 @@ describe('a coach who joined a gym with its code (O566)', () => {
       ['GET', at],
       ['GET', `${at}/drift`],
       ['GET', `${at}/diff`],
+      ['POST', `${at}/check`, removeSecondBreakfast],
       ['PATCH', at, { ops: [{ op: 'set-title', title: 'Joined plan' }] }],
       ['POST', `${at}/publish`, { reviewed: true, acknowledgeDrift: true }],
       ['GET', `${at}/diet-plan.pdf`],
@@ -365,7 +368,27 @@ describe('a coach who joined a gym with its code (O566)', () => {
       generationId: crypto.randomUUID(),
     });
     expect(stale.status, await stale.clone().text()).toBe(409);
+    const shown = (await ok<{ items: unknown[] }>(await call(token.joined, 'GET', at))).items;
+    const added = await ok<{ items: unknown[] }>(
+      await call(token.joined, 'POST', `${at}/snacks`, { mealCount: 4, shown }),
+    );
+    const snack = { mealCount: 5, mealIndex: 3, shown: added.items };
+    expect((await call(token.peer, 'POST', `${at}/snacks/remove`, snack)).status).toBe(404);
+    expect((await call(token.peer, 'POST', `${at}/snacks`, snack)).status).toBe(404);
+    expect((await call(token.desk, 'POST', `${at}/snacks/remove`, snack)).status).toBe(404);
+    expect((await call(token.desk, 'POST', `${at}/snacks`, snack)).status).toBe(404);
+    expect((await call(token.joined, 'POST', `${at}/snacks/remove`, snack)).status).toBe(200);
     expect((await call(token.joined, 'DELETE', at)).status).toBe(204);
+  });
+
+  it('starts a new draft from their live plan', async () => {
+    const url = `/v1/meal-plans/${own.planId}/draft`;
+    expect((await call(token.peer, 'POST', url, {})).status).toBe(404);
+    expect((await call(token.desk, 'POST', url, {})).status).toBe(404);
+    const draft = await ok<{ plan: { id: string } }>(await call(token.joined, 'POST', url, {}));
+    expect((await call(token.joined, 'DELETE', `/v1/meal-plans/${draft.plan.id}`)).status).toBe(
+      204,
+    );
   });
 
   it('gets and reads only their own notices', async () => {
@@ -416,6 +439,10 @@ describe('a coach who joined a gym with its code (O566)', () => {
       expect((await call(bearer, 'GET', `/v1/clients/${clientId}`)).status).toBe(404);
     }
     expect((await call(token.peer, 'GET', `/v1/meal-plans/${own.planId}`)).status).toBe(404);
+    expect(
+      (await call(token.peer, 'POST', `/v1/meal-plans/${own.planId}/check`, removeSecondBreakfast))
+        .status,
+    ).toBe(404);
     expect((await call(token.peer, 'GET', `/v1/check-ins/${own.checkInId}`)).status).toBe(404);
     expect(
       (await call(token.peer, 'PATCH', `/v1/goals/${own.goalId}`, { status: 'ACHIEVED' })).status,

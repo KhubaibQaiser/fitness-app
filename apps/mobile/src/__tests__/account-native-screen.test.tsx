@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import type * as ReactNative from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AccountScreen } from '@gymos/app/features/account/account-screen.native';
+import type * as Logout from '@gymos/app/features/auth/use-logout';
 import type { Me } from '@gymos/contracts';
 import { ThemeModeProvider } from '@gymos/platform';
 import { GLASS_DECK_COLORS, tamaguiConfig, TamaguiProvider } from '@gymos/ui';
@@ -55,7 +56,13 @@ jest.mock('@gymos/app/api', () => ({
   useUpdateMe: () => ({ mutateAsync: jest.fn() }),
 }));
 jest.mock('@gymos/app/features/auth/use-logout', () => ({
-  useLogout: () => ({ logout: jest.fn(), logoutAll: jest.fn(), isPending: false, error: null }),
+  useLogout: (): ReturnType<typeof Logout.useLogout> => ({
+    logout: jest.fn(),
+    logoutAll: jest.fn(),
+    isPending: false,
+    error: null,
+    everywhereFailure: null,
+  }),
 }));
 
 const me: Me = {

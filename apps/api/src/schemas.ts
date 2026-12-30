@@ -1,16 +1,16 @@
 import { z } from '@hono/zod-openapi';
 import { RELIGIOUS_CODES } from '@gymos/core/nutrition';
 import {
+  isAtMostTenYearsAgo,
   isMeasuredAtInRange,
   isSignedAtInRange,
-  isWrittenAtInRange,
   PROGRESS_LIMIT,
   ROSTER_PAGE_SIZE,
   ROSTER_PLAN_STATUSES,
   ROSTER_SORTS,
   ROSTER_STATUS_FILTERS,
 } from '@gymos/modules/coaching';
-import { isKnownRestriction, MAX_PORTION_GRAMS } from '@gymos/modules/nutrition';
+import { isKnownRestriction, MAX_PORTION_GRAMS, MAX_PORTION_KCAL } from '@gymos/modules/nutrition';
 import { CURRENCY_CODES, LOCALE_CODES } from '@gymos/modules/tenancy';
 import { unknownFoodRuleCode } from './problems';
 import { readSignature, UnreadableSignatureError } from './signature';
@@ -312,6 +312,14 @@ export const recordVitalsBody = z.object({
 
 export const newVitalsBody = recordVitalsBody
   .extend({
+    recordedAt: z.iso
+      .datetime({ offset: true, abort: true })
+      .refine(isAtMostTenYearsAgo, 'Must be at most 10 years ago')
+      .optional()
+      .openapi({
+        description:
+          "When the reading was taken, if it is sent later. A time ahead of the server's is stored as the server's.",
+      }),
     recordedOn: z.iso.date().optional().openapi({
       description:
         "The day of the reading at the client's outlet, today or earlier. Send it instead of recordedAt when only the day is known.",
@@ -370,34 +378,34 @@ export const completeCheckInBody = z.object({
 
 /**
  * PATCH /v1/check-ins/{id} (S07 fix round 1): a reading left out keeps the check-in's stored value, a
- * reading sent as `null` is cleared, and `coachNotes: null` clears the notes. Weight stays required.
+ * reading sent as `null` is cleared, and `coachNotes: null` clears the notes.
  */
 const vitalsShape = recordVitalsBody.shape;
 export const updateCheckInBody = completeCheckInBody.omit({ checkInId: true }).extend({
-  vitals: recordVitalsBody
-    .extend({
-      bodyFatPct: vitalsShape.bodyFatPct.nullable(),
-      muscleMassKg: vitalsShape.muscleMassKg.nullable(),
-      chestCm: vitalsShape.chestCm.nullable(),
-      waistCm: vitalsShape.waistCm.nullable(),
-      hipCm: vitalsShape.hipCm.nullable(),
-      armCm: vitalsShape.armCm.nullable(),
-      armLeftCm: vitalsShape.armLeftCm.nullable(),
-      armRightCm: vitalsShape.armRightCm.nullable(),
-      thighCm: vitalsShape.thighCm.nullable(),
-      thighLeftCm: vitalsShape.thighLeftCm.nullable(),
-      thighRightCm: vitalsShape.thighRightCm.nullable(),
-      restingHr: vitalsShape.restingHr.nullable(),
-      bpSystolic: vitalsShape.bpSystolic.nullable(),
-      bpDiastolic: vitalsShape.bpDiastolic.nullable(),
-      notes: vitalsShape.notes.nullable(),
-    })
-    .required({ weightKg: true }),
+  vitals: recordVitalsBody.extend({
+    bodyFatPct: vitalsShape.bodyFatPct.nullable(),
+    muscleMassKg: vitalsShape.muscleMassKg.nullable(),
+    chestCm: vitalsShape.chestCm.nullable(),
+    waistCm: vitalsShape.waistCm.nullable(),
+    hipCm: vitalsShape.hipCm.nullable(),
+    armCm: vitalsShape.armCm.nullable(),
+    armLeftCm: vitalsShape.armLeftCm.nullable(),
+    armRightCm: vitalsShape.armRightCm.nullable(),
+    thighCm: vitalsShape.thighCm.nullable(),
+    thighLeftCm: vitalsShape.thighLeftCm.nullable(),
+    thighRightCm: vitalsShape.thighRightCm.nullable(),
+    restingHr: vitalsShape.restingHr.nullable(),
+    bpSystolic: vitalsShape.bpSystolic.nullable(),
+    bpDiastolic: vitalsShape.bpDiastolic.nullable(),
+    notes: vitalsShape.notes.nullable(),
+  }),
   coachNotes: z.string().max(2000).nullable().optional(),
 });
 
+const overrideReason = z.object({ reason: z.string().trim().min(5).max(500) });
+
 export const generateBody = z.object({
-  override: z.object({ reason: z.string().min(5).max(500) }).optional(),
+  override: overrideReason.optional(),
   mealCount: z.union([z.literal(3), z.literal(4), z.literal(5)]).default(4),
   title: z.string().max(50).optional().openapi({
     description: "The plan's name, set before the first look; blank is no name.",
@@ -420,7 +428,43 @@ export const replaceMealsBody = z.object({
     description:
       'Every food of the draft on screen, in any order, with the amounts this API returned. When the draft holds anything else, nothing is replaced: 409 PLAN_CHANGED. Without it the draft is not compared.',
   }),
-  override: z.object({ reason: z.string().min(5).max(500) }).optional(),
+  override: overrideReason.optional(),
+});
+
+export const applyAdjustmentBody = z.object({
+  override: overrideReason.optional(),
+});
+
+const mealCount = z.union([z.literal(3), z.literal(4), z.literal(5)]);
+const snackBody = z.object({
+  mealCount: mealCount.openapi({
+    description: 'Meals a day of the plan on screen. Any other number answers 409 PLAN_CHANGED.',
+  }),
+  shown: z
+    .array(shownFood.extend({ portionGrams: z.number() }))
+    .max(1050)
+    .openapi({
+      description:
+        'Every food of the plan on screen, in any order, with the amounts this API returned. When the plan holds anything else, nothing changes: 409 PLAN_CHANGED.',
+    }),
+});
+
+export const addSnackBody = snackBody.extend({
+  override: overrideReason.optional().openapi({
+    description:
+      'Why the planner may make a snack for a client who is under 16, pregnant or has a medical restriction. Asked for each snack.',
+  }),
+});
+
+export const removeSnackBody = snackBody.extend({
+  mealIndex: z.number().int().min(0).max(4).openapi({ description: "The snack's `mealIndex`." }),
+});
+
+export const startNewDraftBody = z.object({
+  override: overrideReason.optional().openapi({
+    description:
+      'Why a draft may be made for a client who is under 16, pregnant or has a medical restriction.',
+  }),
 });
 
 /** Option n of a meal is stored in the item's `day`: a new plan stops at three, an older one can hold seven. */
@@ -431,7 +475,13 @@ const shownOption = z.array(shownFood).max(50).optional().openapi({
     "The option's foods on screen, in any order; empty for an option that does not exist yet. When they are not the option's foods any more, nothing is saved: 409 PLAN_CHANGED. Without it the option is not compared.",
 });
 
-export const regenerateMealBody = z.object({ shown: shownOption });
+export const regenerateMealBody = z.object({
+  shown: shownOption,
+  override: overrideReason.optional().openapi({
+    description:
+      'Why the planner may make a meal for a client who is under 16, pregnant or has a medical restriction. Asked for each meal.',
+  }),
+});
 
 export const planOpSchema = z.discriminatedUnion('op', [
   z.object({
@@ -443,19 +493,32 @@ export const planOpSchema = z.discriminatedUnion('op', [
     description:
       "The new food starts at the whole number of steps of its unit with the calories closest to the old item's, at least one step and never over the unit's max.",
   }),
-  z.object({ op: z.literal('remove'), itemId: z.uuid() }),
-  z.object({
-    op: z.literal('add'),
-    day: optionNumber.openapi({
-      description:
-        "The option's number: one the meal holds, or the next one up to 3. A new one past 3 is refused with OPTION_LIMIT.",
-    }),
-    mealIndex: z.number().int().min(0).max(6),
-    mealSlot: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
-    foodId: z.uuid(),
-    portionGrams: z.number().min(1).max(MAX_PORTION_GRAMS),
-    shown: shownOption,
+  z.object({ op: z.literal('remove'), itemId: z.uuid() }).openapi({
+    description:
+      'Removes a food. Refused with LAST_OPTION when its meal has no food left after all the changes of the request.',
   }),
+  z
+    .object({
+      op: z.literal('add'),
+      day: optionNumber.openapi({
+        description:
+          "The option's number: one the meal holds, or the next one up to 3. A new one past 3 is refused with OPTION_LIMIT.",
+      }),
+      mealIndex: z.number().int().min(0).max(6),
+      mealSlot: z.enum(['breakfast', 'lunch', 'dinner', 'snack']),
+      foodId: z.uuid(),
+      portionGrams: z.number().min(1).max(MAX_PORTION_GRAMS).optional(),
+      kcal: z.number().min(0).max(MAX_PORTION_KCAL).optional().openapi({
+        description:
+          "In place of portionGrams: the amount is the one a swap picks for this energy, on whole steps of the food's unit and never over its max.",
+      }),
+      shown: shownOption,
+    })
+    .refine(
+      ({ portionGrams, kcal }) => (portionGrams === undefined) !== (kcal === undefined),
+      'Send exactly one of portionGrams and kcal.',
+    )
+    .openapi({ description: 'Takes exactly one of portionGrams and kcal.' }),
   z.object({
     op: z.literal('override-macros'),
     itemId: z.uuid(),
@@ -481,6 +544,10 @@ export const planOpSchema = z.discriminatedUnion('op', [
     .object({
       op: z.literal('add-option'),
       mealIndex: z.number().int().min(0).max(4),
+      override: overrideReason.optional().openapi({
+        description:
+          'Why the planner may make an option for a client who is under 16, pregnant or has a medical restriction. Asked for each option.',
+      }),
     })
     .openapi({
       description:
@@ -495,7 +562,7 @@ export const planOpSchema = z.discriminatedUnion('op', [
     })
     .openapi({
       description:
-        "Removes an option; the later ones move up. Refused with LAST_OPTION when it is the meal's only one, and OPTION_NOT_FOUND when the meal has none with that number.",
+        'Removes an option; the later ones move up. Refused with LAST_OPTION when the meal has no option left after all the changes of the request, and OPTION_NOT_FOUND when the meal has none with that number.',
     }),
   z
     .object({
@@ -519,6 +586,10 @@ export const patchPlanBody = z.object({
       (ops) => ops.filter((op) => op.op === 'fit-amounts').length <= 1,
       'One request fits one option.',
     ),
+  shown: shownPlan.openapi({
+    description:
+      'Every food of the plan on screen as last saved, in any order, with the amounts this API returned. When the plan holds anything else, nothing is saved: 409 PLAN_CHANGED. Without it the plan is not compared.',
+  }),
 });
 
 export const publishBody = z.object({
@@ -547,7 +618,7 @@ export const noteBody = z.object({
   body: z.string().min(1).max(4000),
   writtenAt: z.iso
     .datetime({ offset: true, abort: true })
-    .refine(isWrittenAtInRange, 'Must be at most 10 years ago')
+    .refine(isAtMostTenYearsAgo, 'Must be at most 10 years ago')
     .optional()
     .openapi({
       description:
@@ -1231,10 +1302,17 @@ export const planVersion = z
     mealCount: z
       .union([z.literal(3), z.literal(4), z.literal(5)])
       .nullable()
-      .openapi({ description: "Meals per day, from the version's generation; null without one." }),
+      .openapi({
+        description:
+          "Meals per day, from the version's generation or its last snack change; null without either.",
+      }),
     checkIn: z.object({ id: z.uuid(), scheduledFor: z.iso.date() }).nullable().openapi({
       description:
         'The check-in whose adjustment produced this version; null when it was generated from the goal.',
+    }),
+    startedFrom: z.object({ id: z.uuid(), version: z.number().int() }).nullable().openapi({
+      description:
+        "The version this one's meals were copied from (startNewDraft); null for any other, and after new meals.",
     }),
   })
   .openapi('PlanVersion');
@@ -1418,7 +1496,7 @@ export const planDriftResponse = z
       .object({
         solvedWith: z.array(z.string()).nullable().openapi({
           description:
-            "The restriction codes the version's generation filtered the catalog on before solving; null without a generation.",
+            "The restriction codes the version's generation filtered the catalog on before solving; null without a generation or for meals copied from another version.",
         }),
         checkedAgainst: z.array(z.string()).openapi({
           description:
@@ -1438,6 +1516,39 @@ export const planDriftResponse = z
     description:
       "Each option of each meal against its meal's share of the plan's energy. Publish needs acknowledgeDrift while any option is out of range.",
   });
+
+export const planCheckResponse = planWithItems
+  .pick({ plan: true, items: true })
+  .extend({ drift: planDriftResponse })
+  .openapi('PlanCheck', {
+    description:
+      'The plan, its items and its drift as the reads would give them after the save. Nothing is stored. An added food has an id that is valid in this answer only: never send it back. Added foods come after the saved ones of their option, in the order sent.',
+  });
+
+const notResized = z
+  .array(z.object({ mealIndex: z.number().int(), option: optionNumber }))
+  .openapi({
+    description:
+      'Options off their new share of the day that kept their foods and amounts: no amounts of their foods reach it, or they hold typed macros.',
+  });
+
+export const snackRemovedResponse = planWithItems.extend({ notResized }).openapi('SnackRemoved', {
+  description: 'The plan after the change. Every item has a new id.',
+});
+
+export const snackAddedResponse = snackRemovedResponse
+  .extend({
+    snack: z.object({ mealIndex: z.number().int(), empty: z.boolean() }).openapi({
+      description: 'Where the new snack is. `empty`: the planner found none in range.',
+    }),
+  })
+  .openapi('SnackAdded', {
+    description: 'The plan after the change. Every item has a new id.',
+  });
+
+export const newDraftResponse = planWithItems.extend({ notResized }).openapi('NewDraft', {
+  description: "The draft. Its foods are the live version's, each with an id of its own.",
+});
 
 /** Matches the contracts' `DietaryPreview`. */
 export const dietaryPreviewResponse = z

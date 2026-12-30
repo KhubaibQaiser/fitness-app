@@ -195,6 +195,7 @@ export const mealPlans = pgTable(
     status: planStatusEnum('status').notNull().default('DRAFT'),
     targets: jsonb('targets').$type<PlanTargets>().notNull(),
     generationId: uuid('generation_id'),
+    mealCount: smallint('meal_count'),
     startsOn: text('starts_on'), // ISO date
     publishedAt: tstz('published_at'),
     createdAt: createdAt(),

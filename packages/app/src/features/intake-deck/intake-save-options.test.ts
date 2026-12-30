@@ -9,8 +9,15 @@ const heldFetch = () => {
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string, init: { method?: string; body?: string }) => {
-      const input = init.body === undefined ? null : (JSON.parse(init.body) as IntakeDraftInput);
-      sent.push(`${init.method ?? 'GET'} ${url}${input === null ? '' : ` step ${input.step}`}`);
+      let step = '';
+      if (init.body !== undefined) {
+        const input: unknown = JSON.parse(init.body);
+        if (input === null || typeof input !== 'object' || !('step' in input))
+          throw new Error('Expected an intake draft step');
+        if (typeof input.step !== 'number') throw new Error('Expected a numeric intake draft step');
+        step = ` step ${input.step}`;
+      }
+      sent.push(`${init.method ?? 'GET'} ${url}${step}`);
       return new Promise<Response>((resolve) => {
         answers.push((status, id = 'd1') =>
           resolve(
@@ -86,7 +93,7 @@ describe('saving the intake draft', () => {
   it('a draft that is gone gets no more saves, and no new draft is made of it', async () => {
     const { sent, answer } = heldFetch();
     const { save, draft } = saver('d1');
-    const failed = expect(save(2)).rejects.toMatchObject({ status: 404 });
+    const failed = expect(save(2)).rejects.toThrow('the draft is gone');
     const queued = expect(save(3)).rejects.toThrow('the draft is gone');
     await answer(0, 404);
     await answer(1, 404);

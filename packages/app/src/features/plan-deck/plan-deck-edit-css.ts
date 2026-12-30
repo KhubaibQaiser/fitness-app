@@ -1,9 +1,10 @@
 import { cssBezier, GD_BEZIER, GD_MS, gdFontFace } from '@gymos/ui';
-
-export const PLAN_LEAVE_MS = 180;
+import { reasonCssParts } from './plan-deck-reason-css';
+import { PLAN_LEAVE_MS } from './plan-deck-save-css';
 
 export const planDeckEditCss = (): string => {
   const T = '.gd-pl';
+  const css = reasonCssParts(T, T);
   const leave = `${PLAN_LEAVE_MS}ms`;
   const fast = cssBezier(GD_BEZIER.scriptIn);
   const ui = gdFontFace('ui', 400).fontFamily;
@@ -27,17 +28,17 @@ export const planDeckEditCss = (): string => {
     `${T} .dl-in{padding:24px;outline:0;}` +
     `${T} .dl-in h2{margin:0;font:650 22px/28px ${gdFontFace('display', 650).fontFamily};letter-spacing:-.02em;text-wrap:balance;color:var(--gd-ink);}` +
     `${T} .dl-in p{margin-top:6px;font:400 15px/22px ${ui};color:var(--gd-ink2);text-wrap:pretty;}` +
-    `.gd-pl .gd-pls .fe:empty{min-height:0;margin-top:0;}` +
+    css.noError +
     `${T} .dl-in p.fe{font:500 13px/16px ${ui};color:var(--gd-flag);}` +
-    `${T} .dl-b{display:flex;flex-direction:row;gap:8px;margin-top:20px;}` +
-    `${T} .dl-b .act{flex:1;min-width:0;height:48px;border-radius:14px;font-size:15px;}` +
+    `${T} .dl-b{display:flex;flex-flow:row wrap;gap:8px;margin-top:20px;}` +
+    `${T} .dl-b .act{flex:1;min-width:auto;height:48px;border-radius:14px;font-size:15px;}` +
     `${T} .a-no{background:var(--gd-flag);color:var(--gd-base);font-weight:650;}` +
-    `${T} .a-go{background:var(--gd-lens);color:var(--gd-on-lens);font-weight:650;box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 8px 20px -8px rgba(0,0,0,.45);}` +
+    css.go +
     `${T} .act[aria-busy=true],${T} .act[aria-disabled=true]{opacity:.45;cursor:default;}` +
+    `${T} .a-no[aria-busy=true]:not([aria-disabled=true]){opacity:1;}` +
     `.gd-pl .ren .act[aria-busy=true]{opacity:1;}.gd-pl .ren .act[aria-disabled=true]{opacity:.4;}` +
     `${T} :where(.stp button,.res5 button){all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;}` +
     `${T} .it .ctl{display:contents;}` +
-    `${T} .it li[aria-busy=true] .tools{opacity:.45;}` +
     `${T} .tools{display:flex;flex-direction:row;gap:16px;}` +
     `${T} .lnk[aria-disabled=true]{cursor:default;}${T} .sh-links .lnk[aria-disabled=true]:not([aria-busy=true]){opacity:.45;}` +
     `${T} .stp{display:inline-flex;flex-direction:row;align-items:center;border-radius:14px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);}` +
@@ -47,7 +48,7 @@ export const planDeckEditCss = (): string => {
     `${T} .stp output{min-width:76px;text-align:center;font:500 14px/20px ${ui};font-variant-numeric:tabular-nums;white-space:nowrap;}` +
     `${T} .nf{grid-column:1/-1;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 8px;font:500 12px/16px ${ui};color:var(--gd-flag);}` +
     `${T} .nf .lnk{min-height:44px;}${T} .nf>span{max-width:calc(100% - 20px);}${T} .well>.nf{padding:4px 0 12px;}${T} .hd>.nf,${T} .sh-b>.nf{margin-top:8px;}` +
-    `${T} .tot{transition:opacity ${GD_MS.move}ms;}${T} .tot[aria-busy=true]{opacity:.5;}` +
+    `${T} .tot{transition:opacity ${GD_MS.move}ms;}` +
     `${T} .sh-links{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px 20px;margin-top:12px;}` +
     `${T} .q5{margin-top:16px;}${T} .q5 .fld::-webkit-search-cancel-button{display:block;}${T} .res5{margin-bottom:12px;}${T} .res5 li+li{border-top:1px solid var(--gd-rule);}` +
     `${T} .res5 button{width:100%;min-height:52px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:8px 4px;border-radius:10px;text-align:start;font:400 14px/20px ${ui};color:var(--gd-ink);}` +
@@ -69,6 +70,8 @@ export const planDeckEditCss = (): string => {
     `${T} .fit5{display:flex;flex-direction:row;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-top:8px;}${T} .fit5 .lnk{min-height:44px;}${T} .fit5 .lnk[aria-disabled=true]:not([aria-busy=true]){opacity:.45;}` +
     `${T} .fail5 .acts{display:flex;flex-direction:row;flex-wrap:wrap;gap:0 20px;margin-top:4px;}${T} .fail5 .lnk,${T} .undo5 .lnk{min-height:44px;}` +
     `${T} .undo5{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 8px;padding-top:4px;font:400 13px/20px ${ui};color:var(--gd-ink2);}` +
+    `${T} .fail5:last-child{border-bottom:0;}${T} .fail5.calm>:first-child{color:var(--gd-over);}` +
+    `${T} .m-h .lnk{margin-inline-start:auto;}${T} .sn-c .bz5{padding-top:12px;}${T} .addsn{display:flex;flex-direction:row;gap:20px;margin-top:4px;}${T} .addsn .lnk{scroll-margin-block:72px 24px;}${T} .meal:not([inert]) .m-h .lnk[aria-disabled=true]{opacity:.45;}${T} .meals>.meal[inert]{opacity:.45;}` +
     `${T} .pick5{display:flex;flex-direction:column;gap:8px;}` +
     `${T} .pick5 button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent;width:100%;min-height:76px;display:grid;grid-template-columns:40px minmax(0,1fr) 16px;gap:2px 12px;align-items:center;padding:14px 16px;border-radius:20px;background:var(--gd-field);box-shadow:inset 0 0 0 1px var(--gd-rule);color:var(--gd-ink);transition:transform ${GD_MS.release}ms ${cssBezier(GD_BEZIER.controlFallback)};}` +
     `${T} .pick5 button:active{transform:scale(.96);transition-duration:${GD_MS.press}ms;transition-timing-function:ease-out;}` +
@@ -77,9 +80,7 @@ export const planDeckEditCss = (): string => {
     `${T} .pick5 .ic5{grid-row:1/span 2;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--gd-thumb);box-shadow:inset 0 1px 0 var(--gd-edge-lo),inset 0 0 0 1px var(--gd-edge);}` +
     `${T} .pick5 b{font:650 15px/20px ${ui};}${T} .pick5 small{grid-column:2;font:400 13px/18px ${ui};color:var(--gd-ink2);text-wrap:pretty;}` +
     `${T} .pick5 .go{grid-column:3;grid-row:1/span 2;color:var(--gd-ink2);}` +
-    `${T} .pl-h h1:focus,${T} .bz5 .stage-l:focus{outline:0;}` +
-    `${T} .pl-a{transition:opacity var(--t-move),visibility 0s;}` +
-    `@media (max-width:1023px){${T}.cov .pl-a{opacity:0;visibility:hidden;transition:opacity var(--t-move),visibility 0s var(--t-move);}}` +
+    `${T} .pl-h h1:focus,${T} .mt h1:focus,${T} .bz5 .stage-l:focus{outline:0;}` +
     `${T} .pl-a{display:flex;flex-direction:row;gap:8px;margin-top:16px;}${T} .pl-a .act{flex:1;height:46px;border-radius:14px;font-size:15px;}` +
     `.gd-pls .pl-w.al{margin-top:0;}${T} .ck{position:relative;display:flex;flex-direction:row;gap:12px;align-items:flex-start;min-height:44px;padding:10px 0;font:400 15px/22px ${ui};color:var(--gd-ink);cursor:pointer;}` +
     `${T} .ck input{position:absolute;opacity:0;width:24px;height:24px;margin:0;}` +

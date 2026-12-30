@@ -10,20 +10,23 @@ export const useGdSheetMotion = (shown: boolean, reduced: boolean) => {
   const rise = useSharedValue<number>(shown ? 0 : GD_SHEET.phone.waitsY);
   const fade = useSharedValue(shown ? 1 : 0);
   const scrim = useSharedValue(shown ? 1 : 0);
-  useEffect(() => {
-    const m = gdSheetMotion(shown, reduced);
-    const bezier = Easing.bezier(...m.bezier);
-    fade.value = withTiming(shown ? 1 : 0, {
-      duration: m.opacityMs,
-      easing: reduced ? Easing.linear : Easing.bezier(...GD_BEZIER.ease),
-    });
-    scrim.value = withTiming(shown ? 1 : 0, {
-      duration: reduced ? GD_MS.reduced : GD_SHEET.scrim.ms,
-      easing: Easing.bezier(...GD_BEZIER.ease),
-    });
-    const to = shown ? 0 : GD_SHEET.phone.waitsY;
-    rise.value = m.moves ? withTiming(to, { duration: m.transformMs, easing: bezier }) : to;
-  }, [shown, reduced, rise, fade, scrim]);
+  useEffect(
+    function animateNativeSheetVisibility() {
+      const m = gdSheetMotion(shown, reduced);
+      const bezier = Easing.bezier(...m.bezier);
+      fade.value = withTiming(shown ? 1 : 0, {
+        duration: m.opacityMs,
+        easing: reduced ? Easing.linear : Easing.bezier(...GD_BEZIER.ease),
+      });
+      scrim.value = withTiming(shown ? 1 : 0, {
+        duration: reduced ? GD_MS.reduced : GD_SHEET.scrim.ms,
+        easing: Easing.bezier(...GD_BEZIER.ease),
+      });
+      const to = shown ? 0 : GD_SHEET.phone.waitsY;
+      rise.value = m.moves ? withTiming(to, { duration: m.transformMs, easing: bezier }) : to;
+    },
+    [shown, reduced, rise, fade, scrim],
+  );
   return {
     sheetStyle: useAnimatedStyle(() => ({
       opacity: fade.value,

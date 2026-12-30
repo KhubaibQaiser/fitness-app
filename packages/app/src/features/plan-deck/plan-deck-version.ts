@@ -5,7 +5,7 @@ import type { GdChartModel, GdWeighIn } from '@gymos/ui';
 import { formatDate, NBSP } from '../../lib/format/dates';
 import { checkInChart } from '../check-in-deck/check-in-chart';
 import { changeWords, paceWords, plannedWords } from '../check-in-deck/weight-progress-words';
-import { capital, foodText, LETTERS, MEAL_NAME, mealsOf } from './plan-deck-view';
+import { capital, foodText, LETTERS, mealNames, mealsOf } from './plan-deck-view';
 
 export type PlanDeckFact = { label: string; value: string; flag?: true };
 
@@ -112,13 +112,15 @@ export const versionAdherence = (ratings: PlanResult['ratings']) => ({
 
 export type PlanDeckVersionMeal = { key: string; label: string; lines: string[] };
 
-export const versionMeals = (plan: PlanWithItems): PlanDeckVersionMeal[] =>
-  mealsOf(plan).map(({ mealIndex, slot }) => {
+export const versionMeals = (plan: PlanWithItems): PlanDeckVersionMeal[] => {
+  const meals = mealsOf(plan);
+  const names = mealNames(meals.map(({ slot }) => slot));
+  return meals.map(({ mealIndex, slot }, place) => {
     const mine = plan.items.filter((i) => i.mealIndex === mealIndex);
     const options = [...new Set(mine.map((i) => i.day))].sort((a, b) => a - b);
     return {
       key: String(mealIndex),
-      label: MEAL_NAME[slot],
+      label: names[place] ?? slot,
       lines: options.map((option, at) => {
         const foods = mine
           .filter((i) => i.day === option)
@@ -128,3 +130,4 @@ export const versionMeals = (plan: PlanWithItems): PlanDeckVersionMeal[] =>
       }),
     };
   });
+};

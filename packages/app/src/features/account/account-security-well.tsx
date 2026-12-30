@@ -2,6 +2,7 @@
 
 import { View } from 'tamagui';
 import { GdIcon, GdRoll } from '@gymos/ui';
+import { GdFailureLine } from '../../glass-deck/gd-failure-line/gd-failure-line';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { AccountErrorLine } from './account-error-line';
 import { PASSWORD_COPY } from './account-password';
@@ -33,7 +34,11 @@ export const AccountSecurityWell = ({ m, pw }: { m: AccountModel; pw: AccountPas
     >
       <GdRoll value={m.signingOut ? 'Signing out…' : 'Sign out'} />
     </button>
-    <AccountErrorLine text={m.signOutError || undefined} />
+    {m.signOutAllFailure?.isUnsure ? (
+      <GdFailureLine id="account-security-line" place="sheet" failure={m.signOutAllFailure} />
+    ) : (
+      <AccountErrorLine text={m.signOutError || undefined} />
+    )}
     <View className="dz">
       <button type="button" className="dzb" aria-haspopup="dialog" onClick={m.openSheet}>
         Sign out of all devices

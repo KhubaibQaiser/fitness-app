@@ -155,7 +155,7 @@ const MONTH = `${UI}calendar-months.tsx`;
 const YEAR = `${UI}calendar-years.tsx`;
 const CHIPS = `${APP}dietary/dietary-chips.tsx`;
 const CHIP_BEFORE = 'coachAccentText color danger';
-const SWITCH = `${UI}ios-switch.tsx`;
+const SWITCH = `${UI}ios-switch/ios-switch.tsx`;
 const BADGE = `${UI}badge.tsx`;
 const NODE = `${APP}client-journey/client-journey-node.tsx`;
 const HERO = `${UI}metric-hero.tsx`;
@@ -195,7 +195,7 @@ const CALENDAR: NewPlace[] = [
 ];
 
 const MOVED: Place[] = [
-  [`${UI}segmented-control.tsx`, 'borderBottomColor', 'primary', 'actionBorder', 'bgSurface', 3],
+  [`${UI}tabs.tsx`, 'borderBottomColor', 'primary', 'actionBorder', 'bgSurface', 3],
   [SWITCH, 'backgroundColor', 'elevatedBg primary', 'actionBorder elevatedBg', 'bgSurface', 3],
   [CHIPS, 'borderColor', 'danger primary', 'actionBorder danger', 'bgSurface', 3],
   [CHIPS, 'color', CHIP_BEFORE, 'actionWashText color danger', 'actionWash', 4.5],
@@ -214,10 +214,17 @@ const MOVED: Place[] = [
   [`${UI}alert-banner.tsx`, 'fg', 'success', 'statusSuccessWashText', 'statusSuccessWash', 4.5],
   [ADHERENCE, 'foreground', 'success', 'statusSuccessWashText', 'statusSuccessWash', 4.5],
   [ADHERENCE, 'foreground', 'danger', 'statusDangerWashText', 'statusDangerWash', 4.5],
-  [`${UI}stat.tsx`, 'color', 'danger success', `danger ${SUCCESS_WT}`, 'statusSuccessWash', 4.5],
+  [
+    `${UI}delta-chip.tsx`,
+    'color',
+    'danger success',
+    `danger ${SUCCESS_WT}`,
+    'statusSuccessWash',
+    4.5,
+  ],
   [GOALS, 'paceColor', 'color danger success', `color danger ${SUCCESS_WT}`, 'bgHover', 4.5],
   // F5c (#238): the calm chip's words on a hovered or focused row (statusSuccessText was 4.28:1 in light).
-  [`${UI}status-chip.tsx`, 'fg', 'statusSuccessText', SUCCESS_WT, 'bgHover', 4.5],
+  [`${UI}status-chip/status-chip-tokens.ts`, 'fg', 'statusSuccessText', SUCCESS_WT, 'bgHover', 4.5],
 ];
 
 describe('the labels, selection marks and warning texts F1c moves', () => {

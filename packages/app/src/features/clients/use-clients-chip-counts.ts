@@ -20,9 +20,12 @@ export const useClientsChipCounts = (
   const [shown, setShown] = useState(real !== null);
   const here = real !== null;
   // Before paint, so the zeros are never seen at their own width.
-  useLayoutEffect(() => {
-    if (here) setShown(true);
-  }, [here]);
+  useLayoutEffect(
+    function showCountsBeforePaint() {
+      if (here) setShown(true);
+    },
+    [here],
+  );
   if (real === null) return { counts: remembered ?? ZERO, hidden: true };
   return shown ? { counts: real, hidden: false } : { counts: ZERO, hidden: true };
 };

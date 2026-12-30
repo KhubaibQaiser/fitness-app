@@ -42,7 +42,8 @@ const checkInBodyHook = (
     (!isRecord(body) ||
       body.adherenceRating == null ||
       !isRecord(body.vitals) ||
-      body.vitals.weightKg == null);
+      (body.vitals.weightKg == null &&
+        result.error.issues.some(({ path }) => path.at(-1) === 'weightKg')));
   throw validationProblem(
     result.error.issues,
     missing ? "Enter today's weight and the week's adherence" : undefined,
@@ -165,6 +166,9 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
         if (result.error.code === 'NOT_FOUND' || result.error.code === 'CLIENT_NOT_FOUND') {
           throw new ProblemError(404, 'NOT_FOUND', 'Check-in not found');
         }
+        if (result.error.code === 'WEIGHT_REQUIRED') {
+          throw new ProblemError(422, result.error.code, "Enter today's weight");
+        }
         throw new ProblemError(422, result.error.code, 'Check-in cannot be updated');
       }
       return c.json(result.value);
@@ -177,10 +181,15 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       method: 'post',
       path: '/v1/check-ins/{id}/apply',
       operationId: 'applyAdjustment',
-      request: { params: dto.idParam },
+      request: { params: dto.idParam, body: json(dto.applyAdjustmentBody) },
       responses: {
         200: { description: 'New draft plan + diff vs published', ...json(dto.anyObject) },
-        ...problemDocs(404, 409, 422),
+        ...problemDocs(404, 409),
+        422: {
+          description:
+            'Problem details. BLOCKED_REQUIRES_OVERRIDE: the client is under 16, pregnant or has a medical restriction (detail names which), so `override` is needed. NOT_ADJUSTABLE: the check-in has no new targets. Otherwise the plan could not be made, or an invalid body.',
+          ...json(dto.problem),
+        },
       },
     }),
     async (c) => {
@@ -190,6 +199,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
       const coach = asCoach(c.get('principal'));
 
       const saved = await idempotent(c, async (markSaved) => {
+        const { override } = c.req.valid('json');
         const verdict = checkIn.engineOutput as { type?: string; newTargets?: unknown } | null;
         if (verdict?.type !== 'ADJUST_TARGETS' || verdict.newTargets === undefined) {
           throw new ProblemError(422, 'NOT_ADJUSTABLE', 'This check-in has no adjustment to apply');
@@ -213,6 +223,7 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
           ai: resolveAiConfig(tenant),
           markSaved,
           ...(mealCount ? { mealCount } : {}),
+          ...(override === undefined ? {} : { override }),
         });
         if (!generated.ok) {
           if (generated.error.code === 'FOOD_RULES_CHANGED') throw foodRulesChanged();
@@ -228,7 +239,9 @@ export const registerCheckInRoutes = (app: GymosApp, bind: RouteBind): void => {
             422,
             generated.error.code,
             'Adjustment generation failed',
-            JSON.stringify(generated.error),
+            generated.error.code === 'BLOCKED_REQUIRES_OVERRIDE'
+              ? generated.error.reasons.join(', ')
+              : JSON.stringify(generated.error),
           );
         }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { PlanItem, PlanResult, PlanWithItems } from '@gymos/contracts';
+import type { PlanItem, PlanMeal, PlanResult, PlanWithItems } from '@gymos/contracts';
 import { versionAdherence, versionChart, versionFacts, versionMeals } from './plan-deck-version';
 
 vi.mock('@gymos/ui', async () => await import('../../../../ui/src/glass-deck/gd-chart-model'));
@@ -152,19 +152,39 @@ describe("the version panel's plot (5.11.1, shared 9.18)", () => {
 });
 
 describe('what the client ate (5.11)', () => {
-  const item = (mealIndex: number, day: number, position: number, foodName: string) =>
-    ({
-      id: `${mealIndex}${day}${position}`,
-      mealIndex,
-      mealSlot: mealIndex === 0 ? 'breakfast' : 'lunch',
-      day,
-      position,
-      foodName,
-      amount: 100,
-      unit: { name: 'g' },
-    }) as unknown as PlanItem;
+  const historicalVersion: PlanWithItems['plan'] = {
+    id: 'p2',
+    clientId: 'c1',
+    generationId: 'g2',
+    version: 2,
+    title: null,
+    status: 'SUPERSEDED',
+    targets: { kcal: 1890, proteinG: 150, carbsG: 160, fatG: 72, fiberG: 28 },
+    publishedAt: '2026-07-02T09:00:00+05:00',
+    createdAt: '2026-07-01T09:00:00+05:00',
+    mealCount: 4,
+    checkIn: null,
+    startedFrom: null,
+  };
+  const item = (mealIndex: number, day: number, position: number, foodName: string): PlanItem => ({
+    id: `${mealIndex}${day}${position}`,
+    mealIndex,
+    mealSlot: mealIndex === 0 ? 'breakfast' : 'lunch',
+    mealName: mealIndex === 0 ? 'Breakfast' : 'Lunch',
+    day,
+    position,
+    foodName,
+    foodId: `f-${foodName}`,
+    portionGrams: 100,
+    amount: 100,
+    unit: { name: 'g', grams: 1, step: 10, max: null, maxGrams: null },
+    macros: { kcal: 100, proteinG: 1, fatG: 1, carbsG: 1 },
+    macrosSource: 'food_db',
+    prepNotes: null,
+  });
   it('one row per meal, one line per option, letters in order over a gap', () => {
-    const plan = {
+    const plan: PlanWithItems = {
+      plan: historicalVersion,
       meals: [],
       items: [
         item(1, 3, 0, 'Lentils'),
@@ -172,10 +192,26 @@ describe('what the client ate (5.11)', () => {
         item(0, 1, 0, 'Oats'),
         item(1, 1, 0, 'Rice'),
       ],
-    } as unknown as PlanWithItems;
+    };
     expect(versionMeals(plan)).toEqual([
       { key: '0', label: 'Breakfast', lines: ['A: 100\u00a0g Oats, 100\u00a0g Milk'] },
       { key: '1', label: 'Lunch', lines: ['A: 100\u00a0g Rice', 'B: 100\u00a0g Lentils'] },
+    ]);
+  });
+  it('two snacks are named as on the plan (O813)', () => {
+    const at = (mealIndex: number, mealSlot: PlanMeal['mealSlot']): PlanMeal => ({
+      mealIndex,
+      mealSlot,
+      share: 0.25,
+      aboutKcal: 200,
+    });
+    const meals = [at(0, 'breakfast'), at(1, 'snack'), at(2, 'lunch'), at(3, 'snack')];
+    const plan: PlanWithItems = { plan: historicalVersion, items: [], meals };
+    expect(versionMeals(plan).map((x) => x.label)).toEqual([
+      'Breakfast',
+      'Morning snack',
+      'Lunch',
+      'Afternoon snack',
     ]);
   });
 });

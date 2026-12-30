@@ -12,6 +12,20 @@ vi.mock('@gymos/ui', () => ({
 }));
 
 const { checkInWebCss } = await import('./check-in-web-css');
+const { planDeckWebCss } = await import('../plan-deck/plan-deck-web-css');
+
+describe('the reason box (5.16)', () => {
+  it.each(['.ta', '.fl', '.fe', '.act', '.quiet', '.a-go'])(
+    'draws %s with the rule of the plan page, inside the box only',
+    (part) => {
+      const rule = (css: string, at: string) =>
+        css.split('}').find((r) => r.split('{')[0]?.split(',').includes(`${at} ${part}`));
+      const drawn = rule(checkInWebCss(), '.gd-checkin .gd-pls')?.split('{')[1];
+      expect(drawn).toBeDefined();
+      expect(drawn).toBe(rule(planDeckWebCss(), '.gd-pl')?.split('{')[1]);
+    },
+  );
+});
 
 describe('the confirmation and the warning (5.6, 5.11.1)', () => {
   const css = checkInWebCss();
@@ -29,6 +43,29 @@ describe('the confirmation and the warning (5.6, 5.11.1)', () => {
 
   it('gives the warning under the weight its own colour throughout', () => {
     expect(css).toContain('.hlp.c>*{color:inherit;}');
+  });
+});
+
+describe('the result buttons (5.14)', () => {
+  const css = checkInWebCss();
+
+  it('keeps the main button as wide as its label, so a label that does not fit beside takes its own row', () => {
+    expect(css).toMatch(/\.s-row>\.go\{flex:1 1 auto;min-width:150px;max-width:100%;/);
+    expect(css).not.toMatch(/\.s-row>\.go\{flex:1 1 \d+px/);
+  });
+
+  it('keeps 8 px beside a label before two buttons share a row', () => {
+    expect(css).toMatch(
+      /\.vd \.s-row>\.go \[role=button\],[^{]*\.qb \[role=button\] \[dir=auto\]\{padding-inline:8px;\}/,
+    );
+  });
+
+  it('keeps the row still while the main button says other words', () => {
+    expect(css).toContain('.s-row>.go>.hold{height:0;overflow:hidden;visibility:hidden;}');
+  });
+
+  it('ends a label wider than the row in an ellipsis', () => {
+    expect(css).toMatch(/\.s-row>\.go [^{]*\{[^}]*text-overflow:ellipsis;white-space:nowrap;\}/);
   });
 });
 

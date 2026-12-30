@@ -114,10 +114,10 @@ describe('no coach layout puts a boundary around its children (O362)', () => {
     expect(found.sort()).toEqual(Object.keys(LAYOUTS).sort());
   });
 
-  it.each(Object.keys(LAYOUTS))(
+  it.each(Object.entries(LAYOUTS))(
     '%s: a page that suspends reaches the boundary above the layout',
-    async (name) => {
-      const { default: Layout } = await (LAYOUTS[name] as () => Promise<{ default: Layout }>)();
+    async (name, load) => {
+      const { default: Layout } = await load();
       // A group layout sits under the coach shell in the app; the panel frame needs its palette.
       const html = draw(Layout, (node) =>
         name === '(coach)/layout.tsx' ? node : <shell.AppShell>{node}</shell.AppShell>,

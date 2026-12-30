@@ -9,6 +9,8 @@ import {
   gdSpringCurve,
 } from '@gymos/ui';
 import { gdDockAwayCss } from '../../glass-deck/gd-dock-away-css';
+import { gdBarClear, gdBarRest } from '../../glass-deck/gd-screen-scroll-web-css';
+import { planDeckReasonCss } from '../plan-deck/plan-deck-reason-css';
 
 export const CHECK_IN_STYLE_HREF = 'gd-checkin';
 
@@ -46,7 +48,7 @@ export const checkInWebCss = (): string => {
     `${T} .hb .gd-glass,${T} .bk2 .gd-glass{box-shadow:none;}` +
     `${T} .hb{flex:none;color:var(--gd-ink);}` +
     `${T} .pn{display:flex;flex-direction:row;gap:4px;}` +
-    `${T} .pn .off{opacity:.4;cursor:default;}` +
+    `${T} .pn .off,${T} .bk1.off,${T} .bk2.off{opacity:.4;cursor:default;}` +
     `${T} .bk2{display:none;color:var(--gd-ink);}` +
     `${T} .bkn{font:500 15px/20px var(--f-ui);color:var(--gd-ink);}` +
     // The who line (5.2).
@@ -64,7 +66,7 @@ export const checkInWebCss = (): string => {
     `${T} .deck{display:flex;flex-direction:column;gap:12px;}` +
     `${T} .lc{display:contents;}` +
     `${T} .deck>*,${T} .lc>*{min-width:0;}` +
-    `${T} .main input,${T} .main textarea,${T} .adh button,${T} .ah,${T} .alert{scroll-margin:24px 0 100px;}` +
+    `${T} .main input,${T} .main textarea,${T} .adh button,${T} .ah,${T} .alert{scroll-margin:24px 0 ${gdBarClear('bar')};}` +
     // The entrance (7.1): the blocks rise from 12 px on the layout spring, 40 ms apart. `backwards`, not `both`: a
     // finished animation left in effect would make the block a backdrop root and take the blur off its glass.
     `@keyframes gd-check-rise{from{opacity:0;transform:translateY(12px)}}` +
@@ -155,7 +157,7 @@ export const checkInWebCss = (): string => {
     `${T} .note .ic{color:var(--gd-over);}` +
     `${T} .note{display:flex;flex-direction:row;gap:10px;border-radius:16px;padding:12px 16px;background:var(--gd-well);box-shadow:var(--wellbox);font:400 14px/20px var(--f-ui);text-wrap:pretty;}` +
     // The action bar (shared 9.44): the dock's material where the dock sits, sticky inside the deck.
-    `${T} .bar{position:sticky;bottom:calc(var(--safe-b) + 12px);z-index:7;border-radius:26px;transition:opacity var(--t-move),transform var(--t-lay) var(--sp-lay);}` +
+    `${T} .bar{position:sticky;bottom:${gdBarRest('bar')};z-index:7;border-radius:26px;transition:opacity var(--t-move),transform var(--t-lay) var(--sp-lay);}` +
     `${T} .bar-in{display:flex;flex-direction:row;gap:8px;padding:8px;border-radius:26px;}` +
     `${T} .bar .a-go{flex:1;min-width:0;}` +
     `${T} .bar .a-qb{flex:none;}` +
@@ -182,7 +184,11 @@ export const checkInWebCss = (): string => {
     `${T} .vd .kv s{text-decoration:none;font-weight:400;margin-right:6px;}` +
     `${T} .vd .kv s::after{content:" →";}` +
     `${T} .s-row{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px;padding-top:16px;margin-top:auto;}` +
-    `${T} .s-row>.go{flex:1 1 150px;min-width:0;flex-direction:row;}` +
+    `${T} .s-row>.go{flex:1 1 auto;min-width:150px;max-width:100%;flex-direction:row;}` +
+    `${T} .vd .s-row>.go [role=button],${T} .vd .s-row>.qb [role=button] [dir=auto]{padding-inline:8px;}` +
+    `${T} .s-row>.go:has(>.hold){flex-direction:column;}` +
+    `${T} .s-row>.go>.hold{height:0;overflow:hidden;visibility:hidden;}` +
+    `${T} .s-row>.go [role=button]>[dir=auto]{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}` +
     `${T} .s-row>.qb{flex:1 1 auto;}` +
     `${T} .pg{display:block;margin-top:8px;font:500 12px/16px var(--f-ui);text-align:center;}` +
     `${T} .vd .err{display:flex;flex-direction:row;gap:6px;margin-top:10px;font:500 14px/20px var(--f-ui);color:var(--gd-flag);}` +
@@ -259,12 +265,13 @@ export const checkInWebCss = (): string => {
     `${T} .row2.ask{margin-top:auto;padding-top:24px;}` +
     `${T} .vd{padding:20px;}` +
     `${T} .vt{font-size:28px;line-height:32px;}` +
-    `${T} .s-row>.go{flex:1 1 220px;}` +
+    `${T} .s-row>.go{min-width:220px;}` +
     `${T} .strip{padding:0 8px 0 12px;}` +
     `}` +
     `@media (min-width:1024px) and (max-width:1279px){${T} .deck{grid-template-columns:minmax(0,1fr) 320px;}}` +
     // The phone dock leaves while the form is open and comes back with the verdict (5.23, 7.4, 7.6).
     gdDockAwayCss() +
+    planDeckReasonCss(T) +
     // Reduced motion (7.10, shared 10.6): fades and cuts only, nothing left hidden.
     `${T}.rm *,${T}.rm *::before,${T}.rm *::after{transition-property:opacity,background-color,color,visibility!important;transition-duration:120ms!important;transition-delay:0s!important;animation:none!important;}` +
     `${T}.rm .bar.leave{transform:none;}`

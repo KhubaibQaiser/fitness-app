@@ -4,6 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AUTH_CHANNEL } from '../../../packages/app/src/features/auth/sign-out-channel';
+import { useRouteTestModel } from './use-route-test-model';
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
@@ -42,10 +43,14 @@ const { hasSignedOutHere, setSessionPresence } =
 
 let root: Root | undefined;
 let form: ReturnType<typeof useCheckInScreen>['form'];
+const captureForm = (next: typeof form) => {
+  form = next;
+};
 const here = { pathname: '/clients', search: '', replace: vi.fn(), reload: vi.fn() };
 
 const CheckIn = () => {
-  form = useCheckInScreen({ clientId: 'c1', checkInId: null }).form;
+  const { form } = useCheckInScreen({ clientId: 'c1', checkInId: null });
+  useRouteTestModel(form, captureForm);
   return null;
 };
 const Session = () => {
@@ -61,7 +66,7 @@ const draw = (screen: React.ReactNode) => {
 const isAsked = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   setSessionPresence(true);
   Object.assign(here, { pathname: '/clients', replace: vi.fn(), reload: vi.fn() });
 });

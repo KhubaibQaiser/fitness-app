@@ -13,9 +13,9 @@ import {
   Text,
 } from '@gymos/ui';
 import { useFocusOnError } from '../../../../packages/app/src/features/client-onboarding/use-focus-on-error';
-import { ConfirmActions } from '../../../../packages/ui/src/components/confirm-actions';
+import { ConfirmActions } from '../../../../packages/ui/src/components/confirm-dialog/components/confirm-actions';
+import { usePaceSlider } from '../../../../packages/ui/src/components/pace-slider/use-pace-slider';
 import { useCalendar } from '../../../../packages/ui/src/components/use-calendar';
-import { usePaceSlider } from '../../../../packages/ui/src/components/use-pace-slider';
 
 /** F5b review 1 (B2, B3, B4, B5, B10): the kit's overlays and the calendar, slider and focus hooks on native. */
 
@@ -167,6 +167,46 @@ describe('ConfirmDialog on phones (the system alert)', () => {
       expect(latest.onConfirm).toHaveBeenCalledTimes(1);
       expect(latest.onCancel).not.toHaveBeenCalled();
       expect(first.onConfirm).not.toHaveBeenCalled();
+    } finally {
+      alert.mockRestore();
+    }
+  });
+
+  it('waits for an open, shows again after closing, and dismisses with the latest cancel handler', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    try {
+      const onConfirm = jest.fn();
+      const onCancel = jest.fn();
+      const view = await render(
+        <ConfirmDialog open={false} {...props} onConfirm={onConfirm} onCancel={onCancel} />,
+        { wrapper: Providers },
+      );
+      expect(alert).not.toHaveBeenCalled();
+
+      await view.rerender(
+        <ConfirmDialog open {...props} onConfirm={onConfirm} onCancel={onCancel} />,
+      );
+      expect(alert).toHaveBeenCalledTimes(1);
+      await view.rerender(
+        <ConfirmDialog open={false} {...props} onConfirm={onConfirm} onCancel={onCancel} />,
+      );
+      expect(alert).toHaveBeenCalledTimes(1);
+      await view.rerender(
+        <ConfirmDialog open {...props} onConfirm={onConfirm} onCancel={onCancel} />,
+      );
+      expect(alert).toHaveBeenCalledTimes(2);
+
+      const latestOnCancel = jest.fn();
+      await view.rerender(
+        <ConfirmDialog open {...props} onConfirm={onConfirm} onCancel={latestOnCancel} />,
+      );
+      expect(alert).toHaveBeenCalledTimes(2);
+      const options = alert.mock.calls[1]?.[3];
+      expect(options?.cancelable).toBe(true);
+      options?.onDismiss?.();
+      expect(latestOnCancel).toHaveBeenCalledTimes(1);
+      expect(onCancel).not.toHaveBeenCalled();
+      expect(onConfirm).not.toHaveBeenCalled();
     } finally {
       alert.mockRestore();
     }

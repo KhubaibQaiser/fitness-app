@@ -14,8 +14,11 @@ import {
   onboardClientOptions,
   saveIntakeDraftOptions,
 } from '../../api';
-import { isAlreadySaved, lostSaveCause } from '../../api/lost-save';
-import type { IntakeUnsure } from './intake-create';
+import { isAlreadySaved, lostSaveCause, NotSentError } from '../../api/lost-save';
+import type { KeptPlace } from '../shell/kept-values';
+import { mayBeSaved } from '../task-form/task-form-unanswered';
+import { refusedFields, type IntakeUnsure } from './intake-create';
+import type { IntakeFirstSend, IntakeKept } from './intake-failed-saves';
 
 export type IntakeCreated = { clientId: string };
 
@@ -34,13 +37,18 @@ export type IntakeCreateRequest = {
   done: (result: IntakeCreated | Error, outcome: IntakeCreateOutcome) => void;
 };
 
-export type IntakeSaveVars = { input: IntakeDraftInput; signal: AbortSignal };
+export type IntakeSaveVars = {
+  input: IntakeDraftInput;
+  signal: AbortSignal;
+  at?: KeptPlace | undefined;
+  kept?: IntakeKept | undefined;
+};
 
 export type IntakeSavedDraft = {
   id: string | null;
   gone: boolean;
   discarded: boolean;
-  unanswered: { input: IntakeDraftInput; idempotencyKey: string } | null;
+  unanswered: IntakeFirstSend | null;
   creating: IntakeCreateRequest | null;
   isUnanswered: boolean;
   created: boolean;
@@ -52,6 +60,13 @@ export type IntakeSavedDraft = {
   } | null;
   found: IntakeFound | null;
 };
+
+export const intakeFirstSend = (input: IntakeDraftInput): IntakeFirstSend => ({
+  input,
+  idempotencyKey: uuid(),
+  draftId: null,
+  isRefused: false,
+});
 
 export const intakeSavedDraft = (id: string | null): IntakeSavedDraft => ({
   id,
@@ -86,6 +101,8 @@ const NOT_HANDLED = [401, 408, 429];
 const wasRefused = (error: unknown): boolean =>
   error instanceof ApiError && error.status < 500 && !NOT_HANDLED.includes(error.status);
 
+const isForbidden = (error: unknown): boolean => error instanceof ApiError && error.status === 403;
+
 const sendCreate = async (
   queryClient: QueryClient,
   { input, idempotencyKey }: { input: IntakeDraftInput; idempotencyKey: string },
@@ -109,25 +126,32 @@ export const intakeSaveOptions = (
 ) => {
   const shared = saveIntakeDraftOptions(queryClient);
 
+  const notWanted = (why: string) => new NotSentError(`Intake draft not sent: ${why}`, false);
+
   const requireSameCoach = () => {
-    if (!isSameCoach()) throw new Error('Intake draft not sent: the signed-in coach changed');
+    if (!isSameCoach()) throw notWanted('the signed-in coach changed');
   };
 
   const requireOpen = () => {
-    if (draft.discarded) throw new Error('Intake draft not sent: the coach discarded it');
-    if (draft.created) throw new Error('Intake draft not sent: its client is created');
+    if (draft.discarded) throw notWanted('the coach discarded it');
+    if (draft.created) throw notWanted('its client is created');
   };
 
   const create = async ({ input: latest, signal }: IntakeSaveVars) => {
-    draft.unanswered ??= { input: latest, idempotencyKey: uuid() };
-    const { input } = draft.unanswered;
+    draft.unanswered ??= intakeFirstSend(latest);
+    const first = draft.unanswered;
+    const { input } = first;
     try {
-      const made = await sendCreate(queryClient, draft.unanswered, signal);
+      const made = await sendCreate(queryClient, first, signal);
+      first.draftId = made.id;
       draft.id = made.id;
       draft.unanswered = null;
       return { made, isLatest: JSON.stringify(input) === JSON.stringify(latest) };
     } catch (error) {
-      if (wasRefused(error)) draft.unanswered = null;
+      if (wasRefused(error) && !isForbidden(error)) {
+        first.isRefused = true;
+        draft.unanswered = null;
+      }
       throw error;
     }
   };
@@ -136,8 +160,9 @@ export const intakeSaveOptions = (
     try {
       return await shared.mutationFn({ ...input, draftId, signal });
     } catch (error) {
-      if (isDraftMissing(error)) await endDraft(draft, signal);
-      throw error;
+      if (!isDraftMissing(error)) throw error;
+      await endDraft(draft, signal);
+      throw notWanted('the draft is gone');
     }
   };
 
@@ -148,7 +173,7 @@ export const intakeSaveOptions = (
     networkMode: 'always' as const,
     mutationFn: async (vars: IntakeSaveVars) => {
       requireSameCoach();
-      if (draft.gone) throw new Error('Intake draft not sent: the draft is gone');
+      if (draft.gone) throw notWanted('the draft is gone');
       requireOpen();
       if (draft.id !== null) return update(draft.id, vars);
       const { made, isLatest } = await create(vars);
@@ -171,7 +196,8 @@ export const intakeDiscardOptions = (
   const storedId = async (signal: AbortSignal) => {
     if (draft.id !== null || draft.unanswered === null) return draft.id;
     try {
-      draft.id = (await sendCreate(queryClient, draft.unanswered, signal)).id;
+      draft.unanswered.draftId = (await sendCreate(queryClient, draft.unanswered, signal)).id;
+      draft.id = draft.unanswered.draftId;
     } catch (error) {
       if (!isAlreadySaved(error)) throw error;
     }
@@ -184,7 +210,8 @@ export const intakeDiscardOptions = (
     scope: { id: scope },
     networkMode: 'always' as const,
     mutationFn: async ({ signal }: { signal: AbortSignal }) => {
-      if (!isSameCoach()) throw new Error('Intake draft not discarded: the coach changed');
+      if (!isSameCoach())
+        throw new NotSentError('Intake draft not discarded: the coach changed', false);
       if (draft.gone) return;
       const id = await storedId(signal);
       if (id === null) return;
@@ -193,7 +220,8 @@ export const intakeDiscardOptions = (
       } catch (error) {
         if (!isDraftMissing(error)) throw error;
         await endDraft(draft, signal);
-        if (draft.found !== null || draft.attempt !== null) throw error;
+        if (draft.found !== null || draft.attempt !== null)
+          throw new NotSentError('Intake draft not discarded: it is gone', false);
       }
       discard.onSuccess(undefined, { draftId: id });
     },
@@ -279,16 +307,24 @@ export const intakeCreateOptions = (
     mutationFn: async (): Promise<IntakeCreated> => {
       const request = draft.creating;
       if (request === null) throw new Error('Intake create: nothing to create');
-      if (!isSameCoach()) throw new Error('Intake create: the signed-in coach changed');
+      if (!isSameCoach())
+        throw new NotSentError('Intake create: the signed-in coach changed', false);
       draft.isUnanswered = false;
       try {
         return await send(request);
       } catch (error) {
+        if (!isAway()) throw error;
         const { attempt } = draft;
-        if (attempt !== null && !draft.gone && isAway()) {
+        if (attempt !== null && !draft.gone) {
           draft.isUnanswered = await isStillUnanswered(request.answers);
           if (!draft.isUnanswered) attempt.lostCause = null;
         }
+        if (draft.gone) throw new NotSentError('Intake create: the draft is gone', false);
+        if (!draft.isUnanswered && mayBeSaved(error))
+          throw new NotSentError('Intake create: the client was not created', true);
+        const isRefusedField = refusedFields(error, null) !== null;
+        if (draft.isUnanswered && !mayBeSaved(error) && !isRefusedField)
+          throw new Error('Intake create: an earlier try had no answer', { cause: error });
         throw error;
       }
     },

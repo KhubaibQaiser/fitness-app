@@ -15,26 +15,46 @@ import {
 
 const KG = { weight: 'kg', length: 'cm' } as const;
 const LB = { weight: 'lb', length: 'in' } as const;
-const client = {
+const client: ClientDetail['client'] = {
   id: 'c1',
   name: 'Demo Client',
   sex: 'F',
   dob: '1994-03-12',
+  phone: null,
+  email: null,
   heightCm: 165,
   activityLevel: 1.375,
   medicalFlags: null,
-} as ClientDetail['client'];
-const goal = {
+  intake: null,
+  status: 'active',
+  createdAt: '2026-09-14T08:00:00Z',
+};
+const goal: NonNullable<ClientDetail['goal']> = {
   id: 'g1',
   preset: 'LOSE',
   rate: 'STANDARD',
+  startDate: '2026-12-13',
   startWeightKg: 80,
   targetWeightKg: 68,
+  targetDate: null,
+  expectedWeeklyDeltaKg: -0.5,
   targetKcal: null,
+  initialTargets: null,
   tdeeEstimate: null,
-} as NonNullable<ClientDetail['goal']>;
-const detail = (over: Partial<ClientDetail> = {}) =>
-  ({ client, goal, latestWeightKg: 78, ...over }) as ClientDetail;
+  checkinWeekday: 1,
+  status: 'ACTIVE',
+};
+const detail = (over: Partial<ClientDetail> = {}): ClientDetail => ({
+  client,
+  goal,
+  latestWeightKg: 78,
+  goalProgressPct: null,
+  status: null,
+  dietaryProfile: null,
+  plans: [],
+  recentCheckIns: [],
+  ...over,
+});
 const values = (over: Partial<GoalValues> = {}): GoalValues => ({
   activity: '1.375',
   preset: 'LOSE',

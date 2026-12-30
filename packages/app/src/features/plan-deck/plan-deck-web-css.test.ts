@@ -6,13 +6,18 @@ vi.mock('@gymos/ui', () => ({
   GD_MS: new Proxy({}, { get: () => 100 }),
   cssBezier: () => 'linear',
   gdFontFace: () => ({ fontFamily: 'f' }),
+  gdSpringCurve: () => ({ points: [0, 1] }),
 }));
 
 const { planDeckWebCss } = await import('./plan-deck-web-css');
+const { planDeckEditCss } = await import('./plan-deck-edit-css');
 
 describe('the Plan web CSS', () => {
   it('leaves 8 under a well heading that has an action (9.27, B17)', () => {
     expect(planDeckWebCss()).toMatch(/\.gd-well \.hrow\{[^}]*margin-bottom:8px;\}/);
+  });
+  it('draws no focus box round a title the page moves focus to', () => {
+    expect(planDeckEditCss()).toMatch(/\.mt h1:focus[^{]*\{outline:0;\}/);
   });
   it('a field’s placeholder is fainter than its label (O256)', () => {
     expect(planDeckWebCss()).toMatch(/\.ta::placeholder\{color:var\(--gd-placeholder\);\}/);
@@ -24,12 +29,18 @@ describe('the Plan web CSS', () => {
       '.gd-pl .sh-links .lnk[aria-disabled=true]:not([aria-busy=true]){opacity:.45;}',
     );
   });
-  it('the main button fades under a bottom sheet; from 1024 the sheet is beside it, so it stays (v5)', () => {
-    const css = planDeckWebCss();
-    expect(css).toContain('.gd-pl .pl-a{transition:opacity var(--t-move),visibility 0s;}');
-    expect(css).toContain(
-      '@media (max-width:1023px){.gd-pl.cov .pl-a{opacity:0;visibility:hidden;transition:opacity var(--t-move),visibility 0s var(--t-move);}}',
+  it('a red button stays full red while it works, and fades while it waits (9.61)', () => {
+    expect(planDeckWebCss()).toContain(
+      '.gd-pl .a-no[aria-busy=true]:not([aria-disabled=true]){opacity:1;}',
     );
+  });
+  it('the focus ring on a dark button is light, as on the other screens', () => {
+    expect(planDeckWebCss()).toContain(
+      '.gd-pl .a-go:focus-visible{outline-color:var(--gd-on-lens);}',
+    );
+  });
+  it('the main button stays behind an open sheet: top glass is strong enough not to let it through (O549)', () => {
+    expect(planDeckWebCss()).not.toMatch(/\.pl-a\{[^}]*(opacity|visibility)/);
   });
   it('option tabs scroll sideways edge to edge in the card, with room for the 44 px touch size (17.6, B19)', () => {
     const css = planDeckWebCss();
@@ -91,7 +102,12 @@ describe('the Plan web CSS', () => {
     const css = planDeckWebCss();
     const mq = css.slice(css.indexOf('@media (prefers-reduced-motion:reduce)'));
     expect(mq.slice(0, mq.indexOf('}}') + 2)).toBe(
-      '@media (prefers-reduced-motion:reduce){.gd-pl .rise>*,.gd-pl .skel i,.gd-pl .stage-l .dot,.gd-pl .op.in-r,.gd-pl .op.in-l{animation:none;}}',
+      '@media (prefers-reduced-motion:reduce){.gd-pl .rise>*,.gd-pl .pl-w.ln,.gd-pl .arrive,.gd-pl .skel i,.gd-pl .stage-l .dot,.gd-pl .op.in-r,.gd-pl .op.in-l{animation:none;}}',
     );
+  });
+  it('draws the big figures without tabular digits, so no gap opens round the comma (O200)', () => {
+    const css = planDeckWebCss();
+    expect(/\.num\{font:650[^}]*\}/.exec(css)?.[0]).not.toContain('tabular-nums');
+    expect(/\.tot b\{[^}]*\}/.exec(css)?.[0]).not.toContain('tabular-nums');
   });
 });

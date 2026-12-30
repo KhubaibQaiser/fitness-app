@@ -272,7 +272,7 @@ export const FOOD_SEED: FoodSeed[] = [
   {
     name: 'Paneer',
     nameUr: 'پنیر',
-    foodGroup: 'dairy',
+    foodGroup: 'protein',
     cuisineTags: ['pakistani'],
     allergenTags: ['milk'],
     allowedSlots: ['lunch', 'dinner'],
@@ -282,6 +282,19 @@ export const FOOD_SEED: FoodSeed[] = [
     prepTimeMin: 15,
     servingUnits: [{ name: 'cube', grams: 30 }],
     maxUnits: 4,
+  },
+  {
+    name: 'Tofu (firm)',
+    foodGroup: 'protein',
+    cuisineTags: ['general'],
+    allergenTags: ['soy'],
+    allowedSlots: ['lunch', 'dinner'],
+    dietaryFlags: halal({ vegetarian: true, vegan: true }),
+    per100g: { kcal: 144, proteinG: 17.3, fatG: 8.72, carbsG: 2.78, fiberG: 2.3 },
+    costTier: 1,
+    prepTimeMin: 10,
+    servingUnits: [{ name: 'serving', grams: 126 }],
+    maxUnits: 2,
   },
   {
     name: 'Chapli kebab',

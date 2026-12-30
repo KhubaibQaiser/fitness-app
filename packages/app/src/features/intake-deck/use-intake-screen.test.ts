@@ -29,6 +29,10 @@ vi.mock('./intake-preview', async (actual) => ({
   ...(await actual<typeof Preview>()),
   buildIntakeCalc: () => null,
 }));
+vi.mock('./intake-failed-saves', () => ({
+  intakeHref: () => '',
+  intakeKept: { read: () => undefined },
+}));
 vi.mock('./intake-save-options', () => ({ isDraftGone: () => false }));
 vi.mock('./use-intake-save', () => ({ useIntakeSave: () => ({ save: () => undefined }) }));
 vi.mock('./use-intake-create', () => ({

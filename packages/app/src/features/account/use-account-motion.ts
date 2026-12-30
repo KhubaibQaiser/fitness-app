@@ -15,7 +15,7 @@ const STAGGER_MS = 40;
 export const useAccountMotion = ({ ready, reduced }: { ready: boolean; reduced: boolean }) => {
   const pane = useRef<HTMLElement>(null);
   const shown = useRef(false);
-  useLayoutEffect(() => {
+  useLayoutEffect(function playAccountEntrance() {
     if (!ready || shown.current || pane.current === null) return;
     shown.current = true;
     Array.from(pane.current.firstElementChild?.children ?? [])

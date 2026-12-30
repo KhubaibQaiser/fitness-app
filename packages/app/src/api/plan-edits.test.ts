@@ -1,11 +1,14 @@
 import { onlineManager, QueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { configureApiClient } from '@gymos/contracts';
+import { configureApiClient, type PlanOp } from '@gymos/contracts';
 import {
+  addSnackOptions,
+  checkPlanOptions,
   discardPlanOptions,
   editPlanOptions,
   qk,
   regenerateMealOptions,
+  removeSnackOptions,
   replaceMealsOptions,
 } from './index';
 
@@ -60,6 +63,29 @@ describe('a refused food', () => {
   );
   it('another refusal reads nothing again', async () => {
     expect(await after('OPTION_GAP')).toEqual([false, false, false]);
+  });
+});
+
+describe('a check of the waiting changes', () => {
+  it('sends the plan as last saved, and keeps nothing of the answer', async () => {
+    const fetched = vi.fn().mockResolvedValue(Response.json({ plan: { id: 'p1' }, items: [] }));
+    vi.stubGlobal('fetch', fetched);
+    configureApiClient({ baseUrl: '', getAccessToken: () => null });
+    const client = new QueryClient();
+    const before = { plan: { id: 'p1' }, items: [{ id: 'i1' }] };
+    client.setQueryData(qk.plan('p1'), before);
+    const ops: PlanOp[] = [{ op: 'remove', itemId: 'i1' }];
+    const shown = [{ id: 'i1', foodId: 'f1', portionGrams: 50 }];
+    await client
+      .getMutationCache()
+      .build(client, checkPlanOptions(client, 'c1'))
+      .execute({ planId: 'p1', ops, shown });
+    const init = fetched.mock.calls[0]?.[1] as RequestInit;
+    expect(JSON.parse(init.body as string)).toEqual({ ops, shown });
+    expect(client.getQueryState(qk.plan('p1'))).toMatchObject({
+      data: before,
+      isInvalidated: false,
+    });
   });
 });
 
@@ -171,5 +197,55 @@ describe('new meals for the whole draft', () => {
     await expect(done).rejects.toMatchObject({ code: 'SOLVER_FAILED' });
     expect(client.getQueryData(qk.plan('p1'))).toEqual({});
     expect(client.getQueryState(qk.plan('p1'))?.isInvalidated).toBe(false);
+  });
+});
+
+describe('adding and removing a snack', () => {
+  const plan = { plan: { id: 'p1', mealCount: 5 }, items: [], meals: [] };
+  const shown = [{ id: 'i1', foodId: 'f1', portionGrams: 50 }];
+  const start = (answer: object) => {
+    const fetched = vi.fn().mockResolvedValue(Response.json(answer));
+    vi.stubGlobal('fetch', fetched);
+    configureApiClient({ baseUrl: '', getAccessToken: () => null });
+    const client = new QueryClient();
+    for (const key of [qk.plan('p1'), qk.planDrift('p1'), qk.planDiff('p1')])
+      client.setQueryData(key, {});
+    const sent = () => {
+      const [url, init] = fetched.mock.calls[0] as [string, { body: string }];
+      return { url, body: JSON.parse(init.body) as unknown };
+    };
+    return { client, sent };
+  };
+  const after = (client: QueryClient) => ({
+    plan: client.getQueryData(qk.plan('p1')),
+    reread: [qk.planDrift('p1'), qk.planDiff('p1')].map(
+      (key) => client.getQueryState(key)?.isInvalidated,
+    ),
+  });
+  it('adding sends the plan on screen and the reason, keeps the plan alone, and reads its checks', async () => {
+    const extra = { snack: { mealIndex: 3, empty: false }, notResized: [] };
+    const { client, sent } = start({ ...plan, ...extra });
+    const answer = await client
+      .getMutationCache()
+      .build(client, addSnackOptions(client, 'c1'))
+      .execute({ planId: 'p1', mealCount: 4, shown, reason: 'Cleared by a doctor' });
+    expect(answer.snack.mealIndex).toBe(3);
+    expect(sent().url).toMatch(/\/v1\/meal-plans\/p1\/snacks$/);
+    expect(sent().body).toEqual({
+      mealCount: 4,
+      shown,
+      override: { reason: 'Cleared by a doctor' },
+    });
+    expect(after(client)).toEqual({ plan, reread: [true, true] });
+  });
+  it('removing names the meal', async () => {
+    const { client, sent } = start({ ...plan, notResized: [] });
+    await client
+      .getMutationCache()
+      .build(client, removeSnackOptions(client, 'c1'))
+      .execute({ planId: 'p1', mealCount: 5, mealIndex: 1, shown });
+    expect(sent().url).toMatch(/\/v1\/meal-plans\/p1\/snacks\/remove$/);
+    expect(sent().body).toEqual({ mealCount: 5, mealIndex: 1, shown });
+    expect(after(client)).toEqual({ plan, reread: [true, true] });
   });
 });

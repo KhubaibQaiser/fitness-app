@@ -19,22 +19,25 @@ export const useInboxKeys = (keys: {
   const live = useRef(keys);
   live.current = keys;
   const { enabled } = keys;
-  useEffect(() => {
-    if (!enabled) return undefined;
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target;
-      if (t instanceof HTMLElement && (FIELDS.has(t.tagName) || t.isContentEditable)) return;
-      const row = t instanceof HTMLElement ? t.closest(`[id^="${PREFIX}"]`) : null;
-      const focused = row === null ? null : row.id.slice(PREFIX.length);
-      const to = inboxStep(live.current.ids, focused, e.key, e);
-      if (to === null) return;
-      e.preventDefault();
-      const el = document.getElementById(`${PREFIX}${to}`);
-      el?.focus({ preventScroll: true });
-      el?.scrollIntoView({ block: 'nearest' });
-      live.current.onRow(to);
-    };
-    document.addEventListener('keydown', onKey, true);
-    return () => document.removeEventListener('keydown', onKey, true);
-  }, [enabled]);
+  useEffect(
+    function bindInboxArrowKeys() {
+      if (!enabled) return undefined;
+      const onKey = (e: KeyboardEvent) => {
+        const t = e.target;
+        if (t instanceof HTMLElement && (FIELDS.has(t.tagName) || t.isContentEditable)) return;
+        const row = t instanceof HTMLElement ? t.closest(`[id^="${PREFIX}"]`) : null;
+        const focused = row === null ? null : row.id.slice(PREFIX.length);
+        const to = inboxStep(live.current.ids, focused, e.key, e);
+        if (to === null) return;
+        e.preventDefault();
+        const el = document.getElementById(`${PREFIX}${to}`);
+        el?.focus({ preventScroll: true });
+        el?.scrollIntoView({ block: 'nearest' });
+        live.current.onRow(to);
+      };
+      document.addEventListener('keydown', onKey, true);
+      return () => document.removeEventListener('keydown', onKey, true);
+    },
+    [enabled],
+  );
 };

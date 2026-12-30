@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import manifest from '../../../infra/tenants/pilot.json';
 import { DESKTOP_MIN_WIDTH_PX, DESKTOP_RANGE_MIN_PX, TABLET_RANGE_MIN_PX } from './breakpoints';
-import { paceBubbleTokens, type PaceSliderWarning } from './components/pace-slider-math';
+import {
+  paceBubbleTokens,
+  type PaceSliderWarning,
+} from './components/pace-slider/pace-slider-math';
 import { config } from './tamagui.config';
 import { BRAND_KEYS, brandThemeKeys, deriveBrandTheme } from './tokens/brand-theme';
 import { contrast } from './tokens/contrast';

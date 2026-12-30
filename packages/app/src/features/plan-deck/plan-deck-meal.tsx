@@ -6,9 +6,12 @@ import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { PlanDeckAdded } from './plan-deck-added';
 import { PlanDeckBuildFailed } from './plan-deck-build-failed';
 import { PlanDeckBuilding } from './plan-deck-building';
+import { PlanDeckMealHead } from './plan-deck-meal-head';
 import { PlanDeckNotSaved } from './plan-deck-not-saved';
 import { PlanDeckOptionRow } from './plan-deck-option-row';
 import { PlanDeckOptionTabs } from './plan-deck-option-tabs';
+import { NOT_CHECKED } from './plan-deck-save-words';
+import { PlanDeckSnackEmpty } from './plan-deck-snack-empty';
 import type { PlanDeckMeal as Meal } from './plan-deck-view';
 import type { PlanDeckMealWork } from './use-plan-deck-options';
 
@@ -27,6 +30,11 @@ export const PlanDeckMeal = ({
   bump = null,
   work,
   failed = null,
+  isChecking = false,
+  isHeld = false,
+  isWaiting = false,
+  onRemove = null,
+  onCheckAgain = null,
   onChoose,
   onOpen,
   onAdd,
@@ -41,6 +49,11 @@ export const PlanDeckMeal = ({
   bump?: { optionKey: string; n: number } | null;
   work: PlanDeckMealWork;
   failed?: string | null;
+  isChecking?: boolean;
+  isHeld?: boolean;
+  isWaiting?: boolean;
+  onRemove?: (() => void) | null;
+  onCheckAgain?: (() => void) | null;
   onChoose: (key: string) => void;
   onOpen: (key: string) => void;
   onAdd: () => void;
@@ -49,7 +62,15 @@ export const PlanDeckMeal = ({
   onUndo: () => void;
 }) => {
   const o = m.options.find((x) => x.key === chosen) ?? m.options[0];
-  if (o === undefined) throw new Error(`PlanDeckMeal: meal ${m.key} has no option`);
+  if (o === undefined && m.isSnack)
+    return (
+      <section className="meal" aria-label={m.name} data-meal={m.key} inert={isHeld}>
+        <PlanDeckMealHead name={m.name} isWaiting={isWaiting} onRemove={onRemove} />
+        <View className="well flat">
+          <PlanDeckSnackEmpty about={m.aimKcal} onAdd={m.add === null ? null : onSelf} />
+        </View>
+      </section>
+    );
   const segments = [
     ...m.options.map((x) => ({
       id: x.key,
@@ -70,12 +91,11 @@ export const PlanDeckMeal = ({
           },
         ]),
   ];
-  const shown = work.building === null ? o.key : BUILDING;
+  const isEmpty = o === undefined && m.add === null && work.building === null;
+  const shown = work.building === null ? (o?.key ?? '') : BUILDING;
   return (
-    <section className="meal" aria-label={m.name} data-meal={m.key}>
-      <View className="m-h in">
-        <b>{m.name}</b>
-      </View>
+    <section className="meal" aria-label={m.name} data-meal={m.key} inert={isHeld}>
+      <PlanDeckMealHead name={m.name} isWaiting={isWaiting} onRemove={onRemove} />
       <View className="well flat">
         {segments.length < 2 && work.add === null ? null : (
           <View className="sw5">
@@ -128,16 +148,21 @@ export const PlanDeckMeal = ({
           />
         )}
         {/* Keyed on the option, so a switch restarts the slide (17.11: a second switch restarts it). */}
-        {work.building === null ? (
+        {work.building !== null ? (
+          <PlanDeckBuilding letter={work.building.letter} about={m.aimKcal} />
+        ) : o === undefined ? null : (
           <PlanDeckOptionRow
             key={o.key}
             o={o}
             slide={slide}
             bump={bump?.optionKey === o.key ? bump.n : 0}
+            isOut={isChecking && o.isOpen === true}
             onOpen={onOpen}
           />
-        ) : (
-          <PlanDeckBuilding letter={work.building.letter} about={m.aimKcal} />
+        )}
+        {isEmpty ? <p className="note6">No foods yet.</p> : null}
+        {o?.isOpen !== true || onCheckAgain === null ? null : (
+          <PlanDeckNotSaved line={NOT_CHECKED} onRetry={onCheckAgain} isWide />
         )}
         {failed === null ? null : <PlanDeckNotSaved line={failed} onRetry={null} />}
       </View>

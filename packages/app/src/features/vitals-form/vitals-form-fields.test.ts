@@ -12,23 +12,28 @@ import {
 const KG = { weight: 'kg', length: 'cm' } as const;
 const LB = { weight: 'lb', length: 'in' } as const;
 const typed = (over: Partial<typeof EMPTY_VITALS>) => ({ ...EMPTY_VITALS, ...over });
-const row = (recordedOn: string, over: Partial<Vitals>) =>
-  ({
-    recordedOn,
-    recordedAt: `${recordedOn}T09:00:00Z`,
-    weightKg: null,
-    waistCm: null,
-    chestCm: null,
-    hipCm: null,
-    armLeftCm: null,
-    armRightCm: null,
-    thighLeftCm: null,
-    thighRightCm: null,
-    restingHr: null,
-    bpSystolic: null,
-    bpDiastolic: null,
-    ...over,
-  }) as Vitals;
+const row = (recordedOn: string, over: Partial<Vitals>): Vitals => ({
+  id: recordedOn,
+  recordedOn,
+  recordedAt: `${recordedOn}T09:00:00Z`,
+  weightKg: null,
+  bodyFatPct: null,
+  muscleMassKg: null,
+  waistCm: null,
+  chestCm: null,
+  hipCm: null,
+  armCm: null,
+  armLeftCm: null,
+  armRightCm: null,
+  thighCm: null,
+  thighLeftCm: null,
+  thighRightCm: null,
+  restingHr: null,
+  bpSystolic: null,
+  bpDiastolic: null,
+  notes: null,
+  ...over,
+});
 
 describe('lastReadings', () => {
   it('takes, for each field, the newest row that has it', () => {
@@ -90,27 +95,28 @@ describe('vitalsProblems', () => {
 });
 
 describe('vitalsPayload', () => {
-  it('sends the filled fields in metric, and no day for today', () => {
-    expect(
-      vitalsPayload(typed({ weight: '77,4', waist: '85' }), KG, '2026-12-23', '2026-12-23'),
-    ).toEqual({ weightKg: 77.4, waistCm: 85 });
+  it('sends the filled fields in metric', () => {
+    expect(vitalsPayload(typed({ weight: '77,4', waist: '85' }), KG, {})).toEqual({
+      weightKg: 77.4,
+      waistCm: 85,
+    });
   });
 
   it('converts pounds and inches', () => {
-    const body = vitalsPayload(typed({ weight: '170', hip: '40' }), LB, 'd', 'd');
+    const body = vitalsPayload(typed({ weight: '170', hip: '40' }), LB, {});
     expect(body.weightKg).toBeCloseTo(77.11, 2);
     expect(body.hipCm).toBeCloseTo(101.6, 2);
   });
 
   it('sends an earlier day as the day, for the server to place at the outlet', () =>
-    expect(vitalsPayload(typed({ rhr: '60' }), KG, '2026-12-09', '2026-12-23')).toEqual({
+    expect(vitalsPayload(typed({ rhr: '60' }), KG, { recordedOn: '2026-12-09' })).toEqual({
       recordedOn: '2026-12-09',
       restingHr: 60,
     }));
 
   it('never sends a body fat', () => {
     const every = Object.fromEntries(Object.keys(EMPTY_VITALS).map((id) => [id, '60']));
-    expect(Object.keys(vitalsPayload(typed(every), KG, 'd', 'd'))).not.toContain('bodyFatPct');
+    expect(Object.keys(vitalsPayload(typed(every), KG, {}))).not.toContain('bodyFatPct');
   });
 });
 

@@ -22,11 +22,14 @@ export const useAuthSentence = (text: string) => {
   }
   const next = useRef<Node>(null);
   const old = useRef<Node>(null);
-  useLayoutEffect(() => {
-    if (leaving === null) return;
-    authSentenceSwap(old.current, next.current, reduced);
-    const timer = setTimeout(() => setLeaving(null), AUTH.sentence.outMs);
-    return () => clearTimeout(timer);
-  }, [leaving, text, reduced]);
+  useLayoutEffect(
+    function animateAuthSentenceReplacement() {
+      if (leaving === null) return;
+      authSentenceSwap(old.current, next.current, reduced);
+      const timer = setTimeout(() => setLeaving(null), AUTH.sentence.outMs);
+      return () => clearTimeout(timer);
+    },
+    [leaving, text, reduced],
+  );
   return { leaving, next, old };
 };

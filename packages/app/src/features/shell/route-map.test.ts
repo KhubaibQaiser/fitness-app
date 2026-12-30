@@ -104,7 +104,6 @@ describe('which routes hide the tab bar', () => {
     '/clients/c1/goal/new',
     '/clients/c1/dietary',
     '/clients/c1/plan',
-    '/clients/c1/plan/classic',
   ];
   const reads = [
     '/',
@@ -199,6 +198,24 @@ describe('route map (section 7)', () => {
     expect(routePath('settings/index', undefined)).toBe('/settings');
     expect(parentHref('/clients/c1/vitals/new')).toBe('/clients/c1');
     expect(locksPortrait(1280, 800)).toBe(false);
+  });
+
+  it('uses inherited route params, and keeps the missing-param error for nonstrings', () => {
+    class RouteParams {
+      constructor(private readonly id: string) {}
+
+      get clientId() {
+        return this.id;
+      }
+    }
+    const pattern = 'clients/[clientId]/vitals/new';
+    expect(routePath(pattern, new RouteParams('c1'))).toBe('/clients/c1/vitals/new');
+    expect(() => routePath(pattern, { clientId: 42 })).toThrow(
+      'Route clients/[clientId]/vitals/new has no "clientId" param',
+    );
+    expect(() => routePath(pattern, undefined)).toThrow(
+      'Route clients/[clientId]/vitals/new has no "clientId" param',
+    );
   });
 
   it('matches a dynamic segment to one URL segment only', () => {

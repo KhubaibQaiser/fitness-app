@@ -8,7 +8,7 @@ import { useAuthLook } from './use-auth-look';
 const { info } = AUTH;
 
 /** A long address wraps anywhere (5.5); the style is web only. */
-const ANYWHERE = { overflowWrap: 'anywhere' } as unknown as TextStyle;
+const ANYWHERE: TextStyle & { overflowWrap: 'anywhere' } = { overflowWrap: 'anywhere' };
 
 /**
  * Where the code went (auth design.md 5.5), first in the panel on the code step and the reset step. The reset

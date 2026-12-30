@@ -18,16 +18,19 @@ export const useHandoffGate = () => {
   const reduced = useReducedMotion();
   const wrap = useRef<ComponentRef<typeof View>>(null);
   const was = useRef(phase);
-  useEffect(() => {
+  useEffect(function syncHandoffRouteMount() {
     handoffStore.setRoute(true);
     return () => handoffStore.setRoute(false);
   }, []);
-  useLayoutEffect(() => {
-    handoffTodayHold(wrap.current, handoffTodayInert(phase));
-    const landed =
-      was.current === 'flying' && phase === 'idle' && handoffStore.get().landedAt !== null;
-    was.current = phase;
-    if (landed) handoffFocusToday(wrap.current);
-  }, [phase]);
+  useLayoutEffect(
+    function syncTodayInertAndFocus() {
+      handoffTodayHold(wrap.current, handoffTodayInert(phase));
+      const landed =
+        was.current === 'flying' && phase === 'idle' && handoffStore.get().landedAt !== null;
+      was.current = phase;
+      if (landed) handoffFocusToday(wrap.current);
+    },
+    [phase],
+  );
   return { wrap, draws: handoffTodayDraws(phase, reduced) };
 };

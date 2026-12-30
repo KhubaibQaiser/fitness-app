@@ -6,6 +6,8 @@ import {
   mealTargets,
   portionMacros,
   refitMeal,
+  type MacroTargets,
+  type MealSlot,
   type RefitError,
   type ReligiousCode,
   type Tolerances,
@@ -18,7 +20,7 @@ import {
   type DietaryProfile,
 } from './dietary';
 import { foodGroupOf, foodsById, unitsForFoods } from './foods';
-import { sameShownOption, type ShownFood } from './plan-shown';
+import { sameShownOption, sameShownPlan, type ShownFood, type ShownPortion } from './plan-shown';
 import { portionForKcal, portionUnitOf } from './portion-units';
 
 /** The most options a new one can make; an older plan can hold up to seven (ADR-0018, Plan 5.4). */
@@ -34,7 +36,8 @@ export type PlanOp =
       mealIndex: number;
       mealSlot: 'breakfast' | 'lunch' | 'dinner' | 'snack';
       foodId: string;
-      portionGrams: number;
+      portionGrams?: number | undefined;
+      kcal?: number | undefined;
       shown?: readonly ShownFood[] | undefined;
     }
   | {
@@ -46,7 +49,7 @@ export type PlanOp =
   | { op: 'apply-day-to-week'; day: number }
   | { op: 'set-title'; title: string }
   /** The solver fills the new option through the regenerate-meal path; it must be the only op. */
-  | { op: 'add-option'; mealIndex: number }
+  | { op: 'add-option'; mealIndex: number; override?: { reason: string } | undefined }
   | {
       op: 'remove-option';
       mealIndex: number;
@@ -59,6 +62,18 @@ export type PlanOp =
       option: number;
       shown?: readonly ShownFood[] | undefined;
     };
+
+export type CheckableOp = Extract<
+  PlanOp,
+  { op: 'set-portion' | 'swap' | 'remove' | 'add' | 'remove-option' }
+>;
+
+export const isCheckableOp = (op: PlanOp): op is CheckableOp =>
+  op.op === 'set-portion' ||
+  op.op === 'swap' ||
+  op.op === 'remove' ||
+  op.op === 'add' ||
+  op.op === 'remove-option';
 
 export type PlanItemRow = typeof s.mealPlanItems.$inferSelect & { foodName?: string };
 
@@ -132,6 +147,7 @@ export const lockPlan = async (tx: DbOrTx, planId: string) => {
     .select({
       clientId: s.mealPlans.clientId,
       generationId: s.mealPlans.generationId,
+      mealCount: s.mealPlans.mealCount,
       status: s.mealPlans.status,
       version: s.mealPlans.version,
     })
@@ -140,6 +156,12 @@ export const lockPlan = async (tx: DbOrTx, planId: string) => {
     .for('update');
   return plan ?? null;
 };
+
+type MealPattern = { generationId: string | null; mealCount: number | null };
+
+export const samePattern = (before: MealPattern, locked: MealPattern): boolean =>
+  before.generationId === locked.generationId &&
+  (locked.mealCount === null || locked.mealCount === before.mealCount);
 
 export class PatchFoodRuleConflict extends Error {
   constructor(
@@ -196,6 +218,8 @@ type ApplyCtx = {
   readonly coachId: string;
   readonly generationId: string | null;
   readonly working: { items: PlanItemRow[] };
+  readonly savedIds: ReadonlySet<string>;
+  readonly lastRemoved: Map<number, number>;
   readonly restrictions: DietaryProfile['restrictions'];
   readonly pattern: PlanPattern;
   readonly tolerances: Tolerances | undefined;
@@ -221,8 +245,11 @@ const requireItem = (ctx: ApplyCtx, itemId: string): PlanItemRow | null =>
   ctx.working.items.find((i) => i.id === itemId) ?? null;
 
 const applyRemove = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'remove' }>): Promise<void> => {
+  const item = requireItem(ctx, op.itemId);
+  if (!item) return;
   await ctx.tx.delete(s.mealPlanItems).where(eq(s.mealPlanItems.id, op.itemId));
   ctx.working.items = ctx.working.items.filter((i) => i.id !== op.itemId);
+  ctx.lastRemoved.set(item.mealIndex, item.day);
 };
 
 const applySetPortion = async (
@@ -248,6 +275,20 @@ const applySetPortion = async (
   item.macrosSource = 'food_db';
 };
 
+const gramsForKcal = async (
+  ctx: ApplyCtx,
+  foodId: string,
+  food: { maxUnits: number | null; per100g: s.Per100g },
+  kcal: number,
+): Promise<number> => {
+  const units = await unitsForFoods(ctx.tx, [foodId]);
+  return portionForKcal(
+    portionUnitOf(units.get(foodId)?.[0], food.maxUnits),
+    food.per100g.kcal,
+    kcal,
+  );
+};
+
 const applySwap = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'swap' }>): Promise<void> => {
   const item = requireItem(ctx, op.itemId);
   if (!item) return;
@@ -255,9 +296,7 @@ const applySwap = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'swap' }>): Pr
   const food = foods.get(op.foodId);
   if (!food) throw new PatchFoodMissing(op.foodId);
   assertFoodsAllowed(ctx, [{ foodId: op.foodId }], foods);
-  const units = await unitsForFoods(ctx.tx, [op.foodId]);
-  const unit = portionUnitOf(units.get(op.foodId)?.[0], food.maxUnits);
-  const portionGrams = portionForKcal(unit, food.per100g.kcal, item.macros.kcal);
+  const portionGrams = await gramsForKcal(ctx, op.foodId, food, item.macros.kcal);
   const macros = gramsMacros(food.per100g, portionGrams);
   await ctx.tx
     .update(s.mealPlanItems)
@@ -316,10 +355,13 @@ const applyDayToWeek = async (
   await ctx.tx
     .delete(s.mealPlanItems)
     .where(and(eq(s.mealPlanItems.planId, ctx.planId), sql`${s.mealPlanItems.day} <> ${op.day}`));
-  const clones = clonesForApplyDayToWeek(ctx.planId, op.day, source);
-  if (clones.length > 0) {
-    await ctx.tx.insert(s.mealPlanItems).values(clones);
+  for (const { mealIndex, day } of ctx.working.items) {
+    if (day !== op.day) ctx.lastRemoved.set(mealIndex, day);
   }
+  const clones = clonesForApplyDayToWeek(ctx.planId, op.day, source);
+  const copied =
+    clones.length > 0 ? await ctx.tx.insert(s.mealPlanItems).values(clones).returning() : [];
+  ctx.working.items = [...source, ...copied];
 };
 
 const assertOptionShown = (
@@ -329,7 +371,9 @@ const assertOptionShown = (
   shown: readonly ShownFood[] | undefined,
 ): void => {
   if (shown === undefined) return;
-  const held = ctx.working.items.filter((i) => i.mealIndex === mealIndex && i.day === option);
+  const held = ctx.working.items.filter(
+    (i) => i.mealIndex === mealIndex && i.day === option && ctx.savedIds.has(i.id),
+  );
   if (!sameShownOption(shown, held)) throw new PlanChanged(ctx.planId);
 };
 
@@ -343,7 +387,6 @@ const applyRemoveOption = async (
   if (!options.includes(op.option)) {
     throw new PatchOptionRefused('OPTION_NOT_FOUND', op.mealIndex, op.option);
   }
-  if (options.length === 1) throw new PatchOptionRefused('LAST_OPTION', op.mealIndex, op.option);
   const meal = and(
     eq(s.mealPlanItems.planId, ctx.planId),
     eq(s.mealPlanItems.mealIndex, op.mealIndex),
@@ -357,6 +400,44 @@ const applyRemoveOption = async (
   ctx.working.items = ctx.working.items
     .filter((i) => !(i.mealIndex === op.mealIndex && i.day === op.option))
     .map((i) => (i.mealIndex === op.mealIndex && i.day > op.option ? { ...i, day: i.day - 1 } : i));
+  ctx.lastRemoved.set(op.mealIndex, op.option);
+};
+
+const assertMealsKeepAnOption = ({ lastRemoved, working }: ApplyCtx): void => {
+  for (const [mealIndex, option] of lastRemoved) {
+    if (!working.items.some((i) => i.mealIndex === mealIndex)) {
+      throw new PatchOptionRefused('LAST_OPTION', mealIndex, option);
+    }
+  }
+};
+
+export const optionRefitter = async (db: DbOrTx, foodIds: readonly string[]) => {
+  const [foods, units] = await Promise.all([foodsById(db, foodIds), unitsForFoods(db, foodIds)]);
+  const candidate = (id: string) => {
+    const food = foods.get(id);
+    if (food === undefined) throw new PatchFoodMissing(id);
+    const { maxUnits, foodGroup, ...rest } = food;
+    return {
+      ...rest,
+      id,
+      foodGroup: foodGroupOf(foodGroup),
+      servingUnits: units.get(id) ?? [],
+      allowedSlots: [],
+      ...(maxUnits === null ? {} : { maxUnits }),
+    };
+  };
+  return (
+    slot: MealSlot,
+    items: readonly { foodId: string }[],
+    target: MacroTargets,
+    tolerances: Tolerances,
+  ) =>
+    refitMeal(
+      slot,
+      items.map((i) => candidate(i.foodId)),
+      target,
+      tolerances,
+    );
 };
 
 const applyFitAmounts = async (
@@ -383,22 +464,11 @@ const applyFitAmounts = async (
   }
   const target = mealTargets(template, targets)[op.mealIndex];
   if (target === undefined) throw new Error(`fit-amounts: meal ${op.mealIndex} has no target`);
-  const ids = held.map((i) => i.foodId);
-  const [foods, units] = await Promise.all([foodsById(ctx.tx, ids), unitsForFoods(ctx.tx, ids)]);
-  const given = ids.map((id) => {
-    const food = foods.get(id);
-    if (food === undefined) throw new PatchFoodMissing(id);
-    const { maxUnits, foodGroup, ...rest } = food;
-    return {
-      ...rest,
-      id,
-      foodGroup: foodGroupOf(foodGroup),
-      servingUnits: units.get(id) ?? [],
-      allowedSlots: [],
-      ...(maxUnits === null ? {} : { maxUnits }),
-    };
-  });
-  const fitted = refitMeal(meal.slot, given, target, ctx.tolerances);
+  const refit = await optionRefitter(
+    ctx.tx,
+    held.map((i) => i.foodId),
+  );
+  const fitted = refit(meal.slot, held, target, ctx.tolerances);
   if (!fitted.ok) throw new PatchFitRefused(fitted.error);
   for (const { foodId, portionGrams, macros } of fitted.value.items) {
     const item = held.find((i) => i.foodId === foodId);
@@ -423,6 +493,18 @@ const applySetTitle = async (
     .where(eq(s.mealPlans.id, ctx.planId));
 };
 
+const FIRST_ADDED_POSITION = 99;
+
+const addedGrams = async (
+  ctx: ApplyCtx,
+  op: Extract<PlanOp, { op: 'add' }>,
+  food: { maxUnits: number | null; per100g: s.Per100g },
+): Promise<number> => {
+  if (op.portionGrams !== undefined) return op.portionGrams;
+  if (op.kcal === undefined) throw new Error('add needs portionGrams or kcal');
+  return gramsForKcal(ctx, op.foodId, food, op.kcal);
+};
+
 const applyAdd = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'add' }>): Promise<void> => {
   assertOptionShown(ctx, op.mealIndex, op.day, op.shown);
   // Options stay 1..k: a new option can only be the next one.
@@ -433,22 +515,30 @@ const applyAdd = async (ctx: ApplyCtx, op: Extract<PlanOp, { op: 'add' }>): Prom
     if (op.day > held.size + 1) throw new PatchOptionRefused('OPTION_GAP', op.mealIndex, op.day);
     if (op.day > MAX_OPTIONS) throw new PatchOptionRefused('OPTION_LIMIT', op.mealIndex, op.day);
   }
-  const food = await foodsById(ctx.tx, [op.foodId]);
-  const per100g = food.get(op.foodId)?.per100g;
-  if (!per100g) throw new PatchFoodMissing(op.foodId);
-  assertFoodsAllowed(ctx, [{ foodId: op.foodId }], food);
-  await ctx.tx.insert(s.mealPlanItems).values({
-    planId: ctx.planId,
-    day: op.day,
-    mealIndex: op.mealIndex,
-    mealSlot: op.mealSlot,
-    mealName: `${op.mealSlot}, day ${op.day}`,
-    foodId: op.foodId,
-    portionGrams: op.portionGrams,
-    macros: gramsMacros(per100g, op.portionGrams),
-    macrosSource: 'food_db',
-    position: 99,
-  });
+  const foods = await foodsById(ctx.tx, [op.foodId]);
+  const food = foods.get(op.foodId);
+  if (!food) throw new PatchFoodMissing(op.foodId);
+  assertFoodsAllowed(ctx, [{ foodId: op.foodId }], foods);
+  const portionGrams = await addedGrams(ctx, op, food);
+  const positions = ctx.working.items
+    .filter((i) => i.mealIndex === op.mealIndex && i.day === op.day)
+    .map((i) => i.position);
+  const added = await ctx.tx
+    .insert(s.mealPlanItems)
+    .values({
+      planId: ctx.planId,
+      day: op.day,
+      mealIndex: op.mealIndex,
+      mealSlot: op.mealSlot,
+      mealName: `${op.mealSlot}, day ${op.day}`,
+      foodId: op.foodId,
+      portionGrams,
+      macros: gramsMacros(food.per100g, portionGrams),
+      macrosSource: 'food_db',
+      position: Math.max(FIRST_ADDED_POSITION, ...positions.map((p) => p + 1)),
+    })
+    .returning();
+  ctx.working.items = [...ctx.working.items, ...added];
 };
 
 /** Dispatch one op — exhaustive switch, no if/else ladder. */
@@ -564,13 +654,15 @@ export const applyPlanOps = async (
   ops: PlanOp[],
   tolerances?: Tolerances,
   markSaved?: MarkSaved,
+  shown?: readonly ShownPortion[],
 ): Promise<void> => {
   await db.transaction(async (tx) => {
     const plan = await lockPlan(tx, planId);
     if (!plan) throw new Error(`applyPlanOps: plan ${planId} not found`);
     if (!isPlanEditable(plan.status)) throw new PatchPlanNotEditable(plan.status);
-    if (plan.generationId !== existing.plan.generationId) throw new PlanChanged(planId);
+    if (!samePattern(existing.plan, plan)) throw new PlanChanged(planId);
     const items = await tx.select().from(s.mealPlanItems).where(eq(s.mealPlanItems.planId, planId));
+    if (shown !== undefined && !sameShownPlan(shown, items)) throw new PlanChanged(planId);
     if (!ops.every((op) => samePart(op, existing.items, items))) throw new PlanChanged(planId);
     const profile = await getActiveProfile(tx, plan.clientId);
     const ctx: ApplyCtx = {
@@ -579,6 +671,8 @@ export const applyPlanOps = async (
       coachId: principal.coachId,
       generationId: plan.generationId,
       working: { items },
+      savedIds: new Set(items.map((i) => i.id)),
+      lastRemoved: new Map(),
       restrictions: profile?.restrictions ?? [],
       pattern: existing.plan,
       tolerances,
@@ -586,6 +680,7 @@ export const applyPlanOps = async (
     for (const op of ops) {
       await applyPlanOp(ctx, op);
     }
+    assertMealsKeepAnOption(ctx);
     await tx.insert(s.aiFeedbackEvents).values({
       planId,
       coachId: principal.coachId,

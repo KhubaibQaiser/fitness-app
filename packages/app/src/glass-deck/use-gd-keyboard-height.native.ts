@@ -8,7 +8,7 @@ import { Keyboard } from 'react-native';
  */
 export const useGdKeyboardHeight = (): number => {
   const [height, setHeight] = useState(() => Keyboard.metrics()?.height ?? 0);
-  useEffect(() => {
+  useEffect(function measureNativeKeyboardHeight() {
     const shown = Keyboard.addListener('keyboardWillShow', (e) =>
       setHeight(e.endCoordinates.height),
     );

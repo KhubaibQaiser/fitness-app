@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, useState } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { api, ApiError } from '@gymos/contracts';
+import { api, ApiError, type ClientDetail } from '@gymos/contracts';
 
 const shown = vi.hoisted(() => ({ pathname: '/clients' }));
 vi.mock('next/navigation', () => ({ usePathname: () => shown.pathname }));
@@ -47,8 +47,33 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+const knownClient = (): Promise<ClientDetail> =>
+  Promise.resolve({
+    client: {
+      id: 'c1',
+      name: 'Demo Client',
+      sex: 'F',
+      dob: null,
+      phone: null,
+      email: null,
+      heightCm: null,
+      activityLevel: null,
+      medicalFlags: null,
+      intake: null,
+      status: 'active',
+      createdAt: '2026-12-21T09:00:00Z',
+    },
+    goal: null,
+    latestWeightKg: null,
+    goalProgressPct: null,
+    status: null,
+    dietaryProfile: null,
+    plans: [],
+    recentCheckIns: [],
+  });
+
 it('keeps the list and its filter as a client opens beside it and closes', async () => {
-  const detail = vi.spyOn(api.clients, 'detail').mockResolvedValue({} as never);
+  const detail = vi.spyOn(api.clients, 'detail').mockImplementation(knownClient);
   await go('/clients');
   expect(detail).not.toHaveBeenCalled();
   const list = document.querySelector('button');

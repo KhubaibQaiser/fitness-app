@@ -2,8 +2,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { api, ApiError } from '@gymos/contracts';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { api, ApiError, type CheckIn, type ClientDetail } from '@gymos/contracts';
 import type * as GateModule from './client-gate';
 
 /**
@@ -12,17 +12,16 @@ import type * as GateModule from './client-gate';
  */
 
 vi.mock('@gymos/app/features/not-found/not-found-deck-screen', () => ({
-  NotFoundDeckScreen: ({ placement }: { placement?: string }) => (
-    <p data-placement={placement ?? 'unset'}>NOT FOUND</p>
-  ),
+  NotFoundDeckScreen: () => <p>NOT FOUND</p>,
 }));
 
 let gate: typeof GateModule;
 let root: Root | undefined;
 beforeAll(async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   gate = await import('./client-gate');
 });
+afterAll(() => vi.unstubAllGlobals());
 afterEach(() => {
   act(() => root?.unmount());
   root = undefined;
@@ -35,14 +34,36 @@ const invalid = (errors: { pointer: string; detail: string }[], detail = 'x') =>
     new ApiError(422, 'VALIDATION_FAILED', 'Invalid', detail, undefined, undefined, errors),
   );
 const gone = () => Promise.reject(new ApiError(404, 'NOT_FOUND', 'Not found'));
-const fine = () => Promise.resolve({} as never);
+const knownClient = (): Promise<ClientDetail> =>
+  Promise.resolve({
+    client: {
+      id: 'c1',
+      name: 'Demo Client',
+      sex: 'F',
+      dob: null,
+      phone: null,
+      email: null,
+      heightCm: null,
+      activityLevel: null,
+      medicalFlags: null,
+      intake: null,
+      status: 'active',
+      createdAt: '2026-12-21T09:00:00Z',
+    },
+    goal: null,
+    latestWeightKg: null,
+    goalProgressPct: null,
+    status: null,
+    dietaryProfile: null,
+    plans: [],
+    recentCheckIns: [],
+  });
 
 /** Draws the gate around a screen, lets the reads settle, and returns the page's text and the two reads. */
 const draw = async (
-  clientAnswer: () => Promise<never>,
+  clientAnswer: () => Promise<ClientDetail>,
   checkInId?: string,
-  checkInAnswer: () => Promise<never> = fine,
-  placement?: 'panel',
+  checkInAnswer: () => Promise<CheckIn> = gone,
 ) => {
   const client = vi.spyOn(api.clients, 'detail').mockImplementation(clientAnswer);
   const checkIn = vi.spyOn(api.checkIns, 'get').mockImplementation(checkInAnswer);
@@ -54,11 +75,7 @@ const draw = async (
   act(() => {
     r.render(
       <QueryClientProvider client={queries}>
-        <gate.ClientGate
-          clientId="c1"
-          {...(checkInId === undefined ? {} : { checkInId })}
-          {...(placement === undefined ? {} : { placement })}
-        >
+        <gate.ClientGate clientId="c1" {...(checkInId === undefined ? {} : { checkInId })}>
           <p>SCREEN</p>
         </gate.ClientGate>
       </QueryClientProvider>,
@@ -77,20 +94,6 @@ describe('the client gate', () => {
     expect(text).toBe('NOT FOUND');
   });
 
-  it('leaves the default placement to the screen', async () => {
-    await draw(gone);
-    expect(document.querySelector('[data-placement]')?.getAttribute('data-placement')).toBe(
-      'unset',
-    );
-  });
-
-  it('passes placement="panel" straight to the 404', async () => {
-    await draw(gone, undefined, fine, 'panel');
-    expect(document.querySelector('[data-placement]')?.getAttribute('data-placement')).toBe(
-      'panel',
-    );
-  });
-
   it('draws the 404 for a malformed client id (422 with a #/clientId pointer)', async () => {
     const { text } = await draw(() => invalid([{ pointer: '#/clientId', detail: 'Invalid UUID' }]));
     expect(text).toBe('NOT FOUND');
@@ -107,13 +110,13 @@ describe('the client gate', () => {
   });
 
   it('draws the 404 for an unknown saved check-in on a real client', async () => {
-    const { text, checkIn } = await draw(fine, 'k1', gone);
+    const { text, checkIn } = await draw(knownClient, 'k1', gone);
     expect(checkIn).toHaveBeenCalledWith('k1');
     expect(text).toBe('NOT FOUND');
   });
 
   it('draws the 404 for a malformed check-in id (422 with a #/id pointer)', async () => {
-    const { text } = await draw(fine, 'k1', () =>
+    const { text } = await draw(knownClient, 'k1', () =>
       invalid([{ pointer: '#/id', detail: 'Invalid UUID' }]),
     );
     expect(text).toBe('NOT FOUND');
@@ -146,7 +149,7 @@ describe('the client gate', () => {
   });
 
   it('asks for no check-in when the address has none', async () => {
-    const { text, checkIn } = await draw(fine);
+    const { text, checkIn } = await draw(knownClient);
     expect(text).toBe('SCREEN');
     expect(checkIn).not.toHaveBeenCalled();
   });

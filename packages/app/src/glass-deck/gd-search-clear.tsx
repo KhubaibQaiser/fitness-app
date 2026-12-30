@@ -35,7 +35,7 @@ export const GdSearchClear = ({
       width: clear.target,
       height: clear.target,
       opacity: shown ? 1 : 0,
-      scale: shown ? 1 : clear.hiddenScale,
+      scale: reduced || shown ? 1 : clear.hiddenScale,
       pointerEvents: shown ? 'auto' : 'none',
     })}
   >

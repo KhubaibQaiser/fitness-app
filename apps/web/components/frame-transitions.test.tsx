@@ -2,7 +2,7 @@
 import type * as ReactModule from 'react';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as PlatformModule from '@gymos/platform';
 import type * as UiKit from '@gymos/ui';
 import type * as FullViewportModule from '../../../packages/app/src/features/shell/full-viewport-frame';
@@ -49,7 +49,7 @@ let deck: typeof FullViewportModule;
 let panel: typeof PanelFrameModule;
 let nav: typeof NavTransitionModule;
 beforeAll(async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   // jsdom has no media queries. React Native Web still listens with the old addListener.
   window.matchMedia = (query: string) => {
     const mql = {
@@ -73,6 +73,7 @@ beforeAll(async () => {
 }, 60_000);
 
 let root: Root | undefined;
+afterAll(() => vi.unstubAllGlobals());
 afterEach(() => {
   act(() => root?.unmount());
   root = undefined;
@@ -100,7 +101,8 @@ const draw = (node: ReactNode) => {
 };
 const props = (el: Element | null | undefined) => {
   if (el?.tagName !== 'VT-MARK') throw new Error(`expected a ViewTransition, got ${el?.tagName}`);
-  return JSON.parse(el.getAttribute('data-props') ?? '{}') as Record<string, unknown>;
+  const recorded: unknown = JSON.parse(el.getAttribute('data-props') ?? '{}');
+  return recorded;
 };
 
 describe('the frames enter and exit by the navigation type (O400)', () => {

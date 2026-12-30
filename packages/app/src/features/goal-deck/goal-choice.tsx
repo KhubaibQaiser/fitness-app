@@ -22,6 +22,7 @@ export const GoalChoice = ({ m }: { m: GoalForm }) => {
         <GdSegmented
           variant="section"
           label="Goal"
+          describedBy={error === undefined ? undefined : id}
           equal
           buttonPadX={6}
           labelSize={13}

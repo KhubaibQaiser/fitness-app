@@ -7,6 +7,7 @@ import { DRAFT_MAY_BE_READY, lostSaveCause } from '../../api/lost-save';
  */
 export type CheckInFailure = { title: string; sentence: string; open?: string };
 
+const PROFILE_FIRST = 'Complete the client profile first (height and activity).';
 const KEPT = 'Everything you entered is still here.';
 const MAY_BE_SAVED = 'The check-in may be saved.';
 
@@ -27,6 +28,8 @@ export const saveFailure = (
     };
   const cause = lostSaveCause(error);
   if (cause !== null) return { title: cause, sentence: MAY_BE_SAVED };
+  if (error instanceof ApiError && error.code === 'CLIENT_PROFILE_INCOMPLETE')
+    return { title: error.title, sentence: `${PROFILE_FIRST} ${KEPT}` };
   if (error instanceof ApiError && error.status === 422) {
     // The server's own title; the reason is known only for a new check-in (open point 5).
     return {

@@ -1,102 +1,63 @@
-import { describe, expect, it, vi } from 'vitest';
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { GD_SECRET_SELECTOR, gdStripCopy } from './gd-panel-copy';
 
-/** An element with a tag, attributes and text; `matches` evaluates the real selector string (comma list of `tag[attr="v"]` and `[attr]`). */
-class FakeElement {
-  removed: string[] = [];
-  children: FakeElement[] = [];
-  textContent = '';
-  constructor(
-    readonly tag = 'div',
-    public attrs: Record<string, string> = {},
-  ) {}
-  removeAttribute(name: string) {
-    this.removed.push(name);
-    this.attrs = Object.fromEntries(Object.entries(this.attrs).filter(([key]) => key !== name));
-  }
-  querySelectorAll() {
-    return this.children;
-  }
-  matches(selector: string) {
-    return selector.split(',').some((part) => {
-      const m = /^\s*([a-z]*)\[([\w-]+)(?:="([^"]*)")?\]\s*$/.exec(part);
-      if (m === null) throw new Error(`the fake only reads tag[attr] and tag[attr="v"]: ${part}`);
-      const [, tag, attr, value] = m;
-      if (tag !== '' && tag !== this.tag) return false;
-      return (
-        attr !== undefined &&
-        attr in this.attrs &&
-        (value === undefined || this.attrs[attr] === value)
-      );
-    });
-  }
-}
-class FakeInput extends FakeElement {
-  value = 'hunter2';
-  constructor(attrs: Record<string, string> = {}) {
-    super('input', attrs);
-  }
-}
-vi.stubGlobal('Element', FakeElement);
-vi.stubGlobal('HTMLInputElement', FakeInput);
+const identity = ['id', 'name', 'for', 'aria-labelledby', 'aria-describedby', 'aria-controls'];
+
+const field = (type: string, value: string, marked = false) => {
+  const el = document.createElement('input');
+  el.type = type;
+  el.setAttribute('value', 'rendered fixture');
+  el.value = value;
+  if (marked) el.setAttribute('data-gd-secret', 'true');
+  return el;
+};
 
 describe('a copy of old panel content (doc 9.10)', () => {
-  it('loses every id, name and reference, on the root and below', async () => {
-    const { gdStripCopy } = await import('./gd-panel-copy');
-    const root = new FakeElement();
-    const child = new FakeElement();
-    root.children = [child];
-    gdStripCopy(root as never);
-    for (const el of [root, child])
-      expect(el.removed).toEqual(
-        expect.arrayContaining([
-          'id',
-          'name',
-          'for',
-          'aria-labelledby',
-          'aria-describedby',
-          'aria-controls',
-        ]),
-      );
+  it('loses every id, name and reference, on the root and below', () => {
+    const root = document.createElement('section');
+    const child = root.appendChild(document.createElement('label'));
+    for (const node of [root, child])
+      for (const attribute of identity) node.setAttribute(attribute, 'old');
+    gdStripCopy(root);
+    for (const node of [root, child])
+      for (const attribute of identity) expect(node.hasAttribute(attribute)).toBe(false);
   });
 
-  it('empties a password input, a revealed one that carries the mark, and the code input: attribute and property', async () => {
-    const { gdStripCopy } = await import('./gd-panel-copy');
-    const root = new FakeElement();
-    const password = new FakeInput({ type: 'password', value: 'hunter2' });
-    const revealed = new FakeInput({ type: 'text', 'data-gd-secret': 'true', value: 'hunter2' });
-    const code = new FakeInput({ type: 'text', 'data-gd-secret': 'true', value: '123456' });
-    const email = new FakeInput({ type: 'email', value: 'a@b.c' });
-    root.children = [password, revealed, code, email];
-    gdStripCopy(root as never);
-    for (const secret of [password, revealed, code]) {
-      expect(secret.removed).toContain('value');
-      expect(secret.value).toBe('');
+  it('empties password, revealed password, and code inputs in both the attribute and property', () => {
+    const root = document.createElement('section');
+    const password = root.appendChild(field('password', 'typed fixture'));
+    const revealed = root.appendChild(field('text', 'revealed fixture', true));
+    const code = root.appendChild(field('text', '123456', true));
+    const email = root.appendChild(field('email', 'dummy@example.test'));
+    gdStripCopy(root);
+    for (const input of [password, revealed, code]) {
+      expect(input.hasAttribute('value')).toBe(false);
+      expect(input.value).toBe('');
     }
-    expect(email.removed).not.toContain('value');
-    expect(email.value).toBe('hunter2');
+    expect(email.getAttribute('value')).toBe('rendered fixture');
+    expect(email.value).toBe('dummy@example.test');
   });
 
-  it('empties the digits drawn in the code cells, and only the marked ones', async () => {
-    const { gdStripCopy } = await import('./gd-panel-copy');
-    const root = new FakeElement();
-    const digit = new FakeElement('div', { 'data-gd-secret': 'true' });
+  it('empties only the marked code text', () => {
+    const root = document.createElement('section');
+    const digit = root.appendChild(document.createElement('span'));
+    digit.setAttribute('data-gd-secret', 'true');
     digit.textContent = '7';
-    const label = new FakeElement('div');
+    const label = root.appendChild(document.createElement('span'));
     label.textContent = 'Verification code';
-    root.children = [digit, label];
-    gdStripCopy(root as never);
+    gdStripCopy(root);
     expect(digit.textContent).toBe('');
     expect(label.textContent).toBe('Verification code');
   });
 
-  it('ignores a node that is not an element', async () => {
-    const { gdStripCopy } = await import('./gd-panel-copy');
-    expect(() => {
-      gdStripCopy({} as never);
-    }).not.toThrow();
+  it('ignores a node that is not an element', () => {
+    const text = document.createTextNode('old panel');
+    expect(() => gdStripCopy(text)).not.toThrow();
+    expect(text.data).toBe('old panel');
   });
-  it('names what counts as a secret: a password input, and anything that carries the mark', async () => {
-    const { GD_SECRET_SELECTOR } = await import('./gd-panel-copy');
+
+  it('names what counts as a secret: a password input, and anything that carries the mark', () => {
     expect(GD_SECRET_SELECTOR).toBe('input[type="password"], [data-gd-secret]');
   });
 });

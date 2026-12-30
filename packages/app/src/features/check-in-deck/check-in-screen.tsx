@@ -6,6 +6,7 @@ import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { GdFormPanel } from '../../glass-deck/gd-form-panel';
 import { GdOfflinePill } from '../../glass-deck/gd-offline-pill';
 import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
+import { PlanDeckReasonSheet } from '../plan-deck/plan-deck-reason-sheet';
 import { CheckInBar } from './check-in-bar';
 import { CheckInConfirmSheet } from './check-in-confirm-sheet';
 import { CheckInFinished } from './check-in-finished';
@@ -104,6 +105,7 @@ export const CheckInScreen = ({
       ) : null}
       <CheckInLeaveSheet m={m} />
       <CheckInConfirmSheet m={m} />
+      <PlanDeckReasonSheet r={m.reason} />
       <View aria-live="polite" style={HIDDEN}>
         <Text>{m.say}</Text>
       </View>

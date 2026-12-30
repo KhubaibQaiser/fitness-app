@@ -1,20 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { PublicConfig } from '@gymos/contracts';
 import {
   ageYearsFromDob,
   buildGoalPreview,
   estimateGoalWeeks,
   formatGoalEta,
 } from './goal-preview';
-
-const legacyConfig = {
-  nutrition: {
-    weeklyDeltaKg: {
-      LOSE: { CONSERVATIVE: -0.5, STANDARD: -1, AGGRESSIVE: -2 },
-      GAIN: { CONSERVATIVE: 0.25, STANDARD: 0.5, AGGRESSIVE: 1 },
-    },
-  },
-} as PublicConfig;
+import { legacyConfig } from './goal-test-fixtures';
 
 const previewOf = (input: Parameters<typeof buildGoalPreview>[0]) => {
   const preview = buildGoalPreview(input);
@@ -205,15 +196,16 @@ describe('goal preview', () => {
     expect(preview.bmrKcal).toBe(1490);
     expect(preview.tdeeKcal).toBe(2049);
     expect(preview.targetKcal).toBe(1639);
-    expect(preview.proteinG).toBe(172);
+    expect(preview.proteinG).toBe(140);
     expect(preview.estimatedTargetDate).toBe('2027-06-28');
     const refused = previewOf({
       ...demo,
       dob: '1950-01-01',
       heightCm: 150,
-      weightKg: 120,
+      weightKg: 200,
       activity: 1.2,
-      startWeightKg: 120,
+      preset: 'RECOMP',
+      startWeightKg: 200,
     });
     expect(refused.safetyIssue).not.toBeNull();
     expect(refused.proteinG).toBeNull();

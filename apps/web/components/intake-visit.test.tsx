@@ -9,9 +9,15 @@ import {
   type IntakeDraftInput,
   type Me,
   type OnboardClientInput,
+  type SignedClientIntake,
 } from '@gymos/contracts';
+import type { stayToast } from '@gymos/ui';
+import { useRouteTestModel } from './use-route-test-model';
 
-const { warn, moved, done, refused } = vi.hoisted(() => ({
+const { warn, moved, done, refused, stayed, dismissed, opened } = vi.hoisted(() => ({
+  stayed: vi.fn<typeof stayToast>(),
+  dismissed: vi.fn(),
+  opened: vi.fn(),
   warn: vi.fn(),
   done: vi.fn(),
   refused: vi.fn(),
@@ -23,6 +29,11 @@ vi.mock('@gymos/ui', () => ({
   useReducedMotion: () => true,
   glassWebCss: () => '',
   toast: { warning: warn, success: done, error: refused },
+  stayToast: stayed,
+  dismissToast: dismissed,
+  GD_FAILED: {},
+  GD_UNSURE: {},
+  GdStatusDisc: () => null,
   GD_SHELL: { pad: { end: 16 } },
 }));
 vi.mock('@gymos/platform', async (original) => ({
@@ -60,7 +71,7 @@ vi.mock('solito/navigation', async () => {
   };
 });
 
-const { useIntakeScreen } =
+const intakeScreen =
   await import('../../../packages/app/src/features/intake-deck/use-intake-screen');
 const { IntakeBar } = await import('../../../packages/app/src/features/intake-deck/intake-bar');
 const { useIntakeVisit } =
@@ -72,10 +83,12 @@ const { setSessionPresence } =
   await import('../../../packages/app/src/features/shell/session-presence');
 const { shouldRetryQuery } = await import('../../../packages/app/src/provider/retry-query');
 const { deviceSignOutDeps } = await import('../../../packages/app/src/features/auth/sign-out-deps');
+const { createFailedSaves } = await import('../../../packages/app/src/provider/failed-saves');
+const { clearKeptValues } = await import('../../../packages/app/src/features/shell/kept-values');
 const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
 
-type Visit = Parameters<typeof useIntakeScreen>[0];
-type Model = ReturnType<typeof useIntakeScreen>;
+type Visit = Parameters<typeof intakeScreen.useIntakeScreen>[0];
+type Model = ReturnType<typeof intakeScreen.useIntakeScreen>;
 type Sent = { method: string; path: string; name: string | undefined; key: string | null };
 
 const COACH: Me = {
@@ -100,9 +113,55 @@ const draftOf = (id: string, name: string): IntakeDraft => ({
   data: { client: { name, intake: { heightDisplayUnit: 'cm' } } },
 });
 
+type WireDraftInput = Pick<IntakeDraftInput, 'step'> & {
+  data: { client?: { name?: string } };
+};
+type SavedDraft = Omit<IntakeDraft, 'data'> & Pick<WireDraftInput, 'data'>;
+type WireOnboarding = Pick<OnboardClientInput, 'draftId'> & {
+  client: Pick<OnboardClientInput['client'], 'name' | 'phone'> & {
+    intake?: Partial<Pick<SignedClientIntake, 'signedAt' | 'signaturePngBase64'>>;
+  };
+};
+type SavedClient = { id: string; key: string | null; body: WireOnboarding };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isOptionalText = (value: unknown): value is string | undefined =>
+  value === undefined || typeof value === 'string';
+
+const isDraftInput = (value: unknown): value is WireDraftInput => {
+  if (!isRecord(value) || typeof value.step !== 'number' || !isRecord(value.data)) return false;
+  const { client } = value.data;
+  return client === undefined || (isRecord(client) && isOptionalText(client.name));
+};
+
+const isOnboarding = (value: unknown): value is WireOnboarding => {
+  if (!isRecord(value) || !isOptionalText(value.draftId) || !isRecord(value.client)) return false;
+  const { name, phone, intake } = value.client;
+  return (
+    typeof name === 'string' &&
+    isOptionalText(phone) &&
+    (intake === undefined ||
+      (isRecord(intake) &&
+        isOptionalText(intake.signedAt) &&
+        isOptionalText(intake.signaturePngBase64)))
+  );
+};
+
+// Check the fields the fake server reads and keep the full request for storage and assertions.
+const readBody = <Body,>(
+  json: string,
+  check: (value: unknown) => value is Body,
+  description: string,
+): Body => {
+  const body: unknown = JSON.parse(json);
+  if (!check(body)) throw new Error(`Expected a ${description} request body`);
+  return body;
+};
+
 const server = {
   coach: COACH,
-  drafts: new Map<string, IntakeDraft>(),
+  drafts: new Map<string, SavedDraft>(),
   sent: [] as Sent[],
   answer: (
     _request: Sent,
@@ -116,8 +175,14 @@ const server = {
     | 'already saved'
     | 'key used'
     | Promise<number | 'refuse phone' | 'lose reply'> => 200,
-  replies: new Map<string, IntakeDraft>(),
-  clients: [] as { id: string; key: string | null; body: OnboardClientInput }[],
+  replies: new Map<string, SavedDraft>(),
+  clients: Array<SavedClient>(),
+};
+
+const purgeClientKey = () => {
+  const made = server.clients[0];
+  if (made === undefined) throw new Error('Expected a client before purging its idempotency key');
+  server.clients[0] = { ...made, key: 'purged' };
 };
 
 const problem = (status: number) =>
@@ -127,10 +192,17 @@ const problem = (status: number) =>
 
 const abortOf = (signal: AbortSignal | undefined) =>
   new Promise<never>((_resolve, reject) => {
-    signal?.addEventListener('abort', () => reject(signal.reason as Error));
+    signal?.addEventListener('abort', () => {
+      const reason: unknown = signal.reason;
+      reject(
+        reason instanceof Error || reason instanceof DOMException
+          ? reason
+          : new Error('The fake Intake request was aborted', { cause: reason }),
+      );
+    });
   });
 
-const onboard = async (key: string | null, body: OnboardClientInput, signal?: AbortSignal) => {
+const onboard = async (key: string | null, body: WireOnboarding, signal?: AbortSignal) => {
   const request = { method: 'POST', path: '/v1/clients/onboard', name: body.client.name, key };
   server.sent.push(request);
   const answer = await Promise.race([server.answer(request), abortOf(signal)]);
@@ -175,8 +247,8 @@ const fakeFetch = async (
   const method = init.method ?? 'GET';
   const key = new Headers(Object.entries(init.headers ?? {})).get('idempotency-key');
   if (path === '/v1/clients/onboard')
-    return onboard(key, JSON.parse(init.body ?? '') as OnboardClientInput, init.signal);
-  const input = init.body === undefined ? null : (JSON.parse(init.body) as IntakeDraftInput);
+    return onboard(key, readBody(init.body ?? '', isOnboarding, 'client onboarding'), init.signal);
+  const input = init.body === undefined ? null : readBody(init.body, isDraftInput, 'draft');
   const request = { method, path, name: input?.data.client?.name, key };
   if (path.startsWith('/v1/intake-drafts') && method !== 'GET') server.sent.push(request);
   const answer = await Promise.race([server.answer(request), abortOf(init.signal)]);
@@ -191,7 +263,7 @@ const fakeFetch = async (
       ...draftOf(`d${server.drafts.size + 1}`, input.data.client?.name ?? ''),
       ...input,
     };
-    server.drafts.set(made.id, made);
+    if (replay === undefined) server.drafts.set(made.id, made);
     if (key !== null) server.replies.set(key, made);
     if (answer === 'lose reply') throw new TypeError('Failed to fetch');
     return Response.json(made, { status: 201 });
@@ -214,14 +286,17 @@ const fakeFetch = async (
 };
 
 let shown: Model;
-let draws = 0;
 let queryClient: QueryClient;
+let failedSaves: ReturnType<typeof createFailedSaves>;
 let root: Root | undefined;
 
-const Form = ({ visit }: { visit: Visit }) => {
-  const model = useIntakeScreen(visit);
+const captureModel = (model: Model) => {
   shown = model;
-  draws += 1;
+};
+
+const Form = ({ visit }: { visit: Visit }) => {
+  const model = intakeScreen.useIntakeScreen(visit);
+  useRouteTestModel(model, captureModel);
   return (
     <>
       <output>{model.values.name}</output>
@@ -249,6 +324,12 @@ const App = () => {
     </QueryClientProvider>
   );
 };
+
+const toasts = () =>
+  stayed.mock.calls.map(([toast]) => [toast.kind, toast.message, toast.button.label]);
+const NOT_ANSWERED_LINE =
+  'The server did not answer, so the draft may not be discarded. Check your connection, then try again.';
+const NOT_DISCARDED_LINE = 'The draft was not discarded. Check your connection, then try again.';
 
 const settle = () =>
   act(async () => {
@@ -298,16 +379,21 @@ const bar = () => [...document.querySelectorAll('button')].map((b) => [b.textCon
 const drawn = () => document.querySelector('output')?.textContent;
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   Object.assign(server, { coach: COACH, sent: [], clients: [], answer: () => 200 });
   server.drafts.clear();
   server.replies.clear();
   warn.mockClear();
   done.mockClear();
   refused.mockClear();
+  stayed.mockClear();
+  opened.mockClear();
+  clearKeptValues();
   document.cookie = 'gymos_hint=9999999999.9999999999';
   setSessionPresence(true);
+  failedSaves = createFailedSaves(opened);
   queryClient = new QueryClient({
+    mutationCache: failedSaves.mutationCache,
     defaultOptions: { queries: { staleTime: 15_000, retry: false } },
   });
   vi.stubGlobal('fetch', vi.fn(fakeFetch));
@@ -622,10 +708,11 @@ describe('one visit of the intake', () => {
     await open('/clients/new?draft=d1');
     await visit('/clients');
     await visit('/clients/new?draft=d2');
-    draws = 0;
+    const draws = vi.spyOn(intakeScreen, 'useIntakeScreen');
     await visit('/clients/new?draft=d1');
     expect(shown.values.name).toBe('Sara');
-    expect(draws).toBeLessThan(30);
+    expect(draws).toHaveBeenCalled();
+    expect(draws.mock.calls.length).toBeLessThan(30);
   });
 
   it('warns before a reload only while something is not saved', async () => {
@@ -762,7 +849,7 @@ describe('one visit of the intake', () => {
     },
   );
 
-  it('shows Not saved with Retry when the save fails after the coach left', async () => {
+  it('shows Not saved with Try again when the save fails after the coach left', async () => {
     await open('/clients/new');
     const release = holdSaves();
     await type('Sara');
@@ -909,10 +996,10 @@ describe('the close question (design 5.18)', () => {
     const release = holdOnly('DELETE');
     await askToLeave();
     await discard();
+    await release(429);
+    expect(shown.leaving.failure).toMatchObject({ act: 'discard', words: NOT_DISCARDED_LINE });
+    expect(refused).not.toHaveBeenCalled();
     await press(() => shown.leaving.stay());
-    await release(500);
-    expect(refused).toHaveBeenCalledTimes(1);
-    expect(shown.leaving.isAsking).toBe(false);
     server.answer = () => 200;
     await type('Sara Ahmed');
     await leaveField();
@@ -977,7 +1064,7 @@ describe('the close question (design 5.18)', () => {
     await visit('/clients');
     expect(warn).not.toHaveBeenCalled();
     await visit('/clients/new?draft=d9');
-    const said = `${called} is not saved yet. Press Retry, then open the other draft.`;
+    const said = `${called} is not saved yet. Press Try again, then open the other draft.`;
     expect(warn.mock.calls).toEqual([[said, undefined, 8_000]]);
     expect(address()).toBe('/clients/new');
   });
@@ -1036,7 +1123,9 @@ describe('the close question (design 5.18)', () => {
     expect(shown.saveState).toBe('failed');
     await keep();
     expect(address()).toBe('/clients/new');
-    expect(shown.leaving.isAsking).toBe(false);
+    expect(shown.leaving.isAsking).toBe(true);
+    expect(shown.leaving.failure?.act).toBe('keep');
+    await press(() => shown.leaving.stay());
     expect(shown.saveState).toBe('failed');
     expect(shown.saveAlert).toBe('The draft was not saved. Everything you entered is still here.');
     expect(done).not.toHaveBeenCalled();
@@ -1128,7 +1217,7 @@ describe('the close question (design 5.18)', () => {
   });
 
   it.each([
-    ['the server refused it', 500, true],
+    ['the server refused it', 429, true],
     ['the browser was offline', 'drop', false],
   ] as const)(
     'stays and says so when the draft was not discarded: %s',
@@ -1140,9 +1229,8 @@ describe('the close question (design 5.18)', () => {
       onlineManager.setOnline(online);
       await discard();
       onlineManager.setOnline(true);
-      expect(refused.mock.calls).toEqual([
-        ['The draft was not discarded. Check your connection, then try again.'],
-      ]);
+      expect(shown.leaving.failure).toMatchObject({ words: NOT_DISCARDED_LINE, isUnsure: false });
+      expect(refused).not.toHaveBeenCalled();
       expect(warn).not.toHaveBeenCalled();
     },
   );
@@ -1159,18 +1247,11 @@ describe('the close question (design 5.18)', () => {
     await discard();
     expect(address()).toBe('/clients/new?draft=d1');
     expect(refused).not.toHaveBeenCalled();
-    expect(warn.mock.calls).toEqual([
-      [
-        {
-          title: 'The server did not answer, so the draft may not be discarded.',
-          detail: 'Check your connection, then try again.',
-        },
-        undefined,
-        8000,
-      ],
-    ]);
+    expect(shown.leaving.failure).toMatchObject({ words: NOT_ANSWERED_LINE, isUnsure: true });
+    expect(warn).not.toHaveBeenCalled();
     expect(done).not.toHaveBeenCalled();
-    expect(shown.leaving.isAsking).toBe(false);
+    expect(shown.leaving.isAsking).toBe(true);
+    await press(() => shown.leaving.stay());
     await type('Sara Ahmed');
     await leaveField();
     expect(server.drafts.get('d1')?.data.client?.name).toBe('Sara Ahmed');
@@ -1188,7 +1269,7 @@ describe('the close question (design 5.18)', () => {
     expect(shown.saveState).toBe('saved');
   });
 
-  it('shows Not saved with a Retry that works after a Discard that failed', async () => {
+  it('shows Not saved with a Try again that works after a Discard that failed', async () => {
     server.drafts.set('d1', draftOf('d1', 'Sara'));
     server.drafts.set('d2', draftOf('d2', 'Omar'));
     await open('/clients/new?draft=d1');
@@ -1375,17 +1456,9 @@ describe('a draft request that gets no answer (O477)', () => {
     await discard();
     await wait(30_000);
     expect(refused).not.toHaveBeenCalled();
-    expect(warn.mock.calls).toEqual([
-      [
-        {
-          title: 'The server did not answer, so the draft may not be discarded.',
-          detail: 'Check your connection, then try again.',
-        },
-        undefined,
-        8000,
-      ],
-    ]);
-    expect(shown.leaving.isAsking).toBe(false);
+    expect(shown.leaving.failure).toMatchObject({ words: NOT_ANSWERED_LINE, isUnsure: true });
+    expect(warn).not.toHaveBeenCalled();
+    expect(shown.leaving.isAsking).toBe(true);
     expect(methods()).toEqual(['DELETE']);
     server.answer = () => 200;
     await askToLeave();
@@ -1410,7 +1483,6 @@ describe('a draft request that gets no answer (O477)', () => {
     expect(methods()).toEqual(['DELETE', 'PUT']);
     expect(done).not.toHaveBeenCalled();
     expect(warn.mock.calls.map((c: unknown[]) => c[0])).toMatchObject([
-      { title: 'The server did not answer, so the draft may not be discarded.' },
       { title: 'This draft is no longer here.' },
     ]);
     expect(address()).toBe('/clients');
@@ -1428,7 +1500,7 @@ describe('a draft request that gets no answer (O477)', () => {
     act(() => shown.leaving.keep());
     await wait(30_000);
     expect(shown.saveState).toBe('failed');
-    expect(shown.leaving.isAsking).toBe(false);
+    expect(shown.leaving.isAsking).toBe(true);
     expect(shown.values.name).toBe('Sara Ahmed');
   });
 
@@ -1440,8 +1512,8 @@ describe('a draft request that gets no answer (O477)', () => {
     await askToLeave();
     await discard();
     await wait(30_000);
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(shown.leaving.isAsking).toBe(false);
+    expect(shown.leaving.failure).toMatchObject({ act: 'discard', words: NOT_ANSWERED_LINE });
+    expect(shown.leaving.isAsking).toBe(true);
   });
 
   it('does not bring back a draft whose Discard reached the server but got no answer', async () => {
@@ -1459,7 +1531,6 @@ describe('a draft request that gets no answer (O477)', () => {
     expect(methods()).toEqual(['DELETE', 'PUT']);
     expect(address()).toBe('/clients');
     expect(warn.mock.calls.map((c: unknown[]) => c[0])).toMatchObject([
-      { title: 'The server did not answer, so the draft may not be discarded.' },
       { title: 'This draft is no longer here.' },
     ]);
   });
@@ -1548,7 +1619,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     expect(paths()).toEqual(SAVE_AND_CREATE);
     expect(server.clients).toHaveLength(1);
     expect(server.clients[0]?.body.draftId).toBe('d1');
-    expect(server.clients[0]?.body.client.intake.signaturePngBase64).toBe(PNG);
+    expect(server.clients[0]?.body.client.intake?.signaturePngBase64).toBe(PNG);
     expect(server.drafts.size).toBe(0);
     await visit('/clients/new');
     expect(shown.values.name).toBe('');
@@ -1839,7 +1910,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
 
   it('opens the client when the same request is refused because its draft is used (O492)', async () => {
     await lostCreate();
-    server.clients[0] = { ...server.clients[0], key: 'purged' } as (typeof server.clients)[0];
+    purgeClientKey();
     await press(() => shown.next());
     expect(paths()).toEqual([...SAVE_AND_CREATE, 'POST /v1/clients/onboard']);
     expect(address()).toBe('/clients/d1');
@@ -1850,7 +1921,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
   it('keeps the form and can try again when it cannot ask for the client (O492)', async () => {
     for (const answer of ['drop', 500] as const) {
       await lostCreate();
-      server.clients[0] = { ...server.clients[0], key: 'purged' } as (typeof server.clients)[0];
+      purgeClientKey();
       server.answer = (r) => (r.path === '/v1/clients/d1' ? answer : 200);
       await press(() => shown.next());
       expect(address()).toBe('/clients/new?draft=d1');
@@ -1866,7 +1937,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     }
   });
 
-  it('keeps an edited form with Retry when it cannot ask for the client (O492)', async () => {
+  it('keeps an edited form with Try again when it cannot ask for the client (O492)', async () => {
     await lostCreate();
     server.answer = (r) => (r.path === '/v1/clients/d1' ? 'drop' : 200);
     await press(() => shown.editStep(1));
@@ -1887,7 +1958,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
 
   it('never makes a second client from a draft another tab has finished', async () => {
     await filled();
-    const body = { client: { name: 'Sara Ahmed' } } as OnboardClientInput;
+    const body = { client: { name: 'Sara Ahmed' } };
     server.clients = [{ id: 'd1', key: 'other tab', body }];
     server.drafts.clear();
     await press(() => shown.next());
@@ -1898,7 +1969,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
 
   const FROM_CLIENT = 'Sara Ahmed was already added.';
   const otherTab = (name: string, signedAt = '2026-12-20T09:00:00.000Z') => {
-    const body = { client: { name, intake: { signedAt } } } as OnboardClientInput;
+    const body = { client: { name, intake: { signedAt } } };
     server.clients = [{ id: 'd1', key: 'other tab', body }];
     server.drafts.clear();
   };
@@ -1996,7 +2067,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     server.answer = offline;
     await press(() => reply());
     expect(refused).not.toHaveBeenCalled();
-    expect(warned()).toEqual([MAY_BE]);
+    expect(toasts()).toEqual([['warning', MAY_BE, 'Open New client']]);
     server.answer = () => 200;
     await visit('/clients/new');
     expect(shown.values.name).toBe('Sara Ahmed');
@@ -2138,7 +2209,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     await visit('/clients');
     await startNew();
     expect(shown.values.name).toBe('Sara');
-    expect(warned()).toEqual(['Sara is not saved yet. Press Retry, then start a new intake.']);
+    expect(warned()).toEqual(['Sara is not saved yet. Press Try again, then start a new intake.']);
     await visit('/clients');
     await visit('/clients/new');
     expect(warned()).toHaveLength(1);
@@ -2165,7 +2236,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
 
   it('asks the server about the draft again once the key is too old to be remembered', async () => {
     await lostCreate();
-    server.clients[0] = { ...server.clients[0], key: 'purged' } as (typeof server.clients)[0];
+    purgeClientKey();
     const later = Date.now() + 25 * 60 * 60 * 1000;
     vi.spyOn(Date, 'now').mockReturnValue(later);
     await press(() => shown.next());
@@ -2245,7 +2316,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     await press(() => shown.next());
     await visit('/clients');
     await press(() => reply('refuse phone'));
-    expect(refused).toHaveBeenCalledTimes(1);
+    expect(toasts()).toEqual([['error', "The client wasn't created.", 'Open New client']]);
     await visit('/clients/new');
     expect(shown.step).toBe(1);
     expect(shown.errors.phone).toContain('This number was not accepted.');
@@ -2347,9 +2418,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     await press(() => shown.next());
     await visit('/clients');
     await answer(500);
-    expect(refused.mock.calls).toEqual([
-      ["The client wasn't created. Open New client to try again."],
-    ]);
+    expect(toasts()).toEqual([['error', "The client wasn't created.", 'Open New client']]);
     await visit('/clients/new');
     expect(shown.values.name).toBe('Sara Ahmed');
     expect(shown.creation.failure?.line).toContain('Something went wrong.');
@@ -2507,5 +2576,592 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     window.dispatchEvent(leave);
     expect(leave.defaultPrevented).toBe(true);
     await answer(200);
+  });
+});
+
+describe('a New client save that fails after the coach left (shared 9.61, ADR-0032)', () => {
+  const NOT_SAVED = "The draft wasn't saved.";
+  const MAY_NOT = 'The draft may not be saved.';
+  const pressOpen = () => {
+    const last = stayed.mock.lastCall?.[0];
+    if (last === undefined) throw new Error('Expected a toast with an Open button');
+    act(() => last.button.onPress());
+  };
+  const signOut = () => {
+    act(() => {
+      setSessionPresence(false);
+      queryClient.clear();
+      failedSaves.clear();
+      clearKeptValues();
+    });
+  };
+  const comeBackFresh = async (href = '/clients/new') => {
+    act(() => root?.unmount());
+    document.body.innerHTML = '';
+    await open(href);
+  };
+
+  it.each([
+    [422, 'error', NOT_SAVED],
+    [500, 'warning', MAY_NOT],
+  ])('says a draft save in flight failed with %s', async (status, kind, words) => {
+    await open('/clients/new');
+    const release = holdSaves();
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    await release(status);
+    expect(toasts()).toEqual([[kind, words, 'Open New client']]);
+    pressOpen();
+    expect(opened).toHaveBeenCalledWith('/clients/new');
+  });
+
+  it('says the save made on leaving failed', async () => {
+    await open('/clients/new');
+    await type('Sara');
+    server.answer = offline;
+    await visit('/clients');
+    expect(toasts()).toEqual([['warning', MAY_NOT, 'Open New client']]);
+    await visit('/clients/new');
+    expect(shown.saveState).toBe('failed');
+  });
+
+  it('says it without a connection, as a sure failure', async () => {
+    await open('/clients/new');
+    await type('Sara');
+    server.answer = offline;
+    onlineManager.setOnline(false);
+    await visit('/clients');
+    expect(toasts()).toEqual([['error', NOT_SAVED, 'Open New client']]);
+    onlineManager.setOnline(true);
+  });
+
+  it('names the draft in the place it opens', async () => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    await type('Sara Ahmed');
+    server.answer = (r) => (r.method === 'PUT' ? 500 : 200);
+    await visit('/clients');
+    pressOpen();
+    expect(opened).toHaveBeenCalledWith('/clients/new?draft=d1');
+    await comeBackFresh('/clients/new?draft=d1');
+    expect(shown.values.name).toBe('Sara Ahmed');
+    expect(shown.saveState).toBe('failed');
+  });
+
+  it('says nothing while the coach is on the page', async () => {
+    await open('/clients/new');
+    server.answer = offline;
+    await type('Sara');
+    await leaveField();
+    expect(toasts()).toEqual([]);
+    expect(shown.saveState).toBe('failed');
+  });
+
+  it('opens with the kept answers until they are saved', async () => {
+    await open('/clients/new');
+    await type('Sara');
+    server.answer = offline;
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh();
+    expect(shown.values.name).toBe('Sara');
+    await leaveField();
+    await visit('/clients');
+    await comeBackFresh();
+    expect(shown.values.name).toBe('');
+  });
+
+  it('stores and shows nothing of a late failure after another coach signed in', async () => {
+    await open('/clients/new');
+    const release = holdSaves();
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    signOut();
+    server.coach = { ...COACH, userId: 'coach-2' };
+    act(() => setSessionPresence(true));
+    await release(500);
+    expect(toasts()).toEqual([]);
+    server.answer = () => 200;
+    await comeBackFresh();
+    expect(shown.values.name).toBe('');
+    server.coach = COACH;
+  });
+
+  it('forgets the kept answers at sign-out', async () => {
+    await open('/clients/new');
+    await type('Sara');
+    server.answer = offline;
+    await visit('/clients');
+    signOut();
+    act(() => setSessionPresence(true));
+    server.answer = () => 200;
+    await comeBackFresh();
+    expect(shown.values.name).toBe('');
+  });
+
+  it('keeps the question open with the reason when Keep draft fails', async () => {
+    await open('/clients/new');
+    server.answer = (r) => (r.method === 'POST' ? 422 : 200);
+    await type('Sara');
+    await askToLeave();
+    await keep();
+    expect(shown.leaving.isAsking).toBe(true);
+    expect(shown.leaving.busy).toBe(null);
+    expect(shown.leaving.failure).toMatchObject({
+      act: 'keep',
+      words: NOT_SAVED,
+      isUnsure: false,
+    });
+    server.answer = () => 500;
+    await keep();
+    expect(shown.leaving.failure).toMatchObject({ words: MAY_NOT, isUnsure: true });
+    server.answer = () => 200;
+    await keep();
+    expect(address()).toBe('/clients');
+    expect(toasts()).toEqual([]);
+  });
+
+  it.each([
+    [429, false, 'The draft was not discarded. Check your connection, then try again.'],
+    [500, true, 'The draft may not be discarded.'],
+    [
+      502,
+      true,
+      'The server did not answer, so the draft may not be discarded. Check your connection, then try again.',
+    ],
+  ])('keeps the question open when Discard fails with %s', async (status, isUnsure, words) => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    server.answer = (r) => (r.method === 'DELETE' ? status : 200);
+    await askToLeave();
+    await discard();
+    expect(shown.leaving.isAsking).toBe(true);
+    expect(shown.leaving.failure).toMatchObject({ act: 'discard', words, isUnsure });
+    expect(warn).not.toHaveBeenCalled();
+    expect(refused).not.toHaveBeenCalled();
+    await press(() => shown.leaving.stay());
+    expect(shown.leaving.failure).toBe(null);
+  });
+
+  it.each([
+    [422, 'error', "The draft wasn't discarded."],
+    [500, 'warning', 'The draft may not be discarded.'],
+  ])('says a Discard failed with %s after the coach left', async (status, kind, words) => {
+    server.drafts.set('d1', draftOf('d1', 'Sara'));
+    await open('/clients/new?draft=d1');
+    const release = holdOnly('DELETE');
+    await askToLeave();
+    await discard();
+    await visit('/clients');
+    await release(status);
+    expect(toasts()).toEqual([[kind, words, 'Open New client']]);
+    expect(warn).not.toHaveBeenCalled();
+    expect(refused).not.toHaveBeenCalled();
+  });
+
+  it.each(['/clients/new', '/clients/new?draft=d1'])(
+    'makes one draft when the first answer was lost and New client opens afresh (%s)',
+    async (next) => {
+      await open('/clients/new');
+      server.answer = (r) => (r.method === 'POST' ? 'lose reply' : 200);
+      await type('Sara');
+      await leaveField();
+      await visit('/clients');
+      server.answer = () => 200;
+      await comeBackFresh(next);
+      await type('Sara Ahmed');
+      await leaveField();
+      expect([...server.drafts.values()].map((d) => d.data.client?.name)).toEqual(['Sara Ahmed']);
+    },
+  );
+
+  it('makes one draft when the update after a lost first answer fails too', async () => {
+    await open('/clients/new');
+    server.answer = (r) => (r.method === 'POST' ? 'lose reply' : 200);
+    await type('Sara');
+    await leaveField();
+    server.answer = (r) => (r.method === 'PUT' ? 500 : 200);
+    await type('Sara A');
+    await leaveField();
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh();
+    await type('Sara Ahmed');
+    await leaveField();
+    expect(server.drafts.size).toBe(1);
+  });
+
+  it('starts New client empty once that draft was saved after the lost first answer', async () => {
+    await open('/clients/new');
+    server.answer = (r) => (r.method === 'POST' ? 'lose reply' : 200);
+    await type('Sara');
+    await leaveField();
+    server.answer = (r) => (r.method === 'PUT' ? 500 : 200);
+    await type('Sara A');
+    await leaveField();
+    server.answer = () => 200;
+    await type('Sara Ahmed');
+    await leaveField();
+    await visit('/clients');
+    await comeBackFresh();
+    expect(shown.values.name).toBe('');
+  });
+
+  const names = () => [...server.drafts.values()].map((d) => d.data.client?.name).sort();
+  const lostFirstSave = async () => {
+    await open('/clients/new');
+    server.answer = (r) => (r.method === 'POST' ? 'lose reply' : 200);
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh();
+  };
+
+  it('gives a client typed on a blank form their own draft while an earlier save is still out', async () => {
+    await open('/clients/new');
+    let release: (how: 'lose reply') => void = () => undefined;
+    server.answer = (r) =>
+      r.method === 'POST'
+        ? new Promise((resolve) => {
+            release = resolve;
+          })
+        : 200;
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh();
+    expect(shown.values.name).toBe('');
+    await type('Zed');
+    await press(() => release('lose reply'));
+    await leaveField();
+    expect(names()).toEqual(['Sara', 'Zed']);
+  });
+
+  const typedOnAfterTheLostSave = {
+    'sex chosen before the name': [
+      () => shown.edit({ sex: 'F' }),
+      () => shown.edit({ name: 'Sara' }),
+    ],
+    'a misspelt name corrected': [
+      () => shown.edit({ name: 'Sra' }),
+      () => shown.edit({ name: 'Sara' }),
+    ],
+  };
+  const reopenedAfter = async (edits: (() => void)[]) => {
+    await open('/clients/new');
+    server.answer = (r) => (r.method === 'POST' ? 'lose reply' : 200);
+    for (const edit of edits) {
+      await press(edit);
+      await leaveField();
+    }
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh();
+  };
+
+  it.each(Object.entries(typedOnAfterTheLostSave))(
+    'keeps one draft when the form is opened again after %s',
+    async (_what, edits) => {
+      await reopenedAfter(edits);
+      await type('Sara Ahmed');
+      await leaveField();
+      expect(names()).toEqual(['Sara Ahmed']);
+    },
+  );
+
+  it.each(Object.entries(typedOnAfterTheLostSave))(
+    'leaves no draft when the form opened again after %s is discarded',
+    async (_what, edits) => {
+      await reopenedAfter(edits);
+      await askToLeave();
+      await discard();
+      expect(names()).toEqual([]);
+      expect(done.mock.calls).toEqual([['Draft discarded']]);
+    },
+  );
+
+  it('leaves no draft when the opened form is renamed and then discarded', async () => {
+    await lostFirstSave();
+    await type('Zed');
+    await askToLeave();
+    await discard();
+    expect(names()).toEqual([]);
+  });
+
+  it('gives a second client of the same name their own draft on a blank form', async () => {
+    await open('/clients/new');
+    let release: (how: 'lose reply') => void = () => undefined;
+    server.answer = (r) =>
+      r.method === 'POST'
+        ? new Promise((resolve) => {
+            release = resolve;
+          })
+        : 200;
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh();
+    await type('Sara');
+    await press(() => release('lose reply'));
+    await leaveField();
+    expect(names()).toEqual(['Sara', 'Sara']);
+  });
+
+  it('deletes the draft whose first answer was lost when the coach discards it', async () => {
+    await lostFirstSave();
+    await askToLeave();
+    await discard();
+    expect(names()).toEqual([]);
+    expect(done.mock.calls).toEqual([['Draft discarded']]);
+  });
+
+  it('forgets the answers once their draft is saved after a discard that failed', async () => {
+    await lostFirstSave();
+    server.answer = (r) => (r.method === 'DELETE' ? 500 : 200);
+    await askToLeave();
+    await discard();
+    await press(() => shown.leaving.stay());
+    server.answer = () => 200;
+    await type('Sara Ahmed');
+    await leaveField();
+    await visit('/clients');
+    await comeBackFresh();
+    expect(shown.values.name).toBe('');
+  });
+
+  it('keeps the unsaved New client answers when another draft is discarded', async () => {
+    server.drafts.set('d9', draftOf('d9', 'Bo'));
+    await open('/clients/new');
+    server.answer = offline;
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh('/clients/new?draft=d9');
+    await askToLeave();
+    await discard();
+    await comeBackFresh();
+    expect(shown.values.name).toBe('Sara');
+  });
+
+  it('sends a new key after the kept first save was refused', async () => {
+    const keys = () => server.sent.filter((r) => r.method === 'POST').map((r) => r.key);
+    await open('/clients/new');
+    server.answer = (r) => (r.method === 'POST' ? 422 : 200);
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    const refusedKeys = keys();
+    server.answer = () => 200;
+    await comeBackFresh();
+    await type('Sara Ahmed');
+    await leaveField();
+    expect(refusedKeys).not.toContain(keys().at(-1));
+  });
+
+  it('leaves newer answers alone when New client is only opened and left again', async () => {
+    await open('/clients/new');
+    server.answer = (r) => (r.method === 'POST' ? 'lose reply' : 200);
+    await type('Sra');
+    await leaveField();
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh('/clients/new?draft=d1');
+    await type('Sara Ahmed Khan');
+    await leaveField();
+    await visit('/clients');
+    await comeBackFresh();
+    expect(shown.values.name).toBe('');
+    await visit('/clients');
+    expect(names()).toEqual(['Sara Ahmed Khan']);
+  });
+
+  it('makes one draft when the coach left while the first save was still out', async () => {
+    await open('/clients/new');
+    let release: (how: 'lose reply') => void = () => undefined;
+    server.answer = (r) =>
+      r.method === 'POST'
+        ? new Promise((resolve) => {
+            release = resolve;
+          })
+        : 200;
+    await type('Sara');
+    await leaveField();
+    await visit('/clients');
+    await press(() => release('lose reply'));
+    server.answer = () => 200;
+    await comeBackFresh();
+    await type('Sara Ahmed');
+    await leaveField();
+    expect(names()).toEqual(['Sara Ahmed']);
+  });
+
+  it('can still discard the draft when the repeat of a lost first save was forbidden', async () => {
+    await open('/clients/new');
+    server.answer = (r) => (r.method === 'POST' ? 'lose reply' : 200);
+    await type('Sara');
+    await leaveField();
+    server.answer = (r) => (r.method === 'POST' ? 403 : 200);
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh();
+    await askToLeave();
+    await discard();
+    expect(names()).toEqual([]);
+  });
+
+  it('creates the client from the draft whose first answer was lost', async () => {
+    server.answer = (r) =>
+      r.method === 'POST' && r.path === '/v1/intake-drafts' ? 'lose reply' : 200;
+    await filled();
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh();
+    await press(() => shown.signPad('cG5n'.repeat(12)));
+    await press(() => shown.next());
+    expect(server.clients).toHaveLength(1);
+    expect(names()).toEqual([]);
+  });
+
+  it('keeps the answers as they stood when Create was pressed', async () => {
+    await filled();
+    await press(() => shown.edit({ name: 'Sara A' }));
+    await press(() => shown.signPad('cG5n'.repeat(12)));
+    server.answer = (r) => (r.method === 'PUT' ? new Promise(() => undefined) : 200);
+    await press(() => shown.next());
+    await visit('/clients');
+    server.answer = () => 200;
+    await comeBackFresh('/clients/new?draft=d1');
+    expect(shown.values.name).toBe('Sara A');
+  });
+
+  it('starts New client empty after the client was created', async () => {
+    await filled();
+    await press(() => shown.next());
+    expect(server.clients).toHaveLength(1);
+    await comeBackFresh();
+    expect(shown.values.name).toBe('');
+  });
+
+  it('says a draft surely was not kept without a connection', async () => {
+    await open('/clients/new');
+    await type('Sara');
+    server.answer = offline;
+    onlineManager.setOnline(false);
+    await askToLeave();
+    await keep();
+    onlineManager.setOnline(true);
+    expect(shown.leaving.failure).toMatchObject({ act: 'keep', isUnsure: false });
+  });
+
+  it('forgets the kept answers once the coach discards them', async () => {
+    await open('/clients/new');
+    server.answer = offline;
+    await type('Sara');
+    await leaveField();
+    await askToLeave();
+    server.answer = () => 200;
+    await discard();
+    await comeBackFresh();
+    expect(shown.values.name).toBe('');
+  });
+
+  const ANSWERS = {
+    name: 'Sara Ahmed',
+    sex: 'F',
+    dob: '1994-03-12',
+    phone: '0300 5550142',
+    heightCm: '165',
+    weight: '78',
+    activity: '1.375',
+    goal: 'LOSE',
+    targetWeight: '68',
+  } as const;
+  const filled = async () => {
+    await open('/clients/new');
+    await press(() => shown.edit(ANSWERS));
+    for (let step = 1; step < 5; step += 1) await press(() => shown.next());
+    await press(() => shown.signPad('cG5n'.repeat(12)));
+  };
+  const createThenLeave = async (answer: number, later = 200) => {
+    await filled();
+    let release: (status: number) => void = () => undefined;
+    server.answer = (r) =>
+      r.path === '/v1/clients/onboard'
+        ? new Promise((resolve) => {
+            release = resolve;
+          })
+        : 200;
+    await press(() => shown.next());
+    await visit('/clients');
+    server.answer = () => later;
+    await press(() => release(answer));
+  };
+
+  it.each([
+    [500, 200, 'error', "The client wasn't created."],
+    [
+      429,
+      500,
+      'warning',
+      {
+        title: 'Sara Ahmed may already be added.',
+        detail: 'Check Clients before you start again.',
+      },
+    ],
+    [
+      500,
+      500,
+      'warning',
+      {
+        title: 'Sara Ahmed may already be added.',
+        detail: 'Check Clients before you start again.',
+      },
+    ],
+  ])('says a create failed with %s, the draft then %s', async (status, later, kind, words) => {
+    await createThenLeave(status, later);
+    expect(toasts()).toEqual([[kind, words, 'Open New client']]);
+    expect(warn).not.toHaveBeenCalled();
+    expect(refused).not.toHaveBeenCalled();
+  });
+
+  it('opens a create that never reached the server with every answer and no signature', async () => {
+    await filled();
+    server.answer = offline;
+    await press(() => shown.next());
+    server.answer = () => 200;
+    await comeBackFresh('/clients/new?draft=d1');
+    expect(shown.values.name).toBe('Sara Ahmed');
+    expect(shown.creation.isSigned).toBe(false);
+  });
+});
+
+describe('the field Continue refused', () => {
+  it('is not focused again when the coach comes back after correcting it', async () => {
+    server.answer = offline;
+    await open('/clients/new');
+    const focus = vi.fn();
+    await press(() => shown.target('waistCm')({ focus }));
+    await press(() =>
+      shown.edit({ name: 'Sara', sex: 'F', dob: '1994-03-12', phone: '0300 5550142' }),
+    );
+    await press(() => shown.next());
+    await press(() =>
+      shown.edit({ heightCm: '170', weight: '70', activity: '1.55', waistCm: 'abc' }),
+    );
+    await press(() => shown.next());
+    expect(focus).toHaveBeenCalledTimes(1);
+    await press(() => shown.edit({ waistCm: '80' }, ['waistCm']));
+    await visit('/clients');
+    await visit('/clients/new');
+    expect(shown.values.waistCm).toBe('80');
+    expect(focus).toHaveBeenCalledTimes(1);
   });
 });

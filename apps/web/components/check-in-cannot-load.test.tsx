@@ -2,9 +2,10 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
 import type * as ScreenModule from '../../../packages/app/src/features/check-in-deck/check-in-screen';
+import { stubFinishedWebAnimations } from './web-test-animations';
 
 const route = vi.hoisted(() => ({ path: '' }));
 vi.mock('react-native', () => vi.importActual('react-native-web'));
@@ -47,6 +48,9 @@ const loadedAnswer = (url: string) =>
   Promise.resolve(Response.json(LOADED[new URL(url, 'http://x').pathname] ?? { items: [] }));
 let answer: (url: string) => Promise<Response> = refused;
 
+let restoreAnimations: (() => void) | undefined;
+afterAll(() => restoreAnimations?.());
+
 beforeAll(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubGlobal(
@@ -58,8 +62,7 @@ beforeAll(async () => {
     },
   );
   Element.prototype.getAnimations = () => [];
-  Element.prototype.animate = () =>
-    ({ cancel: () => undefined, finished: Promise.resolve() }) as unknown as Animation;
+  restoreAnimations = stubFinishedWebAnimations();
   window.matchMedia = (media: string) => {
     const mql = {
       media,

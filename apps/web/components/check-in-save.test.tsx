@@ -4,6 +4,13 @@ import { act, Activity } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+type Stay = { kind: string; message: unknown; button: { label: string } };
+const toasts = vi.hoisted(() => new Map<string, unknown>());
+vi.mock('@gymos/ui', async (actual) => ({
+  ...(await actual<object>()),
+  stayToast: (toast: { id: string }) => toasts.set(toast.id, toast),
+  dismissToast: (id: string) => toasts.delete(id),
+}));
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 vi.mock('solito/navigation', () => ({
@@ -20,7 +27,17 @@ const { useCheckInScreen } =
 
 const { CheckInConfirmSheet } =
   await import('../../../packages/app/src/features/check-in-deck/check-in-confirm-sheet');
+const { CheckInBar } =
+  await import('../../../packages/app/src/features/check-in-deck/check-in-bar');
+const { CheckInHead } =
+  await import('../../../packages/app/src/features/check-in-deck/check-in-head');
+const { CheckInWho } =
+  await import('../../../packages/app/src/features/check-in-deck/check-in-who');
+const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
 const { TamaguiProvider } = await import('tamagui');
+const { createFailedSaves } = await import('../../../packages/app/src/provider/failed-saves');
+const { clearKeptValues } = await import('../../../packages/app/src/features/shell/kept-values');
+const presence = await import('../../../packages/app/src/features/shell/session-presence');
 const { config } = await import('@gymos/ui/tamagui-config');
 
 const VERDICT = { type: 'HOLD', confidence: 0.9, reasons: ['On pace'] };
@@ -52,15 +69,24 @@ const CLIENT = '/clients/c1';
 let rows: Row[] = [];
 let sent: Record<string, unknown>[] = [];
 let edits: unknown[] = [];
+let applies: { key: string | null; body: unknown }[] = [];
 let lists = 0;
 let listFails = false;
+let listStatus = 500;
+let savedStatus = 200;
 let answers: (() => Response | Promise<Response>)[] = [];
 let held: Promise<void> | undefined;
 let asked: string[] = [];
 let root: Root | undefined;
 let queryClient: QueryClient;
+let saves: ReturnType<typeof createFailedSaves>;
+let coach = 'coach-1';
+let prefs: object = {};
 let host: HTMLElement;
 let isSheetDrawn = false;
+let isChromeDrawn = false;
+let isGoneAfterList = false;
+let isOneGone = false;
 let screen: ReturnType<typeof useCheckInScreen>;
 
 const json = (body: unknown, status = 200) =>
@@ -92,13 +118,26 @@ const server = (url: string, init?: RequestInit) => {
   }
   if (url.endsWith('/v1/clients/c1/check-ins')) {
     lists += 1;
-    if (listFails) return problem(500, 'INTERNAL', 'x')();
+    if (isGoneAfterList) onlineManager.setOnline(false);
+    if (listFails) return problem(listStatus, 'INTERNAL', 'x')();
     return json({ items: rows });
+  }
+  if (url.endsWith('/v1/me')) return json({ userId: coach, unitPrefs: prefs });
+  if (init?.method === 'POST' && url.endsWith('/apply')) {
+    applies.push({
+      key: new Headers(init.headers).get('idempotency-key'),
+      body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
+    });
+    const answer = answers.shift();
+    if (answer === undefined) throw new Error('no answer left');
+    return answer();
   }
   if (url.endsWith('/v1/check-ins/due')) return json({ items: [] });
   if (url.endsWith('/v1/clients/c1/vitals')) return json({ items: [] });
   const one = rows.find((r) => url.endsWith(`/v1/check-ins/${r.id}`));
-  if (one !== undefined) return json(one);
+  if (one !== undefined && isOneGone) return lost();
+  if (one !== undefined)
+    return savedStatus === 200 ? json(one) : problem(savedStatus, 'INTERNAL', 'x')();
   if (url.endsWith('/v1/clients/c1'))
     return json({ client: { id: 'c1', name: 'Test Client' }, goal: null, plans: [] });
   return json({});
@@ -106,9 +145,16 @@ const server = (url: string, init?: RequestInit) => {
 
 const CheckIn = () => {
   screen = useCheckInScreen({ clientId: 'c1', checkInId: null });
-  return isSheetDrawn ? (
+  return isSheetDrawn || isChromeDrawn ? (
     <TamaguiProvider config={config} defaultTheme="light">
-      <CheckInConfirmSheet m={screen} />
+      {isSheetDrawn ? <CheckInConfirmSheet m={screen} /> : null}
+      {isChromeDrawn ? (
+        <>
+          <CheckInHead m={screen} titleId="t" />
+          <CheckInWho m={screen} />
+          <CheckInBar m={screen} leaving={false} />
+        </>
+      ) : null}
     </TamaguiProvider>
   ) : null;
 };
@@ -155,9 +201,12 @@ beforeEach(async () => {
   window.history.replaceState(null, '', FORM);
   rows = [dueRow('week-1', '2026-12-21')];
   edits = [];
+  applies = [];
   sent = [];
   answers = [];
   listFails = false;
+  listStatus = 500;
+  savedStatus = 200;
   held = undefined;
   asked = [];
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -168,7 +217,21 @@ beforeEach(async () => {
       return server(url, init);
     }),
   );
+  coach = 'coach-1';
+  prefs = {};
+  isChromeDrawn = false;
+  isGoneAfterList = false;
+  isOneGone = false;
+  Reflect.set(Element.prototype, 'animate', () =>
+    Object.assign(new EventTarget(), { finished: Promise.resolve(), cancel: () => undefined }),
+  );
+  toasts.clear();
+  clearKeptValues();
+  document.cookie = 'gymos_hint=9999999999.9999999999';
+  presence.setSessionPresence(true);
+  saves = createFailedSaves(vi.fn());
   queryClient = new QueryClient({
+    mutationCache: saves.mutationCache,
     defaultOptions: { queries: { retry: false, staleTime: 15_000 } },
   });
   host = document.createElement('div');
@@ -400,7 +463,7 @@ describe('the confirmation before a save (5.11.1)', () => {
     expect(screen.form.phase).toBe('idle');
   });
 
-  it('sends the weight the form opened with, as stored, when only the notes changed', async () => {
+  it('leaves the weight out when only the notes changed, so a newer one stays (issue 860)', async () => {
     await doneWeekOne();
     rows = [doneRow('week-1', { weightKg: 82.54 })];
     await readAgain();
@@ -412,9 +475,7 @@ describe('the confirmation before a save (5.11.1)', () => {
     answers = [failure];
     save();
     await failed();
-    expect(edits).toEqual([
-      { vitals: { weightKg: 82.54 }, adherenceRating: 4, coachNotes: 'Slept badly' },
-    ]);
+    expect(edits).toEqual([{ vitals: {}, adherenceRating: 4, coachNotes: 'Slept badly' }]);
   });
 
   it('refuses a weight with two decimals: no question, focus on the field, nothing sent', async () => {
@@ -440,6 +501,7 @@ describe('the confirmation before a save (5.11.1)', () => {
     expect(screen.isConfirming).toBe(true);
     rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
     listFails = true;
+    listStatus = 403;
     await act(() => queryClient.invalidateQueries());
     await until(() => expect(screen.mode).toBe('failed'));
     expect(screen.isConfirming).toBe(false);
@@ -451,6 +513,24 @@ describe('the confirmation before a save (5.11.1)', () => {
     await until(() => expect(screen.mode).toBe('edit'));
     expect(screen.isConfirming).toBe(false);
     expect(screen.form.values.weight).toBe('84.5');
+  });
+
+  it('shows the note when the saved check-in is refused, not when its refresh breaks', async () => {
+    await doneWeekOne();
+    const refresh = async (status: number) => {
+      savedStatus = status;
+      asked = [];
+      await act(() => queryClient.invalidateQueries());
+      await until(() =>
+        expect(asked.some((url) => url.endsWith('/v1/check-ins/week-1'))).toBe(true),
+      );
+    };
+    await refresh(500);
+    expect(screen.mode).toBe('done');
+    await refresh(403);
+    expect(screen.mode).toBe('failed');
+    await refresh(200);
+    await until(() => expect(screen.mode).toBe('done'));
   });
 
   it('is closed after leaving the page and coming back', () => {
@@ -1120,6 +1200,34 @@ describe('opening the check-in form again in the same tab', () => {
     expect(screen.form.phase).toBe('idle');
   });
 
+  it('leaves the address alone once the screen is gone', async () => {
+    saveWeekOne();
+    await answered();
+    act(() => root?.unmount());
+    root = undefined;
+    await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+    expect(window.location.pathname).toBe(FORM);
+  });
+
+  it('leaves the address alone when the answer arrives after the coach left', async () => {
+    let release: () => void = () => undefined;
+    const slow = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    fillIn();
+    answers = [() => slow.then(() => json({ checkInId: 'week-1', verdict: VERDICT }))];
+    rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
+    save();
+    await until(() => expect(answers).toHaveLength(0));
+    goTo(CLIENT, 'hidden');
+    release();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 900)));
+    expect(window.location.pathname).toBe(CLIENT);
+    goTo(FORM, 'visible');
+    await done();
+    expect(window.location.pathname).toBe('/clients/c1/check-ins/week-1');
+  });
+
   describe('while an edit left behind still waits for its answer', () => {
     const editLeaveAndType = async (answer: () => Response) => {
       let release: () => void = () => undefined;
@@ -1166,6 +1274,931 @@ describe('opening the check-in form again in the same tab', () => {
     it('keeps what is typed in the new form when the edit fails', async () => {
       await editLeaveAndType(problem(500, 'INTERNAL', 'Something went wrong on our side'));
       keepsTheNewForm();
+    });
+  });
+});
+
+describe('a failed save after the coach has left the check-in', () => {
+  const busy = problem(429, 'RATE_LIMITED', 'Too many requests');
+  const broken = problem(500, 'INTERNAL', 'Internal Server Error');
+  let release: () => void;
+  const hold = (answer: () => Response) => {
+    const slow = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return () => slow.then(answer);
+  };
+  const toast = () => [...toasts.values()][0] as Stay | undefined;
+  const toasted = () => until(() => expect(toast()).toBeDefined());
+  const sentOut = () => until(() => expect(answers).toHaveLength(0));
+  const leaveAndFail = async () => {
+    await sentOut();
+    page('hidden');
+    release();
+    await toasted();
+  };
+  const comeBack = async (path = FORM) => {
+    window.history.replaceState(null, '', path);
+    page('visible');
+    await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+  };
+  const openedAnew = async () => {
+    act(() => root?.unmount());
+    window.history.replaceState(null, '', FORM);
+    root = createRoot(host);
+    page('visible');
+    await until(() => expect(screen.mode).toBe('form'));
+  };
+  const typedAll = () => {
+    fillIn();
+    act(() => screen.form.edit('notes', 'Slept badly'));
+  };
+  const KEPT = { weight: '84.2', adherence: 4, notes: 'Slept badly' };
+
+  it.each([
+    ['refused', busy, 'error', "The check-in wasn't saved."],
+    ['unanswered', lost, 'warning', 'The check-in may not be saved.'],
+    ['failing on the server', broken, 'warning', 'The check-in may not be saved.'],
+  ])('says it in a toast when %s', async (_how, answer, kind, message) => {
+    typedAll();
+    answers = [hold(answer)];
+    save();
+    await leaveAndFail();
+    expect(toast()).toMatchObject({ kind, message, button: { label: 'Open check-in' } });
+  });
+
+  it('shows what was typed, ready to send, when the page comes back', async () => {
+    typedAll();
+    answers = [hold(broken)];
+    save();
+    await leaveAndFail();
+    await comeBack();
+    expect(screen.form.values).toMatchObject(KEPT);
+    expect(screen.form.phase).toBe('idle');
+    expect(screen.form.failure).not.toBeNull();
+  });
+
+  it('opens a new form with what was typed, until it is saved', async () => {
+    typedAll();
+    answers = [hold(busy)];
+    save();
+    await leaveAndFail();
+    await openedAnew();
+    expect(screen.form.values).toMatchObject(KEPT);
+    expect(screen.dirty).toBe(true);
+
+    answers = [() => json({ checkInId: 'week-1', verdict: VERDICT })];
+    rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
+    save();
+    await until(() => expect(screen.mode).toBe('done'));
+    await openedAnew();
+    expect(screen.form.values.weight).toBe('');
+  });
+
+  it('does not fill the next form with what may already be saved', async () => {
+    typedAll();
+    answers = [
+      hold(() => {
+        rows = [
+          doneRow('week-1', { completedAt: '2026-12-25T10:00:00.000Z' }),
+          dueRow('week-2', '2026-12-28'),
+        ];
+        return broken();
+      }),
+    ];
+    save();
+    await leaveAndFail();
+    await openedAnew();
+    expect(screen.form.values.weight).toBe('');
+  });
+
+  describe('the look for a lost first try', () => {
+    const MAYBE = {
+      kind: 'warning',
+      message: 'The check-in may not be saved.',
+      button: { label: 'Open check-in' },
+    };
+    beforeEach(async () => {
+      rows = [doneRow('week-0', { completedAt: '2026-12-14T09:00:00Z' })];
+      await readAgain();
+      await until(() => expect(screen.around.due).toBeNull());
+      fillIn();
+      answers = [lost];
+      save();
+      await failed();
+    });
+
+    it('says so when it fails after the coach left', async () => {
+      listFails = true;
+      save();
+      page('hidden');
+      await until(() => expect(toast()).toMatchObject(MAYBE));
+    });
+
+    it('says so when the page moved on and nothing was sent', async () => {
+      save();
+      window.history.replaceState(null, '', '/clients/c1/check-ins/week-0');
+      page('visible');
+      await until(() => expect(toast()).toMatchObject(MAYBE));
+      expect(sent).toHaveLength(1);
+    });
+
+    it('is quiet while the failure is on screen', async () => {
+      listFails = true;
+      save();
+      await failed();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(toasts.size).toBe(0);
+    });
+
+    it('is quiet after sign-out', async () => {
+      listFails = true;
+      save();
+      presence.setSessionPresence(false);
+      clearKeptValues();
+      page('hidden');
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(toasts.size).toBe(0);
+    });
+  });
+
+  describe('what is kept', () => {
+    const ok = () => json({ checkInId: 'week-1', verdict: VERDICT });
+    const refusedOnce = async () => {
+      typedAll();
+      answers = [busy];
+      save();
+      await failed();
+    };
+
+    it('is gone once the coach discards it', async () => {
+      await refusedOnce();
+      act(() => screen.discard());
+      await openedAnew();
+      expect(screen.form.values.weight).toBe('');
+    });
+
+    it('is gone once a save the coach left behind succeeds', async () => {
+      typedAll();
+      answers = [hold(ok)];
+      save();
+      await sentOut();
+      page('hidden');
+      release();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      await openedAnew();
+      expect(screen.form.values.weight).toBe('');
+    });
+
+    it('is not put back while its save is out, also when an earlier save ends first', async () => {
+      let endFirst = (): void => undefined;
+      const first = new Promise<void>((resolve) => {
+        endFirst = resolve;
+      });
+      typedAll();
+      answers = [() => first.then(busy)];
+      save();
+      await sentOut();
+      await openedAnew();
+      typedAll();
+      act(() => screen.form.edit('weight', '83'));
+      answers = [hold(busy)];
+      save();
+      await sentOut();
+      await openedAnew();
+      endFirst();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(screen.form.values.weight).toBe('');
+      release();
+      await until(() => expect(screen.form.values.weight).toBe('83'));
+    });
+
+    it('is not put back while its save is out, and is once that fails', async () => {
+      typedAll();
+      answers = [hold(busy)];
+      save();
+      await sentOut();
+      await openedAnew();
+      expect(screen.form.values.weight).toBe('');
+      release();
+      await until(() => expect(screen.form.values).toMatchObject(KEPT));
+    });
+
+    it('is not put back in another unit', async () => {
+      await refusedOnce();
+      prefs = { weight: 'lb' };
+      queryClient.clear();
+      await openedAnew();
+      expect(screen.form.values.weight).toBe('');
+    });
+
+    it('stays for a save still out when a form opened anew is discarded', async () => {
+      typedAll();
+      answers = [hold(busy)];
+      save();
+      await sentOut();
+      await openedAnew();
+      act(() => screen.form.edit('weight', '90'));
+      act(() => void screen.leaveDone());
+      act(() => screen.discard());
+      release();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      await openedAnew();
+      expect(screen.form.values).toMatchObject(KEPT);
+    });
+
+    it('looks for the first try before it sends again, on a page opened anew', async () => {
+      const week0 = doneRow('week-0', { completedAt: '2026-12-14T09:00:00Z' });
+      rows = [week0];
+      await readAgain();
+      await until(() => expect(screen.around.due).toBeNull());
+      fillIn();
+      answers = [lost];
+      save();
+      await failed();
+      await openedAnew();
+      expect(screen.form.values.weight).toBe('84.2');
+      rows = [
+        week0,
+        doneRow('week-1', { completedAt: '2026-12-21T09:00:00Z' }),
+        dueRow('week-2', '2026-12-28'),
+      ];
+      save();
+      await until(() => expect(screen.mode).toBe('done'));
+      expect(sent).toHaveLength(1);
+    });
+
+    it('puts only what the coach changed on top of the stored check-in', async () => {
+      await finished();
+      act(() => screen.startEdit());
+      act(() => screen.form.edit('weight', '85'));
+      answers = [busy];
+      save();
+      await failed();
+      rows = [doneRow('week-1', { coachNotes: 'From the other phone' })];
+      act(() => root?.unmount());
+      queryClient.clear();
+      window.history.replaceState(null, '', '/clients/c1/check-ins/week-1');
+      root = createRoot(host);
+      page('visible');
+      await until(() => expect(screen.mode).toBe('done'));
+      act(() => screen.startEdit());
+      expect(screen.form.values).toMatchObject({ weight: '85', notes: 'From the other phone' });
+    });
+  });
+
+  it('says a failure after the same page moved on to another check-in', async () => {
+    typedAll();
+    answers = [hold(busy)];
+    save();
+    await sentOut();
+    rows = [doneRow('old', {}), ...rows];
+    window.history.replaceState(null, '', '/clients/c1/check-ins/old');
+    page('visible');
+    await until(() => expect(screen.mode).toBe('done'));
+    release();
+    await until(() =>
+      expect(toast()).toMatchObject({
+        message: "The check-in wasn't saved.",
+        button: { label: 'Open check-in' },
+      }),
+    );
+  });
+
+  describe('a message raised off screen, once the form is saved again', () => {
+    const ok = () => json({ checkInId: 'week-1', verdict: VERDICT });
+    const onAnotherCheckIn = async () => {
+      rows = [doneRow('old', {}), ...rows];
+      window.history.replaceState(null, '', '/clients/c1/check-ins/old');
+      page('visible');
+      await until(() => expect(screen.mode).toBe('done'));
+    };
+    const saveAgain = async () => {
+      window.history.replaceState(null, '', FORM);
+      page('visible');
+      await until(() => expect(screen.mode).toBe('form'));
+      typedAll();
+      answers = [ok];
+      save();
+    };
+
+    it('leaves, when another check-in was open', async () => {
+      typedAll();
+      answers = [hold(busy)];
+      save();
+      await sentOut();
+      await onAnotherCheckIn();
+      release();
+      await toasted();
+      await saveAgain();
+      await until(() => expect(toasts.size).toBe(0));
+    });
+
+    it('leaves, when nothing was sent after the look for a first try', async () => {
+      typedAll();
+      rows = [doneRow('week-1', {})];
+      await readAgain();
+      act(() => screen.form.edit('weight', '84.2'));
+      answers = [lost];
+      save();
+      await failed();
+      save();
+      rows = [doneRow('week-0', {}), dueRow('week-1', '2026-12-21')];
+      window.history.replaceState(null, '', '/clients/c1/check-ins/week-0');
+      page('visible');
+      await toasted();
+      await saveAgain();
+      await until(() => expect(toasts.size).toBe(0));
+    });
+
+    it('is not raised while a newer save of the form is out', async () => {
+      typedAll();
+      answers = [hold(busy)];
+      save();
+      await sentOut();
+      const endFirst = release;
+      await onAnotherCheckIn();
+      window.history.replaceState(null, '', FORM);
+      page('visible');
+      await until(() => expect(screen.mode).toBe('form'));
+      typedAll();
+      answers = [hold(ok)];
+      save();
+      await sentOut();
+      endFirst();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(toasts.size).toBe(0);
+      release();
+    });
+  });
+
+  describe.each([
+    ['the form', false],
+    ['Edit inputs', true],
+  ])('leaving %s while its save runs', (_name, isEdit) => {
+    const saved = () => json({ checkInId: 'week-1', verdict: VERDICT });
+    const go = vi.fn();
+    const start = async (answer: () => Response) => {
+      if (isEdit) {
+        await finished();
+        act(() => screen.startEdit());
+        act(() => screen.form.edit('weight', '85'));
+      } else typedAll();
+      isChromeDrawn = true;
+      page('visible');
+      answers = [hold(answer)];
+      save();
+      await sentOut();
+    };
+    const buttons = () =>
+      [...host.querySelectorAll<HTMLElement>('[role="button"], button')].filter((b) =>
+        /^(Cancel$|Back to )/.test(b.getAttribute('aria-label') ?? b.textContent),
+      );
+    const off = () =>
+      buttons().map(
+        (b) => b.getAttribute('aria-disabled') === 'true' || b.hasAttribute('disabled'),
+      );
+    const answer = async () => {
+      release();
+      await until(() => expect(screen.form.phase).not.toBe('waiting'));
+    };
+    beforeEach(() => go.mockClear());
+
+    it.each([
+      ['works', saved],
+      ['fails', busy],
+    ])('has Cancel and Back off until the save %s', async (_how, result) => {
+      await start(result);
+      expect(off()).toEqual([true, true, true]);
+      for (const button of buttons()) act(() => button.click());
+      expect(screen.sheet).toBeNull();
+      await answer();
+      expect(off()).not.toContain(true);
+    });
+
+    it('goes where the dock was pressed to once it is saved, asking nothing', async () => {
+      await start(saved);
+      let held = false;
+      act(() => {
+        held = gdDockHeld(go);
+      });
+      expect(held).toBe(true);
+      expect(go).not.toHaveBeenCalled();
+      await answer();
+      await until(() => expect(go).toHaveBeenCalledTimes(1));
+      expect(screen.sheet).toBeNull();
+    });
+
+    it('stays when the save fails after a dock press', async () => {
+      await start(busy);
+      act(() => void gdDockHeld(go));
+      expect(screen.sheet).toBeNull();
+      await answer();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(go).not.toHaveBeenCalled();
+      expect(screen.form.failure).not.toBeNull();
+    });
+
+    it('waits for the answer also when a read is refused meanwhile', async () => {
+      await start(busy);
+      act(() => void gdDockHeld(go));
+      listFails = true;
+      listStatus = 403;
+      await act(() => queryClient.invalidateQueries());
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(go).not.toHaveBeenCalled();
+      await answer();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(go).not.toHaveBeenCalled();
+    });
+
+    it('forgets the dock press once the browser has gone to another check-in', async () => {
+      await start(saved);
+      act(() => void gdDockHeld(go));
+      rows = [doneRow('old', {}), ...rows];
+      window.history.replaceState(null, '', '/clients/c1/check-ins/old');
+      page('visible');
+      await until(() => expect(screen.mode).toBe('done'));
+      release();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 500)));
+      expect(go).not.toHaveBeenCalled();
+    });
+
+    it('forgets the dock press once the page is left', async () => {
+      await start(saved);
+      act(() => void gdDockHeld(go));
+      page('hidden');
+      release();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      page('visible');
+      await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+      expect(go).not.toHaveBeenCalled();
+    });
+
+    it('forgets the dock press when the save did not work, also after a later one does', async () => {
+      await start(busy);
+      act(() => void gdDockHeld(go));
+      await answer();
+      answers = [saved];
+      save();
+      await until(() => expect(screen.form.phase).toBe('success'));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(go).not.toHaveBeenCalled();
+    });
+
+    it('leaves the address alone once a held press has gone', async () => {
+      await start(saved);
+      const path = window.location.pathname;
+      act(() => void gdDockHeld(go));
+      release();
+      await until(() => expect(screen.mode).toBe('done'));
+      expect(go).toHaveBeenCalledTimes(1);
+      expect(window.location.pathname).toBe(path);
+    });
+
+    it('leaves the address alone after a press made once the save is answered', async () => {
+      await start(saved);
+      const path = window.location.pathname;
+      release();
+      await until(() => expect(screen.form.phase).toBe('success'));
+      act(() => void gdDockHeld(go));
+      await until(() => expect(screen.mode).toBe('done'));
+      expect(window.location.pathname).toBe(path);
+    });
+
+    it('asks nothing about a press once the save is answered', async () => {
+      await start(saved);
+      release();
+      await until(() => expect(screen.form.phase).toBe('success'));
+      let held = true;
+      act(() => {
+        held = gdDockHeld(go);
+      });
+      expect(held).toBe(false);
+    });
+
+    it('closes the question that was open when the save starts', async () => {
+      if (isEdit) {
+        await finished();
+        act(() => screen.startEdit());
+        act(() => screen.form.edit('weight', '85'));
+      } else typedAll();
+      act(() => void screen.leaveDone());
+      expect(screen.sheet).not.toBeNull();
+      answers = [hold(saved)];
+      save();
+      await sentOut();
+      expect(screen.sheet).toBeNull();
+      release();
+    });
+  });
+
+  describe('the connection goes during a read the save waits for', () => {
+    beforeEach(() =>
+      queryClient.setDefaultOptions({
+        queries: { retry: 1, retryDelay: 0, staleTime: 15_000 },
+      }),
+    );
+    afterEach(() => {
+      isGoneAfterList = false;
+      onlineManager.setOnline(true);
+    });
+    const week0 = () => doneRow('week-0', { completedAt: '2026-12-14T09:00:00Z' });
+    const lostOnce = async () => {
+      rows = [week0()];
+      await readAgain();
+      await until(() => expect(screen.around.due).toBeNull());
+      fillIn();
+      answers = [lost];
+      save();
+      await failed();
+    };
+    const ends = async () => {
+      await until(() => expect(screen.form.phase).toBe('idle'));
+      expect(screen.form.failure).not.toBeNull();
+      expect(screen.saving).toBe(false);
+    };
+
+    it('ends with its message when the look for the first try cannot go out', async () => {
+      await lostOnce();
+      isGoneAfterList = true;
+      listFails = true;
+      save();
+      await ends();
+    });
+
+    it('ends with its message when a refresh of the list was still running', async () => {
+      queryClient.setDefaultOptions({
+        queries: { retry: 1, retryDelay: 100, staleTime: 15_000 },
+      });
+      rows = [week0()];
+      await readAgain();
+      await until(() => expect(screen.around.due).toBeNull());
+      fillIn();
+      listFails = true;
+      answers = [lost];
+      save();
+      await failed();
+      save();
+      act(() => onlineManager.setOnline(false));
+      await ends();
+    });
+
+    it('ends with its message when it was already saved', async () => {
+      rows = [week0()];
+      await readAgain();
+      await until(() => expect(screen.around.due).toBeNull());
+      fillIn();
+      answers = [
+        () => {
+          onlineManager.setOnline(false);
+          return problem(409, 'ALREADY_SAVED', 'This was already saved')();
+        },
+      ];
+      save();
+      await ends();
+    });
+
+    it('ends with its message when the check-in it found cannot be read', async () => {
+      await lostOnce();
+      rows = [
+        week0(),
+        doneRow('week-1', { completedAt: '2026-12-21T09:00:00Z' }),
+        dueRow('week-2', '2026-12-28'),
+      ];
+      isGoneAfterList = true;
+      isOneGone = true;
+      save();
+      await ends();
+    });
+  });
+
+  it('forgets on sign-out', async () => {
+    typedAll();
+    answers = [hold(busy)];
+    save();
+    await leaveAndFail();
+    clearKeptValues();
+    await openedAnew();
+    expect(screen.form.values.weight).toBe('');
+  });
+
+  it('stores and shows nothing for another coach when the failure arrives late', async () => {
+    typedAll();
+    answers = [hold(broken)];
+    save();
+    await sentOut();
+    page('hidden');
+    presence.setSessionPresence(false);
+    queryClient.clear();
+    saves.clear();
+    clearKeptValues();
+    coach = 'coach-2';
+    presence.setSessionPresence(true);
+    release();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
+    expect(toasts.size).toBe(0);
+    await openedAnew();
+    expect(screen.form.values.weight).toBe('');
+  });
+
+  it('stays quiet while the coach is on the page', async () => {
+    typedAll();
+    answers = [broken];
+    save();
+    await failed();
+    expect(toasts.size).toBe(0);
+  });
+
+  it('says it when the coach leaves during the look for a lost first try', async () => {
+    typedAll();
+    rows = [doneRow('week-1', {})];
+    await readAgain();
+    act(() => screen.form.edit('weight', '84.2'));
+    answers = [lost];
+    save();
+    await failed();
+    answers = [hold(busy)];
+    save();
+    page('hidden');
+    await leaveAndFail();
+    await comeBack();
+    expect(screen.form.phase).toBe('idle');
+  });
+
+  const finished = async () => {
+    typedAll();
+    answers = [() => json({ checkInId: 'week-1', verdict: VERDICT })];
+    rows = [doneRow('week-1', {}), dueRow('week-2', '2026-12-28')];
+    save();
+    await until(() => expect(screen.mode).toBe('done'));
+  };
+
+  it('says it for an edit and re-run, and Edit inputs holds what was typed', async () => {
+    await finished();
+    act(() => screen.startEdit());
+    act(() => screen.form.edit('weight', '85'));
+    answers = [hold(busy)];
+    save();
+    await leaveAndFail();
+    expect(toast()).toMatchObject({
+      message: "The check-in wasn't saved.",
+      button: { label: 'Open check-in' },
+    });
+    act(() => root?.unmount());
+    root = createRoot(host);
+    window.history.replaceState(null, '', '/clients/c1/check-ins/week-1');
+    page('visible');
+    await until(() => expect(screen.row?.id).toBe('week-1'));
+    act(() => screen.startEdit());
+    expect(screen.form.values.weight).toBe('85');
+    expect(screen.dirty).toBe(true);
+  });
+
+  it.each([
+    ['refused', busy, 'error', "The adjustment wasn't applied."],
+    ['failing on the server', broken, 'warning', 'The adjustment may not be applied.'],
+  ])('says it for an adjustment %s', async (_how, answer, kind, message) => {
+    await finished();
+    answers = [hold(answer)];
+    act(() => screen.runApply());
+    await leaveAndFail();
+    expect(toast()).toMatchObject({ kind, message, button: { label: 'Open check-in' } });
+    await comeBack('/clients/c1/check-ins/week-1');
+    expect(screen.applyPhase).toBe('idle');
+    expect(screen.applyError).not.toBeNull();
+  });
+
+  it('drops the old alert once an adjustment works', async () => {
+    await finished();
+    answers = [broken];
+    act(() => screen.runApply());
+    await until(() => expect(screen.alert).toContain('A new draft may be ready'));
+    answers = [() => json({ plan: { version: 2 }, diff: [] })];
+    act(() => screen.runApply());
+    expect(screen.alert).toBe('');
+  });
+
+  it('drops the old alert on another check-in', async () => {
+    await finished();
+    answers = [broken];
+    act(() => screen.runApply());
+    await until(() => expect(screen.alert).not.toBe(''));
+    act(() => screen.openSaved('week-1'));
+    expect(screen.alert).toBe('');
+  });
+
+  it('fails an adjustment at once while offline', async () => {
+    await finished();
+    onlineManager.setOnline(false);
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
+    act(() => screen.runApply());
+    await until(() => expect(screen.applyPhase).toBe('idle'));
+    expect(screen.applyError).toBe(
+      'Adjustment generation failed. The verdict is saved and the plan is unchanged.',
+    );
+    onlineManager.setOnline(true);
+  });
+
+  describe('an adjustment for a client who needs a reason', () => {
+    const REASON = 'Cleared by a doctor';
+    const gate = () =>
+      json(
+        {
+          type: 'about:blank',
+          status: 422,
+          code: 'BLOCKED_REQUIRES_OVERRIDE',
+          title: 'Adjustment generation failed',
+          detail: 'PREGNANCY',
+        },
+        422,
+      );
+    const unsolved = problem(422, 'SOLVER_FAILED', 'Adjustment generation failed');
+    const drafted = () => json({ plan: { version: 2 }, diff: [] });
+    const asked = async () => {
+      await finished();
+      answers = [gate];
+      act(() => screen.runApply());
+      await until(() => expect(screen.reason.open).toBe(true));
+    };
+    const give = (reason = REASON) => {
+      act(() => screen.reason.set(reason));
+      act(() => screen.reason.act());
+    };
+    const idle = () => until(() => expect(screen.applyPhase).toBe('idle'));
+
+    it('asks in the words of the plan page, and shows no failure', async () => {
+      await asked();
+      expect(screen.reason).toMatchObject({
+        line: 'A new draft is not started by itself for a client who is pregnant. Your reason is kept in the audit log.',
+        actLabel: 'Override and build',
+        value: '',
+      });
+      expect(screen.applyPhase).toBe('idle');
+      expect(screen.applyError).toBeNull();
+      expect(screen.alert).toBe('');
+      expect(applies.map((a) => a.body)).toEqual([undefined]);
+    });
+
+    it('sends the reason as a new request, and shows the draft', async () => {
+      await asked();
+      answers = [drafted];
+      give();
+      expect(screen.reason.open).toBe(false);
+      await until(() => expect(screen.applied?.plan.version).toBe(2));
+      expect(applies.map((a) => a.body)).toEqual([undefined, { override: { reason: REASON } }]);
+      expect(applies[1]?.key).not.toBe(applies[0]?.key);
+    });
+
+    it.each([
+      ['no answer came', lost],
+      ['the server refused it', unsolved],
+    ])('keeps the reason for Try again when %s', async (_how, answer) => {
+      await asked();
+      answers = [answer];
+      give();
+      await until(() => expect(screen.applyError).not.toBeNull());
+      answers = [drafted];
+      act(() => screen.runApply());
+      await until(() => expect(screen.applied?.plan.version).toBe(2));
+      expect(applies.slice(1).map((a) => a.body)).toEqual([
+        { override: { reason: REASON } },
+        { override: { reason: REASON } },
+      ]);
+      expect(applies[2]?.key === applies[1]?.key).toBe(answer === lost);
+      expect(screen.reason.open).toBe(false);
+    });
+
+    it('sends nothing for a reason that is too short', async () => {
+      await asked();
+      give('ok');
+      expect(screen.reason).toMatchObject({ open: true, value: 'ok' });
+      expect(screen.reason.error).not.toBe('');
+      expect(applies).toHaveLength(1);
+    });
+
+    it('Cancel leaves the check-in as it was, and the next press asks again', async () => {
+      await asked();
+      act(() => screen.reason.set(REASON));
+      act(() => screen.reason.close());
+      expect(screen.reason.open).toBe(false);
+      expect(screen.applied).toBeNull();
+      expect(screen.applyError).toBeNull();
+      answers = [gate];
+      act(() => screen.runApply());
+      await until(() => expect(screen.reason.open).toBe(true));
+      expect(screen.reason.value).toBe('');
+      expect(applies.map((a) => a.body)).toEqual([undefined, undefined]);
+    });
+
+    it('asks nothing for a client without a gate', async () => {
+      await finished();
+      answers = [drafted];
+      act(() => screen.runApply());
+      await until(() => expect(screen.applied?.plan.version).toBe(2));
+      expect(screen.reason.open).toBe(false);
+      expect(applies.map((a) => a.body)).toEqual([undefined]);
+    });
+
+    it('closes when the page is left, and drops the reason on another check-in', async () => {
+      await asked();
+      page('hidden');
+      await comeBack('/clients/c1/check-ins/week-1');
+      expect(screen.reason.open).toBe(false);
+
+      answers = [gate];
+      act(() => screen.runApply());
+      await until(() => expect(screen.reason.open).toBe(true));
+      answers = [busy];
+      give();
+      await idle();
+      act(() => screen.openSaved('week-1'));
+      answers = [drafted];
+      act(() => screen.runApply());
+      await until(() => expect(screen.applied?.plan.version).toBe(2));
+      expect(applies.at(-1)?.body).toBeUndefined();
+    });
+
+    it('asks again once a re-run gave new calories', async () => {
+      await asked();
+      answers = [unsolved];
+      give();
+      await until(() => expect(screen.applyError).not.toBeNull());
+      act(() => screen.startEdit());
+      act(() => screen.form.edit('weight', '85'));
+      answers = [() => json({ checkInId: 'week-1', verdict: VERDICT })];
+      save();
+      await until(() => expect(screen.mode).toBe('done'));
+      answers = [gate];
+      act(() => screen.runApply());
+      await until(() => expect(screen.reason.open).toBe(true));
+      expect(applies.at(-1)?.body).toBeUndefined();
+    });
+
+    const failedWithReason = async () => {
+      await asked();
+      answers = [unsolved];
+      give();
+      await until(() => expect(screen.applyError).not.toBeNull());
+    };
+    const asksAgain = async () => {
+      answers = [gate];
+      act(() => screen.runApply());
+      await until(() => expect(screen.reason.open).toBe(true));
+      expect(screen.reason.value).toBe('');
+      expect(applies.at(-1)?.body).toBeUndefined();
+    };
+
+    const rerun = () => json({ checkInId: 'week-1', verdict: VERDICT });
+    it.each([
+      ['its answer', lost, false],
+      ['its reload', rerun, true],
+    ])('asks again after a re-run that lost %s', async (_what, answer, isReloadLost) => {
+      await failedWithReason();
+      act(() => screen.startEdit());
+      act(() => screen.form.edit('weight', '85'));
+      answers = [answer];
+      isOneGone = isReloadLost;
+      save();
+      await until(() => expect(edits).toHaveLength(1));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+      isOneGone = false;
+      act(() => {
+        screen.endEdit();
+      });
+      if (screen.sheet !== null) act(() => screen.discard());
+      await until(() => expect(screen.mode).toBe('done'));
+      await asksAgain();
+    });
+
+    it('asks again after the page was left and opened again', async () => {
+      await failedWithReason();
+      page('hidden');
+      await comeBack('/clients/c1/check-ins/week-1');
+      await until(() => expect(screen.mode).toBe('done'));
+      await asksAgain();
+    });
+
+    it('shows nothing when the answer comes after sign-out', async () => {
+      await finished();
+      answers = [hold(gate)];
+      act(() => screen.runApply());
+      await sentOut();
+      act(() => presence.setSessionPresence(false));
+      release();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(screen.reason.open).toBe(false);
+      expect(toasts.size).toBe(0);
+    });
+
+    it('writes the reason in no log and no message', async () => {
+      await asked();
+      answers = [hold(broken)];
+      give();
+      await leaveAndFail();
+      expect(JSON.stringify([...toasts.values()])).not.toContain(REASON);
+      expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain(REASON);
+      expect(window.location.href).not.toContain('Cleared');
     });
   });
 });

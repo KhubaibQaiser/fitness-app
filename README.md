@@ -208,7 +208,7 @@ The repo has one maintainer, so GitHub requires no approval and `CODEOWNERS` rec
 
 ### CI merge gates
 
-`.github/workflows/ci.yml`: gitleaks, format, lint (module boundaries), typecheck, OpenAPI drift, unit/integration tests, web build, Playwright `/login` smoke, prod audit, iOS Metro export.
+`.github/workflows/ci.yml`: gitleaks (a PR's own commits; the full history on `main`), format, lint (module boundaries), typecheck, OpenAPI drift, unit/integration tests, web build, Playwright `/login` smoke, prod audit, iOS Metro export.
 
 Not gated: Maestro, Lighthouse, authenticated roster e2e.
 

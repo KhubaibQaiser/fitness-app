@@ -22,6 +22,7 @@ export const GdSegmented = ({
   semantics = 'pressed',
   equal = false,
   label,
+  describedBy,
   buttonPadX,
   gap,
   buttonMinWidth,
@@ -111,6 +112,7 @@ export const GdSegmented = ({
       ref={trackRef}
       role="group"
       aria-label={label}
+      aria-describedby={describedBy}
       onLayout={onTrackLayout}
       {...{ dataSet: { gdSeg: 'true' } }}
       style={spec.lastAtFoot ? { flex: 1 } : undefined}

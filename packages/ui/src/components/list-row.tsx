@@ -4,7 +4,10 @@ import { YStack } from 'tamagui';
 import { ChevronRight } from '../icons';
 import { Icon } from './icon';
 import { LINK_KEYS, pressKeys } from './key-press';
-import { ROW_GROUP_CLASS, RowCaption, RowFrame, rowPress, RowTitle } from './row-styles';
+import { RowCaption } from './row-caption';
+import { RowFrame } from './row-frame';
+import { ROW_GROUP_CLASS, rowPress } from './row-styles';
+import { RowTitle } from './row-title';
 
 /**
  * A list row: title, an optional value or subtitle, and a trailing chevron that mirrors in right to left, on

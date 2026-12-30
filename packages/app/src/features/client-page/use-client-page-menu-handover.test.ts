@@ -1,63 +1,92 @@
+// @vitest-environment jsdom
 import { EventEmitter, once } from 'node:events';
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { commit, render, resetRuntime, unmount } from '../../glass-deck/fake-react-test-runtime';
+import { useClientPageMenuHandover } from './use-client-page-menu-handover';
 
-vi.mock('react', async () => (await import('../../glass-deck/fake-react-test-runtime')).fakeReact);
+let root: Root | null;
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  root = createRoot(document.createElement('section'));
+});
+afterEach(() => {
+  act(() => root?.unmount());
+  vi.unstubAllGlobals();
+});
 
-beforeEach(resetRuntime);
-afterEach(unmount);
+const commit = (change: () => void) =>
+  act(async () => {
+    change();
+    await Promise.resolve();
+  });
 
-const settle = () => new Promise((done) => setTimeout(done, 0));
-
-const setup = async (exits: Promise<unknown>[]) => {
-  const { useClientPageMenuHandover } = await import('./use-client-page-menu-handover');
+const setup = (exits: Promise<unknown>[]) => {
+  const element = document.createElement('section');
+  Object.defineProperty(element, 'getAnimations', {
+    value: () => exits.map((finished) => ({ finished })),
+  });
+  const menu = { current: element };
   const next = vi.fn();
-  const menu = { current: { getAnimations: () => exits.map((finished) => ({ finished })) } };
-  const at = () => {
-    const h = render(() => useClientPageMenuHandover(menu as never, next));
-    commit();
-    return h;
+  let result: ReturnType<typeof useClientPageMenuHandover> | undefined;
+
+  const Harness = ({ onNext }: { onNext: () => void }) => {
+    result = useClientPageMenuHandover(menu, onNext);
+    return null;
   };
-  return { at, next };
+  const draw = (onNext: () => void = next) => {
+    act(() => root?.render(createElement(Harness, { onNext })));
+  };
+  const read = () => {
+    if (result === undefined) throw new Error('Handover is not mounted');
+    return result;
+  };
+  draw();
+  return { draw, read, next };
 };
 
 describe('the menu hands over to the sheet (7.8)', () => {
-  it('holds until every exit animation of the menu has ended, then opens the sheet once', async () => {
+  it('holds until every exit ends, then calls the action captured when it started', async () => {
     const exit = new EventEmitter();
-    const { at, next } = await setup([Promise.resolve(), once(exit, 'end')]);
-    at().start();
-    expect(at().handing).toBe(true);
-    await settle();
+    const { draw, read, next } = setup([Promise.resolve(), once(exit, 'end')]);
+    await commit(() => read().start());
+    expect(read().handing).toBe(true);
     expect(next).not.toHaveBeenCalled();
-    exit.emit('end');
-    await settle();
+    const later = vi.fn();
+    draw(later);
+    await commit(() => {
+      exit.emit('end');
+    });
     expect(next).toHaveBeenCalledTimes(1);
-    expect(at().handing).toBe(false);
+    expect(later).not.toHaveBeenCalled();
+    expect(read().handing).toBe(false);
   });
 
-  it('opens the sheet at once when nothing moves, and when an exit is cancelled', async () => {
-    const still = await setup([]);
-    still.at().start();
-    still.at();
-    await settle();
-    expect(still.next).toHaveBeenCalledTimes(1);
-    unmount();
-    resetRuntime();
-    const cut = await setup([Promise.reject(new Error('cancelled'))]);
-    cut.at().start();
-    cut.at();
-    await settle();
-    expect(cut.next).toHaveBeenCalledTimes(1);
+  it('opens the sheet at once when nothing moves', async () => {
+    const { read, next } = setup([]);
+    await commit(() => read().start());
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the sheet when an exit is cancelled', async () => {
+    const exit = new EventEmitter();
+    const { read, next } = setup([once(exit, 'end')]);
+    await commit(() => read().start());
+    await commit(() => {
+      exit.emit('error', new Error('cancelled'));
+    });
+    expect(next).toHaveBeenCalledTimes(1);
   });
 
   it('opens nothing when the page has gone', async () => {
     const exit = new EventEmitter();
-    const { at, next } = await setup([once(exit, 'end')]);
-    at().start();
-    at();
-    unmount();
-    exit.emit('end');
-    await settle();
+    const { read, next } = setup([once(exit, 'end')]);
+    await commit(() => read().start());
+    act(() => root?.unmount());
+    root = null;
+    await commit(() => {
+      exit.emit('end');
+    });
     expect(next).not.toHaveBeenCalled();
   });
 });

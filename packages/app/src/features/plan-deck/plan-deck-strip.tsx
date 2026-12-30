@@ -17,7 +17,8 @@ export const PlanDeckStrip = ({
 }: {
   name: string | null;
   onBack: () => void;
-  onMore: (at: PlanMenuPlace) => void;
+  /** Null when the menu has no row: no More button. */
+  onMore: ((at: PlanMenuPlace) => void) | null;
   moreOpen: boolean;
   /** The static shell's strip, drawn before the client is known: Back is there for the box and does nothing. */
   inert?: boolean;
@@ -42,7 +43,7 @@ export const PlanDeckStrip = ({
         <span>Meal plan</span>
       </Text>
     )}
-    {name === null ? null : (
+    {name === null || onMore === null ? null : (
       <button
         type="button"
         className="rnd more"

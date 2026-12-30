@@ -90,44 +90,53 @@ export const useGuidePage = (ids: readonly string[]) => {
     if (performance.now() < heldUntil.current) landOnAddress();
   });
 
-  useLayoutEffect(() => {
-    if (!mounted) return undefined;
-    let here = true;
-    arrive();
-    void document.fonts.ready.then(() => {
-      if (here) onFonts();
-    });
-    return () => {
-      here = false;
-    };
-  }, [mounted]);
+  useLayoutEffect(
+    function syncGuidePositionAndFonts() {
+      if (!mounted) return undefined;
+      let here = true;
+      arrive();
+      void document.fonts.ready.then(() => {
+        if (here) onFonts();
+      });
+      return () => {
+        here = false;
+      };
+    },
+    [mounted],
+  );
 
-  useEffect(() => {
-    const el = scroller.current;
-    if (!mounted || el === null) return undefined;
-    const onScroll = () => spy();
-    el.addEventListener('scroll', onScroll, { passive: true });
-    return () => el.removeEventListener('scroll', onScroll);
-  }, [mounted, scroller]);
+  useEffect(
+    function listenForGuideScroll() {
+      const el = scroller.current;
+      if (!mounted || el === null) return undefined;
+      const onScroll = () => spy();
+      el.addEventListener('scroll', onScroll, { passive: true });
+      return () => el.removeEventListener('scroll', onScroll);
+    },
+    [mounted, scroller],
+  );
 
   const onHash = useEffectEvent(() => jump(window.location.hash.slice(1), { keepAddress: true }));
-  useEffect(() => {
+  useEffect(function listenForAddressChanges() {
     const listen = () => onHash();
     window.addEventListener('hashchange', listen);
     return () => window.removeEventListener('hashchange', listen);
   }, []);
 
   const foldable = open && !desktop;
-  useEffect(() => {
-    if (!foldable) return undefined;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return;
-      setOpen(false);
-      more.current?.focus();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [foldable]);
+  useEffect(
+    function listenForEscape() {
+      if (!foldable) return undefined;
+      const onKey = (e: KeyboardEvent) => {
+        if (e.key !== 'Escape' || e.defaultPrevented) return;
+        setOpen(false);
+        more.current?.focus();
+      };
+      window.addEventListener('keydown', onKey);
+      return () => window.removeEventListener('keydown', onKey);
+    },
+    [foldable],
+  );
 
   const go = (href: string) => {
     setOpen(false);

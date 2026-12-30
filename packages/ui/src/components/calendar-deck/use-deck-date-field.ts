@@ -61,12 +61,12 @@ export const useDeckDateField = ({
   const later = (fn: () => void, ms: number) => {
     timers.current.push(setTimeout(fn, ms));
   };
-  useEffect(
-    () => () => {
-      timers.current.forEach(clearTimeout);
-    },
-    [],
-  );
+  useEffect(function cleanUpDialogTimersOnUnmount() {
+    const pendingTimers = timers.current;
+    return () => {
+      pendingTimers.forEach(clearTimeout);
+    };
+  }, []);
 
   const finish = () => {
     closing.current = false;
@@ -107,24 +107,30 @@ export const useDeckDateField = ({
     setUp(spot.above);
   };
 
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    if (panel === null || dialog === null) return undefined;
-    if (!dialog.open) dialog.showModal();
-    if (panel.layout === 'pop') place();
-    const frame = requestAnimationFrame(() => setOn(true));
-    return () => cancelAnimationFrame(frame);
-  }, [panel]);
+  useLayoutEffect(
+    function showAndPositionDialog() {
+      const dialog = dialogRef.current;
+      if (panel === null || dialog === null) return undefined;
+      if (!dialog.open) dialog.showModal();
+      if (panel.layout === 'pop') place();
+      const frame = requestAnimationFrame(() => setOn(true));
+      return () => cancelAnimationFrame(frame);
+    },
+    [panel],
+  );
 
-  useEffect(() => {
-    if (panel?.layout !== 'pop') return undefined;
-    window.addEventListener('scroll', place, true);
-    window.addEventListener('resize', place);
-    return () => {
-      window.removeEventListener('scroll', place, true);
-      window.removeEventListener('resize', place);
-    };
-  }, [panel]);
+  useEffect(
+    function trackPopoverPosition() {
+      if (panel?.layout !== 'pop') return undefined;
+      window.addEventListener('scroll', place, true);
+      window.addEventListener('resize', place);
+      return () => {
+        window.removeEventListener('scroll', place, true);
+        window.removeEventListener('resize', place);
+      };
+    },
+    [panel],
+  );
 
   return {
     reduced,

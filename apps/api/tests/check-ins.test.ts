@@ -84,11 +84,6 @@ beforeAll(async () => {
 const MISSING: { name: string; body: unknown; fields: string[] }[] = [
   { name: 'no vitals', body: { adherenceRating: 4 }, fields: ['vitals'] },
   {
-    name: 'vitals without a weight',
-    body: { vitals: { waistCm: 90 }, adherenceRating: 4 },
-    fields: ['vitals.weightKg'],
-  },
-  {
     name: 'a null weight',
     body: { vitals: { weightKg: null }, adherenceRating: 4 },
     fields: ['vitals.weightKg'],
@@ -124,6 +119,17 @@ describe('check-in inputs are required (rulings O9, F7.8)', () => {
       }
     });
   }
+
+  it('answers 422 with the sentence title on create: vitals without a weight', async () => {
+    const res = await send('POST', `/v1/clients/${seeded.demoClientId}/check-ins`, {
+      vitals: { waistCm: 90 },
+      adherenceRating: 4,
+    });
+    expect(res.status).toBe(422);
+    const problem = (await res.json()) as { title: string; detail: string };
+    expect(problem.title).toBe(REQUIRED_TITLE);
+    expect(problem.detail).toContain('vitals.weightKg:');
+  });
 
   it('keeps the general title for a value that is there but invalid', async () => {
     for (const [method, url] of routes()) {
@@ -393,6 +399,40 @@ describe('a re-run keeps the readings it was not sent (fix round 1, item 1)', ()
     expect(linked).toMatchObject({ armCm: null, thighCm: 58 });
   });
 
+  it('keeps the stored weight when an edit leaves it out (issue 860)', async () => {
+    await patchVerdict({ vitals: { weightKg: 90 }, adherenceRating: 4 });
+    await patchVerdict({ vitals: {}, adherenceRating: 4, coachNotes: 'Slept badly' });
+    const { detail } = await readingsOf(completedId);
+    expect(detail).toMatchObject({ weightKg: 90, coachNotes: 'Slept badly' });
+  });
+
+  it('asks for the weight when the check-in holds none', async () => {
+    const { detail } = await readingsOf(completedId);
+    await db.update(s.checkIns).set({ vitalsId: null }).where(eq(s.checkIns.id, completedId));
+    const res = await send('PATCH', `/v1/check-ins/${completedId}`, {
+      vitals: { waistCm: 90 },
+      adherenceRating: 4,
+    });
+    await db
+      .update(s.checkIns)
+      .set({ vitalsId: detail.vitalsId })
+      .where(eq(s.checkIns.id, completedId));
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({
+      code: 'WEIGHT_REQUIRED',
+      title: "Enter today's weight",
+    });
+  });
+
+  it('names only what is wrong when an edit without a weight is refused', async () => {
+    const res = await send('PATCH', `/v1/check-ins/${completedId}`, {
+      vitals: { waistCm: 900 },
+      adherenceRating: 4,
+    });
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ title: 'Request validation failed' });
+  });
+
   it('still refuses a null weight on update', async () => {
     const res = await send('PATCH', `/v1/check-ins/${completedId}`, {
       vitals: { weightKg: null },
@@ -412,6 +452,15 @@ describe('a re-run keeps the readings it was not sent (fix round 1, item 1)', ()
 
 describe('two edits at once lose no reading (fix round 2, API lock)', () => {
   const ROUNDS = 12;
+
+  it("locks the client's attention row before it looks for a newer completed check-in", async () => {
+    sql.length = 0;
+    await patchVerdict({ vitals: { weightKg: 84 }, adherenceRating: 4 });
+    const lock = sql.findIndex((q) => q.includes('insert into "client_attention"'));
+    const newest = sql.findIndex((q) => /from "check_ins".*order by .*"completed_at"/.test(q));
+    expect(lock).toBeGreaterThanOrEqual(0);
+    expect(lock).toBeLessThan(newest);
+  });
 
   // The in-memory database runs one connection, so the race may not show here; this proves the
   // lock by order: the check-in row is locked before any vitals row is read or written.
@@ -646,5 +695,123 @@ describe('a check-in names the one it completes (O543)', () => {
 
   it('an edit takes no check-in id in its body', () => {
     expect('checkInId' in updateCheckInBody.shape).toBe(false);
+  });
+});
+
+describe('applying the new calories for a client who needs a reason', () => {
+  const REASON = 'Cleared by a doctor';
+  const newTargets = { kcal: 1700, proteinG: 120, fatG: 55, carbsG: 180, fiberG: 25 };
+
+  const adjusted = async (pregnant: boolean) => {
+    const [client] = await db
+      .insert(s.clients)
+      .values({
+        outletId: seeded.outletId,
+        name: 'Reason client',
+        sex: 'F',
+        dob: '1990-01-01',
+        heightCm: 165,
+        activityLevel: 1.55,
+        medicalFlags: { pregnant },
+      })
+      .returning();
+    if (!client) throw new Error('client insert failed');
+    await db
+      .insert(s.coachAssignments)
+      .values({ coachId: seeded.coachId, clientId: client.id, outletId: seeded.outletId });
+    const [goal] = await db
+      .insert(s.clientGoals)
+      .values({
+        clientId: client.id,
+        outletId: seeded.outletId,
+        preset: 'MAINTAIN',
+        rate: 'STANDARD',
+        startDate: '2026-10-01',
+        startWeightKg: 65,
+        expectedWeeklyDeltaKg: 0,
+      })
+      .returning();
+    if (!goal) throw new Error('goal insert failed');
+    const [checkIn] = await db
+      .insert(s.checkIns)
+      .values({
+        clientId: client.id,
+        outletId: seeded.outletId,
+        goalId: goal.id,
+        scheduledFor: '2026-10-15',
+        status: 'COMPLETED',
+        engineOutput: { type: 'ADJUST_TARGETS', newTargets },
+      })
+      .returning();
+    if (!checkIn) throw new Error('check-in insert failed');
+    return { clientId: client.id, url: `/v1/check-ins/${checkIn.id}/apply` };
+  };
+  const plansOf = (clientId: string) =>
+    db.select().from(s.mealPlans).where(eq(s.mealPlans.clientId, clientId));
+  const generationsOf = (clientId: string) =>
+    db.select().from(s.planGenerations).where(eq(s.planGenerations.clientId, clientId));
+
+  it('refuses without a reason, with or without an empty body, and names why', async () => {
+    const { clientId, url } = await adjusted(true);
+    for (const body of [undefined, {}]) {
+      const res = await send('POST', url, body);
+      expect(res.status).toBe(422);
+      expect(await res.json()).toMatchObject({
+        code: 'BLOCKED_REQUIRES_OVERRIDE',
+        title: 'Adjustment generation failed',
+        detail: 'PREGNANCY',
+      });
+    }
+    expect(await plansOf(clientId)).toEqual([]);
+  });
+
+  it('makes a draft with a reason, and logs who gave it and when', async () => {
+    const { clientId, url } = await adjusted(true);
+    const res = await send('POST', url, { override: { reason: ` ${REASON} ` } });
+    expect(res.status, await res.clone().text()).toBe(200);
+    expect(await plansOf(clientId)).toMatchObject([{ status: 'DRAFT', targets: newTargets }]);
+    const [generation] = await generationsOf(clientId);
+    const log = z
+      .object({ byUserId: z.uuid(), reason: z.string(), at: z.iso.datetime({ offset: true }) })
+      .parse(generation?.override);
+    const [coach] = await db
+      .select({ userId: s.coaches.userId })
+      .from(s.coaches)
+      .where(eq(s.coaches.id, seeded.coachId));
+    expect(log).toMatchObject({ byUserId: coach?.userId, reason: REASON });
+  });
+
+  it.each([
+    ['too short', 'ok'],
+    ['too long', 'x'.repeat(501)],
+  ])('refuses a reason that is %s, and does not repeat it', async (_what, reason) => {
+    const { clientId, url } = await adjusted(true);
+    const res = await send('POST', url, { override: { reason } });
+    expect(res.status).toBe(422);
+    const answer = await res.text();
+    expect(answer).toContain('VALIDATION_FAILED');
+    expect(answer).not.toContain(`"${reason}"`);
+    expect(await generationsOf(clientId)).toEqual([]);
+  });
+
+  it('answers a client without a gate as before, with no body', async () => {
+    const { clientId, url } = await adjusted(false);
+    expect((await send('POST', url)).status).toBe(200);
+    expect(await plansOf(clientId)).toHaveLength(1);
+    expect((await generationsOf(clientId))[0]?.override).toBeNull();
+  });
+
+  it('a try with a reason is not answered with the refusal before it, and its repeat makes no second draft', async () => {
+    const { clientId, url } = await adjusted(true);
+    const first = crypto.randomUUID();
+    const second = crypto.randomUUID();
+    expect((await send('POST', url, undefined, first)).status).toBe(422);
+    const body = { override: { reason: REASON } };
+    const made = await send('POST', url, body, second);
+    expect(made.status).toBe(200);
+    const again = await send('POST', url, body, second);
+    expect(again.headers.get('x-idempotent-replay')).toBe('true');
+    expect(await again.json()).toEqual(await made.json());
+    expect(await plansOf(clientId)).toHaveLength(1);
   });
 });

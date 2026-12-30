@@ -107,14 +107,6 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
     pushes: true,
     fullViewport: true,
   },
-  // The old plan editor, kept reachable from the Plan's More sheet until part 5 builds editing (owner, O404).
-  {
-    pattern: '/clients/[clientId]/plan/classic',
-    label: 'Classic plan editor',
-    tab: '/clients',
-    task: true,
-    webOnly: true,
-  },
   // Glass Deck Tools (S10). Web only for now: the native screen keeps the old calculators until its unit lands.
   { pattern: '/tools', label: 'Tools', tab: '/tools', task: false, fullViewport: true },
   {
@@ -184,9 +176,9 @@ export const routeTitle = (routeName: string): string =>
  * `{ clientId: 'c1' }` give "/clients/c1/vitals/new"), so each mounted screen reads its own route.
  */
 export const routePath = (routeName: string, params: object | undefined): string => {
-  const values = (params ?? {}) as Record<string, unknown>;
+  const values = params ?? {};
   const path = routeName.replace(/(^|\/)index$/, '').replace(/\[([^\]]+)\]/g, (_, key: string) => {
-    const value = values[key];
+    const value: unknown = Reflect.get(values, key);
     if (typeof value !== 'string') throw new Error(`Route ${routeName} has no "${key}" param`);
     return value;
   });

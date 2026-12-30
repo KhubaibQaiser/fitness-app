@@ -35,7 +35,10 @@ vi.mock('./plan-deck-add-sheet', () => ({ PlanDeckAddSheet: () => null }));
 vi.mock('./plan-deck-review-sheet', () => ({ PlanDeckReviewSheet: () => null }));
 vi.mock('./plan-deck-version-sheet', () => ({ PlanDeckVersionSheet: () => null }));
 vi.mock('./plan-deck-stamp', () => ({ PlanDeckStamp: () => null }));
+vi.mock('./plan-deck-reason-sheet', () => ({ PlanDeckReasonSheet: () => null }));
 vi.mock('./plan-deck-confirm', () => ({ PlanDeckConfirm: () => null }));
+vi.mock('./plan-deck-save-bar', () => ({ PlanDeckSaveBar: () => null }));
+vi.mock('./plan-deck-leave-sheet', () => ({ PlanDeckLeaveSheet: () => null }));
 vi.mock('./plan-deck-option-sheet', () => ({ PlanDeckOptionSheet: () => null }));
 
 const model = vi.hoisted(() => ({ kind: 'loading' }));
@@ -52,8 +55,12 @@ vi.mock('./use-plan-deck', () => ({
     busy: true,
     planName: { value: '', set: () => undefined },
     onGenerate: () => undefined,
-    refs: { scroller: { current: null } },
+    refs: { scroller: { current: null }, review: { current: null } },
+    bar: null,
+    leaving: {},
+    save: { asked: {}, onAct: () => undefined, onDiscard: () => undefined },
     more: {
+      rows: [],
       open: false,
       show: () => undefined,
       close: () => undefined,
@@ -63,6 +70,7 @@ vi.mock('./use-plan-deck', () => ({
     meals: { open: false },
     sheet: { shown: null, open: false, close: () => undefined },
     adding: { choice: {}, remove: {} },
+    snacks: { remove: {} },
     edit: {},
     onBack: () => undefined,
     stage: 0,
@@ -93,6 +101,8 @@ describe("the route's loading.tsx and the screen's loading render keep the same 
     expect(shell.match(/<button/g)).toHaveLength(1);
     expect(shell).toMatch(/class="pg"><section class="skel in hd"/);
     expect(shell).toContain('class="skel r-main"');
+    expect(shell).toContain('style="--n:0"');
+    expect(shell).toContain('style="--n:1"');
   });
   it('never rise: the entrance plays once, on the loaded plan', () => {
     expect(shell).not.toContain('rise');

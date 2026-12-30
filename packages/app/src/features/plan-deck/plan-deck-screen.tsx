@@ -6,12 +6,15 @@ import { GdIcon } from '@gymos/ui';
 import { PlanDeckAddSheet } from './plan-deck-add-sheet';
 import { PlanDeckConfirm } from './plan-deck-confirm';
 import { PlanDeckGround } from './plan-deck-ground';
+import { PlanDeckLeaveSheet } from './plan-deck-leave-sheet';
 import { PlanDeckLive } from './plan-deck-live';
 import { PlanDeckMenu } from './plan-deck-menu';
 import { PlanDeckOptionSheet } from './plan-deck-option-sheet';
 import { PlanDeckPage } from './plan-deck-page';
+import { PlanDeckReasonSheet } from './plan-deck-reason-sheet';
 import { PlanDeckRenameSheet } from './plan-deck-rename-sheet';
 import { PlanDeckReviewSheet } from './plan-deck-review-sheet';
+import { PlanDeckSaveBar } from './plan-deck-save-bar';
 import { PlanDeckStamp } from './plan-deck-stamp';
 import { PlanDeckStrip } from './plan-deck-strip';
 import { PlanDeckVersionSheet } from './plan-deck-version-sheet';
@@ -40,7 +43,7 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
   const m = usePlanDeck(clientId);
   const light = m.state.kind === 'plan' ? (m.view?.light ?? 'clear') : LIGHT[m.state.kind];
   return (
-    <PlanDeckGround reduced={m.reduced} light={light} covered={m.covered}>
+    <PlanDeckGround reduced={m.reduced} light={light}>
       <GlassDeckSurface depth="mid" radius={28} className={m.stamped ? 'pane done' : 'pane'}>
         <View
           ref={m.refs.scroller as never}
@@ -52,7 +55,7 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
           <PlanDeckStrip
             name={m.name}
             onBack={m.onBack}
-            onMore={m.more.show}
+            onMore={m.more.rows.length === 0 ? null : m.more.show}
             moreOpen={m.more.open}
           />
           {m.safety === null ? null : (
@@ -69,6 +72,12 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
           >
             <PlanDeckPage m={m} />
           </View>
+          <PlanDeckSaveBar
+            bar={m.bar}
+            returnFocus={m.refs.review}
+            onAct={m.save.onAct}
+            onDiscard={m.save.onDiscard}
+          />
         </View>
         <PlanDeckStamp />
       </GlassDeckSurface>
@@ -86,6 +95,7 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
         title={m.draft.discard.title}
         line={m.draft.discard.line}
         error={m.draft.discard.error}
+        failure={m.draft.discard.failure}
         busy={m.draft.discard.busy}
         moved={m.draft.discard.moved}
         keepLabel="Keep draft"
@@ -108,11 +118,29 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
         onKeep={m.meals.keep}
         onAct={m.meals.act}
       />
+      <PlanDeckConfirm
+        open={m.snacks.remove.open}
+        title={m.snacks.remove.title}
+        line="Its options go, and the other meals are refitted to cover its calories."
+        error=""
+        failure={m.snacks.remove.failure}
+        busy={m.snacks.remove.busy}
+        moved={false}
+        keepLabel="Keep snack"
+        actLabel="Remove snack"
+        busyLabel="Removing…"
+        onKeep={m.snacks.remove.keep}
+        onAct={m.snacks.remove.act}
+      />
+      <PlanDeckReasonSheet r={m.snacks.reason} />
+      <PlanDeckReasonSheet r={m.adding.reason} />
+      <PlanDeckReasonSheet r={m.edit.reason} />
       <PlanDeckAddSheet c={m.adding.choice} />
       <PlanDeckOptionSheet
         sheet={m.sheet.shown}
         fresh={m.sheet.fresh}
         open={m.sheet.open}
+        food={m.sheet.food}
         edit={m.edit}
         say={m.say}
         onSay={m.onSay}
@@ -124,14 +152,23 @@ export const PlanDeckScreen = ({ clientId }: { clientId: string }) => {
         title={m.adding.remove.title}
         line={m.adding.remove.line}
         error={m.adding.remove.error}
-        busy={m.adding.remove.busy}
+        busy={false}
         moved={m.adding.remove.moved}
         keepLabel="Keep option"
         actLabel="Remove option"
-        busyLabel="Removing…"
+        busyLabel="Remove option"
         onKeep={m.adding.remove.keep}
-        onAct={() => void m.adding.remove.act()}
+        onAct={m.adding.remove.act}
       />
+      <PlanDeckConfirm
+        {...m.save.asked}
+        error=""
+        busy={false}
+        busyLabel={m.save.asked.actLabel}
+        moved={false}
+        returnFocus={m.refs.review}
+      />
+      <PlanDeckLeaveSheet m={m.leaving} />
       <PlanDeckVersionSheet v={m.version} />
       <PlanDeckReviewSheet p={m.publish} say={m.say} />
       <PlanDeckLive say={m.say} />

@@ -284,11 +284,12 @@ describe('the kit conformance fixes on web (F5e round 5)', () => {
     expect(button?.textContent).toBe('Try again');
     expect(button?.getAttribute('tabindex')).toBe('0');
     expect(rulesFor(button, 'min-height: 44px').length).toBeGreaterThan(0);
-    const label = button?.firstElementChild as HTMLElement | null;
+    const label = button?.firstElementChild;
+    if (!(label instanceof HTMLElement)) throw new Error('Expected an HTML label');
     expect(rulesFor(label, 'underline').length).toBeGreaterThan(0);
     // Nothing clips the label's line box, or the 3 px-offset underline below it would go (B1).
     expect(rulesFor(label, 'overflow')).toEqual([]);
-    expect(label?.style.overflow).toBe('');
+    expect(label.style.overflow).toBe('');
     expect(rulesFor(label, 'white-space: nowrap').length).toBeGreaterThan(0);
     // Phones: a line of its own, indented past the 18 px icon and the 12 px gap to the text's column.
     const slot = button?.parentElement;
@@ -343,7 +344,8 @@ describe('the queue row on web (F5e)', () => {
     const link = host.querySelector<HTMLElement>('[role="link"]');
     expect(link).not.toBeNull();
     expect(ref.current).toBe(link);
-    (ref.current as HTMLElement | null)?.focus();
+    if (!(ref.current instanceof HTMLElement)) throw new Error('Expected an HTML link ref');
+    ref.current.focus();
     expect(document.activeElement).toBe(link);
     root.unmount();
   });

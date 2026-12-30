@@ -2,7 +2,9 @@
 import { onlineManager } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { birthDateHeld } from '../../../packages/app/src/features/client-birth-date/birth-date-save';
+import type { goalHeld } from '../../../packages/app/src/features/goal-deck/goal-save';
 
 const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
 const api = vi.hoisted(() => ({
@@ -71,11 +73,20 @@ vi.mock('../../../packages/app/src/api', () => {
     usePublicConfig: () => loaded({}),
     useClientDetail: () => ({ ...loaded(onFile()), ...api.detail }),
     useVitals: () => loaded(VITALS),
-    useSaveActiveGoalHeld: () => ({ filed: api.filed, save: api.save, refresh: api.refresh }),
-    useSaveBirthDateHeld: () => ({
-      save: api.saveBirthDate,
-      savedFirst: api.birthDateSavedFirst,
-      reread: api.rereadBirthDate,
+    useSaveActiveGoalHeld: (_id: string, { send }: typeof goalHeld) => ({
+      save: (sent: Parameters<typeof send>[1]) => send(api, sent),
+      refresh: api.refresh,
+    }),
+    useSaveBirthDateHeld: (_id: string, { send }: typeof birthDateHeld) => ({
+      save: (sent: Parameters<typeof send>[1]) =>
+        send(
+          {
+            save: api.saveBirthDate,
+            savedFirst: api.birthDateSavedFirst,
+            reread: api.rereadBirthDate,
+          },
+          sent,
+        ),
       refresh: api.refresh,
       show: (dob: string) => {
         api.client = { ...api.client, dob };
@@ -116,7 +127,11 @@ const draw = async (direct = false) => {
   act(() => root.render(tree(direct)));
   await pass(500);
 };
-const input = (id: string) => document.getElementById(`goal-${id}`) as HTMLInputElement;
+const input = (id: string) => {
+  const element = document.getElementById(`goal-${id}`);
+  if (!(element instanceof HTMLInputElement)) throw new Error('Expected a goal input: ' + id);
+  return element;
+};
 const type = (id: string, text: string) =>
   act(() => {
     const el = input(id);
@@ -138,7 +153,7 @@ const alertWords = () => document.querySelector('.alert')?.textContent;
 const question = () => document.querySelector('[role=alertdialog]');
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.useFakeTimers({ now: new Date(2026, 11, 23, 9) });
   vi.clearAllMocks();
   api.save.mockResolvedValue({});
@@ -164,6 +179,7 @@ beforeEach(() => {
   document.body.append(host);
   root = createRoot(host);
 });
+afterAll(() => vi.unstubAllGlobals());
 afterEach(() => {
   onlineManager.setOnline(true);
   act(() => root.unmount());
@@ -179,6 +195,18 @@ describe('the goal form (S09)', () => {
     expect(document.activeElement?.getAttribute('aria-checked')).toBe('true');
     expect(document.body.textContent).toContain('Latest reading, 13 Dec');
     expect(document.body.textContent).toContain('Suggested for this goal.');
+  });
+
+  it('does not focus Activity when a ready phone form becomes desktop', async () => {
+    width.now = 390;
+    await draw();
+
+    width.now = 1440;
+    await draw();
+
+    const activity = document.querySelector('[aria-label="Light"]');
+    expect(activity).not.toBeNull();
+    expect(document.activeElement).not.toBe(activity);
   });
 
   it('leaves no heading level out on the phone', async () => {
@@ -201,6 +229,17 @@ describe('the goal form (S09)', () => {
     );
     expect(document.activeElement?.textContent).toBe('Lose fat');
     expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it('ties the problem with the goal to the Goal control', async () => {
+    api.goal = null;
+    await draw();
+    const group = () => document.querySelector('[role=group][aria-label="Goal"]');
+    expect(group()?.getAttribute('aria-describedby')).toBeNull();
+    await press('Save goal');
+    await pass(10);
+    const id = group()?.getAttribute('aria-describedby') ?? '';
+    expect(document.getElementById(id)?.textContent).toBe('Choose a goal');
   });
 
   it('leaves at once, with no request, when nothing changed', async () => {
@@ -293,7 +332,7 @@ describe('the goal form (S09)', () => {
 
   it('swaps the start weight row for a field that has the focus', async () => {
     await draw();
-    expect(input('start')).toBeNull();
+    expect(document.getElementById('goal-start')).toBeNull();
     await press('Change start weight');
     await pass(10);
     expect(document.activeElement).toBe(input('start'));
@@ -638,22 +677,6 @@ describe('a goal that is not the one the form opened on', () => {
       activityLevel: 1.725,
       targetWeightKg: 66,
     });
-  });
-
-  it('says the goal was not saved when the coach left before a goal from another tab was read', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    let answer = (_detail: object): void => undefined;
-    api.filed.mockImplementationOnce(() => new Promise((resolve) => (answer = resolve)));
-    await draw();
-    type('target', '66');
-    await press('Save goal');
-    act(() => root.render(null));
-    api.goal = { ...GOAL, preset: 'GAIN', targetWeightKg: 84 };
-    answer(onFile());
-    await pass(100);
-    expect(api.save).not.toHaveBeenCalled();
-    expect(toasts.error.mock.calls).toEqual([["The goal wasn't saved."]]);
-    expect(toasts.warning).not.toHaveBeenCalled();
   });
 
   it('sends nothing when the newest goal cannot be read', async () => {

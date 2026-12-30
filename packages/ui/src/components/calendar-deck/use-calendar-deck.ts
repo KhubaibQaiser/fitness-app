@@ -54,28 +54,34 @@ export const useCalendarDeck = ({
   const shownKey = deckShownKey(swap.shown);
   const [said, setSaid] = useState('');
   const opening = useRef({ label, y, m });
-  useEffect(() => {
+  useEffect(function announceOpeningMonth() {
     const at0 = opening.current;
     const t = setTimeout(() => setSaid(deckSaid.open(at0.label, at0.y, at0.m)), 60);
     return () => clearTimeout(t);
   }, []);
 
-  useEffect(() => {
-    if (!wantsFocus.current || !swap.settled) return;
-    const node = bodyRef.current?.querySelector(`[${CURRENT}]`);
-    if (node instanceof HTMLElement) {
-      wantsFocus.current = false;
-      node.focus({ preventScroll: true });
-    }
-  }, [shownKey, swap.settled, focus, cell]);
+  useEffect(
+    function focusCurrentCell() {
+      if (!wantsFocus.current || !swap.settled) return;
+      const node = bodyRef.current?.querySelector(`[${CURRENT}]`);
+      if (node instanceof HTMLElement) {
+        wantsFocus.current = false;
+        node.focus({ preventScroll: true });
+      }
+    },
+    [shownKey, swap.settled, focus, cell],
+  );
 
-  useLayoutEffect(() => {
-    if (swap.shown.view !== 'years') return;
-    const list = bodyRef.current?.querySelector('.yscroll');
-    const chosen = list?.querySelector('.c.sel');
-    if (list instanceof HTMLElement && chosen instanceof HTMLElement)
-      list.scrollTop = chosen.offsetTop - list.clientHeight / 2 + chosen.offsetHeight / 2;
-  }, [shownKey, swap.shown.view]);
+  useLayoutEffect(
+    function centerSelectedYear() {
+      if (swap.shown.view !== 'years') return;
+      const list = bodyRef.current?.querySelector('.yscroll');
+      const chosen = list?.querySelector('.c.sel');
+      if (list instanceof HTMLElement && chosen instanceof HTMLElement)
+        list.scrollTop = chosen.offsetTop - list.clientHeight / 2 + chosen.offsetHeight / 2;
+    },
+    [shownKey, swap.shown.view],
+  );
 
   const show = (next: DeckView, where: { y: number; m: number } = { y, m }) => {
     wantsFocus.current = true;

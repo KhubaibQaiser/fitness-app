@@ -36,10 +36,11 @@ const button = (words: string) =>
   [...document.querySelectorAll('button')].find((b) => b.textContent === words);
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   leaving = {
     isAsking: false,
     busy: null,
+    failure: null,
     keepRef: { current: null },
     close: vi.fn(),
     stay: vi.fn(),
@@ -54,6 +55,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  vi.unstubAllGlobals();
 });
 
 describe('the close question dialog (design 5.18, shared 9.54)', () => {

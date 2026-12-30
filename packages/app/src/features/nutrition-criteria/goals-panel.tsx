@@ -23,7 +23,7 @@ const RATE_ORDER: readonly GoalRate[] = ['CONSERVATIVE', 'STANDARD', 'AGGRESSIVE
 const PRESET_COPY: Record<GoalPreset, { title: string; blurb: string }> = {
   LOSE: {
     title: 'Lose fat',
-    blurb: 'Deficit with the highest protein to protect muscle.',
+    blurb: 'Deficit with enough protein to protect muscle.',
   },
   RECOMP: {
     title: 'Recomp',

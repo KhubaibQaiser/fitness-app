@@ -20,11 +20,9 @@ const TABS = [
   { id: 'prep', label: 'Prep' },
 ] as const;
 
-type TabId = (typeof TABS)[number]['id'];
-
 /** Coach explainer — Layer 2 meal templates and slot rules. */
 export const MealCompositionScreen = () => {
-  const [tab, setTab] = useState<TabId>('overview');
+  const [tab, setTab] = useState('overview');
 
   return (
     <AppScreen>
@@ -39,12 +37,7 @@ export const MealCompositionScreen = () => {
         action={<Badge tone="primary" label="Layer 2" />}
       />
 
-      <Tabs
-        items={[...TABS]}
-        value={tab}
-        onChange={(id) => setTab(id as TabId)}
-        ariaLabel="Meal composition sections"
-      />
+      <Tabs items={[...TABS]} value={tab} onChange={setTab} ariaLabel="Meal composition sections" />
 
       <YStack key={tab} gap="4">
         {tab === 'overview' ? <OverviewPanel /> : null}

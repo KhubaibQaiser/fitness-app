@@ -1,5 +1,5 @@
 import { Spinner, YStack } from 'tamagui';
-import { Muted } from './typography';
+import { Muted } from './muted';
 
 /** Loading: a status named by its label ("Loading clients"); the spinner draws in the brand's text tone. */
 export const LoadingState = ({ label = 'Loading…' }: { label?: string }) => (

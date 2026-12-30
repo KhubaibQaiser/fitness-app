@@ -1,6 +1,7 @@
 'use client';
 
 import type { CSSProperties } from 'react';
+import type { ViewStyle } from 'react-native';
 import { Text, View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GD_RADIUS_ROUND, GdIcon } from '@gymos/ui';
@@ -21,6 +22,7 @@ const DEAL_GAP_MS = 70;
 export const ClientPageSteps = ({
   steps,
   calmNext,
+  offTrack,
   deal,
   desktop,
   birthDate,
@@ -28,35 +30,41 @@ export const ClientPageSteps = ({
 }: {
   steps: readonly Step[];
   calmNext: string | null;
+  offTrack: boolean;
   deal: boolean;
   desktop: boolean;
   birthDate: BirthDate;
   onGo: (href: string) => void;
 }) => {
-  if (steps.length === 0)
+  if (steps.length === 0) {
+    const style: ViewStyle & { '--dl': string; '--dy': string } = {
+      '--dl': `${DEAL_FROM_MS}ms`,
+      '--dy': '8px',
+    };
     return (
-      <View
-        className={deal ? 'calm rise' : 'calm'}
-        style={{ '--dl': `${DEAL_FROM_MS}ms`, '--dy': '8px' } as never}
-      >
+      <View className={deal ? 'calm rise' : 'calm'} style={style}>
         <span className="e-ic">
           <GlassDeckSurface
             depth="far"
             radius={GD_RADIUS_ROUND}
             style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}
           >
-            <GdIcon name="check" color="currentColor" />
+            <GdIcon name={offTrack ? 'se' : 'check'} color="currentColor" />
           </GlassDeckSurface>
         </span>
         <View>
-          <Text render="b">Nothing is waiting</Text>
+          <Text render="b">
+            {offTrack ? 'Progress is off track for the goal.' : 'Nothing is waiting'}
+          </Text>
           {calmNext === null ? null : <Text>{calmNext}</Text>}
         </View>
       </View>
     );
+  }
   const shown = steps.slice(0, 4);
+  const stackStyle: ViewStyle & { '--bk': number } = { '--bk': Math.min(2, steps.length - 1) };
   return (
-    <View className="steps" style={{ '--bk': Math.min(2, steps.length - 1) } as never}>
+    <View className="steps" style={stackStyle}>
       {shown.map((s, d) => (
         <section
           key={s.id}

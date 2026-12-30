@@ -16,11 +16,13 @@ export const useTaskForm = ({
   direct,
   dirty: edited,
   saving,
+  onDiscard,
 }: {
   clientId: string;
   direct: boolean;
   dirty: boolean;
   saving: boolean;
+  onDiscard: () => void;
 }) => {
   const router = useAppRouter();
   const reduced = useReducedMotion();
@@ -95,7 +97,9 @@ export const useTaskForm = ({
     asking: asking !== null,
     stay,
     discard: () => {
-      if (asking !== null) leave(undefined, asking.go);
+      if (asking === null) return;
+      onDiscard();
+      leave(undefined, asking.go);
     },
     requestLeave,
     saving,

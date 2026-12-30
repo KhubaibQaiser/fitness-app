@@ -55,7 +55,7 @@ export const removeWords = (meal: PlanDeckMeal, optionKey: string) => {
 
 export type BuildFailure = { kind: 'moved' } | { kind: 'failed'; line: string; lost: boolean };
 
-const FOOD_RULES_CHANGED =
+export const FOOD_RULES_CHANGED =
   "The client's food rules changed while the plan was being made. Try again.";
 
 type Aim = Pick<PlanDeckMeal, 'name' | 'aimKcal'>;

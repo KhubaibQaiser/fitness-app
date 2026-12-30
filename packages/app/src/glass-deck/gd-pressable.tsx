@@ -5,7 +5,7 @@ import { useGdPress } from '@gymos/ui';
 import type { GdPressableProps } from './gd-pressable-types';
 
 /** Text cannot be selected on a pressable (9.2). */
-const NO_SELECT = { userSelect: 'none' } as unknown as ViewStyle;
+const NO_SELECT: ViewStyle & { userSelect: 'none' } = { userSelect: 'none' };
 const BASE = { position: 'relative', color: 'inherit' } as const;
 
 /**

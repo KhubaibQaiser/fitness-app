@@ -217,6 +217,27 @@ const KEYED: Record<string, (clientId: string) => Promise<Sent> | Sent> = {
       body: { generationId: plan.generationId },
     };
   },
+  'POST /v1/meal-plans/:id/snacks': async (clientId) => {
+    const { plan, items } = await newPlan(clientId);
+    return {
+      method: 'POST',
+      url: `/v1/meal-plans/${plan.id}/snacks`,
+      body: { mealCount: 4, shown: items },
+    };
+  },
+  'POST /v1/meal-plans/:id/snacks/remove': async (clientId) => {
+    const { plan, items } = await newPlan(clientId);
+    return {
+      method: 'POST',
+      url: `/v1/meal-plans/${plan.id}/snacks/remove`,
+      body: { mealCount: 4, mealIndex: 2, shown: items },
+    };
+  },
+  'POST /v1/meal-plans/:id/draft': async (clientId) => {
+    const { plan } = await newPlan(clientId);
+    expect((await send(publish(plan.id), randomUUID())).status).toBe(200);
+    return { method: 'POST', url: `/v1/meal-plans/${plan.id}/draft`, body: {} };
+  },
   'POST /v1/meal-plans/:id/publish': async (clientId) => publish((await newPlan(clientId)).plan.id),
 };
 
@@ -237,6 +258,7 @@ const UNKEYED: Record<string, string> = {
   'POST /v1/notifications/:id/read': 'a repeat changes nothing',
   'POST /v1/notifications/read-all': 'a repeat changes nothing',
   'POST /v1/clients/:clientId/dietary-profile/preview': 'writes nothing',
+  'POST /v1/meal-plans/:id/check': 'writes nothing',
   'POST /v1/auth/login': SIGN_IN,
   'POST /v1/auth/refresh': SIGN_IN,
   'POST /v1/auth/logout': SIGN_IN,
@@ -635,6 +657,9 @@ describe('a plan that was saved, but whose answer was not stored', () => {
     ['a new option', 'add-option'],
     ['one new meal', 'POST /v1/meal-plans/:id/days/:day/meals/:mealIndex/regenerate'],
     ['new meals', 'POST /v1/meal-plans/:id/regenerate'],
+    ['a snack', 'POST /v1/meal-plans/:id/snacks'],
+    ['a removed snack', 'POST /v1/meal-plans/:id/snacks/remove'],
+    ['a new draft', 'POST /v1/meal-plans/:id/draft'],
     ['a publish', 'POST /v1/meal-plans/:id/publish'],
     ['a new plan', 'POST /v1/clients/:clientId/meal-plans/generate'],
   ])('answers %s, and tells a repeat it is saved', async (_what, route) => {
@@ -835,6 +860,39 @@ describe('the plan edits of the new Plan page, sent twice with one key', () => {
     expect(again.status).toBe(409);
     expect(again.headers.get('x-idempotent-replay')).toBe('true');
     expect((await send(newMeals(now), randomUUID())).status).toBe(200);
+  });
+
+  it('adds a food once when a whole-plan save is repeated', async () => {
+    const plan = await newPlan(await newClient());
+    const { body } = addFood(plan);
+    const save: Sent = { ...addFood(plan), body: { ...Object(body), shown: shownOf(plan) } };
+    const key = randomUUID();
+    expect((await send(save, key)).status).toBe(200);
+    const again = await send(save, key);
+    expect(again.status).toBe(200);
+    expect(again.headers.get('x-idempotent-replay')).toBe('true');
+    expect(await itemsOf(plan.plan.id)).toHaveLength(plan.items.length + 1);
+    await expectProblem(await send(save, randomUUID()), 409, 'PLAN_CHANGED');
+  });
+
+  it('ignores the key of a check, and stores nothing', async () => {
+    const plan = await newPlan(await newClient());
+    const check: Sent = {
+      method: 'POST',
+      url: `/v1/meal-plans/${plan.plan.id}/check`,
+      body: addFood(plan).body,
+    };
+    const before = await written();
+    const items = await itemsOf(plan.plan.id);
+    const key = randomUUID();
+    for (const _time of [1, 2]) {
+      const res = await send(check, key);
+      expect(res.status).toBe(200);
+      expect(res.headers.get('x-idempotent-replay')).toBeNull();
+    }
+    expect(await rowOf(key)).toBeUndefined();
+    expect(await written()).toEqual(before);
+    expect(await itemsOf(plan.plan.id)).toEqual(items);
   });
 
   it('runs again with the same key once the month has room', async () => {

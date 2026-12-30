@@ -418,10 +418,11 @@ export type PlanVersion = PlanSummary & {
   generationId: string | null;
   /** ISO 8601 with 'T' and an offset, as publishedAt here. */
   createdAt: string;
-  /** Meals per day, from the version's generation; null without one. */
+  /** Meals per day, from the version's generation or its last snack change; null without either. */
   mealCount: 3 | 4 | 5 | null;
   /** The check-in whose adjustment produced this version; null when generated from the goal. */
   checkIn: { id: string; scheduledFor: string } | null;
+  startedFrom: { id: string; version: number } | null;
 };
 
 export type PlanResult = ProgressReading & {
@@ -453,6 +454,13 @@ export type PlanMeal = {
 
 /** `meals` is the plan's pattern in order, from its generation; empty for a plan without one. */
 export type PlanWithItems = { plan: PlanVersion; items: PlanItem[]; meals: PlanMeal[] };
+
+type SnackBody = { mealCount: 3 | 4 | 5; shown: ShownPortion[] };
+export type AddSnackBody = SnackBody & { override?: { reason: string } };
+export type RemoveSnackBody = SnackBody & { mealIndex: number };
+export type SnackRemoved = PlanWithItems & { notResized: { mealIndex: number; option: number }[] };
+export type NewDraft = SnackRemoved;
+export type SnackAdded = SnackRemoved & { snack: { mealIndex: number; empty: boolean } };
 
 /**
  * An option's totals against its meal's share of the plan's energy. A meal with no option is one
@@ -750,6 +758,7 @@ export type ClientDetail = {
   goal: Goal | null;
   latestWeightKg: number | null;
   goalProgressPct: number | null;
+  status: RosterStatus | null;
   dietaryProfile: DietaryProfile;
   plans: PlanSummary[];
   recentCheckIns: CheckIn[];
@@ -855,15 +864,14 @@ export type PlanOp =
   | { op: 'set-portion'; itemId: string; portionGrams: number }
   | { op: 'swap'; itemId: string; foodId: string }
   | { op: 'remove'; itemId: string }
-  | {
+  | ({
       op: 'add';
       day: number;
       mealIndex: number;
       mealSlot: 'breakfast' | 'lunch' | 'dinner' | 'snack';
       foodId: string;
-      portionGrams: number;
       shown?: ShownFood[];
-    }
+    } & ({ portionGrams: number; kcal?: never } | { kcal: number; portionGrams?: never }))
   | {
       op: 'override-macros';
       itemId: string;
@@ -873,10 +881,12 @@ export type PlanOp =
   | { op: 'apply-day-to-week'; day: number }
   | { op: 'set-title'; title: string }
   /** The solver fills the next option of the meal; the only op of its request; at most 3 options. */
-  | { op: 'add-option'; mealIndex: number }
+  | { op: 'add-option'; mealIndex: number; override?: { reason: string } }
   /** The later options move up; refused for the meal's last one. */
   | { op: 'remove-option'; mealIndex: number; option: number; shown?: ShownFood[] }
   | { op: 'fit-amounts'; mealIndex: number; option: number; shown?: ShownFood[] };
+
+export type PlanCheck = Pick<PlanWithItems, 'plan' | 'items'> & { drift: PlanDrift };
 
 export type PublishPlanBody = {
   reviewed: true;

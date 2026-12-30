@@ -77,7 +77,7 @@ export const useToolsMotion = ({
   const lastCalc = useRef(calc);
   const [stuck, setStuck] = useState(false);
 
-  useLayoutEffect(() => {
+  useLayoutEffect(function animateToolsPanesAfterLayout() {
     if (!ready) return;
     if (!shown.current) {
       shown.current = true;
@@ -111,13 +111,16 @@ export const useToolsMotion = ({
   });
 
   // The pane takes the pinned fill once the scroller has passed the plate and the gap under it (shared 9.34).
-  useEffect(() => {
-    const el = scroll.current;
-    if (el === null) return undefined;
-    const onScroll = () => setStuck(toolsPaneStuck(el, plate.current));
-    el.addEventListener('scroll', onScroll, { passive: true });
-    return () => el.removeEventListener('scroll', onScroll);
-  }, [ready]);
+  useEffect(
+    function trackPinnedResultsWhileScrolling() {
+      const el = scroll.current;
+      if (el === null) return undefined;
+      const onScroll = () => setStuck(toolsPaneStuck(el, plate.current));
+      el.addEventListener('scroll', onScroll, { passive: true });
+      return () => el.removeEventListener('scroll', onScroll);
+    },
+    [ready],
+  );
 
   return {
     refs: { scroll, plate, res, inp, hero, fold },

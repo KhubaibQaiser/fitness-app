@@ -11,8 +11,11 @@ import { useReducedMotion } from '@gymos/ui';
 export const useAuthArrive = (run: (node: unknown, reduced: boolean) => void, on = true) => {
   const reduced = useReducedMotion();
   const box = useRef<ComponentRef<typeof View>>(null);
-  useLayoutEffect(() => {
-    if (on) run(box.current, reduced);
-  }, [run, on, reduced]);
+  useLayoutEffect(
+    function animateAuthPartOnArrival() {
+      if (on) run(box.current, reduced);
+    },
+    [run, on, reduced],
+  );
   return box;
 };
