@@ -1069,6 +1069,8 @@ export default tseslint.config(
       'packages/app/src/lib/unit-prefs.ts',
       'packages/app/src/lib/use-units-change.ts',
       'packages/app/src/lib/vital-reading.ts',
+      'packages/app/src/lib/validate-without-eval.test.ts',
+      'packages/app/src/lib/validate-without-eval.ts',
       'packages/app/src/lib/back-navigation.test.ts',
       'packages/app/src/lib/back-navigation.ts',
       'packages/app/src/lib/leaving.ts',
