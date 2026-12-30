@@ -1054,6 +1054,8 @@ export default tseslint.config(
       'packages/app/src/lib/activity-levels.ts',
       'packages/app/src/lib/age-on.ts',
       'packages/app/src/lib/bmi.ts',
+      'packages/app/src/lib/food-rule-words.test.ts',
+      'packages/app/src/lib/food-rule-words.ts',
       'packages/app/src/lib/goal-options.test.ts',
       'packages/app/src/lib/goal-options.ts',
       'packages/app/src/lib/height-schema.test.ts',
