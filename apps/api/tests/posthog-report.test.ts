@@ -175,7 +175,7 @@ describe('what leaves the server', () => {
     expect(res.status).toBe(500);
     const [event, ...more] = await sentEvents();
     expect(more).toEqual([]);
-    expect(wire.mock.calls[0]?.[0]).toMatch(/^https:\/\/eu\.i\.posthog\.com\//);
+    expect(wire.mock.calls[0]?.[0]).toMatch(/^https:\/\/us\.i\.posthog\.com\//);
     expect(event?.event).toBe('$exception');
     expect(event?.options).toEqual({ process_person_profile: false });
     expect(event?.properties).toMatchObject({
