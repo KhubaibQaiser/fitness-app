@@ -1209,6 +1209,8 @@ export default tseslint.config(
       'apps/web/components/shell-route-transition.test.tsx',
       'apps/web/components/use-in-browser.test.tsx',
       'apps/web/components/use-route-test-model.ts',
+      'apps/web/components/client-route-loading.test.tsx',
+      'apps/web/components/sign-out-load.test.tsx',
       'apps/web/components/guides.test.tsx',
       'apps/web/components/not-found-s12.test.tsx',
       'apps/web/components/today-deck.test.tsx',

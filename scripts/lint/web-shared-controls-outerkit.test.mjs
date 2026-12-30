@@ -9,7 +9,7 @@ const strictRule = 'outerkit/no-unnamed-effect';
 const boundaryRule = 'boundaries/dependencies';
 
 void test('strict Outerkit covers the web calendar and shared-control tests and preserves web boundaries', async () => {
-  const neighbor = await eslint.calculateConfigForFile('components/client-route-loading.test.tsx');
+  const neighbor = await eslint.calculateConfigForFile('components/plan-waiting-changes.test.tsx');
   assert.equal(neighbor.rules[strictRule], undefined);
   assert.equal(neighbor.rules[boundaryRule]?.[0], 2);
 
