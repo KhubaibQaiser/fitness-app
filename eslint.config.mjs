@@ -1050,6 +1050,7 @@ export default tseslint.config(
       'packages/app/src/features/not-found/use-not-found-deal.native.ts',
       'packages/app/src/features/not-found/use-not-found-entrance.ts',
       'packages/app/src/features/not-found/use-not-found-native.native.ts',
+      'packages/app/src/provider/use-tenant-brand.ts',
       'packages/app/src/lib/activity-levels.test.ts',
       'packages/app/src/lib/activity-levels.ts',
       'packages/app/src/lib/age-on.ts',
