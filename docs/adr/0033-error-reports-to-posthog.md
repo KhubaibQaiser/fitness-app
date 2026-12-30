@@ -1,9 +1,9 @@
 # ADR-0033: Error reports and action counts go to PostHog Cloud US
 
-- **Status**: Accepted (owner, 2026-12-24, O686) for the EU region; the move to the US region is proposed
+- **Status**: Accepted (owner, 2026-12-24, O686)
 - **Date**: 2026-12-24
 - **Amendment**: the web app counts six actions (decisions 9 to 11), accepted by Khubaib, 2026-12-24 (O717).
-- **Amendment**: PostHog Cloud US instead of the EU, proposed 2026-12-30. Khubaib picked the region (O866); this text waits for the owner's acceptance.
+- **Amendment**: PostHog Cloud US instead of the EU, accepted by Khubaib, 2026-12-30 (O866).
 
 ## Context
 
