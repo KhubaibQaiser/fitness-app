@@ -2135,6 +2135,50 @@ describe('a failed save after the coach has left the check-in', () => {
       expect(applies.at(-1)?.body).toBeUndefined();
     });
 
+    const failedWithReason = async () => {
+      await asked();
+      answers = [unsolved];
+      give();
+      await until(() => expect(screen.applyError).not.toBeNull());
+    };
+    const asksAgain = async () => {
+      answers = [gate];
+      act(() => screen.runApply());
+      await until(() => expect(screen.reason.open).toBe(true));
+      expect(screen.reason.value).toBe('');
+      expect(applies.at(-1)?.body).toBeUndefined();
+    };
+
+    const rerun = () => json({ checkInId: 'week-1', verdict: VERDICT });
+    it.each([
+      ['its answer', lost, false],
+      ['its reload', rerun, true],
+    ])('asks again after a re-run that lost %s', async (_what, answer, isReloadLost) => {
+      await failedWithReason();
+      act(() => screen.startEdit());
+      act(() => screen.form.edit('weight', '85'));
+      answers = [answer];
+      isOneGone = isReloadLost;
+      save();
+      await until(() => expect(edits).toHaveLength(1));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+      isOneGone = false;
+      act(() => {
+        screen.endEdit();
+      });
+      if (screen.sheet !== null) act(() => screen.discard());
+      await until(() => expect(screen.mode).toBe('done'));
+      await asksAgain();
+    });
+
+    it('asks again after the page was left and opened again', async () => {
+      await failedWithReason();
+      page('hidden');
+      await comeBack('/clients/c1/check-ins/week-1');
+      await until(() => expect(screen.mode).toBe('done'));
+      await asksAgain();
+    });
+
     it('shows nothing when the answer comes after sign-out', async () => {
       await finished();
       answers = [hold(gate)];

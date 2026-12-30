@@ -767,7 +767,7 @@ describe('applying the new calories for a client who needs a reason', () => {
 
   it('makes a draft with a reason, and logs who gave it and when', async () => {
     const { clientId, url } = await adjusted(true);
-    const res = await send('POST', url, { override: { reason: REASON } });
+    const res = await send('POST', url, { override: { reason: ` ${REASON} ` } });
     expect(res.status, await res.clone().text()).toBe(200);
     expect(await plansOf(clientId)).toMatchObject([{ status: 'DRAFT', targets: newTargets }]);
     const [generation] = await generationsOf(clientId);

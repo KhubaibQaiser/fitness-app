@@ -158,6 +158,42 @@ describe('a write without a body', () => {
   );
 });
 
+describe('the reason for an override', () => {
+  type Override = { reason: string };
+  const plan = `/v1/meal-plans/${newId()}`;
+  const routes: [string, string, string, (override: Override) => object][] = [
+    [
+      'a new plan',
+      'POST',
+      `/v1/clients/${newId()}/meal-plans/generate`,
+      (override) => ({ override }),
+    ],
+    ['new meals', 'POST', `${plan}/regenerate`, (override) => ({ generationId: null, override })],
+    ['a new draft', 'POST', `${plan}/draft`, (override) => ({ override })],
+    ['a snack', 'POST', `${plan}/snacks`, (override) => ({ mealCount: 3, shown: [], override })],
+    ['one new meal', 'POST', `${plan}/days/1/meals/0/regenerate`, (override) => ({ override })],
+    [
+      'a new option',
+      'PATCH',
+      plan,
+      (override) => ({ ops: [{ op: 'add-option', mealIndex: 0, override }] }),
+    ],
+    ['a check-in', 'POST', `/v1/check-ins/${newId()}/apply`, (override) => ({ override })],
+  ];
+
+  it.each(routes)(
+    'needs 5 to 500 characters without the spaces around it, for %s',
+    async (_what, method, url, body) => {
+      const sent = (reason: string) =>
+        send(method, url, { headers: JSON_TYPE, body: JSON.stringify(body({ reason })) });
+      for (const reason of [' '.repeat(5), '  ok  '])
+        await expectProblem(await sent(reason), 422, 'VALIDATION_FAILED');
+      for (const reason of ['Fine.', ` ${'x'.repeat(500)} `])
+        expect((await sent(reason)).status).toBe(404);
+    },
+  );
+});
+
 describe('a body the API cannot read', () => {
   it('answers 400 for malformed JSON', async () => {
     await expectProblem(

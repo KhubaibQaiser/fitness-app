@@ -402,8 +402,10 @@ export const updateCheckInBody = completeCheckInBody.omit({ checkInId: true }).e
   coachNotes: z.string().max(2000).nullable().optional(),
 });
 
+const overrideReason = z.object({ reason: z.string().trim().min(5).max(500) });
+
 export const generateBody = z.object({
-  override: z.object({ reason: z.string().min(5).max(500) }).optional(),
+  override: overrideReason.optional(),
   mealCount: z.union([z.literal(3), z.literal(4), z.literal(5)]).default(4),
   title: z.string().max(50).optional().openapi({
     description: "The plan's name, set before the first look; blank is no name.",
@@ -426,11 +428,11 @@ export const replaceMealsBody = z.object({
     description:
       'Every food of the draft on screen, in any order, with the amounts this API returned. When the draft holds anything else, nothing is replaced: 409 PLAN_CHANGED. Without it the draft is not compared.',
   }),
-  override: z.object({ reason: z.string().min(5).max(500) }).optional(),
+  override: overrideReason.optional(),
 });
 
 export const applyAdjustmentBody = z.object({
-  override: z.object({ reason: z.string().min(5).max(500) }).optional(),
+  override: overrideReason.optional(),
 });
 
 const mealCount = z.union([z.literal(3), z.literal(4), z.literal(5)]);
@@ -448,13 +450,10 @@ const snackBody = z.object({
 });
 
 export const addSnackBody = snackBody.extend({
-  override: z
-    .object({ reason: z.string().min(5).max(500) })
-    .optional()
-    .openapi({
-      description:
-        'Why the planner may make a snack for a client who is under 16, pregnant or has a medical restriction. Asked for each snack.',
-    }),
+  override: overrideReason.optional().openapi({
+    description:
+      'Why the planner may make a snack for a client who is under 16, pregnant or has a medical restriction. Asked for each snack.',
+  }),
 });
 
 export const removeSnackBody = snackBody.extend({
@@ -462,13 +461,10 @@ export const removeSnackBody = snackBody.extend({
 });
 
 export const startNewDraftBody = z.object({
-  override: z
-    .object({ reason: z.string().min(5).max(500) })
-    .optional()
-    .openapi({
-      description:
-        'Why a draft may be made for a client who is under 16, pregnant or has a medical restriction.',
-    }),
+  override: overrideReason.optional().openapi({
+    description:
+      'Why a draft may be made for a client who is under 16, pregnant or has a medical restriction.',
+  }),
 });
 
 /** Option n of a meal is stored in the item's `day`: a new plan stops at three, an older one can hold seven. */
@@ -481,13 +477,10 @@ const shownOption = z.array(shownFood).max(50).optional().openapi({
 
 export const regenerateMealBody = z.object({
   shown: shownOption,
-  override: z
-    .object({ reason: z.string().min(5).max(500) })
-    .optional()
-    .openapi({
-      description:
-        'Why the planner may make a meal for a client who is under 16, pregnant or has a medical restriction. Asked for each meal.',
-    }),
+  override: overrideReason.optional().openapi({
+    description:
+      'Why the planner may make a meal for a client who is under 16, pregnant or has a medical restriction. Asked for each meal.',
+  }),
 });
 
 export const planOpSchema = z.discriminatedUnion('op', [
@@ -551,13 +544,10 @@ export const planOpSchema = z.discriminatedUnion('op', [
     .object({
       op: z.literal('add-option'),
       mealIndex: z.number().int().min(0).max(4),
-      override: z
-        .object({ reason: z.string().min(5).max(500) })
-        .optional()
-        .openapi({
-          description:
-            'Why the planner may make an option for a client who is under 16, pregnant or has a medical restriction. Asked for each option.',
-        }),
+      override: overrideReason.optional().openapi({
+        description:
+          'Why the planner may make an option for a client who is under 16, pregnant or has a medical restriction. Asked for each option.',
+      }),
     })
     .openapi({
       description:

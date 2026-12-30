@@ -271,7 +271,7 @@ export const useCheckInScreen = ({
   useEffect(
     () => () => {
       setIsAsked(false);
-      reasonSheet.close();
+      forgetReason();
     },
     [],
   );
@@ -566,7 +566,6 @@ export const useCheckInScreen = ({
           if (!isSameVisit()) return;
           setSent(form.values);
           setApplied(null);
-          forgetReason();
           setDirection(1);
           setEditing(false);
           setShown(id);
@@ -682,6 +681,7 @@ export const useCheckInScreen = ({
 
   const startEdit = () => {
     if (row === undefined || applying) return;
+    forgetReason();
     // Every reading from the stored check-in, so a reload pre-fills the same as right after a save.
     form.reset(checkInEditValues(row, units));
     if (canRestore)
