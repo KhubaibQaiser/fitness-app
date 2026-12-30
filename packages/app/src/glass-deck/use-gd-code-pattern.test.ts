@@ -1,23 +1,26 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { commit, render, resetRuntime } from './fake-react-test-runtime';
+// @vitest-environment jsdom
+import { act, createElement, useRef } from 'react';
+import { createRoot } from 'react-dom/client';
+import { describe, expect, it, vi } from 'vitest';
+import { useGdCodePattern } from './use-gd-code-pattern';
 
-vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
-class FakeInput {
-  attrs: Record<string, string> = {};
-  setAttribute(name: string, value: string) {
-    this.attrs[name] = value;
-  }
-}
-vi.stubGlobal('HTMLInputElement', FakeInput);
-
-beforeEach(() => resetRuntime());
+const Probe = () => {
+  const ref = useRef<HTMLInputElement>(null);
+  useGdCodePattern(ref);
+  return createElement('input', { ref });
+};
 
 describe('the code input on the web (doc 9.13)', () => {
-  it('carries pattern="[0-9]*", which React Native Web’s TextInput has no prop for', async () => {
-    const { useGdCodePattern } = await import('./use-gd-code-pattern');
-    const input = new FakeInput();
-    render(() => useGdCodePattern({ current: input as never }));
-    commit();
-    expect(input.attrs).toEqual({ pattern: '[0-9]*' });
+  it('writes the numeric pattern to the mounted input', () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    try {
+      act(() => root.render(createElement(Probe)));
+      expect(host.querySelector('input')?.getAttribute('pattern')).toBe('[0-9]*');
+    } finally {
+      act(() => root.unmount());
+      vi.unstubAllGlobals();
+    }
   });
 });

@@ -1,5 +1,7 @@
 /** Elements some sheet holds inert: how many sheets hold each, and whether it was inert before the first did. */
-const claims = new Map<Element, { count: number; was: boolean }>();
+const claims = new Map<Element, { count: number; was: unknown }>();
+
+const inertOf = (element: Element): unknown => Reflect.get(element, 'inert');
 
 /**
  * Web: makes everything behind `host` inert, as the open sheet needs (shared 9.6, 12): at every level from `host` up
@@ -14,10 +16,10 @@ export const gdInertClaim = (host: HTMLElement, root: HTMLElement): (() => void)
     if (parent === null) throw new Error('gdInertClaim: the sheet is not inside the root');
     for (const sibling of Array.from(parent.children)) {
       if (sibling === node || sibling.matches('[aria-live]')) continue;
-      const held = claims.get(sibling) ?? { count: 0, was: (sibling as HTMLElement).inert };
+      const held = claims.get(sibling) ?? { count: 0, was: inertOf(sibling) };
       held.count += 1;
       claims.set(sibling, held);
-      (sibling as HTMLElement).inert = true;
+      Object.assign(sibling, { inert: true });
       mine.push(sibling);
     }
     node = parent;
@@ -32,7 +34,7 @@ export const gdInertClaim = (host: HTMLElement, root: HTMLElement): (() => void)
       held.count -= 1;
       if (held.count > 0) continue;
       claims.delete(el);
-      (el as HTMLElement).inert = held.was;
+      Object.assign(el, { inert: held.was });
     }
   };
 };

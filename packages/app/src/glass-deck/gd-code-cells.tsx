@@ -12,6 +12,7 @@ import { useGdCodePattern } from './use-gd-code-pattern';
 import { useGdForwardedRef } from './use-gd-forwarded-ref';
 
 const { cells, field } = GD_FORM;
+const SECRET_INPUT = { dataSet: { gdSecret: 'true' } };
 
 /**
  * Web: a six-digit code, drawn as six small wells over one real input, so a paste or the keyboard's code
@@ -24,31 +25,27 @@ export const GdCodeCells = (props: GdCodeCellsProps) => {
   const k = useGdCodeCells(props);
   const inner = useGdForwardedRef(inputRef, `GdCodeCells ${id}`);
   useGdCodePattern(inner);
+  const labelStyle: TextStyle & { pointerEvents: 'none' } = {
+    position: 'absolute',
+    start: field.labelStart,
+    top: cells.labelTop,
+    zIndex: 1,
+    color: k.f.c.ink2,
+    pointerEvents: 'none',
+  };
   return (
     <RnView style={{ minWidth: 0 }}>
       <style href={GD_FORM_STYLE_HREF} precedence="default">
         {gdFormWebCss()}
       </style>
       <View style={{ position: 'relative', paddingTop: cells.topPadding }}>
-        <Text
-          style={[
-            k.f.text.label,
-            {
-              position: 'absolute',
-              start: field.labelStart,
-              top: cells.labelTop,
-              zIndex: 1,
-              color: k.f.c.ink2,
-              pointerEvents: 'none',
-            } as unknown as TextStyle,
-          ]}
-        >
+        <Text style={[k.f.text.label, labelStyle]}>
           {label}
           <Text
             aria-hidden
             style={{
               color: k.f.c.flag,
-              fontWeight: String(field.asterisk.weight) as TextStyle['fontWeight'],
+              fontWeight: `${field.asterisk.weight}`,
               marginStart: field.asterisk.gap,
             }}
           >
@@ -80,26 +77,24 @@ export const GdCodeCells = (props: GdCodeCellsProps) => {
           onBlur={k.f.onBlur}
           selection={k.selection}
           // The panel's leaving copy empties every secret input (web: `data-gd-secret`).
-          {...({ dataSet: { gdSecret: 'true' } } as object)}
+          {...SECRET_INPUT}
           inputMode={cells.input.inputMode}
           {...(props.onSubmitEditing === undefined
             ? {}
             : { onSubmitEditing: props.onSubmitEditing })}
           autoComplete={cells.input.autoComplete}
-          style={
-            {
-              position: 'absolute',
-              start: 0,
-              end: 0,
-              bottom: 0,
-              width: '100%',
-              height: cells.height,
-              opacity: 0,
-              fontSize: k.inputFontSize,
-              padding: 0,
-              borderWidth: 0,
-            } as unknown as TextStyle
-          }
+          style={{
+            position: 'absolute',
+            start: 0,
+            end: 0,
+            bottom: 0,
+            width: '100%',
+            height: cells.height,
+            opacity: 0,
+            fontSize: k.inputFontSize,
+            padding: 0,
+            borderWidth: 0,
+          }}
         />
       </View>
       <GdFieldMessage id={k.f.messageId} helper={k.f.helper} error={k.f.error} />

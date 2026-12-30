@@ -2,11 +2,12 @@
 import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PublicConfig } from '@gymos/contracts';
 import type * as UiKit from '@gymos/ui';
 import type * as MealsModule from '../../../packages/app/src/features/guides-deck/meals-guide-screen/meals-guide-screen';
 import type * as TargetsModule from '../../../packages/app/src/features/guides-deck/targets-guide-screen/targets-guide-screen';
+import { stubFinishedAccountAnimations } from './account-test-fixtures';
 
 const dims = vi.hoisted(() => ({ width: 1440, height: 900, scale: 1, fontScale: 1 }));
 vi.mock('react-native', async () => ({
@@ -35,8 +36,11 @@ let fontsLoaded: () => void = () => undefined;
 const fontsReady = new Promise<void>((resolve) => {
   fontsLoaded = resolve;
 });
+let restoreAnimations: (() => void) | undefined;
+afterAll(() => restoreAnimations?.());
+
 beforeAll(async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   window.matchMedia = (media: string) => {
     const mql = {
       media,
@@ -51,9 +55,7 @@ beforeAll(async () => {
     return mql;
   };
   vi.stubGlobal('CSS', { escape: (value: string) => value, supports: () => true });
-  Element.prototype.animate = function animate() {
-    return { finished: Promise.resolve(), cancel: () => undefined } as unknown as Animation;
-  };
+  restoreAnimations = stubFinishedAccountAnimations();
   Element.prototype.scroll = scrolled;
   Object.defineProperty(document, 'fonts', { value: { ready: fontsReady } });
   ui = await import('@gymos/ui');

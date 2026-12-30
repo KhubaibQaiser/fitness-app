@@ -10,10 +10,13 @@ import { gdInertClaim } from './gd-inert';
  * that holds the scrim and the dialog; it is released when the sheet closes or unmounts.
  */
 export const useGdSheetInert = (open: boolean) => {
-  const [host, setHost] = useState<TamaguiElement | null>(null);
-  useEffect(() => {
-    if (!open || !(host instanceof HTMLElement)) return undefined;
-    return gdInertClaim(host, document.body);
-  }, [host, open]);
+  const [host, setHost] = useState<TamaguiElement | HTMLElement | null>(null);
+  useEffect(
+    function holdPageInertWhileSheetIsOpen() {
+      if (!open || !(host instanceof HTMLElement)) return undefined;
+      return gdInertClaim(host, document.body);
+    },
+    [host, open],
+  );
   return setHost;
 };

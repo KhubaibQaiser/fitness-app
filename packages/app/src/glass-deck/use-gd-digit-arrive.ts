@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ComponentRef } from 'react';
+import { useEffect, useEffectEvent, useRef, type ComponentRef } from 'react';
 import type { View } from 'react-native';
 import { GD_FORM, gdAnimate, gdSpringCurve, gdSpringEasing, useReducedMotion } from '@gymos/ui';
 
@@ -8,8 +8,8 @@ import { GD_FORM, gdAnimate, gdSpringCurve, gdSpringEasing, useReducedMotion } f
 export const useGdDigitArrive = (arrive: boolean, delayMs: number) => {
   const ref = useRef<ComponentRef<typeof View>>(null);
   const reduced = useReducedMotion();
-  useEffect(() => {
-    const el = ref.current as unknown;
+  const animateArrival = useEffectEvent(() => {
+    const el: unknown = ref.current;
     if (!arrive || !(el instanceof Element)) return;
     void gdAnimate(
       el,
@@ -20,7 +20,10 @@ export const useGdDigitArrive = (arrive: boolean, delayMs: number) => {
       { dur: gdSpringCurve('control').durationMs, ease: gdSpringEasing('control'), delay: delayMs },
       { reduced },
     );
-    // Plays when the digit mounts; a later Reduce Motion change does not replay it.
+  });
+  // The entrance belongs to this mount, even when the preference or delay changes underneath it.
+  useEffect(function animateDigitOnMount() {
+    animateArrival();
   }, []);
   return ref;
 };

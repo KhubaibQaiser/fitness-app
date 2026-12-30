@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { act, createElement, useEffect, type ComponentType } from 'react';
+import { act, createElement, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
-import type * as Chart from '../../../packages/ui/src/glass-deck/gd-weigh-in-chart';
+import type { GdChartModel, GdWeighInChartProps } from '@gymos/ui';
+import { useClientPageTestLayout } from './use-client-page-test-layout';
+import { stubFinishedWebAnimations } from './web-test-animations';
 
 /**
  * The shared weigh-in chart (shared design.md 9.18) rendered on the web: one element named by the trend, on the
@@ -18,52 +20,45 @@ vi.mock('react-native', async () => {
   const rnw = await vi.importActual<{ View: ComponentType<Record<string, unknown>> }>(
     'react-native-web',
   );
-  const { createElement: h, forwardRef } = await import('react');
-  const View = forwardRef((props: Record<string, unknown>, ref) => {
+  const View = ({ ref, ...props }: Record<string, unknown>) => {
     views.push(props);
-    const onLayout = props.onLayout as ((e: unknown) => void) | undefined;
-    useEffect(() => {
-      if (layout.on) onLayout?.({ nativeEvent: { layout: { width: 300, height: 100 } } });
-    }, [onLayout]);
-    return h(rnw.View, { ...props, ref });
-  });
+    useClientPageTestLayout(layout.on ? props.onLayout : undefined);
+    return createElement(rnw.View, { ...props, ref });
+  };
   return { ...rnw, View };
 });
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 
-let GdWeighInChart: typeof Chart.GdWeighInChart;
 let ui: typeof UiKit;
+let restoreAnimations: (() => void) | undefined;
+afterAll(() => restoreAnimations?.());
+
 beforeAll(async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   // jsdom has no media queries: answer "no preference", so motion is not reduced.
-  window.matchMedia = (media: string) =>
-    ({
-      media,
-      matches: false,
-      addListener: () => undefined,
-      removeListener: () => undefined,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    }) as unknown as MediaQueryList;
-  // jsdom has no Web Animations: every animation ends at once.
-  Element.prototype.animate = function animate() {
-    return { finished: Promise.resolve(), cancel: () => undefined } as unknown as Animation;
-  };
-  ({ GdWeighInChart } = await import('../../../packages/ui/src/glass-deck/gd-weigh-in-chart'));
+  vi.stubGlobal('matchMedia', (media: string) => ({
+    media,
+    matches: false,
+    addListener: () => undefined,
+    removeListener: () => undefined,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  restoreAnimations = stubFinishedWebAnimations();
   ui = await import('@gymos/ui');
 });
 
 const host = document.createElement('div');
 document.body.append(host);
 let root: ReturnType<typeof createRoot> | null = null;
-const draw = (props: Partial<Chart.GdWeighInChartProps> = {}) => {
+const draw = (props: Partial<GdWeighInChartProps> = {}) => {
   root = createRoot(host);
   act(() =>
     root?.render(
       createElement(
         ui.TamaguiProvider,
         { config: ui.tamaguiConfig, defaultTheme: 'light' },
-        createElement(GdWeighInChart, {
+        createElement(ui.GdWeighInChart, {
           weighIns: [
             { kg: 82, date: '26 Nov' },
             { kg: 81.4, date: '3 Dec' },
@@ -119,11 +114,7 @@ describe('GdWeighInChart name (9.18: one element, named by the trend)', () => {
 });
 
 describe('GdWeighInChart instant (Clients 7.8: drawn already when the card comes back)', () => {
-  const wipes = () => {
-    const spy = vi.fn(() => ({ finished: Promise.resolve(), cancel: vi.fn() }));
-    Object.defineProperty(Element.prototype, 'animate', { value: spy, configurable: true });
-    return spy;
-  };
+  const wipes = () => vi.spyOn(Element.prototype, 'animate');
   it('wipes the plot in when drawn', () => {
     const spy = wipes();
     draw();
@@ -138,15 +129,15 @@ describe('GdWeighInChart instant (Clients 7.8: drawn already when the card comes
 
 describe("GdWeighInChart's Progress layers (client page 5.8): off by default, drawn when the model gives them", () => {
   const at = (x: number, y: number): [number, number] => [x, y];
-  const model = (o: Partial<Chart.GdWeighInChartProps['model'] & object> = {}) => ({
+  const model = (o: Partial<GdChartModel> = {}): GdChartModel => ({
     scale: { lo: 80, span: 4, low: 80, high: 84 },
     line: [at(0, 10), at(100, 90)],
     dot: at(100, 90),
     goalY: 50,
     goalOpacity: 1,
     goalLabel: 'Goal 82.0 kg',
-    planned: [at(100, 90), at(100, 90)] as [number[], number[]],
-    fromHere: [at(100, 90), at(100, 90)] as [number[], number[]],
+    planned: [at(100, 90), at(100, 90)],
+    fromHere: [at(100, 90), at(100, 90)],
     goalDot: at(100, 90),
     journey: 0,
     dates: [
@@ -157,24 +148,35 @@ describe("GdWeighInChart's Progress layers (client page 5.8): off by default, dr
     name: 'a',
     ...o,
   });
-  const drawModel = (m: object) => {
+  const drawModel = (model: GdChartModel) => {
     layout.on = true;
-    const spy = vi.fn(() => ({ finished: Promise.resolve(), cancel: vi.fn() }));
-    Object.defineProperty(Element.prototype, 'animate', { value: spy, configurable: true });
-    draw({ model: m as never });
+    const spy = vi.spyOn(Element.prototype, 'animate');
+    spy.mockClear();
+    draw({ model });
     return spy;
   };
-  const style = (p: Record<string, unknown>): Record<string, unknown> =>
-    ([] as Record<string, unknown>[])
-      .concat(p.style as Record<string, unknown> | Record<string, unknown>[])
-      .reduce((all, one) => ({ ...all, ...one }), {});
+  const isStyleRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+  const style = ({ style }: Record<string, unknown>): Record<string, unknown> => {
+    const sources: unknown[] = Array.isArray(style) ? style : [style];
+    return sources.filter(isStyleRecord).reduce((all, part) => ({ ...all, ...part }), {});
+  };
+  const keyframes = (calls: Parameters<Element['animate']>[]): Keyframe[] => {
+    const frames = calls[0]?.[0];
+    if (!Array.isArray(frames)) throw new Error('Expected a list of keyframes for the chart wipe');
+    return frames;
+  };
   // The weave's box: 14 px tall, under the 100 px plot (client page 5.8).
   const hasWeave = () => views.map(style).some((s) => s.height === 14 && s.top === 106);
   const hairlines = () => views.map(style).filter((s) => s.width === 1 && s.height === 100);
   const datesTop = () =>
     views
       .map(style)
-      .filter((s) => s.alignItems === 'center' && s.width !== undefined && 'top' in s);
+      .filter((s) => s.alignItems === 'center' && s.width !== undefined && 'top' in s)
+      .map(({ top }) => {
+        if (typeof top !== 'number') throw new Error('Expected a numeric position for the date');
+        return top;
+      });
   const dateTickCount = () =>
     [...host.querySelectorAll('path')].reduce((n, el) => {
       const d = el.getAttribute('d') ?? '';
@@ -189,7 +191,7 @@ describe("GdWeighInChart's Progress layers (client page 5.8): off by default, dr
     expect(hairlines()).toHaveLength(0);
     expect(host.querySelector('[aria-hidden="true"] svg[preserveAspectRatio="none"]')).toBeNull();
     expect(hasWeave()).toBe(false);
-    const frames = (spy.mock.calls[0] as unknown as [{ clipPath: string }[]])[0];
+    const frames = keyframes(spy.mock.calls);
     expect(frames.map((f) => f.clipPath)).toEqual([
       'inset(-12px 100% -12px -12px)',
       'inset(-12px -12px -12px -12px)',
@@ -200,18 +202,18 @@ describe("GdWeighInChart's Progress layers (client page 5.8): off by default, dr
   it('with a weave the clip reaches 32px under the plot, the dates move down 20px and lose their ticks', () => {
     const plain = (() => {
       drawModel(model());
-      return Math.min(...datesTop().map((s) => s.top as number));
+      return Math.min(...datesTop());
     })();
     act(() => root?.unmount());
     root = null;
     views.length = 0;
     const spy = drawModel(model({ weave: { nodes: [10, 50, 90], gaps: [], tail: null } }));
-    const frames = (spy.mock.calls[0] as unknown as [{ clipPath: string }[]])[0];
+    const frames = keyframes(spy.mock.calls);
     expect(frames.map((f) => f.clipPath)).toEqual([
       'inset(-12px 100% -32px -12px)',
       'inset(-12px -12px -32px -12px)',
     ]);
-    expect(Math.min(...datesTop().map((s) => s.top as number))).toBe(plain + 20);
+    expect(Math.min(...datesTop())).toBe(plain + 20);
     expect(dateTickCount()).toBe(1);
     expect(hasWeave()).toBe(true);
   });
