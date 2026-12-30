@@ -118,8 +118,8 @@ export type {
   WeightChartProps,
   WeightChartMilestone,
 } from './components/weight-chart';
-export { FadeIn } from './components/fade-in';
-export { StaggerItem } from './components/stagger-item';
+export { FadeIn } from './motion/fade-in';
+export { StaggerItem } from './motion/stagger-item';
 export { GradientRing } from './components/gradient-ring';
 export type { GradientRingRole } from './components/gradient-ring';
 export { DualRings } from './components/dual-rings';
