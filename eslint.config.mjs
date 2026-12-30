@@ -1060,6 +1060,7 @@ export default tseslint.config(
       'packages/ui/src/components/filter-chip.tsx',
       'packages/ui/src/components/ghost-button.tsx',
       'packages/ui/src/components/icon-button/**',
+      'packages/ui/src/components/ios-switch/**',
       'packages/ui/src/components/kit-button/**',
       'packages/ui/src/components/outline-button.tsx',
       'packages/ui/src/components/primary-button/**',
