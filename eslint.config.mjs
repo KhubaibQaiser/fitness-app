@@ -1446,6 +1446,9 @@ export default tseslint.config(
       files: [
         'app/(coach)/(today)/**',
         'src/navigation-theme/**',
+        'app/+not-found.tsx',
+        'src/__tests__/not-found-native.test.tsx',
+        'src/mobile-providers.tsx',
         'src/use-font-gate.ts',
         'src/__tests__/mobile-providers.test.tsx',
         'src/__tests__/skeleton-pulse.test.tsx',
