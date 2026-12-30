@@ -76,6 +76,20 @@ describe('optional PostHog project token', () => {
     );
   });
 
+  it('reaches the production web build only when it is not empty', () => {
+    const block =
+      /^resource "vercel_project_environment_variable" "web_posthog_project_token" \{\n([\s\S]*?)^\}/m.exec(
+        read('infra/paas/vercel.tf'),
+      )?.[1];
+    expect(block).toMatch(
+      /^\s*count\s*= nonsensitive\(var\.api_posthog_project_token != ""\) \? 1 : 0$/m,
+    );
+    expect(block).toMatch(/^\s*project_id\s*= vercel_project\.web\.id$/m);
+    expect(block).toMatch(/^\s*key\s*= "NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN"$/m);
+    expect(block).toMatch(/^\s*value\s*= var\.api_posthog_project_token$/m);
+    expect(block).toMatch(/^\s*target\s*= \["production"\]$/m);
+  });
+
   it('comes from the secret of the same name in the infra workflow', () => {
     expect(read('.github/workflows/infra-paas.yml')).toContain(
       'TF_VAR_api_posthog_project_token: ${{ secrets.POSTHOG_PROJECT_TOKEN }}',
