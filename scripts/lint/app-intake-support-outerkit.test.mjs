@@ -52,7 +52,6 @@ void test('strict Outerkit covers Intake form support without expanding to defer
     'use-intake-leave.ts',
     'use-intake-save.ts',
     'use-intake-screen.ts',
-    'use-intake-visit.ts',
   ];
   const sibling = await eslint.calculateConfigForFile(`${folder}/${heldFiles[0]}`);
   assert.equal(sibling.rules[boundary]?.[0], 2);

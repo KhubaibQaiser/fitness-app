@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { useSearchParams } from 'solito/navigation';
 import { useMe } from '../../api';
 import { useNewIntakeAsked } from './intake-new-asked';
@@ -78,11 +78,17 @@ export const useIntakeVisit = (): IntakeVisit & { key: number } => {
 
   const refused = !isAnother || visit.hold !== 'unsaved' ? null : isNew ? 'new' : 'draft';
   const ownDraft = visit.own.at(-1);
-  useEffect(() => {
-    if (refused === null) return;
-    showInAddress(ownDraft);
+  const acknowledgeRefusedRequest = useEffectEvent(() => {
     change((v) => ({ ...v, newAsked }));
-  }, [refused, ownDraft]);
+  });
+  useEffect(
+    function restoreCurrentDraftAddress() {
+      if (refused === null) return;
+      showInAddress(ownDraft);
+      acknowledgeRefusedRequest();
+    },
+    [refused, ownDraft],
+  );
 
   return {
     key: visit.key,
