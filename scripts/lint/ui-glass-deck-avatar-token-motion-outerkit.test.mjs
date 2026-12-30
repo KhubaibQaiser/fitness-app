@@ -7,10 +7,11 @@ import rootConfig from '../../eslint.config.mjs';
 const cwd = path.resolve(import.meta.dirname, '../../packages/ui');
 const eslint = new ESLint({ cwd });
 const folder = 'src/glass-deck';
-const files = ['use-gd-token-motion.native.ts', 'use-gd-token-pop.ts'].map(
-  (name) => `${folder}/${name}`,
-);
-const neighbor = `${folder}/gd-avatar-token.tsx`;
+const files = [
+  'gd-avatar-token/use-gd-token-motion.native.ts',
+  'gd-avatar-token/use-gd-token-pop.ts',
+].map((name) => `${folder}/${name}`);
+const neighbor = `${folder}/gd-avatar-token/gd-avatar-token.tsx`;
 const strictRule = 'outerkit/no-unnamed-effect';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

@@ -11,7 +11,7 @@ const strictRule = 'outerkit/no-unnamed-effect';
 const boundary = 'boundaries/dependencies';
 
 void test('the Clients focus-ring stylesheet and platform adapters use strict lint', async () => {
-  const siblingPath = `${folder}/clients-column.tsx`;
+  const siblingPath = `${folder}/components/clients-column.tsx`;
   assert.ok(existsSync(path.join(cwd, siblingPath)), siblingPath);
   const sibling = await eslint.calculateConfigForFile(siblingPath);
   assert.equal(sibling.rules[boundary]?.[0], 2, siblingPath);
@@ -26,9 +26,9 @@ void test('the Clients focus-ring stylesheet and platform adapters use strict li
   for (const name of [
     'clients-web-css.ts',
     'clients-web-css.test.ts',
-    'clients-web-style.tsx',
-    'clients-web-style.native.tsx',
-    'clients-web-style.native-parity.test.ts',
+    'components/clients-web-style/clients-web-style.tsx',
+    'components/clients-web-style/clients-web-style.native.tsx',
+    'components/clients-web-style/clients-web-style.native-parity.test.ts',
   ]) {
     const file = `${folder}/${name}`;
     assert.ok(existsSync(path.join(cwd, file)), file);

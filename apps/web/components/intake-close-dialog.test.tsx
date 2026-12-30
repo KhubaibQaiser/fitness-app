@@ -9,7 +9,7 @@ vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 const { TamaguiProvider } = await import('tamagui');
 const { config } = await import('@gymos/ui/tamagui-config');
 const { IntakeCloseDialog } =
-  await import('../../../packages/app/src/features/intake-deck/intake-close-dialog');
+  await import('../../../packages/app/src/features/intake-deck/components/intake-close-dialog/intake-close-dialog');
 
 type Leaving = Parameters<typeof IntakeCloseDialog>[0]['leaving'];
 

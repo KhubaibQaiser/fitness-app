@@ -9,8 +9,8 @@ const packageRules = [boundaryRule, 'no-restricted-globals', 'no-restricted-synt
 const scopes = [
   {
     workspace: 'packages/app',
-    files: ['src/glass-deck/gd-search-clear.tsx'],
-    neighbor: 'src/glass-deck/gd-search-well.tsx',
+    files: ['src/glass-deck/gd-search-well/components/gd-search-clear/gd-search-clear.tsx'],
+    neighbor: 'src/glass-deck/gd-search-well/gd-search-well.tsx',
     sharedRules: packageRules,
   },
   {

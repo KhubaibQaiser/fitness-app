@@ -6,8 +6,11 @@ import rootConfig from '../../eslint.config.mjs';
 
 const cwd = path.resolve(import.meta.dirname, '../../packages/ui');
 const eslint = new ESLint({ cwd });
-const files = ['src/components/date-field-trigger.tsx', 'src/components/date-field.native.tsx'];
-const neighbor = 'src/components/date-field.tsx';
+const files = [
+  'src/components/date-field/date-field-trigger.tsx',
+  'src/components/date-field/date-field.native.tsx',
+];
+const neighbor = 'src/components/date-field/date-field.tsx';
 const strictRule = 'outerkit/no-unnamed-effect';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

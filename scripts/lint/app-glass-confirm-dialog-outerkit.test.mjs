@@ -11,7 +11,7 @@ const strictRule = 'outerkit/no-unnamed-effect';
 const boundary = 'boundaries/dependencies';
 
 void test('the Glass Deck confirmation dialog uses strict lint while the adjacent sheet keeps its configuration', async () => {
-  const sheet = 'src/glass-deck/gd-sheet.tsx';
+  const sheet = 'src/glass-deck/gd-sheet/gd-sheet.tsx';
   assert.ok(existsSync(path.join(workspace, sheet)), sheet);
   const adjacent = await eslint.calculateConfigForFile(sheet);
   assert.equal(adjacent.rules[strictRule], undefined, sheet);

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
  * set the load phase. This keeps that true: the early return stays above the toggle.
  */
 describe('the auth theme toggle mounts only after the sky-only first render', () => {
-  const stage = readFileSync(join(import.meta.dirname, 'auth-stage.tsx'), 'utf8');
+  const stage = readFileSync(join(import.meta.dirname, 'components/auth-stage.tsx'), 'utf8');
   const EARLY = 'if (a.load.phase === null) return <AuthFrame>{null}</AuthFrame>;';
   it('returns the bare frame, in full, while the load phase is null, before the toggle is drawn', () => {
     const early = stage.indexOf(EARLY);

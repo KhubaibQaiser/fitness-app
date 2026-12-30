@@ -12,7 +12,7 @@ const files = [
   'colors.ts',
   'font-family.native.ts',
   'font-family.ts',
-  'glass-deck-vars-style.tsx',
+  'glass-deck-recipe/glass-deck-vars-style.tsx',
   'glass-spec.test.ts',
   'glass-spec.ts',
   'glass-tuning.test.ts',
@@ -22,7 +22,7 @@ const files = [
   'mode.ts',
   'native-styles.ts',
   'radii.ts',
-  'recipe-styles.ts',
+  'glass-deck-recipe/recipe-styles.ts',
   'shadows.ts',
   'spacing.ts',
   'text-style.ts',
@@ -31,7 +31,7 @@ const files = [
   'use-glass-deck-mode.ts',
   'web-vars.ts',
 ].map((name) => `${folder}/${name}`);
-const neighbor = `${folder}/gd-week-ring.native.tsx`;
+const neighbor = `${folder}/gd-week-ring/gd-week-ring.native.tsx`;
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

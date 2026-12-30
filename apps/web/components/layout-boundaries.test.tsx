@@ -35,7 +35,7 @@ vi.mock('../../../packages/app/src/api', () => ({
   useClientDetail: () => ({ data: undefined, isError: false, error: null, refetch: vi.fn() }),
   useCheckIn: () => ({ data: undefined, isError: false, error: null }),
 }));
-vi.mock('../../../packages/app/src/features/shell/gesture-root', () => ({
+vi.mock('../../../packages/app/src/features/shell/gesture-root/gesture-root', () => ({
   GestureRoot: ({ children }: { children: unknown }) => children,
 }));
 // The screens the layouts draw beside their pages have their own tests; here only the boundary around the page counts.

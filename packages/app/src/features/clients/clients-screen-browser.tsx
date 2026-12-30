@@ -3,13 +3,13 @@
 import { Text, View, type ViewStyle } from 'react-native';
 import { View as Box } from 'tamagui';
 import { GD_MS } from '@gymos/ui';
-import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
+import { GdEmptyNote } from '../../glass-deck/gd-empty-note/gd-empty-note';
 import { GdOfflinePill } from '../../glass-deck/gd-offline-pill';
 import { IntakeDraftsSheet } from '../intake-deck/intake-drafts/intake-drafts-sheet';
 import { useIntakeDraftsSheet } from '../intake-deck/intake-drafts/use-intake-drafts-sheet';
-import { ClientsColumn } from './clients-column';
 import { CLIENTS_NOTE, CLIENTS_PICK, CLIENTS_WORDS } from './clients-copy';
 import { CLIENTS_RING_CLASS } from './clients-web-css';
+import { ClientsColumn } from './components/clients-column';
 import { useClientsScreen } from './use-clients-screen';
 
 const HIDDEN = {

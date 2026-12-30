@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GD_SCREEN_SCROLL_GUTTER } from '../glass-deck/gd-screen-scroll-web-css';
+import { GD_SCREEN_SCROLL_GUTTER } from '../glass-deck/gd-screen-scroll/gd-screen-scroll-web-css';
 
 /**
  * How deep (px) a box with its own corner radius `r`, whose top-left corner sits `dx`, `dy` in from the

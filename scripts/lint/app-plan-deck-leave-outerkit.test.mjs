@@ -20,7 +20,7 @@ void test('the Plan Deck leave guard, sheet and tests use strict lint', async ()
   for (const name of [
     'use-plan-deck-leave.ts',
     'use-plan-deck-leave.test.tsx',
-    'plan-deck-leave-sheet.tsx',
+    'components/plan-deck-leave-sheet.tsx',
   ]) {
     const file = `${folder}/${name}`;
     assert.ok(existsSync(path.join(cwd, file)), file);

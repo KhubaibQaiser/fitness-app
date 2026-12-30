@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { GdScreenScroll } from '@gymos/app/glass-deck/gd-screen-scroll';
+import { GdScreenScroll } from '@gymos/app/glass-deck/gd-screen-scroll/gd-screen-scroll';
 import { GlassDeckSky } from '@gymos/ui';
 
 /** Dev only: a shared part's fixture on the sky, in the screen scroller (N1), as a Glass Deck screen stands. */

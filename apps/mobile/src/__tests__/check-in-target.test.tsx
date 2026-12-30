@@ -25,7 +25,7 @@ jest.mock('../../../../packages/app/src/api', () => ({
   useClientCheckIns: () => mockList,
   useCompleteCheckIn: () => mockComplete,
 }));
-jest.mock('../../../../packages/app/src/features/shell/app-screen', () => ({
+jest.mock('../../../../packages/app/src/features/shell/app-screen/app-screen', () => ({
   AppScreen: ({ children, footer }: { children: ReactNode; footer?: ReactNode }) => (
     <>
       {children}

@@ -1,6 +1,6 @@
 import { cssBezier, GD_BEZIER, GD_BUTTON, GD_MS, gdFontFace, gdSpringCurve } from '@gymos/ui';
-import { gdDockAwayCss } from '../../glass-deck/gd-dock-away-css';
-import { gdBarClear, gdBarRest } from '../../glass-deck/gd-screen-scroll-web-css';
+import { gdDockAwayCss } from '../../glass-deck/gd-dock/gd-dock-away-css';
+import { gdBarClear, gdBarRest } from '../../glass-deck/gd-screen-scroll/gd-screen-scroll-web-css';
 
 export const TASK_FORM_STYLE_HREF = 'gd-task-form';
 export const TASK_FORM_OUT_MS = 180;

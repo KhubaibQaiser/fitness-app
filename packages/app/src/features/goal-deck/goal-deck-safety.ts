@@ -3,7 +3,7 @@ import type { TargetWeightFloors } from '@gymos/core/nutrition';
 import type { GoalPreview } from '../../lib/goal-preview';
 import { lowTargetWarning } from '../../lib/low-target-weight';
 import type { VitalUnits } from '../../lib/vital-reading';
-import type { TaskFormBanner } from '../task-form/task-form-banners';
+import type { TaskFormBanner } from '../task-form/components/task-form-banners';
 
 const KCAL = new Intl.NumberFormat('en-PK', { maximumFractionDigits: 0 });
 const JUDGEMENT = 'Use clinical judgment. GymOS is not medical advice.';

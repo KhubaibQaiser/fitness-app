@@ -15,7 +15,7 @@ import {
   YStack,
 } from '@gymos/ui';
 import { useBackOr } from '../../lib/use-back-navigation';
-import { AppScreen } from '../shell/app-screen';
+import { AppScreen } from '../shell/app-screen/app-screen';
 
 const FieldBone = ({ label, unit }: { label: string; unit: string }) => (
   <YStack gap="1-5" width="100%">

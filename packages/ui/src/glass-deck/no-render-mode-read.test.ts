@@ -134,7 +134,9 @@ describe('the detector', () => {
 describe('every web file in packages/*/src and apps/web', () => {
   it('finds the web sources', () => {
     expect(measured.size).toBeGreaterThan(400);
-    expect(measured.has('packages/ui/src/glass-deck/glass-surface-base.tsx')).toBe(true);
+    expect(
+      measured.has('packages/ui/src/glass-deck/glass-surface-base/glass-surface-base.tsx'),
+    ).toBe(true);
     expect(measured.has('packages/platform/src/blur-look.ts')).toBe(true);
     expect([...measured.keys()].some((p) => p.startsWith('apps/web/app/'))).toBe(true);
   });

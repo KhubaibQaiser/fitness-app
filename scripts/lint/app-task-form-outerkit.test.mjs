@@ -22,14 +22,14 @@ void test('the shared Task Form presentation and support use strict lint', async
   assert.equal(save.rules[strictRule], undefined, savePath);
 
   const files = [
-    'task-form-alert.tsx',
-    'task-form-banners.tsx',
-    'task-form-buttons.tsx',
-    'task-form-content.tsx',
-    'task-form-frame.tsx',
+    'components/task-form-alert.tsx',
+    'components/task-form-banners.tsx',
+    'components/task-form-buttons.tsx',
+    'components/task-form-content.tsx',
+    'components/task-form-frame.tsx',
     'task-form-leaving.ts',
     'task-form-page.tsx',
-    'task-form-panel.tsx',
+    'components/task-form-panel.tsx',
     'task-form-send.ts',
     'task-form-types.ts',
     'task-form-unanswered.test.ts',

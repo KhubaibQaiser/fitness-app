@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { GlassLook } from '../glass/rules';
-import { GdFarPlate } from './gd-far-plate';
+import { GdFarPlate } from './gd-far-plate/gd-far-plate';
 import { GD_LIST, gdTrayHeight, type GdListLayout } from './gd-list-logic';
 
 /**

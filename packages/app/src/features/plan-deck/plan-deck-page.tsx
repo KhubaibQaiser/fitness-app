@@ -2,18 +2,18 @@
 
 import { Fragment } from 'react';
 import { View } from 'tamagui';
-import { PlanDeckAddSnack } from './plan-deck-add-snack';
-import { PlanDeckHead } from './plan-deck-head';
-import { PlanDeckMeal } from './plan-deck-meal';
-import { PlanDeckNameField } from './plan-deck-name-field';
-import { PlanDeckNote } from './plan-deck-note';
-import { PlanDeckReasonField } from './plan-deck-reason-field';
+import { PlanDeckAddSnack } from './components/plan-deck-add-sheet/components/plan-deck-add-snack';
+import { PlanDeckHead } from './components/plan-deck-head/plan-deck-head';
+import { PlanDeckMeal } from './components/plan-deck-meal/plan-deck-meal';
+import { PlanDeckNameField } from './components/plan-deck-name-field';
+import { PlanDeckNote } from './components/plan-deck-note';
+import { PlanDeckReasonField } from './components/plan-deck-reason-field';
+import { PlanDeckSide } from './components/plan-deck-side/plan-deck-side';
+import { PlanDeckSkeletonMeals } from './components/plan-deck-skeleton-meals';
+import { PlanDeckSkeletonHead } from './components/plan-deck-skeleton/plan-deck-skeleton';
+import { PlanDeckSnackCard } from './components/plan-deck-snack-card';
+import { PlanDeckStageLine } from './components/plan-deck-stage-line';
 import { lostWithThePlan } from './plan-deck-save-words';
-import { PlanDeckSide } from './plan-deck-side';
-import { PlanDeckSkeletonHead } from './plan-deck-skeleton';
-import { PlanDeckSkeletonMeals } from './plan-deck-skeleton-meals';
-import { PlanDeckSnackCard } from './plan-deck-snack-card';
-import { PlanDeckStageLine } from './plan-deck-stage-line';
 import { READ_FAILURE_LINE } from './plan-deck-view';
 import type { PlanDeckModel } from './use-plan-deck';
 

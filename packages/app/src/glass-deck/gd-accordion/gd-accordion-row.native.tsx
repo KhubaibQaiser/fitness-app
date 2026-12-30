@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { GdIcon } from '@gymos/ui';
-import { GdPressable } from '../gd-pressable';
+import { GdPressable } from '../gd-pressable/gd-pressable';
 import type { GdAccordionItem } from './gd-accordion';
 import { useGdAccordionItem } from './use-gd-accordion-item.native';
 import type { useGdAccordionLook } from './use-gd-accordion-look.native';

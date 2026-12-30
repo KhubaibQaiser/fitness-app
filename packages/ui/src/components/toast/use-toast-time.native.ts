@@ -2,8 +2,8 @@ import type { ToastT } from '@tamagui/toast';
 import { useEffect, useRef } from 'react';
 import { AppState, type GestureResponderEvent } from 'react-native';
 import { createDismissTimer } from '../../motion/dismiss-timer';
-import { TOAST_MOTION, toastDuration } from '../toast-layout';
 import { toastStay } from './toast-content';
+import { TOAST_MOTION, toastDuration } from './toast-layout';
 
 type Hold = 'touch' | 'away';
 

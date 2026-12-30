@@ -3,7 +3,7 @@
 import { Body, Card, PageHeader, YStack } from '@gymos/ui';
 import { useMe, useOnboardClient, usePublicConfig } from '../../api';
 import { defaultCountryFrom, unitPrefsFrom } from '../../lib/unit-prefs';
-import { AppScreen } from '../shell/app-screen';
+import { AppScreen } from '../shell/app-screen/app-screen';
 import { useAppRouter } from '../shell/use-app-router';
 import { onboardFailureWords } from './onboard-failure-words';
 import { OnboardingFooter } from './onboarding-footer';

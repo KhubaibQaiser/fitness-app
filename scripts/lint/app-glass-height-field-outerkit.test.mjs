@@ -11,13 +11,17 @@ const strictRule = 'outerkit/no-unnamed-effect';
 const boundary = 'boundaries/dependencies';
 
 void test('the Glass Deck height field and its parts use strict lint', async () => {
-  const siblingPath = `${folder}/gd-field.native.tsx`;
+  const siblingPath = `${folder}/gd-field/gd-field.native.tsx`;
   assert.ok(existsSync(path.join(cwd, siblingPath)), siblingPath);
   const sibling = await eslint.calculateConfigForFile(siblingPath);
   assert.equal(sibling.rules[boundary]?.[0], 2, siblingPath);
   assert.equal(sibling.rules[strictRule], undefined, siblingPath);
 
-  for (const name of ['gd-height-field.test.tsx', 'gd-height-field.tsx', 'gd-height-part.tsx']) {
+  for (const name of [
+    'gd-height-field/gd-height-field.test.tsx',
+    'gd-height-field/gd-height-field.tsx',
+    'gd-height-field/components/gd-height-part.tsx',
+  ]) {
     const file = `${folder}/${name}`;
     assert.ok(existsSync(path.join(cwd, file)), file);
     const config = await eslint.calculateConfigForFile(file);

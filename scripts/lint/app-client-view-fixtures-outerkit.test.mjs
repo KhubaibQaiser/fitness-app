@@ -17,7 +17,7 @@ void test('the Client Page view and its typed fixture suite use strict lint', as
   assert.equal(sibling.rules[boundary]?.[0], 2, siblingPath);
   assert.equal(sibling.rules[strictRule], undefined, siblingPath);
 
-  const sheetPath = `${folder}/client-page-note-sheet.tsx`;
+  const sheetPath = `${folder}/components/client-page-notes/components/client-page-note-sheet.tsx`;
   assert.ok(existsSync(path.join(cwd, sheetPath)), sheetPath);
   const sheet = await eslint.calculateConfigForFile(sheetPath);
   assert.equal(sheet.rules[strictRule], undefined, sheetPath);

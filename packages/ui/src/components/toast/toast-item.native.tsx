@@ -1,6 +1,6 @@
 import { Toast } from '@tamagui/toast';
 import { View } from 'react-native';
-import { ToastCard } from '../toast-card';
+import { ToastCard } from './toast-card';
 import { toastStay } from './toast-content';
 import { isFailedToast, type ToastItemProps } from './toast-item-props';
 import { useToastTime } from './use-toast-time.native';

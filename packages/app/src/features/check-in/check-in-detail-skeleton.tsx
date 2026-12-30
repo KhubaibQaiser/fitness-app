@@ -13,7 +13,7 @@ import {
   XStack,
   YStack,
 } from '@gymos/ui';
-import { AppScreen } from '../shell/app-screen';
+import { AppScreen } from '../shell/app-screen/app-screen';
 import { useAppRouter } from '../shell/use-app-router';
 
 const FieldBone = ({ label, unit }: { label: string; unit: string }) => (

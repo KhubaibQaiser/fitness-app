@@ -11,7 +11,7 @@ const strictRule = 'outerkit/no-unnamed-effect';
 const boundary = 'boundaries/dependencies';
 
 void test('the Shell palette selectors and keyboard tests use strict lint', async () => {
-  const siblingPath = `${folder}/shell-frame.tsx`;
+  const siblingPath = `${folder}/shell-frame/shell-frame.tsx`;
   assert.ok(existsSync(path.join(cwd, siblingPath)), siblingPath);
   const sibling = await eslint.calculateConfigForFile(siblingPath);
   assert.equal(sibling.rules[boundary]?.[0], 2, siblingPath);

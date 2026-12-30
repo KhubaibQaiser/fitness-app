@@ -36,7 +36,7 @@ import {
   latestWaistOf,
 } from '../../components/body-fat-estimate/body-fat-estimate';
 import { useInBrowser } from '../../components/use-in-browser';
-import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
+import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock/gd-dock-hold';
 import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { unitPrefsFrom } from '../../lib/unit-prefs';

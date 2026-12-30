@@ -113,18 +113,12 @@ describe('no glass surface hard-codes an alpha, a blur or a saturation', () => {
     'tuning.ts',
     'shadows.ts',
     'kind-lights.ts',
-    'sky-maths.ts',
-    'sky-web-css.ts',
+    'sky/sky-maths.ts',
+    'sky/sky-web-css.ts',
     'color-mix.ts',
     'gd-form-tokens.ts',
   ];
-  const componentFolders = ['gd-weigh-in-chart', 'gd-status-disc', 'gd-list-row'];
-  const componentFiles = componentFolders.flatMap((folder) =>
-    readdirSync(`${dir}${folder}`, { recursive: true, encoding: 'utf8' }).map(
-      (file) => `${folder}/${file}`,
-    ),
-  );
-  const files = [...readdirSync(dir), ...componentFiles].filter(
+  const files = readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter(
     (f) =>
       /\.(ts|tsx)$/.test(f) &&
       !f.includes('.test.') &&

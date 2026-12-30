@@ -14,7 +14,7 @@ const scopes = {
   },
   'packages/app': {
     files: ['src/features/auth/session-ended.ts', 'src/features/shell/route-bar.tsx'],
-    neighbor: 'src/features/shell/shell-frame.tsx',
+    neighbor: 'src/features/shell/shell-frame/shell-frame.tsx',
   },
   'packages/ui': {
     files: ['src/icons.ts', 'src/tokens/brand-fill-text.test.ts'],

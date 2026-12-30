@@ -4,10 +4,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ApplyResult, ProgressSeries } from '@gymos/contracts';
 import type * as UiKit from '@gymos/ui';
-import type * as PlateRowModule from '../../../packages/app/src/features/check-in-deck/check-in-plate-row';
+import type * as PlateRowModule from '../../../packages/app/src/features/check-in-deck/components/check-in-plate-row';
 import type { CheckInModel } from '../../../packages/app/src/features/check-in-deck/use-check-in-screen';
-import type * as FigureModule from '../../../packages/app/src/features/client-page/client-page-figure';
 import type { ClientPageView } from '../../../packages/app/src/features/client-page/client-page-view';
+import type * as FigureModule from '../../../packages/app/src/features/client-page/components/client-page-figure';
 import type * as PrefetchModule from '../../../packages/app/src/features/shell/router-prefetch-context';
 import type * as RoutePrefetchModule from '../../../packages/app/src/features/shell/use-route-prefetch';
 
@@ -72,8 +72,10 @@ beforeAll(async () => {
     return mql;
   };
   ui = await import('@gymos/ui');
-  row = await import('../../../packages/app/src/features/check-in-deck/check-in-plate-row');
-  figure = await import('../../../packages/app/src/features/client-page/client-page-figure');
+  row =
+    await import('../../../packages/app/src/features/check-in-deck/components/check-in-plate-row');
+  figure =
+    await import('../../../packages/app/src/features/client-page/components/client-page-figure');
   prefetchContext =
     await import('../../../packages/app/src/features/shell/router-prefetch-context');
   routePrefetch = await import('../../../packages/app/src/features/shell/use-route-prefetch');

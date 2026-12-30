@@ -3,7 +3,7 @@
 import type { Ref } from 'react';
 import type { IntakeDraftSummary } from '@gymos/contracts';
 import { formatRelativeTime } from '../../../lib/format/dates';
-import { IntakeIcon } from '../intake-icon';
+import { IntakeIcon } from '../components/intake-icon';
 
 export const IntakeDraftRow = ({
   draft,

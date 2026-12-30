@@ -20,10 +20,11 @@ vi.mock('tamagui', () => ({
 }));
 vi.mock('@gymos/ui', () => ({ GdIcon: ({ name }: { name: string }) => <i data-icon={name} /> }));
 
-const { PlanDeckAddSnack } = await import('./plan-deck-add-snack');
-const { PlanDeckMealHead } = await import('./plan-deck-meal-head');
-const { PlanDeckSnackCard } = await import('./plan-deck-snack-card');
-const { PlanDeckSnackEmpty } = await import('./plan-deck-snack-empty');
+const { PlanDeckAddSnack } =
+  await import('./components/plan-deck-add-sheet/components/plan-deck-add-snack');
+const { PlanDeckMealHead } = await import('./components/plan-deck-meal-head');
+const { PlanDeckSnackCard } = await import('./components/plan-deck-snack-card');
+const { PlanDeckSnackEmpty } = await import('./components/plan-deck-snack-empty');
 const press = () => undefined;
 
 it.each([

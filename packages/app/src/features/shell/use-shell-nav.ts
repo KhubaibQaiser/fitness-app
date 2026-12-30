@@ -1,8 +1,8 @@
 'use client';
 
 import { useOptimistic, useTransition } from 'react';
-import { gdDockHeld } from '../../glass-deck/gd-dock-hold';
-import type { GdDockHref } from '../../glass-deck/gd-dock-items';
+import { gdDockHeld } from '../../glass-deck/gd-dock/gd-dock-hold';
+import type { GdDockHref } from '../../glass-deck/gd-dock/gd-dock-items';
 import { shellDockActive } from './shell-dock-active';
 import { useAppRouter } from './use-app-router';
 import { useWebPathname } from './use-web-pathname';

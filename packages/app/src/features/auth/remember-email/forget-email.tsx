@@ -1,8 +1,8 @@
 'use client';
 
 import { View } from 'tamagui';
-import { AuthLink } from '../auth-link';
 import { AUTH } from '../auth-spec';
+import { AuthLink } from '../components/auth-link';
 
 const { end, top } = AUTH.forgetEmail;
 

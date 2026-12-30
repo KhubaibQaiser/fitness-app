@@ -8,7 +8,7 @@ import { useReducedMotion } from '@gymos/ui';
 import { qk } from '../../api';
 import { failedSaveMeta } from '../../api/failed-save';
 import { NotSentError } from '../../api/lost-save';
-import type { GdInputInstance } from '../../glass-deck/gd-field-types';
+import type { GdInputInstance } from '../../glass-deck/gd-field/gd-field-types';
 import { passwordFailedSave } from './account-failed-saves';
 import {
   PASSWORD_FIELDS,

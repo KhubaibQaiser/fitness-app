@@ -7,13 +7,21 @@ import rootConfig from '../../eslint.config.mjs';
 const workspace = 'packages/app';
 const eslint = new ESLint({ cwd: path.resolve(import.meta.dirname, '../..', workspace) });
 const folder = 'src/features/today-deck';
-const files = ['today-stack.tsx', 'use-card-turn.test.ts', 'use-card-turn.ts'];
+const files = [
+  'components/today-stack/today-stack.tsx',
+  'use-card-turn.test.ts',
+  'use-card-turn.ts',
+];
 
 const strictRule = 'outerkit/no-unnamed-effect';
 const boundary = 'boundaries/dependencies';
 
 void test('strict Outerkit covers Today web card turn without expanding to the held layout', async () => {
-  const heldFiles = ['today-deck-layout.ts', 'today-phone.tsx', 'use-today-deck.ts'];
+  const heldFiles = [
+    'today-deck-layout.ts',
+    'components/today-phone/today-phone.tsx',
+    'use-today-deck.ts',
+  ];
   const sibling = await eslint.calculateConfigForFile(`${folder}/${heldFiles[0]}`);
   assert.equal(sibling.rules[boundary]?.[0], 2);
   for (const file of heldFiles) {

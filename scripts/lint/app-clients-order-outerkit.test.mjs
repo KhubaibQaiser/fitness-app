@@ -11,16 +11,16 @@ const strictRule = 'outerkit/no-unnamed-effect';
 const boundary = 'boundaries/dependencies';
 
 void test('the Clients order button and shared presentation use strict lint', async () => {
-  const siblingPath = `${folder}/clients-column.tsx`;
+  const siblingPath = `${folder}/components/clients-column.tsx`;
   assert.ok(existsSync(path.join(cwd, siblingPath)), siblingPath);
   const sibling = await eslint.calculateConfigForFile(siblingPath);
   assert.equal(sibling.rules[boundary]?.[0], 2, siblingPath);
   assert.equal(sibling.rules[strictRule], undefined, siblingPath);
 
   for (const name of [
-    'clients-order-button.tsx',
-    'clients-order-button.native.tsx',
-    'clients-order-button.native-parity.test.ts',
+    'components/clients-order-button/clients-order-button.tsx',
+    'components/clients-order-button/clients-order-button.native.tsx',
+    'components/clients-order-button/clients-order-button.native-parity.test.ts',
     'clients-type.ts',
     'clients-type.test.ts',
     'use-clients-order-button.ts',

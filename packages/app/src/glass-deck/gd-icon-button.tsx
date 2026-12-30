@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GD_ICON_BUTTON, GdTooltip } from '@gymos/ui';
-import { GdPressable } from './gd-pressable';
+import { GdPressable } from './gd-pressable/gd-pressable';
 
 /**
  * A round icon button: a far-glass disc `seat` wide in a 44 px touch target, the Glass Deck press and the

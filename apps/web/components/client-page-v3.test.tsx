@@ -13,10 +13,10 @@ import {
 } from 'vitest';
 import type { ProgressCheckIn, ProgressSeries, ProgressVitals } from '@gymos/contracts';
 import type * as UiKit from '@gymos/ui';
-import type * as ProgressRoot from '../../../packages/app/src/features/client-page/client-page-progress-root';
 import type * as Screen from '../../../packages/app/src/features/client-page/client-page-screen';
-import type * as Skeleton from '../../../packages/app/src/features/client-page/client-page-skeleton';
 import type * as PageCss from '../../../packages/app/src/features/client-page/client-page-web-css';
+import type * as ProgressRoot from '../../../packages/app/src/features/client-page/components/client-page-progress-section/components/client-page-progress-root';
+import type * as Skeleton from '../../../packages/app/src/features/client-page/components/client-page-skeleton';
 import type { ProgressQuery } from '../../../packages/app/src/features/client-page/use-client-page-progress';
 import { stubFinishedAccountAnimations } from './account-test-fixtures';
 
@@ -52,18 +52,24 @@ vi.mock('../../../packages/app/src/features/client-page/use-client-page', () => 
   useClientPage: () => model.current,
 }));
 // Parts with their own tests, stood in by a marker so the order of the blocks can be read, or by nothing.
-vi.mock('../../../packages/app/src/features/client-page/client-page-figure', () => ({
+vi.mock('../../../packages/app/src/features/client-page/components/client-page-figure', () => ({
   ClientPageFigure: () => <i data-part="figure" />,
 }));
-vi.mock('../../../packages/app/src/features/client-page/client-page-steps', () => ({
+vi.mock('../../../packages/app/src/features/client-page/components/client-page-steps', () => ({
   ClientPageSteps: () => <i data-part="steps" />,
 }));
-vi.mock('../../../packages/app/src/features/client-page/client-page-menu', () => ({
-  ClientPageMenu: () => null,
-}));
-vi.mock('../../../packages/app/src/features/client-page/client-page-note-sheet', () => ({
-  ClientPageNoteSheet: () => null,
-}));
+vi.mock(
+  '../../../packages/app/src/features/client-page/components/client-page-menu/client-page-menu',
+  () => ({
+    ClientPageMenu: () => null,
+  }),
+);
+vi.mock(
+  '../../../packages/app/src/features/client-page/components/client-page-notes/components/client-page-note-sheet',
+  () => ({
+    ClientPageNoteSheet: () => null,
+  }),
+);
 
 const KG = { weight: 'kg', height: 'cm', length: 'cm' } as const;
 const TODAY = '2026-12-18';
@@ -138,9 +144,10 @@ beforeAll(async () => {
   ui = await import('@gymos/ui');
   screen = await import('../../../packages/app/src/features/client-page/client-page-screen');
   sheet = await import('../../../packages/app/src/features/client-page/client-page-web-css');
-  skeleton = await import('../../../packages/app/src/features/client-page/client-page-skeleton');
+  skeleton =
+    await import('../../../packages/app/src/features/client-page/components/client-page-skeleton');
   progress =
-    await import('../../../packages/app/src/features/client-page/client-page-progress-root');
+    await import('../../../packages/app/src/features/client-page/components/client-page-progress-section/components/client-page-progress-root');
 }, 60_000);
 
 afterAll(() => {

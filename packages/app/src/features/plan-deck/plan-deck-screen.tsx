@@ -3,21 +3,21 @@
 import { Text, View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GdIcon } from '@gymos/ui';
-import { PlanDeckAddSheet } from './plan-deck-add-sheet';
-import { PlanDeckConfirm } from './plan-deck-confirm';
-import { PlanDeckGround } from './plan-deck-ground';
-import { PlanDeckLeaveSheet } from './plan-deck-leave-sheet';
-import { PlanDeckLive } from './plan-deck-live';
-import { PlanDeckMenu } from './plan-deck-menu';
-import { PlanDeckOptionSheet } from './plan-deck-option-sheet';
+import { PlanDeckAddSheet } from './components/plan-deck-add-sheet/plan-deck-add-sheet';
+import { PlanDeckConfirm } from './components/plan-deck-confirm/plan-deck-confirm';
+import { PlanDeckGround } from './components/plan-deck-ground/plan-deck-ground';
+import { PlanDeckLeaveSheet } from './components/plan-deck-leave-sheet';
+import { PlanDeckLive } from './components/plan-deck-live';
+import { PlanDeckMenu } from './components/plan-deck-menu/plan-deck-menu';
+import { PlanDeckOptionSheet } from './components/plan-deck-option-sheet/plan-deck-option-sheet';
+import { PlanDeckReasonSheet } from './components/plan-deck-reason-sheet/plan-deck-reason-sheet';
+import { PlanDeckRenameSheet } from './components/plan-deck-rename-sheet';
+import { PlanDeckReviewSheet } from './components/plan-deck-review-sheet/plan-deck-review-sheet';
+import { PlanDeckSaveBar } from './components/plan-deck-save-bar';
+import { PlanDeckStamp } from './components/plan-deck-stamp';
+import { PlanDeckStrip } from './components/plan-deck-strip';
+import { PlanDeckVersionSheet } from './components/plan-deck-version-sheet/plan-deck-version-sheet';
 import { PlanDeckPage } from './plan-deck-page';
-import { PlanDeckReasonSheet } from './plan-deck-reason-sheet';
-import { PlanDeckRenameSheet } from './plan-deck-rename-sheet';
-import { PlanDeckReviewSheet } from './plan-deck-review-sheet';
-import { PlanDeckSaveBar } from './plan-deck-save-bar';
-import { PlanDeckStamp } from './plan-deck-stamp';
-import { PlanDeckStrip } from './plan-deck-strip';
-import { PlanDeckVersionSheet } from './plan-deck-version-sheet';
 import { usePlanDeck } from './use-plan-deck';
 
 /** The light behind the glass by state (3.6). */

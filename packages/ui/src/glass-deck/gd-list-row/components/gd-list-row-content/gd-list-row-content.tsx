@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
-import { GdAvatarToken } from '../../../gd-avatar-token';
-import { GdIcon } from '../../../gd-icon';
+import { GdAvatarToken } from '../../../gd-avatar-token/gd-avatar-token';
+import { GdIcon } from '../../../gd-icon/gd-icon';
 import { GD_LIST, gdRowHeight, gdRowStatusLook } from '../../../gd-list-logic';
 import { gdTextProps } from '../../../gd-text-props';
 import { GD_RADIUS } from '../../../radii';

@@ -16,21 +16,21 @@ void test('strict Outerkit covers Client Page facts, chart and progress presenta
   assert.equal(neighbor.rules[boundaryRule]?.[0], 2);
 
   for (const entry of [
-    'client-page-birth-date-step.tsx',
+    'components/client-page-birth-date-step.tsx',
     'client-page-chart.ts',
-    'client-page-details.tsx',
+    'components/client-page-details.tsx',
     'client-page-facts.test.ts',
     'client-page-facts.ts',
-    'client-page-figure.tsx',
-    'client-page-metric-skeleton.tsx',
+    'components/client-page-figure.tsx',
+    'components/client-page-metric-skeleton.tsx',
     'client-page-progress-css.ts',
-    'client-page-progress-figure.tsx',
-    'client-page-progress-root.tsx',
-    'client-page-progress-section.tsx',
-    'client-page-progress-skeleton.tsx',
+    'components/client-page-progress-section/components/client-page-progress-figure.tsx',
+    'components/client-page-progress-section/components/client-page-progress-root.tsx',
+    'components/client-page-progress-section/client-page-progress-section.tsx',
+    'components/client-page-progress-section/components/client-page-progress-skeleton.tsx',
     'client-page-progress.ts',
     'client-page-skeleton-css.ts',
-    'client-page-skeleton.tsx',
+    'components/client-page-skeleton.tsx',
     'use-client-page-chart.ts',
   ]) {
     const file = `src/features/client-page/${entry}`;

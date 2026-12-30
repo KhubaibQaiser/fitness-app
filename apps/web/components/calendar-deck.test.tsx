@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 
-const { DateField } = await import('../../../packages/ui/src/components/date-field');
+const { DateField } = await import('../../../packages/ui/src/components/date-field/date-field');
 const { CalendarDeck } =
   await import('../../../packages/ui/src/components/calendar-deck/calendar-deck');
 

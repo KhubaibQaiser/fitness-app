@@ -2,7 +2,7 @@
 import { act, createRef, useImperativeHandle } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { gdDockHeld } from '../../glass-deck/gd-dock-hold';
+import { gdDockHeld } from '../../glass-deck/gd-dock/gd-dock-hold';
 import { usePlanDeckLeave, type PlanDeckLeaveModel } from './use-plan-deck-leave';
 
 const session = vi.hoisted(() => ({ signedOut: false }));

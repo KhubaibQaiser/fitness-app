@@ -12,10 +12,11 @@ const { TamaguiProvider } = await import('tamagui');
 const { config } = await import('@gymos/ui/tamagui-config');
 const { api, ApiError } = await import('@gymos/contracts');
 const { AccountPasswordSheet } =
-  await import('../../../packages/app/src/features/account/account-password-sheet');
+  await import('../../../packages/app/src/features/account/components/account-password-sheet/account-password-sheet');
 const { useAccountPassword } =
   await import('../../../packages/app/src/features/account/use-account-password');
-const { gdWellWebCss } = await import('../../../packages/app/src/glass-deck/gd-well-web-css');
+const { gdWellWebCss } =
+  await import('../../../packages/app/src/glass-deck/gd-well-section/gd-well-web-css');
 
 const EMAIL = 'coach@demo.example';
 

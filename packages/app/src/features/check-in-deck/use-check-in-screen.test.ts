@@ -36,7 +36,7 @@ vi.mock('../../api', () => {
   };
 });
 vi.mock('../../components/use-in-browser', () => ({ useInBrowser: () => true }));
-vi.mock('../../glass-deck/gd-dock-hold', () => ({
+vi.mock('../../glass-deck/gd-dock/gd-dock-hold', () => ({
   releaseGdDockHold: vi.fn(),
   setGdDockHold: vi.fn(),
 }));

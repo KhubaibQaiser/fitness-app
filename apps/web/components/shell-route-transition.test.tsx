@@ -3,7 +3,7 @@ import { act, Suspense, use, type ReactNode } from 'react';
 import type * as ReactModule from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import type * as RouteTransitionModule from '../../../packages/app/src/features/shell/route-transition';
+import type * as RouteTransitionModule from '../../../packages/app/src/features/shell/route-transition/route-transition';
 
 /**
  * ADR-0028 (O362): F4's route transition takes its class from the navigation's transition type (Next 16
@@ -31,7 +31,8 @@ vi.mock('react', async (actual) => ({
 let transition: typeof RouteTransitionModule;
 beforeAll(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  transition = await import('../../../packages/app/src/features/shell/route-transition');
+  transition =
+    await import('../../../packages/app/src/features/shell/route-transition/route-transition');
 });
 
 let root: Root | undefined;

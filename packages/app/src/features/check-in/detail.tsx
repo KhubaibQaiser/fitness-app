@@ -24,7 +24,7 @@ import {
 import { useApplyAdjustment, useCheckIn, useUpdateCheckIn } from '../../api';
 import { useReadsFailed } from '../../lib/use-reads-failed';
 import { MacroDonut, ProgressRing } from '../charts';
-import { AppScreen } from '../shell/app-screen';
+import { AppScreen } from '../shell/app-screen/app-screen';
 import { useAppRouter } from '../shell/use-app-router';
 import { adherenceBarTone, adherencePctToRating, adherenceRatingToPct } from './adherence';
 import { CheckInDetailSkeleton } from './check-in-detail-skeleton';

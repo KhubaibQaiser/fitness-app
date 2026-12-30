@@ -15,7 +15,7 @@ import {
   XStack,
 } from '@gymos/ui';
 import { useBackOr } from '../../lib/use-back-navigation';
-import { AppScreen } from '../shell/app-screen';
+import { AppScreen } from '../shell/app-screen/app-screen';
 import { DIETARY_ALLERGENS, DIETARY_RELIGIOUS } from './dietary-catalog';
 
 const ChipBone = ({ code }: { code: string }) => (

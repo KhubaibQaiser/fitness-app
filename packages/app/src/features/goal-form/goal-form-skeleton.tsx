@@ -12,7 +12,7 @@ import {
 } from '@gymos/ui';
 import { Link } from '../../lib/link';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
-import { AppScreen } from '../shell/app-screen';
+import { AppScreen } from '../shell/app-screen/app-screen';
 import { GOAL_FIELDS_START, GoalFields } from './goal-fields';
 import { GOAL_FORM_FOOTNOTE, GOAL_FORM_SUBTITLE } from './goal-form-copy';
 import { useGoalFormSkeleton } from './use-goal-form-skeleton';

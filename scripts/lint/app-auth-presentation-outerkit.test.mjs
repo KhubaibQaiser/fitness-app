@@ -8,31 +8,31 @@ const workspace = 'packages/app';
 const eslint = new ESLint({ cwd: path.resolve(import.meta.dirname, '../..', workspace) });
 const folder = 'src/features/auth';
 const files = [
-  'auth-brand.tsx',
+  'components/auth-brand.tsx',
   'auth-copy.test.ts',
   'auth-copy.ts',
   'auth-doc.test-util.ts',
-  'auth-footer.tsx',
-  'auth-form.tsx',
-  'auth-handoff-cover.tsx',
-  'auth-info-line.tsx',
-  'auth-link.tsx',
-  'auth-live.tsx',
+  'components/auth-footer.tsx',
+  'components/auth-form.tsx',
+  'components/auth-handoff-cover.tsx',
+  'components/auth-info-line.tsx',
+  'components/auth-link.tsx',
+  'components/auth-live.tsx',
   'auth-motion.native.ts',
   'auth-motion.ts',
-  'auth-notice.tsx',
+  'components/auth-notice.tsx',
   'auth-platform.native.ts',
   'auth-platform.ts',
-  'auth-sentence.tsx',
-  'auth-skeleton.tsx',
+  'components/auth-sentence.tsx',
+  'components/auth-skeleton.tsx',
   'auth-spec.test.ts',
-  'auth-stage.tsx',
+  'components/auth-stage.tsx',
   'auth-standalone.tsx',
   'auth-web-css.ts',
   'use-auth-arrive.ts',
   'use-auth-handoff-cover.ts',
-  'use-auth-load.test.tsx',
-  'use-auth-load.ts',
+  'components/use-auth-load.test.tsx',
+  'components/use-auth-load.ts',
   'use-auth-look.ts',
   'use-auth-sentence.ts',
 ];
@@ -41,7 +41,7 @@ const strictRule = 'outerkit/no-unnamed-effect';
 const boundary = 'boundaries/dependencies';
 
 void test('strict Outerkit covers Auth presentation without expanding to held screen and typography modules', async () => {
-  const heldFiles = ['auth-frame.tsx', 'auth-screen.tsx', 'auth-spec.ts'];
+  const heldFiles = ['components/auth-frame/auth-frame.tsx', 'auth-screen.tsx', 'auth-spec.ts'];
   const sibling = await eslint.calculateConfigForFile(`${folder}/${heldFiles[0]}`);
   assert.equal(sibling.rules[boundary]?.[0], 2);
   for (const file of heldFiles) {

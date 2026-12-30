@@ -90,7 +90,7 @@ export {
   todayCalendarDate,
   toCalendarDate,
   type DateFieldTrigger,
-} from './components/date-field';
+} from './components/date-field/date-field';
 export { trapTab } from './components/focus-trap';
 export { IosSwitch } from './components/ios-switch/ios-switch';
 export { PageHeader } from './components/page-header';
@@ -112,12 +112,12 @@ export type {
   PaceSliderWarning,
 } from './components/pace-slider/pace-slider';
 export { AppErrorBoundary } from './components/error-boundary';
-export { WeightChart } from './components/weight-chart';
+export { WeightChart } from './components/weight-chart/weight-chart';
 export type {
   WeightPoint,
   WeightChartProps,
   WeightChartMilestone,
-} from './components/weight-chart';
+} from './components/weight-chart/weight-chart';
 export { FadeIn } from './motion/fade-in';
 export { StaggerItem } from './motion/stagger-item';
 export { GradientRing } from './components/gradient-ring';
@@ -127,15 +127,21 @@ export { WeaveLine } from './components/weave-line/weave-line';
 export type { WeaveLineMode } from './components/weave-line/weave-line';
 export { NotificationRow } from './components/notification-row';
 export { GymosModal } from './components/gymos-modal';
-export { GymosSheet } from './components/gymos-sheet';
+export { GymosSheet } from './components/gymos-sheet/gymos-sheet';
 export {
   gymosSheetFrameRadius,
   gymosSheetOverlayColor,
   gymosSheetTransition,
-} from './components/gymos-sheet-motion';
+} from './components/gymos-sheet/gymos-sheet-motion';
 export { Image } from 'react-native';
-export { ToastHost, dismissToast, dismissToasts, stayToast, toast } from './components/toast-host';
-export type { ToastAction, ToastMessage, ToastVariant } from './components/toast-host';
+export {
+  ToastHost,
+  dismissToast,
+  dismissToasts,
+  stayToast,
+  toast,
+} from './components/toast/toast-host';
+export type { ToastAction, ToastMessage, ToastVariant } from './components/toast/toast-host';
 export * as motion from './motion/tokens';
 export { useReducedMotion } from './motion/use-reduced-motion';
 export { RollingNumber } from './motion/rolling-number';
@@ -232,7 +238,7 @@ export type { GdColors } from './glass-deck/use-gd-colors';
 export { gdSvgPaint } from './glass-deck/gd-svg-paint';
 export { useThemeColours } from './components/use-theme-colours';
 export { gdVar } from './glass-deck/web-vars';
-export { GlassDeckVarsStyle } from './glass-deck/glass-deck-vars-style';
+export { GlassDeckVarsStyle } from './glass-deck/glass-deck-recipe/glass-deck-vars-style';
 export {
   GD_COMPACT_MIN_PX,
   GD_TYPE_ROLES,
@@ -246,39 +252,43 @@ export { GD_UNDERLINE, gdTextProps } from './glass-deck/gd-text-props';
 export { gdFontFace } from './glass-deck/font-family';
 export { GD_SPACE, GD_PHONE_GUTTER, GD_CARD_PADDING, GD_TOUCH_TARGET } from './glass-deck/spacing';
 export { GD_RADIUS, GD_RADIUS_ROUND } from './glass-deck/radii';
-export { GlassDeckSky } from './glass-deck/sky';
-export { GD_SKY_CLASS } from './glass-deck/sky-web-css';
-export { refreshSkyHour } from './glass-deck/sky-hour-store';
+export { GlassDeckSky } from './glass-deck/sky/sky';
+export { GD_SKY_CLASS } from './glass-deck/sky/sky-web-css';
+export { refreshSkyHour } from './glass-deck/sky/sky-hour-store';
 export { glassDeckLook, glassDeckSpec } from './glass-deck/glass-spec';
 export type { GlassDepth, GlassSpec } from './glass-deck/glass-spec';
-export { GlassSurfaceBase } from './glass-deck/glass-surface-base';
-export type { GlassSurfaceBaseProps } from './glass-deck/glass-surface-base-types';
-export { GlassDeckRecipe } from './glass-deck/glass-deck-recipe';
-export { GdIcon } from './glass-deck/gd-icon';
+export { GlassSurfaceBase } from './glass-deck/glass-surface-base/glass-surface-base';
+export type { GlassSurfaceBaseProps } from './glass-deck/glass-surface-base/glass-surface-base-types';
+export { GlassDeckRecipe } from './glass-deck/glass-deck-recipe/glass-deck-recipe';
+export { GdIcon } from './glass-deck/gd-icon/gd-icon';
 export { GdStatusDisc } from './glass-deck/gd-status-disc/gd-status-disc';
 export { GD_FAILED, GD_UNSURE } from './glass-deck/gd-status-disc/gd-status-disc-props';
 export type { GdStatus } from './glass-deck/gd-status-disc/gd-status-disc-props';
-export { GD_ICON_USES } from './glass-deck/gd-icon-strokes';
-export type { GdIconName } from './glass-deck/gd-icon-shapes';
+export { GD_ICON_USES } from './glass-deck/gd-icon/gd-icon-strokes';
+export type { GdIconName } from './glass-deck/gd-icon/gd-icon-shapes';
 export { GD_BEZIER, GD_MS, GD_SPRINGS, cssBezier, scaleMs } from './glass-deck/gd-motion';
 export { gdSpringCurve, gdSpringEasing, sampleSpring } from './glass-deck/gd-spring-curve';
 export { gdAnimate, resolveAnim } from './glass-deck/gd-anim';
 export type { GdKeyframe } from './glass-deck/gd-anim';
-export { GD_ICON_SWAP, GD_ICON_SWAP_POSE, gdIconSwapFrames } from './glass-deck/gd-icon-swap-spec';
-export type { GdIconSwapRole } from './glass-deck/gd-icon-swap-spec';
+export {
+  GD_ICON_SWAP,
+  GD_ICON_SWAP_POSE,
+  gdIconSwapFrames,
+} from './glass-deck/gd-icon/gd-icon-swap-spec';
+export type { GdIconSwapRole } from './glass-deck/gd-icon/gd-icon-swap-spec';
 export { useGdPress } from './glass-deck/use-gd-press';
-export { GdRoll } from './glass-deck/gd-roll';
-export { GdRollNative } from './glass-deck/gd-roll-native';
-export type { GdRollNativeProps } from './glass-deck/gd-roll-native';
+export { GdRoll } from './glass-deck/gd-roll/gd-roll';
+export { GdRollNative } from './glass-deck/gd-roll/gd-roll-native';
+export type { GdRollNativeProps } from './glass-deck/gd-roll/gd-roll-native';
 export { interpolateStops, segmentDurations } from './glass-deck/gd-keyframes';
-export { GdFarPlate } from './glass-deck/gd-far-plate';
-export { GdAvatarToken } from './glass-deck/gd-avatar-token';
-export type { GdAvatarTokenProps } from './glass-deck/gd-avatar-token';
+export { GdFarPlate } from './glass-deck/gd-far-plate/gd-far-plate';
+export { GdAvatarToken } from './glass-deck/gd-avatar-token/gd-avatar-token';
+export type { GdAvatarTokenProps } from './glass-deck/gd-avatar-token/gd-avatar-token';
 export { GdMoreToken } from './glass-deck/gd-more-token';
-export { gdInitials, gdVisibleTokens } from './glass-deck/gd-avatar-logic';
-export type { GdTokenClient, GdTokenState } from './glass-deck/gd-avatar-logic';
-export { GdWeekRing } from './glass-deck/gd-week-ring';
-export type { GdWeekRingProps } from './glass-deck/gd-week-ring-props';
+export { gdInitials, gdVisibleTokens } from './glass-deck/gd-avatar-token/gd-avatar-logic';
+export type { GdTokenClient, GdTokenState } from './glass-deck/gd-avatar-token/gd-avatar-logic';
+export { GdWeekRing } from './glass-deck/gd-week-ring/gd-week-ring';
+export type { GdWeekRingProps } from './glass-deck/gd-week-ring/gd-week-ring-props';
 export type { GdRingSize } from './glass-deck/gd-ring-maths';
 export { gdRingDiameter, gdRingFigureText } from './glass-deck/gd-ring-maths';
 export { insetRing } from './glass-deck/native-styles';
@@ -299,10 +309,10 @@ export { GdListRow } from './glass-deck/gd-list-row/gd-list-row';
 export { useGdRow } from './glass-deck/use-gd-row';
 export { GD_PARTS_STYLE_HREF, gdPartsWebCss } from './glass-deck/gd-parts-web-css';
 export type { GdListRowProps } from './glass-deck/gd-list-row/gd-list-row-props';
-export { GdFocusLens } from './glass-deck/gd-focus-lens';
-export { GdTooltip } from './glass-deck/gd-tooltip';
-export { GD_TOOLTIP, type GdTooltipProps } from './glass-deck/gd-tooltip-props';
-export { GdWaitingRow } from './glass-deck/gd-waiting-row';
+export { GdFocusLens } from './glass-deck/gd-focus-lens/gd-focus-lens';
+export { GdTooltip } from './glass-deck/gd-tooltip/gd-tooltip';
+export { GD_TOOLTIP, type GdTooltipProps } from './glass-deck/gd-tooltip/gd-tooltip-props';
+export { GdWaitingRow } from './glass-deck/gd-waiting-row/gd-waiting-row';
 export {
   GD_LENS_OFF,
   GD_LIST,

@@ -8,9 +8,9 @@ const workspace = 'packages/app';
 const eslint = new ESLint({ cwd: path.resolve(import.meta.dirname, '../..', workspace) });
 const folder = 'src/features/today-deck';
 const files = [
-  'today-handoff-face.tsx',
+  'components/today-handoff-face.tsx',
   'today-handoff-motion.test.ts',
-  'today-stage.tsx',
+  'components/today-stage/today-stage.tsx',
   'use-hero-veil.ts',
   'use-ring-flight.native.ts',
   'use-ring-flight.ts',
@@ -22,7 +22,11 @@ const strictRule = 'outerkit/no-unnamed-effect';
 const boundary = 'boundaries/dependencies';
 
 void test('strict Outerkit covers Today stage and handoff motion without expanding to held layout and screen paths', async () => {
-  const heldFiles = ['today-deck-layout.ts', 'today-phone.tsx', 'use-today-screen.ts'];
+  const heldFiles = [
+    'today-deck-layout.ts',
+    'components/today-phone/today-phone.tsx',
+    'use-today-screen.ts',
+  ];
   const sibling = await eslint.calculateConfigForFile(`${folder}/${heldFiles[0]}`);
   assert.equal(sibling.rules[boundary]?.[0], 2);
   for (const file of heldFiles) {

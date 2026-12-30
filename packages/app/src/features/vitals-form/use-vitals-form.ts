@@ -9,7 +9,7 @@ import {
 } from '../../components/body-fat-estimate/body-fat-estimate';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { useReadsFailed } from '../../lib/use-reads-failed';
-import type { TaskFormAlertWords } from '../task-form/task-form-alert';
+import type { TaskFormAlertWords } from '../task-form/components/task-form-alert';
 import { leaveSent, leaveUnsent } from '../task-form/task-form-leaving';
 import { StoppedError } from '../task-form/task-form-send';
 import { useTaskForm } from '../task-form/use-task-form';

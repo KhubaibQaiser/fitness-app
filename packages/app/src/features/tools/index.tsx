@@ -2,7 +2,7 @@
 
 import { Body, Card, ChevronRight, Muted, PageHeader, XStack, YStack } from '@gymos/ui';
 import { Link } from '../../lib/link';
-import { AppScreen } from '../shell/app-screen';
+import { AppScreen } from '../shell/app-screen/app-screen';
 import { ToolsCalculators } from './tools-calculators';
 import { TOOLS_GUIDE_LINKS as TOOLS } from './tools-guide-links';
 

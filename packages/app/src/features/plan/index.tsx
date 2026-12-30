@@ -16,7 +16,7 @@ import {
 } from '@gymos/ui';
 import { pickPreferredPlanId, useClientDetail, useGeneratePlan, usePlan } from '../../api';
 import { Link } from '../../lib/link';
-import { AppScreen } from '../shell/app-screen';
+import { AppScreen } from '../shell/app-screen/app-screen';
 import { OverridePrompt } from './override-prompt';
 import { PlanEditor } from './plan-editor';
 import { PlanHiddenHeading } from './plan-hidden-heading';

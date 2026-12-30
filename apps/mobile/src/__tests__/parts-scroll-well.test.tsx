@@ -2,8 +2,8 @@ import { act, render, screen, within } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 import { DeviceEventEmitter, Text, type KeyboardEvent } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { GdScreenScroll } from '@gymos/app/glass-deck/gd-screen-scroll.native';
-import { GdWellSection } from '@gymos/app/glass-deck/gd-well-section.native';
+import { GdScreenScroll } from '@gymos/app/glass-deck/gd-screen-scroll/gd-screen-scroll.native';
+import { GdWellSection } from '@gymos/app/glass-deck/gd-well-section/gd-well-section.native';
 import { gdWellShadowNative, GLASS_DECK_COLORS, tamaguiConfig, TamaguiProvider } from '@gymos/ui';
 
 jest.mock('@react-native-async-storage/async-storage', () =>

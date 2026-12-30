@@ -1,7 +1,7 @@
 'use client';
 
+import { useToolsMotion } from './components/use-tools-motion';
 import { useToolsGuides } from './use-tools-guides';
-import { useToolsMotion } from './use-tools-motion';
 import { useToolsScreen } from './use-tools-screen';
 
 /** The Tools screen's model, its motion and its guides panel, for the screen to draw. */

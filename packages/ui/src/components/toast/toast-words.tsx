@@ -5,7 +5,7 @@ import { YStack } from 'tamagui';
 import { gdTextProps } from '../../glass-deck/gd-text-props';
 import { gdTextStyle } from '../../glass-deck/text-style';
 import { useGdColors } from '../../glass-deck/use-gd-colors';
-import { TOAST_LOOK } from '../toast-layout';
+import { TOAST_LOOK } from './toast-layout';
 
 export const ToastWords = ({ title, detail }: { title: string; detail: string | undefined }) => {
   const c = useGdColors();

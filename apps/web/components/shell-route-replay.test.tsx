@@ -2,7 +2,7 @@
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import type * as BreadcrumbsModule from '../../../packages/app/src/features/shell/shell-breadcrumbs';
+import type * as BreadcrumbsModule from '../../../packages/app/src/features/shell/shell-frame/components/shell-breadcrumbs';
 import type * as RouterModule from '../../../packages/app/src/features/shell/use-app-router';
 
 /**
@@ -39,7 +39,8 @@ let crumbs: typeof BreadcrumbsModule;
 let router: typeof RouterModule;
 beforeAll(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  crumbs = await import('../../../packages/app/src/features/shell/shell-breadcrumbs');
+  crumbs =
+    await import('../../../packages/app/src/features/shell/shell-frame/components/shell-breadcrumbs');
   router = await import('../../../packages/app/src/features/shell/use-app-router');
 });
 

@@ -11,7 +11,9 @@ const strictRule = 'outerkit/no-unnamed-effect';
 const boundaryRule = 'boundaries/dependencies';
 
 void test('strict Outerkit is scoped to the Glass Deck failure line', async () => {
-  const neighbor = await eslint.calculateConfigForFile('src/glass-deck/use-gd-empty-note.ts');
+  const neighbor = await eslint.calculateConfigForFile(
+    'src/glass-deck/gd-empty-note/use-gd-empty-note.ts',
+  );
   assert.equal(neighbor.rules[strictRule], undefined);
   assert.notEqual(neighbor.linterOptions.noInlineConfig, true);
   assert.equal(neighbor.rules[boundaryRule]?.[0], 2);

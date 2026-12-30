@@ -43,7 +43,7 @@ vi.mock('@gymos/platform', async (original) => ({
 vi.mock('../../../packages/app/src/glass-deck/use-gd-sidebar-compact', () => ({
   useGdContentStart: () => 248,
 }));
-vi.mock('../../../packages/app/src/glass-deck/gd-button', () => ({
+vi.mock('../../../packages/app/src/glass-deck/gd-button/gd-button', () => ({
   GdButton: ({ label, disabled }: { label: string; disabled?: boolean }) => (
     <button type="button" disabled={disabled}>
       {label}
@@ -73,7 +73,8 @@ vi.mock('solito/navigation', async () => {
 
 const intakeScreen =
   await import('../../../packages/app/src/features/intake-deck/use-intake-screen');
-const { IntakeBar } = await import('../../../packages/app/src/features/intake-deck/intake-bar');
+const { IntakeBar } =
+  await import('../../../packages/app/src/features/intake-deck/components/intake-bar');
 const { useIntakeVisit } =
   await import('../../../packages/app/src/features/intake-deck/use-intake-visit');
 
@@ -85,7 +86,7 @@ const { shouldRetryQuery } = await import('../../../packages/app/src/provider/re
 const { deviceSignOutDeps } = await import('../../../packages/app/src/features/auth/sign-out-deps');
 const { createFailedSaves } = await import('../../../packages/app/src/provider/failed-saves');
 const { clearKeptValues } = await import('../../../packages/app/src/features/shell/kept-values');
-const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
+const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock/gd-dock-hold');
 
 type Visit = Parameters<typeof intakeScreen.useIntakeScreen>[0];
 type Model = ReturnType<typeof intakeScreen.useIntakeScreen>;

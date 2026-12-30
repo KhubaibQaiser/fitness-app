@@ -2,7 +2,7 @@ import { usePathname } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { StyleSheet, View } from 'react-native';
 import { COACH_TABS } from '@gymos/app/features/shell/coach-shell';
-import { GestureRoot } from '@gymos/app/features/shell/gesture-root';
+import { GestureRoot } from '@gymos/app/features/shell/gesture-root/gesture-root';
 import { GlassProvider, PathnameProvider } from '@gymos/platform';
 import { CoachDock } from '../../src/coach-shell/coach-dock';
 

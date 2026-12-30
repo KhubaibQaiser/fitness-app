@@ -10,13 +10,13 @@ const cwd = path.resolve(import.meta.dirname, '../..', workspace);
 const eslint = new ESLint({ cwd });
 const folder = 'src/glass-deck';
 const files = [
-  'gd-field-label.tsx',
-  'gd-field-types.ts',
-  'gd-field.test.ts',
-  'gd-field.tsx',
+  'gd-field/components/gd-field-label.tsx',
+  'gd-field/gd-field-types.ts',
+  'gd-field/gd-field.test.ts',
+  'gd-field/gd-field.tsx',
   'use-gd-error-arrive.test.ts',
   'use-gd-error-arrive.ts',
-  'use-gd-field.ts',
+  'gd-field/use-gd-field.ts',
   'use-gd-forwarded-ref.test.ts',
   'use-gd-forwarded-ref.ts',
 ];
@@ -25,7 +25,10 @@ const strictRule = 'outerkit/no-unnamed-effect';
 const boundary = 'boundaries/dependencies';
 
 void test('strict Outerkit covers Glass Deck web fields and shared focus without expanding to held native inputs', async () => {
-  const heldFiles = ['gd-field.native.tsx', 'gd-screen-scroll.native-parity.test.ts'];
+  const heldFiles = [
+    'gd-field/gd-field.native.tsx',
+    'gd-screen-scroll/gd-screen-scroll.native-parity.test.ts',
+  ];
   const sibling = await eslint.calculateConfigForFile(`${folder}/${heldFiles[0]}`);
   assert.equal(sibling.rules[boundary]?.[0], 2);
   for (const file of heldFiles) {

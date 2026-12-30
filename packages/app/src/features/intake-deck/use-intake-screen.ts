@@ -14,9 +14,9 @@ import {
   usePublicConfig,
 } from '../../api';
 import { useInBrowser } from '../../components/use-in-browser';
-import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
+import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock/gd-dock-hold';
+import { onGdPanelSettled } from '../../glass-deck/gd-form-panel/gd-panel-settled';
 import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
-import { onGdPanelSettled } from '../../glass-deck/gd-panel-settled';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
 import { formatRelativeTime } from '../../lib/format/dates';
 import { defaultCountryFrom, unitPrefsFrom } from '../../lib/unit-prefs';

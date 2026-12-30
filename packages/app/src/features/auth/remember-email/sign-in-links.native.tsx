@@ -1,6 +1,6 @@
 import { View } from 'react-native';
-import { AuthLink } from '../auth-link';
 import { AUTH } from '../auth-spec';
+import { AuthLink } from '../components/auth-link';
 import type { SignInLinksProps } from './sign-in-links-props';
 
 export const SignInLinks = ({ onForgot }: SignInLinksProps) => (

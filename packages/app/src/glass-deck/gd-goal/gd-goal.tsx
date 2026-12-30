@@ -7,9 +7,9 @@ import type { WeightUnit } from '@gymos/core/units';
 import { GdIcon } from '@gymos/ui';
 import { GOAL_PRESET_OPTIONS, GOAL_RATE_OPTIONS } from '../../lib/goal-options';
 import { rateFromSliderKcal, type PaceControlView } from '../../lib/pace-control';
-import { GdSegmented } from '../gd-segmented';
+import { GdSegmented } from '../gd-segmented/gd-segmented';
 import { GdSlider } from '../gd-slider/gd-slider';
-import { GdWellSection } from '../gd-well-section';
+import { GdWellSection } from '../gd-well-section/gd-well-section';
 import { useGdGoal } from './use-gd-goal';
 
 const GOALS = GOAL_PRESET_OPTIONS.map((o) => ({ id: o.value, label: o.label }));

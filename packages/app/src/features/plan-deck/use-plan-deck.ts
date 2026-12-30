@@ -22,11 +22,11 @@ import {
 } from '../../api';
 import { useAppRouter } from '../shell/use-app-router';
 import { isRefusal } from '../task-form/task-form-unanswered';
+import type { PlanMenuPlace } from './components/plan-deck-menu/plan-deck-menu';
 import { withoutDrops } from './plan-deck-changes';
 import { draftSaveFailure, PLAN_MOVED, planMenuRows, type PlanMenuRow } from './plan-deck-draft';
 import { drawnPlan } from './plan-deck-drawn';
 import { planFailedSaves } from './plan-deck-failed-saves';
-import type { PlanMenuPlace } from './plan-deck-menu';
 import { holdPlan } from './plan-deck-options';
 import { planReview } from './plan-deck-review';
 import {

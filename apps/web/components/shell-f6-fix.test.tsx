@@ -3,9 +3,9 @@ import { act, Activity, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
-import type * as AppScreenModule from '../../../packages/app/src/features/shell/app-screen';
+import type * as AppScreenModule from '../../../packages/app/src/features/shell/app-screen/app-screen';
 import type * as AppShellModule from '../../../packages/app/src/features/shell/app-shell';
-import type * as PaletteModule from '../../../packages/app/src/features/shell/command-palette';
+import type * as PaletteModule from '../../../packages/app/src/features/shell/command-palette/command-palette';
 import type * as FullViewportFrameModule from '../../../packages/app/src/features/shell/full-viewport-frame';
 import type * as PanelFrameModule from '../../../packages/app/src/features/shell/panel-frame';
 import type * as ShellStylesModule from '../../../packages/app/src/features/shell/shell-styles';
@@ -61,7 +61,7 @@ vi.mock('../../../packages/app/src/api', () => ({
 }));
 // The shell's other parts have their own tests; these cases look at the frame, the title and the palette.
 // Gesture Handler needs the native module, which jsdom does not have; the root is a pass-through here.
-vi.mock('../../../packages/app/src/features/shell/gesture-root', () => ({
+vi.mock('../../../packages/app/src/features/shell/gesture-root/gesture-root', () => ({
   GestureRoot: ({ children }: { children: unknown }) => children,
 }));
 // The navigation has its own test (shell-one-nav.test.tsx); here it is not drawn.
@@ -105,9 +105,10 @@ beforeAll(async () => {
   shell = await import('../../../packages/app/src/features/shell/app-shell');
   viewportFrame = await import('../../../packages/app/src/features/shell/full-viewport-frame');
   panel = await import('../../../packages/app/src/features/shell/panel-frame');
-  screenModule = await import('../../../packages/app/src/features/shell/app-screen');
+  screenModule = await import('../../../packages/app/src/features/shell/app-screen/app-screen');
   staticRoute = await import('../../../packages/app/src/features/shell/static-route');
-  palette = await import('../../../packages/app/src/features/shell/command-palette');
+  palette =
+    await import('../../../packages/app/src/features/shell/command-palette/command-palette');
   trap = await import('../../../packages/ui/src/components/focus-trap');
   styles = await import('../../../packages/app/src/features/shell/shell-styles');
 }, 60_000);

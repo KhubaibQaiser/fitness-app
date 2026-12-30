@@ -1,7 +1,7 @@
 'use client';
 
 import { Text, View } from 'react-native';
-import { NotFoundCard } from './not-found-card';
+import { NotFoundCard } from './components/not-found-card';
 import { NOT_FOUND_DECK } from './not-found-spec';
 import type { NotFoundScreenModel } from './use-not-found-screen';
 

@@ -31,7 +31,7 @@ const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 const guards = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 
 void test('strict Outerkit covers the exact Glass Deck weigh-in chart paths', async () => {
-  const outside = `${folder}/gd-week-ring.native.tsx`;
+  const outside = `${folder}/gd-week-ring/gd-week-ring.native.tsx`;
   const neighbor = await eslint.calculateConfigForFile(outside);
   assert.equal(neighbor.rules[strictRule], undefined, outside);
   assert.notEqual(neighbor.linterOptions.noInlineConfig, true, outside);

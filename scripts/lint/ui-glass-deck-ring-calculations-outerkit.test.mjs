@@ -8,7 +8,7 @@ const cwd = path.resolve(import.meta.dirname, '../../packages/ui');
 const eslint = new ESLint({ cwd });
 const folder = 'src/glass-deck';
 const files = ['gd-ring-maths.test.ts', 'gd-ring-maths.ts'].map((name) => `${folder}/${name}`);
-const neighbor = `${folder}/gd-week-ring.tsx`;
+const neighbor = `${folder}/gd-week-ring/gd-week-ring.tsx`;
 const strictRule = 'outerkit/no-unnamed-effect';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

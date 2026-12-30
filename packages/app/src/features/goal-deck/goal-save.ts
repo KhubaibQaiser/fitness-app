@@ -2,7 +2,7 @@ import type { ApiError, ClientDetail, SaveActiveGoalInput } from '@gymos/contrac
 import type { HeldGoalCalls } from '../../api';
 import type { VitalUnits } from '../../lib/vital-reading';
 import { createKeptValues } from '../shell/kept-values';
-import type { TaskFormAlertWords } from '../task-form/task-form-alert';
+import type { TaskFormAlertWords } from '../task-form/components/task-form-alert';
 import {
   sendTaskForm,
   StoppedError,

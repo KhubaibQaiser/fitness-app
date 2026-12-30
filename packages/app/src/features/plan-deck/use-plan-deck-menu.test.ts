@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@gymos/ui', () => ({ GD_MS: {}, GD_BEZIER: {}, useReducedMotion: () => false }));
-vi.mock('../../glass-deck/use-gd-sheet-focus', () => ({ useGdSheetFocus: vi.fn() }));
-vi.mock('../../glass-deck/use-gd-sheet-inert', () => ({ useGdSheetInert: vi.fn() }));
-vi.mock('../../glass-deck/use-gd-sheet-presence', () => ({ useGdSheetPresence: vi.fn() }));
+vi.mock('../../glass-deck/gd-sheet/use-gd-sheet-focus', () => ({ useGdSheetFocus: vi.fn() }));
+vi.mock('../../glass-deck/gd-sheet/use-gd-sheet-inert', () => ({ useGdSheetInert: vi.fn() }));
+vi.mock('../../glass-deck/gd-sheet/use-gd-sheet-presence', () => ({ useGdSheetPresence: vi.fn() }));
 vi.mock('../../glass-deck/use-gd-sidebar', () => ({ useGdSidebar: vi.fn() }));
 
 const { nextMenuRow } = await import('./use-plan-deck-menu');

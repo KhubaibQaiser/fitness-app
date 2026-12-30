@@ -25,7 +25,7 @@ import { useClientDetail, usePutDietary } from '../../api';
 import { useBackOr } from '../../lib/use-back-navigation';
 import { useReadsFailed } from '../../lib/use-reads-failed';
 import { PlanFoodPicker } from '../plan/plan-food-picker';
-import { AppScreen } from '../shell/app-screen';
+import { AppScreen } from '../shell/app-screen/app-screen';
 import { DietaryChips } from './dietary-chips';
 import { DietarySkeleton } from './dietary-skeleton';
 

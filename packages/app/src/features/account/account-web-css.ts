@@ -8,7 +8,7 @@ import {
   gdSideMoveCss,
   gdSpringCurve,
 } from '@gymos/ui';
-import { gdEdgeScrollWebCss } from '../../glass-deck/gd-screen-scroll-web-css';
+import { gdEdgeScrollWebCss } from '../../glass-deck/gd-screen-scroll/gd-screen-scroll-web-css';
 
 export const ACCOUNT_STYLE_HREF = 'gd-account';
 

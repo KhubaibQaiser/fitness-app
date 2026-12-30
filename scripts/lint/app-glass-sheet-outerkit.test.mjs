@@ -10,29 +10,33 @@ const folder = 'src/glass-deck';
 const files = [
   'gd-inert.test.ts',
   'gd-inert.ts',
-  'gd-sheet-types.ts',
-  'gd-sheet.test.tsx',
+  'gd-sheet/gd-sheet-types.ts',
+  'gd-sheet/gd-sheet.test.tsx',
   'use-gd-keyboard-height.native.ts',
-  'use-gd-sheet-box.native.test.ts',
-  'use-gd-sheet-box.native.ts',
-  'use-gd-sheet-focus.test.ts',
-  'use-gd-sheet-focus.ts',
-  'use-gd-sheet-held-key.ts',
-  'use-gd-sheet-inert.test.ts',
-  'use-gd-sheet-inert.ts',
-  'use-gd-sheet-motion.native.ts',
-  'use-gd-sheet-pause.ts',
-  'use-gd-sheet-presence.test.ts',
-  'use-gd-sheet-presence.ts',
-  'use-gd-sheet.test.ts',
-  'use-gd-sheet.ts',
+  'gd-sheet/use-gd-sheet-box.native.test.ts',
+  'gd-sheet/use-gd-sheet-box.native.ts',
+  'gd-sheet/use-gd-sheet-focus.test.ts',
+  'gd-sheet/use-gd-sheet-focus.ts',
+  'gd-sheet/use-gd-sheet-held-key.ts',
+  'gd-sheet/use-gd-sheet-inert.test.ts',
+  'gd-sheet/use-gd-sheet-inert.ts',
+  'gd-sheet/use-gd-sheet-motion.native.ts',
+  'gd-sheet/use-gd-sheet-pause.ts',
+  'gd-sheet/use-gd-sheet-presence.test.ts',
+  'gd-sheet/use-gd-sheet-presence.ts',
+  'gd-sheet/use-gd-sheet.test.ts',
+  'gd-sheet/use-gd-sheet.ts',
 ];
 
 const strictRule = 'outerkit/no-unnamed-effect';
 const boundary = 'boundaries/dependencies';
 
 void test('strict Outerkit covers Glass Deck sheet behavior helpers without expanding to held renderers', async () => {
-  const heldFiles = ['gd-sheet.native.tsx', 'gd-sheet.tsx', 'gd-screen-scroll.tsx'];
+  const heldFiles = [
+    'gd-sheet/gd-sheet.native.tsx',
+    'gd-sheet/gd-sheet.tsx',
+    'gd-screen-scroll/gd-screen-scroll.tsx',
+  ];
   const sibling = await eslint.calculateConfigForFile(`${folder}/${heldFiles[0]}`);
   assert.equal(sibling.rules[boundary]?.[0], 2);
   for (const file of heldFiles) {

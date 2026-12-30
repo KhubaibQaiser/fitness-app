@@ -6,7 +6,9 @@ vi.mock('react', async () => (await import('../../glass-deck/fake-react-test-run
 vi.mock('@gymos/ui', () => ({ useReducedMotion: () => false }));
 vi.mock('./plan-deck-save-css', () => ({ PLAN_LEAVE_MS: 180 }));
 const shown = vi.hoisted(() => ({ mounted: true }));
-vi.mock('../../glass-deck/use-gd-sheet-presence', () => ({ useGdSheetPresence: () => shown }));
+vi.mock('../../glass-deck/gd-sheet/use-gd-sheet-presence', () => ({
+  useGdSheetPresence: () => shown,
+}));
 
 const sizes: { read: () => void; stopped: number } = { read: () => undefined, stopped: 0 };
 vi.stubGlobal(

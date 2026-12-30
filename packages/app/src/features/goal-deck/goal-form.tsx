@@ -2,13 +2,13 @@
 
 import { GdGoal } from '../../glass-deck/gd-goal/gd-goal';
 import { BirthDateConfirm } from '../client-birth-date/birth-date-confirm';
-import { TaskFormAlert } from '../task-form/task-form-alert';
-import { TaskFormBanners } from '../task-form/task-form-banners';
-import { TaskFormFrame } from '../task-form/task-form-frame';
-import { GoalActivityWell } from './goal-activity-well';
-import { GoalBirthDateLink } from './goal-birth-date-link';
-import { GoalChoice } from './goal-choice';
-import { GoalWeights } from './goal-weights';
+import { TaskFormAlert } from '../task-form/components/task-form-alert';
+import { TaskFormBanners } from '../task-form/components/task-form-banners';
+import { TaskFormFrame } from '../task-form/components/task-form-frame';
+import { GoalActivityWell } from './components/goal-activity-well';
+import { GoalBirthDateLink } from './components/goal-birth-date-link';
+import { GoalChoice } from './components/goal-choice';
+import { GoalWeights } from './components/goal-weights';
 import { useGoalForm } from './use-goal-form';
 
 export const GoalForm = ({ clientId, direct }: { clientId: string; direct: boolean }) => {

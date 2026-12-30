@@ -7,7 +7,8 @@ vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 
 const { TamaguiProvider } = await import('tamagui');
 const { config } = await import('@gymos/ui/tamagui-config');
-const { IntakeBar } = await import('../../../packages/app/src/features/intake-deck/intake-bar');
+const { IntakeBar } =
+  await import('../../../packages/app/src/features/intake-deck/components/intake-bar');
 const { intakeWebCss } =
   await import('../../../packages/app/src/features/intake-deck/intake-web-css');
 

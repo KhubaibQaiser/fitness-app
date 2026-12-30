@@ -1,6 +1,6 @@
 import type { ToastT } from '@tamagui/toast';
-import type { ToastSurface } from '../toast-card';
-import type { ToastVariant } from '../toast-layout';
+import type { ToastSurface } from './toast-card';
+import type { ToastVariant } from './toast-layout';
 
 export type ToastItemProps = {
   item: ToastT;

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GD_DOCK_ITEMS } from '../../glass-deck/gd-dock-items';
+import { GD_DOCK_ITEMS } from '../../glass-deck/gd-dock/gd-dock-items';
 import { COACH_TABS, coachDockAwayMotion, coachTabStack } from './coach-shell';
 
 // The kit's tokens as they stand, without its React Native parts.
