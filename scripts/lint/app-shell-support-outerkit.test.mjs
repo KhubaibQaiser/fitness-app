@@ -13,7 +13,7 @@ const groups = {
   'account recents storage': ['account-storage.ts', 'recent-clients.ts', 'account-storage.test.ts'],
   'login notice URLs': ['login-notice.ts', 'login-notice.test.ts'],
   'unsaved edit registration': [
-    'unsaved-edits.ts',
+    'task-close-button.tsx',
     'use-unsaved-edits.ts',
     'unsaved-edits.test.tsx',
   ],

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, type ComponentRef } from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { View } from 'react-native';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GD_FORM } from '@gymos/ui';
 import type { GdFormPanelProps } from './gd-form-panel-types';
@@ -12,10 +12,6 @@ import { useGdPanelExchange } from './use-gd-panel-exchange';
 import { useGdPanelResize } from './use-gd-panel-resize';
 
 const { panel: spec } = GD_FORM;
-
-/** The doc's `overflow: clip` and `tabindex="-1"`: web-only, so outside React Native's types. */
-const CLIP = { overflow: 'clip' } as unknown as ViewStyle;
-const SCRIPT_FOCUS = { tabIndex: -1 } as object;
 
 /**
  * Web: one sheet of mid glass that holds a form and changes size as one object (shared design.md 9.10): radius
@@ -41,7 +37,7 @@ export const GdFormPanel = ({
       ref={panel}
       role="group"
       aria-labelledby={labelledBy}
-      {...SCRIPT_FOCUS}
+      tabIndex={-1}
       style={{ borderRadius: spec.radius }}
     >
       <style href={GD_FORM_PANEL_STYLE_HREF} precedence="default">
@@ -51,7 +47,7 @@ export const GdFormPanel = ({
         depth="mid"
         radius={spec.radius}
         className="gd-panel-face"
-        style={{ height: '100%', padding: spec.padding, ...CLIP }}
+        style={{ height: '100%', padding: spec.padding }}
       >
         <GdPanelContent
           key={contentKey}

@@ -14,6 +14,7 @@ const files = [
   'gd-form-panel-web-css.ts',
   'gd-form-panel.native.tsx',
   'gd-form-panel.test.ts',
+  'gd-form-panel.tsx',
   'gd-panel-content.tsx',
   'gd-panel-copy.test.ts',
   'gd-panel-copy.ts',
@@ -31,12 +32,7 @@ const strictRule = 'outerkit/no-unnamed-effect';
 const boundary = 'boundaries/dependencies';
 
 void test('strict Outerkit covers Glass Deck form panel helpers without expanding to deferred exchange and rendering modules', async () => {
-  const heldFiles = [
-    'gd-enter-types.ts',
-    'gd-form-panel.tsx',
-    'use-gd-panel-exchange.ts',
-    'use-gd-panel.native.ts',
-  ];
+  const heldFiles = ['gd-enter-types.ts', 'use-gd-panel-exchange.ts', 'use-gd-panel.native.ts'];
   const sibling = await eslint.calculateConfigForFile(`${folder}/${heldFiles[0]}`);
   assert.equal(sibling.rules[boundary]?.[0], 2);
   for (const file of heldFiles) {
