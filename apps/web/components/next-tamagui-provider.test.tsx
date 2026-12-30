@@ -51,6 +51,9 @@ describe('NextTamaguiProvider (the server render)', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(first.match(/id="tamagui-css"/g)).toHaveLength(1);
     expect(first.match(/id="react-native-stylesheet"/g)).toHaveLength(1);
+    expect(first.indexOf('id="react-native-stylesheet"')).toBeLessThan(
+      first.indexOf('id="tamagui-css"'),
+    );
     expect(first).not.toContain('gymos-tenant-brand');
     expect(first).not.toContain('data-tenant-brand');
     for (const later of rest) {
