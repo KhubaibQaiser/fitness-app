@@ -11,9 +11,8 @@ import {
   vi,
   type MockInstance,
 } from 'vitest';
-import type { ProgressCheckIn, ProgressSeries } from '@gymos/contracts';
+import type { ProgressCheckIn, ProgressSeries, ProgressVitals } from '@gymos/contracts';
 import type * as UiKit from '@gymos/ui';
-import { progressVitals } from '../../../packages/app/src/features/client-page/client-page-progress-fixture';
 import type * as ProgressRoot from '../../../packages/app/src/features/client-page/client-page-progress-root';
 import type * as Screen from '../../../packages/app/src/features/client-page/client-page-screen';
 import type * as Skeleton from '../../../packages/app/src/features/client-page/client-page-skeleton';
@@ -478,7 +477,29 @@ describe('Progress in the DOM (review of #537, finding 3)', () => {
 
   it('the filter fades the replaced marks in over 240 ms on OUT, 120 ms reduced (7.11)', () => {
     const s = series();
-    const vitals = progressVitals(day(-10), 83, { id: 'v1' });
+    const date = day(-10);
+    const vitals: ProgressVitals = {
+      kind: 'VITALS',
+      id: 'v1',
+      date,
+      recordedAt: `${date}T10:00:00Z`,
+      weightKg: 83,
+      bodyFatPct: null,
+      muscleMassKg: null,
+      chestCm: null,
+      waistCm: null,
+      hipCm: null,
+      armCm: null,
+      armLeftCm: null,
+      armRightCm: null,
+      thighCm: null,
+      thighLeftCm: null,
+      thighRightCm: null,
+      restingHr: null,
+      bpSystolic: null,
+      bpDiastolic: null,
+      notes: null,
+    };
     const q = query({ data: { ...s, events: [...s.events, vitals] } });
     section(q);
     const before = $$('[data-gdq=fade]').length;

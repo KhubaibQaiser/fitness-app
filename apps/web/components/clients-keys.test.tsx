@@ -1,11 +1,10 @@
 // @vitest-environment jsdom
-import { act, createElement, useRef } from 'react';
+import { act, createElement, useRef, type ComponentRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import type * as ReactNative from 'react-native';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { CLIENTS_COLUMN_ID } from '../../../packages/app/src/features/clients/clients-ids';
 import type * as KeysModule from '../../../packages/app/src/features/clients/use-clients-keys';
-import type { GdInputInstance } from '../../../packages/app/src/glass-deck/gd-field-types';
 
 // The web build aliases react-native to react-native-web (next.config.mjs).
 vi.mock('react-native', () => vi.importActual('react-native-web'));
@@ -41,7 +40,7 @@ const mount = (inColumnOnly = false, focusRows = false) => {
     onSubmit: vi.fn(),
   };
   const Harness = () => {
-    const search = useRef<GdInputInstance>(null);
+    const search = useRef<ComponentRef<typeof rn.TextInput>>(null);
     keys.useClientsKeys({ enabled: true, inColumnOnly, focusRows, search, ...on });
     return createElement(rn.TextInput, { ref: search, onSubmitEditing: on.onSubmit });
   };

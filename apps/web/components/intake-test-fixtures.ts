@@ -1,16 +1,52 @@
-import { blankIntake } from '../../../packages/app/src/features/intake-deck/intake-values';
-import { buildWorking } from '../../../packages/app/src/features/intake-deck/intake-working';
-import type { IntakeModel } from '../../../packages/app/src/features/intake-deck/use-intake-screen';
-import { gdPageNoteBox } from '../../../packages/app/src/glass-deck/gd-page-note-box';
+import type { Restriction, UnitPrefs } from '@gymos/contracts';
 
 const noop = () => undefined;
-const prefs: IntakeModel['prefs'] = { weight: 'kg', height: 'cm', length: 'cm' };
+const prefs: UnitPrefs = { weight: 'kg', height: 'cm', length: 'cm' };
 
-export const intakeTestModel = ({
-  desktop = false,
-  close = noop,
-}: Pick<Partial<IntakeModel>, 'desktop' | 'close'> = {}): IntakeModel => {
-  const values = blankIntake();
+const blankValues = () => {
+  const dietary: Restriction[] = [];
+  return {
+    name: '',
+    sex: null,
+    dob: '',
+    phone: '',
+    email: '',
+    heightCm: '',
+    heightFt: '',
+    heightIn: '',
+    weight: '',
+    waistCm: '',
+    chestCm: '',
+    hipCm: '',
+    armLeftCm: '',
+    armRightCm: '',
+    thighLeftCm: '',
+    thighRightCm: '',
+    activity: null,
+    goal: null,
+    rate: 'STANDARD' as const,
+    targetWeight: '',
+    targetKcal: null,
+    conditions: '',
+    clearance: false,
+    pregnant: false,
+    dietary,
+  };
+};
+
+const workingLine = (step: 1 | 2 | 3, name: string, small: string, total = false) => ({
+  step,
+  name,
+  small,
+  figure: null,
+  total,
+  current: false,
+  low: false,
+});
+
+type Options = { desktop?: boolean; close?: () => void };
+
+export const intakeTestModel = ({ desktop = false, close = noop }: Options = {}) => {
   return {
     mounted: desktop,
     reduced: false,
@@ -18,26 +54,41 @@ export const intakeTestModel = ({
     loading: false,
     resuming: false,
     failed: false,
-    noteBox: gdPageNoteBox(null, 0),
+    noteBox: { position: 'absolute', top: 0, bottom: 72, start: 0, end: 0 } as const,
     failure: { title: 'Could not load the intake', line: 'Check your connection, then try again.' },
     resumedAt: null,
-    saveState: 'none',
+    saveState: 'none' as const,
     saveAlert: '',
     retrySave: noop,
     leaveField: noop,
     retry: noop,
     prefs,
-    values,
+    values: blankValues(),
     edit: noop,
     choose: noop,
     errors: {},
-    step: 1,
-    reached: 1,
+    step: 1 as const,
+    reached: 1 as const,
     back: false,
-    direction: 1,
+    direction: 1 as const,
     today: null,
     calc: null,
-    working: buildWorking(values, null, prefs, null),
+    working: {
+      headline: {
+        label: null,
+        figure: null,
+        line: 'The working fills in as the answers arrive.',
+      },
+      lines: [
+        workingLine(1, 'At rest', 'Needs sex, date of birth, height and weight'),
+        workingLine(2, 'Activity', 'Needs an activity level'),
+        workingLine(2, 'To hold this weight', 'What the body burns in a day', true),
+        workingLine(3, 'Goal and pace', 'Needs a goal'),
+        workingLine(3, 'Daily target', 'What to eat in a day', true),
+        workingLine(3, 'Protein', 'Set by the goal and the weight'),
+        workingLine(3, 'Goal date', 'Needs a goal and a target weight'),
+      ],
+    },
     safety: [],
     stuck: false,
     open: false,
@@ -60,7 +111,7 @@ export const intakeTestModel = ({
       isSigned: false,
       isStale: false,
       sign: noop,
-      phase: 'idle',
+      phase: 'idle' as const,
       failure: null,
       summary: null,
       forget: noop,
