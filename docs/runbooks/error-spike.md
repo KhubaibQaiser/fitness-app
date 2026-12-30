@@ -17,7 +17,8 @@ A report with no `request_id` (a failed start, for example): search the log by r
 No report but errors in the log: look for `"event":"error_report_failed"` (PostHog could not be
 reached), and check that `POSTHOG_PROJECT_TOKEN` is set for the deployment. To switch reporting off
 for the API and the browser, delete the secret `POSTHOG_PROJECT_TOKEN` in `production-infra` and run
-the "Infra PaaS" workflow with `apply=true redeploy_web=true`.
+the "Infra PaaS" workflow with `apply=true redeploy_web=true`. If its "Redeploy web" job is skipped,
+redeploy the web project in Vercel: until then browsers keep reporting.
 
 Browser reports have no `request_id`; use the route and the time.
 

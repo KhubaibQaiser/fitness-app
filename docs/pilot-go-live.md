@@ -23,9 +23,8 @@ the VM is disposable.
       of photo uploads to R2 creds is pilot-hardening).
 - [ ] Optional: **PostHog** (free, choose **EU** at sign-up) for error reports
       ([ADR-0033](adr/0033-error-reports-to-posthog.md)): turn on **Discard client IP data** and turn the GeoIP step off (both before any web token is set),
-      add an hourly email alert on `$exception`, set a billing limit for error tracking if the plan allows it, sign the data processing agreement, and set the secret `POSTHOG_PROJECT_TOKEN` in `production-infra`.
-      Then run the "Infra PaaS" workflow with `apply=true redeploy_web=true`: it starts the reports of the API and
-      of the browser. Without the secret, nothing is sent. The VM's web image is built without the token.
+      add an hourly email alert on `$exception`, set a billing limit for error tracking if the plan allows it, sign the data processing agreement, and set `POSTHOG_PROJECT_TOKEN` for the API.
+      The VM's web image is built without a token, so browsers report on Vercel only ([setup](design/monitoring.md#setting-it-up)).
 - [ ] Optional: **UptimeRobot** (free, monitor
       `https://<host>/health/live` every 5 min — NOT /health/ready).
 
