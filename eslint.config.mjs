@@ -462,6 +462,7 @@ export default tseslint.config(
       'packages/app/src/features/intake-deck/intake-deck.tsx',
       'packages/app/src/features/intake-deck/intake-draft-data.test.ts',
       'packages/app/src/features/intake-deck/intake-draft-data.ts',
+      'packages/app/src/features/intake-deck/use-intake-screen.test.ts',
       'packages/app/src/features/intake-deck/intake-failed-saves.ts',
       'packages/app/src/features/intake-deck/intake-food-sheet.tsx',
       'packages/app/src/features/intake-deck/intake-head.tsx',
