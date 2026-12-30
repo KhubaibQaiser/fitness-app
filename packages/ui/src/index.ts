@@ -78,7 +78,7 @@ export { DATA_TABLE_ROW_HEIGHT } from './components/data-table/data-table-model'
 export type { DataTableColumn, DataTableSort } from './components/data-table/data-table-model';
 export { useFocusChain } from './components/use-focus-chain';
 export type { FocusChainBind, UseFocusChainOptions } from './components/use-focus-chain';
-export { FormKeyboardRoot } from './components/form-keyboard-root';
+export { FormKeyboardRoot } from './components/form-keyboard-root/form-keyboard-root';
 export {
   DateField,
   calendarDateYearsAgo,
@@ -90,7 +90,7 @@ export { trapTab } from './components/focus-trap';
 export { IosSwitch } from './components/ios-switch';
 export { PageHeader } from './components/page-header';
 export { StickyFormFooter } from './components/sticky-form-footer';
-export { StickyHeader } from './components/sticky-header';
+export { StickyHeader } from './components/sticky-header/sticky-header';
 export { Stat } from './components/stat';
 export { DeltaChip } from './components/delta-chip';
 export { StatPill } from './components/stat-pill';
