@@ -1262,6 +1262,7 @@ export default tseslint.config(
       'apps/web/components/intake-head.test.tsx',
       'apps/web/components/intake-hydration.test.tsx',
       'apps/web/components/intake-test-fixtures.ts',
+      'apps/web/components/intake-visit.test.tsx',
       'apps/web/components/client-page-pdf-name.test.tsx',
       'apps/web/components/client-page-uncovered.test.tsx',
       'apps/web/components/client-page-v3.test.tsx',
