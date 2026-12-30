@@ -1,33 +1,36 @@
+// @vitest-environment jsdom
+import { act, createElement, useRef } from 'react';
+import { createRoot } from 'react-dom/client';
 import { describe, expect, it, vi } from 'vitest';
+import { useGdPanelLeave } from './use-gd-panel-leave';
 
-const rt = vi.hoisted(() => ({ run: (): unknown => undefined }));
-vi.mock('react', () => ({
-  useLayoutEffect: (run: () => unknown) => {
-    rt.run = run;
-  },
-}));
-class FakeHTMLElement {
-  cloned = 0;
-  cloneNode(deep: boolean) {
-    this.cloned += deep ? 1 : 0;
-    return { copyOf: this };
-  }
-}
-vi.stubGlobal('HTMLElement', FakeHTMLElement);
+const Panel = ({ onLeave }: { onLeave: (key: string, copy: Node) => void }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useGdPanelLeave(ref, 'signin', onLeave);
+  return createElement('div', { ref }, createElement('span', null, 'Old content'));
+};
 
 describe('the leaving content (doc 9.10)', () => {
-  it('hands over a deep copy of its DOM as it unmounts, not before', async () => {
-    const { useGdPanelLeave } = await import('./use-gd-panel-leave');
-    const el = new FakeHTMLElement();
-    const onLeave = vi.fn();
-    useGdPanelLeave({ current: el as never }, 'signin', onLeave);
-    const cleanup = rt.run();
-    expect(onLeave).not.toHaveBeenCalled();
-    if (typeof cleanup !== 'function') throw new Error('the effect must return a cleanup');
-    (cleanup as () => void)();
-    const [key, copy] = onLeave.mock.calls[0] as [string, { copyOf: unknown }];
-    expect(key).toBe('signin');
-    expect(copy.copyOf).toBe(el);
-    expect(el.cloned).toBe(1);
+  it('hands over a deep copy as the panel unmounts', () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    const host = document.createElement('div');
+    const root = createRoot(host);
+    const onLeave = vi.fn<(key: string, copy: Node) => void>();
+    try {
+      act(() => root.render(createElement(Panel, { onLeave })));
+      const panel = host.firstElementChild;
+      expect(onLeave).not.toHaveBeenCalled();
+
+      act(() => root.render(null));
+      expect(onLeave).toHaveBeenCalledTimes(1);
+      const [key, copy] = onLeave.mock.calls[0] ?? [];
+      expect(key).toBe('signin');
+      expect(copy).toBeInstanceOf(HTMLElement);
+      expect(copy).not.toBe(panel);
+      expect(copy?.childNodes[0]?.textContent).toBe('Old content');
+    } finally {
+      act(() => root.unmount());
+      vi.unstubAllGlobals();
+    }
   });
 });
