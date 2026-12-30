@@ -5538,6 +5538,28 @@
             "in": "path"
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "override": {
+                    "type": "object",
+                    "properties": {
+                      "reason": {
+                        "type": "string",
+                        "minLength": 5,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": ["reason"]
+                  }
+                }
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "New draft plan + diff vs published",
@@ -5571,7 +5593,7 @@
             }
           },
           "422": {
-            "description": "Problem details",
+            "description": "Problem details. BLOCKED_REQUIRES_OVERRIDE: the client is under 16, pregnant or has a medical restriction (detail names which), so `override` is needed. NOT_ADJUSTABLE: the check-in has no new targets. Otherwise the plan could not be made, or an invalid body.",
             "content": {
               "application/json": {
                 "schema": {

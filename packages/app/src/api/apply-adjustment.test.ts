@@ -18,7 +18,7 @@ describe('applying a check-in', () => {
       queryClient
         .getMutationCache()
         .build(queryClient, applyAdjustmentOptions(queryClient, 'client-1'))
-        .execute('check-in-1'),
+        .execute({ checkInId: 'check-in-1' }),
     ).rejects.toThrow();
     expect(invalidated.mock.calls.map(([filters]) => filters?.queryKey)).toContainEqual(
       qk.plans('client-1'),
