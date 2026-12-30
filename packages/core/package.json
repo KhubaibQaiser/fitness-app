@@ -9,7 +9,8 @@
     "./money": "./src/money/index.ts",
     "./units": "./src/units/index.ts",
     "./rbac": "./src/rbac/index.ts",
-    "./nutrition": "./src/nutrition/index.ts"
+    "./nutrition": "./src/nutrition/index.ts",
+    "./errors": "./src/shared/clean-exception.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

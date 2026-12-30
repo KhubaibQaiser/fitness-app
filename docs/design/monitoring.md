@@ -1,7 +1,7 @@
 # Monitoring
 
-Only the API's error reports are built: the web app's error reports, the crash page and the six
-counts described here are not built yet.
+Error reports from the API and the web app are built. The crash page and the six counts described
+here are not built yet.
 
 GymOS reports errors and counts a few actions in PostHog Cloud EU. Sending needs a project token;
 with no token, nothing is sent. The decision record is ADR-0033.
@@ -11,7 +11,7 @@ with no token, nothing is sent. The decision record is ADR-0033.
 | From    | Built   | When                                                                                                         | Holds                                                                                                                                                     |
 | ------- | ------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | API     | yes     | a request, a nightly job or a start fails, or a saved request's answer could not be stored for a safe repeat | error type, places in the code with their source lines, route pattern, method, status, job name, database error code and names, a request id the API made |
-| Web app | not yet | an error in the browser, or the whole app fails                                                              | error type, places in the code, route pattern, browser and system name and version                                                                        |
+| Web app | yes     | an error in the browser                                                                                      | error type, places in the code, route pattern, browser and system name and version                                                                        |
 | Web app | not yet | one of six actions succeeds                                                                                  | the action's name                                                                                                                                         |
 
 Every report is built from a short list of fields. Error messages, names, contact details, health
@@ -40,7 +40,8 @@ They count actions, not people, in the web app.
    recording, autocapture and heatmaps off; set a billing limit if the plan allows; sign the data
    processing agreement.
 2. Set `POSTHOG_PROJECT_TOKEN` for the API and `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` for the web app,
-   then deploy. The web value is built into the bundle.
+   then deploy. The web value is built into the bundle, so it works on the Vercel
+   web project only: the VM runs a ready-made web image that is built without it.
 3. Add an hourly alert on the number of `$exception` events, above 0, sent by email.
 
 ## Switching off
