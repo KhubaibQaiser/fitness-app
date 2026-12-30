@@ -27,7 +27,8 @@ const { SignaturePad } =
   await import('../../../packages/ui/src/components/signature-pad/signature-pad');
 const { PaceSlider } = await import('../../../packages/ui/src/components/pace-slider/pace-slider');
 const { DataTable } = await import('../../../packages/ui/src/components/data-table/data-table');
-const { CalendarPanel } = await import('../../../packages/ui/src/components/calendar-panel');
+const { CalendarPanel } =
+  await import('../../../packages/ui/src/components/calendar-panel/calendar-panel');
 const { DateField } = await import('../../../packages/ui/src/components/date-field');
 const { ConfirmActions } =
   await import('../../../packages/ui/src/components/confirm-dialog/components/confirm-actions');

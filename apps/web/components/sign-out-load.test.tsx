@@ -23,7 +23,7 @@ const SignIn = ({ isDrawn }: { isDrawn: boolean }) => {
   return <output>{isUnconfirmed ? 'unconfirmed' : 'plain'}</output>;
 };
 
-const load = async (address: string) => {
+const load = async (address: string, beforeDraw?: () => void) => {
   window.history.replaceState(null, '', address);
   const host = document.createElement('div');
   document.body.append(host);
@@ -42,6 +42,7 @@ const load = async (address: string) => {
     });
   // Model when the auth screen first draws, after the initial page commit.
   await render(false);
+  beforeDraw?.();
   await render(true);
 };
 const toasts = () =>
@@ -67,7 +68,10 @@ afterEach(() => {
 
 describe('the sign-in page after a full page load', () => {
   it('says once that the session ended, and leaves the plain address', async () => {
-    await load('/login?notice=session-ended');
+    await load('/login?notice=session-ended', () => {
+      expect(toasts()).toEqual([]);
+      expect(address()).toBe('/login?notice=session-ended');
+    });
     expect(toasts()).toEqual([AUTH_SESSION_ENDED]);
     expect(screen()).toBe('plain');
     expect(address()).toBe('/login');

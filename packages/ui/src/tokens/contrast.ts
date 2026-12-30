@@ -1,8 +1,9 @@
 // WCAG 2.2 relative luminance and contrast, for the token tests.
 
-export const channels = (hex: string) => {
+export const channels = (hex: string): [number, number, number] => {
   if (!/^#[0-9A-F]{6}$/i.test(hex)) throw new Error(`Not a #RRGGBB colour: ${hex}`);
-  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const channelAt = (i: number) => parseInt(hex.slice(i, i + 2), 16) / 255;
+  return [channelAt(1), channelAt(3), channelAt(5)];
 };
 
 export const luminance = (hex: string) => {

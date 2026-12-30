@@ -13,10 +13,13 @@ export const useCheckInBarLeave = (formOpen: boolean): boolean => {
     setWas(formOpen);
     setLeaving(!formOpen);
   }
-  useEffect(() => {
-    if (!leaving) return undefined;
-    const t = setTimeout(() => setLeaving(false), LEAVE_MS);
-    return () => clearTimeout(t);
-  }, [leaving]);
+  useEffect(
+    function hideActionBarAfterExit() {
+      if (!leaving) return undefined;
+      const t = setTimeout(() => setLeaving(false), LEAVE_MS);
+      return () => clearTimeout(t);
+    },
+    [leaving],
+  );
   return leaving;
 };

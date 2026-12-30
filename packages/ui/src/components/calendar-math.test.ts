@@ -14,8 +14,8 @@ import {
   todayIso,
   yearRange,
 } from './calendar-math';
+import { CALENDAR_BODY, YEAR_ROW, yearOffset } from './calendar-panel/use-year-scroll';
 import { overlayShadow } from './field-css';
-import { CALENDAR_BODY, YEAR_ROW, yearOffset } from './use-year-scroll';
 
 describe('calendar navigation and overlays (review B9, non-blocking 5 and 9)', () => {
   const DOB = { min: '1906-11-23', max: '2026-11-22' };

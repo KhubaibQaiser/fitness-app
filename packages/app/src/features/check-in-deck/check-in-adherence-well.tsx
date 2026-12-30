@@ -3,6 +3,7 @@
 import { useId } from 'react';
 import { Text, View } from 'tamagui';
 import { GdIcon, GdRoll } from '@gymos/ui';
+import { gdWebStyle } from '../../glass-deck/gd-web-style';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { ADHERENCE_WORDS } from '../../lib/format/adherence';
 import { adherenceWord } from './check-in-context';
@@ -45,10 +46,10 @@ export const CheckInAdherenceWell = ({ m }: { m: CheckInModel }) => {
         aria-describedby={lineId}
         aria-invalid={error !== undefined || undefined}
         className={value === null ? 'adh unset sk' : 'adh sk'}
-        style={{
-          ['--v' as string]: value === null ? 0 : (value - 1) / 4,
-          ['--w' as string]: lastWord === null || last == null ? 0 : (last - 1) / 4,
-        }}
+        style={gdWebStyle({
+          '--v': value === null ? 0 : (value - 1) / 4,
+          '--w': lastWord === null || last == null ? 0 : (last - 1) / 4,
+        })}
       >
         <View className="rail">
           <View className="fill" />
@@ -76,7 +77,7 @@ export const CheckInAdherenceWell = ({ m }: { m: CheckInModel }) => {
         <Text>{ADHERENCE_WORDS[5]}</Text>
       </View>
       {error !== undefined ? (
-        <Text id={lineId} className="hlp c msg-in" style={{ ['--c' as string]: 'var(--gd-flag)' }}>
+        <Text id={lineId} className="hlp c msg-in" style={gdWebStyle({ '--c': 'var(--gd-flag)' })}>
           <Text className="ic">
             <GdIcon name="warn" use="kind" color="currentColor" />
           </Text>

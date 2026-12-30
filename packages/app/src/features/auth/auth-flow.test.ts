@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@gymos/contracts';
-import { authResend, authSubmit, type AuthFlowDeps } from './auth-flow';
+import { AUTH_FIELDS, type AuthValues } from './auth-copy';
+import { authResend, authSubmit, type AuthApi, type AuthFlowDeps } from './auth-flow';
 import { authReduce, initialAuthState, type AuthAction, type AuthState } from './auth-state';
+import { AUTH_TEST_TOKENS } from './auth-token.test-util';
 import { HumanCheckError } from './human-check/human-check-error';
 
 vi.mock('@gymos/ui', () => ({}));
 vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 
-const tokens = { accessToken: 't', expiresIn: 1, me: { id: 'u' } } as never;
 const later = <T>() => {
   let resolve!: (value: T) => void;
   let reject!: (error: unknown) => void;
@@ -23,11 +24,11 @@ const screen = (start: AuthState) => {
   const log: string[] = [];
   const world = { state: start, on: true };
   const api = {
-    login: vi.fn(() => Promise.resolve(tokens)),
-    signupCoachStart: vi.fn(() => Promise.resolve({ ok: true })),
-    signupCoachConfirm: vi.fn(() => Promise.resolve(tokens)),
+    login: vi.fn(() => Promise.resolve(AUTH_TEST_TOKENS)),
+    signupCoachStart: vi.fn<AuthApi['signupCoachStart']>(() => Promise.resolve({ ok: true })),
+    signupCoachConfirm: vi.fn(() => Promise.resolve(AUTH_TEST_TOKENS)),
     signupCoachResend: vi.fn(() => Promise.resolve({ ok: true })),
-    forgotPassword: vi.fn(() => Promise.resolve({ ok: true })),
+    forgotPassword: vi.fn<AuthApi['forgotPassword']>(() => Promise.resolve({ ok: true })),
     resetPassword: vi.fn(() => Promise.resolve({ ok: true })),
   };
   const rememberEmail = vi.fn();
@@ -66,11 +67,11 @@ const screen = (start: AuthState) => {
   };
   return { world, log, api, deps, human, rememberEmail };
 };
-const typed = (state: AuthState, values: Record<string, string>) =>
-  Object.entries(values).reduce(
-    (s, [field, value]) => authReduce(s, { type: 'edit', field: field as 'email', value }),
-    state,
-  );
+const typed = (state: AuthState, values: Partial<AuthValues>) =>
+  AUTH_FIELDS[state.view].reduce((s, field) => {
+    const value = values[field];
+    return value === undefined ? s : authReduce(s, { type: 'edit', field, value });
+  }, state);
 const signin = typed(initialAuthState('signin'), {
   email: ' coach@example.com ',
   password: 'correct-horse',
@@ -89,7 +90,7 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
     const s = screen(signin);
     s.api.login.mockImplementation(() => {
       s.log.push('tokens');
-      return Promise.resolve(tokens);
+      return Promise.resolve(AUTH_TEST_TOKENS);
     });
     await authSubmit(s.deps);
     expect(s.api.login).toHaveBeenCalledWith('coach@example.com', 'correct-horse');
@@ -185,12 +186,12 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
   });
   it('a second submit while the first waits does nothing (two Enters in one frame)', async () => {
     const s = screen(signin);
-    const pending = later<typeof tokens>();
+    const pending = later<typeof AUTH_TEST_TOKENS>();
     s.api.login.mockReturnValue(pending.promise);
     const first = authSubmit(s.deps);
     await authSubmit(s.deps);
     expect(s.api.login).toHaveBeenCalledTimes(1);
-    pending.resolve(tokens);
+    pending.resolve(AUTH_TEST_TOKENS);
     await first;
   });
   it('B1: an email edited while sign-up start waits is not the address the code step uses', async () => {
@@ -202,7 +203,7 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
     });
     const s = screen(details);
     const pending = later<unknown>();
-    s.api.signupCoachStart.mockReturnValue(pending.promise as never);
+    s.api.signupCoachStart.mockReturnValue(pending.promise);
     const run = authSubmit(s.deps);
     s.deps.dispatch({ type: 'edit', field: 'email', value: 'other@example.com' });
     pending.resolve({ ok: true });
@@ -222,11 +223,11 @@ describe('submit (auth 7.4, 7.5, 7.8)', () => {
   });
   it('an unmount while the request waits: nothing is set afterwards', async () => {
     const s = screen(signin);
-    const pending = later<typeof tokens>();
+    const pending = later<typeof AUTH_TEST_TOKENS>();
     s.api.login.mockReturnValue(pending.promise);
     const run = authSubmit(s.deps);
     s.world.on = false;
-    pending.resolve(tokens);
+    pending.resolve(AUTH_TEST_TOKENS);
     await run;
     expect(s.log).toEqual(['submit']);
     const during = screen(signin);
@@ -339,7 +340,7 @@ describe('resend (auth 5.7)', () => {
   it('two presses in one frame send one request (C4)', async () => {
     const s = screen(code);
     const pending = later<unknown>();
-    s.api.forgotPassword.mockReturnValue(pending.promise as never);
+    s.api.forgotPassword.mockReturnValue(pending.promise);
     const first = authResend(s.deps);
     await authResend(s.deps);
     expect(s.api.forgotPassword).toHaveBeenCalledTimes(1);
@@ -350,7 +351,7 @@ describe('resend (auth 5.7)', () => {
   it('an answer that arrives after the coach went back to sign in changes nothing', async () => {
     const s = screen(code);
     const pending = later<unknown>();
-    s.api.forgotPassword.mockReturnValue(pending.promise as never);
+    s.api.forgotPassword.mockReturnValue(pending.promise);
     const run = authResend(s.deps);
     s.deps.dispatch({ type: 'go', view: 'signin', fine: true });
     const left = s.world.state;
@@ -388,8 +389,9 @@ describe('the check that a person is there', () => {
     const s = screen(signup);
     s.human.mockResolvedValue(undefined);
     await authSubmit(s.deps);
+    const presentToken: unknown = expect.anything();
     expect(s.api.signupCoachStart).toHaveBeenCalledWith(
-      expect.not.objectContaining({ humanToken: expect.anything() as unknown }),
+      expect.not.objectContaining({ humanToken: presentToken }),
     );
   });
 

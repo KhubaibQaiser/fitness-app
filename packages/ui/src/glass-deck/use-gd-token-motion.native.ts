@@ -27,41 +27,47 @@ export const useGdTokenMotion = (state: GdTokenState, hasBadge: boolean, pop: nu
   const scale = useSharedValue(1);
   const popped = useRef(pop);
 
-  useEffect(() => {
-    const fade = reduced
-      ? { duration: GD_MS.reduced, easing: Easing.linear }
-      : { duration: GD_TOKEN.stateMs, easing: Easing.bezier(...GD_BEZIER.ease) };
-    done.value = withTiming(l.showCheck ? 1 : 0, fade);
-    loading.value = withTiming(state === 'loading' ? 1 : 0, fade);
-    todo.value = withTiming(l.showInitials ? 1 : 0, fade);
-    badge.value = withTiming(hasBadge && l.showBadge ? 1 : 0, fade);
-    const target = l.showCheck ? 1 : GD_TOKEN.iconScale;
-    icon.value = reduced ? target : withSpring(target, GD_SPRINGS.control);
-  }, [
-    state,
-    hasBadge,
-    reduced,
-    l.showCheck,
-    l.showInitials,
-    l.showBadge,
-    done,
-    loading,
-    todo,
-    badge,
-    icon,
-  ]);
+  useEffect(
+    function syncTokenState() {
+      const fade = reduced
+        ? { duration: GD_MS.reduced, easing: Easing.linear }
+        : { duration: GD_TOKEN.stateMs, easing: Easing.bezier(...GD_BEZIER.ease) };
+      done.value = withTiming(l.showCheck ? 1 : 0, fade);
+      loading.value = withTiming(state === 'loading' ? 1 : 0, fade);
+      todo.value = withTiming(l.showInitials ? 1 : 0, fade);
+      badge.value = withTiming(hasBadge && l.showBadge ? 1 : 0, fade);
+      const target = l.showCheck ? 1 : GD_TOKEN.iconScale;
+      icon.value = reduced ? target : withSpring(target, GD_SPRINGS.control);
+    },
+    [
+      state,
+      hasBadge,
+      reduced,
+      l.showCheck,
+      l.showInitials,
+      l.showBadge,
+      done,
+      loading,
+      todo,
+      badge,
+      icon,
+    ],
+  );
 
-  useEffect(() => {
-    if (pop === popped.current) return;
-    popped.current = pop;
-    if (reduced) return;
-    scale.value = withGdSegments(
-      [1, GD_TOKEN.popScale, 1],
-      GD_TOKEN.popOffsets,
-      GD_TOKEN.popMs,
-      GD_BEZIER.controlFallback,
-    );
-  }, [pop, reduced, scale]);
+  useEffect(
+    function playTokenPop() {
+      if (pop === popped.current) return;
+      popped.current = pop;
+      if (reduced) return;
+      scale.value = withGdSegments(
+        [1, GD_TOKEN.popScale, 1],
+        GD_TOKEN.popOffsets,
+        GD_TOKEN.popMs,
+        GD_BEZIER.controlFallback,
+      );
+    },
+    [pop, reduced, scale],
+  );
 
   return {
     wrap: useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] })),

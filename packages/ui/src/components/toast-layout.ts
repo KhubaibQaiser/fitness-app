@@ -1,4 +1,8 @@
-import { GD_FAILED, GD_UNSURE, type GdStatus } from '../glass-deck/gd-status-disc-props';
+import {
+  GD_FAILED,
+  GD_UNSURE,
+  type GdStatus,
+} from '../glass-deck/gd-status-disc/gd-status-disc-props';
 import { TOAST_MS, TOAST_WITH_ACTION_MS } from '../motion/dismiss-timer';
 
 /** motion.md §5.11, as amended by ADR-0030: two cards, then the next waits. */

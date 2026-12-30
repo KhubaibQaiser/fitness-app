@@ -25,25 +25,37 @@ export const useGdRow = (layout: GdListLayout, selected: boolean, arrive: boolea
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;
   };
-  useEffect(() => stop, []);
-  useEffect(() => {
-    if (!arrive) return;
-    opacity.value = withTiming(
-      1,
-      reduced
-        ? { duration: GD_MS.reduced, easing: Easing.linear }
-        : { duration: GD_LIST.waiting.fadeMs, easing: Easing.bezier(...GD_BEZIER.scriptOut) },
-    );
-  }, [arrive, reduced, opacity]);
+  useEffect(function clearPendingPressOnUnmount() {
+    return stop;
+  }, []);
+  useEffect(
+    function animateArrivingRow() {
+      if (!arrive) return;
+      opacity.set(
+        withTiming(
+          1,
+          reduced
+            ? { duration: GD_MS.reduced, easing: Easing.linear }
+            : {
+                duration: GD_LIST.waiting.fadeMs,
+                easing: Easing.bezier(...GD_BEZIER.scriptOut),
+              },
+        ),
+      );
+    },
+    [arrive, reduced, opacity],
+  );
   const show = (pressed: boolean) => {
     const look = gdRowPressLook(pressed, reduced);
-    if (reduced) opacity.value = withTiming(look.opacity, { duration: GD_MS.reduced });
+    if (reduced) opacity.set(withTiming(look.opacity, { duration: GD_MS.reduced }));
     else if (pressed)
-      scale.value = withTiming(look.scale, {
-        duration: GD_MS.press,
-        easing: Easing.bezier(...GD_BEZIER.easeOut),
-      });
-    else scale.value = withSpring(look.scale, GD_SPRINGS.control);
+      scale.set(
+        withTiming(look.scale, {
+          duration: GD_MS.press,
+          easing: Easing.bezier(...GD_BEZIER.easeOut),
+        }),
+      );
+    else scale.set(withSpring(look.scale, GD_SPRINGS.control));
   };
   return {
     ref: undefined,

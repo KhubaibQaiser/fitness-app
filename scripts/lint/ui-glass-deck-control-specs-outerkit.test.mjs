@@ -8,6 +8,8 @@ const cwd = path.resolve(import.meta.dirname, '../../packages/ui');
 const eslint = new ESLint({ cwd });
 const folder = 'src/glass-deck';
 const files = [
+  'gd-button-look.ts',
+  'gd-controls-spec.ts',
   'gd-form-logic.test.ts',
   'gd-form-logic.ts',
   'gd-form-look.test.ts',
@@ -28,6 +30,9 @@ const files = [
   'gd-side-css.test.ts',
   'gd-side-css.ts',
   'gd-thumb-maths.ts',
+  'use-gd-press.native.test.ts',
+  'use-gd-press.native.ts',
+  'use-gd-press.ts',
 ].map((name) => `${folder}/${name}`);
 const neighbors = ['gd-form-web-css.ts', 'gd-parts-web-css.ts'].map((name) => `${folder}/${name}`);
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';

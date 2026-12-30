@@ -8,14 +8,12 @@ import { primitiveColors, themes } from './floodlight.generated';
 type Mode = 'light' | 'dark';
 type Vec = [number, number, number];
 
-const MODES: Mode[] = ['light', 'dark'];
-const STATUS_SOLID = {
-  success: 'statusSuccessSolid',
-  warning: 'statusWarningSolid',
-  danger: 'statusDangerSolid',
-  info: 'statusInfoSolid',
-} as const;
-const STATUSES = Object.keys(STATUS_SOLID) as (keyof typeof STATUS_SOLID)[];
+const STATUS_SOLIDS = [
+  ['success', 'statusSuccessSolid'],
+  ['warning', 'statusWarningSolid'],
+  ['danger', 'statusDangerSolid'],
+  ['info', 'statusInfoSolid'],
+] as const;
 const WHITE = primitiveColors.white;
 const INK = themes.light.fgPrimary;
 // Red-brand policy (T5): a brand this close to the danger fill would sit beside a red allergy warning.
@@ -23,7 +21,7 @@ const RED_BRAND_DELTA_E = 15;
 
 const toLin = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const toGam = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
-const toHex = (rgb: Vec) =>
+const toHex = (rgb: readonly number[]) =>
   `#${rgb
     .map((c) =>
       Math.round(Math.min(1, Math.max(0, c)) * 255)
@@ -31,7 +29,10 @@ const toHex = (rgb: Vec) =>
         .padStart(2, '0'),
     )
     .join('')}`.toUpperCase();
-const lin = (hex: string) => channels(hex).map(toLin) as Vec;
+const lin = (hex: string): Vec => {
+  const [r, g, b] = channels(hex);
+  return [toLin(r), toLin(g), toLin(b)];
+};
 
 const linToOklab = ([r, g, b]: Vec): Vec => {
   const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
@@ -73,7 +74,7 @@ const fromOklch = (L: number, C: number, H: number) => {
     }
     rgb = oklchLin(L, lo, H);
   }
-  return toHex(rgb.map(toGam) as Vec);
+  return toHex(rgb.map(toGam));
 };
 const shiftL = (hex: string, dL: number) => {
   const { L, C, H } = toOklch(hex);
@@ -96,9 +97,10 @@ const CVD = {
 const labOf = (hex: string, sim?: keyof typeof CVD): Vec => {
   const c = lin(hex);
   if (!sim) return linToOklab(c);
-  return linToOklab(
-    CVD[sim].map(([r, g, b]) => Math.min(1, Math.max(0, r * c[0] + g * c[1] + b * c[2]))) as Vec,
-  );
+  const [red, green, blue] = CVD[sim];
+  const simulate = ([r, g, b]: Readonly<Vec>) =>
+    Math.min(1, Math.max(0, r * c[0] + g * c[1] + b * c[2]));
+  return linToOklab([simulate(red), simulate(green), simulate(blue)]);
 };
 /** Oklab Delta E, scaled by 100. */
 export const deltaE = (a: string, b: string, sim?: keyof typeof CVD) => {
@@ -128,7 +130,7 @@ export type BrandTheme = {
   modes: Record<Mode, BrandModeTheme>;
   /** Oklab Delta E from each reserved status fill, under normal vision and protan and deutan simulation. */
   collisions: {
-    status: keyof typeof STATUS_SOLID;
+    status: (typeof STATUS_SOLIDS)[number][0];
     normal: number;
     protan: number;
     deutan: number;
@@ -223,8 +225,8 @@ export const deriveBrandTheme = (hex: unknown): BrandTheme => {
   const { hover, pressed } = actionSteps(fill, on);
 
   // step 8, first: the policy decides what the per-mode keys are
-  const collisions = STATUSES.map((status) => {
-    const solid = themes.light[STATUS_SOLID[status]];
+  const collisions = STATUS_SOLIDS.map(([status, key]) => {
+    const solid = themes.light[key];
     return {
       status,
       normal: deltaE(brand, solid),
@@ -239,39 +241,31 @@ export const deriveBrandTheme = (hex: unknown): BrandTheme => {
   if (fillNote !== null && policy === 'brand-actions') log.push(fillNote);
 
   const { C, H } = toOklch(brand);
-  const modes = Object.fromEntries(
-    MODES.map((mode): [Mode, BrandModeTheme] => {
-      if (policy === 'inverse-actions') return [mode, inverseActions(mode)];
-      const { bgSurface: surface, bgCanvas: canvas, bgHover: hoverGrey } = themes[mode];
-      const dir = mode === 'light' ? -1 : 1;
-      // step 6
-      const wash = fromOklch(mode === 'light' ? 0.95 : 0.29, C / 3, H);
-      return [
-        mode,
-        {
-          fill,
-          on,
-          hover,
-          pressed,
-          // step 5
-          text: stepUntil(
-            brand,
-            dir,
-            (h) => contrast(h, surface) >= 4.5 && contrast(h, canvas) >= 4.5,
-          ),
-          wash,
-          // Also on bg.hover, where brand text sits on the hover grey (rulings O96).
-          washText: stepUntil(
-            brand,
-            dir,
-            (h) => contrast(h, wash) >= 4.5 && contrast(h, hoverGrey) >= 4.5,
-          ),
-          // step 7
-          border: contrast(fill, surface) < 3,
-        },
-      ];
-    }),
-  ) as Record<Mode, BrandModeTheme>;
+  const forMode = (mode: Mode): BrandModeTheme => {
+    if (policy === 'inverse-actions') return inverseActions(mode);
+    const { bgSurface: surface, bgCanvas: canvas, bgHover: hoverGrey } = themes[mode];
+    const dir = mode === 'light' ? -1 : 1;
+    // step 6
+    const wash = fromOklch(mode === 'light' ? 0.95 : 0.29, C / 3, H);
+    return {
+      fill,
+      on,
+      hover,
+      pressed,
+      // step 5
+      text: stepUntil(brand, dir, (h) => contrast(h, surface) >= 4.5 && contrast(h, canvas) >= 4.5),
+      wash,
+      // Also on bg.hover, where brand text sits on the hover grey (rulings O96).
+      washText: stepUntil(
+        brand,
+        dir,
+        (h) => contrast(h, wash) >= 4.5 && contrast(h, hoverGrey) >= 4.5,
+      ),
+      // step 7
+      border: contrast(fill, surface) < 3,
+    };
+  };
+  const modes = { light: forMode('light'), dark: forMode('dark') };
 
   return { brand, policy, modes, collisions, log };
 };

@@ -118,7 +118,13 @@ describe('no glass surface hard-codes an alpha, a blur or a saturation', () => {
     'color-mix.ts',
     'gd-form-tokens.ts',
   ];
-  const files = readdirSync(dir).filter(
+  const componentFolders = ['gd-weigh-in-chart', 'gd-status-disc', 'gd-list-row'];
+  const componentFiles = componentFolders.flatMap((folder) =>
+    readdirSync(`${dir}${folder}`, { recursive: true, encoding: 'utf8' }).map(
+      (file) => `${folder}/${file}`,
+    ),
+  );
+  const files = [...readdirSync(dir), ...componentFiles].filter(
     (f) =>
       /\.(ts|tsx)$/.test(f) &&
       !f.includes('.test.') &&

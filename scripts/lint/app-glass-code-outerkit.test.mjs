@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { ESLint } from 'eslint';
 import rootConfig from '../../eslint.config.mjs';
 
 const workspace = 'packages/app';
-const eslint = new ESLint({ cwd: path.resolve(import.meta.dirname, '../..', workspace) });
+const cwd = path.resolve(import.meta.dirname, '../..', workspace);
+const eslint = new ESLint({ cwd });
 const folder = 'src/glass-deck';
 const files = [
   'gd-code-caret.native.tsx',
@@ -32,11 +34,16 @@ const strictRule = 'outerkit/no-unnamed-effect';
 const boundary = 'boundaries/dependencies';
 
 void test('strict Outerkit covers Glass Deck verification code controls without expanding to neighboring held files', async () => {
-  const heldFiles = ['gd-field.native.tsx', 'gd-screen-scroll.tsx', 'use-gd-forwarded-ref.ts'];
+  const heldFiles = [
+    'gd-field.native.tsx',
+    'gd-screen-scroll.tsx',
+    'gd-screen-scroll.native-parity.test.ts',
+  ];
   const sibling = await eslint.calculateConfigForFile(`${folder}/${heldFiles[0]}`);
   assert.equal(sibling.rules[boundary]?.[0], 2);
   for (const file of heldFiles) {
     const relative = `${folder}/${file}`;
+    assert.ok(existsSync(path.join(cwd, relative)), relative);
     const config = await eslint.calculateConfigForFile(relative);
     assert.equal(config.rules[strictRule], undefined, relative);
     assert.notEqual(config.linterOptions.noInlineConfig, true, relative);

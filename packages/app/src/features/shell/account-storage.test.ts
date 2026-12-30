@@ -54,6 +54,14 @@ describe('per-account storage', () => {
     ]);
   });
 
+  it.each([[{ id: 1, name: 'Ana' }], [{ id: 'c1', name: 1 }], [{ id: 'c1' }]])(
+    'rejects a stored recent row without both string fields',
+    (row) => {
+      values.set(accountKey('gymos.palette.recentClients', 'coach-a'), JSON.stringify([row]));
+      expect(() => readRecentClients('coach-a')).toThrow(/recent clients/);
+    },
+  );
+
   it('fails loudly on a damaged list', () => {
     values.set(accountKey('gymos.palette.recentClients', 'coach-a'), '{"x":1}');
     expect(() => readRecentClients('coach-a')).toThrow(/recent clients/);

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { qk } from './index';
+import type { Restriction } from '@gymos/contracts';
+import { qk } from './query-keys';
 
 describe('dietary preview query key', () => {
-  const egg = [{ type: 'ALLERGY_SEVERE' as const, code: 'allergen:egg' }];
+  const egg: Restriction[] = [{ type: 'ALLERGY_SEVERE', code: 'allergen:egg' }];
 
   it("sits under the client's plans, so a write that invalidates them refreshes it", () => {
     expect(qk.dietaryPreview('c1', egg)).toEqual(['plans', 'c1', 'dietary-preview', egg]);

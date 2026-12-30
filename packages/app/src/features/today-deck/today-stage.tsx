@@ -1,6 +1,6 @@
 'use client';
 
-import { View } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import { TodayCardSkeleton } from './today-card-skeleton';
 import { emptyFilterNote, ERROR_COPY, KIND_COPY } from './today-deck-copy';
@@ -25,7 +25,7 @@ export const TodayStage = ({ m }: { m: TodayScreenModel }) => {
       : hero
         ? 'clear'
         : null;
-  const deckBox = layout.phone
+  const deckBox: ViewStyle = layout.phone
     ? { position: 'absolute', top: layout.top, start: 16, end: 16, bottom: 8 }
     : {
         position: 'absolute',
@@ -58,7 +58,7 @@ export const TodayStage = ({ m }: { m: TodayScreenModel }) => {
         />
       ) : m.mode === 'emptyFilter' && filter !== 'all' ? (
         // Centred in the deck's box, not the whole stage (today.html: `.empty` lives in `.deck`).
-        <View style={deckBox as never}>
+        <View style={deckBox}>
           <GdEmptyNote
             icon="check"
             {...emptyFilterNote(filter, m.counts.all)}
@@ -86,7 +86,7 @@ export const TodayStage = ({ m }: { m: TodayScreenModel }) => {
           openClients={openClients}
         />
       ) : (
-        <View ref={handoff.slot} testID="today-block-deck" style={deckBox as never}>
+        <View ref={handoff.slot} testID="today-block-deck" style={deckBox}>
           {m.skeleton && !handoff.hidesSlot ? (
             <TodayCardSkeleton
               bp={layout.bp}

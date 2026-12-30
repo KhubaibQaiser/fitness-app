@@ -53,7 +53,15 @@ export const GdField = ({
     setShown((on) => !on);
     inner.current?.focus();
   };
-  const inputStyle = {
+  const unitStyle: TextStyle & { pointerEvents: 'none' } = {
+    position: 'absolute',
+    end: field.labelStart,
+    top: field.labelTop,
+    zIndex: 1,
+    color: f.c.ink2,
+    pointerEvents: 'none',
+  };
+  const inputStyle: TextStyle & { caretColor: string; textOverflow: 'ellipsis' } = {
     position: 'absolute',
     top: 0,
     bottom: 0,
@@ -75,7 +83,7 @@ export const GdField = ({
     ...(f.focused ? gdFieldRing(f.c.focus) : { outlineStyle: 'none' }),
     textOverflow: 'ellipsis',
     ...f.text.value,
-  } as unknown as TextStyle;
+  };
   return (
     <RnView style={{ minWidth: 0 }}>
       <style href={GD_FORM_STYLE_HREF} precedence="default">
@@ -95,20 +103,7 @@ export const GdField = ({
           <GdFieldLabel f={f} label={label} required={required} />
           {unit === undefined ? null : (
             // 9.36: the unit at the label row's right end; the label speaks it.
-            <Text
-              aria-hidden
-              style={[
-                f.text.unit,
-                {
-                  position: 'absolute',
-                  end: field.labelStart,
-                  top: field.labelTop,
-                  zIndex: 1,
-                  color: f.c.ink2,
-                  pointerEvents: 'none',
-                } as unknown as TextStyle,
-              ]}
-            >
+            <Text aria-hidden style={[f.text.unit, unitStyle]}>
               {unit.shown}
             </Text>
           )}
@@ -128,7 +123,7 @@ export const GdField = ({
             placeholderTextColor={f.c.placeholder}
             secureTextEntry={password && !shown}
             // The panel's leaving copy empties every secret input (web: `data-gd-secret`).
-            {...(password ? ({ dataSet: { gdSecret: 'true' } } as object) : null)}
+            {...(password ? { dataSet: { gdSecret: 'true' } } : null)}
             style={inputStyle}
             {...input}
           />

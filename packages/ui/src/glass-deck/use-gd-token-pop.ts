@@ -10,23 +10,26 @@ import { gdSpringEasing } from './gd-spring-curve';
 export const useGdTokenPop = (pop: number, reduced: boolean) => {
   const ref = useRef<HTMLElement>(null);
   const popped = useRef(pop);
-  useEffect(() => {
-    if (pop === popped.current) return;
-    popped.current = pop;
-    const el = ref.current;
-    if (el === null) return;
-    const easing = gdSpringEasing('control');
-    const [up, back] = gdPopSegments();
-    void gdAnimate(
-      el,
-      [
-        { transform: 'scale(1)', easing },
-        { transform: `scale(${GD_TOKEN.popScale})`, offset: GD_TOKEN.popOffsets[1], easing },
-        { transform: 'scale(1)' },
-      ],
-      { dur: (up ?? 0) + (back ?? 0), ease: 'linear', fill: 'none' },
-      { reduced },
-    );
-  }, [pop, reduced]);
+  useEffect(
+    function playTokenPop() {
+      if (pop === popped.current) return;
+      popped.current = pop;
+      const el = ref.current;
+      if (el === null) return;
+      const easing = gdSpringEasing('control');
+      const [up, back] = gdPopSegments();
+      void gdAnimate(
+        el,
+        [
+          { transform: 'scale(1)', easing },
+          { transform: `scale(${GD_TOKEN.popScale})`, offset: GD_TOKEN.popOffsets[1], easing },
+          { transform: 'scale(1)' },
+        ],
+        { dur: (up ?? 0) + (back ?? 0), ease: 'linear', fill: 'none' },
+        { reduced },
+      );
+    },
+    [pop, reduced],
+  );
   return ref;
 };

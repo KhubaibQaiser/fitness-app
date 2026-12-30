@@ -41,7 +41,7 @@ const strictRule = 'outerkit/no-unnamed-effect';
 const boundary = 'boundaries/dependencies';
 
 void test('strict Outerkit covers Auth presentation without expanding to held screen and typography modules', async () => {
-  const heldFiles = ['auth-frame.tsx', 'auth-screen.tsx', 'auth-spec.ts', 'auth-theme-toggle.tsx'];
+  const heldFiles = ['auth-frame.tsx', 'auth-screen.tsx', 'auth-spec.ts'];
   const sibling = await eslint.calculateConfigForFile(`${folder}/${heldFiles[0]}`);
   assert.equal(sibling.rules[boundary]?.[0], 2);
   for (const file of heldFiles) {

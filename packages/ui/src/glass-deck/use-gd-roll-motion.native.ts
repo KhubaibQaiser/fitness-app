@@ -20,25 +20,28 @@ export const useGdRollMotion = (
   const arrive = useSharedValue(1);
   const played = useRef(count);
   const travel = reduced ? { out: 0, in: 0 } : rollTravelPx(dir, lineHeight);
-  useLayoutEffect(() => {
-    if (played.current === count) return;
-    played.current = count;
-    if (!rolling) return;
-    out.value = 0;
-    arrive.value = 0;
-    out.value = withTiming(
-      1,
-      reduced
-        ? { duration: GD_MS.reduced, easing: Easing.linear }
-        : { duration: GD_MS.rollOut, easing: Easing.bezier(...GD_BEZIER.scriptIn) },
-    );
-    arrive.value = withTiming(
-      1,
-      reduced
-        ? { duration: GD_MS.reduced, easing: Easing.linear }
-        : { duration: GD_MS.rollIn, easing: Easing.bezier(...GD_BEZIER.scriptOut) },
-    );
-  }, [count, rolling, reduced, out, arrive]);
+  useLayoutEffect(
+    function playFigureRoll() {
+      if (played.current === count) return;
+      played.current = count;
+      if (!rolling) return;
+      out.value = 0;
+      arrive.value = 0;
+      out.value = withTiming(
+        1,
+        reduced
+          ? { duration: GD_MS.reduced, easing: Easing.linear }
+          : { duration: GD_MS.rollOut, easing: Easing.bezier(...GD_BEZIER.scriptIn) },
+      );
+      arrive.value = withTiming(
+        1,
+        reduced
+          ? { duration: GD_MS.reduced, easing: Easing.linear }
+          : { duration: GD_MS.rollIn, easing: Easing.bezier(...GD_BEZIER.scriptOut) },
+      );
+    },
+    [count, rolling, reduced, out, arrive],
+  );
   const oldStyle = useAnimatedStyle(() => ({
     opacity: 1 - out.value,
     transform: [{ translateY: travel.out * out.value }],

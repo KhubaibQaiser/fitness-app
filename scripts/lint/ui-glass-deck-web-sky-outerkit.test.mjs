@@ -16,7 +16,7 @@ const scopes = [
       'sky.tsx',
       'use-sky-hour.ts',
     ].map((name) => `${folder}/${name}`),
-    neighbor: `${folder}/sky.native.tsx`,
+    neighbor: `${folder}/gd-far-plate.tsx`,
   },
   {
     workspace: 'apps/web',

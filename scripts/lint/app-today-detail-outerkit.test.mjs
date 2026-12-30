@@ -9,7 +9,9 @@ const strictRule = 'outerkit/no-unnamed-effect';
 const boundaryRule = 'boundaries/dependencies';
 
 void test('strict Outerkit covers Today Deck detail, header, rail and loading presentation and preserves app boundaries', async () => {
-  const neighbor = await eslint.calculateConfigForFile('src/features/today-deck/use-card-turn.ts');
+  const neighbor = await eslint.calculateConfigForFile(
+    'src/features/today-deck/today-deck-layout.ts',
+  );
   assert.equal(neighbor.rules[strictRule], undefined);
   assert.equal(neighbor.rules[boundaryRule]?.[0], 2);
 

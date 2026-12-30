@@ -2,7 +2,7 @@
 
 import type { TodayWeek as Week } from '@gymos/contracts';
 import { Card, Text, TYPE_ROLE_STYLES, XStack, YStack } from '@gymos/ui';
-import { formatWeekdayDate } from '../../lib/format';
+import { formatWeekdayDate } from '../../lib/format/dates';
 
 /** The rail's "This week" card: check‑ins done as a number and a plain bar (the mock's `.wk-row`, `.wk-bar`). */
 export const TodayWeek = ({ week, allClear }: { week: Week; allClear: boolean }) => (

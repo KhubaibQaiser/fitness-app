@@ -7,19 +7,20 @@ const repo = path.resolve(import.meta.dirname, '../..');
 const cwd = path.join(repo, 'packages/ui');
 const eslint = new ESLint({ cwd });
 const files = [
+  'src/components/hit-target.tsx',
   'src/components/weight-chart-layout.test.ts',
   'src/components/weight-chart-layout.ts',
+  'src/components/weight-chart-motion.test.ts',
   'src/components/weight-chart-path.test.ts',
   'src/components/weight-chart-path.ts',
 ];
 const strictRules = ['@typescript-eslint/no-unsafe-type-assertion', 'outerkit/no-unnamed-effect'];
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 
-void test('strict Outerkit covers the four weight chart helper files and preserves UI boundaries', async () => {
+void test('strict Outerkit covers the weight chart helpers and hit target and preserves UI boundaries', async () => {
   const neighbor = await eslint.calculateConfigForFile('src/components/weight-chart.tsx');
   for (const file of [
     'src/components/weight-chart.tsx',
-    'src/components/weight-chart-motion.test.ts',
     'src/components/weight-chart-layout.native.ts',
     'src/components/weight-chart-path-extra.ts',
   ]) {

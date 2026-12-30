@@ -1,13 +1,34 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
-import { GD_FORM } from '../../../ui/src/glass-deck/gd-form-spec';
+import type { GD_FORM } from '@gymos/ui';
 import { GdHeightField } from './gd-height-field';
 
 type Props = { children?: ReactNode; style?: unknown } & Record<string, unknown>;
 
 type Input = { 'aria-label': string; onChangeText: (text: string) => void; onBlur: () => void };
 const inputs = vi.hoisted((): Input[] => []);
+const form = vi.hoisted(
+  () =>
+    ({
+      field: {
+        height: 56,
+        radius: 16,
+        labelStart: 16,
+        labelTop: 8,
+        labelMs: 140,
+        inputPadding: { top: 26, horizontal: 16, bottom: 6 },
+        asterisk: { char: '*', gap: 3, weight: 600 },
+      },
+      pair: { unitTop: 32, inputPadEnd: 36, lineTop: 28, lineWidth: 1, lineHeight: 20 },
+    }) satisfies {
+      field: Pick<
+        typeof GD_FORM.field,
+        'height' | 'radius' | 'labelStart' | 'labelTop' | 'labelMs' | 'inputPadding' | 'asterisk'
+      >;
+      pair: typeof GD_FORM.pair;
+    },
+);
 
 vi.mock('react-native', () => ({
   View: ({ children, style: _style, ...rest }: Props) => <section {...rest}>{children}</section>,
@@ -24,10 +45,12 @@ vi.mock('react-native', () => ({
   },
 }));
 vi.mock('tamagui', () => ({
-  View: ({ children, style }: Props) => <main style={style as object}>{children}</main>,
+  View: ({ children, style }: { children?: ReactNode; style?: CSSProperties }) => (
+    <main style={style}>{children}</main>
+  ),
 }));
 vi.mock('@gymos/ui', () => ({
-  GD_FORM,
+  GD_FORM: form,
   GD_FORM_STYLE_HREF: 'gd-form',
   GD_MS: { reduced: 120 },
   gdFormWebCss: () => '',

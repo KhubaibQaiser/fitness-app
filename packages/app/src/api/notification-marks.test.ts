@@ -15,7 +15,15 @@ const n = (id: string, readAt: string | null = null): Notification => ({
   clientName: 'A',
   overdueDays: null,
 });
-const pulse = (unreadCount: number) => ({ pulse: { unreadCount }, changedAt: 0 }) as PulseSnapshot;
+const pulse = (unreadCount: number): PulseSnapshot => ({
+  pulse: {
+    scope: 'mine',
+    unreadCount,
+    counts: { redFlags: 0, plansBlocked: 0, overdue: 0, dueToday: 0, drafts: 0, intakeDrafts: 0 },
+    etag: '"a"',
+  },
+  changedAt: 0,
+});
 
 describe('markNotices', () => {
   it('marks one unread notice and lowers the pulse count by one', () => {

@@ -14,31 +14,34 @@ export const useGdRingBump = (bump: number, hero: boolean, reduced: boolean) => 
   const ring = useRef<HTMLElement>(null);
   const bloom = useRef<HTMLElement>(null);
   const played = useRef(bump);
-  useEffect(() => {
-    if (bump === played.current) return;
-    played.current = bump;
-    if (reduced || ring.current === null || bloom.current === null) return;
-    const easing = cssBezier(GD_BEZIER.out);
-    const m = hero ? GD_RING_MOTION.heroBump : GD_RING_MOTION.bump;
-    const b = hero ? GD_RING_MOTION.heroBloom : GD_RING_MOTION.bloom;
-    const seg = gdRingSegments(hero);
-    const mode = { reduced };
-    void gdAnimate(
-      ring.current,
-      [
-        { transform: 'scale(1)', easing },
-        { transform: `scale(${m.scale})`, offset: m.offsets[1], easing },
-        { transform: 'scale(1)' },
-      ],
-      { dur: sum(seg.bump), ease: 'linear', fill: 'none' },
-      mode,
-    );
-    void gdAnimate(
-      bloom.current,
-      [{ opacity: 0, easing }, { opacity: b.peak, offset: b.offsets[1], easing }, { opacity: 0 }],
-      { dur: sum(seg.bloom), ease: 'linear', fill: 'none' },
-      mode,
-    );
-  }, [bump, reduced, hero]);
+  useEffect(
+    function playRingBump() {
+      if (bump === played.current) return;
+      played.current = bump;
+      if (reduced || ring.current === null || bloom.current === null) return;
+      const easing = cssBezier(GD_BEZIER.out);
+      const m = hero ? GD_RING_MOTION.heroBump : GD_RING_MOTION.bump;
+      const b = hero ? GD_RING_MOTION.heroBloom : GD_RING_MOTION.bloom;
+      const seg = gdRingSegments(hero);
+      const mode = { reduced };
+      void gdAnimate(
+        ring.current,
+        [
+          { transform: 'scale(1)', easing },
+          { transform: `scale(${m.scale})`, offset: m.offsets[1], easing },
+          { transform: 'scale(1)' },
+        ],
+        { dur: sum(seg.bump), ease: 'linear', fill: 'none' },
+        mode,
+      );
+      void gdAnimate(
+        bloom.current,
+        [{ opacity: 0, easing }, { opacity: b.peak, offset: b.offsets[1], easing }, { opacity: 0 }],
+        { dur: sum(seg.bloom), ease: 'linear', fill: 'none' },
+        mode,
+      );
+    },
+    [bump, reduced, hero],
+  );
   return { ring, bloom };
 };

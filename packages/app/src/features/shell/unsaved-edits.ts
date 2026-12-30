@@ -13,11 +13,14 @@ export const hasUnsavedEdits = (): boolean => dirty.size > 0;
  */
 export const useUnsavedEdits = (unsaved: boolean): void => {
   const id = useId();
-  useEffect(() => {
-    if (!unsaved) return undefined;
-    dirty.add(id);
-    return () => {
-      dirty.delete(id);
-    };
-  }, [id, unsaved]);
+  useEffect(
+    function registerUnsavedTask() {
+      if (!unsaved) return undefined;
+      dirty.add(id);
+      return () => {
+        dirty.delete(id);
+      };
+    },
+    [id, unsaved],
+  );
 };

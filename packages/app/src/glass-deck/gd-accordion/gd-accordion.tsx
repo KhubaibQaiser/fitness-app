@@ -49,7 +49,7 @@ export const GdAccordion = ({
                   a.bind(i)(el);
                   if (on && openRef !== undefined && openRef !== null) {
                     if (typeof openRef === 'function') openRef(el);
-                    else (openRef as { current: HTMLButtonElement | null }).current = el;
+                    else openRef.current = el;
                   }
                 }}
                 className="ah"

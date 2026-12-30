@@ -29,7 +29,7 @@ export const useTokenMotion = (
   const last = useRef(new Map<string, Spot>());
   const seen = useRef({ entrance: 0, filter });
 
-  useLayoutEffect(() => {
+  useLayoutEffect(function animateMeasuredTokens() {
     const now = new Map<string, Spot>();
     for (const [id, el] of els.current) {
       const r = el.getBoundingClientRect();
@@ -83,8 +83,8 @@ export const useTokenMotion = (
     const known = refs.current.get(id);
     if (known !== undefined) return known;
     const ref = (node: unknown) => {
-      if (node === null) els.current.delete(id);
-      else els.current.set(id, node as HTMLElement);
+      if (node instanceof HTMLElement) els.current.set(id, node);
+      else els.current.delete(id);
     };
     refs.current.set(id, ref);
     return ref;

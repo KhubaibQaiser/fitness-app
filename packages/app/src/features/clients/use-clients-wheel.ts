@@ -14,16 +14,19 @@ export const useClientsWheel = (
   scroller: RefObject<{ getScrollableNode: () => unknown } | null>,
   on: boolean,
 ) => {
-  useEffect(() => {
-    const el = head.current;
-    if (!on || !(el instanceof HTMLElement)) return undefined;
-    const onWheel = (e: WheelEvent) => {
-      const node = scroller.current?.getScrollableNode();
-      if (!(node instanceof HTMLElement) || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))
-        return;
-      node.scrollBy({ top: e.deltaMode === 1 ? e.deltaY * LINE : e.deltaY });
-    };
-    el.addEventListener('wheel', onWheel, { passive: true });
-    return () => el.removeEventListener('wheel', onWheel);
-  }, [head, scroller, on]);
+  useEffect(
+    function forwardHeaderWheel() {
+      const el = head.current;
+      if (!on || !(el instanceof HTMLElement)) return undefined;
+      const onWheel = (e: WheelEvent) => {
+        const node = scroller.current?.getScrollableNode();
+        if (!(node instanceof HTMLElement) || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY))
+          return;
+        node.scrollBy({ top: e.deltaMode === 1 ? e.deltaY * LINE : e.deltaY });
+      };
+      el.addEventListener('wheel', onWheel, { passive: true });
+      return () => el.removeEventListener('wheel', onWheel);
+    },
+    [head, scroller, on],
+  );
 };

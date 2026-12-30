@@ -4,6 +4,7 @@ import { useId } from 'react';
 import { Text, View } from 'tamagui';
 import { GdIcon, GdRoll } from '@gymos/ui';
 import { GdField } from '../../glass-deck/gd-field';
+import { gdWebStyle } from '../../glass-deck/gd-web-style';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
 import { checkInDate, sinceWords, weightBefore } from './check-in-context';
 import { checkInWeightLine } from './check-in-fields';
@@ -46,14 +47,14 @@ export const CheckInWeightWell = ({ m }: { m: CheckInModel }) => {
         />
       </View>
       {error !== undefined ? (
-        <Text id={lineId} className="hlp c msg-in" style={{ ['--c' as string]: 'var(--gd-flag)' }}>
+        <Text id={lineId} className="hlp c msg-in" style={gdWebStyle({ '--c': 'var(--gd-flag)' })}>
           <Text className="ic">
             <GdIcon name="warn" use="kind" color="currentColor" />
           </Text>
           {error}
         </Text>
       ) : line.kind === 'odd' ? (
-        <Text id={lineId} className="hlp c msg-in" style={{ ['--c' as string]: 'var(--gd-over)' }}>
+        <Text id={lineId} className="hlp c msg-in" style={gdWebStyle({ '--c': 'var(--gd-over)' })}>
           <Text className="ic">
             <GdIcon name="alert" use="kind" color="currentColor" />
           </Text>

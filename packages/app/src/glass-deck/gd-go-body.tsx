@@ -19,7 +19,7 @@ import { useGdGo } from './use-gd-go';
 
 const { go } = GD_FORM;
 
-const css = (style: Record<string, unknown>) => style as unknown as ViewStyle;
+type TransitionStyle = ViewStyle & { transition: string };
 
 /**
  * Web: the inside of the primary after a submit (9.14). Waiting: the label rolls to the waiting words, the
@@ -32,32 +32,26 @@ export const GdGoBody = ({ label, form, textStyle, color, arrow }: GdGoBodyProps
   const shift = g.reduced
     ? `opacity ${GD_MS.reduced}ms linear`
     : `transform ${go.labelMs}ms ${gdSpringEasing('control')}, opacity ${go.labelOutMs}ms linear`;
+  const labelStyle: TransitionStyle = {
+    transform: [{ translateX: g.state.labelShift }],
+    opacity: g.state.label ? 1 : 0,
+    transition: shift,
+  };
+  const arrowStyle: TransitionStyle = {
+    opacity: g.state.arrow ? 1 : 0,
+    transition: `opacity ${g.reduced ? GD_MS.reduced : go.arrowFadeMs}ms linear`,
+  };
   return (
     <>
       <style href={GD_FORM_STYLE_HREF} precedence="default">
         {gdFormWebCss()}
       </style>
-      <RnView
-        style={css({
-          transform: [{ translateX: g.state.labelShift }],
-          opacity: g.state.label ? 1 : 0,
-          transition: shift,
-        })}
-      >
+      <RnView style={labelStyle}>
         <Text style={[textStyle, { color }]}>
           <GdRoll value={g.words} />
         </Text>
       </RnView>
-      {arrow === null ? null : (
-        <RnView
-          style={css({
-            opacity: g.state.arrow ? 1 : 0,
-            transition: `opacity ${g.reduced ? GD_MS.reduced : go.arrowFadeMs}ms linear`,
-          })}
-        >
-          {arrow}
-        </RnView>
-      )}
+      {arrow === null ? null : <RnView style={arrowStyle}>{arrow}</RnView>}
       <RnView
         pointerEvents="none"
         style={{
@@ -84,7 +78,7 @@ export const GdGoBody = ({ label, form, textStyle, color, arrow }: GdGoBodyProps
             d={GD_CHECK_D}
             strokeDashoffset={g.state.check ? 0 : go.check.dash}
             opacity={g.reduced && !g.state.check ? 0 : 1}
-            {...({ className: `gd-check${g.reduced ? ' gd-rm' : ''}` } as object)}
+            {...{ className: `gd-check${g.reduced ? ' gd-rm' : ''}` }}
           />
         </Svg>
       </RnView>

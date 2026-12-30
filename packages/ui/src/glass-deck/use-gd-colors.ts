@@ -1,4 +1,4 @@
-import { GLASS_DECK_COLORS, type GlassDeckColors } from './colors';
+import type { GlassDeckColors } from './colors';
 import { gdVar } from './web-vars';
 
 /** The colours a Glass Deck component paints with: the tokens plus the three tints and lights it also reads. */
@@ -26,23 +26,45 @@ export type GdColors = GlassDeckColors & {
   shadowNear: string;
 };
 
-const KEYS: readonly (keyof GdColors)[] = [
-  ...(Object.keys(GLASS_DECK_COLORS.light) as (keyof GlassDeckColors)[]),
-  'field',
-  'g1',
-  'g2f',
-  'g3',
-  'lensFill',
-  'pcmClear',
-  'ls',
-  'ls0',
-  'errorEdge',
-  'shadow',
-  'shadowNear',
-];
-
-/** Each colour as `var(--gd-…)`: one value for both themes, so what renders never depends on the mode in JS. */
-const VARS = Object.fromEntries(KEYS.map((k) => [k, gdVar(k)])) as GdColors;
+/** Each colour as `var(--gd-…)`, shared by both web themes. */
+const VARS: GdColors = {
+  base: gdVar('base'),
+  vig: gdVar('vig'),
+  ink: gdVar('ink'),
+  ink2: gdVar('ink2'),
+  placeholder: gdVar('placeholder'),
+  inkSky: gdVar('inkSky'),
+  flag: gdVar('flag'),
+  over: gdVar('over'),
+  draft: gdVar('draft'),
+  lens: gdVar('lens'),
+  onLens: gdVar('onLens'),
+  focus: gdVar('focus'),
+  rule: gdVar('rule'),
+  arc: gdVar('arc'),
+  hover: gdVar('hover'),
+  scrim: gdVar('scrim'),
+  edge: gdVar('edge'),
+  edgeHi: gdVar('edgeHi'),
+  edgeLo: gdVar('edgeLo'),
+  sheen: gdVar('sheen'),
+  well: gdVar('well'),
+  wellSh: gdVar('wellSh'),
+  wellLo: gdVar('wellLo'),
+  wellLip: gdVar('wellLip'),
+  liftSh: gdVar('liftSh'),
+  field: gdVar('field'),
+  g1: gdVar('g1'),
+  g2f: gdVar('g2f'),
+  g3: gdVar('g3'),
+  lensFill: gdVar('lensFill'),
+  pcmClear: gdVar('pcmClear'),
+  ls: gdVar('ls'),
+  ls0: gdVar('ls0'),
+  errorEdge: gdVar('errorEdge'),
+  shadow: gdVar('shadow'),
+  shadowNear: gdVar('shadowNear'),
+};
 
 /** Web: the colours are CSS variables keyed on `html.t_dark` (`web-vars.ts`), so the HTML is the same in either theme. Native: `use-gd-colors.native.ts`. */
 export const useGdColors = (): GdColors => VARS;
