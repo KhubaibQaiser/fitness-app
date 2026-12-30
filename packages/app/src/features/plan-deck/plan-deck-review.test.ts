@@ -1,53 +1,113 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '@gymos/contracts';
-import type { ClientDetail, PlanDiff, PlanDrift, PlanWithItems } from '@gymos/contracts';
+import type {
+  ClientDetail,
+  PlanDiff,
+  PlanDrift,
+  PlanOptionDrift,
+  PlanVersion,
+} from '@gymos/contracts';
+import { draftVersion, uncheckedDrift } from './plan-deck-edit-fixture';
 import { planReview, publishFailure } from './plan-deck-review';
 
-type Option = { inRange: boolean; aboutKcal: number | null };
+type Option = Pick<PlanOptionDrift, 'inRange' | 'aboutKcal'>;
+type Conflict = Pick<PlanDrift['allergens']['conflicts'][number], 'mealIndex' | 'day' | 'allergen'>;
+
+const client: ClientDetail['client'] = {
+  id: 'c1',
+  name: 'Demo client',
+  sex: 'F',
+  dob: null,
+  phone: null,
+  email: null,
+  heightCm: null,
+  activityLevel: null,
+  medicalFlags: null,
+  intake: null,
+  status: 'active',
+  createdAt: '2026-12-01T09:00:00Z',
+};
+
+const optionOf = (over: Option, i: number): PlanOptionDrift => ({
+  mealIndex: 0,
+  mealSlot: 'lunch',
+  option: i + 1,
+  kcal: 500,
+  proteinG: 30,
+  fatG: 15,
+  carbsG: 60,
+  fiberG: 8,
+  empty: false,
+  offPct: null,
+  ...over,
+});
 const IN: Option = { inRange: true, aboutKcal: 500 };
 const OFF: Option = { inRange: false, aboutKcal: 500 };
 const UNCHECKED: Option = { inRange: false, aboutKcal: null };
 
 const review = (
   over: {
-    status?: string;
-    checkIn?: object | null;
+    status?: PlanVersion['status'];
+    checkIn?: PlanVersion['checkIn'];
     live?: number;
     drafts?: number[];
     options?: Option[];
     solvedWith?: string[] | null;
-    conflicts?: { mealIndex: number; day: number; allergen: string }[];
-    rules?: Partial<PlanDrift['ruleConflicts'][number]>[];
+    conflicts?: Conflict[];
+    rules?: PlanDrift['ruleConflicts'];
     diff?: PlanDiff | null;
   } = {},
 ) => {
-  const options = over.options ?? [IN, IN];
+  const options = (over.options ?? [IN, IN]).map(optionOf);
+  const plan = draftVersion({
+    id: 'p2',
+    version: 2,
+    status: over.status ?? 'DRAFT',
+    checkIn: over.checkIn ?? null,
+  });
+  const live =
+    over.live === undefined
+      ? []
+      : [
+          draftVersion({
+            id: 'p1',
+            version: over.live,
+            status: 'PUBLISHED',
+            publishedAt: '2026-12-01T09:00:00Z',
+          }),
+        ];
   return planReview({
     detail: {
-      client: { name: 'Demo client' },
+      client,
       plans: [
-        { id: 'p2', version: 2, status: over.status ?? 'DRAFT' },
-        ...(over.live === undefined ? [] : [{ id: 'p1', version: over.live, status: 'PUBLISHED' }]),
-        ...(over.drafts ?? []).map((version) => ({ id: `d${version}`, version, status: 'DRAFT' })),
+        plan,
+        ...live,
+        ...(over.drafts ?? []).map((version) => draftVersion({ id: `d${version}`, version })),
       ],
-    } as unknown as ClientDetail,
-    plan: {
-      plan: {
-        id: 'p2',
-        version: 2,
-        status: over.status ?? 'DRAFT',
-        checkIn: over.checkIn ?? null,
-      },
-    } as unknown as PlanWithItems,
-    drift: {
+      goal: null,
+      latestWeightKg: null,
+      goalProgressPct: null,
+      status: null,
+      dietaryProfile: null,
+      recentCheckIns: [],
+    },
+    plan: { plan, items: [], meals: [] },
+    drift: uncheckedDrift({
+      planId: plan.id,
       options,
       optionsInRange: options.filter((o) => o.inRange).length,
       allergens: {
         solvedWith: over.solvedWith === undefined ? [] : over.solvedWith,
-        conflicts: over.conflicts ?? [],
+        checkedAgainst: [],
+        conflicts: (over.conflicts ?? []).map((conflict, i) => ({
+          itemId: `i${i + 1}`,
+          foodId: 'f1',
+          foodName: 'Food',
+          ...conflict,
+        })),
       },
       ruleConflicts: over.rules ?? [],
-    } as unknown as PlanDrift,
+    }),
     diff: over.diff ?? null,
   });
 };
@@ -96,7 +156,14 @@ describe('planReview (5.9)', () => {
     expect(r?.outside).toBe('Publish with 2 options not checked against a range');
   });
   it('a food that breaks a rule blocks it too, after an allergen (O501)', () => {
-    const egg = { mealIndex: 0, day: 1, foodId: 'e', foodName: 'egg', rule: 'vegan' as const };
+    const egg: PlanDrift['ruleConflicts'][number] = {
+      itemId: 'i1',
+      mealIndex: 0,
+      day: 1,
+      foodId: 'e',
+      foodName: 'egg',
+      rule: 'vegan',
+    };
     const line =
       "1 option breaks a food rule. Egg isn't marked as vegan. Replace it first; a plan that breaks a food rule can't be published.";
     expect(review({ rules: [egg] })?.blocked).toBe(line);
@@ -118,13 +185,23 @@ describe('planReview (5.9)', () => {
     );
   });
   it('a check-in draft counts its changes from the live version', () => {
-    const entry = (kind: string) => ({ kind }) as unknown as PlanDiff['entries'][number];
+    const entry = (kind: PlanDiff['entries'][number]['kind']): PlanDiff['entries'][number] => ({
+      mealIndex: 0,
+      option: 1,
+      slot: 'lunch',
+      foodId: 'f1',
+      foodName: 'Food',
+      kind,
+      kcalDelta: -5,
+    });
     const diff = {
       planId: 'p2',
       live: { id: 'p1', version: 1 },
       entries: [entry('portion'), entry('portion'), entry('removed')],
     };
-    expect(review({ live: 1, checkIn: {}, diff })?.rows.at(-1)).toEqual({
+    expect(
+      review({ live: 1, checkIn: { id: 'k1', scheduledFor: '2026-12-01' }, diff })?.rows.at(-1),
+    ).toEqual({
       label: 'Changes from version 1',
       value: '2 portions resized, 1 food removed',
     });

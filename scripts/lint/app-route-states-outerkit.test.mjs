@@ -16,7 +16,7 @@ const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 const preservedRules = ['boundaries/dependencies', 'no-restricted-imports', 'no-restricted-syntax'];
 
 void test('strict Outerkit covers the route fallback, error, and retry files', async () => {
-  const neighbor = await eslint.calculateConfigForFile('src/lib/goal-options.ts');
+  const neighbor = await eslint.calculateConfigForFile('src/lib/address-params.ts');
   assert.equal(neighbor.rules[strictRule], undefined);
   assert.notEqual(neighbor.linterOptions.noInlineConfig, true);
   for (const rule of preservedRules) {

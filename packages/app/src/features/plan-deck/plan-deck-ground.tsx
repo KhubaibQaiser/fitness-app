@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import type { ViewStyle } from 'react-native';
 import { View } from 'tamagui';
 import { GD_GLASS_STYLE_HREF, GlassDeckSky, glassDeckWebCss } from '@gymos/ui';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';
@@ -20,24 +21,24 @@ export const PlanDeckGround = ({
   reduced?: boolean;
   light: string;
   children: ReactNode;
-}) => (
-  <View
-    className={`gd-pl${reduced ? ' rm' : ''}`}
-    style={{ '--pl-start': `${useGdContentStart()}px` } as never}
-  >
-    <style href={GD_GLASS_STYLE_HREF} precedence="default">
-      {glassDeckWebCss()}
-    </style>
-    <style href={PLAN_DECK_STYLE_HREF} precedence="default">
-      {planDeckWebCss()}
-    </style>
-    <GlassDeckSky veil />
-    <View className="need" data-kind={light} aria-hidden>
-      <i className="k-flag" />
-      <i className="k-over" />
-      <i className="k-draft" />
-      <i className="k-clear" />
+}) => {
+  const style: ViewStyle & { '--pl-start': string } = { '--pl-start': `${useGdContentStart()}px` };
+  return (
+    <View className={`gd-pl${reduced ? ' rm' : ''}`} style={style}>
+      <style href={GD_GLASS_STYLE_HREF} precedence="default">
+        {glassDeckWebCss()}
+      </style>
+      <style href={PLAN_DECK_STYLE_HREF} precedence="default">
+        {planDeckWebCss()}
+      </style>
+      <GlassDeckSky veil />
+      <View className="need" data-kind={light} aria-hidden>
+        <i className="k-flag" />
+        <i className="k-over" />
+        <i className="k-draft" />
+        <i className="k-clear" />
+      </View>
+      {children}
     </View>
-    {children}
-  </View>
-);
+  );
+};

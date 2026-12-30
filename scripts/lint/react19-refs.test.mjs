@@ -7,7 +7,7 @@ import outerkit from 'eslint-config-outerkit';
 const cwd = path.resolve(import.meta.dirname, '../..');
 const files = [
   'date-field-trigger.tsx',
-  'form-field.tsx',
+  'form-field/form-field.tsx',
   'signature-pad/components/signature-frame.tsx',
   'signature-pad/signature-pad.tsx',
   'signature-pad/signature-pad.native.tsx',

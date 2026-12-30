@@ -9,6 +9,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../e2e/fixtures/client-with-plan.json' with { type: 'json' };
+import { useRouteTestModel } from './use-route-test-model';
 
 const fixtureClient = '01a2a408-fb28-709e-a4cb-e02dca5c0557';
 const route = vi.hoisted(() => ({ path: '/' }));
@@ -44,13 +45,16 @@ let wrap: (children: ReactNode) => ReactNode;
 let isHeld: () => boolean;
 let root: Root;
 let queryClient: QueryClient;
+const captureQueryClient = (next: QueryClient) => {
+  queryClient = next;
+};
 let fails: { path: string; status: number | 'lost' } | null = null;
 let asked: string[] = [];
 
 const useOneTry = () => {
   const client = useQueryClient();
   client.setDefaultOptions({ queries: { retry: false } });
-  queryClient = client;
+  useRouteTestModel(client, captureQueryClient);
 };
 const ReadOnce = ({ children }: { children: ReactNode }) => {
   useOneTry();

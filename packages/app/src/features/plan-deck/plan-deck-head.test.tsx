@@ -14,16 +14,27 @@ vi.mock('@gymos/ui', () => ({ GdIcon: ({ name }: { name: string }) => <i data-ic
 
 const { PlanDeckHead } = await import('./plan-deck-head');
 
-const v = {
+const v: PlanDeckView = {
   heading: 'Version 4',
   chip: { label: 'Draft', tone: 'draft' },
   version: null,
   kcal: '1,890',
-  macros: [],
+  macros: [
+    { id: 'protein', kcal: 480, grams: 120 },
+    { id: 'carbs', kcal: 780, grams: 195 },
+    { id: 'fat', kcal: 630, grams: 70 },
+  ],
   fibreG: 28,
   barName: '',
   line: { text: 'The client cannot see this version until you publish.', warn: false },
-} as unknown as PlanDeckView;
+  liveEnergy: null,
+  light: 'clear',
+  safety: null,
+  refused: null,
+  meals: [],
+  versions: [],
+  keptOut: [],
+};
 const head = (planLine: { text: string; warn: boolean } | null) =>
   renderToStaticMarkup(
     <PlanDeckHead

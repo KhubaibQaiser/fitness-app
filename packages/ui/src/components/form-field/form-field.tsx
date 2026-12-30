@@ -2,13 +2,13 @@
 
 import { useId, type Ref } from 'react';
 import { Input, isWeb, TextArea, YStack } from 'tamagui';
-import { FieldBox } from './field-box';
-import { describedByIds, inputText, nativeHint } from './field-css';
-import { FieldLabel } from './field-label';
-import { FieldMessage } from './field-message';
-import { FieldStyle } from './field-style';
-import { FieldUnit } from './field-unit';
-import type { FormFieldHandle } from './form-field-handle';
+import { FieldBox } from '../field-box';
+import { describedByIds, inputText, nativeHint } from '../field-css';
+import { FieldLabel } from '../field-label';
+import { FieldMessage } from '../field-message';
+import { FieldStyle } from '../field-style';
+import { FieldUnit } from '../field-unit';
+import type { FormFieldHandle } from '../form-field-handle';
 import {
   defaultAutoComplete,
   enterKeyHintForReturnKey,
@@ -19,11 +19,8 @@ import {
   type EnterKeyHint,
   type InputMode,
   type ReturnKeyType,
-} from './keyboard-map';
+} from '../keyboard-map';
 import { useFieldFocusHandle } from './use-field-focus-handle';
-
-export type { FormFieldHandle } from './form-field-handle';
-export { FormSection } from './form-section';
 
 export type FormFieldProps = {
   ref?: Ref<FormFieldHandle> | undefined;

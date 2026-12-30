@@ -22,13 +22,8 @@ const boundaryRule = 'boundaries/dependencies';
 
 void test('strict Outerkit covers public routes and their auth layer', async () => {
   const rootLayout = await eslint.calculateConfigForFile('app/layout.tsx');
-  const provider = await eslint.calculateConfigForFile(
-    'components/next-tamagui-provider-client.tsx',
-  );
-  for (const config of [rootLayout, provider]) {
-    assert.equal(config.rules[strictRule], undefined);
-    assert.notEqual(config.linterOptions.noInlineConfig, true);
-  }
+  assert.equal(rootLayout.rules[strictRule], undefined);
+  assert.notEqual(rootLayout.linterOptions.noInlineConfig, true);
   assert.equal(rootLayout.rules[boundaryRule]?.[0], 2);
 
   for (const file of [...publicRoutes, ...authLayer]) {

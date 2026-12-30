@@ -1,10 +1,10 @@
 'use client';
 
 import { Adapt, Select, Sheet, Text } from 'tamagui';
-import { FieldBox } from './field-box';
-import { inputText } from './field-css';
-import { ChevronDown } from './form-icons';
-import type { CountryCodeSelectProps } from './phone-field-types';
+import { FieldBox } from '../../../field-box';
+import { inputText } from '../../../field-css';
+import { ChevronDown } from '../../../form-icons';
+import type { CountryCodeSelectProps } from '../../phone-field-types';
 
 /** Phones: a list picker in a sheet, named "Country code"; options read "UK +44". */
 export const CountryCodeSelect = ({

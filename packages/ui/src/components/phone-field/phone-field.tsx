@@ -1,9 +1,9 @@
 'use client';
 
 import { XStack, YStack } from 'tamagui';
-import { CountryCodeSelect } from './country-code-select';
-import { FieldLabel } from './field-label';
-import { FormField } from './form-field';
+import { FieldLabel } from '../field-label';
+import { FormField } from '../form-field/form-field';
+import { CountryCodeSelect } from './components/country-code-select/country-code-select';
 import type { PhoneFieldProps } from './phone-field-types';
 
 /** Two boxes, country code and number (O66): the code is a combobox, the number a phone-pad textbox. */

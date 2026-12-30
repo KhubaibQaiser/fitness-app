@@ -1,5 +1,5 @@
 import { useMedia } from 'tamagui';
-import { useSheetGlass } from './use-sheet-glass';
+import { useSheetGlass } from '../use-sheet-glass';
 
 /** From 744 px of window width the side sheet is 480 px of glass; below it, a full-screen solid page. */
 export const useSideSheet = () => {

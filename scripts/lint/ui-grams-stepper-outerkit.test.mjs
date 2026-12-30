@@ -15,7 +15,7 @@ const strictRules = ['@typescript-eslint/no-unsafe-type-assertion', 'outerkit/no
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 
 void test('strict Outerkit covers the four grams stepper files and preserves shared UI rules', async () => {
-  const sibling = await eslint.calculateConfigForFile('src/components/field-css.ts');
+  const sibling = await eslint.calculateConfigForFile('src/components/form-icons.tsx');
   for (const rule of strictRules) {
     assert.equal(sibling.rules[rule], undefined, rule);
   }
