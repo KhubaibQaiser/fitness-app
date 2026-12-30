@@ -12,13 +12,13 @@ vi.mock('@gymos/ui', () => ({
   gdSpringEasing: () => 'spring',
 }));
 
-const Probe = ({ ready, calc }: { ready: boolean; calc: ToolsCalc }) => {
+const Probe = ({ ready, calc, reduced }: { ready: boolean; calc: ToolsCalc; reduced: boolean }) => {
   const { refs, stuck } = useToolsMotion({
     ready,
     calc,
     desktop: false,
     failed: false,
-    reduced: false,
+    reduced,
   });
   return (
     <section ref={refs.scroll} data-probe="scroll" data-stuck={stuck}>
@@ -39,8 +39,8 @@ let host: HTMLDivElement;
 let root: Root;
 const originalAnimate = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'animate');
 const animate = vi.fn();
-const show = (ready: boolean, calc: ToolsCalc = 'tdee') =>
-  act(() => root.render(<Probe ready={ready} calc={calc} />));
+const show = (ready: boolean, calc: ToolsCalc = 'tdee', reduced = false) =>
+  act(() => root.render(<Probe ready={ready} calc={calc} reduced={reduced} />));
 
 const part = (name: string) => {
   const node = host.querySelector(`[data-probe="${name}"]`);
@@ -96,6 +96,30 @@ describe('Tools Deck layout motion', () => {
     );
     show(true, 'bmi');
     expect(animate).toHaveBeenCalledTimes(9);
+
+    height = 140;
+    show(true, 'macros');
+    expect(animate).toHaveBeenCalledTimes(15);
+    expect(animate).toHaveBeenNthCalledWith(
+      10,
+      [
+        { height: '180px', overflow: 'hidden' },
+        { height: '140px', overflow: 'hidden' },
+      ],
+      { duration: 492, easing: 'spring' },
+    );
+  });
+
+  it('uses an opacity-only entrance and skips calculator transitions with reduced motion', () => {
+    show(false, 'tdee', true);
+    expect(animate).not.toHaveBeenCalled();
+
+    show(true, 'tdee', true);
+    const fade = [[{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'linear' }];
+    expect(animate.mock.calls).toEqual([fade, fade, fade]);
+
+    show(true, 'bmi', true);
+    expect(animate).toHaveBeenCalledTimes(3);
   });
 
   it('updates the pinned result from scroll and removes the listener on unmount', () => {
