@@ -1213,6 +1213,8 @@ export default tseslint.config(
       'apps/web/components/not-found-s12.test.tsx',
       'apps/web/components/today-deck.test.tsx',
       'apps/web/components/today-s02.test.tsx',
+      'apps/web/components/palette-new-client.test.tsx',
+      'apps/web/components/search-window.test.tsx',
       'apps/web/components/plan-failed-saves.test.tsx',
       'apps/web/components/plan-new-draft-page.test.tsx',
       'apps/web/components/plan-one-save-page.test.tsx',
