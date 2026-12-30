@@ -37,14 +37,17 @@ export const useInboxSwipe = ({
 
   // The seat pops as it arms (1.16 at 35% over 420 ms on the control spring curve); no pop under reduced motion.
   const wasArmed = useRef(false);
-  useEffect(() => {
-    if (armed && !wasArmed.current && !reduced)
-      seat.current?.animate([{ scale: 1 }, { scale: 1.16, offset: 0.35 }, { scale: 1 }], {
-        duration: GD_MS.release,
-        easing: gdSpringEasing('control'),
-      });
-    wasArmed.current = armed;
-  }, [armed, reduced]);
+  useEffect(
+    function animateSwipeSeatOnArming() {
+      if (armed && !wasArmed.current && !reduced)
+        seat.current?.animate([{ scale: 1 }, { scale: 1.16, offset: 0.35 }, { scale: 1 }], {
+          duration: GD_MS.release,
+          easing: gdSpringEasing('control'),
+        });
+      wasArmed.current = armed;
+    },
+    [armed, reduced],
+  );
 
   const end = (mark: boolean) => {
     const s = start.current;

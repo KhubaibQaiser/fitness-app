@@ -11,7 +11,7 @@ import type { InboxScreenModel } from './use-inbox-screen';
 const { plate } = GD_SEARCH;
 const fill = { position: 'absolute', inset: 0 } as const;
 // Web: the near glass keeps its edge and gives up its own drop shadow; the plate's is the far one, below.
-const NO_DROP = { '--gd-shadow-now': '0 0 #0000' } as unknown as ViewStyle;
+const NO_DROP: ViewStyle & { '--gd-shadow-now': string } = { '--gd-shadow-now': '0 0 #0000' };
 
 /**
  * The filter plate (design.md 5.3): the shared search plate without its search well. One row, the chips

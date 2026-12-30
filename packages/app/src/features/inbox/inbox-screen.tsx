@@ -12,7 +12,7 @@ import { InboxScreenBrowser } from './inbox-screen-browser';
 export const InboxScreen = () => {
   const inBrowser = useInBrowser();
   return (
-    <View style={{ flex: 1, minHeight: '100%' as never, overflow: 'hidden' }}>
+    <View style={{ flex: 1, minHeight: '100%', overflow: 'hidden' }}>
       <GlassDeckSky veil="inbox" />
       {inBrowser ? <InboxScreenBrowser /> : null}
     </View>

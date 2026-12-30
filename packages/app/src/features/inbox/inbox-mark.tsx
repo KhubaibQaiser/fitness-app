@@ -31,25 +31,22 @@ export const InboxMark = ({
 }) => {
   const ms = reduced ? 120 : 240;
   const off = !unread || offline;
+  const wrapper: ViewStyle & { scale: number; transition: string } = {
+    position: 'absolute',
+    zIndex: 1,
+    end: -2,
+    top: desktop ? '50%' : 22,
+    marginTop: desktop ? -22 : 0,
+    width: 44,
+    height: 44,
+    opacity: unread ? (offline ? 0.4 : 1) : 0,
+    scale: unread ? 1 : 0.4,
+    pointerEvents: off ? 'none' : 'auto',
+    transition: `opacity ${ms}ms ${reduced ? 0 : delay}ms, scale ${ms}ms ${reduced ? 0 : delay}ms`,
+  };
   return (
     // The wrapper carries the read and offline look: the press's own transition sits on the button.
-    <View
-      style={
-        {
-          position: 'absolute',
-          zIndex: 1,
-          end: -2,
-          top: desktop ? '50%' : 22,
-          marginTop: desktop ? -22 : 0,
-          width: 44,
-          height: 44,
-          opacity: unread ? (offline ? 0.4 : 1) : 0,
-          scale: unread ? 1 : 0.4,
-          pointerEvents: off ? 'none' : 'auto',
-          transition: `opacity ${ms}ms ${reduced ? 0 : delay}ms, scale ${ms}ms ${reduced ? 0 : delay}ms`,
-        } as unknown as ViewStyle
-      }
-    >
+    <View style={wrapper}>
       <GdPressable
         role="button"
         aria-label={label}
