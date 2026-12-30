@@ -59,7 +59,9 @@ export const ToolsBodyWell = ({ m, withAge }: { m: ToolsModel; withAge: boolean 
               labelSize={m.desktop ? 14 : 13}
               items={SEXES}
               value={m.sex}
-              onChange={(id) => m.setSex(id as 'M' | 'F')}
+              onChange={(id) => {
+                if (id === 'M' || id === 'F') m.setSex(id);
+              }}
             />
           </View>
         </View>

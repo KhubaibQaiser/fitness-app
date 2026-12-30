@@ -114,11 +114,14 @@ export const useToolsScreen = () => {
     setWasOnline(isOnline);
     setSay(isOnline ? 'Back online.' : 'Offline. The calculators still work.');
   }
-  useEffect(() => {
-    if (loading || failed) return undefined;
-    const timer = setTimeout(() => setSay(said), SAY_AFTER_MS);
-    return () => clearTimeout(timer);
-  }, [said, loading, failed]);
+  useEffect(
+    function announceSettledCalculatorResult() {
+      if (loading || failed) return undefined;
+      const timer = setTimeout(() => setSay(said), SAY_AFTER_MS);
+      return () => clearTimeout(timer);
+    },
+    [said, loading, failed],
+  );
 
   return {
     mounted,
