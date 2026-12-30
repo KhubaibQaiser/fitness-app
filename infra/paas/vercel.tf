@@ -40,6 +40,16 @@ import {
   id = "team_OpgANjI9xXc4bjJpbev3uRpk/prj_7f5IIQz5ccsV0YZUUlC2Q7r312hv/9P3W3GnLugMlcqM8"
 }
 
+resource "vercel_project_environment_variable" "web_posthog_project_token" {
+  count      = nonsensitive(var.api_posthog_project_token != "") ? 1 : 0
+  project_id = vercel_project.web.id
+  team_id    = var.vercel_team_id != "" ? var.vercel_team_id : null
+  key        = "NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN"
+  value      = var.api_posthog_project_token
+  target     = ["production"]
+  sensitive  = false
+}
+
 # --- API on Vercel (ADR-0016) -------------------------------------------------
 # Secrets come from CI (TF_VAR_*) and live only in the encrypted R2 state. Nothing is set by hand
 # in the dashboard. The build bundles the workspace TypeScript and the tenant manifest into the

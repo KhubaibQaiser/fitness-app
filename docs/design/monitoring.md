@@ -39,15 +39,18 @@ They count actions, not people, in the web app.
 1. In PostHog (EU): turn "Discard client IP data" on and the GeoIP step off; turn session
    recording, autocapture and heatmaps off; set a billing limit if the plan allows; sign the data
    processing agreement.
-2. Set `POSTHOG_PROJECT_TOKEN` for the API and `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` for the web app,
-   then deploy. The web value is built into the bundle, so it works on the Vercel
-   web project only: the VM runs a ready-made web image that is built without it.
+2. Set the secret `POSTHOG_PROJECT_TOKEN` in the GitHub environment `production-infra`, then run the
+   "Infra PaaS" workflow with `apply=true redeploy_web=true`. It sets `POSTHOG_PROJECT_TOKEN` on the
+   API project and `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` on the web project. The web value is built into
+   the bundle, so it works on the Vercel web project only: the VM runs a ready-made web image that is
+   built without it. If the "Redeploy web" job is skipped (an earlier job failed, or a second run found
+   no change), redeploy the web project in Vercel.
 3. Add an hourly alert on the number of `$exception` events, above 0, sent by email.
 
 ## Switching off
 
-Remove the variable and deploy again. The API one stops server reports. The web one stops browser
-reports and counts.
+Delete the secret and run the same workflow with the same two inputs, and check that "Redeploy web"
+ran. That stops the API's reports and the browser's reports and counts together.
 
 ## Later
 
