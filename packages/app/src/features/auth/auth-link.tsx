@@ -11,13 +11,13 @@ import { useAuthLook } from './use-auth-look';
 const { link } = AUTH;
 
 /** The underline: 1 px in `rule`, 4 px under the text (5.6). Thickness and offset are web only (open point 12). */
-const underline = (rule: string) =>
-  ({
-    textDecorationLine: 'underline',
-    textDecorationColor: rule,
-    textDecorationThickness: 1,
-    textUnderlineOffset: 4,
-  }) as unknown as TextStyle;
+type Underline = TextStyle & { textDecorationThickness: number; textUnderlineOffset: number };
+const underline = (rule: string): Underline => ({
+  textDecorationLine: 'underline',
+  textDecorationColor: rule,
+  textDecorationThickness: 1,
+  textUnderlineOffset: 4,
+});
 
 /**
  * A text button of the panel (auth design.md 5.6). Quiet: `ink-2` 500, underlined, `ink` on hover over
@@ -39,6 +39,9 @@ export const AuthLink = ({
   const { c, type, reduced } = useAuthLook();
   const [hover, setHover] = useState(false);
   const color = strong || hover ? c.ink : c.ink2;
+  const transition: TextStyle & { transition: string } = {
+    transition: `color ${link.hoverMs}ms linear`,
+  };
   // The icon is the words' colour and fades with them: the class carries the same 140 ms `linear` on its stroke.
   const glyph =
     icon === undefined ? null : (
@@ -69,9 +72,7 @@ export const AuthLink = ({
           strong ? type.linkStrong : type.link,
           { color },
           strong ? null : underline(c.rule),
-          reduced
-            ? null
-            : ({ transition: `color ${link.hoverMs}ms linear` } as unknown as TextStyle),
+          reduced ? null : transition,
         ]}
       >
         {label}

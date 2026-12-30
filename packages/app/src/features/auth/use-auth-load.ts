@@ -16,7 +16,7 @@ export const useAuthLoad = (reduced: boolean) => {
   // Read when the form arrives, not when loading starts: the setting may change in between.
   const reducedNow = useRef(reduced);
   reducedNow.current = reduced;
-  useEffect(() => {
+  useEffect(function waitForFontsAndScheduleAuthReveal() {
     const t0 = Date.now();
     let ready = false;
     let shownAt: number | null = null;
