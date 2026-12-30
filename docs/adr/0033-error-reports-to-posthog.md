@@ -1,8 +1,9 @@
-# ADR-0033: Error reports and action counts go to PostHog Cloud EU
+# ADR-0033: Error reports and action counts go to PostHog Cloud US
 
 - **Status**: Accepted (owner, 2026-12-24, O686)
 - **Date**: 2026-12-24
 - **Amendment**: the web app counts six actions (decisions 9 to 11), accepted by Khubaib, 2026-12-24 (O717).
+- **Amendment**: PostHog Cloud US instead of the EU, accepted by Khubaib, 2026-12-30 (O866).
 
 ## Context
 
@@ -12,7 +13,7 @@ leave GymOS.
 ## Decision
 
 1. When a token is set, the API sends unhandled request errors, failed nightly jobs and failed
-   starts to PostHog Cloud EU, on the free plan. An hourly alert in PostHog, set up by hand, emails
+   starts to PostHog Cloud US, on the free plan. An hourly alert in PostHog, set up by hand, emails
    the owner. The web app sends its errors too. This covers errors our code catches and does
    not replace uptime checks. A save that worked but whose answer could not be stored for a safe
    repeat is reported too. (accepted by Khubaib, 2026-12-25)
@@ -60,6 +61,10 @@ which would forward session cookies. Session recording needs a new ADR.
 - No messages in the tool: type, code, place and, when there is one, the request id have to be
   enough.
 - Affected coaches cannot be counted.
+- Reports are stored in the US. PostHog recommends its EU cloud for robust GDPR compliance
+  ([PostHog](https://posthog.com/docs/privacy/data-storage)), so look at the region again before a
+  tenant in the EU signs. New EU projects discard IP addresses by default; a US project has to be
+  set by hand ([PostHog](https://posthog.com/docs/privacy/gdpr-compliance)).
 - Two server packages: `posthog-node` and `@vercel/functions`.
 - A report is lost if PostHog is slow or down; the log line stays.
 - Revisit if the free plan's limits are reached, or if the places in the code prove too thin without

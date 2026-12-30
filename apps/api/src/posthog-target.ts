@@ -5,7 +5,7 @@ import { errorChain, nameAndCode, withQueryAndSchemaNames } from '@gymos/db';
 import { logReportFailure, type ReportError } from './error-reporter';
 import { stackFrames, type ApiErrorFields } from './log-api-error';
 
-const EU_HOST = 'https://eu.i.posthog.com';
+const US_HOST = 'https://us.i.posthog.com';
 const REQUEST_TIMEOUT_MS = 3000;
 const MAX_RETRIES = 1;
 const MAX_ERRORS = 10;
@@ -76,7 +76,7 @@ const createBurstLimit = () => {
 
 export const createPostHogTarget = (projectToken: string) => {
   const client = new PostHog(projectToken, {
-    host: EU_HOST,
+    host: US_HOST,
     requestTimeout: REQUEST_TIMEOUT_MS,
     captureMaxRetries: MAX_RETRIES,
     disableGeoip: true,

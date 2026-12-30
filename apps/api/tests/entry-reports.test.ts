@@ -61,5 +61,5 @@ it.each([
   expect(res.status).toBe(500);
   await vi.waitFor(() => expect(wire).toHaveBeenCalled());
   expect(wire).toHaveBeenCalledTimes(1);
-  expect(wire.mock.calls[0]?.[0]).toMatch(/^https:\/\/eu\.i\.posthog\.com\//);
+  expect(wire.mock.calls[0]?.[0]).toMatch(/^https:\/\/us\.i\.posthog\.com\//);
 });

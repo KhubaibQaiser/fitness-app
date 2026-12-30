@@ -42,5 +42,5 @@ it.each([
     },
   );
   expect(status).toBe(1);
-  expect(stdout.match(/^SENT https:\/\/eu\.i\.posthog\.com\//gm) ?? []).toHaveLength(reports);
+  expect(stdout.match(/^SENT https:\/\/us\.i\.posthog\.com\//gm) ?? []).toHaveLength(reports);
 });
