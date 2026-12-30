@@ -5,6 +5,8 @@ import { gdText } from './gd-text';
 import { useGdDigitArrive } from './use-gd-digit-arrive';
 import { useGdFormColors } from './use-gd-form-colors';
 
+const SECRET_DIGIT = { dataSet: { gdSecret: 'true' } };
+
 /** Web: one digit of a code cell; it arrives by scaling from .5 and fading in (9.13). Keyed by its digit, so a new digit mounts and plays. */
 export const GdCodeDigit = ({
   digit,
@@ -18,7 +20,7 @@ export const GdCodeDigit = ({
   <Text
     ref={useGdDigitArrive(arrive, delayMs)}
     // The panel's leaving copy empties every secret text (web: `data-gd-secret`); a code is a secret.
-    {...({ dataSet: { gdSecret: 'true' } } as object)}
+    {...SECRET_DIGIT}
     style={[gdText('codeDigit', 'phone'), { color: useGdFormColors().c.ink }]}
   >
     {digit}
