@@ -31,7 +31,7 @@ export const TaskFormBanners = ({
         <View
           key={b.key}
           className="bn msg-in"
-          style={gdWebStyle({ ['--c' as string]: `var(--gd-${b.tone})` })}
+          style={gdWebStyle({ '--c': `var(--gd-${b.tone})` })}
         >
           <span className="ic">
             {b.icon === 'alert' ? (

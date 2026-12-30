@@ -64,27 +64,32 @@ export const useTaskForm = ({
   const hostRef = useGdSheetInert(open);
   const { ref } = useGdSheetFocus({ open, onClose: requestLeave });
 
-  useEffect(() => {
-    setGdDockHold({
-      away: open,
-      guard: dirty && open ? (go) => (setAsking({ go }), true) : null,
-    });
-  }, [dirty, open]);
   useEffect(
-    () => () => {
+    function syncDockNavigationGuard() {
+      setGdDockHold({
+        away: open,
+        guard: dirty && open ? (go) => (setAsking({ go }), true) : null,
+      });
+    },
+    [dirty, open],
+  );
+  useEffect(function releaseDockGuardAndLeaveTimerOnUnmount() {
+    return () => {
       releaseGdDockHold();
       if (timer.current !== null) clearTimeout(timer.current);
-    },
-    [],
-  );
-  useEffect(() => {
-    if (!dirty) return undefined;
-    const warn = (e: BeforeUnloadEvent) => {
-      if (!hasSignedOutHere()) e.preventDefault();
     };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  }, []);
+  useEffect(
+    function warnBeforeLeavingDirtyForm() {
+      if (!dirty) return undefined;
+      const warn = (e: BeforeUnloadEvent) => {
+        if (!hasSignedOutHere()) e.preventDefault();
+      };
+      window.addEventListener('beforeunload', warn);
+      return () => window.removeEventListener('beforeunload', warn);
+    },
+    [dirty],
+  );
 
   return {
     reduced,
