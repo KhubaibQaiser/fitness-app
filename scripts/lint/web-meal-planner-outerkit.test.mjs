@@ -12,7 +12,7 @@ const defaultExportRule = 'import-x/no-default-export';
 const boundaryRule = 'boundaries/dependencies';
 
 void test('strict Outerkit covers Meal Planner and permits Next.js route defaults', async () => {
-  const neighbor = await eslint.calculateConfigForFile('app/dev/calendar/page.tsx');
+  const neighbor = await eslint.calculateConfigForFile('app/dev/today/page.tsx');
   assert.equal(neighbor.rules[strictRule], undefined);
   assert.notEqual(neighbor.linterOptions.noInlineConfig, true);
   assert.equal(neighbor.rules[boundaryRule]?.[0], 2);
