@@ -73,14 +73,14 @@ export const usePlanDeckSave = ({
     },
     [savedTimes],
   );
-  useEffect(
-    function clearSaveFeedbackForPendingChanges() {
-      if (count === 0) return;
+  const [previousQueue, setPreviousQueue] = useState({ count, isSaving });
+  if (previousQueue.count !== count || previousQueue.isSaving !== isSaving) {
+    setPreviousQueue({ count, isSaving });
+    if (count > 0) {
       setArrived(0);
       if (!isSaving) setSavedTimes(0);
-    },
-    [count, isSaving],
-  );
+    }
+  }
 
   const ask = (kind: Asking['kind']) => setAsking({ kind, count, isOpen: true });
   const save = async (): Promise<PlanWithItems | null> => {

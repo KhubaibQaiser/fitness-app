@@ -31,6 +31,7 @@ const files = [
   'plan-deck-web-css.test.ts',
   'plan-deck-web-css.ts',
   'use-plan-deck-confirm.ts',
+  'use-plan-deck-save.test.tsx',
   'use-plan-deck-save.ts',
 ];
 

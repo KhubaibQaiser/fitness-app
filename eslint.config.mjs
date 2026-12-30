@@ -493,6 +493,7 @@ export default tseslint.config(
       'packages/app/src/features/plan-deck/plan-deck-web-css.test.ts',
       'packages/app/src/features/plan-deck/plan-deck-web-css.ts',
       'packages/app/src/features/plan-deck/use-plan-deck-confirm.ts',
+      'packages/app/src/features/plan-deck/use-plan-deck-save.test.tsx',
       'packages/app/src/features/plan-deck/use-plan-deck-save.ts',
       'packages/app/src/features/plan-deck/plan-deck-results.ts',
       'packages/app/src/features/plan-deck/plan-deck-side.test.tsx',
