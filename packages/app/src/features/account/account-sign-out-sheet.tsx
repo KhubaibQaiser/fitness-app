@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, type ComponentRef } from 'react';
 import { View } from 'tamagui';
 import { GD_BUTTON } from '@gymos/ui';
 import { GdButton } from '../../glass-deck/gd-button';
@@ -14,10 +14,14 @@ import type { AccountModel } from './use-account-screen';
  * desktop the full-height sheet holds the buttons at its foot.
  */
 export const AccountSignOutSheet = ({ m }: { m: AccountModel }) => {
-  const buttons = useRef<HTMLElement>(null);
+  const buttons = useRef<ComponentRef<typeof View>>(null);
   // Focus goes to the sheet's first button, "Stay signed in" (5.18), which is drawn by the shared button.
   const stay = useRef({
-    focus: () => buttons.current?.querySelector<HTMLElement>('[role=button]')?.focus(),
+    focus: () => {
+      const container = buttons.current;
+      if (container instanceof HTMLElement)
+        container.querySelector<HTMLElement>('[role=button]')?.focus();
+    },
   });
   const failure = m.sheetOpen ? m.signOutAllFailure : undefined;
   return (
@@ -32,7 +36,7 @@ export const AccountSignOutSheet = ({ m }: { m: AccountModel }) => {
         <GdFailureLine id="account-sign-out-line" place="sheet" failure={failure} />
       )}
       {/* 8 apart (5.18); the box takes no extra 4 above the form primary. */}
-      <View ref={buttons as never} marginTop="auto" paddingTop={24} gap={8}>
+      <View ref={buttons} marginTop="auto" paddingTop={24} gap={8}>
         <GdButton kind="cancel" label="Stay signed in" onPress={m.closeSheet} />
         <GdButton
           kind="primary"

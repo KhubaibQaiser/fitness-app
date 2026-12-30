@@ -14,12 +14,15 @@ const BUSY_OPACITY = 0.8;
 export const useAccountSecurity = (busy: boolean) => {
   const reduced = useReducedMotion();
   const opacity = useSharedValue(busy ? BUSY_OPACITY : 1);
-  useEffect(() => {
-    opacity.value = withTiming(busy ? BUSY_OPACITY : 1, {
-      duration: reduced ? GD_MS.reduced : GD_MS.move,
-      easing: reduced ? Easing.linear : ACCOUNT_EASE,
-      reduceMotion: ACCOUNT_OWN_MOTION,
-    });
-  }, [busy, reduced, opacity]);
+  useEffect(
+    function animateSignOutOpacity() {
+      opacity.value = withTiming(busy ? BUSY_OPACITY : 1, {
+        duration: reduced ? GD_MS.reduced : GD_MS.move,
+        easing: reduced ? Easing.linear : ACCOUNT_EASE,
+        reduceMotion: ACCOUNT_OWN_MOTION,
+      });
+    },
+    [busy, reduced, opacity],
+  );
   return { s: useAccountLook(), busyStyle: useAnimatedStyle(() => ({ opacity: opacity.value })) };
 };
