@@ -1,12 +1,22 @@
 // @vitest-environment jsdom
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import type * as Platform from '@gymos/platform';
 import type * as UiKit from '@gymos/ui';
 import type * as NotFoundModule from '../../../packages/app/src/features/not-found/not-found-deck-screen';
 import type * as AppShellModule from '../../../packages/app/src/features/shell/app-shell';
 import type * as CoachNotFoundModule from '../app/(coach)/not-found';
+import { stubFinishedAccountAnimations } from './account-test-fixtures';
 
 // The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
 const dims = vi.hoisted(() => ({ width: 390, height: 844, scale: 1, fontScale: 1 }));
@@ -37,14 +47,17 @@ vi.mock('../../../packages/app/src/features/shell/gesture-root', () => ({
   GestureRoot: ({ children }: { children: unknown }) => children,
 }));
 
-const animated: Element[] = [];
+let animate: MockInstance<Element['animate']>;
 let platform: typeof Platform;
 let ui: typeof UiKit;
 let shell: typeof AppShellModule;
 let coachNotFound: typeof CoachNotFoundModule;
 let nf: typeof NotFoundModule;
+let restoreAnimations: (() => void) | undefined;
+afterAll(() => restoreAnimations?.());
+
 beforeAll(async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   // jsdom has no media queries.
   window.matchMedia = (query: string) => {
     const mql = {
@@ -59,10 +72,8 @@ beforeAll(async () => {
     };
     return mql;
   };
-  Element.prototype.animate = function animate(this: Element) {
-    animated.push(this);
-    return { finished: Promise.resolve(), cancel: () => undefined } as unknown as Animation;
-  };
+  restoreAnimations = stubFinishedAccountAnimations();
+  animate = vi.spyOn(Element.prototype, 'animate');
   platform = await import('@gymos/platform');
   ui = await import('@gymos/ui');
   shell = await import('../../../packages/app/src/features/shell/app-shell');
@@ -93,7 +104,7 @@ afterEach(async () => {
   root = undefined;
   document.body.innerHTML = '';
   push.mockClear();
-  animated.length = 0;
+  animate.mockClear();
 });
 
 const press = async (name: string) => {
@@ -148,7 +159,7 @@ describe('the 404 signed in, inside the shell (5.12)', () => {
 
   it('plays the entrance once: the three deck parts, the title, the line and the buttons', async () => {
     await draw(<nf.NotFoundDeckScreen signedIn />);
-    expect(animated).toHaveLength(6);
+    expect(animate.mock.calls).toHaveLength(6);
   });
 });
 
@@ -161,7 +172,7 @@ describe('the 404 signed out, the public layout (5.13)', () => {
     expect(document.querySelector('[role=navigation]')).toBeNull();
     await press('Go to sign in');
     expect(push).toHaveBeenLastCalledWith('/login', { transitionTypes: ['nav-peer'] });
-    expect(animated).toHaveLength(8);
+    expect(animate.mock.calls).toHaveLength(8);
   });
 });
 

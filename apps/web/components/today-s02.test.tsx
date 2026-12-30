@@ -122,7 +122,7 @@ const THREE = today([overdue(1, 9), overdue(2, 5), overdue(3, 2)]);
 let ui: typeof UiKit;
 let home: typeof HomeModule;
 beforeAll(async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   // jsdom has no media queries; the same stand-in as the F6 shell and F5e kit tests.
   // React Native Web still listens with the old addListener.
   window.matchMedia = (media: string) => {
@@ -479,11 +479,15 @@ describe('Today (S02), fix round 1', () => {
       const lines = [
         ...m.host.querySelectorAll<HTMLElement>('[data-slot="before"] [aria-hidden="true"] > *'),
       ];
-      const bars = lines.map((line) => line.firstElementChild as HTMLElement | null);
+      const bars = lines.map((line) => {
+        const bar = line.firstElementChild;
+        if (!(bar instanceof HTMLElement)) throw new Error('Expected a skeleton bar');
+        return bar;
+      });
       // Since round 13: the one-line bar, 62%, then the two-line bars; a container query shows one set.
-      expect(bars.map((bar) => bar?.style.width)).toEqual(['62%', '48%', '92%']);
+      expect(bars.map((bar) => bar.style.width)).toEqual(['62%', '48%', '92%']);
       // The pulse wrapper holds the bone and nothing else between.
-      expect(bars.map((bar) => bar?.firstElementChild?.childElementCount)).toEqual([0, 0, 0]);
+      expect(bars.map((bar) => bar.firstElementChild?.childElementCount)).toEqual([0, 0, 0]);
     });
 
     // ca01dc3's button had the label only (the kit had no `icon` prop).
@@ -663,9 +667,9 @@ describe('Today (S02), fix round 1', () => {
       const lists = [...m.host.querySelectorAll('.gymos-today-skel')];
       expect(lists).toHaveLength(2);
       // The rows are its children, so its width is the width a loaded row measures.
-      expect(wide.map((el) => lists.indexOf(el.parentElement?.parentElement as Element))).toEqual([
-        0, 1, 1, 1, 1, 1,
-      ]);
+      expect(
+        wide.map((el) => lists.findIndex((list) => list === el.parentElement?.parentElement)),
+      ).toEqual([0, 1, 1, 1, 1, 1]);
       expect(m.host.querySelector('[data-testid="today-skeleton-measure"]')?.parentElement).toBe(
         lists[0],
       );
