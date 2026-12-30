@@ -1,9 +1,19 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ config: { value: null as Record<string, unknown> | null } }));
+type PanConfig = {
+  enabled: boolean;
+  runOnJS: boolean;
+  minDistance: number;
+  onBegin: (e: { y: number }) => void;
+  onUpdate: (e: { translationY: number }) => void;
+  onFinalize: () => void;
+};
+const mocks = vi.hoisted((): { config: { value: PanConfig | null } } => ({
+  config: { value: null },
+}));
 
 vi.mock('react-native-gesture-handler', () => ({
-  usePanGesture: (config: Record<string, unknown>) => {
+  usePanGesture: (config: PanConfig) => {
     mocks.config.value = config;
     return config;
   },
@@ -16,13 +26,8 @@ describe('the native scrubber pan (9.19)', () => {
     const { useGdScrubPan } = await import('./use-gd-scrub-pan.native');
     const h = handlers();
     useGdScrubPan(h, true);
-    const c = mocks.config.value as {
-      runOnJS: boolean;
-      minDistance: number;
-      onBegin: (e: { y: number }) => void;
-      onUpdate: (e: { translationY: number }) => void;
-      onFinalize: () => void;
-    };
+    const c = mocks.config.value;
+    if (c === null) throw new Error('Expected native pan handlers');
     expect([c.runOnJS, c.minDistance]).toEqual([true, 0]);
     c.onBegin({ y: 80 });
     c.onUpdate({ translationY: 12 });

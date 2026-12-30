@@ -11,7 +11,7 @@ import { useGdSearchPlate } from './use-gd-search-plate';
 const { plate } = GD_SEARCH;
 const fill = { position: 'absolute', inset: 0 } as const;
 // Web: the near glass keeps its edge and gives up its own (near) drop shadow; the plate's is the far one, below.
-const NO_DROP = { '--gd-shadow-now': '0 0 #0000' } as unknown as ViewStyle;
+const NO_DROP: ViewStyle & { '--gd-shadow-now': string } = { '--gd-shadow-now': '0 0 #0000' };
 
 /**
  * The search plate (shared design.md 9.17): one plate holding the search well over a row of chips, pinned by the

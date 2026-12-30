@@ -26,35 +26,41 @@ export const useGdScrubberMotion = (
   const pop = useSharedValue(0);
   const scale = useSharedValue<number>(bubble.hiddenScale);
   const y = useSharedValue(thumbY);
-  useEffect(() => {
-    y.value = thumbY;
-  }, [thumbY, y]);
-  useEffect(() => {
-    const timing = (ms: number) => ({
-      duration: reduced ? GD_MS.reduced : ms,
-      easing: reduced ? Easing.linear : Easing.bezier(...GD_BEZIER.ease),
-    });
-    const on = dragging ? 1 : 0;
-    strip.value = withTiming(shown ? 1 : 0, timing(show.fadeMs));
-    colour.value = withTiming(on, timing(thumb.ms));
-    pop.value = withTiming(on, timing(bubble.fadeMs));
-    width.value = reduced ? on : withTiming(on, timing(thumb.ms));
-    const to = dragging ? 1 : bubble.hiddenScale;
-    scale.value = reduced ? to : withSpring(to, GD_SPRINGS.control);
-  }, [
-    shown,
-    dragging,
-    reduced,
-    show.fadeMs,
-    thumb.ms,
-    bubble.fadeMs,
-    bubble.hiddenScale,
-    strip,
-    colour,
-    pop,
-    width,
-    scale,
-  ]);
+  useEffect(
+    function followThumbPosition() {
+      y.value = thumbY;
+    },
+    [thumbY, y],
+  );
+  useEffect(
+    function animateScrubVisibilityAndDrag() {
+      const timing = (ms: number) => ({
+        duration: reduced ? GD_MS.reduced : ms,
+        easing: reduced ? Easing.linear : Easing.bezier(...GD_BEZIER.ease),
+      });
+      const on = dragging ? 1 : 0;
+      strip.value = withTiming(shown ? 1 : 0, timing(show.fadeMs));
+      colour.value = withTiming(on, timing(thumb.ms));
+      pop.value = withTiming(on, timing(bubble.fadeMs));
+      width.value = reduced ? on : withTiming(on, timing(thumb.ms));
+      const to = dragging ? 1 : bubble.hiddenScale;
+      scale.value = reduced ? to : withSpring(to, GD_SPRINGS.control);
+    },
+    [
+      shown,
+      dragging,
+      reduced,
+      show.fadeMs,
+      thumb.ms,
+      bubble.fadeMs,
+      bubble.hiddenScale,
+      strip,
+      colour,
+      pop,
+      width,
+      scale,
+    ],
+  );
   return {
     stripStyle: useAnimatedStyle(() => ({ opacity: strip.value })),
     thumbStyle: useAnimatedStyle(() => ({

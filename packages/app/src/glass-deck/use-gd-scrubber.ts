@@ -37,27 +37,33 @@ export const useGdScrubber = (p: GdScrubberProps) => {
   const word = enabled ? p.wordAt(scrollTop) : '';
   const lastWord = useRef(word);
 
-  useEffect(() => {
-    if (!enabled) {
-      // Off mid-drag: the strip is gone and will never see its release, so the drag ends here.
-      start.current = null;
-      setDragging(false);
-      setShown(false);
-      return undefined;
-    }
-    if (seen.current !== scrollTop) {
-      seen.current = scrollTop;
-      setShown(true);
-    }
-    if (dragging) return undefined;
-    const timer = setTimeout(() => setShown(false), GD_SCRUB.show.hideAfterMs);
-    return () => clearTimeout(timer);
-  }, [enabled, scrollTop, dragging]);
+  useEffect(
+    function keepScrubberVisibleDuringScroll() {
+      if (!enabled) {
+        // Off mid-drag: the strip is gone and will never see its release, so the drag ends here.
+        start.current = null;
+        setDragging(false);
+        setShown(false);
+        return undefined;
+      }
+      if (seen.current !== scrollTop) {
+        seen.current = scrollTop;
+        setShown(true);
+      }
+      if (dragging) return undefined;
+      const timer = setTimeout(() => setShown(false), GD_SCRUB.show.hideAfterMs);
+      return () => clearTimeout(timer);
+    },
+    [enabled, scrollTop, dragging],
+  );
 
-  useEffect(() => {
-    if (dragging && lastWord.current !== word) haptic('step');
-    lastWord.current = word;
-  }, [dragging, word]);
+  useEffect(
+    function tickWhenScrubWordChanges() {
+      if (dragging && lastWord.current !== word) haptic('step');
+      lastWord.current = word;
+    },
+    [dragging, word],
+  );
 
   return {
     strip,
