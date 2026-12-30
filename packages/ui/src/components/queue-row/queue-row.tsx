@@ -2,14 +2,14 @@
 
 import { useId, type ReactNode, type Ref } from 'react';
 import { isWeb, Text, XStack, YStack, type TamaguiElement } from 'tamagui';
-import { ChevronRight } from '../icons';
-import { FadeIn } from '../motion/fade-in';
-import { Avatar } from './avatar/avatar';
-import { Icon } from './icon';
-import { LINK_KEYS, pressKeys } from './key-press';
-import { QueueRowTitle, ROW_GROUP_CLASS, RowCaption, RowFrame, rowPress } from './row-styles';
-import { StatusChip, type StatusChipIcon, type StatusChipTone } from './status-chip';
-import { TYPE_ROLE_STYLES } from './typography';
+import { ChevronRight } from '../../icons';
+import { FadeIn } from '../../motion/fade-in';
+import { Avatar } from '../avatar/avatar';
+import { Icon } from '../icon';
+import { LINK_KEYS, pressKeys } from '../key-press';
+import { QueueRowTitle, ROW_GROUP_CLASS, RowCaption, RowFrame, rowPress } from '../row-styles';
+import { StatusChip, type StatusChipIcon, type StatusChipTone } from '../status-chip';
+import { TYPE_ROLE_STYLES } from '../typography';
 import { useQueueRowFade } from './use-queue-row-fade';
 import { useQueueRowLayout } from './use-queue-row-layout';
 

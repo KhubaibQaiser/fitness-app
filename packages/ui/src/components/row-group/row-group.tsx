@@ -1,7 +1,9 @@
 import { ViewTransition, type ReactNode } from 'react';
-import { listRowTiming } from '../motion/list-row-timing';
-import { useReducedMotion } from '../motion/use-reduced-motion';
-import { GroupCard, GroupClip, groupItems } from './row-group-parts';
+import { listRowTiming } from '../../motion/list-row-timing';
+import { useReducedMotion } from '../../motion/use-reduced-motion';
+import { GroupCard } from './components/group-card';
+import { GroupClip } from './components/group-clip';
+import { groupItems } from './group-items';
 
 /**
  * A grouped row list, the approved mocks' group card (Today's `.qlist.card`, Clients' `.clist.card`): one card,

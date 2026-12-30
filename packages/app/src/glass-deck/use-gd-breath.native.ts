@@ -13,20 +13,23 @@ import { GD_SKELETON, useReducedMotion } from '@gymos/ui';
 export const useGdBreath = () => {
   const reduced = useReducedMotion();
   const opacity = useSharedValue(1);
-  useEffect(() => {
-    if (reduced) {
-      opacity.value = 1;
-      return undefined;
-    }
-    opacity.value = withRepeat(
-      withTiming(GD_SKELETON.breathOpacity, {
-        duration: GD_SKELETON.breathMs,
-        easing: Easing.inOut(Easing.ease),
-      }),
-      -1,
-      true,
-    );
-    return () => cancelAnimation(opacity);
-  }, [reduced, opacity]);
+  useEffect(
+    function cycleNativeSkeletonOpacity() {
+      if (reduced) {
+        opacity.value = 1;
+        return undefined;
+      }
+      opacity.value = withRepeat(
+        withTiming(GD_SKELETON.breathOpacity, {
+          duration: GD_SKELETON.breathMs,
+          easing: Easing.inOut(Easing.ease),
+        }),
+        -1,
+        true,
+      );
+      return () => cancelAnimation(opacity);
+    },
+    [reduced, opacity],
+  );
   return useAnimatedStyle(() => ({ opacity: opacity.value }));
 };

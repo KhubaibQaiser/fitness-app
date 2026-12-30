@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fixture from '../e2e/fixtures/client-with-plan.json' with { type: 'json' };
+import { useRouteTestModel } from './use-route-test-model';
 
 const saved = vi.hoisted(() => vi.fn<(file: Blob, name: string) => void>());
 vi.mock('@gymos/platform', async (original) => ({
@@ -30,8 +31,11 @@ const answers: Readonly<Record<string, unknown>> = Object.fromEntries(
 );
 
 let page: ReturnType<typeof useClientPage>;
+const capturePage = (next: typeof page) => {
+  page = next;
+};
 const Probe = () => {
-  page = useClientPage('c1', 'overview');
+  useRouteTestModel(useClientPage('c1', 'overview'), capturePage);
   return null;
 };
 
