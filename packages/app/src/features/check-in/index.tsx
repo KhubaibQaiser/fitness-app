@@ -165,9 +165,12 @@ export const CheckInScreen = ({ clientId }: { clientId: string }) => {
                 <PrimaryButton
                   disabled={apply.isPending}
                   onPress={() =>
-                    apply.mutate(result.checkInId, {
-                      onSuccess: () => router.replace(`/clients/${clientId}/plan`),
-                    })
+                    apply.mutate(
+                      { checkInId: result.checkInId },
+                      {
+                        onSuccess: () => router.replace(`/clients/${clientId}/plan`),
+                      },
+                    )
                   }
                 >
                   {apply.isPending ? 'Re-solving plan…' : 'Apply and draft an adjusted plan'}

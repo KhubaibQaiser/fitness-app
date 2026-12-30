@@ -12,6 +12,20 @@ vi.mock('@gymos/ui', () => ({
 }));
 
 const { checkInWebCss } = await import('./check-in-web-css');
+const { planDeckWebCss } = await import('../plan-deck/plan-deck-web-css');
+
+describe('the reason box (5.16)', () => {
+  it.each(['.ta', '.fl', '.fe', '.act', '.quiet', '.a-go'])(
+    'draws %s with the rule of the plan page, inside the box only',
+    (part) => {
+      const rule = (css: string, at: string) =>
+        css.split('}').find((r) => r.split('{')[0]?.split(',').includes(`${at} ${part}`));
+      const drawn = rule(checkInWebCss(), '.gd-checkin .gd-pls')?.split('{')[1];
+      expect(drawn).toBeDefined();
+      expect(drawn).toBe(rule(planDeckWebCss(), '.gd-pl')?.split('{')[1]);
+    },
+  );
+});
 
 describe('the confirmation and the warning (5.6, 5.11.1)', () => {
   const css = checkInWebCss();

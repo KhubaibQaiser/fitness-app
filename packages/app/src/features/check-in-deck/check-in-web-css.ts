@@ -10,6 +10,7 @@ import {
 } from '@gymos/ui';
 import { gdDockAwayCss } from '../../glass-deck/gd-dock-away-css';
 import { gdBarClear, gdBarRest } from '../../glass-deck/gd-screen-scroll-web-css';
+import { planDeckReasonCss } from '../plan-deck/plan-deck-reason-css';
 
 export const CHECK_IN_STYLE_HREF = 'gd-checkin';
 
@@ -270,6 +271,7 @@ export const checkInWebCss = (): string => {
     `@media (min-width:1024px) and (max-width:1279px){${T} .deck{grid-template-columns:minmax(0,1fr) 320px;}}` +
     // The phone dock leaves while the form is open and comes back with the verdict (5.23, 7.4, 7.6).
     gdDockAwayCss() +
+    planDeckReasonCss(T) +
     // Reduced motion (7.10, shared 10.6): fades and cuts only, nothing left hidden.
     `${T}.rm *,${T}.rm *::before,${T}.rm *::after{transition-property:opacity,background-color,color,visibility!important;transition-duration:120ms!important;transition-delay:0s!important;animation:none!important;}` +
     `${T}.rm .bar.leave{transform:none;}`

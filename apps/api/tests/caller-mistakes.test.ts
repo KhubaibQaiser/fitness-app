@@ -114,7 +114,7 @@ describe('a write without a body', () => {
     );
   });
 
-  it('marks the body of every write in the contract as required', () => {
+  it('marks the body of every write in the contract as required, except the reason to apply a check-in', () => {
     const { paths = {} } = app.getOpenAPI31Document({
       openapi: '3.1.0',
       info: { title: 'GymOS Pilot API', version: '1.0.0' },
@@ -127,7 +127,7 @@ describe('a write without a body', () => {
           : [`${method} ${route}`];
       }),
     );
-    expect(optional).toEqual([]);
+    expect(optional).toEqual(['post /v1/check-ins/{id}/apply']);
   });
 
   it.each([

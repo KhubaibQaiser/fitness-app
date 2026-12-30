@@ -429,6 +429,10 @@ export const replaceMealsBody = z.object({
   override: z.object({ reason: z.string().min(5).max(500) }).optional(),
 });
 
+export const applyAdjustmentBody = z.object({
+  override: z.object({ reason: z.string().min(5).max(500) }).optional(),
+});
+
 const mealCount = z.union([z.literal(3), z.literal(4), z.literal(5)]);
 const snackBody = z.object({
   mealCount: mealCount.openapi({
