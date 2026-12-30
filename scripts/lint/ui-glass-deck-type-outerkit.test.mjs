@@ -10,7 +10,7 @@ const folder = 'src/glass-deck';
 const files = ['doc-tables.ts', 'type-doc.test.ts', 'type-roles.ts', 'type.test.ts'].map(
   (name) => `${folder}/${name}`,
 );
-const neighbors = ['doc-section.ts', 'gd-text-props.ts', 'gd-status-disc.tsx'];
+const neighbors = ['gd-text-props.ts', 'gd-status-disc.tsx'];
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 
 void test('strict Outerkit covers the four Glass Deck type files by exact path', async () => {
@@ -21,7 +21,7 @@ void test('strict Outerkit covers the four Glass Deck type files by exact path',
     assert.notEqual(config.linterOptions.noInlineConfig, true, file);
   }
 
-  const baseline = await eslint.calculateConfigForFile(`${folder}/doc-section.ts`);
+  const baseline = await eslint.calculateConfigForFile(`${folder}/gd-text-props.ts`);
   for (const file of files) {
     const exactPath = `packages/ui/${file}`;
     assert.ok(
