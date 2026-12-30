@@ -373,14 +373,13 @@ const UNIT_MAX = 8;
 const UNIT_STEP = 0.5;
 /** Conservative per-food ceiling in grams when `foods.max_units` is unset. */
 const DEFAULT_MAX_UNITS_GRAMS = 250;
-const EXTRA_DEVIATION_PER_NUTRIENT = 0.5;
 /** Foods tried per pattern part, best ranked first; bounds the search on a large kitchen. */
 const POOL_LIMIT = 8;
 /**
  * Search steps (nodes visited, pruned or not) one call may spend: `solveDay` and `solveMeal` each,
  * `solveWeek` for the whole week, recovery retries included. Past it a search keeps what it found
  * (deterministic), so a day may come out of band and fail closed. A two-option week of the engine
- * bench spends 37,000 (median) to 153,000 steps; the cap holds a large kitchen of small-unit
+ * bench spends 34,000 (median) to 153,000 steps; the cap holds a large kitchen of small-unit
  * foods to well under a second.
  */
 export const SEARCH_NODE_BUDGET = 2_000_000;
@@ -625,8 +624,9 @@ const staysCloseTo = (
 ): boolean =>
   KEYS.every((nutrient) => {
     const before = nutrientDeviation(nutrient, reference, goal, tolerances);
-    const furthest = before <= 1 + BAND_EPSILON ? 1 : before + EXTRA_DEVIATION_PER_NUTRIENT;
-    return nutrientDeviation(nutrient, totals, goal, tolerances) <= furthest + BAND_EPSILON;
+    return (
+      nutrientDeviation(nutrient, totals, goal, tolerances) <= Math.max(1, before) + BAND_EPSILON
+    );
   });
 
 const closestOf = (plates: readonly Scored[]): Scored | undefined =>

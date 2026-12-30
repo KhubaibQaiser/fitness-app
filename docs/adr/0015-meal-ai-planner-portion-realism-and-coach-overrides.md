@@ -186,7 +186,7 @@ No options table: unlike D1–D3 there is no real architectural fork here — th
 
 ### D5 — Weekly variety (rotating template week mode)
 
-> Proposed 2026-12-30 (not accepted yet): how the options of a rotating template differ from each other is now described in [ADR-0026](0026-meal-targets-and-patterns.md), Decision point 4, not in "Within-week dedupe pressure" below.
+> Accepted 2026-12-30 (O856, O857): how the options of a rotating template differ from each other is now described in [ADR-0026](0026-meal-targets-and-patterns.md), Decision point 4, not in "Within-week dedupe pressure" below.
 
 **Options considered**
 
