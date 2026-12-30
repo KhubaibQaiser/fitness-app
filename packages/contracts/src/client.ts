@@ -867,8 +867,8 @@ export const api = {
         `/v1/check-ins/${checkInId}`,
         input,
       ),
-    apply: (checkInId: string) =>
-      request<T.ApplyResult>('POST', `/v1/check-ins/${checkInId}/apply`, undefined, {
+    apply: (checkInId: string, body?: { override: { reason: string } }) =>
+      request<T.ApplyResult>('POST', `/v1/check-ins/${checkInId}/apply`, body, {
         idempotent: true,
         limitMs: PAST_SERVER_LIMIT_MS,
       }),

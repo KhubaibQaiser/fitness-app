@@ -1,8 +1,10 @@
 import { cssBezier, GD_BEZIER, GD_MS, gdFontFace } from '@gymos/ui';
+import { reasonCssParts } from './plan-deck-reason-css';
 import { PLAN_LEAVE_MS } from './plan-deck-save-css';
 
 export const planDeckEditCss = (): string => {
   const T = '.gd-pl';
+  const css = reasonCssParts(T, T);
   const leave = `${PLAN_LEAVE_MS}ms`;
   const fast = cssBezier(GD_BEZIER.scriptIn);
   const ui = gdFontFace('ui', 400).fontFamily;
@@ -26,12 +28,12 @@ export const planDeckEditCss = (): string => {
     `${T} .dl-in{padding:24px;outline:0;}` +
     `${T} .dl-in h2{margin:0;font:650 22px/28px ${gdFontFace('display', 650).fontFamily};letter-spacing:-.02em;text-wrap:balance;color:var(--gd-ink);}` +
     `${T} .dl-in p{margin-top:6px;font:400 15px/22px ${ui};color:var(--gd-ink2);text-wrap:pretty;}` +
-    `.gd-pl .gd-pls .fe:empty{min-height:0;margin-top:0;}` +
+    css.noError +
     `${T} .dl-in p.fe{font:500 13px/16px ${ui};color:var(--gd-flag);}` +
     `${T} .dl-b{display:flex;flex-flow:row wrap;gap:8px;margin-top:20px;}` +
     `${T} .dl-b .act{flex:1;min-width:auto;height:48px;border-radius:14px;font-size:15px;}` +
     `${T} .a-no{background:var(--gd-flag);color:var(--gd-base);font-weight:650;}` +
-    `${T} .a-go{background:var(--gd-lens);color:var(--gd-on-lens);font-weight:650;box-shadow:0 1px 0 rgba(255,255,255,.3) inset,0 8px 20px -8px rgba(0,0,0,.45);}${T} .a-go:focus-visible{outline-color:var(--gd-on-lens);}` +
+    css.go +
     `${T} .act[aria-busy=true],${T} .act[aria-disabled=true]{opacity:.45;cursor:default;}` +
     `${T} .a-no[aria-busy=true]:not([aria-disabled=true]){opacity:1;}` +
     `.gd-pl .ren .act[aria-busy=true]{opacity:1;}.gd-pl .ren .act[aria-disabled=true]{opacity:.4;}` +

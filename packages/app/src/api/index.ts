@@ -759,7 +759,8 @@ export const applyAdjustmentOptions = (
   ...(failedSave === undefined
     ? {}
     : { networkMode: 'always' as const, meta: failedSaveMeta(failedSave) }),
-  mutationFn: (checkInId: string) => api.checkIns.apply(checkInId),
+  mutationFn: ({ checkInId, reason }: { checkInId: string; reason?: string }) =>
+    api.checkIns.apply(checkInId, reason === undefined ? undefined : { override: { reason } }),
   onSettled: () => invalidateClient(queryClient, clientId),
 });
 

@@ -69,6 +69,7 @@ const CLIENT = '/clients/c1';
 let rows: Row[] = [];
 let sent: Record<string, unknown>[] = [];
 let edits: unknown[] = [];
+let applies: { key: string | null; body: unknown }[] = [];
 let lists = 0;
 let listFails = false;
 let listStatus = 500;
@@ -123,6 +124,10 @@ const server = (url: string, init?: RequestInit) => {
   }
   if (url.endsWith('/v1/me')) return json({ userId: coach, unitPrefs: prefs });
   if (init?.method === 'POST' && url.endsWith('/apply')) {
+    applies.push({
+      key: new Headers(init.headers).get('idempotency-key'),
+      body: typeof init.body === 'string' ? JSON.parse(init.body) : undefined,
+    });
     const answer = answers.shift();
     if (answer === undefined) throw new Error('no answer left');
     return answer();
@@ -196,6 +201,7 @@ beforeEach(async () => {
   window.history.replaceState(null, '', FORM);
   rows = [dueRow('week-1', '2026-12-21')];
   edits = [];
+  applies = [];
   sent = [];
   answers = [];
   listFails = false;
@@ -1992,5 +1998,207 @@ describe('a failed save after the coach has left the check-in', () => {
       'Adjustment generation failed. The verdict is saved and the plan is unchanged.',
     );
     onlineManager.setOnline(true);
+  });
+
+  describe('an adjustment for a client who needs a reason', () => {
+    const REASON = 'Cleared by a doctor';
+    const gate = () =>
+      json(
+        {
+          type: 'about:blank',
+          status: 422,
+          code: 'BLOCKED_REQUIRES_OVERRIDE',
+          title: 'Adjustment generation failed',
+          detail: 'PREGNANCY',
+        },
+        422,
+      );
+    const unsolved = problem(422, 'SOLVER_FAILED', 'Adjustment generation failed');
+    const drafted = () => json({ plan: { version: 2 }, diff: [] });
+    const asked = async () => {
+      await finished();
+      answers = [gate];
+      act(() => screen.runApply());
+      await until(() => expect(screen.reason.open).toBe(true));
+    };
+    const give = (reason = REASON) => {
+      act(() => screen.reason.set(reason));
+      act(() => screen.reason.act());
+    };
+    const idle = () => until(() => expect(screen.applyPhase).toBe('idle'));
+
+    it('asks in the words of the plan page, and shows no failure', async () => {
+      await asked();
+      expect(screen.reason).toMatchObject({
+        line: 'A new draft is not started by itself for a client who is pregnant. Your reason is kept in the audit log.',
+        actLabel: 'Override and build',
+        value: '',
+      });
+      expect(screen.applyPhase).toBe('idle');
+      expect(screen.applyError).toBeNull();
+      expect(screen.alert).toBe('');
+      expect(applies.map((a) => a.body)).toEqual([undefined]);
+    });
+
+    it('sends the reason as a new request, and shows the draft', async () => {
+      await asked();
+      answers = [drafted];
+      give();
+      expect(screen.reason.open).toBe(false);
+      await until(() => expect(screen.applied?.plan.version).toBe(2));
+      expect(applies.map((a) => a.body)).toEqual([undefined, { override: { reason: REASON } }]);
+      expect(applies[1]?.key).not.toBe(applies[0]?.key);
+    });
+
+    it.each([
+      ['no answer came', lost],
+      ['the server refused it', unsolved],
+    ])('keeps the reason for Try again when %s', async (_how, answer) => {
+      await asked();
+      answers = [answer];
+      give();
+      await until(() => expect(screen.applyError).not.toBeNull());
+      answers = [drafted];
+      act(() => screen.runApply());
+      await until(() => expect(screen.applied?.plan.version).toBe(2));
+      expect(applies.slice(1).map((a) => a.body)).toEqual([
+        { override: { reason: REASON } },
+        { override: { reason: REASON } },
+      ]);
+      expect(applies[2]?.key === applies[1]?.key).toBe(answer === lost);
+      expect(screen.reason.open).toBe(false);
+    });
+
+    it('sends nothing for a reason that is too short', async () => {
+      await asked();
+      give('ok');
+      expect(screen.reason).toMatchObject({ open: true, value: 'ok' });
+      expect(screen.reason.error).not.toBe('');
+      expect(applies).toHaveLength(1);
+    });
+
+    it('Cancel leaves the check-in as it was, and the next press asks again', async () => {
+      await asked();
+      act(() => screen.reason.set(REASON));
+      act(() => screen.reason.close());
+      expect(screen.reason.open).toBe(false);
+      expect(screen.applied).toBeNull();
+      expect(screen.applyError).toBeNull();
+      answers = [gate];
+      act(() => screen.runApply());
+      await until(() => expect(screen.reason.open).toBe(true));
+      expect(screen.reason.value).toBe('');
+      expect(applies.map((a) => a.body)).toEqual([undefined, undefined]);
+    });
+
+    it('asks nothing for a client without a gate', async () => {
+      await finished();
+      answers = [drafted];
+      act(() => screen.runApply());
+      await until(() => expect(screen.applied?.plan.version).toBe(2));
+      expect(screen.reason.open).toBe(false);
+      expect(applies.map((a) => a.body)).toEqual([undefined]);
+    });
+
+    it('closes when the page is left, and drops the reason on another check-in', async () => {
+      await asked();
+      page('hidden');
+      await comeBack('/clients/c1/check-ins/week-1');
+      expect(screen.reason.open).toBe(false);
+
+      answers = [gate];
+      act(() => screen.runApply());
+      await until(() => expect(screen.reason.open).toBe(true));
+      answers = [busy];
+      give();
+      await idle();
+      act(() => screen.openSaved('week-1'));
+      answers = [drafted];
+      act(() => screen.runApply());
+      await until(() => expect(screen.applied?.plan.version).toBe(2));
+      expect(applies.at(-1)?.body).toBeUndefined();
+    });
+
+    it('asks again once a re-run gave new calories', async () => {
+      await asked();
+      answers = [unsolved];
+      give();
+      await until(() => expect(screen.applyError).not.toBeNull());
+      act(() => screen.startEdit());
+      act(() => screen.form.edit('weight', '85'));
+      answers = [() => json({ checkInId: 'week-1', verdict: VERDICT })];
+      save();
+      await until(() => expect(screen.mode).toBe('done'));
+      answers = [gate];
+      act(() => screen.runApply());
+      await until(() => expect(screen.reason.open).toBe(true));
+      expect(applies.at(-1)?.body).toBeUndefined();
+    });
+
+    const failedWithReason = async () => {
+      await asked();
+      answers = [unsolved];
+      give();
+      await until(() => expect(screen.applyError).not.toBeNull());
+    };
+    const asksAgain = async () => {
+      answers = [gate];
+      act(() => screen.runApply());
+      await until(() => expect(screen.reason.open).toBe(true));
+      expect(screen.reason.value).toBe('');
+      expect(applies.at(-1)?.body).toBeUndefined();
+    };
+
+    const rerun = () => json({ checkInId: 'week-1', verdict: VERDICT });
+    it.each([
+      ['its answer', lost, false],
+      ['its reload', rerun, true],
+    ])('asks again after a re-run that lost %s', async (_what, answer, isReloadLost) => {
+      await failedWithReason();
+      act(() => screen.startEdit());
+      act(() => screen.form.edit('weight', '85'));
+      answers = [answer];
+      isOneGone = isReloadLost;
+      save();
+      await until(() => expect(edits).toHaveLength(1));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 700)));
+      isOneGone = false;
+      act(() => {
+        screen.endEdit();
+      });
+      if (screen.sheet !== null) act(() => screen.discard());
+      await until(() => expect(screen.mode).toBe('done'));
+      await asksAgain();
+    });
+
+    it('asks again after the page was left and opened again', async () => {
+      await failedWithReason();
+      page('hidden');
+      await comeBack('/clients/c1/check-ins/week-1');
+      await until(() => expect(screen.mode).toBe('done'));
+      await asksAgain();
+    });
+
+    it('shows nothing when the answer comes after sign-out', async () => {
+      await finished();
+      answers = [hold(gate)];
+      act(() => screen.runApply());
+      await sentOut();
+      act(() => presence.setSessionPresence(false));
+      release();
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(screen.reason.open).toBe(false);
+      expect(toasts.size).toBe(0);
+    });
+
+    it('writes the reason in no log and no message', async () => {
+      await asked();
+      answers = [hold(broken)];
+      give();
+      await leaveAndFail();
+      expect(JSON.stringify([...toasts.values()])).not.toContain(REASON);
+      expect(JSON.stringify(vi.mocked(console.error).mock.calls)).not.toContain(REASON);
+      expect(window.location.href).not.toContain('Cleared');
+    });
   });
 });

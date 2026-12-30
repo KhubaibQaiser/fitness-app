@@ -45,6 +45,8 @@ import { isSameUnits } from '../../lib/vital-reading';
 import { parseStoredVerdict } from '../check-in/stored-verdict';
 import { useCheckInDone } from '../check-in/use-check-in-done';
 import { useCheckInTarget } from '../check-in/use-check-in-target';
+import { needsReason, reasonLine } from '../plan-deck/plan-deck-reason';
+import { usePlanDeckReasonSheet } from '../plan-deck/use-plan-deck-reason-sheet';
 import { useSayFailedSave } from '../shell/say-failed-save';
 import { hasSignedOutHere } from '../shell/session-presence';
 import { useAnsweredMutate } from '../shell/use-answered-mutate';
@@ -170,6 +172,14 @@ export const useCheckInScreen = ({
   const [applied, setApplied] = useState<ApplyResult | null>(null);
   const [applyPhase, setApplyPhase] = useState<'idle' | 'waiting' | 'success'>('idle');
   const [applyError, setApplyError] = useState<string | null>(null);
+  const applyReason = useRef<string | undefined>(undefined);
+  const reasonSheet = usePlanDeckReasonSheet<string>((id, reason) => {
+    sendApply(id, reason);
+  });
+  const forgetReason = () => {
+    applyReason.current = undefined;
+    reasonSheet.close();
+  };
   const [isAsked, setIsAsked] = useState(false);
   const [question, setQuestion] = useState<{
     words: ReturnType<typeof checkInConfirmWords>;
@@ -190,6 +200,7 @@ export const useCheckInScreen = ({
     setApplied(null);
     setApplyPhase('idle');
     setApplyError(null);
+    forgetReason();
     setEditing(false);
     setDirection(1);
     setOpen(false);
@@ -257,7 +268,13 @@ export const useCheckInScreen = ({
   useEffect(() => {
     if (!isConfirming) setIsAsked(false);
   }, [isConfirming]);
-  useEffect(() => () => setIsAsked(false), []);
+  useEffect(
+    () => () => {
+      setIsAsked(false);
+      forgetReason();
+    },
+    [],
+  );
 
   useEffect(() => {
     if (mode === 'loading' || !isRetrying.current) return;
@@ -664,6 +681,7 @@ export const useCheckInScreen = ({
 
   const startEdit = () => {
     if (row === undefined || applying) return;
+    forgetReason();
     // Every reading from the stored check-in, so a reload pre-fills the same as right after a save.
     form.reset(checkInEditValues(row, units));
     if (canRestore)
@@ -679,16 +697,18 @@ export const useCheckInScreen = ({
       setEditing(false);
     });
 
-  const runApply = () => {
-    if (savedId === null || applying) return;
-    const askedFor = savedId;
+  const sendApply = (askedFor: string, reason: string | undefined) => {
+    if (applying) return;
+    applyReason.current = reason;
     setApplyError(null);
     setAlert('');
     setApplyPhase('waiting');
     setSay('Re-solving the plan.');
     const wasOnline = onlineManager.isOnline();
-    apply.send(askedFor, {
+    const input = { checkInId: askedFor, ...(reason === undefined ? {} : { reason }) };
+    apply.send(input, {
       onSuccess: (result) => {
+        applyReason.current = undefined;
         setApplyPhase('success');
         void settleApply(askedFor, result, () => shownRef.current, wait(AFTER_ANSWER_MS)).then(
           (landed) => {
@@ -700,6 +720,15 @@ export const useCheckInScreen = ({
         );
       },
       onError: (error, wasAway) => {
+        if (needsReason(error) && shownRef.current === askedFor) {
+          setApplyPhase('idle');
+          if (hasSignedOutHere()) return;
+          reasonSheet.ask(askedFor, {
+            line: reasonLine('A new draft is not started', error.detail),
+            actLabel: 'Override and build',
+          });
+          return;
+        }
         console.error('[checkIn.apply] failed', {
           operation: 'checkIn.apply',
           checkInId: askedFor,
@@ -720,9 +749,14 @@ export const useCheckInScreen = ({
     });
   };
 
+  const runApply = () => {
+    if (savedId !== null) sendApply(savedId, applyReason.current);
+  };
+
   const show = (id: string, dir: 1 | -1) => {
     // Earlier, Later and Edit inputs wait for an Apply in flight (item 3).
     if (applying) return;
+    forgetReason();
     setDirection(dir);
     setApplied(null);
     setSent(null);
@@ -814,6 +848,7 @@ export const useCheckInScreen = ({
     applyError,
     applied,
     runApply,
+    reason: reasonSheet,
     sent: savedId !== null && sent !== null ? sent : null,
     fromToday,
     nextClient,

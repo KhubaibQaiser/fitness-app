@@ -122,7 +122,12 @@ const ENDPOINTS: { method: string; route: string; body?: unknown; ownStatus: num
     body: { vitals: { weightKg: 84 }, adherenceRating: 3 },
     ownStatus: [200],
   },
-  { method: 'POST', route: '/v1/check-ins/{checkInId}/apply', ownStatus: [422] },
+  {
+    method: 'POST',
+    route: '/v1/check-ins/{checkInId}/apply',
+    body: { override: { reason: 'Cleared by a doctor' } },
+    ownStatus: [422],
+  },
   {
     method: 'POST',
     route: '/v1/clients/{clientId}/meal-plans/generate',
