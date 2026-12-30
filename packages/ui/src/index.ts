@@ -14,7 +14,7 @@ export { createThemeStyleFlush } from './theme/theme-style-flush';
 
 export { Screen } from './components/screen';
 export { Card } from './components/card/card';
-export { RowGroup } from './components/row-group';
+export { RowGroup } from './components/row-group/row-group';
 export { Title, Body, Muted, SectionTitle, Row, TYPE_ROLE_STYLES } from './components/typography';
 export { KitText as Text } from './components/kit-text';
 export { DISPLAY_FONT_ASSETS, TYPE_SCALE, urduMetrics, type TypeRole } from './fonts';
@@ -33,7 +33,7 @@ export { Icon } from './components/icon';
 export { Ltr } from './components/ltr';
 export { isRtl, ltrIsolate } from './components/bidi';
 export { ListRow } from './components/list-row';
-export { QueueRow } from './components/queue-row';
+export { QueueRow } from './components/queue-row/queue-row';
 export { Menu } from './components/menu/menu';
 export type { MenuItemSpec, MenuProps } from './components/menu/menu-types';
 export { AlertBanner } from './components/alert-banner';

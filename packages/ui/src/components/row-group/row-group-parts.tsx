@@ -1,7 +1,7 @@
 import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { styled, YStack } from 'tamagui';
-import { ListRowMotion, type ListRowMotionProps } from '../motion/list-row-motion';
-import { Card } from './card/card';
+import { ListRowMotion, type ListRowMotionProps } from '../../motion/list-row-motion';
+import { Card } from '../card/card';
 
 /**
  * `Card`'s face (bg.surface, the border.subtle hairline, radius 14, the light shadow) with no padding or gap.

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Animated from 'react-native-reanimated';
-import { useGroupLayout, useGroupLineFade } from '../motion/use-list-row-motion.native';
+import { useGroupLayout, useGroupLineFade } from '../../motion/use-list-row-motion.native';
 import { GroupCard, GroupClip, groupItems, GroupLine } from './row-group-parts';
 
 const MovingCard = Animated.createAnimatedComponent(GroupCard);

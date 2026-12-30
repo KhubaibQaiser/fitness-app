@@ -10,7 +10,7 @@ const folder = 'src/components/card';
 const files = ['card.tsx', 'card-shadow.ts', 'card-shadow.test.ts'].map(
   (name) => `${folder}/${name}`,
 );
-const neighbor = 'src/components/row-group-parts.tsx';
+const neighbor = 'src/components/row-group/row-group-parts.tsx';
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

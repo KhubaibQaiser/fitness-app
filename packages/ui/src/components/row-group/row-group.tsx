@@ -1,6 +1,6 @@
 import { ViewTransition, type ReactNode } from 'react';
-import { listRowTiming } from '../motion/list-row-timing';
-import { useReducedMotion } from '../motion/use-reduced-motion';
+import { listRowTiming } from '../../motion/list-row-timing';
+import { useReducedMotion } from '../../motion/use-reduced-motion';
 import { GroupCard, GroupClip, groupItems } from './row-group-parts';
 
 /**
