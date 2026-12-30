@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { Animated } from 'react-native';
 import { YStack } from 'tamagui';
-import { useReducedMotion } from '../motion/use-reduced-motion';
+import { useReducedMotion } from '../../motion/use-reduced-motion';
 
 const PulseContext = createContext<Animated.Value | null>(null);
 

@@ -39,7 +39,7 @@ export type { MenuItemSpec, MenuProps } from './components/menu/menu-types';
 export { AlertBanner } from './components/alert-banner';
 export type { AlertBannerTone } from './components/alert-banner';
 export { LoadingState, EmptyState, ErrorState } from './components/states';
-export { Skeleton, SkeletonCircle, SkeletonRegion } from './components/skeleton';
+export { Skeleton, SkeletonCircle, SkeletonRegion } from './components/skeleton/skeleton';
 export { FormField } from './components/form-field/form-field';
 export { FormSection } from './components/form-section';
 export type { FormFieldHandle } from './components/form-field-handle';
