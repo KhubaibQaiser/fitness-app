@@ -9,8 +9,15 @@ import { AuthStage } from './auth-stage';
  * S01): the brand on the sky and one panel of mid glass whose content changes. `route` is which of the three
  * routes is showing; `onRoute` moves to another.
  */
-export const AuthScreen = (props: { route: AuthBase; onRoute: (base: AuthBase) => void }) => (
-  <AppErrorBoundary>
+export const AuthScreen = ({
+  onError,
+  ...props
+}: {
+  route: AuthBase;
+  onRoute: (base: AuthBase) => void;
+  onError?: ((error: Error) => void) | undefined;
+}) => (
+  <AppErrorBoundary onError={onError}>
     <AuthStage {...props} />
   </AppErrorBoundary>
 );

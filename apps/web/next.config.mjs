@@ -8,7 +8,7 @@ const TURNSTILE = 'https://challenges.cloudflare.com';
 const CONTENT_RULES = [
   `script-src 'self' 'unsafe-inline' ${TURNSTILE}`,
   `frame-src ${TURNSTILE}`,
-  "connect-src 'self'",
+  "connect-src 'self' https://eu.i.posthog.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -39,6 +39,7 @@ const nextConfig = {
     '@gymos/ui',
     '@gymos/app',
     '@gymos/contracts',
+    '@gymos/core',
     'solito',
   ],
   // React Native libraries (Gesture Handler) read Metro's `__DEV__` global at module load; without it

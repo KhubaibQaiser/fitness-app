@@ -2,7 +2,7 @@
 
 import { Text, View } from 'tamagui';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
-import { GUIDANCE_COPY, PRIVACY_COPY } from './privacy-copy';
+import { GUIDANCE_COPY, PRIVACY_COPY, WEB_ERROR_REPORT_COPY } from './privacy-copy';
 
 /** The build's version, as the shipped settings screen shows it. */
 const VERSION = '0.1.0-pilot';
@@ -18,6 +18,7 @@ export const AccountAboutWell = () => (
       </View>
     </View>
     <Text render="p">{PRIVACY_COPY}</Text>
+    <Text render="p">{WEB_ERROR_REPORT_COPY}</Text>
     <Text render="p">{GUIDANCE_COPY}</Text>
   </GdWellSection>
 );
