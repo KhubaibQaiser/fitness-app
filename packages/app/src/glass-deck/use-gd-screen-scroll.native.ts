@@ -22,12 +22,15 @@ const ABOVE_KEYBOARD = 8;
 export const useGdScreenScroll = (foot: GdScreenScrollFoot, wide: boolean) => {
   const { bottom } = useSafeAreaInsets();
   const keyboardOpen = useGdKeyboardHeight() > 0;
-  const paddingBottom =
-    foot === 'none' ? 0 : foot === 'dock' && keyboardOpen ? ABOVE_KEYBOARD : bottom + FOOT[foot];
+  // `none` sets no bottom space, as web's CSS sets none, so the screen's own bottom padding stands (the 404).
+  const end =
+    foot === 'none'
+      ? {}
+      : { paddingBottom: foot === 'dock' && keyboardOpen ? ABOVE_KEYBOARD : bottom + FOOT[foot] };
   const G = GD_SCREEN_SCROLL_GUTTER;
   return {
     adjustKeyboard: foot === 'dock',
     style: wide ? { marginHorizontal: -G } : undefined,
-    content: wide ? { paddingBottom, paddingHorizontal: G } : { paddingBottom },
+    content: wide ? { ...end, paddingHorizontal: G } : end,
   };
 };

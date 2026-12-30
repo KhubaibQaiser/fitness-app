@@ -70,7 +70,19 @@ describe('GdScreenScroll on native (shared 9.33, O409 Q8)', () => {
         </GdScreenScroll>,
       ),
     );
-    expect(content()).toEqual([undefined, { paddingBottom: 0 }]);
+    // Web sets no bottom space at its last row, so nothing is laid over the screen's own.
+    expect(content()).toEqual([undefined, {}]);
+  });
+
+  it("a scroller that ends at its last row keeps the screen's own bottom padding (the 404)", async () => {
+    await render(
+      wrap(
+        <GdScreenScroll foot="none" contentContainerStyle={{ paddingBottom: 12 }}>
+          <Text>row</Text>
+        </GdScreenScroll>,
+      ),
+    );
+    expect(content()).toEqual([{ paddingBottom: 12 }, {}]);
   });
 
   it('while the keyboard is open a dock scroller ends 8 above it, the system inset taking the keyboard (O409 Q8)', async () => {
