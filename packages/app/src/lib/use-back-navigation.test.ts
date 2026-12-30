@@ -4,9 +4,19 @@ import { useBackOr } from './use-back-navigation';
 const router = { back: vi.fn(), replace: vi.fn() };
 vi.mock('solito/navigation', () => ({ useRouter: () => router }));
 
+const navigationEntry = (pathname: string): PerformanceEntry => {
+  const entry = {
+    name: `https://gymos.test${pathname}`,
+    entryType: 'navigation',
+    duration: 0,
+    startTime: 0,
+  };
+  return { ...entry, toJSON: () => entry };
+};
+
 const at = (loaded: string | null, now: string) => {
   vi.spyOn(performance, 'getEntriesByType').mockReturnValue(
-    loaded === null ? [] : [{ name: `https://gymos.test${loaded}` } as PerformanceEntry],
+    loaded === null ? [] : [navigationEntry(loaded)],
   );
   vi.stubGlobal('window', { location: { pathname: now } });
 };
