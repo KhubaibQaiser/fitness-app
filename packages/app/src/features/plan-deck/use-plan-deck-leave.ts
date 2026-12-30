@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock/gd-dock-hold';
 import { hasSignedOutHere } from '../shell/session-presence';
 import { leaveWords } from './plan-deck-save-words';
 import type { PlanDeckSaveModel } from './use-plan-deck-save';
@@ -19,43 +19,55 @@ export const usePlanDeckLeave = ({
   const [words, setWords] = useState(leaveWords(count, isKept));
   const waiting = useRef<Go | null>(null);
 
-  const leave = (go: Go) => {
-    if (isSaving) {
-      waiting.current = go;
-      return;
-    }
-    if (!isDirty) {
-      go();
-      return;
-    }
-    setWords(leaveWords(count, isKept));
-    setAsking({ go, isOpen: true });
-  };
+  const leave = useCallback(
+    (go: Go) => {
+      if (isSaving) {
+        waiting.current = go;
+        return;
+      }
+      if (!isDirty) {
+        go();
+        return;
+      }
+      setWords(leaveWords(count, isKept));
+      setAsking({ go, isOpen: true });
+    },
+    [count, isSaving, isKept, isDirty],
+  );
 
-  useEffect(() => {
-    const guard = (go: Go) => {
-      leave(go);
-      return true;
-    };
-    setGdDockHold({ away: false, guard: isDirty ? guard : null });
-    return releaseGdDockHold;
-  }, [count, isSaving, isKept]);
+  useEffect(
+    function syncDockGuardForUnsavedPlan() {
+      const guard = (go: Go) => {
+        leave(go);
+        return true;
+      };
+      setGdDockHold({ away: false, guard: isDirty ? guard : null });
+      return releaseGdDockHold;
+    },
+    [isDirty, leave],
+  );
 
-  useEffect(() => {
-    if (isSaving) return;
-    const go = waiting.current;
-    waiting.current = null;
-    if (!isDirty) go?.();
-  }, [isSaving, isDirty]);
+  useEffect(
+    function finishQueuedExitAfterSaving() {
+      if (isSaving) return;
+      const go = waiting.current;
+      waiting.current = null;
+      if (!isDirty) go?.();
+    },
+    [isSaving, isDirty],
+  );
 
-  useEffect(() => {
-    if (!isDirty) return undefined;
-    const warn = (e: BeforeUnloadEvent) => {
-      if (!hasSignedOutHere()) e.preventDefault();
-    };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [isDirty]);
+  useEffect(
+    function warnBeforeUnloadingDirtyPlan() {
+      if (!isDirty) return undefined;
+      const warn = (e: BeforeUnloadEvent) => {
+        if (!hasSignedOutHere()) e.preventDefault();
+      };
+      window.addEventListener('beforeunload', warn);
+      return () => window.removeEventListener('beforeunload', warn);
+    },
+    [isDirty],
+  );
 
   const keep = () => setAsking((a) => a && { ...a, isOpen: false });
 

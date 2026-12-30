@@ -113,12 +113,12 @@ describe('no glass surface hard-codes an alpha, a blur or a saturation', () => {
     'tuning.ts',
     'shadows.ts',
     'kind-lights.ts',
-    'sky-maths.ts',
-    'sky-web-css.ts',
+    'sky/sky-maths.ts',
+    'sky/sky-web-css.ts',
     'color-mix.ts',
     'gd-form-tokens.ts',
   ];
-  const files = readdirSync(dir).filter(
+  const files = readdirSync(dir, { recursive: true, encoding: 'utf8' }).filter(
     (f) =>
       /\.(ts|tsx)$/.test(f) &&
       !f.includes('.test.') &&

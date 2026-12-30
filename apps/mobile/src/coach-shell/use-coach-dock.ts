@@ -11,8 +11,8 @@ import {
 import { coachDockAwayMotion } from '@gymos/app/features/shell/coach-shell';
 import { getAppRouteChromePolicy } from '@gymos/app/features/shell/route-chrome-policy';
 import { shellDockActive } from '@gymos/app/features/shell/shell-dock-active';
-import { gdDockHeld, useGdDockAway } from '@gymos/app/glass-deck/gd-dock-hold';
-import type { GdDockHref } from '@gymos/app/glass-deck/gd-dock-items';
+import { gdDockHeld, useGdDockAway } from '@gymos/app/glass-deck/gd-dock/gd-dock-hold';
+import type { GdDockHref } from '@gymos/app/glass-deck/gd-dock/gd-dock-items';
 import { GD_BEZIER, GD_SPRINGS, useReducedMotion } from '@gymos/ui';
 import { coachTabJump } from './coach-tab-jump';
 import { useKeyboardOpen } from './use-keyboard-open';

@@ -2,9 +2,9 @@
 
 import { Text, View } from 'react-native';
 import { GlassDeckSky } from '@gymos/ui';
-import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
-import { TodayDesktop } from './today-desktop';
-import { TodayPhone } from './today-phone';
+import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll/gd-screen-scroll';
+import { TodayDesktop } from './components/today-desktop';
+import { TodayPhone } from './components/today-phone/today-phone';
 import { useTodayScreen } from './use-today-screen';
 
 const HIDDEN = {

@@ -43,9 +43,16 @@ describe('units, from stored metric and the coach preference (bug 7)', () => {
   });
 
   it('throws on an unknown unit or a non-number', () => {
-    expect(() => formatBodyWeight(80, 'stone' as 'kg')).toThrow(/Unknown unit/);
-    expect(() => formatHeight(175, 'm' as 'cm')).toThrow(/Unknown unit/);
-    expect(() => formatCircumference(80, 'mm' as 'cm')).toThrow(/Unknown unit/);
+    // Exercise runtime validation for callers that pass units without TypeScript's checks.
+    expect(() => {
+      Reflect.apply(formatBodyWeight, undefined, [80, 'stone']);
+    }).toThrow(/Unknown unit/);
+    expect(() => {
+      Reflect.apply(formatHeight, undefined, [175, 'm']);
+    }).toThrow(/Unknown unit/);
+    expect(() => {
+      Reflect.apply(formatCircumference, undefined, [80, 'mm']);
+    }).toThrow(/Unknown unit/);
     expect(() => formatBodyWeight(Number.NaN, 'kg')).toThrow(/not a number/);
   });
 });

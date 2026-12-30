@@ -3,7 +3,7 @@ import { checkInWebCss } from '../features/check-in-deck/check-in-web-css';
 import { intakeWebCss } from '../features/intake-deck/intake-web-css';
 import { mealInstructionsWebCss } from '../features/meal-instructions-deck/meal-instructions-web-css';
 import { taskFormWebCss } from '../features/task-form/task-form-web-css';
-import { gdScreenScrollWebCss } from './gd-screen-scroll-web-css';
+import { gdScreenScrollWebCss } from './gd-screen-scroll/gd-screen-scroll-web-css';
 
 vi.mock('@gymos/ui', () => ({
   cssBezier: () => 'ease',

@@ -9,23 +9,25 @@ const strictRule = 'outerkit/no-unnamed-effect';
 const boundaryRule = 'boundaries/dependencies';
 
 void test('strict Outerkit covers Today Deck detail, header, rail and loading presentation and preserves app boundaries', async () => {
-  const neighbor = await eslint.calculateConfigForFile('src/features/today-deck/use-card-turn.ts');
+  const neighbor = await eslint.calculateConfigForFile(
+    'src/features/today-deck/today-deck-layout.ts',
+  );
   assert.equal(neighbor.rules[strictRule], undefined);
   assert.equal(neighbor.rules[boundaryRule]?.[0], 2);
 
   for (const entry of [
-    'today-desktop.tsx',
-    'today-detail.tsx',
-    'today-filters.tsx',
-    'today-header.test.ts',
-    'today-header.tsx',
-    'today-rail-row.tsx',
-    'today-rail.tsx',
-    'today-skeleton-back.tsx',
-    'today-week-in.tsx',
-    'today-weigh-in-row.tsx',
-    'today-well-heading.tsx',
-    'today-wells.tsx',
+    'components/today-desktop.tsx',
+    'components/today-detail.tsx',
+    'components/today-filters.tsx',
+    'components/today-header/today-header.test.ts',
+    'components/today-header/today-header.tsx',
+    'components/today-rail/components/today-rail-row.tsx',
+    'components/today-rail/today-rail.tsx',
+    'components/today-skeleton-back.tsx',
+    'components/today-week-in/today-week-in.tsx',
+    'components/today-weigh-in-row/today-weigh-in-row.tsx',
+    'components/today-well-heading.tsx',
+    'components/today-wells.tsx',
     'use-detail-swap.test.ts',
     'use-detail-swap.ts',
     'use-fade-in.ts',

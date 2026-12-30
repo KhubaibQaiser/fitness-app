@@ -22,12 +22,18 @@ vi.mock('react-native-ui-datepicker', () => ({
   default: () => null,
   useDefaultStyles: () => ({}),
 }));
-vi.mock('../../../packages/app/src/features/client-page/client-page-notes', () => ({
-  ClientPageNotes: () => null,
-}));
-vi.mock('../../../packages/app/src/features/client-page/client-page-note-sheet', () => ({
-  ClientPageNoteSheet: () => null,
-}));
+vi.mock(
+  '../../../packages/app/src/features/client-page/components/client-page-notes/client-page-notes',
+  () => ({
+    ClientPageNotes: () => null,
+  }),
+);
+vi.mock(
+  '../../../packages/app/src/features/client-page/components/client-page-notes/components/client-page-note-sheet',
+  () => ({
+    ClientPageNoteSheet: () => null,
+  }),
+);
 vi.mock('solito/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
   usePathname: () => route.path,
@@ -113,7 +119,7 @@ beforeAll(async () => {
   const { ClientPageScreen } =
     await import('../../../packages/app/src/features/client-page/client-page-screen');
   const { AppProviders } = await import('../../../packages/app/src/provider');
-  const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
+  const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock/gd-dock-hold');
   screens = {
     checkIn: <CheckInScreen clientId="c1" />,
     vitals: <VitalsForm clientId="c1" direct />,

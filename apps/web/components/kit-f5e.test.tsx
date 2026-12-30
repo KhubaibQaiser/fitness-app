@@ -5,10 +5,10 @@ import { createRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
-import type * as AppScreenModule from '../../../packages/app/src/features/shell/app-screen';
+import type * as AppScreenModule from '../../../packages/app/src/features/shell/app-screen/app-screen';
+import type * as ShellTopBarModule from '../../../packages/app/src/features/shell/shell-frame/components/shell-top-bar';
 import type * as ShellLayoutModule from '../../../packages/app/src/features/shell/shell-layout';
 import type * as ShellStylesModule from '../../../packages/app/src/features/shell/shell-styles';
-import type * as ShellTopBarModule from '../../../packages/app/src/features/shell/shell-top-bar';
 
 // The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
 // RefreshControl is a spy: React Native Web's ScrollView would render it, wrapping the content.
@@ -62,10 +62,11 @@ beforeAll(async () => {
     return mql;
   };
   ui = await import('@gymos/ui');
-  app = await import('../../../packages/app/src/features/shell/app-screen');
+  app = await import('../../../packages/app/src/features/shell/app-screen/app-screen');
   css = await import('../../../packages/app/src/features/shell/shell-styles');
   media = await import('../../../packages/app/src/features/shell/shell-layout');
-  topBar = await import('../../../packages/app/src/features/shell/shell-top-bar');
+  topBar =
+    await import('../../../packages/app/src/features/shell/shell-frame/components/shell-top-bar');
 }, 60_000);
 
 const themed = (node: ReactNode) => (
@@ -802,7 +803,8 @@ describe("the shell and kit rows Today's mock needs (S02 conformance 2)", () => 
   });
 
   it('row 28: the search field is 380 px', async () => {
-    const search = await import('../../../packages/app/src/features/shell/palette-search-field');
+    const search =
+      await import('../../../packages/app/src/features/shell/command-palette/components/palette-search-field');
     const m = mount(<search.PaletteSearchField shortcut="Ctrl K" onPress={vi.fn()} />);
     expect(has(m.host.querySelector('[role="button"]'), 'width: 380px')).toBe(true);
     m.unmount();
@@ -976,7 +978,8 @@ describe("the shell and kit gaps from Today's web re-shoot 3 (S02 round 3)", () 
     rulesFor(el, ...needles).length > 0;
 
   it("draws the search field's key hints at 600 in a box at least 22 px square, the mocks' `.kbd`", async () => {
-    const search = await import('../../../packages/app/src/features/shell/palette-search-field');
+    const search =
+      await import('../../../packages/app/src/features/shell/command-palette/components/palette-search-field');
     const m = mount(<search.PaletteSearchField shortcut="Ctrl K" onPress={vi.fn()} />);
     const hints = [...m.host.querySelectorAll('[aria-hidden="true"]')].filter((el) =>
       ['/', 'Ctrl K'].includes(el.textContent),
@@ -1038,7 +1041,8 @@ describe("the shell and kit gaps from Today's web re-shoot 3 (S02 round 3)", () 
 
 describe("the search field's corner radius (Today's web re-shoot 4)", () => {
   it("draws the field at 10 px, the F6 and S02 mocks' `--radiusMd`, not the frozen 8", async () => {
-    const search = await import('../../../packages/app/src/features/shell/palette-search-field');
+    const search =
+      await import('../../../packages/app/src/features/shell/command-palette/components/palette-search-field');
     const m = mount(<search.PaletteSearchField shortcut="Ctrl K" onPress={vi.fn()} />);
     const field = m.host.querySelector('[role="button"]');
     expect(field).not.toBeNull();

@@ -43,7 +43,9 @@ vi.mock('./auth-platform', () => ({ authPointerFine: () => false, authHandsOff: 
 vi.mock('./use-auth-look', () => ({
   useAuthLook: () => ({ reduced: true, breakpoint: 'phone', height: 844 }),
 }));
-vi.mock('./use-auth-load', () => ({ useAuthLoad: () => ({ phase: 'form', leaving: false }) }));
+vi.mock('./components/use-auth-load', () => ({
+  useAuthLoad: () => ({ phase: 'form', leaving: false }),
+}));
 vi.mock('./use-auth-fit', () => ({
   useAuthFit: () => ({ form: { current: null }, brand: { current: null } }),
 }));

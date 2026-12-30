@@ -14,8 +14,8 @@ import {
 } from '@gymos/ui';
 import { useMarkAllRead, useNotifications } from '../../api';
 import { useReadsFailed } from '../../lib/use-reads-failed';
-import { AppLink } from '../shell/app-link';
-import { AppScreen } from '../shell/app-screen';
+import { AppLink } from '../shell/app-link/app-link';
+import { AppScreen } from '../shell/app-screen/app-screen';
 import { alertRows } from './alert-time';
 import { NotificationsSkeleton } from './notifications-skeleton';
 

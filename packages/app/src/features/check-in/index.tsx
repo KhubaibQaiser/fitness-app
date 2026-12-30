@@ -23,7 +23,7 @@ import {
 } from '@gymos/ui';
 import { useApplyAdjustment, useCompleteCheckIn } from '../../api';
 import { ALREADY_COMPLETED, isAlreadyCompleted } from '../check-in-deck/check-in-outcomes';
-import { AppScreen } from '../shell/app-screen';
+import { AppScreen } from '../shell/app-screen/app-screen';
 import { useAppRouter } from '../shell/use-app-router';
 import { adherenceBarTone, adherencePctToRating } from './adherence';
 import { useCheckInDone } from './use-check-in-done';

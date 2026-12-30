@@ -1,4 +1,4 @@
-import { GD_SIDEBAR_TOGGLE_KEY } from './gd-sidebar-toggle-name';
+import { GD_SIDEBAR_TOGGLE_KEY } from './gd-sidebar-toggle/gd-sidebar-toggle-name';
 
 export type GdSidebarKey = Pick<
   KeyboardEvent,

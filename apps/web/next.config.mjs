@@ -8,7 +8,7 @@ const TURNSTILE = 'https://challenges.cloudflare.com';
 const CONTENT_RULES = [
   `script-src 'self' 'unsafe-inline' ${TURNSTILE}`,
   `frame-src ${TURNSTILE}`,
-  "connect-src 'self' https://eu.i.posthog.com",
+  "connect-src 'self' https://us.i.posthog.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -29,6 +29,9 @@ const nextConfig = {
   // ADR-0028 Decision 1 (W4): static shells; Partial Prefetching keeps one prefetched App Shell per route.
   cacheComponents: true,
   partialPrefetching: true,
+  reactCompiler: {
+    environment: { enablePreserveExistingMemoizationGuarantees: true },
+  },
   transpilePackages: [
     'react-native',
     'react-native-web',

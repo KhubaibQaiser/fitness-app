@@ -57,7 +57,7 @@ export const brandSettled = (): Promise<boolean> =>
  */
 export const useTenantBrand = (): TenantBrand => {
   const [state, setState] = useState<TenantBrand>({ brand: null });
-  useEffect(() => {
+  useEffect(function loadTenantBrandAtLaunch() {
     let active = true;
     settled = false;
     const where = { operation: 'native start', host: getApiClientConfig().baseUrl };

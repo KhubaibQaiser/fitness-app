@@ -19,8 +19,8 @@ const files = ['features', 'glass-deck'].flatMap((dir) =>
 // Scrollers that are not a screen's column: how many each file keeps, and why.
 const OWN_SCROLLERS: Record<string, number> = {
   // A list in a rounded tray, under a title row that stays outside it (desktop Clients, Today's rail).
-  'clients/clients-column.tsx': 1,
-  'today-deck/today-rail.tsx': 1,
+  'clients/components/clients-column.tsx': 1,
+  'today-deck/components/today-rail/today-rail.tsx': 1,
   // The pane that scrolls inside its rounded glass card, padded 12 on each side (client page design.md 3.1),
   // the menu, and the note editor's text box (a field capped at 240 px, not a column).
   'client-page/client-page-web-css.ts': 3,
@@ -31,19 +31,19 @@ const OWN_SCROLLERS: Record<string, number> = {
   'plan-deck/plan-deck-web-css.ts': 1,
   'intake-deck/intake-web-css.ts': 1,
   // Not Glass Deck screen columns: the signed-out sign-in stage and the old screens' shell (native first).
-  'auth/auth-stage.tsx': 1,
-  'shell/app-screen-body.tsx': 1,
+  'auth/components/auth-stage.tsx': 1,
+  'shell/app-screen/components/app-screen-body.tsx': 1,
   // Lists inside a dialog or a sheet, not a screen's column: the command palette's results and the sheet's body.
   'shell/command-palette/palette-web-css.ts': 1,
   'task-form/task-form-web-css.ts': 1,
   'plan-deck/plan-deck-reason-css.ts': 1,
-  'glass-deck/gd-sheet.tsx': 1,
+  'glass-deck/gd-sheet/gd-sheet.tsx': 1,
   // The shared scroller itself.
-  'glass-deck/gd-screen-scroll.tsx': 1,
+  'glass-deck/gd-screen-scroll/gd-screen-scroll.tsx': 1,
 };
 // The desktop Clients tray is rounded by design (shared 9.16, radius 28): its title row stays outside it and its
 // rows sit 8 in from every edge, so nothing is flush with its curve.
-const ROUNDED_TRAYS = new Set(['clients/clients-column.tsx']);
+const ROUNDED_TRAYS = new Set(['clients/components/clients-column.tsx']);
 
 const SCROLLING_CSS = /\{[^}]*overflow(-y)?:(hidden )?(auto|scroll)[^}]*\}/g;
 // Any scrolling overflow, in a CSS string, a style object or a Tamagui prop (`overflowY="auto"`).
@@ -69,7 +69,10 @@ const scrollingRules = (source: string) => [
 describe('screen scrollers', () => {
   it('scans the features folder', () => {
     expect(files.map((f) => f.name)).toEqual(
-      expect.arrayContaining(['clients/clients-column.tsx', 'tools-deck/tools-web-css.ts']),
+      expect.arrayContaining([
+        'clients/components/clients-column.tsx',
+        'tools-deck/tools-web-css.ts',
+      ]),
     );
   });
 
@@ -86,14 +89,15 @@ describe('screen scrollers', () => {
       for (const tag of scrollerTags(source)) expect(tag).not.toMatch(ANY_RADIUS_RN);
   });
 
-  it.each(['clients/clients-column.tsx', 'inbox/inbox-column.tsx', 'tools-deck/tools-screen.tsx'])(
-    '%s does not pass its scroller a pin or a radius (B11)',
-    (name) => {
-      const source = files.find((f) => f.name === name)?.source ?? '';
-      const tag = /<GdScreenScroll\b[\s\S]*?(?<!=)>/.exec(source)?.[0] ?? '';
-      expect(tag).not.toMatch(/\bpinned=|\bpinRadius=/);
-    },
-  );
+  it.each([
+    'clients/components/clients-column.tsx',
+    'inbox/components/inbox-column.tsx',
+    'tools-deck/tools-screen.tsx',
+  ])('%s does not pass its scroller a pin or a radius (B11)', (name) => {
+    const source = files.find((f) => f.name === name)?.source ?? '';
+    const tag = /<GdScreenScroll\b[\s\S]*?(?<!=)>/.exec(source)?.[0] ?? '';
+    expect(tag).not.toMatch(/\bpinned=|\bpinRadius=/);
+  });
 
   it("Tools' phone help button does not reach above the scroller's top edge", () => {
     const source = files.find((f) => f.name === 'tools-deck/tools-web-css.ts')?.source ?? '';

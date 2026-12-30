@@ -10,7 +10,8 @@ vi.mock('react-native-ui-datepicker', () => ({
 
 const { TamaguiProvider } = await import('tamagui');
 const { config } = await import('@gymos/ui/tamagui-config');
-const { GdSearchClear } = await import('../../../packages/app/src/glass-deck/gd-search-clear');
+const { GdSearchClear } =
+  await import('../../../packages/app/src/glass-deck/gd-search-well/components/gd-search-clear/gd-search-clear');
 
 it.each([
   { reduced: false, scale: 0.6 },

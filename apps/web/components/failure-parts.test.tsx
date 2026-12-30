@@ -21,9 +21,9 @@ const { config } = await import('@gymos/ui/tamagui-config');
 const { GdConfirmDialog } =
   await import('../../../packages/app/src/glass-deck/gd-confirm-dialog/gd-confirm-dialog');
 const { PlanDeckRenameSheet } =
-  await import('../../../packages/app/src/features/plan-deck/plan-deck-rename-sheet');
+  await import('../../../packages/app/src/features/plan-deck/components/plan-deck-rename-sheet');
 const { ClientPageNotes } =
-  await import('../../../packages/app/src/features/client-page/client-page-notes');
+  await import('../../../packages/app/src/features/client-page/components/client-page-notes/client-page-notes');
 const { GdOutOfDate } =
   await import('../../../packages/app/src/glass-deck/gd-out-of-date/gd-out-of-date');
 const { useClientPageNotes } =

@@ -1,6 +1,11 @@
 import { QueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { configureApiClient, type IntakeDraft, type OnboardClientResult } from '@gymos/contracts';
+import {
+  configureApiClient,
+  type IntakeDraft,
+  type OnboardClientInput,
+  type OnboardClientResult,
+} from '@gymos/contracts';
 import {
   discardIntakeDraftOptions,
   onboardClientOptions,
@@ -82,10 +87,10 @@ describe('saving a draft', () => {
       data: draft.data,
     });
     expect(calls).toEqual(['PUT /v1/intake-drafts/draft-1']);
-    expect(JSON.parse(sent.mock.calls[0]?.[1]?.body as string)).toEqual({
-      step: 3,
-      data: draft.data,
-    });
+    const body = sent.mock.calls[0]?.[1]?.body;
+    if (typeof body !== 'string') throw new Error('Expected a JSON draft body');
+    const sentDraft: unknown = JSON.parse(body);
+    expect(sentDraft).toEqual({ step: 3, data: draft.data });
     expect(invalidatedKeys()).toEqual([qk.intakeDrafts, qk.today(), qk.pulse()]);
   });
 });
@@ -117,22 +122,75 @@ describe('onboarding from a draft', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('drops the draft it finished and invalidates the list, Today and the pulse', async () => {
-    const result = { client: { id: 'client-1' } } as OnboardClientResult;
-    stubFetch(200, result);
-    const { queryClient, invalidatedKeys } = cachedClient();
-    const input = {
+    const recordedAt = draft.updatedAt;
+    const input: OnboardClientInput = {
       client: {
         name: 'Sara',
-        sex: 'F' as const,
+        sex: 'F',
         heightCm: 165,
-        activityLevel: 1.375 as const,
-        intake: { signaturePngBase64: 'png', signedAt: '2026-11-30T09:00:00.000Z' },
+        activityLevel: 1.375,
+        intake: { signaturePngBase64: 'png', signedAt: recordedAt },
       },
       vitals: { weightKg: 70 },
-      goal: { preset: 'LOSE' as const, rate: 'STANDARD' as const, startWeightKg: 70 },
-      draftId: 'draft-1',
+      goal: { preset: 'LOSE', rate: 'STANDARD', startWeightKg: 70 },
+      draftId: draft.id,
     };
-    await run(queryClient, onboardClientOptions(queryClient), input);
+    const result: OnboardClientResult = {
+      client: {
+        ...input.client,
+        id: draft.id,
+        dob: null,
+        phone: null,
+        email: null,
+        medicalFlags: null,
+        status: 'active',
+        createdAt: recordedAt,
+      },
+      vitals: {
+        id: 'reading-1',
+        recordedAt,
+        weightKg: 70,
+        bodyFatPct: null,
+        muscleMassKg: null,
+        chestCm: null,
+        waistCm: null,
+        hipCm: null,
+        armCm: null,
+        armLeftCm: null,
+        armRightCm: null,
+        thighCm: null,
+        thighLeftCm: null,
+        thighRightCm: null,
+        restingHr: null,
+        bpSystolic: null,
+        bpDiastolic: null,
+        notes: null,
+      },
+      goal: {
+        ...input.goal,
+        id: 'goal-1',
+        startDate: '2026-11-30',
+        targetWeightKg: null,
+        targetDate: null,
+        expectedWeeklyDeltaKg: -0.4,
+        targetKcal: null,
+        initialTargets: null,
+        tdeeEstimate: null,
+        checkinWeekday: 1,
+        status: 'ACTIVE',
+      },
+    };
+    const calls = stubFetch(200, result);
+    const sent = vi.mocked(fetch);
+    const { queryClient, invalidatedKeys } = cachedClient();
+    await expect(run(queryClient, onboardClientOptions(queryClient), input)).resolves.toEqual(
+      result,
+    );
+    expect(calls).toEqual(['POST /v1/clients/onboard']);
+    const body = sent.mock.calls[0]?.[1]?.body;
+    if (typeof body !== 'string') throw new Error('Expected a JSON onboarding body');
+    const sentInput: unknown = JSON.parse(body);
+    expect(sentInput).toEqual(input);
     expect(queryClient.getQueryData(qk.intakeDraft('draft-1'))).toBeUndefined();
     expect(invalidatedKeys()).toEqual(
       expect.arrayContaining([qk.intakeDrafts, qk.today(), qk.pulse()]),

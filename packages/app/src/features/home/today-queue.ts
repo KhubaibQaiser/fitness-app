@@ -8,16 +8,16 @@ import {
 import { formatRestrictionLabel } from '@gymos/core/nutrition';
 import type { WeightUnit } from '@gymos/core/units';
 import type { StatusChipTone } from '@gymos/ui';
+import { formatDate } from '../../lib/format/dates';
 import {
   clientStatusWords,
-  formatBodyWeight,
-  formatDate,
   intakeDraftWords,
   PLANS_BLOCKED,
   planStatusWords,
   type StatusIcon,
   type StatusWords,
-} from '../../lib/format';
+} from '../../lib/format/status';
+import { formatBodyWeight } from '../../lib/format/units';
 
 /**
  * Today's queue as data (S02): the groups in urgency order, each row's words, chip, action and route,

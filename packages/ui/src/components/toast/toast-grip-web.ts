@@ -1,6 +1,6 @@
 import { gdPressTransition } from '../../glass-deck/gd-press';
 import { gdSpringEasing } from '../../glass-deck/gd-spring-curve';
-import { TOAST_MOTION, toastDragOpacity, toastFlyTo } from '../toast-layout';
+import { TOAST_MOTION, toastDragOpacity, toastFlyTo } from './toast-layout';
 import { flyToast } from './toast-motion-web';
 
 type Hold = 'mouse' | 'focus' | 'drag' | 'press' | 'hidden';

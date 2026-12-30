@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { TamaguiElement } from 'tamagui';
 import { useReducedMotion } from '@gymos/ui';
-import { useGdSheetPresence } from '../../glass-deck/use-gd-sheet-presence';
+import { useGdSheetPresence } from '../../glass-deck/gd-sheet/use-gd-sheet-presence';
 import { PLAN_LEAVE_MS } from './plan-deck-save-css';
 import type { SaveBar } from './plan-deck-save-words';
 

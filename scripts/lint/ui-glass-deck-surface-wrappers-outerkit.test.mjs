@@ -8,15 +8,15 @@ const cwd = path.resolve(import.meta.dirname, '../../packages/ui');
 const eslint = new ESLint({ cwd });
 const folder = 'src/glass-deck';
 const files = [
-  'glass-deck-recipe.native.tsx',
-  'glass-deck-recipe.tsx',
-  'glass-layers.native.tsx',
-  'glass-surface-base-types.ts',
-  'glass-surface-base.native.tsx',
-  'glass-surface-base.tsx',
+  'glass-deck-recipe/glass-deck-recipe.native.tsx',
+  'glass-deck-recipe/glass-deck-recipe.tsx',
+  'glass-deck-recipe/glass-layers.native.tsx',
+  'glass-surface-base/glass-surface-base-types.ts',
+  'glass-surface-base/glass-surface-base.native.tsx',
+  'glass-surface-base/glass-surface-base.tsx',
   'use-box-size.ts',
 ].map((name) => `${folder}/${name}`);
-const neighbor = `${folder}/gd-far-plate.tsx`;
+const neighbor = `${folder}/gd-far-plate/gd-far-plate.tsx`;
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

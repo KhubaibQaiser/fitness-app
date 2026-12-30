@@ -1,6 +1,6 @@
 import { TabActions, type NavigationState, type PartialState } from 'expo-router/react-navigation';
 import { COACH_TABS } from '@gymos/app/features/shell/coach-shell';
-import type { GdDockHref } from '@gymos/app/glass-deck/gd-dock-items';
+import type { GdDockHref } from '@gymos/app/glass-deck/gd-dock/gd-dock-items';
 
 type NavState = NavigationState | PartialState<NavigationState>;
 

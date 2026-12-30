@@ -15,20 +15,22 @@ type Loose = AuthAction extends infer A
     ? Omit<A, 'from'> & { from?: AuthView }
     : A
   : never;
-const ANSWERS = [
-  'failed',
-  'next',
-  'succeeded',
-  'resent',
-  'passwordSaved',
-  'resetSignedOut',
-  'faulted',
-];
+const answeredFrom = (action: Loose, view: AuthView): AuthAction => {
+  switch (action.type) {
+    case 'failed':
+    case 'next':
+    case 'succeeded':
+    case 'resent':
+    case 'passwordSaved':
+    case 'resetSignedOut':
+    case 'faulted':
+      return { ...action, from: action.from ?? view };
+    default:
+      return action;
+  }
+};
 const run = (state: AuthState, ...actions: Loose[]) =>
-  actions.reduce(
-    (s, a) => authReduce(s, (ANSWERS.includes(a.type) ? { from: s.view, ...a } : a) as AuthAction),
-    state,
-  );
+  actions.reduce((s, action) => authReduce(s, answeredFrom(action, s.view)), state);
 const typed = (
   field: 'email' | 'password' | 'name' | 'phone' | 'code' | 'joinCode',
   value: string,

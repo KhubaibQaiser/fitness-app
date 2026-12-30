@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { GLASS_DECK_COLORS } from '../../../packages/ui/src/glass-deck/colors';
-import { poolColors } from '../../../packages/ui/src/glass-deck/sky-maths';
+import { poolColors } from '../../../packages/ui/src/glass-deck/sky/sky-maths';
 import { GLASS_TINTS } from '../../../packages/ui/src/glass-deck/tuning';
 
 /**

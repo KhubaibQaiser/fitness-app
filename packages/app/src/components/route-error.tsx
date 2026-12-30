@@ -1,6 +1,6 @@
 'use client';
 
-import { GdEmptyNote } from '../glass-deck/gd-empty-note';
+import { GdEmptyNote } from '../glass-deck/gd-empty-note/gd-empty-note';
 import { useRouteRetry, type RouteRetryInput } from './use-route-retry';
 
 export type RouteErrorProps = RouteRetryInput & {

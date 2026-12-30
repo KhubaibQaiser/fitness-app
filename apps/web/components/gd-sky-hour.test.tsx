@@ -2,9 +2,9 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GlassDeckSky } from '../../../packages/ui/src/glass-deck/sky';
-import { resetSkyHour } from '../../../packages/ui/src/glass-deck/sky-hour-store';
-import { useSkyHour } from '../../../packages/ui/src/glass-deck/use-sky-hour';
+import { GlassDeckSky } from '../../../packages/ui/src/glass-deck/sky/sky';
+import { resetSkyHour } from '../../../packages/ui/src/glass-deck/sky/sky-hour-store';
+import { useSkyHour } from '../../../packages/ui/src/glass-deck/sky/use-sky-hour';
 
 const Probe = () => <span>{useSkyHour()}</span>;
 

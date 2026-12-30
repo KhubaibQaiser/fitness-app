@@ -1,10 +1,10 @@
 'use client';
 
 import { Toast, useToasts } from '@tamagui/toast';
-import type { ToastSurface } from '../toast-card';
-import { toastPlace } from '../toast-layout';
+import type { ToastSurface } from './toast-card';
 import { ToastItem } from './toast-item';
 import type { ToastItemProps } from './toast-item-props';
+import { toastPlace } from './toast-layout';
 import { ToastWaiting } from './toast-waiting';
 
 export const ToastStack = ({

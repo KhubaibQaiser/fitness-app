@@ -9,6 +9,8 @@ module.exports = {
   transform: { '^.+\\.mjs$': 'babel-jest' },
   // @gymos/ui imports Reanimated and jest has no worklets runtime; its iOS initializer needs one, the web one doesn't.
   moduleNameMapper: {
+    '^@gymos/app/features/shell/app-screen$':
+      '<rootDir>/../../packages/app/src/features/shell/app-screen/app-screen.tsx',
     '^react-native-reanimated$': 'react-native-reanimated/mock',
     '^react-native-worklets$': 'react-native-worklets/src/mock',
     '^\\./initializers$':

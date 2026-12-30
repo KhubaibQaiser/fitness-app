@@ -60,17 +60,16 @@ export const authAsker = () => {
  */
 export const authInTransition =
   (startTransition: (run: () => void) => void, change: () => void) => (): void => {
-    let fault: { cause: unknown } | null = null;
+    const result: { fault?: { cause: unknown } } = {};
     startTransition(() => {
       try {
         change();
       } catch (cause) {
         // Handed on below: the transition would otherwise keep it from the caller.
-        fault = { cause };
+        result.fault = { cause };
       }
     });
-    const kept = fault as { cause: unknown } | null;
-    if (kept !== null) throw kept.cause;
+    if (result.fault !== undefined) throw result.fault.cause;
   };
 
 /**

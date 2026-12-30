@@ -7,14 +7,17 @@ import rootConfig from '../../eslint.config.mjs';
 const cwd = path.resolve(import.meta.dirname, '../../packages/ui');
 const eslint = new ESLint({ cwd });
 const components = 'src/components';
-const files = ['component-theme-keys.test.ts', 'component-theme-keys.ts'].map(
-  (name) => `${components}/${name}`,
-);
-const neighbor = `${components}/use-theme-colours.ts`;
+const files = [
+  'component-theme-keys.test.ts',
+  'component-theme-keys.ts',
+  'use-theme-colours.native.ts',
+  'use-theme-colours.ts',
+].map((name) => `${components}/${name}`);
+const neighbor = `${components}/kit-text.tsx`;
 const strictRule = 'outerkit/no-unnamed-effect';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 
-void test('strict Outerkit covers shared component theme keys', async () => {
+void test('strict Outerkit covers shared component theme keys and colour hooks', async () => {
   const outside = await eslint.calculateConfigForFile(neighbor);
   assert.equal(outside.rules[strictRule], undefined, neighbor);
   assert.notEqual(outside.linterOptions.noInlineConfig, true, neighbor);

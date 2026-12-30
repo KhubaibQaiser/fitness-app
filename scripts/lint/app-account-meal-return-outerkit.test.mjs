@@ -8,10 +8,10 @@ const workspace = 'packages/app';
 const eslint = new ESLint({ cwd: path.resolve(import.meta.dirname, '../..', workspace) });
 const folder = 'src/features/account';
 const files = [
-  'account-meal-well.tsx',
+  'components/account-meal-well/account-meal-well.tsx',
   'meal-row-return.ts',
-  'use-account-meal-row.test.tsx',
-  'use-account-meal-row.ts',
+  'components/use-account-meal-row.test.tsx',
+  'components/use-account-meal-row.ts',
 ];
 const strictRule = 'outerkit/no-unnamed-effect';
 

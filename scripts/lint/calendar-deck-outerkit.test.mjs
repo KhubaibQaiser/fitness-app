@@ -11,7 +11,7 @@ const deck = 'src/components/calendar-deck';
 void test('calendar deck opts into strict Outerkit from the UI workspace', async () => {
   const [calendar, sibling, nestedSibling] = await Promise.all([
     eslint.calculateConfigForFile(`${deck}/calendar-deck.tsx`),
-    eslint.calculateConfigForFile('src/components/calendar-panel.tsx'),
+    eslint.calculateConfigForFile('src/components/date-field/date-field.tsx'),
     eslint.calculateConfigForFile('src/components/toast/toast-button.tsx'),
   ]);
   assert.equal(calendar.rules[rule]?.[0], 2);

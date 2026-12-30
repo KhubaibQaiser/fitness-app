@@ -10,15 +10,15 @@ const components = 'src/components';
 const sideSheet = `${components}/gymos-side-sheet`;
 const siblings = [
   'gymos-modal.tsx',
-  'gymos-sheet-motion.ts',
-  'gymos-sheet.tsx',
-  'sheet-header.tsx',
+  'gymos-sheet/gymos-sheet-motion.ts',
+  'gymos-sheet/gymos-sheet.tsx',
+  'gymos-sheet/sheet-header.tsx',
   'use-overlay-shadow.native.ts',
   'use-overlay-shadow.ts',
-  'use-sheet-glass.ts',
+  'gymos-sheet/use-sheet-glass.ts',
 ].map((name) => `${components}/${name}`);
 const files = [...siblings, `${sideSheet}/gymos-side-sheet.tsx`, `${sideSheet}/use-side-sheet.ts`];
-const neighbor = `${components}/date-field.native.tsx`;
+const neighbor = `${components}/date-field/date-field.tsx`;
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

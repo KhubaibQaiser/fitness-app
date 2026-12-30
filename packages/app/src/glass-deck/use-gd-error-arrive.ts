@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ComponentRef } from 'react';
+import { useEffect, useEffectEvent, useRef, type ComponentRef } from 'react';
 import type { View } from 'react-native';
 import { cssBezier, GD_FORM, gdAnimate, useReducedMotion } from '@gymos/ui';
 
@@ -12,9 +12,9 @@ import { cssBezier, GD_FORM, gdAnimate, useReducedMotion } from '@gymos/ui';
 export const useGdErrorArrive = (present: boolean) => {
   const ref = useRef<ComponentRef<typeof View>>(null);
   const reduced = useReducedMotion();
-  useEffect(() => {
-    const el = ref.current as unknown;
-    if (!present || !(el instanceof Element)) return;
+  const animateArrival = useEffectEvent(() => {
+    const el = ref.current;
+    if (!(el instanceof Element)) return;
     const { arriveFromY, arriveMs, arriveBezier } = GD_FORM.field.error;
     void gdAnimate(
       el,
@@ -25,7 +25,13 @@ export const useGdErrorArrive = (present: boolean) => {
       { dur: arriveMs, ease: cssBezier(arriveBezier) },
       { reduced },
     );
-    // A later Reduce Motion change does not replay it.
-  }, [present]);
+  });
+  // A later Reduce Motion change does not replay it.
+  useEffect(
+    function animateNewFieldError() {
+      if (present) animateArrival();
+    },
+    [present],
+  );
   return ref;
 };

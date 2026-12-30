@@ -45,7 +45,7 @@ vi.mock('@gymos/ui', () =>
   ),
 );
 vi.mock('../../lib/link', () => tags('Link'));
-vi.mock('../shell/app-screen', () => tags('AppScreen'));
+vi.mock('../shell/app-screen/app-screen', () => tags('AppScreen'));
 vi.mock('./override-prompt', () => tags('OverridePrompt'));
 vi.mock('./plan-food-picker', () => tags('PlanFoodPicker'));
 vi.mock('./plan-item-card', () => tags('PlanItemCard'));

@@ -8,6 +8,7 @@ import {
   authRoutedDispatch,
   authRouteOf,
 } from './auth-route';
+import { AUTH_TEST_TOKENS } from './auth-token.test-util';
 
 describe('following the route (fix round 2, C1 and C2)', () => {
   const base = { idle: true, asked: null, viewBase: 'signin', route: 'signin' } as const;
@@ -63,15 +64,11 @@ describe('whether an answer may still be used (C2)', () => {
 describe('the session begins (7.8)', () => {
   it('the hint, then the coach in the cache, then the route change', () => {
     const order: string[] = [];
-    const me = { id: 'u' } as never;
-    authBeginSession(
-      { accessToken: 't', expiresIn: 1, me },
-      {
-        setPresence: (present) => order.push(`hint ${present}`),
-        setMe: (value) => order.push(value === me ? 'me' : 'wrong me'),
-        go: () => order.push('route'),
-      },
-    );
+    authBeginSession(AUTH_TEST_TOKENS, {
+      setPresence: (present) => order.push(`hint ${present}`),
+      setMe: (value) => order.push(value === AUTH_TEST_TOKENS.me ? 'me' : 'wrong me'),
+      go: () => order.push('route'),
+    });
     expect(order).toEqual(['hint true', 'me', 'route']);
   });
 });
@@ -127,16 +124,13 @@ describe('asking for a route, and the dispatch that moves the route with the con
       }
     };
     expect(() =>
-      authBeginSession(
-        { accessToken: 't', expiresIn: 1, me: {} as never },
-        {
-          setPresence: () => undefined,
-          setMe: () => undefined,
-          go: authInTransition(startTransition, () => {
-            throw fault;
-          }),
-        },
-      ),
+      authBeginSession(AUTH_TEST_TOKENS, {
+        setPresence: () => undefined,
+        setMe: () => undefined,
+        go: authInTransition(startTransition, () => {
+          throw fault;
+        }),
+      }),
     ).toThrow(fault);
   });
 });

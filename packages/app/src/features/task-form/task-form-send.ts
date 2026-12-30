@@ -2,7 +2,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { ApiError } from '@gymos/contracts';
 import { isAlreadySaved, NotSentError } from '../../api/lost-save';
 import type { KeptPlace } from '../shell/kept-values';
-import type { TaskFormAlertWords } from './task-form-alert';
+import type { TaskFormAlertWords } from './components/task-form-alert';
 import { mayBeSaved } from './task-form-unanswered';
 
 const STILL_HERE = 'Everything you entered is still here.';

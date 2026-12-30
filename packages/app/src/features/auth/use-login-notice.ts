@@ -9,13 +9,18 @@ export const useLoginNotice = (isDrawn: boolean): { isUnconfirmed: boolean } => 
     () => isSignOutUnconfirmed() || arrivedWith === 'sign-out-unconfirmed',
   );
 
-  useEffect(() => clearUnconfirmedSignOut(), []);
+  useEffect(function consumeUnconfirmedSignOut() {
+    clearUnconfirmedSignOut();
+  }, []);
 
-  useEffect(() => {
-    if (!isDrawn || readLoginNotice() === null) return;
-    clearLoginNotice();
-    if (arrivedWith === 'session-ended') showSessionEndedToast();
-  }, [isDrawn, arrivedWith]);
+  useEffect(
+    function clearDrawnLoginNotice() {
+      if (!isDrawn || readLoginNotice() === null) return;
+      clearLoginNotice();
+      if (arrivedWith === 'session-ended') showSessionEndedToast();
+    },
+    [isDrawn, arrivedWith],
+  );
 
   return { isUnconfirmed };
 };

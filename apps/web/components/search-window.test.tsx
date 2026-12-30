@@ -3,7 +3,7 @@ import { act, StrictMode, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
-import type * as PaletteModule from '../../../packages/app/src/features/shell/command-palette';
+import type * as PaletteModule from '../../../packages/app/src/features/shell/command-palette/command-palette';
 import { stubFinishedWebAnimations } from './web-test-animations';
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
@@ -55,7 +55,8 @@ beforeAll(async () => {
     },
   });
   ui = await import('@gymos/ui');
-  palette = await import('../../../packages/app/src/features/shell/command-palette');
+  palette =
+    await import('../../../packages/app/src/features/shell/command-palette/command-palette');
 }, 60_000);
 
 let root: Root | undefined;

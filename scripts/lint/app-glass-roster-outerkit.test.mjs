@@ -8,33 +8,33 @@ const workspace = 'packages/app';
 const eslint = new ESLint({ cwd: path.resolve(import.meta.dirname, '../..', workspace) });
 const folder = 'src/glass-deck';
 const files = [
-  'gd-scrub-bubble.tsx',
-  'gd-scrubber-types.ts',
-  'gd-scrubber.native.tsx',
-  'gd-scrubber.tsx',
-  'gd-search-clear.native.tsx',
-  'gd-search-key.tsx',
-  'gd-search-plate-types.ts',
-  'gd-search-plate.native.test.ts',
-  'gd-search-plate.native.tsx',
-  'gd-search-plate.tsx',
-  'gd-search-well.native.tsx',
+  'gd-scrubber/components/gd-scrub-bubble.tsx',
+  'gd-scrubber/gd-scrubber-types.ts',
+  'gd-scrubber/gd-scrubber.native.tsx',
+  'gd-scrubber/gd-scrubber.tsx',
+  'gd-search-well/components/gd-search-clear/gd-search-clear.native.tsx',
+  'gd-search-well/components/gd-search-key.tsx',
+  'gd-search-plate/gd-search-plate-types.ts',
+  'gd-search-plate/gd-search-plate.native.test.ts',
+  'gd-search-plate/gd-search-plate.native.tsx',
+  'gd-search-plate/gd-search-plate.tsx',
+  'gd-search-well/gd-search-well.native.tsx',
   'gd-web-style.ts',
   'use-gd-list-window.test.ts',
   'use-gd-list-window.ts',
-  'use-gd-scrub-pan.native.test.ts',
-  'use-gd-scrub-pan.native.ts',
-  'use-gd-scrub-pointer.test.ts',
-  'use-gd-scrub-pointer.ts',
-  'use-gd-scrubber-look.ts',
-  'use-gd-scrubber-motion.native.ts',
-  'use-gd-scrubber.test.ts',
-  'use-gd-scrubber.ts',
-  'use-gd-search-clear.native.ts',
-  'use-gd-search-plate.test.ts',
-  'use-gd-search-plate.ts',
-  'use-gd-search-well.test.ts',
-  'use-gd-search-well.ts',
+  'gd-scrubber/use-gd-scrub-pan.native.test.ts',
+  'gd-scrubber/use-gd-scrub-pan.native.ts',
+  'gd-scrubber/use-gd-scrub-pointer.test.ts',
+  'gd-scrubber/use-gd-scrub-pointer.ts',
+  'gd-scrubber/use-gd-scrubber-look.ts',
+  'gd-scrubber/use-gd-scrubber-motion.native.ts',
+  'gd-scrubber/use-gd-scrubber.test.ts',
+  'gd-scrubber/use-gd-scrubber.ts',
+  'gd-search-well/components/gd-search-clear/use-gd-search-clear.native.ts',
+  'gd-search-plate/use-gd-search-plate.test.ts',
+  'gd-search-plate/use-gd-search-plate.ts',
+  'gd-search-well/use-gd-search-well.test.ts',
+  'gd-search-well/use-gd-search-well.ts',
 ];
 
 const strictRule = 'outerkit/no-unnamed-effect';
@@ -42,10 +42,10 @@ const boundary = 'boundaries/dependencies';
 
 void test('strict Outerkit covers Glass Deck roster controls without expanding to held screen scroll and web input', async () => {
   const heldFiles = [
-    'gd-screen-scroll.tsx',
-    'gd-screen-scroll.native.tsx',
-    'use-gd-screen-scroll.native.ts',
-    'gd-search-well.tsx',
+    'gd-screen-scroll/gd-screen-scroll.tsx',
+    'gd-screen-scroll/gd-screen-scroll.native.tsx',
+    'gd-screen-scroll/use-gd-screen-scroll.native.ts',
+    'gd-search-well/gd-search-well.tsx',
   ];
   const sibling = await eslint.calculateConfigForFile(`${folder}/${heldFiles[0]}`);
   assert.equal(sibling.rules[boundary]?.[0], 2);

@@ -4,9 +4,9 @@ import type { ReactNode } from 'react';
 import { GlassTarget } from '@gymos/platform';
 import { GlassDeckSky, YStack } from '@gymos/ui';
 import { FrameTransition } from './frame-transition';
-import { RouteTransition } from './route-transition';
+import { RouteTransition } from './route-transition/route-transition';
+import { ShellTopBar } from './shell-frame/components/shell-top-bar';
 import { OLD_PANEL_CLASS } from './shell-styles';
-import { ShellTopBar } from './shell-top-bar';
 import { useShellMain } from './use-shell-main';
 import { useShellPalette } from './use-shell-palette';
 

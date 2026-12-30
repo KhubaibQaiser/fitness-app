@@ -3,7 +3,7 @@ import { docSection, docTableRows } from './doc-section';
 import { designDoc, docRows } from './doc-tables';
 import { GD_FORM, GD_REVEAL_EYE } from './gd-form-spec';
 import { GD_LIGHT_SWEEP } from './gd-form-tokens';
-import { GD_ICON_SHAPES } from './gd-icon-shapes';
+import { GD_ICON_SHAPES } from './gd-icon/gd-icon-shapes';
 import { GD_BEZIER, GD_MS } from './gd-motion';
 
 const panel = docSection('### 9.10');

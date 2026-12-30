@@ -3,10 +3,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { GD_COMPACT_MIN_PX, GD_MS, useReducedMotion } from '@gymos/ui';
-import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
-import { useGdSheetFocus } from '../../glass-deck/use-gd-sheet-focus';
-import { useGdSheetInert } from '../../glass-deck/use-gd-sheet-inert';
-import { useGdSheetPresence } from '../../glass-deck/use-gd-sheet-presence';
+import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock/gd-dock-hold';
+import { useGdSheetFocus } from '../../glass-deck/gd-sheet/use-gd-sheet-focus';
+import { useGdSheetInert } from '../../glass-deck/gd-sheet/use-gd-sheet-inert';
+import { useGdSheetPresence } from '../../glass-deck/gd-sheet/use-gd-sheet-presence';
 import { hasSignedOutHere } from '../shell/session-presence';
 import { useAppRouter } from '../shell/use-app-router';
 import { TASK_FORM_OUT_MS } from './task-form-web-css';
@@ -64,27 +64,32 @@ export const useTaskForm = ({
   const hostRef = useGdSheetInert(open);
   const { ref } = useGdSheetFocus({ open, onClose: requestLeave });
 
-  useEffect(() => {
-    setGdDockHold({
-      away: open,
-      guard: dirty && open ? (go) => (setAsking({ go }), true) : null,
-    });
-  }, [dirty, open]);
   useEffect(
-    () => () => {
+    function syncDockNavigationGuard() {
+      setGdDockHold({
+        away: open,
+        guard: dirty && open ? (go) => (setAsking({ go }), true) : null,
+      });
+    },
+    [dirty, open],
+  );
+  useEffect(function releaseDockGuardAndLeaveTimerOnUnmount() {
+    return () => {
       releaseGdDockHold();
       if (timer.current !== null) clearTimeout(timer.current);
-    },
-    [],
-  );
-  useEffect(() => {
-    if (!dirty) return undefined;
-    const warn = (e: BeforeUnloadEvent) => {
-      if (!hasSignedOutHere()) e.preventDefault();
     };
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  }, []);
+  useEffect(
+    function warnBeforeLeavingDirtyForm() {
+      if (!dirty) return undefined;
+      const warn = (e: BeforeUnloadEvent) => {
+        if (!hasSignedOutHere()) e.preventDefault();
+      };
+      window.addEventListener('beforeunload', warn);
+      return () => window.removeEventListener('beforeunload', warn);
+    },
+    [dirty],
+  );
 
   return {
     reduced,

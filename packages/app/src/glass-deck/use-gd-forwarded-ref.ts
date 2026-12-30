@@ -17,7 +17,7 @@ export const useGdForwardedRef = <T>(forwarded: Ref<T> | undefined, name: string
       if (inner.current === null) throw new Error(`${name}: the element is not mounted`);
       return inner.current;
     },
-    [forwarded, leaving, name],
+    [name],
   );
   return inner;
 };

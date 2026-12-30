@@ -17,7 +17,7 @@ import {
   gdShellGutter,
   gdSidebarTogglePlace,
 } from './gd-controls-spec';
-import { GD_ICON_USES } from './gd-icon-strokes';
+import { GD_ICON_USES } from './gd-icon/gd-icon-strokes';
 import { activeKey, thumbPlace } from './gd-thumb-maths';
 
 const doc = designDoc();

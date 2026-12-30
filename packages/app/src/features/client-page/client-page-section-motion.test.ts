@@ -1,17 +1,32 @@
+// @vitest-environment jsdom
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { leave } from './client-page-section-leave';
+import { useClientPageSectionMotion } from './use-client-page-section-motion';
+
+vi.mock('@gymos/ui', () => ({
+  cssBezier: () => 'linear',
+  GD_BEZIER: { scriptIn: [0, 0, 1, 1] },
+  gdSpringCurve: () => ({ durationMs: 420 }),
+  gdSpringEasing: () => 'linear',
+}));
 
 type Anim = { cancel: () => void; live: boolean };
 const block = () => {
   const anims: Anim[] = [];
-  return {
-    animate: () => {
-      const a: Anim = { live: true, cancel: () => void (a.live = false) };
-      anims.push(a);
-      return a;
-    },
-    getAnimations: () => anims.filter((a) => a.live),
-  } as unknown as HTMLElement;
+  const element = document.createElement('section');
+  element.className = 'r-main';
+  const animate = vi.fn(() => {
+    const a: Anim = { live: true, cancel: () => void (a.live = false) };
+    anims.push(a);
+    return a;
+  });
+  Object.defineProperties(element, {
+    animate: { value: animate },
+    getAnimations: { value: () => anims.filter((a) => a.live) },
+  });
+  return { element, animate };
 };
 
 describe('the section change leave', () => {
@@ -19,8 +34,8 @@ describe('the section change leave', () => {
   afterEach(() => vi.useRealTimers());
 
   const setup = () => {
-    const els = [block(), block()];
-    const timer = { current: null as ReturnType<typeof setTimeout> | null };
+    const els = [block().element, block().element];
+    const timer: { current: ReturnType<typeof setTimeout> | null } = { current: null };
     const place = vi.fn();
     const base = { timer, dir: 1, easing: 'linear', blocks: () => els, reduced: false, place };
     return { els, timer, place, base };
@@ -70,4 +85,49 @@ describe('the three sections (design 5.3, O402)', () => {
     expect(clientPageAddress('/clients/c1/history')).toBeNull();
     expect(clientPageAddress('/clients/new')).toBeNull();
   });
+});
+
+it('reads the current placement handler when the delayed section commits', () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  const element = document.createElement('section');
+  const pg = document.createElement('section');
+  pg.className = 'pg';
+  const { element: main, animate } = block();
+  element.append(pg);
+  pg.append(main);
+  const ref = { current: element };
+  const root = createRoot(document.createElement('section'));
+  const before = vi.fn();
+  const after = vi.fn();
+  let model: ReturnType<typeof useClientPageSectionMotion> | undefined;
+  const Harness = ({ onPlaced }: { onPlaced: () => void }) => {
+    model = useClientPageSectionMotion(ref, 'overview', false, onPlaced);
+    return null;
+  };
+  const draw = (onPlaced: () => void) => {
+    act(() => root.render(createElement(Harness, { onPlaced })));
+  };
+  try {
+    draw(before);
+    act(() => model?.go('overview', 'plan'));
+    draw(after);
+    act(() => {
+      vi.advanceTimersByTime(89);
+    });
+    expect(model?.shown).toBe('overview');
+    expect(before).not.toHaveBeenCalled();
+    expect(after).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(model?.shown).toBe('plan');
+    expect(before).not.toHaveBeenCalled();
+    expect(after).toHaveBeenCalledOnce();
+    expect(animate).toHaveBeenCalledTimes(2);
+  } finally {
+    act(() => root.unmount());
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
 });

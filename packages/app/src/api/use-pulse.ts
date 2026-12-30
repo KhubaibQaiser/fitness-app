@@ -44,21 +44,24 @@ export const usePulse = (scope?: ClientScope) => {
   const query = useQuery({ ...pulseQueryOptions(queryClient, scope), enabled: foreground });
   const { refetch, dataUpdatedAt, errorUpdatedAt } = query;
   const changedAt = query.data?.changedAt;
-  useEffect(() => {
-    const lastFetchAt = Math.max(dataUpdatedAt, errorUpdatedAt);
-    if (lastFetchAt === 0) return undefined; // useQuery makes the first fetch
-    const delay = nextPulseDelay({
-      foreground,
-      now: Date.now(),
-      lastFetchAt,
-      changedAt: changedAt ?? lastFetchAt,
-    });
-    if (delay === null) return undefined;
-    // cancelRefetch: false joins a poll already in flight (another mount) instead of restarting it.
-    const timer = setTimeout(() => void refetch({ cancelRefetch: false }), delay);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [foreground, dataUpdatedAt, errorUpdatedAt, changedAt, refetch]);
+  useEffect(
+    function scheduleNextPulsePoll() {
+      const lastFetchAt = Math.max(dataUpdatedAt, errorUpdatedAt);
+      if (lastFetchAt === 0) return undefined; // useQuery makes the first fetch
+      const delay = nextPulseDelay({
+        foreground,
+        now: Date.now(),
+        lastFetchAt,
+        changedAt: changedAt ?? lastFetchAt,
+      });
+      if (delay === null) return undefined;
+      // cancelRefetch: false joins a poll already in flight (another mount) instead of restarting it.
+      const timer = setTimeout(() => void refetch({ cancelRefetch: false }), delay);
+      return () => {
+        clearTimeout(timer);
+      };
+    },
+    [foreground, dataUpdatedAt, errorUpdatedAt, changedAt, refetch],
+  );
   return query;
 };

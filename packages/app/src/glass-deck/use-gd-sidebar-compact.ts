@@ -3,7 +3,7 @@
 import { setSidebarCompact, useSidebarCompactPreference } from '@gymos/platform';
 import { gdContentStart } from '@gymos/ui';
 import { markSidebarMoved, useGdSidebarMoved } from './gd-sidebar-moved';
-import { gdSidebarToggle } from './gd-sidebar-toggle-name';
+import { gdSidebarToggle } from './gd-sidebar-toggle/gd-sidebar-toggle-name';
 import { useGdSidebar } from './use-gd-sidebar';
 
 /**

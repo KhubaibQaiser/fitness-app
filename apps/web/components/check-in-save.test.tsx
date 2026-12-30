@@ -26,14 +26,14 @@ const { useCheckInScreen } =
   await import('../../../packages/app/src/features/check-in-deck/use-check-in-screen');
 
 const { CheckInConfirmSheet } =
-  await import('../../../packages/app/src/features/check-in-deck/check-in-confirm-sheet');
+  await import('../../../packages/app/src/features/check-in-deck/components/check-in-confirm-sheet');
 const { CheckInBar } =
-  await import('../../../packages/app/src/features/check-in-deck/check-in-bar');
+  await import('../../../packages/app/src/features/check-in-deck/components/check-in-bar');
 const { CheckInHead } =
-  await import('../../../packages/app/src/features/check-in-deck/check-in-head');
+  await import('../../../packages/app/src/features/check-in-deck/components/check-in-head');
 const { CheckInWho } =
-  await import('../../../packages/app/src/features/check-in-deck/check-in-who');
-const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
+  await import('../../../packages/app/src/features/check-in-deck/components/check-in-who');
+const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock/gd-dock-hold');
 const { TamaguiProvider } = await import('tamagui');
 const { createFailedSaves } = await import('../../../packages/app/src/provider/failed-saves');
 const { clearKeptValues } = await import('../../../packages/app/src/features/shell/kept-values');

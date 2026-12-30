@@ -7,6 +7,7 @@ import rootConfig from '../../eslint.config.mjs';
 const cwd = path.resolve(import.meta.dirname, '../../packages/ui');
 const eslint = new ESLint({ cwd });
 const folder = 'src/components/menu';
+const lineIcon = 'src/components/menu-lines.tsx';
 const files = [
   'menu.tsx',
   'menu.ios.tsx',
@@ -14,21 +15,25 @@ const files = [
   'use-menu.ts',
   'components/menu-item.tsx',
 ].map((name) => `${folder}/${name}`);
-const neighbor = 'src/components/menu-lines.tsx';
+const neighbor = 'src/components/icon.tsx';
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 
-void test('strict Outerkit covers the Menu family and preserves shared UI rules', async () => {
+void test('strict Outerkit covers the Menu family and menu glyph and preserves shared UI rules', async () => {
   const outside = await eslint.calculateConfigForFile(neighbor);
   assert.equal(outside.rules[strictRule], undefined, neighbor);
   assert.notEqual(outside.linterOptions.noInlineConfig, true, neighbor);
 
-  const scope = `packages/ui/${folder}/**`;
-  assert.ok(
-    rootConfig.some((config) => config.files?.flat().includes(scope) && config.rules?.[strictRule]),
-    scope,
-  );
-  for (const file of files) {
+  for (const pattern of [`${folder}/**`, lineIcon]) {
+    const scope = `packages/ui/${pattern}`;
+    assert.ok(
+      rootConfig.some(
+        (config) => config.files?.flat().includes(scope) && config.rules?.[strictRule],
+      ),
+      scope,
+    );
+  }
+  for (const file of [...files, lineIcon]) {
     const config = await eslint.calculateConfigForFile(file);
     assert.equal(config.rules[strictRule]?.[0], 2, file);
     assert.equal(config.linterOptions.noInlineConfig, true, file);

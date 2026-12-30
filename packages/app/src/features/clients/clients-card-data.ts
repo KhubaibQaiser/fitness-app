@@ -1,6 +1,6 @@
 import type { ProgressSeries } from '@gymos/contracts';
 import type { GdWeighIn } from '@gymos/ui';
-import { formatShortDate } from '../../lib/format';
+import { formatShortDate } from '../../lib/format/dates';
 import { CLIENTS_PAGE_ROWS, type ClientsPages } from './clients-pages';
 
 const CHART_POINTS = 8;

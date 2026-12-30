@@ -36,7 +36,7 @@ vi.mock('../../../packages/app/src/api', () => ({
   useRoster: () => ({ data: undefined, isPending: false, isError: false }),
   useClientDetail: () => ({ data: undefined, isError: false, refetch: vi.fn() }),
 }));
-vi.mock('../../../packages/app/src/features/shell/gesture-root', () => ({
+vi.mock('../../../packages/app/src/features/shell/gesture-root/gesture-root', () => ({
   GestureRoot: ({ children }: { children: unknown }) => children,
 }));
 

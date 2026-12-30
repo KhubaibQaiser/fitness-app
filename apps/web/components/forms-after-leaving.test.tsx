@@ -40,7 +40,7 @@ const { ToastHost } = await import('@gymos/ui');
 const { useClientDetail } = await import('../../../packages/app/src/api');
 const { useAppRouter } = await import('../../../packages/app/src/features/shell/use-app-router');
 const { AppProviders } = await import('../../../packages/app/src/provider');
-const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
+const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock/gd-dock-hold');
 const { setSessionPresence } =
   await import('../../../packages/app/src/features/shell/session-presence');
 const { GoalForm } = await import('../../../packages/app/src/features/goal-deck/goal-form');

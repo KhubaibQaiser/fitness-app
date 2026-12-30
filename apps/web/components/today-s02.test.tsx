@@ -25,7 +25,7 @@ vi.mock('solito/navigation', () => ({
   usePathname: () => '/',
 }));
 // The shell is F6's; Today only needs its three slots here, in the shell's order.
-vi.mock('../../../packages/app/src/features/shell/app-screen', async () => {
+vi.mock('../../../packages/app/src/features/shell/app-screen/app-screen', async () => {
   const { createElement } = await import('react');
   return {
     AppScreen: (props: {

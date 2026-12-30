@@ -5,7 +5,7 @@ import { Keyboard } from 'react-native';
 import { invokeOncePerTick, resolveChainAction } from './focus-chain';
 import type { FormFieldHandle } from './form-field-handle';
 import type { EnterKeyHint, ReturnKeyType } from './keyboard-map';
-import { KeyboardToolbar } from './keyboard-toolbar';
+import { KeyboardToolbar } from './keyboard-toolbar/keyboard-toolbar';
 
 export type FocusChainBind = {
   ref: (instance: FormFieldHandle | null) => void;

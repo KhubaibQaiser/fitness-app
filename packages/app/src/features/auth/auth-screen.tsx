@@ -2,7 +2,7 @@
 
 import { AppErrorBoundary } from '@gymos/ui';
 import type { AuthBase } from './auth-copy';
-import { AuthStage } from './auth-stage';
+import { AuthStage } from './components/auth-stage';
 
 /**
  * Sign in, create account and forgot or reset password, in the Glass Deck language (auth design.md, task

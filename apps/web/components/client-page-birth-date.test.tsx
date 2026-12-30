@@ -31,7 +31,7 @@ vi.mock('../../../packages/app/src/api', () => ({
     refresh: api.refresh,
   }),
 }));
-vi.mock('../../../packages/ui/src/components/toast-host', async (original) => ({
+vi.mock('../../../packages/ui/src/components/toast/toast-host', async (original) => ({
   ...(await original<object>()),
   toast: toasts,
 }));
@@ -42,9 +42,9 @@ const { TamaguiProvider } = await import('tamagui');
 const { config } = await import('@gymos/ui/tamagui-config');
 const { ApiError } = await import('@gymos/contracts');
 const { ClientPageSteps } =
-  await import('../../../packages/app/src/features/client-page/client-page-steps');
+  await import('../../../packages/app/src/features/client-page/components/client-page-steps');
 const { ClientPageDetails } =
-  await import('../../../packages/app/src/features/client-page/client-page-details');
+  await import('../../../packages/app/src/features/client-page/components/client-page-details');
 const { BirthDateConfirm } =
   await import('../../../packages/app/src/features/client-birth-date/birth-date-confirm');
 const { useBirthDate } =

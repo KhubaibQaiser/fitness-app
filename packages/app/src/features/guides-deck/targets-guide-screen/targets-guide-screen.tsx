@@ -2,7 +2,7 @@
 
 import { View } from 'tamagui';
 import { GdRoll } from '@gymos/ui';
-import { GdSegmented } from '../../../glass-deck/gd-segmented';
+import { GdSegmented } from '../../../glass-deck/gd-segmented/gd-segmented';
 import { GOAL_PRESET_OPTIONS } from '../../../lib/goal-options';
 import { GuideScreen } from '../components/guide-screen/guide-screen';
 import { useGuidePage } from '../use-guide-page';

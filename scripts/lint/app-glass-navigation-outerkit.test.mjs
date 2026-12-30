@@ -8,30 +8,30 @@ const workspace = 'packages/app';
 const eslint = new ESLint({ cwd: path.resolve(import.meta.dirname, '../..', workspace) });
 const folder = 'src/glass-deck';
 const files = [
-  'gd-dock-away-css.ts',
-  'gd-dock-hold.test.ts',
-  'gd-dock-hold.ts',
-  'gd-dock-items.test.ts',
-  'gd-dock-items.ts',
-  'gd-dock-ring.native.tsx',
-  'gd-dock-ring.tsx',
-  'gd-shell-seat.test.ts',
-  'gd-shell-seat.ts',
-  'gd-shell.tsx',
+  'gd-dock/gd-dock-away-css.ts',
+  'gd-dock/gd-dock-hold.test.ts',
+  'gd-dock/gd-dock-hold.ts',
+  'gd-dock/gd-dock-items.test.ts',
+  'gd-dock/gd-dock-items.ts',
+  'gd-dock/components/gd-dock-ring/gd-dock-ring.native.tsx',
+  'gd-dock/components/gd-dock-ring/gd-dock-ring.tsx',
+  'gd-shell/gd-shell-seat.test.ts',
+  'gd-shell/gd-shell-seat.ts',
+  'gd-shell/gd-shell.tsx',
   'gd-sidebar-key.test.ts',
   'gd-sidebar-key.ts',
   'gd-sidebar-moved.ts',
-  'gd-sidebar-toggle-name.test.ts',
-  'gd-sidebar-toggle-name.ts',
-  'gd-sidebar-toggle.tsx',
+  'gd-sidebar-toggle/gd-sidebar-toggle-name.test.ts',
+  'gd-sidebar-toggle/gd-sidebar-toggle-name.ts',
+  'gd-sidebar-toggle/gd-sidebar-toggle.tsx',
   'gd-still.tsx',
-  'use-gd-dock-badge.test.ts',
-  'use-gd-dock-badge.ts',
-  'use-gd-dock.ts',
-  'use-gd-shell.ts',
+  'gd-dock-badge/use-gd-dock-badge.test.ts',
+  'gd-dock-badge/use-gd-dock-badge.ts',
+  'gd-dock/use-gd-dock.ts',
+  'gd-shell/use-gd-shell.ts',
   'use-gd-sidebar-compact.ts',
-  'use-gd-sidebar-toggle.test.tsx',
-  'use-gd-sidebar-toggle.ts',
+  'gd-sidebar-toggle/use-gd-sidebar-toggle.test.tsx',
+  'gd-sidebar-toggle/use-gd-sidebar-toggle.ts',
   'use-gd-sidebar.native.ts',
   'use-gd-sidebar.ts',
 ];
@@ -41,10 +41,10 @@ const boundary = 'boundaries/dependencies';
 
 void test('strict Outerkit covers Glass Deck navigation support without expanding to held dock renderers and native badge', async () => {
   const heldFiles = [
-    'gd-dock.tsx',
-    'gd-dock-badge.tsx',
+    'gd-dock/gd-dock.tsx',
+    'gd-dock-badge/gd-dock-badge.tsx',
     'gd-enter-types.ts',
-    'use-gd-dock-badge.native.ts',
+    'gd-dock-badge/use-gd-dock-badge.native.ts',
   ];
   const sibling = await eslint.calculateConfigForFile(`${folder}/${heldFiles[0]}`);
   assert.equal(sibling.rules[boundary]?.[0], 2);

@@ -17,7 +17,7 @@ import {
 } from '@gymos/ui';
 import { useMealInstructions, useSaveMealInstructions } from '../../../api';
 import { useBackOr } from '../../../lib/use-back-navigation';
-import { AppScreen } from '../../shell/app-screen';
+import { AppScreen } from '../../shell/app-screen/app-screen';
 import { MarkdownSubsetPreview } from './markdown-preview';
 
 /** Insert-shortcut toolbar: appends a markdown-subset template a coach can then edit in place. */

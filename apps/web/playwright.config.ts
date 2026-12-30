@@ -8,7 +8,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:3000',
     trace: 'on-first-retry',
-    launchOptions: { args: ['--host-resolver-rules=MAP eu.i.posthog.com 0.0.0.0'] },
+    launchOptions: { args: ['--host-resolver-rules=MAP us.i.posthog.com 0.0.0.0'] },
   },
   webServer: {
     command: 'pnpm start',

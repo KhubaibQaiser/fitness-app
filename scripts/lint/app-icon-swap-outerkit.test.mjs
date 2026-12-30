@@ -20,7 +20,9 @@ void test('strict Outerkit covers the co-located Icon Swap family and preserves 
     expectedGlob,
   );
 
-  const sibling = await eslint.calculateConfigForFile('src/glass-deck/gd-screen-scroll.tsx');
+  const sibling = await eslint.calculateConfigForFile(
+    'src/glass-deck/gd-screen-scroll/gd-screen-scroll.tsx',
+  );
   assert.equal(sibling.rules[strictRule], undefined);
   assert.notEqual(sibling.linterOptions.noInlineConfig, true);
 

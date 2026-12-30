@@ -1,7 +1,7 @@
 'use client';
 
 import { View } from 'tamagui';
-import { GdThumb } from '../../../glass-deck/gd-thumb';
+import { GdThumb } from '../../../glass-deck/gd-segmented/components/gd-thumb/gd-thumb';
 import { gdWebStyle } from '../../../glass-deck/gd-web-style';
 import type { useCommandPalette } from '../use-command-palette';
 import { PaletteHeading } from './palette-heading';

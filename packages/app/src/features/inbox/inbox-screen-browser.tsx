@@ -1,8 +1,8 @@
 'use client';
 
 import { Text, View } from 'react-native';
-import { InboxColumn } from './inbox-column';
-import { InboxNote } from './inbox-note';
+import { InboxColumn } from './components/inbox-column';
+import { InboxNote } from './components/inbox-note';
 import { useInboxScreen } from './use-inbox-screen';
 
 const HIDDEN = {

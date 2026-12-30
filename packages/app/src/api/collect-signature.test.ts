@@ -14,10 +14,14 @@ const stubFetch = (status: number, body: unknown) => {
   const calls: { call: string; body: unknown }[] = [];
   vi.stubGlobal(
     'fetch',
-    vi.fn((url: string, init: RequestInit) => {
+    vi.fn<typeof fetch>((url, init) => {
+      if (typeof url !== 'string' || typeof init?.body !== 'string') {
+        throw new Error('Expected a URL string and a JSON request body');
+      }
+      const decoded: unknown = JSON.parse(init.body);
       calls.push({
         call: `${init.method ?? 'GET'} ${url}`,
-        body: JSON.parse(init.body as string) as unknown,
+        body: decoded,
       });
       return Promise.resolve(new Response(JSON.stringify(body), { status }));
     }),

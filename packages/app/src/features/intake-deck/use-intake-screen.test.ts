@@ -20,9 +20,9 @@ vi.mock('../../api', () => ({
   useDraftClient: () => ({}),
 }));
 vi.mock('../../components/use-in-browser', () => ({ useInBrowser: () => true }));
-vi.mock('../../glass-deck/gd-dock-hold', () => ({}));
+vi.mock('../../glass-deck/gd-dock/gd-dock-hold', () => ({}));
 vi.mock('../../glass-deck/gd-page-note-box', () => ({ gdPageNoteBox: () => ({}) }));
-vi.mock('../../glass-deck/gd-panel-settled', () => ({}));
+vi.mock('../../glass-deck/gd-form-panel/gd-panel-settled', () => ({}));
 vi.mock('../../glass-deck/use-gd-sidebar-compact', () => ({ useGdContentStart: () => 0 }));
 vi.mock('../shell/use-app-router', () => ({ useAppRouter: () => ({}) }));
 vi.mock('./intake-preview', async (actual) => ({

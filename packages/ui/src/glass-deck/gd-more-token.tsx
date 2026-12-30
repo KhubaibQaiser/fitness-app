@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import type { GlassLook } from '../glass/rules';
-import { GD_TOKEN } from './gd-avatar-logic';
-import { GdFarPlate } from './gd-far-plate';
+import { GD_TOKEN } from './gd-avatar-token/gd-avatar-logic';
+import { GdFarPlate } from './gd-far-plate/gd-far-plate';
 import { gdTextProps } from './gd-text-props';
 import { GD_RADIUS_ROUND } from './radii';
 import { gdTextStyle } from './text-style';

@@ -150,9 +150,9 @@ const UI = 'packages/ui/src/components/';
 const APP = 'packages/app/src/features/';
 // The owner's ruling on F5b Q1 replaced the date picker with the kit calendar: its day, month and year
 // cells carry O94's ink label and O101's border tone now.
-const DAY = `${UI}calendar-day.tsx`;
-const MONTH = `${UI}calendar-months.tsx`;
-const YEAR = `${UI}calendar-years.tsx`;
+const DAY = `${UI}calendar-panel/components/calendar-days/components/calendar-day.tsx`;
+const MONTH = `${UI}calendar-panel/components/calendar-months.tsx`;
+const YEAR = `${UI}calendar-panel/components/calendar-years.tsx`;
 const CHIPS = `${APP}dietary/dietary-chips.tsx`;
 const CHIP_BEFORE = 'coachAccentText color danger';
 const SWITCH = `${UI}ios-switch/ios-switch.tsx`;

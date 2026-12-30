@@ -11,8 +11,8 @@ import {
   useVitals,
 } from '../../api';
 import { useReadsFailed } from '../../lib/use-reads-failed';
-import { AppScreen } from '../shell/app-screen';
-import { ScreenBody } from '../shell/screen-body';
+import { AppScreen } from '../shell/app-screen/app-screen';
+import { ScreenBody } from '../shell/app-screen/components/screen-body';
 import { useAppRouter } from '../shell/use-app-router';
 import { ClientHubHeader } from './client-hub-header';
 import { ClientHubHistory } from './client-hub-history';

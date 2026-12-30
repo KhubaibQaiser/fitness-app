@@ -7,7 +7,7 @@ vi.mock('react-native', () => vi.importActual('react-native-web'));
 
 const { TamaguiProvider } = await import('tamagui');
 const { config } = await import('@gymos/ui/tamagui-config');
-const { GdTooltip } = await import('../../../packages/ui/src/glass-deck/gd-tooltip');
+const { GdTooltip } = await import('../../../packages/ui/src/glass-deck/gd-tooltip/gd-tooltip');
 
 const errors: unknown[][] = [];
 beforeAll(() => {

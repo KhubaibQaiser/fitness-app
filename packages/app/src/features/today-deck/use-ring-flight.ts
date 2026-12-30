@@ -23,9 +23,9 @@ export const useRingFlight = (ring: RingAt, reduced: boolean, onLanded: () => vo
   landed.current = onLanded;
 
   // Every commit: the ring's rect is kept, so a move knows where it came from.
-  useLayoutEffect(() => {
-    const node = el.current as unknown as HTMLElement | null;
-    if (node === null) return;
+  useLayoutEffect(function measureAndPlayRingFlight() {
+    const node = el.current;
+    if (!(node instanceof HTMLElement)) return;
     const now = node.getBoundingClientRect();
     const from = last.current;
     last.current = now;
@@ -39,10 +39,12 @@ export const useRingFlight = (ring: RingAt, reduced: boolean, onLanded: () => vo
     const dy = from.top - now.top;
     const s = from.width / now.width;
     const duration = gdSpringCurve('layout').durationMs;
-    (text.current as unknown as HTMLElement | null)?.animate(RING_TEXT_KEYFRAMES, {
-      duration,
-      easing: cssBezier(GD_BEZIER.scriptOut),
-    });
+    const label = text.current;
+    if (label instanceof HTMLElement)
+      label.animate(RING_TEXT_KEYFRAMES, {
+        duration,
+        easing: cssBezier(GD_BEZIER.scriptOut),
+      });
     node.style.transformOrigin = '0 0';
     node
       .animate([{ transform: `translate(${dx}px,${dy}px) scale(${s})` }, { transform: 'none' }], {

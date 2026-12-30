@@ -1,7 +1,7 @@
 'use client';
 
 import { View } from 'tamagui';
-import { GdSegmented } from '../../../glass-deck/gd-segmented';
+import { GdSegmented } from '../../../glass-deck/gd-segmented/gd-segmented';
 import { GuideScreen } from '../components/guide-screen/guide-screen';
 import { useGuidePage } from '../use-guide-page';
 import { MealsDayBar } from './components/meals-day-bar';

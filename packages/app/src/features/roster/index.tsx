@@ -19,7 +19,7 @@ import { useClients } from '../../api';
 import { needsAttention } from '../../lib/attention';
 import { Link } from '../../lib/link';
 import { useReadsFailed } from '../../lib/use-reads-failed';
-import { AppScreen } from '../shell/app-screen';
+import { AppScreen } from '../shell/app-screen/app-screen';
 import { RosterRow } from './roster-row';
 import { RosterListSkeleton } from './roster-skeleton';
 

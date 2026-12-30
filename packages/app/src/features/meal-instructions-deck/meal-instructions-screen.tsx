@@ -1,8 +1,8 @@
 'use client';
 
 import { useInBrowser } from '../../components/use-in-browser';
+import { MealInstructionsSky } from './components/meal-instructions-sky';
 import { MealInstructionsPage } from './meal-instructions-page';
-import { MealInstructionsSky } from './meal-instructions-sky';
 import { useMealInstructionsVisit } from './use-meal-instructions-visit';
 
 export const MealInstructionsScreen = () => {

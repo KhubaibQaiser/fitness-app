@@ -8,16 +8,16 @@ const workspace = 'packages/app';
 const eslint = new ESLint({ cwd: path.resolve(import.meta.dirname, '../..', workspace) });
 const folder = 'src/features/account';
 const files = [
-  'account-error-line.native.tsx',
-  'account-security-well.native.tsx',
-  'account-security-well.tsx',
-  'account-sign-out-sheet.native.tsx',
-  'account-sign-out-sheet.tsx',
+  'components/account-error-line/account-error-line.native.tsx',
+  'components/account-security-well/account-security-well.native.tsx',
+  'components/account-security-well/account-security-well.tsx',
+  'components/account-sign-out-sheet/account-sign-out-sheet.native.tsx',
+  'components/account-sign-out-sheet/account-sign-out-sheet.tsx',
   'account.native-parity.test.ts',
   'use-account-error-line.native.ts',
   'use-account-motion.ts',
-  'use-account-open.test.tsx',
-  'use-account-open.ts',
+  'components/use-account-open.test.tsx',
+  'components/use-account-open.ts',
   'use-account-security.native.ts',
 ];
 

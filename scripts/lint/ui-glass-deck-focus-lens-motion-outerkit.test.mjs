@@ -13,9 +13,11 @@ const files = [
   'gd-flip-web.ts',
   'gd-flip.test.ts',
   'gd-flip.ts',
-  'gd-focus-lens-props.ts',
-  'gd-focus-lens.native.tsx',
-  'gd-focus-lens.tsx',
+  'gd-focus-lens/gd-focus-lens-props.ts',
+  'gd-focus-lens/gd-focus-lens.native.tsx',
+  'gd-focus-lens/gd-focus-lens.tsx',
+  'gd-icon/gd-icon-swap-spec.test.ts',
+  'gd-icon/gd-icon-swap-spec.ts',
   'gd-keyframes.test.ts',
   'gd-keyframes.ts',
   'gd-list-logic.test.ts',
@@ -27,10 +29,12 @@ const files = [
   'gd-sequence.native.ts',
   'gd-spring-curve.ts',
   'use-gd-flip.native.ts',
-  'use-gd-lens-move.ts',
-  'use-gd-lens.native.ts',
+  'gd-focus-lens/use-gd-lens-move.ts',
+  'gd-focus-lens/use-gd-lens.native.ts',
+  'use-gd-row.native.ts',
+  'use-gd-row.ts',
 ].map((name) => `${folder}/${name}`);
-const neighbor = `${folder}/use-gd-press.native.ts`;
+const neighbor = `${folder}/gd-text-props.ts`;
 const strictRule = 'outerkit/no-unnamed-effect';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

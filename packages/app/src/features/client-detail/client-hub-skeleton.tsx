@@ -17,7 +17,7 @@ import {
   JOURNEY_SPINE_INSET,
   JOURNEY_SPINE_LEFT,
 } from '../client-journey/client-journey-node';
-import { ScreenBody } from '../shell/screen-body';
+import { ScreenBody } from '../shell/app-screen/components/screen-body';
 import { ClientHubMoreMenu } from './client-hub-more-menu';
 import { CLIENT_HUB_TABS } from './client-hub-tabs';
 

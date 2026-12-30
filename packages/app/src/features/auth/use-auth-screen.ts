@@ -16,8 +16,8 @@ import { api, type AuthTokens } from '@gymos/contracts';
 import { useSafeAreaInsets } from '@gymos/platform';
 import { GD_MS } from '@gymos/ui';
 import { qk } from '../../api';
-import type { GdCodeCellsProps } from '../../glass-deck/gd-code-cells-types';
-import type { GdFieldProps, GdInputInstance } from '../../glass-deck/gd-field-types';
+import type { GdCodeCellsProps } from '../../glass-deck/gd-code-cells/gd-code-cells-types';
+import type { GdFieldProps, GdInputInstance } from '../../glass-deck/gd-field/gd-field-types';
 import { handoffStore } from '../handoff/handoff-store';
 import { setSessionPresence } from '../shell/session-presence';
 import { useAfterSessionChange } from '../shell/use-after-session-change';
@@ -46,12 +46,12 @@ import {
 } from './auth-route';
 import { AUTH, authTop } from './auth-spec';
 import { authFirstEmpty, authMayLeave, createAuthStore, initialAuthState } from './auth-state';
+import { useAuthLoad } from './components/use-auth-load';
 import { useHumanCheck } from './human-check/use-human-check';
 import { keepRememberedEmail, readRememberedEmail } from './remember-email/remembered-email';
 import { useAuthFit } from './use-auth-fit';
 import { useAuthFormElement } from './use-auth-form-element';
 import { useAuthHandoff } from './use-auth-handoff';
-import { useAuthLoad } from './use-auth-load';
 import { useAuthLook } from './use-auth-look';
 import { useLoginNotice } from './use-login-notice';
 

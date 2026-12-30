@@ -10,17 +10,19 @@ const files = [
   'src/glass-deck/color-mix.ts',
   'src/glass-deck/kind-lights.test.ts',
   'src/glass-deck/kind-lights.ts',
-  'src/glass-deck/sky-maths.test.ts',
-  'src/glass-deck/sky-maths.ts',
+  'src/glass-deck/sky/sky-maths.test.ts',
+  'src/glass-deck/sky/sky-maths.ts',
 ];
 const strictRules = ['@typescript-eslint/no-unsafe-type-assertion', 'outerkit/no-unnamed-effect'];
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 
 void test('strict Outerkit covers the five Glass Deck lighting files and preserves UI boundaries', async () => {
-  const neighbor = await eslint.calculateConfigForFile('src/glass-deck/sky.native.tsx');
+  const neighbor = await eslint.calculateConfigForFile(
+    'src/glass-deck/gd-far-plate/gd-far-plate.native.tsx',
+  );
   for (const file of [
-    'src/glass-deck/sky.native.tsx',
-    'src/glass-deck/gd-status-disc.tsx',
+    'src/glass-deck/gd-far-plate/gd-far-plate.native.tsx',
+    'src/glass-deck/gd-week-ring/gd-week-ring.native.tsx',
     'src/glass-deck/color-mix.native.ts',
     'src/glass-deck/kind-lights-extra.ts',
     'src/glass-deck/sky-maths-extra.test.ts',

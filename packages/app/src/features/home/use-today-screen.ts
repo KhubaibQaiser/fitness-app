@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react';
 import type { ClientScope } from '@gymos/contracts';
 import { haptic } from '@gymos/platform';
 import { rosterQueryOptions, useMe, usePublicConfig, useToday } from '../../api';
-import { formatTime } from '../../lib/format';
+import { formatTime } from '../../lib/format/dates';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { useAppRouter } from '../shell/use-app-router';
 import { focusRow, rowIndexOf } from './queue-focus';

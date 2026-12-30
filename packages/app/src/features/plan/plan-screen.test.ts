@@ -31,7 +31,7 @@ vi.mock('@gymos/ui', () =>
   ),
 );
 vi.mock('../../lib/link', () => ({ Link: 'Link' }));
-vi.mock('../shell/app-screen', () => ({ AppScreen: 'AppScreen' }));
+vi.mock('../shell/app-screen/app-screen', () => ({ AppScreen: 'AppScreen' }));
 vi.mock('./override-prompt', () => ({ OverridePrompt: 'OverridePrompt' }));
 vi.mock('./plan-editor', () => ({ PlanEditor: 'PlanEditor' }));
 vi.mock('./plan-skeleton', () => ({ PlanSkeleton: 'PlanSkeleton' }));

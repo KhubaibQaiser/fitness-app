@@ -8,13 +8,16 @@ import { useEffect, useState } from 'react';
  */
 export const useHeroVeil = (hero: boolean): boolean => {
   const [on, setOn] = useState(false);
-  useEffect(() => {
-    if (!hero) {
-      setOn(false);
-      return undefined;
-    }
-    const f = requestAnimationFrame(() => setOn(true));
-    return () => cancelAnimationFrame(f);
-  }, [hero]);
+  useEffect(
+    function syncHeroVeilFrame() {
+      if (!hero) {
+        setOn(false);
+        return undefined;
+      }
+      const f = requestAnimationFrame(() => setOn(true));
+      return () => cancelAnimationFrame(f);
+    },
+    [hero],
+  );
   return on;
 };

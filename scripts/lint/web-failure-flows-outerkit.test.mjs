@@ -17,6 +17,7 @@ void test('strict Outerkit covers web save, refresh, and session failure tests a
     'components/failed-refresh.test.tsx',
     'components/failed-saves-app.test.tsx',
     'components/failure-parts.test.tsx',
+    'components/status-disc-motion.test.tsx',
     'components/session-end-page.test.tsx',
     'components/shell-f6-fix.test.tsx',
   ]) {

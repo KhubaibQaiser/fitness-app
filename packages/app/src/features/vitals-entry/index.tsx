@@ -18,7 +18,7 @@ import {
 } from '@gymos/ui';
 import { useRecordVitals, useVitals } from '../../api';
 import { useBackOr } from '../../lib/use-back-navigation';
-import { AppScreen } from '../shell/app-screen';
+import { AppScreen } from '../shell/app-screen/app-screen';
 import { VitalsEntrySkeleton } from './vitals-entry-skeleton';
 
 type FieldKey =

@@ -2,8 +2,8 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { GdEmptyEnter } from './gd-empty-enter';
-import { GdSkeletonBlock } from './gd-skeleton-block';
+import { GdEmptyEnter } from './gd-empty-enter/gd-empty-enter';
+import { GdSkeletonBlock } from './gd-skeleton-block/gd-skeleton-block';
 
 const motion = vi.hoisted(() => ({
   reduced: false,

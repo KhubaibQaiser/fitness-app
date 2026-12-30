@@ -13,12 +13,7 @@ import { gdSpringEasing } from './gd-spring-curve';
 export const useGdPress = () => {
   const reduced = useReducedMotion();
   const [pressed, setPressed] = useState(false);
-  // CSS declarations: React Native Web writes them through, `transition` included. The type is the
-  // native hook's too, so one consumer file compiles against both.
-  const style = gdPressWebStyle(
-    pressed,
-    reduced,
-    gdSpringEasing('control'),
-  ) as unknown as ViewStyle;
+  // React Native Web writes the CSS transition through this style.
+  const style: ViewStyle = gdPressWebStyle(pressed, reduced, gdSpringEasing('control'));
   return { style, onPressIn: () => setPressed(true), onPressOut: () => setPressed(false) };
 };

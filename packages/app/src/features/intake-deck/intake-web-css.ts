@@ -8,7 +8,7 @@ import {
   gdSideMoveCss,
   gdSpringCurve,
 } from '@gymos/ui';
-import { gdBarClear, gdBarRest } from '../../glass-deck/gd-screen-scroll-web-css';
+import { gdBarClear, gdBarRest } from '../../glass-deck/gd-screen-scroll/gd-screen-scroll-web-css';
 
 export const INTAKE_STYLE_HREF = 'gd-intake';
 const ASK_OUT_MS = 180;

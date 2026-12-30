@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { ArrowLeft, Badge, IconButton, PageHeader, Tabs, YStack } from '@gymos/ui';
 import { Link } from '../../lib/link';
-import { AppScreen } from '../shell/app-screen';
+import { AppScreen } from '../shell/app-screen/app-screen';
 import { CaloriesPanel } from './calories-panel';
 import { GoalsPanel } from './goals-panel';
 import { MacrosPanel } from './macros-panel';

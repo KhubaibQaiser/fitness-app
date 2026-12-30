@@ -8,8 +8,8 @@ import {
   gdSideMoveCss,
   gdSpringCurve,
 } from '@gymos/ui';
-import { gdDockAwayCss } from '../../glass-deck/gd-dock-away-css';
-import { gdBarClear, gdBarRest } from '../../glass-deck/gd-screen-scroll-web-css';
+import { gdDockAwayCss } from '../../glass-deck/gd-dock/gd-dock-away-css';
+import { gdBarClear, gdBarRest } from '../../glass-deck/gd-screen-scroll/gd-screen-scroll-web-css';
 import { planDeckReasonCss } from '../plan-deck/plan-deck-reason-css';
 
 export const CHECK_IN_STYLE_HREF = 'gd-checkin';

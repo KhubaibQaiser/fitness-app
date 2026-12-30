@@ -10,14 +10,14 @@ const folder = 'src/glass-deck';
 const files = [
   'gd-svg-paint.native.ts',
   'gd-svg-paint.ts',
-  'gd-tooltip-props.ts',
-  'gd-tooltip.native.tsx',
-  'gd-tooltip.test.ts',
-  'gd-tooltip.tsx',
-  'gd-waiting-row.native.tsx',
-  'gd-waiting-row.tsx',
+  'gd-tooltip/gd-tooltip-props.ts',
+  'gd-tooltip/gd-tooltip.native.tsx',
+  'gd-tooltip/gd-tooltip.test.ts',
+  'gd-tooltip/gd-tooltip.tsx',
+  'gd-waiting-row/gd-waiting-row.native.tsx',
+  'gd-waiting-row/gd-waiting-row.tsx',
 ].map((name) => `${folder}/${name}`);
-const neighbor = `${folder}/gd-status-disc.tsx`;
+const neighbor = `${folder}/gd-week-ring/gd-week-ring.native.tsx`;
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 const boundaryRule = 'boundaries/dependencies';
 

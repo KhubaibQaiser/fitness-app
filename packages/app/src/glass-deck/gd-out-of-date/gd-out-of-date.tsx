@@ -2,7 +2,7 @@
 
 import { View } from 'tamagui';
 import { GD_MS, GD_UNSURE, GdStatusDisc } from '@gymos/ui';
-import { useGdSheetPresence } from '../use-gd-sheet-presence';
+import { useGdSheetPresence } from '../gd-sheet/use-gd-sheet-presence';
 import { GD_OUT_OF_DATE_STYLE_HREF, gdOutOfDateCss } from './gd-out-of-date-css';
 import { useFocusInPart } from './use-focus-in-part';
 import type { OutOfDate } from './use-out-of-date';

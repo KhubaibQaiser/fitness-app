@@ -8,11 +8,11 @@ const workspace = 'packages/app';
 const eslint = new ESLint({ cwd: path.resolve(import.meta.dirname, '../..', workspace) });
 const folder = 'src/features/not-found';
 const files = [
-  'not-found-card.tsx',
+  'components/not-found-card.tsx',
   'not-found-deck-screen.native.tsx',
   'not-found-deck.tsx',
-  'not-found-native-card.native.tsx',
-  'not-found-native-deck.native.tsx',
+  'components/not-found-native-deck/components/not-found-native-card.native.tsx',
+  'components/not-found-native-deck/not-found-native-deck.native.tsx',
   'not-found-web-css.ts',
   'not-found.native-parity.test.ts',
   'use-not-found-deal.native.ts',

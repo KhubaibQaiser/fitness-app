@@ -17,40 +17,40 @@ const files = [
   'check-in-context.test.ts',
   'check-in-context.ts',
   'check-in-entered-rows.ts',
-  'check-in-entered.tsx',
-  'check-in-finished-skeleton.tsx',
-  'check-in-finished.tsx',
-  'check-in-glyph.tsx',
-  'check-in-message.tsx',
+  'components/check-in-entered.tsx',
+  'components/check-in-finished-skeleton.tsx',
+  'components/check-in-finished.tsx',
+  'components/check-in-glyph.tsx',
+  'components/check-in-message.tsx',
   'check-in-outcomes.test.ts',
   'check-in-outcomes.ts',
-  'check-in-plate-row.tsx',
-  'check-in-plate.tsx',
-  'check-in-saved-loading.tsx',
-  'check-in-state.tsx',
-  'check-in-summary.test.tsx',
-  'check-in-summary.tsx',
+  'components/check-in-plate-row.tsx',
+  'components/check-in-plate.tsx',
+  'components/check-in-saved-loading.tsx',
+  'components/check-in-state.tsx',
+  'components/check-in-summary/check-in-summary.test.tsx',
+  'components/check-in-summary/check-in-summary.tsx',
   'check-in-verdict.test.ts',
   'check-in-verdict.ts',
   'use-check-in-message.ts',
-  'use-check-in-verdict-heading.test.tsx',
-  'use-check-in-verdict-heading.ts',
+  'components/use-check-in-verdict-heading.test.tsx',
+  'components/use-check-in-verdict-heading.ts',
   'weight-progress-words.ts',
 ];
 const strictRule = 'outerkit/no-unnamed-effect';
 
 void test('strict Outerkit applies to Check-In results without expanding to the protected failed-save paths', async () => {
   const protectedFiles = [
-    'check-in-bar.tsx',
+    'components/check-in-bar.tsx',
     'check-in-failed-save.ts',
-    'check-in-head.tsx',
+    'components/check-in-head.tsx',
     'check-in-web-css.ts',
-    'check-in-who.tsx',
+    'components/check-in-who.tsx',
     'use-check-in-form.ts',
     'use-check-in-screen.test.ts',
     'use-check-in-screen.ts',
   ];
-  const sibling = await eslint.calculateConfigForFile(`${folder}/check-in-bar.tsx`);
+  const sibling = await eslint.calculateConfigForFile(`${folder}/components/check-in-bar.tsx`);
   for (const file of protectedFiles) {
     const relative = `${folder}/${file}`;
     const config = await eslint.calculateConfigForFile(relative);

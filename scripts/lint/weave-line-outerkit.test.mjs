@@ -10,7 +10,7 @@ const files = ['use-weave-line-animation.ts', 'weave-line.test.ts', 'weave-line.
 );
 
 void test('strict Outerkit covers the weave files and preserves the UI boundaries', async () => {
-  const sibling = await eslint.calculateConfigForFile('src/components/use-theme-colours.ts');
+  const sibling = await eslint.calculateConfigForFile('src/components/kit-text.tsx');
   const effectRule = 'outerkit/effect-in-hook-file';
   assert.equal(sibling.rules[effectRule], undefined);
   assert.notEqual(sibling.linterOptions.noInlineConfig, true);

@@ -26,7 +26,8 @@ const offsetOf = (el: HTMLElement): number => {
  */
 const leave = (row: HTMLElement, list: HTMLElement, index: number, h: number) => {
   const { leave: l } = CLIENTS_MOTION.reflow;
-  const ghost = row.cloneNode(true) as HTMLElement;
+  const ghost = row.cloneNode(true);
+  if (!(ghost instanceof HTMLElement)) throw new Error('A roster row must clone as an HTMLElement');
   for (const name of ['id', 'role', 'aria-posinset', 'aria-setsize', 'aria-current'])
     ghost.removeAttribute(name);
   ghost.inert = true;
@@ -72,7 +73,7 @@ export const useClientsRowMotion = (
   }>({ key: null, places: new Map(), rows: new Map() });
   const slides = useRef(new Map<string, Animation>());
 
-  useLayoutEffect(() => {
+  useLayoutEffect(function animateRosterRows() {
     const before = seen.current;
     seen.current = {
       key: listKey,
@@ -177,7 +178,7 @@ export const useClientsRowMotion = (
         els.current.delete(id);
         refs.current.delete(id);
         slides.current.delete(id);
-      } else els.current.set(id, node as HTMLElement);
+      } else if (node instanceof HTMLElement) els.current.set(id, node);
     };
     refs.current.set(id, ref);
     return ref;

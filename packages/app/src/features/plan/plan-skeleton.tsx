@@ -13,7 +13,7 @@ import {
   YStack,
 } from '@gymos/ui';
 import { Link } from '../../lib/link';
-import { AppScreen } from '../shell/app-screen';
+import { AppScreen } from '../shell/app-screen/app-screen';
 import { PlanHiddenHeading } from './plan-hidden-heading';
 
 const DAY_OPTIONS = [

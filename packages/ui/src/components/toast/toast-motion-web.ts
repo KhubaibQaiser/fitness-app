@@ -2,7 +2,7 @@ import { gdAnimate, type GdKeyframe } from '../../glass-deck/gd-anim';
 import { playGdFlip } from '../../glass-deck/gd-flip-web';
 import { cssBezier, GD_BEZIER, GD_MS } from '../../glass-deck/gd-motion';
 import { gdSpringCurve, gdSpringEasing } from '../../glass-deck/gd-spring-curve';
-import { TOAST_MOTION } from '../toast-layout';
+import { TOAST_MOTION } from './toast-layout';
 
 type Mode = { reduced: boolean };
 

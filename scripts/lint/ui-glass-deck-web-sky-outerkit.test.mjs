@@ -9,14 +9,14 @@ const scopes = [
   {
     workspace: 'packages/ui',
     files: [
-      'sky-hour-store.test.ts',
-      'sky-hour-store.ts',
-      'sky-web-css.test.ts',
-      'sky-web-css.ts',
-      'sky.tsx',
-      'use-sky-hour.ts',
+      'sky/sky-hour-store.test.ts',
+      'sky/sky-hour-store.ts',
+      'sky/sky-web-css.test.ts',
+      'sky/sky-web-css.ts',
+      'sky/sky.tsx',
+      'sky/use-sky-hour.ts',
     ].map((name) => `${folder}/${name}`),
-    neighbor: `${folder}/sky.native.tsx`,
+    neighbor: `${folder}/gd-far-plate/gd-far-plate.tsx`,
   },
   {
     workspace: 'apps/web',

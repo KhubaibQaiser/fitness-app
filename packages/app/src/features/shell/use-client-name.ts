@@ -9,8 +9,11 @@ export const useClientName = (clientId: string): string => {
   const detail = useClientDetail(clientId);
   const userId = useMe().data?.userId;
   const name = detail.data?.client.name;
-  useEffect(() => {
-    if (name && userId !== undefined) rememberClient(userId, { id: clientId, name });
-  }, [clientId, name, userId]);
+  useEffect(
+    function rememberNamedClient() {
+      if (name && userId !== undefined) rememberClient(userId, { id: clientId, name });
+    },
+    [clientId, name, userId],
+  );
   return name ?? 'Client';
 };

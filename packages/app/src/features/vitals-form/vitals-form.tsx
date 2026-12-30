@@ -1,12 +1,12 @@
 'use client';
 
 import { DateField } from '@gymos/ui';
-import { TaskFormAlert } from '../task-form/task-form-alert';
-import { TaskFormFrame } from '../task-form/task-form-frame';
+import { TaskFormAlert } from '../task-form/components/task-form-alert';
+import { TaskFormFrame } from '../task-form/components/task-form-frame';
+import { VitalsBodyWell } from './components/vitals-body-well';
+import { VitalsMoreWell } from './components/vitals-more-well';
+import { VitalsOlderNote } from './components/vitals-older-note';
 import { useVitalsForm } from './use-vitals-form';
-import { VitalsBodyWell } from './vitals-body-well';
-import { VitalsMoreWell } from './vitals-more-well';
-import { VitalsOlderNote } from './vitals-older-note';
 
 export const VitalsForm = ({ clientId, direct }: { clientId: string; direct: boolean }) => {
   const m = useVitalsForm({ clientId, direct });

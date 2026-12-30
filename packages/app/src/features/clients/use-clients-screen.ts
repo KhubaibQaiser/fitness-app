@@ -18,7 +18,7 @@ import {
   useGdColors,
   useReducedMotion,
 } from '@gymos/ui';
-import type { GdInputInstance } from '../../glass-deck/gd-field-types';
+import type { GdInputInstance } from '../../glass-deck/gd-field/gd-field-types';
 import { gdPageNoteBox } from '../../glass-deck/gd-page-note-box';
 import { useGdListWindow } from '../../glass-deck/use-gd-list-window';
 import { useGdContentStart } from '../../glass-deck/use-gd-sidebar-compact';

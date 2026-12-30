@@ -29,7 +29,7 @@ describe('starting browser reports', () => {
     expect(posthog.init).toHaveBeenCalledWith(
       'phc_made_up_for_tests',
       expect.objectContaining({
-        api_host: 'https://eu.i.posthog.com',
+        api_host: 'https://us.i.posthog.com',
         persistence: 'memory',
         person_profiles: 'never',
         autocapture: false,

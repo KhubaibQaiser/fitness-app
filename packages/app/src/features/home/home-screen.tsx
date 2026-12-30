@@ -2,7 +2,7 @@
 
 import { isWeb } from '@gymos/platform';
 import { Text, TYPE_ROLE_STYLES, XStack, YStack } from '@gymos/ui';
-import { AppScreen } from '../shell/app-screen';
+import { AppScreen } from '../shell/app-screen/app-screen';
 import { TOP_BAR_WIDE_PX } from '../shell/shell-styles';
 import { TodayAllClear } from './today-all-clear';
 import { TodayChips } from './today-chips';

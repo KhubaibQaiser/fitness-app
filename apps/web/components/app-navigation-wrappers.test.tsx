@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import type * as AppLinkModule from '../../../packages/app/src/features/shell/app-link';
+import type * as AppLinkModule from '../../../packages/app/src/features/shell/app-link/app-link';
 import type * as PrefetchModule from '../../../packages/app/src/features/shell/router-prefetch-context';
 import type * as RouterModule from '../../../packages/app/src/features/shell/use-app-router';
 import type * as RoutePrefetchModule from '../../../packages/app/src/features/shell/use-route-prefetch';
@@ -36,7 +36,7 @@ let routePrefetch: typeof RoutePrefetchModule;
 beforeAll(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   routePrefetch = await import('../../../packages/app/src/features/shell/use-route-prefetch');
-  link = await import('../../../packages/app/src/features/shell/app-link');
+  link = await import('../../../packages/app/src/features/shell/app-link/app-link');
   router = await import('../../../packages/app/src/features/shell/use-app-router');
   prefetchContext =
     await import('../../../packages/app/src/features/shell/router-prefetch-context');

@@ -26,7 +26,7 @@ One pull request per folder, in two commits: moves first, then fixes. A folder o
 | 4    | Meal instructions, check-in, client page, Plan, New client, Account, the forms                    | each after its open "failed saves" work merges    |
 | 5    | Today, sign-in, the shell, not-found                                                              | after their open pull requests                    |
 | 6    | Inbox, Tools, Clients, the shared Glass Deck parts, then moves in shared code                     | last, because the parked iPhone drafts touch them |
-| 7    | The whole front end strict, then the React Compiler, one component at a time                      | end                                               |
+| 7    | Finish strict lint coverage and verify React Compiler across Web and Mobile in one rollout        | frontend feature freeze                           |
 
 Read-only audits of the folders run during step 1. They change no code.
 

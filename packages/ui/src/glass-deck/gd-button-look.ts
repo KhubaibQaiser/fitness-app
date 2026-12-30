@@ -1,5 +1,5 @@
 import { GD_BUTTON } from './gd-controls-spec';
-import type { GdIconUse } from './gd-icon-strokes';
+import type { GdIconUse } from './gd-icon/gd-icon-strokes';
 import type { GdTypeRole } from './type-roles';
 
 export type GdButtonKind =

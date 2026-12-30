@@ -8,7 +8,7 @@ import {
   gdSideMoveCss,
   gdSpringCurve,
 } from '@gymos/ui';
-import { gdEdgeScrollWebCss } from '../../glass-deck/gd-screen-scroll-web-css';
+import { gdEdgeScrollWebCss } from '../../glass-deck/gd-screen-scroll/gd-screen-scroll-web-css';
 import { TOOLS_PANE_RADIUS } from './tools-pane';
 
 export const TOOLS_STYLE_HREF = 'gd-tools';

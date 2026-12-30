@@ -39,7 +39,7 @@ export const GdStops = <Id extends string>({
       aria-describedby={lineId}
       aria-invalid={invalid || undefined}
       className={s.at === null ? 'gd-stops unset' : 'gd-stops'}
-      style={gdWebStyle({ ['--v' as string]: s.share })}
+      style={gdWebStyle({ '--v': s.share })}
     >
       <style href={GD_STOPS_STYLE_HREF} precedence="default">
         {gdStopsWebCss()}
