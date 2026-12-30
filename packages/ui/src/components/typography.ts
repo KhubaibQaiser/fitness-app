@@ -1,4 +1,4 @@
-import { isWeb, styled, Text, XStack } from 'tamagui';
+import { isWeb } from 'tamagui';
 import { fonts, TYPE_PLATFORM, TYPE_ROLES, TYPE_SCALE, type TypeRole } from '../fonts';
 
 const familyOf = (role: TypeRole) => {
@@ -45,30 +45,3 @@ const roleStyle = (role: TypeRole) => {
 export const TYPE_ROLE_STYLES = Object.fromEntries(
   TYPE_ROLES.map((role) => [role, roleStyle(role)]),
 ) as Record<TypeRole, ReturnType<typeof roleStyle>>;
-const roles = TYPE_ROLE_STYLES;
-
-// Today's names, drawn from the role scale: the legacy aliases screens use until F5 and the S tasks.
-
-/** Page titles: the displayTitle role. */
-export const Title = styled(Text, { name: 'Title', color: 'color', ...roles.displayTitle });
-
-export const Body = styled(Text, { name: 'Body', color: 'color', ...roles.body });
-
-/** Secondary lines: the caption role in the muted colour. */
-export const Muted = styled(Text, { name: 'Muted', color: 'textMuted', ...roles.caption });
-
-export const SectionTitle = styled(Text, {
-  name: 'SectionTitle',
-  color: 'textMuted',
-  ...roles.label,
-  textTransform: 'uppercase',
-  letterSpacing: '1.4px',
-  marginTop: '1',
-});
-
-export const Row = styled(XStack, {
-  name: 'Row',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  gap: '3',
-});
