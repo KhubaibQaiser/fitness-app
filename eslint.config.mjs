@@ -1327,6 +1327,7 @@ export default tseslint.config(
       'apps/web/components/use-tenant-brand-sync.ts',
       'apps/web/components/app-navigation-wrappers.test.tsx',
       'apps/web/components/route-group-frames.test.tsx',
+      'apps/web/components/typed-move-prefetch.test.tsx',
       'apps/web/components/address-params.test.tsx',
       'apps/web/components/client-page-address.test.tsx',
       'apps/web/components/clients-address-history.test.tsx',
