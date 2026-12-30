@@ -21,7 +21,7 @@ const scopes = [
   {
     workspace: 'apps/web',
     files: ['components/gd-sky-hour.test.tsx', 'components/gd-sky-web-style.test.tsx'],
-    neighbor: 'components/gd-weigh-in-chart.test.tsx',
+    neighbor: 'components/plan-waiting-changes.test.tsx',
   },
 ];
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
