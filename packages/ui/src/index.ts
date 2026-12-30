@@ -21,8 +21,8 @@ export { DISPLAY_FONT_ASSETS, TYPE_SCALE, urduMetrics, type TypeRole } from './f
 export { DangerButton } from './components/danger-button';
 export { GhostButton } from './components/ghost-button';
 export { OutlineButton } from './components/outline-button';
-export { PrimaryButton } from './components/primary-button';
-export type { KitButtonProps } from './components/kit-button';
+export { PrimaryButton } from './components/primary-button/primary-button';
+export type { KitButtonProps } from './components/kit-button/kit-button';
 export { IconButton } from './components/icon-button/icon-button';
 export { Badge } from './components/badge';
 export type { BadgeTone } from './components/badge';

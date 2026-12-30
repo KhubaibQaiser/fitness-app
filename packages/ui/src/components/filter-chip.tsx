@@ -3,7 +3,8 @@
 import { Platform } from 'react-native';
 import { XStack } from 'tamagui';
 import { Check } from '../icons';
-import { ChipFace, ChipLabel } from './chip-face';
+import { ChipFace } from './chip-face';
+import { ChipLabel } from './chip-label';
 import { pressKeys } from './key-press';
 import { Ltr } from './ltr';
 import { useStateLayer } from './use-state-layer';
