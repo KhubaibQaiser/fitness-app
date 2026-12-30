@@ -3,7 +3,10 @@
 import type { ReactNode } from 'react';
 import { XStack, YStack } from 'tamagui';
 import { LINK_KEYS, pressKeys } from './key-press';
-import { ROW_GROUP_CLASS, RowCaption, RowFrame, rowPress, RowTitle } from './row-styles';
+import { RowCaption } from './row-caption';
+import { RowFrame } from './row-frame';
+import { ROW_GROUP_CLASS, rowPress } from './row-styles';
+import { RowTitle } from './row-title';
 
 type NotificationRowProps = {
   title: string;

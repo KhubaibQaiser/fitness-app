@@ -129,8 +129,12 @@ const kindOf = (
     case 'CHECKIN_OVERDUE':
       return { family: 'overdue', icon: 'clock', status: overdueLine(n), action: 'Start check-in' };
     case 'PLAN_NEEDS_REVIEW': {
-      const violation = n.payload.violation as Record<string, unknown> | undefined;
-      const allergen = text(violation?.allergen);
+      const violation = n.payload.violation;
+      const allergen = text(
+        violation !== null && typeof violation === 'object' && 'allergen' in violation
+          ? violation.allergen
+          : undefined,
+      );
       return {
         family: 'overdue',
         icon: 'alert',

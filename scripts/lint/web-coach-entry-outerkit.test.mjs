@@ -22,7 +22,7 @@ void test('strict Outerkit covers the coach entry layouts and nutrition redirect
     'app/(coach)/use-dock-prefetch.ts',
     'app/(coach)/(panel)/settings/meal-planner/page.tsx',
   ];
-  const neighbor = await eslint.calculateConfigForFile('app/dev/calendar/page.tsx');
+  const neighbor = await eslint.calculateConfigForFile('app/dev/today/page.tsx');
   assert.equal(neighbor.rules[boundaryRule]?.[0], 2);
 
   for (const file of excluded) {

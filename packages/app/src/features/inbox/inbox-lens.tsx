@@ -1,8 +1,8 @@
 'use client';
 
-import type { ViewStyle } from 'react-native';
 import { View as Box } from 'tamagui';
 import { GlassDeckRecipe, type GdColors } from '@gymos/ui';
+import { gdWebStyle } from '../../glass-deck/gd-web-style';
 import { useInboxLens } from './use-inbox-lens';
 
 /**
@@ -24,20 +24,18 @@ export const InboxLens = ({
     <Box
       aria-hidden
       pointerEvents="none"
-      style={
-        {
-          position: 'absolute',
-          top: 0,
-          start: 0,
-          end: 0,
-          height: lens.height,
-          transform: `translateY(${lens.top}px)`,
-          opacity: lens.on ? 1 : 0,
-          borderRadius: 20,
-          boxShadow: `0 10px 24px -14px ${c.liftSh}`,
-          transition: lens.transition,
-        } as unknown as ViewStyle
-      }
+      style={gdWebStyle({
+        position: 'absolute',
+        top: 0,
+        start: 0,
+        end: 0,
+        height: lens.height,
+        transform: `translateY(${lens.top}px)`,
+        opacity: lens.on ? 1 : 0,
+        borderRadius: 20,
+        boxShadow: `0 10px 24px -14px ${c.liftSh}`,
+        transition: lens.transition,
+      })}
     >
       <GlassDeckRecipe
         recipe="thumb"
