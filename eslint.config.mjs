@@ -1067,6 +1067,8 @@ export default tseslint.config(
       'packages/platform/src/reduce-transparency.native.test.ts',
       'packages/platform/src/reduce-transparency.native.ts',
       'packages/platform/src/reduce-transparency.ts',
+      'packages/platform/src/safe-area.native.test.ts',
+      'packages/platform/src/safe-area.native.ts',
       'packages/platform/src/theme-mode-hooks/**',
       'packages/platform/src/index.ts',
       'packages/platform/src/route-gate-script.test.ts',
