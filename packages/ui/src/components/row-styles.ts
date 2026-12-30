@@ -1,6 +1,5 @@
 import type { GestureResponderEvent } from 'react-native';
-import { isWeb, styled, Text, XStack } from 'tamagui';
-import { TYPE_ROLE_STYLES } from './typography';
+import { isWeb } from 'tamagui';
 
 /**
  * Controls on a hovered or pressed row take `border.controlStrong`, since the state layer takes `border.control`
@@ -36,50 +35,3 @@ export const rowPress = (onPress: () => void) =>
         if (el === row) onPress();
       }
     : onPress;
-
-/**
- * Shared row frames, defined once so every row reuses the same static style definitions (O66 perf rule).
- * Hover and press take `bg.hover`, the state layer's value within a step, and the focus ring sits inset so a
- * list's clipping never cuts it.
- */
-export const RowFrame = styled(XStack, {
-  name: 'RowFrame',
-  alignItems: 'center',
-  gap: 12,
-  width: '100%',
-  backgroundColor: 'transparent',
-  outlineWidth: 'focus-visible:2px',
-  outlineColor: 'focus-visible:focusRing',
-  outlineStyle: 'focus-visible:solid',
-  outlineOffset: 'focus-visible:-2px',
-  variants: {
-    pressable: {
-      true: {
-        cursor: 'pointer',
-        backgroundColor: 'transparent hover:bgHover press:bgHover',
-      },
-    },
-  } as const,
-});
-
-export const RowTitle = styled(Text, {
-  name: 'RowTitle',
-  ...TYPE_ROLE_STYLES.body,
-  color: 'fgPrimary',
-  numberOfLines: 1,
-});
-
-/** The queue row's client name: the headline role, 16/22 at 600 (the kit sheet's and Today's `.q-name`). */
-export const QueueRowTitle = styled(Text, {
-  name: 'QueueRowTitle',
-  ...TYPE_ROLE_STYLES.headline,
-  color: 'fgPrimary',
-  numberOfLines: 1,
-});
-
-export const RowCaption = styled(Text, {
-  name: 'RowCaption',
-  ...TYPE_ROLE_STYLES.caption,
-  color: 'fgSecondary',
-  numberOfLines: 1,
-});

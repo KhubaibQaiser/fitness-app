@@ -24,7 +24,7 @@ const files = [
   'row-group/components/group-line.tsx',
   'row-group/group-items.tsx',
 ].map((name) => `${components}/${name}`);
-const neighbor = `${components}/row-styles.tsx`;
+const neighbor = `${components}/row-styles.ts`;
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

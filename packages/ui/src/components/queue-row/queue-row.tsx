@@ -7,10 +7,13 @@ import { FadeIn } from '../../motion/fade-in';
 import { Avatar } from '../avatar/avatar';
 import { Icon } from '../icon';
 import { LINK_KEYS, pressKeys } from '../key-press';
-import { QueueRowTitle, ROW_GROUP_CLASS, RowCaption, RowFrame, rowPress } from '../row-styles';
+import { RowCaption } from '../row-caption';
+import { RowFrame } from '../row-frame';
+import { ROW_GROUP_CLASS, rowPress } from '../row-styles';
 import { StatusChip } from '../status-chip/status-chip';
 import type { StatusChipIcon, StatusChipTone } from '../status-chip/status-chip-tokens';
 import { TYPE_ROLE_STYLES } from '../typography';
+import { QueueRowTitle } from './components/queue-row-title';
 import { useQueueRowFade } from './use-queue-row-fade';
 import { useQueueRowLayout } from './use-queue-row-layout';
 
