@@ -2,11 +2,12 @@
 import { act, Suspense, use, type ReactNode } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
 import type * as AppShellModule from '../../../packages/app/src/features/shell/app-shell';
 import type * as FullViewportModule from '../../../packages/app/src/features/shell/full-viewport-frame';
 import type * as PanelFrameModule from '../../../packages/app/src/features/shell/panel-frame';
+import { stubFinishedWebAnimations } from './web-test-animations';
 
 // The web build aliases react-native to react-native-web and react-native-svg to Tamagui's (next.config.mjs).
 vi.mock('react-native', () => vi.importActual('react-native-web'));
@@ -19,10 +20,13 @@ vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
  * the URL suspends, as it does in that prerender, and the frame must still draw.
  */
 
-const url = vi.hoisted(() => ({ read: (): string => '/' }));
+const url = vi.hoisted((): { pathname: string | Promise<string> } => ({ pathname: '/' }));
 vi.mock('solito/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
-  usePathname: () => url.read(),
+  usePathname: function usePathname() {
+    const { pathname } = url;
+    return typeof pathname === 'string' ? pathname : use(pathname);
+  },
   useParams: () => ({}),
 }));
 vi.mock('solito/link', () => ({ Link: ({ children }: { children: ReactNode }) => children }));
@@ -40,8 +44,11 @@ let ui: typeof UiKit;
 let shell: typeof AppShellModule;
 let deck: typeof FullViewportModule;
 let panel: typeof PanelFrameModule;
+let restoreAnimations: (() => void) | undefined;
+afterAll(() => restoreAnimations?.());
+
 beforeAll(async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   // jsdom has no media queries. React Native Web still listens with the old addListener.
   window.matchMedia = (query: string) => {
     const mql = {
@@ -57,8 +64,7 @@ beforeAll(async () => {
     return mql;
   };
   // jsdom has no Web Animations; the entrance is not what these cases read.
-  Element.prototype.animate = () =>
-    ({ finished: Promise.resolve(), cancel: () => undefined }) as unknown as Animation;
+  restoreAnimations = stubFinishedWebAnimations();
   ui = await import('@gymos/ui');
   shell = await import('../../../packages/app/src/features/shell/app-shell');
   deck = await import('../../../packages/app/src/features/shell/full-viewport-frame');
@@ -72,13 +78,9 @@ const urlUnknownUntil = (path: string) => {
       throw new Error('the URL was resolved before its promise existed');
     },
   };
-  const known = new Promise<void>((r) => {
-    settle.resolve = () => r();
+  url.pathname = new Promise<string>((resolve) => {
+    settle.resolve = () => resolve(path);
   });
-  url.read = () => {
-    use(known);
-    return path;
-  };
   return () => settle.resolve();
 };
 
@@ -157,7 +159,7 @@ const hydrate = async (node: ReactNode) => {
 
 describe('the dock and the real useInBrowser', () => {
   it('is absent from the server HTML and present after hydration', async () => {
-    url.read = () => '/';
+    url.pathname = '/';
     const node = (
       <deck.FullViewportFrame>
         <p>Screen</p>
