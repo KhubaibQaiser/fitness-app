@@ -1094,6 +1094,8 @@ export default tseslint.config(
       'packages/ui/src/components/segmented-control/**',
       'packages/ui/src/components/checkbox-chip.tsx',
       'packages/ui/src/components/chip-face.tsx',
+      'packages/ui/src/components/bidi.ts',
+      'packages/ui/src/components/ltr.tsx',
       'packages/ui/src/components/chip-label.tsx',
       'packages/ui/src/components/danger-button.tsx',
       'packages/ui/src/components/filter-chip.tsx',
