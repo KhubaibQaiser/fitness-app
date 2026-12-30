@@ -18,5 +18,8 @@ No report but errors in the log: look for `"event":"error_report_failed"` (PostH
 reached), and check that `POSTHOG_PROJECT_TOKEN` is set for the deployment. To switch reporting off,
 remove the token and redeploy.
 
+Browser reports have no `request_id`; use the route and the time. To switch them off, remove
+`NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` from the web project and deploy again.
+
 If a personal value is ever seen in PostHog: switch reporting off first, delete the project's events,
 then fix the cleaning with a test that fails on that value.

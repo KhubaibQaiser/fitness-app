@@ -8,6 +8,7 @@ import {
   type PrefetchOptions,
 } from '@gymos/app/features/shell/router-prefetch-context';
 import { AppErrorBoundary } from '@gymos/ui';
+import { reportWebError } from '../../lib/posthog-web/posthog-web';
 import { DockPrefetch } from './dock-prefetch';
 
 // The docs give `{ onInvalidate }` alone (use-router, since 15.4); the typings still ask for an internal `kind`.
@@ -26,7 +27,7 @@ export const CoachShell = ({ children }: { children: ReactNode }) => {
       <Suspense fallback={null}>
         <DockPrefetch />
       </Suspense>
-      <AppErrorBoundary>
+      <AppErrorBoundary onError={reportWebError}>
         <AppShell>{children}</AppShell>
       </AppErrorBoundary>
     </RouterPrefetchContext>

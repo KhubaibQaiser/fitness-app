@@ -39,6 +39,7 @@ const nextConfig = {
     '@gymos/ui',
     '@gymos/app',
     '@gymos/contracts',
+    '@gymos/core',
     'solito',
   ],
   // React Native libraries (Gesture Handler) read Metro's `__DEV__` global at module load; without it

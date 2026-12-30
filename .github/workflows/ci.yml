@@ -147,6 +147,8 @@ jobs:
           restore-keys: next-${{ hashFiles('pnpm-lock.yaml') }}-
       - name: Build (web)
         run: pnpm --filter @gymos/web build
+        env:
+          NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN: phc_made_up_for_tests
       - name: Playwright browser cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
