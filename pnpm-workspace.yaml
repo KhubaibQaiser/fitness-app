@@ -21,8 +21,8 @@ packages:
 # Remove when it merges (#617).
 # domutils GHSA-42h4-gpjh-8xhf / CVE-2026-145165 and GHSA-67qx-9g9r-35qr /
 # CVE-2026-145164 — slow parsing of untrusted HTML, XML or RSS. Patched only in 4.1.0+;
-# css-select (react-native-svg) and renderkid (@tamagui/next-plugin) ask for 2.x and 3.x.
-# No app loads it. Remove when those parents move to 4.1.0+ (#617).
+# css-select (react-native-svg) asks for 3.x.
+# No app loads it. Remove when that parent moves to 4.1.0+ (#617).
 auditConfig:
   ignoreCves:
     - CVE-2025-71330
