@@ -1,11 +1,11 @@
 import { Text, View } from 'react-native';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GdOfflinePill } from '../../glass-deck/gd-offline-pill';
-import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
-import { accountBlocks } from './account-blocks.native';
-import { AccountFold } from './account-fold.native';
-import { AccountRise } from './account-rise.native';
-import { AccountSignOutSheet } from './account-sign-out-sheet.native';
+import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll/gd-screen-scroll';
+import { accountBlocks } from './components/account-blocks.native';
+import { AccountFold } from './components/account-fold.native';
+import { AccountRise } from './components/account-rise.native';
+import { AccountSignOutSheet } from './components/account-sign-out-sheet/account-sign-out-sheet.native';
 import { useAccountNativeScreen } from './use-account-native-screen.native';
 
 /**

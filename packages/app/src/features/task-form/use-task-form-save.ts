@@ -5,7 +5,7 @@ import { toast, type GdGoPhase } from '@gymos/ui';
 import { NotSentError } from '../../api/lost-save';
 import type { createKeptValues, KeptPlace } from '../shell/kept-values';
 import { watchSession } from '../shell/watch-session';
-import type { TaskFormAlertWords } from './task-form-alert';
+import type { TaskFormAlertWords } from './components/task-form-alert';
 import {
   EarlierTryError,
   StoppedError,

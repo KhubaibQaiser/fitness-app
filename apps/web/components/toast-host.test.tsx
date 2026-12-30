@@ -47,9 +47,9 @@ const { TamaguiProvider } = await import('tamagui');
 const { config } = await import('@gymos/ui/tamagui-config');
 const { GlassDeckSurface } = await import('@gymos/platform');
 const { ToastHost, dismissToast, dismissToasts, stayToast, toast } =
-  await import('../../../packages/ui/src/components/toast-host');
+  await import('../../../packages/ui/src/components/toast/toast-host');
 
-const { GdSheet } = await import('../../../packages/app/src/glass-deck/gd-sheet');
+const { GdSheet } = await import('../../../packages/app/src/glass-deck/gd-sheet/gd-sheet');
 
 let animate: MockInstance<Element['animate']>;
 let restoreAnimations: (() => void) | undefined;

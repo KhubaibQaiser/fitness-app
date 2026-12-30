@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
-import { IntakeStepClient } from './intake-step-client';
+import { IntakeStepClient } from './components/intake-step-body/components/intake-step-client';
 import { useIntakeScreen } from './use-intake-screen';
 import { useIntakeVisit } from './use-intake-visit';
 
@@ -11,14 +11,14 @@ vi.mock('@gymos/ui', () => ({
   todayCalendarDate: () => 'today',
 }));
 vi.mock('../../components/use-in-browser', () => ({ useInBrowser: () => true }));
-vi.mock('../../glass-deck/gd-segmented', () => ({ GdSegmented: () => null }));
-vi.mock('../../glass-deck/gd-well-section', () => ({
+vi.mock('../../glass-deck/gd-segmented/gd-segmented', () => ({ GdSegmented: () => null }));
+vi.mock('../../glass-deck/gd-well-section/gd-well-section', () => ({
   GdWellSection: ({ children }: { children: ReactNode }) => <section>{children}</section>,
 }));
-vi.mock('./intake-banners', () => ({ IntakeBanners: () => null }));
-vi.mock('./intake-field', () => ({ IntakeField: () => null }));
-vi.mock('./intake-field-error', () => ({ IntakeFieldError: () => null }));
-vi.mock('./intake-icon', () => ({ IntakeIcon: () => null }));
+vi.mock('./components/intake-banners', () => ({ IntakeBanners: () => null }));
+vi.mock('./components/intake-field', () => ({ IntakeField: () => null }));
+vi.mock('./components/intake-field-error', () => ({ IntakeFieldError: () => null }));
+vi.mock('./components/intake-icon', () => ({ IntakeIcon: () => null }));
 vi.mock('./intake-pick', () => ({ choiceTarget: () => null, pickOption: () => undefined }));
 vi.mock('./use-intake-screen', () => ({
   useIntakeScreen: () => ({

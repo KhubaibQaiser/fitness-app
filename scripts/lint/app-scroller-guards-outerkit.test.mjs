@@ -19,7 +19,7 @@ void test('the App screen-scroller guards use strict lint', async () => {
   for (const file of [
     'src/features/header-clip.test.ts',
     'src/features/pinned-corners.test.ts',
-    'src/glass-deck/gd-screen-scroll-web-css.ts',
+    'src/glass-deck/gd-screen-scroll/gd-screen-scroll-web-css.ts',
   ]) {
     assert.ok(existsSync(path.join(cwd, file)), file);
     const config = await eslint.calculateConfigForFile(file);
@@ -33,7 +33,7 @@ void test('the App screen-scroller guards use strict lint', async () => {
     );
   }
 
-  const nativeTestPath = 'src/glass-deck/gd-screen-scroll.native-parity.test.ts';
+  const nativeTestPath = 'src/glass-deck/gd-screen-scroll/gd-screen-scroll.native-parity.test.ts';
   assert.ok(existsSync(path.join(cwd, nativeTestPath)), nativeTestPath);
   const nativeTest = await eslint.calculateConfigForFile(nativeTestPath);
   assert.equal(nativeTest.rules[strictRule], undefined, nativeTestPath);

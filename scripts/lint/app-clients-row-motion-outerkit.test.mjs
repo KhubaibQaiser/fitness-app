@@ -11,13 +11,13 @@ const strictRule = 'outerkit/no-unnamed-effect';
 const boundary = 'boundaries/dependencies';
 
 void test('the Clients browser row and its motion hook use strict lint', async () => {
-  const siblingPath = `${folder}/clients-column.tsx`;
+  const siblingPath = `${folder}/components/clients-column.tsx`;
   assert.ok(existsSync(path.join(cwd, siblingPath)), siblingPath);
   const sibling = await eslint.calculateConfigForFile(siblingPath);
   assert.equal(sibling.rules[boundary]?.[0], 2, siblingPath);
   assert.equal(sibling.rules[strictRule], undefined, siblingPath);
 
-  for (const name of ['use-clients-row-motion.ts', 'clients-row.tsx']) {
+  for (const name of ['use-clients-row-motion.ts', 'components/clients-row.tsx']) {
     const file = `${folder}/${name}`;
     assert.ok(existsSync(path.join(cwd, file)), file);
     const config = await eslint.calculateConfigForFile(file);

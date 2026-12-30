@@ -1,9 +1,9 @@
 'use client';
 
 import { View } from 'tamagui';
-import { ToastCard } from '../toast-card';
-import { TOAST_LOOK } from '../toast-layout';
+import { ToastCard } from './toast-card';
 import { isFailedToast, type ToastItemProps } from './toast-item-props';
+import { TOAST_LOOK } from './toast-layout';
 import { useToastItem } from './use-toast-item';
 
 export const ToastItem = ({ item, surface, onArrive, onGone }: ToastItemProps) => {

@@ -4,10 +4,10 @@ import { createElement, useEffect, useEffectEvent, useLayoutEffect, useRef } fro
 import { handoffTodayLine, type HandoffTodayState } from '../handoff/handoff-spec';
 import { handoffStore } from '../handoff/handoff-store';
 import { useHandoff } from '../handoff/use-handoff';
-import { TodayCardSkeleton } from './today-card-skeleton';
+import { TodayCardSkeleton } from './components/today-card/components/today-card-skeleton';
+import { TodayHandoffFace } from './components/today-handoff-face';
 import type { DeckClient } from './today-deck-data';
 import type { DeckLayout } from './today-deck-layout';
-import { TodayHandoffFace } from './today-handoff-face';
 import type { ViewHandle } from './today-view-handle';
 
 /**

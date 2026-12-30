@@ -20,8 +20,8 @@ void test('the Shell client name and browser navigation header use strict lint',
   for (const name of [
     'use-client-name.ts',
     'client-name.tsx',
-    'shell-breadcrumbs.tsx',
-    'shell-top-bar.tsx',
+    'shell-frame/components/shell-breadcrumbs.tsx',
+    'shell-frame/components/shell-top-bar.tsx',
     'use-client-name.test.tsx',
   ]) {
     const file = `${folder}/${name}`;

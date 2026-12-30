@@ -25,7 +25,8 @@ beforeAll(async () => {
   );
   const { TamaguiProvider } = await import('tamagui');
   const { config } = await import('@gymos/ui/tamagui-config');
-  const { GdSegment } = await import('../../../packages/app/src/glass-deck/gd-segment');
+  const { GdSegment } =
+    await import('../../../packages/app/src/glass-deck/gd-segmented/components/gd-segment/gd-segment');
   draw = async (off, onPress = () => undefined) => {
     if (root === undefined) {
       host = document.createElement('div');

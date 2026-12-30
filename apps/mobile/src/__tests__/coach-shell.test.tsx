@@ -2,7 +2,7 @@ import { act, render, renderHook } from '@testing-library/react-native';
 import { TabActions } from 'expo-router/react-navigation';
 import type { ReactNode } from 'react';
 import { DeviceEventEmitter, Keyboard } from 'react-native';
-import { releaseGdDockHold, setGdDockHold } from '@gymos/app/glass-deck/gd-dock-hold';
+import { releaseGdDockHold, setGdDockHold } from '@gymos/app/glass-deck/gd-dock/gd-dock-hold';
 import CoachLayout from '../../app/(coach)/_layout';
 import { coachTabJump } from '../coach-shell/coach-tab-jump';
 import { useCoachDock } from '../coach-shell/use-coach-dock';
@@ -62,7 +62,7 @@ jest.mock('expo-router/native-tabs', () => {
 
 const mockDock = jest.fn((_props: object) => null);
 jest.mock('../coach-shell/coach-dock', () => ({ CoachDock: (p: object) => mockDock(p) }));
-jest.mock('@gymos/app/features/shell/gesture-root', () => ({
+jest.mock('@gymos/app/features/shell/gesture-root/gesture-root', () => ({
   GestureRoot: ({ children }: { children: ReactNode }) => children,
 }));
 jest.mock('@gymos/platform', () => ({

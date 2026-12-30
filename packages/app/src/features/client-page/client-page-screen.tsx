@@ -3,22 +3,22 @@
 import { Text, View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GD_GLASS_STYLE_HREF, GdIcon, GlassDeckSky, glassDeckWebCss } from '@gymos/ui';
-import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
-import { GdSegmented } from '../../glass-deck/gd-segmented';
+import { GdEmptyNote } from '../../glass-deck/gd-empty-note/gd-empty-note';
+import { GdSegmented } from '../../glass-deck/gd-segmented/gd-segmented';
 import { BirthDateConfirm } from '../client-birth-date/birth-date-confirm';
-import { ClientPageDetails } from './client-page-details';
-import { ClientPageFigure } from './client-page-figure';
-import { ClientPageMenu } from './client-page-menu';
-import { ClientPageNoteSheet } from './client-page-note-sheet';
-import { ClientPageNotes } from './client-page-notes';
-import { ClientPagePlanMain } from './client-page-plan-main';
-import { ClientPagePlanSide } from './client-page-plan-side';
-import { ClientPageProgress } from './client-page-progress-root';
 import { CLIENT_PAGE_SECTIONS, type ClientPageSection } from './client-page-section';
-import { ClientPageSkeleton } from './client-page-skeleton';
-import { ClientPageSteps } from './client-page-steps';
-import { ClientPageStrip } from './client-page-strip';
 import { CLIENT_PAGE_STYLE_HREF, clientPageWebCss } from './client-page-web-css';
+import { ClientPageDetails } from './components/client-page-details';
+import { ClientPageFigure } from './components/client-page-figure';
+import { ClientPageMenu } from './components/client-page-menu/client-page-menu';
+import { ClientPageNotes } from './components/client-page-notes/client-page-notes';
+import { ClientPageNoteSheet } from './components/client-page-notes/components/client-page-note-sheet';
+import { ClientPagePlanMain } from './components/client-page-plan-main';
+import { ClientPagePlanSide } from './components/client-page-plan-side/client-page-plan-side';
+import { ClientPageProgress } from './components/client-page-progress-section/components/client-page-progress-root';
+import { ClientPageSkeleton } from './components/client-page-skeleton';
+import { ClientPageSteps } from './components/client-page-steps';
+import { ClientPageStrip } from './components/client-page-strip';
 import { useClientPage } from './use-client-page';
 
 /** The arrival's rises (7.1): the sections row at 40 ms, the wells from 200 ms, 60 ms apart. */

@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
+import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock/gd-dock-hold';
 import { useShellNav } from './use-shell-nav';
 
 const { push, replace, run } = vi.hoisted(() => ({

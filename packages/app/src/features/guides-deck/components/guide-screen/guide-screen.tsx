@@ -3,7 +3,7 @@
 import { useId, type ReactNode } from 'react';
 import { View } from 'tamagui';
 import { GD_GLASS_STYLE_HREF, GlassDeckSky, glassDeckWebCss } from '@gymos/ui';
-import { GdScreenScroll } from '../../../../glass-deck/gd-screen-scroll';
+import { GdScreenScroll } from '../../../../glass-deck/gd-screen-scroll/gd-screen-scroll';
 import type { GuideInfo, GuideSection } from '../../guide-types';
 import type { GuidePage } from '../../use-guide-page';
 import { GuideArticle } from './components/guide-article';

@@ -1,6 +1,6 @@
 'use client';
 
-import { AppScreenBody, type AppScreenProps } from './app-screen-body';
+import { AppScreenBody, type AppScreenProps } from './app-screen/components/app-screen-body';
 import { useAppChrome } from './use-app-chrome';
 import { useRouteClientId } from './use-route-client-id';
 

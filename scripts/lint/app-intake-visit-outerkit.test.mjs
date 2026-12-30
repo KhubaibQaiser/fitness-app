@@ -11,7 +11,7 @@ const strictRule = 'outerkit/no-unnamed-effect';
 const boundary = 'boundaries/dependencies';
 
 void test('New Client Intake entry and visit routing use strict lint', async () => {
-  const siblingPath = `${folder}/intake-bar.tsx`;
+  const siblingPath = `${folder}/components/intake-bar.tsx`;
   assert.ok(existsSync(path.join(cwd, siblingPath)), siblingPath);
   const sibling = await eslint.calculateConfigForFile(siblingPath);
   assert.equal(sibling.rules[boundary]?.[0], 2, siblingPath);

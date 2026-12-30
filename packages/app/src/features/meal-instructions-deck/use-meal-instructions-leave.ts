@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
+import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock/gd-dock-hold';
 import { markMealRowReturn } from '../account/meal-row-return';
 import { hasSignedOutHere } from '../shell/session-presence';
 import { useAppRouter } from '../shell/use-app-router';

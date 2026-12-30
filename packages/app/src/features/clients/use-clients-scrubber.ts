@@ -2,7 +2,7 @@
 
 import { useRef, useSyncExternalStore } from 'react';
 import { gdRowHeight, gdScrubEnabled, gdScrubRow } from '@gymos/ui';
-import type { GdScrubberProps } from '../../glass-deck/gd-scrubber-types';
+import type { GdScrubberProps } from '../../glass-deck/gd-scrubber/gd-scrubber-types';
 import { clientsRowView, clientsScrubWord } from './clients-copy';
 import { clientsListTop, clientsScrubStrip } from './clients-layout';
 import type { ClientsScreenModel } from './use-clients-screen';

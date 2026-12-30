@@ -9,11 +9,11 @@ const eslint = new ESLint({ cwd });
 const folder = 'src/glass-deck';
 const files = [
   'gd-ring-bloom.tsx',
-  'gd-week-ring-props.ts',
-  'use-gd-ring-bump.ts',
-  'use-gd-ring-motion.native.ts',
+  'gd-week-ring/gd-week-ring-props.ts',
+  'gd-week-ring/use-gd-ring-bump.ts',
+  'gd-week-ring/use-gd-ring-motion.native.ts',
 ].map((name) => `${folder}/${name}`);
-const neighbor = `${folder}/gd-week-ring.native.tsx`;
+const neighbor = `${folder}/gd-week-ring/gd-week-ring.native.tsx`;
 const strictRule = 'outerkit/no-unnamed-effect';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

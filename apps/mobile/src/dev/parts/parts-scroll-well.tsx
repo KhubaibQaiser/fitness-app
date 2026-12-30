@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text } from 'react-native';
-import { GdField } from '@gymos/app/glass-deck/gd-field';
-import { GdWellSection } from '@gymos/app/glass-deck/gd-well-section';
+import { GdField } from '@gymos/app/glass-deck/gd-field/gd-field';
+import { GdWellSection } from '@gymos/app/glass-deck/gd-well-section/gd-well-section';
 import { useGdColors } from '@gymos/ui';
 
 const ROWS = Array.from({ length: 8 }, (_, i) => `Row ${i + 1}`);

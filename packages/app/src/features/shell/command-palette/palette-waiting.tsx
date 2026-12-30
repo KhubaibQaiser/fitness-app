@@ -1,7 +1,7 @@
 'use client';
 
 import { View } from 'tamagui';
-import { GdSkeletonBlock } from '../../../glass-deck/gd-skeleton-block';
+import { GdSkeletonBlock } from '../../../glass-deck/gd-skeleton-block/gd-skeleton-block';
 import { PALETTE_LOOK } from './palette-look';
 
 const { row, waiting } = PALETTE_LOOK;

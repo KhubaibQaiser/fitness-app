@@ -1,7 +1,7 @@
 'use client';
 
-import { GdButton } from '../../../glass-deck/gd-button';
-import { GdSheet } from '../../../glass-deck/gd-sheet';
+import { GdButton } from '../../../glass-deck/gd-button/gd-button';
+import { GdSheet } from '../../../glass-deck/gd-sheet/gd-sheet';
 import { IntakeDraftRow } from './intake-draft-row';
 import { INTAKE_DRAFTS_STYLE_HREF, intakeDraftsCss } from './intake-drafts-css';
 import type { IntakeDraftsSheetModel } from './use-intake-drafts-sheet';

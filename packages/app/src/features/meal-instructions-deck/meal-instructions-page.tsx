@@ -3,13 +3,13 @@
 import { useId } from 'react';
 import { View } from 'tamagui';
 import { GdConfirmDialog } from '../../glass-deck/gd-confirm-dialog/gd-confirm-dialog';
-import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
-import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
-import { MealInstructionsBar } from './meal-instructions-bar';
-import { MealInstructionsChip } from './meal-instructions-chip';
-import { MealInstructionsHead } from './meal-instructions-head';
-import { MealInstructionsPane } from './meal-instructions-pane';
-import { MealInstructionsSky } from './meal-instructions-sky';
+import { GdEmptyNote } from '../../glass-deck/gd-empty-note/gd-empty-note';
+import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll/gd-screen-scroll';
+import { MealInstructionsBar } from './components/meal-instructions-bar';
+import { MealInstructionsChip } from './components/meal-instructions-chip';
+import { MealInstructionsHead } from './components/meal-instructions-head';
+import { MealInstructionsPane } from './components/meal-instructions-pane';
+import { MealInstructionsSky } from './components/meal-instructions-sky';
 import { useMealInstructionsScreen, type MealVisit } from './use-meal-instructions-screen';
 
 export const MealInstructionsPage = (visit: MealVisit) => {

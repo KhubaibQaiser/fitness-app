@@ -1,6 +1,6 @@
 import type { ViewStyle } from 'react-native';
-import type { GdIconName } from '../gd-icon-shapes';
-import type { GdIconUse } from '../gd-icon-strokes';
+import type { GdIconName } from '../gd-icon/gd-icon-shapes';
+import type { GdIconUse } from '../gd-icon/gd-icon-strokes';
 import { GD_RADIUS_ROUND } from '../radii';
 import type { GdColors } from '../use-gd-colors';
 

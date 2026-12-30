@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { TodayPhone } from './today-phone.native';
+import { TodayPhone } from './components/today-phone/today-phone.native';
 import { useSkyFocus } from './use-sky-focus.native';
 import { useTodayScreen } from './use-today-screen.native';
 

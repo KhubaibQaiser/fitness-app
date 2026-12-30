@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { GdDock } from '@gymos/app/glass-deck/gd-dock';
+import { GdDock } from '@gymos/app/glass-deck/gd-dock/gd-dock';
 import { useCoachDock } from './use-coach-dock';
 
 /**

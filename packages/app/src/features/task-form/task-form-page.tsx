@@ -3,11 +3,11 @@
 import { View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GdIcon, GlassDeckSky } from '@gymos/ui';
-import { GdFormPanel } from '../../glass-deck/gd-form-panel';
+import { GdFormPanel } from '../../glass-deck/gd-form-panel/gd-form-panel';
 import { GdIconButton } from '../../glass-deck/gd-icon-button';
-import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
-import { TaskFormButtons } from './task-form-buttons';
-import { TaskFormContent } from './task-form-content';
+import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll/gd-screen-scroll';
+import { TaskFormButtons } from './components/task-form-buttons';
+import { TaskFormContent } from './components/task-form-content';
 import type { TaskFormProps } from './task-form-types';
 
 export const TaskFormPage = (props: TaskFormProps) => {

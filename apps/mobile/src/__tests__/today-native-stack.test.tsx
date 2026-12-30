@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { TodayStack } from '@gymos/app/features/today-deck/components/today-stack/today-stack.native';
+import { TodayWells } from '@gymos/app/features/today-deck/components/today-wells';
 import type { DeckClient } from '@gymos/app/features/today-deck/today-deck-data';
 import { deckLayout } from '@gymos/app/features/today-deck/today-deck-layout';
-import { TodayStack } from '@gymos/app/features/today-deck/today-stack.native';
-import { TodayWells } from '@gymos/app/features/today-deck/today-wells';
 import type { DeckMove } from '@gymos/app/features/today-deck/use-deck-state';
 import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';
 

@@ -49,12 +49,14 @@ vi.mock('./inbox-layout', () => ({
 vi.mock('./use-inbox-keys', () => ({ useInboxKeys: () => undefined }));
 vi.mock('./use-inbox-motion', () => ({ useInboxMotion: () => ({ box: () => null }) }));
 vi.mock('../../glass-deck/gd-offline-fold', () => ({ GdOfflineFold: 'OfflineFold' }));
-vi.mock('../../glass-deck/gd-screen-scroll', () => ({ GdScreenScroll: 'ScreenScroll' }));
-vi.mock('./inbox-end', () => ({ InboxEnd: 'End' }));
-vi.mock('./inbox-head', () => ({ InboxHead: 'Head' }));
-vi.mock('./inbox-note', () => ({ InboxNote: 'Note' }));
-vi.mock('./inbox-plate', () => ({ InboxPlate: 'Plate' }));
-vi.mock('./inbox-tray', () => ({ InboxTray: 'Tray' }));
+vi.mock('../../glass-deck/gd-screen-scroll/gd-screen-scroll', () => ({
+  GdScreenScroll: 'ScreenScroll',
+}));
+vi.mock('./components/inbox-end', () => ({ InboxEnd: 'End' }));
+vi.mock('./components/inbox-head', () => ({ InboxHead: 'Head' }));
+vi.mock('./components/inbox-note', () => ({ InboxNote: 'Note' }));
+vi.mock('./components/inbox-plate', () => ({ InboxPlate: 'Plate' }));
+vi.mock('./components/inbox-tray', () => ({ InboxTray: 'Tray' }));
 vi.mock('./inbox-web-css', () => ({
   INBOX_CLASS: 'ibx',
   INBOX_STYLE_HREF: 'ibx',
@@ -62,7 +64,7 @@ vi.mock('./inbox-web-css', () => ({
 }));
 
 const { useInboxScreen } = await import('./use-inbox-screen');
-const { InboxColumn } = await import('./inbox-column');
+const { InboxColumn } = await import('./components/inbox-column');
 
 type El = { type: unknown; props: Record<string, unknown> };
 const find = (node: unknown, type: string): El | undefined => {

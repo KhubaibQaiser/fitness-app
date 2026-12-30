@@ -24,7 +24,7 @@ import { buildPaceControlView } from '../../lib/pace-control';
 import { unitPrefsFrom } from '../../lib/unit-prefs';
 import { useBackOr } from '../../lib/use-back-navigation';
 import { resolveWeightKg } from '../client-onboarding/validate-step';
-import { AppScreen } from '../shell/app-screen';
+import { AppScreen } from '../shell/app-screen/app-screen';
 import { useAppRouter } from '../shell/use-app-router';
 import { GOAL_FIELDS_START, GoalFields, type GoalFieldsValue } from './goal-fields';
 import { GOAL_FORM_FOOTNOTE, GOAL_FORM_SUBTITLE, goalFormPaceHint } from './goal-form-copy';

@@ -10,7 +10,7 @@ const eslint = new ESLint({ cwd });
 const components = 'src/components';
 const folder = `${components}/calendar-panel`;
 const hook = `${components}/use-calendar.ts`;
-const neighbor = `${components}/date-field.tsx`;
+const neighbor = `${components}/date-field/date-field.tsx`;
 const strictRule = 'outerkit/no-unnamed-effect';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

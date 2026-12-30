@@ -9,7 +9,7 @@ vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 const { TamaguiProvider } = await import('tamagui');
 const { config } = await import('@gymos/ui/tamagui-config');
 const { AccountAboutWell } =
-  await import('../../../packages/app/src/features/account/account-about-well');
+  await import('../../../packages/app/src/features/account/components/account-about-well/account-about-well');
 
 it('the web About well says that an error report may be sent', () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);

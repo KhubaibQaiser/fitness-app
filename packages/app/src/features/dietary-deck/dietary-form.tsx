@@ -2,13 +2,13 @@
 
 import { GdConfirmDialog } from '../../glass-deck/gd-confirm-dialog/gd-confirm-dialog';
 import { DIETARY_ALLERGENS, DIETARY_RELIGIOUS } from '../dietary/dietary-catalog';
-import { IntakeFoodSheet } from '../intake-deck/intake-food-sheet';
-import { IntakeIcon } from '../intake-deck/intake-icon';
+import { IntakeFoodSheet } from '../intake-deck/components/intake-food-sheet';
+import { IntakeIcon } from '../intake-deck/components/intake-icon';
 import { INTAKE_STYLE_HREF, intakeWebCss } from '../intake-deck/intake-web-css';
-import { TaskFormAlert } from '../task-form/task-form-alert';
-import { TaskFormBanners } from '../task-form/task-form-banners';
-import { TaskFormFrame } from '../task-form/task-form-frame';
-import { DietaryChipsWell } from './dietary-chips-well';
+import { TaskFormAlert } from '../task-form/components/task-form-alert';
+import { TaskFormBanners } from '../task-form/components/task-form-banners';
+import { TaskFormFrame } from '../task-form/components/task-form-frame';
+import { DietaryChipsWell } from './components/dietary-chips-well';
 import { useDietaryForm } from './use-dietary-form';
 
 const ALLERGIES = DIETARY_ALLERGENS.map((a) => ({

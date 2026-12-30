@@ -22,7 +22,7 @@ import {
 } from '@gymos/ui';
 import { useDownloadDietPlanPdf, usePatchPlan, usePublishPlan, useRegenerateMeal } from '../../api';
 import { Link } from '../../lib/link';
-import { AppScreen } from '../shell/app-screen';
+import { AppScreen } from '../shell/app-screen/app-screen';
 import { OverridePrompt } from './override-prompt';
 import { PlanFoodPicker } from './plan-food-picker';
 import { PlanItemCard } from './plan-item-card';

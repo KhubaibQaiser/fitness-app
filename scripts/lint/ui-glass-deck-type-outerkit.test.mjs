@@ -10,7 +10,7 @@ const folder = 'src/glass-deck';
 const files = ['doc-tables.ts', 'type-doc.test.ts', 'type-roles.ts', 'type.test.ts'].map(
   (name) => `${folder}/${name}`,
 );
-const neighbors = ['gd-text-props.ts', 'gd-week-ring.native.tsx'];
+const neighbors = ['gd-text-props.ts', 'gd-week-ring/gd-week-ring.native.tsx'];
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 
 void test('strict Outerkit covers the four Glass Deck type files by exact path', async () => {

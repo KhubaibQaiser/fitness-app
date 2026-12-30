@@ -17,7 +17,7 @@ void test('the Shell dock wiring and navigation tests use strict lint', async ()
   assert.equal(sibling.rules[boundary]?.[0], 2, siblingPath);
   assert.equal(sibling.rules[strictRule], undefined, siblingPath);
 
-  const dockPath = 'src/glass-deck/gd-dock.tsx';
+  const dockPath = 'src/glass-deck/gd-dock/gd-dock.tsx';
   assert.ok(existsSync(path.join(cwd, dockPath)), dockPath);
   const dock = await eslint.calculateConfigForFile(dockPath);
   assert.equal(dock.rules[strictRule], undefined, dockPath);
@@ -26,7 +26,7 @@ void test('the Shell dock wiring and navigation tests use strict lint', async ()
   for (const name of [
     'use-shell-nav.ts',
     'use-shell-nav.test.tsx',
-    'shell-dock.tsx',
+    'shell-frame/components/shell-dock.tsx',
     'use-shell-ready.ts',
   ]) {
     const file = `${folder}/${name}`;

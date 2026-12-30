@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
-import { GdFormPanel } from '@gymos/app/glass-deck/gd-form-panel.native';
-import { GdPressable } from '@gymos/app/glass-deck/gd-pressable.native';
-import { GdSegmented } from '@gymos/app/glass-deck/gd-segmented';
+import { GdFormPanel } from '@gymos/app/glass-deck/gd-form-panel/gd-form-panel.native';
+import { GdPressable } from '@gymos/app/glass-deck/gd-pressable/gd-pressable.native';
+import { GdSegmented } from '@gymos/app/glass-deck/gd-segmented/gd-segmented';
 import { GD_FORM, tamaguiConfig, TamaguiProvider } from '@gymos/ui';
 
 /**

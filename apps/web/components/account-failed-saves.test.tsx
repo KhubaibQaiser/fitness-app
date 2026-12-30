@@ -46,11 +46,11 @@ const { useAccountScreen } =
 const { useAccountPassword } =
   await import('../../../packages/app/src/features/account/use-account-password');
 const { AccountPasswordSheet } =
-  await import('../../../packages/app/src/features/account/account-password-sheet');
+  await import('../../../packages/app/src/features/account/components/account-password-sheet/account-password-sheet');
 const { AccountSignOutSheet } =
-  await import('../../../packages/app/src/features/account/account-sign-out-sheet');
+  await import('../../../packages/app/src/features/account/components/account-sign-out-sheet/account-sign-out-sheet');
 const { AccountSecurityWell } =
-  await import('../../../packages/app/src/features/account/account-security-well');
+  await import('../../../packages/app/src/features/account/components/account-security-well/account-security-well');
 const { unitFailedSave } =
   await import('../../../packages/app/src/features/account/account-failed-saves');
 

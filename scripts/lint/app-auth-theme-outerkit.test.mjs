@@ -20,7 +20,7 @@ void test('the auth theme toggle and web icon button use strict lint', async () 
     'src/features/auth/auth-theme-spec.test.ts',
     'src/features/auth/auth-theme-spec.ts',
     'src/features/auth/auth-theme-toggle-mount.test.ts',
-    'src/features/auth/auth-theme-toggle.tsx',
+    'src/features/auth/components/auth-theme-toggle.tsx',
     'src/features/auth/use-auth-theme-toggle.ts',
     'src/glass-deck/gd-icon-button.tsx',
   ];

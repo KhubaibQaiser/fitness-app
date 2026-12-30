@@ -1,5 +1,9 @@
 import { GD_DOCK, GD_MS } from '@gymos/ui';
-import { GD_DOCK_ITEMS, gdDockActive, type GdDockHref } from '../../glass-deck/gd-dock-items';
+import {
+  GD_DOCK_ITEMS,
+  gdDockActive,
+  type GdDockHref,
+} from '../../glass-deck/gd-dock/gd-dock-items';
 
 /**
  * Native: each dock item's own tab stack, the Expo Router group under `apps/mobile/app/(coach)/` (shared 9.3

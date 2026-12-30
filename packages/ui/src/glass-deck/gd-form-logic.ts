@@ -1,7 +1,7 @@
 import { hexWithAlpha } from './color-mix';
 import { GD_FORM, GD_REVEAL_EYE } from './gd-form-spec';
-import { parseGdShapes } from './gd-icon-shape-parts';
-import { GD_ICON_SHAPES } from './gd-icon-shapes';
+import { parseGdShapes } from './gd-icon/gd-icon-shape-parts';
+import { GD_ICON_SHAPES } from './gd-icon/gd-icon-shapes';
 
 /** Section 9.13 input rule: every change keeps digits only and the first six. No `maxLength`: it would cut "123 456" before this ran. */
 export const gdCodeDigits = (raw: string): string =>

@@ -33,7 +33,7 @@ vi.mock('react-native', async () => ({
 }));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 vi.mock('solito/navigation', () => ({ useRouter: () => nav, usePathname: () => '/' }));
-vi.mock('../../../packages/ui/src/components/toast-host', async (original) => ({
+vi.mock('../../../packages/ui/src/components/toast/toast-host', async (original) => ({
   ...(await original<object>()),
   toast: toasts,
 }));
@@ -81,7 +81,7 @@ const { TamaguiProvider } = await import('tamagui');
 const { config } = await import('@gymos/ui/tamagui-config');
 const { DietaryForm } =
   await import('../../../packages/app/src/features/dietary-deck/dietary-form');
-const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
+const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock/gd-dock-hold');
 const { ApiError } = await import('@gymos/contracts');
 
 const PEANUT: Restriction = { type: 'ALLERGY_SEVERE', code: 'allergen:peanut' };

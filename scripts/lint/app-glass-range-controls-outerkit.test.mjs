@@ -23,7 +23,7 @@ const webSliderFiles = [
 const stopsFiles = ['gd-stops-web-css.ts', 'gd-stops.tsx', 'use-gd-stops.ts'];
 
 void test('discrete stops and the existing web slider use strict lint', async () => {
-  const sheet = 'src/glass-deck/gd-sheet.tsx';
+  const sheet = 'src/glass-deck/gd-sheet/gd-sheet.tsx';
   assert.ok(existsSync(path.join(cwd, sheet)), sheet);
   const sibling = await eslint.calculateConfigForFile(sheet);
   assert.equal(sibling.rules[boundary]?.[0], 2, sheet);

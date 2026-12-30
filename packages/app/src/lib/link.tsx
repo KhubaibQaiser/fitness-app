@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactElement } from 'react';
-import { AppLink } from '../features/shell/app-link';
+import { AppLink } from '../features/shell/app-link/app-link';
 
 type Props = { href: string; target?: '_blank'; children: ReactElement };
 

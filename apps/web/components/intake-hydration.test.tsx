@@ -31,46 +31,71 @@ vi.mock('solito/navigation', () => ({
 vi.mock('../../../packages/app/src/glass-deck/use-gd-sidebar-compact', () => ({
   useGdContentStart: () => 248,
 }));
-vi.mock('../../../packages/app/src/glass-deck/gd-empty-note', () => ({ GdEmptyNote: () => null }));
-vi.mock('../../../packages/app/src/glass-deck/gd-form-panel', () => ({ GdFormPanel: () => null }));
-vi.mock('../../../packages/app/src/glass-deck/gd-screen-scroll', () => ({
+vi.mock('../../../packages/app/src/glass-deck/gd-empty-note/gd-empty-note', () => ({
+  GdEmptyNote: () => null,
+}));
+vi.mock('../../../packages/app/src/glass-deck/gd-form-panel/gd-form-panel', () => ({
+  GdFormPanel: () => null,
+}));
+vi.mock('../../../packages/app/src/glass-deck/gd-screen-scroll/gd-screen-scroll', () => ({
   GdScreenScroll: ({ children }: { children: ReactNode }) => <section>{children}</section>,
 }));
-vi.mock('../../../packages/app/src/features/intake-deck/intake-step-client', () => ({
-  IntakeStepClient: () => null,
-}));
-vi.mock('../../../packages/app/src/features/intake-deck/intake-step-body', () => ({
-  IntakeStepBody: () => null,
-}));
-vi.mock('../../../packages/app/src/features/intake-deck/intake-step-goal', () => ({
-  IntakeStepGoal: () => null,
-}));
-vi.mock('../../../packages/app/src/features/intake-deck/intake-step-diet', () => ({
-  IntakeStepDiet: () => null,
-}));
-vi.mock('../../../packages/app/src/features/intake-deck/intake-step-review', () => ({
-  IntakeStepReview: () => null,
-}));
+vi.mock(
+  '../../../packages/app/src/features/intake-deck/components/intake-step-body/components/intake-step-client',
+  () => ({
+    IntakeStepClient: () => null,
+  }),
+);
+vi.mock(
+  '../../../packages/app/src/features/intake-deck/components/intake-step-body/intake-step-body',
+  () => ({
+    IntakeStepBody: () => null,
+  }),
+);
+vi.mock(
+  '../../../packages/app/src/features/intake-deck/components/intake-step-body/components/intake-step-goal',
+  () => ({
+    IntakeStepGoal: () => null,
+  }),
+);
+vi.mock(
+  '../../../packages/app/src/features/intake-deck/components/intake-step-body/components/intake-step-diet',
+  () => ({
+    IntakeStepDiet: () => null,
+  }),
+);
+vi.mock(
+  '../../../packages/app/src/features/intake-deck/components/intake-step-body/components/intake-step-review',
+  () => ({
+    IntakeStepReview: () => null,
+  }),
+);
 vi.mock('../../../packages/app/src/features/intake-deck/intake-web-css', () => ({
   INTAKE_STYLE_HREF: 'intake',
   intakeWebCss: () => '',
 }));
-vi.mock('../../../packages/app/src/features/intake-deck/intake-bar', () => ({
+vi.mock('../../../packages/app/src/features/intake-deck/components/intake-bar', () => ({
   IntakeBar: () => null,
 }));
-vi.mock('../../../packages/app/src/features/intake-deck/intake-close-dialog', () => ({
-  IntakeCloseDialog: () => null,
-}));
-vi.mock('../../../packages/app/src/features/intake-deck/intake-head', () => ({
+vi.mock(
+  '../../../packages/app/src/features/intake-deck/components/intake-close-dialog/intake-close-dialog',
+  () => ({
+    IntakeCloseDialog: () => null,
+  }),
+);
+vi.mock('../../../packages/app/src/features/intake-deck/components/intake-head', () => ({
   IntakeHead: () => null,
 }));
-vi.mock('../../../packages/app/src/features/intake-deck/intake-step-control', () => ({
-  IntakeStepControl: () => <nav>All steps</nav>,
-}));
-vi.mock('../../../packages/app/src/features/intake-deck/intake-working-pane', () => ({
+vi.mock(
+  '../../../packages/app/src/features/intake-deck/components/intake-step-body/components/intake-step-control',
+  () => ({
+    IntakeStepControl: () => <nav>All steps</nav>,
+  }),
+);
+vi.mock('../../../packages/app/src/features/intake-deck/components/intake-working-pane', () => ({
   IntakeWorkingPane: () => null,
 }));
-vi.mock('../../../packages/app/src/features/intake-deck/intake-food-sheet', () => ({
+vi.mock('../../../packages/app/src/features/intake-deck/components/intake-food-sheet', () => ({
   IntakeFoodSheet: () => null,
 }));
 

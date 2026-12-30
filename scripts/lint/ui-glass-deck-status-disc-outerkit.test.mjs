@@ -15,7 +15,7 @@ const files = [
   'use-gd-status-disc.ts',
   'use-gd-status-disc.native.ts',
 ].map((name) => `${folder}/${name}`);
-const neighbor = 'src/glass-deck/gd-week-ring.native.tsx';
+const neighbor = 'src/glass-deck/gd-week-ring/gd-week-ring.native.tsx';
 const strictRule = 'outerkit/no-unnamed-effect';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

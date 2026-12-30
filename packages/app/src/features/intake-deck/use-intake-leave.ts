@@ -4,7 +4,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { isUnanswered } from '@gymos/contracts';
 import { toast } from '@gymos/ui';
-import { setGdDockHold } from '../../glass-deck/gd-dock-hold';
+import { setGdDockHold } from '../../glass-deck/gd-dock/gd-dock-hold';
 import type { GdFailure } from '../../glass-deck/gd-failure-line/gd-failure-line-types';
 import { mayBeSaved } from '../task-form/task-form-unanswered';
 import {

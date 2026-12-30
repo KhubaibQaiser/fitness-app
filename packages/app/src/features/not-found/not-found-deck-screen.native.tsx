@@ -1,10 +1,10 @@
 import { Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { GlassDeckSky } from '@gymos/ui';
-import { GdButton } from '../../glass-deck/gd-button';
-import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll';
-import { AuthThemeToggle } from '../auth/auth-theme-toggle';
-import { NotFoundNativeDeck } from './not-found-native-deck.native';
+import { GdButton } from '../../glass-deck/gd-button/gd-button';
+import { GdScreenScroll } from '../../glass-deck/gd-screen-scroll/gd-screen-scroll';
+import { AuthThemeToggle } from '../auth/components/auth-theme-toggle';
+import { NotFoundNativeDeck } from './components/not-found-native-deck/not-found-native-deck.native';
 import { NOT_FOUND_BUTTON_GAP, NOT_FOUND_COPY, NOT_FOUND_PAD } from './not-found-spec';
 import { useNotFoundNative } from './use-not-found-native.native';
 

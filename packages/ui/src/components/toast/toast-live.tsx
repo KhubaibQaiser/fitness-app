@@ -2,9 +2,9 @@
 
 import { useToasts } from '@tamagui/toast';
 import { Text, View } from 'react-native';
-import { toastPlace } from '../toast-layout';
 import { toastContent } from './toast-content';
 import { isFailedToast } from './toast-item-props';
+import { toastPlace } from './toast-layout';
 
 const HIDDEN = {
   position: 'absolute',

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type RefObject } from 'react';
-import type { GdInputInstance } from '../../glass-deck/gd-field-types';
+import type { GdInputInstance } from '../../glass-deck/gd-field/gd-field-types';
 import { CLIENTS_COLUMN_ID, clientsRowDomId } from './clients-ids';
 import { clientsKey, type ClientsKeyEvent } from './clients-keys';
 

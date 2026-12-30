@@ -8,23 +8,27 @@ const workspace = 'packages/app';
 const eslint = new ESLint({ cwd: path.resolve(import.meta.dirname, '../..', workspace) });
 const folder = 'src/glass-deck';
 const files = [
-  'gd-segment-count.native.tsx',
-  'gd-segment-count.tsx',
-  'gd-segment-names.test.ts',
-  'gd-segment-names.ts',
-  'gd-segmented-ring.native.tsx',
-  'gd-segmented-ring.tsx',
-  'gd-segmented-types.ts',
-  'gd-segmented.tsx',
-  'gd-thumb-measure.ts',
-  'use-gd-segmented.test.ts',
+  'gd-segmented/components/gd-segment-count/gd-segment-count.native.tsx',
+  'gd-segmented/components/gd-segment-count/gd-segment-count.tsx',
+  'gd-segmented/components/gd-segment/gd-segment-names.test.ts',
+  'gd-segmented/components/gd-segment/gd-segment-names.ts',
+  'gd-segmented/components/gd-segmented-ring/gd-segmented-ring.native.tsx',
+  'gd-segmented/components/gd-segmented-ring/gd-segmented-ring.tsx',
+  'gd-segmented/gd-segmented-types.ts',
+  'gd-segmented/gd-segmented.tsx',
+  'gd-segmented/components/gd-thumb/gd-thumb-measure.ts',
+  'gd-segmented/use-gd-segmented.test.ts',
 ];
 
 const strictRule = 'outerkit/no-unnamed-effect';
 const boundary = 'boundaries/dependencies';
 
 void test('strict Outerkit covers segmented controls and thumb placement without expanding to held typography and scheduling hooks', async () => {
-  const heldFiles = ['gd-segment.tsx', 'use-gd-segment.ts', 'use-gd-segmented.ts'];
+  const heldFiles = [
+    'gd-segmented/components/gd-segment/gd-segment.tsx',
+    'gd-segmented/components/gd-segment/use-gd-segment.ts',
+    'gd-segmented/use-gd-segmented.ts',
+  ];
   const sibling = await eslint.calculateConfigForFile(`${folder}/${heldFiles[0]}`);
   assert.equal(sibling.rules[boundary]?.[0], 2);
   for (const file of heldFiles) {

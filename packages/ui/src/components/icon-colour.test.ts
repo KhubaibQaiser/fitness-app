@@ -47,11 +47,7 @@ const a = <X
 
   it('never pass a $-prefixed colour to an icon', () => {
     const dir = new URL('.', import.meta.url);
-    const calendarFiles = readdirSync(new URL('calendar-panel/', dir), {
-      recursive: true,
-      encoding: 'utf8',
-    }).map((name) => `calendar-panel/${name}`);
-    const offenders = [...readdirSync(dir), ...calendarFiles]
+    const offenders = readdirSync(dir, { recursive: true, encoding: 'utf8' })
       .filter((name) => name.endsWith('.tsx'))
       .flatMap((name) =>
         dollarIconColours(readFileSync(new URL(name, dir), 'utf8')).map((hit) => `${name}: ${hit}`),

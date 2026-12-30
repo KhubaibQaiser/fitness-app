@@ -8,7 +8,7 @@ import type * as UiKit from '@gymos/ui';
 import type * as ApiHooks from '../../../packages/app/src/api';
 import type * as Screen from '../../../packages/app/src/features/meal-instructions-deck/meal-instructions-screen';
 import type * as Presence from '../../../packages/app/src/features/shell/session-presence';
-import type * as Hold from '../../../packages/app/src/glass-deck/gd-dock-hold';
+import type * as Hold from '../../../packages/app/src/glass-deck/gd-dock/gd-dock-hold';
 import type * as FailedSaves from '../../../packages/app/src/provider/failed-saves';
 
 type Stay = { button: { onPress: () => void } };
@@ -122,7 +122,7 @@ beforeAll(async () => {
   })) as unknown as typeof Element.prototype.animate;
   Element.prototype.scrollIntoView = vi.fn();
   ui = await import('@gymos/ui');
-  hold = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
+  hold = await import('../../../packages/app/src/glass-deck/gd-dock/gd-dock-hold');
   presence = await import('../../../packages/app/src/features/shell/session-presence');
   api = await import('../../../packages/app/src/api');
   failedSaves = await import('../../../packages/app/src/provider/failed-saves');

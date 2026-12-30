@@ -1,5 +1,5 @@
 import { render, renderHook, screen } from '@testing-library/react-native';
-import { AccountErrorLine } from '@gymos/app/features/account/account-error-line.native';
+import { AccountErrorLine } from '@gymos/app/features/account/components/account-error-line/account-error-line.native';
 import { useAccountNativeScreen } from '@gymos/app/features/account/use-account-native-screen.native';
 import { ThemeModeProvider } from '@gymos/platform';
 import { tamaguiConfig, TamaguiProvider } from '@gymos/ui';

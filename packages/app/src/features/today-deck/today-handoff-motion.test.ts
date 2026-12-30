@@ -21,8 +21,10 @@ vi.mock('../handoff/use-handoff', () => ({ useHandoff: () => session }));
 vi.mock('../handoff/handoff-store', () => ({
   handoffStore: { elapsed: () => session.elapsed, setToday: session.report },
 }));
-vi.mock('./today-card-skeleton', () => ({ TodayCardSkeleton: () => null }));
-vi.mock('./today-handoff-face', () => ({ TodayHandoffFace: () => null }));
+vi.mock('./components/today-card/components/today-card-skeleton', () => ({
+  TodayCardSkeleton: () => null,
+}));
+vi.mock('./components/today-handoff-face', () => ({ TodayHandoffFace: () => null }));
 vi.mock('@gymos/ui', () => ({
   GD_SHELL: { pad: { start: 0 } },
   gdBreakpoint: () => 'phone',

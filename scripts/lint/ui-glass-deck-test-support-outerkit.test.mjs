@@ -13,7 +13,7 @@ const files = [
   'no-render-mode-read.baseline.ts',
   'no-render-mode-read.test.ts',
 ].map((name) => `${folder}/${name}`);
-const neighbors = ['gd-text-props.ts', 'gd-week-ring.native.tsx'].map(
+const neighbors = ['gd-text-props.ts', 'gd-week-ring/gd-week-ring.native.tsx'].map(
   (name) => `${folder}/${name}`,
 );
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';

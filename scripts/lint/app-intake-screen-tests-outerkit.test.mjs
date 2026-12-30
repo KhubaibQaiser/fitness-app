@@ -31,7 +31,7 @@ void test('New client screen tests use strict lint without including the save or
     );
   }
 
-  for (const name of ['intake-bar.tsx', 'use-intake-save.ts']) {
+  for (const name of ['components/intake-bar.tsx', 'use-intake-save.ts']) {
     const file = `${folder}/${name}`;
     assert.ok(existsSync(path.join(cwd, file)), file);
     const config = await eslint.calculateConfigForFile(file);

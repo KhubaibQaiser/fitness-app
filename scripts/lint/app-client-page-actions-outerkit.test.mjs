@@ -10,10 +10,10 @@ const folder = 'src/features/client-page';
 const files = [
   'client-page-menu-press.test.ts',
   'client-page-menu-press.ts',
-  'client-page-menu.test.tsx',
-  'client-page-menu.tsx',
+  'components/client-page-menu/client-page-menu.test.tsx',
+  'components/client-page-menu/client-page-menu.tsx',
   'client-page-pdf-failed-save.ts',
-  'client-page-strip.tsx',
+  'components/client-page-strip.tsx',
   'use-client-page-menu-handover.test.ts',
   'use-client-page-menu-handover.ts',
   'use-client-page-uncovered.ts',

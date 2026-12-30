@@ -19,11 +19,11 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual<object>('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 // The scroller and the well are shared native parts (lane 3's N1); this test is about Account's own blocks.
-jest.mock('@gymos/app/glass-deck/gd-screen-scroll', () => {
+jest.mock('@gymos/app/glass-deck/gd-screen-scroll/gd-screen-scroll', () => {
   const { ScrollView } = jest.requireActual<typeof ReactNative>('react-native');
   return { GdScreenScroll: ScrollView };
 });
-jest.mock('@gymos/app/glass-deck/gd-well-section', () => {
+jest.mock('@gymos/app/glass-deck/gd-well-section/gd-well-section', () => {
   const { Text, View } = jest.requireActual<typeof ReactNative>('react-native');
   return {
     GdWellSection: ({

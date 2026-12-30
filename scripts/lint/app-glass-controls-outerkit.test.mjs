@@ -10,29 +10,29 @@ const cwd = path.resolve(import.meta.dirname, '../..', workspace);
 const eslint = new ESLint({ cwd });
 const folder = 'src/glass-deck';
 const files = [
-  'gd-button-ring.native.tsx',
-  'gd-button-ring.test.ts',
-  'gd-button-ring.tsx',
-  'gd-button.tsx',
-  'gd-field-message.native.test.ts',
-  'gd-field-message.native.tsx',
-  'gd-field-message.tsx',
-  'gd-field-ring.ts',
+  'gd-button/components/gd-button-ring/gd-button-ring.native.tsx',
+  'gd-button/components/gd-button-ring/gd-button-ring.test.ts',
+  'gd-button/components/gd-button-ring/gd-button-ring.tsx',
+  'gd-button/gd-button.tsx',
+  'gd-field/components/gd-field-message/gd-field-message.native.test.ts',
+  'gd-field/components/gd-field-message/gd-field-message.native.tsx',
+  'gd-field/components/gd-field-message/gd-field-message.tsx',
+  'gd-field/gd-field-ring.ts',
   'gd-leaving-context.ts',
-  'gd-password-reveal.native.tsx',
-  'gd-password-reveal.tsx',
-  'gd-pressable-types.ts',
-  'gd-pressable.native.tsx',
-  'gd-pressable.test.tsx',
-  'gd-pressable.tsx',
-  'gd-reveal-props.ts',
-  'gd-shake-types.ts',
-  'gd-shake.native.tsx',
-  'gd-shake.tsx',
+  'gd-password-reveal/gd-password-reveal.native.tsx',
+  'gd-password-reveal/gd-password-reveal.tsx',
+  'gd-pressable/gd-pressable-types.ts',
+  'gd-pressable/gd-pressable.native.tsx',
+  'gd-pressable/gd-pressable.test.tsx',
+  'gd-pressable/gd-pressable.tsx',
+  'gd-password-reveal/gd-reveal-props.ts',
+  'gd-shake/gd-shake-types.ts',
+  'gd-shake/gd-shake.native.tsx',
+  'gd-shake/gd-shake.tsx',
   'use-gd-form-colors.ts',
-  'use-gd-shake.native.ts',
-  'use-gd-shake.test.ts',
-  'use-gd-shake.ts',
+  'gd-shake/use-gd-shake.native.ts',
+  'gd-shake/use-gd-shake.test.ts',
+  'gd-shake/use-gd-shake.ts',
 ];
 
 const strictRule = 'outerkit/no-unnamed-effect';
@@ -40,9 +40,9 @@ const boundary = 'boundaries/dependencies';
 
 void test('strict Outerkit covers Glass Deck controls and feedback without expanding to held implementations', async () => {
   const heldFiles = [
-    'gd-field.native.tsx',
-    'gd-screen-scroll.tsx',
-    'gd-screen-scroll.native-parity.test.ts',
+    'gd-field/gd-field.native.tsx',
+    'gd-screen-scroll/gd-screen-scroll.tsx',
+    'gd-screen-scroll/gd-screen-scroll.native-parity.test.ts',
   ];
   const sibling = await eslint.calculateConfigForFile(`${folder}/${heldFiles[0]}`);
   assert.equal(sibling.rules[boundary]?.[0], 2);

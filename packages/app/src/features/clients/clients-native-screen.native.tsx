@@ -1,11 +1,11 @@
 import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { GlassDeckSky } from '@gymos/ui';
-import { ClientsNativeEnd } from './clients-native-end.native';
-import { ClientsNativeHead } from './clients-native-head.native';
-import { ClientsNativeRow } from './clients-native-row.native';
-import { ClientsNativeScroll } from './clients-native-scroll.native';
 import { clientsFailedAt } from './clients-pages';
+import { ClientsNativeEnd } from './components/clients-native-end.native';
+import { ClientsNativeHead } from './components/clients-native-head.native';
+import { ClientsNativeRow } from './components/clients-native-row.native';
+import { ClientsNativeScroll } from './components/clients-native-scroll.native';
 import { useClientsNativeScreen } from './use-clients-native-screen.native';
 
 /**

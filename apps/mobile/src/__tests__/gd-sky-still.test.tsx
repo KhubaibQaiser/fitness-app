@@ -2,8 +2,8 @@ import { act, render, renderHook } from '@testing-library/react-native';
 import { AppState, type AppStateStatus } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 import { GlassDeckSky, tamaguiConfig, TamaguiProvider } from '@gymos/ui';
-import { resetSkyHour } from '../../../../packages/ui/src/glass-deck/sky-hour-store';
-import { useSkyHour } from '../../../../packages/ui/src/glass-deck/use-sky-hour.native';
+import { resetSkyHour } from '../../../../packages/ui/src/glass-deck/sky/sky-hour-store';
+import { useSkyHour } from '../../../../packages/ui/src/glass-deck/sky/use-sky-hour.native';
 
 /**
  * PR 8 pass 11 (ruling O237): the sky stands still. The pools carry a plain style and start no repeat; the

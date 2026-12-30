@@ -10,7 +10,7 @@ const components = 'src/components';
 const files = ['calendar-date.ts', 'calendar-math.test.ts', 'calendar-math.ts'].map(
   (name) => `${components}/${name}`,
 );
-const neighbor = `${components}/date-field.tsx`;
+const neighbor = `${components}/date-field/date-field.tsx`;
 const strictRule = 'outerkit/no-unnamed-effect';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

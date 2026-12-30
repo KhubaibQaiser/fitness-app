@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useReducedMotion } from '@gymos/ui';
-import { useGdSheetPresence } from '../../../glass-deck/use-gd-sheet-presence';
+import { useGdSheetPresence } from '../../../glass-deck/gd-sheet/use-gd-sheet-presence';
 import { paletteOutMs } from './palette-look';
 
 export const usePalettePresence = (open: boolean) => {

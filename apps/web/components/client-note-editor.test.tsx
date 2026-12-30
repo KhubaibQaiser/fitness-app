@@ -10,7 +10,7 @@ vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
 const { useClientPageNoteSheet } =
   await import('../../../packages/app/src/features/client-page/use-client-page-note-sheet');
 const { ClientPageNoteSheet } =
-  await import('../../../packages/app/src/features/client-page/client-page-note-sheet');
+  await import('../../../packages/app/src/features/client-page/components/client-page-notes/components/client-page-note-sheet');
 const { keptNotes } =
   await import('../../../packages/app/src/features/client-page/client-page-note-kept');
 const { TamaguiProvider } = await import('tamagui');

@@ -2,9 +2,9 @@
 
 import { useEffect, useRef } from 'react';
 import { GD_MS, useReducedMotion } from '@gymos/ui';
-import { useGdSheetFocus } from '../../glass-deck/use-gd-sheet-focus';
-import { useGdSheetInert } from '../../glass-deck/use-gd-sheet-inert';
-import { useGdSheetPresence } from '../../glass-deck/use-gd-sheet-presence';
+import { useGdSheetFocus } from '../../glass-deck/gd-sheet/use-gd-sheet-focus';
+import { useGdSheetInert } from '../../glass-deck/gd-sheet/use-gd-sheet-inert';
+import { useGdSheetPresence } from '../../glass-deck/gd-sheet/use-gd-sheet-presence';
 import { useGdSidebar } from '../../glass-deck/use-gd-sidebar';
 import { PLAN_LEAVE_MS } from './plan-deck-save-css';
 

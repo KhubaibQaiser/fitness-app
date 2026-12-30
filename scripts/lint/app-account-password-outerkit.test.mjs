@@ -8,8 +8,8 @@ const workspace = 'packages/app';
 const eslint = new ESLint({ cwd: path.resolve(import.meta.dirname, '../..', workspace) });
 const folder = 'src/features/account';
 const files = [
-  'account-password-field.tsx',
-  'account-password-sheet.tsx',
+  'components/account-password-sheet/components/account-password-field.tsx',
+  'components/account-password-sheet/account-password-sheet.tsx',
   'account-password.test.ts',
   'account-password.ts',
   'use-account-password.ts',

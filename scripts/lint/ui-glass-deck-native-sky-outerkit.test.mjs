@@ -8,15 +8,17 @@ const cwd = path.resolve(import.meta.dirname, '../../packages/ui');
 const eslint = new ESLint({ cwd });
 const folder = 'src/glass-deck';
 const files = [
-  'sky.native.tsx',
-  'sky-pool.native.tsx',
-  'sky-vignette.native.tsx',
-  'use-sky-hour.native.ts',
-  'use-sky-scene.native.ts',
+  'sky/sky.native.tsx',
+  'sky/components/sky-pool.native.tsx',
+  'sky/components/sky-vignette.native.tsx',
+  'sky/use-sky-hour.native.ts',
+  'sky/use-sky-scene.native.ts',
 ].map((name) => `${folder}/${name}`);
-const neighbors = ['gd-far-plate.native.tsx', 'gd-week-ring.native.tsx', 'sky.native.test.ts'].map(
-  (name) => `${folder}/${name}`,
-);
+const neighbors = [
+  'gd-far-plate/gd-far-plate.native.tsx',
+  'gd-week-ring/gd-week-ring.native.tsx',
+  'sky/sky.native.test.ts',
+].map((name) => `${folder}/${name}`);
 const strictRules = ['@typescript-eslint/no-unsafe-type-assertion', 'outerkit/no-unnamed-effect'];
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

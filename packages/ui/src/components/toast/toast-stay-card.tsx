@@ -1,10 +1,10 @@
 'use client';
 
 import { View } from 'react-native';
-import { TOAST_LOOK, TOAST_STAY, type ToastMark } from '../toast-layout';
 import { ToastBadge } from './toast-badge';
 import { ToastClose } from './toast-close';
 import type { toastContent, ToastStay } from './toast-content';
+import { TOAST_LOOK, TOAST_STAY, type ToastMark } from './toast-layout';
 import { ToastStayButton } from './toast-stay-button';
 import { ToastWords } from './toast-words';
 

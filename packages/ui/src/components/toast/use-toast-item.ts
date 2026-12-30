@@ -3,10 +3,10 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { TamaguiElement } from 'tamagui';
 import { createDismissTimer } from '../../motion/dismiss-timer';
 import { useReducedMotion } from '../../motion/use-reduced-motion';
-import { toastDuration, toastVariant, type ToastVariant } from '../toast-layout';
 import { toastStay } from './toast-content';
 import { noteToastFocus, passToastFocus } from './toast-focus-web';
 import { attachToastGrip } from './toast-grip-web';
+import { toastDuration, toastVariant, type ToastVariant } from './toast-layout';
 import { arriveToast, leaveToast, settleToast, toastLift } from './toast-motion-web';
 
 export const useToastItem = (

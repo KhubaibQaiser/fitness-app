@@ -7,10 +7,11 @@ import rootConfig from '../../eslint.config.mjs';
 const cwd = path.resolve(import.meta.dirname, '../../packages/ui');
 const eslint = new ESLint({ cwd });
 const folder = 'src/components';
-const files = ['keyboard-toolbar.tsx', 'keyboard-toolbar-types.ts'].map(
-  (name) => `${folder}/${name}`,
-);
-const neighbor = `${folder}/keyboard-toolbar.ios.tsx`;
+const files = [
+  'keyboard-toolbar/keyboard-toolbar.tsx',
+  'keyboard-toolbar/keyboard-toolbar-types.ts',
+].map((name) => `${folder}/${name}`);
+const neighbor = `${folder}/keyboard-toolbar/keyboard-toolbar.ios.tsx`;
 const strictRule = 'outerkit/no-unnamed-effect';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

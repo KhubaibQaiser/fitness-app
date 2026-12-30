@@ -7,11 +7,11 @@ import rootConfig from '../../eslint.config.mjs';
 const cwd = path.resolve(import.meta.dirname, '../../packages/ui');
 const eslint = new ESLint({ cwd });
 const files = [
-  'src/glass-deck/gd-icon-shape-parts.ts',
-  'src/glass-deck/gd-icon-shapes.ts',
-  'src/glass-deck/gd-icon-strokes.ts',
-  'src/glass-deck/gd-icon.tsx',
-  'src/glass-deck/use-gd-icon-shapes.ts',
+  'src/glass-deck/gd-icon/gd-icon-shape-parts.ts',
+  'src/glass-deck/gd-icon/gd-icon-shapes.ts',
+  'src/glass-deck/gd-icon/gd-icon-strokes.ts',
+  'src/glass-deck/gd-icon/gd-icon.tsx',
+  'src/glass-deck/gd-icon/use-gd-icon-shapes.ts',
 ];
 const neighbor = 'src/glass-deck/gd-parts-web-css.ts';
 const strictRule = 'outerkit/no-unnamed-effect';

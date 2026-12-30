@@ -2,9 +2,9 @@
 
 import { useId, useRef } from 'react';
 import { GD_MS, useReducedMotion } from '@gymos/ui';
-import { useGdSheetFocus } from '../use-gd-sheet-focus';
-import { useGdSheetInert } from '../use-gd-sheet-inert';
-import { useGdSheetPresence } from '../use-gd-sheet-presence';
+import { useGdSheetFocus } from '../gd-sheet/use-gd-sheet-focus';
+import { useGdSheetInert } from '../gd-sheet/use-gd-sheet-inert';
+import { useGdSheetPresence } from '../gd-sheet/use-gd-sheet-presence';
 import { GD_CONFIRM_OUT_MS } from './gd-confirm-dialog-web-css';
 
 export const useGdConfirmDialog = (open: boolean, onKeep: () => void) => {

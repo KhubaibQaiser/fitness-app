@@ -3,7 +3,7 @@ import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
-import type * as DeviceWell from '../../../packages/app/src/features/account/account-device-well';
+import type * as DeviceWell from '../../../packages/app/src/features/account/components/account-device-well/account-device-well';
 import type { AccountDeviceModel } from '../../../packages/app/src/features/account/use-account-screen';
 import type * as Host from './web-toast-host';
 
@@ -76,7 +76,8 @@ let device: typeof DeviceWell;
 beforeAll(async () => {
   ui = await import('@gymos/ui');
   host = await import('./web-toast-host');
-  device = await import('../../../packages/app/src/features/account/account-device-well');
+  device =
+    await import('../../../packages/app/src/features/account/components/account-device-well/account-device-well');
 }, 60_000);
 
 const load = async () => {

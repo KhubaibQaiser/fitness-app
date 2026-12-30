@@ -2,7 +2,7 @@
 
 import { Text, View } from 'react-native';
 import { GD_UNDERLINE, gdTextProps, gdTextStyle, useGdColors } from '@gymos/ui';
-import { GdPressable } from '../../../glass-deck/gd-pressable';
+import { GdPressable } from '../../../glass-deck/gd-pressable/gd-pressable';
 import { PALETTE_LOOK } from './palette-look';
 
 const { message, retry } = PALETTE_LOOK;

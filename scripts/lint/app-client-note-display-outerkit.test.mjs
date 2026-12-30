@@ -17,7 +17,7 @@ void test('the Client Page note display and tests use strict lint', async () => 
   assert.equal(sibling.rules[boundary]?.[0], 2, siblingPath);
   assert.equal(sibling.rules[strictRule], undefined, siblingPath);
 
-  const sheetPath = `${folder}/client-page-note-sheet.tsx`;
+  const sheetPath = `${folder}/components/client-page-notes/components/client-page-note-sheet.tsx`;
   assert.ok(existsSync(path.join(cwd, sheetPath)), sheetPath);
   const sheet = await eslint.calculateConfigForFile(sheetPath);
   assert.equal(sheet.rules[strictRule], undefined, sheetPath);
@@ -25,10 +25,10 @@ void test('the Client Page note display and tests use strict lint', async () => 
 
   for (const name of [
     'use-client-page-note-body.ts',
-    'client-page-note-body.tsx',
-    'client-page-note-plain.tsx',
+    'components/client-page-notes/components/client-page-note-body.tsx',
+    'components/client-page-notes/components/client-page-note-plain.tsx',
     'client-page-note.test.ts',
-    'client-page-note-body.test.tsx',
+    'components/client-page-notes/components/client-page-note-body.test.tsx',
   ]) {
     const file = `${folder}/${name}`;
     assert.ok(existsSync(path.join(cwd, file)), file);

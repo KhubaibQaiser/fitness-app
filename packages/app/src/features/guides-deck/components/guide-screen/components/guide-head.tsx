@@ -2,7 +2,7 @@ import { Text, View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GdIcon } from '@gymos/ui';
 import { GdIconButton } from '../../../../../glass-deck/gd-icon-button';
-import { GdPressable } from '../../../../../glass-deck/gd-pressable';
+import { GdPressable } from '../../../../../glass-deck/gd-pressable/gd-pressable';
 
 export const GuideHead = ({
   title,

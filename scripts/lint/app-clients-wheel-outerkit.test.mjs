@@ -11,7 +11,7 @@ const strictRule = 'outerkit/no-unnamed-effect';
 const boundary = 'boundaries/dependencies';
 
 void test('the Clients fixed header and wheel integration use strict lint', async () => {
-  const siblingPath = `${folder}/clients-column.tsx`;
+  const siblingPath = `${folder}/components/clients-column.tsx`;
   assert.ok(existsSync(path.join(cwd, siblingPath)), siblingPath);
   const sibling = await eslint.calculateConfigForFile(siblingPath);
   assert.equal(sibling.rules[boundary]?.[0], 2, siblingPath);
@@ -22,8 +22,8 @@ void test('the Clients fixed header and wheel integration use strict lint', asyn
     'use-clients-wheel.native.ts',
     'use-clients-wheel.native-parity.test.ts',
     'use-clients-wheel.test.tsx',
-    'clients-title-row.tsx',
-    'clients-plate.tsx',
+    'components/clients-title-row.tsx',
+    'components/clients-plate.tsx',
   ]) {
     const file = `${folder}/${name}`;
     assert.ok(existsSync(path.join(cwd, file)), file);

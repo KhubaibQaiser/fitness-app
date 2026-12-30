@@ -6,7 +6,7 @@ describe('prefetchDock', () => {
   it('prefetches the same five routes the dock draws', () => {
     // Read as text: importing the module would pull the UI kit's React Native sources into this node test.
     const source = readFileSync(
-      new URL('../../../packages/app/src/glass-deck/gd-dock-items.ts', import.meta.url),
+      new URL('../../../packages/app/src/glass-deck/gd-dock/gd-dock-items.ts', import.meta.url),
       'utf8',
     );
     const block = source.slice(source.indexOf('GD_DOCK_ITEMS = ['), source.indexOf('] as const'));

@@ -1,7 +1,7 @@
 import { ApiError, type DietaryPreview, type Restriction } from '@gymos/contracts';
 import type { HeldDietaryCalls } from '../../api';
 import { createKeptValues } from '../shell/kept-values';
-import type { TaskFormAlertWords } from '../task-form/task-form-alert';
+import type { TaskFormAlertWords } from '../task-form/components/task-form-alert';
 import {
   sendTaskForm,
   StoppedError,

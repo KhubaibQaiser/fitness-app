@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock-hold';
+import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock/gd-dock-hold';
 import { hasSignedOutHere } from '../shell/session-presence';
 import { leaveWords } from './plan-deck-save-words';
 import type { PlanDeckSaveModel } from './use-plan-deck-save';

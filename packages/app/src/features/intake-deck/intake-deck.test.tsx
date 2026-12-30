@@ -12,35 +12,47 @@ vi.mock('@gymos/ui', () => ({
   GlassDeckSky: () => null,
   glassDeckWebCss: () => '',
 }));
-vi.mock('../../glass-deck/gd-empty-note', () => ({
+vi.mock('../../glass-deck/gd-empty-note/gd-empty-note', () => ({
   GdEmptyNote: ({ title, action }: { title: string; action: { label: string } }) => (
     <aside data-note="">{`${title} ${action.label}`}</aside>
   ),
 }));
-vi.mock('../../glass-deck/gd-form-panel', () => ({
+vi.mock('../../glass-deck/gd-form-panel/gd-form-panel', () => ({
   GdFormPanel: ({ children }: { children: ReactNode }) => (
     <article data-panel="">{children}</article>
   ),
 }));
-vi.mock('../../glass-deck/gd-screen-scroll', () => ({
+vi.mock('../../glass-deck/gd-screen-scroll/gd-screen-scroll', () => ({
   GdScreenScroll: ({ children }: { children: ReactNode }) => <section>{children}</section>,
 }));
-vi.mock('../../glass-deck/gd-well-section', () => ({
+vi.mock('../../glass-deck/gd-well-section/gd-well-section', () => ({
   GdWellSection: ({ children }: { children: ReactNode }) => <section>{children}</section>,
 }));
-vi.mock('./intake-bar', () => ({ IntakeBar: () => <footer /> }));
-vi.mock('./intake-close-dialog', () => ({ IntakeCloseDialog: () => null }));
-vi.mock('./intake-head', () => ({ IntakeHead: () => <header /> }));
-vi.mock('./intake-resumed-note', () => ({ IntakeResumedNote: () => null }));
-vi.mock('./intake-icon', () => ({ IntakeIcon: () => null }));
-vi.mock('./intake-step-body', () => ({ IntakeStepBody: () => null }));
-vi.mock('./intake-step-client', () => ({ IntakeStepClient: () => null }));
-vi.mock('./intake-step-control', () => ({ IntakeStepControl: () => null }));
-vi.mock('./intake-step-goal', () => ({ IntakeStepGoal: () => null }));
-vi.mock('./intake-step-review', () => ({ IntakeStepReview: () => null }));
+vi.mock('./components/intake-bar', () => ({ IntakeBar: () => <footer /> }));
+vi.mock('./components/intake-close-dialog/intake-close-dialog', () => ({
+  IntakeCloseDialog: () => null,
+}));
+vi.mock('./components/intake-head', () => ({ IntakeHead: () => <header /> }));
+vi.mock('./components/intake-resumed-note', () => ({ IntakeResumedNote: () => null }));
+vi.mock('./components/intake-icon', () => ({ IntakeIcon: () => null }));
+vi.mock('./components/intake-step-body/intake-step-body', () => ({ IntakeStepBody: () => null }));
+vi.mock('./components/intake-step-body/components/intake-step-client', () => ({
+  IntakeStepClient: () => null,
+}));
+vi.mock('./components/intake-step-body/components/intake-step-control', () => ({
+  IntakeStepControl: () => null,
+}));
+vi.mock('./components/intake-step-body/components/intake-step-goal', () => ({
+  IntakeStepGoal: () => null,
+}));
+vi.mock('./components/intake-step-body/components/intake-step-review', () => ({
+  IntakeStepReview: () => null,
+}));
 vi.mock('./intake-web-css', () => ({ INTAKE_STYLE_HREF: 'intake', intakeWebCss: () => '' }));
-vi.mock('./intake-working-pane', () => ({ IntakeWorkingPane: () => null }));
-vi.mock('./intake-food-sheet', () => ({ IntakeFoodSheet: () => <aside data-food-sheet="" /> }));
+vi.mock('./components/intake-working-pane', () => ({ IntakeWorkingPane: () => null }));
+vi.mock('./components/intake-food-sheet', () => ({
+  IntakeFoodSheet: () => <aside data-food-sheet="" />,
+}));
 const page = vi.hoisted(() => ({ failed: false }));
 vi.mock('./use-intake-screen', () => ({
   useIntakeScreen: () => ({

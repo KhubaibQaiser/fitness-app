@@ -1,7 +1,7 @@
 'use client';
 
 import { View } from 'tamagui';
-import { GdIcon } from '../gd-icon';
+import { GdIcon } from '../gd-icon/gd-icon';
 import { useGdColors } from '../use-gd-colors';
 import { gdStatusDiscBox, type GdStatusDiscProps } from './gd-status-disc-props';
 import { useGdStatusDisc } from './use-gd-status-disc';

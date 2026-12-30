@@ -8,16 +8,16 @@ const cwd = path.resolve(import.meta.dirname, '../../packages/ui');
 const eslint = new ESLint({ cwd });
 const folder = 'src/glass-deck';
 const files = [
-  'gd-roll-maths.test.ts',
-  'gd-roll-maths.ts',
-  'gd-roll-native.ts',
-  'gd-roll.tsx',
-  'use-gd-roll-motion.native.ts',
-  'use-gd-roll-motion.test.ts',
-  'use-gd-roll-motion.ts',
-  'use-gd-roll.ts',
+  'gd-roll/gd-roll-maths.test.ts',
+  'gd-roll/gd-roll-maths.ts',
+  'gd-roll/gd-roll-native.ts',
+  'gd-roll/gd-roll.tsx',
+  'gd-roll/use-gd-roll-motion.native.ts',
+  'gd-roll/use-gd-roll-motion.test.ts',
+  'gd-roll/use-gd-roll-motion.ts',
+  'gd-roll/use-gd-roll.ts',
 ].map((name) => `${folder}/${name}`);
-const neighbor = `${folder}/gd-roll.native.tsx`;
+const neighbor = `${folder}/gd-roll/gd-roll.native.tsx`;
 const strictRule = 'outerkit/no-unnamed-effect';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

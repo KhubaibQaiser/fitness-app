@@ -43,7 +43,7 @@ vi.mock('../../../packages/app/src/api', () => ({
   useMe: () => ({ data: { userId: 'coach-a', name: 'Coach' } }),
   usePulse: () => ({ isError: false, data: { pulse: { unreadCount: 3 } } }),
 }));
-vi.mock('../../../packages/app/src/features/shell/gesture-root', () => ({
+vi.mock('../../../packages/app/src/features/shell/gesture-root/gesture-root', () => ({
   GestureRoot: ({ children }: { children: unknown }) => children,
 }));
 

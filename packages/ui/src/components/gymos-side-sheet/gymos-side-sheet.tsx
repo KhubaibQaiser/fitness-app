@@ -3,7 +3,7 @@
 import { useId, type ReactNode } from 'react';
 import { Dialog, ScrollView } from 'tamagui';
 import { RaisedSurface } from '../field-css';
-import { SheetHeader } from '../sheet-header';
+import { SheetHeader } from '../gymos-sheet/sheet-header';
 import { useSideSheet } from './use-side-sheet';
 
 type GymosSideSheetProps = {
