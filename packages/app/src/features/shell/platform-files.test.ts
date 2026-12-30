@@ -3,20 +3,6 @@ import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-// Metro tries every platform name of `.ts` before any `.tsx` name (.ios.ts, .native.ts, .ts, then .ios.tsx,
-// …), so a plain `.ts` beside a `.native.tsx` wins on a phone. Jest's native preset tries platforms first and
-// resolves the native file, so no render test sees it; only a check of the files does (F5e fix round 4).
-describe('platform files in the shell', () => {
-  it('puts no plain .ts file beside a platform .tsx file of the same name', () => {
-    const files = readdirSync(fileURLToPath(new URL('.', import.meta.url)));
-    const shadowed = files.filter((name) => {
-      const plain = name.replace(/\.(native|ios|android|web)\.tsx$/, '.ts');
-      return plain !== name && files.includes(plain);
-    });
-    expect(shadowed).toEqual([]);
-  });
-});
-
 // Metro resolves `import './x'` to `x.native.ts(x)` on a phone, so a `.native` file that shadows a shared module
 // must export everything the shared module does, or every plain-path importer gets `undefined` (#542,
 // `useGdGo`). The typecheck resolves `./x` to the web file (#346), so only a check of the files sees it.
@@ -34,10 +20,28 @@ const ALLOWED: Record<string, readonly string[]> = {
   'glass-deck/font-family.native.ts': ['GD_FONT_STACK'],
 };
 
-const nativeFiles = (dir: string): string[] =>
+const sourceFiles = (dir: string): string[] =>
   readdirSync(dir, { recursive: true, encoding: 'utf8' })
-    .filter((name) => !name.includes('node_modules') && /\.native\.tsx?$/.test(name))
+    .filter((name) => !name.includes('node_modules'))
     .map((name) => `${dir}${name}`);
+
+const nativeFiles = (dir: string): string[] =>
+  sourceFiles(dir).filter((name) => /\.native\.tsx?$/.test(name));
+
+// Metro tries every platform name of `.ts` before any `.tsx` name (.ios.ts, .native.ts, .ts, then .ios.tsx,
+// …), so a plain `.ts` beside a `.native.tsx` wins on a phone. Jest's native preset tries platforms first and
+// resolves the native file, so no render test sees it; only a check of the files does (F5e fix round 4).
+describe('platform files', () => {
+  it('puts no plain .ts file beside a platform .tsx file of the same name', () => {
+    const shadowed = ROOTS.flatMap((root) =>
+      sourceFiles(root).filter((name) => {
+        const plain = name.replace(/\.(native|ios|android|web)\.tsx$/, '.ts');
+        return plain !== name && existsSync(plain);
+      }),
+    );
+    expect(shadowed).toEqual([]);
+  });
+});
 
 const hasModifier = (node: ts.Node, kind: ts.SyntaxKind) =>
   ts.canHaveModifiers(node) && (ts.getModifiers(node) ?? []).some((m) => m.kind === kind);
