@@ -28,6 +28,15 @@ const throwError = (page: Page) =>
     });
   });
 
+const storedByPostHog = async (page: Page) => {
+  const stored = await page.evaluate(() => [
+    ...Object.keys(localStorage),
+    ...Object.keys(sessionStorage),
+  ]);
+  const cookies = (await page.context().cookies()).map((cookie) => cookie.name);
+  return [...stored, ...cookies].filter((key) => /^(__)?ph_/.test(key));
+};
+
 const everything = (sent: Sent[]) => JSON.stringify(sent);
 
 const expectNothingPersonal = (sent: Sent[]) => {
@@ -49,6 +58,7 @@ test('an error on a client page leaves with the route pattern and nothing of the
   expect(everything(sent)).toContain('/clients/:id/meal-plan');
   expect(everything(sent)).toContain('TypeError');
   expectNothingPersonal(sent);
+  expect(await storedByPostHog(page)).toEqual([]);
 });
 
 test('a rejected promise on a search address does not carry the search', async ({ page }) => {
@@ -64,7 +74,7 @@ test('a rejected promise on a search address does not carry the search', async (
   expectNothingPersonal(sent);
 });
 
-test('typing and moving send nothing, and nothing is stored', async ({ page, context }) => {
+test('typing and moving send nothing, and nothing is stored', async ({ page }) => {
   const sent = await standInPostHog(page);
   const hosts: string[] = [];
   page.on('request', (request) => hosts.push(new URL(request.url()).host));
@@ -75,12 +85,7 @@ test('typing and moving send nothing, and nothing is stored', async ({ page, con
   await page.waitForTimeout(5000);
   expect(sent).toEqual([]);
   expect(hosts.filter((host) => host.includes('posthog'))).toEqual([]);
-  const stored = await page.evaluate(() => [
-    ...Object.keys(localStorage),
-    ...Object.keys(sessionStorage),
-  ]);
-  const cookies = (await context.cookies()).map((cookie) => cookie.name);
-  expect([...stored, ...cookies].filter((key) => /^(__)?ph_/.test(key))).toEqual([]);
+  expect(await storedByPostHog(page)).toEqual([]);
 });
 
 test('with PostHog unreachable the page still works', async ({ page }) => {

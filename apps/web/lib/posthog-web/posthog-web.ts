@@ -24,7 +24,6 @@ export const startPostHog = (token: string | undefined): void => {
     disable_web_experiments: true,
     advanced_disable_flags: true,
     disable_external_dependency_loading: true,
-    disable_compression: true,
     save_referrer: false,
     save_campaign_params: false,
     capture_exceptions: {

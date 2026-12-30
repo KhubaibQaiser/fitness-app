@@ -1,12 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const posthog = vi.hoisted(() => ({ init: vi.fn(), captureException: vi.fn() }));
+const posthog = vi.hoisted(() => ({
+  init: vi.fn<(token: string, options: { before_send: (event: unknown) => unknown }) => void>(),
+  captureException: vi.fn(),
+}));
 vi.mock('posthog-js/dist/module.slim', () => ({ default: posthog }));
 vi.mock('posthog-js/dist/extension-bundles', () => ({ ErrorTrackingExtensions: {} }));
 
 beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('starting browser reports', () => {
@@ -41,6 +45,12 @@ describe('starting browser reports', () => {
         },
       }),
     );
+    const options = posthog.init.mock.calls[0]?.[1];
+    vi.stubGlobal('window', { location: { pathname: '/clients/zubaida-testwala' } });
+    expect(options?.before_send({ uuid: 'u', event: '$pageview', properties: {} })).toBeNull();
+    expect(
+      options?.before_send({ uuid: 'u', event: '$exception', properties: { $current_url: 'x' } }),
+    ).toHaveProperty('properties.route', '/clients/:id');
     const error = new TypeError('x');
     reportWebError(error);
     expect(posthog.captureException).toHaveBeenCalledWith(error);

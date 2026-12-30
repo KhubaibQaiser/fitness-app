@@ -40,7 +40,8 @@ They count actions, not people, in the web app.
    recording, autocapture and heatmaps off; set a billing limit if the plan allows; sign the data
    processing agreement.
 2. Set `POSTHOG_PROJECT_TOKEN` for the API and `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` for the web app,
-   then deploy. The web value is built into the bundle.
+   then deploy. The web value is built into the bundle, so it works on the Vercel
+   web project only: the VM runs a ready-made web image that is built without it.
 3. Add an hourly alert on the number of `$exception` events, above 0, sent by email.
 
 ## Switching off

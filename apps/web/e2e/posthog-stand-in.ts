@@ -1,6 +1,13 @@
+import { gunzipSync } from 'node:zlib';
 import type { Page } from '@playwright/test';
 
 export type Sent = { url: string; headers: Record<string, string>; body: string };
+
+const readBody = (bytes: Buffer | null): string => {
+  if (bytes === null) return '';
+  const isGzip = bytes[0] === 0x1f && bytes[1] === 0x8b;
+  return (isGzip ? gunzipSync(bytes) : bytes).toString('utf8');
+};
 
 export const standInPostHog = async (page: Page): Promise<Sent[]> => {
   const sent: Sent[] = [];
@@ -13,7 +20,7 @@ export const standInPostHog = async (page: Page): Promise<Sent[]> => {
     sent.push({
       url: request.url(),
       headers: await request.allHeaders(),
-      body: request.postData() ?? '',
+      body: readBody(request.postDataBuffer()),
     });
     await route.fulfill({
       json: {},
