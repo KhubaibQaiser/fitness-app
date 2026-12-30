@@ -3,9 +3,9 @@ import { config } from '../tamagui.config';
 import { elevation, themes } from '../tokens/floodlight.generated';
 import { AVATAR_HUES, avatarColors } from './avatar/avatar-color';
 import { componentThemeKeys } from './component-theme-keys';
+import { useSegmentRaise } from './segmented-control/use-segment-raise';
 import { darken, withAlpha } from './state-layer-colours';
 import { useOverlayShadow } from './use-overlay-shadow';
-import { useSegmentRaise } from './use-segment-raise';
 import { useStateLayer } from './use-state-layer';
 import { useThemeColours } from './use-theme-colours';
 

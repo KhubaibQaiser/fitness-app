@@ -3,10 +3,6 @@
 import { startTransition } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
-// The kit's segmented control lives in its own file (O66); Tabs stays here.
-export { SegmentedControl } from './segments';
-export type { SegmentOption } from './segment-types';
-
 export type TabItem = {
   id: string;
   label: string;

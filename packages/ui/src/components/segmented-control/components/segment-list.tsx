@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { Platform, type LayoutChangeEvent } from 'react-native';
 import { Text, XStack, YStack } from 'tamagui';
-import { Check } from '../icons';
-import { radioKeys } from './key-press';
-import type { SegmentOption } from './segment-types';
-import { TYPE_ROLE_STYLES } from './typography';
+import { Check } from '../../../icons';
+import { radioKeys } from '../../key-press';
+import { TYPE_ROLE_STYLES } from '../../typography';
+import type { SegmentOption } from '../segment-types';
 
 const ANDROID = Platform.OS === 'android';
 

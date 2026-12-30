@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ClientDetail, Goal, ProgressEvent, ProgressSeries } from '@gymos/contracts';
 import { chartCaption, chartRanges, clientPageChart, weighInsSinceGoal } from './client-page-chart';
 import { planBlock, planDietGroups, planGoalRows } from './client-page-plan';
+import { progressVitals as vitals } from './client-page-progress-fixture';
 
 const TODAY = '2026-12-10';
 const KG = { weight: 'kg', height: 'cm', length: 'cm' } as const;
@@ -24,9 +25,6 @@ const goal = (over: Partial<Goal> = {}): Goal => ({
   ...over,
 });
 
-const vitals = (date: string, weightKg: number): ProgressEvent =>
-  ({ kind: 'VITALS', id: `v${date}`, date, weightKg }) as unknown as ProgressEvent;
-
 /** Eleven weekly weigh-ins from 88 on the goal's start down 0.5 a week: on the planned path. */
 const onPath = Array.from({ length: 11 }, (_, i) =>
   vitals(new Date(Date.UTC(2026, 9, 1 + i * 7)).toISOString().slice(0, 10), 88 - 0.5 * i),
@@ -37,19 +35,33 @@ const series = (events: ProgressEvent[], g: Goal | null = goal()): ProgressSerie
   events,
 });
 
-const detail = (over: Partial<ClientDetail> = {}): ClientDetail =>
-  ({
-    client: { id: 'c1', name: 'Demo', activityLevel: 1.55, intake: null, dob: null },
-    goal: goal(),
-    latestWeightKg: 83,
-    goalProgressPct: 50,
-    dietaryProfile: null,
-    plans: [],
-    recentCheckIns: [],
-    ...over,
-  }) as unknown as ClientDetail;
+const detail = (over: Partial<ClientDetail> = {}): ClientDetail => ({
+  client: {
+    id: 'c1',
+    name: 'Demo',
+    sex: 'F',
+    activityLevel: 1.55,
+    intake: null,
+    dob: null,
+    phone: null,
+    email: null,
+    heightCm: null,
+    medicalFlags: null,
+    status: 'active',
+    createdAt: '2026-10-01',
+  },
+  goal: goal(),
+  latestWeightKg: 83,
+  goalProgressPct: 50,
+  status: null,
+  dietaryProfile: null,
+  plans: [],
+  recentCheckIns: [],
+  ...over,
+});
 
-const plan = (status: string, version: number, id = `p${version}`) => ({
+type Plan = ClientDetail['plans'][number];
+const plan = (status: Plan['status'], version: number, id = `p${version}`): Plan => ({
   id,
   version,
   title: null,
@@ -180,7 +192,7 @@ describe('the page chart (shared 9.18, "On the client page")', () => {
 describe('Plan (design 5.9)', () => {
   it('a published plan: version, chip, since, kcal with a comma, the engine’s grams, the open action', () => {
     const b = planBlock(
-      detail({ plans: [plan('PUBLISHED', 3)] as never }),
+      detail({ plans: [plan('PUBLISHED', 3)] }),
       series([
         {
           kind: 'PLAN_PUBLISHED',
@@ -211,7 +223,7 @@ describe('Plan (design 5.9)', () => {
   });
   it('a draft says the live version stays; needs review warns', () => {
     const draft = planBlock(
-      detail({ plans: [plan('DRAFT', 4), plan('PUBLISHED', 3)] as never }),
+      detail({ plans: [plan('DRAFT', 4), plan('PUBLISHED', 3)] }),
       series([]),
     );
     expect(draft).toMatchObject({
@@ -223,9 +235,7 @@ describe('Plan (design 5.9)', () => {
       },
       action: { label: 'Review draft', primary: true },
     });
-    expect(
-      planBlock(detail({ plans: [plan('NEEDS_REVIEW', 2)] as never }), series([])),
-    ).toMatchObject({
+    expect(planBlock(detail({ plans: [plan('NEEDS_REVIEW', 2)] }), series([]))).toMatchObject({
       line: {
         text: 'The dietary profile changed. The plan is blocked until you review it.',
         warn: true,
@@ -272,7 +282,7 @@ describe('Plan (design 5.9)', () => {
             { type: 'ALLERGY_SEVERE', code: 'allergen:peanuts' },
             { type: 'DISLIKE', code: 'okra' },
           ],
-        } as never,
+        },
       }),
     );
     expect(groups.map((g) => [g.label, g.tags])).toEqual([

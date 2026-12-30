@@ -2,11 +2,11 @@
 
 import { startTransition } from 'react';
 import { isWeb, Text, XStack } from 'tamagui';
-import { Check } from '../icons';
-import { radioKeys } from './key-press';
-import { SegmentList } from './segment-list';
+import { Check } from '../../icons';
+import { radioKeys } from '../key-press';
+import { TYPE_ROLE_STYLES } from '../typography';
+import { SegmentList } from './components/segment-list';
 import type { SegmentOption } from './segment-types';
-import { TYPE_ROLE_STYLES } from './typography';
 import { useSegmentFit } from './use-segment-fit';
 import { useSegmentRaise } from './use-segment-raise';
 
