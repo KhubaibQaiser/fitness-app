@@ -1322,6 +1322,8 @@ export default tseslint.config(
       'packages/ui/src/glass-deck/gd-list-logic.ts',
       'packages/ui/src/glass-deck/gd-motion.test.ts',
       'packages/ui/src/glass-deck/gd-motion.ts',
+      'packages/ui/src/glass-deck/gd-ring-maths.test.ts',
+      'packages/ui/src/glass-deck/gd-ring-maths.ts',
       'packages/ui/src/glass-deck/gd-open-move.test.ts',
       'packages/ui/src/glass-deck/gd-open-move.ts',
       'packages/ui/src/glass-deck/gd-sequence.native.ts',
