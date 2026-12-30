@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { I18nManager, type GestureResponderEvent } from 'react-native';
 import { isWeb } from 'tamagui';
 import type { KitHaptic } from '../grams-stepper/use-grams-stepper';
@@ -48,7 +48,12 @@ export const usePaceSlider = (options: Options) => {
   const { min, max, value, invert, floor } = options;
   const trackRef = useRef<TrackNode | null>(null);
   const latest = useRef(options);
-  latest.current = options;
+  useLayoutEffect(
+    function syncPaceSliderOptions() {
+      latest.current = options;
+    },
+    [options],
+  );
   const dragging = useRef(false);
 
   const fromX = useCallback((clientX: number) => {

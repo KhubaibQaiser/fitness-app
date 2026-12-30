@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { TamaguiElement } from 'tamagui';
 import { useDebouncedValue } from '@gymos/platform';
 import { trapTab } from '@gymos/ui';
@@ -35,7 +35,9 @@ export const usePaletteShortcut = () => {
     opener.current = null;
   };
   const toggle = useRef({ show, hide, open });
-  toggle.current = { show, hide, open };
+  useLayoutEffect(function syncPaletteShortcut() {
+    toggle.current = { show, hide, open };
+  });
   useEffect(() => {
     if (!/Mac|iPhone|iPad/.test(navigator.userAgent)) setShortcut('Ctrl K');
     const onKey = (e: KeyboardEvent) => {
@@ -64,7 +66,12 @@ export const useCommandPalette = (open: boolean, onClose: () => void) => {
   const dialogId = useId();
   const field = useRef<TamaguiElement>(null);
   const close = useRef(onClose);
-  close.current = onClose;
+  useLayoutEffect(
+    function syncPaletteClose() {
+      close.current = onClose;
+    },
+    [onClose],
+  );
   const [query, setQuery] = useState('');
   // A modal dialog keeps Tab and Shift Tab inside it while it is open (F6 N5).
   useEffect(() => {

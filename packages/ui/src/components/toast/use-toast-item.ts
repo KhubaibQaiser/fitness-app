@@ -23,7 +23,12 @@ export const useToastItem = (
   const timer = useRef<ReturnType<typeof createDismissTimer>>(null);
   const stay = toastStay(item);
   const live = useRef({ onGone, reduced, onLeave: stay?.onLeave });
-  live.current = { onGone, reduced, onLeave: stay?.onLeave };
+  useLayoutEffect(
+    function syncToastLeaveInputs() {
+      live.current = { onGone, reduced, onLeave: stay?.onLeave };
+    },
+    [onGone, reduced, stay?.onLeave],
+  );
 
   const goWith = (move: () => Promise<void>) => {
     if (isLeaving.current) return;

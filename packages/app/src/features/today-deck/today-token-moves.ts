@@ -11,6 +11,19 @@ export const TOKEN_APPEAR: Keyframe[] = [
 /** The key of the "+N" token, last in the markup. */
 export const MORE_KEY = '+more';
 
+export type TokenEntrance = { wave: number; rising: ReadonlySet<string> };
+
+/** Only tokens mounted in the entrance rise. A token inserted or reinserted later grows in. */
+export const tokenEntrance = (
+  previous: TokenEntrance,
+  wave: number,
+  visible: readonly string[],
+): TokenEntrance => {
+  if (wave !== previous.wave) return { wave, rising: new Set(visible) };
+  const rising = new Set(visible.filter((id) => previous.rising.has(id)));
+  return rising.size === previous.rising.size ? previous : { wave, rising };
+};
+
 export type TokenSpot = { x: number; y: number };
 export type TokenMove =
   | { id: string; kind: 'appear' }

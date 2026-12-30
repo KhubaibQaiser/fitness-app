@@ -56,7 +56,9 @@ export const TodayTokens = (p: TodayTokensProps) => {
         );
   const index = shown.findIndex((t) => t.current);
   const order = clients === null ? [] : [...clients.map((c) => c.id), MORE_KEY];
-  const t = useTodayTokens(index, p.entrance, order, p.reduced);
+  const visible = shown.map(({ id }) => id);
+  if (more > 0) visible.push(MORE_KEY);
+  const t = useTodayTokens(index, p.entrance, order, visible, p.reduced);
   if (clients === null)
     return (
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={ROW}>

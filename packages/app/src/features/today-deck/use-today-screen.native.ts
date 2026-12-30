@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AccessibilityInfo, useWindowDimensions } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { useGlassAccessibility, useSafeAreaInsets } from '@gymos/platform';
@@ -41,7 +41,15 @@ export const useTodayScreen = () => {
   }, [m.say]);
 
   const visible = m.visibleClients;
-  if (visible !== null) knownCount = visible.length;
+  const [lastCount, setLastCount] = useState(() => knownCount);
+  const count = visible?.length ?? null;
+  if (count !== null && count !== lastCount) setLastCount(count);
+  useEffect(
+    function rememberCommittedTokenCount() {
+      if (count !== null) knownCount = count;
+    },
+    [count],
+  );
 
   return {
     ...m,
@@ -50,7 +58,7 @@ export const useTodayScreen = () => {
     look,
     theme,
     visible: visible ?? [],
-    waiting: knownCount ?? PHONE_WAITING,
+    waiting: count ?? lastCount ?? PHONE_WAITING,
     heroVeil,
     flight,
     drag,

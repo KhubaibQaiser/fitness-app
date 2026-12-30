@@ -20,7 +20,12 @@ export const useRingFlight = (ring: RingAt, reduced: boolean, onLanded: () => vo
   const last = useRef<DOMRect | null>(null);
   const played = useRef(-1);
   const landed = useRef(onLanded);
-  landed.current = onLanded;
+  useLayoutEffect(
+    function syncRingLandingCallback() {
+      landed.current = onLanded;
+    },
+    [onLanded],
+  );
 
   // Every commit: the ring's rect is kept, so a move knows where it came from.
   useLayoutEffect(function measureAndPlayRingFlight() {

@@ -40,10 +40,10 @@ export const useTodayHandoff = (now: {
   const line = top === null ? null : handoffTodayLine(clients);
   const covered = useRef(false);
   const spoken = useRef(false);
-  if (flying) covered.current = true;
   const sayLateReport = useEffectEvent(announce);
   useEffect(
     function announceLateHandoffReport() {
+      if (flying) covered.current = true;
       if (line === null || spoken.current || !covered.current) return;
       spoken.current = true;
       if (!flying) sayLateReport(line);

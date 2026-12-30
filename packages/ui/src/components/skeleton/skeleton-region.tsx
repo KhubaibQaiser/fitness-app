@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, type ComponentProps, type ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Animated } from 'react-native';
 import { YStack } from 'tamagui';
 import { PulseContext, usePulseLoop } from './use-skeleton-pulse';
@@ -15,7 +15,7 @@ export const SkeletonRegion = ({
   label?: string;
   gap?: ComponentProps<typeof YStack>['gap'];
 }) => {
-  const opacity = useRef(new Animated.Value(0.45)).current;
+  const [opacity] = useState(() => new Animated.Value(0.45));
   usePulseLoop(opacity, true);
 
   return (

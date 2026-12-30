@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { gdDrawnRows } from '@gymos/ui';
 import { useGdListWindow } from '../../glass-deck/use-gd-list-window';
 
@@ -18,7 +18,12 @@ export const useTodayRail = (
   const win = useGdListWindow(count, 'desktop', viewportHeight);
   const [focused, setFocused] = useState<number | null>(null);
   const latest = useRef(onJump);
-  latest.current = onJump;
+  useLayoutEffect(
+    function syncRailJump() {
+      latest.current = onJump;
+    },
+    [onJump],
+  );
   const jump = useCallback((id: string) => latest.current(id), []);
   const pinned = focused === null ? [lens] : [lens, focused - 1, focused, focused + 1];
   return {

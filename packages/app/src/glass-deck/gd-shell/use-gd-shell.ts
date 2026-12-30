@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useState } from 'react';
 import { useGdSidebar } from '../use-gd-sidebar';
 import { gdShellSeat, type GdShellSeat } from './gd-shell-seat';
 
@@ -11,7 +11,8 @@ import { gdShellSeat, type GdShellSeat } from './gd-shell-seat';
  */
 export const useGdShell = (ready: boolean) => {
   const sidebar = useGdSidebar();
-  const seat = useRef<GdShellSeat | null>(null);
-  if (ready) seat.current = gdShellSeat(seat.current, sidebar);
-  return { sidebar, enters: seat.current?.enters ?? false };
+  const [seat, setSeat] = useState<GdShellSeat | null>(null);
+  const next = ready && seat?.sidebar !== sidebar ? gdShellSeat(seat, sidebar) : seat;
+  if (next !== seat) setSeat(next);
+  return { sidebar, enters: next?.enters ?? false };
 };

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createSignatureController } from './signature-controller';
 import {
   EXPORT_INK,
@@ -20,7 +20,12 @@ export const useSignatureCanvas = (
 ) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const latestOnChange = useRef(onChange);
-  latestOnChange.current = onChange;
+  useLayoutEffect(
+    function syncSignatureChangeCallback() {
+      latestOnChange.current = onChange;
+    },
+    [onChange],
+  );
   const [signed, setSigned] = useState(() => hasInk(strokes ?? []));
   const [controller] = useState(() =>
     createSignatureController({

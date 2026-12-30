@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSignatureColours } from './use-signature-colours.native';
 
 /**
@@ -10,7 +10,12 @@ export const useNativeSignature = (onChange: (pngBase64: string | null) => void)
   const [round, setRound] = useState(0);
   const { paper, ink } = useSignatureColours();
   const latestOnChange = useRef(onChange);
-  latestOnChange.current = onChange;
+  useLayoutEffect(
+    function syncSignatureChangeCallback() {
+      latestOnChange.current = onChange;
+    },
+    [onChange],
+  );
   const colours = `${paper} ${ink}`;
   const shown = useRef(colours);
 

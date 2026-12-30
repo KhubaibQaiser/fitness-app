@@ -27,7 +27,12 @@ export const useRingFlight = (ring: RingAt, reduced: boolean, onLanded: () => vo
   const pending = useRef(false);
   const played = useRef(-1);
   const landed = useRef(onLanded);
-  landed.current = onLanded;
+  useLayoutEffect(
+    function syncRingLandingCallback() {
+      landed.current = onLanded;
+    },
+    [onLanded],
+  );
   const tx = useSharedValue(0);
   const ty = useSharedValue(0);
   const scale = useSharedValue(1);

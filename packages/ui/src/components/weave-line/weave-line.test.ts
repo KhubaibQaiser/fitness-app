@@ -19,8 +19,10 @@ vi.mock('react', async (actual) => ({
   useEffect: (effect: React.EffectCallback) => {
     motion.effects.push(effect);
   },
-  useRef: (current: unknown) => ({ current }),
-  useState: (value: unknown) => [value, motion.setDrawn],
+  useState: (initial: number | (() => unknown)) => [
+    typeof initial === 'function' ? initial() : initial,
+    motion.setDrawn,
+  ],
 }));
 vi.mock('react-native', () => ({
   AccessibilityInfo: {

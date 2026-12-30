@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { haptic } from '@gymos/platform';
 import {
   GD_SCRUB,
@@ -30,7 +30,9 @@ export const useGdScrubber = (p: GdScrubberProps) => {
   const [dragging, setDragging] = useState(false);
   // The handlers outlive a render (a gesture holds them), so they read the latest values from here.
   const live = useRef({ scrollTop, range, onScrollTo });
-  live.current = { scrollTop, range, onScrollTo };
+  useLayoutEffect(function syncScrubberPosition() {
+    live.current = { scrollTop, range, onScrollTo };
+  });
   const start = useRef<number | null>(null);
   const seen = useRef(scrollTop);
   // An empty list has no row to name, and a short one has no scrubber: ask only while it is on.

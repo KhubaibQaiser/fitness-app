@@ -1,7 +1,9 @@
 'use client';
 
-import { useRef } from 'react';
+import { useState } from 'react';
 import { gdSpringEasing } from '@gymos/ui';
+
+const origin = { top: 0, height: 0 };
 
 /**
  * The lens's place and transition (design.md 5.8, shared 9.16): it travels (transform and height over 390 ms on
@@ -9,19 +11,21 @@ import { gdSpringEasing } from '@gymos/ui';
  * Reduced motion: cuts, fades over 120 ms.
  */
 export const useInboxLens = (box: { top: number; height: number } | null, reduced: boolean) => {
-  const last = useRef<{ top: number; height: number } | null>(null);
-  const wasOn = useRef(false);
-  const travels = box !== null && wasOn.current && !reduced;
-  wasOn.current = box !== null;
-  if (box !== null) last.current = box;
-  const at = box ?? last.current ?? { top: 0, height: 0 };
+  const [last, setLast] = useState({ on: false, at: origin, travels: false });
+  const on = box !== null;
+  const at = box ?? last.at;
+  const moved = at.top !== last.at.top || at.height !== last.at.height;
+  const changed = on !== last.on || moved;
+  const travels = changed ? on && last.on : last.travels;
+  if (changed) setLast({ on, at, travels });
   const spring = gdSpringEasing('control');
   return {
-    on: box !== null,
+    on,
     top: at.top,
     height: at.height,
-    transition: travels
-      ? `transform 390ms ${spring}, height 390ms ${spring}, opacity 240ms`
-      : `opacity ${reduced ? 120 : 240}ms`,
+    transition:
+      travels && !reduced
+        ? `transform 390ms ${spring}, height 390ms ${spring}, opacity 240ms`
+        : `opacity ${reduced ? 120 : 240}ms`,
   };
 };

@@ -6,7 +6,7 @@ import {
   QueryClientProvider,
   type DehydratedState,
 } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useSignOutSync } from '../features/auth/use-sign-out-sync';
 import { clearKeptValues } from '../features/shell/kept-values';
 import { getSessionPresence, subscribeSessionPresence } from '../features/shell/session-presence';
@@ -28,7 +28,12 @@ export const AppProviders = ({
   openPlace: (href: string) => void;
 }) => {
   const open = useRef(openPlace);
-  open.current = openPlace;
+  useLayoutEffect(
+    function syncFailedSaveNavigation() {
+      open.current = openPlace;
+    },
+    [openPlace],
+  );
   const [failedSaves] = useState(() => createFailedSaves((href) => open.current(href)));
   const [queryClient] = useState(
     () =>

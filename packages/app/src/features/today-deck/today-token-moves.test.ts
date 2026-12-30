@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MORE_KEY, riseDelay, tokenMoves } from './today-token-moves';
+import { MORE_KEY, riseDelay, tokenEntrance, tokenMoves } from './today-token-moves';
 import { centredScroll, ringBox } from './use-token-row';
 
 describe('token motion (design.md 5.1 item 4, today.html renderRail)', () => {
@@ -24,6 +24,15 @@ describe('token motion (design.md 5.1 item 4, today.html renderRail)', () => {
       { id: 'a', kind: 'move', dx: -112, dy: 0 },
     ]);
     expect(tokenMoves(after, after).every((m) => m.kind === 'stay')).toBe(true);
+  });
+
+  it('grows tokens that join or rejoin the visible row after the entrance', () => {
+    const entered = tokenEntrance({ wave: 0, rising: new Set() }, 1, ['a', 'b', MORE_KEY]);
+    expect([...entered.rising]).toEqual(['a', 'b', MORE_KEY]);
+    const filtered = tokenEntrance(entered, 1, ['b', 'c']);
+    const restored = tokenEntrance(filtered, 1, ['a', 'b', 'c', MORE_KEY]);
+    expect([...restored.rising]).toEqual(['b']);
+    expect([...tokenEntrance(restored, 2, ['a', 'b', 'c']).rising]).toEqual(['a', 'b', 'c']);
   });
 });
 

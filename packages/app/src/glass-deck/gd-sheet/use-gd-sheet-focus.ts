@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import type { TamaguiElement } from 'tamagui';
 import { GD_SHEET, trapTab } from '@gymos/ui';
 
@@ -30,7 +30,12 @@ export const useGdSheetFocus = ({
 }) => {
   const ref = useRef<TamaguiElement | null>(null);
   const live = useRef({ onClose, initialFocus, returnFocus });
-  live.current = { onClose, initialFocus, returnFocus };
+  useLayoutEffect(
+    function syncSheetFocusTargets() {
+      live.current = { onClose, initialFocus, returnFocus };
+    },
+    [onClose, initialFocus, returnFocus],
+  );
   useEffect(
     function manageSheetFocusAndKeys() {
       if (!open) return undefined;

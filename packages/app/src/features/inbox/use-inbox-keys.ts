@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { inboxStep } from './inbox-keys';
 
 const FIELDS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
@@ -17,7 +17,12 @@ export const useInboxKeys = (keys: {
   onRow: (id: string) => void;
 }) => {
   const live = useRef(keys);
-  live.current = keys;
+  useLayoutEffect(
+    function syncInboxKeyboard() {
+      live.current = keys;
+    },
+    [keys],
+  );
   const { enabled } = keys;
   useEffect(
     function bindInboxArrowKeys() {

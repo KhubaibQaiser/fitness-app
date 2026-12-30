@@ -110,9 +110,9 @@ export const useClientPageProgress = ({
   const state = query.isError ? (query.isFetching ? 'loading' : 'error') : 'ok';
   const range = progressRange(s, picked);
   // Memoed on its inputs, so the tween runs only when the chart changes (the in-hand mark is laid on after it).
-  const weightUnit = units.weight;
+  const { weight: weightUnit, height: heightUnit, length: lengthUnit } = units;
   const chart = useMemo(
-    () => progressChart(s, range, units, everything, width),
+    () => progressChart(s, range, { weight: weightUnit }, everything, width),
     [s, range, weightUnit, everything, width],
   );
   // The chart tweens on a range, filter or data change, not on a new plot width (review of #537, finding 10).
@@ -141,8 +141,15 @@ export const useClientPageProgress = ({
           inHand: { at: held, opacity: point === undefined ? 0 : 1 },
         };
   const record = useMemo(
-    () => progressRecord(s, clientId, units, everything, all),
-    [s, clientId, weightUnit, everything, all],
+    () =>
+      progressRecord(
+        s,
+        clientId,
+        { weight: weightUnit, height: heightUnit, length: lengthUnit },
+        everything,
+        all,
+      ),
+    [s, clientId, weightUnit, heightUnit, lengthUnit, everything, all],
   );
   /** Takes a check-in in hand (or lets go with null); the mark goes to it at once. */
   const pick = useCallback(

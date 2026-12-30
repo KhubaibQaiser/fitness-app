@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated } from 'react-native';
 import { useReducedMotion } from '../../motion/use-reduced-motion';
 
@@ -15,7 +15,7 @@ export const useWeaveLineAnimation = (mode: WeaveLineMode) => {
   const reduceMotion = useReducedMotion();
   const drawSplash = mode === 'splash' && !reduceMotion;
   const [drawn, setDrawn] = useState(1);
-  const pulse = useRef(new Animated.Value(1)).current;
+  const [pulse] = useState(() => new Animated.Value(1));
 
   // Splash: the threads draw themselves in once.
   useEffect(

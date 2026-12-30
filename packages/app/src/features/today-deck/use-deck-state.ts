@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { haptic } from '@gymos/platform';
 import { SAY } from './today-deck-copy';
 import type { DeckData, DeckWeek } from './today-deck-data';
@@ -71,7 +71,12 @@ export const useDeckState = (
   const gone = useRef<string[]>([]);
   const enteredAt = useRef(0);
   const deckRef = useRef<DeckState | null>(null);
-  deckRef.current = deck;
+  useLayoutEffect(
+    function syncCommittedDeck() {
+      deckRef.current = deck;
+    },
+    [deck],
+  );
 
   useEffect(() => {
     if (deck !== null) saved = { cur: deck.cur, filter: deck.filter, done: [...deck.done] };

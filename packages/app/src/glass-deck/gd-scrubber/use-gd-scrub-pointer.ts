@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { TamaguiElement } from 'tamagui';
 
 type Handlers = { begin: (y: number) => void; move: (dy: number) => void; end: () => void };
@@ -15,7 +15,12 @@ type Handlers = { begin: (y: number) => void; move: (dy: number) => void; end: (
 export const useGdScrubPointer = (handlers: Handlers, active: boolean) => {
   const [host, setHost] = useState<TamaguiElement | HTMLElement | null>(null);
   const live = useRef({ handlers, active });
-  live.current = { handlers, active };
+  useLayoutEffect(
+    function syncPointerHandlers() {
+      live.current = { handlers, active };
+    },
+    [handlers, active],
+  );
   useEffect(
     function bindScrubPointerToHost() {
       if (!(host instanceof HTMLElement)) return undefined;

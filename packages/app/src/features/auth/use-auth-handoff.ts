@@ -75,7 +75,9 @@ export const useAuthHandoff = (
     on.forget();
   };
   const latest = useRef({ callOff, reopen: on.reopen });
-  latest.current = { callOff, reopen: on.reopen };
+  useLayoutEffect(function syncHandoffCallbacks() {
+    latest.current = { callOff, reopen: on.reopen };
+  });
   // A 401 during the hand-off clears the session and sends the coach to sign in: the form must be usable there.
   useEffect(
     () =>

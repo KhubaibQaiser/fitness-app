@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { GD_COMPACT_MIN_PX, GD_MS, useReducedMotion } from '@gymos/ui';
 import { releaseGdDockHold, setGdDockHold } from '../../glass-deck/gd-dock/gd-dock-hold';
@@ -32,7 +32,12 @@ export const useTaskForm = ({
   const dirty = edited || unsure;
   const [asking, setAsking] = useState<{ go: () => void } | null>(null);
   const askingNow = useRef(false);
-  askingNow.current = asking !== null;
+  useLayoutEffect(
+    function syncTaskConfirmation() {
+      askingNow.current = asking !== null;
+    },
+    [asking],
+  );
   const outMs = reduced ? GD_MS.reduced : TASK_FORM_OUT_MS;
   const presence = useGdSheetPresence(open, outMs);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
