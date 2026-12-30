@@ -2,7 +2,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { birthDateHeld } from '../../../packages/app/src/features/client-birth-date/birth-date-save';
 import type { goalHeld } from '../../../packages/app/src/features/goal-deck/goal-save';
 
@@ -127,7 +127,11 @@ const draw = async (direct = false) => {
   act(() => root.render(tree(direct)));
   await pass(500);
 };
-const input = (id: string) => document.getElementById(`goal-${id}`) as HTMLInputElement;
+const input = (id: string) => {
+  const element = document.getElementById(`goal-${id}`);
+  if (!(element instanceof HTMLInputElement)) throw new Error('Expected a goal input: ' + id);
+  return element;
+};
 const type = (id: string, text: string) =>
   act(() => {
     const el = input(id);
@@ -149,7 +153,7 @@ const alertWords = () => document.querySelector('.alert')?.textContent;
 const question = () => document.querySelector('[role=alertdialog]');
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.useFakeTimers({ now: new Date(2026, 11, 23, 9) });
   vi.clearAllMocks();
   api.save.mockResolvedValue({});
@@ -175,6 +179,7 @@ beforeEach(() => {
   document.body.append(host);
   root = createRoot(host);
 });
+afterAll(() => vi.unstubAllGlobals());
 afterEach(() => {
   onlineManager.setOnline(true);
   act(() => root.unmount());
@@ -327,7 +332,7 @@ describe('the goal form (S09)', () => {
 
   it('swaps the start weight row for a field that has the focus', async () => {
     await draw();
-    expect(input('start')).toBeNull();
+    expect(document.getElementById('goal-start')).toBeNull();
     await press('Change start weight');
     await pass(10);
     expect(document.activeElement).toBe(input('start'));

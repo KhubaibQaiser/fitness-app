@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Restriction } from '@gymos/contracts';
 import type { dietaryHeld } from '../../../packages/app/src/features/dietary-deck/dietary-save';
 
@@ -144,7 +144,7 @@ const alertWords = () => document.querySelector('.alert')?.textContent;
 const question = () => document.querySelector('[role=alertdialog]')?.textContent;
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.useFakeTimers({ now: new Date(2026, 11, 23, 9) });
   vi.clearAllMocks();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -172,6 +172,7 @@ beforeEach(() => {
   document.body.append(host);
   root = createRoot(host);
 });
+afterAll(() => vi.unstubAllGlobals());
 afterEach(() => {
   act(() => root.unmount());
   host.remove();

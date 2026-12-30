@@ -7,7 +7,10 @@ import { IntakeFieldError } from './intake-field-error';
 import type { IntakeModel } from './use-intake-screen';
 import { useIntakeSignature } from './use-intake-signature';
 
-export const IntakeSignature = ({ m }: { m: IntakeModel }) => {
+type SignatureModel = Pick<IntakeModel, 'values' | 'errors' | 'target'> &
+  Parameters<typeof useIntakeSignature>[0];
+
+export const IntakeSignature = ({ m }: { m: SignatureModel }) => {
   const { canvasProps, clear } = useIntakeSignature(m);
   const consentId = useId();
   const lineId = useId();

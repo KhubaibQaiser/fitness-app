@@ -2,8 +2,8 @@
 
 import { ActionSheetIOS } from 'react-native';
 import { useTheme, useThemeName } from 'tamagui';
-import { MoreHorizontal } from '../icons';
-import { IconButton } from './icon-button';
+import { MoreHorizontal } from '../../icons';
+import { IconButton } from '../icon-button';
 import type { MenuProps } from './menu-types';
 
 /**

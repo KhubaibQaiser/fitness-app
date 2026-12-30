@@ -1,10 +1,9 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { INTAKE_CONSENT_TEXT } from '@gymos/core';
 import { IntakeSignature } from './intake-signature';
 import { blankIntake } from './intake-values';
-import type { IntakeModel } from './use-intake-screen';
 
 vi.mock('../../glass-deck/gd-well-section', () => ({
   GdWellSection: ({ children }: { children: ReactNode }) => <section>{children}</section>,
@@ -14,14 +13,16 @@ vi.mock('./use-intake-signature', () => ({
   useIntakeSignature: () => ({ canvasProps: {}, clear: () => undefined }),
 }));
 
-const model: Pick<IntakeModel, 'values' | 'errors' | 'target'> = {
+const model: ComponentProps<typeof IntakeSignature>['m'] = {
   values: { ...blankIntake(), name: 'Adnan Demo' },
   errors: {},
   target: () => () => undefined,
+  signPad: () => undefined,
+  creation: { signedStrokes: () => [] },
 };
 
 describe('the signature step (design 5.14)', () => {
-  const html = renderToStaticMarkup(<IntakeSignature m={model as IntakeModel} />);
+  const html = renderToStaticMarkup(<IntakeSignature m={model} />);
 
   it('shows the consent sentence before the pad', () => {
     expect(html).toContain(INTAKE_CONSENT_TEXT);

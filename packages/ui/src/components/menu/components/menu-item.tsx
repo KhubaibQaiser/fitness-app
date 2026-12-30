@@ -1,7 +1,7 @@
 import { Text, XStack } from 'tamagui';
-import { pressKeys } from './key-press';
-import type { MenuItemSpec } from './menu-types';
-import { TYPE_ROLE_STYLES } from './typography';
+import { pressKeys } from '../../key-press';
+import { TYPE_ROLE_STYLES } from '../../typography';
+import type { MenuItemSpec } from '../menu-types';
 
 /** A menu item: 44 px on desktop web, 48 px in the phone sheet and on Android; the focus ring sits inset. */
 export const MenuItem = ({
