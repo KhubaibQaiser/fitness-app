@@ -2,7 +2,8 @@
 
 import { YStack } from 'tamagui';
 import { Check } from '../icons';
-import { ChipFace, ChipLabel } from './chip-face';
+import { ChipFace } from './chip-face';
+import { ChipLabel } from './chip-label';
 import { pressKeys } from './key-press';
 import { useStateLayer } from './use-state-layer';
 

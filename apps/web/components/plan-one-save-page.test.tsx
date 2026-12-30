@@ -4,7 +4,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PlanCheck, PlanDrift, PlanOp, PlanWithItems } from '@gymos/contracts';
+import { fixtureRecord, fixtureRecords, parsePlanAnswers } from './plan-test-fixtures';
 
 vi.hoisted(() => {
   vi.stubGlobal('matchMedia', () => ({
@@ -60,9 +60,8 @@ const LIVE = '01a2a40f-9a17-7e03-b59e-499dd4d1505a';
 const DRAFT = `${LIVE.slice(0, -1)}b`;
 const PLAN = `/v1/meal-plans/${DRAFT}`;
 
-type Item = PlanCheck['items'][number];
-type Saved = Pick<PlanCheck, 'plan' | 'items'>;
-type Sent = { path: string; ops: PlanOp[]; answer: (how: () => Response) => void };
+type FixtureRecord = ReturnType<typeof fixtureRecord>;
+type Sent = { path: string; ops: FixtureRecord[]; answer: (how: () => Response) => void };
 
 const recorded = readFileSync('e2e/fixtures/client-with-plan.json', 'utf8');
 const PEANUT = {
@@ -75,7 +74,7 @@ const PEANUT = {
 
 let root: Root;
 let host: HTMLElement;
-let answers: Record<string, unknown> = {};
+let answers: ReturnType<typeof parsePlanAnswers> = {};
 let sent: Sent[] = [];
 let isAnswering = true;
 let brokenRead: number | null = null;
@@ -88,43 +87,79 @@ const problem =
 const lost = (): Response => {
   throw new TypeError('Failed to fetch');
 };
-const saved = () => answers[PLAN] as Saved;
-const drift = () => answers[`${PLAN}/drift`] as PlanDrift;
-const withOps = (ops: PlanOp[]): PlanCheck => {
+const numberField = (record: FixtureRecord, field: string) => {
+  const value = record[field];
+  if (typeof value !== 'number') throw new Error(`Expected a number for ${field}`);
+  return value;
+};
+type MealRecord = FixtureRecord & { mealIndex: number };
+function isMealRecord(record: FixtureRecord): record is MealRecord {
+  return typeof record.mealIndex === 'number';
+}
+type Item = MealRecord & { id: string; day: number; foodName: string };
+function isPlanItem(record: FixtureRecord): record is Item {
+  return (
+    isMealRecord(record) &&
+    typeof record.id === 'string' &&
+    typeof record.day === 'number' &&
+    typeof record.foodName === 'string'
+  );
+}
+const saved = (): FixtureRecord & { plan: FixtureRecord; items: Item[] } => {
+  const answer = fixtureRecord(answers[PLAN]);
+  const items = fixtureRecords(answer.items);
+  if (!items.every(isPlanItem)) throw new Error('Expected recorded Plan items');
+  return { ...answer, plan: fixtureRecord(answer.plan), items };
+};
+const drift = () => {
+  const answer = fixtureRecord(answers[`${PLAN}/drift`]);
+  const options = fixtureRecords(answer.options);
+  if (!options.every(isMealRecord)) throw new Error('Expected recorded Plan options');
+  return { ...answer, options };
+};
+const withOps = (ops: FixtureRecord[]) => {
   let items = saved().items.map((i) => ({ ...i }));
   ops.forEach((op, at) => {
-    if (op.op === 'set-portion')
+    if (op.op === 'set-portion') {
+      const portionGrams = numberField(op, 'portionGrams');
       items = items.map((i) =>
         i.id === op.itemId
           ? {
               ...i,
-              portionGrams: op.portionGrams,
-              amount: Math.round((op.portionGrams / i.unit.grams) * 4) / 4,
-              macros: { ...i.macros, kcal: Math.round(op.portionGrams) },
+              portionGrams,
+              amount:
+                Math.round((portionGrams / numberField(fixtureRecord(i.unit), 'grams')) * 4) / 4,
+              macros: { ...fixtureRecord(i.macros), kcal: Math.round(portionGrams) },
             }
           : i,
       );
+    }
     if (op.op === 'remove') items = items.filter((i) => i.id !== op.itemId);
     if (op.op === 'swap')
       items = items.map((i) =>
         i.id === op.itemId ? { ...i, foodId: op.foodId, foodName: PEANUT.name, amount: 2 } : i,
       );
-    if (op.op === 'remove-option')
+    if (op.op === 'remove-option') {
+      const option = numberField(op, 'option');
       items = items
-        .filter((i) => i.mealIndex !== op.mealIndex || i.day !== op.option)
+        .filter((i) => i.mealIndex !== op.mealIndex || i.day !== option)
         .map((i) =>
-          i.mealIndex === op.mealIndex && i.day > op.option ? { ...i, day: i.day - 1 } : i,
+          i.mealIndex === op.mealIndex && i.day > option ? { ...i, day: i.day - 1 } : i,
         );
-    if (op.op === 'add')
+    }
+    if (op.op === 'add') {
+      const first = items[0];
+      if (first === undefined) throw new Error('Expected a Plan item to copy');
       items.push({
-        ...(items[0] as Item),
+        ...first,
         id: `new-${at}`,
-        day: op.day,
-        mealIndex: op.mealIndex,
+        day: numberField(op, 'day'),
+        mealIndex: numberField(op, 'mealIndex'),
         foodId: op.foodId,
         foodName: PEANUT.name,
         position: 50 + at,
       });
+    }
   });
   const { options } = drift();
   const [first] = options;
@@ -141,9 +176,9 @@ const server = (input: string, init?: RequestInit): Promise<Response> => {
       return Promise.resolve(problem(brokenRead, 'NOT_FOUND')());
     return Promise.resolve(Response.json(answers[path] ?? { items: [] }));
   }
-  const { ops = [] } = JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as {
-    ops?: PlanOp[];
-  };
+  const body: unknown = JSON.parse(typeof init?.body === 'string' ? init.body : '{}');
+  const { ops: sentOps } = fixtureRecord(body);
+  const ops = sentOps === undefined ? [] : fixtureRecords(sentOps);
   if (path.endsWith('/check') && isAnswering) return Promise.resolve(json(withOps(ops))());
   return new Promise<() => Response>((resolve) =>
     sent.push({ path: path.replace(PLAN, ''), ops, answer: resolve }),
@@ -263,9 +298,7 @@ beforeEach(async () => {
   const inADay = Math.floor(Date.now() / 1000) + 90_000;
   document.cookie = `${SESSION_HINT_COOKIE}=${inADay}.${inADay}; path=/`;
   act(() => setSessionPresence(true));
-  answers = JSON.parse(
-    recorded.replaceAll(LIVE, DRAFT).replaceAll('"PUBLISHED"', '"DRAFT"'),
-  ) as typeof answers;
+  answers = parsePlanAnswers(recorded.replaceAll(LIVE, DRAFT).replaceAll('"PUBLISHED"', '"DRAFT"'));
   answers[`${PLAN}/diff`] = { planId: DRAFT, live: null, entries: [] };
   answers['/v1/foods'] = { items: [PEANUT] };
   sent = [];
@@ -476,7 +509,7 @@ describe('an option the last check has no figure for (O798)', () => {
     await press('Remove option');
     expect(document.body.textContent).not.toContain(`Remove Breakfast option ${letter}?`);
   };
-  const store = (ops: PlanOp[]) => {
+  const store = (ops: FixtureRecord[]) => {
     const next = withOps(ops);
     const items = next.items.map((i) =>
       i.id.startsWith('new-') ? { ...i, id: `stored-${i.id}` } : i,
@@ -632,8 +665,8 @@ describe('what needs a saved plan saves first (O787)', () => {
     expect(barWords()).toContain('Not saved: something went wrong.');
   });
   it('the PDF of the live plan saves nothing (O849)', async () => {
-    const client = answers[`/v1/clients/${CLIENT}`] as { plans: Saved['plan'][] };
-    client.plans.push({ ...saved().plan, id: LIVE, status: 'PUBLISHED' });
+    const client = fixtureRecord(answers[`/v1/clients/${CLIENT}`]);
+    fixtureRecords(client.plans).push({ ...saved().plan, id: LIVE, status: 'PUBLISHED' });
     const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockReturnValue();
     await drawAgain();
     await oneChange();
@@ -648,9 +681,9 @@ describe('what needs a saved plan saves first (O787)', () => {
   it.each(['before the press', 'while the file is made'])(
     'the live plan was flagged meanwhile: a change made %s stays, and no file is saved',
     async (when) => {
-      const client = answers[`/v1/clients/${CLIENT}`] as { plans: Saved['plan'][] };
+      const client = fixtureRecord(answers[`/v1/clients/${CLIENT}`]);
       const live = { ...saved().plan, id: LIVE, status: 'PUBLISHED' as const };
-      client.plans.push(live);
+      fixtureRecords(client.plans).push(live);
       await drawAgain();
       const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockReturnValue();
       let isMade: (file: Response) => void = () => undefined;
@@ -665,7 +698,7 @@ describe('what needs a saved plan saves first (O787)', () => {
         await pass();
         await oneChange();
       }
-      client.plans = client.plans.map((plan) =>
+      client.plans = fixtureRecords(client.plans).map((plan) =>
         plan.id === LIVE ? { ...plan, status: 'NEEDS_REVIEW' } : plan,
       );
       isMade(new Response('pdf'));
@@ -869,7 +902,7 @@ describe('a plan that is no longer there', () => {
   it('another client starts with no changes of this one', async () => {
     await oneChange();
     const other = '01a2a408-fb28-709e-a4cb-e02dca5c0558';
-    answers[`/v1/clients/${other}`] = answers[`/v1/clients/${CLIENT}`];
+    answers[`/v1/clients/${other}`] = fixtureRecord(answers[`/v1/clients/${CLIENT}`]);
     await draw(other);
     expect(bar()).toBeNull();
   });
@@ -886,7 +919,7 @@ describe('the More button (O811)', () => {
 });
 
 describe('a meal with no food', () => {
-  const empty = async (status: Saved['plan']['status'] = 'DRAFT', mealIndex = 1) => {
+  const empty = async (status: 'DRAFT' | 'PUBLISHED' | 'SUPERSEDED' = 'DRAFT', mealIndex = 1) => {
     const [first] = drift().options;
     if (first === undefined) throw new Error('no option');
     answers[PLAN] = {
@@ -947,7 +980,9 @@ describe('a changed number of meals', () => {
   type Slot = keyof typeof FROM;
   const WITH_TWO_SNACKS: Slot[] = ['breakfast', 'snack', 'lunch', 'snack', 'dinner'];
   const planOfMeals = (slots: Slot[]) => {
-    const before = answers[PLAN] as PlanWithItems;
+    const before = saved();
+    const meals = fixtureRecords(before.meals);
+    if (!meals.every(isMealRecord)) throw new Error('Expected recorded Plan meals');
     const at = <T extends { mealIndex: number }>(all: readonly T[]): T[] =>
       slots.flatMap((slot, mealIndex) =>
         all.filter((one) => one.mealIndex === FROM[slot]).map((one) => ({ ...one, mealIndex })),
@@ -955,7 +990,7 @@ describe('a changed number of meals', () => {
     answers[`${PLAN}/drift`] = { ...drift(), options: at(drift().options) };
     answers[PLAN] = {
       plan: { ...before.plan, mealCount: slots.length },
-      meals: at(before.meals),
+      meals: at(meals),
       items: at(before.items).map((i) => ({ ...i, id: `${i.id}-${i.mealIndex}` })),
     };
   };
@@ -1010,7 +1045,7 @@ describe('a changed number of meals', () => {
     planOfMeals(WITH_TWO_SNACKS);
     await answer(
       json({
-        ...(answers[PLAN] as PlanWithItems),
+        ...saved(),
         snack: { mealIndex: 3, empty: false },
         notResized: [],
       }),

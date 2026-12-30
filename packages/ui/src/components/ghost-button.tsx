@@ -1,6 +1,6 @@
 'use client';
 
-import { KitButton, type KitButtonProps } from './kit-button';
+import { KitButton, type KitButtonProps } from './kit-button/kit-button';
 import { useStateLayer } from './use-state-layer';
 
 /** Ghost: transparent, an `fg.primary` label and the neutral state layer, never brand text (O66). */

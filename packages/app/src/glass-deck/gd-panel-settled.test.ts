@@ -14,8 +14,9 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const panelWith = (running: { finished: Promise<unknown> }[]) =>
-  ({ getAnimations: () => running }) as unknown as HTMLElement;
+const panelWith = (running: { finished: Promise<unknown> }[]) => ({
+  getAnimations: () => running,
+});
 
 describe('after the panel has settled (9.10)', () => {
   it('acts on the second frame when nothing resizes', () => {

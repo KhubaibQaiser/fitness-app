@@ -1,7 +1,7 @@
 'use client';
 
 import { styled } from 'tamagui';
-import { ButtonFace, KitButton, type KitButtonProps } from './kit-button';
+import { ButtonFace } from '../../kit-button/components/button-face';
 
 /** Primary: the brand fill with its on-colour label and a 1px border on light surfaces (O69, F1c). */
 export const PrimaryButtonFace = styled(ButtonFace, {
@@ -11,7 +11,3 @@ export const PrimaryButtonFace = styled(ButtonFace, {
   borderColor: 'actionBorder',
   color: 'actionFg',
 });
-
-export const PrimaryButton = (props: KitButtonProps) => (
-  <KitButton {...props} face={PrimaryButtonFace} spinner="actionFg" />
-);

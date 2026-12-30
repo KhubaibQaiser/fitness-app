@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import manifest from '../../../../infra/tenants/pilot.json';
 // F5a: the primary button wraps its styled face, which carries the static style.
-import { PrimaryButtonFace as PrimaryButton } from '../components/primary-button';
+import { PrimaryButtonFace as PrimaryButton } from '../components/primary-button/components/primary-button-face';
 import { COMPILED_BRAND } from '../theme/tenant-brand';
 import { deriveBrandTheme } from './brand-theme';
 import { contrast } from './contrast';

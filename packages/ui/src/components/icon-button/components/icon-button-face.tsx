@@ -1,5 +1,5 @@
 import { Button, styled } from 'tamagui';
-import { ROW_CONTROL_BORDER } from './row-styles';
+import { ROW_CONTROL_BORDER } from '../../row-styles';
 
 const SQUARE = {
   width: 44,

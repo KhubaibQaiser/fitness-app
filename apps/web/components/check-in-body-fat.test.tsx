@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, expect, it, vi } from 'vitest';
+import { useRouteTestModel } from './use-route-test-model';
 
 const api = vi.hoisted(() => ({ vitals: {} }));
 vi.mock('react-native', () => vi.importActual('react-native-web'));
@@ -52,9 +53,13 @@ const { useCheckInScreen } =
   await import('../../../packages/app/src/features/check-in-deck/use-check-in-screen');
 
 let root: Root | undefined;
-let bodyFat: ReturnType<typeof useCheckInScreen>['bodyFat'];
+type BodyFat = ReturnType<typeof useCheckInScreen>['bodyFat'];
+let bodyFat: BodyFat;
+const captureBodyFat = (model: BodyFat) => {
+  bodyFat = model;
+};
 const CheckIn = () => {
-  bodyFat = useCheckInScreen({ clientId: 'c1', checkInId: null }).bodyFat;
+  useRouteTestModel(useCheckInScreen({ clientId: 'c1', checkInId: null }).bodyFat, captureBodyFat);
   return null;
 };
 const draw = () => {

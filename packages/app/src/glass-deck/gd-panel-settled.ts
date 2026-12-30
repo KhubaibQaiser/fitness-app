@@ -1,4 +1,6 @@
-export const onGdPanelSettled = (panel: HTMLElement, act: () => void): (() => void) => {
+type PanelAnimations = { getAnimations: () => readonly { finished: Promise<unknown> }[] };
+
+export const onGdPanelSettled = (panel: PanelAnimations, act: () => void): (() => void) => {
   let isCancelled = false;
   let frame = 0;
   const check = () => {

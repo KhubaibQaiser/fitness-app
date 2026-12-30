@@ -1,128 +1,132 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { commit, render, resetRuntime } from './fake-react-test-runtime';
+// @vitest-environment jsdom
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useGdScrubPointer } from './use-gd-scrub-pointer';
 
-vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
-class FakeHost {
-  readonly fake = true;
-}
-vi.stubGlobal('HTMLElement', FakeHost);
+const handlers = { begin: vi.fn(), move: vi.fn(), end: vi.fn() };
+const capture = vi.fn();
 
-type Ev = Record<string, number>;
-type Listener = (e: Ev) => void;
-const makeHost = () => {
-  const listeners = new Map<string, Listener>();
-  return {
-    listeners,
-    host: Object.assign(new FakeHost(), {
-      addEventListener: (name: string, fn: Listener) => listeners.set(name, fn),
-      removeEventListener: (name: string) => listeners.delete(name),
-      setPointerCapture: vi.fn(),
-      getBoundingClientRect: () => ({ top: 100 }),
-    }),
-  };
+const Probe = ({ visible, active }: { visible: boolean; active: boolean }) => {
+  const ref = useGdScrubPointer(handlers, active);
+  return visible ? createElement('div', { ref }) : null;
 };
 
-beforeEach(() => resetRuntime());
+let host: HTMLDivElement;
+let root: Root;
+const render = (visible: boolean, active = true) =>
+  act(() => root.render(createElement(Probe, { visible, active })));
 
-const setup = async () => {
-  const { useGdScrubPointer } = await import('./use-gd-scrub-pointer');
-  const handlers = { begin: vi.fn(), move: vi.fn(), end: vi.fn() };
-  let active = true;
-  const read = () => {
-    const ref = render(() => useGdScrubPointer(handlers, active));
-    commit();
-    return ref;
-  };
-  return {
-    handlers,
-    read,
-    setActive: (on: boolean) => {
-      active = on;
-    },
-    attach: (host: unknown) => {
-      read()(host as never);
-      read(); // the render the new element causes
-    },
-  };
+const strip = () => {
+  const el = host.querySelector('div');
+  if (el === null) throw new Error('Expected the scrub strip');
+  return el;
 };
+
+const attach = (active = true) => {
+  render(true, active);
+  return Object.assign(strip(), {
+    setPointerCapture: capture,
+    getBoundingClientRect: () => new DOMRect(0, 100, 20, 300),
+  });
+};
+
+const pointer = (target: Element, type: string, pointerId: number, init?: MouseEventInit) => {
+  const event = new MouseEvent(type, init);
+  Object.defineProperty(event, 'pointerId', { value: pointerId });
+  act(() => {
+    target.dispatchEvent(event);
+  });
+};
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.clearAllMocks();
+  host = document.createElement('div');
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  vi.unstubAllGlobals();
+});
 
 describe('the web scrubber pointer (9.19)', () => {
-  it('attaches when the strip appears after the first render, as it does once a long list has loaded', async () => {
-    const { handlers, read, attach } = await setup();
-    read(); // no strip yet
-    const { host, listeners } = makeHost();
-    attach(host);
-    listeners.get('pointerdown')?.({ button: 0, clientY: 250, pointerId: 7 });
+  it('attaches when the strip appears after a long list loads', () => {
+    render(false);
+    const el = attach();
+    pointer(el, 'pointerdown', 7, { clientY: 250 });
     expect(handlers.begin).toHaveBeenCalledWith(150);
   });
-  it('re-attaches when the strip goes and comes back, and lets go of the old one', async () => {
-    const { handlers, attach } = await setup();
-    const first = makeHost();
-    attach(first.host);
-    attach(null);
-    expect(first.listeners.size).toBe(0);
-    const second = makeHost();
-    attach(second.host);
-    second.listeners.get('pointerdown')?.({ button: 0, clientY: 150, pointerId: 1 });
-    expect(handlers.begin).toHaveBeenCalledWith(50);
+
+  it('re-attaches when the strip goes and comes back, and lets go of the old one', () => {
+    const first = attach();
+    render(false);
+    pointer(first, 'pointerdown', 1, { clientY: 300 });
+    expect(handlers.begin).not.toHaveBeenCalled();
+    const second = attach();
+    pointer(second, 'pointerdown', 1, { clientY: 150 });
+    expect(handlers.begin).toHaveBeenCalledExactlyOnceWith(50);
   });
-  it('a press reports y from the strip top and captures the pointer; moves report dy from the press', async () => {
-    const { handlers, attach } = await setup();
-    const { host, listeners } = makeHost();
-    attach(host);
-    listeners.get('pointerdown')?.({ button: 0, clientY: 250, pointerId: 7 });
-    expect(host.setPointerCapture).toHaveBeenCalledWith(7);
-    listeners.get('pointermove')?.({ clientY: 290, pointerId: 7 });
+
+  it('captures the pointer, measures the press from the strip and moves from the press', () => {
+    const el = attach();
+    pointer(el, 'pointerdown', 7, { clientY: 250 });
+    expect(capture).toHaveBeenCalledWith(7);
+    expect(handlers.begin).toHaveBeenCalledWith(150);
+    pointer(el, 'pointermove', 7, { clientY: 290 });
     expect(handlers.move).toHaveBeenCalledWith(40);
-    listeners.get('pointerup')?.({ pointerId: 7 });
+    pointer(el, 'pointerup', 7);
     expect(handlers.end).toHaveBeenCalledTimes(1);
   });
-  it('moves with no press, a second button and a cancel with no press are ignored', async () => {
-    const { handlers, attach } = await setup();
-    const { host, listeners } = makeHost();
-    attach(host);
-    listeners.get('pointermove')?.({ clientY: 290, pointerId: 1 });
-    listeners.get('pointerdown')?.({ button: 2, clientY: 250, pointerId: 1 });
-    listeners.get('pointercancel')?.({ pointerId: 1 });
+
+  it('ignores a move without a press, a secondary button and a cancel without a press', () => {
+    const el = attach();
+    pointer(el, 'pointermove', 1, { clientY: 290 });
+    pointer(el, 'pointerdown', 1, { clientY: 250, button: 2 });
+    pointer(el, 'pointercancel', 1);
     expect(handlers.move).not.toHaveBeenCalled();
     expect(handlers.begin).not.toHaveBeenCalled();
     expect(handlers.end).not.toHaveBeenCalled();
   });
-  it('a cancelled pointer and a lost capture end the drag, once', async () => {
-    const { handlers, attach } = await setup();
-    const { host, listeners } = makeHost();
-    attach(host);
-    listeners.get('pointerdown')?.({ button: 0, clientY: 250, pointerId: 1 });
-    listeners.get('pointercancel')?.({ pointerId: 1 });
-    listeners.get('lostpointercapture')?.({ pointerId: 1 });
+
+  it('ends only once if the pointer is cancelled and capture is lost', () => {
+    const el = attach();
+    pointer(el, 'pointerdown', 1, { clientY: 250 });
+    pointer(el, 'pointercancel', 1);
+    pointer(el, 'lostpointercapture', 1);
     expect(handlers.end).toHaveBeenCalledTimes(1);
   });
-  it('a second pointer neither starts a press nor moves or ends the first', async () => {
-    const { handlers, attach } = await setup();
-    const { host, listeners } = makeHost();
-    attach(host);
-    listeners.get('pointerdown')?.({ button: 0, clientY: 250, pointerId: 1 });
-    listeners.get('pointerdown')?.({ button: 0, clientY: 400, pointerId: 2 });
-    listeners.get('pointermove')?.({ clientY: 500, pointerId: 2 });
-    listeners.get('pointerup')?.({ pointerId: 2 });
+
+  it('a second pointer neither starts a press nor moves or ends the first', () => {
+    const el = attach();
+    pointer(el, 'pointerdown', 1, { clientY: 250 });
+    pointer(el, 'pointerdown', 2, { clientY: 400 });
+    pointer(el, 'pointermove', 2, { clientY: 500 });
+    pointer(el, 'pointerup', 2);
     expect(handlers.begin).toHaveBeenCalledTimes(1);
     expect(handlers.move).not.toHaveBeenCalled();
     expect(handlers.end).not.toHaveBeenCalled();
   });
-  it('the strip going away mid-drag ends the drag', async () => {
-    const { handlers, attach } = await setup();
-    const { host, listeners } = makeHost();
-    attach(host);
-    listeners.get('pointerdown')?.({ button: 0, clientY: 250, pointerId: 1 });
-    attach(null);
-    expect(handlers.end).toHaveBeenCalledTimes(1);
-  });
-  it('an invisible strip takes no press (the prototype: pointer-events none until it shows)', async () => {
-    const { handlers, attach, setActive } = await setup();
-    setActive(false);
-    const { host, listeners } = makeHost();
-    attach(host);
-    listeners.get('pointerdown')?.({ button: 0, clientY: 250, pointerId: 1 });
+
+  it.each(['pointerup', 'pointercancel', 'lostpointercapture'])(
+    'ends the drag when the strip goes away and ignores a late %s',
+    (release) => {
+      const el = attach();
+      pointer(el, 'pointerdown', 1, { clientY: 250 });
+      render(false);
+      expect(handlers.end).toHaveBeenCalledTimes(1);
+
+      pointer(el, 'pointermove', 1, { clientY: 290 });
+      pointer(el, release, 1);
+      expect(handlers.move).not.toHaveBeenCalled();
+      expect(handlers.end).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('takes no press while the strip is invisible', () => {
+    const el = attach(false);
+    pointer(el, 'pointerdown', 1, { clientY: 250 });
     expect(handlers.begin).not.toHaveBeenCalled();
   });
 });

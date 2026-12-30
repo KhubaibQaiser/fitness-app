@@ -1,7 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, type ComponentRef, type RefObject } from 'react';
-import type { View } from 'react-native';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
 import {
   gdPanelCarry,
   gdPanelResize,
@@ -28,8 +27,8 @@ type Box = { h: number; t: number; c: number };
  * refreshes only the panel's top, and not while a content change is waiting for the observer.
  */
 export const useGdPanelResize = (
-  panel: RefObject<ComponentRef<typeof View> | null>,
-  content: RefObject<ComponentRef<typeof View> | null>,
+  panel: RefObject<unknown>,
+  content: RefObject<unknown>,
   contentKey: string,
   ready: boolean,
 ) => {
@@ -37,72 +36,75 @@ export const useGdPanelResize = (
   const last = useRef<Box | null>(null);
   const wasReady = useRef(false);
   const running = useRef<Animation | null>(null);
-  useLayoutEffect(() => {
-    const el = panel.current as unknown;
-    const inner = content.current as unknown;
-    if (!(el instanceof HTMLElement) || !(inner instanceof HTMLElement)) return;
-    const rest = (): Box => ({
-      h: el.offsetHeight,
-      t: el.getBoundingClientRect().top,
-      c: inner.offsetHeight,
-    });
-    // Kept across a change of content (it is what the new content animates from), except before ready and as it turns ready.
-    if (last.current === null || !ready || !wasReady.current) last.current = rest();
-    wasReady.current = ready;
-    const observer = new ResizeObserver(() => {
-      const wasRunning = running.current !== null;
-      const now = rest();
-      running.current?.cancel();
-      running.current = null;
-      const next = rest();
-      const from = wasRunning ? now : (last.current ?? next);
-      last.current = next;
-      // Where the new layout puts the top at the old height: read with the height held for a moment.
-      const held = el.style.height;
-      el.style.height = `${from.h}px`;
-      const topAtOldHeight = el.getBoundingClientRect().top;
-      el.style.height = held;
-      const plan = gdPanelResize({
-        h0: from.h,
-        t0: from.t,
-        h1: next.h,
-        // The resize animates from `t0 - t1`; the carry is that distance.
-        t1: from.t - gdPanelCarry({ t0: from.t, topAtOldHeight }),
-        ready,
-        reduced,
+  useLayoutEffect(
+    function watchPanelContentSize() {
+      const el = panel.current;
+      const inner = content.current;
+      if (!(el instanceof HTMLElement) || !(inner instanceof HTMLElement)) return;
+      const rest = (): Box => ({
+        h: el.offsetHeight,
+        t: el.getBoundingClientRect().top,
+        c: inner.offsetHeight,
       });
-      if (plan === null) return;
-      const animation = el.animate(
-        [
-          { height: `${plan.from.height}px`, transform: `translateY(${plan.from.translateY}px)` },
-          { height: `${plan.to.height}px`, transform: 'none' },
-        ],
-        { duration: gdSpringCurve('layout').durationMs, easing: gdSpringEasing('layout') },
-      );
-      running.current = animation;
-      animation.finished
-        .then(() => {
-          if (running.current === animation) running.current = null;
-        })
-        .catch((error: unknown) => {
-          // A cancelled animation (the next change replaced it) rejects with AbortError: the normal case.
-          if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
+      // Kept across a change of content (it is what the new content animates from), except before ready and as it turns ready.
+      if (last.current === null || !ready || !wasReady.current) last.current = rest();
+      wasReady.current = ready;
+      const observer = new ResizeObserver(() => {
+        const wasRunning = running.current !== null;
+        const now = rest();
+        running.current?.cancel();
+        running.current = null;
+        const next = rest();
+        const from = wasRunning ? now : (last.current ?? next);
+        last.current = next;
+        // Where the new layout puts the top at the old height: read with the height held for a moment.
+        const held = el.style.height;
+        el.style.height = `${from.h}px`;
+        const topAtOldHeight = el.getBoundingClientRect().top;
+        el.style.height = held;
+        const plan = gdPanelResize({
+          h0: from.h,
+          t0: from.t,
+          h1: next.h,
+          // The resize animates from `t0 - t1`; the carry is that distance.
+          t1: from.t - gdPanelCarry({ t0: from.t, topAtOldHeight }),
+          ready,
+          reduced,
         });
-    });
-    observer.observe(inner);
-    // The page moving the panel (scroll, resize) is not a content change: keep the resting top fresh, unless
-    // the content's height is not the one at the last settle, which means a change the observer has not reported yet.
-    const refresh = () => {
-      const settled = last.current;
-      if (running.current !== null || settled?.c !== inner.offsetHeight) return;
-      last.current = { ...settled, t: el.getBoundingClientRect().top };
-    };
-    window.addEventListener('scroll', refresh, { capture: true, passive: true });
-    window.addEventListener('resize', refresh, { passive: true });
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', refresh, { capture: true });
-      window.removeEventListener('resize', refresh);
-    };
-  }, [panel, content, contentKey, ready, reduced]);
+        if (plan === null) return;
+        const animation = el.animate(
+          [
+            { height: `${plan.from.height}px`, transform: `translateY(${plan.from.translateY}px)` },
+            { height: `${plan.to.height}px`, transform: 'none' },
+          ],
+          { duration: gdSpringCurve('layout').durationMs, easing: gdSpringEasing('layout') },
+        );
+        running.current = animation;
+        animation.finished
+          .then(() => {
+            if (running.current === animation) running.current = null;
+          })
+          .catch((error: unknown) => {
+            // A cancelled animation (the next change replaced it) rejects with AbortError: the normal case.
+            if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
+          });
+      });
+      observer.observe(inner);
+      // The page moving the panel (scroll, resize) is not a content change: keep the resting top fresh, unless
+      // the content's height is not the one at the last settle, which means a change the observer has not reported yet.
+      const refresh = () => {
+        const settled = last.current;
+        if (running.current !== null || settled?.c !== inner.offsetHeight) return;
+        last.current = { ...settled, t: el.getBoundingClientRect().top };
+      };
+      window.addEventListener('scroll', refresh, { capture: true, passive: true });
+      window.addEventListener('resize', refresh, { passive: true });
+      return () => {
+        observer.disconnect();
+        window.removeEventListener('scroll', refresh, { capture: true });
+        window.removeEventListener('resize', refresh);
+      };
+    },
+    [panel, content, contentKey, ready, reduced],
+  );
 };
