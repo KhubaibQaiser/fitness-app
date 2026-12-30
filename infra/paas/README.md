@@ -120,7 +120,7 @@ One-time GitHub setup. Create the environment and its branch rule before the fir
 - Settings → Environments → `production-infra` → Deployment branches and tags → Selected branches and tags → `main`
 - secrets in `production-infra`: `NEON_API_KEY`, `VERCEL_API_TOKEN`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `GYMOS_STATE_PASSPHRASE` (>= 16 chars, letters and digits only)
 - secrets in `production-infra`: `API_JWT_ACCESS_SECRET` (>= 32 chars), `API_OTP_PEPPER`, `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`
-- optional secret in `production-infra`: `POSTHOG_PROJECT_TOKEN` (unset leaves the setting off the API project)
+- optional secret in `production-infra`: `POSTHOG_PROJECT_TOKEN` (unset leaves the setting off the API and web projects). Before you set it, turn "Discard client IP data" on and the GeoIP step off in PostHog: the one secret starts reports from the API and from browsers. The web value is built into the bundle, so run the workflow with `apply=true redeploy_web=true`
 - repo variables (Settings → Secrets and variables → Actions): `CLOUDFLARE_ACCOUNT_ID`, `NEON_ORG_ID`, `EMAIL_FROM`, `TURNSTILE_SITE_KEY`, `PAAS_IAC_ENABLED=true`, `PAAS_API_ORIGIN`, `VERCEL_TEAM_ID` (team accounts only)
 
 `GYMOS_STATE_PASSPHRASE` encrypts the state, and a run fails without it. To change it, use OpenTofu's

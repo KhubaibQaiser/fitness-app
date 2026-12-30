@@ -15,11 +15,11 @@ A report with no `request_id` (a failed start, for example): search the log by r
 `[PostHog] Error in beforeSend` in the log: the report could not be cleaned and was not sent.
 
 No report but errors in the log: look for `"event":"error_report_failed"` (PostHog could not be
-reached), and check that `POSTHOG_PROJECT_TOKEN` is set for the deployment. To switch reporting off,
-remove the token and redeploy.
+reached), and check that `POSTHOG_PROJECT_TOKEN` is set for the deployment. To switch reporting off
+for the API and the browser, delete the secret `POSTHOG_PROJECT_TOKEN` in `production-infra` and run
+the "Infra PaaS" workflow with `apply=true redeploy_web=true`.
 
-Browser reports have no `request_id`; use the route and the time. To switch them off, remove
-`NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` from the web project and deploy again.
+Browser reports have no `request_id`; use the route and the time.
 
 If a personal value is ever seen in PostHog: switch reporting off first, delete the project's events,
 then fix the cleaning with a test that fails on that value.
