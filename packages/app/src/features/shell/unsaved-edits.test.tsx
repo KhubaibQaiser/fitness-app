@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { hasUnsavedEdits, useUnsavedEdits } from './use-unsaved-edits';
+import { hasUnsavedEdits, useUnsavedEdits } from './unsaved-edits';
 
 let root: Root | undefined;
 

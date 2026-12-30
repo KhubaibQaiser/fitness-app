@@ -832,7 +832,6 @@ export default tseslint.config(
       'packages/app/src/features/shell/login-notice.ts',
       'packages/app/src/features/shell/recent-clients.ts',
       'packages/app/src/features/shell/unsaved-edits.test.tsx',
-      'packages/app/src/features/shell/use-unsaved-edits.ts',
       'packages/app/src/features/shell/app-link-props.ts',
       'packages/app/src/features/shell/app-link.native.tsx',
       'packages/app/src/features/shell/app-link.tsx',
