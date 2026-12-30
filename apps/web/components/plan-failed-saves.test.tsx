@@ -4,6 +4,8 @@ import { onlineManager } from '@tanstack/react-query';
 import { act, Activity, Fragment, StrictMode, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fixtureRecord, fixtureRecords, parsePlanAnswers } from './plan-test-fixtures';
+import { useRouteTestModel } from './use-route-test-model';
 
 vi.hoisted(() => {
   vi.stubGlobal('matchMedia', () => ({
@@ -58,19 +60,19 @@ type ClientPage = ReturnType<typeof useClientPage>;
 
 const recorded = readFileSync('e2e/fixtures/client-with-plan.json', 'utf8');
 const answersFor = (page: 'draft' | 'live' | 'both' | 'none'): Record<string, Json> => {
-  const live = JSON.parse(recorded) as Record<string, Json>;
-  const client = live[`/v1/clients/${CLIENT}`]?.client as Json;
+  const live = parsePlanAnswers(recorded);
+  const client = fixtureRecord(live[`/v1/clients/${CLIENT}`]?.client);
   client.intake = { signedAt: '2026-10-28', signaturePngBase64: 'iVBOR' };
   if (page === 'live') return live;
-  const draft = JSON.parse(
+  const draft = parsePlanAnswers(
     recorded.replaceAll(LIVE, DRAFT).replaceAll('"PUBLISHED"', '"DRAFT"'),
-  ) as Record<string, Json>;
+  );
   const detail = draft[`/v1/clients/${CLIENT}`];
   if (page === 'none' && detail !== undefined) detail.plans = [];
   if (page === 'both' && detail !== undefined)
     detail.plans = [
-      ...(detail.plans as Json[]),
-      ...(live[`/v1/clients/${CLIENT}`]?.plans as Json[]),
+      ...fixtureRecords(detail.plans),
+      ...fixtureRecords(live[`/v1/clients/${CLIENT}`]?.plans),
     ];
   return {
     ...(page === 'both' ? live : {}),
@@ -104,13 +106,20 @@ const server = (input: string, init?: RequestInit): Promise<Response> => {
   return new Promise<() => Response>((resolve) => held.push(resolve)).then((answer) => answer());
 };
 
+const savePlan = (model: Plan) => {
+  plan = model;
+};
+const saveClientPage = (model: ClientPage) => {
+  clientPage = model;
+};
 const PlanPage = () => {
-  plan = usePlanDeck(CLIENT);
+  useRouteTestModel(usePlanDeck(CLIENT), savePlan);
   return null;
 };
 const ClientPageProbe = () => {
-  clientPage = useClientPage(CLIENT, 'overview');
-  return <b ref={clientPage.refs.more} />;
+  const model = useClientPage(CLIENT, 'overview');
+  useRouteTestModel(model, saveClientPage);
+  return <b ref={model.refs.more} />;
 };
 const pass = (ms = 500) =>
   act(async () => {
@@ -454,12 +463,12 @@ describe('the PDF of the live plan while a draft is open (O849)', () => {
   const liveIs = (status: string | null) => {
     const detail = answers[`/v1/clients/${CLIENT}`];
     if (detail === undefined) throw new Error('no client');
-    detail.plans = (detail.plans as Json[]).flatMap((p) => {
+    detail.plans = fixtureRecords(detail.plans).flatMap((p) => {
       if (p.id !== LIVE) return [p];
       return status === null ? [] : [{ ...p, status }];
     });
     const own = answers[`/v1/meal-plans/${LIVE}`];
-    if (own !== undefined) own.plan = { ...(own.plan as Json), status };
+    if (own !== undefined) own.plan = { ...fixtureRecord(own.plan), status };
   };
   it('downloads the live plan, not the draft, and the menu stays', async () => {
     await ask();
@@ -541,9 +550,9 @@ describe('the plan name the coach typed', () => {
   });
   it('gives way to a name the plan got somewhere else', async () => {
     await failAway('the plan name');
-    answers = JSON.parse(
+    answers = parsePlanAnswers(
       JSON.stringify(answers).replaceAll('"title":null', '"title":"Bulk"'),
-    ) as typeof answers;
+    );
     await draw('visible');
     await doing(() => plan.retry());
     await pass();

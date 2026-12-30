@@ -4,7 +4,7 @@ import { onlineManager } from '@tanstack/react-query';
 import { act, Activity, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ClientDetail, PlanDrift, PlanWithItems } from '@gymos/contracts';
+import { fixtureRecord, fixtureRecords, parsePlanAnswers } from './plan-test-fixtures';
 
 vi.hoisted(() => {
   vi.stubGlobal('matchMedia', () => ({
@@ -60,13 +60,12 @@ const LIVE = '01a2a40f-9a17-7e03-b59e-499dd4d1505a';
 const DRAFT = `${LIVE.slice(0, -1)}b`;
 
 type Sent = { path: string; body: string; answer: (how: () => Response) => void };
-type Plan = PlanWithItems;
 
 const recorded = readFileSync('e2e/fixtures/client-with-plan.json', 'utf8');
 
 let root: Root;
 let host: HTMLElement;
-let answers: Record<string, unknown> = {};
+let answers: ReturnType<typeof parsePlanAnswers> = {};
 let sent: Sent[] = [];
 
 const json = (body: unknown) => () => Response.json(body);
@@ -144,9 +143,21 @@ const CD = `/v1/clients/${CLIENT}`;
 const UNSURE = 'The draft may not have been made: no answer came back.';
 const EXISTS = 'This client already has a draft, so it was opened. No new draft was made.';
 
-const planAt = (path: string) => answers[path] as Plan;
-const driftAt = (path: string) => answers[path] as PlanDrift;
-const clientNow = () => answers[CD] as ClientDetail;
+const planAt = (path: string) => {
+  const answer = fixtureRecord(answers[path]);
+  const plan = fixtureRecord(answer.plan);
+  const { version } = plan;
+  if (typeof version !== 'number') throw new Error('Expected a recorded Plan version');
+  return {
+    ...answer,
+    plan: { ...plan, version, targets: fixtureRecord(plan.targets) },
+    items: fixtureRecords(answer.items).map((item) => {
+      const { id } = item;
+      if (typeof id !== 'string') throw new Error('Expected a recorded Plan item ID');
+      return { ...item, id };
+    }),
+  };
+};
 const storeDraft = (from: string, kcal?: number) => {
   const base = planAt(from === LIVE ? LP : DP);
   const version = base.plan.version + 1;
@@ -162,18 +173,21 @@ const storeDraft = (from: string, kcal?: number) => {
   };
   const draft = { ...base, plan, items: base.items.map((i) => ({ ...i, id: `new-${i.id}` })) };
   answers[NP] = draft;
-  answers[`${NP}/drift`] = { ...driftAt(`/v1/meal-plans/${from}/drift`), planId: NEW };
+  answers[`${NP}/drift`] = {
+    ...fixtureRecord(answers[`/v1/meal-plans/${from}/drift`]),
+    planId: NEW,
+  };
   answers[`${NP}/diff`] = {
     planId: NEW,
     live: { id: from, version: base.plan.version },
     entries: [],
   };
-  const client = clientNow();
+  const client = fixtureRecord(answers[CD]);
   answers[CD] = {
     ...client,
     plans: [
       { id: NEW, version, title: null, status: 'DRAFT', targets: plan.targets, publishedAt: null },
-      ...client.plans,
+      ...fixtureRecords(client.plans),
     ],
   };
   return draft;
@@ -212,13 +226,13 @@ const loseEveryTry = async () => {
   await pass(90_000);
 };
 const openLive = async () => {
-  answers = JSON.parse(recorded) as typeof answers;
+  answers = parsePlanAnswers(recorded);
   await draw();
 };
 const openAs = async (status: 'DRAFT' | 'NEEDS_REVIEW') => {
-  answers = JSON.parse(
+  answers = parsePlanAnswers(
     recorded.replaceAll(LIVE, DRAFT).replaceAll('"PUBLISHED"', `"${status}"`),
-  ) as typeof answers;
+  );
   answers[`${DP}/diff`] = { planId: DRAFT, live: null, entries: [] };
   await draw();
 };
@@ -233,11 +247,11 @@ const publish = async (path = DP) => {
   if (button === undefined) throw new Error('no publish button');
   act(() => button.click());
   await pass();
-  answers = JSON.parse(
+  answers = parsePlanAnswers(
     JSON.stringify(answers)
       .replaceAll('"DRAFT"', '"PUBLISHED"')
       .replaceAll('"publishedAt":null', `"publishedAt":"${new Date().toISOString()}"`),
-  ) as typeof answers;
+  );
   await answer(json(answers[path]));
   await pass(8000);
 };
@@ -259,7 +273,7 @@ const pressAdd = async () => {
   act(() => add.click());
   await pass();
 };
-const addSnack = async (draft: Plan, path = NP) => {
+const addSnack = async (draft: ReturnType<typeof planAt>, path = NP) => {
   await pressAdd();
   const next = { ...draft, plan: { ...draft.plan, mealCount: 5 as const } };
   answers[path] = next;
@@ -271,11 +285,11 @@ const addSnack = async (draft: Plan, path = NP) => {
   await pass(8000);
 };
 const publishElsewhere = async () => {
-  answers = JSON.parse(
+  answers = parsePlanAnswers(
     JSON.stringify(answers)
       .replaceAll('"DRAFT"', '"PUBLISHED"')
       .replaceAll('"publishedAt":null', `"publishedAt":"${new Date().toISOString()}"`),
-  ) as typeof answers;
+  );
   await pass(20_000);
   act(() => onlineManager.setOnline(false));
   act(() => onlineManager.setOnline(true));
