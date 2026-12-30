@@ -10,15 +10,18 @@ import { useEffect, useState } from 'react';
 export const useGdSheetPresence = (open: boolean, outMs: number) => {
   const [held, setHeld] = useState(open);
   const [shown, setShown] = useState(false);
-  useEffect(() => {
-    if (open) {
-      setHeld(true);
-      const frame = requestAnimationFrame(() => setShown(true));
-      return () => cancelAnimationFrame(frame);
-    }
-    setShown(false);
-    const timer = setTimeout(() => setHeld(false), outMs);
-    return () => clearTimeout(timer);
-  }, [open, outMs]);
+  useEffect(
+    function scheduleSheetEntranceAndRemoval() {
+      if (open) {
+        setHeld(true);
+        const frame = requestAnimationFrame(() => setShown(true));
+        return () => cancelAnimationFrame(frame);
+      }
+      setShown(false);
+      const timer = setTimeout(() => setHeld(false), outMs);
+      return () => clearTimeout(timer);
+    },
+    [open, outMs],
+  );
   return { mounted: open || held, shown: open && shown };
 };

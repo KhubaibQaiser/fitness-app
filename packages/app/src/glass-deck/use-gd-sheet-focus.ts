@@ -31,42 +31,45 @@ export const useGdSheetFocus = ({
   const ref = useRef<TamaguiElement | null>(null);
   const live = useRef({ onClose, initialFocus, returnFocus });
   live.current = { onClose, initialFocus, returnFocus };
-  useEffect(() => {
-    if (!open) return undefined;
-    const opener = document.activeElement;
-    const timer = setTimeout(() => {
-      const target = live.current.initialFocus?.current ?? ref.current;
-      target?.focus(KEEP_PLACE);
-    }, GD_SHEET.focusDelayMs);
-    const onKey = (e: KeyboardEvent) => {
-      const layer = e.target instanceof HTMLElement ? e.target.closest(LAYERS) : null;
-      if (layer !== null && layer !== ref.current) return;
-      const dialog = ref.current;
-      if (dialog instanceof HTMLElement && dialog.closest('[inert]') !== null) return;
-      if (e.key === 'Escape') {
-        if (e.isComposing || e.defaultPrevented) return;
+  useEffect(
+    function manageSheetFocusAndKeys() {
+      if (!open) return undefined;
+      const opener = document.activeElement;
+      const timer = setTimeout(() => {
+        const target = live.current.initialFocus?.current ?? ref.current;
+        target?.focus(KEEP_PLACE);
+      }, GD_SHEET.focusDelayMs);
+      const onKey = (e: KeyboardEvent) => {
+        const layer = e.target instanceof HTMLElement ? e.target.closest(LAYERS) : null;
+        if (layer !== null && layer !== ref.current) return;
+        const dialog = ref.current;
+        if (dialog instanceof HTMLElement && dialog.closest('[inert]') !== null) return;
+        if (e.key === 'Escape') {
+          if (e.isComposing || e.defaultPrevented) return;
+          e.preventDefault();
+          live.current.onClose();
+          return;
+        }
+        if (e.key !== 'Tab' || !(dialog instanceof HTMLElement)) return;
+        const to = trapTab(
+          dialog,
+          document.activeElement,
+          e.shiftKey,
+          (stop) => stop.getClientRects().length > 0,
+        );
+        if (to === null) return;
         e.preventDefault();
-        live.current.onClose();
-        return;
-      }
-      if (e.key !== 'Tab' || !(dialog instanceof HTMLElement)) return;
-      const to = trapTab(
-        dialog,
-        document.activeElement,
-        e.shiftKey,
-        (stop) => stop.getClientRects().length > 0,
-      );
-      if (to === null) return;
-      e.preventDefault();
-      to.focus(KEEP_PLACE);
-    };
-    document.addEventListener('keydown', onKey);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener('keydown', onKey);
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus(KEEP_PLACE);
-      else live.current.returnFocus?.current?.focus(KEEP_PLACE);
-    };
-  }, [open]);
+        to.focus(KEEP_PLACE);
+      };
+      document.addEventListener('keydown', onKey);
+      return () => {
+        clearTimeout(timer);
+        document.removeEventListener('keydown', onKey);
+        if (opener instanceof HTMLElement && opener.isConnected) opener.focus(KEEP_PLACE);
+        else live.current.returnFocus?.current?.focus(KEEP_PLACE);
+      };
+    },
+    [open],
+  );
   return { ref };
 };

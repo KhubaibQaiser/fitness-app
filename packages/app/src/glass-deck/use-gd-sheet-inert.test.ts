@@ -1,59 +1,57 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { commit, render, resetRuntime, unmount } from './fake-react-test-runtime';
+// @vitest-environment jsdom
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useGdSheetInert } from './use-gd-sheet-inert';
 
-const mocks = vi.hoisted(() => ({ release: vi.fn(), claim: vi.fn() }));
-
-vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
-vi.mock('./gd-inert', () => ({ gdInertClaim: mocks.claim }));
-class FakeHost {
-  readonly fake = true;
-}
-vi.stubGlobal('HTMLElement', FakeHost);
-vi.stubGlobal('document', { body: { fake: 'body' } });
-
-beforeEach(() => {
-  resetRuntime();
-  mocks.release.mockReset();
-  mocks.claim.mockReset();
-  mocks.claim.mockReturnValue(mocks.release);
-});
-
-const setup = async () => {
-  const { useGdSheetInert } = await import('./use-gd-sheet-inert');
-  const host = new FakeHost();
-  const at = (open: boolean) => {
-    const ref = render(() => useGdSheetInert(open));
-    commit();
-    return ref;
-  };
-  return { host, at };
+const Probe = ({ open, mounted }: { open: boolean; mounted: boolean }) => {
+  const ref = useGdSheetInert(open);
+  return mounted ? createElement('div', { ref }) : null;
 };
 
+let host: HTMLDivElement;
+let background: HTMLDivElement;
+let root: Root;
+const at = (open: boolean, mounted = true) =>
+  act(() => root.render(createElement(Probe, { open, mounted })));
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  host = document.body.appendChild(document.createElement('div'));
+  background = document.body.appendChild(document.createElement('div'));
+  background.inert = false;
+  root = createRoot(host);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  background.remove();
+  vi.unstubAllGlobals();
+});
+
 describe('the web sheet holds the page inert only while it is open (9.6)', () => {
-  it('claims once the sheet is open and its element exists', async () => {
-    const { host, at } = await setup();
-    at(true)(host as never);
+  it('claims only once the sheet is open and its element exists', () => {
+    at(true, false);
+    expect(background.inert).toBe(false);
     at(true);
-    expect(mocks.claim).toHaveBeenCalledTimes(1);
-    expect(mocks.claim.mock.calls[0]?.[0]).toBe(host);
-    expect(mocks.claim.mock.calls[0]?.[1]).toEqual({ fake: 'body' });
+    expect(background.inert).toBe(true);
   });
-  it('lets go the moment it closes, while it is still on screen leaving, so focus can go back to what opened it', async () => {
-    const { host, at } = await setup();
-    at(true)(host as never);
+
+  it('lets go on close while the leaving sheet is still mounted', () => {
     at(true);
+    const sheet = host.firstElementChild;
+    expect(background.inert).toBe(true);
     at(false);
-    expect(mocks.release).toHaveBeenCalledTimes(1);
+    expect(host.firstElementChild).toBe(sheet);
+    expect(background.inert).toBe(false);
   });
-  it('lets go when it unmounts while open, and claims again on a second opening', async () => {
-    const { host, at } = await setup();
-    at(true)(host as never);
+
+  it('lets go on unmount and claims again on a second opening', () => {
     at(true);
-    unmount();
-    expect(mocks.release).toHaveBeenCalledTimes(1);
-    resetRuntime();
-    at(true)(host as never);
+    act(() => root.render(null));
+    expect(background.inert).toBe(false);
     at(true);
-    expect(mocks.claim).toHaveBeenCalledTimes(2);
+    expect(background.inert).toBe(true);
   });
 });
