@@ -1,9 +1,9 @@
 'use client';
 
-import type { RefObject } from 'react';
 import { View } from 'tamagui';
 import { GlassDeckSurface } from '@gymos/platform';
 import { GdIcon } from '@gymos/ui';
+import { gdWebStyle } from '../../glass-deck/gd-web-style';
 import type { MenuItem } from './client-page-view';
 
 /**
@@ -25,7 +25,7 @@ export const ClientPageMenu = ({
   at: { top: number; end: number } | null;
   handing: boolean;
   covered: boolean;
-  menuRef: RefObject<HTMLElement | null>;
+  menuRef: (node: unknown) => void;
   desktop: boolean;
   onItem: (item: MenuItem) => void;
   onClose: () => void;
@@ -38,14 +38,14 @@ export const ClientPageMenu = ({
       aria-hidden
     />
     <View
-      ref={menuRef as never}
+      ref={menuRef}
       className={at === null ? 'menu' : 'menu on'}
       role="menu"
       aria-label="More actions"
       aria-hidden={at === null || undefined}
       // Desktop places it under its button; the phone's sheet ignores these (its own CSS wins under 1024).
       style={
-        at === null ? undefined : ({ '--top': `${at.top}px`, '--end': `${at.end}px` } as never)
+        at === null ? undefined : gdWebStyle({ '--top': `${at.top}px`, '--end': `${at.end}px` })
       }
     >
       <GlassDeckSurface depth="near" radius={desktop ? 24 : 32} className="menu-g">
