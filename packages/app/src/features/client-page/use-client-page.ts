@@ -1,6 +1,13 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useWindowDimensions } from 'react-native';
 import { downloadBlob } from '@gymos/platform';
 import { GD_COMPACT_MIN_PX, GD_MS, gdSpringCurve, toast, useReducedMotion } from '@gymos/ui';
@@ -136,9 +143,12 @@ export const useClientPage = (
   const scroller = useRef<HTMLElement | null>(null);
   const name = useRef<HTMLElement | null>(null);
   const content = useRef<HTMLElement | null>(null);
-  const back = useRef<HTMLElement | null>(null);
-  const more = useRef<HTMLElement | null>(null);
+  const back = useRef<HTMLButtonElement | null>(null);
+  const more = useRef<HTMLButtonElement | null>(null);
   const menuEl = useRef<HTMLElement | null>(null);
+  const bindMenu = useCallback((node: unknown) => {
+    menuEl.current = node instanceof HTMLElement ? node : null;
+  }, []);
   const menuShown = useRef(false);
   const isShown = usePlanDeckShown();
   const handover = useClientPageMenuHandover(menuEl, () =>
@@ -490,7 +500,7 @@ export const useClientPage = (
     menuHanding: handover.handing,
     notes,
     note,
-    refs: { root, scroller, name, content, back, more, menuEl },
+    refs: { root, scroller, name, content, back, more, menuEl: bindMenu },
     onSection: (id: string) => choose(id as ClientPageSection),
     onBack: goBack,
     onMore: () => {

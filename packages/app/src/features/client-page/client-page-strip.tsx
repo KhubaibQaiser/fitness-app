@@ -21,14 +21,14 @@ export const ClientPageStrip = ({
   name: string | null;
   state: PageState | null;
   menuOpen: boolean;
-  backRef: RefObject<HTMLElement | null>;
-  moreRef: RefObject<HTMLElement | null>;
+  backRef: RefObject<HTMLButtonElement | null>;
+  moreRef: RefObject<HTMLButtonElement | null>;
   onBack: () => void;
   onMore: () => void;
 }) => (
   <View className="strip">
     <button
-      ref={backRef as never}
+      ref={backRef}
       type="button"
       className="rnd back"
       aria-label="Back to clients"
@@ -53,7 +53,7 @@ export const ClientPageStrip = ({
           </Text>
         </View>
         <button
-          ref={moreRef as never}
+          ref={moreRef}
           type="button"
           className="rnd more"
           aria-label="More actions"
