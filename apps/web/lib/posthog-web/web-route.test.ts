@@ -1,4 +1,4 @@
-import { globSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { webRoute } from './web-route';
@@ -6,8 +6,8 @@ import { webRoute } from './web-route';
 const ID = '01a2a408-fb28-709e-a4cb-e02dca5c0557';
 const APP = join(import.meta.dirname, '../../app');
 
-const pages = globSync('**/page.tsx', { cwd: APP })
-  .filter((file) => !file.startsWith('dev/'))
+const pages = readdirSync(APP, { recursive: true, encoding: 'utf8' })
+  .filter((file) => file.endsWith('/page.tsx') && !file.startsWith('dev/'))
   .map((file) => file.split('/').filter((part) => !/^\(|^page\.tsx$|^\[\.\.\./.test(part)));
 
 describe('the route a browser report names', () => {
