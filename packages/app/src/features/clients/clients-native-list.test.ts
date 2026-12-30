@@ -4,6 +4,8 @@ import {
   clientsNativeHead,
   clientsNativeItem,
   clientsNativeKey,
+  clientsNativeNoteBox,
+  clientsNativeShows,
   clientsNativeTrayFromEnd,
   clientsPlateHold,
 } from './clients-native-list';
@@ -56,6 +58,37 @@ describe('native Clients list (design.md 3.1, 4)', () => {
   it('keys a client by id and a waiting place by its index', () => {
     expect(clientsNativeKey(3, { id: 'c9' })).toBe('c9');
     expect(clientsNativeKey(3, null)).toBe('waiting-3');
+  });
+
+  it('shows the full-screen note on a failed first load or a first run, before anything else (design.md 6, states 6, 7)', () => {
+    const base = { failed: false, firstRun: false, loading: false, count: 151, loadingRows: 9 };
+    expect(clientsNativeShows({ ...base, failed: true, loading: true })).toEqual({
+      shows: 'note',
+      rows: 0,
+    });
+    expect(clientsNativeShows({ ...base, firstRun: true, count: 0 })).toEqual({
+      shows: 'note',
+      rows: 0,
+    });
+  });
+
+  it('shows the roster’s own waiting rows while loading, the note under the plate with nobody, else the rows (states 1, 8 to 10)', () => {
+    const base = { failed: false, firstRun: false, loading: false, count: 151, loadingRows: 9 };
+    expect(clientsNativeShows({ ...base, loading: true, count: 0 })).toEqual({
+      shows: 'loading',
+      rows: 9,
+    });
+    expect(clientsNativeShows({ ...base, count: 0 })).toEqual({ shows: 'chipNote', rows: 0 });
+    expect(clientsNativeShows(base)).toEqual({ shows: 'rows', rows: 151 });
+  });
+
+  it('centres the full-screen note where the web draws it, from under the title row so "New client" stays tappable', () => {
+    // Web: the whole screen less `noteBottom` (34 + 72); its middle is (874 - 106) / 2 = 384.
+    const box = clientsNativeNoteBox(l, false, 106);
+    expect(box).toEqual({ top: 74 + 52, paddingBottom: 106 + 74 + 52 });
+    expect((box.top + 874 - box.paddingBottom) / 2).toBe(384);
+    // A first run hides "New client": the title row falls to 48 (5.1).
+    expect(clientsNativeNoteBox(l, true, 106).top).toBe(74 + 48);
   });
 
   it('a 13" iPad in portrait (1032 wide) still gets the phone column on native, the web the compact one (O409 Q2)', () => {

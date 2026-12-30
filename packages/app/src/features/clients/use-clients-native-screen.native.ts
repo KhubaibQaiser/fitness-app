@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { AccessibilityInfo, type FlatList } from 'react-native';
 import { useAnimatedRef, useAnimatedStyle, useScrollOffset } from 'react-native-reanimated';
-import { clientsNativeItem, clientsNativeKey, clientsPlateHold } from './clients-native-list';
+import {
+  clientsNativeItem,
+  clientsNativeKey,
+  clientsNativeShows,
+  clientsPlateHold,
+} from './clients-native-list';
 import { clientsFailedAt } from './clients-pages';
 import { useClientsScreen } from './use-clients-screen';
 
@@ -19,8 +24,15 @@ export const useClientsNativeScreen = () => {
   const plateStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: clientsPlateHold(offset.value, titleHeight) }],
   }));
-  const count = m.roster.loading ? 0 : m.roster.count;
-  const data = useMemo(() => Array.from({ length: count }, (_, i) => i), [count]);
+  const { shows, rows } = clientsNativeShows({
+    failed: m.roster.failed,
+    firstRun: m.firstRun,
+    loading: m.roster.loading,
+    count: m.roster.count,
+    loadingRows: m.layout.loadingRows,
+  });
+  // While loading no page has arrived, so every place is a waiting row (`ClientsNativeRow`).
+  const data = useMemo(() => Array.from({ length: rows }, (_, i) => i), [rows]);
   // The rows' handlers read the latest model when they run, so they keep one identity and `memo` holds
   // (https://react.dev/reference/react/useRef: refs are read in handlers, written after render).
   const live = useRef(m);
@@ -37,6 +49,7 @@ export const useClientsNativeScreen = () => {
   }, [m.say]);
   return {
     m,
+    shows,
     listRef,
     plateStyle,
     data,

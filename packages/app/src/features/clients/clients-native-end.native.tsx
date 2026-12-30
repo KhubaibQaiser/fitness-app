@@ -11,27 +11,35 @@ import type { ClientsScreenModel } from './use-clients-screen';
  * that keeps the last row clear of the dock (4). A list's foot is always drawn, so the tray and the lens stay
  * while the rows over them come and go.
  */
-export const ClientsNativeEnd = ({ m }: { m: ClientsScreenModel }) => (
-  <View
-    style={{
-      paddingTop: GD_LIST.tray.padY + 16,
-      paddingBottom: m.layout.padBottom,
-      alignItems: 'center',
-    }}
-  >
+export const ClientsNativeEnd = ({ m, loading }: { m: ClientsScreenModel; loading: boolean }) => {
+  const count = loading ? m.layout.loadingRows : m.roster.count;
+  return (
     <View
-      pointerEvents="none"
       style={{
-        position: 'absolute',
-        top: clientsNativeTrayFromEnd(m.layout, m.roster.count),
-        start: 0,
-        end: 0,
+        paddingTop: GD_LIST.tray.padY + 16,
+        paddingBottom: m.layout.padBottom,
+        alignItems: 'center',
       }}
     >
-      <GdListTray count={m.roster.count} layout={m.layout.list} look={m.look}>
-        <GdFocusLens index={m.lens} layout={m.layout.list} viewportHeight={m.layout.height} />
-      </GdListTray>
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: clientsNativeTrayFromEnd(m.layout, count),
+          start: 0,
+          end: 0,
+        }}
+      >
+        <GdListTray count={count} layout={m.layout.list} look={m.look}>
+          {loading ? null : (
+            <GdFocusLens index={m.lens} layout={m.layout.list} viewportHeight={m.layout.height} />
+          )}
+        </GdListTray>
+      </View>
+      {/* While loading (state 1) the roster's own rows wait in the tray and the end line is not drawn. */}
+      {loading ? null : (
+        <Text style={[clientsText(13, 400), { color: m.c.ink2 }]}>{CLIENTS_WORDS.end}</Text>
+      )}
     </View>
-    <Text style={[clientsText(13, 400), { color: m.c.ink2 }]}>{CLIENTS_WORDS.end}</Text>
-  </View>
-);
+  );
+};
