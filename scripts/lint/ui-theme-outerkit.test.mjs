@@ -10,7 +10,7 @@ const rule = 'outerkit/no-unnamed-effect';
 
 void test('strict Outerkit is scoped to the theme folder', async () => {
   const inside = await eslint.calculateConfigForFile(`${folder}/theme-style-flush.tsx`);
-  const outside = await eslint.calculateConfigForFile('src/tokens/contrast.ts');
+  const outside = await eslint.calculateConfigForFile('src/tokens/legacy-aliases.ts');
 
   assert.equal(inside.rules[rule]?.[0], 2);
   assert.equal(inside.linterOptions.noInlineConfig, true);

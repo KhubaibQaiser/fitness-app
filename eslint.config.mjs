@@ -1330,6 +1330,7 @@ export default tseslint.config(
       'packages/ui/src/glass/**',
       'packages/ui/src/illustrations/**',
       'packages/ui/src/motion/**',
+      'packages/ui/src/tokens/contrast.ts',
       'packages/ui/src/theme/**',
       'packages/ui/src/components/weight-chart-layout.test.ts',
       'packages/ui/src/components/weight-chart-layout.ts',
