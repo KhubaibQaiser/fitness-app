@@ -31,6 +31,8 @@ export const useScopeChoice = (userId: string | undefined): ClientScope | null =
   return current !== null && current.userId === userId ? current.scope : null;
 };
 
+const grantsByRole: Partial<Record<string, (typeof MATRIX)[Role]>> = MATRIX;
+
 /**
  * Who sees the switch (Phase 2's call on S02, amending O35): roles that list clients across an org
  * or an outlet, with a coach profile. The server's default scope is `mine` only with a coach
@@ -39,6 +41,6 @@ export const useScopeChoice = (userId: string | undefined): ClientScope | null =
 export const showsScopeSwitch = (roles: readonly string[], defaultScope: ClientScope): boolean =>
   defaultScope === 'mine' &&
   roles.some((role) => {
-    const level = (MATRIX as Partial<Record<string, (typeof MATRIX)[Role]>>)[role]?.['client.list'];
+    const level = grantsByRole[role]?.['client.list'];
     return level === 'org' || level === 'outlet';
   });

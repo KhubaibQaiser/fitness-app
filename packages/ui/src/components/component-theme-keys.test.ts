@@ -11,8 +11,8 @@ import { useThemeColours } from './use-theme-colours';
 
 const MODES = ['light', 'dark'] as const;
 const themeKey = (mode: 'light' | 'dark', key: string): unknown => {
-  const theme: unknown = Reflect.get(config.themes, mode);
-  const value: unknown = Reflect.get(theme as object, key);
+  const theme = config.themes[mode];
+  const value: unknown = Reflect.get(theme, key);
   return typeof value === 'object' && value !== null ? Reflect.get(value, 'val') : value;
 };
 
