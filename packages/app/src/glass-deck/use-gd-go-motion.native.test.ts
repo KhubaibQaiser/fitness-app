@@ -1,96 +1,136 @@
+// @vitest-environment jsdom
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { gdGoState } from '../../../ui/src/glass-deck/gd-form-logic';
 import { GD_FORM } from '../../../ui/src/glass-deck/gd-form-spec';
 import { GD_MS, GD_SPRINGS } from '../../../ui/src/glass-deck/gd-motion';
-import { commit, fakeReact, render, resetRuntime } from './fake-react-test-runtime';
+import { GdLeavingContext } from './gd-leaving-context';
+import { useGdGoMotion } from './use-gd-go-motion.native';
 
 const mocks = vi.hoisted(() => ({
-  leaving: { value: false },
   haptic: vi.fn(),
   withSpring: vi.fn((to: number) => ({ spring: to })),
   withTiming: vi.fn((to: number) => ({ timing: to })),
 }));
 
-vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
-vi.mock('./gd-leaving-context', () => ({ useGdLeaving: () => mocks.leaving.value }));
 vi.mock('@gymos/platform', () => ({ haptic: mocks.haptic }));
 vi.mock('@gymos/ui', () => ({ GD_FORM, GD_MS, GD_SPRINGS }));
-vi.mock('react-native-reanimated', () => ({
-  cancelAnimation: () => undefined,
-  Easing: { linear: 'linear', bezier: () => 'bezier' },
-  useAnimatedProps: (fn: () => unknown) => fn,
-  useAnimatedStyle: (fn: () => unknown) => fn,
-  useSharedValue: (v: unknown) => fakeReact.useRef({ value: v }).current,
-  withDelay: (_ms: number, v: unknown) => v,
-  withRepeat: (v: unknown) => v,
-  withSpring: mocks.withSpring,
-  withTiming: mocks.withTiming,
-}));
+vi.mock('react-native-reanimated', async () => {
+  const { useRef } = await import('react');
+  return {
+    cancelAnimation: () => undefined,
+    Easing: { linear: 'linear', bezier: () => 'bezier' },
+    useAnimatedProps: (fn: () => unknown) => fn,
+    useAnimatedStyle: (fn: () => unknown) => fn,
+    useSharedValue: (value: unknown) => useRef({ value }).current,
+    withDelay: (_ms: number, value: unknown) => value,
+    withRepeat: (value: unknown) => value,
+    withSpring: mocks.withSpring,
+    withTiming: mocks.withTiming,
+  };
+});
 
+let root: Root | null;
 beforeEach(() => {
-  resetRuntime();
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.useFakeTimers();
-  mocks.haptic.mockReset();
-  mocks.leaving.value = false;
+  root = createRoot(document.createElement('section'));
+  mocks.haptic.mockClear();
   mocks.withSpring.mockClear();
   mocks.withTiming.mockClear();
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  act(() => root?.unmount());
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
-const setup = async () => {
-  const { useGdGoMotion } = await import('./use-gd-go-motion.native');
-  return (phase: 'idle' | 'waiting' | 'success', reduced = false) => {
-    // A new state object each call, as `gdGoState` gives: the effects must not depend on its identity.
-    render(() => useGdGoMotion(gdGoState(phase, reduced), reduced));
-    commit();
-  };
+type Phase = 'idle' | 'waiting' | 'success';
+const Harness = ({ phase, reduced }: { phase: Phase; reduced: boolean }) => {
+  // A new state object every render, as in the form's waiting primary.
+  useGdGoMotion(gdGoState(phase, reduced), reduced);
+  return null;
+};
+
+const frame = (phase: Phase, reduced = false, leaving = false) => {
+  act(() =>
+    root?.render(
+      createElement(
+        GdLeavingContext.Provider,
+        { value: leaving },
+        createElement(Harness, { phase, reduced }),
+      ),
+    ),
+  );
+};
+const advance = (ms: number) => {
+  act(() => {
+    vi.advanceTimersByTime(ms);
+  });
 };
 
 describe('the waiting primary on native (doc 9.14, 10.7)', () => {
-  it('fires the success haptic once, as the check starts to draw (140 ms in)', async () => {
-    const frame = await setup();
+  it('fires the success haptic once, as the check starts to draw (140 ms in)', () => {
     frame('waiting');
     frame('success');
+    advance(139);
     expect(mocks.haptic).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(139);
-    expect(mocks.haptic).not.toHaveBeenCalled();
-    vi.advanceTimersByTime(1);
-    expect(mocks.haptic).toHaveBeenCalledTimes(1);
-    expect(mocks.haptic).toHaveBeenCalledWith('success');
+    advance(1);
+    expect(mocks.haptic).toHaveBeenCalledExactlyOnceWith('success');
     frame('success');
-    vi.advanceTimersByTime(1000);
-    expect(mocks.haptic).toHaveBeenCalledTimes(1);
+    advance(1000);
+    expect(mocks.haptic).toHaveBeenCalledOnce();
   });
-  it('no haptic while idle or waiting', async () => {
-    const frame = await setup();
+
+  it('keeps the original success cue when the motion preference changes during the wait', () => {
+    frame('waiting');
+    frame('success');
+    advance(70);
+    frame('success', true);
+    advance(69);
+    expect(mocks.haptic).not.toHaveBeenCalled();
+    advance(1);
+    expect(mocks.haptic).toHaveBeenCalledExactlyOnceWith('success');
+  });
+
+  it('does not buzz while idle or waiting', () => {
     frame('idle');
     frame('waiting');
-    vi.advanceTimersByTime(1000);
+    advance(1000);
     expect(mocks.haptic).not.toHaveBeenCalled();
   });
-  it('under reduced motion the haptic comes at once', async () => {
-    const frame = await setup();
+
+  it('fires the reduced-motion haptic without delay', () => {
     frame('waiting', true);
     frame('success', true);
-    vi.advanceTimersByTime(0);
-    expect(mocks.haptic).toHaveBeenCalledTimes(1);
+    advance(0);
+    expect(mocks.haptic).toHaveBeenCalledOnce();
   });
-  it('a re-render with the same phase does not restart the label spring or the fades', async () => {
-    const frame = await setup();
+
+  it('does not restart the label spring or fades on a render with the same phase', () => {
     frame('waiting');
     const springs = mocks.withSpring.mock.calls.length;
     const timings = mocks.withTiming.mock.calls.length;
     frame('waiting');
     frame('waiting');
-    expect(mocks.withSpring.mock.calls.length).toBe(springs);
-    expect(mocks.withTiming.mock.calls.length).toBe(timings);
+    expect(mocks.withSpring.mock.calls).toHaveLength(springs);
+    expect(mocks.withTiming.mock.calls).toHaveLength(timings);
   });
-  it('inside the leaving copy of an exchange it does not buzz', async () => {
-    const frame = await setup();
-    mocks.leaving.value = true;
+
+  it('does not buzz inside the leaving copy of an exchange', () => {
+    frame('waiting', false, true);
+    frame('success', false, true);
+    advance(1000);
+    expect(mocks.haptic).not.toHaveBeenCalled();
+  });
+
+  it('cancels a pending success haptic on unmount', () => {
     frame('waiting');
     frame('success');
-    vi.advanceTimersByTime(1000);
+    act(() => root?.unmount());
+    root = null;
+    advance(140);
     expect(mocks.haptic).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { Text } from 'react-native';
+import { Text, type TextStyle } from 'react-native';
 import { GD_FORM, GD_MS } from '@gymos/ui';
 import type { useGdField } from './use-gd-field';
 
@@ -15,7 +15,7 @@ export const GdFieldLabel = ({
   label: string;
   required: boolean;
 }) => {
-  const place: object = {
+  const place: TextStyle & { pointerEvents: 'none'; transition: string } = {
     position: 'absolute',
     start: field.labelStart,
     top: field.labelTop,
@@ -24,9 +24,9 @@ export const GdFieldLabel = ({
     pointerEvents: 'none',
     transition: `color ${f.reduced ? GD_MS.reduced : field.labelMs}ms linear`,
   };
-  const asterisk: object = {
+  const asterisk: TextStyle = {
     color: f.c.flag,
-    fontWeight: String(field.asterisk.weight),
+    fontWeight: `${field.asterisk.weight}`,
     fontStyle: 'normal',
     marginStart: field.asterisk.gap,
   };

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import {
   cancelAnimation,
   Easing,
@@ -25,70 +25,91 @@ type State = ReturnType<typeof gdGoState>;
  */
 export const useGdGoMotion = (state: State, reduced: boolean) => {
   const leaving = useGdLeaving();
-  const shift = useSharedValue(state.labelShift);
-  const label = useSharedValue(state.label ? 1 : 0);
-  const arrow = useSharedValue(state.arrow ? 1 : 0);
+  const {
+    labelShift,
+    label: showLabel,
+    arrow: showArrow,
+    check: showCheck,
+    band: showBand,
+  } = state;
+  const shift = useSharedValue(labelShift);
+  const label = useSharedValue(showLabel ? 1 : 0);
+  const arrow = useSharedValue(showArrow ? 1 : 0);
   const band = useSharedValue(0);
-  const check = useSharedValue(state.check ? 0 : GD_FORM.go.check.dash);
-  const checkOpacity = useSharedValue(state.check ? 1 : 0);
-  // The "success" haptic (10.7) as the check starts to draw, once per success (the effect runs when `check` turns true).
-  useEffect(() => {
+  const check = useSharedValue(showCheck ? 0 : GD_FORM.go.check.dash);
+  const checkOpacity = useSharedValue(showCheck ? 1 : 0);
+  const readSuccessDelay = useEffectEvent(() => {
     // The old content of an exchange did not succeed: it does not buzz.
-    if (!state.check || leaving) return;
-    const timer = setTimeout(() => haptic('success'), reduced ? 0 : GD_FORM.go.check.delayMs);
-    return () => clearTimeout(timer);
-    // Read as it is when `check` turns true; a later Reduce Motion change must not buzz again.
-  }, [state.check]);
-  useEffect(() => {
-    const fade = {
-      duration: reduced ? GD_MS.reduced : GD_FORM.go.labelOutMs,
-      easing: Easing.linear,
-    };
-    shift.value = reduced ? state.labelShift : withSpring(state.labelShift, GD_SPRINGS.control);
-    label.value = withTiming(state.label ? 1 : 0, fade);
-    arrow.value = withTiming(state.arrow ? 1 : 0, {
-      duration: reduced ? GD_MS.reduced : GD_FORM.go.arrowFadeMs,
-      easing: Easing.linear,
-    });
-    const { check: c } = GD_FORM.go;
-    if (reduced) {
-      check.value = state.check ? 0 : c.dash;
-      checkOpacity.value = withTiming(state.check ? 1 : 0, fade);
-    } else {
-      checkOpacity.value = 1;
-      check.value = state.check
-        ? withDelay(
-            c.delayMs,
-            withTiming(0, { duration: c.ms, easing: Easing.bezier(...c.bezier) }),
-          )
-        : c.dash;
-    }
-  }, [
-    state.labelShift,
-    state.label,
-    state.arrow,
-    state.check,
-    reduced,
-    shift,
-    label,
-    arrow,
-    check,
-    checkOpacity,
-  ]);
-  useEffect(() => {
-    cancelAnimation(band);
-    band.value = 0;
-    if (!state.band) return;
-    band.value = withRepeat(
-      withTiming(1, {
-        duration: GD_FORM.go.band.ms,
-        easing: Easing.bezier(...GD_FORM.go.band.bezier),
-      }),
-      -1,
-      false,
-    );
-    return () => cancelAnimation(band);
-  }, [state.band, band]);
+    if (leaving) return null;
+    return reduced ? 0 : GD_FORM.go.check.delayMs;
+  });
+  // The success haptic is due as the check starts to draw, once per success (10.7).
+  useEffect(
+    function schedulePrimarySuccessHaptic() {
+      if (!showCheck) return;
+      const delay = readSuccessDelay();
+      if (delay === null) return;
+      const timer = setTimeout(() => haptic('success'), delay);
+      return () => clearTimeout(timer);
+    },
+    [showCheck],
+  );
+  useEffect(
+    function animatePrimaryPhase() {
+      const fade = {
+        duration: reduced ? GD_MS.reduced : GD_FORM.go.labelOutMs,
+        easing: Easing.linear,
+      };
+      shift.value = reduced ? labelShift : withSpring(labelShift, GD_SPRINGS.control);
+      label.value = withTiming(showLabel ? 1 : 0, fade);
+      arrow.value = withTiming(showArrow ? 1 : 0, {
+        duration: reduced ? GD_MS.reduced : GD_FORM.go.arrowFadeMs,
+        easing: Easing.linear,
+      });
+      const { check: c } = GD_FORM.go;
+      if (reduced) {
+        check.value = showCheck ? 0 : c.dash;
+        checkOpacity.value = withTiming(showCheck ? 1 : 0, fade);
+      } else {
+        checkOpacity.value = 1;
+        check.value = showCheck
+          ? withDelay(
+              c.delayMs,
+              withTiming(0, { duration: c.ms, easing: Easing.bezier(...c.bezier) }),
+            )
+          : c.dash;
+      }
+    },
+    [
+      labelShift,
+      showLabel,
+      showArrow,
+      showCheck,
+      reduced,
+      shift,
+      label,
+      arrow,
+      check,
+      checkOpacity,
+    ],
+  );
+  useEffect(
+    function runPrimarySweepBand() {
+      cancelAnimation(band);
+      band.value = 0;
+      if (!showBand) return;
+      band.value = withRepeat(
+        withTiming(1, {
+          duration: GD_FORM.go.band.ms,
+          easing: Easing.bezier(...GD_FORM.go.band.bezier),
+        }),
+        -1,
+        false,
+      );
+      return () => cancelAnimation(band);
+    },
+    [showBand, band],
+  );
   return {
     labelStyle: useAnimatedStyle(() => ({
       opacity: label.value,

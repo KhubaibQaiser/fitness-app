@@ -63,11 +63,14 @@ export const useCalendar = ({
   const wantsFocus = useRef(true);
   const at = parseIso(focus) ?? { y: 0, m: 0, d: 1 };
 
-  useEffect(() => {
-    if (!wantsFocus.current) return;
-    wantsFocus.current = false;
-    focusCurrent(containerRef.current);
-  }, [view, focus]);
+  useEffect(
+    function focusCurrentCell() {
+      if (!wantsFocus.current) return;
+      wantsFocus.current = false;
+      focusCurrent(containerRef.current);
+    },
+    [view, focus],
+  );
 
   const moveTo = (y: number, m: number) =>
     setFocus(clampIso(toIso(y, m, Math.min(at.d, daysInMonth(y, m))), min, max));

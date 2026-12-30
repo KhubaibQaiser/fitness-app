@@ -1,6 +1,13 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import { cssBezier, GD_BEZIER, gdSpringCurve, gdSpringEasing } from '@gymos/ui';
 import {
   CLIENT_PAGE_SECTIONS,
@@ -44,12 +51,11 @@ export const useClientPageSectionMotion = (
   const settle = (els: HTMLElement[]) =>
     els.forEach((el) => el.getAnimations().forEach((a) => a.cancel()));
 
-  useEffect(
-    () => () => {
+  useEffect(function clearPendingSectionOnUnmount() {
+    return () => {
       if (timer.current !== null) clearTimeout(timer.current);
-    },
-    [],
-  );
+    };
+  }, []);
 
   const lay = () => ({
     duration: gdSpringCurve('layout').durationMs,
@@ -100,7 +106,7 @@ export const useClientPageSectionMotion = (
     });
   };
 
-  useLayoutEffect(() => {
+  const animatePlacedSection = useEffectEvent((shown: ClientPageSection) => {
     const from = was.current;
     if (from === shown) return;
     was.current = shown;
@@ -134,7 +140,13 @@ export const useClientPageSectionMotion = (
       fold('.pg>.r-fig', false, heights.current.fig, () =>
         setFolding((f) => ({ ...f, fig: false })),
       );
-  }, [shown]);
+  });
+  useLayoutEffect(
+    function playPlacedSection() {
+      animatePlacedSection(shown);
+    },
+    [shown],
+  );
 
   return { shown, folding, go };
 };

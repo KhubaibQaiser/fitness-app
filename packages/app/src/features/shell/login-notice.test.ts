@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { loadLogin, loginHref, readLoginNotice } from './login-notice';
+import { clearLoginNotice, loadLogin, loginHref, readLoginNotice } from './login-notice';
 
 vi.mock('@gymos/platform', () => ({ isWeb: true }));
 
@@ -38,6 +38,13 @@ describe('the notice carried to sign in', () => {
   ])('reads nothing from %s%s', (pathname, search) => {
     at(pathname, search);
     expect(readLoginNotice()).toBeNull();
+  });
+
+  it('clears the notice by replacing the current address without a navigation', () => {
+    const replaceState = vi.fn();
+    vi.stubGlobal('window', { history: { replaceState } });
+    clearLoginNotice();
+    expect(replaceState).toHaveBeenCalledExactlyOnceWith(null, '', '/login');
   });
 
   it('reads nothing where there is no window, as in the static page', () => {

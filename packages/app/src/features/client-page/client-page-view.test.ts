@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest';
 import {
   ApiError,
   type ClientDetail,
+  type ProgressCheckIn,
   type ProgressEvent,
   type ProgressSeries,
+  type VerdictReason,
 } from '@gymos/contracts';
 import { formatWeightChange } from '../../lib/format/units';
-import { parseTodayDeck } from '../today-deck/today-deck-data';
+import { flagSentence, parseTodayDeck } from '../today-deck/today-deck-data';
 import { progressMetric } from './client-page-progress';
+import { progressVitals } from './client-page-progress-fixture';
 import {
   changeText,
   clientPageMenu,
@@ -81,31 +84,30 @@ const detail = (over: Partial<ClientDetail> = {}, client: object = {}): ClientDe
   ...over,
 });
 
-const vitals = (date: string, weightKg: number): ProgressEvent =>
-  ({ kind: 'VITALS', id: `v${date}`, date, weightKg }) as unknown as ProgressEvent;
-const checkIn = (date: string, over: Partial<ProgressEvent> = {}): ProgressEvent =>
-  ({
-    kind: 'CHECK_IN',
-    id: `ci${date}`,
-    goalId: 'g1',
-    date,
-    status: 'COMPLETED',
-    completedAt: `${date}T10:00:00Z`,
-    weightKg: null,
-    changeKg: null,
-    adherenceRating: 4,
-    verdict: 'HOLD',
-    verdictReasons: null,
-    coachNotes: null,
-    ...over,
-  }) as ProgressEvent;
+const checkIn = (date: string, over: Partial<ProgressCheckIn> = {}): ProgressCheckIn => ({
+  kind: 'CHECK_IN',
+  id: `ci${date}`,
+  goalId: 'g1',
+  date,
+  status: 'COMPLETED',
+  completedAt: `${date}T10:00:00Z`,
+  weightKg: null,
+  changeKg: null,
+  adherenceRating: 4,
+  verdict: 'HOLD',
+  verdictReasons: null,
+  coachNotes: null,
+  ...over,
+});
+
+type CheckInFlag = Extract<VerdictReason, { code: 'RED_FLAG' }>['flag'];
 
 const series = (events: ProgressEvent[]): ProgressSeries => ({ today: TODAY, goal: null, events });
 
 const WEIGHED = [
-  vitals('2026-11-12', 84.6),
-  vitals('2026-11-26', 83.9),
-  vitals('2026-12-08', 83.1),
+  progressVitals('2026-11-12', 84.6),
+  progressVitals('2026-11-26', 83.9),
+  progressVitals('2026-12-08', 83.1),
 ];
 
 describe('clientPageView: the next steps in their fixed order (design 5.4)', () => {
@@ -161,15 +163,29 @@ describe('clientPageView: the next steps in their fixed order (design 5.4)', () 
       "Raised blood pressure with a medical condition on file, at today's check-in.",
     ],
     ['2026-12-10', 'RHR_SPIKE', "Resting heart rate jumped at today's check-in."],
-    ['2026-12-10', 'UNKNOWN', "Red flag at today's check-in."],
-  ])('words the day of a red flag on %s, %s (#851)', (date, flag, words) => {
-    const flagged = checkIn(date, {
-      verdict: 'REFER_REVIEW',
-      changeKg: -2.5,
-      verdictReasons: [{ code: 'RED_FLAG', flag }],
-    } as Partial<ProgressEvent>);
-    const v = clientPageView(detail(), series([...WEIGHED, flagged]), KG);
-    expect(sentenceText(must(v.steps[0]).sentence)).toBe(`${words} Nobody has reviewed it yet.`);
+  ] satisfies [string, CheckInFlag, string][])(
+    'words the day of a red flag on %s, %s (#851)',
+    (date, flag, words) => {
+      const flagged = checkIn(date, {
+        verdict: 'REFER_REVIEW',
+        changeKg: -2.5,
+        verdictReasons: [{ code: 'RED_FLAG', flag }],
+      });
+      const v = clientPageView(detail(), series([...WEIGHED, flagged]), KG);
+      expect(sentenceText(must(v.steps[0]).sentence)).toBe(`${words} Nobody has reviewed it yet.`);
+    },
+  );
+
+  it('uses the generic red flag wording when an older check-in has no reason data', () => {
+    const flagged = checkIn(TODAY, { verdict: 'REFER_REVIEW' });
+    const view = clientPageView(detail(), series([...WEIGHED, flagged]), KG);
+    expect(sentenceText(must(view.steps[0]).sentence)).toBe(
+      "Red flag at today's check-in. Nobody has reviewed it yet.",
+    );
+  });
+
+  it('uses the generic wording for an unrecognized flag code', () => {
+    expect(flagSentence('UNKNOWN', 'today')).toBe("Red flag at today's check-in");
   });
 
   it('a brand-new client: not signed, then no goal; due today reads "Due today"', () => {
@@ -258,7 +274,7 @@ describe('clientPageView: the figure (design 5.5)', () => {
   ])('off the planned pace (83.0 kg) at %s kg: "%s" (owner, 2026-12-10)', (kg, words) => {
     const v = clientPageView(
       detail({ latestWeightKg: kg }),
-      series([...WEIGHED.slice(0, 2), vitals('2026-12-08', kg)]),
+      series([...WEIGHED.slice(0, 2), progressVitals('2026-12-08', kg)]),
       KG,
     );
     expect(sentenceText(must(v.pace)).endsWith(` ${words}`)).toBe(true);
@@ -270,7 +286,7 @@ describe('clientPageView: the figure (design 5.5)', () => {
         latestWeightKg: 162.4,
         goal: goal({ startWeightKg: 162.4, targetWeightKg: 98, startDate: '2026-12-03' }),
       }),
-      series([vitals('2026-12-03', 162.4)]),
+      series([progressVitals('2026-12-03', 162.4)]),
       KG,
     );
     expect(v.metric).toEqual({ num: '162.4', unit: 'kg', caption: 'first weigh-in, Thu 3 Dec' });
@@ -346,7 +362,7 @@ describe('one change, one figure', () => {
   ])('%s to %s kg on every screen', (start, latest, changeKg, units, shown) => {
     const check = checkIn('2026-12-05', { verdict: 'REFER_REVIEW', weightKg: latest, changeKg });
     const d = detail({ latestWeightKg: latest });
-    const s = series([vitals('2026-11-12', start), check]);
+    const s = series([progressVitals('2026-11-12', start), check]);
     const g = { ...goal(), startWeightKg: start };
     const v = clientPageView({ ...d, goal: g }, s, units);
     const item = {

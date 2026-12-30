@@ -8,7 +8,7 @@ const cwd = path.resolve(import.meta.dirname, '../../packages/ui');
 const eslint = new ESLint({ cwd });
 const folder = 'src/components/avatar';
 const files = ['avatar.tsx', 'avatar-color.ts'].map((name) => `${folder}/${name}`);
-const neighbor = 'src/components/use-theme-colours.ts';
+const neighbor = 'src/components/kit-text.tsx';
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

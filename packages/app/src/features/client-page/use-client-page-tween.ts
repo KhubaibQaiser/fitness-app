@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { gdChartModelMix, gdSpringCurve, type GdChartModel } from '@gymos/ui';
 
 /** The layout spring's position at `t` (0 to 1 of its settle time), read from its 41 samples (10.1). */
@@ -36,33 +36,38 @@ export const useClientPageTween = (
   const [shown, setShown] = useState<GdChartModel | null>(target);
   const from = useRef<GdChartModel | null>(target);
   const drawnWas = useRef(drawn);
-  useEffect(() => {
-    const start = from.current;
-    const same = sameItems(drawnWas.current, drawn);
-    drawnWas.current = drawn;
-    if (
-      target === null ||
-      start === null ||
-      reduced ||
-      same ||
-      start.line.length !== target.line.length
-    ) {
-      from.current = target;
-      setShown(target);
-      return undefined;
-    }
-    const dur = gdSpringCurve('layout').durationMs;
-    const t0 = performance.now();
-    let frame = 0;
-    const step = (now: number) => {
-      const t = (now - t0) / dur;
-      const m = gdChartModelMix(start, target, springAt(t));
-      from.current = m;
-      setShown(m);
-      if (t < 1) frame = requestAnimationFrame(step);
-    };
-    frame = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frame);
-  }, [target, reduced]);
+  const readDrawn = useEffectEvent(() => drawn);
+  useEffect(
+    function animateChartTween() {
+      const drawn = readDrawn();
+      const start = from.current;
+      const same = sameItems(drawnWas.current, drawn);
+      drawnWas.current = drawn;
+      if (
+        target === null ||
+        start === null ||
+        reduced ||
+        same ||
+        start.line.length !== target.line.length
+      ) {
+        from.current = target;
+        setShown(target);
+        return undefined;
+      }
+      const dur = gdSpringCurve('layout').durationMs;
+      const t0 = performance.now();
+      let frame = 0;
+      const step = (now: number) => {
+        const t = (now - t0) / dur;
+        const m = gdChartModelMix(start, target, springAt(t));
+        from.current = m;
+        setShown(m);
+        if (t < 1) frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
+      return () => cancelAnimationFrame(frame);
+    },
+    [target, reduced],
+  );
   return target === null ? null : (shown ?? target);
 };

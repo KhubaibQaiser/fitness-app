@@ -9,7 +9,7 @@ import { KIND_LIGHT_PCM } from './kind-lights';
 import { GLASS_DECK_SHADOWS, shadowsCss } from './shadows';
 import { GLASS_LENS_FILL, GLASS_TINTS } from './tuning';
 import { useGdColors } from './use-gd-colors';
-import { glassDeckVars } from './web-vars';
+import { gdVar, glassDeckVars } from './web-vars';
 
 const name = (v: string) => /^var\((--gd-[a-z0-9-]+)\)$/.exec(v)?.[1] ?? '';
 
@@ -32,8 +32,12 @@ describe('the web colours are variables of both themes (ADR-0028 W1b)', () => {
         shadow: shadowsCss(GLASS_DECK_SHADOWS[mode].shadow),
         shadowNear: shadowsCss(GLASS_DECK_SHADOWS[mode].shadowNear),
       };
-      for (const [key, value] of Object.entries(colors))
-        expect(vars[name(value)], `${mode} ${key}`).toBe(expected[key as keyof typeof expected]);
+      expect(Object.keys(colors)).toEqual(Object.keys(expected));
+      expect(colors).toEqual(
+        Object.fromEntries(Object.keys(expected).map((key) => [key, gdVar(key)])),
+      );
+      for (const [key, value] of Object.entries(expected))
+        expect(vars[name(gdVar(key))], `${mode} ${key}`).toBe(value);
     }
   });
   it('the sheen is its white and its alpha apart, as the SVG stop reads them', () => {

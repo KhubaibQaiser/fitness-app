@@ -13,32 +13,45 @@ import { gdSpringEasing } from './gd-spring-curve';
  * when a waiting row's page lands (`arrive`). Spread `pressableProps` on the row's Pressable and `style` on
  * the element inside it; `ref` goes on that element.
  */
-export const useGdRow = (layout: GdListLayout, selected: boolean, arrive: boolean) => {
+export const useGdRow = <RowElement extends HTMLElement = HTMLElement>(
+  layout: GdListLayout,
+  selected: boolean,
+  arrive: boolean,
+) => {
   const reduced = useReducedMotion();
   const [pressed, setPressed] = useState(false);
   const [hovered, setHovered] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<RowElement>(null);
   const stop = () => {
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;
   };
-  useEffect(() => stop, []);
-  useEffect(() => {
-    const el = ref.current;
-    if (!arrive || el === null) return;
-    void gdAnimate(
-      el,
-      [{ opacity: GD_LIST.waiting.fadeFrom }, { opacity: 1 }],
-      { dur: GD_LIST.waiting.fadeMs, ease: cssBezier(GD_BEZIER.scriptOut), fill: 'backwards' },
-      { reduced },
-    );
-  }, [arrive, reduced]);
+  useEffect(function clearPendingPressOnUnmount() {
+    return stop;
+  }, []);
+  useEffect(
+    function animateArrivingRow() {
+      const el = ref.current;
+      if (!arrive || el === null) return;
+      void gdAnimate(
+        el,
+        [{ opacity: GD_LIST.waiting.fadeFrom }, { opacity: 1 }],
+        {
+          dur: GD_LIST.waiting.fadeMs,
+          ease: cssBezier(GD_BEZIER.scriptOut),
+          fill: 'backwards',
+        },
+        { reduced },
+      );
+    },
+    [arrive, reduced],
+  );
   const look = gdRowPressLook(pressed, reduced);
   const onPressIn = (e: GestureResponderEvent) => {
     stop();
     // Only a finger waits; a mouse press shows at once.
-    if ((e.nativeEvent as { pointerType?: string }).pointerType === 'touch')
+    if ('pointerType' in e.nativeEvent && e.nativeEvent.pointerType === 'touch')
       timer.current = setTimeout(() => setPressed(true), GD_LIST.touchPressDelayMs);
     else setPressed(true);
   };

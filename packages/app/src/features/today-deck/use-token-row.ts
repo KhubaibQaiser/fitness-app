@@ -26,15 +26,18 @@ export const useTokenRow = (index: number, reduced: boolean) => {
   const [width, setWidth] = useState(0);
   const [settled, setSettled] = useState(false);
 
-  useEffect(() => {
+  useEffect(function enableTokenRowMotionAfterFirstFrame() {
     const raf = requestAnimationFrame(() => setSettled(true));
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  useEffect(() => {
-    if (index < 0 || width === 0) return;
-    scroll.current?.scrollTo({ x: centredScroll(index, width), animated: settled && !reduced });
-  }, [index, width, settled, reduced]);
+  useEffect(
+    function centerCurrentToken() {
+      if (index < 0 || width === 0) return;
+      scroll.current?.scrollTo({ x: centredScroll(index, width), animated: settled && !reduced });
+    },
+    [index, width, settled, reduced],
+  );
 
   return { scroll, settled, onLayout: (w: number) => setWidth(w) };
 };

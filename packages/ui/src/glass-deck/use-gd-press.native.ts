@@ -25,14 +25,16 @@ export const useGdPress = () => {
   const go = (pressed: boolean) => {
     const look = gdPressLook(pressed, reduced);
     if (reduced) {
-      opacity.value = withTiming(look.opacity, { duration: GD_MS.reduced });
+      opacity.set(withTiming(look.opacity, { duration: GD_MS.reduced }));
     } else if (pressed) {
-      scale.value = withTiming(look.scale, {
-        duration: GD_MS.press,
-        easing: Easing.bezier(...GD_BEZIER.easeOut),
-      });
+      scale.set(
+        withTiming(look.scale, {
+          duration: GD_MS.press,
+          easing: Easing.bezier(...GD_BEZIER.easeOut),
+        }),
+      );
     } else {
-      scale.value = withSpring(look.scale, GD_SPRINGS.control);
+      scale.set(withSpring(look.scale, GD_SPRINGS.control));
     }
   };
   return { style, onPressIn: () => go(true), onPressOut: () => go(false) };

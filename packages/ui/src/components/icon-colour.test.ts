@@ -6,18 +6,21 @@ import { describe, expect, it } from 'vitest';
 
 /** The icon names a file imports from the icon modules. */
 const iconsIn = (source: string): string[] =>
-  [...source.matchAll(/import\s*\{([^}]*)\}\s*from\s*'(?:\.\.\/icons|\.\/form-icons)'/g)].flatMap(
-    (match) =>
-      (match[1] ?? '')
-        .split(',')
-        .map(
-          (name) =>
-            name
-              .trim()
-              .split(/\s+as\s+/)
-              .pop() ?? '',
-        )
-        .filter((name) => /^[A-Z]/.test(name)),
+  [
+    ...source.matchAll(
+      /import\s*\{([^}]*)\}\s*from\s*'(?:(?:\.\.\/)+icons|(?:\.\/|(?:\.\.\/)+)form-icons)'/g,
+    ),
+  ].flatMap((match) =>
+    (match[1] ?? '')
+      .split(',')
+      .map(
+        (name) =>
+          name
+            .trim()
+            .split(/\s+as\s+/)
+            .pop() ?? '',
+      )
+      .filter((name) => /^[A-Z]/.test(name)),
   );
 
 /** Every `<Icon … color="$…">`, wherever `color` sits in the element and across lines. */
@@ -29,15 +32,26 @@ const dollarIconColours = (source: string): string[] => {
 };
 
 describe('kit icons name their colour by theme key', () => {
-  it('catches a $ colour anywhere in an icon element (non-blocking 11)', () => {
-    const source = `import { X } from '../icons';\nconst a = <X\n  color="$fgPrimary"\n  size={18}\n/>;`;
-    expect(dollarIconColours(source)).toHaveLength(1);
-    expect(dollarIconColours(source.replace('$fgPrimary', 'fgPrimary'))).toEqual([]);
-  });
+  it.each(['../icons', '../../../icons', './form-icons', '../../form-icons'])(
+    'catches a $ colour anywhere in an icon element imported from %s',
+    (specifier) => {
+      const source = `import { X } from '${specifier}';
+const a = <X
+  color="$fgPrimary"
+  size={18}
+/>;`;
+      expect(dollarIconColours(source)).toHaveLength(1);
+      expect(dollarIconColours(source.replace('$fgPrimary', 'fgPrimary'))).toEqual([]);
+    },
+  );
 
   it('never pass a $-prefixed colour to an icon', () => {
     const dir = new URL('.', import.meta.url);
-    const offenders = readdirSync(dir)
+    const calendarFiles = readdirSync(new URL('calendar-panel/', dir), {
+      recursive: true,
+      encoding: 'utf8',
+    }).map((name) => `calendar-panel/${name}`);
+    const offenders = [...readdirSync(dir), ...calendarFiles]
       .filter((name) => name.endsWith('.tsx'))
       .flatMap((name) =>
         dollarIconColours(readFileSync(new URL(name, dir), 'utf8')).map((hit) => `${name}: ${hit}`),

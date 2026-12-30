@@ -325,6 +325,19 @@ describe("a phone task screen's client line (N3)", () => {
     expect(document.body.textContent).not.toContain('Demo client 14');
   });
 
+  it('keeps the last client and severe allergies visible when a background refetch fails', async () => {
+    mockClientDetail = { ...loadedClient, isError: true };
+    mockPathname = '/clients/c1/check-in';
+    await mount(
+      <screenModule.AppScreen>
+        <p>Form</p>
+      </screenModule.AppScreen>,
+    );
+    expect(document.body.textContent).toContain('Demo client 14');
+    expect(document.body.textContent).toContain('Severe allergy · Peanut');
+    expect(document.querySelector('[role="alert"]')).toBeNull();
+  });
+
   // Check-in, vitals and the plan editor don't load the client themselves, so the line owns this error.
   it('says the client failed to load, with Try again, instead of hiding the allergies', async () => {
     const refetch = vi.fn();

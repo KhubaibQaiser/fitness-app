@@ -12,8 +12,10 @@ export const pushRecent = (list: readonly RecentClient[], entry: RecentClient): 
 const isRecent = (v: unknown): v is RecentClient =>
   typeof v === 'object' &&
   v !== null &&
-  typeof (v as RecentClient).id === 'string' &&
-  typeof (v as RecentClient).name === 'string';
+  'id' in v &&
+  typeof v.id === 'string' &&
+  'name' in v &&
+  typeof v.name === 'string';
 
 /** This account's recent clients on this device. */
 export const readRecentClients = (userId: string): RecentClient[] => {

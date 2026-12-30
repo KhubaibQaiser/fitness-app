@@ -31,7 +31,7 @@ const files = [
   'use-glass-deck-mode.ts',
   'web-vars.ts',
 ].map((name) => `${folder}/${name}`);
-const neighbor = `${folder}/gd-status-disc.tsx`;
+const neighbor = `${folder}/gd-week-ring.native.tsx`;
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

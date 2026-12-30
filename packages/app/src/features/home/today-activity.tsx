@@ -2,7 +2,7 @@
 
 import type { TodayActivity as Activity, ClientScope } from '@gymos/contracts';
 import { Card, Check, Icon, ListRow, Text, TYPE_ROLE_STYLES, UserPlus, YStack } from '@gymos/ui';
-import { formatRelativeTime } from '../../lib/format';
+import { formatRelativeTime } from '../../lib/format/dates';
 import { activityWho } from './today-queue';
 
 const title = (a: Activity) =>

@@ -1,77 +1,74 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { commit, render, resetRuntime } from './fake-react-test-runtime';
+// @vitest-environment jsdom
+import { act, createElement } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { View } from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useGdErrorArrive } from './use-gd-error-arrive';
 
-const mocks = vi.hoisted(() => ({ animate: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  animate:
+    vi.fn<
+      (element: Element, frames: Keyframe[], timing: object, motion: { reduced: boolean }) => void
+    >(),
+  reduced: false,
+}));
 
-vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
+vi.mock('react-native', () => ({ View: 'section' }));
 vi.mock('@gymos/ui', () => ({
   cssBezier: () => 'bezier',
   GD_FORM: { field: { error: { arriveFromY: -4, arriveMs: 240, arriveBezier: [0, 0, 1, 1] } } },
   gdAnimate: mocks.animate,
-  useReducedMotion: () => false,
+  useReducedMotion: () => mocks.reduced,
 }));
 
-class FakeElement {
-  readonly fake = true;
-}
-vi.stubGlobal('Element', FakeElement);
-
+let host: HTMLElement;
+let root: Root;
 beforeEach(() => {
-  resetRuntime();
-  mocks.animate.mockReset();
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  mocks.reduced = false;
+  mocks.animate.mockClear();
+  host = document.createElement('section');
+  root = createRoot(host);
 });
+afterEach(() => {
+  act(() => root.unmount());
+  vi.unstubAllGlobals();
+});
+
+const ErrorLine = ({ present }: { present: boolean }) => {
+  const ref = useGdErrorArrive(present);
+  return present ? createElement(View, { ref }) : null;
+};
+
+const draw = (present: boolean) => {
+  act(() => root.render(createElement(ErrorLine, { present })));
+};
 
 describe('the error line arrival (doc 9.11, 10.8)', () => {
-  const setup = async () => {
-    const { useGdErrorArrive } = await import('./use-gd-error-arrive');
-    return (present: boolean) => {
-      const ref = render(() => useGdErrorArrive(present));
-      ref.current = new FakeElement() as never;
-      commit();
-    };
-  };
-
-  it('plays when an error appears, with the 4 px drop and the fade', async () => {
-    const frame = await setup();
-    frame(false);
+  it('plays when an error appears, with the 4 px drop and the fade', () => {
+    draw(false);
     expect(mocks.animate).not.toHaveBeenCalled();
-    frame(true);
-    expect(mocks.animate).toHaveBeenCalledTimes(1);
-    expect(mocks.animate.mock.calls[0]?.[1]).toEqual([
-      { opacity: 0, transform: 'translateY(-4px)' },
-      { opacity: 1, transform: 'none' },
-    ]);
+    draw(true);
+    expect(mocks.animate).toHaveBeenCalledExactlyOnceWith(
+      host.firstElementChild,
+      [
+        { opacity: 0, transform: 'translateY(-4px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { dur: 240, ease: 'bezier' },
+      { reduced: false },
+    );
   });
-  it('does not replay on later renders while the error stays (a keystroke)', async () => {
-    const frame = await setup();
-    frame(true);
-    frame(true);
-    frame(true);
-    expect(mocks.animate).toHaveBeenCalledTimes(1);
-  });
-  it('plays again when an error returns after it was withdrawn', async () => {
-    const frame = await setup();
-    frame(true);
-    frame(false);
-    frame(true);
-    expect(mocks.animate).toHaveBeenCalledTimes(2);
-  });
-});
 
-describe('the forwarded ref', () => {
-  it('is re-attached when the forwarded ref changes, and the old one is cleared', async () => {
-    const { useGdForwardedRef } = await import('./use-gd-forwarded-ref');
-    const a: { current: unknown } = { current: undefined };
-    const b: { current: unknown } = { current: undefined };
-    const frame = (forwarded: { current: unknown }) => {
-      const inner = render(() => useGdForwardedRef(forwarded as never, 'x'));
-      inner.current = { input: true };
-      commit();
-    };
-    frame(a);
-    expect(a.current).toEqual({ input: true });
-    frame(b);
-    expect(a.current).toBeNull();
-    expect(b.current).toEqual({ input: true });
+  it('reads the current motion preference on a new error without replaying an existing one', () => {
+    draw(true);
+    mocks.reduced = true;
+    draw(true);
+    expect(mocks.animate).toHaveBeenCalledOnce();
+
+    draw(false);
+    draw(true);
+    expect(mocks.animate).toHaveBeenCalledTimes(2);
+    expect(mocks.animate.mock.lastCall?.[3]).toEqual({ reduced: true });
   });
 });

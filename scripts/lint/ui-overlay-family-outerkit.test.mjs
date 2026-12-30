@@ -18,7 +18,7 @@ const siblings = [
   'use-sheet-glass.ts',
 ].map((name) => `${components}/${name}`);
 const files = [...siblings, `${sideSheet}/gymos-side-sheet.tsx`, `${sideSheet}/use-side-sheet.ts`];
-const neighbor = `${components}/date-field.native.tsx`;
+const neighbor = `${components}/date-field.tsx`;
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

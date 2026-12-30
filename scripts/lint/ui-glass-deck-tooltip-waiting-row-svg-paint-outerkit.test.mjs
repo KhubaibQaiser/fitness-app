@@ -17,7 +17,7 @@ const files = [
   'gd-waiting-row.native.tsx',
   'gd-waiting-row.tsx',
 ].map((name) => `${folder}/${name}`);
-const neighbor = `${folder}/gd-status-disc.tsx`;
+const neighbor = `${folder}/gd-week-ring.native.tsx`;
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 const boundaryRule = 'boundaries/dependencies';
 

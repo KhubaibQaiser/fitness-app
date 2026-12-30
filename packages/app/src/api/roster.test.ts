@@ -1,5 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { configureApiClient, type RosterPage } from '@gymos/contracts';
 import { qk, rosterQueryOptions } from './index';
 
@@ -23,11 +23,10 @@ const page = (names: string[], nextCursor: string | null): RosterPage => ({
 
 describe('rosterQueryOptions', () => {
   it('does not take a position: page 2 adds a cursor, and the server rejects both', () => {
-    // @ts-expect-error position is for a single-page read, not the infinite list
-    rosterQueryOptions({ position: 0 });
-    // @ts-expect-error nor does the query key
-    qk.roster({ position: 0 });
-    expect(true).toBe(true);
+    type InfiniteQuery = NonNullable<Parameters<typeof rosterQueryOptions>[0]>;
+    type InfiniteKey = Parameters<typeof qk.roster>[0];
+    expectTypeOf<'position'>().not.toExtend<keyof InfiniteQuery>();
+    expectTypeOf<'position'>().not.toExtend<keyof InfiniteKey>();
   });
 
   afterEach(() => {

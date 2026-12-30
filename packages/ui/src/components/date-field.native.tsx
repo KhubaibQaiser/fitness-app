@@ -2,7 +2,7 @@
 
 import { useId } from 'react';
 import { Adapt, Popover, Sheet, YStack } from 'tamagui';
-import { CalendarPanel } from './calendar-panel';
+import { CalendarPanel } from './calendar-panel/calendar-panel';
 import { DateFieldTrigger } from './date-field-trigger';
 import { describedByIds, nativeHint } from './field-css';
 import { FieldLabel } from './field-label';

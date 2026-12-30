@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 export const useScreenTimeouts = () => {
   const pending = useRef(new Set<ReturnType<typeof setTimeout>>());
   const gone = useRef(false);
-  useEffect(() => {
+  useEffect(function clearScreenTimeoutsOnUnmount() {
     const timers = pending.current;
     gone.current = false;
     return () => {

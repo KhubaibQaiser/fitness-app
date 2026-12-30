@@ -16,6 +16,8 @@ const files = [
   'gd-focus-lens-props.ts',
   'gd-focus-lens.native.tsx',
   'gd-focus-lens.tsx',
+  'gd-icon-swap-spec.test.ts',
+  'gd-icon-swap-spec.ts',
   'gd-keyframes.test.ts',
   'gd-keyframes.ts',
   'gd-list-logic.test.ts',
@@ -29,8 +31,10 @@ const files = [
   'use-gd-flip.native.ts',
   'use-gd-lens-move.ts',
   'use-gd-lens.native.ts',
+  'use-gd-row.native.ts',
+  'use-gd-row.ts',
 ].map((name) => `${folder}/${name}`);
-const neighbor = `${folder}/use-gd-press.native.ts`;
+const neighbor = `${folder}/gd-text-props.ts`;
 const strictRule = 'outerkit/no-unnamed-effect';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

@@ -55,26 +55,32 @@ export const useTodayTokens = (
   const row = useTokenRow(index, reduced);
   const risen = useRef(0);
   const dealing = entrance !== risen.current;
-  useEffect(() => {
-    risen.current = entrance;
-  }, [entrance]);
+  useEffect(
+    function acknowledgeTokenEntrance() {
+      risen.current = entrance;
+    },
+    [entrance],
+  );
 
   const x = useSharedValue(ringBox(Math.max(0, index)).x);
   const on = useSharedValue(index < 0 ? 0 : 1);
-  useEffect(() => {
-    const to = ringBox(Math.max(0, index)).x;
-    const shown = index < 0 ? 0 : 1;
-    if (!row.settled || reduced) {
-      x.value = to;
-      on.value = shown;
-      return;
-    }
-    x.value = withSpring(to, GD_SPRINGS.control);
-    on.value = withTiming(shown, {
-      duration: GD_MS.move,
-      easing: Easing.bezier(...GD_BEZIER.ease),
-    });
-  }, [index, row.settled, reduced, x, on]);
+  useEffect(
+    function animateCurrentTokenRing() {
+      const to = ringBox(Math.max(0, index)).x;
+      const shown = index < 0 ? 0 : 1;
+      if (!row.settled || reduced) {
+        x.value = to;
+        on.value = shown;
+        return;
+      }
+      x.value = withSpring(to, GD_SPRINGS.control);
+      on.value = withTiming(shown, {
+        duration: GD_MS.move,
+        easing: Easing.bezier(...GD_BEZIER.ease),
+      });
+    },
+    [index, row.settled, reduced, x, on],
+  );
 
   return {
     row,

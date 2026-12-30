@@ -11,8 +11,7 @@ export type GdRollNativeProps = {
 };
 
 /**
- * `GdRoll` as native callers use it. One name serves both platforms and the bundler picks `gd-roll.native.tsx`,
- * whose props (a style and a line height) differ from the web file's, which TypeScript reads. The one cast lives
- * here, not in each native caller; it goes when the two files share a props type.
+ * `GdRoll` as native callers use it, with a required line height. The bundler picks `gd-roll.native.tsx`
+ * on native; the web variant accepts that same input and ignores native typography.
  */
-export const GdRollNative = GdRoll as unknown as ComponentType<GdRollNativeProps>;
+export const GdRollNative: ComponentType<GdRollNativeProps> = GdRoll;

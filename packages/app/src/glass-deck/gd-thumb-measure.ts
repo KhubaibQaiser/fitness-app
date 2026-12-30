@@ -1,13 +1,5 @@
 import type { ThumbBox } from '@gymos/ui';
 
-type DomBox = { offsetLeft: number; offsetTop: number; offsetWidth: number; offsetHeight: number };
-type DomTrack = { offsetWidth: number; querySelectorAll: (selector: string) => ArrayLike<DomBox> };
-
-const isDomTrack = (el: unknown): el is DomTrack =>
-  typeof el === 'object' &&
-  el !== null &&
-  typeof (el as Partial<DomTrack>).querySelectorAll === 'function';
-
 /**
  * A segmented control's track width and its buttons' boxes, read from the DOM at once (web). `onLayout`
  * answers a frame late, and for that frame the thumb would be drawn where the last layout had it (the
@@ -18,8 +10,20 @@ export const gdSegmentBoxes = (
   track: unknown,
   keys: readonly string[],
 ): { width: number; boxes: Record<string, ThumbBox> } | null => {
-  if (!isDomTrack(track)) return null;
-  const buttons = Array.from(track.querySelectorAll('[role=button]'));
+  // React Native can supply an HTMLElement global whose views lack DOM queries.
+  if (
+    typeof HTMLElement === 'undefined' ||
+    typeof track !== 'object' ||
+    track === null ||
+    !('querySelectorAll' in track) ||
+    typeof track.querySelectorAll !== 'function' ||
+    !(track instanceof HTMLElement)
+  ) {
+    return null;
+  }
+  const buttons = Array.from(track.querySelectorAll('[role=button]')).filter(
+    (button): button is HTMLElement => button instanceof HTMLElement,
+  );
   if (buttons.length !== keys.length) return null;
   const boxes: Record<string, ThumbBox> = {};
   keys.forEach((key, i) => {

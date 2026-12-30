@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ComponentRef } from 'react';
+import { useEffectEvent, useLayoutEffect, useRef, type ComponentRef } from 'react';
 import type { View } from 'react-native';
 import {
   Easing,
@@ -68,20 +68,24 @@ export const useRingFlight = (ring: RingAt, reduced: boolean, onLanded: () => vo
     });
   };
 
-  useLayoutEffect(() => {
-    if (played.current === ring.n) return;
-    played.current = ring.n;
-    if (!ring.fly || reduced || last.current === null) {
-      pending.current = false;
-      landed.current();
-      return;
-    }
-    pending.current = true;
-    shown.value = 0;
-    // Measured now as well as on layout: a ring that stays in the same view gets no new `onLayout`, and
-    // would stay hidden (the web measures every commit the same way).
-    onLayout();
-  }, [ring.n, ring.fly, reduced, shown]);
+  const measureFlight = useEffectEvent(onLayout);
+  useLayoutEffect(
+    function syncNativeRingFlight() {
+      if (played.current === ring.n) return;
+      played.current = ring.n;
+      if (!ring.fly || reduced || last.current === null) {
+        pending.current = false;
+        landed.current();
+        return;
+      }
+      pending.current = true;
+      shown.set(0);
+      // Measured now as well as on layout: a ring that stays in the same view gets no new `onLayout`, and
+      // would stay hidden (the web measures every commit the same way).
+      measureFlight();
+    },
+    [ring.n, ring.fly, reduced, shown],
+  );
 
   return {
     ref,

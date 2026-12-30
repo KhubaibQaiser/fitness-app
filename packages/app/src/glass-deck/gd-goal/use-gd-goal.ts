@@ -36,31 +36,34 @@ export const useGdGoal = ({
   const line = useRef<HTMLElement>(null);
   const icon = useRef<HTMLSpanElement>(null);
   const was = useRef(helper.tone);
-  useLayoutEffect(() => {
-    const before = was.current;
-    was.current = helper.tone;
-    const el = line.current;
-    if (el === null || helper.tone === null || before !== null || reduced) return;
-    const h = el.getBoundingClientRect().height;
-    el.animate(
-      [
-        { height: '0px', opacity: 0, overflow: 'hidden' },
-        { height: `${h}px`, opacity: 1, overflow: 'hidden' },
-      ],
-      { duration: LAYOUT_MS, easing: gdSpringEasing('layout') },
-    );
-    icon.current?.animate(
-      [
-        { transform: 'scale(1)' },
-        { transform: 'scale(1.16)', offset: 0.35 },
-        { transform: 'scale(1)' },
-      ],
-      {
-        duration: GD_MS.release,
-        easing: gdSpringEasing('control'),
-      },
-    );
-  }, [helper.tone, reduced]);
+  useLayoutEffect(
+    function animateNewGoalWarning() {
+      const before = was.current;
+      was.current = helper.tone;
+      const el = line.current;
+      if (el === null || helper.tone === null || before !== null || reduced) return;
+      const h = el.getBoundingClientRect().height;
+      el.animate(
+        [
+          { height: '0px', opacity: 0, overflow: 'hidden' },
+          { height: `${h}px`, opacity: 1, overflow: 'hidden' },
+        ],
+        { duration: LAYOUT_MS, easing: gdSpringEasing('layout') },
+      );
+      icon.current?.animate(
+        [
+          { transform: 'scale(1)' },
+          { transform: 'scale(1.16)', offset: 0.35 },
+          { transform: 'scale(1)' },
+        ],
+        {
+          duration: GD_MS.release,
+          easing: gdSpringEasing('control'),
+        },
+      );
+    },
+    [helper.tone, reduced],
+  );
   return {
     helper,
     line,

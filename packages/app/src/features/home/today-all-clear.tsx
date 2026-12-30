@@ -1,7 +1,7 @@
 'use client';
 
 import { Calendar, Card, CircleCheck, Icon, Text, TYPE_ROLE_STYLES, XStack } from '@gymos/ui';
-import { formatWeekdayDate } from '../../lib/format';
+import { formatWeekdayDate } from '../../lib/format/dates';
 
 /**
  * All clear, only when the queue is truly empty (the mock's `.card.clear`): the circle-check above the

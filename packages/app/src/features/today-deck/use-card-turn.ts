@@ -1,6 +1,13 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import { gdSpringCurve, gdSpringEasing } from '@gymos/ui';
 import type { CardRegistry } from './today-card-registry';
 import { SAY } from './today-deck-copy';
@@ -12,6 +19,7 @@ import type { ViewHandle } from './today-view-handle';
 const NUDGE = { afterMs: 1000, ms: 600, deg: 10 } as const;
 
 type Turning = { id: string; back: boolean; dir: 1 | -1; byTouch: boolean };
+type TurnRefs = Record<'a' | 'b', { current: ViewHandle | null }>;
 type TurnFocus = FocusOptions & { focusVisible?: boolean };
 
 const focus = (ref: { current: ViewHandle | null }, byTouch: boolean) => {
@@ -36,7 +44,7 @@ export const useCardTurn = (
   say: (text: string) => void,
   entrance: number,
   /** The last entrance that was nudged. The screen holds it: the stack mounts again when the window crosses 1024. */
-  nudged: { current: number },
+  nudgedRef: RefObject<number>,
 ) => {
   const turns = band !== 'three';
   const [backOf, setBackOf] = useState<string | null>(null);
@@ -49,9 +57,9 @@ export const useCardTurn = (
     setBackOf(null);
     setTurning(null);
   }
-  const [refs] = useState(() => ({
-    a: { current: null as ViewHandle | null },
-    b: { current: null as ViewHandle | null },
+  const [refs] = useState<TurnRefs>(() => ({
+    a: { current: null },
+    b: { current: null },
   }));
   const running = useRef<Animation[]>([]);
   const frontId = front?.id ?? null;
@@ -70,12 +78,14 @@ export const useCardTurn = (
     settle(t);
   };
 
-  useLayoutEffect(() => {
-    if (turned !== null) focus(turned.back ? refs.b : refs.a, turned.byTouch);
-  }, [turned, refs]);
+  useLayoutEffect(
+    function focusTurnedCardSide() {
+      if (turned !== null) focus(turned.back ? refs.b : refs.a, turned.byTouch);
+    },
+    [turned, refs],
+  );
 
-  useLayoutEffect(() => {
-    if (turning === null) return;
+  const animateTurn = useEffectEvent((turning: Turning) => {
     const parts = registry.get(keyOf(turning.id));
     if (parts === undefined) {
       finish(turning);
@@ -110,39 +120,51 @@ export const useCardTurn = (
         if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
       },
     );
-    // `finish` reads only refs and setters; the turn runs once per `turning`.
-  }, [turning, registry]);
+  });
+  useLayoutEffect(
+    function playCardTurn() {
+      if (turning !== null) animateTurn(turning);
+    },
+    [turning, registry],
+  );
 
   // A turn the band change dropped stops drawing; its `finished` rejects with AbortError, handled above.
   useEffect(
-    () => () => {
-      running.current.forEach((a) => a.cancel());
-      running.current = [];
+    function cancelCardTurnOnBandExit() {
+      return () => {
+        running.current.forEach((a) => a.cancel());
+        running.current = [];
+      };
     },
     [band],
   );
 
-  // The nudge: a small turn and back, once per entrance, so the coach sees the card has a back.
-  useEffect(() => {
-    if (!turns || reduced || entrance === 0 || frontId === null || nudged.current === entrance)
-      return undefined;
-    const t = setTimeout(() => {
-      if (nudged.current === entrance) return;
-      nudged.current = entrance;
-      registry
-        .get(keyOf(frontId))
-        ?.face.animate(
-          [
-            { transform: 'rotateY(0deg)' },
-            { transform: `rotateY(${-NUDGE.deg}deg)` },
-            { transform: 'rotateY(0deg)' },
-          ],
-          { duration: NUDGE.ms, easing: gdSpringEasing('turn') },
-        );
-    }, NUDGE.afterMs);
-    return () => clearTimeout(t);
-    // Once per entrance: the top card at the deal is nudged, later top cards are not.
-  }, [entrance, turns, reduced]);
+  // Keep the card and registry from the deal even if the top card changes before the timer fires.
+  const readNudge = useEffectEvent(() => ({ frontId, nudgedRef, registry, keyOf }));
+  useEffect(
+    function scheduleCardTurnNudge() {
+      const { frontId, nudgedRef, registry, keyOf } = readNudge();
+      if (!turns || reduced || entrance === 0 || frontId === null || nudgedRef.current === entrance)
+        return undefined;
+      const t = setTimeout(() => {
+        if (nudgedRef.current === entrance) return;
+        nudgedRef.current = entrance;
+        registry
+          .get(keyOf(frontId))
+          ?.face.animate(
+            [
+              { transform: 'rotateY(0deg)' },
+              { transform: `rotateY(${-NUDGE.deg}deg)` },
+              { transform: 'rotateY(0deg)' },
+            ],
+            { duration: NUDGE.ms, easing: gdSpringEasing('turn') },
+          );
+      }, NUDGE.afterMs);
+      return () => clearTimeout(t);
+      // Once per entrance: the top card at the deal is nudged, later top cards are not.
+    },
+    [entrance, turns, reduced],
+  );
 
   return {
     refs,
@@ -151,7 +173,7 @@ export const useCardTurn = (
     turning: turning !== null,
     turn: (dir: 1 | -1, byTouch = false) => {
       if (!turns || front === null || turning !== null) return;
-      nudged.current = entrance;
+      nudgedRef.current = entrance;
       const t: Turning = { id: front.id, back: !flipped, dir, byTouch };
       say(SAY.turned(front.name, t.back));
       if (reduced) {

@@ -10,7 +10,7 @@ import { shortCard } from './today-deck-layout';
 export const useTodayHandoffFace = (height: number) => {
   const c = useGdColors();
   const [drawn, setDrawn] = useState(false);
-  useEffect(() => {
+  useEffect(function startHandoffChartAtCue() {
     const timer = setTimeout(
       () => setDrawn(true),
       handoffWait(HANDOFF.chartAt, handoffStore.elapsed()),

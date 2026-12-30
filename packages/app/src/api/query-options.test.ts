@@ -1,10 +1,11 @@
 import { QueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { configureApiClient } from '@gymos/contracts';
+import { configureApiClient, type Restriction } from '@gymos/contracts';
 import * as app from './index';
-import { qk } from './index';
 
-const restrictions = [{ kind: 'allergy', item: 'peanut' }] as never;
+const { qk } = app;
+
+const restrictions: Restriction[] = [{ type: 'ALLERGY_SEVERE', code: 'allergen:peanut' }];
 
 // Each row: the factory's options, the key the hook has always used, the request its queryFn makes.
 const cases: [string, { queryKey: readonly unknown[] }, readonly unknown[], string, string][] = [
@@ -117,7 +118,9 @@ describe('query options: one source for the web (suspense) and native (useQuery)
   it.each(cases)(
     '%s keeps the hook key and calls the same endpoint',
     async (_n, options, key, method, url) => {
-      const fetchMock = vi.fn(() => Promise.resolve(new Response('{}', { status: 200 })));
+      const fetchMock = vi.fn<typeof fetch>(() =>
+        Promise.resolve(new Response('{}', { status: 200 })),
+      );
       vi.stubGlobal('fetch', fetchMock);
       configureApiClient({ baseUrl: '', getAccessToken: () => null });
 
@@ -125,11 +128,21 @@ describe('query options: one source for the web (suspense) and native (useQuery)
       await new QueryClient().query(options);
 
       expect(fetchMock).toHaveBeenCalledTimes(1);
-      const calls = fetchMock.mock.calls as unknown as [string, RequestInit][];
-      expect(calls[0]?.[0]).toBe(url);
-      expect(calls[0]?.[1].method).toBe(method);
+      expect(fetchMock).toHaveBeenCalledWith(url, expect.objectContaining({ method }));
     },
   );
+
+  it('sends the dietary preview restrictions in the public request shape', async () => {
+    const fetchMock = vi.fn<typeof fetch>(() => Promise.resolve(Response.json({})));
+    vi.stubGlobal('fetch', fetchMock);
+    configureApiClient({ baseUrl: '', getAccessToken: () => null });
+    await new QueryClient().query(app.dietaryPreviewQueryOptions('c1', restrictions));
+
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+      '/v1/clients/c1/dietary-profile/preview',
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ restrictions }) }),
+    );
+  });
 
   it('reads the settings past the browser cache when asked for fresh ones, under the same key', async () => {
     const fetchMock = vi.fn(() => Promise.resolve(Response.json({})));

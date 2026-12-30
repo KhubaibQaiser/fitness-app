@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { formatRestrictionLabel } from '@gymos/core/nutrition';
 import { formatWeight, type WeightUnit } from '@gymos/core/units';
-import { formatShortDate } from '../../lib/format';
+import { formatShortDate } from '../../lib/format/dates';
 import { weightText } from '../../lib/format/units';
 import { ROUTES_ON_WEB } from '../shell/route-on-web';
 

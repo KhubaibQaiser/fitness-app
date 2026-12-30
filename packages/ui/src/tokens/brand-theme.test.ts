@@ -19,11 +19,10 @@ const TENANTS = {
   black: { hex: '#111111', on: WHITE, policy: 'brand-actions', borderOnLight: false },
   orange: { hex: '#F97316', on: INK, policy: 'brand-actions', borderOnLight: true },
 } as const;
-const NAMES = Object.keys(TENANTS) as (keyof typeof TENANTS)[];
+const TENANT_CASES = Object.entries(TENANTS);
 
 describe('deriveBrandTheme over the sample tenants (tokens.md §2.4)', () => {
-  it.each(NAMES)('%s: keeps the tenant colour, picks its label and policy', (name) => {
-    const t = TENANTS[name];
+  it.each(TENANT_CASES)('%s: keeps the tenant colour, picks its label and policy', (_, t) => {
     const d = deriveBrandTheme(t.hex);
     expect(d.policy).toBe(t.policy);
     expect(d.modes.light.border).toBe(t.borderOnLight);
@@ -35,21 +34,20 @@ describe('deriveBrandTheme over the sample tenants (tokens.md §2.4)', () => {
     }
   });
 
-  it.each(NAMES.flatMap((name) => MODES.map((mode) => [name, mode] as const)))(
-    '%s in %s: every derived pair reaches its bar',
-    (name, mode) => {
-      const m = deriveBrandTheme(TENANTS[name].hex).modes[mode];
-      const { bgSurface, bgCanvas } = themes[mode];
-      expect(contrast(m.on, m.fill), 'label on fill').toBeGreaterThanOrEqual(4.5);
-      for (const state of ['hover', 'pressed'] as const)
-        expect(contrast(m.on, m[state]), `label on ${state}`).toBeGreaterThanOrEqual(4.5);
-      for (const bg of [bgSurface, bgCanvas])
-        expect(contrast(m.text, bg), 'text-safe tone and focus ring').toBeGreaterThanOrEqual(4.5);
-      expect(contrast(m.washText, m.wash), 'wash text on wash').toBeGreaterThanOrEqual(4.5);
-      // Step 7: a fill under 3:1 on the surface gets a 1px border in the text-safe tone instead.
-      expect(m.border).toBe(contrast(m.fill, bgSurface) < 3);
-    },
-  );
+  it.each(
+    TENANT_CASES.flatMap(([name, tenant]) => MODES.map((mode) => [name, mode, tenant] as const)),
+  )('%s in %s: every derived pair reaches its bar', (_, mode, tenant) => {
+    const m = deriveBrandTheme(tenant.hex).modes[mode];
+    const { bgSurface, bgCanvas } = themes[mode];
+    expect(contrast(m.on, m.fill), 'label on fill').toBeGreaterThanOrEqual(4.5);
+    for (const state of ['hover', 'pressed'] as const)
+      expect(contrast(m.on, m[state]), `label on ${state}`).toBeGreaterThanOrEqual(4.5);
+    for (const bg of [bgSurface, bgCanvas])
+      expect(contrast(m.text, bg), 'text-safe tone and focus ring').toBeGreaterThanOrEqual(4.5);
+    expect(contrast(m.washText, m.wash), 'wash text on wash').toBeGreaterThanOrEqual(4.5);
+    // Step 7: a fill under 3:1 on the surface gets a 1px border in the text-safe tone instead.
+    expect(m.border).toBe(contrast(m.fill, bgSurface) < 3);
+  });
 
   // Rulings O96: brand text on the hover grey (the calorie multipliers, the iOS keyboard toolbar) takes the
   // wash text tone, so that tone reaches 4.5:1 on bg.hover as well as on the wash, for any brand.
@@ -251,11 +249,11 @@ describe('guardrails (F1 requirement 5)', () => {
     expect(() => withTenantBrand(themes.light, { [key]: '#FF0000' })).toThrow(/cannot set/);
   });
 
-  it.each(NAMES)('%s changes only the brand keys', (name) => {
+  it.each(TENANT_CASES)('%s changes only the brand keys', (_, tenant) => {
     for (const mode of MODES) {
       const branded = withTenantBrand(
         themes[mode],
-        brandThemeKeys(deriveBrandTheme(TENANTS[name].hex), mode),
+        brandThemeKeys(deriveBrandTheme(tenant.hex), mode),
       );
       const changed = Object.keys(themes[mode]).filter(
         (k) => Reflect.get(branded, k) !== Reflect.get(themes[mode], k),

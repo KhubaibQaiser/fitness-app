@@ -19,12 +19,15 @@ export const useClientPageNoteBody = () => {
     () => false,
   );
   const box = useRef<TamaguiElement>(null);
-  useEffect(() => {
-    const el = box.current;
-    if (!(el instanceof HTMLElement)) return undefined;
-    el.addEventListener('auxclick', blockLinkAuxClick);
-    return () => el.removeEventListener('auxclick', blockLinkAuxClick);
-  }, [ready]);
+  useEffect(
+    function blockNoteLinkAuxClick() {
+      const el = box.current;
+      if (!(el instanceof HTMLElement)) return undefined;
+      el.addEventListener('auxclick', blockLinkAuxClick);
+      return () => el.removeEventListener('auxclick', blockLinkAuxClick);
+    },
+    [ready],
+  );
   const onLinkPress = ({ url }: { url: string }) => {
     const next = linkClick(revealed === url, url);
     if (next === 'reveal') setRevealed(url);

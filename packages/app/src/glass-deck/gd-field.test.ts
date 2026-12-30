@@ -44,7 +44,11 @@ vi.mock('./use-gd-field-motion.native', () => ({
 }));
 
 type El = { type: unknown; props: Record<string, unknown> };
-const isEl = (v: unknown): v is El => typeof v === 'object' && v !== null && 'props' in v;
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+const isEl = (value: unknown): value is El =>
+  isRecord(value) && 'type' in value && isRecord(value.props);
+const styleProps = (value: unknown) => (isRecord(value) ? value : {});
 const findAll = (node: unknown, type: string): El[] => {
   if (Array.isArray(node)) return node.flatMap((n) => findAll(n, type));
   if (!isEl(node)) return [];
@@ -73,7 +77,7 @@ describe.each([
   const render = async (extra?: Record<string, unknown>) => {
     const { GdField } = await load();
     fakeReact.useRef(null);
-    return GdField(props(extra)) as unknown as El;
+    return GdField(props(extra));
   };
 
   it.runIf(_name === 'web')('keeps the value clear of what sits at the well’s end', async () => {
@@ -124,7 +128,7 @@ describe('GdField marks its secret input for the leaving copy of the panel (web,
     expect((await input())?.props.dataSet).toBeUndefined();
   });
   it('fills the whole well: full width and height, so the value sits on the doc line (9.11; 1 px high without)', async () => {
-    const style = (await input())?.props.style as Record<string, unknown>;
+    const style = (await input())?.props.style;
     expect(style).toMatchObject({ position: 'absolute', width: '100%', height: '100%' });
   });
 });
@@ -133,7 +137,7 @@ describe('GdField with a unit and a group error line (web, doc 9.36, 9.37)', () 
   const render = async (extra?: Record<string, unknown>) => {
     const { GdField } = await import('./gd-field');
     fakeReact.useRef(null);
-    return GdField(props(extra)) as unknown as El;
+    return GdField(props(extra));
   };
   it('shows the unit at the label row, hidden from assistive technology, and speaks it in the name', async () => {
     const tree = await render({ label: 'Weight', unit: { shown: 'kg', spoken: ', in kg' } });
@@ -161,8 +165,7 @@ describe('GdField on web, filled in by the browser (doc 9.11)', () => {
     const { GdField } = await import('./gd-field');
     fakeReact.useRef(null);
     const tree = GdField(props());
-    const styleOf = (type: string) =>
-      findAll(tree, type)[0]?.props.style as Record<string, unknown>;
+    const styleOf = (type: string) => styleProps(findAll(tree, type)[0]?.props.style);
     return { input: styleOf('TextInput'), well: styleOf('TView') };
   };
   it('draws the focus ring on the input, above the autofill colour, and not on the well under it (B20)', async () => {

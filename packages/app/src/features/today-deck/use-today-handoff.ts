@@ -1,6 +1,6 @@
 'use client';
 
-import { createElement, useEffect, useLayoutEffect, useRef } from 'react';
+import { createElement, useEffect, useEffectEvent, useLayoutEffect, useRef } from 'react';
 import { handoffTodayLine, type HandoffTodayState } from '../handoff/handoff-spec';
 import { handoffStore } from '../handoff/handoff-store';
 import { useHandoff } from '../handoff/use-handoff';
@@ -41,16 +41,20 @@ export const useTodayHandoff = (now: {
   const covered = useRef(false);
   const spoken = useRef(false);
   if (flying) covered.current = true;
-  useEffect(() => {
-    if (line === null || spoken.current || !covered.current) return;
-    spoken.current = true;
-    if (!flying) announce(line);
-    // Once per hand-off; while flying the line goes out with Today's report below.
-  }, [line, flying]);
+  const sayLateReport = useEffectEvent(announce);
+  useEffect(
+    function announceLateHandoffReport() {
+      if (line === null || spoken.current || !covered.current) return;
+      spoken.current = true;
+      if (!flying) sayLateReport(line);
+      // Once per hand-off; while flying the line goes out with Today's report below.
+    },
+    [line, flying],
+  );
   const state: HandoffTodayState = none ? 'none' : top === null ? 'waiting' : 'card';
-  useLayoutEffect(() => {
-    if (!flying) return;
-    const node = none ? null : (slot.current as unknown as HTMLElement | null);
+  const reportToday = useEffectEvent(() => {
+    const measured = slot.current;
+    const node = !none && measured instanceof HTMLElement ? measured : null;
     handoffStore.setToday({
       slot: node,
       stage: stage.current,
@@ -74,7 +78,13 @@ export const useTodayHandoff = (now: {
               })
             : null,
     });
-    // The layout is worked out again each render; its numbers follow the window's size.
-  }, [flying, state, top, line, layout.width, layout.height, reduced]);
+  });
+  // The layout is worked out again each render; its numbers follow the window's size.
+  useLayoutEffect(
+    function reportTodaySlotDuringHandoff() {
+      if (flying) reportToday();
+    },
+    [flying, state, top, line, layout.width, layout.height, reduced],
+  );
   return { slot, stage, hidesSlot: flying && !late };
 };

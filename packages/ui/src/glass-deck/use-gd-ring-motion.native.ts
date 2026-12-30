@@ -23,26 +23,32 @@ export const useGdRingMotion = (offset: number, stroke: number, bump: number, he
   const bloom = useSharedValue(0);
   const played = useRef(bump);
 
-  useEffect(() => {
-    if (reduced) {
-      arcOffset.value = offset;
-      arcStroke.value = stroke;
-      return;
-    }
-    const out = Easing.bezier(...GD_BEZIER.out);
-    arcOffset.value = withTiming(offset, { duration: GD_RING_MOTION.arcMs, easing: out });
-    arcStroke.value = withTiming(stroke, { duration: GD_RING_MOTION.strokeMs, easing: out });
-  }, [offset, stroke, reduced, arcOffset, arcStroke]);
+  useEffect(
+    function syncRingArc() {
+      if (reduced) {
+        arcOffset.value = offset;
+        arcStroke.value = stroke;
+        return;
+      }
+      const out = Easing.bezier(...GD_BEZIER.out);
+      arcOffset.value = withTiming(offset, { duration: GD_RING_MOTION.arcMs, easing: out });
+      arcStroke.value = withTiming(stroke, { duration: GD_RING_MOTION.strokeMs, easing: out });
+    },
+    [offset, stroke, reduced, arcOffset, arcStroke],
+  );
 
-  useEffect(() => {
-    if (bump === played.current) return;
-    played.current = bump;
-    if (reduced) return;
-    const m = hero ? GD_RING_MOTION.heroBump : GD_RING_MOTION.bump;
-    const b = hero ? GD_RING_MOTION.heroBloom : GD_RING_MOTION.bloom;
-    scale.value = withGdSegments([1, m.scale, 1], m.offsets, m.ms, GD_BEZIER.out);
-    bloom.value = withGdSegments([0, b.peak, 0], b.offsets, b.ms, GD_BEZIER.out);
-  }, [bump, reduced, hero, scale, bloom]);
+  useEffect(
+    function playRingBump() {
+      if (bump === played.current) return;
+      played.current = bump;
+      if (reduced) return;
+      const m = hero ? GD_RING_MOTION.heroBump : GD_RING_MOTION.bump;
+      const b = hero ? GD_RING_MOTION.heroBloom : GD_RING_MOTION.bloom;
+      scale.value = withGdSegments([1, m.scale, 1], m.offsets, m.ms, GD_BEZIER.out);
+      bloom.value = withGdSegments([0, b.peak, 0], b.offsets, b.ms, GD_BEZIER.out);
+    },
+    [bump, reduced, hero, scale, bloom],
+  );
 
   return {
     arcProps: useAnimatedProps(() => ({

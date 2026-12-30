@@ -255,9 +255,9 @@ export { GlassSurfaceBase } from './glass-deck/glass-surface-base';
 export type { GlassSurfaceBaseProps } from './glass-deck/glass-surface-base-types';
 export { GlassDeckRecipe } from './glass-deck/glass-deck-recipe';
 export { GdIcon } from './glass-deck/gd-icon';
-export { GdStatusDisc } from './glass-deck/gd-status-disc';
-export { GD_FAILED, GD_UNSURE } from './glass-deck/gd-status-disc-props';
-export type { GdStatus } from './glass-deck/gd-status-disc-props';
+export { GdStatusDisc } from './glass-deck/gd-status-disc/gd-status-disc';
+export { GD_FAILED, GD_UNSURE } from './glass-deck/gd-status-disc/gd-status-disc-props';
+export type { GdStatus } from './glass-deck/gd-status-disc/gd-status-disc-props';
 export { GD_ICON_USES } from './glass-deck/gd-icon-strokes';
 export type { GdIconName } from './glass-deck/gd-icon-shapes';
 export { GD_BEZIER, GD_MS, GD_SPRINGS, cssBezier, scaleMs } from './glass-deck/gd-motion';
@@ -283,8 +283,8 @@ export type { GdRingSize } from './glass-deck/gd-ring-maths';
 export { gdRingDiameter, gdRingFigureText } from './glass-deck/gd-ring-maths';
 export { insetRing } from './glass-deck/native-styles';
 export { gdChartY } from './glass-deck/gd-chart-maths';
-export { GdWeighInChart } from './glass-deck/gd-weigh-in-chart';
-export type { GdWeighInChartProps } from './glass-deck/gd-weigh-in-chart';
+export { GdWeighInChart } from './glass-deck/gd-weigh-in-chart/gd-weigh-in-chart';
+export type { GdWeighInChartProps } from './glass-deck/gd-weigh-in-chart/gd-weigh-in-chart';
 export type { GdWeighIn, GdChartScale, GdChartUnits } from './glass-deck/gd-chart-maths';
 export {
   gdChartModelMix,
@@ -294,11 +294,11 @@ export {
   type GdPct,
 } from './glass-deck/gd-chart-model';
 export { GdListTray } from './glass-deck/gd-list-tray';
-export { GdListRow } from './glass-deck/gd-list-row';
+export { GdListRow } from './glass-deck/gd-list-row/gd-list-row';
 // The Inbox's notice row (shared 9.28) is its own part on the same press and parts stylesheet.
 export { useGdRow } from './glass-deck/use-gd-row';
 export { GD_PARTS_STYLE_HREF, gdPartsWebCss } from './glass-deck/gd-parts-web-css';
-export type { GdListRowProps } from './glass-deck/gd-list-row-props';
+export type { GdListRowProps } from './glass-deck/gd-list-row/gd-list-row-props';
 export { GdFocusLens } from './glass-deck/gd-focus-lens';
 export { GdTooltip } from './glass-deck/gd-tooltip';
 export { GD_TOOLTIP, type GdTooltipProps } from './glass-deck/gd-tooltip-props';
