@@ -29,6 +29,9 @@ const nextConfig = {
   // ADR-0028 Decision 1 (W4): static shells; Partial Prefetching keeps one prefetched App Shell per route.
   cacheComponents: true,
   partialPrefetching: true,
+  reactCompiler: {
+    environment: { enablePreserveExistingMemoizationGuarantees: true },
+  },
   transpilePackages: [
     'react-native',
     'react-native-web',
