@@ -10,7 +10,7 @@ const scopes = [
   {
     workspace: 'packages/app',
     files: ['src/glass-deck/gd-search-clear.tsx'],
-    neighbor: 'src/glass-deck/gd-search-clear.native.tsx',
+    neighbor: 'src/glass-deck/gd-search-well.tsx',
     sharedRules: packageRules,
   },
   {
