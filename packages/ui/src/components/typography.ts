@@ -1,5 +1,5 @@
 import { isWeb } from 'tamagui';
-import { fonts, TYPE_PLATFORM, TYPE_ROLES, TYPE_SCALE, type TypeRole } from '../fonts';
+import { fonts, TYPE_PLATFORM, TYPE_SCALE, type TypeRole } from '../fonts';
 
 const familyOf = (role: TypeRole) => {
   const spec = TYPE_SCALE[role];
@@ -42,6 +42,18 @@ const roleStyle = (role: TypeRole) => {
  * The style of each type role, for components to spread into `styled(Text, …)`:
  * `styled(Text, { ...TYPE_ROLE_STYLES.chip })`. F5's kit builds its text components on these.
  */
-export const TYPE_ROLE_STYLES = Object.fromEntries(
-  TYPE_ROLES.map((role) => [role, roleStyle(role)]),
-) as Record<TypeRole, ReturnType<typeof roleStyle>>;
+export const TYPE_ROLE_STYLES: Record<TypeRole, ReturnType<typeof roleStyle>> = {
+  displayHero: roleStyle('displayHero'),
+  displayTitle: roleStyle('displayTitle'),
+  title: roleStyle('title'),
+  headline: roleStyle('headline'),
+  body: roleStyle('body'),
+  bodyStrong: roleStyle('bodyStrong'),
+  label: roleStyle('label'),
+  chip: roleStyle('chip'),
+  caption: roleStyle('caption'),
+  input: roleStyle('input'),
+  statLarge: roleStyle('statLarge'),
+  statMedium: roleStyle('statMedium'),
+  data: roleStyle('data'),
+};
