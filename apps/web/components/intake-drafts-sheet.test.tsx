@@ -108,7 +108,7 @@ const went = () => push.mock.calls.map((call: unknown[]) => call[0]);
 const closed = () => vi.waitFor(() => expect(dialog()).toBeNull());
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   drafts = [draftOf('d1', 'Sara Ahmed', 3), draftOf('d2', null, 1)];
   answer = () => 200;
   asked = [];
