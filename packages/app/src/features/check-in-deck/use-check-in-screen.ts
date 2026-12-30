@@ -725,7 +725,7 @@ export const useCheckInScreen = ({
           if (hasSignedOutHere()) return;
           reasonSheet.ask(askedFor, {
             line: reasonLine('A new draft is not started', error.detail),
-            actLabel: 'Override and start the draft',
+            actLabel: 'Override and build',
           });
           return;
         }

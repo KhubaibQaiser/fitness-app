@@ -2031,7 +2031,7 @@ describe('a failed save after the coach has left the check-in', () => {
       await asked();
       expect(screen.reason).toMatchObject({
         line: 'A new draft is not started by itself for a client who is pregnant. Your reason is kept in the audit log.',
-        actLabel: 'Override and start the draft',
+        actLabel: 'Override and build',
         value: '',
       });
       expect(screen.applyPhase).toBe('idle');
