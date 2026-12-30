@@ -19,11 +19,17 @@ export const useAccountNativeScreen = (visit: number) => {
   const { top } = useSafeAreaInsets();
   const [played, setPlayed] = useState<number | null>(null);
   const rising = !m.loading && played !== visit;
-  useEffect(() => {
-    if (rising) setPlayed(visit);
-  }, [rising, visit]);
-  useEffect(() => {
-    if (m.say !== '') AccessibilityInfo.announceForAccessibility(m.say);
-  }, [m.say]);
+  useEffect(
+    function markAccountEntranceCommitted() {
+      if (rising) setPlayed(visit);
+    },
+    [rising, visit],
+  );
+  useEffect(
+    function announceAccountStatus() {
+      if (m.say !== '') AccessibilityInfo.announceForAccessibility(m.say);
+    },
+    [m.say],
+  );
   return { m, look, top, rising };
 };

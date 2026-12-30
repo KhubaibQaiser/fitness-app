@@ -9,7 +9,7 @@ const folder = 'src/motion';
 
 void test('strict Outerkit is scoped to the motion folder', async () => {
   const inside = await eslint.calculateConfigForFile(`${folder}/use-draw-path.native.ts`);
-  const outside = await eslint.calculateConfigForFile('src/tokens/contrast.ts');
+  const outside = await eslint.calculateConfigForFile('src/tokens/legacy-aliases.ts');
   const outerkitRule = 'outerkit/no-unnamed-effect';
 
   assert.equal(inside.rules[outerkitRule]?.[0], 2);

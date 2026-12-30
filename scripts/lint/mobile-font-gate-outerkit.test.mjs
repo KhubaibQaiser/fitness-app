@@ -9,7 +9,7 @@ const fontGate = path.join(mobile, 'src/use-font-gate.ts');
 const providerTest = path.join(mobile, 'src/__tests__/mobile-providers.test.tsx');
 const neighbors = [
   'app/_layout.tsx',
-  'src/mobile-providers.tsx',
+  'app/(auth)/_layout.tsx',
   'src/__tests__/root-layout-guards.test.tsx',
 ].map((file) => path.join(mobile, file));
 const todayRoute = path.join(mobile, 'app/(coach)/(today)/index.tsx');

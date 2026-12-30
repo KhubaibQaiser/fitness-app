@@ -32,7 +32,7 @@ void test('the font role registry, font tokens and token test use safe types', a
 
 void test('the UI workspace applies strict lint to fonts and preserves its boundaries', async () => {
   const workspace = new ESLint({ cwd: path.join(cwd, 'packages/ui') });
-  const neighbor = await workspace.calculateConfigForFile('src/config-v4-values.ts');
+  const neighbor = await workspace.calculateConfigForFile('src/tamagui.config.ts');
   assert.notEqual(neighbor.linterOptions.noInlineConfig, true);
   assert.equal(neighbor.rules[rule], undefined);
   assert.equal(neighbor.rules['boundaries/dependencies']?.[0], 2);
