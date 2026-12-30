@@ -24,7 +24,8 @@ describe('the sidebar shortcut', () => {
     expect(isGdSidebarToggleKey(press({ defaultPrevented: true }))).toBe(false);
   });
   it('ignores a key typed in a field', () => {
-    const field = (over: object) => press({ target: over as unknown as EventTarget });
+    const field = (over: { tagName: string; isContentEditable?: boolean }) =>
+      press({ target: Object.assign(new EventTarget(), over) });
     expect(isGdSidebarToggleKey(field({ tagName: 'INPUT' }))).toBe(false);
     expect(isGdSidebarToggleKey(field({ tagName: 'TEXTAREA' }))).toBe(false);
     expect(isGdSidebarToggleKey(field({ tagName: 'DIV', isContentEditable: true }))).toBe(false);

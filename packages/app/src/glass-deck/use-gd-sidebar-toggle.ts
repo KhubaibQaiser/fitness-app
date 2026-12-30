@@ -15,14 +15,14 @@ export const useGdSidebarToggle = () => {
   const ink = useGdColors().ink;
   const reduced = useReducedMotion();
   const { start, top } = gdSidebarTogglePlace(compact);
-  const place = {
+  const place: ViewStyle & { transition?: string } = {
     position: 'absolute',
     zIndex: 22,
     top,
     start,
     ...(reduced || !moved ? {} : { transition: `inset-inline-start ${GD_SIDE_EASE}` }),
-  } as unknown as ViewStyle;
-  useEffect(() => {
+  };
+  useEffect(function bindSidebarShortcut() {
     const onKey = (e: KeyboardEvent) => {
       if (!isGdSidebarToggleKey(e)) return;
       e.preventDefault();
