@@ -15,7 +15,7 @@ export const standInPostHog = async (page: Page): Promise<Sent[]> => {
     Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false });
     Object.defineProperty(Navigator.prototype, 'userAgentData', { get: () => undefined });
   });
-  await page.route('**/eu.i.posthog.com/**', async (route) => {
+  await page.route('**/us.i.posthog.com/**', async (route) => {
     const request = route.request();
     sent.push({
       url: request.url(),

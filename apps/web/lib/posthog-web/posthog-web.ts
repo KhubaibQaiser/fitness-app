@@ -7,7 +7,7 @@ let isStarted = false;
 export const startPostHog = (token: string | undefined): void => {
   if (!token) return;
   posthog.init(token, {
-    api_host: 'https://eu.i.posthog.com',
+    api_host: 'https://us.i.posthog.com',
     defaults: '2026-08-30',
     extensionClasses: { ...ErrorTrackingExtensions },
     persistence: 'memory',

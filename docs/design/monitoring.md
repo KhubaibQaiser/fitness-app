@@ -3,7 +3,7 @@
 Error reports from the API and the web app are built. The crash page and the six counts described
 here are not built yet.
 
-GymOS reports errors and counts a few actions in PostHog Cloud EU. Sending needs a project token;
+GymOS reports errors and counts a few actions in PostHog Cloud US. Sending needs a project token;
 with no token, nothing is sent. The decision record is ADR-0033.
 
 ## What is sent
@@ -36,7 +36,7 @@ They count actions, not people, in the web app.
 
 ## Setting it up
 
-1. In PostHog (EU): turn "Discard client IP data" on and the GeoIP step off; turn session
+1. In PostHog (US): turn "Discard client IP data" on and the GeoIP step off; turn session
    recording, autocapture and heatmaps off; set a billing limit if the plan allows; sign the data
    processing agreement.
 2. Set the secret `POSTHOG_PROJECT_TOKEN` in the GitHub environment `production-infra`, then run the

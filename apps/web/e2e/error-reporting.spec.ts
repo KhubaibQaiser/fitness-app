@@ -90,7 +90,7 @@ test('typing and moving send nothing, and nothing is stored', async ({ page }) =
 
 test('with PostHog unreachable the page still works', async ({ page }) => {
   await standInPostHog(page);
-  await page.route('**/eu.i.posthog.com/**', (route) => route.abort());
+  await page.route('**/us.i.posthog.com/**', (route) => route.abort());
   await page.goto('/login', { waitUntil: 'networkidle' });
   await throwError(page);
   await page.getByRole('button', { name: 'Create coach account' }).click();
