@@ -7,7 +7,7 @@ const repo = path.resolve(import.meta.dirname, '../..');
 const mobile = path.join(repo, 'apps/mobile');
 const route = 'app/(coach)/(today)';
 const todayFiles = ['_layout.tsx', 'index.tsx'].map((name) => path.join(mobile, route, name));
-const neighbor = path.join(mobile, 'app/enter/index.tsx');
+const neighbor = path.join(mobile, 'app/(auth)/_layout.tsx');
 const strictRule = 'outerkit/no-unnamed-effect';
 const boundaryRule = 'boundaries/dependencies';
 
