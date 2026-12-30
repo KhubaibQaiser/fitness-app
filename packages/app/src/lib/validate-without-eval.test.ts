@@ -4,7 +4,9 @@ import { config } from 'zod/v4/core';
 import { validateWithoutEval } from './validate-without-eval';
 
 it('turns off Zod JIT at startup and still validates object inputs', () => {
-  const previousJitless = config().jitless;
+  const settings = config();
+  const hadJitless = Object.hasOwn(settings, 'jitless');
+  const previousJitless = settings.jitless;
   try {
     config({ jitless: false });
     validateWithoutEval();
@@ -14,6 +16,10 @@ it('turns off Zod JIT at startup and still validates object inputs', () => {
     expect(schema.safeParse({ name: 'Coach' }).success).toBe(true);
     expect(schema.safeParse({ name: '' }).success).toBe(false);
   } finally {
-    config({ jitless: previousJitless });
+    if (hadJitless) {
+      config({ jitless: previousJitless });
+    } else {
+      delete settings.jitless;
+    }
   }
 });
