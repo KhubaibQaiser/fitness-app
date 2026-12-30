@@ -44,6 +44,16 @@ if (coachPassword === undefined || coachPassword.length < 12) {
   process.exit(1);
 }
 
+const extraClientsRaw = process.env.SEED_EXTRA_CLIENTS;
+let extraClients: number;
+try {
+  extraClients = parseExtraClients(extraClientsRaw === '' ? undefined : extraClientsRaw);
+} catch (error) {
+  throw new Error(`SEED_EXTRA_CLIENTS is invalid: got ${JSON.stringify(extraClientsRaw)}`, {
+    cause: error,
+  });
+}
+
 const manifestPath = path.resolve(import.meta.dirname, '../../../infra/tenants/pilot.json');
 const env = loadEnv({
   DATABASE_URL: 'pglite://in-memory',
@@ -58,15 +68,6 @@ await migrate(pglite, {
 });
 const db = pglite as unknown as Db;
 const tenantManifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
-const extraClientsRaw = process.env.SEED_EXTRA_CLIENTS;
-let extraClients: number;
-try {
-  extraClients = parseExtraClients(extraClientsRaw === '' ? undefined : extraClientsRaw);
-} catch (error) {
-  throw new Error(`SEED_EXTRA_CLIENTS is invalid: got ${JSON.stringify(extraClientsRaw)}`, {
-    cause: error,
-  });
-}
 const seeded = await seed(db, {
   coachPasswordHash: await hashPasswordLocal(coachPassword),
   tenantManifest,

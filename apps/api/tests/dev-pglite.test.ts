@@ -35,3 +35,15 @@ describe('in-memory API coach password', () => {
     expect(output).not.toContain('seeded');
   });
 });
+
+describe('in-memory API extra clients', () => {
+  it('exits at start on an invalid SEED_EXTRA_CLIENTS, before migrating or serving', async () => {
+    const { code, output } = await startInMemoryApi({
+      PILOT_COACH_PASSWORD: 'x'.repeat(12),
+      SEED_EXTRA_CLIENTS: 'abc',
+    });
+    expect(code).toBe(1);
+    expect(output).toContain('SEED_EXTRA_CLIENTS is invalid: got "abc"');
+    expect(output).not.toContain('seeded');
+  });
+});
