@@ -2,7 +2,7 @@
 
 import { Switch } from 'react-native';
 import { useTheme } from 'tamagui';
-import type { SwitchProps } from './ios-switch';
+import type { SwitchProps } from './ios-switch-types';
 
 /** iOS draws its own switch (O66): a white thumb, the on track in the brand's border tone in light (O101). */
 export const IosSwitch = ({

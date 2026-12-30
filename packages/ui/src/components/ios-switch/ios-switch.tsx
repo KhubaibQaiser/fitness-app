@@ -1,16 +1,10 @@
 'use client';
 
 import { YStack } from 'tamagui';
-import { Check } from '../icons';
-import { pressKeys } from './key-press';
-import { ROW_CONTROL_BORDER } from './row-styles';
-
-export type SwitchProps = {
-  checked: boolean;
-  onCheckedChange: (next: boolean) => void;
-  disabled?: boolean;
-  'aria-label'?: string;
-};
+import { Check } from '../../icons';
+import { pressKeys } from '../key-press';
+import { ROW_CONTROL_BORDER } from '../row-styles';
+import type { SwitchProps } from './ios-switch-types';
 
 /**
  * The kit switch, Material's form (O66): a 52×32 track; off has a control-border edge to reach 3:1 and a
