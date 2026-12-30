@@ -1225,6 +1225,8 @@ export default tseslint.config(
       'packages/ui/src/components/title.tsx',
       'packages/ui/src/components/typography.test.ts',
       'packages/ui/src/components/typography.ts',
+      'packages/ui/src/breakpoints.ts',
+      'packages/ui/src/config-v4-values.ts',
       'packages/ui/src/fonts/**',
       'packages/ui/src/glass-deck/doc-tables.ts',
       'packages/ui/src/glass-deck/gd-chart-axes.tsx',
