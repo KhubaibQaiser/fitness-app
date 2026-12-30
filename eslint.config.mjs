@@ -1173,6 +1173,8 @@ export default tseslint.config(
       'packages/ui/src/components/goal-tag.tsx',
       'packages/ui/src/components/gradient-ring.tsx',
       'packages/ui/src/components/status-chip/**',
+      'packages/ui/src/components/component-theme-keys.test.ts',
+      'packages/ui/src/components/component-theme-keys.ts',
       'packages/ui/src/components/weave-line/**',
       'packages/ui/src/components/body.tsx',
       'packages/ui/src/components/muted.tsx',
