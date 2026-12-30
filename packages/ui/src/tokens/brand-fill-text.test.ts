@@ -214,7 +214,14 @@ const MOVED: Place[] = [
   [`${UI}alert-banner.tsx`, 'fg', 'success', 'statusSuccessWashText', 'statusSuccessWash', 4.5],
   [ADHERENCE, 'foreground', 'success', 'statusSuccessWashText', 'statusSuccessWash', 4.5],
   [ADHERENCE, 'foreground', 'danger', 'statusDangerWashText', 'statusDangerWash', 4.5],
-  [`${UI}stat.tsx`, 'color', 'danger success', `danger ${SUCCESS_WT}`, 'statusSuccessWash', 4.5],
+  [
+    `${UI}delta-chip.tsx`,
+    'color',
+    'danger success',
+    `danger ${SUCCESS_WT}`,
+    'statusSuccessWash',
+    4.5,
+  ],
   [GOALS, 'paceColor', 'color danger success', `color danger ${SUCCESS_WT}`, 'bgHover', 4.5],
   // F5c (#238): the calm chip's words on a hovered or focused row (statusSuccessText was 4.28:1 in light).
   [`${UI}status-chip.tsx`, 'fg', 'statusSuccessText', SUCCESS_WT, 'bgHover', 4.5],
