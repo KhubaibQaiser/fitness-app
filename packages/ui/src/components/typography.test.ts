@@ -19,6 +19,7 @@ afterEach(() => {
 describe('TYPE_ROLE_STYLES on web', () => {
   it('switches to the desktop sizes from 744 px, in pixels, through the tablet and desktop clauses', async () => {
     const styles = await roleStyles(true);
+    expect(Object.keys(styles)).toEqual(TYPE_ROLES);
     for (const role of TYPE_ROLES) {
       const [size, leading] = TYPE_SCALE[role][TYPE_PLATFORM];
       const [desktopSize, desktopLeading] = TYPE_SCALE[role].desktop;

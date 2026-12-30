@@ -1,7 +1,7 @@
 'use client';
 
 import { Text, XStack, YStack } from 'tamagui';
-import { Muted } from './typography';
+import { Muted } from './muted';
 
 export const Stat = ({
   label,

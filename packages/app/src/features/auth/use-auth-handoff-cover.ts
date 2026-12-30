@@ -12,7 +12,7 @@ export const useAuthHandoffCover = () => {
   // The skeleton is drawn only if Today still waits when the face is due (120 ms). It then stays under the
   // arriving face, so the face fades in over it and not over an empty panel.
   const [skeleton, setSkeleton] = useState<ReactNode>(null);
-  useEffect(() => {
+  useEffect(function waitBeforeShowingHandoffSkeleton() {
     const timer = setTimeout(
       () => {
         const now = handoffStore.get().today;

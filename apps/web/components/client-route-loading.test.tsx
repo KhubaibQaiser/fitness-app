@@ -24,7 +24,9 @@ vi.mock('solito/navigation', () => ({
   usePathname: () => {
     throw new Error('a loading.tsx read the URL');
   },
-  useParams: () => use(unknown),
+  useParams: function useParams() {
+    return use(unknown);
+  },
 }));
 vi.mock('solito/link', () => ({ Link: ({ children }: { children: ReactNode }) => children }));
 
@@ -104,7 +106,7 @@ describe('the saved check-in loading.tsx', () => {
   }, 60_000);
 
   it('draws the finished check-in skeleton in the browser, as a client navigation does', async () => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     const { default: Fallback } = await load();
     const host = document.createElement('div');
     document.body.append(host);
