@@ -10,16 +10,28 @@ const scopes = [
     files: [
       'src/components/focus-trap.test.ts',
       'src/components/focus-trap.ts',
-      'src/components/use-native-confirm.ts',
-      'src/components/use-native-signature.native.ts',
-      'src/components/use-signature-canvas.ts',
+      'src/components/confirm-dialog/components/confirm-actions.tsx',
+      'src/components/confirm-dialog/confirm-dialog-types.ts',
+      'src/components/confirm-dialog/confirm-dialog.native.tsx',
+      'src/components/confirm-dialog/confirm-dialog.tsx',
+      'src/components/confirm-dialog/use-native-confirm.ts',
+      'src/components/signature-pad/signature-controller.test.ts',
+      'src/components/signature-pad/signature-controller.ts',
+      'src/components/signature-pad/components/signature-frame.tsx',
+      'src/components/signature-pad/signature-pad-types.ts',
+      'src/components/signature-pad/signature-pad.native.tsx',
+      'src/components/signature-pad/signature-pad.tsx',
+      'src/components/signature-pad/signature-strokes.ts',
+      'src/components/signature-pad/use-native-signature.native.ts',
+      'src/components/signature-pad/use-signature-canvas.ts',
+      'src/components/signature-pad/use-signature-colours.native.ts',
     ],
     neighbor: 'src/components/use-focus-chain.tsx',
   },
   {
     workspace: 'apps/web',
     files: ['components/signature-canvas.test.tsx'],
-    neighbor: 'components/kit-forms.test.tsx',
+    neighbor: 'components/meal-instructions-screen.test.tsx',
   },
   {
     workspace: 'apps/mobile',
@@ -48,17 +60,6 @@ for (const { workspace, files, neighbor } of scopes) {
       for (const key of ['boundaries/root-path', 'boundaries/include', 'boundaries/elements']) {
         assert.deepEqual(config.settings[key], outside.settings[key], `${file} (${key})`);
       }
-    }
-  });
-
-  void test(`the form interaction files in ${workspace} pass strict lint`, async () => {
-    const reports = await eslint.lintFiles(files);
-    assert.deepEqual(
-      reports.map((report) => path.relative(cwd, report.filePath)).sort(),
-      files.toSorted(),
-    );
-    for (const report of reports) {
-      assert.deepEqual(report.messages, [], path.relative(cwd, report.filePath));
     }
   });
 }

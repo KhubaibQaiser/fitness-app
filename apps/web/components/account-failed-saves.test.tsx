@@ -2,7 +2,12 @@
 import { onlineManager, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { act, Activity, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  ACCOUNT_TEST_COACH as COACH,
+  stubFinishedAccountAnimations,
+} from './account-test-fixtures';
+import { useRouteTestModel } from './use-route-test-model';
 
 vi.hoisted(() => {
   vi.stubGlobal('matchMedia', () => ({
@@ -49,14 +54,6 @@ const { AccountSecurityWell } =
 const { unitFailedSave } =
   await import('../../../packages/app/src/features/account/account-failed-saves');
 
-const COACH = {
-  userId: 'coach-1',
-  name: 'Demo Coach',
-  email: 'coach@demo.example',
-  orgName: 'Demo Gym',
-  roles: ['coach'],
-  unitPrefs: { weight: 'kg', height: 'cm', length: 'cm' },
-} as unknown as Awaited<ReturnType<typeof api.me.get>>;
 const CURRENT = 'made-up-current-1';
 const NEXT = 'made-up-next-22';
 
@@ -66,10 +63,21 @@ let screen: ReturnType<typeof useAccountScreen>;
 let password: ReturnType<typeof useAccountPassword>;
 let coach = COACH;
 
+const capture = (next: {
+  screen: typeof screen;
+  password?: typeof password;
+  client?: QueryClient;
+}) => {
+  screen = next.screen;
+  if (next.password !== undefined) password = next.password;
+  if (next.client !== undefined) client = next.client;
+};
+
 const Web = () => {
-  screen = useAccountDeck().m;
-  password = useAccountPassword();
-  client = useQueryClient();
+  const screen = useAccountDeck().m;
+  const password = useAccountPassword();
+  const client = useQueryClient();
+  useRouteTestModel({ screen, password, client }, capture);
   return (
     <>
       <AccountPasswordSheet pw={password} email="coach@demo.example" />
@@ -78,8 +86,9 @@ const Web = () => {
   );
 };
 const Well = () => {
-  screen = useAccountDeck().m;
-  password = useAccountPassword();
+  const screen = useAccountDeck().m;
+  const password = useAccountPassword();
+  useRouteTestModel({ screen, password }, capture);
   return (
     <>
       <AccountSecurityWell m={screen} pw={password} />
@@ -88,8 +97,9 @@ const Well = () => {
   );
 };
 const Phone = () => {
-  screen = useAccountScreen();
-  client = useQueryClient();
+  const screen = useAccountScreen();
+  const client = useQueryClient();
+  useRouteTestModel({ screen, client }, capture);
   return null;
 };
 
@@ -170,11 +180,17 @@ const signOutAndInAsAnother = async () => {
   await run(() => setSessionPresence(true));
 };
 
+let restoreAnimations: (() => void) | undefined;
+beforeAll(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  restoreAnimations = stubFinishedAccountAnimations();
+});
+afterAll(() => {
+  restoreAnimations?.();
+  vi.unstubAllGlobals();
+});
+
 beforeEach(async () => {
-  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
-  Reflect.set(Element.prototype, 'animate', () =>
-    Object.assign(new EventTarget(), { finished: Promise.resolve(), cancel: () => undefined }),
-  );
   vi.useFakeTimers();
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);

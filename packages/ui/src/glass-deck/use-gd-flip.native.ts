@@ -27,30 +27,34 @@ export const useGdFlip = () => {
   }));
   const play = (first: Box, last: Box) => {
     if (isArrival(first)) {
-      opacity.value = 0;
-      opacity.value = withTiming(
-        1,
-        reduced
-          ? { duration: GD_MS.reduced, easing: Easing.linear }
-          : { duration: GD_MS.arrive, easing: Easing.bezier(...GD_BEZIER.scriptOut) },
+      opacity.set(0);
+      opacity.set(
+        withTiming(
+          1,
+          reduced
+            ? { duration: GD_MS.reduced, easing: Easing.linear }
+            : { duration: GD_MS.arrive, easing: Easing.bezier(...GD_BEZIER.scriptOut) },
+        ),
       );
       if (!reduced) {
-        scale.value = GD_ARRIVE_FROM_SCALE;
-        scale.value = withTiming(1, {
-          duration: GD_MS.arrive,
-          easing: Easing.bezier(...GD_BEZIER.scriptOut),
-        });
+        scale.set(GD_ARRIVE_FROM_SCALE);
+        scale.set(
+          withTiming(1, {
+            duration: GD_MS.arrive,
+            easing: Easing.bezier(...GD_BEZIER.scriptOut),
+          }),
+        );
       }
       return;
     }
     if (reduced || !hasMoved(first, last)) return;
     const from = flipTransform(first, last);
-    x.value = from.x;
-    y.value = from.y;
-    scale.value = from.scale;
-    x.value = withSpring(0, GD_SPRINGS.layout);
-    y.value = withSpring(0, GD_SPRINGS.layout);
-    scale.value = withSpring(1, GD_SPRINGS.layout);
+    x.set(from.x);
+    y.set(from.y);
+    scale.set(from.scale);
+    x.set(withSpring(0, GD_SPRINGS.layout));
+    y.set(withSpring(0, GD_SPRINGS.layout));
+    scale.set(withSpring(1, GD_SPRINGS.layout));
   };
   return { style, play };
 };

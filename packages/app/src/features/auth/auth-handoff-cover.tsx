@@ -6,9 +6,9 @@ import { HANDOFF } from '../handoff/handoff-spec';
 import { useAuthHandoffCover } from './use-auth-handoff-cover';
 
 const FILL = { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 } as const;
-const LEAVE = {
+const LEAVE: ViewStyle & { transition: string } = {
   transition: `opacity ${HANDOFF.face.ms}ms ${cssBezier(GD_BEZIER.scriptOut)}`,
-} as unknown as ViewStyle;
+};
 
 /**
  * What the panel wears while it becomes Today's first card (auth design.md 7.9, O200): the card's own face,

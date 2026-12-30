@@ -16,7 +16,7 @@ import { Text, XStack, YStack } from 'tamagui';
 import { gdSvgPaint } from '../glass-deck/gd-svg-paint';
 import { useReducedMotion } from '../motion/use-reduced-motion';
 import { HitTarget } from './hit-target';
-import { Muted } from './typography';
+import { Muted } from './muted';
 import { useThemeColours } from './use-theme-colours';
 import {
   AXIS_FONT_SIZE,

@@ -12,6 +12,10 @@ const CHIP = {
   DRAFT: { label: 'Draft', dot: 'hollow' },
   NEEDS_REVIEW: { label: 'Needs review', dot: 'hollow' },
 } as const;
+const hasPlanChip = (
+  status: ClientDetail['plans'][number]['status'],
+): status is keyof typeof CHIP => status in CHIP;
+
 const RATE = {
   CONSERVATIVE: 'Conservative',
   STANDARD: 'Standard',
@@ -73,8 +77,8 @@ export const planBlock = (d: ClientDetail, s: ProgressSeries): PlanBlock => {
   const t = p.targets;
   const e = macroEnergyShares(t);
   const live = d.plans.find((x) => x.status === 'PUBLISHED' && x.id !== p.id);
-  if (!(p.status in CHIP)) throw new Error(`planBlock: current plan has status ${p.status}`);
-  const chip = CHIP[p.status as keyof typeof CHIP];
+  if (!hasPlanChip(p.status)) throw new Error(`planBlock: current plan has status ${p.status}`);
+  const chip = CHIP[p.status];
   // The publish day in the client's outlet, from the progress series (the instant's UTC day can differ).
   const published = s.events.find((e) => e.kind === 'PLAN_PUBLISHED' && e.version === p.version);
   return {

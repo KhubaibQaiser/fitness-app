@@ -15,6 +15,10 @@ const files = [
   'today-deck-drag.ts',
   'today-deck-queue.test.ts',
   'today-deck-queue.ts',
+  'today-fixture-context.ts',
+  'today-fixture-frame.tsx',
+  'today-fixtures.test.ts',
+  'today-fixtures.ts',
   'today-motion-style.native.ts',
   'today-motion-style.ts',
   'today-native-frames.test.ts',
@@ -30,6 +34,7 @@ const files = [
   'today-token-moves.test.ts',
   'today-token-moves.ts',
   'today-view-handle.ts',
+  'use-today-fixture.ts',
 ];
 const strictRule = 'outerkit/no-unnamed-effect';
 

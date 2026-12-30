@@ -47,19 +47,22 @@ export const useLeadHandOff = (
     if (next.message !== null) setStatus(next.message);
   }
 
-  useEffect(() => {
-    if (step.message === null) return undefined;
-    announce(step.message);
-    if (step.nextLead === null) return undefined;
-    // A background refetch must not pull focus out of the switch, a chip or the command palette.
-    if (focusInQueue()) focusRow(step.nextLead);
-    // Reduced motion: the rows snap after the 120 ms fade, and so does the lead.
-    const close = reduced
-      ? motion.duration.reducedFade
-      : motion.duration.fast + motion.duration.base;
-    const timer = setTimeout(() => startTransition(() => setHeldLead(null)), close);
-    return () => clearTimeout(timer);
-  }, [step, reduced]);
+  useEffect(
+    function announceAndFocusLeadHandoff() {
+      if (step.message === null) return undefined;
+      announce(step.message);
+      if (step.nextLead === null) return undefined;
+      // A background refetch must not pull focus out of the switch, a chip or the command palette.
+      if (focusInQueue()) focusRow(step.nextLead);
+      // Reduced motion: the rows snap after the 120 ms fade, and so does the lead.
+      const close = reduced
+        ? motion.duration.reducedFade
+        : motion.duration.fast + motion.duration.base;
+      const timer = setTimeout(() => startTransition(() => setHeldLead(null)), close);
+      return () => clearTimeout(timer);
+    },
+    [step, reduced],
+  );
 
   return {
     leaving,

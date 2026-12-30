@@ -6,7 +6,7 @@ import {
   avatarSlot,
   fnv1a,
 } from './avatar/avatar-color';
-import { segmentsFit } from './segment-fit';
+import { segmentsFit } from './segmented-control/segment-fit';
 import { darken, withAlpha } from './state-layer-colours';
 
 describe('avatar (O66)', () => {

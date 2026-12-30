@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, Activity, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
 import type * as AppScreenModule from '../../../packages/app/src/features/shell/app-screen';
 import type * as AppShellModule from '../../../packages/app/src/features/shell/app-shell';
@@ -86,7 +86,7 @@ let palette: typeof PaletteModule;
 let trap: typeof FocusTrapModule;
 let styles: typeof ShellStylesModule;
 beforeAll(async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   // jsdom has no media queries; a 390 px phone matches none of the shell's min-width queries.
   window.matchMedia = (query: string) => {
     const mql = {
@@ -132,6 +132,7 @@ const mount = async (node: ReactNode) => {
     );
   });
 };
+afterAll(() => vi.unstubAllGlobals());
 afterEach(async () => {
   await flush(() => {
     root?.unmount();
@@ -341,8 +342,8 @@ describe("a phone task screen's client line (N3)", () => {
     const retry = [...document.querySelectorAll('[role="button"], button')].find(
       (el) => el.textContent === 'Try again',
     );
-    expect(retry).toBeDefined();
-    await flush(() => (retry as HTMLElement).click());
+    if (!(retry instanceof HTMLElement)) throw new Error('Expected a retry button');
+    await flush(() => retry.click());
     expect(refetch).toHaveBeenCalledTimes(1);
   });
 });

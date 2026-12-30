@@ -23,15 +23,11 @@ export type GdSidebarToggleProps = {
  */
 export const GdSidebarToggle = ({ Enter, from, delayMs }: GdSidebarToggleProps) => {
   const { compact, toggle, name, expanded, tip, ink, place, motion } = useGdSidebarToggle();
+  const transition: ViewStyle & { transition?: string } = gdSideTransition('transform', motion);
   return (
     <Enter from={from} {...(delayMs === undefined ? {} : { delayMs })} style={place}>
       <GdIconButton name={name} expanded={expanded} seat={SEAT} tip={tip} onPress={toggle}>
-        <View
-          style={[
-            { transform: [{ rotate: compact ? '-90deg' : '90deg' }] },
-            gdSideTransition('transform', motion) as ViewStyle,
-          ]}
-        >
+        <View style={[{ transform: [{ rotate: compact ? '-90deg' : '90deg' }] }, transition]}>
           <GdIcon name="down" use="dock" color={ink} />
         </View>
       </GdIconButton>

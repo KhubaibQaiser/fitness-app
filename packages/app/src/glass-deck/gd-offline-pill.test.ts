@@ -1,3 +1,4 @@
+import { isValidElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 // The pill is read as the element tree it returns.
@@ -10,17 +11,21 @@ vi.mock('@gymos/ui', () => ({
 }));
 vi.mock('./gd-text', () => ({ gdText: (role: string) => ({ role }) }));
 
-type El = { type: unknown; props: Record<string, unknown> };
+const isChildList = (value: unknown): value is readonly unknown[] => Array.isArray(value);
+
+const element = (child: unknown) => {
+  if (!isValidElement<Record<string, unknown>>(child)) throw new Error('Expected a pill element');
+  return child;
+};
 
 describe('the offline pill (shared 9.29; Today 2.5 on desktop)', () => {
   it('is a status: the `off` icon at 14 px and the words in 13/20 `ink-2`, on the field fill with the edge ring; long words wrap and the icon stays on the first row', async () => {
     const { GdOfflinePill } = await import('./gd-offline-pill');
-    const pill = GdOfflinePill({
-      words: 'Offline. Showing the last update.',
-      style: { top: 24 },
-    }) as El;
+    const pill = element(
+      GdOfflinePill({ words: 'Offline. Showing the last update.', style: { top: 24 } }),
+    );
     expect(pill.props).toMatchObject({ role: 'status', style: { top: 24 } });
-    const field = pill.props.children as El;
+    const field = element(pill.props.children);
     expect(field.type).toBe('Recipe');
     expect(field.props).toMatchObject({
       recipe: 'field',
@@ -35,15 +40,22 @@ describe('the offline pill (shared 9.29; Today 2.5 on desktop)', () => {
         paddingEnd: 12,
       },
     });
-    const [seat, words] = field.props.children as El[];
-    expect(seat?.props.style).toEqual({ marginTop: 3 });
-    const icon = seat?.props.children as El | undefined;
-    expect(icon?.props).toMatchObject({ name: 'off', use: 'listStatus', color: 'ink-2' });
-    expect(words?.props.style).toEqual([
+    const { children } = field.props;
+    if (!isChildList(children)) throw new Error('Expected an icon seat and words');
+    const [seatChild, wordsChild] = children;
+    const seat = element(seatChild);
+    const words = element(wordsChild);
+    expect(seat.props.style).toEqual({ marginTop: 3 });
+    expect(element(seat.props.children).props).toMatchObject({
+      name: 'off',
+      use: 'listStatus',
+      color: 'ink-2',
+    });
+    expect(words.props.style).toEqual([
       { role: 'chartNotePill' },
       { color: 'ink-2', flexShrink: 1 },
     ]);
-    expect(words?.props.numberOfLines).toBeUndefined();
-    expect(words?.props.children).toBe('Offline. Showing the last update.');
+    expect(words.props.numberOfLines).toBeUndefined();
+    expect(words.props.children).toBe('Offline. Showing the last update.');
   });
 });

@@ -14,7 +14,7 @@ import { AuthThemeToggle } from './auth-theme-toggle';
 import { useAuthScreen } from './use-auth-screen';
 
 /** The layer scrolls inside itself and hands no scroll to the page (auth design.md 3). Web only. */
-const CONTAIN = { overscrollBehavior: 'contain' } as unknown as ViewStyle;
+const CONTAIN: ViewStyle & { overscrollBehavior: 'contain' } = { overscrollBehavior: 'contain' };
 
 /**
  * The auth screen's layout (auth design.md 3): one scrolling layer over the sky. Phone: the brand, then the

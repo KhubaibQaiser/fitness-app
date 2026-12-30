@@ -13,7 +13,7 @@ const files = [
   'use-focus-in-part.ts',
   'use-out-of-date.ts',
 ].map((name) => `${folder}/${name}`);
-const neighbor = 'src/glass-deck/gd-field-message.tsx';
+const neighbor = 'src/glass-deck/use-gd-empty-note.ts';
 const strictRule = 'outerkit/no-unnamed-effect';
 const sharedRules = ['boundaries/dependencies', 'no-restricted-globals', 'no-restricted-syntax'];
 

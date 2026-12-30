@@ -2,7 +2,7 @@
 
 import { XStack, YStack } from 'tamagui';
 import { FieldLabel } from './field-label';
-import { FormField } from './form-field';
+import { FormField } from './form-field/form-field';
 import type { FocusChainBind } from './use-focus-chain';
 
 /** `@gymos/core/units`' HeightUnit; packages/ui doesn't list core as a dependency, so it's restated. */

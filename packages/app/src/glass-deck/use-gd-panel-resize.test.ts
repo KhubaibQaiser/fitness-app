@@ -70,18 +70,6 @@ class FakeObserver {
 const listeners = new Map<string, { fn: () => void; options: unknown }>();
 vi.stubGlobal('HTMLElement', FakeHTMLElement);
 vi.stubGlobal('ResizeObserver', FakeObserver);
-vi.stubGlobal(
-  'DOMException',
-  class extends Error {
-    constructor(
-      message: string,
-      readonly name2: string,
-    ) {
-      super(message);
-      this.name = name2;
-    }
-  },
-);
 vi.stubGlobal('window', {
   addEventListener: (type: string, fn: () => void, options: unknown) =>
     listeners.set(type, { fn, options }),
@@ -93,9 +81,7 @@ let inner: FakeHTMLElement;
 
 const frame = async (key: string, ready: boolean) => {
   const { useGdPanelResize } = await import('./use-gd-panel-resize');
-  render(() =>
-    useGdPanelResize({ current: panel as never }, { current: inner as never }, key, ready),
-  );
+  render(() => useGdPanelResize({ current: panel }, { current: inner }, key, ready));
   commit();
 };
 const observe = () => FakeObserver.current?.callback();
@@ -243,9 +229,8 @@ describe('the panel resize (doc 9.10)', () => {
     const unhandled: unknown[] = [];
     const collect = (reason: unknown) => unhandled.push(reason);
     process.on('unhandledRejection', collect);
-    const Abort = DOMException as unknown as new (m: string, n: string) => Error;
     panel.animating = 150;
-    panel.animations[0]?.fail(new Abort('x', 'AbortError'));
+    panel.animations[0]?.fail(new DOMException('x', 'AbortError'));
     await new Promise((r) => setTimeout(r, 0));
     expect(unhandled).toEqual([]);
     panel.offsetHeight = 100;

@@ -15,19 +15,22 @@ export const useDetailSwap = <T extends { id: string }>(client: T | null, reduce
   const changed = (client?.id ?? null) !== (shown?.id ?? null);
   const fading = changed && !reduced && shown !== null;
 
-  useEffect(() => {
-    if (!changed) {
-      // Same client, newer data: draw it as it is now.
-      setShown(client);
-      return undefined;
-    }
-    if (reduced || shown === null) {
-      setShown(client);
-      return undefined;
-    }
-    const t = setTimeout(() => setShown(client), DETAIL_SWAP_MS);
-    return () => clearTimeout(t);
-  }, [client, changed, reduced, shown]);
+  useEffect(
+    function scheduleDetailSwap() {
+      if (!changed) {
+        // Same client, newer data: draw it as it is now.
+        setShown(client);
+        return undefined;
+      }
+      if (reduced || shown === null) {
+        setShown(client);
+        return undefined;
+      }
+      const t = setTimeout(() => setShown(client), DETAIL_SWAP_MS);
+      return () => clearTimeout(t);
+    },
+    [client, changed, reduced, shown],
+  );
 
   return { shown, fading };
 };

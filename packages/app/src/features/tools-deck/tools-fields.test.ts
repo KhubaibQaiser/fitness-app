@@ -6,6 +6,7 @@ import {
   toolsGroupError,
   toolsInUnits,
   toolsValues,
+  type ToolsFieldId,
   type ToolsFieldValues,
 } from './tools-fields';
 
@@ -20,8 +21,8 @@ const OK: ToolsFieldValues = {
   kcal: '2200',
 };
 const ALL = ['weight', 'age', 'heightCm', 'heightFt', 'heightIn', 'kcal'] as const;
-const bad = (over: Partial<ToolsFieldValues>, units = METRIC, ids: readonly string[] = ALL) =>
-  toolsBadFields({ ...OK, ...over }, units, ids as typeof ALL);
+const bad = (over: Partial<ToolsFieldValues>, units = METRIC, ids: readonly ToolsFieldId[] = ALL) =>
+  toolsBadFields({ ...OK, ...over }, units, ids);
 
 describe('field checks (Tools 5.5)', () => {
   it('marks a value that is not a number, in the wells’ order', () => {

@@ -1,5 +1,6 @@
+import { isValidElement, type ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { GD_FORM } from '../../../ui/src/glass-deck/gd-form-spec';
+import type { GD_FORM } from '@gymos/ui';
 import { fakeReact, resetRuntime } from './fake-react-test-runtime';
 
 const f = {
@@ -25,10 +26,34 @@ const k = {
   onChangeText: () => undefined,
 };
 
-vi.mock('react', async () => (await import('./fake-react-test-runtime')).fakeReact);
+const form = vi.hoisted(
+  () =>
+    ({
+      cells: {
+        gap: 8,
+        height: 56,
+        labelTop: 2,
+        topPadding: 24,
+        input: { inputMode: 'numeric', autoComplete: 'one-time-code' },
+      },
+      field: { labelStart: 16, asterisk: { char: '*', gap: 3, weight: 600 } },
+    }) satisfies {
+      cells: Pick<typeof GD_FORM.cells, 'gap' | 'height' | 'labelTop' | 'topPadding' | 'input'>;
+      field: Pick<typeof GD_FORM.field, 'labelStart' | 'asterisk'>;
+    },
+);
+
+vi.mock('react', async (original) => ({
+  ...(await original<{ isValidElement: typeof isValidElement }>()),
+  ...(await import('./fake-react-test-runtime')).fakeReact,
+}));
 vi.mock('react-native', () => ({ Text: 'Text', TextInput: 'TextInput', View: 'RnView' }));
 vi.mock('tamagui', () => ({ View: 'TView' }));
-vi.mock('@gymos/ui', () => ({ GD_FORM, GD_FORM_STYLE_HREF: 'gd-form', gdFormWebCss: () => '' }));
+vi.mock('@gymos/ui', () => ({
+  GD_FORM: form,
+  GD_FORM_STYLE_HREF: 'gd-form',
+  gdFormWebCss: () => '',
+}));
 vi.mock('./gd-code-cell', () => ({ GdCodeCell: 'Cell' }));
 vi.mock('./gd-code-cell.native', () => ({ GdCodeCell: 'Cell' }));
 vi.mock('./gd-field-message', () => ({ GdFieldMessage: 'Message' }));
@@ -38,15 +63,13 @@ vi.mock('./gd-shake.native', () => ({ GdShake: 'Shake' }));
 vi.mock('./use-gd-code-cells', () => ({ useGdCodeCells: () => k }));
 vi.mock('./use-gd-forwarded-ref', () => ({ useGdForwardedRef: () => fakeReact.useRef(null) }));
 
-type El = { type: unknown; props: Record<string, unknown> };
-const isEl = (v: unknown): v is El => typeof v === 'object' && v !== null && 'props' in v;
-const findAll = (node: unknown, type: string): El[] => {
-  if (Array.isArray(node)) return node.flatMap((n) => findAll(n, type));
-  if (!isEl(node)) return [];
+const findAll = (node: unknown, type: string): ReactElement<Record<string, unknown>>[] => {
+  if (Array.isArray(node)) return node.flatMap((n: unknown) => findAll(n, type));
+  if (!isValidElement<Record<string, unknown>>(node)) return [];
   return [...(node.type === type ? [node] : []), ...findAll(node.props.children, type)];
 };
 const flat = (style: unknown): Record<string, unknown> => {
-  const list: unknown[] = Array.isArray(style) ? (style as unknown[]) : [style];
+  const list: unknown[] = Array.isArray(style) ? style : [style];
   const out: Record<string, unknown> = {};
   for (const one of list) Object.assign(out, one ?? {});
   return out;
@@ -65,7 +88,7 @@ describe.each([
       value: '',
       onChangeText: () => undefined,
       shakeTrigger: 2,
-    }) as unknown as El;
+    });
     const label = findAll(tree, 'Text')[0];
     expect(flat(label?.props.style).color).toBe('ink2');
     const shake = findAll(tree, 'Shake')[0];
@@ -81,8 +104,18 @@ describe.each([
       value: '',
       onChangeText: () => undefined,
       onSubmitEditing,
-    }) as unknown as El;
+    });
     expect(findAll(tree, 'TextInput')[0]?.props.onSubmitEditing).toBe(onSubmitEditing);
+  });
+});
+
+it('keeps native one-time-code autofill and the numeric keyboard', async () => {
+  const { GdCodeCells } = await import('./gd-code-cells.native');
+  const tree = GdCodeCells({ id: 'c', value: '', onChangeText: () => undefined });
+  expect(findAll(tree, 'TextInput')[0]?.props).toMatchObject({
+    textContentType: 'oneTimeCode',
+    autoComplete: 'sms-otp',
+    keyboardType: 'number-pad',
   });
 });
 
@@ -93,7 +126,7 @@ describe('GdCodeCells marks its input for the leaving copy of the panel (web, do
       id: 'c',
       value: '',
       onChangeText: () => undefined,
-    }) as unknown as El;
+    });
     expect(findAll(tree, 'TextInput')[0]?.props.dataSet).toEqual({ gdSecret: 'true' });
   });
   it('the hidden input spans the cells: full width, the cells\u2019 height (9.13)', async () => {
@@ -102,10 +135,10 @@ describe('GdCodeCells marks its input for the leaving copy of the panel (web, do
       id: 'c',
       value: '',
       onChangeText: () => undefined,
-    }) as unknown as El;
+    });
     expect(flat(findAll(tree, 'TextInput')[0]?.props.style)).toMatchObject({
       width: '100%',
-      height: GD_FORM.cells.height,
+      height: form.cells.height,
     });
   });
 });

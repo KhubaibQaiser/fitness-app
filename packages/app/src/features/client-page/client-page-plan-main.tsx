@@ -1,10 +1,13 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import { Text, View } from 'tamagui';
 import { GdIcon } from '@gymos/ui';
 import { GdButton } from '../../glass-deck/gd-button';
 import { GdEmptyNote } from '../../glass-deck/gd-empty-note';
 import type { PlanBlock } from './client-page-plan';
+
+type MacroStyle = CSSProperties & { '--a': string };
 
 /** The macro bar's and its key's shades: `ink` at 85, 45 and 20% (shared 9.27). */
 const SHADE = { protein: '85%', carbs: '45%', fat: '20%' } as const;
@@ -47,17 +50,21 @@ export const ClientPagePlanMain = ({
         <Text className="cap">a day</Text>
       </View>
       <View className="in mbar" role="img" aria-label={b.barName}>
-        {b.macros.map((m) => (
-          <i key={m.id} style={{ flexGrow: m.kcal, '--a': SHADE[m.id] } as never} />
-        ))}
+        {b.macros.map((m) => {
+          const style: MacroStyle = { flexGrow: m.kcal, '--a': SHADE[m.id] };
+          return <i key={m.id} style={style} />;
+        })}
       </View>
       <Text render="p" className="in mac">
-        {b.macros.map((m) => (
-          <span key={m.id}>
-            <i style={{ '--a': SHADE[m.id] } as never} />
-            <b>{m.grams} g</b> {WORD[m.id]}
-          </span>
-        ))}
+        {b.macros.map((m) => {
+          const style: MacroStyle = { '--a': SHADE[m.id] };
+          return (
+            <span key={m.id}>
+              <i style={style} />
+              <b>{m.grams} g</b> {WORD[m.id]}
+            </span>
+          );
+        })}
         <span>
           <b>{b.fibreG} g</b> fibre
         </span>

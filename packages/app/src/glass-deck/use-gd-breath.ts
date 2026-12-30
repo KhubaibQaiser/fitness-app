@@ -11,16 +11,19 @@ import { GD_SKELETON, useReducedMotion } from '@gymos/ui';
 export const useGdBreath = () => {
   const ref = useRef<ComponentRef<typeof View>>(null);
   const reduced = useReducedMotion();
-  useEffect(() => {
-    const el = ref.current as unknown;
-    if (reduced || !(el instanceof Element)) return undefined;
-    const run = el.animate([{ opacity: 1 }, { opacity: GD_SKELETON.breathOpacity }], {
-      duration: GD_SKELETON.breathMs,
-      easing: 'ease-in-out',
-      iterations: Infinity,
-      direction: 'alternate',
-    });
-    return () => run.cancel();
-  }, [reduced]);
+  useEffect(
+    function cycleSkeletonOpacity() {
+      const el: unknown = ref.current;
+      if (reduced || !(el instanceof Element)) return undefined;
+      const run = el.animate([{ opacity: 1 }, { opacity: GD_SKELETON.breathOpacity }], {
+        duration: GD_SKELETON.breathMs,
+        easing: 'ease-in-out',
+        iterations: Infinity,
+        direction: 'alternate',
+      });
+      return () => run.cancel();
+    },
+    [reduced],
+  );
   return ref;
 };

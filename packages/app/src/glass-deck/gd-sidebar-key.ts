@@ -6,10 +6,10 @@ export type GdSidebarKey = Pick<
 >;
 
 const isEditable = (target: EventTarget | null) => {
-  const el = target as { tagName?: string; isContentEditable?: boolean } | null;
-  return (
-    el?.isContentEditable === true || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el?.tagName ?? '')
-  );
+  if (target === null) return false;
+  if (Reflect.get(target, 'isContentEditable') === true) return true;
+  const tagName: unknown = Reflect.get(target, 'tagName');
+  return typeof tagName === 'string' && ['INPUT', 'TEXTAREA', 'SELECT'].includes(tagName);
 };
 
 /** Whether a key press toggles the compact sidebar: "[" alone, not while typing in a field or composing. */

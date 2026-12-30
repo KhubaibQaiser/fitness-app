@@ -37,12 +37,15 @@ const CARD = {
 /** A part that rises 12 px and fades in on the layout spring after its delay. */
 const useRise = (delay: number, reduced: boolean) => {
   const v = useSharedValue(reduced ? 1 : 0);
-  useEffect(() => {
-    // Reduce Motion read after mount (a cold deep link, before the setting's first read settles) seats the part.
-    v.value = reduced
-      ? 1
-      : withDelay(delay, withSpring(1, { ...GD_SPRINGS.layout, reduceMotion: OWN }), OWN);
-  }, [delay, reduced, v]);
+  useEffect(
+    function playPartRise() {
+      // Reduce Motion read after mount (a cold deep link, before the setting's first read settles) seats the part.
+      v.value = reduced
+        ? 1
+        : withDelay(delay, withSpring(1, { ...GD_SPRINGS.layout, reduceMotion: OWN }), OWN);
+    },
+    [delay, reduced, v],
+  );
   return useAnimatedStyle(() => ({
     opacity: v.value,
     transform: [{ translateY: RISE_PX * (1 - v.value) }],
@@ -57,9 +60,12 @@ const useDeal = (
   to: { y: number; scale: number },
 ) => {
   const v: SharedValue<number> = useSharedValue(reduced ? 1 : 0);
-  useEffect(() => {
-    v.value = reduced ? 1 : withDelay(delay, withTiming(1, CARD), OWN);
-  }, [delay, reduced, v]);
+  useEffect(
+    function playCardDeal() {
+      v.value = reduced ? 1 : withDelay(delay, withTiming(1, CARD), OWN);
+    },
+    [delay, reduced, v],
+  );
   const fromY = DEAL_FROM.y * deckHeight;
   return useAnimatedStyle(() => ({
     opacity: v.value,
@@ -81,14 +87,17 @@ const useDeal = (
 export const useNotFoundDeal = (deckHeight: number) => {
   const reduced = useReducedMotion();
   const area = useSharedValue(reduced ? 0 : 1);
-  useEffect(() => {
-    if (reduced)
-      area.value = withTiming(1, {
-        duration: GD_MS.reduced,
-        easing: Easing.linear,
-        reduceMotion: OWN,
-      });
-  }, [reduced, area]);
+  useEffect(
+    function fadeReducedMotionArea() {
+      if (reduced)
+        area.value = withTiming(1, {
+          duration: GD_MS.reduced,
+          easing: Easing.linear,
+          reduceMotion: OWN,
+        });
+    },
+    [reduced, area],
+  );
   return {
     area: useAnimatedStyle(() => ({ opacity: area.value })),
     wordmark: useRise(AT.wordmark, reduced),

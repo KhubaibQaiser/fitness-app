@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
-import { Muted } from './typography';
+import { Muted } from './muted';
 
 export const MetricHero = ({
   label,

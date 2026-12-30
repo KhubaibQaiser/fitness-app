@@ -17,7 +17,7 @@ const routes = [
 const neighbors = [
   'app/layout.tsx',
   `${coach}/(panel)/settings/meal-planner/page.tsx`,
-  'app/dev/calendar/page.tsx',
+  'app/dev/today/page.tsx',
 ];
 const strictRules = ['outerkit/no-unnamed-effect', '@typescript-eslint/no-unsafe-type-assertion'];
 const boundaryRule = 'boundaries/dependencies';

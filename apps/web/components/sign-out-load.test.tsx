@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { act, StrictMode, useEffect, useState } from 'react';
+import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { stubFinishedWebAnimations } from './web-test-animations';
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
@@ -17,9 +18,7 @@ const { isSignOutUnconfirmed, noteUnconfirmedSignOut } =
 
 let root: Root | undefined;
 
-const SignIn = () => {
-  const [isDrawn, setIsDrawn] = useState(false);
-  useEffect(() => setIsDrawn(true), []);
+const SignIn = ({ isDrawn }: { isDrawn: boolean }) => {
   const { isUnconfirmed } = useLoginNotice(isDrawn);
   return <output>{isUnconfirmed ? 'unconfirmed' : 'plain'}</output>;
 };
@@ -29,26 +28,33 @@ const load = async (address: string) => {
   const host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
-  await act(async () => {
-    root?.render(
-      <StrictMode>
-        <TamaguiProvider config={config} defaultTheme="light">
-          <SignIn />
-          <ToastHost surface={GlassDeckSurface} />
-        </TamaguiProvider>
-      </StrictMode>,
-    );
-    await Promise.resolve();
-  });
+  const render = (isDrawn: boolean) =>
+    act(async () => {
+      root?.render(
+        <StrictMode>
+          <TamaguiProvider config={config} defaultTheme="light">
+            <SignIn isDrawn={isDrawn} />
+            <ToastHost surface={GlassDeckSurface} />
+          </TamaguiProvider>
+        </StrictMode>,
+      );
+      await Promise.resolve();
+    });
+  // Model when the auth screen first draws, after the initial page commit.
+  await render(false);
+  await render(true);
 };
 const toasts = () =>
   [...document.querySelectorAll('[data-testid="gymos-toast"]')].map((card) => card.textContent);
 const screen = () => document.querySelector('output')?.textContent;
 const address = () => window.location.pathname + window.location.search;
 
+let restoreAnimations: (() => void) | undefined;
+afterAll(() => restoreAnimations?.());
+
 beforeAll(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  Element.prototype.animate = () => ({ finished: Promise.resolve() }) as unknown as Animation;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  restoreAnimations = stubFinishedWebAnimations();
 });
 
 afterEach(() => {

@@ -1,5 +1,6 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import { Text, View } from 'tamagui';
 import type { ProgressSeries } from '@gymos/contracts';
 import type { UnitPrefs } from '@gymos/core/units';
@@ -43,12 +44,9 @@ export const ClientPageFigure = ({
   logWeighInHref: string;
 }) => {
   const c = useClientPageChart(series, units, reduced, onSay);
+  const style: CSSProperties & { '--dl': string } = { '--dl': `${RISE_MS}ms` };
   return (
-    <section
-      className={rise ? 'r-fig in rise' : 'r-fig in'}
-      aria-label="Weight"
-      style={{ '--dl': `${RISE_MS}ms` } as never}
-    >
+    <section className={rise ? 'r-fig in rise' : 'r-fig in'} aria-label="Weight" style={style}>
       {v.metric === null ? null : (
         <View className="metric">
           <span className="num">{v.metric.num}</span>

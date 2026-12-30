@@ -26,15 +26,14 @@ const MARK = 'gymosOpenClient';
  * What the router keeps in the entry stays.
  */
 export const clientsMark = (state: unknown, id: string | null): Record<string, unknown> => {
-  const { [MARK]: _was, ...rest } =
-    typeof state === 'object' && state !== null ? (state as Record<string, unknown>) : {};
+  const entry: { [MARK]?: unknown } = typeof state === 'object' && state !== null ? state : {};
+  const { [MARK]: _was, ...rest } = entry;
   return id === null ? rest : { ...rest, [MARK]: id };
 };
 
 /** The client a history entry is marked with, or null. */
 export const clientsMarked = (state: unknown): string | null => {
-  const id =
-    typeof state === 'object' && state !== null ? (state as Record<string, unknown>)[MARK] : null;
+  const id: unknown = typeof state === 'object' && state !== null ? Reflect.get(state, MARK) : null;
   return typeof id === 'string' ? id : null;
 };
 
@@ -73,12 +72,15 @@ export const clientsCountsRead = (raw: string | null): Record<ClientsShow, numbe
   const whole = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 0;
   if (typeof read !== 'object' || read === null || Array.isArray(read))
     throw new Error('clientsCountsRead: not an object');
-  const from = read as Record<string, unknown>;
-  const out = {} as Record<ClientsShow, number>;
-  for (const chip of CHIPS) {
-    const n = from[chip];
+  const countFor = (chip: ClientsShow): number => {
+    const n: unknown = Reflect.get(read, chip);
     if (!whole(n)) throw new Error(`clientsCountsRead: bad count for ${chip}`);
-    out[chip] = n;
-  }
-  return out;
+    return n;
+  };
+  return {
+    all: countFor('all'),
+    attention: countFor('attention'),
+    new: countFor('new'),
+    onTrack: countFor('onTrack'),
+  };
 };

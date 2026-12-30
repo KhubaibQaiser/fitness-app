@@ -13,9 +13,9 @@ import {
   Text,
 } from '@gymos/ui';
 import { useFocusOnError } from '../../../../packages/app/src/features/client-onboarding/use-focus-on-error';
-import { ConfirmActions } from '../../../../packages/ui/src/components/confirm-actions';
+import { ConfirmActions } from '../../../../packages/ui/src/components/confirm-dialog/components/confirm-actions';
+import { usePaceSlider } from '../../../../packages/ui/src/components/pace-slider/use-pace-slider';
 import { useCalendar } from '../../../../packages/ui/src/components/use-calendar';
-import { usePaceSlider } from '../../../../packages/ui/src/components/use-pace-slider';
 
 /** F5b review 1 (B2, B3, B4, B5, B10): the kit's overlays and the calendar, slider and focus hooks on native. */
 

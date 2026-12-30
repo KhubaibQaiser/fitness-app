@@ -8,6 +8,7 @@ import {
   type AddressMove,
   type AddressSpec,
 } from '../../../packages/app/src/lib/address-params';
+import { useRouteTestModel } from './use-route-test-model';
 
 const { moved, shown } = vi.hoisted(() => ({
   moved: new Set<() => void>(),
@@ -32,9 +33,13 @@ const keepMark = () => ({ mark: 'c1' });
 const keepsBesideClient = ({ to }: AddressMove) => to !== '/clients';
 
 let model: ReturnType<typeof useAddressParams<Filters>>;
+const capture = (next: typeof model) => {
+  model = next;
+};
 const Screen = () => {
-  model = useAddressParams(spec, keepMark, keepsBesideClient);
-  return <p>{`${model.value.show}|${model.value.q}`}</p>;
+  const next = useAddressParams(spec, keepMark, keepsBesideClient);
+  useRouteTestModel(next, capture);
+  return <p>{`${next.value.show}|${next.value.q}`}</p>;
 };
 
 const go = (href: string, state: unknown = null) => {

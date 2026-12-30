@@ -12,22 +12,25 @@ export const useGdEmptyEnter = () => {
   const ref = useRef<ComponentRef<typeof View>>(null);
   const reduced = useReducedMotion();
   const played = useRef(false);
-  useEffect(() => {
-    const el = ref.current as unknown;
-    if (played.current || !(el instanceof Element)) return;
-    played.current = true;
-    void gdAnimate(
-      el,
-      [{ opacity: 0 }, { opacity: 1 }],
-      { dur: GD_MS.move, ease: cssBezier(GD_BEZIER.ease) },
-      { reduced },
-    );
-    void gdAnimate(
-      el,
-      [{ transform: `scale(${GD_EMPTY_NOTE.scaleFrom})` }, { transform: 'none' }],
-      { dur: GD_MS.card, ease: cssBezier(GD_BEZIER.card) },
-      { reduced },
-    );
-  }, [reduced]);
+  useEffect(
+    function animateEmptyNoteArrival() {
+      const el: unknown = ref.current;
+      if (played.current || !(el instanceof Element)) return;
+      played.current = true;
+      void gdAnimate(
+        el,
+        [{ opacity: 0 }, { opacity: 1 }],
+        { dur: GD_MS.move, ease: cssBezier(GD_BEZIER.ease) },
+        { reduced },
+      );
+      void gdAnimate(
+        el,
+        [{ transform: `scale(${GD_EMPTY_NOTE.scaleFrom})` }, { transform: 'none' }],
+        { dur: GD_MS.card, ease: cssBezier(GD_BEZIER.card) },
+        { reduced },
+      );
+    },
+    [reduced],
+  );
   return ref;
 };

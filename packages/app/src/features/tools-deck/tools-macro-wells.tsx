@@ -4,7 +4,7 @@ import { useId } from 'react';
 import { Text, View } from 'tamagui';
 import { GdSegmented } from '../../glass-deck/gd-segmented';
 import { GdWellSection } from '../../glass-deck/gd-well-section';
-import { MACRO_PRESETS, type MacroPresetId } from '../../lib/macro-split';
+import { MACRO_PRESETS } from '../../lib/macro-split';
 import { ToolsField } from './tools-field';
 import { ToolsGroupLine } from './tools-group-line';
 import type { ToolsModel } from './use-tools-screen';
@@ -26,7 +26,10 @@ export const ToolsMacroWells = ({ m }: { m: ToolsModel }) => {
             labelSize={m.desktop ? 14 : 13}
             items={PRESETS}
             value={m.macro}
-            onChange={(id) => m.setMacro(id as MacroPresetId)}
+            onChange={(id) => {
+              const preset = PRESETS.find((p) => p.id === id);
+              if (preset !== undefined) m.setMacro(preset.id);
+            }}
           />
         </View>
         <Text render="p" className="vl sk">

@@ -37,7 +37,7 @@ vi.mock('react-native-svg', () => ({
 vi.mock('tamagui', () => ({ Text: 'span', XStack: 'div', YStack: 'div' }));
 vi.mock('../motion/use-reduced-motion', () => ({ useReducedMotion: () => motion.reduced }));
 vi.mock('./hit-target', () => ({ HitTarget: 'button' }));
-vi.mock('./typography', () => ({ Muted: 'span' }));
+vi.mock('./muted', () => ({ Muted: 'span' }));
 vi.mock('./use-theme-colours', () => ({
   useThemeColours: (keys: string[]) => Object.fromEntries(keys.map((key) => [key, '#000'])),
 }));

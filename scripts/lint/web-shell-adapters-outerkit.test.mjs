@@ -20,6 +20,8 @@ void test('strict Outerkit covers web shell adapters without changing route boun
     'components/toast-feedback.test.tsx',
     'components/next-tamagui-provider.test.tsx',
     'components/next-tamagui-provider.tsx',
+    'components/next-tamagui-provider-client.tsx',
+    'components/use-web-style-insertion.ts',
     'components/web-app-providers.tsx',
     'components/web-toast-host.tsx',
     'instrumentation-client.ts',
@@ -32,6 +34,6 @@ void test('strict Outerkit covers web shell adapters without changing route boun
 
   const provider = await eslint.calculateConfigForFile('components/web-app-providers.tsx');
   assert.equal(provider.rules[defaultExportRule]?.[0], 2);
-  const bridge = await eslint.calculateConfigForFile('components/next-tamagui-provider-client.tsx');
-  assert.equal(bridge.rules[strictRule], undefined);
+  const shell = await eslint.calculateConfigForFile('app/(coach)/coach-shell.tsx');
+  assert.equal(shell.rules[strictRule], undefined);
 });

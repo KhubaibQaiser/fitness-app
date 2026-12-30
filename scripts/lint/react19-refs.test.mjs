@@ -7,10 +7,10 @@ import outerkit from 'eslint-config-outerkit';
 const cwd = path.resolve(import.meta.dirname, '../..');
 const files = [
   'date-field-trigger.tsx',
-  'form-field.tsx',
-  'signature-frame.tsx',
-  'signature-pad.tsx',
-  'signature-pad.native.tsx',
+  'form-field/form-field.tsx',
+  'signature-pad/components/signature-frame.tsx',
+  'signature-pad/signature-pad.tsx',
+  'signature-pad/signature-pad.native.tsx',
 ].map((name) => `packages/ui/src/components/${name}`);
 const rule = '@eslint-react/no-forward-ref';
 const eslint = new ESLint({ cwd, overrideConfig: outerkit({ files, tailwind: false }) });

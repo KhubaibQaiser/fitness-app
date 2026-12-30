@@ -65,7 +65,11 @@ const PROTOTYPE: readonly Row[] = [
 ];
 const WEEK = { done: 3, total: 9 } as const;
 
-const note = (n: number) => NOTES[n % NOTES.length] as string;
+const note = (n: number) => {
+  const body = NOTES[n % NOTES.length];
+  if (body === undefined) throw new RangeError(`Invalid Today fixture note index ${n}`);
+  return body;
+};
 
 /** today.html `build()`: eight weigh-ins per client, the flagged one with its 3.1 kg drop. */
 const weights = (n: number, kind: Kind): number[] =>

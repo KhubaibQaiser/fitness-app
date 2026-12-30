@@ -2,7 +2,7 @@
 
 import { Text, XStack } from 'tamagui';
 import { X } from '../icons';
-import { IconButton } from './icon-button';
+import { IconButton } from './icon-button/icon-button';
 import { TYPE_ROLE_STYLES } from './typography';
 
 /** A sheet's title and Close, the same on the side sheet, its full-screen page and the bottom sheet. */

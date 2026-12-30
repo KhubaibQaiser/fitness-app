@@ -16,9 +16,7 @@ describe('search plate web transitions (9.17, 10.9)', () => {
     expect(css).toContain('.gd-search-well{transition:background-color 240ms');
   });
   it('reduced motion: opacity only, over 120 ms, no scale', () => {
-    expect(css).toContain(
-      '.gd-rm.gd-search-clear{transition:opacity 120ms linear;scale:1!important}',
-    );
+    expect(css).toContain('.gd-rm.gd-search-clear{transition:opacity 120ms linear}');
     expect(css).toContain('.gd-rm.gd-search-key{transition:opacity 120ms linear}');
   });
 });

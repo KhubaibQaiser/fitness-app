@@ -15,15 +15,18 @@ export const useRoutePrefetch = (href: string | readonly string[] | null) => {
   const prefetch = useContext(RouterPrefetchContext);
   // A list is keyed by its content, so a new array of the same routes prefetches nothing again.
   const key = href === null ? null : typeof href === 'string' ? href : href.join('\n');
-  useEffect(() => {
-    if (key === null || key === '') return undefined;
-    let stopped = false;
-    const run = (route: string) => {
-      if (!stopped) prefetch(route, { onInvalidate: () => run(route) });
-    };
-    key.split('\n').forEach(run);
-    return () => {
-      stopped = true;
-    };
-  }, [prefetch, key]);
+  useEffect(
+    function registerRoutePrefetch() {
+      if (key === null || key === '') return undefined;
+      let stopped = false;
+      const run = (route: string) => {
+        if (!stopped) prefetch(route, { onInvalidate: () => run(route) });
+      };
+      key.split('\n').forEach(run);
+      return () => {
+        stopped = true;
+      };
+    },
+    [prefetch, key],
+  );
 };

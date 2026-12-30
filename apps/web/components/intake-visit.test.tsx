@@ -9,10 +9,13 @@ import {
   type IntakeDraftInput,
   type Me,
   type OnboardClientInput,
+  type SignedClientIntake,
 } from '@gymos/contracts';
+import type { stayToast } from '@gymos/ui';
+import { useRouteTestModel } from './use-route-test-model';
 
 const { warn, moved, done, refused, stayed, dismissed, opened } = vi.hoisted(() => ({
-  stayed: vi.fn(),
+  stayed: vi.fn<typeof stayToast>(),
   dismissed: vi.fn(),
   opened: vi.fn(),
   warn: vi.fn(),
@@ -68,7 +71,7 @@ vi.mock('solito/navigation', async () => {
   };
 });
 
-const { useIntakeScreen } =
+const intakeScreen =
   await import('../../../packages/app/src/features/intake-deck/use-intake-screen');
 const { IntakeBar } = await import('../../../packages/app/src/features/intake-deck/intake-bar');
 const { useIntakeVisit } =
@@ -84,8 +87,8 @@ const { createFailedSaves } = await import('../../../packages/app/src/provider/f
 const { clearKeptValues } = await import('../../../packages/app/src/features/shell/kept-values');
 const { gdDockHeld } = await import('../../../packages/app/src/glass-deck/gd-dock-hold');
 
-type Visit = Parameters<typeof useIntakeScreen>[0];
-type Model = ReturnType<typeof useIntakeScreen>;
+type Visit = Parameters<typeof intakeScreen.useIntakeScreen>[0];
+type Model = ReturnType<typeof intakeScreen.useIntakeScreen>;
 type Sent = { method: string; path: string; name: string | undefined; key: string | null };
 
 const COACH: Me = {
@@ -110,9 +113,55 @@ const draftOf = (id: string, name: string): IntakeDraft => ({
   data: { client: { name, intake: { heightDisplayUnit: 'cm' } } },
 });
 
+type WireDraftInput = Pick<IntakeDraftInput, 'step'> & {
+  data: { client?: { name?: string } };
+};
+type SavedDraft = Omit<IntakeDraft, 'data'> & Pick<WireDraftInput, 'data'>;
+type WireOnboarding = Pick<OnboardClientInput, 'draftId'> & {
+  client: Pick<OnboardClientInput['client'], 'name' | 'phone'> & {
+    intake?: Partial<Pick<SignedClientIntake, 'signedAt' | 'signaturePngBase64'>>;
+  };
+};
+type SavedClient = { id: string; key: string | null; body: WireOnboarding };
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+const isOptionalText = (value: unknown): value is string | undefined =>
+  value === undefined || typeof value === 'string';
+
+const isDraftInput = (value: unknown): value is WireDraftInput => {
+  if (!isRecord(value) || typeof value.step !== 'number' || !isRecord(value.data)) return false;
+  const { client } = value.data;
+  return client === undefined || (isRecord(client) && isOptionalText(client.name));
+};
+
+const isOnboarding = (value: unknown): value is WireOnboarding => {
+  if (!isRecord(value) || !isOptionalText(value.draftId) || !isRecord(value.client)) return false;
+  const { name, phone, intake } = value.client;
+  return (
+    typeof name === 'string' &&
+    isOptionalText(phone) &&
+    (intake === undefined ||
+      (isRecord(intake) &&
+        isOptionalText(intake.signedAt) &&
+        isOptionalText(intake.signaturePngBase64)))
+  );
+};
+
+// Check the fields the fake server reads and keep the full request for storage and assertions.
+const readBody = <Body,>(
+  json: string,
+  check: (value: unknown) => value is Body,
+  description: string,
+): Body => {
+  const body: unknown = JSON.parse(json);
+  if (!check(body)) throw new Error(`Expected a ${description} request body`);
+  return body;
+};
+
 const server = {
   coach: COACH,
-  drafts: new Map<string, IntakeDraft>(),
+  drafts: new Map<string, SavedDraft>(),
   sent: [] as Sent[],
   answer: (
     _request: Sent,
@@ -126,8 +175,14 @@ const server = {
     | 'already saved'
     | 'key used'
     | Promise<number | 'refuse phone' | 'lose reply'> => 200,
-  replies: new Map<string, IntakeDraft>(),
-  clients: [] as { id: string; key: string | null; body: OnboardClientInput }[],
+  replies: new Map<string, SavedDraft>(),
+  clients: Array<SavedClient>(),
+};
+
+const purgeClientKey = () => {
+  const made = server.clients[0];
+  if (made === undefined) throw new Error('Expected a client before purging its idempotency key');
+  server.clients[0] = { ...made, key: 'purged' };
 };
 
 const problem = (status: number) =>
@@ -137,10 +192,17 @@ const problem = (status: number) =>
 
 const abortOf = (signal: AbortSignal | undefined) =>
   new Promise<never>((_resolve, reject) => {
-    signal?.addEventListener('abort', () => reject(signal.reason as Error));
+    signal?.addEventListener('abort', () => {
+      const reason: unknown = signal.reason;
+      reject(
+        reason instanceof Error || reason instanceof DOMException
+          ? reason
+          : new Error('The fake Intake request was aborted', { cause: reason }),
+      );
+    });
   });
 
-const onboard = async (key: string | null, body: OnboardClientInput, signal?: AbortSignal) => {
+const onboard = async (key: string | null, body: WireOnboarding, signal?: AbortSignal) => {
   const request = { method: 'POST', path: '/v1/clients/onboard', name: body.client.name, key };
   server.sent.push(request);
   const answer = await Promise.race([server.answer(request), abortOf(signal)]);
@@ -185,8 +247,8 @@ const fakeFetch = async (
   const method = init.method ?? 'GET';
   const key = new Headers(Object.entries(init.headers ?? {})).get('idempotency-key');
   if (path === '/v1/clients/onboard')
-    return onboard(key, JSON.parse(init.body ?? '') as OnboardClientInput, init.signal);
-  const input = init.body === undefined ? null : (JSON.parse(init.body) as IntakeDraftInput);
+    return onboard(key, readBody(init.body ?? '', isOnboarding, 'client onboarding'), init.signal);
+  const input = init.body === undefined ? null : readBody(init.body, isDraftInput, 'draft');
   const request = { method, path, name: input?.data.client?.name, key };
   if (path.startsWith('/v1/intake-drafts') && method !== 'GET') server.sent.push(request);
   const answer = await Promise.race([server.answer(request), abortOf(init.signal)]);
@@ -224,15 +286,17 @@ const fakeFetch = async (
 };
 
 let shown: Model;
-let draws = 0;
 let queryClient: QueryClient;
 let failedSaves: ReturnType<typeof createFailedSaves>;
 let root: Root | undefined;
 
-const Form = ({ visit }: { visit: Visit }) => {
-  const model = useIntakeScreen(visit);
+const captureModel = (model: Model) => {
   shown = model;
-  draws += 1;
+};
+
+const Form = ({ visit }: { visit: Visit }) => {
+  const model = intakeScreen.useIntakeScreen(visit);
+  useRouteTestModel(model, captureModel);
   return (
     <>
       <output>{model.values.name}</output>
@@ -261,12 +325,8 @@ const App = () => {
   );
 };
 
-type Raised = { message: unknown; kind: string; button: { label: string; onPress: () => void } };
 const toasts = () =>
-  stayed.mock.calls.map((call) => {
-    const [t] = call as [Raised];
-    return [t.kind, t.message, t.button.label];
-  });
+  stayed.mock.calls.map(([toast]) => [toast.kind, toast.message, toast.button.label]);
 const NOT_ANSWERED_LINE =
   'The server did not answer, so the draft may not be discarded. Check your connection, then try again.';
 const NOT_DISCARDED_LINE = 'The draft was not discarded. Check your connection, then try again.';
@@ -319,7 +379,7 @@ const bar = () => [...document.querySelectorAll('button')].map((b) => [b.textCon
 const drawn = () => document.querySelector('output')?.textContent;
 
 beforeEach(() => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   Object.assign(server, { coach: COACH, sent: [], clients: [], answer: () => 200 });
   server.drafts.clear();
   server.replies.clear();
@@ -648,10 +708,11 @@ describe('one visit of the intake', () => {
     await open('/clients/new?draft=d1');
     await visit('/clients');
     await visit('/clients/new?draft=d2');
-    draws = 0;
+    const draws = vi.spyOn(intakeScreen, 'useIntakeScreen');
     await visit('/clients/new?draft=d1');
     expect(shown.values.name).toBe('Sara');
-    expect(draws).toBeLessThan(30);
+    expect(draws).toHaveBeenCalled();
+    expect(draws.mock.calls.length).toBeLessThan(30);
   });
 
   it('warns before a reload only while something is not saved', async () => {
@@ -1558,7 +1619,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
     expect(paths()).toEqual(SAVE_AND_CREATE);
     expect(server.clients).toHaveLength(1);
     expect(server.clients[0]?.body.draftId).toBe('d1');
-    expect(server.clients[0]?.body.client.intake.signaturePngBase64).toBe(PNG);
+    expect(server.clients[0]?.body.client.intake?.signaturePngBase64).toBe(PNG);
     expect(server.drafts.size).toBe(0);
     await visit('/clients/new');
     expect(shown.values.name).toBe('');
@@ -1849,7 +1910,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
 
   it('opens the client when the same request is refused because its draft is used (O492)', async () => {
     await lostCreate();
-    server.clients[0] = { ...server.clients[0], key: 'purged' } as (typeof server.clients)[0];
+    purgeClientKey();
     await press(() => shown.next());
     expect(paths()).toEqual([...SAVE_AND_CREATE, 'POST /v1/clients/onboard']);
     expect(address()).toBe('/clients/d1');
@@ -1860,7 +1921,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
   it('keeps the form and can try again when it cannot ask for the client (O492)', async () => {
     for (const answer of ['drop', 500] as const) {
       await lostCreate();
-      server.clients[0] = { ...server.clients[0], key: 'purged' } as (typeof server.clients)[0];
+      purgeClientKey();
       server.answer = (r) => (r.path === '/v1/clients/d1' ? answer : 200);
       await press(() => shown.next());
       expect(address()).toBe('/clients/new?draft=d1');
@@ -1897,7 +1958,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
 
   it('never makes a second client from a draft another tab has finished', async () => {
     await filled();
-    const body = { client: { name: 'Sara Ahmed' } } as OnboardClientInput;
+    const body = { client: { name: 'Sara Ahmed' } };
     server.clients = [{ id: 'd1', key: 'other tab', body }];
     server.drafts.clear();
     await press(() => shown.next());
@@ -1908,7 +1969,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
 
   const FROM_CLIENT = 'Sara Ahmed was already added.';
   const otherTab = (name: string, signedAt = '2026-12-20T09:00:00.000Z') => {
-    const body = { client: { name, intake: { signedAt } } } as OnboardClientInput;
+    const body = { client: { name, intake: { signedAt } } };
     server.clients = [{ id: 'd1', key: 'other tab', body }];
     server.drafts.clear();
   };
@@ -2175,7 +2236,7 @@ describe('create (design 5.14, section 6, 7.16)', () => {
 
   it('asks the server about the draft again once the key is too old to be remembered', async () => {
     await lostCreate();
-    server.clients[0] = { ...server.clients[0], key: 'purged' } as (typeof server.clients)[0];
+    purgeClientKey();
     const later = Date.now() + 25 * 60 * 60 * 1000;
     vi.spyOn(Date, 'now').mockReturnValue(later);
     await press(() => shown.next());
@@ -2522,7 +2583,8 @@ describe('a New client save that fails after the coach left (shared 9.61, ADR-00
   const NOT_SAVED = "The draft wasn't saved.";
   const MAY_NOT = 'The draft may not be saved.';
   const pressOpen = () => {
-    const [last] = stayed.mock.lastCall as [{ button: { onPress: () => void } }];
+    const last = stayed.mock.lastCall?.[0];
+    if (last === undefined) throw new Error('Expected a toast with an Open button');
     act(() => last.button.onPress());
   };
   const signOut = () => {

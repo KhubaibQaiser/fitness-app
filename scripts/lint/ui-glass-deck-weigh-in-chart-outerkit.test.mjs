@@ -61,7 +61,7 @@ void test('strict Outerkit covers the exact Glass Deck weigh-in chart paths', as
 void test('strict Outerkit covers the focused web chart draw test', async () => {
   const web = new ESLint({ cwd: path.resolve(import.meta.dirname, '../../apps/web') });
   const file = 'components/gd-chart-draw.test.tsx';
-  const neighbor = await web.calculateConfigForFile('components/gd-weigh-in-chart.test.tsx');
+  const neighbor = await web.calculateConfigForFile('components/plan-waiting-changes.test.tsx');
   const config = await web.calculateConfigForFile(file);
   assert.ok(
     rootConfig.some(

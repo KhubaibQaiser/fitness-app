@@ -1,44 +1,48 @@
 import { describe, expect, it } from 'vitest';
-import type { Goal, ProgressEvent, ProgressSeries } from '@gymos/contracts';
+import type { Goal, ProgressCheckIn, ProgressEvent, ProgressSeries } from '@gymos/contracts';
 import type { UnitPrefs } from '@gymos/core/units';
+import { progressVitals as vit } from './client-page-progress-fixture';
 import { progressRecord, RECORD_CUT, type RecordRow } from './client-page-record';
 
 const TODAY = '2026-12-10';
 const KG: UnitPrefs = { weight: 'kg', height: 'cm', length: 'cm' };
 const LB: UnitPrefs = { weight: 'lb', height: 'ft_in', length: 'in' };
 
-const goal = (over: Partial<Goal> = {}): Goal =>
-  ({
-    id: 'g1',
-    preset: 'LOSE',
-    rate: 'STANDARD',
-    startDate: '2026-10-01',
-    startWeightKg: 88,
-    targetWeightKg: 78,
-    targetDate: null,
-    expectedWeeklyDeltaKg: -0.5,
-    checkinWeekday: 1,
-    status: 'ACTIVE',
-    ...over,
-  }) as Goal;
-const ci = (date: string, w: number | null, over: Record<string, unknown> = {}): ProgressEvent =>
-  ({
-    kind: 'CHECK_IN',
-    id: `ci${date}`,
-    goalId: 'g1',
-    date,
-    status: w === null ? 'SKIPPED' : 'COMPLETED',
-    completedAt: null,
-    weightKg: w,
-    changeKg: w === null ? null : -0.5,
-    adherenceRating: null,
-    verdict: null,
-    verdictReasons: null,
-    coachNotes: null,
-    ...over,
-  }) as unknown as ProgressEvent;
-const vit = (date: string, over: Record<string, unknown> = {}): ProgressEvent =>
-  ({ kind: 'VITALS', id: `v${date}`, date, weightKg: 85, ...over }) as unknown as ProgressEvent;
+const goal = (over: Partial<Goal> = {}): Goal => ({
+  id: 'g1',
+  preset: 'LOSE',
+  rate: 'STANDARD',
+  startDate: '2026-10-01',
+  startWeightKg: 88,
+  targetWeightKg: 78,
+  targetDate: null,
+  expectedWeeklyDeltaKg: -0.5,
+  targetKcal: null,
+  initialTargets: null,
+  tdeeEstimate: null,
+  checkinWeekday: 1,
+  status: 'ACTIVE',
+  ...over,
+});
+const ci = (
+  date: string,
+  w: number | null,
+  over: Partial<ProgressCheckIn> = {},
+): ProgressCheckIn => ({
+  kind: 'CHECK_IN',
+  id: `ci${date}`,
+  goalId: 'g1',
+  date,
+  status: w === null ? 'SKIPPED' : 'COMPLETED',
+  completedAt: null,
+  weightKg: w,
+  changeKg: w === null ? null : -0.5,
+  adherenceRating: null,
+  verdict: null,
+  verdictReasons: null,
+  coachNotes: null,
+  ...over,
+});
 const pub = (date: string, version: number): ProgressEvent => ({
   kind: 'PLAN_PUBLISHED',
   id: `p${version}`,
@@ -141,7 +145,11 @@ describe('Progress: the record (design 5.10)', () => {
   });
 
   it('with Everything, places other weigh-ins and plan versions by date and counts them', () => {
-    const evs = [ci(day(1), 87.5), vit(day(2), { waistCm: 92, bodyFatPct: 24.1 }), pub(day(3), 3)];
+    const evs = [
+      ci(day(1), 87.5),
+      vit(day(2), 85, { waistCm: 92, bodyFatPct: 24.1 }),
+      pub(day(3), 3),
+    ];
     const r = progressRecord(series(evs), 'c1', KG, true, false);
     expect(kinds(r.rows).slice(-3)).toEqual(['plan', 'weigh', 'check']);
     expect(r.rows.find((x) => x.kind === 'weigh')).toMatchObject({

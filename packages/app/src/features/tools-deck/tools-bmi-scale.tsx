@@ -1,6 +1,7 @@
 'use client';
 
 import { View } from 'tamagui';
+import { gdWebStyle } from '../../glass-deck/gd-web-style';
 import { BMI_BANDS } from './tools-results';
 
 const CUTS = [18.5, 25, 30] as const;
@@ -14,13 +15,11 @@ export const ToolsBmiScale = ({ marker }: { marker: number | null }) => (
       <View
         key={b.name}
         className="bd"
-        style={
-          {
-            start: `calc(${at(b.from)}% + 1px)`,
-            width: `calc(${at(b.to) - at(b.from)}% - 2px)`,
-            backgroundColor: `var(--gd-${b.tone})`,
-          } as never
-        }
+        style={gdWebStyle({
+          start: `calc(${at(b.from)}% + 1px)`,
+          width: `calc(${at(b.to) - at(b.from)}% - 2px)`,
+          backgroundColor: `var(--gd-${b.tone})`,
+        })}
       />
     ))}
     {CUTS.map((c) => (

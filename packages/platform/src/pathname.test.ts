@@ -1,9 +1,13 @@
 import type * as React from 'react';
-import type { ReactElement } from 'react';
+import { isValidElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PathnameProvider, usePathname } from './pathname';
 
-const env = vi.hoisted(() => ({ isWeb: false, mounted: new Map<unknown, unknown>() }));
+const env = vi.hoisted(() => ({
+  isWeb: false,
+  defaults: new Map<unknown, unknown>(),
+  mounted: new Map<unknown, unknown>(),
+}));
 
 vi.mock('./is-web', () => ({
   get isWeb() {
@@ -18,23 +22,26 @@ vi.mock('react', async (importOriginal) => {
   const react = await importOriginal<typeof React>();
   return {
     ...react,
-    useContext: (context: { _currentValue: unknown }) =>
-      env.mounted.has(context) ? env.mounted.get(context) : context._currentValue,
+    createContext: <Value>(defaultValue: Value) => {
+      const context = react.createContext(defaultValue);
+      env.defaults.set(context, defaultValue);
+      return context;
+    },
+    useContext: (context: React.Context<unknown>) =>
+      env.mounted.has(context) ? env.mounted.get(context) : env.defaults.get(context),
   };
 });
 
 /** Mounts what PathnameProvider renders: its value, keyed by the context it provides. */
 const mountProvider = (pathname: string) => {
-  const element = PathnameProvider({ pathname, children: null }) as ReactElement<{
-    value: unknown;
-  }>;
-  // The stub keys values by context, so this relies on React 19 making a context its own Provider.
-  const context = element.type as unknown as { $$typeof: symbol; Provider: unknown };
-  expect(context.$$typeof, 'PathnameProvider should render the context itself').toBe(
-    Symbol.for('react.context'),
+  const element = PathnameProvider({ pathname, children: null });
+  if (!isValidElement<{ value: unknown }>(element)) {
+    throw new Error('PathnameProvider must render a React element');
+  }
+  expect(env.defaults.has(element.type), 'PathnameProvider should render the context itself').toBe(
+    true,
   );
-  expect(context.Provider, 'the context should be its own Provider (React 19)').toBe(context);
-  env.mounted.set(context, element.props.value);
+  env.mounted.set(element.type, element.props.value);
 };
 
 describe('pathname façade', () => {

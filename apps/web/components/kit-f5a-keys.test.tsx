@@ -30,8 +30,8 @@ type Listener = (e: { matches: boolean }) => void;
 
 let ui: typeof UiKit;
 beforeAll(async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  window.matchMedia = (query: string) => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.stubGlobal('matchMedia', (query: string) => {
     const own = new Map<Listener, () => void>();
     const mql = {
       media: query,
@@ -52,8 +52,8 @@ beforeAll(async () => {
       removeEventListener: (_: string, fn: Listener) => mql.removeListener(fn),
       dispatchEvent: () => false,
     };
-    return mql as unknown as MediaQueryList;
-  };
+    return mql;
+  });
   ui = await import('@gymos/ui');
 }, 30_000);
 
@@ -182,7 +182,9 @@ describe('B1: the keyboard presses each div-drawn control on web', () => {
         get: (target, key) => {
           if (key === 'direction') return 'rtl';
           const value: unknown = Reflect.get(target, key);
-          return typeof value === 'function' ? (value as () => unknown).bind(target) : value;
+          return typeof value === 'function'
+            ? (...args: unknown[]): unknown => Reflect.apply(value, target, args)
+            : value;
         },
       });
     });

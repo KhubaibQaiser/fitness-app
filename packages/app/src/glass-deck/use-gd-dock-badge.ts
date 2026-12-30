@@ -25,24 +25,27 @@ export const useGdDockBadge = (badge: string | null) => {
   const [shown, setShown] = useState(badge);
   if (badge !== null && badge !== shown) setShown(badge);
   const before = useRef(badge);
-  useEffect(() => {
-    const rose = gdDockBadgeRose(before.current, badge);
-    before.current = badge;
-    const el = ref.current as unknown;
-    if (!rose || reduced || !(el instanceof Element)) return;
-    const { scale, at, ms } = GD_DOCK_BADGE.pop;
-    const easing = gdSpringEasing('control');
-    el.animate([{ scale: 1, easing }, { scale, offset: at, easing }, { scale: 1 }], {
-      duration: ms,
-    });
-  }, [badge, reduced]);
+  useEffect(
+    function animateBadgeCountIncrease() {
+      const rose = gdDockBadgeRose(before.current, badge);
+      before.current = badge;
+      const el: unknown = ref.current;
+      if (!rose || reduced || !(el instanceof Element)) return;
+      const { scale, at, ms } = GD_DOCK_BADGE.pop;
+      const easing = gdSpringEasing('control');
+      el.animate([{ scale: 1, easing }, { scale, offset: at, easing }, { scale: 1 }], {
+        duration: ms,
+      });
+    },
+    [badge, reduced],
+  );
   const on = badge !== null;
-  const style = (reduced
+  const style: ViewStyle & { transition: string; scale?: number } = reduced
     ? { opacity: on ? 1 : 0, transition: `opacity ${GD_MS.reduced}ms linear` }
     : {
         opacity: on ? 1 : 0,
         scale: on ? 1 : GD_DOCK_BADGE.scaleFrom,
         transition: `opacity ${GD_MS.move}ms, scale ${GD_MS.ui}ms ${gdSpringEasing('control')}`,
-      }) as unknown as ViewStyle;
+      };
   return { ref, shown, style, c };
 };

@@ -31,20 +31,16 @@ export const InboxMarkAll = ({
   onPress: () => void;
 }) => {
   const ms = reduced ? 120 : 240;
+  const wrapper: ViewStyle & { visibility: 'visible' | 'hidden'; transition: string } = {
+    flexShrink: 0,
+    opacity: shown ? (offline ? 0.4 : 1) : 0,
+    visibility: shown ? 'visible' : 'hidden',
+    pointerEvents: shown && !offline ? 'auto' : 'none',
+    transition: `opacity ${ms}ms, visibility 0s ${shown ? 0 : ms}ms`,
+  };
   return (
     // The wrapper carries the fade and the hiding: the press's own transition sits on the button.
-    <View
-      aria-hidden={!shown}
-      style={
-        {
-          flexShrink: 0,
-          opacity: shown ? (offline ? 0.4 : 1) : 0,
-          visibility: shown ? 'visible' : 'hidden',
-          pointerEvents: shown && !offline ? 'auto' : 'none',
-          transition: `opacity ${ms}ms, visibility 0s ${shown ? 0 : ms}ms`,
-        } as unknown as ViewStyle
-      }
-    >
+    <View aria-hidden={!shown} style={wrapper}>
       <GdPressable
         role="button"
         aria-label={INBOX_WORDS.markAll}

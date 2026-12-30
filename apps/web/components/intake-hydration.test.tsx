@@ -80,13 +80,14 @@ const { IntakeScreen } =
 describe('the New client page as the server draws it', () => {
   afterEach(() => {
     document.body.innerHTML = '';
+    vi.unstubAllGlobals();
   });
 
   it.each([
     ['a desktop', 1440],
     ['a phone', 390],
   ])('is what the browser draws first on %s, and stays so', async (_, width) => {
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     const page = (
       <QueryClientProvider client={new QueryClient()}>
         <IntakeScreen />

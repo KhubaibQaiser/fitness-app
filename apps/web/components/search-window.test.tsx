@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { act, StrictMode, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as UiKit from '@gymos/ui';
 import type * as PaletteModule from '../../../packages/app/src/features/shell/command-palette';
+import { stubFinishedWebAnimations } from './web-test-animations';
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 vi.mock('react-native-svg', () => vi.importActual('@tamagui/react-native-svg'));
@@ -30,8 +31,11 @@ const ROW = 48;
 const scrolled: string[] = [];
 let ui: typeof UiKit;
 let palette: typeof PaletteModule;
+let restoreAnimations: (() => void) | undefined;
+afterAll(() => restoreAnimations?.());
+
 beforeAll(async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubGlobal('matchMedia', (query: string) => ({
     media: query,
     matches: false,
@@ -43,7 +47,7 @@ beforeAll(async () => {
   Element.prototype.scrollIntoView = function (this: Element) {
     scrolled.push(this.textContent);
   };
-  Element.prototype.animate = () => ({ cancel: () => undefined }) as unknown as Animation;
+  restoreAnimations = stubFinishedWebAnimations();
   Object.defineProperty(HTMLElement.prototype, 'offsetTop', {
     configurable: true,
     get(this: HTMLElement) {

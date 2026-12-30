@@ -8,24 +8,29 @@ const repo = path.resolve(import.meta.dirname, '../..');
 const scopes = [
   {
     workspace: 'packages/ui',
+    scope: 'src/components/pace-slider/**',
     files: [
-      'src/components/pace-slider-math.test.ts',
-      'src/components/pace-slider-math.ts',
-      'src/components/pace-slider.tsx',
-      'src/components/use-pace-slider.ts',
+      'src/components/pace-slider/components/pace-message-line.tsx',
+      'src/components/pace-slider/components/pace-track.tsx',
+      'src/components/pace-slider/pace-floor.test.ts',
+      'src/components/pace-slider/pace-floor.ts',
+      'src/components/pace-slider/pace-slider-math.test.ts',
+      'src/components/pace-slider/pace-slider-math.ts',
+      'src/components/pace-slider/pace-slider.tsx',
+      'src/components/pace-slider/use-pace-slider.ts',
     ],
     neighbor: 'src/components/use-focus-chain.tsx',
   },
   {
     workspace: 'apps/web',
     files: ['components/pace-slider-lifecycle.test.tsx'],
-    neighbor: 'components/kit-forms.test.tsx',
+    neighbor: 'components/meal-instructions-screen.test.tsx',
   },
 ];
 const strictRule = '@typescript-eslint/no-unsafe-type-assertion';
 const boundaryRule = 'boundaries/dependencies';
 
-for (const { workspace, files, neighbor } of scopes) {
+for (const { workspace, scope, files, neighbor } of scopes) {
   const cwd = path.join(repo, workspace);
   const eslint = new ESLint({ cwd });
 
@@ -36,7 +41,7 @@ for (const { workspace, files, neighbor } of scopes) {
     assert.equal(outside.rules[boundaryRule]?.[0], 2, neighbor);
 
     for (const file of files) {
-      const exactPath = `${workspace}/${file}`;
+      const exactPath = `${workspace}/${scope ?? file}`;
       assert.ok(
         rootConfig.some(
           (config) => config.files?.flat().includes(exactPath) && config.rules?.[strictRule],

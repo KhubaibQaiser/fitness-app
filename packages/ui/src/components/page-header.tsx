@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
-import { Muted } from './typography';
+import { Muted } from './muted';
 
 const isPlainText = (value: ReactNode): value is string | number =>
   typeof value === 'string' || typeof value === 'number';

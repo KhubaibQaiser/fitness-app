@@ -6,8 +6,8 @@ import outerkit from 'eslint-config-outerkit';
 
 const cwd = path.resolve(import.meta.dirname, '../..');
 const files = [
-  'components/row-styles.tsx',
-  'components/use-signature-canvas.ts',
+  'components/row-styles.ts',
+  'components/signature-pad/use-signature-canvas.ts',
   'motion/frame-rate.test.ts',
   'motion/list-row-motion.test.ts',
   'motion/rolling-number-rtl.test.ts',

@@ -15,8 +15,8 @@ const files = [
 ];
 const strictRule = 'outerkit/no-unnamed-effect';
 
-void test('strict Outerkit applies to Account meal row focus without expanding to the native meal row', async () => {
-  const sibling = await eslint.calculateConfigForFile(`${folder}/account-meal-well.native.tsx`);
+void test('strict Outerkit covers the exact Account meal row focus files and preserves app guards', async () => {
+  const sibling = await eslint.calculateConfigForFile(`${folder}/account-screen.tsx`);
   assert.equal(sibling.rules[strictRule], undefined);
   assert.notEqual(sibling.linterOptions.noInlineConfig, true);
 

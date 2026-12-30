@@ -20,17 +20,20 @@ export const useAccountFold = (open: boolean, reduced: boolean) => {
   const measured = useSharedValue(0);
   const room = useSharedValue(open ? 1 : 0);
   const shown = useSharedValue(open ? 1 : 0);
-  useEffect(() => {
-    const to = open ? 1 : 0;
-    room.value = reduced
-      ? to
-      : withSpring(to, { ...GD_SPRINGS.layout, reduceMotion: ACCOUNT_OWN_MOTION });
-    shown.value = withTiming(to, {
-      duration: reduced ? GD_MS.reduced : GD_MS.move,
-      easing: reduced ? Easing.linear : ACCOUNT_EASE,
-      reduceMotion: ACCOUNT_OWN_MOTION,
-    });
-  }, [open, reduced, room, shown]);
+  useEffect(
+    function animateAccountFold() {
+      const to = open ? 1 : 0;
+      room.value = reduced
+        ? to
+        : withSpring(to, { ...GD_SPRINGS.layout, reduceMotion: ACCOUNT_OWN_MOTION });
+      shown.value = withTiming(to, {
+        duration: reduced ? GD_MS.reduced : GD_MS.move,
+        easing: reduced ? Easing.linear : ACCOUNT_EASE,
+        reduceMotion: ACCOUNT_OWN_MOTION,
+      });
+    },
+    [open, reduced, room, shown],
+  );
   const style = useAnimatedStyle(() => ({
     // Before the first measure an open block takes its own height, and a closed one none.
     height: measured.value === 0 ? (room.value > 0 ? undefined : 0) : measured.value * room.value,

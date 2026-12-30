@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
+import { useRouteTestModel } from './use-route-test-model';
 
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 
@@ -30,18 +31,23 @@ const { useNewIntakeAsked } =
 
 it('asks for an empty intake from "New client" in the palette (O522)', () => {
   Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
-  const seen: { palette?: ReturnType<typeof useCommandPalette>; asked: number } = { asked: 0 };
+  type PaletteModel = { palette: ReturnType<typeof useCommandPalette>; asked: number };
+  let seen: PaletteModel | undefined;
+  const capture = (model: PaletteModel) => {
+    seen = model;
+  };
   const Palette = () => {
-    seen.palette = useCommandPalette(true, () => undefined);
-    seen.asked = useNewIntakeAsked();
+    const palette = useCommandPalette(true, () => undefined);
+    const asked = useNewIntakeAsked();
+    useRouteTestModel({ palette, asked }, capture);
     return null;
   };
   const root = createRoot(document.createElement('div'));
   act(() => root.render(<Palette />));
-  const option = seen.palette?.options.find((o) => o.label === 'New client');
+  const option = seen?.palette.options.find((o) => o.label === 'New client');
   if (option === undefined) throw new Error('The palette has no New client');
-  act(() => seen.palette?.choose(option));
-  expect(seen.asked).toBe(1);
+  act(() => seen?.palette.choose(option));
+  expect(seen?.asked).toBe(1);
   expect(push).toHaveBeenCalledWith('/clients/new', expect.anything());
   act(() => root.unmount());
 });

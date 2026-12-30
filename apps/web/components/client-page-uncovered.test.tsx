@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useClientPageUncovered } from '../../../packages/app/src/features/client-page/use-client-page-uncovered';
 
 let root: Root;
@@ -19,10 +19,14 @@ const Page = ({ covered, opener = true }: { covered: boolean; opener?: boolean }
 const draw = (covered: boolean, opener = true) =>
   act(() => root.render(<Page covered={covered} opener={opener} />));
 const focused = () => document.activeElement?.textContent;
-const blur = () => (document.activeElement as HTMLElement).blur();
+const blur = () => {
+  const active = document.activeElement;
+  if (!(active instanceof HTMLElement)) throw new Error('Expected a focused HTML element');
+  active.blur();
+};
 
 beforeEach(() => {
-  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   host = document.createElement('div');
   document.body.append(host);
   root = createRoot(host);
@@ -30,6 +34,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
+  vi.unstubAllGlobals();
 });
 
 it('after a form opened from its own address closes, focus goes to Back', () => {

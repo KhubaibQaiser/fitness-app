@@ -21,21 +21,24 @@ const STAGGER_MS = 40;
  */
 export const useAccountRise = (index: number, rising: boolean, reduced: boolean) => {
   const t = useSharedValue(1);
-  useEffect(() => {
-    if (!rising) return;
-    const own = ACCOUNT_OWN_MOTION;
-    t.value = withSequence(
-      own,
-      withTiming(0, { duration: 0, reduceMotion: own }),
-      reduced
-        ? withTiming(1, { duration: GD_MS.reduced, easing: Easing.linear, reduceMotion: own })
-        : withDelay(
-            index * STAGGER_MS,
-            withSpring(1, { ...GD_SPRINGS.layout, reduceMotion: own }),
-            own,
-          ),
-    );
-  }, [index, rising, reduced, t]);
+  useEffect(
+    function playAccountBlockRise() {
+      if (!rising) return;
+      const own = ACCOUNT_OWN_MOTION;
+      t.value = withSequence(
+        own,
+        withTiming(0, { duration: 0, reduceMotion: own }),
+        reduced
+          ? withTiming(1, { duration: GD_MS.reduced, easing: Easing.linear, reduceMotion: own })
+          : withDelay(
+              index * STAGGER_MS,
+              withSpring(1, { ...GD_SPRINGS.layout, reduceMotion: own }),
+              own,
+            ),
+      );
+    },
+    [index, rising, reduced, t],
+  );
   return useAnimatedStyle(() => ({
     opacity: t.value,
     transform: [{ translateY: reduced ? 0 : RISE_PX * (1 - t.value) }],

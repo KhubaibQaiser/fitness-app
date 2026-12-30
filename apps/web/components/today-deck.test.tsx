@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Today, TodayItem } from '@gymos/contracts';
 import type * as UiKit from '@gymos/ui';
 import type * as PrefetchModule from '../../../packages/app/src/features/shell/router-prefetch-context';
 import type * as LayoutModule from '../../../packages/app/src/features/today-deck/today-deck-layout';
 import type * as ScreenModule from '../../../packages/app/src/features/today-deck/today-deck-screen';
+import { stubFinishedAccountAnimations } from './account-test-fixtures';
 
 /**
  * Glass Deck Today (PR 8), rendered on the web: the deck, its states (loading, error, bad data, cleared),
@@ -126,8 +127,11 @@ let ui: typeof UiKit;
 let screen: typeof ScreenModule;
 let prefetchContext: typeof PrefetchModule;
 let deckLayout: typeof LayoutModule;
+let restoreAnimations: (() => void) | undefined;
+afterAll(() => restoreAnimations?.());
+
 beforeAll(async () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   // jsdom has no media queries; React Native Web still listens with the old addListener.
   window.matchMedia = (media: string) => {
     const mql = {
@@ -144,9 +148,7 @@ beforeAll(async () => {
   };
   vi.stubGlobal('CSS', { escape: (value: string) => value, supports: () => true });
   // jsdom has no Web Animations: every animation ends at once.
-  Element.prototype.animate = function animate() {
-    return { finished: Promise.resolve(), cancel: () => undefined } as unknown as Animation;
-  };
+  restoreAnimations = stubFinishedAccountAnimations();
   ui = await import('@gymos/ui');
   screen = await import('../../../packages/app/src/features/today-deck/today-deck-screen');
   prefetchContext =

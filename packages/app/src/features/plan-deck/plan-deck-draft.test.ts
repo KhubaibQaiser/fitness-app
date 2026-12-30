@@ -11,8 +11,14 @@ import {
 
 const ids = (status: Parameters<typeof planMenuRows>[0], hasLive = false) =>
   planMenuRows(status, hasLive).map((r) => r.id);
-const version = (n: number, status: PlanSummary['status']) =>
-  ({ id: `p${n}`, version: n, status }) as PlanSummary;
+const version = (n: number, status: PlanSummary['status']): PlanSummary => ({
+  id: `p${n}`,
+  version: n,
+  title: null,
+  status,
+  targets: { kcal: 1890, proteinG: 150, carbsG: 160, fatG: 72, fiberG: 28 },
+  publishedAt: status === 'PUBLISHED' ? '2026-08-06T09:00:00+05:00' : null,
+});
 
 describe('the More menu rows (design 5.7, 17.4)', () => {
   it('a draft of a client with no live plan: rename, new meals, discard in red', () => {
