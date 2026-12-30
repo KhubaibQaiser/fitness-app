@@ -11,6 +11,7 @@ import {
   useSaveBirthDateHeld,
 } from '../../../packages/app/src/api';
 import type { FailedSave } from '../../../packages/app/src/api/failed-save';
+import { useRouteTestModel } from './use-route-test-model';
 
 vi.mock('react-native', () => vi.importActual('react-native-web'));
 afterEach(() => onlineManager.setOnline(true));
@@ -67,9 +68,13 @@ it.each([
 ])('$save saved with no connection fails at once instead of waiting', async ({ spy, useSend }) => {
   Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
   const sent = spy().mockRejectedValue(new TypeError('Failed to fetch'));
-  let send: ((sent: { isHere: () => boolean }) => Promise<unknown>) | undefined;
+  type Save = ReturnType<typeof useSend>;
+  let send: Save | undefined;
+  const capture = (save: Save) => {
+    send = save;
+  };
   const Form = () => {
-    send = useSend();
+    useRouteTestModel(useSend(), capture);
     return null;
   };
   const root = createRoot(document.createElement('div'));

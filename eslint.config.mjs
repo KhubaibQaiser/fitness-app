@@ -1279,6 +1279,8 @@ export default tseslint.config(
       'apps/web/components/session-end-page.test.tsx',
       'apps/web/components/shell-f6-fix.test.tsx',
       'apps/web/components/toast-feedback.test.tsx',
+      'apps/web/components/save-offline.test.tsx',
+      'apps/web/components/toast-host.test.tsx',
       'apps/web/components/next-tamagui-provider.test.tsx',
       'apps/web/components/next-tamagui-provider.tsx',
       'apps/web/components/next-tamagui-provider-client.tsx',
