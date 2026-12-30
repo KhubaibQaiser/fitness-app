@@ -7,7 +7,7 @@ import {
   gymosSheetOverlayColor,
   gymosSheetTransition,
 } from '../gymos-sheet-motion';
-import { IconButton } from '../icon-button';
+import { IconButton } from '../icon-button/icon-button';
 import { TYPE_ROLE_STYLES } from '../typography';
 import { MenuItem } from './components/menu-item';
 import type { MenuProps } from './menu-types';

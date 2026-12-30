@@ -2,9 +2,9 @@
 
 import { useId, type ReactNode, type Ref } from 'react';
 import { isWeb, Text, XStack, YStack, type TamaguiElement } from 'tamagui';
-import { GhostButton } from '../../buttons';
 import { FieldLabel } from '../../field-label';
 import { FieldMessage } from '../../field-message';
+import { GhostButton } from '../../ghost-button';
 import { TYPE_ROLE_STYLES } from '../../typography';
 
 export type SignatureFrameProps = {

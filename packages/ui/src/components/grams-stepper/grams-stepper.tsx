@@ -10,7 +10,7 @@ import { FieldMessage } from '../field-message';
 import { FieldStyle } from '../field-style';
 import { FieldUnit } from '../field-unit';
 import { Minus } from '../form-icons';
-import { IconButton } from '../icon-button';
+import { IconButton } from '../icon-button/icon-button';
 import { useGramsStepper, type KitHaptic } from './use-grams-stepper';
 
 export type GramsStepperProps = {
