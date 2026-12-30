@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createDb } from '../client';
 import { errorForLog } from '../error-log';
-import { seed } from '../seed';
+import { parseExtraClients, seed } from '../seed';
 
 /**
  * Seed CLI. Hashes `PILOT_COACH_PASSWORD` (required, at least 12 characters) with the
@@ -62,9 +62,10 @@ if (coachPasswordHash === undefined) {
 }
 
 const extraClientsArg = process.argv[2];
-const extraClients = extraClientsArg === undefined ? 0 : Number(extraClientsArg);
-// Digits only (Number() also takes '', '1e3' and '0x10'), and capped so a typo cannot exhaust memory.
-if (!/^\d+$/.test(extraClientsArg ?? '0') || extraClients > 5000) {
+let extraClients = 0;
+try {
+  extraClients = parseExtraClients(extraClientsArg);
+} catch {
   console.error(
     `usage: seed [extraClients]: a whole number from 0 to 5000, got "${extraClientsArg}"`,
   );

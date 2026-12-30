@@ -31,6 +31,17 @@ export type SeedOptions = {
   extraClients?: number | undefined;
 };
 
+export const parseExtraClients = (raw: string | undefined): number => {
+  if (raw === undefined) return 0;
+  const value = /^\d+$/.test(raw) ? Number(raw) : Number.NaN;
+  if (!(value <= 5000)) {
+    throw new Error(
+      `extra clients must be a whole number from 0 to 5000, got ${JSON.stringify(raw)}`,
+    );
+  }
+  return value;
+};
+
 const seedWeeklyDeltaKg = (
   tenantManifest: Record<string, unknown> | undefined,
   preset: GoalPreset,

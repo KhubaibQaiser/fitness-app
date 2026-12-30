@@ -12,7 +12,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { serve } from '@hono/node-server';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
-import { schema, seed, type Db } from '@gymos/db';
+import { parseExtraClients, schema, seed, type Db } from '@gymos/db';
 import { readManifestFile } from '@gymos/modules/tenancy';
 import { buildApp } from './app';
 import { loadEnv } from './env';
@@ -58,10 +58,20 @@ await migrate(pglite, {
 });
 const db = pglite as unknown as Db;
 const tenantManifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
+const extraClientsRaw = process.env.SEED_EXTRA_CLIENTS;
+let extraClients: number;
+try {
+  extraClients = parseExtraClients(extraClientsRaw === '' ? undefined : extraClientsRaw);
+} catch (error) {
+  throw new Error(`SEED_EXTRA_CLIENTS is invalid: got ${JSON.stringify(extraClientsRaw)}`, {
+    cause: error,
+  });
+}
 const seeded = await seed(db, {
   coachPasswordHash: await hashPasswordLocal(coachPassword),
   tenantManifest,
   tenantSlug: typeof tenantManifest.slug === 'string' ? tenantManifest.slug : 'pilot',
+  extraClients,
 });
 console.log('seeded demo client:', seeded.demoClientId);
 console.log('login: coach@pilot.local (password from PILOT_COACH_PASSWORD)');
