@@ -15,8 +15,8 @@ export const useQueueRowLayout = () => {
     setWide(e.nativeEvent.layout.width >= QUEUE_ROW_WIDE_PX);
   /** For the name link. A pointer focus doesn't match `:focus-visible`, so it draws no ring. */
   const ringHandlers = {
-    onFocus: (e: { currentTarget: unknown }) =>
-      setRinged((e.currentTarget as Element).matches(':focus-visible')),
+    onFocus: (e: { currentTarget: Pick<Element, 'matches'> }) =>
+      setRinged(e.currentTarget.matches(':focus-visible')),
     onBlur: () => setRinged(false),
   };
   return { wide, onLayout, ringed, ringHandlers };
