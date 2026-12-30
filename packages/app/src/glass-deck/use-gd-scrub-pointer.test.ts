@@ -109,12 +109,20 @@ describe('the web scrubber pointer (9.19)', () => {
     expect(handlers.end).not.toHaveBeenCalled();
   });
 
-  it('ends the drag when the strip goes away', () => {
-    const el = attach();
-    pointer(el, 'pointerdown', 1, { clientY: 250 });
-    render(false);
-    expect(handlers.end).toHaveBeenCalledTimes(1);
-  });
+  it.each(['pointerup', 'pointercancel', 'lostpointercapture'])(
+    'ends the drag when the strip goes away and ignores a late %s',
+    (release) => {
+      const el = attach();
+      pointer(el, 'pointerdown', 1, { clientY: 250 });
+      render(false);
+      expect(handlers.end).toHaveBeenCalledTimes(1);
+
+      pointer(el, 'pointermove', 1, { clientY: 290 });
+      pointer(el, release, 1);
+      expect(handlers.move).not.toHaveBeenCalled();
+      expect(handlers.end).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('takes no press while the strip is invisible', () => {
     const el = attach(false);
