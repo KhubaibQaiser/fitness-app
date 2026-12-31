@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Alert } from 'react-native';
 import type { ConfirmDialogProps } from './confirm-dialog-types';
 
@@ -9,7 +9,12 @@ import type { ConfirmDialogProps } from './confirm-dialog-types';
  */
 export const useNativeConfirm = (props: ConfirmDialogProps) => {
   const latest = useRef(props);
-  latest.current = props;
+  useLayoutEffect(
+    function syncNativeAlertActions() {
+      latest.current = props;
+    },
+    [props],
+  );
   useEffect(
     function showNativeConfirm() {
       if (!props.open) return;

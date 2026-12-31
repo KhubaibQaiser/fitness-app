@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DeckView } from './calendar-deck-logic';
 import { CAL_SWAP_OUT_MS } from './calendar-deck-web-css';
 
@@ -12,8 +12,13 @@ export const useCalendarSwap = (target: DeckShown, reduced: boolean) => {
   const latest = useRef(target);
   const drawn = useRef(target);
   const reducedRef = useRef(reduced);
-  latest.current = target;
-  reducedRef.current = reduced;
+  useLayoutEffect(
+    function syncCalendarDestination() {
+      latest.current = target;
+      reducedRef.current = reduced;
+    },
+    [target, reduced],
+  );
   const key = deckShownKey(target);
 
   useEffect(

@@ -1,5 +1,5 @@
 import type { ToastT } from '@tamagui/toast';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { AppState, type GestureResponderEvent } from 'react-native';
 import { createDismissTimer } from '../../motion/dismiss-timer';
 import { toastStay } from './toast-content';
@@ -15,7 +15,12 @@ export const useToastTime = (item: ToastT, onDone: () => void) => {
   const holds = useRef(new Set<Hold>());
   const touch = useRef({ y: 0, isDrag: false });
   const live = useRef(onDone);
-  live.current = onDone;
+  useLayoutEffect(
+    function syncToastDismissCallback() {
+      live.current = onDone;
+    },
+    [onDone],
+  );
 
   const start = () => {
     timer.current?.cancel();

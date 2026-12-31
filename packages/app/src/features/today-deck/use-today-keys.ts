@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 export type TodayKeys = {
   enabled: boolean;
@@ -31,7 +31,12 @@ export const ignoredKey = (e: Pick<KeyboardEvent, 'altKey' | 'ctrlKey' | 'metaKe
  */
 export const useTodayKeys = (keys: TodayKeys) => {
   const live = useRef(keys);
-  live.current = keys;
+  useLayoutEffect(
+    function syncTodayKeyboard() {
+      live.current = keys;
+    },
+    [keys],
+  );
   useEffect(function subscribeTodayKeyboard() {
     const down = (e: KeyboardEvent) => {
       const k = live.current;

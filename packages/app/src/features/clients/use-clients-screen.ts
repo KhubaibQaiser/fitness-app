@@ -1,6 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ComponentRef } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentRef,
+} from 'react';
 import type {
   LayoutChangeEvent,
   NativeScrollEvent,
@@ -214,9 +221,9 @@ export const useClientsScreen = (openId: string | null = null) => {
   const countKey = `${q}|${view.show}`;
   const settled = !roster.loading && !roster.failed && !roster.stale;
   // The result set on screen: it changes in the very render its rows first draw, so their motion starts with them.
-  const shown = useRef<string | null>(null);
-  if (settled) shown.current = key;
-  const listKey = shown.current;
+  const [shown, setShown] = useState<string | null>(null);
+  const listKey = settled ? key : shown;
+  if (listKey !== shown) setShown(listKey);
   // Crossing 1024 swaps the scroller (the column's for the tray's own): the new one starts at its top.
   useEffect(() => {
     raw.moveTo(0);
@@ -303,14 +310,19 @@ export const useClientsScreen = (openId: string | null = null) => {
       // Phone: the page is over the column, which stays faded out until the page closes.
       if (desktop) setAway(false);
     } else {
-      // The page closed within the swap delay: the pending replace must not reopen it.
-      if (switchTimer.current !== null) clearTimeout(switchTimer.current);
-      switchTimer.current = null;
       setGoingTo(null);
       setAway(false);
       setClosed(openWas);
     }
   }
+  useLayoutEffect(
+    function cancelPendingSwapAfterClientClose() {
+      if (openId !== null || closed === null) return;
+      if (switchTimer.current !== null) clearTimeout(switchTimer.current);
+      switchTimer.current = null;
+    },
+    [openId, closed],
+  );
   useEffect(() => {
     clientsSwitchSettle(openId, goingTo);
     if (openId === null) return;

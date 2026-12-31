@@ -126,7 +126,7 @@ export type ProgressPoint = { id: string; x: number; y: number };
 export const progressChart = (
   s: ProgressSeries,
   range: ProgressRange,
-  units: UnitPrefs,
+  units: Pick<UnitPrefs, 'weight'>,
   everything: boolean,
   plotWidth: number | null,
 ): { model: GdChartModel; points: ProgressPoint[] } | null => {

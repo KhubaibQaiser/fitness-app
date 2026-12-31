@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Easing,
   LinearTransition,
@@ -10,7 +10,7 @@ import {
   type EntryAnimationsValues,
 } from 'react-native-reanimated';
 import { GD_BEZIER, GD_MS, GD_SPRINGS } from '@gymos/ui';
-import { riseDelay, TOKEN_MOTION } from './today-token-moves';
+import { riseDelay, TOKEN_MOTION, tokenEntrance, type TokenEntrance } from './today-token-moves';
 import { ringBox, useTokenRow } from './use-token-row';
 
 const LAYOUT = GD_SPRINGS.layout;
@@ -50,17 +50,13 @@ export const useTodayTokens = (
   index: number,
   entrance: number,
   order: readonly string[],
+  visible: readonly string[],
   reduced: boolean,
 ) => {
   const row = useTokenRow(index, reduced);
-  const risen = useRef(0);
-  const dealing = entrance !== risen.current;
-  useEffect(
-    function acknowledgeTokenEntrance() {
-      risen.current = entrance;
-    },
-    [entrance],
-  );
+  const [lastEntrance, setLastEntrance] = useState<TokenEntrance>({ wave: 0, rising: new Set() });
+  const deal = tokenEntrance(lastEntrance, entrance, visible);
+  if (deal !== lastEntrance) setLastEntrance(deal);
 
   const x = useSharedValue(ringBox(Math.max(0, index)).x);
   const on = useSharedValue(index < 0 ? 0 : 1);
@@ -93,7 +89,7 @@ export const useTodayTokens = (
       reduced
         ? {}
         : {
-            entering: dealing ? rise(riseDelay(order, id)) : appear,
+            entering: deal.rising.has(id) ? rise(riseDelay(order, id)) : appear,
             layout: LinearTransition.springify()
               .mass(1)
               .damping(LAYOUT.damping)

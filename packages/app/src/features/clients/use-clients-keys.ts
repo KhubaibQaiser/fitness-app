@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import type { GdInputInstance } from '../../glass-deck/gd-field/gd-field-types';
 import { CLIENTS_COLUMN_ID, clientsRowDomId } from './clients-ids';
 import { clientsKey, type ClientsKeyEvent } from './clients-keys';
@@ -39,7 +39,12 @@ type Keys = {
  */
 export const useClientsKeys = (keys: Keys) => {
   const live = useRef(keys);
-  live.current = keys;
+  useLayoutEffect(
+    function syncClientsKeyboard() {
+      live.current = keys;
+    },
+    [keys],
+  );
   const { enabled } = keys;
   useEffect(() => {
     if (!enabled) return undefined;

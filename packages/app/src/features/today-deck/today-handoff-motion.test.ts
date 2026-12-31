@@ -2,7 +2,9 @@
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { HANDOFF } from '../handoff/handoff-spec';
 import type { HandoffPhase, HandoffToday } from '../handoff/handoff-store';
+import { useHandoffDataHold } from '../handoff/use-handoff-data-hold';
 import type { DeckClient } from './today-deck-data';
 import { deckLayout } from './today-deck-layout';
 import { useTodayHandoff } from './use-today-handoff';
@@ -124,3 +126,35 @@ it('starts the handoff chart at the absolute cue without restarting on a height 
   advance(1);
   expect(drawn).toBe(true);
 });
+
+it.each([false, true])(
+  'classifies early and late data at the handoff cutoff (late: %s)',
+  (late) => {
+    vi.useFakeTimers();
+    const container = document.createElement('section');
+    const holdRoot = createRoot(container);
+    const Report = ({ hasData }: { hasData: boolean }) =>
+      createElement('span', null, useHandoffDataHold(hasData) ? 'card' : 'waiting');
+    const draw = (hasData: boolean) => {
+      act(() => holdRoot.render(createElement(Report, { hasData })));
+    };
+
+    try {
+      session.phase = 'flying';
+      draw(false);
+      session.elapsed = HANDOFF.dataBy + (late ? 1 : 0);
+      draw(true);
+      expect(container.textContent).toBe(late ? 'waiting' : 'card');
+
+      session.phase = 'idle';
+      draw(true);
+      expect(container.textContent).toBe(late ? 'waiting' : 'card');
+      act(() => {
+        vi.advanceTimersByTime(HANDOFF.skeletonMinMs);
+      });
+      expect(container.textContent).toBe('card');
+    } finally {
+      act(() => holdRoot.unmount());
+    }
+  },
+);

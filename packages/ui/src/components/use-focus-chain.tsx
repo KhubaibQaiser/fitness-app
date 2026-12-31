@@ -1,6 +1,14 @@
 'use client';
 
-import { useCallback, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Keyboard } from 'react-native';
 import { invokeOncePerTick, resolveChainAction } from './focus-chain';
 import type { FormFieldHandle } from './form-field-handle';
@@ -32,15 +40,31 @@ export const useFocusChain = (
   options: UseFocusChainOptions = {},
 ): { bind: (name: string) => FocusChainBind; toolbar: ReactNode } => {
   const submitKey = options.submitKey ?? 'done';
-  const multilineKey = (options.multiline ?? []).join('\0');
-  const multiline = useMemo(() => new Set(options.multiline ?? []), [multilineKey]);
+  const multiline = useMemo(() => new Set(options.multiline ?? []), [options.multiline]);
   const accessoryId = nativeIdFromReactId(useId());
   const refs = useRef(new Map<string, FormFieldHandle | null>());
-  const refCallbacks = useRef(new Map<string, (instance: FormFieldHandle | null) => void>());
+  const attachField = (name: string) => (instance: FormFieldHandle | null) => {
+    refs.current.set(name, instance);
+  };
+  const [refCallbacks, setRefCallbacks] = useState(
+    () => new Map(names.map((name) => [name, attachField(name)])),
+  );
+  const uniqueNames = new Set(names);
+  const needsCallbacks =
+    uniqueNames.size !== refCallbacks.size || names.some((name) => !refCallbacks.has(name));
+  const callbacks = needsCallbacks
+    ? new Map(names.map((name) => [name, refCallbacks.get(name) ?? attachField(name)]))
+    : refCallbacks;
+  if (needsCallbacks) setRefCallbacks(callbacks);
   const namesRef = useRef(names);
-  namesRef.current = names;
   const onSubmitRef = useRef(options.onSubmit);
-  onSubmitRef.current = options.onSubmit;
+  useLayoutEffect(
+    function syncFocusChainActions() {
+      namesRef.current = names;
+      onSubmitRef.current = options.onSubmit;
+    },
+    [names, options.onSubmit],
+  );
   const submitInflight = useRef(false);
   const [activeName, setActiveName] = useState<string | null>(null);
 
@@ -53,6 +77,12 @@ export const useFocusChain = (
       }),
     [multiline, submitKey],
   );
+  const drawAction = (name: string) =>
+    resolveChainAction(names, name, {
+      multiline,
+      hasSubmit: options.onSubmit !== undefined,
+      submitKey,
+    });
 
   const focusName = useCallback((name: string) => {
     const node = refs.current.get(name);
@@ -85,30 +115,20 @@ export const useFocusChain = (
     [focusName, resolve, submit],
   );
 
-  const bind = useCallback(
-    (name: string): FocusChainBind => {
-      let ref = refCallbacks.current.get(name);
-      if (ref === undefined) {
-        ref = (instance) => {
-          refs.current.set(name, instance);
-        };
-        refCallbacks.current.set(name, ref);
-      }
-      const action = resolve(name);
-      return {
-        ref,
-        returnKeyType: action.returnKeyType,
-        enterKeyHint: action.enterKeyHint,
-        blurOnSubmit: action.blurOnSubmit,
-        onSubmitEditing: () => runAction(name),
-        onFocus: () => setActiveName(name),
-        inputAccessoryViewID: accessoryId,
-      };
-    },
-    [accessoryId, resolve, runAction],
-  );
+  const bind = (name: string): FocusChainBind => {
+    const action = drawAction(name);
+    return {
+      ref: callbacks.get(name) ?? attachField(name),
+      returnKeyType: action.returnKeyType,
+      enterKeyHint: action.enterKeyHint,
+      blurOnSubmit: action.blurOnSubmit,
+      onSubmitEditing: () => runAction(name),
+      onFocus: () => setActiveName(name),
+      inputAccessoryViewID: accessoryId,
+    };
+  };
 
-  const activeAction = activeName !== null ? resolve(activeName) : null;
+  const activeAction = activeName !== null ? drawAction(activeName) : null;
   const doneLabel = submitKey === 'go' && activeAction?.kind === 'submit' ? 'Go' : 'Done';
 
   const toolbar = (

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { cardIdOf, placeFace, type CardRegistry } from './today-card-registry';
 import {
   DRAG,
@@ -57,7 +57,12 @@ const swell = (el: HTMLElement | null, by: number) => {
  */
 export const useCardDrag = (deck: RefObject<HTMLElement | null>, env: DragEnv) => {
   const live = useRef(env);
-  live.current = env;
+  useLayoutEffect(
+    function syncCardDragInputs() {
+      live.current = env;
+    },
+    [env],
+  );
 
   useEffect(
     function listenForCardPointerEvents() {

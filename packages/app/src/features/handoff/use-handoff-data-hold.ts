@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { HANDOFF, handoffDataLate } from './handoff-spec';
 import { handoffStore } from './handoff-store';
 import { useHandoff } from './use-handoff';
@@ -12,13 +12,18 @@ import { useHandoff } from './use-handoff';
  */
 export const useHandoffDataHold = (hasData: boolean): boolean => {
   const h = useHandoff();
-  // Decided once, in the render the data arrives in, so no render sees late data unheld.
-  const late = useRef<boolean | null>(null);
-  if (hasData && late.current === null)
-    late.current = h.phase === 'flying' && handoffDataLate(handoffStore.elapsed());
-  if (!hasData) late.current = null;
+  const [late, setLate] = useState<boolean | null>(null);
+  if (!hasData && late !== null) setLate(null);
+  const flying = h.phase === 'flying';
+  useLayoutEffect(
+    function classifyCommittedHandoffData() {
+      if (hasData && late === null) setLate(flying && handoffDataLate(handoffStore.elapsed()));
+    },
+    [flying, hasData, late],
+  );
   const [released, setReleased] = useState(false);
-  const holding = late.current === true && !released;
+  // A new answer waits until the commit checks the animation clock, before it can draw a late card.
+  const holding = (late ?? flying) && !released;
   const landed = h.phase === 'idle';
   useEffect(
     function scheduleHandoffDataRelease() {

@@ -12,7 +12,9 @@ import {
   type MockInstance,
 } from 'vitest';
 import type { ProgressCheckIn, ProgressSeries, ProgressVitals } from '@gymos/contracts';
+import type { UnitPrefs } from '@gymos/core/units';
 import type * as UiKit from '@gymos/ui';
+import { progressVitals } from '../../../packages/app/src/features/client-page/client-page-progress-fixture';
 import type * as Screen from '../../../packages/app/src/features/client-page/client-page-screen';
 import type * as PageCss from '../../../packages/app/src/features/client-page/client-page-web-css';
 import type * as ProgressRoot from '../../../packages/app/src/features/client-page/components/client-page-progress-section/components/client-page-progress-root';
@@ -362,14 +364,14 @@ describe('Progress in the DOM (review of #537, finding 3)', () => {
     refetch: vi.fn(),
     ...over,
   });
-  const section = (q: ProgressQuery, reduced = false) =>
+  const section = (q: ProgressQuery, reduced = false, units: UnitPrefs = KG) =>
     render(
       <div className="gd-cp">
         <div ref={scroller}>
           <progress.ClientPageProgress
             query={q}
             clientId="c1"
-            units={KG}
+            units={units}
             reduced={reduced}
             desktop
             scroller={scroller}
@@ -464,6 +466,19 @@ describe('Progress in the DOM (review of #537, finding 3)', () => {
     expect(say).toHaveBeenLastCalledWith(
       'Everything: check-ins, other weigh-ins and plan versions.',
     );
+  });
+
+  it('updates visible weigh-in measurements when only the length unit changes', () => {
+    const s = series();
+    const q = query({
+      data: { ...s, events: [...s.events, progressVitals(day(-1), 83, { waistCm: 91.44 })] },
+    });
+    section(q);
+    click(button('Everything'));
+    expect($('.qtl')?.textContent).toMatch(/waist 91\.4\s*cm/);
+
+    section(q, false, { ...KG, length: 'in' });
+    expect($('.qtl')?.textContent).toMatch(/waist 36(?:\.0)?\s*in/);
   });
 
   it('a range change fades the replaced parts in over 240 ms on OUT after 120 ms; 120 ms reduced (7.11)', () => {

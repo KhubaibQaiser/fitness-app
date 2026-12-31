@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import { calendarDateYearsAgo, todayCalendarDate, type GdGoPhase } from '@gymos/ui';
 import { useClientDetail, useMe, usePublicConfig, useRecordVitalsHeld, useVitals } from '../../api';
 import {
@@ -59,6 +59,13 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
   const units = { weight, length };
   const primary = useRef<HTMLElement>(null);
   const pressedBefore = useRef<VitalsPress | null>(null);
+  const [restoredPress, setRestoredPress] = useState<VitalsPress | null>(null);
+  useLayoutEffect(
+    function syncPressedVitals() {
+      if (restoredPress !== null) pressedBefore.current = restoredPress;
+    },
+    [restoredPress],
+  );
 
   const failed = useReadsFailed(me, config, detail, vitals);
   const ready = !failed && [me, config, detail, vitals].every((read) => read.data !== undefined);
@@ -108,7 +115,7 @@ export const useVitalsForm = ({ clientId, direct }: { clientId: string; direct: 
     if (kept !== undefined) {
       setEntry(kept.typed.entry);
       setDay(kept.typed.day);
-      pressedBefore.current = kept.typed.pressed;
+      setRestoredPress(kept.typed.pressed);
       fields.restore(kept.typed.values);
       save.restore(kept);
     }
